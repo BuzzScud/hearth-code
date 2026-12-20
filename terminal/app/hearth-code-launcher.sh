@@ -26,8 +26,33 @@ for n in $(env | sed -n 's/^AGENTIC_\([A-Z0-9_]*\)=.*/\1/p'); do
   eval "[ -n \"\${HEARTH_CODE_$n+x}\" ] || { HEARTH_CODE_$n=\"\${AGENTIC_$n-}\"; export HEARTH_CODE_$n; }"
   unset "AGENTIC_$n"
 done
-if [ ! -e "$HOME/.hearth-code" ] && [ ! -L "$HOME/.hearth-code" ] && [ -d "$HOME/.agentic-coder" ] && [ ! -L "$HOME/.agentic-coder" ]; then
-  mv "$HOME/.agentic-coder" "$HOME/.hearth-code" && ln -s .hearth-code "$HOME/.agentic-coder"
+# A ~/.hearth-code that holds only what a build or the door makes by itself (the window's build, the program, logs, the
+# door's key) is not a home yet (20 Dec 2026, the M2: the hourly update ran the new code's window build first, the move
+# saw that folder and never ran, and the app started on an empty home): it is put aside, the move goes on, and it is
+# kept in the moved folder's backups/before-move-<time>. terminal/src/old-names.mjs LEFTOVERS is the same list.
+only_leftovers() {
+  for f in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+    [ -e "$f" ] || [ -L "$f" ] || continue
+    case "${f##*/}" in app|build|logs|window|windows|door.json|door.key|.DS_Store|restart.*) ;; *) return 1 ;; esac
+  done
+  return 0
+}
+if [ -d "$HOME/.agentic-coder" ] && [ ! -L "$HOME/.agentic-coder" ]; then
+  aside=""
+  if [ -d "$HOME/.hearth-code" ] && [ ! -L "$HOME/.hearth-code" ] && only_leftovers "$HOME/.hearth-code" \
+    && mv "$HOME/.hearth-code" "$HOME/.hearth-code.before-move-$$"; then
+    aside="$HOME/.hearth-code.before-move-$$"
+  fi
+  if [ ! -e "$HOME/.hearth-code" ] && [ ! -L "$HOME/.hearth-code" ]; then
+    if mv "$HOME/.agentic-coder" "$HOME/.hearth-code"; then
+      ln -s .hearth-code "$HOME/.agentic-coder"
+      if [ -n "$aside" ]; then
+        mkdir -p "$HOME/.hearth-code/backups" && mv "$aside" "$HOME/.hearth-code/backups/before-move-$(date +%Y%m%d-%H%M%S)"
+      fi
+    elif [ -n "$aside" ]; then
+      mv "$aside" "$HOME/.hearth-code" # as it was
+    fi
+  fi
 fi
 REPO="${HEARTH_CODE_REPO:-__REPO__}"
 APP="$HOME/.hearth-code/app/hearth-code"
