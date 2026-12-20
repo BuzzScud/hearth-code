@@ -465,6 +465,7 @@ export function ToolNode({ it, cwd }) {
     }
     case 'read': return <Node g="○" c={C.dim}><Head verb={v.outline ? 'Outline' : 'Read'} c={PATH} what={what} detail={v.outline ? `${v.parts > 0 ? plural(v.parts, 'part') : 'no parts'} of ${plural(v.total, 'line')}` : `${plural(v.lines, 'line')}${v.total > v.lines ? ` of ${v.total}` : ''}`} /></Node>;
     case 'screen': return <Node g="○" c={C.dim}><Head verb="Looked at" c={PATH} what={v.what} detail={`${v.size} · a picture, nothing clicked`} /></Node>;
+    case 'computer': return <Node g="◉" c={C.accent}><Head verb={v.verb} c={C.accent} what={v.what} detail={v.detail} /></Node>;
     case 'same': return <Node g="○" c={C.dim}><Head verb="Read" c={PATH} what={what} detail="already read above, unchanged" /></Node>;
     case 'done': return <Node g="○" c={C.dim}><Head verb={it.label} c={PATH} what={what} detail="already made, nothing to change" /></Node>;
     case 'list': return <Node g="○" c={C.dim}><Head verb="Listed" c={PATH} what={shortPath(it.arg, cwd)} detail={plural(v.count, 'path')} /></Node>;

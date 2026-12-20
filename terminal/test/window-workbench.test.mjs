@@ -82,14 +82,14 @@ async function openWorkbench() {
   return { folder, js, until, click, type, press, typed, state, errors, close, setState, on };
 }
 
-test.skipIf(needs('chrome', findChrome))('in a real browser: the window opens as it did with the activity bar; Files, tabs side by side, Search, Source control and the palette work on the folder', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the window opens as it did with the activity bar; Files, tabs side by side, Search, Source control and the palette work on the folder', async () => {
   const p = await openWorkbench();
   try {
     // as before: the conversation has the window, and the workbench is only its bar at the left edge
     expect(await p.state()).toMatchObject({ view: null, panel: null, main: false });
     // the workbench's tools sit in the side bar, under its places, each with its name (6 Dec 2026, "1 · Tidy")
     expect(await p.js(`document.getElementById('body').getBoundingClientRect().width > 1300 && document.querySelector('.wbx-act').parentElement.id === 'rail'`)).toBe(true);
-    expect(await p.js(`[...document.querySelectorAll('.wbx-act button')].slice(0, 3).map((b) => [b.dataset.name, getComputedStyle(b, '::after').content])`)).toEqual([['Files', '"Files"'], ['Search', '"Search"'], ['Source control', '"Source control"']]);
+    expect(await p.js(`[...document.querySelectorAll('.wbx-act button')].slice(0, 3).map((b) => [b.dataset.name, getComputedStyle(b, '::after').content])`)).toEqual([['Files', '"Files"'], ['Find in files', '"Find in files"'], ['Source control', '"Source control"']]);
     // every name whole in its room (in the page's own font), and Source control's count on its icon's corner, not taking the
     // name's room (6 Dec 2026, the real app: "Source c… 1" and "Run and deb…" at 150 px)
     expect(await p.until(`Boolean(document.querySelector('#rail .wbx-badge'))`)).toBe(true);
@@ -153,7 +153,7 @@ test.skipIf(needs('chrome', findChrome))('in a real browser: the window opens as
   } finally { await p.close(); }
 }, 90_000);
 
-test.skipIf(needs('chrome', findChrome))('in a real browser: a save writes the file and a broken one shows under Problems; a tab follows the disk; a close with changes asks; the commit box keeps its cursor; the terminal runs in the folder', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a save writes the file and a broken one shows under Problems; a tab follows the disk; a close with changes asks; the commit box keeps its cursor; the terminal runs in the folder', async () => {
   const p = await openWorkbench();
   try {
     await p.js(`window.WB.openFile('src/cart.mjs')`);
@@ -212,7 +212,7 @@ test.skipIf(needs('chrome', findChrome))('in a real browser: a save writes the f
   } finally { await p.close(); }
 }, 120_000);
 
-test.skipIf(needs('chrome', findChrome))('in a real browser: with no editor part to load, a file opens in a plain box, saves, and the rest works the same', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: with no editor part to load, a file opens in a plain box, saves, and the rest works the same', async () => {
   const p = await openWorkbench();
   try {
     // a second workbench on the same page, on a made-up host that has no editor part and no terminal
@@ -246,7 +246,7 @@ test.skipIf(needs('chrome', findChrome))('in a real browser: with no editor part
   } finally { await p.close(); }
 }, 60_000);
 
-test.skipIf(needs('chrome', findChrome))('in a real browser: what the page that holds a workbench can add: a start screen, panels of its own, marks on files being worked on, a line over the editor, buttons in Source control, and a narrow place', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: what the page that holds a workbench can add: a start screen, panels of its own, marks on files being worked on, a line over the editor, buttons in Source control, and a narrow place', async () => {
   const p = await openWorkbench();
   try {
     await p.js(`(() => {
@@ -315,7 +315,7 @@ test.skipIf(needs('chrome', findChrome))('in a real browser: what the page that 
 // 4 Dec 2026, the owner's screenshot: the chat's width, dragged in a wider window and saved, left the editor a 100 px
 // sliver in a narrower one, its file name, notice and "is not there" drawn over the conversation; and a file the agent
 // opened while still writing it kept saying "is not there" once it was written.
-test.skipIf(needs('chrome', findChrome))('in a real browser: a chat width saved in a wider window leaves the editor its room, nothing spills over the chat, and a file opened before it was written is read again', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a chat width saved in a wider window leaves the editor its room, nothing spills over the chat, and a file opened before it was written is read again', async () => {
   const p = await openWorkbench();
   try {
     await p.js(`window.WB.openFile('src/price.mjs')`);
@@ -348,7 +348,7 @@ test.skipIf(needs('chrome', findChrome))('in a real browser: a chat width saved 
 
 // 4 Dec 2026, the owner opened the window's page in Safari on its own and saw an empty frame: with no window server
 // behind it, the page says how to start Agentic Coder, and its buttons say the same instead of doing nothing.
-test.skipIf(needs('chrome', findChrome))('in a real browser: the window page opened on its own says how to start Agentic Coder, and its buttons say so too', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the window page opened on its own says how to start Agentic Coder, and its buttons say so too', async () => {
   const p = await openWorkbench();
   try {
     // served by the window server, as the app opens it: no start card
@@ -361,7 +361,7 @@ test.skipIf(needs('chrome', findChrome))('in a real browser: the window page ope
     await p.js(`location.href = 'http://127.0.0.1:${plain.port}/ui.html'`).catch(() => {});
     expect(await p.until(`document.querySelector('.alone h1')?.textContent === 'Start Agentic Coder to use this window'`)).toBe(true);
     expect(await p.js(`document.querySelector('.alone .cmd').textContent.includes('coding')`)).toBe(true);
-    await p.click('#pill'); // the title bar's model pill: its menu since 12 Dec 2026 (its Loops button went into the rail, 11 Dec)
+    await p.click('[data-act="modelmenu"]'); // the model menu's way open: the pill moved into the menu's head (17 Dec 2026)
     expect(await p.until(`document.getElementById('drops').textContent.includes('type coding in Terminal')`)).toBe(true);
     expect(p.errors).toEqual([]);
   } finally { p.later?.(); await p.close(); }
@@ -371,7 +371,7 @@ test.skipIf(needs('chrome', findChrome))('in a real browser: the window page ope
 // "workbench-", a test file without its .mjs), each a tab saying "is not there", kept at every start, on six rows of tabs
 // that left the file no room. Now a path is followed once whole, a kept tab whose file is gone closes itself, and the tabs
 // are one row that scrolls sideways.
-test.skipIf(needs('chrome', findChrome))('in a real browser: a path still being typed opens nothing, a kept tab whose file is gone closes itself, and the tabs stay on one row in a narrow window', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a path still being typed opens nothing, a kept tab whose file is gone closes itself, and the tabs stay on one row in a narrow window', async () => {
   const p = await openWorkbench();
   try {
     const tabNames = `JSON.stringify(window.WB.state().tabs.flat())`;
@@ -408,7 +408,7 @@ test.skipIf(needs('chrome', findChrome))('in a real browser: a path still being 
 // 16 Dec 2026, the owner's screenshots of a wide window and the window plan's audit: in a wide window the conversation, the
 // chat box and the status line share one centred column; under 1000 px the chat no longer takes the rail's 52 px from
 // the editor; an open Explorer keeps the code itself 420 px; a dragged width comes back once there is room again.
-test.skipIf(needs('chrome', findChrome))('in a real browser: one centred column in a wide window, and the editor keeps 420 px of code at every width', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: one centred column in a wide window, and the editor keeps 420 px of code at every width', async () => {
   const p = await openWorkbench();
   const size = (width) => p.on('Emulation.setDeviceMetricsOverride', { width, height: 860, deviceScaleFactor: 1, mobile: false });
   const edges = `(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), b = r('#body'), i = r('#items'), f = r('#pframe'), m = r('#modes .modes');

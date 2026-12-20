@@ -18,11 +18,13 @@ import { changedNote, changesText, printedFiles } from './seen.mjs';
 import { filesWithLinesShown } from './questions.mjs';
 import { toolInput } from './user-hooks.mjs';
 import { copyNote, keepOwnCopy } from './self.mjs';
+import { saveCheckpoint } from './checkpoint.mjs';
 import { readResults, testsFailed } from '../flows/results.mjs';
 import { tallies } from '../flows/llm.mjs';
 import { toolTiming } from './timing.mjs';
 import { autoCheck, checkerUse } from './auto-check.mjs';
 import { screenAccess } from '../tools/screen.mjs';
+import { computerReady } from '../tools/computer.mjs';
 import { nearParts, openPart, partFor, partsOf, readLadder } from './ladder.mjs';
 import { MAP_DIR } from '../tools/codemap.mjs';
 import { CUT } from '../tools/codeindex.mjs';
@@ -258,9 +260,9 @@ export class StepPart {
     // its vision is turned on first where it can be (visionOn: the window's reload, or coding -p's),
     // as when you attach one. Without it, Read says to ask you to attach it.
     if (call.name === 'Read' && !this.canSee && this.visionOn && needsSight(this.cwd, args)) { try { await this.visionOn(); } catch { /* Read says why it cannot see */ } }
-    if ((call.name === 'Screen' || (call.name === 'Browser' && args.action === 'shot')) && !this.canSee && this.visionOn) { try { await this.visionOn(); } catch { /* the picture goes with a line saying it cannot be seen */ } }
+    if ((call.name === 'Screen' || call.name === 'Computer' || (call.name === 'Browser' && args.action === 'shot')) && !this.canSee && this.visionOn) { try { await this.visionOn(); } catch { /* the picture goes with a line saying it cannot be seen */ } }
     // checks: the lsp helper also checks JSX, TypeScript and a page's scripts before an edit lands.
-    const env = { cwd: this.cwd, home: this.home, jobs: this.jobs, app: this.isHelper ? null : this.app ?? null, rulesSet: this.rulesSetUsed ?? 'local', notes: () => this.notesView(), rewrite: (abs) => this.readFiles.has(abs), agents: this.agentsOffered(), mcp: this.mcpOn(), permissionsNow: () => ({ mode: this.mode, rules: this.savedRules(), session: this.allowedPrefixes, self: this.selfOn(), own: this.ownOn() }), signal, maxResultChars: this.maxResultChars, bash: this.bash, read: this.model?.harness?.read, canSee: Boolean(this.canSee), onScreenSetup: () => this.emit('screen-setup', {}), web: { search: this.web?.search, key: () => searchKey(this.web?.search) }, request: this.turn?.request ?? '', searches: this.turn?.searches ?? [], blocked: this.hook('blocked'), workFolder: this.turn?.workFolder ?? null, checks: this.helpers.has('lsp'), setTodos: (t) => { this.todos = t; this.emit('todos', t); }, todos: () => this.todos, outsideOk: (name, abs) => this.mode === 'bypass' || this.desktopOpen(name, abs), askOutside: this.outsideAsker(signal) };
+    const env = { cwd: this.cwd, home: this.home, jobs: this.jobs, monitors: this.monitors ?? null, app: this.isHelper ? null : this.app ?? null, rulesSet: this.rulesSetUsed ?? 'local', notes: () => this.notesView(), rewrite: (abs) => this.readFiles.has(abs), agents: this.agentsOffered(), mcp: this.mcpOn(), permissionsNow: () => ({ mode: this.mode, rules: this.savedRules(), session: this.allowedPrefixes, self: this.selfOn(), own: this.ownOn() }), signal, maxResultChars: this.maxResultChars, bash: this.bash, read: this.model?.harness?.read, canSee: Boolean(this.canSee), onScreenSetup: (need) => this.emit('screen-setup', { need }), connectors: () => (this.isHelper ? null : this.connectorsNow()), web: { search: this.web?.search, key: () => searchKey(this.web?.search) }, request: this.turn?.request ?? '', searches: this.turn?.searches ?? [], blocked: this.hook('blocked'), workFolder: this.turn?.workFolder ?? null, checks: this.helpers.has('lsp'), setTodos: (t) => { this.todos = t; this.emit('todos', t); saveCheckpoint({ cwd: this.cwd, conversation: this.conversation, request: this.turn?.request ?? '', todos: t, steps: this.turn?.steps ?? 0 }); }, todos: () => this.todos, outsideOk: (name, abs) => this.mode === 'bypass' || this.desktopOpen(name, abs), askOutside: this.outsideAsker(signal), askSigning: this.signingAsker(signal) };
     // A new file goes to the Desktop unless the request says where (tools.mjs desktopDefault); a new code
     // file at the top of a code project is asked about once a message. AGENTIC_DESKTOP_DEFAULT=off: as before (the tests).
     // The page the request names, not read yet (Look before answering; 5 Oct 2026: asked to scrape a link, Qwen3.6
@@ -387,7 +389,7 @@ export class StepPart {
     const away = Boolean(at && !at.inside && (this.desktopOpen(call.name, at.abs) || this.attachedOpen?.(call.name, at.abs)));
     const inside = at ? at.inside || away : true;
     const rules = this.savedRules();
-    let d = decide(call.name, args, { mode: this.mode, allowedPrefixes: this.allowedPrefixes, inside, cwd: this.cwd, rules, rel: at?.realRel ? [at.rel, at.realRel] : at?.rel, self: this.selfOn(), own: this.ownOn() });
+    let d = decide(call.name, args, { mode: this.mode, allowedPrefixes: this.allowedPrefixes, inside, cwd: this.cwd, rules, rel: at?.realRel ? [at.rel, at.realRel] : at?.rel, self: this.selfOn(), own: this.ownOn(), connectors: this.isHelper ? null : this.connectorsNow() });
     // A saved skill (skill-write.mjs) comes with requests in every project: it asks each time, but in Bypass.
     if (prepared.skill && d.decision !== 'deny' && this.mode !== 'bypass') d = { decision: 'ask', once: true };
     // Your PreToolUse hook's answer (runTool): allow skips the question, ask asks; a hard stop still holds.
@@ -409,6 +411,7 @@ export class StepPart {
     // The screen while macOS does not allow pictures yet: no question first, straight to the
     // tool, which takes nothing and says how to set it up (/screen setup).
     if (call.name === 'Screen' && d.decision === 'ask' && !screenAccess()) d = { decision: 'allow' };
+    if (call.name === 'Computer' && d.decision === 'ask' && !computerReady(args.action)) d = { decision: 'allow' };
     if (d.decision === 'deny') {
       this.emit('tool', { id, name: call.name, ...shown, view: { kind: 'denied', message: d.reason }, error: true });
       const where = args.path ?? /^(.+?) is outside the project folder/.exec(String(d.reason))?.[1];
@@ -665,6 +668,26 @@ export class StepPart {
       this.emit('tool-ask', { id, name: 'Bash', ...shown });
       const answer = await this.ask({ id, name: 'Bash', args: { command }, prepared: {}, ...shown, once: true, outside: `Blocked: ${why}. Run it once outside the sandbox?` });
       return !signal?.aborted && (answer?.choice === 'yes' || answer?.choice === 'always');
+    };
+  }
+
+  // A commit the agent could not sign (tools/ssh.mjs signFailure: its key's passphrase is not in the Keychain, so the
+  // agent was not given it): one question with the line to run in the user's own Terminal, and Done runs the commit again
+  // (tools.mjs). The passphrase stays in their Terminal and the Keychain: it is never asked for here. Only where someone
+  // can answer: not a helper, not Don't ask; Bypass asks too, as this one needs the user's own hands.
+  signingAsker(signal) {
+    if (this.isHelper || typeof this.ask !== 'function' || this.mode === DONT_ASK) return null;
+    return async (key) => {
+      const id = `signing_${Date.now()}`;
+      const at = this.tilde(key);
+      const q = { question: `The commit could not be signed: this Mac's ssh agent does not hold ${at}. Run this once in your own Terminal (it asks for the key's passphrase and keeps it in the Keychain), then choose Done:\nssh-add --apple-use-keychain ${at}`, header: 'Signing', options: [{ label: 'Done', about: 'The key is loaded: run the commit again' }, { label: 'Not now', about: 'Leave the commit unmade' }], recommended: 0 };
+      const shown = { label: 'Ask', arg: 'Signing key not loaded' };
+      this.emit('tool-ask', { id, name: 'Ask', ...shown });
+      const answer = await this.ask({ id, name: 'Ask', args: this.ask.together ? { ...q, questions: [q] } : q, prepared: {}, ...shown });
+      const text = String(answer?.choice === 'answers' ? answer.answers?.[0] ?? '' : answer?.text ?? '').trim();
+      const yes = !signal?.aborted && answer?.choice !== 'no' && /^done\b/i.test(text);
+      this.emit('tool', { id, name: 'Ask', ...shown, view: yes ? { kind: 'answer', question: q.question, text } : { kind: 'declined', feedback: answer?.feedback }, error: !yes });
+      return yes;
     };
   }
 

@@ -23,6 +23,20 @@ import { callWords } from './call-words.mjs';
 import { menuModels, menuEfforts, menuLocal, menuHealth } from '../app/model-menu.mjs';
 import { sharedLine, takeOverId } from '../app/app-shared.mjs';
 import { attachFeed, readFeedLine } from '../agent/feed.mjs';
+import { copyToClipboard } from '../app/clipboard.mjs';
+import { withUndo } from '../app/edit-input.mjs';
+import { installedBrowsers } from '../tools/computer.mjs';
+
+// The chat box's + menu: its switches as the app's choices (panels-settings.mjs applyChoice), and what it shows: the
+// chat's connectors (agent.mjs connectorsNow), the browsers on this Mac, and whether the model can use them (the
+// Computer tool comes with a model that sees, on a Mac).
+const CONN_CHOICE = { browser: 'browser', screen: 'screen-conn', web: 'web-conn' };
+function connOf(self) {
+  try {
+    const c = self?.agent?.connectorsNow?.();
+    return c ? { ...c, browsers: installedBrowsers(), sees: Boolean(self.agent.screenOn?.()) } : null;
+  } catch { return null; }
+}
 
 // The question box as it stands (app-ask.mjs): every tab, the row you are on, the ticks, what you typed and the answers
 // so far (19 Nov 2026, the owner: "i also cant select the answer correctly"). Before, the window drew the request's
@@ -135,6 +149,9 @@ export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process
     else if (m.do === 'mode' && m.mode) { if (self.applyChoice) self.applyChoice('mode', m.mode); else self.setMode?.(m.mode); }
     // The sub agents pill beside the mode (4 Dec 2026): flips the switch as /subagents on | off does, with its note.
     else if (m.do === 'subagents') self.applyChoice?.('subagents', m.on === true ? 'on' : m.on === false ? 'off' : 'toggle');
+    // The chat box's + menu (19 Dec 2026): a connector's switch, as /browser on | off does, and the browser it works in.
+    else if (m.do === 'conn' && CONN_CHOICE[m.key]) self.applyChoice?.(CONN_CHOICE[m.key], m.on === true ? 'on' : m.on === false ? 'off' : 'toggle');
+    else if (m.do === 'browser-app' && m.app) self.applyChoice?.('browser-app', String(m.app));
     else if (m.do === 'resume' && m.id) {
       // the app's one gate (app-run.mjs canStartTurn: a reply, a ! command, /agents), which says why itself
       if (self.canStartTurn ? !self.canStartTurn() : self.agent?.busy) { if (!self.canStartTurn) self.flash?.('Wait for Agentic Coder to finish, or press esc first'); return; }
@@ -146,9 +163,22 @@ export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process
     else if (typeof m.do === 'string' && m.do.startsWith('conn-')) self.connectionsAct?.(m);
     // the ctx pop-up's sizes (panels-context.mjs setContextWindow)
     else if (m.do === 'ctx-set' && Number(m.n) > 0) self.setContextWindow?.(Number(m.n));
+    // A click in the window's prompt box puts the cursor there (17 Dec 2026, the owner: "let me click anywhere and have
+    // it start from there"): the box is a picture in the window, so the click says the place it landed on, and the box
+    // takes it as a key would. A highlight's copy is its own (17 Dec 2026: highlight text, it is on the Mac clipboard).
+    else if (m.do === 'cursor' && Number.isFinite(m.at) && self.setInput) {
+      self.setInput((p) => withUndo(p, { value: p.value, cursor: Math.max(0, Math.min(m.at | 0, p.value.length)), anchor: null }));
+    }
+    else if (m.do === 'copy' && typeof m.text === 'string' && m.text) copyToClipboard(m.text);
     // A click on a question's row or tab (9 Dec 2026): what was clicked, worked out against the question as it is now
     // (keys-pickers.mjs permPick), never ↑/↓ counted from the window's last screen.
     else if (m.do === 'pick') self.permPick?.(m);
+    // "try another server" on a step that has sent nothing past its usual time (16 Dec 2026): to its profile's backup,
+    // or on hearth sent again, where hearth's door picks the server (agent-model.mjs sendElsewhere). Once a step.
+    else if (m.do === 'elsewhere') {
+      if (self.agent?.sendElsewhere?.()) self.setLive?.((l) => ({ ...l, elsewhere: null }));
+      else self.flash?.('It has started answering: too late to send it elsewhere (esc stops it)');
+    }
     // the workbench's review, undo and commit message (bridge-wb.mjs), answered as { t: 'wbx-ai', id }
     else if (typeof m.do === 'string' && m.do.startsWith('wb-')) wbAct(self, m, send);
   }
@@ -260,7 +290,7 @@ export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process
         // a service that sends a tool call in one piece (steps-page.js 'whole'): since when it has been quiet, and the last reply's speed
         whole: Boolean(live.whole), lastTokenAt: live.lastTokenAt ?? null, wholeTps: live.wholeTps ?? null, readSecs: live.readSecs ?? null, queued: live.queued ?? null, room: live.room ?? null,
         // for the strip at the chat box (4 Dec 2026, the owner's pick): this step's tokens, its first word, what it reads first
-        stepTokens: live.streamTokens ?? 0, firstTokenAt: live.firstTokenAt ?? null, readTok: live.readTok ?? null,
+        stepTokens: live.streamTokens ?? 0, firstTokenAt: live.firstTokenAt ?? null, readTok: live.readTok ?? null, readSaved: Boolean(live.readSaved), readAll: Boolean(live.readAll), readWhy: live.readWhy ?? null, elsewhere: live.elsewhere ?? null, wasQueued: Boolean(live.wasQueued),
         // the helpers this request waits for, while they work (8 Dec 2026, the owner: the strip said "running 0:00 · 0
         // tokens" while an explore helper took its 30th step): each one's kind, since when, its steps, tokens and last step
         helpers: helpersOf(live.helpers) },
@@ -271,7 +301,7 @@ export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process
       perm, panel, full,
       // the model button's menu (model-menu.mjs) and the Chats list's "Shared with M2" line (app-shared.mjs)
       models: menuHealth(menuModels(self?.settings, self?.model), { state: app.modelState?.state, ctx: app.ctx, firstWordMs: live.firstTokenAt && live.stepStart ? live.firstTokenAt - live.stepStart : null }), local: menuLocal(self?.model), ...menuEfforts(self?.model, self?.agent?.thinking, self?.agent?.effort), shared: sharedLine(self?.settings),
-      mode: app.mode, subagents: app.subagents !== false, modelName: app.modelName, modelOff: Boolean(app.modelOff), starting: Boolean(app.starting), cwd: app.cwd, cwdShort: app.cwdShort,
+      mode: app.mode, subagents: app.subagents !== false, conn: connOf(self), modelName: app.modelName, modelOff: Boolean(app.modelOff), starting: Boolean(app.starting), cwd: app.cwd, cwdShort: app.cwdShort,
       model: modelNowOf(app.modelState),
       hold: Boolean(app.hold), start: app.hold ? { model: app.start?.model, effort: effortWords(knownOf(app.start).effort), cwd: app.start?.cwd, git: app.start?.git ?? null, recent: (app.start?.recent ?? []).slice(0, 12).map((r) => ({ id: r.id, title: String(r.title ?? '').replace(/\s+/g, ' ').slice(0, 140), updated: r.updated ?? null, turns: r.turns ?? 0, ...(r.mac ? { mac: r.mac } : {}), ...(r.openOn ? { openOn: r.openOn } : {}) })), convs: (app.start?.recent ?? []).length, theirs: (app.start?.recent ?? []).filter((r) => r.mac).length, memory: app.start?.memory ?? null } : null,
       queued: app.queued?.length ? app.queued.join(' · ') : null, notice: app.notice ?? null, tip: app.tip ?? null, usageText, usage, meter, acct: app.acct ?? null, files, todos, spend: app.spend ?? '', loopsBadge: app.loopsBadge ?? null,

@@ -182,7 +182,246 @@ const WEB_TOOL_DEFS = [
   },
 ];
 const webDefs = (web) => WEB_TOOL_DEFS.filter((d) => (d.name === 'WebSearch' ? web?.search : web?.fetch));
+// File operations beyond Read, List and Edit (the owner's ask, 18 Dec 2026: more tools, all on by
+// default): tools/fileops.mjs. Every path stays inside the project folder; a deletion always asks.
+export const FILE_TOOL_DEFS = [
+  {
+    name: 'CopyFile',
+    description: 'Copy one file inside the project (folders are not copied). The folders of the destination are made. Pass overwrite: true to replace a file already there.',
+    parameters: { type: 'object', properties: { from: str('The file to copy'), to: str('Where it goes'), overwrite: { type: 'boolean', description: 'true replaces a file already at to' } }, required: ['from', 'to'] },
+  },
+  {
+    name: 'MoveFile',
+    description: 'Move or rename one file inside the project (a mv). Never touches .git. Pass overwrite: true to replace a file already at the new place.',
+    parameters: { type: 'object', properties: { from: str('The file to move'), to: str('The new path'), overwrite: { type: 'boolean' } }, required: ['from', 'to'] },
+  },
+  {
+    name: 'DeleteFile',
+    description: 'Delete a file or, with recursive: true, a folder and everything in it. It always asks the user first. Never touches .git or the project folder itself.',
+    parameters: { type: 'object', properties: { path: str('The file or folder'), recursive: { type: 'boolean', description: 'true deletes a folder and everything in it' } }, required: ['path'] },
+  },
+  {
+    name: 'MakeDir',
+    description: 'Make a folder (mkdir -p): the folders above it are made too. Says so when it is already there.',
+    parameters: { type: 'object', properties: { path: str('The folder to make') }, required: ['path'] },
+  },
+  {
+    name: 'StatFile',
+    description: 'What a file or folder is: its kind, size, time it last changed, permissions and, for a text file, its lines. For checking a change landed.',
+    parameters: { type: 'object', properties: { path: str('The file or folder') }, required: ['path'] },
+  },
+  {
+    name: 'FindFile',
+    description: 'Find files by name: a word in the name, or a glob such as "**/*.test.mjs" (** crosses folders, * stays inside one). Faster than Search when you know the name, not the content.',
+    parameters: { type: 'object', properties: { pattern: str('A name, part of a name, or a glob'), path: str('Folder to look in, default "."'), type: { type: 'string', enum: ['file', 'dir'], description: 'Only files or only folders' } }, required: ['pattern'] },
+  },
+  {
+    name: 'DiffFiles',
+    description: 'The difference between two files as a unified diff (diff -u), for comparing two versions or checking what changed.',
+    parameters: { type: 'object', properties: { a: str('The first file'), b: str('The second file'), context: { type: 'integer', description: 'Lines of context around each change (default 3, at most 20)' } }, required: ['a', 'b'] },
+  },
+  {
+    name: 'ApplyPatch',
+    description: 'Apply a unified diff (as diff -u makes, a/ and b/ paths) to the project with patch. Pass check: true to test whether it applies without changing anything.',
+    parameters: { type: 'object', properties: { patch: str('The whole patch text'), strip: { type: 'integer', description: 'How many leading path parts to strip (default 1, as -p1)' }, check: { type: 'boolean', description: 'true only tests the patch (a dry run)' } }, required: ['patch'] },
+  },
+  {
+    name: 'TailFile',
+    description: 'The end of a log file (the last lines, with their numbers), or the lines of it matching a word. For a log a running program writes, which Read would page past.',
+    parameters: { type: 'object', properties: { path: str('The log file'), lines: { type: 'integer', description: 'How many of the last lines (default 20, at most 500)' }, find: str('A word: shows the lines of the file around it instead') }, required: ['path'] },
+  },
+  {
+    name: 'FileTree',
+    description: 'A tree of the folder (folders first, then files), a few levels deep. node_modules, .git and the rest are skipped. For seeing how a part of the project is laid out at a glance.',
+    parameters: { type: 'object', properties: { path: str('The folder, default "."'), depth: { type: 'integer', description: 'How many levels deep (default 3, at most 6)' } } },
+  },
+];
 
+// The git tools (the owner's ask, 18 Dec 2026): tools/git.mjs. They run git itself in the project
+// folder; the reads never change anything, a commit always asks (permissions.mjs), and none of
+// them pushes — a push is still Bash's (and the Send tool's).
+export const GIT_TOOL_DEFS = [
+  {
+    name: 'GitStatus',
+    description: 'Where the repo stands: the branch, what changed and what is untracked (git status --short). The first thing to run before changing a repo.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'GitDiff',
+    description: 'The changes in the working tree (git diff), or with staged: true those in the index (git diff --cached). Point at one file or folder with path.',
+    parameters: { type: 'object', properties: { staged: { type: 'boolean', description: 'true shows what is staged instead' }, path: str('One file or folder to limit the diff to') } },
+  },
+  {
+    name: 'GitLog',
+    description: 'The commits, newest first (hash, date, subject). n is how many (default 10, at most 100); path limits them to one file or folder.',
+    parameters: { type: 'object', properties: { n: { type: 'integer' }, path: str('One file or folder') } },
+  },
+  {
+    name: 'GitBlame',
+    description: 'Who last changed each line of a file, and when (git blame). lineStart and lineEnd narrow it to some lines.',
+    parameters: { type: 'object', properties: { path: str('The file'), lineStart: { type: 'integer' }, lineEnd: { type: 'integer' } }, required: ['path'] },
+  },
+  {
+    name: 'GitCommit',
+    description: 'Commit: with files (a list of paths) or all: true it stages first, then commits with the message. It always asks the user first (permissions.mjs). It never pushes.',
+    parameters: { type: 'object', properties: { message: str('The commit message'), files: { type: 'array', items: { type: 'string' }, description: 'Paths to stage and commit' }, all: { type: 'boolean', description: 'true stages every change (git add -A)' }, allowEmpty: { type: 'boolean' } }, required: ['message'] },
+  },
+  {
+    name: 'GitBranch',
+    description: 'Branches: list (the default), create (name, from base when given), switch (to it; create: true makes it first) or delete (force: true deletes an unmerged one).',
+    parameters: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'create', 'switch', 'delete'] }, name: str('The branch'), base: str('create: the commit or branch to start from'), create: { type: 'boolean', description: 'switch: make the branch if it is not there' }, force: { type: 'boolean', description: 'delete: delete an unmerged branch too' } } },
+  },
+  {
+    name: 'GitStash',
+    description: 'The stash: list, save (put the changes away; all: true includes untracked files, message names it), pop (bring the newest back) or drop (throw the newest away).',
+    parameters: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'save', 'pop', 'drop'] }, message: str('save: what to call it'), all: { type: 'boolean', description: 'save: include untracked files' } } },
+  },
+  {
+    name: 'GitRevert',
+    description: 'Undo one commit with a new one that reverses it (git revert --no-edit). ref is the commit to revert. It always asks first (it commits).',
+    parameters: { type: 'object', properties: { ref: str('The commit to revert, by its hash') }, required: ['ref'] },
+  },
+  {
+    name: 'GitWorktree',
+    description: 'Another working tree of the repo at another folder: list, add (path inside the project; branch puts it on a new branch) or remove (force: true with changes in it).',
+    parameters: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'add', 'remove'] }, path: str('add, remove: where the worktree goes, inside the project'), branch: str('add: the branch to put it on'), force: { type: 'boolean', description: 'remove: remove it with changes in it' } } },
+  },
+];
+// The terminal tools (the owner's ask, 18 Dec 2026): tools/shell.mjs. The ones that run go through
+// runCommand, the door Bash goes through, so the sandbox and the fences hold; CmdHistory reads the
+// user's own shell history, so it always asks.
+export const SHELL_TOOL_DEFS = [
+  {
+    name: 'ShellSession',
+    description: 'A shell (zsh) that lives between calls: start opens one (at most 3), send runs a command in it and answers with what it printed, read shows what is new since the last look, stop ends it. It keeps its place — a cd, an export, a REPL — so it is for work that needs state Bash (one command at a time) cannot hold.',
+    parameters: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'start', 'send', 'read', 'stop'] }, session: str('The session, such as sh1'), command: str('send: what to run in it'), cwd: str('start: the folder, inside the project') } },
+  },
+  {
+    name: 'RunScript',
+    description: 'Run a script file in the project (.sh with sh, .py with python3, .js/.mjs with node, .ts with bun, and anything executable), with args when it takes some. For a script the project keeps, not a one-line command (Bash is for that).',
+    parameters: { type: 'object', properties: { path: str('The script file'), args: { description: 'Arguments for it: a list, or a string' }, timeout: { type: 'integer', description: 'Seconds it may run (default 120, at most 600)' } }, required: ['path'] },
+  },
+  {
+    name: 'ListProcesses',
+    description: 'The processes running now (ps): pid, parent, cpu, memory, how long and the command. filter narrows them to those whose command holds a word.',
+    parameters: { type: 'object', properties: { filter: str('A word the command must hold') } },
+  },
+  {
+    name: 'KillProcess',
+    description: 'Stop a process: by pid, or by name (pkill, every process whose command holds it). signal is TERM (the default), INT, HUP or QUIT; force: true sends KILL. It always asks first (permissions.mjs).',
+    parameters: { type: 'object', properties: { pid: { type: 'integer' }, name: str('Every process whose command holds this'), signal: str('TERM (default), INT, HUP or QUIT'), force: { type: 'boolean', description: 'true sends KILL instead' } } },
+  },
+  {
+    name: 'PortTool',
+    description: 'The TCP ports something listens on (lsof): list shows them all; action free with port stops whatever holds that port (TERM, or KILL with force: true). For a dev server that will not let go of its port.',
+    parameters: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'free'] }, port: { type: 'integer', description: 'free: the port to free' }, force: { type: 'boolean', description: 'free: KILL instead of TERM' } } },
+  },
+  {
+    name: 'EnvTool',
+    description: 'The environment the commands run in: list shows every variable (the secret-looking ones stay hidden), get one, set one (commands run from now on see it) or unset one. For a variable a build or test needs.',
+    parameters: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'get', 'set', 'unset'] }, name: str('The variable'), value: str('set: its value') } },
+  },
+  {
+    name: 'Which',
+    description: 'Where a command is (command -v) and its version. For when a command is missing, or two versions are about.',
+    parameters: { type: 'object', properties: { name: str('The command, such as node or git') }, required: ['name'] },
+  },
+  {
+    name: 'WatchCmd',
+    description: 'Run a command again and again as a background job (every interval seconds, times times), so you can watch a flaky test or a slow build while you go on. Jobs shows what it printed and stops it.',
+    parameters: { type: 'object', properties: { command: str('What to run again and again'), interval: { type: 'integer', description: 'Seconds between runs (default 2)' }, times: { type: 'integer', description: 'How many runs (default 30, at most 500)' } }, required: ['command'] },
+  },
+  {
+    name: 'RetryCmd',
+    description: 'Run a command until it passes (tries times, delay seconds between), for a test that is flaky or a server that needs a moment. Answers with the first pass, or the last failure.',
+    parameters: { type: 'object', properties: { command: str('What to run until it passes'), tries: { type: 'integer', description: 'How many tries (default 3, at most 10)' }, delay: { type: 'integer', description: 'Seconds between tries (default 2)' }, timeout: { type: 'integer', description: 'Seconds each try may run (default 120)' } }, required: ['command'] },
+  },
+  {
+    name: 'CmdHistory',
+    description: 'The commands the user has typed in their shell (their history file), the last ones or those matching a word. It reads what they ever typed, so it always asks first. For what they ran before, when they ask.',
+    parameters: { type: 'object', properties: { find: str('A word the command must hold'), limit: { type: 'integer', description: 'How many of the last to show (default 30, at most 200)' } } },
+  },
+];
+// The debugging tools (the owner's ask, 18 Dec 2026): tools/debug.mjs. The ones that run go through
+// runCommand, as Bash does; the crash reports live outside the project, so they ask once, as the
+// Screen tool's do; the Debugger is the one stateful thing (one program at a time).
+export const DEBUG_TOOL_DEFS = [
+  {
+    name: 'LogTail',
+    description: 'The end of a log file, and what is new in it since the last look (follow: true waits a little for more). For a log a program writes while it runs, which Read cannot follow. find narrows to the lines holding a word.',
+    parameters: { type: 'object', properties: { path: str('The log file, inside or outside the project'), lines: { type: 'integer', description: 'The first look: how many of the last lines (default 30)' }, find: str('A word: only the new lines holding it'), follow: { type: 'boolean', description: 'true waits up to 3 s for new lines' }, wait: { type: 'integer', description: 'Or: how many seconds to wait for new lines (at most 10)' } }, required: ['path'] },
+  },
+  {
+    name: 'TraceRun',
+    description: 'Run a command with its steps traced: mode shell runs it under bash -x (every command it runs, shown); mode node adds Node\'s warnings and unhandled rejections to the command. For seeing where a script goes wrong.',
+    parameters: { type: 'object', properties: { command: str('What to run traced'), mode: { type: 'string', enum: ['shell', 'node'] }, timeout: { type: 'integer' } }, required: ['command'] },
+  },
+  {
+    name: 'EvalRepl',
+    description: 'Run one snippet of code (or one file of the project) and answer with what it printed: code is the snippet, run with bun (the default) or node; file runs a file in the project instead. For checking an idea, a value or a small behaviour without making a file.',
+    parameters: { type: 'object', properties: { code: str('The snippet to run'), file: str('Or: a file in the project to run'), runtime: { type: 'string', enum: ['bun', 'node'] }, timeout: { type: 'integer' } } },
+  },
+  {
+    name: 'NetworkLog',
+    description: 'A small proxy that logs the traffic a run makes: start it, run your commands with HTTP_PROXY and HTTPS_PROXY set to it (Bash or RunScript), then read shows what they sent. Plain HTTP is logged whole; HTTPS shows only its host and port (nothing is decrypted). One proxy at a time; stop ends it.',
+    parameters: { type: 'object', properties: { action: { type: 'string', enum: ['start', 'read', 'stop'] }, port: { type: 'integer', description: 'start: the port (default 8899)' } } },
+  },
+  {
+    name: 'Coverage',
+    description: 'Run the project\'s tests with coverage (bun test --coverage, or what package.json\'s test script is, with coverage added), or the test command you give. For how much of the code the tests touch.',
+    parameters: { type: 'object', properties: { test: str('The test command to run instead of the project\'s own'), timeout: { type: 'integer' } } },
+  },
+  {
+    name: 'Profiler',
+    description: 'Run a script under the CPU profiler (node --cpu-prof, or bun --cpu-prof) and say where the profile file is. For where a slow script spends its time.',
+    parameters: { type: 'object', properties: { script: str('The file to run'), runtime: { type: 'string', enum: ['node', 'bun'] }, args: { description: 'Arguments for it: a list, or a string' }, timeout: { type: 'integer' } }, required: ['script'] },
+  },
+  {
+    name: 'HeapProfile',
+    description: 'Run a script under Node\'s heap profiler (--heap-prof) and say where the profile file is. For what holds memory in a long run. Only Node has it.',
+    parameters: { type: 'object', properties: { script: str('The file to run'), args: { description: 'Arguments for it: a list, or a string' }, timeout: { type: 'integer' } }, required: ['script'] },
+  },
+  {
+    name: 'StackTrace',
+    description: 'The newest crash report of a program (macOS: ~/Library/Logs/DiagnosticReports), told as a story: what failed, the signal, and the faulting thread\'s frames. process narrows it to one program\'s reports. For a program that died quietly.',
+    parameters: { type: 'object', properties: { process: str('The program, such as node or MyApp') } },
+  },
+  {
+    name: 'CrashReport',
+    description: 'The crash reports on this Mac, newest first; with name, the newest one of that program parsed whole (what failed, where, its frames). For what crashed and why, after the fact.',
+    parameters: { type: 'object', properties: { name: str('The program whose newest report to parse'), limit: { type: 'integer', description: 'How many reports to list (default 10)' } } },
+  },
+  {
+    name: 'Reproduce',
+    description: 'A failing command, saved and replayed: save runs it once and keeps it (under the app\'s home, not the project); list shows the saved ones; run replays one and says whether it still fails; clear forgets one or all. For a bug you fix and must check: fix it, then run the saved case.',
+    parameters: { type: 'object', properties: { action: { type: 'string', enum: ['save', 'list', 'run', 'clear'] }, command: str('save: the command that fails'), note: str('save: a few words on the failure'), id: str('run, clear: the saved case, such as repro1'), timeout: { type: 'integer' } } },
+  },
+  {
+    name: 'BisectBug',
+    description: 'git bisect, guided: start with bad (the commit that fails) and good (one that passed), then mark each commit git lands on with good or bad, or hand it a test with run (a command that exits 0 on a good commit). log shows where it is; reset ends it. For which commit broke something.',
+    parameters: { type: 'object', properties: { action: { type: 'string', enum: ['start', 'good', 'bad', 'skip', 'run', 'log', 'reset'] }, bad: str('start: the commit or version that fails'), good: str('start: one that passed'), command: str('run: the test to judge each commit with') } },
+  },
+  {
+    name: 'Debugger',
+    description: 'A real debugger: start runs a program of the project under Node\'s or Bun\'s inspector (--inspect-brk) and stops it at its first line; continue resumes it, step steps (over, into or out), status says where it is, stop ends it. Breakpoint sets stops, InspectVar looks at variables while it is paused, WatchExpr watches them. One program at a time.',
+    parameters: { type: 'object', properties: { action: { type: 'string', enum: ['start', 'stop', 'status', 'continue', 'step'] }, script: str('start: the file to run'), runtime: { type: 'string', enum: ['node', 'bun'] }, port: { type: 'integer', description: 'start: the inspector port (default 9229)' }, args: { description: 'start: arguments for it: a list, or a string' }, kind: { type: 'string', enum: ['over', 'into', 'out'], description: 'step: which step' } } },
+  },
+  {
+    name: 'Breakpoint',
+    description: 'The breakpoints of the program under the Debugger: set (file and line, with condition when it should stop only then), list, clear (one by id, or all). The Debugger tool must have started the program first.',
+    parameters: { type: 'object', properties: { action: { type: 'string', enum: ['set', 'list', 'clear'] }, file: str('set: the file of the program'), line: { type: 'integer', description: 'set: the line to stop at, from 1' }, condition: str('set: stop only when this holds'), id: { type: 'integer', description: 'clear: the breakpoint' } } },
+  },
+  {
+    name: 'InspectVar',
+    description: 'Look at a variable or expression where the program under the Debugger is: in the scope it is paused in (a breakpoint or a step), else in its global scope. For what a variable holds at the moment it matters.',
+    parameters: { type: 'object', properties: { expression: str('What to look at: a variable, a.field, a call') }, required: ['expression'] },
+  },
+  {
+    name: 'WatchExpr',
+    description: 'Watch expressions across the pauses of the program under the Debugger: add one to watch it every read; a read answers with the value of the watched ones (or of the expressions you list) now. For how a value changes as it runs.',
+    parameters: { type: 'object', properties: { add: str('An expression to watch from now on'), expressions: { type: 'array', items: { type: 'string' }, description: 'Expressions to check once, instead of the watched ones' } } },
+  },
+];
 // A helper (a subagent) the model hands one piece of work to: it starts fresh (it sees none of
 // the conversation), works with its own tools, and only its report comes back. explore: it
 // reads only (files, the code search, the web); general: it may also edit and run commands,
@@ -231,6 +470,34 @@ const SCREEN_TOOL_DEF = {
   description: "Take a picture of the user's screen to look at: one app's window (app: its name, like Safari, Mail or TextEdit), or the whole screen (no app). It only looks; nothing is clicked or typed. When the user asks about an app, a window or what is on their screen, use this first: other apps' files are outside the project and cannot be read. If that app has no window open, the answer lists the apps that do. The user is asked before you see an app the first time.",
   parameters: { type: 'object', properties: { app: str("Optional: the app whose front window to look at (Safari, TextEdit, Google Chrome…); leave it out for the whole screen") }, required: [] },
 };
+// Send (tools/send.mjs, 17 Dec 2026, the owner: "so it can commit and push and send stuff to the factory"): push the
+// branch, open a pull request on the repo's own host and add its labels. Offered in a folder of a repo with an origin
+// (agent.mjs sendOn); it asks as a push does (permissions.mjs).
+export const SEND_TOOL_DEF = {
+  name: 'Send',
+  description: "Send this repo's work: push the branch, open a pull request on the repo's own host (GitHub or Gitea, from git's origin, with git's own sign-in; no gh needed) and add the labels the repo is set to get (git config agentic.send.labels; for hearth that is factory-ready, which is \"send it to the factory\"). It commits nothing: commit with Bash first, by path. A pull request already open from the branch is the one used. On the branch pull requests go into, it only pushes. Use it when the user says send it, open a pull request, or send it to the factory; then report the link it gives and stop. To set up signed commits with a key the user has, run coding powers signing <key> with Bash (never make a key).",
+  parameters: { type: 'object', properties: { title: str("Optional: the pull request's title (else the last commit's)"), body: str('Optional: what it changes and how it was tested (else the commits, one a line)'), base: str('Optional: the branch it goes into (else the repo\'s agentic.send.base, else its default branch)'), labels: { type: 'array', items: { type: 'string' }, description: "Optional: labels to add instead of the repo's own" } }, required: [] },
+};
+
+// Working in an app (tools/computer.mjs): Anthropic's computer use actions, in one app's front window. Offered with
+// the Screen tool; each app asks once (permissions.mjs Computer(App)), plan mode only looks.
+export const COMPUTER_TOOL_DEF = {
+  name: 'Computer',
+  description: "Work in one app on the user's Mac as a person would: look at its window, click, type, press keys, scroll and drag. Every call names the app (Safari, TextEdit, Simulator…): it is brought to the front, and the picture you get back is of its front window. Start with action screenshot; coordinates are [x, y] in the pixels of the last picture of that app, which comes back after every action. Use it for what only the app's own window can do (try a Mac app you built, a form, a simulator); for files, commands and web pages use the other tools. The terminal and password prompts are never worked in. The user is asked before you work in an app the first time.",
+  parameters: { type: 'object', properties: {
+    app: str('The app to work in, by name (its front window is used)'),
+    // The same list as computer.mjs COMPUTER_ACTIONS (computer.test.mjs keeps them in step).
+    action: { type: 'string', enum: ['screenshot', 'zoom', 'cursor_position', 'wait', 'left_click', 'right_click', 'middle_click', 'double_click', 'triple_click', 'mouse_move', 'left_click_drag', 'scroll', 'type', 'key'], description: 'screenshot first; zoom shows a part at full detail' },
+    coordinate: { type: 'array', items: { type: 'number' }, description: '[x, y] in the last picture, for clicks, mouse_move, scroll and the end of a drag' },
+    start_coordinate: { type: 'array', items: { type: 'number' }, description: 'For left_click_drag: [x, y] where the drag starts' },
+    text: str('For type: the text. For key: a key or combination ("Return", "cmd+s", "ctrl+shift+Tab"). For a click or scroll: modifier keys to hold ("shift", "cmd+shift")'),
+    scroll_direction: { type: 'string', enum: ['up', 'down', 'left', 'right'], description: 'For scroll' },
+    scroll_amount: { type: 'number', description: 'For scroll: how many wheel clicks (default 3)' },
+    repeat: { type: 'number', description: 'For key: how many times to press it (default 1)' },
+    region: { type: 'array', items: { type: 'number' }, description: 'For zoom: [x0, y0, x1, y1] in the last picture' },
+    duration: { type: 'number', description: 'For wait: seconds, up to 10' },
+  }, required: ['app', 'action'] },
+};
 // Agentic Coder itself (self.mjs; the owner's pick, 8 Oct 2026): offered only when the app works on
 // itself (Bypass permissions on the Claude API, permissions.mjs isSelf). command runs a slash command
 // as the user would type it; setting reads or changes one key of settings.json; restart starts the
@@ -272,10 +539,79 @@ const SEARCH_MANY = {
 // The tools of a way: 'app' (the default, as before) or 'model' (the tools above join them).
 // web: { search, fetch } (/web): the web tools join them.
 // agents: the Agent tool joins them (a helper's own list never has it); helpers: your own helper agents in it.
-// screen: the Screen tool joins them (a model that can look at pictures, on a Mac).
+// screen: the Screen tool joins them (a model that can look at pictures, on a Mac); computer: the Computer tool.
 // self: the App tool joins them (the app works on itself, permissions.mjs isSelf).
 // sizes: on hearth, the Agent tool with its three helpers (agentToolDef).
-export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, helpers = [], self = false, sizes = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : [])];
+// Waiting and watching (the owner's ask, 19 Dec 2026: "can we add monitoring tools to agentic coder? if it needs to wait
+// for tests, or websockets, etc"; their pick "Both, model picks"): tools/watch.mjs. WaitFor holds a step until something
+// is so; Monitor watches in the background and its matches are news, as a job's end is.
+export const WATCH_TOOL_DEFS = [
+  {
+    name: 'WaitFor',
+    description: 'Wait until something is so, instead of a sleep. for "job": a background job (Bash background, or Remote job) prints a line matching pattern, or ends (with its test counts); "port": something listens on port (host: localhost by default, an address or a machine by name; closed: true waits for it to close); "url": the address answers (status: the one wanted, else any below 400; pattern: its page holds it); "websocket": a ws:// address takes the connection, or sends a message matching pattern (send: a first message to it); "file": it appears, changes (changed: true), is gone (gone: true) or holds a line matching pattern; "process": a pid or every process named ends. It ends at timeout (seconds, default 120, at most 600), on esc, or when the user writes. To keep watching while you work, use Monitor.',
+    parameters: { type: 'object', properties: {
+      for: { type: 'string', enum: ['job', 'port', 'url', 'websocket', 'file', 'process'], description: 'What to wait for' },
+      job: str('job: the background job, such as job1'),
+      pattern: str('job, url, websocket, file: the line or message to wait for: words, or a /regular expression/'),
+      fresh: { type: 'boolean', description: 'job, file: only what is printed or written from now on counts' },
+      port: { type: 'integer', description: 'port: the port' },
+      host: str('port: where (localhost when left out; an address, or one of your machines by name)'),
+      closed: { type: 'boolean', description: 'port: wait until nothing listens there' },
+      url: str('url, websocket: the address (http(s):// or ws(s)://)'),
+      status: { type: 'integer', description: 'url: the status wanted, such as 200' },
+      send: str('websocket: a message to send once connected'),
+      path: str('file: the file'),
+      changed: { type: 'boolean', description: 'file: wait until it changes' },
+      gone: { type: 'boolean', description: 'file: wait until it is gone' },
+      pid: { type: 'integer', description: 'process: its pid' },
+      name: str('process: every process whose command holds this'),
+      timeout: { type: 'integer', description: 'Seconds to wait at most (default 120, at most 600)' },
+    }, required: ['for'] },
+  },
+  {
+    name: 'Monitor',
+    description: 'Watch something in the background while you work and after your reply. action start with source "job" (the new lines of a background job: Bash background or Remote job), "file" (lines added to a log), "url" (an address looked at every `every` seconds: its first answer and each change are news) or "websocket" (its messages). The lines that match pattern (every line without one) come to you as news, a batch every 2 s at most, and wake you after your reply. It ends after minutes (default 30) or max matches (default 100); action stop with its id ends it sooner, list shows them, read shows one\'s last matches. To wait once until something is so, use WaitFor.',
+    parameters: { type: 'object', properties: {
+      action: { type: 'string', enum: ['start', 'list', 'read', 'stop'] },
+      source: { type: 'string', enum: ['job', 'file', 'url', 'websocket'], description: 'start: what to watch' },
+      id: str('read, stop: the monitor, such as mon1 (stop: "all" stops every one)'),
+      job: str('source job: the job, such as job2'),
+      path: str('source file: the file'),
+      url: str('source url or websocket: the address'),
+      pattern: str('Only lines or messages that match: words, or a /regular expression/'),
+      every: { type: 'integer', description: 'source url: seconds between looks (default 15)' },
+      send: str('source websocket: a message to send once connected'),
+      from: { type: 'string', enum: ['now', 'start'], description: 'source job or file: lines from now on (default), or from its start' },
+      minutes: { type: 'integer', description: 'How long it watches (default 30, at most 240)' },
+      max: { type: 'integer', description: 'It ends after this many matches (default 100)' },
+    }, required: ['action'] },
+  },
+];
+// Your other machines (the owner's ask, 19 Dec 2026: "tools to talk to another machine? like my m4 and m2? over
+// tailscale?"; picks "1 · Full", "Both" ssh and the door, "Read freely, ask to change"): tools/remote.mjs.
+export const REMOTE_TOOL_DEF = {
+  name: 'Remote',
+  description: "Your other machines, over Tailscale and ssh with this Mac's saved keys. action machines: who they are (nicknames such as m2, online or not; check: true tries ssh on each). run: a command there (cwd: the folder there; at most timeout seconds, 600 at most, and stopping it here stops it there). read / write: a file there (~/… is its home; read numbers its lines, offset and limit page it). copy: a file or a folder between here and there, from → to, the far side written machine:path (\"m2:~/notes.txt\"). job: a command there in the background, a job here that Jobs, WaitFor and Monitor work on, and whose end you are told. task: hand a whole task to that Mac's Agentic Coder (prompt, folder there, mode plan, auto, edits or bypass): it works there on its own, a job here, and its answer comes to you when it ends. What only reads (machines, read, a command that only reads or runs tests, a task in plan mode) goes through; anything that changes something there asks the user each time. Not for this machine: use Bash and the other tools here.",
+  parameters: { type: 'object', properties: {
+    action: { type: 'string', enum: ['machines', 'run', 'read', 'write', 'copy', 'job', 'task'] },
+    machine: str('The machine: its nickname (m2), its name, or an address'),
+    command: str('run, job: the command to run there'),
+    cwd: str('run, job, read, write: the folder there to work in (~/… is its home)'),
+    path: str('read, write: the file there'),
+    offset: { type: 'integer', description: 'read: the first line, from 1' },
+    limit: { type: 'integer', description: 'read: how many lines (default 400)' },
+    content: str('write: the whole text of the file'),
+    append: { type: 'boolean', description: 'write: add to the end instead of replacing it' },
+    from: str('copy: what to copy: a path here, or machine:path'),
+    to: str('copy: where it goes: machine:path, or a path here'),
+    prompt: str('task: the task, as the user would write it to Agentic Coder there'),
+    folder: str('task: the project folder on that machine where it works'),
+    mode: { type: 'string', enum: ['plan', 'auto', 'edits', 'bypass'], description: 'task: its permission mode there (default auto; plan only reads)' },
+    timeout: { type: 'integer', description: 'run: seconds it may take (default 120, at most 600)' },
+    check: { type: 'boolean', description: 'machines: try ssh on each' },
+  }, required: ['action'] },
+};
+export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : [])];
 export const toolSchemas = (way = 'app', web = null, opts = {}) => toolDefs(way, web, opts).map((d) => ({ type: 'function', function: d }));
 
 // Other agents' names for a tool here that takes the same arguments (Claude Code's Glob, Grep and
@@ -323,4 +659,4 @@ export const HEARTH_WRITE_DEF = {
 };
 
 // A tool's definition, on either way (Read's own takes paths only on Model).
-export const defOf = (name, way = 'app') => [...toolDefs(way), ...WEB_TOOL_DEFS, SCREEN_TOOL_DEF, AGENT_TOOL_DEF, APP_TOOL_DEF].find((d) => d.name === name);
+export const defOf = (name, way = 'app') => [...toolDefs(way), ...WEB_TOOL_DEFS, SCREEN_TOOL_DEF, COMPUTER_TOOL_DEF, AGENT_TOOL_DEF, APP_TOOL_DEF, SEND_TOOL_DEF].find((d) => d.name === name);
