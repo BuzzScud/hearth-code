@@ -39,7 +39,7 @@ import { permissionsTable, runsGitPush, runsTests, splitCommand } from './permis
 import { APP_NOT, PART_DEFAULT, PART_MAX, WHOLE_MAX, oldSteps } from './tools-defs.mjs';
 import { findEdit, stripLineNumbers, syntaxError } from './tools-edit.mjs';
 import { missing, notThere, resolvePath, settlePath } from './tools-paths.mjs';
-import { cut, webFetch, webSearch } from './tools-web.mjs';
+import { cut, cutEnds, webFetch, webSearch } from './tools-web.mjs';
 // The biggest file Read and List read into memory (18 Nov 2026, the audit).
 const READ_WHOLE_MAX = 50_000_000;
 import { writeWhole } from './write-whole.mjs';
@@ -460,6 +460,9 @@ export async function execute(name, args, prepared, env) {
       };
     }
     case 'Bash': {
+      // On hearth a command's result is small as it comes in (agent.mjs bashResultChars): its start and its end, the whole saved.
+      const bmax = env.bashChars ? Math.min(max, env.bashChars) : max;
+      const cutB = (t) => (env.bashChars ? cutEnds(t, bmax) : cut(t, bmax));
       if (onOff(args.background)) return startJob(args, env, max);
       // Output lines and the timeout move with /effort (env.bash); a call's own timeout wins.
       const own = secsOf(args.timeout);
@@ -516,9 +519,9 @@ export async function execute(name, args, prepared, env) {
       if (bypass) { const out = r.lines.join('\n'); const hint = sshHint(out, { open: true, command: args.command }) || signHint(out); if (hint) r.lines.push(...hint.replace(/^\n/, '').split('\n')); }
       const body = r.lines.join('\n');
       const secs = `${Math.round(r.ms / 1000)} s`;
-      if (wait && env.heard.aborted && !env.signal?.aborted) return { text: `${body ? `${cut(body, max)}\n` : ''}(The wait ended early, after ${secs}: the user sent a message, which comes with this result. The rest of the command did not run: answer the user first, then run it again if it is still needed.)`, view: { kind: 'bash', code: r.code, lines: r.lines, ms: r.ms, timedOut: false, heard: true } };
+      if (wait && env.heard.aborted && !env.signal?.aborted) return { text: `${body ? `${cutB(body)}\n` : ''}(The wait ended early, after ${secs}: the user sent a message, which comes with this result. The rest of the command did not run: answer the user first, then run it again if it is still needed.)`, view: { kind: 'bash', code: r.code, lines: r.lines, ms: r.ms, timedOut: false, heard: true } };
       // Esc: the user stopped it. Not a failure of the command's own.
-      if (env.signal?.aborted) return { text: `${body ? `${cut(body, max)}\n` : ''}(Stopped by the user after ${secs}.)`, view: { kind: 'bash', code: r.code, lines: r.lines, ms: r.ms, timedOut: false, stopped: true } };
+      if (env.signal?.aborted) return { text: `${body ? `${cutB(body)}\n` : ''}(Stopped by the user after ${secs}.)`, view: { kind: 'bash', code: r.code, lines: r.lines, ms: r.ms, timedOut: false, stopped: true } };
       const loggedIn = login && loginAnswer(login, r);
       if (loggedIn) return { text: loggedIn.text, view: { kind: 'bash', code: 0, lines: [loggedIn.said], ms: r.ms, timedOut: false } };
       const took = timeoutMs >= 90_000 && timeoutMs % 60_000 === 0 ? `${Math.round(timeoutMs / 60_000)} minutes` : `${Math.round(timeoutMs / 1000)} s`;
@@ -531,10 +534,10 @@ export async function execute(name, args, prepared, env) {
       // Where a failed script stopped, with its lines (a traceback's "line 279 of <stdin>"), and the saved file.
       const where = failed && !r.timedOut ? failingLine(body, { body: heredocScript(args.command)?.body ?? null, saved: saved?.name ?? null, cwd: env.cwd }) : '';
       // Output too long to show: kept whole as SCRIPTS/out-<n>.txt, to Read in parts instead of running it again.
-      const kept = r.whole || body.length > max ? saveOutput(scripts ? outputWithScripts(r.whole ?? body) : r.whole ?? body, env.cwd) : null;
+      const kept = r.whole || body.length > bmax ? saveOutput(scripts ? outputWithScripts(r.whole ?? body) : r.whole ?? body, env.cwd) : null;
       const keptNote = kept ? `(The whole output, ${kept.lines.toLocaleString('en-US')} lines, is saved as ${kept.name}: Read it with offset and limit, or find, instead of running the command again.)` : '';
       const after = [ranOutside ? '(Run once outside the sandbox, after the user said yes.)' : '', where, failed ? tildeHint(body) : '', failed ? nodeHint(body) : '', saved ? savedNote(saved) : '', keptNote].filter(Boolean).join('\n');
-      return { text: cut(body || '(no output)', max) + status + (after ? `\n${after}` : ''), error: failed, view: { kind: 'bash', code: r.code, lines: r.lines, ms: r.ms, timedOut: r.timedOut, ...(ranOutside ? { outside: true } : {}), ...(diff ? { differs: true } : {}), ...(r.timedOut ? { after: took } : {}), ...(saved ? { saved: saved.name } : {}) }, ...(saved ? { saved } : {}) };
+      return { text: cutB(body || '(no output)') + status + (after ? `\n${after}` : ''), error: failed, view: { kind: 'bash', code: r.code, lines: r.lines, ms: r.ms, timedOut: r.timedOut, ...(ranOutside ? { outside: true } : {}), ...(diff ? { differs: true } : {}), ...(r.timedOut ? { after: took } : {}), ...(saved ? { saved: saved.name } : {}) }, ...(saved ? { saved } : {}) };
     }
     case 'Jobs': return jobsTool(args, env, max);
     case 'App': return appTool(args, env, max);

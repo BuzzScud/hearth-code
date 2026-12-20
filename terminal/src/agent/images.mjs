@@ -16,13 +16,20 @@ export const KEEP_IMAGES = 3;
 // screenshot is roughly this on Qwen and Gemma; the server's own count corrects it).
 export const IMAGE_TOKENS = 1100;
 
-// The pictures that still go with a request: the latest KEEP_IMAGES, counted from the end.
+// The pictures that still go with a request: the latest KEEP_IMAGES, counted from the end, of those not left out before.
+// A picture left out once stays a line (20 Dec 2026, the owner's pick "One version of a chat, always", from the prompt-size
+// report): the latest were counted afresh for each request, so a picture shown later, or one a trim took away, turned an
+// earlier message's pictures into lines and back again. Each turn changed the conversation from that message on and the
+// server read all of it again: that morning on hearth a chat that began with four screenshots went 83k, 115k, 83k, 116k,
+// 84k tokens in six minutes, a whole read each time (67-92 s). Now each picture left out is marked (dropped) on its message,
+// which the conversation keeps and saves, so it never goes again and the message stays the same from then on.
 export function keptImages(messages, keep = KEEP_IMAGES) {
   const kept = new Set();
   for (let i = messages.length - 1; i >= 0 && kept.size < keep; i--) {
     const imgs = messages[i]?.images ?? [];
-    for (let j = imgs.length - 1; j >= 0 && kept.size < keep; j--) if (imgs[j]?.data) kept.add(imgs[j]);
+    for (let j = imgs.length - 1; j >= 0 && kept.size < keep; j--) if (imgs[j]?.data && !imgs[j].dropped) kept.add(imgs[j]);
   }
+  for (const m of messages) for (const img of m?.images ?? []) if (img?.data && !kept.has(img)) img.dropped = true;
   return kept;
 }
 export const imageLabel = (img) => `[a picture shown earlier: ${img.path}${img.w ? ` (${img.w}×${img.h})` : ''}]`;

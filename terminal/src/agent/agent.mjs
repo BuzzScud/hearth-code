@@ -41,7 +41,7 @@ import { changedLines } from '../tools/edit.mjs';
 import { helpersOn } from './helpers.mjs';
 import { useOf } from './helper-models.mjs';
 import { Ledger } from './ledger.mjs';
-import { CHECK_INS, DOOR_REPLY, FULL, MAX_STEPS, RESULT_MAX, TRIM_AT, aboutTheCode, asksForWork, budgetFromEnv, helperPrompt, helperToolFilter, newConversation, systemNews } from './agent-said.mjs';
+import { BASH_SMALL, CHECK_INS, DOOR_REPLY, FULL, MAX_STEPS, RESULT_MAX, RESULT_SMALL, TRIM_AT, aboutTheCode, asksForWork, budgetFromEnv, helperPrompt, helperToolFilter, newConversation, systemNews } from './agent-said.mjs';
 export { MAX_CALLS, MCP_BACKS, THINK_BUDGET_SECS, STEP_DOWN_CAP, RESULT_MAX, filesNamed, isLooping, AUTO, asksTheUser, announcesNextStep, claimsAlreadyThere, asksForWork, aboutTheCode, fullPathsIn, filesInAnswer, CHECK_IT, looksGood, wantsCheck, missingParts, claimsAllGood, claimsFound, severalAsks, wantsDesktop, claimsDone, keyLines, namesAFix, KEEP_FROM, keptPart, keptWriteNote, CALL_MARK, beforeCall, leakedThinking, leakedCall, toolCallInText, bareCallInText, safeArgs, READ_TIP, CHECK_INS, helperPrompt, helperToolFilter, requestReminder, planReminder } from './agent-said.mjs';
 import { McpPart } from './agent-mcp.mjs';
 import { MemoryPart } from './agent-memory.mjs';
@@ -653,6 +653,11 @@ export class Agent extends EventEmitter {
   // A tool result's room: 15% of the context, at most RESULT_MAX characters. At a service's 262k
   // context one Read of a report page brought 142,000 characters (4 Oct 2026), and every step after was slow.
   get maxResultChars() { return Math.min(RESULT_MAX, Math.max(4000, Math.floor(this.ctx * 0.15 * 3.6))); }
+  // A tool's result on hearth (agent-said.mjs RESULT_SMALL, 20 Dec 2026): small as it comes in. A file you attach yourself
+  // keeps maxResultChars: only what the tools bring back is held to this.
+  smallResults() { return Boolean(canOf(this).tidiesLate) && !/^(off|0|false|no)$/i.test(String(process.env.AGENTIC_SMALL_RESULTS ?? 'on').trim()); }
+  get toolResultChars() { return this.smallResults() ? Math.min(this.maxResultChars, RESULT_SMALL) : this.maxResultChars; }
+  get bashResultChars() { return this.smallResults() ? Math.min(this.maxResultChars, BASH_SMALL) : null; }
 
   // What the focused paths (src/flows) need from the agent.
   flowContext(signal) {

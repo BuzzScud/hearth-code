@@ -122,6 +122,7 @@ export const SWITCHES = {
   AGENTIC_SESSIONS: { for: 'tests', about: 'off: the app runs in its own window, not inside a keeper.' },
   AGENTIC_SIGNIN_FOLLOW: { for: 'tests', about: '1: an MCP sign-in page is followed by the app itself.' },
   AGENTIC_SIGNIN_DAYS: { for: 'tests', about: 'Days an MCP sign-in is kept on this Mac before it is asked again (30).' },
+  AGENTIC_SMALL_RESULTS: { for: 'old', about: 'off: on hearth a tool result keeps the old room (30,000 characters) instead of about 1,500 tokens.' },
   AGENTIC_SPEND_PID: { for: 'process', about: 'The window a run\'s spending counts under.' },
   AGENTIC_SPINNER: { for: 'you', about: 'classic|bloom: the spinner\'s look.' },
   AGENTIC_SSH_BIN: { for: 'tests', about: 'A program standing in for ssh (the Remote tool, /machines).' },

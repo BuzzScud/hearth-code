@@ -186,7 +186,7 @@ test("on hearth the door's own count holds the cleanup line too (doorCap); elsew
 // 7 Dec 2026: a step was refused "That prompt is about 66,036 tokens with its reply" and the app summarized the conversation
 // away. Now a refusal by the door's count teaches the app its characters a token for the key (doorPer), the conversation is
 // tidied to that count, and the request goes again; a refusal that teaches nothing new falls to the summary, as before.
-test("a refusal by hearth's door's count teaches the app its count; the conversation is tidied and the request goes again", async () => {
+test("a refusal by hearth's door's count teaches the app its count; the notes start it over (or old output goes) and the request goes again", async () => {
   const url = 'http://127.0.0.1:9/door-refused';
   // a key held at 65,536 (its door says so: hearthWindow), as the 7 Dec refusal was
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, hearth: true, hearthWindow: 65536, model: 'hearth' });
@@ -198,7 +198,9 @@ test("a refusal by hearth's door's count teaches the app its count; the conversa
     a.messages.push({ role: 'tool', tool_call_id: `r${i}`, content: `part ${i}\n`.padEnd(28_000, 'z') });
   }
   a.ctxUsed = 50_000;
-  a.notesInPlace = async () => { throw new Error('no notes: old output frees enough'); };
+  // On hearth the notes come first (20 Dec 2026, "No trims in the middle of a chat"); these come out empty, so old output goes.
+  let notes = 0;
+  a.notesInPlace = async () => { notes++; return false; };
   const said = [];
   a.on('note', (e) => said.push(e.text));
   const chars = a.doorChars();
@@ -206,6 +208,7 @@ test("a refusal by hearth's door's count teaches the app its count; the conversa
   expect(await a.doorRefused('remote model server (employee.hearth.monster) 413: {"error":"Over the model\'s context window (context_length_exceeded): That prompt is about 66,036 tokens with its reply; this key\'s longest is 65,536."}', null)).toBe(true);
   expect(a.doorPer).toBeCloseTo(chars / 61_940, 5);
   expect(said[0]).toBe("hearth's door counts this conversation as about 61,940 tokens, more than the app did: tidying to its count and asking again.");
+  expect(notes).toBeGreaterThan(0);
   expect(said.some((t) => /^Trimmed old tool output/.test(t))).toBe(true);
   // the same count again teaches nothing new: the summary, as before; elsewhere, or a refusal of another kind, the same
   expect(await a.doorRefused('That prompt is about 66,036 tokens with its reply', null)).toBe(false);

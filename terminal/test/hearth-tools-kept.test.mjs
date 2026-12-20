@@ -118,10 +118,11 @@ test('each request says what the top of its prompt was: the same tools and instr
 });
 
 // Between messages (agent-room.mjs tidyBetween): elsewhere from 60% of the memory, where a service reads the tidied
-// conversation while you read; on hearth from TIDY_EARLY under the request's line (7 Dec 2026 night; no-rereads.test.mjs). A tidy
-// that changed it is read ahead even after an answer that didn't think (3 Dec 2026: 42 older runs of one command, about
-// 28k tokens, were dropped between messages and nothing read it ahead, so the next message waited for the whole read).
-test('on hearth a tidy between messages that changed the conversation says so, and what it changed is read ahead', async () => {
+// conversation while you read. On hearth nothing is changed between messages any more, however full (20 Dec 2026, the owner's
+// pick "No trims in the middle of a chat"; no-rereads.test.mjs): the next request writes its notes when the room runs out. A
+// read ahead, forced, still goes even after an answer that didn't think (3 Dec 2026: 42 older runs of one command, about 28k
+// tokens, were dropped between messages and nothing read it ahead, so the next message waited for the whole read).
+test('on hearth nothing is tidied between messages, however full; a forced read-ahead still goes', async () => {
   const { BETWEEN_LATE, LATE_AT, TIDY_EARLY, tokensOf } = await import('../src/agent/agent-said.mjs');
   const url = 'http://127.0.0.1:9/kept-tidy';
   setEndpoint(url, { remote: true, kind: 'ollama', ollama: true, hearth: true, model: 'hearth' });
@@ -148,12 +149,14 @@ test('on hearth a tidy between messages that changed the conversation says so, a
     expect(await early.tidyBetween()).toBe(false);
     expect(dropped(early)).toBe(0);
   }
-  // Nearly full, with older runs of the same command to drop: they go now (7 Dec 2026 night; from 5 Dec they stayed), and
-  // what changed is read ahead (agent-work.mjs forces it on hearth when the tidy changed the conversation).
+  // Nearly full, with older runs of the same command to drop: they stay (20 Dec 2026; from 7 Dec they went here, and the next
+  // message read the whole chat again). The conversation is exactly as it was.
   const late = make();
   fill(late, LATE_AT - BETWEEN_LATE + 0.02);
-  expect(await late.tidyBetween()).toBe(true);
-  expect(dropped(late)).toBeGreaterThan(0);
+  const before = JSON.stringify(late.messages);
+  expect(await late.tidyBetween()).toBe(false);
+  expect(dropped(late)).toBe(0);
+  expect(JSON.stringify(late.messages)).toBe(before);
   // read ahead: forced, it goes though the answer didn't think; not forced, as before
   const was = process.env.AGENTIC_WARM_NEXT;
   process.env.AGENTIC_WARM_NEXT = 'on';

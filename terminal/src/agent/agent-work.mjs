@@ -11,6 +11,7 @@ import { routeByRules } from '../flows/index.mjs';
 import { isFollowUp } from '../flows/words.mjs';
 import { isMemoryRequest } from './memory.mjs';
 import { IMAGE_TOKENS } from './images.mjs';
+import { LONG_CHAT, markLong, clearLong, longChatsWords } from './long-chats.mjs';
 import { SUBAGENTS_TIP } from './agent-notes.mjs';
 import { MCP_TOOL, callHint, isMcpCall, mcpCallInText } from './mcp.mjs';
 import { CALL_MARK, EXPLAIN, LOOK_TOOLS, MAX_CALLS, MCP_BACKS, READ_TIP, ROUND_NOTE, SAME_STEP, asksTheUserDirectly, goingRound, auto, bareCallInText, beforeCall, cutCallNote, kTok, keptPart, keptWriteNote, keyLines, safeArgs, toolCallInText, endsReply, OUTSIDE_RESULTS } from './agent-said.mjs';
@@ -191,6 +192,7 @@ export class WorkPart {
         await this.followProfile();
         this.turn.step = step;
         await this.fitContext(signal, { at: this.roomAt });
+        this.longChatCheck();
         const turn = await this.generate(signal);
         // Counted for the done line: each reply is a step; its thinking share
         // of the tokens is estimated from the characters it wrote.
@@ -534,7 +536,29 @@ export class WorkPart {
     // Tidied now if it needs it, then read ahead: an Ollama service reads the tidied conversation while you read.
     // On hearth a tidy that changed it is read ahead even after an answer that didn't think (agent-room.mjs tidyBetween).
     if (reason !== 'interrupted') { const tidied = await this.tidyBetween(); this.warmNext({ force: tidied && canOf(this).tidiesLate }); }
+    this.longChatDone();
     this.emit('turn-end', { reason, secs: (Date.now() - started) / 1000, steps: t.steps ?? 0, reads: (t.readsRun ?? 0) + (t.given ?? 0), readFirst: t.ranked?.files?.length ?? 0, thinkTokens: t.thinkTokens ?? 0, tokens: t.tokens ?? 0, stuckAsks: t.stuckAsks ?? 0, rereads: t.rereads ?? 0, rereadSecs: t.rereadSecs ?? 0, made: this.madeSummary() });
     return reason;
+  }
+
+  // A long chat on hearth says so while it works (long-chats.mjs, 20 Dec 2026, the owner's pick "Long chats no more than
+  // seats"), and the third at once is told, once a request, that it may push another off a fast seat. Not a helper (its
+  // chat is short and its own), not off hearth.
+  longChatId() { return `${process.pid}:${this.conversation ?? 'chat'}`; }
+  longChatCheck() {
+    if (this.isHelper || !canOf(this).tidiesLate) return;
+    const est = this.estNow();
+    if (!(est >= LONG_CHAT)) { if (this.longMarked) { clearLong(this.longChatId()); this.longMarked = false; } return; }
+    const others = markLong(this.longChatId(), { tokens: est });
+    this.longMarked = true;
+    if (others >= 2 && this.turn && !this.turn.toldLong) {
+      this.turn.toldLong = true;
+      this.emit('note', { text: longChatsWords(others), tone: 'warn' });
+    }
+  }
+  longChatDone() {
+    if (!this.longMarked) return;
+    clearLong(this.longChatId());
+    this.longMarked = false;
   }
 }
