@@ -49,6 +49,8 @@ test.skipIf(globalThis.needs('chrome', findChrome))('--from: each kept page clic
   side(out, 'before', [BAD, BAD], 0);
   side(out, 'after', [GOOD, BAD], 1);
   const r = run(['--from', out], home, docs);
+  // It has failed on GitHub's Macs now and then with no word why (exit 1 under node, 20 Dec 2026): say it here.
+  if (r.status !== 0) console.error(`bonsai-check --from ended with ${r.status}${r.signal ? ` (${r.signal})` : ''}:\n${r.stderr}\n${r.stdout}`);
   expect(r.status).toBe(0);
   expect(r.stdout).toContain('after 27 of 32 click checks, 1 of 2 runs pass · before 22 of 32 click checks, 0 of 2 runs pass · HOLDS');
   const sum = JSON.parse(readFileSync(join(out, 'summary.json'), 'utf8'));

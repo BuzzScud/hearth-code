@@ -3,7 +3,7 @@
 // opens the page in headless Chrome over its debugging connection and uses it with real clicks, typing and
 // keys: the button, the box in the middle with the page dimmed, Cancel, Save (the card at the top with its
 // title, first line and today's date), Escape, the notes again after reopening, dark mode, no script errors.
-// Nothing is installed: the Mac's Chrome, or the one Playwright keeps (AGENTIC_CHROME names another).
+// Nothing is installed: the Mac's Chrome, or the one Playwright keeps (HEARTH_CODE_CHROME names another).
 //   node click-check.mjs <notes.html>   one PASS or FAIL line per check, then the result; exit 1 on a FAIL.
 // No Chrome here: says so and exits 0 (the words-only checks still ran).
 // clickCheck(file) → { checks: [{ name, ok, more }], passed, total } or { skipped }; the Bonsai check
@@ -18,7 +18,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Where a headless Chrome is: as terminal/src/flows/layoutcheck.mjs findChrome (a check stands alone).
 export function findChrome() {
-  if (process.env.AGENTIC_CHROME) return existsSync(process.env.AGENTIC_CHROME) ? process.env.AGENTIC_CHROME : null;
+  // HEARTH_CODE_CHROME since 20 Dec 2026 (the app is hearth code); AGENTIC_CHROME, its name before, still counts.
+  const named = process.env.HEARTH_CODE_CHROME ?? process.env.AGENTIC_CHROME;
+  if (named) return existsSync(named) ? named : null;
   for (const a of ['Google Chrome', 'Chromium', 'Microsoft Edge', 'Brave Browser']) if (existsSync(`/Applications/${a}.app/Contents/MacOS/${a}`)) return `/Applications/${a}.app/Contents/MacOS/${a}`;
   for (const c of [join(homedir(), 'Library', 'Caches', 'ms-playwright'), join(homedir(), '.cache', 'ms-playwright')]) {
     let dirs = [];
