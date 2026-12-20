@@ -414,7 +414,9 @@ test('on hearth a step asked to go elsewhere before its first word is sent again
     a.on('waiting', (e) => waits.push(e.elsewhere));
     a.on('note', (e) => notes.push(e.text));
     const sent = a.send('hello');
-    for (let i = 0; i < 100 && !a.sendElsewhere; i++) await pause(20);
+    // the step is out and held before its first word (the fake has it), so "another server" has a first try to replace;
+    // pressed as soon as the button exists, it could beat the request out (19 Dec 2026: 1 request seen, not 2)
+    for (let i = 0; i < 100 && !(a.sendElsewhere && svc.chats().length); i++) await pause(20);
     expect(waits[0]).toBe('hearth');
     expect(a.sendElsewhere()).toBe(true);
     let_go();
