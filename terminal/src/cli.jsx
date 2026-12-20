@@ -124,7 +124,7 @@ function parse(argv) {
   // never hearth -p or a loop's run (they work where they were started), nor the copy a window or a background
   // session runs (its folder was picked already, and a restart inside it comes back there).
   if (!o.folder && !o.print && !process.env.HEARTH_CODE_WINDOW_CHILD && !process.env.HEARTH_CODE_IN_HOST) o.cwd = startFolderOf(loadSettings());
-  if (rest.length) o.prompt = rest.join(' ');
+  if (rest.length && !(rest.length === 1 && rest[0] === 'code')) o.prompt = rest.join(' '); // `hearth code` (the app's own name, since 20 Dec 2026) opens the app; the word alone is not a message
   return o;
 }
 
