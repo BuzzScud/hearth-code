@@ -4,12 +4,13 @@ import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkReport, citesOf, namesOf, proofBlock, recheckNote } from '../src/agent/helper-proof.mjs';
+import { checkReport, citesOf, namesOf, proofBlock, refutedMissing, recheckNote } from '../src/agent/helper-proof.mjs';
 
 const cwd = mkdtempSync(join(tmpdir(), 'agentic-proof-'));
 mkdirSync(join(cwd, 'src', 'app'), { recursive: true });
 writeFileSync(join(cwd, 'src', 'app', 'panel.mjs'), ['// The panel.', '', 'export const KEEP_DONE_MS = 6000;', '', 'export const shown = (list, now) => list.filter((h) => now - h.doneAt < KEEP_DONE_MS);', ''].join('\n'));
 writeFileSync(join(cwd, 'src', 'app', 'profiles.mjs'), ['// Profiles.', 'export function writeProfiles(data) {', '  return data;', '}', 'export function helpersTo(data, model) {', '  return { ...data, model };', '}', ''].join('\n'));
+writeFileSync(join(cwd, 'src', 'app', 'main.mjs'), ["import { writeProfiles, helpersTo } from './profiles.mjs';", '', 'writeProfiles({});', 'helpersTo({});', ''].join('\n'));
 
 test('cites in the shapes a report writes them, and the code names in it', () => {
   const r = 'KEEP_DONE_MS is at `src/app/panel.mjs:3`; see line 5 in panel.mjs, and profiles.mjs, line 5 (`helpersTo`). writeProfiles() writes it; `export const KEEP_DONE_MS = 6000`.';
@@ -33,6 +34,19 @@ test('the lines it cites, read from the files; a cite a few lines off shown wher
 
 test('a name with no cite is found where it is defined', () => {
   expect(checkReport('useHelperModel calls writeProfiles.', cwd).proof).toEqual(['src/app/profiles.mjs:2  export function writeProfiles(data) {']);
+});
+
+test('a review finding that says something the file has is refuted; one the file does not have goes through', () => {
+  // The three shapes the second opinion got wrong on 20 Dec 2026 (a "missing import/export" it read the file for nowhere):
+  expect(refutedMissing('src/app/panel.mjs: Missing export statement for `KEEP_DONE_MS` variable (it is defined but not exported).', cwd)).toBe(true);
+  expect(refutedMissing('main.mjs: Missing import statement for `writeProfiles` and `helpersTo` functions.', cwd)).toBe(true);
+  expect(refutedMissing('../../../tmp/x/src/app/nowhere.mjs: Missing export for `KEEP_DONE_MS`', cwd)).toBe(false); // a file the project does not have, under any name
+  // A finding the files do not back: the name is nowhere in the file, so it goes through as written.
+  expect(refutedMissing('src/app/panel.mjs: Missing definition for `saveProfileWithModel`', cwd)).toBe(false);
+  // Not a "missing" claim, or no name, or no file it can find: never refuted.
+  expect(refutedMissing('The loop in panel.mjs never ends.', cwd)).toBe(false);
+  expect(refutedMissing('Missing export for `KEEP_DONE_MS` somewhere.', cwd)).toBe(false);
+  expect(refutedMissing('src/app/panel.mjs: Missing export for it.', cwd)).toBe(false);
 });
 
 test('what the files do not have: a made-up function, a file not there, a line past the end', () => {
