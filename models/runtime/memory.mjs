@@ -23,12 +23,18 @@ export function macMemory() {
     const [total, swap, level] = execFileSync('sysctl', ['-n', 'hw.memsize', 'vm.swapusage', 'kern.memorystatus_vm_pressure_level'], { encoding: 'utf8' }).trim().split('\n');
     const get = vmStat();
     const s = /used = ([\d.]+)([KMG])/.exec(swap);
+    // Activity Monitor's own rows (20 Dec 2026, the window's memory box: mac-memory.mjs used, memOf): its free pages,
+    // cached files (file-backed and purgeable), app memory (anonymous less purgeable) and wired memory. Left out where
+    // vm_stat has no file-backed or anonymous count (an older macOS): the reading is then as before.
+    const fileBacked = get('File-backed pages'), anon = get('Anonymous pages'), purgeable = get('Pages purgeable');
+    const am = fileBacked > 0 && anon > 0 ? { free: get('Pages free'), cached: fileBacked + purgeable, app: Math.max(0, anon - purgeable), wired: get('Pages wired down') } : {};
     return {
       total: Number(total),
       avail: freeOf(get),
       compressed: get('Pages occupied by compressor'),
       swapUsed: s ? Number(s[1]) * { K: 2 ** 10, M: 2 ** 20, G: 2 ** 30 }[s[2]] : 0,
       level: Number(level) || 1,
+      ...am,
     };
   } catch { return null; }
 }

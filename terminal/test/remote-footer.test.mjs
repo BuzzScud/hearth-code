@@ -12,6 +12,7 @@ process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-rf-home
 process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { gaugesOf, gaugeLine, dropOrder, spark, bar, meterWords, textOf, widthOf } = await import('../src/app/remote-footer.mjs');
 const { footerParts, shortcutsOf, shortcutRows } = await import('../src/app/screen.jsx');
+const { macChip } = await import('../src/app/mac-memory.mjs');
 const { HOME } = await import('../../models/index.mjs');
 test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
@@ -21,14 +22,20 @@ const mac = { total: 16 * 2 ** 30, avail: 4.8 * 2 ** 30, level: 1 };
 const row = (width, o = {}) => footerParts({ mode: 'edits', notice: null, width, modelState: ms(), gauges: G, mac, ...o });
 const gaugesAt = (width, o) => textOf(row(width, o).gauges ?? []);
 
-test('gauges take the left side once there is a speed, each width keeping what fits; the Mac\'s memory and the cost meter are never there', () => {
+test('gauges take the left side once there is a speed, each width keeping what fits; the Mac\'s memory only in the room they leave, the cost meter never', () => {
   expect(gaugesAt(80)).toBe('↓41 tok/s  ctx ▰▰▱▱ 38%  GPU ▰▰▰▰ 100%');
   expect(gaugesAt(100)).toBe(`↓41 tok/s ${spark(G.speeds)}  ctx ▰▰▰▱▱▱▱▱ 38%  GPU ▰▰▰▰▰▰▰▰ 100%`);
   expect(gaugesAt(120)).toBe(`↓41 tok/s ${spark(G.speeds)}  1.2 s to first  ctx ▰▰▰▱▱▱▱▱ 38% of 128k  GPU ▰▰▰▰▰▰▰▰ 100%`);
   expect(row(120).label).toBe('● gpt-oss:120b');
   expect(row(160).label).toBe('● gpt-oss:120b on 203.0.113.7:60009'); // where it runs comes back with room
+  // and the memory chip with more room (20 Dec 2026), counted as drawn ("● Mac …"): still two cells clear of the gauges
+  const wide = row(180);
+  expect(wide).toMatchObject({ label: '● gpt-oss:120b on 203.0.113.7:60009', mac: macChip(mac) });
+  expect(2 + widthOf(wide.gauges) + 2).toBeLessThan(wide.labelAt.from);
+  expect(wide.labelAt.from - 1 + [wide.label, `● ${wide.mac}`, '⏵⏵ accept edits'].join(' · ').length).toBe(180 - 2);
   for (const w of [56, 80, 100, 120, 160]) {
     const p = row(w, { spend: '$0.03 this window' });
+    // The gauges and the model keep their room: the memory chip is the first to go, so up to 160 columns it is not there.
     expect([p.mac, p.spend]).toEqual(['', '']);
     expect(2 + widthOf(p.gauges) + 2).toBeLessThan(p.labelAt.from); // two cells clear of the right side
     expect(p.labelAt.to - p.labelAt.from + 1).toBe(p.label.length); // where a click lands (/mouse on)
@@ -36,12 +43,12 @@ test('gauges take the left side once there is a speed, each width keeping what f
 });
 
 test('before the first answer, and with a note, a tip or shell mode, the left says what it says today; a service that is not answering shows no gauges', () => {
-  expect(row(100, { gauges: null })).toMatchObject({ left: '? for shortcuts', gauges: null, mac: '' });
+  expect(row(100, { gauges: null })).toMatchObject({ left: '? for shortcuts', gauges: null, mac: macChip(mac) });
   expect(row(100, { notice: 'copied 3 lines' })).toMatchObject({ left: 'copied 3 lines', gauges: null });
   expect(row(100, { tip: 'Hit shift+tab to switch mode' }).gauges).toBe(null);
   expect(row(100, { inputMode: 'bash' }).gauges).toBe(null);
   const down = footerParts({ mode: 'edits', notice: null, width: 100, modelState: ms('down'), gauges: G, mac });
-  expect(down).toMatchObject({ gauges: null, label: '✗ 203.0.113.7:60009 is not answering', mac: '' });
+  expect(down).toMatchObject({ gauges: null, label: '✗ 203.0.113.7:60009 is not answering', mac: macChip(mac) });
 });
 
 test('a spill onto the CPU: GPU in amber with "rest on CPU", the chart amber too, and GPU the last gauge to go', () => {

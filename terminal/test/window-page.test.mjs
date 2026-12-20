@@ -213,6 +213,63 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// This Mac's memory beside the model's button (20 Dec 2026, the owner: "can we add a machine memory monitoring tool to
+// hearth code… design a memory metric box and add it to the right of the menu"): the share in use with five bars, in the
+// pressure's colour, a word when swap is in use or no reading comes; its card has Activity Monitor's rows and the last
+// readings; Escape, a click outside and the model's menu close it; the title bar's parts never meet, whatever the width.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the memory box sits right of the model\'s button, says the share in the pressure\'s colour, and opens a card with Activity Monitor\'s rows', async () => {
+  const p = await openPage();
+  try {
+    const mem = { total: 16, used: 11.73, pct: 73, app: 7.66, wired: 2.21, compressed: 1.22, cached: 3.81, swap: 0, pressure: 'fine' };
+    await p.say({ ...base, mem });
+    for (let i = 0; i < 40 && (await p.js(`document.getElementById('memb').hidden`)); i++) await Bun.sleep(50);
+    const box = () => p.js(`(() => { const b = document.getElementById('memb'), m = document.getElementById('mbtn'), rb = b.getBoundingClientRect(), rm = m.getBoundingClientRect();
+      return { text: b.textContent, cls: b.className, on: b.querySelectorAll('.mg i.on').length, gap: Math.round(rb.left - rm.right), mid: Math.round((rb.top + rb.bottom) / 2 - (rm.top + rm.bottom) / 2), h: Math.round(rb.height), word: !document.getElementById('memw').hidden }; })()`);
+    expect(await box()).toEqual({ text: '73%', cls: 'memb', on: 4, gap: 6, mid: 0, h: 28, word: false });
+    // the pressure's colour: tight amber; critical red, with swap named
+    await p.say({ ...base, mem: { ...mem, pct: 88, used: 14.1, pressure: 'tight' } });
+    expect(await box()).toMatchObject({ text: '88%', cls: 'memb warn' });
+    await p.say({ ...base, mem: { ...mem, pct: 97, used: 15.5, swap: 2.4, pressure: 'critical' } });
+    expect(await box()).toMatchObject({ text: '97%swap', cls: 'memb bad', on: 5, word: true });
+    // each reading between states (bridge.mjs 'mem') draws the box and adds to the card's last minutes
+    await p.js(`for (const pct of [40, 50, 60]) gotMem({ ...${JSON.stringify(mem)}, pct }, true)`);
+    expect(await box()).toMatchObject({ text: '60%', cls: 'memb', on: 3 });
+    // the card: under the box, inside the window, Activity Monitor's rows
+    const card = () => p.js(`(() => { const c = document.getElementById('memcard'); if (!c) return null; const r = c.getBoundingClientRect(), b = document.getElementById('memb').getBoundingClientRect();
+      return { vals: [...c.querySelectorAll('.sec .ln .v')].map((e) => e.parentElement.textContent), big: c.querySelector('.big').textContent, hd: c.querySelector('.hd').textContent, bars: c.querySelectorAll('.mhist i:not(.none)').length, inside: r.left >= 0 && r.right <= innerWidth, below: r.top >= b.bottom, open: document.getElementById('memb').getAttribute('aria-expanded') }; })()`);
+    await p.click('#memb');
+    expect(await card()).toEqual({ vals: ['App memory7.7 GB', 'Wired memory2.2 GB', 'Compressed1.2 GB', 'Cached files3.8 GB', 'Swap used0 GB'], big: '11.7 GB', hd: 'This Mac’s memorypressure fine', bars: 4, inside: true, below: true, open: 'true' });
+    // Escape closes it; a click outside too; the model's menu and the card never show together
+    await p.press('Escape', 27);
+    expect([await card(), await p.js(`document.getElementById('memb').getAttribute('aria-expanded')`)]).toEqual([null, 'false']);
+    await p.click('#memb');
+    expect(await card()).not.toBeNull();
+    const out = await p.js(`(() => { const r = document.getElementById('convo').getBoundingClientRect(), x = r.left + 24, y = r.bottom - 24; return { x, y, card: Boolean(document.elementFromPoint(x, y)?.closest('#memcard')) }; })()`);
+    expect(out.card).toBe(false); // the conversation's lower left, clear of the card
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.on('Input.dispatchMouseEvent', { type, x: out.x, y: out.y, button: 'left', clickCount: 1 });
+    await Bun.sleep(250);
+    expect(await card()).toBeNull();
+    await p.click('#memb');
+    await p.click('#mbtn');
+    expect([await card(), await p.js(`Boolean(document.getElementById('mdrop'))`), await p.js(`document.getElementById('memb').classList.contains('open')`)]).toEqual([null, true, false]);
+    await p.press('Escape', 27);
+    // no reading for 30 s: quiet, and it says so
+    await p.js(`S.memAt = Date.now() - 31000; paintMem()`);
+    expect(await box()).toMatchObject({ text: '—no reading', cls: 'memb stale', on: 0 });
+    await p.js(`gotMem(${JSON.stringify(mem)}, true)`);
+    // any width: the title bar's left, middle and right never meet, and the box stays right of the model's button
+    for (const width of [1340, 1100, 900, 760]) {
+      await p.on('Emulation.setDeviceMetricsOverride', { width, height: 860, deviceScaleFactor: 1, mobile: false });
+      await Bun.sleep(250);
+      const bar = await p.js(`(() => { const tb = document.getElementById('tb'), l = tb.querySelector('.l').lastElementChild.getBoundingClientRect(), r = tb.querySelector('.r').firstElementChild.getBoundingClientRect();
+        const mid = ['#aslot .abox', '#uslot > *', '#mbtn', '#memb'].map((q) => document.querySelector(q)?.getBoundingClientRect()).filter((e) => e && e.width);
+        return { leftOk: l.right + 8 <= Math.min(...mid.map((e) => e.left)), rightOk: Math.max(...mid.map((e) => e.right)) + 8 <= r.left, order: document.getElementById('memb').getBoundingClientRect().left >= document.getElementById('mbtn').getBoundingClientRect().right }; })()`);
+      expect(bar, 'at ' + width + ' px').toEqual({ leftOk: true, rightOk: true, order: true });
+    }
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // The reader's place holds while a part rolls up above them (17 Dec 2026, the owner: "it keeps jumping up and down").
 // The page's own anchorOf/restoreAnchor are used: the element under the top edge is remembered, the fold happens (a
 // part closing on its own 10 s after it ended), and the scroll is put back so the reader looks at the same row.

@@ -10,7 +10,7 @@ import { renderToString } from 'ink';
 import { printedOf, ItemFrame, PanelArea, panelOpen } from '../app/screen.jsx';
 import { usageChip, textOf } from '../app/usage-bar.mjs';
 import { ctxWord } from '../app/remote-models.mjs';
-import { pressureWord, used as macUsed } from '../app/mac-memory.mjs';
+import { pressureWord, used as macUsed, memOf } from '../app/mac-memory.mjs';
 import { gib } from '../../../models/index.mjs';
 import { AgentsView } from '../app/agents-view.jsx';
 import { LoopsView } from '../app/loops-view.jsx';
@@ -341,6 +341,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       // this window's loops, for the Loops page (bridge-loops.mjs)
       loops: loopsForWindow(self?.loopsRef?.current),
       stats: { ctxUsed: app.stats?.ctxUsed ?? null, ctx: app.ctx ?? null },
+      // this Mac's memory for the window's box (mac-memory.mjs memOf); between redraws each reading comes as 'mem'
+      mem: memOf(app.mac),
       // the last reply's changed files, for the workbench's review (bridge-wb.mjs)
       wbTurn: working ? null : wbTurn(self),
       // how the last request ended and the last problem since your last message, for the tab's colour (server.mjs alertOf)
@@ -376,7 +378,10 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   // The agent's event feed (agent/feed.mjs) beside the screen's state: each event as { t: 'feed', e }, so the window can
   // draw from the agent's own events rather than the terminal's drawing. → a function that stops it.
   const feed = (agent) => attachFeed(agent, (line) => { const e = readFeedLine(line); if (e) send({ t: 'feed', e }); });
-  return { publish, feed, close: () => { closed = true; clearTimeout(redial); try { sock.end(); } catch {} }, get open() { return open; } };
+  // A new reading of this Mac's memory (panels-machine.mjs, every 5 s): to the window's box at once, without a redraw.
+  // Only while the link is up: the next state carries the newest anyway.
+  const mem = (m) => { const v = open ? memOf(m) : null; if (v) send({ t: 'mem', mem: v }); };
+  return { publish, feed, mem, close: () => { closed = true; clearTimeout(redial); try { sock.end(); } catch {} }, get open() { return open; } };
 }
 
 // How the conversation stands since your last message (10 Dec 2026, the owner: "red for when there is an error or issue
