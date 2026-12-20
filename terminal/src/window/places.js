@@ -1,6 +1,6 @@
 // The window's places (11 Dec 2026, the owner's picks: one rail + tabs on top, the ~10 separate pages inside the window,
 // the Agents board, Review changes, the Git / Gitea panel and ⌘K; the design they called "perfect" is
-// ~/Desktop/designs/2026-12-11/agentic-coder-window-redesign/). The rail is the one place for every part of the app; the
+// ~/Desktop/designs/2026-12-11/hearth-code-window-redesign/). The rail is the one place for every part of the app; the
 // conversation tabs stay on top, over the chat and over each place; a click on a tab is the chat again. What each place
 // reads and does is the window server's (places.mjs, under /places/ with the window's key). Put into ui.html after its own
 // script (server.mjs), so it uses its names: S, T, send, run, keys, esc, svg, toast, goTab, newTab, newWindow …
@@ -623,7 +623,7 @@
     const ro = t.closest('[data-rvopen]'); if (ro) { placeGo('chat'); window.WB?.openFile?.(ro.dataset.rvopen); return; }
     const rv = t.closest('[data-rv]')?.dataset.rv;
     if (rv === 'reload') { loadReview(); return; }
-    if (rv === 'undo-all') { if (confirm('Undo every change that is not kept? A copy of each is kept first in ~/.agentic-coder/window/undone/.')) reviewAct({ op: 'undo-all' }); return; }
+    if (rv === 'undo-all') { if (confirm('Undo every change that is not kept? A copy of each is kept first in ~/.hearth-code/window/undone/.')) reviewAct({ op: 'undo-all' }); return; }
     if (rv === 'commit') { say((PL.review?.kept ?? []).length ? 'Commit the changes I kept (the staged ones) with a clear message; leave the rest as it is.' : 'Commit these changes with a clear message.'); return; }
     if (rv === 'pr') { say(((PL.review?.kept ?? []).length ? 'Commit the changes I kept (the staged ones)' : 'Commit these changes') + ' with a clear message, push this branch and open a pull request for it on ' + (PL.git?.remote?.kind ?? 'its remote') + ', then give me its link.'); return; }
     // Git

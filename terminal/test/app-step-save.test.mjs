@@ -22,7 +22,7 @@ test('a step is saved before the reply after it has ended: its tool result is on
   const answer = `export.mjs writes one line per trade. ${'It reads trades.json and prints a line for each. '.repeat(30)}That is all.`;
   const fake = await startFakeServer([{ tool: { name: 'List', args: { path: '.' } } }, { text: answer }], { delayMs: 15 });
   let during = null;
-  await runInPty({ cwd, env: { ...env, AGENTIC_STEP_SAVE_MS: '0' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  await runInPty({ cwd, env: { ...env, HEARTH_CODE_STEP_SAVE_MS: '0' }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' },
     { type: 'what is in this folder?' }, { key: 'enter' },
     { wait: 'export.mjs writes one line per trade' },

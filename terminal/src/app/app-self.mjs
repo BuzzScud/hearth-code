@@ -51,7 +51,7 @@ export function appBridge(self) {
       const w = self.updateRef.current;
       if (!w?.repo) return { error: 'This window does not run from the hearth code repo (the hearth command), so it cannot restart on new code.' };
       if (!canRestart()) return { error: 'This window was not started by the hearth command, so it cannot restart itself; tell the user to quit and start it again.' };
-      if (process.env.AGENTIC_BUILD) {
+      if (process.env.HEARTH_CODE_BUILD) {
         const mine = await notOnMain(w.repo, files).catch(() => []);
         if (mine.length) return { error: `${mine.length === 1 ? mine[0] : `${mine.length} files of the app (${mine.slice(0, 3).join(', ')}${mine.length > 3 ? ' …' : ''})`} ${mine.length === 1 ? 'is' : 'are'} not on GitHub's main yet, and the hearth command runs main only: commit and push to main, then restart (/update). To try it before that: bun run start in the repo.` };
       }

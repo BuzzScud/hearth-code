@@ -7,8 +7,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-truth-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-truth-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { execute } = await import('../src/agent/tools.mjs');
 const { definitionSpan, definitionsAt, DEF_MAX } = await import('../src/tools/definition.mjs');
 const { fillBase, hideBase, realBase, BASE_MARKS } = await import('../src/agent/design-system.mjs');
@@ -56,7 +56,7 @@ function codeFile() {
 }
 
 test('Read with find: a hit on the line that defines the name brings the whole definition, its comments too', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-truth-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-truth-'));
   const lines = codeFile();
   writeFileSync(join(cwd, 'code.mjs'), `${lines.join('\n')}\n`);
   const read = (find) => execute('Read', { path: 'code.mjs', find }, {}, { cwd, request: '' });
@@ -95,7 +95,7 @@ test('where a definition ends: braces with strings left out, Python by its inden
 });
 
 const designDir = () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-truth-design-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-truth-design-'));
   mkdirSync(join(dir, 'bank'), { recursive: true });
   writeFileSync(join(dir, 'bank', 'base.css'), '/* the bank\'s base */\n:root { --paper: #f7f6f2; }\n.card { padding: 20px; }\n\ntable { width: 100%; }\nth, td { padding: 10px 12px; }\n.toast { position: fixed; opacity: 0; }\n.toast.show { opacity: 1; }\n');
   return dir;
@@ -123,14 +123,14 @@ test('the base styles: the app fills them in between the marks, one line, read f
   expect(r.html).toContain(realBase(old, r.html));
   // No marks, or no base.css: nothing.
   expect(fillBase('<style>.a{}</style>', { dir })).toBeNull();
-  expect(fillBase(page, { dir: mkdtempSync(join(tmpdir(), 'agentic-truth-none-')) })).toBeNull();
+  expect(fillBase(page, { dir: mkdtempSync(join(tmpdir(), 'hearth-code-truth-none-')) })).toBeNull();
 });
 
 test('a page saved with the marks gets the base styles at once, and the model is told so once', async () => {
   const dir = designDir();
-  const prev = process.env.AGENTIC_DESIGN_DIR;
-  process.env.AGENTIC_DESIGN_DIR = dir;
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-truth-page-'));
+  const prev = process.env.HEARTH_CODE_DESIGN_DIR;
+  process.env.HEARTH_CODE_DESIGN_DIR = dir;
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-truth-page-'));
   const page = `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><style>\n${BASE_MARKS}\n</style></head><body><div class="card">Hi</div></body></html>`;
   const fake = await startFakeServer([{ tool: { name: 'Write', args: { path: 'page.html', content: page } } }, { text: 'Saved.' }]);
   try {
@@ -141,7 +141,7 @@ test('a page saved with the marks gets the base styles at once, and the model is
     expect(result).toBeTruthy();
   } finally {
     await fake.close();
-    if (prev === undefined) delete process.env.AGENTIC_DESIGN_DIR; else process.env.AGENTIC_DESIGN_DIR = prev;
+    if (prev === undefined) delete process.env.HEARTH_CODE_DESIGN_DIR; else process.env.HEARTH_CODE_DESIGN_DIR = prev;
   }
 });
 
@@ -189,7 +189,7 @@ test('a request that asks how many steps it took gets the app\'s own count with 
   expect(asksForCount('what is the tool call count?')).toBe(true);
   expect(asksForCount('add steps to the wizard')).toBe(false);
   expect(stepCountLine(3, 5, 1)).toBe("(hearth code's own count so far: 3 steps (each reply of yours is one: your next reply, the answer too, is step 4) and 5 tool calls (1 of them TodoWrite). When you say how many steps you took, give both numbers from this count, never a count of your own.)");
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-truth-count-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-truth-count-'));
   writeFileSync(join(cwd, 'a.txt'), 'hello\n');
   const run = async (request) => {
     const fake = await startFakeServer([

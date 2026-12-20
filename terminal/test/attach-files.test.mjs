@@ -17,14 +17,14 @@ const R = await import('../src/app/attach-read.mjs');
 const { droppedFiles, pathsOnly } = await import('../src/agent/images.mjs');
 const { expandMentions } = await import('../src/app/app-common.mjs');
 
-const dir = mkdtempSync(join(tmpdir(), 'agentic-attach-files-'));
+const dir = mkdtempSync(join(tmpdir(), 'hearth-code-attach-files-'));
 const fresh = () => ({ n: 0, files: new Map(), info: new Map() });
 const esc = (p) => p.replace(/ /g, '\\ ');
 
 // An Excel workbook made by hand: two sheets (one name with &), shared strings (one in two runs),
 // a date style, a formula with its saved value, a TRUE, an inline string, a gap row and a gap column.
 function workbook(file) {
-  const d = mkdtempSync(join(tmpdir(), 'agentic-xlsx-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-xlsx-'));
   const put = (rel, text) => { mkdirSync(join(d, rel, '..'), { recursive: true }); writeFileSync(join(d, rel), `<?xml version="1.0"?>${text}`); };
   const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
   const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -113,7 +113,7 @@ test('a Word file\'s text by textutil; a zip\'s names; a folder walked in order,
 });
 
 test.skipIf(needs('pictures', media.mediaTool))('a drop of every kind: chips at once, each copied but the folder, cards that say what each holds from Quick Look\'s own thumbnail; words with a path keep it', () => {
-  const src = mkdtempSync(join(tmpdir(), 'agentic-drop-'));
+  const src = mkdtempSync(join(tmpdir(), 'hearth-code-drop-'));
   const book = workbook(join(src, 'budget.xlsx'));
   const doc = wordFile(join(src, 'memo.docx'), 'Quarterly notes\nRevenue up 4%\n');
   const csv = join(src, 'data set.csv');
@@ -147,7 +147,7 @@ test.skipIf(needs('pictures', media.mediaTool))('a drop of every kind: chips at 
 });
 
 test.skipIf(needs('pictures', media.mediaTool))('what the model gets: text numbered, a Word file\'s and a workbook\'s text, a zip\'s and a folder\'s list, a film by name; where each came from; what it may read', () => {
-  const src = mkdtempSync(join(tmpdir(), 'agentic-model-'));
+  const src = mkdtempSync(join(tmpdir(), 'hearth-code-model-'));
   const book = workbook(join(src, 'budget.xlsx'));
   const doc = wordFile(join(src, 'memo.docx'), 'Quarterly notes\nRevenue up 4%\n');
   const csv = join(src, 'data.csv');
@@ -179,7 +179,7 @@ test.skipIf(needs('pictures', media.mediaTool))('what the model gets: text numbe
 });
 
 test('a big one sends its first part and says where the rest is: a log by lines, a Word file\'s text saved beside the attachments', () => {
-  const src = mkdtempSync(join(tmpdir(), 'agentic-big-'));
+  const src = mkdtempSync(join(tmpdir(), 'hearth-code-big-'));
   const log = join(src, 'server.log');
   writeFileSync(log, Array.from({ length: 5000 }, (_, i) => `line ${i + 1}`).join('\n'));
   const f = R.fileForModel(log, { token: '[File #1]', shown: '~/server.log', maxChars: 100_000 });
@@ -207,9 +207,9 @@ test('the model reads a dropped file where it is, outside the project; it may no
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
   const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-fence-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-fence-'));
   writeFileSync(join(cwd, 'a.txt'), 'inside\n');
-  const away = mkdtempSync(join(tmpdir(), 'agentic-away-'));
+  const away = mkdtempSync(join(tmpdir(), 'hearth-code-away-'));
   const dropped = join(away, 'dropped.csv');
   const other = join(away, 'other.csv');
   writeFileSync(dropped, 'secret,of,the,drop\n');

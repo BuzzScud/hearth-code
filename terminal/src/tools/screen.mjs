@@ -6,7 +6,7 @@
 // takes it, so nothing new is installed. Which apps the model may look at is
 // asked in permissions.mjs (Screen(App) rules), once per app.
 //
-// AGENTIC_SCREEN_FAKE=<folder> stands in for the screen (the tests, the
+// HEARTH_CODE_SCREEN_FAKE=<folder> stands in for the screen (the tests, the
 // preview): access.txt says yes or no, windows.json is the window list, and
 // <id>.png / screen.png are the pictures.
 import { copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { mediaTool, mediaToolBuilt, preparedImage } from './media.mjs';
 
-const fake = () => process.env.AGENTIC_SCREEN_FAKE || null;
+const fake = () => process.env.HEARTH_CODE_SCREEN_FAKE || null;
 const helper = (args) => {
   const r = spawnSync(mediaTool(), args, { encoding: 'utf8', timeout: 15_000 });
   if (r.status !== 0) throw new Error(String(r.stderr || r.error?.message || 'the screen helper failed').trim().split('\n')[0]);
@@ -80,7 +80,7 @@ export function takeScreen({ app } = {}) {
     return { error: `No window of "${app}" is open. ${open.length ? `Apps with a window open now: ${open.join(', ')}.` : 'No app has a window open.'}` };
   }
   const f = fake();
-  const out = join(tmpdir(), `agentic-screen-${process.pid}-${Date.now()}.png`);
+  const out = join(tmpdir(), `hearth-code-screen-${process.pid}-${Date.now()}.png`);
   try {
     if (f) copyFileSync(join(f, win ? `${win.id}.png` : 'screen.png'), out);
     else {

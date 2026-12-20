@@ -37,7 +37,7 @@ test('a call is kept under what the stand-in works out from its own words', () =
 test('the calls run beside each other, each once, and the folder goes when done', async () => {
   const ran = [];
   const look = await prepareLooks('ps aux | head; ps aux | wc -l; top -l 1 -n 5; top', {
-    base: mkdtempSync(join(tmpdir(), 'agentic-look-test-')),
+    base: mkdtempSync(join(tmpdir(), 'hearth-code-look-test-')),
     run: async (file, args) => { ran.push([file, ...args]); return { status: 0, stdout: `${file}\n`, stderr: '' }; },
   });
   expect(ran).toEqual([['/bin/ps', 'aux'], ['/usr/bin/top', '-l', '1', '-n', '5']]);
@@ -49,7 +49,7 @@ test('the calls run beside each other, each once, and the folder goes when done'
 });
 
 test.if(mac)('inside the sandbox ps and top answer as they would outside it, in Bypass and in the fence', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-look-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-look-'));
   for (const sandbox of [{ open: true }, {}]) {
     const r = await runCommand(`ps -p ${process.pid} -o pid= | tr -d ' '; ps aux | wc -l`, { cwd, sandbox });
     expect([sandbox, r.fenced, r.code, r.lines[0]]).toEqual([sandbox, true, 0, String(process.pid)]);

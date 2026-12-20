@@ -6,8 +6,8 @@ import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-opening-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-opening-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { openingRead, OPENING_COMMITS } = await import('../src/agent/opening.mjs');
 const { openMemory, applyChanges, memoryDirs, factsInFull } = await import('../src/agent/facts.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
@@ -22,9 +22,9 @@ const git = (cwd, ...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.em
 
 let home, repo, saved;
 beforeEach(() => {
-  saved = process.env.AGENTIC_OPENING;
-  delete process.env.AGENTIC_OPENING;
-  home = mkdtempSync(join(tmpdir(), 'agentic-opening-'));
+  saved = process.env.HEARTH_CODE_OPENING;
+  delete process.env.HEARTH_CODE_OPENING;
+  home = mkdtempSync(join(tmpdir(), 'hearth-code-opening-'));
   repo = join(home, 'work', 'shop');
   mkdirSync(join(repo, 'src'), { recursive: true });
   writeFileSync(join(repo, 'src', 'cart.mjs'), 'export const total = (xs) => xs.reduce((a, b) => a + b, 0);\n');
@@ -39,7 +39,7 @@ beforeEach(() => {
   applyChanges(you, { add: [{ kind: 'you', text: 'The user wants the answer first, then the details, in plain words, and a long sentence that would be cut in the short lines of the prompt is here whole.' }] });
   applyChanges(project, { add: [{ text: 'The tests run with node --test from the repo top.' }, { text: 'Created cart.html on the Desktop.' }] });
 });
-afterEach(() => { if (saved === undefined) delete process.env.AGENTIC_OPENING; else process.env.AGENTIC_OPENING = saved; });
+afterEach(() => { if (saved === undefined) delete process.env.HEARTH_CODE_OPENING; else process.env.HEARTH_CODE_OPENING = saved; });
 
 test('the memory in full, each fact with its kind and day; an event left out', () => {
   const m = factsInFull(repo, { home });
@@ -114,12 +114,12 @@ test('the agent: once a conversation on the remote set, as a List step it did no
     a.messages.find((m) => m.opening).content = '[older output removed to save space: …]';
     await a.send('one more thing');
     expect(a.messages.filter((m) => m.opening)).toHaveLength(2);
-    // The local set, and AGENTIC_OPENING=off: none.
+    // The local set, and HEARTH_CODE_OPENING=off: none.
     const l = new Agent({ url: fake.url, model: local, cwd: repo, system: systemPrompt({ cwd: repo, git: 'g' }), memory: { home, recall: false }, home, flows: false, verify: false });
     await l.send('what does total do?');
     expect(l.messages.some((m) => m.opening)).toBe(false);
     expect(l.said()).toBe(l.messages.length); // on this Mac the count is what it always was
-    process.env.AGENTIC_OPENING = 'off';
+    process.env.HEARTH_CODE_OPENING = 'off';
     const off = new Agent({ url: fake.url, model: remote, cwd: repo, system: systemPrompt({ cwd: repo, git: 'g' }), memory: { home, recall: false }, home, flows: false, verify: false });
     await off.send('what does total do?');
     expect(off.messages.some((m) => m.opening)).toBe(false);
@@ -164,7 +164,7 @@ const sentTo = async (model) => {
 const YOU = 'a long sentence that would be cut in the short lines of the prompt is here whole.';
 const PROJECT = 'The tests run with node --test from the repo top.';
 const settingsFile = () => {
-  if (HOME === join(homedir(), '.agentic-coder')) throw new Error('not in a throwaway home: settings.json would be the real one');
+  if (HOME === join(homedir(), '.hearth-code')) throw new Error('not in a throwaway home: settings.json would be the real one');
   return join(HOME, 'settings.json');
 };
 const withSetting = async (v, fn) => { writeFileSync(settingsFile(), JSON.stringify({ memoryToRemote: v })); try { return await fn(); } finally { rmSync(settingsFile(), { force: true }); } };

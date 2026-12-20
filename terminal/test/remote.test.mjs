@@ -9,9 +9,9 @@ import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { startFakeServer } from './fake-server.mjs';
 
-// A throwaway home before the models part is loaded (it reads AGENTIC_HOME once): nothing here reaches the real ~/.agentic-coder.
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-remote-home-'));
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
+// A throwaway home before the models part is loaded (it reads HEARTH_CODE_HOME once): nothing here reaches the real ~/.hearth-code.
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-remote-home-'));
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 // Nor the shell's own Claude key (22 Nov 2026: run from a shell that has ANTHROPIC_API_KEY, the form's key row read
 // "ANTHROPIC_API_KEY", not "none", and the form test failed there on every commit).
 delete process.env.ANTHROPIC_API_KEY;
@@ -19,7 +19,7 @@ const { streamChat, openaiBody, refusedField } = await import('../src/agent/clie
 const { decide, complete } = await import('../src/flows/llm.mjs');
 const { setEndpoint, dropEndpoint, MODELS, GENERIC_REMOTE, HOME } = await import('../../models/index.mjs');
 const { openForm, rowsOf, moveRow, startEdit, editField, pasteField, commitEdit, toProfile, formWarning, connectionChanged, showValue, rowNote, rowChanged, modelChoices, savePlan, remotesOf, remoteChoices, withTest, openModelPick, movePick, commitPick, closePick } = await import('../src/app/remote-form.mjs');
-test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.agentic-coder')); });
+test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
 const drain = async (it) => { const out = []; for await (const ev of it) out.push(ev); return out; };
 
@@ -481,7 +481,7 @@ test('the agent connects again only when the connection broke: a server that ans
   });
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${s.address().port}`;
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-reconnect-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-reconnect-'));
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   let waits = 0;
   const agent = new Agent({ url, model: MODELS.qwen, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, ask: async () => ({ choice: 'yes' }), waitForServer: async () => { waits++; } });
@@ -504,7 +504,7 @@ const dropsAgent = async (url) => {
   const { Agent } = await import('../src/agent/agent.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
   const { cpSync } = await import('node:fs');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-drops-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-drops-'));
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   let waits = 0;
   const agent = new Agent({ url, model: MODELS.qwen, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, ask: async () => ({ choice: 'yes' }), waitForServer: async () => { waits++; } });
@@ -564,7 +564,7 @@ test('a greeting on an Ollama service: answered with no thinking and with the sa
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
   const { cpSync } = await import('node:fs');
   const f = await fakeOllamaChat((body, n) => ({ lines: [{ message: { role: 'assistant', content: n === 1 ? 'Hello! How can I help?' : 'Four.' }, done: false }, done()] }));
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-greet-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-greet-'));
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   const model = { ...GENERIC_REMOTE, remote: { kind: 'openai', model: 'thinker:35b', ollama: '0.40.11' } };
   try {

@@ -7,7 +7,7 @@
 // clean-up unrun. One day's runs (9 Oct 2026) left 58,000 folders (17.6 GB) and 101 programs on the Mac
 // (2.9 GB of memory, 20 GB of swap).
 //
-// How: the preload (test-env.mjs) gives each test process a run folder of its own, `agentic-run-<pid>-…`
+// How: the preload (test-env.mjs) gives each test process a run folder of its own, `hearth-code-run-<pid>-…`
 // in /private/tmp (RUN_BASE, below), and points TMPDIR at it, so every mkdtemp(tmpdir()) in the tests, in the app they
 // start and in the programs the app starts lands inside it (Bun's and node's os.tmpdir() follow a change
 // of TMPDIR; checked on bun 1.4.2). When the process's tests are over (afterAll), the programs whose
@@ -20,7 +20,7 @@ import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export const RUN_PREFIX = 'agentic-run-';
+export const RUN_PREFIX = 'hearth-code-run-';
 // Where run folders go: /private/tmp, not the Mac's own temp folder. That one's path is 49 characters, and a
 // run folder inside it made every project path a test shows 25 longer, so the lines the app tests wait for
 // were cut at the screen's edge (app-mcp, app-permissions at 155 columns, 10 Oct 2026). Here they are
@@ -197,7 +197,7 @@ export function strayProcesses(base = RUN_BASE, { me = process.pid, ps = psEnv, 
   const ended = (path) => {
     const root = roots.find((r) => path.startsWith(r));
     if (!root) return false;
-    const runs = [...path.slice(root.length - RUN_PREFIX.length - 1).matchAll(/\/agentic-run-(\d+)-/g)].map((m) => Number(m[1]));
+    const runs = [...path.slice(root.length - RUN_PREFIX.length - 1).matchAll(/\/hearth-code-run-(\d+)-/g)].map((m) => Number(m[1]));
     return runs.length > 0 && runs.every((pid) => !alive(pid));
   };
   const out = [];

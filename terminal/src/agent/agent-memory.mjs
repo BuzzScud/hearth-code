@@ -350,7 +350,7 @@ export class MemoryPart {
   // (moved to retired/, /memory undo brings it back). A rule or a pinned fact is the user's to change.
   async rememberFact(args, seen) {
     const off = !this.memory ? 'the memory is off here ("memory": false in settings.json)'
-      : this.memory.saveOff || process.env.AGENTIC_MEMORY_SAVE === 'off' ? 'saving to memory is off here'
+      : this.memory.saveOff || process.env.HEARTH_CODE_MEMORY_SAVE === 'off' ? 'saving to memory is off here'
       : practiceWork({ request: this.happened?.request ?? '', files: [...(this.happened?.files ?? [])] }, this.cwd) ? 'this is practice work on a test’s own files, which teaches the memory nothing'
       : null;
     if (off) { seen({ kind: 'error', message: 'Not saved' }, true); return { text: `Not saved: ${off}. Carry on.` }; }

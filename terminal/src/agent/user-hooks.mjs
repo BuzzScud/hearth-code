@@ -1,7 +1,7 @@
 // Your own hooks (3 Oct 2026, the owner's pick): commands of yours the app runs at seven moments,
 // in Claude Code's own layout, so a hook can be copied over from there and back. They sit beside
 // the app's own checks (way.mjs HOOKS), which /hooks lists with them.
-//   ~/.agentic-coder/hooks.json      yours, for every folder (the /hooks form writes it)
+//   ~/.hearth-code/hooks.json      yours, for every folder (the /hooks form writes it)
 //   <project>/.agentic/hooks.json    a project's own: never run before a yes to that very file
 //                                    (its fingerprint, kept in hooks-state.json), as with .agentic/mcp.json
 // The file is Claude Code's "hooks" block, alone or inside { "hooks": … }:
@@ -86,7 +86,7 @@ export function hooksBlock(list) {
 export function readUserHooks(home = HOME) {
   const f = userHooksFile(home);
   if (!existsSync(f)) return { list: [] };
-  try { const r = parseHooks(readFileSync(f, 'utf8')); return r.error ? { list: [], error: `~/.agentic-coder/hooks.json cannot be used: ${r.error}` } : r; } catch (e) { return { list: [], error: e.message }; }
+  try { const r = parseHooks(readFileSync(f, 'utf8')); return r.error ? { list: [], error: `~/.hearth-code/hooks.json cannot be used: ${r.error}` } : r; } catch (e) { return { list: [], error: e.message }; }
 }
 // Yours, written back (the /hooks form). Anything else the file held beside "hooks" is kept.
 export function writeUserHooks(list, home = HOME) {
@@ -159,8 +159,8 @@ export function toolInput(name, args = {}, cwd = '') {
 export function runHook(hook, input, { cwd, signal } = {}) {
   return new Promise((resolve) => {
     const t0 = Date.now();
-    const env = { ...process.env, AGENTIC_PROJECT_DIR: cwd ?? '', CLAUDE_PROJECT_DIR: cwd ?? '', AGENTIC_HOOK_EVENT: hook.event, ...(hook.root ? { CLAUDE_PLUGIN_ROOT: hook.root } : {}) };
-    delete env.AGENTIC_RESTART_FILE;
+    const env = { ...process.env, HEARTH_CODE_PROJECT_DIR: cwd ?? '', CLAUDE_PROJECT_DIR: cwd ?? '', HEARTH_CODE_HOOK_EVENT: hook.event, ...(hook.root ? { CLAUDE_PLUGIN_ROOT: hook.root } : {}) };
+    delete env.HEARTH_CODE_RESTART_FILE;
     let child;
     try { child = spawn(SHELL, ['-c', hook.command], { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: true }); } catch (e) { resolve({ code: 1, stdout: '', stderr: e.message, timedOut: false, ms: 0 }); return; }
     let stdout = '';

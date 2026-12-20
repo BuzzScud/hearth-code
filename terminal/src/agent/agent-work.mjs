@@ -372,7 +372,7 @@ export class WorkPart {
           const helperTip = looking && !this.isHelper && (this.turn.looksInRow === 3 || this.turn.looksInRow === 8) && canOf(this).costlySteps && this.agentsOn() ? SUBAGENTS_TIP : '';
           // A subfolder's own AGENTS.md or CLAUDE.md, once a conversation, with the first file read or changed there (rule-imports.mjs nestedRules)
           let rulesThere = '';
-          if (!out.error && ['Read', 'Edit', 'Write'].includes(c.name) && process.env.AGENTIC_RULE_IMPORTS !== 'off') {
+          if (!out.error && ['Read', 'Edit', 'Write'].includes(c.name) && process.env.HEARTH_CODE_RULE_IMPORTS !== 'off') {
             try { const a = parseArgs(c.name, c.args).args ?? {}; rulesThere = nestedRules(a.path ?? a.file_path, this.turn.workFolder ?? this.cwd, (this.rulesNested ??= new Set())); } catch { rulesThere = ''; }
           }
           const result = { role: 'tool', tool_call_id: c.id, content: `${news ? `${out.text}\n\n(Meanwhile: ${news})` : out.text}${readTip}${helperTip}${rulesThere}`, ...(out.images?.length ? { images: out.images } : {}) };
@@ -511,9 +511,9 @@ export class WorkPart {
       this.busy = false;
       try {
         const why = this.putBackWhy(reason);
-        // A bench that scores part of the work (AGENTIC_PUT_BACK=off; the model shootout, 4 Oct 2026):
+        // A bench that scores part of the work (HEARTH_CODE_PUT_BACK=off; the model shootout, 4 Oct 2026):
         // the changes stay to be scored, and the note says what the app would have done.
-        if (why && process.env.AGENTIC_PUT_BACK === 'off') this.emit('note', { text: `${why}: the app would put this message's changes back; they stay to be scored (AGENTIC_PUT_BACK=off).`, tone: 'dim' });
+        if (why && process.env.HEARTH_CODE_PUT_BACK === 'off') this.emit('note', { text: `${why}: the app would put this message's changes back; they stay to be scored (HEARTH_CODE_PUT_BACK=off).`, tone: 'dim' });
         else if (why) {
           const { back, left } = this.putBack();
           if (back.length) this.emit('note', { text: `${why}, so this message's changes were put back: ${back.join(', ')}.`, tone: 'warn' });

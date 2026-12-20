@@ -1,4 +1,4 @@
-// The list of switches (terminal/src/env.mjs) and the code agree: every AGENTIC_* name the terminal's code names is
+// The list of switches (terminal/src/env.mjs) and the code agree: every HEARTH_CODE_* name the terminal's code names is
 // in the list, and every name in the list is still named somewhere in the code.
 import { test, expect } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -12,7 +12,7 @@ function filesIn(dir) {
     return statSync(p).isDirectory() ? filesIn(p) : /\.(mjs|jsx|js)$/.test(n) && n !== 'env.mjs' ? [p] : [];
   });
 }
-const named = new Set(filesIn(SRC).flatMap((f) => readFileSync(f, 'utf8').match(/\bAGENTIC_[A-Z0-9_]+\b/g) ?? []));
+const named = new Set(filesIn(SRC).flatMap((f) => readFileSync(f, 'utf8').match(/\bHEARTH_CODE_[A-Z0-9_]+\b/g) ?? []));
 
 test('every switch the code names is in the list', () => {
   const missing = [...named].filter((n) => !SWITCHES[n]).sort();
@@ -28,16 +28,16 @@ test('each switch says who it is for and what it does', () => {
   for (const [name, s] of Object.entries(SWITCHES)) {
     expect(['you', 'process', 'tests', 'old']).toContain(s.for);
     expect(s.about.length).toBeGreaterThan(5);
-    expect(name).toMatch(/^AGENTIC_[A-Z0-9_]+$/);
+    expect(name).toMatch(/^HEARTH_CODE_[A-Z0-9_]+$/);
   }
 });
 
 test('the switches set are listed, a key is never shown whole, and /status names only yours', () => {
-  const env = { AGENTIC_LEAN: 'on', AGENTIC_SEARCH_KEY: 'abcdef123456', AGENTIC_HOME: '/tmp/x', AGENTIC_MADE_UP: '1', PATH: '/bin' };
+  const env = { HEARTH_CODE_LEAN: 'on', HEARTH_CODE_SEARCH_KEY: 'abcdef123456', HEARTH_CODE_HOME: '/tmp/x', HEARTH_CODE_MADE_UP: '1', PATH: '/bin' };
   const set = switchesSet(env);
-  expect(set.map((s) => s.name)).toEqual(['AGENTIC_HOME', 'AGENTIC_LEAN', 'AGENTIC_MADE_UP', 'AGENTIC_SEARCH_KEY']);
-  expect(set.find((s) => s.name === 'AGENTIC_SEARCH_KEY').value).toBe('abcd…');
-  expect(set.find((s) => s.name === 'AGENTIC_MADE_UP').for).toBe('unknown');
-  expect(switchesLine(env)).toBe('AGENTIC_LEAN=on · AGENTIC_MADE_UP=1 · AGENTIC_SEARCH_KEY=abcd…');
-  expect(switchesLine({ AGENTIC_HOME: '/tmp/x' })).toBe(null);
+  expect(set.map((s) => s.name)).toEqual(['HEARTH_CODE_HOME', 'HEARTH_CODE_LEAN', 'HEARTH_CODE_MADE_UP', 'HEARTH_CODE_SEARCH_KEY']);
+  expect(set.find((s) => s.name === 'HEARTH_CODE_SEARCH_KEY').value).toBe('abcd…');
+  expect(set.find((s) => s.name === 'HEARTH_CODE_MADE_UP').for).toBe('unknown');
+  expect(switchesLine(env)).toBe('HEARTH_CODE_LEAN=on · HEARTH_CODE_MADE_UP=1 · HEARTH_CODE_SEARCH_KEY=abcd…');
+  expect(switchesLine({ HEARTH_CODE_HOME: '/tmp/x' })).toBe(null);
 });

@@ -15,7 +15,7 @@ import { SETUP_THINK_CAP } from '../src/flows/llm.mjs';
 
 const model = MODELS[DEFAULT_MODEL];
 const TASKS = join(import.meta.dir, '..', '..', 'models', 'evals', 'bench', 'tasks');
-const copyTask = (name) => { const d = join(mkdtempSync(join(tmpdir(), 'agentic-multi-')), 'project'); cpSync(join(TASKS, name, 'project'), d, { recursive: true }); return d; };
+const copyTask = (name) => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-multi-')), 'project'); cpSync(join(TASKS, name, 'project'), d, { recursive: true }); return d; };
 const check = (name, cwd) => spawnSync('/bin/zsh', [join(TASKS, name, 'check.sh')], { cwd, encoding: 'utf8', timeout: 60_000 });
 
 async function run(cwd, prompt, replies, { answer = 'yes', thinking = false } = {}) {
@@ -105,7 +105,7 @@ test('multi-file change: one test, edit blocks over three files, your OK per fil
   expect([c.status, c.stdout + c.stderr]).toEqual([0, '']);
 }, 30_000);
 
-test('multi-file change with thinking on: the first tests and drafts go without thinking, a draft after a miss thinks with the smaller cap; AGENTIC_THINK=old: all four think with it', async () => {
+test('multi-file change with thinking on: the first tests and drafts go without thinking, a draft after a miss thinks with the smaller cap; HEARTH_CODE_THINK=old: all four think with it', async () => {
   const task = readFileSync(join(TASKS, '19-multifile-symbol', 'task.txt'), 'utf8').trim();
   const capped = (fake) => fake.requests.filter((r) => r.thinking_budget_tokens !== undefined).map((r) => r.thinking_budget_tokens);
   const replies = [{ text: SYMBOL_TEST }, { text: SYMBOL_TEST }, { text: BLOCKS }, { text: BLOCKS }, { text: 'Adds a symbol option used by the formatter and the report.' }];
@@ -117,9 +117,9 @@ test('multi-file change with thinking on: the first tests and drafts go without 
   const missed = await run(copyTask('19-multifile-symbol'), task, [{ text: SYMBOL_TEST }, { text: SYMBOL_TEST }, { text: bad }, { text: BLOCKS }, ...replies.slice(3)], { thinking: true });
   expect(missed.events.find((e) => e.type === 'tries-done' && e.label === 'Drafting changes').marks).toEqual(['✗', '✓']);
   expect(capped(missed.fake)).toEqual([SETUP_THINK_CAP]);
-  process.env.AGENTIC_THINK = 'old';
+  process.env.HEARTH_CODE_THINK = 'old';
   let old;
-  try { old = await run(copyTask('19-multifile-symbol'), task, replies, { thinking: true }); } finally { delete process.env.AGENTIC_THINK; }
+  try { old = await run(copyTask('19-multifile-symbol'), task, replies, { thinking: true }); } finally { delete process.env.HEARTH_CODE_THINK; }
   expect(old.reason).toBe('done');
   expect(capped(old.fake)).toEqual([SETUP_THINK_CAP, SETUP_THINK_CAP, SETUP_THINK_CAP, SETUP_THINK_CAP]);
 }, 60_000);

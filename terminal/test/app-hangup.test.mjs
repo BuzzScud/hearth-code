@@ -16,7 +16,7 @@ test('SIGHUP: the app ends by itself within the grace, and its run ends with it'
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([]);
   let pid = null;
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_HANGUP_GRACE_MS: '1500' }, args: ['--url', fake.url, '--no-flows'], timeoutMs: T, steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_HANGUP_GRACE_MS: '1500' }, args: ['--url', fake.url, '--no-flows'], timeoutMs: T, steps: [
     { wait: '? for shortcuts' },
     // The pid is the shell's that exec'd the app (pty.mjs), so it is the app's own.
     { fn: ({ pid: appPid }) => { pid = appPid(); expect(pid).toBeGreaterThan(0); expect(isAlive(pid)).toBe(true); process.kill(pid, 'SIGHUP'); } },
@@ -44,7 +44,7 @@ await runInPty({ cwd: s.cwd, env: s.env, args: ['--url', s.url, '--no-flows'], t
   { fn: ({ pid }) => { writeFileSync(s.pidFile, String(pid())); return new Promise(() => {}); } },
 ] });
 `);
-  const driver = spawn(process.execPath, [script], { env: { ...process.env, DRIVE: JSON.stringify({ cwd, env: { ...env, AGENTIC_HANGUP_GRACE_MS: '1500' }, url: fake.url, pidFile }) }, stdio: 'ignore' });
+  const driver = spawn(process.execPath, [script], { env: { ...process.env, DRIVE: JSON.stringify({ cwd, env: { ...env, HEARTH_CODE_HANGUP_GRACE_MS: '1500' }, url: fake.url, pidFile }) }, stdio: 'ignore' });
   let pid = 0;
   try {
     expect(await until(() => existsSync(pidFile) && (pid = Number(readFileSync(pidFile, 'utf8'))) > 0, T)).toBe(true);

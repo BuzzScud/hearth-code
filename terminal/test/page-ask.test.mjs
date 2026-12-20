@@ -17,7 +17,7 @@ const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 <style>:root{color-scheme:light dark}body{margin:0;font-family:system-ui,sans-serif;background:#ffffff;color:#1c1b18}@media (prefers-color-scheme:dark){body{background:#15161a;color:#f2f2f2}}main{max-width:440px;margin:24px auto;padding:16px}button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#1f66bd;color:#ffffff}</style></head>
 <body><main><h1>Invoice INV-2026-0087</h1><p>Total $1,698.00</p><button id="download" type="button">Download</button></main></body></html>`;
 
-const folder = () => mkdtempSync(join(tmpdir(), 'agentic-page-ask-'));
+const folder = () => mkdtempSync(join(tmpdir(), 'hearth-code-page-ask-'));
 const pageAgent = (fake, { cwd, ask, opened = [], pageAsk = true, design }) => new Agent({
   url: fake.url, model, cwd, home: cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, mode: 'edits',
   flows: false, verify: false, confirmPlan: false, checkIns: false, ask, openPage: (p) => { opened.push(p); }, pageAsk, design,
@@ -47,7 +47,7 @@ test('a page saved for a request: the turn stops, the page opens, and "Looks goo
   expect(reason).toBe('done');
   expect(fake.requests.length).toBe(1);
   expect(opened).toEqual([join(cwd, 'invoice.html')]);
-  // The layout check is off in the tests (AGENTIC_LAYOUT=off), so "Check it" is not offered.
+  // The layout check is off in the tests (HEARTH_CODE_LAYOUT=off), so "Check it" is not offered.
   expect(asked).toEqual([{ question: 'invoice.html is saved and open in your browser. Have a look: is it right?', options: ['Looks good'] }]);
   const last = 'Saved invoice.html. You looked at it and said it looks good, so nothing more was checked.';
   expect(agent.messages.at(-1)).toEqual({ role: 'assistant', content: last });
@@ -122,10 +122,10 @@ test('the answers: looks good, check it, or words for the model; a page\'s missi
 // "Check it for me" runs the real layout check; what it finds is shown, and fixing it is asked too.
 const chrome = findChrome();
 test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('in a real browser: "Check it for me" finds the dead Download button and asks before fixing; "Fix it" sends it back', async () => {
-  const keep = process.env.AGENTIC_LAYOUT;
-  process.env.AGENTIC_LAYOUT = 'on';
+  const keep = process.env.HEARTH_CODE_LAYOUT;
+  process.env.HEARTH_CODE_LAYOUT = 'on';
   // The button's own path: with the check first (polishPage, design-pipeline.test.mjs) it would have run already.
-  process.env.AGENTIC_DESIGN_POLISH = 'off';
+  process.env.HEARTH_CODE_DESIGN_POLISH = 'off';
   try {
     const cwd = folder();
     const fake = await startFakeServer([
@@ -150,7 +150,7 @@ test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('in a real bro
     expect(asked[2].question).toBe('The page check found a problem left after the fix (above). Fix it?');
     expect(fake.remaining()).toBe(1);
   } finally {
-    if (keep === undefined) delete process.env.AGENTIC_LAYOUT; else process.env.AGENTIC_LAYOUT = keep;
-    delete process.env.AGENTIC_DESIGN_POLISH;
+    if (keep === undefined) delete process.env.HEARTH_CODE_LAYOUT; else process.env.HEARTH_CODE_LAYOUT = keep;
+    delete process.env.HEARTH_CODE_DESIGN_POLISH;
   }
 }, 60_000);

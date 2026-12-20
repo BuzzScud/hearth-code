@@ -27,15 +27,15 @@ test('/hooks: add a hook in the form, test it, save it; it stops the next comman
     ...quit,
   ] });
   await fake.close();
-  if (process.env.AGENTIC_SNAPSHOTS) (await import('node:fs')).writeFileSync(process.env.AGENTIC_SNAPSHOTS, JSON.stringify(r.snapshots, null, 1));
+  if (process.env.HEARTH_CODE_SNAPSHOTS) (await import('node:fs')).writeFileSync(process.env.HEARTH_CODE_SNAPSHOTS, JSON.stringify(r.snapshots, null, 1));
   expect(r.snapshots.list).toMatch(/Hooks · \d+ of \d+ on while the model decides · 0 of yours/);
-  expect(r.snapshots.list).toContain("Your hooks · ~/.agentic-coder/hooks.json, in Claude Code's layout");
+  expect(r.snapshots.list).toContain("Your hooks · ~/.hearth-code/hooks.json, in Claude Code's layout");
   expect(r.snapshots.form).toMatch(/When\s+◀ Before a step/);
   expect(r.snapshots.form).toMatch(/For\s+Bash/);
   expect(r.snapshots.form).toMatch(/✔ exit 2 in \d+ ms: it would stop the step, saying: no commands today/);
   expect(r.snapshots.saved).toContain('Saved. Before a step (Bash), it runs: echo "no commands today" >&2; exit 2');
   expect(r.snapshots.saved).toMatch(/● on\s+Before a step · Bash\s+echo "no commands today"/);
-  expect(JSON.parse(readFileSync(join(env.AGENTIC_HOME, 'hooks.json'), 'utf8'))).toEqual({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'echo "no commands today" >&2; exit 2' }] }] } });
+  expect(JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'hooks.json'), 'utf8'))).toEqual({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'echo "no commands today" >&2; exit 2' }] }] } });
   expect(r.snapshots.stopped).toContain('your hook: no commands today');
   const told = fake.requests.filter((q) => q.stream && q.messages).at(-1).messages.at(-1).content;
   expect(told).toBe("A hook of the user's stopped this Bash: no commands today. Do something else, or ask the user.");

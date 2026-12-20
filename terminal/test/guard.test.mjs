@@ -14,8 +14,8 @@ import { distrustTests, newTestNames, newTestPassed } from '../src/flows/change.
 import { startFakeServer } from './fake-server.mjs';
 
 const model = MODELS[DEFAULT_MODEL];
-const demo = () => { const d = join(mkdtempSync(join(tmpdir(), 'agentic-guard-')), 'project'); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
-const project = (files) => { const d = join(mkdtempSync(join(tmpdir(), 'agentic-guard-')), 'project'); mkdirSync(d, { recursive: true }); for (const [rel, text] of Object.entries(files)) writeFileSync(join(d, rel), text); return d; };
+const demo = () => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-guard-')), 'project'); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
+const project = (files) => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-guard-')), 'project'); mkdirSync(d, { recursive: true }); for (const [rel, text] of Object.entries(files)) writeFileSync(join(d, rel), text); return d; };
 
 async function run(cwd, prompt, replies, { flows = true } = {}) {
   const fake = await startFakeServer(replies);

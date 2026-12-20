@@ -25,10 +25,10 @@ const REPLY = `## What export.mjs does\n\n${LONG}\n\n- **toCsv(rows)** turns the
 const THINK = 'The user asks me to think it over. The file is short, so the question is really about the design: whether the CSV header belongs in toCsv or in main, and whether quantities should be formatted. '.repeat(6);
 
 function setup(from = 'demo-project') {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-walk-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-walk-'));
   const cwd = join(base, 'project');
   cpSync(join(root, from), cwd, { recursive: true });
-  return { cwd, env: { AGENTIC_HOME: join(base, 'home') } };
+  return { cwd, env: { HEARTH_CODE_HOME: join(base, 'home') } };
 }
 
 const shots = [];

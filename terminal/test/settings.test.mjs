@@ -6,12 +6,12 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-settings-home-'));
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-settings-home-'));
 const { loadSettings } = await import('../src/app/store.mjs');
 const { saveTrust } = await import('../src/app/trust.mjs');
 
 function project(fileBody) {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-settings-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-settings-'));
   mkdirSync(join(cwd, '.agentic'), { recursive: true });
   writeFileSync(join(cwd, '.agentic', 'settings.json'), fileBody);
   return cwd;
@@ -99,7 +99,7 @@ test('the App tool never reaches past settings.json: __proto__, constructor and 
 test('a conversation save that fails is kept as the reason (cli.jsx says it in place of Saved); the next good save clears it', async () => {
   const { saveSession, lastSessionSave, logAppError } = await import('../src/app/store.mjs');
   const { HOME } = await import('../../models/index.mjs');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-settings-save-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-settings-save-'));
   const slug = cwd.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-100);
   mkdirSync(join(HOME, 'sessions'), { recursive: true });
   writeFileSync(join(HOME, 'sessions', slug), 'a file where its folder goes');

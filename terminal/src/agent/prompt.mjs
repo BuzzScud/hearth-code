@@ -19,11 +19,11 @@ export function isHomeFolder(cwd, home = homedir()) {
 
 const HOME_NOTE = `Here: the user's home folder, not a project. Answer a general question (math, how something works) from what you know, without tools. Search, Read or List files only when the user asks about their own files, code or notes, or names a file. When the user asks you to make, change or look at a file or folder ("make a file on my Desktop"), do it straight away with the tools; Desktop, Documents and Downloads are folders here.`;
 
-// AGENTIC_PROMPT=old: the prompt as it was before 30 Sep 2026, for the
+// HEARTH_CODE_PROMPT=old: the prompt as it was before 30 Sep 2026, for the
 // old/new comparison (models/evals): no Work habits, the notes files neither
 // labelled nor ranked, and 6,000 characters of room for them. The local date
 // is in both: the old UTC one was a bug.
-export const promptVersion = () => (process.env.AGENTIC_PROMPT === 'old' ? 'old' : 'new');
+export const promptVersion = () => (process.env.HEARTH_CODE_PROMPT === 'old' ? 'old' : 'new');
 // Room for the notes files: a share of the Context, never under 12,000 (room.mjs;
 // /effort's Rules room moves it). The old 9,000 cut the home rules when this repo's
 // AGENTS.md grew (7,892 + 1,438 characters on 30 Sep 2026); 6,000 left the home
@@ -54,13 +54,13 @@ function kindOf(path, cwd, home, by = null) {
 // being read), and what they import with `@path` lines, five deep (rule-imports.mjs). An import that fits is read whole;
 // one too long for what is left of the room (AGENTS-DETAILS.md: 275 KB) comes as its map of headings, and its parts
 // that fit a request come with that request (agent-memory.mjs rememberRules). mapped: those files, for that.
-// AGENTIC_RULE_IMPORTS=off reads as before.
+// HEARTH_CODE_RULE_IMPORTS=off reads as before.
 export function projectNotes(cwd, maxChars = notesRoom(), { memory = true, home: homeDir } = {}) {
   const found = [];
   let dir = cwd;
   const home = homeDir ?? homedir();
   const labelled = promptVersion() !== 'old';
-  const imports = labelled && process.env.AGENTIC_RULE_IMPORTS !== 'off';
+  const imports = labelled && process.env.HEARTH_CODE_RULE_IMPORTS !== 'off';
   const seenPaths = new Set();
   for (let i = 0; i < 8; i++) {
     for (const name of ['AGENTS.md', 'CLAUDE.md']) {
@@ -289,11 +289,11 @@ export const promptSetOf = (system) => (typeof system === 'string' && system.inc
 
 // toolUse and skills: terminal/rules/TOOLS.md and SKILLS.md as they are now
 // (prompt-files.mjs); the old prompt keeps the Tool use lines it had and no skills.
-// set 'remote': the remote set's instructions (remotePrompt); AGENTIC_PROMPT=old keeps the old local one.
+// set 'remote': the remote set's instructions (remotePrompt); HEARTH_CODE_PROMPT=old keeps the old local one.
 // helperLine: the Agent tool is offered because the helpers run on another model (agent.mjs helpersElsewhere): one
 // line on when to hand work to it, on either set.
 export const HELPER_LINE = '- Search across files with the Agent tool (kind explore) before reading them yourself: a helper on a smaller model searches and reports back with file:line and the lines themselves, so your own memory stays free for the work. Give it the whole question and what to report.';
-export function systemPrompt({ cwd, notes = '', git = 'unknown', date = new Date(), tests = testCommand(cwd), example = process.env.AGENTIC_EXAMPLE === '1', math = '', instructions, toolUse, skills, set = 'local', agents = false, helperLine = false, mcp = false, web = false, here = false }) {
+export function systemPrompt({ cwd, notes = '', git = 'unknown', date = new Date(), tests = testCommand(cwd), example = process.env.HEARTH_CODE_EXAMPLE === '1', math = '', instructions, toolUse, skills, set = 'local', agents = false, helperLine = false, mcp = false, web = false, here = false }) {
   const today = localDay(date);
   const now = promptVersion() !== 'old';
   if (set === 'remote' && now) return remotePrompt({ cwd, notes, git, today, tests, example, math, instructions, toolUse: helperLine ? `${toolUse ?? toolUseFor('remote', undefined, { mcp, web })}\n${HELPER_LINE}` : toolUse, skills, agents, mcp, web, here });

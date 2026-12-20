@@ -9,8 +9,8 @@ import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-// A throwaway home before the models part is loaded (it reads AGENTIC_HOME once): the helper is built in it.
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-vision-home-'));
+// A throwaway home before the models part is loaded (it reads HEARTH_CODE_HOME once): the helper is built in it.
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-vision-home-'));
 const media = await import('../src/tools/media.mjs');
 const { droppedFiles, openAIMessages, keptImages, KEEP_IMAGES } = await import('../src/agent/images.mjs');
 const { execute, needsSight } = await import('../src/agent/tools.mjs');
@@ -18,9 +18,9 @@ const { textPdf } = media;
 const { claudeParams } = await import('../src/agent/claude.mjs');
 const { MODELS, HOME, withVision, visionPath, needBytes, serverArgs, visionBytes } = await import('../../models/index.mjs');
 
-test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.agentic-coder')); });
+test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
-const dir = mkdtempSync(join(tmpdir(), 'agentic-vision-'));
+const dir = mkdtempSync(join(tmpdir(), 'hearth-code-vision-'));
 const shot = join(dir, 'shot.png');
 const pdf = join(dir, 'doc.pdf');
 
@@ -45,17 +45,17 @@ test.skipIf(needs('pictures', media.mediaTool))('the helper, built on first use 
 
 test.skipIf(needs('pictures', media.mediaTool))('the test clipboard stands in for yours: a picture there is pasted, none says so', () => {
   const out = join(dir, 'pasted.png');
-  process.env.AGENTIC_TEST_CLIPBOARD = shot;
+  process.env.HEARTH_CODE_TEST_CLIPBOARD = shot;
   expect(media.clipboardImage(out)).toEqual({ w: 2400, h: 900 });
-  process.env.AGENTIC_TEST_CLIPBOARD = '';
+  process.env.HEARTH_CODE_TEST_CLIPBOARD = '';
   expect(media.clipboardImage(out)).toBe(null);
-  delete process.env.AGENTIC_TEST_CLIPBOARD;
+  delete process.env.HEARTH_CODE_TEST_CLIPBOARD;
 });
 
 test.skipIf(needs('pictures', media.mediaTool))('a file dragged into the window: its path with escaped spaces and brackets, the screenshot’s narrow space, in quotes, from ~; not a file that is not there', () => {
   // ~ is a home of the test's own: the drop is read in a child whose HOME it is (18 Nov 2026: this test made its
   // folder in the real home folder, and Bun keeps the home it started with).
-  const home = mkdtempSync(join(tmpdir(), 'agentic-vision-tilde-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-vision-tilde-'));
   const pics = join(home, 'Pictures');
   mkdirSync(pics);
   const name = 'Screenshot 2026-09-30 at 3.57.51 PM (2).png';

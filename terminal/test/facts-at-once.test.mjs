@@ -28,7 +28,7 @@ process.stdout.write(JSON.stringify({ added: out.added?.length ?? 0, refused: ou
 
 function openWindow(dir, at, job) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['-e', WINDOW, dir, String(at), JSON.stringify(job)], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, AGENTIC_NO_RECORD: '1' } });
+    const child = spawn(process.execPath, ['-e', WINDOW, dir, String(at), JSON.stringify(job)], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, HEARTH_CODE_NO_RECORD: '1' } });
     let out = ''; let err = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });
@@ -37,7 +37,7 @@ function openWindow(dir, at, job) {
   });
 }
 
-const place = () => { const dir = join(mkdtempSync(join(tmpdir(), 'agentic-at-once-')), 'memory'); mkdirSync(dir, { recursive: true }); return dir; };
+const place = () => { const dir = join(mkdtempSync(join(tmpdir(), 'hearth-code-at-once-')), 'memory'); mkdirSync(dir, { recursive: true }); return dir; };
 // The same first six words in every fact, so both windows reach for the same file name.
 const facts = (w, n) => Array.from({ length: n }, (_, i) => ({ kind: 'project', text: `The build for this project needs step ${w}${i + 1} before the tests of window ${w} can run`, from: `window ${w}` }));
 

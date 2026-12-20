@@ -10,7 +10,7 @@ import { setup, quit, ON_REMOTE } from './app-setup.mjs';
 import { fakeOllama } from './fake-ollama.mjs';
 import { ENGINE, MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
 
-const NO_ENV_KEYS = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
+const NO_ENV_KEYS = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
 const menuRows = (s) => s.split('\n').map((l) => /^\s{2}(?:❯ | {2})(\/[a-z:-]+)\s/.exec(l)?.[1]).filter(Boolean); // the names in the / menu's list
 const onService = (base, svc) => {
   const r0 = { source: 'openai', address: svc.url, port: null, connect: 'http', kind: 'openai', model: 'coder:30b', context: 0, key: false, keyEnd: '', keyId: 'openai' };
@@ -25,7 +25,7 @@ test('on this Mac’s own model: /btw is not in the / menu, and typed in full it
   mkdirSync(join(home, 'models'), { recursive: true });
   symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(home, 'engine', ENGINE.tag, 'llama-server'));
   writeFileSync(join(home, 'models', MODELS[DEFAULT_MODEL].file), 'stand-in');
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, AGENTIC_MODEL_AT_START: 'off' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, HEARTH_CODE_MODEL_AT_START: 'off' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
     { wait: '? for shortcuts' }, { sleep: 500 },
     { type: '/' }, { wait: 'Open the Help page in the browser' }, { sleep: 250 }, { snapshot: 'menu' },
     { type: 'btw what are you doing?' }, { sleep: 150 }, { key: 'enter' },
@@ -62,7 +62,7 @@ test('on a service that loads no second model: one short try of the lowest, said
   const { cwd, env, base } = setup();
   const svc = await fakeOllama({ stuck: ['tiny:3b', 'words:7b', 'jsontext:14b'], sideDelay: 1500 });
   onService(base, svc);
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, AGENTIC_BTW_TRY_MS: '700' }, args: ['--no-flows'], timeoutMs: 70_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, HEARTH_CODE_BTW_TRY_MS: '700' }, args: ['--no-flows'], timeoutMs: 70_000, steps: [
     { wait: ON_REMOTE, ms: 25_000 }, { wait: '? for shortcuts' }, { sleep: 300 },
     { type: '/btw what are you doing?' }, { key: 'enter' },
     { wait: 'tiny:3b is not ready on the service; coder:30b answers', ms: 15_000 }, { snapshot: 'falling' },

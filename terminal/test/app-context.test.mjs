@@ -16,7 +16,7 @@ test('/context: the meter and the sizes; ← then enter changes the window for t
   const r0 = { source: 'openai', address: svc.url, port: null, connect: 'http', kind: 'openai', model: 'coder:30b', context: 0, contexts: { 'coder:30b': 65536 }, key: false, keyEnd: '', keyId: 'openai' };
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { openai: r0 } }));
   let after32 = null;
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
     { wait: ON_REMOTE, ms: 20_000 }, { sleep: 400 },
     { type: '/context' }, { key: 'enter' }, { wait: 'Context window' }, { sleep: 300 }, { snapshot: 'open' },
     { key: 'left' }, { sleep: 200 }, { snapshot: 'moved' },

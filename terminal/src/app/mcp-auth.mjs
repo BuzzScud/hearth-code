@@ -30,8 +30,8 @@ function writeSignin(server, data) {
 // A sign-in is kept 30 days on this Mac (the owner's pick, 14 Dec 2026: "remember the device for 30 days"), counted from
 // the browser round trip (at), whatever the service lets its token last (hearth's: 90 days). After that its tokens are
 // not used: the server needs a sign-in again, asked when the app opens. One saved before this rule has no "at": its
-// 30 days start the first time it is read. AGENTIC_SIGNIN_DAYS changes the days (tests).
-const keepMs = () => (Number(process.env.AGENTIC_SIGNIN_DAYS) > 0 ? Number(process.env.AGENTIC_SIGNIN_DAYS) : 30) * 86_400_000;
+// 30 days start the first time it is read. HEARTH_CODE_SIGNIN_DAYS changes the days (tests).
+const keepMs = () => (Number(process.env.HEARTH_CODE_SIGNIN_DAYS) > 0 ? Number(process.env.HEARTH_CODE_SIGNIN_DAYS) : 30) * 86_400_000;
 export const SIGNIN_DAYS = 30;
 export function signinAge(server, now = Date.now()) {
   const s = readSignin(server);

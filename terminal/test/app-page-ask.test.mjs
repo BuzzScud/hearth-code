@@ -17,14 +17,14 @@ test('a saved page asks "is it right?" before any check; Looks good ends the tur
     { tool: { name: 'Bash', args: { command: 'ls -l invoice.html' } } }, // its own check: never asked for
     { text: 'never sent' },
   ]);
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_MEMORY_SAVE: 'off' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_MEMORY_SAVE: 'off' }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'Build a self-contained HTML file for an invoice snapshot' }, { key: 'enter' },
     { wait: 'Do you want to' }, { type: '1' }, // the Write's own permission
     { wait: 'Have a look' }, { sleep: 200 }, { snapshot: 'asking' }, { type: '1' },
     { wait: 'nothing more was checked' }, { sleep: 300 }, { snapshot: 'done' }, ...quit,
   ] });
   await fake.close();
-  if (process.env.AGENTIC_SNAPSHOTS) (await import('node:fs')).writeFileSync(process.env.AGENTIC_SNAPSHOTS, JSON.stringify(r.snapshots, null, 1));
+  if (process.env.HEARTH_CODE_SNAPSHOTS) (await import('node:fs')).writeFileSync(process.env.HEARTH_CODE_SNAPSHOTS, JSON.stringify(r.snapshots, null, 1));
   expect(existsSync(join(cwd, 'invoice.html'))).toBe(true);
   expect(r.snapshots.asking).toContain('invoice.html is saved. Have a look: is it right?');
   expect(r.snapshots.asking).toMatch(/1\. Looks good[\s│]+2\. Type something…/);

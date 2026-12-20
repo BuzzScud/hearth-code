@@ -82,7 +82,7 @@ export function pluginsCommand(self, arg, busy) {
     case 'open': {
       const dir = pluginsDir();
       try { mkdirSync(dir, { recursive: true }); } catch (e) { noted('plugins-cmd mkdirSync', e); }
-      if (!process.env.AGENTIC_NO_OPEN) { try { Bun.spawn(['open', dir], { stdout: 'ignore', stderr: 'ignore' }); } catch {} }
+      if (!process.env.HEARTH_CODE_NO_OPEN) { try { Bun.spawn(['open', dir], { stdout: 'ignore', stderr: 'ignore' }); } catch {} }
       say(`Your plugins: ${tilde(dir)}`);
       return;
     }

@@ -1,7 +1,7 @@
 // The bot over the prompt box (9 Oct 2026): its body (ui/bot-rig.mjs), what it does (ui/bot-brain.mjs),
 // the cells it covers (ui/bot-paint.mjs), /bot in the / menu, and the real window (app/bot-layer.jsx):
 // it stands over the Menu's title, jumps onto the box when you type, and /bot hides and shows it, kept in
-// settings.json. The other app tests run with AGENTIC_BOT=off (pty.mjs); this one sets it on.
+// settings.json. The other app tests run with HEARTH_CODE_BOT=off (pty.mjs); this one sets it on.
 import { test, expect } from 'bun:test';
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -119,7 +119,7 @@ test('the real window: the bot over the Menu’s title, onto the box as you type
   writeFileSync(join(home, 'models', D.file), 'stand-in');
   const halves = /[▀▄]/;
   const lines = (s) => s.split('\n');
-  const r = await runInPty({ cwd, env: { ...env, FAKE_LLAMA_LOAD_MS: '300', AGENTIC_HOME_LOOK: '', AGENTIC_BOT: 'on' }, cols: 150, rows: 50, args: ['--no-flows'], timeoutMs: 90_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, FAKE_LLAMA_LOAD_MS: '300', HEARTH_CODE_HOME_LOOK: '', HEARTH_CODE_BOT: 'on' }, cols: 150, rows: 50, args: ['--no-flows'], timeoutMs: 90_000, steps: [
     { wait: 'tab to pick from this page', ms: 30_000 }, { waitGone: 'loading · ctrl+t stop', ms: 30_000 }, { sleep: 1500 }, { snapshot: 'shown' },
     { type: 'fix' }, { sleep: 2500 }, { snapshot: 'typed' },
     { key: 'backspace' }, { key: 'backspace' }, { key: 'backspace' }, { sleep: 200 },

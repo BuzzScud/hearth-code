@@ -27,14 +27,14 @@ test('appCodeChanged: the app\'s own code among a turn\'s files, as repo paths; 
 });
 
 test('keepOwnCopy: the file as it was goes under memory-backups/self/<day>/; a new file has nothing to copy', () => {
-  process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'self-home-'));
-  const file = join(process.env.AGENTIC_HOME, 'settings.json');
+  process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'self-home-'));
+  const file = join(process.env.HEARTH_CODE_HOME, 'settings.json');
   writeFileSync(file, '{"a":1}');
   const now = new Date('2026-10-08T14:03:05Z');
   const to = keepOwnCopy(file, { now });
   expect(to).toBe(join(selfBackupDir(), '2026-10-08', '140305-settings.json'));
   expect(readFileSync(to, 'utf8')).toBe('{"a":1}');
-  expect(keepOwnCopy(join(process.env.AGENTIC_HOME, 'missing.json'), { now })).toBeNull();
+  expect(keepOwnCopy(join(process.env.HEARTH_CODE_HOME, 'missing.json'), { now })).toBeNull();
   expect(existsSync(selfBackupDir())).toBe(true);
   expect(readdirSync(selfBackupDir())).toEqual(['2026-10-08']);
 });

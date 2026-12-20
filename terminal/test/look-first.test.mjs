@@ -8,8 +8,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-look-first-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-look-first-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent, aboutTheCode, filesInAnswer } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { MODEL_HOOKS, HOOKS } = await import('../src/agent/way.mjs');
@@ -20,7 +20,7 @@ const local = MODELS[DEFAULT_MODEL];
 const remote = { ...local, remote: { model: 'big-coder' } };
 let proj;
 beforeEach(() => {
-  proj = mkdtempSync(join(tmpdir(), 'agentic-look-first-'));
+  proj = mkdtempSync(join(tmpdir(), 'hearth-code-look-first-'));
   mkdirSync(join(proj, 'src'));
   writeFileSync(join(proj, 'src', 'cart.mjs'), 'export const total = (xs) => xs.reduce((a, b) => a + b, 0);\n');
   writeFileSync(join(proj, 'README.md'), '# shop\n');
@@ -94,7 +94,7 @@ test('an answer naming a file that is not in the project goes back once; one it 
 });
 
 test('in Bypass, a file it saw in a folder outside the project is real; one it made up still goes back', async () => {
-  const desk = mkdtempSync(join(tmpdir(), 'agentic-look-desk-'));
+  const desk = mkdtempSync(join(tmpdir(), 'hearth-code-look-desk-'));
   writeFileSync(join(desk, 'notes.txt'), 'x\n');
   for (const look of [{ name: 'List', args: { path: desk } }, { name: 'Bash', args: { command: `find ${desk} -maxdepth 1`, description: 'x' } }]) {
     const r = await run(remote, 'what is on my desktop?', [{ tool: look }, { text: 'notes.txt and plan.md.' }, { text: 'Only notes.txt.' }]);

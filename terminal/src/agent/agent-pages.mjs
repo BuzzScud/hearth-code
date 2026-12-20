@@ -25,8 +25,8 @@ import { CHECK_IT, asksForWork, auto, looksGood, missingParts, wantsCheck } from
 const POLISH_ROUNDS = 2;
 // The page plan's limit (16 Dec 2026): six lines take 5-10 s, but on a crowded server (the M2, hearth 4.0 beside two 200k
 // Cline chats) it wrote at 3 words a second and held the real work back 147 s with only "planning the page" on screen.
-// Past this it is skipped, said in a line, and the work starts. AGENTIC_DESIGN_BRIEF_MS changes it.
-export const BRIEF_MAX_MS = () => Math.max(1000, Number(process.env.AGENTIC_DESIGN_BRIEF_MS) || 25_000);
+// Past this it is skipped, said in a line, and the work starts. HEARTH_CODE_DESIGN_BRIEF_MS changes it.
+export const BRIEF_MAX_MS = () => Math.max(1000, Number(process.env.HEARTH_CODE_DESIGN_BRIEF_MS) || 25_000);
 
 export class PagesPart {
   // The design studio's build of a page this turn changed: the text for the
@@ -144,7 +144,7 @@ export class PagesPart {
   // was saved 6 minutes in and the checks after it took the next 14 (its own commands, then the
   // layout check sending it back). "Check it for me" runs the layout check (under a second, no
   // model) and asks again before anything goes back to be fixed; what you type goes to the model.
-  // /design ask off (or AGENTIC_LAYOUT_ASK=off): the checks run by themselves, as before.
+  // /design ask off (or HEARTH_CODE_LAYOUT_ASK=off): the checks run by themselves, as before.
   askFirst() {
     return Boolean(this.pageAsk && this.turn && designSettings(this.designSaved).ask && asksForWork(this.turn.request));
   }
@@ -360,7 +360,7 @@ export class PagesPart {
   // model first wrote it. Since 18 Oct 2026 (plan A, "look and fix twice"), up to POLISH_ROUNDS rounds, each the layout
   // check (under a second, no model) and the reviewer's scores on the page four ways (lookAtPages); what either finds
   // goes back as one message; a round that finds nothing ends it, and then it opens and you are asked (askPage).
-  // /design polish off (AGENTIC_DESIGN_POLISH=off): asked at once, as before. → the text that goes back, or null.
+  // /design polish off (HEARTH_CODE_DESIGN_POLISH=off): asked at once, as before. → the text that goes back, or null.
   async polishPage(signal) {
     const t = this.turn;
     if (!t || !designSettings(this.designSaved).polish) return null;
@@ -385,7 +385,7 @@ export class PagesPart {
 
   // The page plan (design.mjs briefAsk; the owner's pick "Plan before writing"): six lines from the model
   // the window is on, before its first step on a page request. On every model since 18 Oct 2026 (before, only one on
-  // another machine), with /design plan on (AGENTIC_DESIGN_BRIEF). → the plan, or null.
+  // another machine), with /design plan on (HEARTH_CODE_DESIGN_BRIEF). → the plan, or null.
   async pageBrief(request, notes, signal) {
     if (!designSettings(this.designSaved).brief || this.isHelper) return null;
     this.emit('busy', { task: 'planning the page' });

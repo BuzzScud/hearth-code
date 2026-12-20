@@ -1,5 +1,5 @@
 // hearth code's media helper, built on first use with the Mac's own Swift
-// (media.mjs keeps the built copy in ~/.agentic-coder/tools). It uses only what
+// (media.mjs keeps the built copy in ~/.hearth-code/tools). It uses only what
 // macOS has: PDFKit for PDFs, ImageIO for pictures, AppKit for the clipboard.
 //   pdf-text <file.pdf>                       → JSON {"pages": ["text of page 1", …]}
 //   pdf-page <file.pdf> <page> <out.png> <max> → that page as a PNG, its long side at most <max> px

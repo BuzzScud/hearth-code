@@ -1,5 +1,5 @@
 // A routine step thinks briefly (10 Dec 2026, ROUTINE_THINK): the first step of a message and a step after a tool failed
-// think up to the model's cap; a step after tools that landed thinks up to ROUTINE_THINK. AGENTIC_THINK=old keeps the old way.
+// think up to the model's cap; a step after tools that landed thinks up to ROUTINE_THINK. HEARTH_CODE_THINK=old keeps the old way.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,7 +13,7 @@ const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
 const model = { ...MODELS[DEFAULT_MODEL], thinkingBudget: 2048 };
 
 async function capsFor(effort = 'medium') {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-routine-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-routine-'));
   writeFileSync(join(cwd, 'a.txt'), 'one\n');
   writeFileSync(join(cwd, 'b.txt'), 'two\n');
   const fake = await startFakeServer([
@@ -47,10 +47,10 @@ test('the full cap follows Effort: Medium the model\'s own, High twice it', asyn
   expect(high.sent[0]).toBeUndefined();
 });
 
-test('AGENTIC_THINK=old keeps the full cap on every step', async () => {
-  process.env.AGENTIC_THINK = 'old';
+test('HEARTH_CODE_THINK=old keeps the full cap on every step', async () => {
+  process.env.HEARTH_CODE_THINK = 'old';
   try {
     const { caps } = await capsFor();
     expect(caps.slice(0, 4).every((c) => c === 2048)).toBe(true);
-  } finally { delete process.env.AGENTIC_THINK; }
+  } finally { delete process.env.HEARTH_CODE_THINK; }
 });

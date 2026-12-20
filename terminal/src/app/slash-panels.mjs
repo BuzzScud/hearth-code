@@ -51,7 +51,7 @@ export function slashPanels(self) {
         // Your other Macs (the ones /jumptomac keeps), asked through their doors like Claude Code's /resume shows
         // your other machines' sessions; this Mac's list shows at once, theirs joins it as it comes (conv-move.mjs).
         let macs = [];
-        try { macs = /^\d+$/.test(arg.trim()) || process.env.AGENTIC_OTHER_MACS === 'off' ? [] : savedMacs(); } catch {}
+        try { macs = /^\d+$/.test(arg.trim()) || process.env.HEARTH_CODE_OTHER_MACS === 'off' ? [] : savedMacs(); } catch {}
         if (!list.length && !macs.length) { self.push({ type: 'note', text: 'No earlier conversations in this folder.', tone: 'dim' }); break; }
         // /resume <n>: the conversation the start page numbers n (start.jsx, the same repeats left out).
         if (/^\d+$/.test(arg.trim())) {

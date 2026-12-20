@@ -21,7 +21,7 @@ function styleOf(s) {
   return p;
 }
 export function AgentsView({ state, columns, rows, now }) {
-  const lines = drawTree(state, { cols: columns, rows: Math.max(10, rows - 1), now, reduced: process.env.AGENTIC_REDUCED_MOTION === '1' });
+  const lines = drawTree(state, { cols: columns, rows: Math.max(10, rows - 1), now, reduced: process.env.HEARTH_CODE_REDUCED_MOTION === '1' });
   return (
     <Box flexDirection="column" width={columns}>
       {lines.map((r, i) => (

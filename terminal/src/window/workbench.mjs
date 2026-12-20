@@ -4,6 +4,7 @@
 // ask: the folder's files, one file read and saved, a search of every file, git's state and its few changes, a quick
 // check of one file, and a real shell for the terminal pane. Everything stays inside the window's folder (`inside`), and
 // nothing here is offered to the model: these are the person's own hands, as Finder and Terminal are.
+import { stateHome } from '../old-names.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync, openSync, readSync, closeSync, watch } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -18,13 +19,13 @@ const FILES_MAX = 20_000; // the names Go to file offers
 const HITS_MAX = 2_000; // lines one search gives back
 
 // Where a package the page needs is (monaco-editor, @xterm/xterm): beside this source, in the copy of GitHub's main the
-// app was built from (AGENTIC_BUILD), or in the repo the launcher names; as the design studio finds tailwindcss.
+// app was built from (HEARTH_CODE_BUILD), or in the repo the launcher names; as the design studio finds tailwindcss.
 export function packageDir(name, probe) {
   const tries = [];
   try { tries.push(dirname(createRequire(import.meta.url).resolve(`${name}/package.json`))); } catch {}
-  for (const root of [process.env.AGENTIC_BUILD, process.env.AGENTIC_REPO]) if (root) tries.push(join(root, 'node_modules', name));
+  for (const root of [process.env.HEARTH_CODE_BUILD, process.env.HEARTH_CODE_REPO]) if (root) tries.push(join(root, 'node_modules', name));
   try { tries.push(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'node_modules', name)); } catch {}
-  tries.push(join(homedir(), '.agentic-coder', 'build', 'main', 'node_modules', name));
+  tries.push(join(stateHome(), 'build', 'main', 'node_modules', name));
   return tries.find((d) => existsSync(join(d, probe))) ?? null;
 }
 // The page's packages by the address they are served at. A missing one answers 404 and the page does without it (a
@@ -371,8 +372,8 @@ export function makeShells({ folder, env = process.env, data = () => {}, ended =
       if (shells.size >= max) return { ok: false, why: `${max} terminals are open already.` };
       const shell = env.SHELL && existsSync(env.SHELL) ? env.SHELL : '/bin/zsh';
       const d = dec();
-      const childEnv = { ...env, TERM: 'xterm-256color', COLORTERM: 'truecolor', TERM_PROGRAM: 'agentic-coder' };
-      for (const k of ['AGENTIC_WINDOW_SOCK', 'AGENTIC_WINDOW_KEY', 'AGENTIC_WINDOW_CHILD', 'AGENTIC_WINDOW_URL', 'AGENTIC_IN_HOST']) delete childEnv[k];
+      const childEnv = { ...env, TERM: 'xterm-256color', COLORTERM: 'truecolor', TERM_PROGRAM: 'hearth-code' };
+      for (const k of ['HEARTH_CODE_WINDOW_SOCK', 'HEARTH_CODE_WINDOW_KEY', 'HEARTH_CODE_WINDOW_CHILD', 'HEARTH_CODE_WINDOW_URL', 'HEARTH_CODE_IN_HOST']) delete childEnv[k];
       let proc;
       try { proc = Bun.spawn([shell, '-l'], { cwd: folder, env: childEnv, terminal: { cols, rows, data(_t, bytes) { data(id, d.decode(bytes, { stream: true })); } } }); } catch (e) { return { ok: false, why: `The shell did not start: ${e.message}` }; }
       shells.set(id, proc);

@@ -13,7 +13,7 @@ import { systemPrompt } from '../src/agent/prompt.mjs';
 import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const dir = (p = 'agentic-hooks-') => mkdtempSync(join(tmpdir(), p));
+const dir = (p = 'hearth-code-hooks-') => mkdtempSync(join(tmpdir(), p));
 const CLAUDE_FILE = { hooks: {
   PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'check.sh' }] }, { matcher: 'Edit|Write', hooks: [{ type: 'command', command: 'guard.sh', timeout: 5 }] }],
   PostToolUse: [{ matcher: 'Edit|Write', hooks: [{ type: 'command', command: 'prettier --write', off: true }] }],

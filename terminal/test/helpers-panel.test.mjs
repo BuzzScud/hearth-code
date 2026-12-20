@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startFakeServer } from './fake-server.mjs';
 
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { helperRows, withHelper, shownHelpers, KEEP_DONE_MS } = await import('../src/app/helpers-panel.mjs');
 const { helpersTo, PROFILES_FILE } = await import('../src/app/profiles.mjs');
 const { useHelperModel } = await import('../src/app/subagents-cmd.mjs');
@@ -71,7 +71,7 @@ test('/subagents <model>: written to profiles.json on the conversation\'s server
 });
 
 test('the Agent tool and its line come when the helpers run on another model, once a conversation; never with subagents off', () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-helpers-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
   const model = { ...MODELS[DEFAULT_MODEL], remote: { model: 'bonsai-2:9b' } };
   const make = (o = {}) => new Agent({ url: 'http://127.0.0.1:9', model, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'app', instructions: 'local', ...o });
   let to = { model: 'bonsai-2:4b' };
@@ -97,7 +97,7 @@ test('the Agent tool and its line come when the helpers run on another model, on
 });
 
 test('a helper says how it goes: its model, each step, and how it ended', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-helpers-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
   writeFileSync(join(cwd, 'a.mjs'), 'export const parse = (s) => JSON.parse(s);\n');
   const fake = await startFakeServer([
     { tool: { name: 'Agent', args: { description: 'find parse', prompt: 'Find where parse is defined; report file:line.', kind: 'explore' } } },
@@ -135,7 +135,7 @@ test('helpers on another model of the conversation’s own Ollama service name i
   // 28 Oct 2026, the Bonsai helpers check: moved there by its profile, a helper connected 2B at 9B's address, and the
   // conversation went on on 2B. No model runs here: the helper's send is stood in for.
   const { setEndpoint, dropEndpoint, endpointOf } = await import('../../models/index.mjs');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-helpers-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
   writeFileSync(join(cwd, 'a.mjs'), 'export const parse = (s) => JSON.parse(s);\n'); // what its report cites
   const url = 'http://127.0.0.1:9';
   const other = 'http://127.0.0.2:9';
@@ -178,7 +178,7 @@ test('a helper on the smaller model: short instructions, thinking as the convers
   // 28 Oct 2026, the owner's picks after the Bonsai helpers check. No model runs: the helper's send is stood in for.
   const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
   const { SMALL_HELPER } = await import('../src/agent/agent-said.mjs');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-helpers-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
   writeFileSync(join(cwd, 'panel.mjs'), '// The panel.\nexport const KEEP_DONE_MS = 6000;\n');
   const url = 'http://127.0.0.1:9';
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, model: 'bonsai-2:9b' });
@@ -214,7 +214,7 @@ test('a helper on the smaller model: short instructions, thinking as the convers
 
 test('a question with helpers on the smaller model is searched by a helper first; a request for work is not', async () => {
   const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-helpers-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
   const url = 'http://127.0.0.1:9';
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, model: 'bonsai-2:9b' });
   const model = { ...MODELS[DEFAULT_MODEL], remote: { model: 'bonsai-2:9b' } };
@@ -247,22 +247,22 @@ test('the helpers’ model is loaded ahead at the size its calls name, after the
   const server = Bun.serve({ port: 0, async fetch(req) { got.push({ path: new URL(req.url).pathname, body: await req.json() }); return Response.json({ done: true }); } });
   const url = `http://127.0.0.1:${server.port}`;
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, model: 'bonsai-2:9b' });
-  const was = process.env.AGENTIC_WARM_HELPER;
+  const was = process.env.HEARTH_CODE_WARM_HELPER;
   try {
-    const cwd = mkdtempSync(join(tmpdir(), 'agentic-helpers-'));
+    const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
     const a = new Agent({ url, model: { ...MODELS[DEFAULT_MODEL], remote: { model: 'bonsai-2:9b' } }, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'app', instructions: 'local' });
     a.router = { active: () => true, helper: () => ({ url, model: 'bonsai-2:2b' }) };
     a.warmHelper(); // off in the tests (test-env.mjs)
     await Bun.sleep(100);
     expect(got).toHaveLength(0);
-    process.env.AGENTIC_WARM_HELPER = 'on';
+    process.env.HEARTH_CODE_WARM_HELPER = 'on';
     a.warmHelper();
     for (let i = 0; i < 50 && got.length < 2; i++) await Bun.sleep(20);
     // The conversation's own model first, at its own size, then the helpers' (both fit only in that order).
     expect(got.map((g) => g.body.model)).toEqual(['bonsai-2:9b', 'bonsai-2:2b']);
     expect(got[1]).toMatchObject({ path: '/api/generate', body: { model: 'bonsai-2:2b', options: { num_ctx: 32_768 }, keep_alive: '30m' } });
   } finally {
-    if (was === undefined) delete process.env.AGENTIC_WARM_HELPER; else process.env.AGENTIC_WARM_HELPER = was;
+    if (was === undefined) delete process.env.HEARTH_CODE_WARM_HELPER; else process.env.HEARTH_CODE_WARM_HELPER = was;
     dropEndpoint(url);
     server.stop(true);
   }
@@ -271,7 +271,7 @@ test('the helpers’ model is loaded ahead at the size its calls name, after the
 test('a helper that only reads is not sent back for saying it is done with no file changed', async () => {
   // 28 Oct 2026: the send-back cost a 2B helper a whole re-read of its conversation (14.5 s), and it can change nothing.
   const { asksForWork, claimsDone } = await import('../src/agent/agent-said.mjs');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-helpers-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
   writeFileSync(join(cwd, 'a.mjs'), 'export const parse = (s) => JSON.parse(s);\n');
   const task = 'Find where parse is defined; then write a short report with file:line.'; // "write": it reads as work
   const done = 'Done: parse is defined in a.mjs at line 1.';

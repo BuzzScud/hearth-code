@@ -18,9 +18,9 @@ import { sayMemory } from '../src/app/memory-start.mjs';
 
 // A home whose memory about you lives in a project's private folder, reached by a link, as on the owner's Mac.
 function home({ moved = false } = {}) {
-  const h = mkdtempSync(join(tmpdir(), 'agentic-memhome-'));
-  const old = join(h, 'Desktop', 'agentic-coder', 'docs', 'private', 'memory-about-you');
-  const now = join(h, 'Desktop', 'PROJECTS', 'agentic-coder', 'docs', 'private', 'memory-about-you');
+  const h = mkdtempSync(join(tmpdir(), 'hearth-code-memhome-'));
+  const old = join(h, 'Desktop', 'hearth-code', 'docs', 'private', 'memory-about-you');
+  const now = join(h, 'Desktop', 'PROJECTS', 'hearth-code', 'docs', 'private', 'memory-about-you');
   const at = moved ? now : old;
   mkdirSync(at, { recursive: true });
   applyChanges(at, { add: [{ kind: 'you', text: 'Explain things simply, in three to five plain steps.' }] }, { why: 'test', today: '2026-10-09' });
@@ -37,9 +37,9 @@ test('the folder about you: a folder, a link to one, none yet, or a link to a fo
   expect(youState(ok.h)).toMatchObject({ state: 'ok', target: ok.old });
   const gone = home({ moved: true });
   expect(youState(gone.h)).toMatchObject({ state: 'broken', dir: gone.link, target: gone.old });
-  const none = mkdtempSync(join(tmpdir(), 'agentic-memhome-none-'));
+  const none = mkdtempSync(join(tmpdir(), 'hearth-code-memhome-none-'));
   expect(youState(none).state).toBe('none');
-  const real = mkdtempSync(join(tmpdir(), 'agentic-memhome-real-'));
+  const real = mkdtempSync(join(tmpdir(), 'hearth-code-memhome-real-'));
   mkdirSync(join(real, '.agentic', 'memory'), { recursive: true });
   expect(youState(real).state).toBe('ok');
 });
@@ -61,13 +61,13 @@ test('a link to a moved folder is pointed where it is now; nothing else is ever 
   expect(memoryFolderNow(two.old, { home: two.h, places: [join(two.h, 'empty'), elsewhere] })).toBe(elsewhere);
   // Nowhere to be found: missing, and the link is left as it was.
   const lost = home({ moved: true });
-  rmSync(join(lost.h, 'Desktop', 'PROJECTS', 'agentic-coder'), { recursive: true });
+  rmSync(join(lost.h, 'Desktop', 'PROJECTS', 'hearth-code'), { recursive: true });
   const r2 = repairYou({ home: lost.h });
   expect(r2.state).toBe('missing');
   expect(readlinkSync(lost.link)).toBe(lost.old);
   expect(repairWords(r2)).toMatchObject({ tone: 'warn' });
   // A real folder is never touched.
-  const real = mkdtempSync(join(tmpdir(), 'agentic-memhome-real-'));
+  const real = mkdtempSync(join(tmpdir(), 'hearth-code-memhome-real-'));
   mkdirSync(join(real, '.agentic', 'memory'), { recursive: true });
   expect(repairYou({ home: real }).state).toBe('ok');
 });
@@ -138,20 +138,20 @@ test('the memory in one line: the start page, the Launcher, the window, /memory 
   // The window shows it as a note.
   expect(viewItem({ key: 'k', type: 'startnotes', said })).toMatchObject({ t: 'note', text: `${said.memory.words} · /memory shows it`, tone: 'dim' });
   expect(viewItem({ key: 'k', type: 'startnotes', said: {} }).t).toBe('skip');
-  // The start: the line in the page while it is up, else a note; AGENTIC_MEMORY_LINE=off (the app tests) leaves it out.
+  // The start: the line in the page while it is up, else a note; HEARTH_CODE_MEMORY_LINE=off (the app tests) leaves it out.
   const parts = []; const notes = [];
-  const was = process.env.AGENTIC_MEMORY_LINE;
-  delete process.env.AGENTIC_MEMORY_LINE;
+  const was = process.env.HEARTH_CODE_MEMORY_LINE;
+  delete process.env.HEARTH_CODE_MEMORY_LINE;
   sayMemory({ sayStart: (p, n) => { parts.push(p); notes.push(n); }, push: (n) => notes.push(n) }, { notes: [{ text: 'Memory: the folder about you had moved · found it', tone: 'dim' }], status: st, words: statusWords(st) });
   expect(parts).toEqual([{ kind: 'memory', words: statusWords(st), warn: false }]);
   expect(notes.map((n) => n.text)).toEqual(['Memory: the folder about you had moved · found it', `${statusWords(st)} · /memory shows it`]);
-  process.env.AGENTIC_MEMORY_LINE = 'off';
+  process.env.HEARTH_CODE_MEMORY_LINE = 'off';
   parts.length = 0;
   sayMemory({ sayStart: (p) => parts.push(p), push: () => {} }, { notes: [], status: st, words: statusWords(st) });
   expect(parts).toEqual([]);
-  if (was === undefined) delete process.env.AGENTIC_MEMORY_LINE; else process.env.AGENTIC_MEMORY_LINE = was;
+  if (was === undefined) delete process.env.HEARTH_CODE_MEMORY_LINE; else process.env.HEARTH_CODE_MEMORY_LINE = was;
   // The hub: the line and a stamp that changes with a save, so its page redraws by itself.
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-memhub-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-memhub-'));
   mkdirSync(join(cwd, '.git'));
   const get = async () => (await memoryRoute(new Request('http://127.0.0.1/memory.json'), new URL('http://127.0.0.1/memory.json'), cwd)).json();
   const a = await get();
@@ -165,7 +165,7 @@ test('the memory in one line: the start page, the Launcher, the window, /memory 
 
 test('a test never reaches the real memory folder: no places to look in with a home of its own', async () => {
   const { memoryPlaces } = await import('../src/app/memory-start.mjs');
-  expect(process.env.AGENTIC_HOME).toBeTruthy();
+  expect(process.env.HEARTH_CODE_HOME).toBeTruthy();
   expect(memoryPlaces()).toEqual([]);
-  expect(existsSync(join(process.env.AGENTIC_HOME, 'memory-jobs')) ? readdirSync(join(process.env.AGENTIC_HOME, 'memory-jobs')).filter((f) => f.startsWith('held-')) : []).toEqual([]);
+  expect(existsSync(join(process.env.HEARTH_CODE_HOME, 'memory-jobs')) ? readdirSync(join(process.env.HEARTH_CODE_HOME, 'memory-jobs')).filter((f) => f.startsWith('held-')) : []).toEqual([]);
 });

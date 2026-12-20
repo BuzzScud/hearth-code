@@ -23,7 +23,7 @@ const PAGE = /\.html?$/;
 const STYLED = /\.(html?|css|scss|less|vue|svelte|m?[jt]sx?|cjs)$/;
 const SIZE = { width: 1440, height: 900 };
 const ENGINES = ['webkit', 'chromium'];
-const FOLDER = '.agentic-check'; // in the scratch copy only
+const FOLDER = '.hearth-code-check'; // in the scratch copy only
 
 // A kind whose main tool is a browser check (terminal/rules/bug-fixing.md).
 export const canPageCheck = (kind) => /browser/i.test(kind?.tool ?? '');

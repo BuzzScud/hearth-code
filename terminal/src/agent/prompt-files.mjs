@@ -15,7 +15,7 @@ import { activePlugins } from './plugins.mjs';
 
 export const PROMPT_FILES = Object.freeze({ tools: 'TOOLS.md', skills: 'SKILLS.md' });
 
-// The Tool use lines before TOOLS.md, word for word: AGENTIC_PROMPT=old keeps
+// The Tool use lines before TOOLS.md, word for word: HEARTH_CODE_PROMPT=old keeps
 // them, and they stand in when neither the file nor the built-in copy has them.
 export const TOOL_USE_OLD = `- Use List, Search and Read to find the code; try a shorter search if needed.
 - To change an existing file, use Edit with old_text copied exactly from Read, without line numbers. Include enough context to match once. Use Write for new files.
@@ -46,7 +46,7 @@ export const BUILT_IN = Object.freeze({ tools: await load('tools'), skills: awai
 // name (TOOLS, SKILLS), the copy built into the app (HARNESS), or left out (a guide).
 // Which set: settings.json "instructions" (auto, local or remote; the hub's Instructions → 09 saves
 // it; auto, the default, is remote for a /remote model), read before each message;
-// AGENTIC_INSTRUCTIONS wins over it (the practice runs' --instructions). Not an /effort row: that
+// HEARTH_CODE_INSTRUCTIONS wins over it (the practice runs' --instructions). Not an /effort row: that
 // panel is as tall as an 80×24 window allows.
 export const RULE_SETS = ['auto', 'local', 'remote'];
 export const REMOTE_DIR = 'remote';
@@ -56,7 +56,7 @@ export const GUIDES = Object.freeze(['PLANNING', 'CONTEXT', 'PERMISSIONS', 'TEST
 const AGENTS_GUIDE = 'SUBAGENTS';
 // Listed only while a tool of an MCP server is offered (agent.mjs mcpOn).
 export const MCP_GUIDE = 'MCP';
-export const instructionsEnv = (env = process.env) => env.AGENTIC_INSTRUCTIONS;
+export const instructionsEnv = (env = process.env) => env.HEARTH_CODE_INSTRUCTIONS;
 // The saved choice (settings.json "instructions", the file the app's settings live in), 'auto'
 // when there is none or it cannot be read.
 export function savedInstructions(home = HOME) {
@@ -107,13 +107,13 @@ async function loadRemote() {
 export const BUILT_IN_REMOTE = Object.freeze(await loadRemote());
 
 // Where the files are kept on this Mac: the terminal/rules of the copy of GitHub's main the app was
-// built from (main, always, 18 Oct 2026: the launcher passes AGENTIC_BUILD), else the repo's (the
-// launcher passes AGENTIC_REPO; run from the source, the folder beside this one); AGENTIC_RULES_DIR for
+// built from (main, always, 18 Oct 2026: the launcher passes HEARTH_CODE_BUILD), else the repo's (the
+// launcher passes HEARTH_CODE_REPO; run from the source, the folder beside this one); HEARTH_CODE_RULES_DIR for
 // tests. null: the built-in copies only. edit: where the hub saves them, the folder's own (a change
 // reaches the app once it is pushed to main), never that copy, which the next update replaces.
 export function rulesDir({ edit = false } = {}) {
-  if (process.env.AGENTIC_RULES_DIR) return process.env.AGENTIC_RULES_DIR;
-  for (const repo of edit ? [process.env.AGENTIC_REPO] : [process.env.AGENTIC_BUILD, process.env.AGENTIC_REPO]) {
+  if (process.env.HEARTH_CODE_RULES_DIR) return process.env.HEARTH_CODE_RULES_DIR;
+  for (const repo of edit ? [process.env.HEARTH_CODE_REPO] : [process.env.HEARTH_CODE_BUILD, process.env.HEARTH_CODE_REPO]) {
     if (repo && existsSync(join(repo, 'terminal', 'rules', 'bug-fixing.md'))) return join(repo, 'terminal', 'rules');
   }
   try {
@@ -392,7 +392,7 @@ export function skillPath(cwd) {
 }
 
 // The same path as the instructions show it: the folder the skills really live in
-// (~/.agentic-coder/skills) when the project has no folder of its own, so a model
+// (~/.hearth-code/skills) when the project has no folder of its own, so a model
 // Reads the true path first try. 17 Dec 2026, the screenshots from two stuck chats:
 // from the home folder the model guessed ~/Desktop/SKILLS and ~/.agentic/skills and
 // burned steps on "File not found" before opening SKILLS/<name> at all. null when
@@ -402,9 +402,9 @@ export function shownSkillPath(cwd) {
   const dir = skillsDir();
   try { if (!readdirSync(dir).some((f) => f.endsWith('.md'))) return 'SKILLS'; } catch { return 'SKILLS'; }
   const home = process.env.HOME;
-  // The app's own home (~/.agentic-coder): shown as ~ so the path is short and the same everywhere.
+  // The app's own home (~/.hearth-code): shown as ~ so the path is short and the same everywhere.
   // Another home (a test's throwaway, a copy of the app): shown as it is, so the read lands there.
-  if (home && dir.startsWith(`${home}/.agentic-coder/`)) return `~/.agentic-coder${dir.slice(home.length + '.agentic-coder'.length)}`;
+  if (home && dir.startsWith(`${home}/.hearth-code/`)) return `~/.hearth-code${dir.slice(home.length + '.hearth-code'.length)}`;
   return home && dir.startsWith(`${home}/`) ? `~${dir.slice(home.length)}` : dir;
 }
 
@@ -437,7 +437,7 @@ ${[...skills.map((s) => row(s)), ...(shelf.length ? [`- ${path}: ${shelf.length}
 // a SKILLS folder, only "Rules/SKILLS" and "Rules/SKILLS/<name>" open the rules.
 // null: not such a path (a project's own SKILLS.md, or its own SKILLS folder).
 // more: Read's own find, offset and limit: find narrows the list, offset and limit read a long skill in parts.
-// A path under the folder the skills really live in ("~/.agentic-coder/skills/<name>", the
+// A path under the folder the skills really live in ("~/.hearth-code/skills/<name>", the
 // absolute form, the library's too) opens the skill the same way "SKILLS/<name>" does
 // (17 Dec 2026, the stuck chats guessed this path and got "File not found").
 // [undefined, name]: readSkillPath and skillTarget read m[1] as the slug.
@@ -550,7 +550,7 @@ function mdFiles(folder) {
 // Your own guides and helper agents (2 Oct 2026, the .md maker on the Desktop) live in the app's
 // home, not in the repo: the repo is public, and its tests must not see them. A guide is NAME.md
 // there, listed after the shipped ones (GUIDES) by name; a helper agent is agents/NAME.md.
-// AGENTIC_HOME's in a test, so a test never sees yours.
+// HEARTH_CODE_HOME's in a test, so a test never sees yours.
 export const ownDir = (home = HOME) => join(home, 'rules', REMOTE_DIR);
 // Your guides: any NAME.md in your folder that is not HARNESS, TOOLS, SKILLS or a shipped guide.
 export function extraGuides(own = ownDir()) {
@@ -632,10 +632,10 @@ export function parseHelperAgent(name, text) {
 
 // The folders helper agents come from, first one wins a name (19 Nov 2026, as Claude Code: a project's own
 // first, then yours): the project's .agentic/agents and .claude/agents, your folder's agents/, Claude Code's
-// ~/.claude/agents (AGENTIC_CLAUDE_AGENTS names another; none in a test, where AGENTIC_HOME is set), then the
+// ~/.claude/agents (HEARTH_CODE_CLAUDE_AGENTS names another; none in a test, where HEARTH_CODE_HOME is set), then the
 // plugins you switched on (plugins.mjs). A project's helper is only words: its Mode can make it stricter, never
 // more open, and its steps ask as yours do.
-const claudeAgentsDir = () => process.env.AGENTIC_CLAUDE_AGENTS ?? (process.env.AGENTIC_HOME ? null : join(homedir(), '.claude', 'agents'));
+const claudeAgentsDir = () => process.env.HEARTH_CODE_CLAUDE_AGENTS ?? (process.env.HEARTH_CODE_HOME ? null : join(homedir(), '.claude', 'agents'));
 function agentFiles(folder) {
   let names;
   try { names = readdirSync(folder, { withFileTypes: true }); } catch { return []; }

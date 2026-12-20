@@ -4,7 +4,7 @@
 // /update restarts the app on the new code with the conversation kept.
 import { test, expect } from 'bun:test';
 import { needs } from './needs.mjs';
-import { cpSync, mkdtempSync, mkdirSync, writeFileSync, utimesSync, readFileSync, symlinkSync, chmodSync, realpathSync, statSync, lstatSync, existsSync, rmSync, readlinkSync } from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, writeFileSync, utimesSync, readFileSync, symlinkSync, chmodSync, realpathSync, statSync, lstatSync, existsSync, rmSync, readlinkSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -17,7 +17,7 @@ const git = (repo, ...args) => execFileSync('git', ['-C', repo, '-c', 'user.name
 function put(repo, path, text) { mkdirSync(dirname(join(repo, path)), { recursive: true }); writeFileSync(join(repo, path), text); }
 function commit(repo, files, msg) { for (const [p, t] of Object.entries(files)) put(repo, p, t); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', msg); return git(repo, 'rev-parse', 'HEAD'); }
 function makeRepo() {
-  const repo = mkdtempSync(join(tmpdir(), 'agentic-update-'));
+  const repo = mkdtempSync(join(tmpdir(), 'hearth-code-update-'));
   git(repo, 'init', '-q', '-b', 'main');
   commit(repo, { 'terminal/src/cli.jsx': '// app\n', 'terminal/src/app/a.mjs': 'export const a = 1;\n', 'agentic-coder DOCS/x.html': '<p>x</p>' }, 'start');
   return repo;
@@ -32,11 +32,11 @@ test('the file list matches the launcher: code counts, docs, tests, results and 
     // helper, the MLX server script, and the package files a build installs from.
     'models/evals/prompts.mjs', 'terminal/src/morning/fraunces-600.woff2.b64.txt', 'terminal/src/tools/media-tool.swift', 'models/runtime/mlx/mlx-server.py', 'patches/ink@7.1.1.patch', 'bun.lock', 'bunfig.toml'];
   const no = ['models/evals/battle/work28/w01-roll/project/roll.mjs', 'models/evals/battle/new28/n01-x/solution/a.mjs', 'models/evals/battle/arena.html', 'models/evals/battle/practice28.json',
-    'docs/README.md', 'agentic-coder DOCS/a.html', 'terminal/test/app.test.mjs', 'models/evals/bench/run.mjs', 'models/bonsai-2-27b/results/r.json', 'models/README.md', 'terminal/README.md', 'terminal/scripts/demo/spin.jsx', 'models/runtime/engine/x.patch', 'terminal/app/agentic-coder-launcher.sh'];
+    'docs/README.md', 'agentic-coder DOCS/a.html', 'terminal/test/app.test.mjs', 'models/evals/bench/run.mjs', 'models/bonsai-2-27b/results/r.json', 'models/README.md', 'terminal/README.md', 'terminal/scripts/demo/spin.jsx', 'models/runtime/engine/x.patch', 'terminal/app/hearth-code-launcher.sh'];
   for (const p of yes) expect([p, isAppCode(p)]).toEqual([p, true]);
   for (const p of no) expect([p, isAppCode(p)]).toEqual([p, false]);
   // The launcher's own rule (app_code_between's awk), run on the same paths: the same answer for each.
-  const launcher = readFileSync(join(import.meta.dir, '..', 'app', 'agentic-coder-launcher.sh'), 'utf8');
+  const launcher = readFileSync(join(import.meta.dir, '..', 'app', 'hearth-code-launcher.sh'), 'utf8');
   const prog = /^app_code_between\(\) \{\n.*\| awk '([\s\S]*?)'\n\}/m.exec(launcher)?.[1];
   expect(prog).toBeTruthy();
   for (const p of [...yes, ...no]) expect([p, execFileSync('awk', [prog], { input: `${p}\n`, encoding: 'utf8' }).trim() === p]).toEqual([p, isAppCode(p)]);
@@ -47,7 +47,7 @@ test('the file list matches the launcher: code counts, docs, tests, results and 
 // the app stays on its last good build ("bun install failed … GitHub's main did not build").
 test('every file: package in package.json comes from a folder the launcher copies out of main', () => {
   const root = join(import.meta.dir, '..', '..');
-  const launcher = readFileSync(join(root, 'terminal', 'app', 'agentic-coder-launcher.sh'), 'utf8');
+  const launcher = readFileSync(join(root, 'terminal', 'app', 'hearth-code-launcher.sh'), 'utf8');
   const list = /^\s*for p in (.*); do\n\s*g cat-file -e "\$want:\$p"/m.exec(launcher)?.[1];
   expect(list).toBeTruthy();
   const copied = list.trim().split(/\s+/);
@@ -101,7 +101,7 @@ test("a push to GitHub's main from elsewhere (not in this folder) asks for a pul
 });
 
 // Main, always (18 Oct 2026): the app is built from GitHub's main only, and the launcher says from which commit
-// (AGENTIC_BUILT_COMMIT). The badge counts from that commit on GitHub's main; the folder's own commits do not count.
+// (HEARTH_CODE_BUILT_COMMIT). The badge counts from that commit on GitHub's main; the folder's own commits do not count.
 test("main, always: the badge lights for app code on GitHub's main past the built commit, not for the folder's own commits", async () => {
   const repo = makeRepo();
   const built = git(repo, 'rev-parse', 'main');
@@ -165,13 +165,13 @@ test("another Mac's version, put against GitHub's main as this Mac knows it", as
 
 test.skipIf(needs('python3'))('the real app shows the badge in the lower right when a code commit lands while it runs', async () => {
   const repo = makeRepo();
-  const base = mkdtempSync(join(tmpdir(), 'agentic-update-app-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-update-app-'));
   const cwd = join(base, 'demo-project');
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   mkdirSync(join(base, 'home'), { recursive: true });
   writeFileSync(join(base, 'home', 'trust.json'), JSON.stringify({ [cwd]: new Date().toISOString() }));
   const fake = await startFakeServer([{ text: 'Hello.' }]);
-  const t = openTerm({ cwd, env: { AGENTIC_HOME: join(base, 'home'), AGENTIC_REPO: repo, AGENTIC_UPDATE_EVERY: '300' }, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo, HEARTH_CODE_UPDATE_EVERY: '300' }, args: ['--url', fake.url, '--no-flows'] });
   try {
     await t.waitFor('? for shortcuts');
     await new Promise((r) => setTimeout(r, 700));
@@ -210,7 +210,7 @@ test('/update brings a GitHub-only update into main only when git can fast-forwa
 });
 
 function trustedProject() {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-update-app-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-update-app-')));
   const cwd = join(base, 'demo-project');
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   mkdirSync(join(base, 'home'), { recursive: true });
@@ -222,7 +222,7 @@ test.skipIf(needs('python3'))('/update without the launcher (run from the source
   const repo = makeRepo();
   const { base, cwd } = trustedProject();
   const fake = await startFakeServer([{ text: 'Hello.' }]);
-  const t = openTerm({ cwd, env: { AGENTIC_HOME: join(base, 'home'), AGENTIC_REPO: repo, AGENTIC_UPDATE_EVERY: '300', AGENTIC_RESTART_FILE: '' }, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo, HEARTH_CODE_UPDATE_EVERY: '300', HEARTH_CODE_RESTART_FILE: '' }, args: ['--url', fake.url, '--no-flows'] });
   try {
     await t.waitFor('? for shortcuts');
     await t.type('/update'); t.key('enter');
@@ -242,7 +242,7 @@ test.skipIf(needs('python3'))("/update in an app built from main: up to date nam
   put(repo, 'terminal/src/app/a.mjs', 'export const a = "mine";\n');
   const { base, cwd } = trustedProject();
   const fake = await startFakeServer([{ text: 'Hello.' }]);
-  const t = openTerm({ cwd, env: { AGENTIC_HOME: join(base, 'home'), AGENTIC_REPO: repo, AGENTIC_BUILT_COMMIT: built, AGENTIC_UPDATE_EVERY: '300', AGENTIC_FETCH_EVERY: '0', AGENTIC_RESTART_FILE: '' }, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo, HEARTH_CODE_BUILT_COMMIT: built, HEARTH_CODE_UPDATE_EVERY: '300', HEARTH_CODE_FETCH_EVERY: '0', HEARTH_CODE_RESTART_FILE: '' }, args: ['--url', fake.url, '--no-flows'] });
   try {
     await t.waitFor('? for shortcuts');
     await t.type('/update'); t.key('enter');
@@ -261,8 +261,8 @@ test.skipIf(needs('python3'))("/update in an app built from main: up to date nam
 // A repo made from this working tree, so a launcher pointed at it builds this code.
 function thisTree() {
   const src = join(import.meta.dir, '..', '..');
-  const repo = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-update-repo-')));
-  const files = execFileSync('git', ['-C', src, 'ls-files', '--cached', '--others', '--exclude-standard', 'terminal/src', 'terminal/rules', 'terminal/app/agentic-coder-launcher.sh', 'terminal/scripts/shims', 'models', 'package.json', 'bunfig.toml', 'patches'], { encoding: 'utf8' })
+  const repo = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-update-repo-')));
+  const files = execFileSync('git', ['-C', src, 'ls-files', '--cached', '--others', '--exclude-standard', 'terminal/src', 'terminal/rules', 'terminal/app/hearth-code-launcher.sh', 'terminal/scripts/shims', 'models', 'package.json', 'bunfig.toml', 'patches'], { encoding: 'utf8' })
     .split('\n').filter(Boolean); // models/ whole: the app imports from evals/ too (the test record); the shims: package.json's file: packages
   for (const f of files) { mkdirSync(dirname(join(repo, f)), { recursive: true }); cpSync(join(src, f), join(repo, f)); }
   symlinkSync(join(src, 'node_modules'), join(repo, 'node_modules'));
@@ -273,15 +273,15 @@ function thisTree() {
 // this working tree (so the launcher builds this code), the compiled app.
 // keeper: the app runs inside a keeper (sessions.mjs), the way a window really runs it since 3 Oct 2026;
 // the keeper starts the app through the launcher, so /update restarts it there and the window only
-// keeps showing it. Without it the app runs in the window itself (AGENTIC_SESSIONS=off in the tests).
+// keeps showing it. Without it the app runs in the window itself (HEARTH_CODE_SESSIONS=off in the tests).
 async function updateThroughLauncher({ keeper = false } = {}) {
   const { src, repo } = thisTree();
   const { base, cwd } = trustedProject();
   const launcher = join(base, 'coding');
-  writeFileSync(launcher, readFileSync(join(src, 'terminal/app/agentic-coder-launcher.sh'), 'utf8').replace('__REPO__', repo));
+  writeFileSync(launcher, readFileSync(join(src, 'terminal/app/hearth-code-launcher.sh'), 'utf8').replace('__REPO__', repo));
   chmodSync(launcher, 0o755);
   const fake = await startFakeServer([{ text: 'Hello from before the update.' }, { text: 'Hello from after.' }]);
-  const env = { HOME: join(base, 'user'), AGENTIC_HOME: join(base, 'home'), AGENTIC_UPDATE_EVERY: '300', AGENTIC_REPO: '', ...(keeper ? { AGENTIC_SESSIONS: 'on' } : {}) };
+  const env = { HOME: join(base, 'user'), HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_UPDATE_EVERY: '300', HEARTH_CODE_REPO: '', ...(keeper ? { HEARTH_CODE_SESSIONS: 'on' } : {}) };
   const t = openTerm({ cwd, bin: launcher, env, args: ['--url', fake.url, '--no-flows'] });
   try {
     await t.waitFor('? for shortcuts', 60_000);
@@ -308,7 +308,7 @@ async function updateThroughLauncher({ keeper = false } = {}) {
     await t.waitFor('Hello from after.');
     // pgrep, not ps: /bin/ps is setuid, which macOS never starts from a sandbox, so inside hearth code's fence
     // (Bypass) this line failed with EPERM after everything above had passed (18 Oct 2026).
-    const ps = execFileSync('pgrep', ['-lf', '.'], { encoding: 'utf8' }).split('\n').map((l) => l.replace(/^\d+ /, '')).filter((l) => l.startsWith(join(env.HOME, '.agentic-coder/app/agentic-coder')));
+    const ps = execFileSync('pgrep', ['-lf', '.'], { encoding: 'utf8' }).split('\n').map((l) => l.replace(/^\d+ /, '')).filter((l) => l.startsWith(join(env.HOME, '.hearth-code/app/hearth-code')));
     if (!keeper) expect(ps.length).toBe(1); // one app, not a chain of them
     // In a keeper: the window, its keeper, and one app in it (the new one), not a chain of apps.
     else expect([ps.filter((l) => / session-host$/.test(l.trim())).length, ps.length]).toEqual([1, 3]);
@@ -329,20 +329,20 @@ test('built by a launcher started from the tests, the app still keeps its home i
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'ac-env-')));
   const user = join(base, 'user');
   const launcher = join(base, 'coding');
-  writeFileSync(launcher, readFileSync(join(src, 'terminal/app/agentic-coder-launcher.sh'), 'utf8').replace('__REPO__', repo));
+  writeFileSync(launcher, readFileSync(join(src, 'terminal/app/hearth-code-launcher.sh'), 'utf8').replace('__REPO__', repo));
   chmodSync(launcher, 0o755);
-  const built = Bun.spawnSync(['/bin/sh', launcher, '--version'], { env: { ...process.env, HOME: user, AGENTIC_REPO: '', AGENTIC_NO_PULL: '1' } });
+  const built = Bun.spawnSync(['/bin/sh', launcher, '--version'], { env: { ...process.env, HOME: user, HEARTH_CODE_REPO: '', HEARTH_CODE_NO_PULL: '1' } });
   expect(`${built.stderr}`).toContain('hearth code updated to main (');
   // A stand-in for the window `bun run window` builds, in the home the app should use: it notes how it was opened.
-  const win = join(user, '.agentic-coder', 'build', 'window-target', 'release', 'agentic-coder-window');
+  const win = join(user, '.hearth-code', 'build', 'window-target', 'release', 'hearth-code-window');
   const said = join(base, 'window-said');
   mkdirSync(dirname(win), { recursive: true });
   writeFileSync(win, `#!/bin/sh\necho "$@" > '${said}'\n`);
   chmodSync(win, 0o755);
-  // As a Terminal starts it: that HOME, no AGENTIC_HOME, no NODE_ENV.
+  // As a Terminal starts it: that HOME, no HEARTH_CODE_HOME, no NODE_ENV.
   const env = { ...process.env, HOME: user };
-  for (const k of ['AGENTIC_HOME', 'AGENTIC_TEST_HOME', 'AGENTIC_WINDOW_APP', 'NODE_ENV']) delete env[k];
-  const r = Bun.spawnSync([join(user, '.agentic-coder', 'app', 'agentic-coder'), 'window', '--folder', base], { env, timeout: 30_000 });
+  for (const k of ['HEARTH_CODE_HOME', 'HEARTH_CODE_TEST_HOME', 'HEARTH_CODE_WINDOW_APP', 'NODE_ENV']) delete env[k];
+  const r = Bun.spawnSync([join(user, '.hearth-code', 'app', 'hearth-code'), 'window', '--folder', base], { env, timeout: 30_000 });
   expect(`${r.stderr}`).not.toContain('not built yet');
   expect(existsSync(said) ? readFileSync(said, 'utf8') : '').toContain('--url http://127.0.0.1:');
 }, 90_000);
@@ -352,7 +352,7 @@ test('built by a launcher started from the tests, the app still keeps its home i
 // A stand-in GitHub: a bare repo; `local` is hearth code's folder (a clone of it),
 // `other` is another machine pushing to it.
 function github() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-gh-')));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-gh-')));
   const hub = join(root, 'hub.git');
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', hub]);
   const seed = join(root, 'seed');
@@ -407,7 +407,7 @@ test('an http:// or git:// origin is never fetched from or brought in', async ()
 test.skipIf(needs('python3'))('git runs without a terminal: nothing it starts can open /dev/tty to ask for a password', async () => {
   // Run inside a real pty, so the direct run below does have a terminal to open.
   const repo = makeRepo();
-  const probe = join(mkdtempSync(join(tmpdir(), 'agentic-tty-')), 'probe.mjs');
+  const probe = join(mkdtempSync(join(tmpdir(), 'hearth-code-tty-')), 'probe.mjs');
   const alias = ['-c', 'alias.ttycheck=!sh -c "(exec 3</dev/tty) 2>/dev/null && echo HAS-TTY || echo NO-TTY"', 'ttycheck'];
   writeFileSync(probe, `import { runGit } from ${JSON.stringify(join(import.meta.dir, '../src/app/update.mjs'))};
 import { execFileSync } from 'node:child_process';
@@ -429,16 +429,16 @@ test("git's words on screen carry no control characters", () => {
 });
 
 test('the restart file is written fresh for you only; a link planted in its place is removed, not followed', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-restart-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-restart-'));
   const target = join(dir, 'precious.txt');
   writeFileSync(target, 'keep me\n');
   const file = join(dir, 'restart.123');
   symlinkSync(target, file);
-  const keep = process.env.AGENTIC_RESTART_FILE;
+  const keep = process.env.HEARTH_CODE_RESTART_FILE;
   try {
-    process.env.AGENTIC_RESTART_FILE = file;
+    process.env.HEARTH_CODE_RESTART_FILE = file;
     leaveRestart(['--resume', 'abc', '--url', 'http://127.0.0.1:1\nevil']);
-  } finally { if (keep === undefined) delete process.env.AGENTIC_RESTART_FILE; else process.env.AGENTIC_RESTART_FILE = keep; }
+  } finally { if (keep === undefined) delete process.env.HEARTH_CODE_RESTART_FILE; else process.env.HEARTH_CODE_RESTART_FILE = keep; }
   expect(readFileSync(target, 'utf8')).toBe('keep me\n');
   expect(lstatSync(file).isSymbolicLink()).toBe(false);
   expect(statSync(file).mode & 0o777).toBe(0o600);
@@ -446,13 +446,13 @@ test('the restart file is written fresh for you only; a link planted in its plac
 });
 
 test("commands hearth code runs do not see where the restart file goes", async () => {
-  const keep = process.env.AGENTIC_RESTART_FILE;
-  process.env.AGENTIC_RESTART_FILE = '/tmp/x';
+  const keep = process.env.HEARTH_CODE_RESTART_FILE;
+  process.env.HEARTH_CODE_RESTART_FILE = '/tmp/x';
   try {
-    const r = await runCommand('echo "now=${AGENTIC_RESTART_FILE:-none}"', { cwd: tmpdir(), sandbox: false });
+    const r = await runCommand('echo "now=${HEARTH_CODE_RESTART_FILE:-none}"', { cwd: tmpdir(), sandbox: false });
     expect(r.output ?? r.lines?.join('\n') ?? String(r)).toContain('now=none');
   } finally {
-    if (keep === undefined) delete process.env.AGENTIC_RESTART_FILE; else process.env.AGENTIC_RESTART_FILE = keep;
+    if (keep === undefined) delete process.env.HEARTH_CODE_RESTART_FILE; else process.env.HEARTH_CODE_RESTART_FILE = keep;
   }
 });
 
@@ -460,7 +460,7 @@ test.skipIf(needs('python3'))('the real app asks GitHub on its own: a push from 
   const { local, other } = github();
   const { base, cwd } = trustedProject();
   const fake = await startFakeServer([{ text: 'Hello.' }]);
-  const t = openTerm({ cwd, env: { AGENTIC_HOME: join(base, 'home'), AGENTIC_REPO: local, AGENTIC_UPDATE_EVERY: '300', AGENTIC_FETCH_EVERY: '400', AGENTIC_RESTART_FILE: '' }, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: local, HEARTH_CODE_UPDATE_EVERY: '300', HEARTH_CODE_FETCH_EVERY: '400', HEARTH_CODE_RESTART_FILE: '' }, args: ['--url', fake.url, '--no-flows'] });
   try {
     await t.waitFor('? for shortcuts');
     await new Promise((r) => setTimeout(r, 900));
@@ -479,15 +479,15 @@ test.skipIf(needs('python3'))('the real app asks GitHub on its own: a push from 
 // The real launcher on a clone of a stand-in GitHub, with a stand-in `bun` first on PATH: its build writes a
 // stand-in app (a script that says it ran) that keeps what it was built from (terminal/src/app/a.mjs of the
 // folder it was built in, and whether b.mjs was there), so a test sees which code the app is. The app starts
-// out built from the clone's main and stamped so (agentic-coder.commit), as the launcher leaves it. Answers
+// out built from the clone's main and stamped so (hearth-code.commit), as the launcher leaves it. Answers
 // what it printed, the app and the launcher.
 const BUN_VERSION = execFileSync(process.execPath, ['--version'], { encoding: 'utf8' }).trim();
-const LAUNCHER = readFileSync(join(import.meta.dir, '..', 'app', 'agentic-coder-launcher.sh'), 'utf8');
+const LAUNCHER = readFileSync(join(import.meta.dir, '..', 'app', 'hearth-code-launcher.sh'), 'utf8');
 const STAND_IN_APP = (from) => `#!/bin/sh\n# built from: ${from}\necho "APP RAN $*"\n`;
 function launcherOn(local, { built = true } = {}) {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-pull-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-pull-')));
   const user = join(base, 'user');
-  const app = join(user, '.agentic-coder', 'app', 'agentic-coder');
+  const app = join(user, '.hearth-code', 'app', 'hearth-code');
   const bin = join(base, 'bin');
   const log = join(base, 'bun.log');
   mkdirSync(bin, { recursive: true });
@@ -509,7 +509,7 @@ esac
   chmodSync(join(bin, 'bun'), 0o755);
   if (built) {
     mkdirSync(dirname(app), { recursive: true });
-    mkdirSync(join(user, '.agentic-coder', 'build', 'main'), { recursive: true });
+    mkdirSync(join(user, '.hearth-code', 'build', 'main'), { recursive: true });
     writeFileSync(app, STAND_IN_APP(readFileSync(join(local, 'terminal/src/app/a.mjs'), 'utf8').trim()));
     chmodSync(app, 0o755);
     writeFileSync(`${app}.bun`, BUN_VERSION);
@@ -519,7 +519,7 @@ esac
   writeFileSync(launcher, LAUNCHER.replace('__REPO__', local));
   chmodSync(launcher, 0o755);
   const run = (env = {}) => {
-    const r = Bun.spawnSync(['/bin/sh', launcher, 'x'], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, HOME: user, AGENTIC_HOME: '', AGENTIC_REPO: '', AGENTIC_PULL_WAIT: '8', ...env } });
+    const r = Bun.spawnSync(['/bin/sh', launcher, 'x'], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, HOME: user, HEARTH_CODE_HOME: '', HEARTH_CODE_REPO: '', HEARTH_CODE_PULL_WAIT: '8', ...env } });
     return { code: r.exitCode, out: `${r.stdout}${r.stderr}` };
   };
   const builtFrom = () => /^# built from: (.*)$/m.exec(readFileSync(app, 'utf8'))?.[1];
@@ -556,10 +556,10 @@ test("coding builds the app from GitHub's main only: the folder's own changes an
   expect(r.out).toContain('APP RAN x');
   expect(c.builtFrom()).toBe('export const a = "main";'); // GitHub's a.mjs, and no b.mjs
   expect(readFileSync(`${c.app}.commit`, 'utf8')).toBe(pushed);
-  expect(c.bunDid()).toContain(`build in ${join(c.user, '.agentic-coder', 'build', 'main.new.')}`);
+  expect(c.bunDid()).toContain(`build in ${join(c.user, '.hearth-code', 'build', 'main.new.')}`);
   expect(c.bunDid()).toContain('(NODE_ENV=none)');
-  expect(readFileSync(join(c.user, '.agentic-coder', 'build', 'main', 'terminal/src/app/a.mjs'), 'utf8')).toBe('export const a = "main";\n');
-  expect(existsSync(join(c.user, '.agentic-coder', 'build', 'main', 'terminal/src/app/b.mjs'))).toBe(false);
+  expect(readFileSync(join(c.user, '.hearth-code', 'build', 'main', 'terminal/src/app/a.mjs'), 'utf8')).toBe('export const a = "main";\n');
+  expect(existsSync(join(c.user, '.hearth-code', 'build', 'main', 'terminal/src/app/b.mjs'))).toBe(false);
   expect(readFileSync(join(local, 'terminal/src/app/a.mjs'), 'utf8')).toBe('export const a = "edited here";\n');
   // Started again with nothing new on GitHub: no build (the folder still has its own commit, and is told so).
   const before = c.bunDid();
@@ -569,15 +569,15 @@ test("coding builds the app from GitHub's main only: the folder's own changes an
   expect(c.bunDid()).toBe(before);
 });
 
-test('coding never pulls over a file you changed, a branch, or with AGENTIC_NO_PULL; the app still starts', () => {
+test('coding never pulls over a file you changed, a branch, or with HEARTH_CODE_NO_PULL; the app still starts', () => {
   const { local, other } = github();
   const before = git(local, 'rev-parse', 'main');
   commit(other, { 'terminal/src/app/a.mjs': 'export const a = 9;\n' }, 'pushed elsewhere');
   git(other, 'push', '-q', 'origin', 'main');
   const { run, builtFrom } = launcherOn(local);
-  expect(run({ AGENTIC_NO_PULL: '1' }).out.trim()).toBe('APP RAN x');
+  expect(run({ HEARTH_CODE_NO_PULL: '1' }).out.trim()).toBe('APP RAN x');
   put(local, 'terminal/src/app/a.mjs', 'export const a = "mine";\n');
-  const blocked = run({ AGENTIC_NO_UPDATE: '0' });
+  const blocked = run({ HEARTH_CODE_NO_UPDATE: '0' });
   expect(blocked.out).toContain('are in the way of GitHub\'s main');
   expect(blocked.out).toContain('APP RAN x');
   expect(builtFrom()).toBe('export const a = 9;'); // the app is GitHub's main all the same
@@ -589,20 +589,20 @@ test('coding never pulls over a file you changed, a branch, or with AGENTIC_NO_P
 });
 
 // 19 Oct 2026, opens faster: the window's app and a session's keeper run the launcher again a second after it asked
-// GitHub (AGENTIC_PULLED_AT, passed on to the app); that run does not ask again, one after AGENTIC_PULL_FRESH does.
+// GitHub (HEARTH_CODE_PULLED_AT, passed on to the app); that run does not ask again, one after HEARTH_CODE_PULL_FRESH does.
 test('a launcher run again by the same start does not ask GitHub twice; one later does, and passes on when', () => {
   const { local, other } = github();
   const before = git(local, 'rev-parse', 'main');
   const pushed = commit(other, { 'docs/note.html': '<p>new</p>' }, 'pushed elsewhere');
   git(other, 'push', '-q', 'origin', 'main');
   const c = launcherOn(local);
-  writeFileSync(c.app, '#!/bin/sh\necho "APP RAN $* AT=$AGENTIC_PULLED_AT"\n'); // no app code pushed: not built again
+  writeFileSync(c.app, '#!/bin/sh\necho "APP RAN $* AT=$HEARTH_CODE_PULLED_AT"\n'); // no app code pushed: not built again
   const now = Math.floor(Date.now() / 1000);
-  const again = c.run({ AGENTIC_PULLED_AT: String(now - 2) });
+  const again = c.run({ HEARTH_CODE_PULLED_AT: String(now - 2) });
   expect(again.out.trim()).toBe(`APP RAN x AT=${now - 2}`);
   expect(git(local, 'rev-parse', 'refs/remotes/origin/main')).toBe(before); // GitHub not asked
   for (const not of [String(now - 31), String(now + 60), 'soon']) {
-    const later = c.run({ AGENTIC_PULLED_AT: not });
+    const later = c.run({ HEARTH_CODE_PULLED_AT: not });
     expect(later.out).toContain('APP RAN x AT=');
     expect(Number(/AT=(\d+)/.exec(later.out)?.[1])).toBeGreaterThanOrEqual(now);
   }
@@ -633,7 +633,7 @@ test('a main that does not build leaves the last good app and its stamp; an app 
   expect(r.out).toContain('APP RAN x');
   expect(c.builtFrom()).toBe('export const a = 1;');
   expect(readFileSync(`${c.app}.commit`, 'utf8')).toBe(was);
-  expect(existsSync(join(c.user, '.agentic-coder', 'build', 'main', 'terminal'))).toBe(false); // the last copy stays as it was
+  expect(existsSync(join(c.user, '.hearth-code', 'build', 'main', 'terminal'))).toBe(false); // the last copy stays as it was
   // An app a launcher from before 18 Oct 2026 built from the folder has no stamp: the next start builds main,
   // even with nothing new on GitHub.
   const fresh = github();
@@ -644,17 +644,17 @@ test('a main that does not build leaves the last good app and its stamp; an app 
   expect(readFileSync(`${d.app}.commit`, 'utf8')).toBe(git(fresh.local, 'rev-parse', 'main'));
 });
 
-test('bun run install-cli builds and installs from main, and starts nothing (AGENTIC_BUILD_ONLY)', () => {
+test('bun run install-cli builds and installs from main, and starts nothing (HEARTH_CODE_BUILD_ONLY)', () => {
   const { local } = github();
   const c = launcherOn(local, { built: false });
-  const r = c.run({ AGENTIC_BUILD_ONLY: '1' });
+  const r = c.run({ HEARTH_CODE_BUILD_ONLY: '1' });
   expect(r.code).toBe(0);
   expect(r.out).toContain('hearth code updated to main');
   expect(r.out).not.toContain('APP RAN');
   expect(c.builtFrom()).toBe('export const a = 1;');
   expect(readFileSync(`${c.app}.commit`, 'utf8')).toBe(git(local, 'rev-parse', 'main'));
   const pkg = JSON.parse(readFileSync(join(import.meta.dir, '..', '..', 'package.json'), 'utf8')).scripts['install-cli'];
-  expect(pkg).toBe('AGENTIC_INSTALL=1 AGENTIC_REPO="$PWD" sh terminal/app/agentic-coder-launcher.sh');
+  expect(pkg).toBe('HEARTH_CODE_INSTALL=1 HEARTH_CODE_REPO="$PWD" sh terminal/app/hearth-code-launcher.sh');
 });
 
 // 18 Nov 2026, the audit: install-cli pasted the folder's path into a line of shell with sed, so a path with a quote,
@@ -663,10 +663,10 @@ test('bun run install-cli builds and installs from main, and starts nothing (AGE
 test('bun run install-cli: the launcher installs itself for the folder, forgets the last build and builds main; a path it cannot hold is refused', () => {
   const { local } = github();
   const c = launcherOn(local);
-  const src = join(dirname(c.launcher), 'agentic-coder-launcher.sh');
+  const src = join(dirname(c.launcher), 'hearth-code-launcher.sh');
   writeFileSync(src, LAUNCHER);
   const install = (repo) => {
-    const r = Bun.spawnSync(['/bin/sh', src], { cwd: dirname(src), env: { ...process.env, PATH: `${c.bin}:${process.env.PATH}`, HOME: c.user, AGENTIC_HOME: '', AGENTIC_INSTALL: '1', AGENTIC_REPO: repo } });
+    const r = Bun.spawnSync(['/bin/sh', src], { cwd: dirname(src), env: { ...process.env, PATH: `${c.bin}:${process.env.PATH}`, HOME: c.user, HEARTH_CODE_HOME: '', HEARTH_CODE_INSTALL: '1', HEARTH_CODE_REPO: repo } });
     return { code: r.exitCode, out: `${r.stdout}${r.stderr}` };
   };
   const coding = join(c.user, '.local', 'bin', 'coding');
@@ -681,7 +681,7 @@ test('bun run install-cli: the launcher installs itself for the folder, forgets 
   const hearth = join(c.user, '.local', 'bin', 'hearth');
   expect(readFileSync(hearth, 'utf8')).toBe('#!/bin/sh\n# hearth code: the hearth command runs coding\nexec "$HOME/.local/bin/coding" "$@"\n');
   expect(statSync(hearth).mode & 0o111).toBeTruthy();
-  expect(statSync(join(c.user, '.agentic-coder')).mode & 0o777).toBe(0o700);
+  expect(statSync(join(c.user, '.hearth-code')).mode & 0o777).toBe(0o700);
   for (const bad of [`${local}"; touch /tmp/x; "`, `${local}$(id)`, `${local}\`id\``, `${local}'s`, `${local}}x`]) {
     rmSync(coding, { force: true });
     const no = install(bad);
@@ -701,21 +701,21 @@ test('the rename: the old window moved to its new name, the old Terminal lines l
   commit(other, w.shell(1), 'the window'); git(other, 'push', '-q', 'origin', 'main');
   c.run(w.noRust);
   const tree = git(local, 'rev-parse', `${readFileSync(`${c.app}.commit`, 'utf8').trim()}:terminal/app/window`);
-  const old = join(c.user, '.agentic-coder', 'app', 'Agentic Coder Window.app');
+  const old = join(c.user, '.hearth-code', 'app', 'Agentic Coder Window.app');
   mkdirSync(join(old, 'Contents', 'MacOS'), { recursive: true });
-  writeFileSync(join(old, 'Contents', 'MacOS', 'agentic-coder-window'), 'the window from before');
+  writeFileSync(join(old, 'Contents', 'MacOS', 'hearth-code-window'), 'the window from before');
   writeFileSync(`${old}.tree`, tree);
   const r = c.run(w.withRust);
   expect(r.out).toContain('APP RAN x');
   expect(r.out).not.toContain('Building'); // the same main's window: moved, not built again
   expect(existsSync(old)).toBe(false);
-  expect(readFileSync(join(w.win, 'Contents', 'MacOS', 'agentic-coder-window'), 'utf8')).toBe('the window from before');
+  expect(readFileSync(join(w.win, 'Contents', 'MacOS', 'hearth-code-window'), 'utf8')).toBe('the window from before');
   expect(readFileSync(`${w.win}.tree`, 'utf8')).toBe(tree);
 
   const rc = join(c.user, '.zshrc');
   const before = 'export PATH="/opt/x:$PATH"\n\n# >>> Agentic Coder: update when a Terminal opens (coding put these lines here; delete them to stop it) >>>\nif [ -x "$HOME/.local/bin/coding" ]; then :; fi\n# <<< Agentic Coder <<<\n';
   writeFileSync(rc, before);
-  const zsh = { AGENTIC_ON_OPEN_HOOK: 'on', SHELL: '/bin/zsh', ZDOTDIR: '' };
+  const zsh = { HEARTH_CODE_ON_OPEN_HOOK: 'on', SHELL: '/bin/zsh', ZDOTDIR: '' };
   expect(c.run(zsh).out).not.toContain('now updates itself');
   expect(readFileSync(rc, 'utf8')).toBe(before);
 
@@ -731,6 +731,33 @@ test('the rename: the old window moved to its new name, the old Terminal lines l
   expect(readFileSync(join(bin, 'hearth'), 'utf8')).toBe('#!/bin/sh\necho the other hearth\n');
 });
 
+// A Mac as it was before the rename: the folder ~/.agentic-coder, the program app/agentic-coder with its stamps, and
+// switches by their old names (the hourly login item gives AGENTIC_ON_OPEN and AGENTIC_REPO). One start moves the
+// folder and the program to their new names, leaves links by the old ones, and builds nothing it already had.
+test('the rename: a Mac from before moves its folder and program once, links left; old switches still work', () => {
+  const { local, other } = github();
+  const c = launcherOn(local);
+  const user = c.user;
+  const stamp = readFileSync(`${c.app}.commit`, 'utf8');
+  renameSync(join(user, '.hearth-code'), join(user, '.agentic-coder'));
+  const oldApp = join(user, '.agentic-coder', 'app', 'agentic-coder');
+  renameSync(join(user, '.agentic-coder', 'app', 'hearth-code'), oldApp);
+  for (const s of ['commit', 'bun']) renameSync(join(user, '.agentic-coder', 'app', `hearth-code.${s}`), `${oldApp}.${s}`);
+  // An update waits on GitHub: an old AGENTIC_NO_UPDATE still means start the app as it is.
+  commit(other, { 'README.md': 'new words\n' }, 'words'); git(other, 'push', '-q', 'origin', 'main');
+  expect(c.run({ AGENTIC_NO_UPDATE: '1' }).out.trim()).toBe('APP RAN x');
+  expect(lstatSync(join(user, '.agentic-coder')).isSymbolicLink()).toBe(true);
+  expect(readlinkSync(join(user, '.agentic-coder'))).toBe('.hearth-code');
+  expect(readlinkSync(join(user, '.hearth-code', 'app', 'agentic-coder'))).toBe('hearth-code');
+  expect(readFileSync(`${c.app}.commit`, 'utf8')).toBe(stamp); // its stamp came with it: nothing built again
+  expect(existsSync(join(user, '.hearth-code', 'app', 'agentic-coder.commit'))).toBe(false);
+  // The next start, no old switch: it pulls the update, and only pages changed, so the app is not built again.
+  const r = c.run();
+  expect(r.out).toContain('Pulled 1 update');
+  expect(r.out).not.toContain('updated to main');
+  expect(r.out).toContain('APP RAN x');
+});
+
 test("the build uses the folder's packages when main's package files are the folder's, else installs its own", () => {
   const { local, other } = github();
   commit(other, { 'package.json': '{ "name": "x" }\n', 'terminal/src/app/a.mjs': 'export const a = 2;\n' }, 'packages');
@@ -742,7 +769,7 @@ test("the build uses the folder's packages when main's package files are the fol
   writeFileSync(`${c.app}.commit`, git(local, 'rev-parse', 'HEAD~1'));
   git(local, 'remote', 'set-url', 'origin', join(local, '..', 'hub.git'));
   c.run();
-  const mods = join(c.user, '.agentic-coder', 'build', 'main', 'node_modules');
+  const mods = join(c.user, '.hearth-code', 'build', 'main', 'node_modules');
   expect(lstatSync(mods).isSymbolicLink()).toBe(true);
   expect(readlinkSync(mods)).toBe(join(local, 'node_modules'));
   expect(c.bunDid()).not.toContain('install in');
@@ -751,21 +778,21 @@ test("the build uses the folder's packages when main's package files are the fol
   git(other, 'push', '-q', 'origin', 'main');
   put(local, 'package.json', '{ "name": "x", "mine": true }\n'); // in the way of the pull: the folder keeps its own
   c.run();
-  expect(c.bunDid()).toContain(`install in ${join(c.user, '.agentic-coder', 'build', 'main.new.')}`);
+  expect(c.bunDid()).toContain(`install in ${join(c.user, '.hearth-code', 'build', 'main.new.')}`);
   expect(lstatSync(mods).isSymbolicLink()).toBe(false);
   expect(c.builtFrom()).toBe('export const a = 3;');
 });
 
 test('a new launcher on main is installed, used from the next start', () => {
   const { local, other } = github();
-  commit(other, { 'terminal/app/agentic-coder-launcher.sh': `${LAUNCHER}# a newer launcher\n` }, 'new launcher');
+  commit(other, { 'terminal/app/hearth-code-launcher.sh': `${LAUNCHER}# a newer launcher\n` }, 'new launcher');
   git(other, 'push', '-q', 'origin', 'main');
   const { launcher, run } = launcherOn(local);
   git(local, 'checkout', '-q', '-b', 'elsewhere'); // the folder's branch does not matter: main's launcher
   expect(run().out).toContain('APP RAN x');
   const now = readFileSync(launcher, 'utf8');
   expect(now).toContain('# a newer launcher');
-  expect(now).toContain(`REPO="\${AGENTIC_REPO:-${local}}"`);
+  expect(now).toContain(`REPO="\${HEARTH_CODE_REPO:-${local}}"`);
   expect(now).not.toContain('__REPO__');
   expect(statSync(launcher).mode & 0o111).toBeTruthy();
 });
@@ -774,15 +801,15 @@ test('a new launcher on main is installed, used from the next start', () => {
 // with Rust (18 Oct 2026, the owner: "make coding build the window by itself"), and again when main changes its code.
 // In the background, so the start does not wait. A stand-in cargo here, which fails on a main.rs that says BREAK.
 function windowOn(c) {
-  const win = join(c.user, '.agentic-coder', 'app', 'hearth code Window.app');
-  const exe = join(win, 'Contents', 'MacOS', 'agentic-coder-window');
-  const build = join(c.user, '.agentic-coder', 'build');
+  const win = join(c.user, '.hearth-code', 'app', 'hearth code Window.app');
+  const exe = join(win, 'Contents', 'MacOS', 'hearth-code-window');
+  const build = join(c.user, '.hearth-code', 'build');
   const cargo = join(dirname(c.bin), 'cargo-bin');
   mkdirSync(cargo, { recursive: true });
-  writeFileSync(join(cargo, 'cargo'), '#!/bin/sh\nif grep -q BREAK src/main.rs; then echo "error: it does not build" >&2; exit 1; fi\nmkdir -p "$CARGO_TARGET_DIR/release" && cp src/main.rs "$CARGO_TARGET_DIR/release/agentic-coder-window"\n');
+  writeFileSync(join(cargo, 'cargo'), '#!/bin/sh\nif grep -q BREAK src/main.rs; then echo "error: it does not build" >&2; exit 1; fi\nmkdir -p "$CARGO_TARGET_DIR/release" && cp src/main.rs "$CARGO_TARGET_DIR/release/hearth-code-window"\n');
   chmodSync(join(cargo, 'cargo'), 0o755);
   // The tests turn the window off (test-env.mjs) and may run inside a session: a start as you type it.
-  const sys = '/usr/bin:/bin:/usr/sbin:/sbin', typed = { AGENTIC_WINDOW: '', AGENTIC_IN_HOST: '', AGENTIC_WINDOW_CHILD: '' };
+  const sys = '/usr/bin:/bin:/usr/sbin:/sbin', typed = { HEARTH_CODE_WINDOW: '', HEARTH_CODE_IN_HOST: '', HEARTH_CODE_WINDOW_CHILD: '' };
   const shell = (v) => ({ 'terminal/app/window/build.sh': readFileSync(join(import.meta.dir, '..', 'app', 'window', 'build.sh'), 'utf8'), 'terminal/app/window/icons/icon.icns': 'icns', 'terminal/app/window/src/main.rs': `// window ${v}\n` });
   // The build has ended: its lock gone and the stamp or the note of a failure written.
   const ended = async (file) => { for (let i = 0; i < 100 && (!existsSync(file) || existsSync(join(build, 'window.lock'))); i++) await new Promise((r) => setTimeout(r, 100)); };
@@ -797,8 +824,8 @@ test('coding builds the window by itself on a Mac with Rust, the first time too;
   const none = c.run(w.noRust);
   expect(none.out).toContain('hearth code opens in its own window once Rust is installed (rustup.rs): the next start builds it.');
   expect(none.out).toContain('APP RAN x');
-  expect(c.run({ ...w.withRust, AGENTIC_WINDOW: 'off' }).out.trim()).toBe('APP RAN x'); // turned off: nothing at all
-  expect(c.run({ ...w.withRust, AGENTIC_IN_HOST: 'quiet-otter' }).out.trim()).toBe('APP RAN x'); // the session coding opens
+  expect(c.run({ ...w.withRust, HEARTH_CODE_WINDOW: 'off' }).out.trim()).toBe('APP RAN x'); // turned off: nothing at all
+  expect(c.run({ ...w.withRust, HEARTH_CODE_IN_HOST: 'quiet-otter' }).out.trim()).toBe('APP RAN x'); // the session coding opens
   expect(existsSync(w.win)).toBe(false);
   const r = c.run(w.withRust);
   expect(r.out).toContain("Building hearth code's window for the first time, in the background");
@@ -850,7 +877,7 @@ test('a first build that failed is said at each start, and not run again until m
   await w.ended(join(w.build, 'window.failed'));
   expect(existsSync(w.win)).toBe(false);
   const again = c.run(w.withRust);
-  expect(again.out).toContain('The window did not build (see ~/.agentic-coder/logs/window-build.log; bun run window in');
+  expect(again.out).toContain('The window did not build (see ~/.hearth-code/logs/window-build.log; bun run window in');
   expect(again.out).not.toContain('Building');
 });
 
@@ -871,28 +898,33 @@ test('a restart starts in the folder the window works in now; a folder given at 
 // 10 Oct 2026: a launcher change that came in by /update, or a launcher installed before 9 Oct, was never put
 // in place (only a pull at the launcher's own start replaced it); that Mac needed `bun run install-cli` by hand.
 test('the app puts the repo\'s launcher in place of an old one; a link, another folder\'s launcher, or no launcher is left alone', () => {
-  const repo = mkdtempSync(join(tmpdir(), 'agentic-launcher-'));
-  put(repo, 'terminal/app/agentic-coder-launcher.sh', '#!/bin/sh\n# the newest launcher\nREPO="${AGENTIC_REPO:-__REPO__}"\n');
-  const want = `#!/bin/sh\n# the newest launcher\nREPO="\${AGENTIC_REPO:-${repo}}"\n`;
-  const bin = mkdtempSync(join(tmpdir(), 'agentic-bin-'));
+  const repo = mkdtempSync(join(tmpdir(), 'hearth-code-launcher-'));
+  put(repo, 'terminal/app/hearth-code-launcher.sh', '#!/bin/sh\n# the newest launcher\nREPO="${HEARTH_CODE_REPO:-__REPO__}"\n');
+  const want = `#!/bin/sh\n# the newest launcher\nREPO="\${HEARTH_CODE_REPO:-${repo}}"\n`;
+  const bin = mkdtempSync(join(tmpdir(), 'hearth-code-bin-'));
   const launcher = join(bin, 'coding');
   // an old one, installed for this repo: replaced whole, still runnable
-  writeFileSync(launcher, `#!/bin/sh\n# from before 9 Oct\nREPO="\${AGENTIC_REPO:-${repo}}"\n`, { mode: 0o755 });
+  writeFileSync(launcher, `#!/bin/sh\n# from before 9 Oct\nREPO="\${HEARTH_CODE_REPO:-${repo}}"\n`, { mode: 0o755 });
   expect(refreshLauncher(repo, launcher)).toBe('updated');
   expect(readFileSync(launcher, 'utf8')).toBe(want);
   expect(statSync(launcher).mode & 0o111).toBeTruthy();
   expect(existsSync(`${launcher}.new`)).toBe(false);
   // the next start: nothing to do
   expect(refreshLauncher(repo, launcher)).toBe('same');
-  // Main, always: the launcher of the copy of main the app was built from (AGENTIC_BUILD), not the folder's.
-  const build = mkdtempSync(join(tmpdir(), 'agentic-build-'));
-  put(build, 'terminal/app/agentic-coder-launcher.sh', '#!/bin/sh\n# main\'s launcher\nREPO="${AGENTIC_REPO:-__REPO__}"\n');
+  // Main, always: the launcher of the copy of main the app was built from (HEARTH_CODE_BUILD), not the folder's.
+  const build = mkdtempSync(join(tmpdir(), 'hearth-code-build-'));
+  put(build, 'terminal/app/hearth-code-launcher.sh', '#!/bin/sh\n# main\'s launcher\nREPO="${HEARTH_CODE_REPO:-__REPO__}"\n');
   expect(refreshLauncher(repo, launcher, build)).toBe('updated');
-  expect(readFileSync(launcher, 'utf8')).toBe(`#!/bin/sh\n# main's launcher\nREPO="\${AGENTIC_REPO:-${repo}}"\n`);
+  expect(readFileSync(launcher, 'utf8')).toBe(`#!/bin/sh\n# main's launcher\nREPO="\${HEARTH_CODE_REPO:-${repo}}"\n`);
   // installed for another folder (a worktree's): left as it is
   const other = join(bin, 'other');
-  writeFileSync(other, '#!/bin/sh\nREPO="${AGENTIC_REPO:-/somewhere/else}"\n', { mode: 0o755 });
+  writeFileSync(other, '#!/bin/sh\nREPO="${HEARTH_CODE_REPO:-/somewhere/else}"\n', { mode: 0o755 });
   expect(refreshLauncher(repo, other)).toBe('installed for another folder');
+  // One installed before 20 Dec 2026 names the folder by the old switch (AGENTIC_REPO): still this repo's, so replaced.
+  const before = join(bin, 'before-rename');
+  writeFileSync(before, `#!/bin/sh\nREPO="\${AGENTIC_REPO:-${repo}}"\n`, { mode: 0o755 });
+  expect(refreshLauncher(repo, before, build)).toBe('updated');
+  expect(readFileSync(before, 'utf8')).toBe(`#!/bin/sh\n# main's launcher\nREPO="\${HEARTH_CODE_REPO:-${repo}}"\n`);
   expect(readFileSync(other, 'utf8')).toContain('/somewhere/else');
   // a link: never followed or replaced
   const link = join(bin, 'link');
@@ -909,10 +941,10 @@ test('the app puts the repo\'s launcher in place of an old one; a link, another 
 test('a Terminal opening builds GitHub\'s main without starting the app, at most once every 10 minutes and one at a time, and leaves the line to say', () => {
   const { local, other } = github();
   const c = launcherOn(local);
-  const said = join(c.user, '.agentic-coder', 'logs', 'on-open.said');
+  const said = join(c.user, '.hearth-code', 'logs', 'on-open.said');
   const first = commit(other, { 'terminal/src/app/a.mjs': 'export const a = "on open";\n' }, 'pushed elsewhere');
   git(other, 'push', '-q', 'origin', 'main');
-  const r = c.run({ AGENTIC_ON_OPEN: '1' });
+  const r = c.run({ HEARTH_CODE_ON_OPEN: '1' });
   expect(r.code).toBe(0);
   expect(r.out).not.toContain('APP RAN');
   expect(c.builtFrom()).toBe('export const a = "on open";');
@@ -921,23 +953,23 @@ test('a Terminal opening builds GitHub\'s main without starting the app, at most
   rmSync(said);
   commit(other, { 'terminal/src/app/a.mjs': 'export const a = "later";\n' }, 'pushed again');
   git(other, 'push', '-q', 'origin', 'main');
-  c.run({ AGENTIC_ON_OPEN: '1' });
+  c.run({ HEARTH_CODE_ON_OPEN: '1' });
   expect(c.builtFrom()).toBe('export const a = "on open";');
   expect(existsSync(said)).toBe(false);
   // One already at work (a live pid holds the lock): this one leaves it to that one.
-  const lock = join(c.user, '.agentic-coder', 'build', 'on-open.lock');
+  const lock = join(c.user, '.hearth-code', 'build', 'on-open.lock');
   mkdirSync(lock);
   writeFileSync(join(lock, 'pid'), String(process.pid));
-  c.run({ AGENTIC_ON_OPEN: '1', AGENTIC_ON_OPEN_EVERY: '0' });
+  c.run({ HEARTH_CODE_ON_OPEN: '1', HEARTH_CODE_ON_OPEN_EVERY: '0' });
   expect(c.builtFrom()).toBe('export const a = "on open";');
   // A lock its maker left behind (no such process) is taken over; the 10 minutes are up.
   writeFileSync(join(lock, 'pid'), '999999');
-  c.run({ AGENTIC_ON_OPEN: '1', AGENTIC_ON_OPEN_EVERY: '0' });
+  c.run({ HEARTH_CODE_ON_OPEN: '1', HEARTH_CODE_ON_OPEN_EVERY: '0' });
   expect(c.builtFrom()).toBe('export const a = "later";');
   expect(existsSync(lock)).toBe(false);
   // Nothing new: nothing to say.
   rmSync(said);
-  c.run({ AGENTIC_ON_OPEN: '1', AGENTIC_ON_OPEN_EVERY: '0' });
+  c.run({ HEARTH_CODE_ON_OPEN: '1', HEARTH_CODE_ON_OPEN_EVERY: '0' });
   expect(existsSync(said)).toBe(false);
 });
 
@@ -946,13 +978,13 @@ test('a Terminal opening builds GitHub\'s main without starting the app, at most
 test('a Terminal opening also sweeps what earlier test runs left running, with the folder\'s own sweep', () => {
   const { local, other } = github();
   const c = launcherOn(local);
-  c.run({ AGENTIC_ON_OPEN: '1' });
+  c.run({ HEARTH_CODE_ON_OPEN: '1' });
   expect(c.bunDid()).not.toContain('sweep'); // a folder with no tests: nothing to run
   commit(other, { 'terminal/test/test-tmp.mjs': '// the sweep\n' }, 'the tests\' clean-up');
   git(other, 'push', '-q', 'origin', 'main');
-  c.run({ AGENTIC_ON_OPEN: '1', AGENTIC_ON_OPEN_EVERY: '0' });
+  c.run({ HEARTH_CODE_ON_OPEN: '1', HEARTH_CODE_ON_OPEN_EVERY: '0' });
   // from the clean copy of main the app was built from, never the folder (18 Nov 2026, the audit)
-  expect(c.bunDid()).toContain(`sweep --sweep with ${join(c.user, '.agentic-coder', 'build', 'main', 'terminal/test/test-tmp.mjs')}`);
+  expect(c.bunDid()).toContain(`sweep --sweep with ${join(c.user, '.hearth-code', 'build', 'main', 'terminal/test/test-tmp.mjs')}`);
   expect(c.bunDid()).not.toContain(`with ${join(local, 'terminal/test/test-tmp.mjs')}`);
 });
 
@@ -971,7 +1003,7 @@ test('a main that was rewritten or force-pushed is not built: the app stays and 
   expect(c.builtFrom()).toBe('export const a = 1;');
   expect(readFileSync(`${c.app}.commit`, 'utf8')).toBe(was);
   // A Terminal opening does not build it either.
-  c.run({ AGENTIC_ON_OPEN: '1', AGENTIC_ON_OPEN_EVERY: '0' });
+  c.run({ HEARTH_CODE_ON_OPEN: '1', HEARTH_CODE_ON_OPEN_EVERY: '0' });
   expect(c.builtFrom()).toBe('export const a = 1;');
   // Back on a main that carries on from the built one: built as before.
   git(other, 'push', '-q', '-f', 'origin', `${was}:main`);
@@ -993,7 +1025,7 @@ test('a pull installs the folder\'s packages only when it changed a package file
   expect(c.bunDid()).not.toContain(`install in ${local}`);
   commit(other, { 'package.json': '{ "name": "x", "dependencies": { "y": "1" } }\n' }, 'a new package');
   git(other, 'push', '-q', 'origin', 'main');
-  c.run({ AGENTIC_ON_OPEN: '1', AGENTIC_ON_OPEN_EVERY: '0' });
+  c.run({ HEARTH_CODE_ON_OPEN: '1', HEARTH_CODE_ON_OPEN_EVERY: '0' });
   expect(readFileSync(join(local, 'package.json'), 'utf8')).toContain('"y"'); // pulled
   expect(c.bunDid()).not.toContain(`install in ${local}`);
   commit(other, { 'package-lock.json': '{ "lockfileVersion": 3 }\n' }, 'the lock moved');
@@ -1005,7 +1037,7 @@ test('a pull installs the folder\'s packages only when it changed a package file
 test('the app\'s home is yours alone at each start: the folder 700, its logs for you only', () => {
   const { local } = github();
   const c = launcherOn(local);
-  const home = join(c.user, '.agentic-coder');
+  const home = join(c.user, '.hearth-code');
   mkdirSync(join(home, 'logs'), { recursive: true });
   writeFileSync(join(home, 'logs', 'web.log'), 'an invite link\n', { mode: 0o644 });
   chmodSync(join(home, 'logs', 'web.log'), 0o644);
@@ -1021,13 +1053,13 @@ test('a start puts the lines in ~/.zshrc once and says so; lines taken out stay 
   const c = launcherOn(local);
   const rc = join(c.user, '.zshrc');
   writeFileSync(rc, 'export PATH="/opt/x:$PATH"\n');
-  const zsh = { AGENTIC_ON_OPEN_HOOK: 'on', SHELL: '/bin/zsh', ZDOTDIR: '' };
+  const zsh = { HEARTH_CODE_ON_OPEN_HOOK: 'on', SHELL: '/bin/zsh', ZDOTDIR: '' };
   const r = c.run(zsh);
   expect(r.out).toContain('hearth code now updates itself from GitHub when a Terminal opens (lines added to ~/.zshrc; delete them to stop it).');
   expect(r.out).toContain('APP RAN x');
   const text = readFileSync(rc, 'utf8');
   expect(text.startsWith('export PATH="/opt/x:$PATH"\n')).toBe(true);
-  expect(text).toContain('( AGENTIC_ON_OPEN=1 nohup "$HOME/.local/bin/coding" >/dev/null 2>&1 </dev/null & )');
+  expect(text).toContain('( HEARTH_CODE_ON_OPEN=1 nohup "$HOME/.local/bin/coding" >/dev/null 2>&1 </dev/null & )');
   expect(text.match(/>>> hearth code: update when a Terminal opens/g)).toHaveLength(1);
   // Started again: nothing more.
   expect(c.run(zsh).out).not.toContain('now updates itself');
@@ -1037,7 +1069,7 @@ test('a start puts the lines in ~/.zshrc once and says so; lines taken out stay 
   c.run(zsh);
   expect(readFileSync(rc, 'utf8')).toBe('export PATH="/opt/x:$PATH"\n');
   // bash, the switch off, or no yes given and no terminal to ask on (18 Nov 2026: asked first now): no lines.
-  for (const env of [{ ...zsh, SHELL: '/bin/bash' }, { ...zsh, AGENTIC_ON_OPEN_HOOK: 'off' }, { ...zsh, AGENTIC_ON_OPEN_HOOK: '' }]) {
+  for (const env of [{ ...zsh, SHELL: '/bin/bash' }, { ...zsh, HEARTH_CODE_ON_OPEN_HOOK: 'off' }, { ...zsh, HEARTH_CODE_ON_OPEN_HOOK: '' }]) {
     const d = launcherOn(local);
     d.run(env);
     expect(existsSync(join(d.user, '.zshrc'))).toBe(false);
@@ -1049,16 +1081,16 @@ test.skipIf(!Bun.which('zsh'))('the lines in a real zsh: opening it updates the 
   const c = launcherOn(local);
   mkdirSync(join(c.user, '.local', 'bin'), { recursive: true });
   cpSync(c.launcher, join(c.user, '.local', 'bin', 'coding'));
-  c.run({ AGENTIC_ON_OPEN_HOOK: 'on', SHELL: '/bin/zsh', ZDOTDIR: '' });
+  c.run({ HEARTH_CODE_ON_OPEN_HOOK: 'on', SHELL: '/bin/zsh', ZDOTDIR: '' });
   const pushed = commit(other, { 'terminal/src/app/a.mjs': 'export const a = "from zsh";\n' }, 'pushed elsewhere');
   git(other, 'push', '-q', 'origin', 'main');
   // Not Terminal.app's own session script (/etc/zshrc_Apple_Terminal says "Restored session: …" for its windows).
-  const env = { ...process.env, PATH: `${c.bin}:${process.env.PATH}`, HOME: c.user, ZDOTDIR: c.user, AGENTIC_HOME: '', AGENTIC_REPO: '', AGENTIC_PULL_WAIT: '8', TERM_PROGRAM: '', TERM_SESSION_ID: '' };
+  const env = { ...process.env, PATH: `${c.bin}:${process.env.PATH}`, HOME: c.user, ZDOTDIR: c.user, HEARTH_CODE_HOME: '', HEARTH_CODE_REPO: '', HEARTH_CODE_PULL_WAIT: '8', TERM_PROGRAM: '', TERM_SESSION_ID: '' };
   const t0 = Date.now();
   const open = Bun.spawnSync(['zsh', '-i', '-c', 'true'], { env });
   expect(Date.now() - t0).toBeLessThan(5000); // the prompt does not wait for the update
   expect(open.exitCode).toBe(0);
-  const said = join(c.user, '.agentic-coder', 'logs', 'on-open.said');
+  const said = join(c.user, '.hearth-code', 'logs', 'on-open.said');
   for (let i = 0; i < 100 && !existsSync(said); i++) await Bun.sleep(100);
   expect(c.builtFrom()).toBe('export const a = "from zsh";');
   const next = Bun.spawnSync(['zsh', '-i', '-c', '_agentic_said'], { env });

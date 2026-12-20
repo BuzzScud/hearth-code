@@ -2,6 +2,7 @@
 // each in <home>/logs/errors.jsonl so nothing fails unseen for days (Oct 2026: the memory link was broken for nine days
 // and every save swallowed its error). A missing file and a stop of yours are not errors here. /status says how many
 // came in the last day (quietCount).
+import { stateHome } from './old-names.mjs';
 import { appendFileSync, mkdirSync, renameSync, statSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -9,9 +10,9 @@ import { homedir } from 'node:os';
 export const QUIET_MAX = 2_000_000; // bytes; past it the file moves to errors.1.jsonl and a new one starts
 const fileOf = (home) => join(home, 'logs', 'errors.jsonl');
 // The app's home as models/registry.mjs decides it, worked out here so this file imports nothing of the app (it is used
-// all over, the models part's start included): AGENTIC_HOME, else ~/.agentic-coder; inside a test run with no home of
+// all over, the models part's start included): HEARTH_CODE_HOME, else ~/.hearth-code; inside a test run with no home of
 // its own, none (a test never writes to the real one).
-const homeNow = () => process.env.AGENTIC_HOME || (process.env.NODE_ENV === 'test' ? null : join(homedir(), '.agentic-coder'));
+const homeNow = () => process.env.HEARTH_CODE_HOME || (process.env.NODE_ENV === 'test' ? null : stateHome());
 const ordinary = (e) => !e || e.code === 'ENOENT' || e.name === 'AbortError';
 
 // where: 'file what' (rewind save, memory lock…). Never throws.

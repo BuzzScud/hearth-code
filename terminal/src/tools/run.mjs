@@ -52,7 +52,7 @@ export function withoutSecrets(env) {
 // Each command carries a mark of its own in its environment (COMMAND_MARK), and so does every program
 // it starts, even one that left its process group: see signalCommand.
 let commands = 0;
-const COMMAND_MARK = 'AGENTIC_COMMAND';
+const COMMAND_MARK = 'HEARTH_CODE_COMMAND';
 // look: the stand-ins for the ps and top a fenced command names (looksFor, proclook.mjs), first on its PATH; removed when
 // the command's shell has gone.
 // The proxy's port for a command that runs inside the fence (net-proxy.mjs), started on first use; null outside it.
@@ -66,7 +66,7 @@ export function startShell(command, { cwd, sandbox = {}, look = null, proxy = nu
   // Claude and service keys included, and "echo $ANTHROPIC_API_KEY" put one in the conversation). One you type
   // yourself (sandbox: false, "!" in the app) keeps everything, as your shell does.
   const env = { ...(sandbox === false ? process.env : withoutSecrets(process.env)), FORCE_COLOR: '0', NO_COLOR: '1', CI: '1', [COMMAND_MARK]: mark };
-  delete env.AGENTIC_RESTART_FILE; // where /update leaves its restart: the app's alone
+  delete env.HEARTH_CODE_RESTART_FILE; // where /update leaves its restart: the app's alone
   // open <a page or a web address> and git push, in Bypass: the app runs them itself, outside the fence (outside.mjs)
   const own = outsideFence(command, { cwd, sandbox });
   if (own) {

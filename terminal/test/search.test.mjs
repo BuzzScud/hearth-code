@@ -10,7 +10,7 @@ import { FakeEmbedder } from './fake-embedder.mjs';
 
 let search, recall, memoryDirs, applyChanges, rankFiles, CodeIndex, serverArgs, RERANKERS, DEFAULT_RERANKER;
 beforeAll(async () => {
-  process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-search-home-'));
+  process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-search-home-'));
   search = await import('../src/agent/search.mjs');
   ({ recall } = await import('../src/agent/recall.mjs'));
   ({ memoryDirs, applyChanges } = await import('../src/agent/facts.mjs'));
@@ -69,7 +69,7 @@ test('choose with a reranker: the same number come, the reranker says which; one
 });
 
 function place() {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-search-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-search-'));
   const repo = join(home, 'work', 'repo');
   mkdirSync(join(repo, '.git'), { recursive: true });
   cpSync(join(import.meta.dir, '..', 'demo-project'), repo, { recursive: true });
@@ -96,7 +96,7 @@ test('saved facts: the reranker picks which of the close ones come, never more t
 });
 
 test('Read first: the reranker chooses among the files; how many is still the ranking\'s; Hybrid is said on the result', async () => {
-  const d = mkdtempSync(join(tmpdir(), 'agentic-search-rank-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-search-rank-'));
   mkdirSync(join(d, 'src'));
   writeFileSync(join(d, 'src', 'weather.mjs'), '// The weather widget: clouds and sun.\nexport function weatherIcon(kind) { return kind; }\n');
   writeFileSync(join(d, 'src', 'forecast.mjs'), '// The weather forecast for tomorrow.\nexport function forecast(days) { return days; }\n');
@@ -111,10 +111,10 @@ test('Read first: the reranker chooses among the files; how many is still the ra
 });
 
 test('the code search\'s word half finds a function by its exact name, from the file as it is', async () => {
-  const d = mkdtempSync(join(tmpdir(), 'agentic-search-code-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-search-code-'));
   writeFileSync(join(d, 'billing.mjs'), '// Money in.\nexport function invoiceTotal(lines) {\n  return lines.reduce((s, l) => s + l.amount, 0);\n}\n\nexport function taxOf(total) {\n  return total * 0.2;\n}\n');
   writeFileSync(join(d, 'charts.mjs'), '// Pictures.\nexport function drawChart(points) {\n  return points.map((p) => p * 2);\n}\n');
-  const index = new CodeIndex(d, new FakeEmbedder(), { dir: mkdtempSync(join(tmpdir(), 'agentic-search-maps-')) });
+  const index = new CodeIndex(d, new FakeEmbedder(), { dir: mkdtempSync(join(tmpdir(), 'hearth-code-search-maps-')) });
   await index.build();
   const found = index.wordSearch('invoiceTotal gives the wrong sum');
   expect(found[0]).toMatchObject({ rel: 'billing.mjs', name: 'invoiceTotal' });
@@ -164,9 +164,9 @@ test('the reranker: with too little memory free it stays off and says why; a ser
 test('the code search hands back the index it searched, so Embedder Off saved mid-request cannot pull it away', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
   const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
-  const d = mkdtempSync(join(tmpdir(), 'agentic-search-mid-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-search-mid-'));
   writeFileSync(join(d, 'billing.mjs'), '// Money in.\nexport function invoiceTotal(lines) {\n  return lines.reduce((s, l) => s + l.amount, 0);\n}\n');
-  const agent = new Agent({ url: 'http://127.0.0.1:1', model: MODELS[DEFAULT_MODEL], cwd: d, system: 's', helpers: ['rag'], embedder: new FakeEmbedder(), indexDir: mkdtempSync(join(tmpdir(), 'agentic-search-mid-maps-')) });
+  const agent = new Agent({ url: 'http://127.0.0.1:1', model: MODELS[DEFAULT_MODEL], cwd: d, system: 's', helpers: ['rag'], embedder: new FakeEmbedder(), indexDir: mkdtempSync(join(tmpdir(), 'hearth-code-search-mid-maps-')) });
   await agent.codeSearch().build();
   const found = await agent.findCode('the invoice total', undefined);
   agent.codeIndex = null; // what applySearch does for Embedder Off

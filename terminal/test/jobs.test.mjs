@@ -14,7 +14,7 @@ import { systemPrompt } from '../src/agent/prompt.mjs';
 import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const dir = () => mkdtempSync(join(tmpdir(), 'agentic-jobs-'));
+const dir = () => mkdtempSync(join(tmpdir(), 'hearth-code-jobs-'));
 const until = async (ok, ms = 8000) => { const t0 = Date.now(); while (!ok() && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 25)); return ok(); };
 
 test('a job runs in the background: its first lines, what is new at each look, its end', async () => {

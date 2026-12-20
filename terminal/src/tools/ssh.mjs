@@ -176,7 +176,7 @@ export function sshHint(output, { open = false, command = '' } = {}) {
 
 // The ssh agent holds no key yet (the Mac restarted, no ssh since): it is given the keys whose passphrase
 // the user saved in the Keychain (ssh-add --apple-load-keychain), as their own first ssh does with
-// UseKeychain and AddKeysToAgent. Tried once per app; it runs nothing of the model's. AGENTIC_SSH_KEYS=off: never
+// UseKeychain and AddKeysToAgent. Tried once per app; it runs nothing of the model's. HEARTH_CODE_SSH_KEYS=off: never
 // (the tests, test-env.mjs).
 const SSH_ADD = '/usr/bin/ssh-add';
 let tried = false;
@@ -189,7 +189,7 @@ const exitOf = (file, args, env = process.env, { alone = false } = {}) => new Pr
   child.on('error', () => { clearTimeout(timer); done(null); });
   child.on('exit', (code) => { clearTimeout(timer); done(code); });
 });
-export async function keysReady({ sshAdd = SSH_ADD, on = process.env.AGENTIC_SSH_KEYS !== 'off' } = {}) {
+export async function keysReady({ sshAdd = SSH_ADD, on = process.env.HEARTH_CODE_SSH_KEYS !== 'off' } = {}) {
   if (!on || tried || process.platform !== 'darwin' || !existsSync(sshAdd)) return false;
   if ((await exitOf(sshAdd, ['-l'])) !== 1) return false; // 0: it holds a key; 2: no agent to give one to
   tried = true;
@@ -247,7 +247,7 @@ const keyBody = (line) => /^\s*(?:ssh-|ecdsa-|sk-)\S+\s+(\S+)/.exec(String(line 
 const notAdded = new Set(); // keys the agent would not take (a passphrase that is not in the Keychain): asked once per app
 export const forgetSigning = () => notAdded.clear();
 // → true when the agent was given the key just now; false when it holds it already, needs none, or could not be given it.
-export async function signingReady(command, cwd, { sshAdd = SSH_ADD, on = process.env.AGENTIC_SSH_KEYS !== 'off', home = homedir(), git = 'git' } = {}) {
+export async function signingReady(command, cwd, { sshAdd = SSH_ADD, on = process.env.HEARTH_CODE_SSH_KEYS !== 'off', home = homedir(), git = 'git' } = {}) {
   if (!on || process.platform !== 'darwin' || !signsWithGit(command) || !existsSync(sshAdd)) return false;
   // git -C <folder> commit signs with that folder's settings
   const c = /(?:^|[\s;&|(`'"])git\s+-C\s+("[^"]+"|'[^']+'|[^\s;&|]+)/.exec(String(command))?.[1]?.replace(/^["']|["']$/g, '');

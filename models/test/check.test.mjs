@@ -67,7 +67,7 @@ test('a server open to the network, and code built from text, are noticed', () =
 });
 
 test('a code file nothing uses is found; one a script or a test names is not', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-check-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-check-'));
   const put = (parts, text) => { const p = join(dir, ...parts); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); return parts.join('/'); };
   const uses = (name) => ['imp', `ort './${name}';\n`].join('');
   const files = [
@@ -124,7 +124,7 @@ test('a public repo is fine while the repo says it is public on purpose, and a p
 });
 
 test("a package the repo holds itself, installed as a copy, is compared with the repo's own folder: the same is fine, a change is named", () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-check-own-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-check-own-'));
   const put = (rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
   put('shims/stand-in/index.js', 'export default {};\n');
   put('shims/stand-in/package.json', '{"name":"stand-in"}\n');
@@ -155,7 +155,7 @@ test('a model\'s picture add-on is a file the code uses', async () => {
 });
 
 test('a file too big for a model to read whole is named, with its size', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-check-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-check-'));
   const put = (parts, text) => { const p = join(dir, ...parts); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); return parts.join('/'); };
   const files = [
     put(['terminal', 'src', 'long.mjs'], 'const a = 1;\n'.repeat(READ_LINES + 5)),
@@ -168,7 +168,7 @@ test('a file too big for a model to read whole is named, with its size', () => {
 });
 
 test('code nothing uses, by whole words: an export only its file uses, a name used nowhere, a script nothing runs', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-check-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-check-'));
   const put = (parts, text) => { const p = join(dir, ...parts); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); return parts.join('/'); };
   const files = [
     put(['terminal', 'src', 'a.mjs'], 'export const shared = 1;\nexport const mine = 2;\nconst dead = 3;\nconst spread = () => ({});\nexport const total = mine + { ...spread() };\n'),
@@ -205,7 +205,7 @@ test('an email address is one someone reads mail at: not a package at a version,
 });
 
 test('the tests that were flaky in the last days are a look line, most often first; none, or only older ones, is fine', () => {
-  const file = join(mkdtempSync(join(tmpdir(), 'agentic-flaky-')), 'flaky.jsonl');
+  const file = join(mkdtempSync(join(tmpdir(), 'hearth-code-flaky-')), 'flaky.jsonl');
   const now = Date.parse('2026-11-18T12:00:00.000Z');
   expect(flakyTests({ now, file })).toMatchObject({ mark: 'fine', text: `no test was flaky in the last ${FLAKY_DAYS} days` });
   const line = (test, at) => `${JSON.stringify({ at, test, code: 'abc1234' })}\n`;

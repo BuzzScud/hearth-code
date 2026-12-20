@@ -105,7 +105,7 @@ export function makeDebugger({ folder, env = process.env, send = () => {}, which
       const port = rt === 'bun' ? freePort() : 0;
       const cmd = rt === 'bun' ? [bin, `--inspect-wait=127.0.0.1:${port}/wbx${Math.random().toString(36).slice(2, 8)}`, abs, ...args] : [bin, '--inspect-brk=127.0.0.1:0', abs, ...args];
       const childEnv = { ...env, FORCE_COLOR: '0' };
-      for (const k of ['AGENTIC_WINDOW_SOCK', 'AGENTIC_WINDOW_KEY', 'AGENTIC_WINDOW_CHILD', 'AGENTIC_WINDOW_URL', 'AGENTIC_IN_HOST', 'NODE_OPTIONS']) delete childEnv[k];
+      for (const k of ['HEARTH_CODE_WINDOW_SOCK', 'HEARTH_CODE_WINDOW_KEY', 'HEARTH_CODE_WINDOW_CHILD', 'HEARTH_CODE_WINDOW_URL', 'HEARTH_CODE_IN_HOST', 'NODE_OPTIONS']) delete childEnv[k];
       let proc; try { proc = spawn(cmd[0], cmd.slice(1), { cwd: folder, env: childEnv, detached: true }); } catch (e) { return { ok: false, why: e.message }; }
       const s = { id, path, runtime: rt, proto: rt === 'bun' ? 'webkit' : 'cdp', proc, ws: null, seq: 0, pending: new Map(), scripts: new Map(), bps: new Map(), want: bps, paused: null, stopOnEntry, entryDone: rt === 'bun', connecting: false };
       runs.set(id, s);

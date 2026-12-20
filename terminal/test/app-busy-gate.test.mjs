@@ -67,8 +67,8 @@ test('a ! line stops with esc, and a message typed while it runs goes once it ha
 test('a second quit while the first one works does nothing: your SessionEnd hooks run once', async () => {
   const { cwd, env } = setup();
   const log = join(cwd, '..', 'session-end.log');
-  mkdirSync(env.AGENTIC_HOME, { recursive: true });
-  writeFileSync(join(env.AGENTIC_HOME, 'hooks.json'), JSON.stringify({ hooks: { SessionEnd: [{ hooks: [{ type: 'command', command: `echo started >> '${log}'; sleep 1` }] }] } }));
+  mkdirSync(env.HEARTH_CODE_HOME, { recursive: true });
+  writeFileSync(join(env.HEARTH_CODE_HOME, 'hooks.json'), JSON.stringify({ hooks: { SessionEnd: [{ hooks: [{ type: 'command', command: `echo started >> '${log}'; sleep 1` }] }] } }));
   const fake = await startFakeServer([]);
   await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 300 },
@@ -82,7 +82,7 @@ test('a second quit while the first one works does nothing: your SessionEnd hook
 
 test('a saved conversation without its messages is said and not opened: the window keeps its own and goes on', async () => {
   const { cwd, env } = setup();
-  const dir = join(env.AGENTIC_HOME, 'sessions', cwd.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-100));
+  const dir = join(env.HEARTH_CODE_HOME, 'sessions', cwd.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-100));
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, '2026-11-18T10-00-00-000Z.json'), JSON.stringify({ title: 'a file with no messages', items: [], cwd, id: '2026-11-18T10-00-00-000Z', updated: '2026-11-18T10:00:00.000Z' }));
   const fake = await startFakeServer([{ text: 'Still here.' }]);

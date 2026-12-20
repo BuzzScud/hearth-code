@@ -67,7 +67,7 @@ export function signInFor(root, { scheme = 'https', host }) {
 // repo itself). The key goes in a header, never in an error; ca: the host's own certificate (git's http.sslCAInfo).
 export function apiOf({ api, kind }, token, { ca = null, fetchImpl = fetch } = {}) {
   return async (method, path, body) => {
-    const headers = { accept: kind === 'github' ? 'application/vnd.github+json' : 'application/json', 'user-agent': 'agentic-coder', ...(token ? { authorization: `token ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) };
+    const headers = { accept: kind === 'github' ? 'application/vnd.github+json' : 'application/json', 'user-agent': 'hearth-code', ...(token ? { authorization: `token ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) };
     let r;
     try { r = await fetchImpl(`${api}${path}`, { method, headers, ...(body ? { body: JSON.stringify(body) } : {}), ...(ca ? { tls: { ca } } : {}), signal: AbortSignal.timeout(30_000) }); }
     catch (e) { return { status: 0, data: null, why: String(e?.message ?? e).replace(token || '\u0000', '…') }; }

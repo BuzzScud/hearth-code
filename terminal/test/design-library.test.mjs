@@ -8,8 +8,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-library-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-library-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const L = await import('../src/agent/library.mjs');
 const S = await import('../src/agent/studio.mjs');
 const D = await import('../src/agent/design.mjs');
@@ -132,7 +132,7 @@ test('a DESIGN.md becomes a look (front matter or prose), every pair readable, a
 
 // Five small sources, unpacked as GitHub gives them.
 function sources() {
-  const from = mkdtempSync(join(tmpdir(), 'agentic-library-from-'));
+  const from = mkdtempSync(join(tmpdir(), 'hearth-code-library-from-'));
   put(from, 'hyperui/LICENSE', 'MIT License\n');
   put(from, 'hyperui/src/content/collection/application/stats.mdx', "---\ntitle: Stats\ndescription: Stat blocks for key metrics. More text.\nterms:\n  - analytics\ncomponents:\n  - { title: 'Title and value', dark: true }\n  - { title: 'Title, value and icon', dark: true }\n---\n");
   put(from, 'hyperui/public/examples/application/stats/1.html', '<!doctype html><html><head><link href="/component.css" rel="stylesheet" /></head><body class="p-6"><article class="rounded-lg border border-gray-100 bg-white p-6"><p class="text-sm text-gray-500">Profit</p><p class="text-2xl font-medium text-gray-900">$404.32</p></article></body></html>');
@@ -155,7 +155,7 @@ function sources() {
 }
 
 test('/design update: every source made into pieces, looks and skills, checked, listed, and only what changed checked again', async () => {
-  const studio = mkdtempSync(join(tmpdir(), 'agentic-library-studio-'));
+  const studio = mkdtempSync(join(tmpdir(), 'hearth-code-library-studio-'));
   const from = sources();
   const checked = [];
   const check = async (text, rel) => { checked.push(rel); return /Sales/.test(text) ? ['Text is too faint'] : []; };
@@ -192,7 +192,7 @@ test('/design update: every source made into pieces, looks and skills, checked, 
 });
 
 test('the picker: the library beside the user\'s own (theirs first), only checked pieces, one version of a kind, React pieces in a React project', async () => {
-  const studio = mkdtempSync(join(tmpdir(), 'agentic-library-pick-'));
+  const studio = mkdtempSync(join(tmpdir(), 'hearth-code-library-pick-'));
   put(studio, 'styles/theme.css', S.DEFAULT_THEME);
   put(studio, 'components/cards/stat-card.html', '<!--\n# Stat card\n- For: one number\n- Words: stat card, metric\n-->\n<article class="bg-surface">x</article>');
   await L.updateLibrary({ studio, from: sources(), check: async (text) => (/Sales/.test(text) ? ['faint'] : []), baseTheme: S.DEFAULT_THEME });
@@ -212,7 +212,7 @@ test('the picker: the library beside the user\'s own (theirs first), only checke
 });
 
 test('a look: asked for by name or set with /design look, written on the page and built in its colours', async () => {
-  const studio = mkdtempSync(join(tmpdir(), 'agentic-library-look-'));
+  const studio = mkdtempSync(join(tmpdir(), 'hearth-code-library-look-'));
   put(studio, 'styles/theme.css', S.DEFAULT_THEME);
   await L.updateLibrary({ studio, from: sources(), only: ['design-md'], baseTheme: S.DEFAULT_THEME });
   expect(S.pickLookFor('a pricing card like Stripe', null, studio)?.id).toBe('stripe');
@@ -238,7 +238,7 @@ test('diagrams, slide decks and posters are page requests; "the presentation lay
 });
 
 test('a page asked for and none written: sent back once to write it, not to search an empty folder', async () => {
-  const proj = mkdtempSync(join(tmpdir(), 'agentic-library-page-'));
+  const proj = mkdtempSync(join(tmpdir(), 'hearth-code-library-page-'));
   const remote = { ...MODELS[DEFAULT_MODEL], remote: { model: 'big-coder' } };
   const fake = await startFakeServer([
     { text: 'Main thing: a file card\nSize: 380 px\nParts: icon, name\nLook: warm paper\nStates: none\nPhone: full width' },
@@ -259,7 +259,7 @@ test('a page asked for and none written: sent back once to write it, not to sear
 const { needs } = await import('./needs.mjs');
 const { layoutCheck, findChrome } = await import('../src/flows/layoutcheck.mjs');
 test.skipIf(needs('chrome', findChrome))('the layout check: a closed <details> hides all but its summary (no "text on top of text" for an FAQ)', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-library-details-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-library-details-'));
   const page = (open) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FAQ</title><style>body{font:16px system-ui;margin:24px}details p{margin-top:-1.4em}</style></head><body><details${open ? ' open' : ''}><summary>How do I get started?</summary><p>Open the app and follow the steps on the first screen.</p></details></body></html>`;
   writeFileSync(join(dir, 'closed.html'), page(false));
   writeFileSync(join(dir, 'open.html'), page(true));
@@ -273,7 +273,7 @@ test('a call written as text with its tag cut short (<Search> for <function=Sear
   const { toolCallInText } = await import('../src/agent/agent-said.mjs');
   expect(toolCallInText('Let me look:\n\n<Search>\n<parameter=pattern>\nfile-card\n</parameter>\n</function>')).toEqual({ name: 'Search', args: '{"pattern":"file-card"}', before: 'Let me look:' });
   expect(toolCallInText('<div class="card">\n<p>Report.pdf</p>\n</div>')).toBe(null); // a page is no call
-  const proj = mkdtempSync(join(tmpdir(), 'agentic-library-textcall-'));
+  const proj = mkdtempSync(join(tmpdir(), 'hearth-code-library-textcall-'));
   const remote = { ...MODELS[DEFAULT_MODEL], remote: { model: 'big-coder' } };
   const fake = await startFakeServer([
     { text: '<Write>\n<parameter=path>\nfile-card.html\n</parameter>\n<parameter=content>\n<!doctype html><html><head><meta charset="utf-8"><title>f</title></head><body><p>Report.pdf</p></body></html>\n</parameter>\n</function>' },

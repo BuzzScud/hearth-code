@@ -14,7 +14,7 @@
 // next message runs, and one line under the answer says what was noted and saved, "no new facts"
 // included (before, a save that kept nothing said nothing). Notes past two weeks are read once for what
 // still matters and folded away (fold).
-// AGENTIC_MEMORY_SAVE=off turns saving on its own off ("update memory" still
+// HEARTH_CODE_MEMORY_SAVE=off turns saving on its own off ("update memory" still
 // works); "memory": false in settings.json turns the whole memory off.
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -29,15 +29,15 @@ import { writeNote, dueNotes, readNote, foldNote } from '../agent/notes.mjs';
 import { noted, notedAs } from '../quiet.mjs';
 
 
-export const memoryOn = (settings = {}) => settings.memory !== false && process.env.AGENTIC_NO_MEMORY !== '1';
+export const memoryOn = (settings = {}) => settings.memory !== false && process.env.HEARTH_CODE_NO_MEMORY !== '1';
 // How a save is made: 'ask' (the default, the user's pick on 28 Sep 2026),
-// 'auto' (saves unasked) or 'off'. AGENTIC_MEMORY_SAVE wins over settings.json.
+// 'auto' (saves unasked) or 'off'. HEARTH_CODE_MEMORY_SAVE wins over settings.json.
 export function saveModeOf(settings = {}) {
-  const env = process.env.AGENTIC_MEMORY_SAVE;
+  const env = process.env.HEARTH_CODE_MEMORY_SAVE;
   return env === 'on' || env === 'auto' ? 'auto' : env === 'ask' ? 'ask' : env === 'off' ? 'off' : (settings.memorySave ?? 'ask');
 }
-const savingOn = () => process.env.AGENTIC_MEMORY_SAVE !== 'off';
-const JOBS = () => join(process.env.AGENTIC_HOME ?? HOME, 'memory-jobs');
+const savingOn = () => process.env.HEARTH_CODE_MEMORY_SAVE !== 'off';
+const JOBS = () => join(process.env.HEARTH_CODE_HOME ?? HOME, 'memory-jobs');
 const WAIT_MS = 10_000; // a pause this long after a task starts a save
 // A job file that does not parse may still be being written (it is written with writeFileSync, not in one step): it is
 // left alone, and removed only once it is older than this (the audit of 18 Nov 2026: one being written was deleted).
@@ -47,7 +47,7 @@ const dropIfOld = (file) => { try { if (Date.now() - statSync(file).mtimeMs > HA
 // The conversation as the save reads it: what was said, without tool output.
 const slim = (messages) => messages.filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim()).slice(-40).map((m) => ({ role: m.role, content: m.content.slice(0, 1200) }));
 // How this program starts itself again: the one-file app, or bun with the source.
-const self = () => (process.env.AGENTIC_BIN ? [process.env.AGENTIC_BIN] : /(^|\/)bun$/.test(process.execPath) ? [process.execPath, process.argv[1]] : [process.execPath]);
+const self = () => (process.env.HEARTH_CODE_BIN ? [process.env.HEARTH_CODE_BIN] : /(^|\/)bun$/.test(process.execPath) ? [process.execPath, process.argv[1]] : [process.execPath]);
 
 export class AutoSave {
   // say(text, tone): one line on the screen, dim unless a save failed. sessions: where this folder's
@@ -265,7 +265,7 @@ export class AutoSave {
       const remote = a.model?.remote ? (a.remoteConf ?? true) : false;
       writeFileSync(file, JSON.stringify({ cwd: a.cwd, home: a.memory.home ?? null, url: remote ? null : a.url, remote, model: a.model.id, slot: a.slots?.side ?? null, ctx: a.ctx, stopAfter, given, review: true, ask: Boolean(this.ask), lessons: a.lessons.filter((l) => !l.practice), messages: slim(a.messages) }));
       const [cmd, ...args] = self();
-      spawn(cmd, [...args, 'memory-save', file], { detached: true, stdio: 'ignore', env: { ...process.env, AGENTIC_NO_UPDATE: '1', AGENTIC_SPEND_PID: String(process.pid) } }).unref();
+      spawn(cmd, [...args, 'memory-save', file], { detached: true, stdio: 'ignore', env: { ...process.env, HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_SPEND_PID: String(process.pid) } }).unref();
       return true;
     } catch { return false; }
   }
@@ -282,7 +282,7 @@ export class AutoSave {
         writeFileSync(file, JSON.stringify({ ...w.job, url: a.url, remote: false, model: a.model.id, slot: a.slots?.side ?? null, ctx: a.ctx, stopAfter: false }));
         rmSync(w.file, { force: true });
         const [cmd, ...args] = self();
-        spawn(cmd, [...args, 'memory-save', file], { detached: true, stdio: 'ignore', env: { ...process.env, AGENTIC_NO_UPDATE: '1', AGENTIC_SPEND_PID: String(process.pid) } }).unref();
+        spawn(cmd, [...args, 'memory-save', file], { detached: true, stdio: 'ignore', env: { ...process.env, HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_SPEND_PID: String(process.pid) } }).unref();
         n++;
       } catch (e) { noted('autosave writeFileSync', e); /* tried again at the next load */ }
     }

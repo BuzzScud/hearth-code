@@ -19,7 +19,7 @@ test('/settings → Weights starts the viewer inside the window: the note names 
   writeFileSync(join(base, 'home', 'models', D.file), 'stand-in'); // 8 bytes
   const fake = await startFakeServer([]);
   let served = null;
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_NO_OPEN: '1' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_NO_OPEN: '1' }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/settings' }, { key: 'enter' }, { wait: 'enter opens it' },
     // 11 rows down: the Sub agents row came after Helpers (4 Dec 2026)
     ...Array.from({ length: 12 }, () => [{ key: 'down' }, { sleep: 60 }]).flat(), { sleep: 200 }, { snapshot: 'menu' }, { key: 'enter' },
@@ -46,7 +46,7 @@ test('/docs opens the hub on the harness page and says how many pages the DOCS f
   writeFileSync(join(docs, 'agentic-coder-structure-v4.html'), '<!doctype html><title>hearth code structure v4</title><p>tree');
   const fake = await startFakeServer([]);
   let served = null;
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_NO_OPEN: '1', AGENTIC_DOCS: docs }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_DOCS: docs }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/docs' }, { key: 'enter' },
     { wait: 'Docs opened in the browser at http://127.0.0.1:' },
     { fn: async ({ text }) => { const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(text)[0]; served = { list: await (await fetch(url + 'docs.json')).json(), page: await (await fetch(url + 'docs/agentic-coder-harness-flow-v2.html')).text(), hub: await (await fetch(url + '?tab=harness')).text() }; } },
@@ -69,7 +69,7 @@ test('/tests opens the Arena on the test record and says how many runs it holds 
   ].map((r) => JSON.stringify(r)).join('\n') + '\n');
   const fake = await startFakeServer([]);
   let served = null;
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_NO_OPEN: '1' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_NO_OPEN: '1' }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/tests' }, { key: 'enter' },
     { wait: 'The test record opened in the browser at http://127.0.0.1:' },
     { fn: async ({ text }) => { const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(text)[0]; served = { data: await (await fetch(url + 'tests.json')).json(), page: await (await fetch(url + 'tests')).text() }; } },
@@ -85,7 +85,7 @@ test('/help: a box in the middle says the Help page opened in the browser; the p
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
   let served = null;
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_NO_OPEN: '1' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_NO_OPEN: '1' }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/help' }, { key: 'enter' }, { wait: 'esc or enter to close' }, { sleep: 200 }, { snapshot: 'box' },
     { fn: async ({ text }) => { const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(text)[0]; served = { data: await (await fetch(url + 'help.json')).json(), page: await (await fetch(url + 'help')).text(), hub: await (await fetch(url + '?tab=help')).text() }; } },
     { key: 'esc' }, { sleep: 300 }, { snapshot: 'closed' },
@@ -140,7 +140,7 @@ test('edited weights: the badge points at /model, the picker lists the copy, and
     // the edited copy is listed last, after every model, and ↓ stops at the
     // end of the list, so 4 presses reach it however many models there are.
     // (No import of the models here: loading them fixes HOME before
-    // settings.test sets AGENTIC_HOME in a full run.)
+    // settings.test sets HEARTH_CODE_HOME in a full run.)
     ...[1, 2, 3, 4].flatMap(() => [{ key: 'down' }, { sleep: 150 }]), { key: 'enter' },
     { wait: 'Could not switch' }, { sleep: 300 }, { snapshot: 'after' },
     ...quit,
@@ -187,7 +187,7 @@ test('edited weights, one copy per model: the picker lists each after the models
 test('/instructions opens a working editor in the hub without a downloaded model', async () => {
  const {cwd, env} = setup(); const fake = await startFakeServer([]); let data;
  try {
-  const r = await runInPty({cwd,env:{...env,AGENTIC_NO_OPEN:'1'},args:['--url',fake.url,'--no-flows'],steps:[
+  const r = await runInPty({cwd,env:{...env,HEARTH_CODE_NO_OPEN:'1'},args:['--url',fake.url,'--no-flows'],steps:[
    {wait:'? for shortcuts'}, {type:'/instructions'}, {key:'enter'}, {wait:'Instructions opened at http://127.0.0.1:'},
    {fn:async ({text}) => { const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(text)[0]; data = await (await fetch(url+'instructions.json')).json(); }}, ...quit,
   ]});

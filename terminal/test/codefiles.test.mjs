@@ -12,12 +12,12 @@ import { FakeEmbedder } from './fake-embedder.mjs';
 
 let codeFiles, repoMap, CodeIndex;
 beforeAll(async () => {
-  process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-codefiles-home-'));
+  process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-codefiles-home-'));
   ({ codeFiles, repoMap } = await import('../src/tools/repomap.mjs'));
   ({ CodeIndex } = await import('../src/tools/codeindex.mjs'));
 });
 
-const tmp = (name) => mkdtempSync(join(tmpdir(), `agentic-codefiles-${name}-`));
+const tmp = (name) => mkdtempSync(join(tmpdir(), `hearth-code-codefiles-${name}-`));
 const git = (cwd, args, date) => spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...args], {
   cwd, encoding: 'utf8', env: { ...process.env, ...(date ? { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } : {}) },
 });
@@ -149,7 +149,7 @@ test('the project map touches its map when it reads it unchanged', async () => {
   const { statSync } = await import('node:fs');
   const { createHash } = await import('node:crypto');
   // This project's own map (the other tests here map copies of the same files).
-  const file = join(process.env.AGENTIC_HOME, 'maps', `${createHash('sha1').update(cwd).digest('hex').slice(0, 16)}.json`);
+  const file = join(process.env.HEARTH_CODE_HOME, 'maps', `${createHash('sha1').update(cwd).digest('hex').slice(0, 16)}.json`);
   expect(readFileSync(file, 'utf8')).toContain('src/billing.mjs');
   const long = new Date(Date.now() - 20 * 86_400_000);
   utimesSync(file, long, long);

@@ -29,7 +29,7 @@ export const MAX_FILES = 25_000; // more than this in a folder: its edits only
 const BIG_FILE = 25 * 1024 * 1024; // a file bigger than this is never copied
 const LIST_MS = 10_000; // listing a folder for the first copy may take this long
 // Never worth a copy: what a package manager or a build puts back by itself.
-const EXCLUDE = ['.git', '.agentic/', 'node_modules/', '.venv/', 'venv/', '__pycache__/', '.next/', '.nuxt/', '.parcel-cache/', '.turbo/', '.DS_Store', '*.gguf', '.agentic-check/'];
+const EXCLUDE = ['.git', '.agentic/', 'node_modules/', '.venv/', 'venv/', '__pycache__/', '.next/', '.nuxt/', '.parcel-cache/', '.turbo/', '.DS_Store', '*.gguf', '.hearth-code-check/'];
 // Stored byte for byte: no line-ending change, no LFS or other filter.
 const ATTRIBUTES = '* -text -eol -filter -ident -working-tree-encoding -diff\n';
 const NONE = '0000000000000000000000000000000000000000';

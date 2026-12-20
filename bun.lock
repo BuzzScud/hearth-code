@@ -3,7 +3,7 @@
   "configVersion": 0,
   "workspaces": {
     "": {
-      "name": "agentic-coder",
+      "name": "hearth-code",
       "dependencies": {
         "@anthropic-ai/sdk": "^0.130.0",
         "@modelcontextprotocol/client": "^2.3.0",

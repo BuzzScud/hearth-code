@@ -10,7 +10,7 @@ import { mapData, describe, importsOf, listFiles } from '../src/app/map-hub.mjs'
 
 const put = (root, files) => { for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), text); } };
 const project = (git = true) => {
-  const root = mkdtempSync(join(tmpdir(), 'agentic-map-'));
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-map-'));
   put(root, {
     'src/a.mjs': "// The start: reads b and prints it.\nimport { b } from './b.mjs';\nimport React from 'react';\nimport { x } from '@scope/pkg/deep';\nexport const a = b;\n",
     'src/b.mjs': '/** What b is: a number. */\nexport const b = 2;\n',
@@ -66,7 +66,7 @@ test('describe and importsOf: the top comment, a #! line skipped; a path that is
 });
 
 test("hearth code's own map: its flow chart, the seam's links, the Arena's tasks as one note each, no home path", () => {
-  const d = mapData(mkdtempSync(join(tmpdir(), 'agentic-map-other-')), { of: 'agentic' });
+  const d = mapData(mkdtempSync(join(tmpdir(), 'hearth-code-map-other-')), { of: 'agentic' });
   expect(d.of).toBe('agentic');
   expect(d.flow).toBe('agentic');
   expect(d.folderIsAgentic).toBe(false);

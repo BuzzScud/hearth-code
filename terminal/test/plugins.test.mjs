@@ -6,11 +6,11 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, readdi
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-// A throwaway home BEFORE the models part is first imported (it reads AGENTIC_HOME once).
-const FIRST_HOME = mkdtempSync(join(tmpdir(), 'agentic-plugins-home-'));
-process.env.AGENTIC_HOME = FIRST_HOME;
-process.env.AGENTIC_MEMORY_SAVE = 'off';
-process.env.AGENTIC_NO_OPEN = '1';
+// A throwaway home BEFORE the models part is first imported (it reads HEARTH_CODE_HOME once).
+const FIRST_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-plugins-home-'));
+process.env.HEARTH_CODE_HOME = FIRST_HOME;
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_NO_OPEN = '1';
 const { addPlugin, listPlugins, activePlugins, setPlugin, removePlugin, pluginsDir, readManifest, pluginParts, withRoot } = await import('../src/agent/plugins.mjs');
 const { readSkills, readHelperAgents } = await import('../src/agent/prompt-files.mjs');
 const { pluginHooks, UserHooks } = await import('../src/agent/user-hooks.mjs');
@@ -20,7 +20,7 @@ const { HOME } = await import('../../models/index.mjs');
 
 // A plugin as Claude Code lays one out.
 function makePlugin(name = 'review-kit', { more = true } = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'agentic-plugin-src-'));
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-plugin-src-'));
   mkdirSync(join(root, '.claude-plugin'));
   writeFileSync(join(root, '.claude-plugin', 'plugin.json'), JSON.stringify({ name, description: 'Review tools', version: '1.2.0' }));
   mkdirSync(join(root, 'skills', 'review-pr'), { recursive: true });
@@ -37,10 +37,10 @@ function makePlugin(name = 'review-kit', { more = true } = {}) {
 
 let proj;
 beforeEach(() => {
-  expect(HOME).toBe(FIRST_HOME); // the throwaway, never ~/.agentic-coder
+  expect(HOME).toBe(FIRST_HOME); // the throwaway, never ~/.hearth-code
   rmSync(pluginsDir(), { recursive: true, force: true });
   rmSync(join(FIRST_HOME, 'plugins.json'), { force: true });
-  proj = mkdtempSync(join(tmpdir(), 'agentic-plugins-proj-'));
+  proj = mkdtempSync(join(tmpdir(), 'hearth-code-plugins-proj-'));
 });
 
 test("a plugin's folder read as Claude Code lays it out: its name, what it brings, ${CLAUDE_PLUGIN_ROOT} as its folder", () => {

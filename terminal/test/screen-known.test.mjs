@@ -7,8 +7,8 @@ import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-screen-known-'));
-delete process.env.AGENTIC_SCREEN_FAKE;
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-screen-known-'));
+delete process.env.HEARTH_CODE_SCREEN_FAKE;
 const media = await import('../src/tools/media.mjs');
 const screen = await import('../src/tools/screen.mjs');
 
@@ -17,6 +17,6 @@ test('with the helper not built, the Screen row is "not checked yet" at once, an
   const t0 = performance.now();
   expect(screen.screenAccessKnown()).toBeNull();
   expect(performance.now() - t0).toBeLessThan(200);
-  const tools = join(process.env.AGENTIC_HOME, 'tools');
+  const tools = join(process.env.HEARTH_CODE_HOME, 'tools');
   expect(existsSync(tools) ? readdirSync(tools) : []).toEqual([]);
 });

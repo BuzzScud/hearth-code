@@ -6,7 +6,7 @@
 //   test.skipIf(needs('chrome', findChrome))('…', …)       the file's own way to find it
 //   test.skipIf(needs('pictures', media.mediaTool))('…', …) the file's own build of the picture helper
 //   needs('pytest') is asked once for each test it guards: each skipped test prints its own line.
-// AGENTIC_TEST_HIDE=pytest,chrome,… hides a tool that is here (needs.test.mjs checks the skips that way).
+// HEARTH_CODE_TEST_HIDE=pytest,chrome,… hides a tool that is here (needs.test.mjs checks the skips that way).
 // The models part's tests cannot import this file (the two parts meet at one file each way), so the
 // tests' preload (test-env.mjs) also puts it on globalThis: globalThis.needs('pytest').
 import { spawnSync } from 'node:child_process';
@@ -35,11 +35,11 @@ const CHECKS = {
   sandbox: (find) => Boolean(find?.()),
   // The file's own finder: a language server's command for a file (tools/lsp.mjs SERVERS), or nothing.
   lsp: (find) => Boolean(find?.()),
-  // True off the runner, false on it: test-env.mjs sets AGENTIC_ON_CI before it clears CI's names.
-  'ci-browser': () => process.env.AGENTIC_ON_CI !== '1',
+  // True off the runner, false on it: test-env.mjs sets HEARTH_CODE_ON_CI before it clears CI's names.
+  'ci-browser': () => process.env.HEARTH_CODE_ON_CI !== '1',
 };
 const known = new Map();
-export const hiddenTools = (env = process.env) => String(env.AGENTIC_TEST_HIDE ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+export const hiddenTools = (env = process.env) => String(env.HEARTH_CODE_TEST_HIDE ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
 // The reason to skip (a string, so test.skipIf skips), or false when the tool is here.
 export function needs(tool, probe, { quiet = false } = {}) {

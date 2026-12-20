@@ -10,8 +10,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-run3-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-run3-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { desktopDefault } = await import('../src/agent/tools.mjs');
@@ -26,7 +26,7 @@ const model = MODELS[DEFAULT_MODEL];
 const REQUEST = 'can you analyze the link : http://203.0.113.9:60011/index.html . i want you to learn everything you can about the math and formulas. Investigate the codebase and outline the best implementation approach, step-by-step (from the most comprehensive to the simplest). Ask me up to 5 clarifying questions about my specific requirements, user flow constraints, and edge cases to ensure we have a flawless implementation';
 let dir;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'agentic-run3-'));
+  dir = mkdtempSync(join(tmpdir(), 'hearth-code-run3-'));
   writeFileSync(join(dir, 'package.json'), '{"name":"calc"}');
   mkdirSync(join(dir, 'src'));
   writeFileSync(join(dir, 'src', 'math.mjs'), 'export const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;\n');
@@ -45,13 +45,13 @@ test('notes are matched on what a request is about, marked as earlier, and a not
 });
 
 test('with notes after it, the request comes again at the end; a request for questions gets the Ask note', async () => {
-  const notes = mkdtempSync(join(tmpdir(), 'agentic-run3-notes-'));
+  const notes = mkdtempSync(join(tmpdir(), 'hearth-code-run3-notes-'));
   writeFileSync(join(notes, 'MEMORY.md'), '# notes\n- [Calculator math](calc-math.md) — the formulas of the calculator page and how they are checked\n');
   writeFileSync(join(notes, 'calc-math.md'), '---\nname: calc-math\ndescription: The math and formulas of the calculator page, how they are checked\nmetadata:\n  type: project\n---\n\nAsked 30 Sep 2026: "how does agentic coder models update memory?" The calculator formulas are checked against the exports.\n');
-  const home = mkdtempSync(join(tmpdir(), 'agentic-run3-you-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-you-'));
   const fake = await startFakeServer([{ text: 'Here is the outline.' }]);
   try {
-    const a = agentOn(fake.url, { memory: { embedder: new FakeEmbedder(), home, save: false, claude: { dir: notes, store: mkdtempSync(join(tmpdir(), 'agentic-run3-store-')) } }, home });
+    const a = agentOn(fake.url, { memory: { embedder: new FakeEmbedder(), home, save: false, claude: { dir: notes, store: mkdtempSync(join(tmpdir(), 'hearth-code-run3-store-')) } }, home });
     await a.send(REQUEST);
     const sent = fake.requests.find((r) => r.stream).messages.find((m) => m.role === 'user').content;
     expect(sent).toContain("(From Claude's notes.");
@@ -106,7 +106,7 @@ test('Map takes a path for a part, and names the nearest parts when none fits', 
 });
 
 test('a new file goes to the Desktop unless the request says where; a new code file in a code project is asked about', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-run3-home2-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-home2-'));
   const at = (p, request = 'make a report', code = true) => desktopDefault(p, { cwd: dir, home, request, code });
   expect(at('report.html')).toEqual({ to: join(home, 'Desktop', 'report.html') });
   expect(at('Desktop/notes.md')).toEqual({ to: join(home, 'Desktop', 'notes.md') });
@@ -116,9 +116,9 @@ test('a new file goes to the Desktop unless the request says where; a new code f
 });
 
 test('in a conversation: a page lands on the Desktop; a code file is not asked about: it stays in the project, and one line says so', async () => {
-  const was = process.env.AGENTIC_DESKTOP_DEFAULT;
-  process.env.AGENTIC_DESKTOP_DEFAULT = 'on';
-  const home = mkdtempSync(join(tmpdir(), 'agentic-run3-home3-'));
+  const was = process.env.HEARTH_CODE_DESKTOP_DEFAULT;
+  process.env.HEARTH_CODE_DESKTOP_DEFAULT = 'on';
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-home3-'));
   mkdirSync(join(home, 'Desktop'));
   const fake = await startFakeServer([
     { tool: { name: 'Write', args: { path: 'report.html', content: '<p>the formulas</p>\n' } } },
@@ -138,13 +138,13 @@ test('in a conversation: a page lands on the Desktop; a code file is not asked a
     expect(existsSync(join(dir, 'helper.mjs'))).toBe(true);
     expect(existsSync(join(home, 'Desktop', 'helper.mjs'))).toBe(false);
     expect(notes).toContain('New file in this project: helper.mjs (beside its code). Say "on my Desktop" to put it there.');
-  } finally { process.env.AGENTIC_DESKTOP_DEFAULT = was; await fake.close(); }
+  } finally { process.env.HEARTH_CODE_DESKTOP_DEFAULT = was; await fake.close(); }
 });
 
 test('in Bypass permissions a code file is not asked about: it goes to the Desktop', async () => {
-  const was = process.env.AGENTIC_DESKTOP_DEFAULT;
-  process.env.AGENTIC_DESKTOP_DEFAULT = 'on';
-  const home = mkdtempSync(join(tmpdir(), 'agentic-run3-home4-'));
+  const was = process.env.HEARTH_CODE_DESKTOP_DEFAULT;
+  process.env.HEARTH_CODE_DESKTOP_DEFAULT = 'on';
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-home4-'));
   mkdirSync(join(home, 'Desktop'));
   const fake = await startFakeServer([{ tool: { name: 'Write', args: { path: 'calc.mjs', content: 'export const y = 2;\n' } } }, { text: 'Done.' }]);
   const asked = [];
@@ -154,7 +154,7 @@ test('in Bypass permissions a code file is not asked about: it goes to the Deskt
     expect(asked).toEqual([]);
     expect(readFileSync(join(home, 'Desktop', 'calc.mjs'), 'utf8')).toBe('export const y = 2;\n');
     expect(existsSync(join(dir, 'calc.mjs'))).toBe(false);
-  } finally { process.env.AGENTIC_DESKTOP_DEFAULT = was; await fake.close(); }
+  } finally { process.env.HEARTH_CODE_DESKTOP_DEFAULT = was; await fake.close(); }
 });
 
 test('"no, this is wrong" about a page asks what is wrong, then sends it back with that and the request', async () => {
@@ -175,7 +175,7 @@ test('"no, this is wrong" about a page asks what is wrong, then sends it back wi
 test('a List of a file reads it; your answers to its questions bring a Remember line', async () => {
   const fake = await startFakeServer([{ tool: { name: 'List', args: { path: 'notes.txt' } } }, { tool: { name: 'Ask', args: { question: 'Which formulas?', options: ['All', 'Some'] } } }, { text: 'ok' }]);
   try {
-    const home = mkdtempSync(join(tmpdir(), 'agentic-run3-me-'));
+    const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-me-'));
     const a = agentOn(fake.url, { memory: { home, recall: false }, home, ask: async () => ({ choice: 'answer', text: 'All' }) });
     const tools = [];
     a.on('tool', (e) => tools.push(e.name));
@@ -191,7 +191,7 @@ test('a List of a file reads it; your answers to its questions bring a Remember 
 // know the user's name and wrote /Users/Shared/Desktop/Thesis_API_Docs.html; the app made that folder, called the
 // file "../Shared/Desktop/…", and the model rewrote it there three times.
 test('a Desktop that is not this user\'s means their own, unless the request names that folder', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-run3-home4-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-home4-'));
   const at = (p, request = 'download it to my desktop') => desktopDefault(p, { cwd: home, home, request, code: false });
   expect(at('/Users/Shared/Desktop/Thesis_API_Docs.html')).toEqual({ to: join(home, 'Desktop', 'Thesis_API_Docs.html'), notYours: '/Users/Shared/Desktop' });
   expect(at('/home/user/Desktop/api/tabs.md')).toEqual({ to: join(home, 'Desktop', 'api', 'tabs.md'), notYours: '/home/user/Desktop' });
@@ -208,9 +208,9 @@ test('a Desktop that is not this user\'s means their own, unless the request nam
 });
 
 test('in a conversation: the file lands on the real Desktop, and the model is told where it is', async () => {
-  const was = process.env.AGENTIC_DESKTOP_DEFAULT;
-  process.env.AGENTIC_DESKTOP_DEFAULT = 'on';
-  const home = mkdtempSync(join(tmpdir(), 'agentic-run3-home5-'));
+  const was = process.env.HEARTH_CODE_DESKTOP_DEFAULT;
+  process.env.HEARTH_CODE_DESKTOP_DEFAULT = 'on';
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-home5-'));
   mkdirSync(join(home, 'Desktop'));
   const fake = await startFakeServer([
     { tool: { name: 'Write', args: { path: '/Users/agentic-nobody-here/Desktop/Thesis_API_Docs.html', content: '<p>the api</p>\n' } } },
@@ -230,7 +230,7 @@ test('in a conversation: the file lands on the real Desktop, and the model is to
     // In Bypass the request says where the user's own folders are.
     const sent = JSON.stringify(fake.requests.find((r) => r.stream && r.messages).messages);
     expect(sent).toContain(`The user's home folder is ${home}; their Desktop is ${join(home, 'Desktop')}.`);
-  } finally { process.env.AGENTIC_DESKTOP_DEFAULT = was; await fake.close(); }
+  } finally { process.env.HEARTH_CODE_DESKTOP_DEFAULT = was; await fake.close(); }
 });
 
 // The same session: it never opened the link. No web tool was called; a "mockup" of what the page might hold
@@ -240,7 +240,7 @@ test('a page the request names is read before anything is written about it, and 
   const site = createServer((req, res) => { res.setHeader('content-type', 'text/html'); res.end('<html><body><main><h1>Thesis API</h1><p>POST /calculate takes a formula.</p></main></body></html>'); });
   await new Promise((r) => site.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${site.address().port}/api/docs`;
-  const home = mkdtempSync(join(tmpdir(), 'agentic-run3-home6-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-home6-'));
   mkdirSync(join(home, 'Desktop'));
   const page = '<p>POST /calculate takes a formula.</p>\n';
   const fake = await startFakeServer([
@@ -277,7 +277,7 @@ test('an answer that asks the user about a page it never tried goes back to read
   const site = createServer((req, res) => { res.setHeader('content-type', 'text/html'); res.end('<html><body><main><h1>Thesis API</h1><p>POST /calculate takes a formula.</p></main></body></html>'); });
   await new Promise((r) => site.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${site.address().port}/api/docs`;
-  const home = mkdtempSync(join(tmpdir(), 'agentic-run3-home8-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-home8-'));
   const fake = await startFakeServer([
     { text: "I can't open web pages from here. Could you paste the page's text, or tell me what you need from it?" },
     { tool: { name: 'WebFetch', args: { url } } },
@@ -297,9 +297,9 @@ test('an answer that asks the user about a page it never tried goes back to read
 });
 
 test('a command that names a Desktop that is not this user\'s runs with their own, and says so', async () => {
-  const was = process.env.AGENTIC_DESKTOP_DEFAULT;
-  process.env.AGENTIC_DESKTOP_DEFAULT = 'on';
-  const home = mkdtempSync(join(tmpdir(), 'agentic-run3-home7-'));
+  const was = process.env.HEARTH_CODE_DESKTOP_DEFAULT;
+  process.env.HEARTH_CODE_DESKTOP_DEFAULT = 'on';
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-home7-'));
   mkdirSync(join(home, 'Desktop'));
   const fake = await startFakeServer([
     { tool: { name: 'Bash', args: { command: 'echo saved > /Users/agentic-nobody-here/Desktop/out.txt' } } },
@@ -311,5 +311,5 @@ test('a command that names a Desktop that is not this user\'s runs with their ow
     expect(readFileSync(join(home, 'Desktop', 'out.txt'), 'utf8')).toBe('saved\n');
     const out = String(a.messages.filter((m) => m.role === 'tool' && !m.opening).pop().content);
     expect(out).toStartWith(`(/Users/agentic-nobody-here/Desktop is not this user's Desktop; the command ran with their own, ${join(home, 'Desktop')}.`);
-  } finally { process.env.AGENTIC_DESKTOP_DEFAULT = was; await fake.close(); }
+  } finally { process.env.HEARTH_CODE_DESKTOP_DEFAULT = was; await fake.close(); }
 });

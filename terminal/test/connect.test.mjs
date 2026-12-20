@@ -1,7 +1,7 @@
 // `hearth connect`: the terminal-only way to use a model on another machine. The address (and
 // key) are checked like /remote's Connect, and only a good answer is saved: settings.json says the
 // remote is on, the key goes to the key file, and nothing is downloaded. The installer's step 5
-// runs this command. All in a throwaway home (a stand-in server, never the real ~/.agentic-coder).
+// runs this command. All in a throwaway home (a stand-in server, never the real ~/.hearth-code).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -9,9 +9,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startFakeServer } from './fake-server.mjs';
 
-const home = mkdtempSync(join(tmpdir(), 'agentic-connect-home-'));
-process.env.AGENTIC_HOME ??= home;
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
+const home = mkdtempSync(join(tmpdir(), 'hearth-code-connect-home-'));
+process.env.HEARTH_CODE_HOME ??= home;
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 const { connectCli, parseConnectArgs } = await import('../src/app/connect-cli.mjs');
 const { loadSettings } = await import('../src/app/store.mjs');
 const { readKey, HOME } = await import('../../models/index.mjs');
@@ -25,7 +25,7 @@ const run = async (argv, { ask = null } = {}) => {
 // A typed-in conversation: each question takes the next answer.
 const typed = (...answers) => ({ line: async () => answers.shift() ?? '', secret: async () => answers.shift() ?? '' });
 
-test('runs in a throwaway home', () => { expect(HOME).toBe(process.env.AGENTIC_HOME); expect(HOME).not.toContain('.agentic-coder'); });
+test('runs in a throwaway home', () => { expect(HOME).toBe(process.env.HEARTH_CODE_HOME); expect(HOME).not.toContain('.hearth-code'); });
 
 test('the words after "hearth connect"', () => {
   expect(parseConnectArgs(['10.0.0.5:60009', '--key', 'k'])).toMatchObject({ address: '10.0.0.5:60009', key: 'k', server: 'llama' });

@@ -18,7 +18,7 @@ import { SETUP_THINK_CAP } from '../src/flows/llm.mjs';
 import { STEP_DOWN_CAP, THINK_BUDGET_SECS } from '../src/agent/agent.mjs';
 
 const model = MODELS[DEFAULT_MODEL];
-const copy = (name) => { const d = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'project'); cpSync(join(import.meta.dir, name), d, { recursive: true }); return d; };
+const copy = (name) => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'project'); cpSync(join(import.meta.dir, name), d, { recursive: true }); return d; };
 
 async function run(cwd, prompt, replies, { answer = 'yes', mode = 'ask', slots, testTimeoutMs, thinking = false, more = {} } = {}) {
   const fake = await startFakeServer(replies);
@@ -108,7 +108,7 @@ const exportWith = (extra) => readFileSync(join(import.meta.dir, '..', 'demo-pro
 const jsonTest = "```js\ntest('--json prints the rows', () => {\n  const out = JSON.parse(main(['trades.json', '--json']));\n  assert.equal(out.length, 3);\n});\n```";
 
 test('change: tests first, drafts cross-checked, you approve the test, then the change', async () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'project');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'project');
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   const good = '```js\n' + exportWith("  if (argv.includes('--json')) return JSON.stringify(rows);\n") + '```';
   const bad = '```js\n' + exportWith('') + '```';
@@ -126,7 +126,7 @@ test('change: tests first, drafts cross-checked, you approve the test, then the 
 });
 
 test('change: when two tests and two drafts agree, nothing more is written', async () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'project');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'project');
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   const good = '```js\n' + exportWith("  if (argv.includes('--json')) return JSON.stringify(rows);\n") + '```';
   const replies = [{ text: jsonTest }, { text: jsonTest }, { text: good }, { text: good }, { text: 'Adds a --json flag.' }, { text: 'never used' }, { text: 'never used' }];
@@ -140,7 +140,7 @@ test('change: when two tests and two drafts agree, nothing more is written', asy
 });
 
 test('change: not approving the test stops before any change', async () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'project');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'project');
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   const good = '```js\n' + exportWith("  if (argv.includes('--json')) return JSON.stringify(rows);\n") + '```';
   const replies = [{ text: jsonTest }, { text: jsonTest }, { text: jsonTest }, { text: good }, { text: good }, { text: good }, { text: good }];
@@ -226,7 +226,7 @@ test('writing requests and new files work step by step (no test can define "done
 });
 
 test('a folder that is not a code project (a Desktop, a home folder) works step by step', async () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'desk');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'desk');
   mkdirSync(cwd);
   writeFileSync(join(cwd, 'notes.txt'), 'hello');
   mkdirSync(join(cwd, 'some-app'));
@@ -241,7 +241,7 @@ test('a folder that is not a code project (a Desktop, a home folder) works step 
 });
 
 test('change: two tests that cannot even load the code stop the test step early', async () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'project');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'project');
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   const brokenTest = "```js\nimport { thing } from './SEP';\ntest('x', () => assert.equal(thing(), 1));\n```";
   const replies = [{ text: brokenTest }, { text: brokenTest }, { text: 'I added nothing yet.' }];
@@ -288,7 +288,7 @@ test('checks named in a request, and e2e checks count as tests', () => {
 });
 
 test('the file list is ranked before it is cut, so folders early in A to Z cannot crowd out the right one', () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'big');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'big');
   const files = [];
   for (let i = 0; i < 200; i++) { const rel = `archive/old${String(i).padStart(3, '0')}.js`; mkdirSync(join(cwd, 'archive'), { recursive: true }); writeFileSync(join(cwd, rel), `export const price${i} = ${i};\n`); files.push(rel); }
   mkdirSync(join(cwd, 'desks', 'chart'), { recursive: true });
@@ -300,7 +300,7 @@ test('the file list is ranked before it is cut, so folders early in A to Z canno
 });
 
 test('tests in the scratch copy see the project\'s git, but cannot change it', async () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'repo');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'repo');
   mkdirSync(cwd);
   const git = (...a) => spawnSync('git', a, { cwd, encoding: 'utf8' });
   git('init', '-q');
@@ -338,7 +338,7 @@ const z = (file, sel) => Number(new RegExp(sel.replace('.', '\\\\.') + '\\\\{[^}
 assert.ok(z('page.html', '.hud') > z('legend.css', '.lg'), 'the menu (inside .hud) must paint above the legend');
 `;
 const pageProject = () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'page');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'page');
   mkdirSync(cwd);
   writeFileSync(join(cwd, 'page.html'), PAGE);
   writeFileSync(join(cwd, 'legend.css'), '.lg{position:absolute;top:40px;z-index:4}\n');
@@ -375,7 +375,7 @@ test('fix in a page: when no try passes, nothing is changed', async () => {
 });
 
 test('excerpts: the lines with the most terms first, a little around each, long lines left out', () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'ex');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'ex');
   mkdirSync(cwd);
   const lines = Array.from({ length: 40 }, (_, i) => `line ${i}`);
   lines[10] = '.hud{z-index:4}';
@@ -386,7 +386,7 @@ test('excerpts: the lines with the most terms first, a little around each, long 
 });
 
 test('tools can write their caches in node_modules of the scratch copy; your node_modules is untouched', async () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'app');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'app');
   mkdirSync(join(cwd, 'node_modules', 'pkg'), { recursive: true });
   mkdirSync(join(cwd, 'node_modules', '.vite-temp'));
   writeFileSync(join(cwd, 'node_modules', 'pkg', 'index.js'), 'module.exports = 42;\n');
@@ -401,7 +401,7 @@ test('tools can write their caches in node_modules of the scratch copy; your nod
 });
 
 test('no scratch copy of the home folder or of a folder too big to be a project; node_modules does not count', () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'big');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'big');
   mkdirSync(join(cwd, 'node_modules', 'pkg'), { recursive: true });
   for (const f of ['a.mjs', 'b.mjs']) writeFileSync(join(cwd, f), 'x\n');
   for (const f of ['1.js', '2.js', '3.js']) writeFileSync(join(cwd, 'node_modules', 'pkg', f), 'x\n');
@@ -413,7 +413,7 @@ test('no scratch copy of the home folder or of a folder too big to be a project;
 });
 
 test('copies left by an app that was killed go before the next one is made; a copy that would leave the disk nearly full is refused', () => {
-  const tmp = mkdtempSync(join(tmpdir(), 'agentic-sweep-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'hearth-code-sweep-'));
   const left = (name, { pid = null, hoursOld = 0 } = {}) => {
     const d = join(tmp, name);
     mkdirSync(join(d, 'sub'), { recursive: true });
@@ -423,17 +423,17 @@ test('copies left by an app that was killed go before the next one is made; a co
     if (hoursOld) { const t = new Date(Date.now() - hoursOld * 3_600_000); utimesSync(d, t, t); }
     return d;
   };
-  const dead = left('agentic-scratch-dead01', { pid: 4_000_001 });
-  const live = left('agentic-scratch-live01', { pid: process.pid, hoursOld: 5 });
-  const young = left('agentic-scratch-young1'); // no note (made by an older app), just made: left alone
-  const old = left('agentic-scratch-old001', { hoursOld: 2 }); // no note, two hours old: left over
-  const other = left('agentic-layout-x', { hoursOld: 9 }); // not a throwaway copy: never touched
+  const dead = left('hearth-code-scratch-dead01', { pid: 4_000_001 });
+  const live = left('hearth-code-scratch-live01', { pid: process.pid, hoursOld: 5 });
+  const young = left('hearth-code-scratch-young1'); // no note (made by an older app), just made: left alone
+  const old = left('hearth-code-scratch-old001', { hoursOld: 2 }); // no note, two hours old: left over
+  const other = left('hearth-code-layout-x', { hoursOld: 9 }); // not a throwaway copy: never touched
   expect(sweepScratch(tmp, { alive: (pid) => pid === process.pid })).toBe(2);
   expect([dead, live, young, old, other].map((d) => existsSync(d))).toEqual([false, true, true, false, true]);
   expect(existsSync(`${dead}.owner`)).toBe(false);
   for (const d of [live, young, other]) chmodSync(join(d, 'sub'), 0o700);
 
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'small');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'small');
   mkdirSync(cwd);
   writeFileSync(join(cwd, 'a.mjs'), 'x\n');
   const s = new Scratch(cwd);
@@ -447,7 +447,7 @@ test('copies left by an app that was killed go before the next one is made; a co
 });
 
 test('a clone that stops at an unreadable file is not copied a second time; a read-only folder in the copy is removed with it', () => {
-  const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'locked');
+  const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'locked');
   mkdirSync(join(cwd, 'sub'), { recursive: true });
   mkdirSync(join(cwd, 'ro', 'inner'), { recursive: true });
   writeFileSync(join(cwd, 'sub', 'ok.txt'), 'a\n');
@@ -476,9 +476,9 @@ test('a fix described only by what it looks like asks where first; one that poin
     expect([t, wantsWhere(t)]).toEqual([t, false]);
 });
 
-test('thinking on: tests and drafts think only after a miss (at most SETUP_THINK_CAP), every one of them with AGENTIC_THINK=old; the tries think from the first, with the whole cap', async () => {
+test('thinking on: tests and drafts think only after a miss (at most SETUP_THINK_CAP), every one of them with HEARTH_CODE_THINK=old; the tries think from the first, with the whole cap', async () => {
   expect(SETUP_THINK_CAP).toBeLessThan(model.thinkingBudget);
-  const demo = () => { const cwd = join(mkdtempSync(join(tmpdir(), 'agentic-flow-')), 'project'); cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true }); return cwd; };
+  const demo = () => { const cwd = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'project'); cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true }); return cwd; };
   const good = '```js\n' + exportWith("  if (argv.includes('--json')) return JSON.stringify(rows);\n") + '```';
   const ask = 'add a --json flag to export.mjs that prints the rows as JSON';
   const setup = (fake) => fake.requests.filter((r) => !r.tools && r.max_tokens >= 1200); // the tests and drafts (not the one-line summary)
@@ -492,10 +492,10 @@ test('thinking on: tests and drafts think only after a miss (at most SETUP_THINK
   expect(missed.reason).toBe('done');
   expect(missed.events.find((e) => e.type === 'tries-done')?.marks).toEqual(['✗', '✓', '✓']);
   expect(setup(missed.fake).map((r) => r.thinking_budget_tokens ?? null)).toEqual([null, SETUP_THINK_CAP, SETUP_THINK_CAP, null, null]);
-  // AGENTIC_THINK=old: two tests and two drafts, each thinking with the smaller cap and room for it.
-  process.env.AGENTIC_THINK = 'old';
+  // HEARTH_CODE_THINK=old: two tests and two drafts, each thinking with the smaller cap and room for it.
+  process.env.HEARTH_CODE_THINK = 'old';
   let change;
-  try { change = await run(demo(), ask, [{ text: jsonTest }, { text: jsonTest }, { text: good }, { text: good }, { text: 'Adds a --json flag.' }, { text: 'never used' }, { text: 'never used' }], { thinking: true }); } finally { delete process.env.AGENTIC_THINK; }
+  try { change = await run(demo(), ask, [{ text: jsonTest }, { text: jsonTest }, { text: good }, { text: good }, { text: 'Adds a --json flag.' }, { text: 'never used' }, { text: 'never used' }], { thinking: true }); } finally { delete process.env.HEARTH_CODE_THINK; }
   expect(change.reason).toBe('done');
   const capped = change.fake.requests.filter((r) => r.thinking_budget_tokens !== undefined);
   expect(capped.map((r) => r.thinking_budget_tokens)).toEqual([SETUP_THINK_CAP, SETUP_THINK_CAP, SETUP_THINK_CAP, SETUP_THINK_CAP]);
@@ -508,7 +508,7 @@ test('thinking on: tests and drafts think only after a miss (at most SETUP_THINK
   expect(tries.every((r) => r.thinking_budget_tokens === undefined)).toBe(true);
 }, 60_000);
 
-test('the step-down: past half a request\'s time for thinking the chat thinks at most STEP_DOWN_CAP with its switch on, the paths stop thinking, and a note says so once; never with AGENTIC_THINK=old, a budget of 0 or thinking off', async () => {
+test('the step-down: past half a request\'s time for thinking the chat thinks at most STEP_DOWN_CAP with its switch on, the paths stop thinking, and a note says so once; never with HEARTH_CODE_THINK=old, a budget of 0 or thinking off', async () => {
   expect(THINK_BUDGET_SECS).toBe(900);
   const soon = { thinkBudgetSecs: 0.001 }; // half of it is gone by the first call
   const chat = (fake) => fake.requests.filter((r) => r.tools);
@@ -529,10 +529,10 @@ test('the step-down: past half a request\'s time for thinking the chat thinks at
   const fresh = await run(copy('fixture-fix'), 'What does stats.mjs do?', [{ text: 'It works out averages.' }], { thinking: true, more: { flows: false } });
   expect(chat(fresh.fake).map((r) => [r.chat_template_kwargs.enable_thinking, r.thinking_budget_tokens])).toEqual([[true, undefined]]);
   expect(halfNotes(fresh.events).length).toBe(0);
-  // Never: AGENTIC_THINK=old, a budget of 0, thinking off.
-  process.env.AGENTIC_THINK = 'old';
+  // Never: HEARTH_CODE_THINK=old, a budget of 0, thinking off.
+  process.env.HEARTH_CODE_THINK = 'old';
   let old;
-  try { old = await run(copy('fixture-fix'), 'What does stats.mjs do?', [{ text: 'It works out averages.' }], { thinking: true, more: { flows: false, ...soon } }); } finally { delete process.env.AGENTIC_THINK; }
+  try { old = await run(copy('fixture-fix'), 'What does stats.mjs do?', [{ text: 'It works out averages.' }], { thinking: true, more: { flows: false, ...soon } }); } finally { delete process.env.HEARTH_CODE_THINK; }
   expect(chat(old.fake)[0].thinking_budget_tokens).toBeUndefined();
   const none = await run(copy('fixture-fix'), 'What does stats.mjs do?', [{ text: 'It works out averages.' }], { thinking: true, more: { flows: false, thinkBudgetSecs: 0 } });
   expect(chat(none.fake)[0].thinking_budget_tokens).toBeUndefined();
@@ -548,7 +548,7 @@ test('a finished change is not written over a file that changed while it worked;
   const { mkdtempSync, writeFileSync, readFileSync } = await import('node:fs');
   const { join } = await import('node:path');
   const { tmpdir } = await import('node:os');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-apply-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-apply-'));
   writeFileSync(join(cwd, 'a.js'), 'const x = 1;\n');
   const shown = [];
   const ctx = { cwd, mode: () => 'ask', ask: async () => { writeFileSync(join(cwd, 'a.js'), 'const x = 1; // mine\n'); return { choice: 'yes' }; }, tool: (...a) => shown.push(a), setMode() {} };

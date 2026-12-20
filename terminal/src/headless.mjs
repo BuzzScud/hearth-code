@@ -23,12 +23,12 @@ import { attachFeed } from './agent/feed.mjs';
 // the save to the caller (the result's save()), for a run whose files are
 // checked first.
 // helpers: the context helpers (agent/helpers.mjs); by default what
-// AGENTIC_HELPERS says (unset: all). embedder: the small model for the code
+// HEARTH_CODE_HELPERS says (unset: all). embedder: the small model for the code
 // search when the memory is off. prewarm: the code search is built before the
 // prompt (not timed), as the app has it built by the time you ask.
 // images: pictures to send with the prompt; canSee: the server can look at them (its vision add-on).
-// way: who decides ('app' or 'model', agent/way.mjs); given (or AGENTIC_WAY), it wins over the
-// limits' Who decides row. hooks: the app's checks on while the model decides (AGENTIC_HOOKS wins).
+// way: who decides ('app' or 'model', agent/way.mjs); given (or HEARTH_CODE_WAY), it wins over the
+// limits' Who decides row. hooks: the app's checks on while the model decides (HEARTH_CODE_HOOKS wins).
 export async function runHeadless({ images = [], canSee = false, visionOn = null, prompt, cwd, url, model, thinking, effort, ctx, autoApprove = false, approve, answers, signal, onEvent = () => {}, flows = true, slots, warm = false, memory = false, limits = null, rank = true, helpers, embedder = null, prewarm = false, permissions = null, design, thinkBudgetSecs, way, hooks, web = null, subagents = false, agents = false, mode = null, askUser = null, more = null, keepProgress = false, testsFirst = true, mcp = null, userHooks = false, workRoom = 0, steering = null, maxSteps = null, rewind = null, lean = false, resume = null, helperJobs = null, feed = null }) {
   // memory.claude: true (or a folder) also brings Claude's notes that fit a request.
   const mem = memory ? { embedder: embedder ?? (embedderReady() ? new Embedder() : null), save: true, ...(memory === true ? {} : memory) } : null;
@@ -42,7 +42,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   const system = systemPrompt({ cwd, notes: projectNotes(cwd, notesRoom(), { memory: Boolean(mem), home: mem?.home }).text, git: gitSummary(cwd) });
   // Your own hooks (user-hooks.mjs): hearth -p passes userHooks: true; the benches pass none, so their runs measure the same every time.
   let hooksNote = () => {};
-  const ownHooks = userHooks && process.env.AGENTIC_USER_HOOKS !== 'off' ? new UserHooks({ cwd, onNote: (text, tone) => hooksNote(text, tone) }) : null;
+  const ownHooks = userHooks && process.env.HEARTH_CODE_USER_HOOKS !== 'off' ? new UserHooks({ cwd, onNote: (text, tone) => hooksNote(text, tone) }) : null;
   const agent = new Agent({
     userHooks: ownHooks,
     // mode: the window's mode, for a loop's run (/loop); otherwise auto-approve is Accept edits, and Manual without it.
@@ -55,11 +55,11 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
     permissions,
     // The design examples and the layout check (agent/design.mjs): as saved
     // (hearth -p passes them). The benches pass none, so their runs measure
-    // the same every time: off, unless AGENTIC_DESIGN / AGENTIC_LAYOUT say on.
+    // the same every time: off, unless HEARTH_CODE_DESIGN / HEARTH_CODE_LAYOUT say on.
     design: design ?? { auto: false, check: false },
     helpers: on, embedder: mem?.embedder ?? embedder ?? own,
     way: wayOf(way ?? wayEnv() ?? 'app'), hooks: hooksEnv() !== undefined ? hooksOn(hooksEnv()) : hooksOn(hooks ?? []),
-    // The lean harness (way.mjs): --lean or settings.json, AGENTIC_LEAN over both; LEAN_AUTO (nothing chosen):
+    // The lean harness (way.mjs): --lean or settings.json, HEARTH_CODE_LEAN over both; LEAN_AUTO (nothing chosen):
     // on for a Claude model only.
     lean: leanEnv() !== undefined ? leanFrom() : lean === LEAN_AUTO ? LEAN_AUTO : Boolean(lean),
     // The web tools (/web) and helpers (the Agent tool): hearth -p passes them; the benches pass
@@ -101,7 +101,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   agent.workRoom = workRoom;
   // The limits /effort saved (hearth -p passes them; the practice bench does
   // not), with its Search rows: the embedder, the retriever and the reranker.
-  // A run from the Tests page's control panel brings its settings (AGENTIC_TEST_SETTINGS) when none are passed.
+  // A run from the Tests page's control panel brings its settings (HEARTH_CODE_TEST_SETTINGS) when none are passed.
   limits ??= testLimits(model);
   if (limits) { applyLimits(agent, limits); applySearch(agent, limits); }
   // The helper models of its side jobs, as a window's /subagents gives them (helper-models.mjs); a web run's Helper.
@@ -110,7 +110,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   agent.noWarmNext = !more;
   // A loop's own steps a run (its rules) over /effort's Steps per request.
   if (maxSteps) agent.maxSteps = maxSteps;
-  // A way given to the run (bench --way, hearth -p --way, AGENTIC_WAY) wins over the limits' row.
+  // A way given to the run (bench --way, hearth -p --way, HEARTH_CODE_WAY) wins over the limits' row.
   if (way ?? wayEnv()) agent.setWay(way ?? wayEnv());
   // hearth -p started the server itself: restore (or read) the instructions first (the prompt and tools of its way).
   // The MCP tools are taken before the instructions are read ahead, so that reading holds them.

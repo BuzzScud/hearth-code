@@ -40,7 +40,7 @@ export const PRESETS = {
 // The preset the sampling rows match, or 'custom'.
 export const presetOf = (values) => Object.keys(PRESETS).find((id) => SAMPLING_ROWS.every((r) => values?.[r] === PRESETS[id].values[r])) ?? 'custom';
 const ownOr = (v) => (v === 'own' ? 'its own' : String(v));
-const thinkEnv = () => (process.env.AGENTIC_THINK_BUDGET != null && process.env.AGENTIC_THINK_BUDGET !== '' && Number.isFinite(Number(process.env.AGENTIC_THINK_BUDGET)) ? Number(process.env.AGENTIC_THINK_BUDGET) : null);
+const thinkEnv = () => (process.env.HEARTH_CODE_THINK_BUDGET != null && process.env.HEARTH_CODE_THINK_BUDGET !== '' && Number.isFinite(Number(process.env.HEARTH_CODE_THINK_BUDGET)) ? Number(process.env.HEARTH_CODE_THINK_BUDGET) : null);
 
 export const LIMITS = [
   // Who decides (agent/way.mjs, 30 Sep 2026): the app, as before, or the model, as in Claude
@@ -273,14 +273,14 @@ export const LIMITS = [
   },
   {
     // The time a request thinks fully (agent-model.mjs: past half of it, briefly or not at all). 0 = auto:
-    // THINK_BUDGET_SECS. AGENTIC_THINK_BUDGET, where set, still wins (applyLimits).
+    // THINK_BUDGET_SECS. HEARTH_CODE_THINK_BUDGET, where set, still wins (applyLimits).
     id: 'thinkTime', label: 'Thinking time', model: true, tune: true,
     steps: () => [0, 300, 600, 900, 1800, 3600],
     def: () => 0,
     show: (v) => (v ? mins(v) : 'auto'),
     note: (v) => {
       const env = thinkEnv();
-      if (env != null) return `⚠ AGENTIC_THINK_BUDGET (${env ? mins(env) : 'never'}) is set for this window and wins`;
+      if (env != null) return `⚠ HEARTH_CODE_THINK_BUDGET (${env ? mins(env) : 'never'}) is set for this window and wins`;
       return `${v ? '' : `${mins(THINK_BUDGET_SECS)} · `}it thinks fully for half of it, then briefly, to finish in time`;
     },
   },
@@ -376,13 +376,13 @@ export function shownLimits(model, { own = false, tune = false } = {}) {
 // ---------- The Tests page's control panel (its Run tab) ----------
 // A run started there uses the tests' defaults (the app's, except Context: the tests run at 32k,
 // so results compare) with the rows you changed on top. The runner hands the changed rows to the
-// run as AGENTIC_TEST_SETTINGS (JSON); the test runners, runHeadless and the test record read them.
+// run as HEARTH_CODE_TEST_SETTINGS (JSON); the test runners, runHeadless and the test record read them.
 export const TEST_CTX = 32768;
 export const testDefaults = (model) => ({ ...defaultLimits(model), context: TEST_CTX });
 // The changed rows a run was given, or null.
 export function testSettings(env = process.env) {
   let v = null;
-  try { v = JSON.parse(env.AGENTIC_TEST_SETTINGS || 'null'); } catch { return null; }
+  try { v = JSON.parse(env.HEARTH_CODE_TEST_SETTINGS || 'null'); } catch { return null; }
   return v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length ? v : null;
 }
 // All the limits of such a run on `model`: the tests' defaults, the changed rows on top (a value out
@@ -541,7 +541,7 @@ export function applyLimits(agent, values) {
   agent.rulesRoom = values.rulesRoom;
   agent.upFront = values.upFront;
   agent.look = values.look; // Look first: from the next message
-  // Thinking time (/tune): AGENTIC_THINK_BUDGET, where set, wins, as at the agent's start (budgetFromEnv);
+  // Thinking time (/tune): HEARTH_CODE_THINK_BUDGET, where set, wins, as at the agent's start (budgetFromEnv);
   // auto is what the agent started with (THINK_BUDGET_SECS, or a practice run's own limit).
   if (values.thinkTime !== undefined && thinkEnv() == null) {
     agent.thinkAuto ??= agent.thinkBudgetSecs;

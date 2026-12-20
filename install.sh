@@ -3,16 +3,16 @@
 #   curl -fsSL https://raw.githubusercontent.com/BuzzScud/hearth-code/main/install.sh | sh
 # 1. checks the Mac (macOS, Apple Silicon, memory, Apple's command line tools)
 # 2. installs Bun if it is missing (asks first)
-# 3. gets the code into ~/agentic-coder (or updates it when it is already there)
+# 3. gets the code into ~/hearth-code (or updates it when it is already there)
 # 4. builds the app and puts the `hearth` command in ~/.local/bin
 # 5. the model: asks where it runs. On this Mac: builds the model server and downloads the
 #    models (`hearth setup`). Somewhere else (another machine, or an API): downloads nothing,
 #    and asks for the address and key (`hearth connect`).
 # Safe to run again: finished parts are skipped.
-#   AGENTIC_DIR=~/somewhere   where the code goes (default ~/agentic-coder)
-#   AGENTIC_YES=1             answer yes to every question (no prompts; the model goes on this Mac)
+#   HEARTH_CODE_DIR=~/somewhere   where the code goes (default ~/hearth-code)
+#   HEARTH_CODE_YES=1             answer yes to every question (no prompts; the model goes on this Mac)
 #   --terminal-only           no models: only the terminal, to use a model somewhere else
-#                             (curl ... | sh -s -- --terminal-only, or AGENTIC_TERMINAL_ONLY=1)
+#                             (curl ... | sh -s -- --terminal-only, or HEARTH_CODE_TERMINAL_ONLY=1)
 # The whole script is one function, run on its last line: a download cut off part way (curl | sh) runs nothing.
 
 usage() {
@@ -21,16 +21,16 @@ Installs hearth code on a Mac in one go:
   curl -fsSL https://raw.githubusercontent.com/BuzzScud/hearth-code/main/install.sh | sh
 1. checks the Mac (macOS, Apple Silicon, memory, Apple's command line tools)
 2. installs Bun if it is missing (asks first)
-3. gets the code into ~/agentic-coder (or updates it when it is already there)
+3. gets the code into ~/hearth-code (or updates it when it is already there)
 4. builds the app and puts the `hearth` command in ~/.local/bin
 5. the model: asks where it runs. On this Mac: builds the model server and downloads the
    models (`hearth setup`). Somewhere else (another machine, or an API): downloads nothing,
    and asks for the address and key (`hearth connect`).
 Safe to run again: finished parts are skipped.
-  AGENTIC_DIR=~/somewhere   where the code goes (default ~/agentic-coder)
-  AGENTIC_YES=1             answer yes to every question (no prompts; the model goes on this Mac)
+  HEARTH_CODE_DIR=~/somewhere   where the code goes (default ~/hearth-code)
+  HEARTH_CODE_YES=1             answer yes to every question (no prompts; the model goes on this Mac)
   --terminal-only           no models: only the terminal, to use a model somewhere else
-                            (curl ... | sh -s -- --terminal-only, or AGENTIC_TERMINAL_ONLY=1)
+                            (curl ... | sh -s -- --terminal-only, or HEARTH_CODE_TERMINAL_ONLY=1)
 USAGE
 }
 
@@ -38,7 +38,7 @@ main() {
   set -e
 
   MODE=ask   # ask | local (models on this Mac) | remote (terminal only)
-  [ "${AGENTIC_TERMINAL_ONLY:-0}" = 1 ] && MODE=remote
+  [ "${HEARTH_CODE_TERMINAL_ONLY:-0}" = 1 ] && MODE=remote
   for arg in "$@"; do
     case "$arg" in
       --terminal-only) MODE=remote ;;
@@ -47,8 +47,10 @@ main() {
     esac
   done
 
-  REPO_URL="${AGENTIC_REPO_URL:-https://github.com/BuzzScud/hearth-code.git}"
-  DIR="${AGENTIC_DIR:-$HOME/agentic-coder}"
+  REPO_URL="${HEARTH_CODE_REPO_URL:-https://github.com/BuzzScud/hearth-code.git}"
+  # Its copy of the code was ~/agentic-coder until 20 Dec 2026: a Mac that has it keeps using it.
+  if [ -z "${HEARTH_CODE_DIR:-}" ] && [ ! -e "$HOME/hearth-code" ] && [ -d "$HOME/agentic-coder/.git" ]; then HEARTH_CODE_DIR="$HOME/agentic-coder"; fi
+  DIR="${HEARTH_CODE_DIR:-${AGENTIC_DIR:-$HOME/hearth-code}}"
   BIN_DIR="$HOME/.local/bin"
 
   bold() { printf '\n\033[1m%s\033[0m\n' "$1"; }
@@ -60,10 +62,10 @@ main() {
   quiet() { "$@" >"$LOG" 2>&1 || { tail -20 "$LOG" >&2; fail "that step failed (the full log: $LOG)"; }; }
 
   # The script arrives on stdin (curl | sh), so answers are read from the terminal.
-  # With no terminal to ask, the answer is no, unless AGENTIC_YES=1.
+  # With no terminal to ask, the answer is no, unless HEARTH_CODE_YES=1.
   ask() {
-    [ "${AGENTIC_YES:-0}" = 1 ] && return 0
-    if ! (exec </dev/tty) 2>/dev/null; then warn "no terminal to ask \"$1\": skipped (AGENTIC_YES=1 says yes)"; return 1; fi
+    [ "${HEARTH_CODE_YES:-0}" = 1 ] && return 0
+    if ! (exec </dev/tty) 2>/dev/null; then warn "no terminal to ask \"$1\": skipped (HEARTH_CODE_YES=1 says yes)"; return 1; fi
     printf '  %s [Y/n] ' "$1"
     read -r answer </dev/tty || return 1
     case "$answer" in [nN]*) return 1 ;; *) return 0 ;; esac
@@ -73,7 +75,7 @@ main() {
 
   # ---- where the model runs ---------------------------------------------------------------------
   if [ "$MODE" = ask ]; then
-    if [ "${AGENTIC_YES:-0}" = 1 ]; then MODE=local
+    if [ "${HEARTH_CODE_YES:-0}" = 1 ]; then MODE=local
     elif (exec </dev/tty) 2>/dev/null; then
       bold "Where will the model run?"
       echo "  1) On this Mac: it downloads a model (about 8.2 GB) and runs it here. Nothing leaves the Mac."
@@ -122,7 +124,7 @@ main() {
     if git -C "$DIR" pull --ff-only --quiet 2>/dev/null; then ok "updated $DIR"
     else warn "could not update $DIR (local changes?): using it as it is"; fi
   elif [ -e "$DIR" ]; then
-    fail "$DIR already exists and is not hearth code. Move it, or pick another folder: AGENTIC_DIR=~/somewhere"
+    fail "$DIR already exists and is not hearth code. Move it, or pick another folder: HEARTH_CODE_DIR=~/somewhere"
   else
     quiet git clone "$REPO_URL" "$DIR"
     ok "downloaded to $DIR"
@@ -134,17 +136,21 @@ main() {
   quiet "$BUN" install
   ok "packages installed"
   # Updating itself from GitHub whenever a Terminal opens adds a few lines to ~/.zshrc: asked first (18 Nov 2026, the
-  # audit), and passed on to the launcher (AGENTIC_ON_OPEN_HOOK). A no is kept, so coding does not ask again; with no
+  # audit), and passed on to the launcher (HEARTH_CODE_ON_OPEN_HOOK). A no is kept, so coding does not ask again; with no
   # terminal to ask on, nothing is added and the first coding in a Terminal asks.
   HOOK=off
-  if [ "${SHELL##*/}" = zsh ] && [ ! -e "$HOME/.agentic-coder/on-open.hook" ]; then
-    if [ "${AGENTIC_YES:-0}" = 1 ]; then HOOK=on
+  # Its folder was ~/.agentic-coder until 20 Dec 2026: moved to ~/.hearth-code once, the old name left as a link to it.
+  if [ ! -e "$HOME/.hearth-code" ] && [ ! -L "$HOME/.hearth-code" ] && [ -d "$HOME/.agentic-coder" ] && [ ! -L "$HOME/.agentic-coder" ]; then
+    mv "$HOME/.agentic-coder" "$HOME/.hearth-code" && ln -s .hearth-code "$HOME/.agentic-coder"
+  fi
+  if [ "${SHELL##*/}" = zsh ] && [ ! -e "$HOME/.hearth-code/on-open.hook" ]; then
+    if [ "${HEARTH_CODE_YES:-0}" = 1 ]; then HOOK=on
     elif (exec </dev/tty) 2>/dev/null; then
       if ask "Update hearth code from GitHub whenever a Terminal opens? (adds a few lines to ~/.zshrc)"; then HOOK=on
-      else mkdir -p "$HOME/.agentic-coder" && echo "declined $(date)" > "$HOME/.agentic-coder/on-open.hook"; fi
+      else mkdir -p "$HOME/.hearth-code" && echo "declined $(date)" > "$HOME/.hearth-code/on-open.hook"; fi
     fi
   fi
-  quiet env AGENTIC_ON_OPEN_HOOK="$HOOK" "$BUN" run install-cli
+  quiet env HEARTH_CODE_ON_OPEN_HOOK="$HOOK" "$BUN" run install-cli
   ok "the hearth command is at $BIN_DIR/hearth, and coding still works (it rebuilds itself when the code changes)"
   case ":$PATH:" in
     *":$BIN_DIR:"*) ;;

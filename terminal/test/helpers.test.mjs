@@ -18,7 +18,7 @@ import { startFakeServer } from './fake-server.mjs';
 
 const model = MODELS[DEFAULT_MODEL];
 const TASKS = join(import.meta.dir, '..', '..', 'models', 'evals', 'bench', 'tasks');
-const tmp = (name) => mkdtempSync(join(tmpdir(), `agentic-helpers-${name}-`));
+const tmp = (name) => mkdtempSync(join(tmpdir(), `hearth-code-helpers-${name}-`));
 const copyTask = (name) => { const d = join(tmp(name), 'project'); cpSync(join(TASKS, name, 'project'), d, { recursive: true }); return d; };
 const copyFixture = (name) => { const d = join(tmp(name), 'project'); cpSync(join(import.meta.dir, name), d, { recursive: true }); return d; };
 const git = (cwd, ...a) => spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...a], { cwd, encoding: 'utf8' });
@@ -56,7 +56,7 @@ async function run(cwd, prompt, replies, { helpers = 'all', embedder = null, ran
 
 // ————— Which are on, and the share of 6,000 tokens —————
 
-test('AGENTIC_HELPERS: unset or "all" is every helper, "off" none, or a list', () => {
+test('HEARTH_CODE_HELPERS: unset or "all" is every helper, "off" none, or a list', () => {
   expect([...helpersOn('')]).toEqual(['named', 'tests', 'rag', 'lsp']);
   expect([...helpersOn('all')]).toEqual(['named', 'tests', 'rag', 'lsp']);
   expect([...helpersOn('off')]).toEqual([]);

@@ -82,7 +82,7 @@ export function modelPart(self) {
     self.timing.current = null;
   };
   const listOtherWindows = () => {
-    if (process.env.AGENTIC_WINDOWS === 'off') return undefined;
+    if (process.env.HEARTH_CODE_WINDOWS === 'off') return undefined;
     // A moment after the window opens (git is asked which project this is): nothing typed meanwhile waits on it.
     const t = setTimeout(() => {
       let kept = [];
@@ -314,7 +314,7 @@ export function modelPart(self) {
     try { self.weightsRef.current ??= startWeightsServer({ path: modelPath(base), onEdits, onDesign, cwd: self.cwd }); } catch (e) { self.push({ type: 'note', text: `Could not start the hub: ${e.message}`, tone: 'warn' }); return null; }
     const more = Object.entries(extra).filter(([, v]) => v != null && v !== '').map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
     const url = `${self.weightsRef.current.url}?tab=${tab}${more}`;
-    if (!process.env.AGENTIC_NO_OPEN) Bun.spawn(['open', url], { stdout: 'ignore', stderr: 'ignore' });
+    if (!process.env.HEARTH_CODE_NO_OPEN) Bun.spawn(['open', url], { stdout: 'ignore', stderr: 'ignore' });
     return { server: self.weightsRef.current, url };
   };
   // /model picked a different set of weights: only the model server restarts;
@@ -369,7 +369,7 @@ export function modelPart(self) {
       let up = false;
       srv.on('crash', ({ code, signal }) => {
         if (!up) return;
-        if (srv.restarts >= 3) { self.push({ type: 'note', text: `The model server keeps stopping (code ${code ?? signal}). See ~/.agentic-coder/logs/server.log, then restart hearth code.`, tone: 'error' }); return; }
+        if (srv.restarts >= 3) { self.push({ type: 'note', text: `The model server keeps stopping (code ${code ?? signal}). See ~/.hearth-code/logs/server.log, then restart hearth code.`, tone: 'error' }); return; }
         self.push({ type: 'note', text: `The model server stopped (code ${code ?? signal}); restarting it.`, tone: 'warn' });
         self.restartRef.current = srv.restart().then(() => { self.push({ type: 'note', text: 'The model server is back.', tone: 'dim' }); }).catch((e) => self.push({ type: 'note', text: e.message, tone: 'error' })).finally(() => { self.restartRef.current = null; });
       });

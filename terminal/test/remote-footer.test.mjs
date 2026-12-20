@@ -8,12 +8,12 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-rf-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-rf-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { gaugesOf, gaugeLine, dropOrder, spark, bar, meterWords, textOf, widthOf } = await import('../src/app/remote-footer.mjs');
 const { footerParts, shortcutsOf, shortcutRows } = await import('../src/app/screen.jsx');
 const { HOME } = await import('../../models/index.mjs');
-test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.agentic-coder')); });
+test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
 const ms = (state = 'on') => ({ remote: true, state, name: 'gpt-oss:120b', where: '203.0.113.7:60009', gb: null });
 const G = { tps: 41, live: false, speeds: [41, 44, 39, 47, 43, 45, 40, 41], ttft: 1.2, ctxUsed: 49807, ctx: 131072, gpuPct: 100 };
@@ -95,7 +95,7 @@ test('the agent times what the footer shows: the first token, the service\'s own
   const { Agent } = await import('../src/agent/agent.mjs');
   const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-rf-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-rf-'));
   const text = 'A reply long enough to be timed here. '.repeat(6);
   const agentOn = (url) => new Agent({ url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'ask', flows: false, ask: async () => ({ choice: 'no' }) });
   // the Claude API and OpenRouter send no speed: it is timed from the first token to the end

@@ -82,8 +82,8 @@ test('Git reads the branch and its commits without a remote; ⌘K finds files; t
 
 test('sleeping tabs: when, and never one that works, asks, has text typed, or cannot be picked up again', () => {
   expect(sleepMs({})).toBe(20 * 60_000);
-  expect(sleepMs({ AGENTIC_TAB_SLEEP_MIN: 'off' })).toBe(0);
-  expect(sleepMs({ AGENTIC_TAB_SLEEP_MIN: '5' })).toBe(300_000);
+  expect(sleepMs({ HEARTH_CODE_TAB_SLEEP_MIN: 'off' })).toBe(0);
+  expect(sleepMs({ HEARTH_CODE_TAB_SLEEP_MIN: '5' })).toBe(300_000);
   const run = (last, more = {}) => ({ since: 0, st: { items: { u: { t: 'user', text: 'fix it' } }, order: ['u'], last: { live: { phase: 'idle' }, input: { value: '' }, session: 's1', ...last } }, ...more });
   expect(canSleep(run({}), 60_000, 60_000)).toBe(true);
   expect(canSleep(run({}), 59_000, 60_000)).toBe(false);
@@ -97,8 +97,8 @@ test('sleeping tabs: when, and never one that works, asks, has text typed, or ca
 // A stand-in app: says a conversation with a saved id, idle, and ends on the terminal's hang-up.
 const STAND_IN = `
 import net from 'node:net';
-const s = net.connect(process.env.AGENTIC_WINDOW_SOCK);
-s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.AGENTIC_WINDOW_KEY }) + '\\n'); s.write(JSON.stringify({ t: 'state', now: Date.now(), order: ['u1'], items: { u1: { t: 'user', key: 'u1', text: 'tab of pid ' + process.pid } }, live: { phase: 'idle' }, input: { value: '' }, session: 'sess-' + process.pid }) + '\\n'); });
+const s = net.connect(process.env.HEARTH_CODE_WINDOW_SOCK);
+s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n'); s.write(JSON.stringify({ t: 'state', now: Date.now(), order: ['u1'], items: { u1: { t: 'user', key: 'u1', text: 'tab of pid ' + process.pid } }, live: { phase: 'idle' }, input: { value: '' }, session: 'sess-' + process.pid }) + '\\n'); });
 s.on('error', () => {});
 process.stdin.on('data', () => {});
 setInterval(() => {}, 1000);
@@ -108,7 +108,7 @@ test('a tab not shown falls asleep (its app ends, its tab stays), the Agents boa
   const stand = join(dir, 'stand-in.mjs');
   writeFileSync(stand, STAND_IN);
   let url = null;
-  const done = runWindow({ folder: dir, open: false, command: [process.execPath, stand], env: { ...process.env, AGENTIC_TAB_SLEEP_MIN: '0.01', AGENTIC_WINDOW_NOTIFY: 'off' }, onUrl: (u) => { url = u; }, say: () => {}, another: () => {} });
+  const done = runWindow({ folder: dir, open: false, command: [process.execPath, stand], env: { ...process.env, HEARTH_CODE_TAB_SLEEP_MIN: '0.01', HEARTH_CODE_WINDOW_NOTIFY: 'off' }, onUrl: (u) => { url = u; }, say: () => {}, another: () => {} });
   for (let i = 0; i < 80 && !url; i++) await Bun.sleep(25);
   const ws = new WebSocket(url.replace('http://', 'ws://').replace('/?', '/ws?'));
   const tabs = [];

@@ -3,7 +3,8 @@
 // their runs, and those of a run cut off at 2 minutes too). Which process: the run folder's pid
 // (test-tmp.mjs: agentic-run-<pid>-…) in TMPDIR, the working folder or the program's path; the innermost
 // one, for a run started inside a run. None (the Arena's checks): it runs as before.
-const RUN = /\/agentic-run-(\d+)-/g;
+// hearth-code-run-: RUN_PREFIX since 20 Dec 2026 (agentic-run- before: a run left from then is still found).
+const RUN = /\/(?:hearth-code|agentic)-run-(\d+)-/g;
 export function runPid({ env = process.env, cwd = process.cwd(), argv = process.argv } = {}) {
   for (const place of [env.TMPDIR, cwd, ...argv.slice(1)]) {
     const pids = [...String(place ?? '').matchAll(RUN)].map((m) => Number(m[1]));

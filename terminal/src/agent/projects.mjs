@@ -29,11 +29,11 @@ export function findProjects(root = homedir(), depth = 3) {
 const words = (s) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
 // A folder name no sentence uses by chance: a digit, a dash, two words, capitals
-// (OTHER-PROJECT, agentic-coder, Trading Lab). "prime" or "geometry" is an everyday word.
+// (OTHER-PROJECT, hearth-code, Trading Lab). "prime" or "geometry" is an everyday word.
 const distinctive = (name) => /[\d_\s-]/.test(name) || /[A-Z]/.test(name);
 
 // The projects a request names: a path into one (~/Desktop/OTHER-PROJECT/...), or
-// a folder name as a word ("OTHER-PROJECT", "coding code" for agentic-coder). An
+// a folder name as a word ("OTHER-PROJECT", "coding code" for hearth-code). An
 // everyday word counts only when pointed at: "in prime", "the geometry folder".
 export function projectsNamed(text, projects, cwd = homedir()) {
   for (const m of text.matchAll(/(?:^|\s)((?:~\/|\/|[\w.-]+\/)[^\s'"`]*)/g)) {

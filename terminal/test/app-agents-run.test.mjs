@@ -10,7 +10,7 @@ import { T, setup, quit } from './app-setup.mjs';
 test('/agents demo: the agent tree takes the window, asks its questions, builds test-first, and gives the window back at GO', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, cols: 112, rows: 59, env: { ...env, AGENTIC_AGENTS_DEMO_MS: '40', AGENTIC_AGENTS_RESIZE: 'off' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, cols: 112, rows: 59, env: { ...env, HEARTH_CODE_AGENTS_DEMO_MS: '40', HEARTH_CODE_AGENTS_RESIZE: 'off' }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' },
     { type: '/agents demo' }, { key: 'enter' },
     { wait: 'SECOND OPINION' },
@@ -52,7 +52,7 @@ test('/agents demo: the agent tree takes the window, asks its questions, builds 
 test('/agents in Plan mode says up front that Plan mode only reads, and starts nothing (3 Oct 2026)', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_AGENTS_RESIZE: 'off' }, args: ['--url', fake.url, '--no-flows', '--mode', 'plan'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_AGENTS_RESIZE: 'off' }, args: ['--url', fake.url, '--no-flows', '--mode', 'plan'], steps: [
     { wait: '? for shortcuts' },
     { type: '/agents add a --json flag' }, { key: 'enter' },
     { wait: 'Plan mode only reads' }, { sleep: 200 }, { snapshot: 'said' },

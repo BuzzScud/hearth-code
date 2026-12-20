@@ -1,5 +1,5 @@
 {
-  "name": "agentic-coder",
+  "name": "hearth-code",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -28,10 +28,10 @@
     "eval:code": "node models/evals/bench/code/search.mjs",
     "docs": "node models/evals/record.mjs --snapshot && node docs/tools/sync-docs.mjs",
     "check": "node models/evals/tools/check.mjs",
-    "build": "bun build --compile --minify terminal/src/cli.jsx --outfile dist/agentic-coder && chmod 755 dist/agentic-coder",
+    "build": "bun build --compile --minify terminal/src/cli.jsx --outfile dist/hearth-code && chmod 755 dist/hearth-code",
     "window": "sh terminal/app/window/build.sh",
-    "install-cli": "AGENTIC_INSTALL=1 AGENTIC_REPO=\"$PWD\" sh terminal/app/agentic-coder-launcher.sh",
-    "test:binary": "bun run build && AGENTIC_BIN=$PWD/dist/agentic-coder bun test ./terminal/test/app.test.mjs ./terminal/test/app-menus.test.mjs ./terminal/test/app-start.test.mjs ./terminal/test/app-hub.test.mjs ./terminal/test/app-memory.test.mjs"
+    "install-cli": "HEARTH_CODE_INSTALL=1 HEARTH_CODE_REPO=\"$PWD\" sh terminal/app/hearth-code-launcher.sh",
+    "test:binary": "bun run build && HEARTH_CODE_BIN=$PWD/dist/hearth-code bun test ./terminal/test/app.test.mjs ./terminal/test/app-menus.test.mjs ./terminal/test/app-start.test.mjs ./terminal/test/app-hub.test.mjs ./terminal/test/app-memory.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.130.0",

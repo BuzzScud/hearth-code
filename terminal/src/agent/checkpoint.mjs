@@ -4,11 +4,12 @@
 // sessions' own slug), one per folder: the next task in the folder writes over it, and /clear clears it. The
 // conversation's own save (/resume, after every step) is the way back; this is the record that survives a save
 // that never landed, and the plan a folder opened again can read at a glance.
+import { stateHome } from '../old-names.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 
-export const checkpointHome = () => process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder');
+export const checkpointHome = () => process.env.HEARTH_CODE_HOME ?? stateHome();
 const slug = (cwd) => String(cwd ?? '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-100) || 'root';
 export const checkpointFile = (cwd, { home = checkpointHome() } = {}) => join(home, 'checkpoints', `${slug(cwd)}.md`);
 

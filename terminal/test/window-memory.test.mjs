@@ -31,7 +31,7 @@ function window() {
 }
 
 test('1,500 pieces of thinking are drawn together, all of them counted, the text whole', async () => {
-  process.env.AGENTIC_LIVE_MS = '30';
+  process.env.HEARTH_CODE_LIVE_MS = '30';
   const w = window();
   let all = '';
   for (let i = 0; i < 1500; i++) {
@@ -49,7 +49,7 @@ test('1,500 pieces of thinking are drawn together, all of them counted, the text
 });
 
 test('what waits is drawn before the next event, so the answer never comes before its own thinking', async () => {
-  process.env.AGENTIC_LIVE_MS = '30';
+  process.env.HEARTH_CODE_LIVE_MS = '30';
   const w = window();
   w.agent.emit('reasoning', { text: 'a', all: 'a' });
   w.agent.emit('text', { text: 'Hi', all: 'Hi' });
@@ -64,7 +64,7 @@ test('what waits is drawn before the next event, so the answer never comes befor
 });
 
 test('a reset to idle that came after them wins, and closing the window draws what waits', async () => {
-  process.env.AGENTIC_LIVE_MS = '30';
+  process.env.HEARTH_CODE_LIVE_MS = '30';
   const w = window();
   w.agent.emit('reasoning', { text: 'a', all: 'a' });
   w.state.live = { phase: 'idle' }; // /compact, a second opinion or a stop set it straight
@@ -102,7 +102,7 @@ test('the loop check on a short tail says what it said on the whole text, piece 
 });
 
 test('the app the launcher builds is production, without the shell’s NODE_ENV', () => {
-  const launcher = readFileSync(join(ROOT, 'terminal', 'app', 'agentic-coder-launcher.sh'), 'utf8');
+  const launcher = readFileSync(join(ROOT, 'terminal', 'app', 'hearth-code-launcher.sh'), 'utf8');
   expect(launcher).toContain(`env -u NODE_ENV "$BUN" build --compile --minify --define 'process.env.NODE_ENV="production"' terminal/src/cli.jsx`);
   const model = readFileSync(join(ROOT, 'terminal', 'src', 'agent', 'agent-model.mjs'), 'utf8');
   expect(model).not.toMatch(/isLooping\(turn\.(?:reasoning|text)\)|isLooping\(c\.args\)/);

@@ -10,6 +10,7 @@
 // It is started by the Mac's own scheduler (launchd), once an hour in those
 // hours; `hearth memory-review --install` sets that up and --uninstall
 // removes it. Nothing is installed unless you run that.
+import { stateHome, dropOldItem } from '../old-names.mjs';
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, appendFileSync, rmSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -23,9 +24,9 @@ import { noted } from '../quiet.mjs';
 
 export const HOURS = [1, 2, 3, 4, 5];
 export const IDLE_MINS = 30;
-const LABEL = 'com.agentic-coder.memory-review';
+const LABEL = 'com.hearth-code.memory-review';
 const plist = () => join(homedir(), 'Library', 'LaunchAgents', `${LABEL}.plist`);
-const stateFile = () => join(process.env.AGENTIC_HOME ?? HOME, 'memory-review.json');
+const stateFile = () => join(process.env.HEARTH_CODE_HOME ?? HOME, 'memory-review.json');
 const readState = () => { try { return JSON.parse(readFileSync(stateFile(), 'utf8')); } catch { return { sessions: {} }; } };
 const say = (text) => { try { mkdirSync(LOG_DIR, { recursive: true }); appendFileSync(join(LOG_DIR, 'memory-review.log'), `${new Date().toISOString()} ${text}\n`); } catch (e) { noted('review mkdirSync', e); /* no log, no harm */ } };
 
@@ -55,7 +56,7 @@ export function whyNot(s, { now = false } = {}) {
 }
 
 // The conversations of the last day that were not read yet (or changed since).
-export function sessionsToRead({ sessionsDir = join(process.env.AGENTIC_HOME ?? HOME, 'sessions'), since = Date.now() - 24 * 3600_000, read = readState().sessions } = {}) {
+export function sessionsToRead({ sessionsDir = join(process.env.HEARTH_CODE_HOME ?? HOME, 'sessions'), since = Date.now() - 24 * 3600_000, read = readState().sessions } = {}) {
   const out = [];
   if (!existsSync(sessionsDir)) return out;
   for (const folder of readdirSync(sessionsDir)) {
@@ -140,20 +141,22 @@ export async function review({ now = false, url = null, model = null, state = lo
 // installed `hearth` app and does nothing when the review says "not now".
 export function plistText(bin) {
   const times = HOURS.map((h) => `    <dict><key>Hour</key><integer>${h}</integer><key>Minute</key><integer>10</integer></dict>`).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n  <key>Label</key><string>${LABEL}</string>\n  <key>ProgramArguments</key>\n  <array><string>${bin}</string><string>memory-review</string></array>\n  <key>StartCalendarInterval</key>\n  <array>\n${times}\n  </array>\n  <key>EnvironmentVariables</key>\n  <dict><key>AGENTIC_NO_UPDATE</key><string>1</string></dict>\n  <key>ProcessType</key><string>Background</string>\n  <key>LowPriorityIO</key><true/>\n  <key>StandardOutPath</key><string>/dev/null</string>\n  <key>StandardErrorPath</key><string>/dev/null</string>\n</dict>\n</plist>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n  <key>Label</key><string>${LABEL}</string>\n  <key>ProgramArguments</key>\n  <array><string>${bin}</string><string>memory-review</string></array>\n  <key>StartCalendarInterval</key>\n  <array>\n${times}\n  </array>\n  <key>EnvironmentVariables</key>\n  <dict><key>HEARTH_CODE_NO_UPDATE</key><string>1</string></dict>\n  <key>ProcessType</key><string>Background</string>\n  <key>LowPriorityIO</key><true/>\n  <key>StandardOutPath</key><string>/dev/null</string>\n  <key>StandardErrorPath</key><string>/dev/null</string>\n</dict>\n</plist>\n`;
 }
 
-export function install({ bin = join(homedir(), '.agentic-coder', 'app', 'agentic-coder') } = {}) {
+export function install({ bin = join(stateHome(), 'app', 'hearth-code') } = {}) {
   if (!existsSync(bin)) throw new Error(`the hearth code app is not installed at ${bin} (bun run install-cli)`);
   mkdirSync(join(plist(), '..'), { recursive: true });
   writeFileSync(plist(), plistText(bin));
   const uid = String(process.getuid());
+  dropOldItem('memory-review'); // its name until 20 Dec 2026: one item is left, by the new name
   spawnSync('/bin/launchctl', ['bootout', `gui/${uid}/${LABEL}`], { encoding: 'utf8' });
   const r = spawnSync('/bin/launchctl', ['bootstrap', `gui/${uid}`, plist()], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`the scheduler did not take it: ${(r.stderr || r.stdout).trim()}`);
   return plist();
 }
 export function uninstall() {
+  dropOldItem('memory-review');
   spawnSync('/bin/launchctl', ['bootout', `gui/${String(process.getuid())}/${LABEL}`], { encoding: 'utf8' });
   const was = existsSync(plist());
   rmSync(plist(), { force: true });

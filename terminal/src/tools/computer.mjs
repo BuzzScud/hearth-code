@@ -7,7 +7,7 @@
 // Screen tool) and Accessibility (the clicks and keys); /screen setup asks for both. Which apps the
 // model may work in is asked in permissions.mjs (Computer(App) rules), once per app.
 //
-// AGENTIC_SCREEN_FAKE=<folder> stands in for the Mac, as for the Screen tool: control.txt says whether
+// HEARTH_CODE_SCREEN_FAKE=<folder> stands in for the Mac, as for the Screen tool: control.txt says whether
 // clicks may be sent, each action is added to input.log instead of sent, and bringing an app to the
 // front changes windows.json's front.
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ import { HOME } from '../../../models/index.mjs';
 import { mediaTool, preparedImage } from './media.mjs';
 import { findWindow, openApps, screenAccess, screenWindows, terminalApp } from './screen.mjs';
 
-const fake = () => process.env.AGENTIC_SCREEN_FAKE || null;
+const fake = () => process.env.HEARTH_CODE_SCREEN_FAKE || null;
 const helper = (args) => {
   const r = spawnSync(mediaTool(), args, { encoding: 'utf8', timeout: 15_000 });
   if (r.status !== 0) throw new Error(String(r.stderr || r.error?.message || 'the input helper failed').trim().split('\n')[0]);
@@ -180,7 +180,7 @@ function toScreen(frame, win, xy, app) {
 // The window's picture as the model gets it, its frame kept for the next action. zoom: a rectangle
 // [x0, y0, x1, y1] of the last picture, sent at full detail instead (the frame stays the whole window's).
 function look(win, { zoom } = {}) {
-  const out = join(tmpdir(), `agentic-computer-${process.pid}-${Date.now()}.png`);
+  const out = join(tmpdir(), `hearth-code-computer-${process.pid}-${Date.now()}.png`);
   try {
     const f = fake();
     if (f) copyFileSync(join(f, `${win.id}.png`), out);

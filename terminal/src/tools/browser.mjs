@@ -75,7 +75,7 @@ const withTime = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTi
 const send = (method, params = {}) => withTime(live.dt.send(method, params, live.sessionId), STEP_MS, method);
 
 async function start(chrome) {
-  const scratch = mkdtempSync(join(tmpdir(), 'agentic-browser-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'hearth-code-browser-'));
   const logs = [];
   const loads = [];
   const onEvent = (m) => {
@@ -91,9 +91,9 @@ async function start(chrome) {
     }
     if (logs.length > 500) logs.splice(0, logs.length - 500);
   };
-  // Inside a command the app ran (a test, a script: AGENTIC_COMMAND) Chrome is already in the app's
+  // Inside a command the app ran (a test, a script: HEARTH_CODE_COMMAND) Chrome is already in the app's
   // sandbox, where its own cannot start (its tab crashes at once): it runs without its own there.
-  const dt = await devtools(chrome, scratch, { onEvent, flags: process.env.AGENTIC_COMMAND ? ['--no-sandbox'] : [] });
+  const dt = await devtools(chrome, scratch, { onEvent, flags: process.env.HEARTH_CODE_COMMAND ? ['--no-sandbox'] : [] });
   if (!dt) { try { rmSync(scratch, { recursive: true, force: true }); } catch {} return null; }
   live = { dt, scratch, logs, loads, read: 0, size: 'desktop' };
   const { targetId } = await withTime(dt.send('Target.createTarget', { url: 'about:blank' }), STEP_MS, 'a new tab');

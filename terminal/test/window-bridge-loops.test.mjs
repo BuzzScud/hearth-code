@@ -10,10 +10,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import net from 'node:net';
 
-// A throwaway home before the loops engine is imported (it reads AGENTIC_HOME once, as loops.test.mjs does).
-const home = join(mkdtempSync(join(tmpdir(), 'agentic-wbl-')), 'home');
-process.env.AGENTIC_HOME = home;
-process.env.AGENTIC_LOOP_MIN_SECS = '60';
+// A throwaway home before the loops engine is imported (it reads HEARTH_CODE_HOME once, as loops.test.mjs does).
+const home = join(mkdtempSync(join(tmpdir(), 'hearth-code-wbl-')), 'home');
+process.env.HEARTH_CODE_HOME = home;
+process.env.HEARTH_CODE_LOOP_MIN_SECS = '60';
 const { makeBridge } = await import('../src/window/bridge.mjs');
 const { loopsForWindow, loopAct, loopStart, everyText } = await import('../src/window/bridge-loops.mjs');
 const L = await import('../src/app/loops.mjs');

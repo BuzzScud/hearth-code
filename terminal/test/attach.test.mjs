@@ -12,7 +12,7 @@ const media = await import('../src/tools/media.mjs');
 const A = await import('../src/app/attach.mjs');
 const { expandMentions } = await import('../src/app/app-common.mjs');
 
-const dir = mkdtempSync(join(tmpdir(), 'agentic-attach-'));
+const dir = mkdtempSync(join(tmpdir(), 'hearth-code-attach-'));
 const fresh = () => ({ n: 0, files: new Map(), info: new Map() });
 const to = (id) => ({ cwd: dir, dir: join(dir, 'att'), id });
 
@@ -153,11 +153,11 @@ test('the tray’s cards: side by side with their thumbnail, where a click finds
 
 test('Quick Look: the files go to it (a file the tests read in its place); nothing to open says so', () => {
   const log = join(dir, 'quicklook.txt');
-  const was = process.env.AGENTIC_TEST_QUICKLOOK;
-  process.env.AGENTIC_TEST_QUICKLOOK = log;
+  const was = process.env.HEARTH_CODE_TEST_QUICKLOOK;
+  process.env.HEARTH_CODE_TEST_QUICKLOOK = log;
   try {
     expect(A.quickLook(['/a/1.png', '/a/2.pdf'])).toBe(true);
     expect(A.quickLook([])).toBe(false);
     expect(readFileSync(log, 'utf8')).toBe('/a/1.png\n/a/2.pdf\n');
-  } finally { if (was === undefined) delete process.env.AGENTIC_TEST_QUICKLOOK; else process.env.AGENTIC_TEST_QUICKLOOK = was; }
+  } finally { if (was === undefined) delete process.env.HEARTH_CODE_TEST_QUICKLOOK; else process.env.HEARTH_CODE_TEST_QUICKLOOK = was; }
 });

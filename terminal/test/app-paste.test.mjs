@@ -19,7 +19,7 @@ test('your message and the prompt box, copied off the screen and pasted back, re
   const copies = {};
   const marks = {};
   // the Mac's memory read every 200 ms: its figure moves within a few readings
-  const r = await runInPty({ cwd, cols: 100, rows: 40, env: { ...env, AGENTIC_MAC_EVERY: '200' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, cols: 100, rows: 40, env: { ...env, HEARTH_CODE_MAC_EVERY: '200' }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 400 },
     { key: PASTE(MESSAGE) }, { sleep: 300 }, { key: '\r' }, { wait: 'First answer.' }, { sleep: 800 },
     // Copy your message off the conversation: from its first word to the end of its last row.

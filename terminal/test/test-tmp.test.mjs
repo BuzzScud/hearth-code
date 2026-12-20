@@ -19,7 +19,7 @@ test('the preload gave this process a run folder: TMPDIR points at it, tmpdir() 
   expect(process.env.TMPDIR.startsWith(`${RUN_BASE}/`)).toBe(true);
   expect(existsSync(process.env.TMPDIR)).toBe(true);
   expect(tmpdir()).toBe(process.env.TMPDIR);
-  expect(process.env.AGENTIC_TEST_HOME.startsWith(`${process.env.TMPDIR}/`)).toBe(true);
+  expect(process.env.HEARTH_CODE_TEST_HOME.startsWith(`${process.env.TMPDIR}/`)).toBe(true);
 });
 
 test('a run folder carries its pid in its name, and TMPDIR moves to it', () => {
@@ -30,7 +30,7 @@ test('a run folder carries its pid in its name, and TMPDIR moves to it', () => {
     expect(process.env.TMPDIR).toBe(dir);
     expect(dir.startsWith(`${base}/${RUN_PREFIX}4242-`)).toBe(true);
     expect(pidOf(dir.split('/').pop())).toBe(4242);
-    expect(pidOf('agentic-e2e-abc')).toBe(0);
+    expect(pidOf('hearth-code-e2e-abc')).toBe(0);
     expect(pidOf(`${RUN_PREFIX}x-abc`)).toBe(0);
   } finally {
     process.env.TMPDIR = before; // the rest of this process keeps its own
@@ -110,13 +110,13 @@ test('the sweep cleans the run folders of processes that are gone and keeps a li
   const base = mkdtempSync(join(tmpdir(), 'tt-'));
   const dead = join(base, `${RUN_PREFIX}${DEAD}-a`);
   const live = join(base, `${RUN_PREFIX}${process.pid}-b`);
-  for (const d of [dead, live, join(base, 'agentic-e2e-c')]) mkdirSync(d);
+  for (const d of [dead, live, join(base, 'hearth-code-e2e-c')]) mkdirSync(d);
   try {
     const r = await sweepRuns({ base });
     expect(r).toEqual({ folders: 1, stopped: 0, kept: 1, left: 0, held: 0 });
     expect(existsSync(dead)).toBe(false);
     expect(existsSync(live)).toBe(true);
-    expect(existsSync(join(base, 'agentic-e2e-c'))).toBe(true);
+    expect(existsSync(join(base, 'hearth-code-e2e-c'))).toBe(true);
     expect(sweepWords(r)).toBe('Cleaned up after an earlier test run: 1 folder.\n');
     expect(sweepWords({ folders: 3, stopped: 12 })).toBe('Cleaned up after an earlier test run: 3 folders, 12 programs stopped.\n');
     expect(sweepWords({ folders: 2, stopped: 1 })).toBe('Cleaned up after an earlier test run: 2 folders, 1 program stopped.\n');
@@ -199,7 +199,7 @@ test('the sweep stops the programs of an ended run whose folder is gone, and lea
   const base = mkdtempSync(join(tmpdir(), 'tt-'));
   const other = mkdtempSync(join(tmpdir(), 'tt-other-'));
   const run = (TMPDIR) => spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { env: { ...process.env, TMPDIR }, stdio: 'ignore' });
-  const stray = run(join(base, `${RUN_PREFIX}${DEAD}-gone`, 'agentic-e2e-x')); // its folder was never there
+  const stray = run(join(base, `${RUN_PREFIX}${DEAD}-gone`, 'hearth-code-e2e-x')); // its folder was never there
   const live = run(join(base, `${RUN_PREFIX}${process.pid}-live`));
   const elsewhere = run(join(other, `${RUN_PREFIX}${DEAD}-gone`));
   try {

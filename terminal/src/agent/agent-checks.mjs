@@ -24,12 +24,12 @@ import { canOf } from './abilities.mjs';
 // model on another machine (21 Nov 2026, the hearth fit audit): each was a call of the conversation's own model with no
 // limit of its own, awaited before the answer was given. On hearth's API one waited 940 s in the door's line behind other
 // keys' jobs after the work was done, and `hearth -p` printed nothing and never ended. Now on a remote each has
-// CHECK_SECS (AGENTIC_CHECK_SECS), then is skipped with a line, and on hearth it goes to hearth's own size for its job
+// CHECK_SECS (HEARTH_CODE_CHECK_SECS), then is skipped with a line, and on hearth it goes to hearth's own size for its job
 // (onHearth: the review list, 9b first), so it waits for no 27b. On this Mac (a llama.cpp side slot) it is as it was.
 const CHECK_SECS = 120;
 export function checkCall(agent, job, signal) {
   if (!endpointOf(agent.url)) return { use: undefined, signal, timedOut: () => false, done: () => {} };
-  const n = Number(process.env.AGENTIC_CHECK_SECS);
+  const n = Number(process.env.HEARTH_CODE_CHECK_SECS);
   const ms = (Number.isFinite(n) && n > 0 ? n : CHECK_SECS) * 1000;
   const ac = new AbortController();
   let late = false;

@@ -30,7 +30,7 @@ export const saysDone = (text) => /^\W*LOOP DONE\W*$/im.test(String(text ?? ''))
 // said it was finished with tests still failing). After a LOOP DONE the app runs the project's tests itself,
 // as the model's commands run (in Bypass with no sandbox, tools.mjs Bash), and says what it found.
 // No test command in the folder: nothing to check, and the run's word stands (skipped).
-export async function confirmDone({ cwd, mode = 'ask', command = testCommand(cwd), run = runCommand, timeoutMs = Number(process.env.AGENTIC_LOOP_CONFIRM_MS) || 600_000, signal } = {}) {
+export async function confirmDone({ cwd, mode = 'ask', command = testCommand(cwd), run = runCommand, timeoutMs = Number(process.env.HEARTH_CODE_LOOP_CONFIRM_MS) || 600_000, signal } = {}) {
   if (!command) return { skipped: 'no test command in this folder' };
   const r = await run(command, { cwd, timeoutMs, maxLines: 400, signal, ...(mode === 'bypass' ? { sandbox: false } : {}) });
   const secs = Math.round((r.ms ?? 0) / 1000);

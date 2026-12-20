@@ -8,8 +8,8 @@ import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, realpathSync } fro
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-better-tools-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-better-tools-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { findEdit, prepare, execute, TOOL_DEFS, normalizeArgs } = await import('../src/agent/tools.mjs');
@@ -18,7 +18,7 @@ const { nodeHint } = await import('../src/agent/scripts.mjs');
 const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
 
 let dir;
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'agentic-better-tools-')); });
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'hearth-code-better-tools-')); });
 
 test('Edit not found: the error shows the lines as they are now, numbered, and where they differ', () => {
   const file = 'x\nexport function plainRead(cmd, cwd) {\n  const w = words(cmd);\n  if (!w.length) return null;\n  return w;\n}\n';
@@ -159,7 +159,7 @@ test('Map, Rename, TestFirst and Remember are offered only where they can run, a
   expect(names(on(empty))).not.toContain('Rename');
   expect(names(on(empty))).not.toContain('TestFirst');
   expect(names(on(homedir()))).not.toContain('Map');
-  expect(names(on(code, { home: process.env.AGENTIC_HOME, embedder: null }))).toContain('Remember');
+  expect(names(on(code, { home: process.env.HEARTH_CODE_HOME, embedder: null }))).toContain('Remember');
   // A code file made during the conversation does not move the list; the next conversation has it.
   const later = on(empty);
   names(later);
@@ -180,7 +180,7 @@ test('the remote Tool use lines gain the two on failed Edits and trying out code
 // 27 Oct 2026, Bonsai 2 9B's notes page: told its page was scored "on the design guide", it read DESIGN.md three times
 // and got "File not found"; after cutting the page to 161 lines it read from line 258, then 400, and got an empty part.
 test('Read: a DESIGN.md not in the folder is the design guide; an offset past the end says how long the file is now', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-read-near-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-read-near-'));
   const guide = await execute('Read', { path: 'DESIGN.md' }, {}, { cwd: dir });
   expect(guide.error).toBeUndefined();
   expect(guide.text).toMatch(/^DESIGN\.md is not a file in this folder; this is the design guide the page checks score on:\n\S/);

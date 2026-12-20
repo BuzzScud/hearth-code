@@ -235,16 +235,16 @@ test('titles, times, git and notes in the page\'s words', () => {
   expect(notesWords([])).toBe('no AGENTS.md yet');
 });
 
-test('the tip: /init first where there is no AGENTS.md, one of the others elsewhere, none when AGENTIC_TIPS=off', () => {
-  const was = process.env.AGENTIC_TIPS;
+test('the tip: /init first where there is no AGENTS.md, one of the others elsewhere, none when HEARTH_CODE_TIPS=off', () => {
+  const was = process.env.HEARTH_CODE_TIPS;
   try {
-    delete process.env.AGENTIC_TIPS;
+    delete process.env.HEARTH_CODE_TIPS;
     expect(startTip({ notes: ['memory'] })).toBe(INIT_TIP);
     expect(TIPS).toContain(startTip({ notes: ['AGENTS.md'] }));
-    process.env.AGENTIC_TIPS = 'off';
+    process.env.HEARTH_CODE_TIPS = 'off';
     expect(tipsOn()).toBe(false);
     expect(startTip({ notes: ['AGENTS.md'] })).toBe(null);
-  } finally { if (was === undefined) delete process.env.AGENTIC_TIPS; else process.env.AGENTIC_TIPS = was; }
+  } finally { if (was === undefined) delete process.env.HEARTH_CODE_TIPS; else process.env.HEARTH_CODE_TIPS = was; }
 });
 
 test('the safety check in the same columns: nothing read, the question, the answer marked', () => {
@@ -260,7 +260,7 @@ const conv = (title, hrs) => ({ id: title, title, updated: at(hrs) });
 const FOLDERS = [
   { shown: '~', what: 'your home folder', good: 'general questions, Desktop files', convs: 8, last: at(1), trusted: true,
     recent: [conv('Billing or invoice snapshot', 1), conv('Billing or invoice snapshot', 2), conv('(hearth code restarted on the code you changed)', 3), conv('Launch or event countdown card', 30)] },
-  { shown: '~/agentic-coder', what: 'hearth code', good: 'its code, tests and docs', convs: 0, last: null, trusted: false, recent: [] },
+  { shown: '~/hearth-code', what: 'hearth code', good: 'its code, tests and docs', convs: 0, last: null, trusted: false, recent: [] },
 ];
 // "2 · Doors" (9 Oct 2026, the owner's pick of three): the folders side by side under the bot, each with its last
 // conversations, in the middle of the window's height.
@@ -270,7 +270,7 @@ test('where to start: the two folders side by side, each with what it is and its
     const text = lines.join('\n');
     expect(lines.length).toBeLessThanOrEqual(rows);
     for (const l of lines) expect([...l].length).toBeLessThanOrEqual(w);
-    for (const s of ['Where should it work?', '~/agentic-coder', 'your home folder', 'hearth code', '8 conversations', 'no conversations yet', '✓ trusted', '! safety check next', '↵ starts in ~', 'esc exit']) expect(text).toContain(s);
+    for (const s of ['Where should it work?', '~/hearth-code', 'your home folder', 'hearth code', '8 conversations', 'no conversations yet', '✓ trusted', '! safety check next', '↵ starts in ~', 'esc exit']) expect(text).toContain(s);
     expect(text).toMatch(/❯ 1/);
     expect(text).not.toMatch(/❯ 2/);
   }
@@ -284,7 +284,7 @@ test('where to start: the two folders side by side, each with what it is and its
   expect(text).not.toContain('hearth code restarted');
   expect(text).toContain('Launch or event countdown card');
   expect(text).toMatch(/❯ 2/);
-  expect(text).toContain('↵ starts in ~/agentic-coder');
+  expect(text).toContain('↵ starts in ~/hearth-code');
   expect(text).toContain('←→ move');
   const doors = tall.findIndex((l) => /❯ 2/.test(l));
   expect(tall[doors]).toMatch(/ 1 .*❯ 2/); // both on one row: side by side
@@ -296,7 +296,7 @@ test('where to start: the two folders side by side, each with what it is and its
   expect(short).toContain('8 conversations');
   // under 90 columns the doors stand one above the other, and ↑↓ moves
   const narrow = draw(h(FolderPage, { width: 80, rows: 40, folders: FOLDERS, now: NOW }), 80);
-  expect(narrow.findIndex((l) => l.includes('~/agentic-coder'))).toBeGreaterThan(narrow.findIndex((l) => l.includes('your home folder')));
+  expect(narrow.findIndex((l) => l.includes('~/hearth-code'))).toBeGreaterThan(narrow.findIndex((l) => l.includes('your home folder')));
   expect(narrow.join('\n')).toContain('↑↓ move');
 });
 
@@ -308,23 +308,23 @@ test('a folder\'s door says what the app already knows: its conversations, the l
 });
 
 test('where to start is asked only in the home folder, with hearth code\'s folder found; not elsewhere, and not when continuing', () => {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-start-folder-')); // under a link on macOS (/var is /private/var)
-  const home = join(base, 'home'), repo = join(home, 'agentic-coder'), other = join(home, 'project');
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-start-folder-')); // under a link on macOS (/var is /private/var)
+  const home = join(base, 'home'), repo = join(home, 'hearth-code'), other = join(home, 'project');
   mkdirSync(repo, { recursive: true });
   mkdirSync(other);
   // A Terminal's folder is the real path: still the home folder, offered as spelled so it shows under ~.
   const offered = startFolders({ cwd: realpathSync(home) }, { home, repo });
-  expect(offered.map(folderOption)).toEqual(['~ · your home folder', '~/agentic-coder · hearth code']);
+  expect(offered.map(folderOption)).toEqual(['~ · your home folder', '~/hearth-code · hearth code']);
   expect(offered.map((f) => f.path)).toEqual([home, repo]);
   for (const o of [{ cwd: other }, { cwd: repo }, { cwd: home, continueLast: true }, { cwd: home, resumeId: 'abc' }, { cwd: home, folder: true }]) expect(startFolders(o, { home, repo })).toBe(null);
   expect(startFolders({ cwd: home }, { home, repo: null })).toBe(null); // no repo found: nothing to pick between
   expect(startFolders({ cwd: home }, { home, repo: home })).toBe(null);
-  expect(startFolders({ cwd: home }, { home, repo: '/opt/agentic-coder' }).map(folderOption)[1]).toBe('/opt/agentic-coder · hearth code');
+  expect(startFolders({ cwd: home }, { home, repo: '/opt/hearth-code' }).map(folderOption)[1]).toBe('/opt/hearth-code · hearth code');
 });
 
 test('where to start is picked by itself: the last folder worked in when it is still a folder, else the first offered (home)', () => {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-start-auto-'));
-  const home = join(base, 'home'), repo = join(home, 'agentic-coder'), app = join(base, 'app');
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-start-auto-'));
+  const home = join(base, 'home'), repo = join(home, 'hearth-code'), app = join(base, 'app');
   mkdirSync(repo, { recursive: true });
   writeFileSync(join(home, 'notes.txt'), '');
   const offered = startFolders({ cwd: home }, { home, repo });
@@ -337,7 +337,7 @@ test('where to start is picked by itself: the last folder worked in when it is s
 });
 
 test('settings.json "startFolder" (~/Desktop) is where coding starts, wherever it was typed; unset or not a folder, where it was typed', () => {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-start-at-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-start-at-'));
   const home = join(base, 'home'), desk = join(home, 'Desktop'), other = join(home, 'project');
   mkdirSync(desk, { recursive: true });
   mkdirSync(other);
@@ -346,11 +346,11 @@ test('settings.json "startFolder" (~/Desktop) is where coding starts, wherever i
   expect(startFolderOf({ startFolder: '~' }, { home, cwd: other })).toBe(home);
   for (const s of [{}, null, { startFolder: '' }, { startFolder: 3 }, { startFolder: '~/Nowhere' }, { startFolder: '~/notes.txt' }]) expect(startFolderOf(s, { home, cwd: other })).toBe(other);
   // Picked there, the home-folder question is not asked: coding is no longer in the home folder.
-  expect(startFolders({ cwd: startFolderOf({ startFolder: '~/Desktop' }, { home, cwd: home }) }, { home, repo: join(home, 'agentic-coder') })).toBe(null);
+  expect(startFolders({ cwd: startFolderOf({ startFolder: '~/Desktop' }, { home, cwd: home }) }, { home, repo: join(home, 'hearth-code') })).toBe(null);
 });
 
 test('"startFolder" never moves hearth -p (a loop\'s run, a script) nor the window\'s own copy: they work where they were started', async () => {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-start-at-p-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-start-at-p-')));
   const home = join(base, 'home'), desk = join(base, 'Desktop'), project = join(base, 'project');
   for (const d of [home, desk, project]) mkdirSync(d, { recursive: true });
   writeFileSync(join(home, 'settings.json'), JSON.stringify({ startFolder: desk }));
@@ -361,20 +361,20 @@ test('"startFolder" never moves hearth -p (a loop\'s run, a script) nor the wind
   const cli = join(import.meta.dir, '..', 'src', 'cli.jsx');
   const folderOf = async (extra) => {
     const fake = await startFakeServer([{ text: 'Here.' }]);
-    const p = Bun.spawn(['bun', cli, '-p', 'where are you?', '--url', fake.url, '--no-flows'], { cwd: project, env: { ...process.env, AGENTIC_HOME: home, AGENTIC_MEMORY_SAVE: 'off', ...extra }, stdout: 'pipe', stderr: 'pipe' });
+    const p = Bun.spawn(['bun', cli, '-p', 'where are you?', '--url', fake.url, '--no-flows'], { cwd: project, env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_MEMORY_SAVE: 'off', ...extra }, stdout: 'pipe', stderr: 'pipe' });
     await p.exited;
     await fake.close();
     const sent = JSON.stringify(fake.requests[0] ?? {});
     return sent.includes('in-the-project') && !sent.includes('on-the-desktop') ? 'project' : sent.includes('on-the-desktop') ? 'Desktop' : 'neither';
   };
   expect(await folderOf({})).toBe('project');
-  expect(await folderOf({ AGENTIC_WINDOW_CHILD: '1' })).toBe('project');
+  expect(await folderOf({ HEARTH_CODE_WINDOW_CHILD: '1' })).toBe('project');
 }, T);
 
 test('the real app: the tip on the page under Try until the first message, the footer "? for shortcuts"', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'Hello there.' }]);
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_TIPS: 'on' }, rows: 43, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, rows: 43, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: 'Tip  /init writes an AGENTS.md' }, { sleep: 300 }, { snapshot: 'before' },
     { type: 'hi' }, { key: 'enter' }, { wait: 'Hello there.' }, { wait: '? for shortcuts' }, { sleep: 300 }, { snapshot: 'after' }, ...quit,
   ] });
@@ -398,8 +398,8 @@ test('a narrow window leaves out a tip that does not fit whole, never the memory
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
   const footerOf = (text) => text.split('\n').find((l) => l.includes('● Mac '));
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_TIPS: 'on' }, cols: 80, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [{ wait: '● Mac ' }, { sleep: 400 }, { snapshot: 'narrow' }, { key: 'shiftTab' }, { wait: '⏵⏵ accept edits │' }, { sleep: 200 }, { snapshot: 'mode' }, ...quit] });
-  const w = await runInPty({ cwd, env: { ...env, AGENTIC_TIPS: 'on' }, cols: 110, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [{ wait: 'Tip: /init' }, { sleep: 400 }, { snapshot: 'wide' }, ...quit] });
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, cols: 80, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [{ wait: '● Mac ' }, { sleep: 400 }, { snapshot: 'narrow' }, { key: 'shiftTab' }, { wait: '⏵⏵ accept edits │' }, { sleep: 200 }, { snapshot: 'mode' }, ...quit] });
+  const w = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, cols: 110, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [{ wait: 'Tip: /init' }, { sleep: 400 }, { snapshot: 'wide' }, ...quit] });
   await fake.close();
   for (const k of ['narrow', 'mode']) {
     const footer = footerOf(r.snapshots[k]);
@@ -440,7 +440,7 @@ test('the real app: the bot walks while the page waits, four steps a second; it 
   symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(home, 'engine', ENGINE.tag, 'llama-server'));
   writeFileSync(join(home, 'models', D.file), 'stand-in');
   const band = (t) => t.split('\n').slice(0, t.split('\n').findIndex((l) => l.includes('Welcome!'))).join('\n'); // the rows above the greeting
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_BOT_WALK: 'on' }, rows: 48, args: ['--no-flows'], timeoutMs: 90_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_BOT_WALK: 'on' }, rows: 48, args: ['--no-flows'], timeoutMs: 90_000, steps: [
     { wait: '● ready ·', ms: 60_000 }, { sleep: 700 }, { snapshot: 'a' }, { sleep: 700 }, { snapshot: 'b' },
     { type: 'x' }, { sleep: 400 }, { snapshot: 'c' }, { sleep: 800 }, { snapshot: 'd' },
     ...quitTypedSteps,

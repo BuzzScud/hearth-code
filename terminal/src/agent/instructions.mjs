@@ -1,4 +1,5 @@
 // Editable behavior shared by the conversation and focused coding calls.
+import { stateHome } from '../old-names.mjs';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync, openSync, closeSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -23,7 +24,7 @@ export const INSTRUCTION_LIMITS = Object.freeze({ general: 8000, planning: 6000 
 export const INSTRUCTION_START = 'Shared working instructions\n';
 export const INSTRUCTION_END = '\nEnd shared working instructions';
 const PROJECT_MARK = '\nProject notes\n';
-export function instructionHome() { return process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder'); }
+export function instructionHome() { return process.env.HEARTH_CODE_HOME ?? stateHome(); }
 export const instructionFile = (home = instructionHome()) => join(home, 'instructions.json');
 const digest = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const failure = (message, status = 400) => Object.assign(new Error(message), { status });

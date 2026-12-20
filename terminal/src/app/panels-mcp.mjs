@@ -39,7 +39,7 @@ export function panelsMcp(self, own) {
   const mcpProjectNow = () => { try { return readProject(self.agent.cwd); } catch { return null; } };
   const mcpList = (more = {}) => openMcpList({ status: self.mcpHub.status(), project: mcpProjectNow(), extras: self.MCP_EXTRAS, ...more });
   const openMcpPicker = () => {
-    if (!self.mcpHub) { self.push({ type: 'note', text: 'MCP is switched off for this window (AGENTIC_MCP=off where it started).', tone: 'warn' }); return; }
+    if (!self.mcpHub) { self.push({ type: 'note', text: 'MCP is switched off for this window (HEARTH_CODE_MCP=off where it started).', tone: 'warn' }); return; }
     self.setPicker(mcpList());
   };
   // The servers as the files have them now, handed to the hub; the model gets the new list at your next message.
@@ -243,7 +243,7 @@ export function panelsMcp(self, own) {
   // the sign-in, when it is missing.
   const connectHearthTools = () => {
     const note = (text, tone = 'dim') => self.push({ type: 'note', text, tone });
-    if (!self.mcpHub) { note('MCP is switched off for this window (AGENTIC_MCP=off where it started), so hearth’s tools cannot join.', 'warn'); return; }
+    if (!self.mcpHub) { note('MCP is switched off for this window (HEARTH_CODE_MCP=off where it started), so hearth’s tools cannot join.', 'warn'); return; }
     const { servers, broken } = readServers();
     if (broken) { note(`hearth’s tools were not added: ${broken}.`, 'warn'); return; }
     const address = hearthAddressOf(self.settings);

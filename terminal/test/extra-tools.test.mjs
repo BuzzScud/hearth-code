@@ -9,8 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-extra-tools-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-extra-tools-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { toolDefs } = await import('../src/agent/tools-defs.mjs');
 const { decide } = await import('../src/agent/permissions.mjs');
 const { execute } = await import('../src/agent/tools.mjs');
@@ -21,12 +21,12 @@ const { DEBUG } = await import('../src/tools/debug.mjs');
 
 const ADDED = [...FILEOPS, ...GIT, ...SHELL, ...DEBUG];
 const project = () => {
-  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-extra-tools-')));
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-extra-tools-')));
   writeFileSync(join(cwd, 'a.txt'), 'one\ntwo\nthree\n');
   return cwd;
 };
 const ctx = (cwd, extra = {}) => ({ mode: 'ask', cwd, inside: true, rules: {}, rel: 'a.txt', ...extra });
-const envOf = (cwd, mode = 'bypass') => ({ cwd, home: process.env.AGENTIC_HOME, maxResultChars: 4000, permissionsNow: () => ({ mode }), signal: new AbortController().signal, jobs: null });
+const envOf = (cwd, mode = 'bypass') => ({ cwd, home: process.env.HEARTH_CODE_HOME, maxResultChars: 4000, permissionsNow: () => ({ mode }), signal: new AbortController().signal, jobs: null });
 
 test('the 44 new tools are all in the app\'s tool list, each with a description and object parameters', () => {
   expect(ADDED.length).toBe(44);

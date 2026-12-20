@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { statusRows, statusText } from '../src/app/status.mjs';
 
 const git = (repo, ...a) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { encoding: 'utf8' }).trim();
-const LAUNCHER = readFileSync(join(import.meta.dir, '..', 'app', 'agentic-coder-launcher.sh'), 'utf8');
+const LAUNCHER = readFileSync(join(import.meta.dir, '..', 'app', 'hearth-code-launcher.sh'), 'utf8');
 const CLI = join(import.meta.dir, '..', 'src', 'cli.jsx');
 
 // A repo with GitHub's main in it, the hearth command installed from it, and a window built from it.
@@ -18,7 +18,7 @@ function setup() {
   const put = (p, t) => { mkdirSync(dirname(join(repo, p)), { recursive: true }); writeFileSync(join(repo, p), t); };
   put('terminal/src/cli.jsx', '// app\n');
   put('terminal/src/app/a.mjs', 'export const a = 1;\n');
-  put('terminal/app/agentic-coder-launcher.sh', LAUNCHER);
+  put('terminal/app/hearth-code-launcher.sh', LAUNCHER);
   put('terminal/app/window/src/main.rs', '// window\n');
   git(repo, 'init', '-q', '-b', 'main'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'start');
   const main = git(repo, 'rev-parse', 'HEAD');
@@ -51,7 +51,7 @@ test('what is not main says what happens next: an older app, an older launcher a
   git(s.repo, 'checkout', '-q', '-b', 'gh');
   s.put('terminal/src/app/a.mjs', 'export const a = 2;\n');
   s.put('terminal/app/window/src/main.rs', '// window 2\n');
-  s.put('terminal/app/agentic-coder-launcher.sh', `${LAUNCHER}# newer\n`);
+  s.put('terminal/app/hearth-code-launcher.sh', `${LAUNCHER}# newer\n`);
   git(s.repo, 'commit', '-qam', 'newer main');
   const main = git(s.repo, 'rev-parse', 'HEAD');
   git(s.repo, 'update-ref', 'refs/remotes/origin/main', main);
@@ -88,7 +88,7 @@ test('the window row: built for the first time by the next start, being built, a
   const window = join(s.base, 'home2', 'app', 'hearth code Window.app');
   const row = async (more) => byName(await statusRows(opts(s, { window, ...more }))).Window;
   expect(await row({ rust: true })).toMatchObject({ mark: '!', text: 'not built yet: the next start builds it in the background (a few minutes)' });
-  expect(await row({ rust: true, windowOff: true })).toMatchObject({ mark: '·', text: 'turned off here (AGENTIC_WINDOW=off): hearth stays in the terminal' });
+  expect(await row({ rust: true, windowOff: true })).toMatchObject({ mark: '·', text: 'turned off here (HEARTH_CODE_WINDOW=off): hearth stays in the terminal' });
   const build = join(s.base, 'home2', 'build');
   mkdirSync(join(build, 'window.lock'), { recursive: true });
   writeFileSync(join(build, 'window.lock', 'pid'), String(process.pid)); // a build that runs now
@@ -101,7 +101,7 @@ test('the window row: built for the first time by the next start, being built, a
 
 test('hearth status prints it', () => {
   const s = setup();
-  const r = spawnSync('bun', [CLI, 'status'], { encoding: 'utf8', env: { ...process.env, AGENTIC_REPO: s.repo, AGENTIC_BUILT_COMMIT: s.main, HOME: s.base }, timeout: 30_000 });
+  const r = spawnSync('bun', [CLI, 'status'], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_REPO: s.repo, HEARTH_CODE_BUILT_COMMIT: s.main, HOME: s.base }, timeout: 30_000 });
   expect(r.status).toBe(0);
   expect(r.stdout).toContain(`hearth code against GitHub's main (${s.main.slice(0, 7)}, as this Mac last saw it: no GitHub remote (origin)):`);
   expect(r.stdout).toContain(`✓ This app        GitHub's main (${s.main.slice(0, 7)})`);
@@ -110,13 +110,13 @@ test('hearth status prints it', () => {
 
 test('the switches you set where it started get a row; the app\'s own and the tests\' do not', async () => {
   const s = setup();
-  const mine = byName(await statusRows(opts(s, { env: { AGENTIC_LEAN: 'on', AGENTIC_HOME: '/tmp/h', AGENTIC_SEARCH_KEY: 'secret-key-1' } })));
-  expect(mine.Switches).toEqual({ mark: '·', what: 'Switches', text: 'AGENTIC_LEAN=on · AGENTIC_SEARCH_KEY=secr…' });
-  expect(byName(await statusRows(opts(s, { env: { AGENTIC_HOME: '/tmp/h' } }))).Switches).toBeUndefined();
+  const mine = byName(await statusRows(opts(s, { env: { HEARTH_CODE_LEAN: 'on', HEARTH_CODE_HOME: '/tmp/h', HEARTH_CODE_SEARCH_KEY: 'secret-key-1' } })));
+  expect(mine.Switches).toEqual({ mark: '·', what: 'Switches', text: 'HEARTH_CODE_LEAN=on · HEARTH_CODE_SEARCH_KEY=secr…' });
+  expect(byName(await statusRows(opts(s, { env: { HEARTH_CODE_HOME: '/tmp/h' } }))).Switches).toBeUndefined();
 });
 
 test('errors kept in the last day get a row with the newest', async () => {
   const s = setup();
   const r = byName(await statusRows(opts(s, { quiet: () => ({ count: 2, last: 'facts writeFileSync: EACCES' }) })));
-  expect(r['Hidden errors']).toMatchObject({ mark: '!', text: '2 errors in the last day, kept in ~/.agentic-coder/logs/errors.jsonl · newest: facts writeFileSync: EACCES' });
+  expect(r['Hidden errors']).toMatchObject({ mark: '!', text: '2 errors in the last day, kept in ~/.hearth-code/logs/errors.jsonl · newest: facts writeFileSync: EACCES' });
 });

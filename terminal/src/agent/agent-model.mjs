@@ -53,11 +53,11 @@ export class ModelPart {
   // next message read the whole answer again, its steps and their output: 132 s for 18,659 tokens of Bonsai 2 9B
   // on this Mac. Right after an answer that thought, the conversation goes once as the next message will send it,
   // with a stand-in message and one token to write, so the service has read it by then. The next message stops
-  // it if it is still going (what it read stays read). AGENTIC_WARM_NEXT=off turns it off (the tests). noWarmNext: a run
+  // it if it is still going (what it read stays read). HEARTH_CODE_WARM_NEXT=off turns it off (the tests). noWarmNext: a run
   // with no next message (hearth -p, headless.mjs), where it was a whole read of the conversation as the process ended.
   // force: read ahead whether or not the answer thought (a tidy between messages on hearth changed the conversation).
   warmNext({ force = false } = {}) {
-    if (!endpointOf(this.url)?.ollama || this.isHelper || this.noWarmNext || !this.lastAsk || String(process.env.AGENTIC_WARM_NEXT ?? 'on').toLowerCase() === 'off') return false;
+    if (!endpointOf(this.url)?.ollama || this.isHelper || this.noWarmNext || !this.lastAsk || String(process.env.HEARTH_CODE_WARM_NEXT ?? 'on').toLowerCase() === 'off') return false;
     const at = this.messages.findLastIndex((m) => m.role === 'user');
     if (!force && !this.messages.slice(at + 1).some((m) => m.role === 'assistant' && m.reasoning_content)) return false;
     this.warmCtl?.abort();
@@ -73,7 +73,7 @@ export class ModelPart {
   }
 
   // Past half this request's time for thinking (THINK_BUDGET_SECS): true, and the first time a
-  // note says so. Never with thinking off, a budget of 0, or AGENTIC_THINK=old.
+  // note says so. Never with thinking off, a budget of 0, or HEARTH_CODE_THINK=old.
   // Not while steps are failing in a row (4 Oct 2026, the owner's pick: it stepped down right after a
   // script failed, and three quick fixes in a row failed too); it steps down after one that works.
   // Nor on a service that takes no thinking cap (capsThinking): there it could only say so.

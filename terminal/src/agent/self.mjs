@@ -1,9 +1,10 @@
 // hearth code working on itself (the owner's pick, 8 Oct 2026): Bypass permissions on the Claude
-// API (permissions.mjs isSelf). Before one of the app's own files changes (~/.agentic-coder/…,
+// API (permissions.mjs isSelf). Before one of the app's own files changes (~/.hearth-code/…,
 // a project's .agentic/…), the file as it is now is copied here, so a bad settings.json or a
 // hooks.json that lost a line can be put back by hand or with /rewind:
-//   ~/.agentic-coder/memory-backups/self/<day>/<time>-<name>
+//   ~/.hearth-code/memory-backups/self/<day>/<time>-<name>
 // One folder a day, the newest copies last; more than KEEP days of folders go.
+import { stateHome } from '../old-names.mjs';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';
@@ -12,7 +13,7 @@ import { findRepo, isAppCode } from '../shared/repo.mjs';
 export const KEEP_DAYS = 14;
 // What a resumed conversation is told after the App tool's restart (app/app-self.mjs), its first message, from the app.
 export const RESTARTED_PROMPT = '(hearth code restarted on the code you changed, and this conversation picked up where it was. Say in one or two lines what you changed and that it works; if the start showed a problem, fix it.)';
-const home = () => process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder');
+const home = () => process.env.HEARTH_CODE_HOME ?? stateHome();
 export const selfBackupDir = () => join(home(), 'memory-backups', 'self');
 
 const stamp = (d) => d.toISOString().slice(11, 19).replace(/:/g, '');

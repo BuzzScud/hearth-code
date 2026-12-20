@@ -8,8 +8,8 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-shootout-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-shootout-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { parseArgs, toolNameOf, patchOps, desktopDefault } = await import('../src/agent/tools.mjs');
@@ -22,7 +22,7 @@ const local = MODELS[DEFAULT_MODEL];
 const remote = { ...local, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' }, harness: { read: { whole: 400 } } };
 let dir;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'agentic-shootout-'));
+  dir = mkdtempSync(join(tmpdir(), 'hearth-code-shootout-'));
   writeFileSync(join(dir, 'short.txt'), Array.from({ length: 183 }, (_, i) => `line ${i + 1}`).join('\n') + '\n');
   writeFileSync(join(dir, 'long.txt'), Array.from({ length: 900 }, (_, i) => `row ${i + 1}`).join('\n') + '\n');
 });
@@ -196,7 +196,7 @@ test('the notes when memory fills ask a model on a service with thinking off, wi
 });
 
 test('a new test file in a code project is written there, not asked about', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-shootout-h-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-shootout-h-'));
   const cwd = join(home, 'code', 'mini');
   for (const name of ['plainRead.test.mjs', 'cart.spec.ts', 'test_cart.py']) expect(desktopDefault(name, { cwd, home, request: 'add tests', code: true })).toBeNull();
   expect(desktopDefault('helper.mjs', { cwd, home, request: 'add a helper', code: true })).toEqual({ ask: true, name: 'helper.mjs' });

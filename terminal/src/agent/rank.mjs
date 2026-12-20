@@ -6,7 +6,7 @@
 // read files one step at a time, each step a full reply. With the right files
 // given up front, that search is one step of reading instead.
 //
-// A card's numbers are worked out once and kept under ~/.agentic-coder/ranks,
+// A card's numbers are worked out once and kept under ~/.hearth-code/ranks,
 // keyed by the file's size and time, so only new or changed files cost
 // anything. Without the small model the files are ranked by the request's
 // words instead (fileHints' way), and the result says so.

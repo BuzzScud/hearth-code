@@ -12,8 +12,8 @@ import { systemPrompt } from '../src/agent/prompt.mjs';
 import { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } from '../../models/index.mjs';
 import { startFakeAnthropic } from './fake-anthropic.mjs';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'self-restart-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'self-restart-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const model = MODELS[DEFAULT_MODEL];
 
 // A folder shaped like the app's repo (update.mjs findRepo: terminal/src/cli.jsx), with one passing test.
@@ -27,8 +27,8 @@ function repoLike() {
 }
 
 async function turn(replies, { cwd, mode = 'bypass', app = true, env = {} } = {}) {
-  const repoWas = process.env.AGENTIC_REPO;
-  process.env.AGENTIC_REPO = cwd; // update.mjs findRepo: this folder stands for the app's repo
+  const repoWas = process.env.HEARTH_CODE_REPO;
+  process.env.HEARTH_CODE_REPO = cwd; // update.mjs findRepo: this folder stands for the app's repo
   const fake = await startFakeAnthropic(replies);
   setEndpoint(fake.url, { key: fake.key, kind: 'claude', model: 'claude-opus-5-5' });
   const restarts = [];
@@ -39,7 +39,7 @@ async function turn(replies, { cwd, mode = 'bypass', app = true, env = {} } = {}
   try {
     const reason = await agent.send('change the app', env);
     return { reason, restarts, notes, turn: agent.turn };
-  } finally { if (repoWas === undefined) delete process.env.AGENTIC_REPO; else process.env.AGENTIC_REPO = repoWas; dropEndpoint(fake.url); await fake.close(); }
+  } finally { if (repoWas === undefined) delete process.env.HEARTH_CODE_REPO; else process.env.HEARTH_CODE_REPO = repoWas; dropEndpoint(fake.url); await fake.close(); }
 }
 
 const write = (path) => ({ name: 'Write', args: { path, content: '// changed\n' } });
@@ -73,8 +73,8 @@ test('restarted in the home folder: the app\'s own note goes to the model; a req
   // Now hearth code never asks to move and never moves — it always works in the folder it was started in.
   const { RESTARTED_PROMPT } = await import('../src/agent/self.mjs');
   const home = mkdtempSync(join(tmpdir(), 'self-restart-fakehome-'));
-  mkdirSync(join(home, 'Desktop', 'PROJECTS', 'agentic-coder'), { recursive: true });
-  writeFileSync(join(home, 'Desktop', 'PROJECTS', 'agentic-coder', 'package.json'), '{}');
+  mkdirSync(join(home, 'Desktop', 'PROJECTS', 'hearth-code'), { recursive: true });
+  writeFileSync(join(home, 'Desktop', 'PROJECTS', 'hearth-code', 'package.json'), '{}');
   const asked = [];
   const ask = async (req) => { asked.push(String(req.args?.question ?? '')); return { choice: 'no' }; };
   const fake = await startFakeAnthropic([{ text: 'Back on the new code; the window test passes.' }, { text: 'Looked at the tests from here.' }]);
@@ -107,14 +107,14 @@ test("a change not on GitHub's main yet: the restart says to push it first, and 
   writeFileSync(join(repo, 'terminal', 'src', 'agent', 'new.mjs'), '// changed\n');
   const shown = [];
   const self = { updateRef: { current: { repo } }, push: (n) => shown.push(n.text) };
-  const keep = { file: process.env.AGENTIC_RESTART_FILE, build: process.env.AGENTIC_BUILD };
-  process.env.AGENTIC_RESTART_FILE = join(repo, 'restart');
-  process.env.AGENTIC_BUILD = join(repo, 'build');
+  const keep = { file: process.env.HEARTH_CODE_RESTART_FILE, build: process.env.HEARTH_CODE_BUILD };
+  process.env.HEARTH_CODE_RESTART_FILE = join(repo, 'restart');
+  process.env.HEARTH_CODE_BUILD = join(repo, 'build');
   try {
     const r = await appBridge(self).restart('new.mjs changed and the tests pass', { files: ['terminal/src/agent/new.mjs'] });
     expect(r.error).toBe("terminal/src/agent/new.mjs is not on GitHub's main yet, and the hearth command runs main only: commit and push to main, then restart (/update). To try it before that: bun run start in the repo.");
     expect(shown).toEqual([]); // no "Restarting…": nothing left
   } finally {
-    for (const [k, v] of [['AGENTIC_RESTART_FILE', keep.file], ['AGENTIC_BUILD', keep.build]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    for (const [k, v] of [['HEARTH_CODE_RESTART_FILE', keep.file], ['HEARTH_CODE_BUILD', keep.build]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
 });

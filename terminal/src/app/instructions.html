@@ -270,8 +270,8 @@ function renderScope() {
  const used = state.notes.filter(n => n.kind !== 'memory').reduce((a, n) => a + n.text.length, 0);
  const left = state.notes.filter(n => n.status !== 'whole').length;
  $('scope-info').textContent = section === 'agents' ? 'Each folder has its own AGENTS.md.' : section === 'context'
-  ? `Notes room ${num(used)} of ${num(state.notesRoom)} characters${left ? ` · ${left} file${left === 1 ? '' : 's'} cut or left out` : ' · every file whole'}${state.version === 'old' ? ' · AGENTIC_PROMPT=old' : ''}`
-  : `${state.version === 'old' ? 'Old prompt (AGENTIC_PROMPT=old) · ' : ''}${['main', 'cost', 'focused'].includes($('preview-kind').value) ? 'Preview includes unsaved edits' : ''}`;
+  ? `Notes room ${num(used)} of ${num(state.notesRoom)} characters${left ? ` · ${left} file${left === 1 ? '' : 's'} cut or left out` : ' · every file whole'}${state.version === 'old' ? ' · HEARTH_CODE_PROMPT=old' : ''}`
+  : `${state.version === 'old' ? 'Old prompt (HEARTH_CODE_PROMPT=old) · ' : ''}${['main', 'cost', 'focused'].includes($('preview-kind').value) ? 'Preview includes unsaved edits' : ''}`;
 }
 // The parts with the draft in place: the saved offsets, moved by how much General and Planning changed.
 function partsNow() {
@@ -425,7 +425,7 @@ function renderDesign() {
  if (sel.options.length !== d.styles.length) sel.replaceChildren(...d.styles.map(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.id[0].toUpperCase() + x.id.slice(1) + ' · ' + x.words; return o; }));
  sel.value = d.style; sel.disabled = busy || d.fromEnv;
  const sets = d.sets.filter(x => x.kinds || x.looks.length).map(x => `${x.name} ${x.kinds}${x.looks.length ? ' + ' + x.looks.length + ' looks' : ''}`).join(' · ');
- $('design-info').textContent = !d.dir ? 'No design examples folder yet.' : `${d.on ? '' : 'Off (/design on) · '}${sets}. Words like “minimal”, “compact”, “playful” or “dark” in a request bring that look.${d.fromEnv ? ' AGENTIC_DESIGN_STYLE decides the style.' : ''}`;
+ $('design-info').textContent = !d.dir ? 'No design examples folder yet.' : `${d.on ? '' : 'Off (/design on) · '}${sets}. Words like “minimal”, “compact”, “playful” or “dark” in a request bring that look.${d.fromEnv ? ' HEARTH_CODE_DESIGN_STYLE decides the style.' : ''}`;
 }
 function accept(value) { state = value; folder = state.cwd; draft = {...state.sections}; error = ''; render(); }
 // The files as read; keep: the tabs whose unsaved drafts stay.
@@ -539,7 +539,7 @@ function renderPick() {
  if (section !== 'remote' || !files) return;
  const ch = files.instructions ?? {saved: 'auto', env: null};
  $('set-choice').value = ch.saved; $('set-choice').disabled = busy || !!ch.env;
- $('set-choice-note').textContent = ch.env ? `AGENTIC_INSTRUCTIONS=${ch.env} decides where the app was started.` : 'Saved in settings.json; the app reads it before your next message.';
+ $('set-choice-note').textContent = ch.env ? `HEARTH_CODE_INSTRUCTIONS=${ch.env} decides where the app was started.` : 'Saved in settings.json; the app reads it before your next message.';
  const keys = Object.keys(files.files).filter(k => k.startsWith('remote:') && k !== 'remote:tools' && k !== 'remote:skills');
  const sel = $('remote-pick');
  const label = k => files.files[k].name.replace(/^remote\//, '') + (k === 'remote:harness' ? ' · every message' : ' · guide') + (fileDirty(k) ? ' · edited' : '');

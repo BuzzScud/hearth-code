@@ -7,15 +7,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startFakeServer } from './fake-server.mjs';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-cc-tools-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-cc-tools-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
 const { notebookChange } = await import('../src/agent/tools-notebook.mjs');
 
 const model = MODELS[DEFAULT_MODEL];
-const project = () => { const d = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-cc-tools-'))); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
+const project = () => { const d = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-cc-tools-'))); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 const call = (name, args) => ({ tool: { name, args } });
 const NB = `${JSON.stringify({ cells: [
   { cell_type: 'markdown', metadata: {}, source: ['# Sales\n', 'By month'] },

@@ -1,6 +1,7 @@
 // Which hearth code runs, put against GitHub's main (main, always: the owner's pick, 18 Oct 2026, with "coding
 // status"): this app, the hearth command, the window, the door, the folder, and your other Macs. `hearth status`
 // prints it; /status shows it in the window. GitHub is asked first (8 s at most), so main is the newest.
+import { stateHome } from '../old-names.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -21,15 +22,15 @@ const hasRust = () => [...String(process.env.PATH ?? '').split(':').filter(Boole
 // Every place can be pointed elsewhere, for the tests.
 export async function statusRows({
   repo = findRepo(),
-  built = process.env.AGENTIC_BUILT_COMMIT ?? null,
+  built = process.env.HEARTH_CODE_BUILT_COMMIT ?? null,
   launcher = join(homedir(), '.local', 'bin', 'coding'),
-  window = join(process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder'), 'app', 'hearth code Window.app'),
+  window = join(process.env.HEARTH_CODE_HOME ?? stateHome(), 'app', 'hearth code Window.app'),
   door = () => ({ ...readState(), running: doorRunning() }),
   macs = savedMacs,
   version = macVersion,
   fetch = true,
   rust = hasRust(),
-  windowOff = /^(off|0|no|false|terminal)$/i.test(String(process.env.AGENTIC_WINDOW ?? '')),
+  windowOff = /^(off|0|no|false|terminal)$/i.test(String(process.env.HEARTH_CODE_WINDOW ?? '')),
   env = process.env,
   quiet = quietCount,
 } = {}) {
@@ -47,8 +48,8 @@ export async function statusRows({
 
   // The hearth command: main's launcher, with this repo in it.
   const have = read(launcher);
-  const at = have && (/^REPO="\$\{AGENTIC_REPO:-([^$]*)\}"$/m.exec(have)?.[1] ?? null);
-  const theirs = main ? await git(repo, ['show', `${main}:terminal/app/agentic-coder-launcher.sh`]) : null;
+  const at = have && (/^REPO="\$\{HEARTH_CODE_REPO:-([^$]*)\}"$/m.exec(have)?.[1] ?? null);
+  const theirs = main ? await git(repo, ['show', `${main}:terminal/app/hearth-code-launcher.sh`]) : null;
   if (!have) row('!', 'hearth command', `not installed (in ${tilde(repo)}: bun run install-cli)`);
   else if (!at) row('!', 'hearth command', `${tilde(launcher)} is not hearth code's launcher`);
   else if (theirs && `${have}`.trim() === theirs.replace('__REPO__', at).trim()) row('✓', 'hearth command', "main's launcher");
@@ -63,7 +64,7 @@ export async function statusRows({
   const log = tilde(join(whome, 'logs', 'window-build.log'));
   const there = existsSync(window);
   if (there && tree && stamp === tree) row('✓', 'Window', "GitHub's main");
-  else if (windowOff) row('·', 'Window', 'turned off here (AGENTIC_WINDOW=off): hearth stays in the terminal');
+  else if (windowOff) row('·', 'Window', 'turned off here (HEARTH_CODE_WINDOW=off): hearth stays in the terminal');
   else if (existsSync(lock) && alive(read(join(lock, 'pid')))) row('!', 'Window', there ? `being built from main now (${log}); the next start uses it` : `being built for the first time (${log}); a start after that opens it`);
   else if (tree && read(join(whome, 'build', 'window.failed'))?.trim() === tree) row('!', 'Window', `main's window did not build (${log}; bun run window shows why); hearth tries again when main changes it`);
   else if (!there) row('!', 'Window', rust ? 'not built yet: the next start builds it in the background (a few minutes)' : 'not on this Mac: install Rust (rustup.rs) and the next start builds it');
@@ -99,7 +100,7 @@ export async function statusRows({
 
   // What failed without a word on the screen in the last day (quiet.mjs): a save, a write, a fetch.
   const q = quiet();
-  if (q.count) row('!', 'Hidden errors', `${n(q.count, 'error')} in the last day, kept in ~/.agentic-coder/logs/errors.jsonl · newest: ${q.last}`);
+  if (q.count) row('!', 'Hidden errors', `${n(q.count, 'error')} in the last day, kept in ~/.hearth-code/logs/errors.jsonl · newest: ${q.last}`);
   return { head, rows };
 }
 

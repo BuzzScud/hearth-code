@@ -188,7 +188,7 @@ export function remotePart(self) {
   const loopsOf = () => {
     if (self.loopsRef.current) return self.loopsRef.current;
     self.loopsRef.current = new Loops({
-      folder: self.agent.cwd, name: process.env.AGENTIC_IN_HOST || self.agent.cwd.split('/').filter(Boolean).pop() || 'this window',
+      folder: self.agent.cwd, name: process.env.HEARTH_CODE_IN_HOST || self.agent.cwd.split('/').filter(Boolean).pop() || 'this window',
       // Whether a run can start now, and how it reaches the model this window uses: the service /remote is
       // on, the server given with --url, or the copy loaded on this Mac (then one run at a time, and none
       // while this window itself is answering). Nothing loads for a loop: with the model off, they wait.
@@ -338,7 +338,7 @@ export function remotePart(self) {
   // /jumptomac: the window that typed it goes to that Mac's sessions (door.mjs viewJumping); the keeper
   // sends it. The save question for a Mac reached for the first time is asked there, once its door answers.
   const jumpTo = async (mac) => {
-    const r = await askJump(process.env.AGENTIC_IN_HOST, mac);
+    const r = await askJump(process.env.HEARTH_CODE_IN_HOST, mac);
     self.push({ type: 'note', text: r.ok ? `Jumping to ${mac}. This session keeps running here; ${DETACH_LABEL} there comes back to it.` : `Could not jump: ${r.text}`, tone: r.ok ? 'dim' : 'warn' });
   };
   // /jumptomac alone: the box opens on the saved Macs at once; what Tailscale says of them comes a moment later.
@@ -446,7 +446,7 @@ export function remotePart(self) {
   const leaveService = async (conn, { only = null } = {}) => {
     if (!conn) return;
     noteModels(null);
-    if (conn.info?.ollama && !conn.hearth && process.env.AGENTIC_UNLOAD !== 'off') {
+    if (conn.info?.ollama && !conn.hearth && process.env.HEARTH_CODE_UNLOAD !== 'off') {
       const names = usedHere(conn).filter((n) => !only || only.includes(n));
       // A renewal already on its way would load the model again after it was let go: it lands first.
       await self.renewRef.current;
@@ -467,7 +467,7 @@ export function remotePart(self) {
   const maybeTryOut = (conn) => {
     const name = conn?.info?.model;
     const where = self.settings.remote?.address;
-    if (!name || !where || process.env.AGENTIC_TRYOUT === 'off') return;
+    if (!name || !where || process.env.HEARTH_CODE_TRYOUT === 'off') return;
     const entry = self.catalog?.models.find((m) => m.id === name) ?? conn.info.ollama ?? {};
     if (entry.tools === false || readTryouts(where)[name] || self.remoteRef.current.trying === name) return;
     self.remoteRef.current.trying = name;

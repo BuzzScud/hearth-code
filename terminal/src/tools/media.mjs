@@ -1,6 +1,6 @@
 // Pictures and PDFs, with what macOS already has: media-tool.swift, built on
 // first use with the Mac's own Swift compiler (Apple's command line tools, which
-// the installer asks for) and kept in ~/.agentic-coder/tools under the source's
+// the installer asks for) and kept in ~/.hearth-code/tools under the source's
 // hash, so a changed source is built again. No package, nothing downloaded.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -42,7 +42,7 @@ export function mediaTool() {
   const bin = binPath();
   if (!existsSync(bin)) {
     mkdirSync(dir, { recursive: true });
-    const file = join(tmpdir(), `agentic-media-${process.pid}.swift`);
+    const file = join(tmpdir(), `hearth-code-media-${process.pid}.swift`);
     writeFileSync(file, src);
     const tmp = `${bin}.${process.pid}`;
     const swiftc = (more = []) => spawnSync('/usr/bin/swiftc', ['-O', file, '-o', tmp, ...more], { encoding: 'utf8', timeout: 240_000 });
@@ -70,7 +70,7 @@ function staleModuleMap(stderr) {
 }
 // A file overlay for the Swift compiler and its clang in which `path` is empty; answers the overlay's path.
 function hideFile(path) {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-media-overlay-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-media-overlay-'));
   const empty = join(dir, 'empty.modulemap');
   writeFileSync(empty, '');
   const overlay = join(dir, 'overlay.yaml');
@@ -118,10 +118,10 @@ export function pdfPageImage(path, page, { max = MAX_SIDE } = {}) {
 }
 
 // The clipboard's picture saved as a PNG at `out`; null when there is none.
-// AGENTIC_TEST_CLIPBOARD: a picture file the tests use in place of the real
+// HEARTH_CODE_TEST_CLIPBOARD: a picture file the tests use in place of the real
 // clipboard, so a test never reads or changes yours.
 export function clipboardImage(out) {
-  const fake = process.env.AGENTIC_TEST_CLIPBOARD;
+  const fake = process.env.HEARTH_CODE_TEST_CLIPBOARD;
   if (fake !== undefined) { if (!fake || !existsSync(fake)) return null; writeFileSync(out, readFileSync(fake)); const p = preparedImage(out); return { w: p.srcW, h: p.srcH }; }
   const r = run(['clipboard', out], { timeout: 15_000 });
   if (r.code === 3) return null;

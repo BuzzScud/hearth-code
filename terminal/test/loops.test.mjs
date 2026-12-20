@@ -9,10 +9,10 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { needs } from './needs.mjs';
 
-// A throwaway home before the models part is imported (it reads AGENTIC_HOME once).
-const home = join(mkdtempSync(join(tmpdir(), 'agentic-loops-')), 'home');
-process.env.AGENTIC_HOME = home;
-process.env.AGENTIC_LOOP_MIN_SECS = '60';
+// A throwaway home before the models part is imported (it reads HEARTH_CODE_HOME once).
+const home = join(mkdtempSync(join(tmpdir(), 'hearth-code-loops-')), 'home');
+process.env.HEARTH_CODE_HOME = home;
+process.env.HEARTH_CODE_LOOP_MIN_SECS = '60';
 const L = await import('../src/app/loops.mjs');
 const D = await import('../src/app/loops-draw.mjs');
 const B = await import('../src/app/loops-board.mjs');
@@ -662,7 +662,7 @@ test('/loop reads a time in short or long words, first or last', () => {
 
 test('a run\'s last line is read even when it arrives after the run\'s process has gone', async () => {
   // The run exits at once; something it started writes its end line 300 ms later on the same output.
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-late-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-late-'));
   writeFileSync(join(dir, 'later.mjs'), 'setTimeout(() => console.log(JSON.stringify({ t: "end", reason: "done", final: "all good" })), 300);\n');
   writeFileSync(join(dir, 'run.mjs'), `import { spawn } from 'node:child_process';\nspawn(process.execPath, [${JSON.stringify(join(dir, 'later.mjs'))}], { stdio: ['ignore', 'inherit', 'inherit'] });\nprocess.exit(0);\n`);
   const h = L.startRun({ folder: dir, prompt: 'x' }, { self: [process.execPath, join(dir, 'run.mjs')], env: { ...process.env } });
@@ -888,7 +888,7 @@ test('start over: the run stops, its changes go back once its copy is in, and a 
 
 test('undo puts back what one run changed, from the app\'s own rewind store; a file a later run changed is left alone', async () => {
   const { Rewind } = await import('../src/app/rewind.mjs');
-  const base = mkdtempSync(join(tmpdir(), 'agentic-loop-undo-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-loop-undo-'));
   const cwd = join(base, 'project');
   const { mkdirSync, readFileSync } = await import('node:fs');
   mkdirSync(cwd, { recursive: true });
@@ -1066,7 +1066,7 @@ test.skipIf(needs('pictures', media.mediaTool))('the wizard: a screenshot droppe
   const bd = { state: b.state(), ui: B.newUi(), send: (c) => sent.push(c), quit: () => {} };
   const press = (...ks) => ks.forEach((k) => B.handleKey(bd, k));
   const frame = (cols = 144, rows = 46) => { const f = D.drawBoard(bd.state, bd.ui, { cols, rows, now: b.m.now(), linesOf: () => [] }); for (const r of f) expect(D.rowWidth(r)).toBe(cols); return text(f); };
-  const shot = join(mkdtempSync(join(tmpdir(), 'agentic-shot-')), 'Screenshot 2026-10-10 at 3.11.34 PM.png');
+  const shot = join(mkdtempSync(join(tmpdir(), 'hearth-code-shot-')), 'Screenshot 2026-10-10 at 3.11.34 PM.png');
   media.textImage(shot, 'MONITOR', { w: 1440, h: 900 });
   B.openSetup(bd.ui, { mode: 'ask' });
   expect(frame()).toMatch(/drag a screenshot in, or ctrl\+v: each run gets it/);

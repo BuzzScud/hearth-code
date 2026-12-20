@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
 // coding — a Claude Code-style coding agent that runs a local hearth code model.
+// First: the old names (AGENTIC_*, ~/.agentic-coder) read as the new ones, before any file reads a switch.
+import './start-names.mjs';
 import React from 'react';
 import { render, renderToString } from 'ink';
 import { App } from './app/App.jsx';
@@ -111,7 +113,7 @@ function parse(argv) {
     // --terminal: this window shows the app in the terminal, not in its own window (terminal/src/window/).
     else if (a === '--terminal') o.terminal = true;
     // --loop-events: one run of a loop (/loop). Its window starts it, reads what happens as JSON lines and
-    // answers its questions (app/loop-run.mjs); the message comes in AGENTIC_LOOP_SPEC.
+    // answers its questions (app/loop-run.mjs); the message comes in HEARTH_CODE_LOOP_SPEC.
     else if (a === '--loop-events') { o.loopEvents = true; o.print = true; }
     // --events: hearth -p with the agent's event feed on stdout, one versioned JSON line per event (agent/feed.mjs);
     // the answer and the app's lines go to stderr. Its questions follow --mode, as hearth -p's do.
@@ -121,7 +123,7 @@ function parse(argv) {
   // settings.json "startFolder" (~/Desktop), else here; --folder wins. Only where a start picks its folder:
   // never hearth -p or a loop's run (they work where they were started), nor the copy a window or a background
   // session runs (its folder was picked already, and a restart inside it comes back there).
-  if (!o.folder && !o.print && !process.env.AGENTIC_WINDOW_CHILD && !process.env.AGENTIC_IN_HOST) o.cwd = startFolderOf(loadSettings());
+  if (!o.folder && !o.print && !process.env.HEARTH_CODE_WINDOW_CHILD && !process.env.HEARTH_CODE_IN_HOST) o.cwd = startFolderOf(loadSettings());
   if (rest.length) o.prompt = rest.join(' ');
   return o;
 }
@@ -169,7 +171,7 @@ if (process.argv[2] === 'hub' || OLD_HUB.includes(process.argv[2])) {
   const s = startWeightsServer({ path, cwd: process.cwd() });
   const url = `${s.url}?tab=${HUB_TABS[name]}`;
   process.stdout.write(`hearth code hub: ${here.length ? `the weights of ${here.map((m) => m.name).join(' and ')}` : 'no model file yet'}, and the pages in ${s.docsDir ? s.docsDir.replace(process.env.HOME, '~') : 'no DOCS folder (not found)'} at ${url}\nThe page reads the files through this window. Press ctrl+c to close it.\n`);
-  if (!process.env.AGENTIC_NO_OPEN) Bun.spawn(['open', url], { stdout: 'ignore', stderr: 'ignore' });
+  if (!process.env.HEARTH_CODE_NO_OPEN) Bun.spawn(['open', url], { stdout: 'ignore', stderr: 'ignore' });
   process.on('SIGINT', () => { s.stop(); process.exit(0); });
   await new Promise(() => {});
 }
@@ -257,7 +259,7 @@ if (process.argv[2] === 'serve') {
   process.on('SIGHUP', stop);
   try {
     s = await serve({ modelId: val('--model') ?? modelById(loadSettings(process.cwd()).model)?.base ?? modelById(loadSettings(process.cwd()).model)?.id ?? DEFAULT_MODEL, port, local: a.includes('--local'), ctx, cert: val('--https'), certKey: at('--https') >= 0 ? a[at('--https') + 2] : undefined, newKey: a.includes('--new-key') , ...(val('--host') ? { host: val('--host') } : {}), showKey: a.includes('--key') });
-    s.server.on('crash', ({ code, signal }) => { process.stderr.write(`hearth serve: the model stopped (code ${code ?? signal}); see ~/.agentic-coder/logs/server.log\n`); process.exit(1); });
+    s.server.on('crash', ({ code, signal }) => { process.stderr.write(`hearth serve: the model stopped (code ${code ?? signal}); see ~/.hearth-code/logs/server.log\n`); process.exit(1); });
   } catch (e) { process.stderr.write(`hearth serve: ${e.message}\n`); await s?.stop().catch(() => {}); process.exit(1); }
   await new Promise(() => {});
 }
@@ -276,10 +278,10 @@ if (process.argv[2] === 'window') {
 if (process.argv[2] === 'session-host') {
   const { runHost } = await import('./app/sessions.mjs');
   let spec = null;
-  try { spec = JSON.parse(process.env.AGENTIC_HOST_SPEC ?? ''); } catch {}
+  try { spec = JSON.parse(process.env.HEARTH_CODE_HOST_SPEC ?? ''); } catch {}
   if (!spec?.name) { process.stderr.write('hearth session-host is started by hearth itself.\n'); process.exit(2); }
   const env = { ...process.env };
-  delete env.AGENTIC_HOST_SPEC;
+  delete env.HEARTH_CODE_HOST_SPEC;
   try { process.exit((await runHost(spec, env)) ?? 0); } catch (e) { process.stderr.write(`hearth session-host: ${e.message}\n`); process.exit(1); }
 }
 // The menu of sessions (hearth attach, and a window sent to another Mac with /jumptomac).
@@ -322,7 +324,7 @@ if (process.argv[2] === 'sessions' || process.argv[2] === 'attach') {
   }
   const { viewJumping } = await import('./app/door.mjs');
   // The window the door opened by itself (door.mjs windowFileText) says so: it shows the session, and the size stays the other Mac's.
-  const hello = process.env.AGENTIC_DOOR_WINDOW === '1' ? { mirror: true } : {};
+  const hello = process.env.HEARTH_CODE_DOOR_WINDOW === '1' ? { mirror: true } : {};
   process.exit(await viewJumping({ connect: localConnect(target), name: target.name, hello }, { pick }));
 }
 // hearth loops [pid]: the loop board of a coding window, from another terminal (/loop makes the loops and shows this board in that window).
@@ -430,7 +432,7 @@ if (opts.folder || opts.cwd !== process.cwd()) { try { process.chdir(opts.cwd); 
 // (saved-services.mjs seedCopy); a run of hearth -p keeps the home it was given as it is.
 if (!opts.print) {
   const { seedCopy } = await import('./app/saved-services.mjs');
-  if (seedCopy()) process.env.AGENTIC_SEEDED = '1';
+  if (seedCopy()) process.env.HEARTH_CODE_SEEDED = '1';
 }
 // The model picked last time (kept by /model) — the edited copy included,
 // when its file and manifest are still there.
@@ -442,7 +444,7 @@ if (opts.print) {
   if (opts.loopEvents) {
     const { loopIO } = await import('./app/loop-run.mjs');
     let spec = {};
-    try { spec = JSON.parse(process.env.AGENTIC_LOOP_SPEC ?? '{}'); } catch { /* no message: said below */ }
+    try { spec = JSON.parse(process.env.HEARTH_CODE_LOOP_SPEC ?? '{}'); } catch { /* no message: said below */ }
     opts.prompt = spec.prompt;
     const { modeOf } = await import('./agent/permissions.mjs');
     const mode = modeOf(opts.mode) ?? 'ask';
@@ -451,7 +453,7 @@ if (opts.print) {
     if (spec.resume) { try { loop.resume = JSON.parse((await import('node:fs')).readFileSync(spec.resume, 'utf8')).messages ?? null; } catch { /* starts fresh: said by the run's first note */ } }
     // Its copies for undo (rewind.mjs): one session a loop, kept apart from the window's own. Each message
     // of the run is a point; the window puts back from the first to the last (loops.mjs undo).
-    if (spec.rewind && process.env.AGENTIC_REWIND !== 'off') {
+    if (spec.rewind && process.env.HEARTH_CODE_REWIND !== 'off') {
       const { Rewind } = await import('./app/rewind.mjs');
       const rw = new Rewind({ home: HOME, session: String(spec.rewind) });
       const finish = rw.finish.bind(rw);
@@ -518,7 +520,7 @@ if (opts.print) {
     // A web run (terminal/src/web/runner.mjs): its side jobs (summaries, the second look, Stays on task) go to
     // the admin's Helper model through the same gateway. A window sets its helpers from /subagents instead
     // (app-panels.mjs); other runs of hearth -p keep doing them on the main model.
-    if (process.env.AGENTIC_WEB_RUN === '1' && settings.webHelper?.model && remote.model.remote?.ollama) {
+    if (process.env.HEARTH_CODE_WEB_RUN === '1' && settings.webHelper?.model && remote.model.remote?.ollama) {
       const { ollamaModel } = await import('../../models/index.mjs');
       const entry = await ollamaModel({ url: remote.url, model: settings.webHelper.model }).catch(() => null);
       helperJobs = { side: { on: true, model: settings.webHelper.model, entry } };
@@ -581,9 +583,9 @@ if (opts.print) {
       thinking: opts.thinking ?? settings.thinking ?? model.thinkingDefault ?? true, effort: opts.effort ?? settings.effort, autoApprove: !!opts.yes, flows: opts.flows, slots, warm: !!slots, limits,
       // What you saved with /permissions: commands that run without asking, and the ones that never run.
       permissions: (dir) => rulesFor(dir),
-      // The context helpers: as /helpers left them (AGENTIC_HELPERS wins).
+      // The context helpers: as /helpers left them (HEARTH_CODE_HELPERS wins).
       helpers: helpersFrom(settings),
-      // Who decides (--way, else AGENTIC_WAY, else /effort's row in limits) and the hooks /hooks left on.
+      // Who decides (--way, else HEARTH_CODE_WAY, else /effort's row in limits) and the hooks /hooks left on.
       way: opts.way, hooks: hooksFrom(settings), lean: opts.lean ?? leanFrom(settings),
       // /remote's Clean up at: where a remote model's memory is cleaned up (0: when nearly full).
       workRoom: Number(settings.remoteCleanAt) || 0,
@@ -594,10 +596,10 @@ if (opts.print) {
       // Your MCP servers (/mcp): each tool asks, or --yes allows. A project's own servers run only
       // if you said yes to them in the app before: nobody is here to be asked.
       mcp: mcp?.hub ?? null,
-      // The design examples and the layout check: as /design left them (AGENTIC_DESIGN… wins).
+      // The design examples and the layout check: as /design left them (HEARTH_CODE_DESIGN… wins).
       design: settings.design ?? {},
       // The memory: facts brought back, and what the run taught saved before it ends.
-      // Saved only when Memory save is auto (or AGENTIC_MEMORY_SAVE=on): with "ask" nobody is here to be asked, and
+      // Saved only when Memory save is auto (or HEARTH_CODE_MEMORY_SAVE=on): with "ask" nobody is here to be asked, and
       // "off" is off (18 Nov 2026, the audit: hearth -p saved whatever the setting said).
       memory: memoryOn(settings) ? { save: saveModeOf(settings) === 'auto', claude: claudeOn(settings) ? settings.claudeNotes ?? true : false } : false,
       // hearth code's questions: asked on the terminal when there is one; otherwise unanswered.
@@ -611,10 +613,10 @@ if (opts.print) {
       // What the app read for it before its first step (the project map, the files a question names) ends " [app]".
       onEvent: loop ? loop.io.event : (type, ev) => { if (type === 'answer') { if (!printed) (opts.events ? process.stderr : process.stdout).write(`${String(ev.text ?? '').trim()}\n`); printed = true; return; } if (type === 'tool') process.stderr.write(`${ev.error ? '✗' : '⏺'} ${ev.label}(${ev.arg})${ev.given ? ' [app]' : ''}\n`); if (type === 'note') process.stderr.write(`· ${ev.text}\n`); if (type === 'queued' && ev?.why) process.stderr.write(`· in hearth's line: ${ev.why}${ev.ahead ? ` (${ev.ahead} ahead)` : ''}\n`); if (type === 'busy' && ev?.task) process.stderr.write(`· ${ev.task}\n`); },
     });
-    // AGENTIC_TRANSCRIPT=<file>: the whole conversation and every step, for a measurement that scores a run
+    // HEARTH_CODE_TRANSCRIPT=<file>: the whole conversation and every step, for a measurement that scores a run
     // (models/evals/tools/follow-through-replay.mjs). Nothing is written without it.
-    if (process.env.AGENTIC_TRANSCRIPT) {
-      try { (await import('node:fs')).writeFileSync(process.env.AGENTIC_TRANSCRIPT, JSON.stringify({ reason: r.reason, secs: r.secs, steps: r.steps, outTokens: r.outTokens, asked: r.asked, finalText: r.finalText, messages: r.messages, log: r.log })); } catch (e) { process.stderr.write(`· the transcript was not written: ${e.message}\n`); }
+    if (process.env.HEARTH_CODE_TRANSCRIPT) {
+      try { (await import('node:fs')).writeFileSync(process.env.HEARTH_CODE_TRANSCRIPT, JSON.stringify({ reason: r.reason, secs: r.secs, steps: r.steps, outTokens: r.outTokens, asked: r.asked, finalText: r.finalText, messages: r.messages, log: r.log })); } catch (e) { process.stderr.write(`· the transcript was not written: ${e.message}\n`); }
     }
     if (loop) {
       // What it cost on a paid service, and its copies for undo with the files it changed (its own, not another's).
@@ -647,7 +649,7 @@ if (opts.print) {
   // Its own window (12 Oct 2026, the owner's pick: a Mac window in the terminal's place, Tauri): the window server
   // runs this app in a pretend terminal and the window draws it (terminal/src/window/). Not with --terminal, over
   // SSH, inside a session or the window's own copy, or where the window is not built.
-  if (!process.env.AGENTIC_WINDOW_CHILD && !process.env.AGENTIC_IN_HOST && process.stdout.isTTY) {
+  if (!process.env.HEARTH_CODE_WINDOW_CHILD && !process.env.HEARTH_CODE_IN_HOST && process.stdout.isTTY) {
     // The window starts on its own (openWindowFree), so this Terminal can be closed while it stays open.
     const { windowWanted, openWindowFree } = await import('./window/server.mjs');
     if (windowWanted(opts)) {
@@ -659,7 +661,7 @@ if (opts.print) {
   }
   // The app runs in a background session and this window shows it (app/sessions.mjs), so
   // ctrl+b can leave it running. Not inside a session already, and not where this Bun cannot.
-  if (!process.env.AGENTIC_IN_HOST && process.stdout.isTTY) {
+  if (!process.env.HEARTH_CODE_IN_HOST && process.stdout.isTTY) {
     const { sessionsOn, hostThisWindow } = await import('./app/sessions.mjs');
     if (sessionsOn()) {
       // The window can jump to another Mac's sessions and come back (/jumptomac, door.mjs).
@@ -680,7 +682,7 @@ if (opts.print) {
     opts.picked = true;
     process.chdir(at);
     // In a background session, its list shows the folder picked.
-    if (process.env.AGENTIC_IN_HOST) { const { noteFolder } = await import('./app/sessions.mjs'); noteFolder(process.env.AGENTIC_IN_HOST, at); }
+    if (process.env.HEARTH_CODE_IN_HOST) { const { noteFolder } = await import('./app/sessions.mjs'); noteFolder(process.env.HEARTH_CODE_IN_HOST, at); }
   }
   // Step 1, before anything in the folder is read: the safety check.
   if (!(await ensureTrusted(opts.cwd))) process.exit(0);
@@ -701,7 +703,7 @@ if (opts.print) {
     ];
     opts.start = { notes: names, git, also, recent: listSessions(opts.cwd) };
     // The page's other parts, each left out when it cannot be read: the app's newest changes (its own
-    // git history; AGENTIC_NEWS=off leaves them out, as the app's tests do: they would change with
+    // git history; HEARTH_CODE_NEWS=off leaves them out, as the app's tests do: they would change with
     // every commit), the folders you worked in (the others listed from your home folder), the facts
     // the memory holds, and the sessions running in the background with no window on them.
     const { homedir } = await import('node:os');
@@ -709,7 +711,7 @@ if (opts.print) {
     try {
       const { findRepo, runGit } = await import('./app/update.mjs');
       const repo = findRepo();
-      const log = repo && !/^(off|0|false|no)$/i.test(process.env.AGENTIC_NEWS ?? '') ? await runGit(repo, ['log', '-5', '--format=%cI%x09%s'], { timeout: 1500 }) : null;
+      const log = repo && !/^(off|0|false|no)$/i.test(process.env.HEARTH_CODE_NEWS ?? '') ? await runGit(repo, ['log', '-5', '--format=%cI%x09%s'], { timeout: 1500 }) : null;
       if (log?.ok) opts.start.news = log.out.split('\n').filter(Boolean).map((l) => { const [at, ...text] = l.split('\t'); return { at, text: text.join('\t') }; });
     } catch {}
     try {
@@ -727,7 +729,7 @@ if (opts.print) {
     }
     try {
       const { listBackground } = await import('./app/sessions.mjs');
-      opts.start.running = listBackground().filter((r) => r.name !== process.env.AGENTIC_IN_HOST && !r.viewers).map((r) => ({ name: r.name, folder: tilde(r.folder ?? '') }));
+      opts.start.running = listBackground().filter((r) => r.name !== process.env.HEARTH_CODE_IN_HOST && !r.viewers).map((r) => ({ name: r.name, folder: tilde(r.folder ?? '') }));
     } catch {}
     opts.loaded = [
       names.join(' + ') || 'no AGENTS.md',
@@ -758,8 +760,8 @@ if (opts.print) {
   let restartArgs = null;
   // incrementalRendering (Ink writes only the lines that changed): tried on 3 Oct 2026 for /agents'
   // 58-row tree, it broke the full-window switch and a question's prompt in the app tests, so it is
-  // off unless AGENTIC_INCREMENTAL=on; the tree moves at 8 frames a second without it.
-  const incremental = (process.env.AGENTIC_INCREMENTAL ?? 'off') === 'on';
+  // off unless HEARTH_CODE_INCREMENTAL=on; the tree moves at 8 frames a second without it.
+  const incremental = (process.env.HEARTH_CODE_INCREMENTAL ?? 'off') === 'on';
   // A promise that failed with nobody waiting for it ends a Bun program, and the window with it, its model left loaded
   // (the audit of 18 Nov 2026): written to <home>/logs/app-errors.log instead, and the window goes on.
   process.on('unhandledRejection', (e) => { import('./app/store.mjs').then((st) => st.logAppError('unhandled rejection', e)).catch(() => {}); });
@@ -775,7 +777,7 @@ if (opts.print) {
   // ends: a host that stopped, a harness done with it). The app closes as on quit, and should that take more
   // than a few seconds (a save waiting on a model, a server that will not stop), it ends anyway. Until 10 Oct
   // 2026 nothing bounded it: one day's test runs left 101 apps whose terminals had gone, 2.9 GB of memory.
-  const gone = () => { bye(); setTimeout(() => process.exit(0), Number(process.env.AGENTIC_HANGUP_GRACE_MS) || 5000).unref(); };
+  const gone = () => { bye(); setTimeout(() => process.exit(0), Number(process.env.HEARTH_CODE_HANGUP_GRACE_MS) || 5000).unref(); };
   process.on('SIGHUP', gone);
   process.stdin.on('end', gone);
   await instance.waitUntilExit();

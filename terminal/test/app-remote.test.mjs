@@ -26,7 +26,7 @@ const down = (n) => Array.from({ length: n }, () => [{ key: 'down' }, { sleep: 7
 const up = (n) => Array.from({ length: n }, () => [{ key: 'up' }, { sleep: 70 }]).flat();
 const right = (n) => Array.from({ length: n }, () => [{ key: 'right' }, { sleep: 80 }]).flat();
 // No key from the shell running the tests stands in for the ones typed here.
-const NO_ENV_KEYS = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
+const NO_ENV_KEYS = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
 // A row of the form on the screen (its label at the start of a line in the box).
 const hasRow = (screen, label) => new RegExp(`│ [ ❯] ${label}\\s`).test(screen);
 
@@ -92,7 +92,7 @@ test('a remote saved as on is used from the start: nothing loads on this Mac, th
   const remote = await startFakeServer([{ text: 'Straight to the remote.' }], { key: KEY, props: true });
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { use: true, address: '127.0.0.1', port: remote.port, connect: 'http', kind: 'llama', model: '', context: 0, key: true, keyEnd: '6789' } }));
   writeFileSync(join(base, 'home', 'remote-keys.json'), JSON.stringify({ default: KEY }), { mode: 0o600 });
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_REMOTE_KEYSTORE: 'file' }, args: ['--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file' }, args: ['--no-flows'], steps: [
     { wait: ON_REMOTE, ms: 20_000 }, { sleep: 200 }, { snapshot: 'on' },
     { type: 'hi' }, { key: 'enter' }, { wait: 'Straight to the remote.' },
     { type: '/model' }, { key: 'enter' }, { wait: 'Pick the model' }, { sleep: 150 }, { snapshot: 'model' }, { key: 'esc' },
@@ -112,7 +112,7 @@ test('a remote that does not answer at the start: nothing loads here; it says wh
   const port = free.address().port;
   await new Promise((ok) => free.close(ok));
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { use: true, address: '127.0.0.1', port, connect: 'http', kind: 'llama', model: '', context: 0, key: false, keyEnd: '' } }));
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_REMOTE_KEYSTORE: 'file' }, args: ['--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file' }, args: ['--no-flows'], steps: [
     { wait: 'The remote model is not answering', ms: 20_000 }, { sleep: 200 }, { snapshot: 'asked' },
     // 7 Dec 2026: the last choice opens /connections (its card opens this service's /remote form).
     { key: '3' }, { wait: 'Who does what' }, { sleep: 300 }, { snapshot: 'board' }, { key: 'enter' }, { wait: 'Remote model' }, { sleep: 150 }, { snapshot: 'form' }, { key: 'esc' }, { wait: 'Remote kept as it was.' },
@@ -135,7 +135,7 @@ test('the remote goes away in the middle: it tries to connect again once, then t
   const remote = await startFakeServer([{ text: 'First answer.' }], { key: KEY, props: true });
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { use: true, address: '127.0.0.1', port: remote.port, connect: 'http', kind: 'llama', model: '', context: 0, key: true, keyEnd: '6789' } }));
   writeFileSync(join(base, 'home', 'remote-keys.json'), JSON.stringify({ default: KEY }), { mode: 0o600 });
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_REMOTE_KEYSTORE: 'file' }, args: ['--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file' }, args: ['--no-flows'], steps: [
     { wait: ON_REMOTE, ms: 20_000 },
     { type: 'one' }, { key: 'enter' }, { wait: 'First answer.' }, { sleep: 300 },
     { fn: () => remote.kill() }, { sleep: 200 },
@@ -156,7 +156,7 @@ test('hearth -p follows /remote: the answer comes from the remote; --local would
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { use: true, address: '127.0.0.1', port: remote.port, connect: 'http', kind: 'llama', model: '', context: 0, key: true, keyEnd: '6789' } }));
   writeFileSync(join(base, 'home', 'remote-keys.json'), JSON.stringify({ default: KEY }), { mode: 0o600 });
   const cli = join(import.meta.dir, '..', 'src', 'cli.jsx');
-  const run = (args) => new Promise((ok) => { const p = Bun.spawn(['bun', cli, ...args], { cwd, env: { ...process.env, ...env, AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1' }, stdout: 'pipe', stderr: 'pipe' }); Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]).then(([out, err, code]) => ok({ out, err, code })); });
+  const run = (args) => new Promise((ok) => { const p = Bun.spawn(['bun', cli, ...args], { cwd, env: { ...process.env, ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1' }, stdout: 'pipe', stderr: 'pipe' }); Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]).then(([out, err, code]) => ok({ out, err, code })); });
   const r = await run(['-p', 'hello', '--no-flows']);
   expect(r.out.trim()).toBe('Printed from the remote.');
   expect(r.err).toContain(`· On the remote model: Qwen3.5 9B · 127.0.0.1:${remote.port}`);
@@ -176,7 +176,7 @@ test('hearth -p on an Ollama service: a model that can think thinks unless you s
     writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ thinking: false, remote: { ...r0, model, use: true, ...(tuned ? { tuned } : {}) } }));
     const before = srv.chats().length;
     // A question, not a greeting: small talk on a service is answered with no thinking (27 Oct 2026, remote.test.mjs).
-    const p = Bun.spawn(['bun', cli, '-p', 'what is 2 + 2?', '--no-flows', ...args], { cwd, env: { ...process.env, ...env, AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1' }, stdout: 'pipe', stderr: 'pipe' });
+    const p = Bun.spawn(['bun', cli, '-p', 'what is 2 + 2?', '--no-flows', ...args], { cwd, env: { ...process.env, ...env, HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1' }, stdout: 'pipe', stderr: 'pipe' });
     await p.exited;
     return srv.chats().slice(before).filter((c) => c.stream)[0]?.think;
   };

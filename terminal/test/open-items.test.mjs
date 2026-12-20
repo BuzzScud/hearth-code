@@ -23,7 +23,7 @@ import { startFakeServer } from './fake-server.mjs';
 
 const model = MODELS[DEFAULT_MODEL];
 const dir = (files) => {
-  const d = mkdtempSync(join(tmpdir(), 'agentic-open-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-open-'));
   for (const [name, text] of Object.entries(files)) writeFileSync(join(d, name), text);
   return d;
 };
@@ -75,8 +75,8 @@ test.skipIf(needs('sandbox', sandboxAvailable))('commands cannot read the home f
   expect((await runCommand('ls "$HOME"/Documents; ls ~$USER/Library', { cwd })).lines.join('\n')).not.toMatch(/^\w+\.\w+$/m);
   // Writing into the home folder: tried against a home of the test's own (18 Nov 2026: the probe was aimed at the
   // real home folder, and a fence that failed would have left a file there), through the same fence a command gets.
-  const fakeHome = mkdtempSync(join(tmpdir(), 'agentic-fence-home-'));
-  const probe = join(fakeHome, `agentic-fence-probe-${process.pid}.txt`);
+  const fakeHome = mkdtempSync(join(tmpdir(), 'hearth-code-fence-home-'));
+  const probe = join(fakeHome, `hearth-code-fence-probe-${process.pid}.txt`);
   spawnSync(SANDBOX_EXEC, ['-p', sandboxProfile(cwd, { home: fakeHome }), '/bin/zsh', '-c', `echo x > '${probe}'`], { cwd, timeout: 20_000 });
   expect(existsSync(probe)).toBe(false);
   spawnSync('/bin/zsh', ['-c', `echo x > '${probe}'`], { timeout: 20_000 });

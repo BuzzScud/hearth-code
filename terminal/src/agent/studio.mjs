@@ -6,7 +6,7 @@
 // page's classes into the page itself, so it still opens with a double-click and
 // no internet (30 Sep 2026: "a design studio folder that contains designs and
 // styles and ui components like preline.co").
-//   where     `docs/private/design studio/` (AGENTIC_STUDIO_DIR names another):
+//   where     `docs/private/design studio/` (HEARTH_CODE_STUDIO_DIR names another):
 //             styles/theme.css (the colours, type and corners, light and dark) and
 //             components/<kind>/<name>.html, one piece each
 //   a piece   an .html fragment that starts with a comment: "# Name", "- For:",
@@ -24,7 +24,7 @@
 //             has only the user's colours, so a stock colour (bg-blue-500) draws
 //             nothing and is sent back to be swapped. Read shows that line folded
 //             (hideBuilt), so the model never reads or edits the built CSS
-//   switch    settings.json "design": { studio }, AGENTIC_STUDIO (on|off), /design studio [on|off]
+//   switch    settings.json "design": { studio }, HEARTH_CODE_STUDIO (on|off), /design studio [on|off]
 import { existsSync, readdirSync, readFileSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep, relative, isAbsolute, dirname } from 'node:path';
@@ -48,7 +48,7 @@ const MIN_CLASSES = 5;
 export function ensureStudioDir() {
   const have = studioDir();
   if (have) return have;
-  if (process.env.AGENTIC_STUDIO_DIR) return null;
+  if (process.env.HEARTH_CODE_STUDIO_DIR) return null;
   const own = findPrivateDir();
   if (!own) return null;
   const d = join(own, FOLDER);
@@ -57,7 +57,7 @@ export function ensureStudioDir() {
 }
 
 export function studioDir() {
-  const named = process.env.AGENTIC_STUDIO_DIR;
+  const named = process.env.HEARTH_CODE_STUDIO_DIR;
   if (named) return existsSync(named) ? resolve(named) : null;
   const own = findPrivateDir();
   const d = own ? join(own, FOLDER) : null;
@@ -317,7 +317,7 @@ export async function checkPiece(text, { dir = studioDir(), theme = readTheme(di
   const { body, name } = parsePiece(text);
   const page = `<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name.replace(/[<&]/g, '')}</title></head>\n<body class="min-h-screen bg-paper text-ink font-sans antialiased">\n<main class="mx-auto max-w-6xl p-4 sm:p-8">\n${body}\n</main>\n</body>\n</html>\n`;
   const built = await buildStyles(page, { theme, force: true });
-  const box = mkdtempSync(join(tmpdir(), 'agentic-piece-'));
+  const box = mkdtempSync(join(tmpdir(), 'hearth-code-piece-'));
   try {
     const f = join(box, 'piece.html');
     writeFileSync(f, built.html ?? page);
@@ -351,12 +351,12 @@ export function realBuilt(oldText, before) {
 }
 
 // Where the tailwindcss package is: beside this source, or in the copy of GitHub's main the app was
-// built from (AGENTIC_BUILD), or in the repo the launcher names (the built app runs from elsewhere).
+// built from (HEARTH_CODE_BUILD), or in the repo the launcher names (the built app runs from elsewhere).
 function tailwindDir() {
   const tries = [];
   try { tries.push(dirname(createRequire(import.meta.url).resolve('tailwindcss/package.json'))); } catch {}
-  if (process.env.AGENTIC_BUILD) tries.push(join(process.env.AGENTIC_BUILD, 'node_modules', 'tailwindcss'));
-  const repo = process.env.AGENTIC_REPO;
+  if (process.env.HEARTH_CODE_BUILD) tries.push(join(process.env.HEARTH_CODE_BUILD, 'node_modules', 'tailwindcss'));
+  const repo = process.env.HEARTH_CODE_REPO;
   if (repo) tries.push(join(repo, 'node_modules', 'tailwindcss'), join(mainFolder(repo), 'node_modules', 'tailwindcss'));
   try { tries.push(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'node_modules', 'tailwindcss')); } catch {}
   return tries.find((d) => existsSync(join(d, 'index.css'))) ?? null;

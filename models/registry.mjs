@@ -1,23 +1,38 @@
 // The models hearth code can run (one folder each), and where their files
-// live on this Mac (~/.agentic-coder).
+// live on this Mac (~/.hearth-code).
 import { homedir, tmpdir } from 'node:os';
-import { statSync, mkdtempSync } from 'node:fs';
+import { statSync, mkdtempSync, lstatSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-// The state folder: ~/.agentic-coder. AGENTIC_HOME overrides.
-const NEW_HOME = join(homedir(), '.agentic-coder');
-const CHOSEN = process.env.AGENTIC_HOME ?? NEW_HOME;
+// The state folder: ~/.hearth-code. HEARTH_CODE_HOME overrides (AGENTIC_HOME, its name until 20 Dec 2026, too).
+// It was ~/.agentic-coder until then (the app was Agentic Coder). The app moves it as it starts and leaves the old name
+// as a link (terminal/src/start-names.mjs); this part never moves it (a test run, a bench or a check is not the app
+// starting), and until the app has, it uses ~/.agentic-coder where that is still the real folder, so nothing is written
+// to a second, empty ~/.hearth-code. terminal/src/old-names.mjs stateHome is the same for the app.
+export function stateHome(home = homedir()) {
+  const now = join(home, '.hearth-code');
+  try {
+    lstatSync(now);
+    return now;
+  } catch {}
+  try {
+    if (lstatSync(join(home, '.agentic-coder')).isDirectory()) return join(home, '.agentic-coder');
+  } catch {}
+  return now;
+}
+const NEW_HOME = stateHome();
+const CHOSEN = process.env.HEARTH_CODE_HOME ?? process.env.AGENTIC_HOME ?? NEW_HOME;
 // Inside a test run (bun test sets NODE_ENV=test, and its children keep it) the home is never the real
 // one, whatever the order the files load in: a throwaway takes its place (3 Oct 2026: a test file run
 // after another in one process deleted the real settings.json). terminal/test/test-env.mjs gives every
 // test process its own throwaway first, so this is the last line, not the usual one.
-export const HOME = process.env.NODE_ENV === 'test' && resolve(CHOSEN) === NEW_HOME ? mkdtempSync(join(tmpdir(), 'agentic-test-home-')) : CHOSEN;
-// Your own home, whatever AGENTIC_HOME says: a copy of the app with a home of its own (a test, a preview, a
+export const HOME = process.env.NODE_ENV === 'test' && resolve(CHOSEN) === NEW_HOME ? mkdtempSync(join(tmpdir(), 'hearth-code-test-home-')) : CHOSEN;
+// Your own home, whatever HEARTH_CODE_HOME says: a copy of the app with a home of its own (a test, a preview, a
 // worktree's try-out) is not you, and keeps its keys to itself (runtime/remote.mjs keyStore, 12 Oct 2026).
 export const REAL_HOME = NEW_HOME;
 export const isRealHome = (home = HOME) => resolve(home) === NEW_HOME;
 // The model servers (engines) hearth code builds from source, one folder
-// each under ~/.agentic-coder/engine/<tag>, so a new build never replaces the
+// each under ~/.hearth-code/engine/<tag>, so a new build never replaces the
 // one in use (models/runtime/engine). A model names the one it runs on
 // (`engine` in its model.mjs); one that names none runs on DEFAULT_ENGINE.
 //   official: llama.cpp's own release, as Google's guide for Gemma 4 asks.
@@ -29,7 +44,7 @@ export const isRealHome = (home = HOME) => resolve(home) === NEW_HOME;
 //             its folder, mlx 0.32.0 and the model's runtime, crystal_runtime 2.0.0), with
 //             models/runtime/mlx/mlx-server.py in llama-server's place. Bonsai 2 27B
 //             ConstantKV runs only there. `hearth setup --model constantkv` makes it.
-// AGENTIC_ENGINE=official|prism runs everything on one (a comparison, or a way
+// HEARTH_CODE_ENGINE=official|prism runs everything on one (a comparison, or a way
 // back), except a model only one engine runs (engineOnly in its model.mjs).
 export const ENGINES = {
   official: { id: 'official', tag: 'llama-v0.5.0-7fe450e', repo: 'https://github.com/ggml-org/llama.cpp.git', commit: '7fe450e19305b828c199d602c23a8337aaa1f03b', patch: false },
@@ -45,7 +60,7 @@ export const ENGINES = {
 // with Gemma's two speed helpers ~5% faster than the official v0.5.0 (16.7 vs
 // 15.9 words/s; models/gemma-4-12b/results/engine-compare-2026-09-28).
 export const DEFAULT_ENGINE = 'prism';
-export const engineOf = (m) => (m?.engineOnly && ENGINES[m.engine]) || (ENGINES[process.env.AGENTIC_ENGINE] ?? ENGINES[m?.engine] ?? ENGINES[DEFAULT_ENGINE]);
+export const engineOf = (m) => (m?.engineOnly && ENGINES[m.engine]) || (ENGINES[process.env.HEARTH_CODE_ENGINE] ?? ENGINES[m?.engine] ?? ENGINES[DEFAULT_ENGINE]);
 // The program a model's server is started with: llama-server, or for an MLX model its engine's Python
 // (which runs models/runtime/mlx/mlx-server.py).
 export const serverBinOf = (m) => (engineOf(m).python ? join(HOME, 'engine', engineOf(m).tag, 'venv', 'bin', 'python') : join(HOME, 'engine', engineOf(m).tag, 'llama-server'));

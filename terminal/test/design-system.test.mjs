@@ -8,8 +8,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const CARDS = mkdtempSync(join(tmpdir(), 'agentic-design-system-'));
-process.env.AGENTIC_DESIGN_DIR = CARDS;
+const CARDS = mkdtempSync(join(tmpdir(), 'hearth-code-design-system-'));
+process.env.HEARTH_CODE_DESIGN_DIR = CARDS;
 const DS = await import('../src/agent/design-system.mjs');
 const { lookFromDesignMd } = await import('../src/agent/library.mjs');
 const { scoresOf, RUBRIC } = await import('../src/agent/helper-models.mjs');
@@ -79,14 +79,14 @@ test('the kind of page a request asks for: the earliest word, the longer at one 
 });
 
 test("the look: a project's DESIGN.md wins, with the user's rules and not their colours; else the user's own; never a stray file", () => {
-  const plain = mkdtempSync(join(tmpdir(), 'agentic-ds-plain-'));
+  const plain = mkdtempSync(join(tmpdir(), 'hearth-code-ds-plain-'));
   const yours = DS.lookFor(plain);
   expect(yours).toMatchObject({ from: 'yours' });
   expect(yours.look.colours ?? yours.look.c ?? yours.look).toBeTruthy();
   const note = DS.lookNote(yours, { cwd: plain });
   expect(note).toStartWith('[Look · your DESIGN.md · DESIGN/DESIGN.md');
   expect(note).toContain('#1f66bd');
-  const project = mkdtempSync(join(tmpdir(), 'agentic-ds-project-'));
+  const project = mkdtempSync(join(tmpdir(), 'hearth-code-ds-project-'));
   mkdirSync(join(project, 'docs'));
   writeFileSync(join(project, 'docs', 'DESIGN.md'), YOURS.replace('#1f66bd', '#7c3aed').replace('"Your look"', '"Shop"'));
   const own = DS.lookFor(project);
@@ -101,7 +101,7 @@ test("the look: a project's DESIGN.md wins, with the user's rules and not their 
 });
 
 test('/design init: a DESIGN.md from the styles a project already has, read back as its look; written once; none without styles', () => {
-  const p = mkdtempSync(join(tmpdir(), 'agentic-ds-init-'));
+  const p = mkdtempSync(join(tmpdir(), 'hearth-code-ds-init-'));
   mkdirSync(join(p, 'src'));
   mkdirSync(join(p, 'node_modules', 'x'), { recursive: true });
   writeFileSync(join(p, 'node_modules', 'x', 'skip.css'), ':root { --bg: #ff0000; }');
@@ -126,13 +126,13 @@ h1 { font-size: 28px; } h2 { font-size: 20px; } small { font-size: 12px; } .btn 
   expect(JSON.stringify(look)).toContain('#0f766e');
   expect(DS.writeDesignMd(p)).toEqual({ exists: join(p, 'DESIGN.md') });
   expect(DS.lookFor(p)).toMatchObject({ from: 'project' });
-  expect(DS.writeDesignMd(mkdtempSync(join(tmpdir(), 'agentic-ds-none-')))).toEqual({ none: true });
+  expect(DS.writeDesignMd(mkdtempSync(join(tmpdir(), 'hearth-code-ds-none-')))).toEqual({ none: true });
   // Offered once a project; a project's own page made this message is not a style of its own.
-  const home = mkdtempSync(join(tmpdir(), 'agentic-ds-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-ds-home-'));
   expect(DS.offeredBefore(home, p)).toBe(false);
   DS.markOffered(home, p, 'no');
   expect(DS.offeredBefore(home, p)).toBe(true);
-  const fresh = mkdtempSync(join(tmpdir(), 'agentic-ds-fresh-'));
+  const fresh = mkdtempSync(join(tmpdir(), 'hearth-code-ds-fresh-'));
   writeFileSync(join(fresh, 'page.html'), '<style>body{color:#111}</style>');
   expect(DS.hasStylesOf(fresh, ['page.html'])).toBe(false);
   expect(DS.hasStylesOf(fresh, [])).toBe(true);
@@ -197,7 +197,7 @@ test('the bank: the page of the kind asked for, as its outline and a skeleton cu
 });
 
 test('what a page request gets, in order: the look, the guide, the whole page; a small model gets the same, shorter', () => {
-  const plain = mkdtempSync(join(tmpdir(), 'agentic-ds-notes-'));
+  const plain = mkdtempSync(join(tmpdir(), 'hearth-code-ds-notes-'));
   const big = DS.systemNotes('a trading dashboard with positions', { cwd: plain, ctx: 262144 });
   expect(big.names).toEqual(['your DESIGN.md', 'the design guide', 'bank/trading-desk']);
   const at = (s) => big.text.indexOf(s);
@@ -228,7 +228,7 @@ test('a style the request names takes the look\'s place, with the user\'s rules;
   expect(note).toContain('Pages in this style: https://example.com/mag');
   expect(note).toContain('[Your rules · DESIGN/DESIGN.md: they hold in every style]\n- Never scroll sideways.');
   expect(note).not.toContain('name: "Editorial"'); // the front matter is the program's, not the model's
-  const plain = mkdtempSync(join(tmpdir(), 'agentic-ds-style-'));
+  const plain = mkdtempSync(join(tmpdir(), 'hearth-code-ds-style-'));
   const sys = DS.systemNotes('an editorial landing page', { cwd: plain, ctx: 262144 });
   expect(sys.names[0]).toBe('style/editorial');
   expect(sys.text).not.toContain('[Look ·');
@@ -242,7 +242,7 @@ test('"Not quite" kept as a rule: under Your rules in the user\'s DESIGN.md, onc
   const text = readFileSync(join(CARDS, 'DESIGN.md'), 'utf8');
   expect(text.match(/Cards never wider than 440 px/g)).toHaveLength(1);
   expect(DS.mdSection(text, 'Your rules').split('\n')).toEqual(['- Never scroll sideways.', "- No thin coloured stripe on a card's edge.", '- Cards never wider than 440 px']);
-  const other = mkdtempSync(join(tmpdir(), 'agentic-ds-rules-'));
+  const other = mkdtempSync(join(tmpdir(), 'hearth-code-ds-rules-'));
   writeFileSync(join(other, 'DESIGN.md'), '# Look\n\n## Colors\nBlue.\n');
   DS.addRule('No emoji as icons', other);
   expect(readFileSync(join(other, 'DESIGN.md'), 'utf8')).toBe('# Look\n\n## Colors\nBlue.\n\n## Your rules\n- No emoji as icons\n');
@@ -260,7 +260,7 @@ test('the four-way look, scored: six points 1-5, what is 3 or less goes back wit
 });
 
 test.skipIf(needs('chrome', findChrome))('the page four ways in one picture: desktop and phone, light above dark, each named', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-ds-pic-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-ds-pic-'));
   const abs = join(dir, 'page.html');
   writeFileSync(abs, '<!doctype html><html><head><meta charset="utf-8"><style>:root{color-scheme:light dark}body{margin:0;font:16px sans-serif;background:#fff;color:#111}@media (prefers-color-scheme: dark){body{background:#111;color:#eee}}</style></head><body><h1>Hello</h1></body></html>');
   const r = await pagePictures(abs);

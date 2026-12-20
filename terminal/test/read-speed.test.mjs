@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const home = mkdtempSync(join(tmpdir(), 'ac-read-speed-'));
-process.env.AGENTIC_HOME = home;
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME = home;
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { savedReadSpeed, saveReadSpeed } = await import('../src/agent/read-speed.mjs');
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 

@@ -5,7 +5,7 @@
 //   - A server started as a program runs in the project folder with a clean environment (PATH,
 //     HOME and the like, plus what its settings give it), behind the same fence the model's
 //     commands run in (sandbox.mjs), with the internet and local services opened as /mcp says.
-//     What it prints to its error stream goes to ~/.agentic-coder/logs/mcp-<name>.log.
+//     What it prints to its error stream goes to ~/.hearth-code/logs/mcp-<name>.log.
 //   - A server at an address is reached over Streamable HTTP (the older HTTP + SSE way when it
 //     only speaks that), with its key in a header, or signed in (mcp-auth.mjs).
 //   - Both protocol eras: 2026-07-28 (no hello, every request carries its version) is tried
@@ -24,7 +24,7 @@ import { preparedImage } from './media.mjs';
 import { discoveryFetch } from './mcp-discovery.mjs';
 import { noted } from '../quiet.mjs';
 
-const CLIENT_INFO = { name: 'agentic-coder', version: '0.1.0' };
+const CLIENT_INFO = { name: 'hearth-code', version: '0.1.0' };
 // How long a server may take to start and list its tools, and one call to finish.
 const START_MS = 30_000;
 const CALL_MS = 120_000;

@@ -20,7 +20,7 @@ import { HOME } from '../../models/index.mjs';
 // for), and a helper's report with its task, its steps, its time and what it did, so its row says them and opens to them
 test('the window gets what the memory read read, and a helper report with its task, steps, time and what it did', () => {
   const cmd = 'cat ~/.agentic/memory/facts/*.md .agentic/memory/facts/*.md; cat NOTES/MAP.md';
-  const o = stepView({ key: 'o', type: 'tool', label: 'Reading all memory files', arg: cmd, given: true, view: { kind: 'opening', title: 'Reading all memory files', command: cmd, lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"], content: 'Agentic Coder read these for you.' } });
+  const o = stepView({ key: 'o', type: 'tool', label: 'Reading all memory files', arg: cmd, given: true, view: { kind: 'opening', title: 'Reading all memory files', command: cmd, lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"], content: 'hearth code read these for you.' } });
   expect(o).toMatchObject({ k: 'opening', title: 'Reading all memory files', lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"] });
   const a = stepView({ key: 'a', type: 'tool', label: 'Explore', arg: 'where it is, handed to a helper first', given: true, view: { kind: 'agent', steps: 21, secs: 12.5, reason: 'done', content: '⏺ Search(run)\n⏺ Read(src/a.mjs)\n\nIt is in a.mjs:1.' } });
   expect(a).toMatchObject({ k: 'agent', label: 'Explore', task: 'where it is, handed to a helper first', steps: 21, reason: 'done', ms: 12500 });
@@ -78,19 +78,19 @@ test("the conversation as the window draws it: the app's own grouping, colours b
 
 test('coding opens the window only on a Mac with it built, never with --terminal, -p, over SSH, in tmux or in the tests', () => {
   const dir = mkdtempSync(join(tmpdir(), 'window-app-'));
-  const app = join(dir, 'agentic-coder-window');
+  const app = join(dir, 'hearth-code-window');
   writeFileSync(app, '');
-  const env = { AGENTIC_WINDOW_APP: app };
+  const env = { HEARTH_CODE_WINDOW_APP: app };
   const mac = process.platform === 'darwin';
   expect(windowWanted({}, env)).toBe(mac);
   expect(windowWanted({ terminal: true }, env)).toBe(false);
   expect(windowWanted({ print: true }, env)).toBe(false);
   expect(windowWanted({ bg: true }, env)).toBe(false);
-  expect(windowWanted({}, { ...env, AGENTIC_WINDOW: 'off' })).toBe(false);
+  expect(windowWanted({}, { ...env, HEARTH_CODE_WINDOW: 'off' })).toBe(false);
   expect(windowWanted({}, { ...env, SSH_TTY: '/dev/ttys001' })).toBe(false);
   expect(windowWanted({}, { ...env, TMUX: '/tmp/tmux' })).toBe(false);
   expect(windowWanted({}, { ...env, NODE_ENV: 'test' })).toBe(false);
-  expect(windowWanted({}, { AGENTIC_WINDOW_APP: join(dir, 'not-there'), HOME: dir })).toBe(false);
+  expect(windowWanted({}, { HEARTH_CODE_WINDOW_APP: join(dir, 'not-there'), HOME: dir })).toBe(false);
 });
 
 test('coding in a terminal starts the window on its own (detached), so that Terminal can be closed', () => {
@@ -275,7 +275,7 @@ test('the window\'s clicks place the cursor and copy a highlight: act cursor mov
   const dir = mkdtempSync(join(tmpdir(), 'window-cursor-'));
   const path = join(dir, 'b.sock');
   const clip = join(dir, 'clipboard.txt');
-  process.env.AGENTIC_CLIPBOARD = clip;
+  process.env.HEARTH_CODE_CLIPBOARD = clip;
   let conn = null;
   const srv = net.createServer((s) => { conn = s; });
   await new Promise((r) => srv.listen(path, r));
@@ -296,7 +296,7 @@ test('the window\'s clicks place the cursor and copy a highlight: act cursor mov
   expect(readFileSync(clip, 'utf8')).toBe('Math.floor'); // the highlight, on the Mac clipboard
   act({ do: 'copy', text: '' }); await settle();
   expect(readFileSync(clip, 'utf8')).toBe('Math.floor'); // nothing selected: nothing copied
-  delete process.env.AGENTIC_CLIPBOARD;
+  delete process.env.HEARTH_CODE_CLIPBOARD;
   bridge.close();
   srv.close();
 });
@@ -439,11 +439,11 @@ test('the window\'s socket is the app\'s alone: once the bridge has it, nothing 
   writeFileSync(app, `
     const { windowBridge } = await import(${JSON.stringify(join(import.meta.dir, '..', 'src', 'window', 'bridge.mjs'))});
     // As the Bash tool and background jobs start one (tools/run.mjs): with a copy of process.env.
-    const child = Bun.spawnSync(['/bin/sh', '-c', 'printf %s "$AGENTIC_WINDOW_SOCK$AGENTIC_WINDOW_KEY"'], { env: { ...process.env } });
+    const child = Bun.spawnSync(['/bin/sh', '-c', 'printf %s "$HEARTH_CODE_WINDOW_SOCK$HEARTH_CODE_WINDOW_KEY"'], { env: { ...process.env } });
     console.log(JSON.stringify({ bridge: Boolean(windowBridge), child: String(child.stdout) }));
     windowBridge?.close();
   `);
-  const p = Bun.spawn([process.execPath, app], { env: { ...process.env, AGENTIC_WINDOW_SOCK: sock, AGENTIC_WINDOW_KEY: 'the-window-key' }, stdout: 'pipe', stderr: 'pipe' });
+  const p = Bun.spawn([process.execPath, app], { env: { ...process.env, HEARTH_CODE_WINDOW_SOCK: sock, HEARTH_CODE_WINDOW_KEY: 'the-window-key' }, stdout: 'pipe', stderr: 'pipe' });
   const out = await new Response(p.stdout).text();
   await p.exited;
   for (const c of got) c.destroy();
@@ -457,8 +457,8 @@ test('the window server: its page only with its key, the state passed on, keys p
   const stand = join(dir, 'stand-in.mjs');
   writeFileSync(stand, `
     import net from 'node:net';
-    const s = net.connect(process.env.AGENTIC_WINDOW_SOCK);
-    s.on('connect', () => s.write(JSON.stringify({ t: 'hi', key: process.env.AGENTIC_WINDOW_KEY }) + '\\n' + JSON.stringify({ t: 'state', now: Date.now(), order: ['a'], items: { a: { t: 'text', key: 'a', text: 'hi from the app' } }, mode: 'plan', modelName: 'Stand-in', input: { value: '', cursor: 0 }, live: { phase: 'idle' } }) + '\\n'));
+    const s = net.connect(process.env.HEARTH_CODE_WINDOW_SOCK);
+    s.on('connect', () => s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n' + JSON.stringify({ t: 'state', now: Date.now(), order: ['a'], items: { a: { t: 'text', key: 'a', text: 'hi from the app' } }, mode: 'plan', modelName: 'Stand-in', input: { value: '', cursor: 0 }, live: { phase: 'idle' } }) + '\\n'));
     process.stdin.setRawMode?.(true);
     process.stdin.on('data', (d) => { const t = String(d); if (t.includes('q')) process.exit(3); s.write(JSON.stringify({ t: 'typed', text: t }) + '\\n'); });
   `);
@@ -517,12 +517,12 @@ test('the window\'s keys are compared in the same time whatever they hold, and i
   expect([sameKey('abc', 'abd'), sameKey('abc', 'abcd'), sameKey(null, 'abc'), sameKey(undefined, undefined)]).toEqual([false, false, false, false]);
   const app = join(mkdtempSync(join(tmpdir(), 'window-app-')), 'hearth code Window.app');
   mkdirSync(join(app, 'Contents', 'MacOS'), { recursive: true });
-  const exe = join(app, 'Contents', 'MacOS', 'agentic-coder-window');
+  const exe = join(app, 'Contents', 'MacOS', 'hearth-code-window');
   writeFileSync(exe, '');
   expect(urlFromEnv(exe)).toBe(false); // no Info.plist: an older window, which takes --url
   writeFileSync(join(app, 'Contents', 'Info.plist'), '<plist><dict><key>CFBundleName</key><string>hearth code</string></dict></plist>');
   expect(urlFromEnv(exe)).toBe(false);
-  writeFileSync(join(app, 'Contents', 'Info.plist'), '<plist><dict><key>AgenticURLFromEnv</key>\n\t<true/></dict></plist>');
+  writeFileSync(join(app, 'Contents', 'Info.plist'), '<plist><dict><key>HearthCodeURLFromEnv</key>\n\t<true/></dict></plist>');
   expect(urlFromEnv(exe)).toBe(true);
 });
 
@@ -632,12 +632,12 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
   const stand = join(dir, 'stand-in.mjs');
   writeFileSync(stand, `
     import net from 'node:net';
-    const me = process.env.AGENTIC_WINDOW_SOCK.split('/').pop();
-    const s = net.connect(process.env.AGENTIC_WINDOW_SOCK);
+    const me = process.env.HEARTH_CODE_WINDOW_SOCK.split('/').pop();
+    const s = net.connect(process.env.HEARTH_CODE_WINDOW_SOCK);
     let n = 0, outcome = { end: null, fault: null };
     const say = (more) => s.write(JSON.stringify({ t: 'state', now: Date.now(), order: ['u'], items: { u: { t: 'user', key: 'u', text: 'hello from ' + me } }, live: { phase: 'idle' }, perm: null, outcome, ...more }) + '\\n');
     const ends = { d: 'done', e: 'error', s: 'interrupted' };
-    s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.AGENTIC_WINDOW_KEY }) + '\\n'); say({}); });
+    s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n'); say({}); });
     process.stdin.setRawMode?.(true);
     process.stdin.on('data', (d) => { const t = String(d); if (t.includes('q')) process.exit(5);
       if (t === 'a') say({ perm: { name: 'Ask', question: 'Which?' } }); else if (t === 'k') say({});

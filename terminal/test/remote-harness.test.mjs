@@ -7,8 +7,8 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-remote-harness-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-remote-harness-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent, leakedThinking } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { parseArgs } = await import('../src/agent/tools.mjs');
@@ -20,7 +20,7 @@ const local = MODELS[DEFAULT_MODEL];
 const remote = { ...local, remote: { model: 'big-coder' } };
 let proj;
 beforeEach(() => {
-  proj = mkdtempSync(join(tmpdir(), 'agentic-remote-harness-'));
+  proj = mkdtempSync(join(tmpdir(), 'hearth-code-remote-harness-'));
   writeFileSync(join(proj, 'a.txt'), 'alpha\n');
   writeFileSync(join(proj, 'b.txt'), 'beta\n');
 });
@@ -214,18 +214,18 @@ test('on an Ollama service each conversation starts with a line of its own, new 
   expect(a.conversation).not.toBe(before);
 });
 
-test('AGENTIC_OWN_START: on for every model of an Ollama service unless set; off for none; auto only for the kinds where the mixing was seen', async () => {
+test('HEARTH_CODE_OWN_START: on for every model of an Ollama service unless set; off for none; auto only for the kinds where the mixing was seen', async () => {
   const { ownStartOn, OWN_START_KINDS } = await import('../src/agent/client.mjs');
   const qwen = { ollama: true, family: 'qwen35moe', model: 'qwen3.6:35b' }, coder = { ollama: true, family: 'qwen3moe', model: 'qwen3-coder-next:latest' };
   expect(OWN_START_KINDS).toEqual(['qwen35moe']);
   for (const ep of [qwen, coder, { ollama: true }]) expect(ownStartOn(ep, {})).toBe(true); // as before the switch
-  expect([ownStartOn(qwen, { AGENTIC_OWN_START: 'on' }), ownStartOn(coder, { AGENTIC_OWN_START: 'ON' })]).toEqual([true, true]);
-  for (const v of ['off', 'OFF', '0', 'false']) expect([v, ownStartOn(qwen, { AGENTIC_OWN_START: v })]).toEqual([v, false]);
-  expect([ownStartOn(qwen, { AGENTIC_OWN_START: 'auto' }), ownStartOn(coder, { AGENTIC_OWN_START: 'auto' }), ownStartOn({ ollama: true }, { AGENTIC_OWN_START: 'auto' })]).toEqual([true, false, false]);
+  expect([ownStartOn(qwen, { HEARTH_CODE_OWN_START: 'on' }), ownStartOn(coder, { HEARTH_CODE_OWN_START: 'ON' })]).toEqual([true, true]);
+  for (const v of ['off', 'OFF', '0', 'false']) expect([v, ownStartOn(qwen, { HEARTH_CODE_OWN_START: v })]).toEqual([v, false]);
+  expect([ownStartOn(qwen, { HEARTH_CODE_OWN_START: 'auto' }), ownStartOn(coder, { HEARTH_CODE_OWN_START: 'auto' }), ownStartOn({ ollama: true }, { HEARTH_CODE_OWN_START: 'auto' })]).toEqual([true, false, false]);
   // what a request to the service carries, each way
   const { fakeOllama } = await import('./fake-ollama.mjs');
   const svc = await fakeOllama();
-  const keep = process.env.AGENTIC_OWN_START;
+  const keep = process.env.HEARTH_CODE_OWN_START;
   try {
     const { connectRemote } = await import('../../models/index.mjs');
     const { streamChat } = await import('../src/agent/client.mjs');
@@ -235,14 +235,14 @@ test('AGENTIC_OWN_START: on for every model of an Ollama service unless set; off
       g.stop();
       return svc.chats().at(-1).messages[0].content;
     };
-    delete process.env.AGENTIC_OWN_START;
+    delete process.env.HEARTH_CODE_OWN_START;
     expect(await first('coder:30b')).toBe('Conversation ab12cd34.\nYou are hearth code.');
-    process.env.AGENTIC_OWN_START = 'off';
+    process.env.HEARTH_CODE_OWN_START = 'off';
     expect(await first('coder:30b')).toBe('You are hearth code.');
-    process.env.AGENTIC_OWN_START = 'auto'; // coder:30b's kind (qwen3moe) is not on the list; thinker:35b's (qwen35moe) is
+    process.env.HEARTH_CODE_OWN_START = 'auto'; // coder:30b's kind (qwen3moe) is not on the list; thinker:35b's (qwen35moe) is
     expect(await first('coder:30b')).toBe('You are hearth code.');
     expect(await first('thinker:35b')).toBe('Conversation ab12cd34.\nYou are hearth code.');
-  } finally { if (keep === undefined) delete process.env.AGENTIC_OWN_START; else process.env.AGENTIC_OWN_START = keep; await svc.close(); }
+  } finally { if (keep === undefined) delete process.env.HEARTH_CODE_OWN_START; else process.env.HEARTH_CODE_OWN_START = keep; await svc.close(); }
 });
 
 test('a call written out as text: under a name of its own it runs as the tool it means; only arguments, it runs only when the tool just looks', async () => {

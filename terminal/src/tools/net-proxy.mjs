@@ -5,6 +5,7 @@
 // registries and code hosts below, and the ones you add (`/permissions net add <site>`, settings.json "netAllow"). Any
 // other site gets a 403 that says why. The fence still closes every other way out; the proxy's own port is the one
 // local port it opens. Tools that ignore the proxy settings still cannot reach the internet.
+import { stateHome } from '../old-names.mjs';
 import { createServer, request as httpRequest } from 'node:http';
 import { connect } from 'node:net';
 import { readFileSync } from 'node:fs';
@@ -22,7 +23,7 @@ export const NET_DEFAULT = [
 ];
 
 // The list as it stands: the defaults and settings.json "netAllow" (read at each request, so an addition counts at once).
-export function netAllowList({ home = process.env.AGENTIC_HOME || join(homedir(), '.agentic-coder') } = {}) {
+export function netAllowList({ home = process.env.HEARTH_CODE_HOME || stateHome() } = {}) {
   let own = [];
   try { own = JSON.parse(readFileSync(join(home, 'settings.json'), 'utf8')).netAllow ?? []; } catch { /* none of yours */ }
   return [...new Set([...NET_DEFAULT, ...own.filter((h) => typeof h === 'string').map((h) => h.trim().toLowerCase()).filter(Boolean)])];
@@ -66,7 +67,7 @@ export function startNetProxy({ list = () => netAllowList() } = {}) {
 // The one proxy of this process, started on first use. → its port, or null where it could not start.
 let shared = null;
 export async function netProxyPort() {
-  if (process.env.AGENTIC_NET_PROXY === 'off') return null;
+  if (process.env.HEARTH_CODE_NET_PROXY === 'off') return null;
   shared ??= startNetProxy().catch(() => null);
   return (await shared)?.port ?? null;
 }

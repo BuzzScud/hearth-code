@@ -8,8 +8,8 @@ import { join } from 'node:path';
 import { saveCheckpoint, readCheckpoint, clearCheckpoint, checkpointFile } from '../src/agent/checkpoint.mjs';
 
 let oldHome, home;
-beforeEach(() => { oldHome = process.env.AGENTIC_HOME; home = mkdtempSync(join(tmpdir(), 'agentic-checkpoints-')); process.env.AGENTIC_HOME = home; });
-afterEach(() => { if (oldHome === undefined) delete process.env.AGENTIC_HOME; else process.env.AGENTIC_HOME = oldHome; rmSync(home, { recursive: true, force: true }); });
+beforeEach(() => { oldHome = process.env.HEARTH_CODE_HOME; home = mkdtempSync(join(tmpdir(), 'hearth-code-checkpoints-')); process.env.HEARTH_CODE_HOME = home; });
+afterEach(() => { if (oldHome === undefined) delete process.env.HEARTH_CODE_HOME; else process.env.HEARTH_CODE_HOME = oldHome; rmSync(home, { recursive: true, force: true }); });
 
 test('a checkpoint holds the request, the plan with its left count, the notes and the steps', () => {
   const file = saveCheckpoint({ cwd: '/Users/x/projects/demo', conversation: 'ab12cd34', request: 'make the report', todos: [{ text: 'read the data', status: 'done' }, { text: 'write the report', status: 'in_progress' }, { text: 'check it', status: 'pending' }], notes: 'GOAL: make the report', steps: 12 });

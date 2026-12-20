@@ -160,7 +160,7 @@ test('saved limits are read at start: /stats lists them', async () => {
 // (models/runtime/server.mjs), and each try that found its port taken was counted as a restart (3 Oct
 // 2026: "Expected length: 1, Received length: 3"). The stand-in notes a start once it has its port.
 test('the stand-in server notes a start only once it has its port: a try that found the port taken is not a start', async () => {
-  const argsFile = join(mkdtempSync(join(tmpdir(), 'agentic-standin-')), 'server-args.jsonl');
+  const argsFile = join(mkdtempSync(join(tmpdir(), 'hearth-code-standin-')), 'server-args.jsonl');
   const standIn = join(import.meta.dir, 'fake-llama-server.mjs');
   const env = { ...process.env, FAKE_LLAMA_ARGS: argsFile };
   const holder = createServer();

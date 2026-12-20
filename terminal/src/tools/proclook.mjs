@@ -90,7 +90,7 @@ function runLook(file, args, opts) {
 export async function prepareLooks(command, { run = runLook, base = tmpdir() } = {}) {
   const calls = lookCalls(command);
   if (!calls.length) return null;
-  const dir = mkdtempSync(join(base, 'agentic-look-'));
+  const dir = mkdtempSync(join(base, 'hearth-code-look-'));
   const bin = join(dir, 'bin');
   const out = join(dir, 'out');
   mkdirSync(bin);

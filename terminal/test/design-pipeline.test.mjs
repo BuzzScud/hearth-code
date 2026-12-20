@@ -9,12 +9,12 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-design-pipe-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
-const CARDS = join(tmpdir(), `agentic-design-pipe-cards-${process.pid}`);
-const STUDIO = join(tmpdir(), `agentic-design-pipe-studio-${process.pid}`);
-process.env.AGENTIC_DESIGN_DIR = CARDS;
-process.env.AGENTIC_STUDIO_DIR = STUDIO;
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-design-pipe-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
+const CARDS = join(tmpdir(), `hearth-code-design-pipe-cards-${process.pid}`);
+const STUDIO = join(tmpdir(), `hearth-code-design-pipe-studio-${process.pid}`);
+process.env.HEARTH_CODE_DESIGN_DIR = CARDS;
+process.env.HEARTH_CODE_STUDIO_DIR = STUDIO;
 const D = await import('../src/agent/design.mjs');
 const S = await import('../src/agent/studio.mjs');
 const { Agent, AUTO } = await import('../src/agent/agent.mjs');
@@ -95,7 +95,7 @@ test('the page plan: six lines asked for, read back in order; an answer without 
 });
 
 test('a kept page: a card in your picks with the page beside it, found by what it is; it wins over the other sets and the studio', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-keep-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-keep-'));
   const page = join(dir, 'boarding.html');
   writeFileSync(page, '<!doctype html><html><head><meta charset="utf-8"><title>Pass</title><style>:root{--paper:#f7f6f2;--accent:#1f66bd}@media (prefers-color-scheme: dark){:root{--paper:#15161a}}.pass{max-width:380px;border-radius:14px;font-family:system-ui}</style></head><body><main class="pass"><header class="top"><h1>SFO → JFK</h1></header><dl id="seat"></dl></main></body></html>');
   const kept = D.savePick({ abs: page, request: PASS, dir: CARDS });
@@ -137,8 +137,8 @@ const withEnv = async (vars, fn) => {
 };
 
 const chrome = findChrome();
-test.skipIf(needs('chrome', () => chrome))('fix first, then ask: the layout check sends what is broken back before you are asked, and the question says so', () => withEnv({ AGENTIC_LAYOUT: 'on' }, async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-polish-'));
+test.skipIf(needs('chrome', () => chrome))('fix first, then ask: the layout check sends what is broken back before you are asked, and the question says so', () => withEnv({ HEARTH_CODE_LAYOUT: 'on' }, async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-polish-'));
   const fake = await startFakeServer([
     { tool: { name: 'Write', args: { path: 'pass.html', content: DEAD } } },
     { text: 'Download saves the pass now.' },
@@ -158,8 +158,8 @@ test.skipIf(needs('chrome', () => chrome))('fix first, then ask: the layout chec
   expect(fake.remaining()).toBe(1);
 }), 60_000);
 
-test.skipIf(needs('chrome', () => chrome))('on a model on another machine that sees: a plan before writing, a look at a picture before you are asked, and "Looks good" keeps the page', () => withEnv({ AGENTIC_LAYOUT: 'on', AGENTIC_DESIGN: 'on' }, async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-review-'));
+test.skipIf(needs('chrome', () => chrome))('on a model on another machine that sees: a plan before writing, a look at a picture before you are asked, and "Looks good" keeps the page', () => withEnv({ HEARTH_CODE_LAYOUT: 'on', HEARTH_CODE_DESIGN: 'on' }, async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-review-'));
   const isPlan = (j) => j.messages?.[0]?.content === D.BRIEF_SYSTEM;
   const isLook = (j) => j.messages?.[0]?.content === REVIEW_SHEET;
   // The reviewer's scores (18 Oct 2026, plan A): the first look finds the route too small, the second after the fix none.

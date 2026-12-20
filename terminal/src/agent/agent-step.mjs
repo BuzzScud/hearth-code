@@ -264,7 +264,7 @@ export class StepPart {
     // checks: the lsp helper also checks JSX, TypeScript and a page's scripts before an edit lands.
     const env = { cwd: this.cwd, home: this.home, jobs: this.jobs, monitors: this.monitors ?? null, app: this.isHelper ? null : this.app ?? null, rulesSet: this.rulesSetUsed ?? 'local', notes: () => this.notesView(), rewrite: (abs) => this.readFiles.has(abs), agents: this.agentsOffered(), mcp: this.mcpOn(), permissionsNow: () => ({ mode: this.mode, rules: this.savedRules(), session: this.allowedPrefixes, self: this.selfOn(), own: this.ownOn() }), signal, maxResultChars: this.toolResultChars ?? this.maxResultChars, bashChars: this.bashResultChars ?? null, bash: this.bash, read: this.model?.harness?.read, canSee: Boolean(this.canSee), onScreenSetup: (need) => this.emit('screen-setup', { need }), connectors: () => (this.isHelper ? null : this.connectorsNow()), web: { search: this.web?.search, key: () => searchKey(this.web?.search) }, request: this.turn?.request ?? '', searches: this.turn?.searches ?? [], blocked: this.hook('blocked'), workFolder: this.turn?.workFolder ?? null, checks: this.helpers.has('lsp'), setTodos: (t) => { this.todos = t; this.emit('todos', t); saveCheckpoint({ cwd: this.cwd, conversation: this.conversation, request: this.turn?.request ?? '', todos: t, steps: this.turn?.steps ?? 0 }); }, todos: () => this.todos, outsideOk: (name, abs) => this.mode === 'bypass' || this.desktopOpen(name, abs), askOutside: this.outsideAsker(signal), askSigning: this.signingAsker(signal) };
     // A new file goes to the Desktop unless the request says where (tools.mjs desktopDefault); a new code
-    // file at the top of a code project is asked about once a message. AGENTIC_DESKTOP_DEFAULT=off: as before (the tests).
+    // file at the top of a code project is asked about once a message. HEARTH_CODE_DESKTOP_DEFAULT=off: as before (the tests).
     // The page the request names, not read yet (Look before answering; 5 Oct 2026: asked to scrape a link, Qwen3.6
     // called no web tool, wrote a "mockup" of what the page might hold to three places, and said it could not reach
     // the internet). A file is not written about a page nobody read: twice, then it is let through.
@@ -279,7 +279,7 @@ export class StepPart {
       }
     }
     // A Desktop in a command that is not this user's ("curl -o /Users/Shared/Desktop/x.html …"): their own, said so.
-    if (call.name === 'Bash' && typeof args.command === 'string' && process.env.AGENTIC_DESKTOP_DEFAULT !== 'off' && !this.isHelper && this.turn) {
+    if (call.name === 'Bash' && typeof args.command === 'string' && process.env.HEARTH_CODE_DESKTOP_DEFAULT !== 'off' && !this.isHelper && this.turn) {
       const req = String(this.turn.task ?? this.turn.request ?? '');
       let was = '';
       const fixed = args.command.replace(/\/(?:Users|home)\/([^/\s'"]+)\/Desktop(?=[/\s'"]|$)/g, (all, user) => (all === this.desktopDir || req.includes(`${user}/Desktop`) ? all : (was ||= all, this.desktopDir)));
@@ -291,7 +291,7 @@ export class StepPart {
       }
     }
     let notYours = '';
-    if (call.name === 'Write' && typeof args.path === 'string' && process.env.AGENTIC_DESKTOP_DEFAULT !== 'off' && !this.isHelper && this.turn) {
+    if (call.name === 'Write' && typeof args.path === 'string' && process.env.HEARTH_CODE_DESKTOP_DEFAULT !== 'off' && !this.isHelper && this.turn) {
       const t = this.turn;
       let where = null;
       try { where = desktopDefault(args.path, { cwd: this.cwd, home: this.home, request: t.task ?? t.request ?? '', code: (this.folderKinds?.get(this.cwd) ?? folderKind(this.cwd)) === 'code' }); } catch {}

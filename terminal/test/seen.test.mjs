@@ -10,7 +10,7 @@ import { systemPrompt } from '../src/agent/prompt.mjs';
 import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const dir = () => mkdtempSync(join(tmpdir(), 'agentic-seen-'));
+const dir = () => mkdtempSync(join(tmpdir(), 'hearth-code-seen-'));
 const lines = (n, f = (i) => `line ${i}`) => Array.from({ length: n }, (_, i) => f(i + 1)).join('\n');
 
 test('a file seen and unchanged is not changed; touched with the same text is not either', () => {

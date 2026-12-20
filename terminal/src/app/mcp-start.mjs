@@ -2,12 +2,12 @@
 // yes to) connected through tools/mcp.mjs, with what the store keeps for them (mcp-store.mjs):
 // each one's key, the era it spoke last time, its log, and the fingerprint each "always allow" was
 // given for. The app and `hearth -p` both start here; the practice runs and the tests pass no hub,
-// so they measure the same as before. AGENTIC_MCP=off: no hub at all.
+// so they measure the same as before. HEARTH_CODE_MCP=off: no hub at all.
 import { McpHub } from '../tools/mcp.mjs';
 import { serversFor, serverKey, knownEra, rememberEra, mcpLogFile, allowedPrint, rememberAllowed } from './mcp-store.mjs';
 import { oauthProvider } from './mcp-auth.mjs';
 
-const mcpOff = (env = process.env) => /^(off|0|false|no)$/i.test(String(env.AGENTIC_MCP ?? ''));
+const mcpOff = (env = process.env) => /^(off|0|false|no)$/i.test(String(env.HEARTH_CODE_MCP ?? ''));
 
 // { hub, project, broken }: the hub with its servers starting in the background; project: the
 // folder's own mcp.json as it is (asked about by the app; never started unasked); broken: why a

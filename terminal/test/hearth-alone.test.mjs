@@ -7,7 +7,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-hearth-alone-home-'));
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-hearth-alone-home-'));
 
 const { Agent } = await import('../src/agent/agent.mjs');
 const { ALONE_NOTE, OWN_OPEN, BYPASS_OPEN } = await import('../src/agent/agent-said.mjs');
@@ -17,7 +17,7 @@ const { fakeOllama } = await import('./fake-ollama.mjs');
 const local = MODELS[DEFAULT_MODEL];
 const model = { ...local, remote: { model: 'coder:30b' } };
 let dir;
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'agentic-hearth-alone-')); });
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'hearth-code-hearth-alone-')); });
 
 // An agent on a pretend service; ask: what answers a question put to the user (counted).
 const on = (url, { hearth = true, mode = 'bypass', ask } = {}) => {
@@ -25,7 +25,7 @@ const on = (url, { hearth = true, mode = 'bypass', ask } = {}) => {
   return new Agent({ url, model, cwd: dir, system: 'x', memory: false, flows: false, mode, way: 'model', hooks: [], thinking: false, ctx: 65536, ask });
 };
 
-test('alone is Bypass on hearth: another mode, another service, "alone": false or AGENTIC_ALONE=off ask you as before', () => {
+test('alone is Bypass on hearth: another mode, another service, "alone": false or HEARTH_CODE_ALONE=off ask you as before', () => {
   const url = 'http://127.0.0.1:9/alone-a';
   const other = 'http://127.0.0.1:9/alone-b';
   try {
@@ -39,12 +39,12 @@ test('alone is Bypass on hearth: another mode, another service, "alone": false o
     a.alone = false;
     expect([a.aloneOn(), a.ownOn()]).toEqual([false, true]); // the setting turns only the questions back on
     a.alone = true;
-    process.env.AGENTIC_ALONE = 'off';
+    process.env.HEARTH_CODE_ALONE = 'off';
     expect(a.aloneOn()).toBe(false);
-    delete process.env.AGENTIC_ALONE;
+    delete process.env.HEARTH_CODE_ALONE;
     const b = on(other, { hearth: false });
     expect([b.aloneOn(), b.ownOn()]).toEqual([false, false]);
-  } finally { delete process.env.AGENTIC_ALONE; dropEndpoint?.(url); dropEndpoint?.(other); }
+  } finally { delete process.env.HEARTH_CODE_ALONE; dropEndpoint?.(url); dropEndpoint?.(other); }
 });
 
 test('its own question is answered by the app: nobody is asked, the recommended choice is named, and the work goes on', async () => {

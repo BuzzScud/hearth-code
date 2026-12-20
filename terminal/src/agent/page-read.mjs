@@ -40,13 +40,13 @@ function run(argv) {
 let readerFile = null;
 const reader = () => {
   if (readerFile && existsSync(readerFile)) return readerFile;
-  readerFile = join(mkdtempSync(join(tmpdir(), 'agentic-page-read-')), 'read.js');
+  readerFile = join(mkdtempSync(join(tmpdir(), 'hearth-code-page-read-')), 'read.js');
   writeFileSync(readerFile, READER);
   return readerFile;
 };
-// AGENTIC_PAGE_READ: off (no page check: the tests), text (read as text, no browser), else on.
-export const pageReadOn = () => process.env.AGENTIC_PAGE_READ !== 'off';
-export const canRunPages = () => process.platform === 'darwin' && existsSync(OSA) && process.env.AGENTIC_PAGE_READ !== 'text';
+// HEARTH_CODE_PAGE_READ: off (no page check: the tests), text (read as text, no browser), else on.
+export const pageReadOn = () => process.env.HEARTH_CODE_PAGE_READ !== 'off';
+export const canRunPages = () => process.platform === 'darwin' && existsSync(OSA) && process.env.HEARTH_CODE_PAGE_READ !== 'text';
 
 // Without a browser: the text outside tags, scripts, styles and comments, per top section.
 const visible = (html) => String(html).replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|template|noscript)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&[a-z#0-9]+;/gi, 'x').replace(/\s+/g, ' ').trim();

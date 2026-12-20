@@ -9,7 +9,7 @@ export function panelsRewind(self, own) {
   const openRewind = () => {
     const rw = self.rewindRef.current;
     if (self.agent.busy || self.S.current.live.phase === 'working') { self.flash('Wait for hearth code to finish, or press esc first'); return; }
-    if (!rw) { self.push({ type: 'note', text: 'Rewind is off here (AGENTIC_REWIND=off).', tone: 'dim' }); return; }
+    if (!rw) { self.push({ type: 'note', text: 'Rewind is off here (HEARTH_CODE_REWIND=off).', tone: 'dim' }); return; }
     const items = rw.list().map((m) => ({ ...m, talk: rw.messageIndex(self.agent.messages, m.n) > 0 }));
     if (!items.length) { self.push({ type: 'note', text: 'Nothing to rewind yet: once you send a message, /rewind (or esc twice) can put things back to before it.', tone: 'dim' }); return; }
     self.setNotice(null); // "Press esc again to rewind" has done its job

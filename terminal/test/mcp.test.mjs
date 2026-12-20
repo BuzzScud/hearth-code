@@ -11,15 +11,15 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { fakeMcpCommand, startFakeMcp, DEFAULT_TOOLS, LEGACY, MODERN } from './fake-mcp.mjs';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-mcp-home-'));
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-mcp-home-'));
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 const mcp = await import('../src/agent/mcp.mjs');
 const store = await import('../src/app/mcp-store.mjs');
 const { McpHub, spawnSpec, whereOf } = await import('../src/tools/mcp.mjs');
 const { sandboxAvailable } = await import('../src/tools/sandbox.mjs');
 
 const here = dirname(fileURLToPath(import.meta.url));
-const project = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-mcp-project-')));
+const project = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-mcp-project-')));
 const hubs = [];
 const fakes = [];
 afterAll(async () => { for (const h of hubs) await h.stopAll(); for (const f of fakes) await f.close(); });
@@ -320,7 +320,7 @@ test('a server is read from either way of writing it, saved, and never with its 
 });
 
 test('a project\'s servers wait for your yes, and a changed file asks again', () => {
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-mcp-proj-')));
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-mcp-proj-')));
   expect(store.readProject(dir)).toBe(null);
   mkdirSync(join(dir, '.agentic'));
   writeFileSync(store.projectMcpFile(dir), JSON.stringify({ servers: { 'shop-db': { command: 'uvx postgres-mcp', tools: { reads: { execute_sql: 'x' } } } } }));
@@ -391,10 +391,10 @@ test('a key goes to a program in the variable you name, and to an address in its
   expect(h.status().map((s) => s.state)).toEqual(['connected', 'connected']);
   expect((await h.call('locked', 'echo', { text: 'in' })).content[0].text).toBe('in');
   // A clean environment: what it is given, and nothing else of yours.
-  process.env.AGENTIC_SECRET_OF_MINE = 'do-not-leak';
-  expect((await h.call('locked', 'env', { name: 'AGENTIC_SECRET_OF_MINE' })).content[0].text).toBe('(not set)');
+  process.env.HEARTH_CODE_SECRET_OF_MINE = 'do-not-leak';
+  expect((await h.call('locked', 'env', { name: 'HEARTH_CODE_SECRET_OF_MINE' })).content[0].text).toBe('(not set)');
   expect((await h.call('locked', 'env', { name: 'HOME' })).content[0].text).not.toBe('(not set)');
-  delete process.env.AGENTIC_SECRET_OF_MINE;
+  delete process.env.HEARTH_CODE_SECRET_OF_MINE;
   expect(fake.seen.every((r) => r.headers.authorization === 'Bearer tok-123')).toBe(true);
   // Without its key: a plain reason, not a stack of letters.
   const none = hub();
@@ -418,7 +418,7 @@ test('a server that crashes, hangs, prints rubbish or is not there is said plain
 }, 30_000);
 
 test('a program that never answers is ended when the hub gives up on it, or is told to stop: nothing is left running', async () => {
-  const log = join(mkdtempSync(join(tmpdir(), 'agentic-mcp-log-')), 'fake.log');
+  const log = join(mkdtempSync(join(tmpdir(), 'hearth-code-mcp-log-')), 'fake.log');
   const pids = () => [...new Set(readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l).pid))];
   const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
   const gone = async () => { for (let i = 0; i < 80 && pids().some(alive); i++) await new Promise((r) => setTimeout(r, 100)); return pids().filter(alive); };
@@ -440,7 +440,7 @@ test('a program that never answers is ended when the hub gives up on it, or is t
 }, 40_000);
 
 test('a server that dies in the middle of a call says so, and is started again at its next use', async () => {
-  const log = join(process.env.AGENTIC_HOME, 'logs', 'mcp-fragile.log');
+  const log = join(process.env.HEARTH_CODE_HOME, 'logs', 'mcp-fragile.log');
   const h = hub({ logFile: () => log });
   h.configure([program('fragile', { tools: [{ name: 'boom', description: 'x', does: 'crash' }, { name: 'echo', description: 'x', does: 'echo' }] })]);
   await h.ready();
@@ -515,7 +515,7 @@ test('Test starts a server once, lists its tools with what each says of itself, 
 });
 
 test('the era a program spoke is remembered, so its next start does not start it twice', async () => {
-  const log = join(mkdtempSync(join(tmpdir(), 'agentic-mcp-log-')), 'fake.log');
+  const log = join(mkdtempSync(join(tmpdir(), 'hearth-code-mcp-log-')), 'fake.log');
   const eras = new Map();
   const h = hub({ era: (s) => eras.get(s.name) ?? null, saveEra: (s, era, discover) => eras.set(s.name, { era, discover }) });
   const server = program('shop', { log });

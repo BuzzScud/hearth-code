@@ -5,8 +5,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'slash-parts-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'slash-parts-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const app = join(import.meta.dir, '..', 'src', 'app');
 const GROUPS = ['session', 'setup', 'design', 'panels', 'model', 'tools', 'window'];
 const lists = await Promise.all(GROUPS.map(async (g) => {

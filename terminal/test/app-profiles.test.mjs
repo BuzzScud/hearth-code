@@ -9,7 +9,7 @@ import { runInPty } from './pty.mjs';
 import { T, setup, quit, ON_REMOTE } from './app-setup.mjs';
 import { fakeOllama } from './fake-ollama.mjs';
 
-const NO_ENV_KEYS = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
+const NO_ENV_KEYS = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
 const onService = (base, url, model = 'coder:30b') => {
   const r0 = { source: 'openai', address: url, port: null, connect: 'http', kind: 'openai', model, context: 0, key: false, keyEnd: '', keyId: 'openai' };
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { openai: r0 } }));
@@ -77,7 +77,7 @@ test('on the Claude API (this Mac\'s set-up): ←→ on Main in /profiles picks 
   const claude = await startFakeAnthropic([{ text: 'From the first model.' }, { text: 'From the second model.' }]); // no warm-up on the Claude API
   const r0 = { source: 'claude', address: claude.url, port: null, connect: 'http', kind: 'claude', model: 'claude-opus-5-5', context: 0, key: true, keyEnd: '6789', keyId: 'claude' };
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { claude: r0 } }));
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, AGENTIC_REMOTE_KEY: 'test-anthropic-key-0123456789' }, args: ['--no-flows'], timeoutMs: 90_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, HEARTH_CODE_REMOTE_KEY: 'test-anthropic-key-0123456789' }, args: ['--no-flows'], timeoutMs: 90_000, steps: [
     { wait: ON_REMOTE, ms: 25_000 }, { sleep: 500 },
     // greetings: answered in a sentence with no tools (no look-first), the conversation's profile all the same
     { type: 'hello' }, { key: 'enter' }, { wait: 'From the first model.', ms: 20_000 }, { sleep: 300 },

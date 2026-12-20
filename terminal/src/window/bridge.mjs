@@ -1,5 +1,5 @@
 // The app's side of the window (12 Oct 2026: hearth code in its own window). When the window server runs the
-// app (AGENTIC_WINDOW_SOCK names its socket), every redraw of the app's screen also goes to the window as data:
+// app (HEARTH_CODE_WINDOW_SOCK names its socket), every redraw of the app's screen also goes to the window as data:
 // the conversation (view.mjs), the turn under way, the prompt as typed, the open menu, a permission question, the
 // mode and the model, and for a panel the window has no view of its own yet, the app's own drawing of it. Only
 // what changed is sent. The window's clicks come back as actions on the app (`act`); its keys go to the pretend
@@ -73,9 +73,9 @@ export function helpersOf(list) {
 }
 
 const SEND_MS = 33; // at most 30 states a second; a burst of redraws is sent as the last of them
-const REDIAL_MS = Number(process.env.AGENTIC_WINDOW_REDIAL_MS) || 250, REDIAL_MAX_MS = 5000, PENDING_MAX = 200;
+const REDIAL_MS = Number(process.env.HEARTH_CODE_WINDOW_REDIAL_MS) || 250, REDIAL_MAX_MS = 5000, PENDING_MAX = 200;
 
-// key: the window server's word for its own app (AGENTIC_WINDOW_KEY), said first, so the window listens to this app only.
+// key: the window server's word for its own app (HEARTH_CODE_WINDOW_KEY), said first, so the window listens to this app only.
 // The keys the window's prompt field hands the app after its words (ui.html ptKey: enter, tab, shift+tab, esc, ↑ ↓,
 // ctrl+c r l o t v p f), as Ink 7's useInput gives them to the app's key handler: [input, key], or null for any other.
 const NO_KEY = { upArrow: false, downArrow: false, leftArrow: false, rightArrow: false, pageDown: false, pageUp: false, home: false, end: false, return: false, escape: false, ctrl: false, shift: false, tab: false, backspace: false, delete: false, meta: false, super: false, hyper: false, capsLock: false, numLock: false };
@@ -88,7 +88,7 @@ export function windowKey(bytes) {
   return null;
 }
 
-export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process.env.AGENTIC_WINDOW_KEY) {
+export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = process.env.HEARTH_CODE_WINDOW_KEY) {
   if (!path) return null;
   let sock = null, open = false, timer = null, last = null, self = null, inbox = '';
   const sentItems = new Map(); // key → the JSON last sent for it
@@ -472,5 +472,5 @@ export const windowBridge = makeBridge();
 // again: it dropped the conversation, showed the raw terminal for a moment, then took that copy's drawing.
 // Its key goes too; a copy that still has the socket (one started before this fix) is not heard without it.
 // Bun.spawn with no env of its own still hands a child what was taken out here: start an app copy with { env }.
-delete process.env.AGENTIC_WINDOW_SOCK;
-delete process.env.AGENTIC_WINDOW_KEY;
+delete process.env.HEARTH_CODE_WINDOW_SOCK;
+delete process.env.HEARTH_CODE_WINDOW_KEY;

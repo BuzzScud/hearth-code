@@ -625,9 +625,9 @@ export const toolSchemas = (way = 'app', web = null, opts = {}) => toolDefs(way,
 const OLD_NAME_ALIASES = { Glob: 'List', Grep: 'Search', LS: 'List', print_tree: 'List', open_file: 'Read', search: 'Search', exec: 'Bash', apply_patch: 'apply_patch' };
 // Fewer steps lost (6 Oct 2026): Qwen3.6 on the service called RunCommand {"command": "npm test"} and
 // was told "There is no tool called". The other common names for the same tools come with it, and a
-// name that differs only in case ("bash", "READ") is the tool it names. AGENTIC_STEPS=old: as before
+// name that differs only in case ("bash", "READ") is the tool it names. HEARTH_CODE_STEPS=old: as before
 // (the Fewer steps check, models/evals/tools/steps-ab.mjs, runs both).
-export const oldSteps = (env = process.env) => env.AGENTIC_STEPS === 'old';
+export const oldSteps = (env = process.env) => env.HEARTH_CODE_STEPS === 'old';
 const TOOL_NAME_ALIASES = {
   ...OLD_NAME_ALIASES,
   RunCommand: 'Bash', run_command: 'Bash', run_shell_command: 'Bash', execute_command: 'Bash', shell: 'Bash', terminal: 'Bash',

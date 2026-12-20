@@ -22,10 +22,10 @@ const JS = /\.(mjs|cjs|js|jsx|ts|tsx|mts|cts)$/i;
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'target', '__pycache__', 'venv', '.venv', 'vendor', 'coverage', 'out']);
 export const LIMITS = { files: 3000, walk: 6000, bytes: 256 * 1024 };
 
-// hearth code's own code: the launcher passes AGENTIC_REPO; run from the source, the folder three up from this one.
+// hearth code's own code: the launcher passes HEARTH_CODE_REPO; run from the source, the folder three up from this one.
 export function agenticRoot() {
   const here = dirname(fileURLToPath(import.meta.url));
-  for (const d of [process.env.AGENTIC_REPO, join(here, '..', '..', '..')]) if (d && existsSync(join(d, 'terminal', 'index.mjs')) && existsSync(join(d, 'models', 'index.mjs'))) return d;
+  for (const d of [process.env.HEARTH_CODE_REPO, join(here, '..', '..', '..')]) if (d && existsSync(join(d, 'terminal', 'index.mjs')) && existsSync(join(d, 'models', 'index.mjs'))) return d;
   return null;
 }
 

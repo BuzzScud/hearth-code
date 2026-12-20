@@ -9,8 +9,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-stay-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-stay-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent, requestReminder } = await import('../src/agent/agent.mjs');
 const { driftCheck, recentSteps, nudgeText, DRIFT_SYSTEM } = await import('../src/agent/drift.mjs');
 const { HOOKS, OPT_IN_HOOKS, MODEL_HOOKS } = await import('../src/agent/way.mjs');
@@ -26,7 +26,7 @@ const remote = { ...local, remote: { model: 'big-coder' } };
 // A project of 32 small files, each holding a line the check must never see.
 const MARK = 'FILE-TEXT-THE-CHECK-NEVER-SEES';
 function project() {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-stay-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-stay-'));
   for (let i = 0; i < 32; i++) writeFileSync(join(dir, `f${i}.mjs`), `// ${MARK}\nexport const v${i} = ${i};\n`);
   return dir;
 }

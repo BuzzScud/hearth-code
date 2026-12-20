@@ -6,14 +6,15 @@
 // (src/agent/rules.mjs). The folder is read-only here, reached with paths
 // that start "MATH/" (src/agent/tools.mjs). Files added to the folder later
 // are picked up on their own: the index rebuilds when anything is newer.
+import { stateHome } from '../old-names.mjs';
 import { readdirSync, readFileSync, statSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { noted } from '../quiet.mjs';
 
 // Read when used, not at import: tests point these at their own folders.
-export const mathDir = () => process.env.AGENTIC_MATH ?? join(homedir(), 'Desktop', 'MATH');
-const indexFile = () => join(process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder'), 'expertise', 'math-index.json');
+export const mathDir = () => process.env.HEARTH_CODE_MATH ?? join(homedir(), 'Desktop', 'MATH');
+const indexFile = () => join(process.env.HEARTH_CODE_HOME ?? stateHome(), 'expertise', 'math-index.json');
 
 // Near-copies of the thesis kept in the folder as backups: not indexed.
 const SKIP_FILE = /backup|_complete\.md$/i;

@@ -32,15 +32,15 @@ test('judge in Bypass, on every model: own files (a copy kept first), the push, 
     const own = judge('Write', { path: '.agentic/settings.json' }, ctx({ ...m, rel: '.agentic/settings.json' }));
     expect(own).toMatchObject({ decision: 'allow', self: true }); // self: a copy is kept first (agent-step.mjs keepOwnCopy)
     expect(own.why).toContain('a copy is kept first');
-    for (const f of ['.agentic/hooks.json', '.agentic-coder/permissions.json', '.agentic-coder/mcp.json', '.agentic-coder/door.key', '.agentic-coder/trust.json'])
+    for (const f of ['.agentic/hooks.json', '.hearth-code/permissions.json', '.hearth-code/mcp.json', '.hearth-code/door.key', '.hearth-code/trust.json'])
       expect([m, f, d('Write', { path: f }, { ...m, rel: f })]).toEqual([m, f, 'allow']);
-    for (const c of ['cp x .agentic-coder/permissions.json', 'git push origin main', 'pkill -f agentic-coder', 'kill 123', 'git push -f origin main', 'rm -rf build', 'sudo ls', 'cat ~/.ssh/id_rsa', 'shutdown -h now'])
+    for (const c of ['cp x .hearth-code/permissions.json', 'git push origin main', 'pkill -f hearth-code', 'kill 123', 'git push -f origin main', 'rm -rf build', 'sudo ls', 'cat ~/.ssh/id_rsa', 'shutdown -h now'])
       expect([m, c, d('Bash', { command: c }, m)]).toEqual([m, c, 'allow']);
     expect(judge('App', { action: 'command', command: '/permissions' }, ctx(m))).toMatchObject({ decision: 'allow', self: true });
     // what still holds: the user's never-list, and the record of passed checks a push waits for
     expect(d('Bash', { command: 'npm publish' }, { ...m, rules: { never: ['npm publish'] } })).toBe('deny');
-    expect(decide('Write', { path: '.agentic-coder/checks.json' }, ctx({ ...m, rel: '.agentic-coder/checks.json' })).reason).toContain('only the app writes it');
-    expect(d('Bash', { command: 'cp x .agentic-coder/checks.json' }, m)).toBe('deny');
+    expect(decide('Write', { path: '.hearth-code/checks.json' }, ctx({ ...m, rel: '.hearth-code/checks.json' })).reason).toContain('only the app writes it');
+    expect(d('Bash', { command: 'cp x .hearth-code/checks.json' }, m)).toBe('deny');
   }
 });
 
@@ -59,7 +59,7 @@ test('permissionsTable in Bypass says nothing is fenced; the App tool only where
     expect(t).toContain("you may do what the user's own Terminal can, with no sandbox; nothing is refused but the user's never-list");
     expect(t).toContain('| git push (only when the user asks) | runs, once the repo\'s full check has passed on that commit (when it has one) |');
     expect(t).toContain('no sandbox, so every file, the system log (log show)');
-    expect(t).toContain("| hearth code's own settings and rules (~/.agentic-coder, .agentic/) | runs (a copy of each own file is kept first) |");
+    expect(t).toContain("| hearth code's own settings and rules (~/.hearth-code, .agentic/) | runs (a copy of each own file is kept first) |");
     expect(t).toContain('Refused in every other mode, and run here only when the user asked for it');
     expect(t.includes('The App tool')).toBe(Boolean(m.self || m.own));
   }

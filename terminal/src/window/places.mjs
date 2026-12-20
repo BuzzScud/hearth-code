@@ -1,6 +1,6 @@
 // The window's places (11 Dec 2026, the owner's picks for "drastically improve the ui and tabs and add new features":
 // "Window + its pages", "One rail + top tabs", all four new parts and "Speed + stability only"; then, shown the design
-// (~/Desktop/designs/2026-12-11/agentic-coder-window-redesign/), "its perfect"). What the page's new places read and do,
+// (~/Desktop/designs/2026-12-11/hearth-code-window-redesign/), "its perfect"). What the page's new places read and do,
 // under /places/ on the window server (server.mjs, the window's key on every request):
 //   GET  /places/agents     every tab of this window (its state, model and server, the request's time and tokens, its
 //                           helpers) and every loop on this Mac, for the Agents board (the server gives agentsOf)
@@ -195,7 +195,7 @@ async function signInFor(root, host) {
 // on curl's stdin, never on its command line, which every account on the Mac can read.
 async function api(root, url, token) {
   const ca = process.env.GIT_SSL_CAINFO || (await git(root, ['config', '--get-urlmatch', 'http.sslCAInfo', url])).out.trim();
-  const conf = [`url = "${url}"`, 'header = "Accept: application/json"', 'header = "User-Agent: agentic-coder-window"', ...(token ? [`header = "Authorization: token ${token.replace(/"/g, '')}"`] : [])].join('\n');
+  const conf = [`url = "${url}"`, 'header = "Accept: application/json"', 'header = "User-Agent: hearth-code-window"', ...(token ? [`header = "Authorization: token ${token.replace(/"/g, '')}"`] : [])].join('\n');
   return new Promise((ok) => {
     const p = execFile('curl', ['-sS', '--max-time', '8', '-K', '-', ...(ca ? ['--cacert', ca] : []), '-w', '\n%{http_code}'], { timeout: 10_000, maxBuffer: 8 << 20 }, (err, out) => {
       const text = String(out ?? ''), i = text.lastIndexOf('\n'), code = Number(text.slice(i + 1));
@@ -330,7 +330,7 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
         return json({ library, others: loopsNow() });
       }
       if (p === '/places/review' && u.searchParams.get('count') === '1') { const root = await repoRoot(folder); return json({ files: root ? statusCount((await git(root, ['status', '--porcelain=v1', '-z'])).out) : null }); }
-      if (p === '/places/open-url') { const url = u.searchParams.get('u'); if (!shownUrls.has(url)) return json({ ok: false, why: 'Only a page the Git place showed opens from here.' }, 400); if (!env.AGENTIC_NO_OPEN) open(url); return json({ ok: true }); }
+      if (p === '/places/open-url') { const url = u.searchParams.get('u'); if (!shownUrls.has(url)) return json({ ok: false, why: 'Only a page the Git place showed opens from here.' }, 400); if (!env.HEARTH_CODE_NO_OPEN) open(url); return json({ ok: true }); }
       if (p === '/places/review') return json(req.method === 'POST' ? await reviewAct(folder, body) : await reviewOf(folder));
       if (p === '/places/git') return json(req.method === 'POST' ? await gitAct(folder, body) : await gitOf(folder, { fresh: u.searchParams.get('fresh') === '1' }));
       if (p === '/places/files') return json(await filesOf(folder, u.searchParams.get('q') ?? ''));
@@ -338,7 +338,7 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
       if (p === '/places/page' || p === '/places/open') {
         const url = await pageUrl(u.searchParams.get('name'));
         if (!url) return json({ ok: false, why: 'No such page.' }, 404);
-        if (p === '/places/open' && !env.AGENTIC_NO_OPEN) open(url);
+        if (p === '/places/open' && !env.HEARTH_CODE_NO_OPEN) open(url);
         return json({ ok: true, url });
       }
       return json({ ok: false, why: 'Not here.' }, 404);

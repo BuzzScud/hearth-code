@@ -4,7 +4,7 @@
 // request reads its profile as it is sent: change a profile and the next request goes the new way, in
 // every window on this Mac. A profile may name a backup: when its server is busy (it says so, or sends
 // nothing for spillAfter seconds) the request goes to the backup instead.
-// Kept in ~/.agentic-coder/profiles.json:
+// Kept in ~/.hearth-code/profiles.json:
 //   { profiles: { Main: { server: { kind, source, address, port, connect, keyId }, model, backup, spillAfter, level, limits }, … },
 //     uses: { 'ai:main': 'Main', 'type:fix': 'Review', 'skill:write-a-test': 'Fast', … } }
 // Who wins when several fit: the skill, then the task type, then its category, then the AI's own,

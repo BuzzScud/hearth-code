@@ -25,7 +25,7 @@ test("a chat from before the rename: the design studio's folded line in the old 
 
 test('the window built before the rename, still under its old name, is found until the launcher moves it', () => {
   const old = join(HOME, 'app', 'Agentic Coder Window.app');
-  const exe = join(old, 'Contents', 'MacOS', 'agentic-coder-window');
+  const exe = join(old, 'Contents', 'MacOS', 'agentic-coder-window'); // its program's name then too
   try {
     mkdirSync(join(exe, '..'), { recursive: true });
     writeFileSync(exe, '#!/bin/sh\n');

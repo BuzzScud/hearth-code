@@ -21,7 +21,7 @@ test('a background job that ends after the reply wakes the model; /jobs lists it
     ...quit,
   ] });
   await fake.close();
-  if (process.env.AGENTIC_SNAPSHOTS) (await import('node:fs')).writeFileSync(process.env.AGENTIC_SNAPSHOTS, JSON.stringify(r.snapshots, null, 1));
+  if (process.env.HEARTH_CODE_SNAPSHOTS) (await import('node:fs')).writeFileSync(process.env.HEARTH_CODE_SNAPSHOTS, JSON.stringify(r.snapshots, null, 1));
   expect(r.snapshots.started).toContain('Running in the background as job1');
   const woke = r.snapshots.woke;
   expect(woke).toMatch(/job1 ended, exit code 0 after \d+ s: sleep 3; echo all-tests-passed/);

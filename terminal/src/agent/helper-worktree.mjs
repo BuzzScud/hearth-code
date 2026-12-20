@@ -3,14 +3,14 @@
 // folder (your changes not yet committed are not in it either). When it ends, a copy it changed nothing in
 // is taken away again; one it changed is kept, and its report says where and shows the diff, for you or the
 // main agent to take over (git -C <copy> diff HEAD | git apply).
-//   ~/.agentic-worktrees/<repo>-<helper>-<when>/   the copies (AGENTIC_WORKTREES names another folder). Not in
+//   ~/.agentic-worktrees/<repo>-<helper>-<when>/   the copies (HEARTH_CODE_WORKTREES names another folder). Not in
 //                                                  the app's own folder, which a command may not write to.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { homedir } from 'node:os';
 
-const worktreesDir = () => process.env.AGENTIC_WORKTREES ?? join(homedir(), '.agentic-worktrees');
+const worktreesDir = () => process.env.HEARTH_CODE_WORKTREES ?? join(homedir(), '.agentic-worktrees');
 // The diff a report carries at most, in characters; the rest is said to be in the copy.
 const DIFF_MAX = 12_000;
 

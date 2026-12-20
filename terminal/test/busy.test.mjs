@@ -7,12 +7,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 // Never the real home: the shared file goes in a throwaway one (read at each use).
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-busy-home-'));
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-busy-home-'));
 const { isBusy, retryAfterOf, retryAfterHeader, sharedUntil, markBusy, withBusyRetry } = await import('../src/agent/busy.mjs');
 const { streamChat } = await import('../src/agent/client.mjs');
 const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
 
-const tmpFile = () => join(mkdtempSync(join(tmpdir(), 'agentic-busy-')), 'remote-busy.json');
+const tmpFile = () => join(mkdtempSync(join(tmpdir(), 'hearth-code-busy-')), 'remote-busy.json');
 const collect = async (gen) => { const out = []; for await (const ev of gen) out.push(ev); return out; };
 
 test('busy: a 429, 503 or 529 or its words is busy; a model with no room, a wrong key or a long conversation is not', () => {
@@ -97,12 +97,12 @@ test('busy: streamChat on a remote OpenAI-style service waits through two 429s (
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}`;
   setEndpoint(url, { remote: true, kind: 'openai', model: 'm', label: `busy-test-${Date.now()}` });
-  process.env.AGENTIC_BUSY_WAITS = '0.05,0.05,0.05,0.05';
+  process.env.HEARTH_CODE_BUSY_WAITS = '0.05,0.05,0.05,0.05';
   try {
     const evs = await collect(streamChat({ url, messages: [{ role: 'user', content: 'hi' }], maxTokens: 10 }));
     expect(evs.filter((e) => e.type === 'busy')).toHaveLength(2);
     expect(evs.find((e) => e.type === 'text')?.text).toBe('hello');
     expect(n).toBe(3);
-    expect(readFileSync(join(process.env.AGENTIC_HOME, 'remote-busy.json'), 'utf8')).toContain('busy-test-');
-  } finally { delete process.env.AGENTIC_BUSY_WAITS; dropEndpoint(url); server.close(); }
+    expect(readFileSync(join(process.env.HEARTH_CODE_HOME, 'remote-busy.json'), 'utf8')).toContain('busy-test-');
+  } finally { delete process.env.HEARTH_CODE_BUSY_WAITS; dropEndpoint(url); server.close(); }
 }, 120_000);

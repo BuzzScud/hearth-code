@@ -11,9 +11,9 @@ import { saveSettings } from './store.mjs';
 export function panelsHooks(self, own) {
   // ---- /hooks (hooks-form.mjs): your own hooks and the app's checks ----
   const hooksList = (patch = {}) => { self.agent.userHooks?.reload(); return { ...openHooksList({ hooks: self.agent.userHooks, checks: self.agent.hooks, way: self.agent.way, lean: self.agent.lean, ...patch }), envSet: hooksEnv(), off: !self.agent.userHooks }; };
-  // Your hooks written to ~/.agentic-coder/hooks.json; they work from the next step on.
+  // Your hooks written to ~/.hearth-code/hooks.json; they work from the next step on.
   const keepHooks = (pk, list) => {
-    if (!self.agent.userHooks) { self.setPicker({ ...pk, confirm: null, note: { text: 'Your hooks are off in this window (AGENTIC_USER_HOOKS=off).', tone: 'warn' } }); return false; }
+    if (!self.agent.userHooks) { self.setPicker({ ...pk, confirm: null, note: { text: 'Your hooks are off in this window (HEARTH_CODE_USER_HOOKS=off).', tone: 'warn' } }); return false; }
     try { writeUserHooks(list); self.agent.userHooks.reload(); return true; } catch (e) { self.setPicker({ ...pk, confirm: null, note: { text: `That could not be kept: ${e.message}`, tone: 'warn' } }); return false; }
   };
   const runHookTest = (pk) => {
@@ -62,7 +62,7 @@ export function panelsHooks(self, own) {
     const i = Math.min(pk.index, n - 1);
     const row = rows[i];
     const say = (text, tone) => self.setPicker({ ...pk, confirm: null, note: { text, tone } });
-    const add = () => (self.agent.userHooks ? self.setPicker(openHookForm(pk)) : say('Your hooks are off in this window (AGENTIC_USER_HOOKS=off).', 'warn'));
+    const add = () => (self.agent.userHooks ? self.setPicker(openHookForm(pk)) : say('Your hooks are off in this window (HEARTH_CODE_USER_HOOKS=off).', 'warn'));
     if (pk.confirm) {
       if (ch === 'd' && row.hook && !row.theirs && pk.confirm === row.id) {
         if (keepHooks(pk, pk.yours.filter((_, k) => k !== row.at))) self.setPicker(hooksList({ index: Math.max(0, i - 1), note: { text: `Removed: ${row.hook.command}` } }));

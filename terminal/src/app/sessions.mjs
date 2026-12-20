@@ -12,13 +12,14 @@
 //     reaches it;
 //   - closing the window it was started in ends it, as before; closing one
 //     that attached only leaves.
-// AGENTIC_SESSIONS=off (the tests), a Bun without a PTY, or no terminal: the
+// HEARTH_CODE_SESSIONS=off (the tests), a Bun without a PTY, or no terminal: the
 // app runs in the window itself, as before.
 //
 // Each session is <name>.json (who, where, since when) and a socket in
-// ~/.agentic-coder/background, a folder only you can open. Windows talk to the
+// ~/.hearth-code/background, a folder only you can open. Windows talk to the
 // host in frames: one byte for the kind, four for the length, then the bytes.
 import net from 'node:net';
+import { installedApp } from '../old-names.mjs';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, unlinkSync, chmodSync, renameSync, lstatSync, openSync, closeSync, statSync } from 'node:fs';
@@ -29,7 +30,7 @@ import { droppedFiles, pathsOnly } from '../agent/images.mjs';
 import { noted } from '../quiet.mjs';
 import { sleep } from '../shared/sleep.mjs';
 
-const home = () => process.env.AGENTIC_HOME ?? HOME;
+const home = () => process.env.HEARTH_CODE_HOME ?? HOME;
 export const BG_DIR = () => join(home(), 'background');
 const DETACH_KEY = '\x02'; // ctrl+b, as in Claude Code
 export const DETACH_LABEL = 'ctrl+b';
@@ -96,9 +97,9 @@ export const json = (body) => { try { return JSON.parse(Buffer.from(body).toStri
 
 // Is this Bun able to hold an app in a pretend terminal? (Bun 1.3.5 and later.)
 export const canHost = () => typeof globalThis.Bun?.Terminal === 'function';
-export const sessionsOn = (env = process.env) => (env.AGENTIC_SESSIONS ?? 'on') !== 'off' && canHost();
+export const sessionsOn = (env = process.env) => (env.HEARTH_CODE_SESSIONS ?? 'on') !== 'off' && canHost();
 // What to do when this app's Bun cannot (the app is built with the Bun the launcher finds).
-export const OLD_BUN = () => `this app runs on Bun ${globalThis.Bun?.version ?? '?'}, which cannot keep sessions in the background (1.3.5 or later can). Run: bun upgrade, then bun run install-cli in the agentic-coder folder`;
+export const OLD_BUN = () => `this app runs on Bun ${globalThis.Bun?.version ?? '?'}, which cannot keep sessions in the background (1.3.5 or later can). Run: bun upgrade, then bun run install-cli in the hearth-code folder`;
 
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 const tilde = (p) => (p && p.startsWith(homedir()) ? `~${p.slice(homedir().length)}` : p);
@@ -198,9 +199,9 @@ export function describe(s, now = Date.now(), { mac = true } = {}) {
 // is the installed app (so /update can restart it there), else this same
 // program (bun cli.jsx while developing).
 export function appCommand(args, env = process.env, self = selfCommand()) {
-  if (env.AGENTIC_LAUNCHER && existsSync(env.AGENTIC_LAUNCHER)) return [env.AGENTIC_LAUNCHER, ...args];
+  if (env.HEARTH_CODE_LAUNCHER && existsSync(env.HEARTH_CODE_LAUNCHER)) return [env.HEARTH_CODE_LAUNCHER, ...args];
   const launcher = join(homedir(), '.local', 'bin', 'coding');
-  if (process.execPath === join(homedir(), '.agentic-coder', 'app', 'agentic-coder') && existsSync(launcher)) return [launcher, ...args];
+  if (installedApp(process.execPath) && existsSync(launcher)) return [launcher, ...args];
   return [...self, ...args];
 }
 // This program: the built app, or bun with cli.jsx.
@@ -274,11 +275,11 @@ export async function runHost(spec, env = process.env) {
     // The first write replaces the name's reservation; later ones keep what the app noted (its folder).
     try { writeRecord(first ? rec : { ...rec, ...readRecord(name), ...who(), pid: process.pid, socket, starting: undefined }); first = false; } catch {}
   };
-  // One line per thing that happened, in ~/.agentic-coder/logs/sessions.log (startHost points this process's output there).
+  // One line per thing that happened, in ~/.hearth-code/logs/sessions.log (startHost points this process's output there).
   const log = (text) => { try { process.stdout.write(`${new Date().toISOString()} ${name} ${text}\n`); } catch {} };
 
-  const childEnv = { ...env, AGENTIC_IN_HOST: name, TERM: env.TERM || 'xterm-256color' };
-  for (const k of ['AGENTIC_HOST_SPEC', 'AGENTIC_RESTART_FILE']) delete childEnv[k];
+  const childEnv = { ...env, HEARTH_CODE_IN_HOST: name, TERM: env.TERM || 'xterm-256color' };
+  for (const k of ['HEARTH_CODE_HOST_SPEC', 'HEARTH_CODE_RESTART_FILE']) delete childEnv[k];
   const proc = Bun.spawn(cmd, {
     cwd: folder, env: childEnv,
     terminal: {
@@ -472,7 +473,7 @@ export async function startHost({ folder, args = [], cols, rows, env = process.e
     try { mkdirSync(join(home(), 'logs'), { recursive: true }); out = openSync(join(home(), 'logs', 'sessions.log'), 'a'); } catch (e) { noted('sessions mkdirSync', e); }
     child = spawn(self[0], [...self.slice(1), 'session-host'], {
       cwd: folder, detached: true, stdio: ['ignore', out, out],
-      env: { ...env, AGENTIC_HOST_SPEC: JSON.stringify(spec) },
+      env: { ...env, HEARTH_CODE_HOST_SPEC: JSON.stringify(spec) },
     });
     if (out !== 'ignore') { try { closeSync(out); } catch {} }
     child.unref();
@@ -720,7 +721,7 @@ export async function hostThisWindow({ folder, args, view = viewSession }) {
 }
 
 // The app, asking its own host to send the window it was typed in to another Mac (/jumptomac).
-// name: the session it runs in (AGENTIC_IN_HOST). Answers { ok, text }.
+// name: the session it runs in (HEARTH_CODE_IN_HOST). Answers { ok, text }.
 export function askJump(name, mac, { timeoutMs = 3000 } = {}) {
   return new Promise((resolve) => {
     const rec = readRecord(name);

@@ -13,13 +13,13 @@ import { checkScreen } from './screen-checks.mjs';
 const T = 60_000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function setup() {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-resize-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-resize-'));
   const cwd = join(base, 'demo-project');
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   // Pre-trusted, so the run starts on the welcome, not the safety check.
   mkdirSync(join(base, 'home'), { recursive: true });
   writeFileSync(join(base, 'home', 'trust.json'), JSON.stringify({ [cwd]: new Date().toISOString() }));
-  return { cwd, env: { AGENTIC_HOME: join(base, 'home') } };
+  return { cwd, env: { HEARTH_CODE_HOME: join(base, 'home') } };
 }
 const LONG = 'The project is a small Node.js script that reads trades.json and prints it as CSV, with two tests in export.test.mjs and no dependencies beyond Node itself.';
 async function clean(t, what) {
@@ -160,13 +160,13 @@ test('memoryWarning: silent under 70%, then says what happens next', async () =>
 
 // The same through the keeper (sessions.mjs), the way a window really runs the app since 3 Oct 2026:
 // the window's new size goes to the keeper, which resizes the app's pretend terminal, and the app's
-// redraw comes back out. The other tests here run the app in the window itself (AGENTIC_SESSIONS=off).
+// redraw comes back out. The other tests here run the app in the window itself (HEARTH_CODE_SESSIONS=off).
 const { canHost } = await import('../src/app/sessions.mjs');
 test.skipIf(needs('python3') || !canHost())('through the keeper: shrinking and growing the window each end in one clean screen at its new size', async () => {
   const { cwd, env } = setup();
-  const records = () => { try { return readdirSync(join(env.AGENTIC_HOME, 'background')).filter((f) => f.endsWith('.json')); } catch { return []; } };
+  const records = () => { try { return readdirSync(join(env.HEARTH_CODE_HOME, 'background')).filter((f) => f.endsWith('.json')); } catch { return []; } };
   const fake = await startFakeServer([{ text: LONG }], { delayMs: 2 });
-  const t = openTerm({ cwd, env: { ...env, AGENTIC_SESSIONS: 'on' }, cols: 155, rows: 43, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env: { ...env, HEARTH_CODE_SESSIONS: 'on' }, cols: 155, rows: 43, args: ['--url', fake.url, '--no-flows'] });
   try {
     await t.waitFor('? for shortcuts'); await t.type('hi'); t.key('enter'); await t.waitFor('no dependencies'); await t.idle();
     expect(records()).toEqual(['demo-project-1.json']); // the app is in a keeper

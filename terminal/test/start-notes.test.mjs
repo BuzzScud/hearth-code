@@ -114,7 +114,7 @@ function ownerHome(base, claudeUrl) {
   writeFileSync(join(base, 'home', 'profiles.json'), JSON.stringify({ profiles, uses: { 'ai:main': 'Main', 'ai:side': 'Fast', 'ai:btw': 'Fast', 'ai:pictures': 'Vision' } }));
 }
 const KEY = 'test-anthropic-key-0123456789';
-const ENV = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: KEY, ANTHROPIC_API_KEY: '', AGENTIC_LAST_MODE: 'on' };
+const ENV = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: KEY, ANTHROPIC_API_KEY: '', HEARTH_CODE_LAST_MODE: 'on' };
 
 test('the real window on the Menu: the rows say it and nothing is under the page; Helpers opens /profiles; the Launcher has the one line, kept above your first message', async () => {
   for (const look of ['menu', 'launcher']) {
@@ -126,7 +126,7 @@ test('the real window on the Menu: the rows say it and nothing is under the page
         { type: '/profiles' }, { key: 'enter' }, { wait: 'A profile is a server', ms: 10_000 }, { sleep: 300 }, { snapshot: 'profiles' }, { key: 'esc' }, { sleep: 300 }]
       : [{ wait: ON_REMOTE, ms: 25_000 }, { sleep: 800 }, { snapshot: 'start' },
         { type: 'hello' }, { key: 'enter' }, { wait: 'Answered by the Claude API.', ms: 20_000 }, { sleep: 800 }, { snapshot: 'after' }];
-    const r = await runInPty({ cwd, cols: 149, rows: 50, env: { ...env, ...ENV, AGENTIC_HOME_LOOK: look }, args: ['--no-flows'], timeoutMs: 90_000, steps: [...steps, ...quit] });
+    const r = await runInPty({ cwd, cols: 149, rows: 50, env: { ...env, ...ENV, HEARTH_CODE_HOME_LOOK: look }, args: ['--no-flows'], timeoutMs: 90_000, steps: [...steps, ...quit] });
     await claude.close();
     const s = r.snapshots;
     // no paragraph of the start anywhere

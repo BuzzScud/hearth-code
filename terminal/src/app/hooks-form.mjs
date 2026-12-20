@@ -108,7 +108,7 @@ export function hookRowNote(form, id) {
     case 'command': return 'a zsh command, run in the project folder as you; the moment comes as JSON on stdin';
     case 'timeout': return 'stopped after this, and counted as an error';
     case 'test': return form.test?.running ? 'running it with a made-up moment…' : form.test ? '' : `once, now, with a made-up ${eventOf(v.event)?.label.toLowerCase()} moment`;
-    case 'save': return 'kept in ~/.agentic-coder/hooks.json, for every folder';
+    case 'save': return 'kept in ~/.hearth-code/hooks.json, for every folder';
     default: return '';
   }
 }

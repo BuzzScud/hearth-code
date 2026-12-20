@@ -10,10 +10,10 @@ import { join } from 'node:path';
 import { fakeMcpCommand } from './fake-mcp.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-on-demand-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
-delete process.env.AGENTIC_TOOLS_ON_DEMAND;
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-on-demand-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
+delete process.env.HEARTH_CODE_TOOLS_ON_DEMAND;
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
@@ -24,7 +24,7 @@ const groups = await import('../src/agent/tool-groups.mjs');
 const model = MODELS[DEFAULT_MODEL];
 const hubs = [];
 afterAll(async () => { for (const h of hubs) await h.stopAll(); });
-const project = () => { const d = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-on-demand-'))); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
+const project = () => { const d = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-on-demand-'))); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 const call = (name, args) => ({ tool: { name, args } });
 const names = (r) => (r.tools ?? []).map((t) => t.function.name);
 
@@ -60,8 +60,8 @@ test('on or off: auto is on for a model on another machine, not for the Claude A
   expect(groups.onDemandOf('on', null, {})).toBe(true);
   expect(groups.onDemandOf('off', svc, {})).toBe(false);
   expect(groups.onDemandOf(null, svc, {})).toBe(false);
-  expect(groups.onDemandOf('auto', svc, { AGENTIC_TOOLS_ON_DEMAND: 'off' })).toBe(false);
-  expect(groups.onDemandOf(null, null, { AGENTIC_TOOLS_ON_DEMAND: 'on' })).toBe(true);
+  expect(groups.onDemandOf('auto', svc, { HEARTH_CODE_TOOLS_ON_DEMAND: 'off' })).toBe(false);
+  expect(groups.onDemandOf(null, null, { HEARTH_CODE_TOOLS_ON_DEMAND: 'on' })).toBe(true);
 });
 
 test('MoreTools names its groups; a group not there is said with the list; one added twice says so', () => {

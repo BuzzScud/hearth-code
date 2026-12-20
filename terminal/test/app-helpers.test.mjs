@@ -1,5 +1,5 @@
 // /helpers: the four context helpers, numbered and by codename (Scout, Medic,
-// Oracle, Sentry), on or off, kept in settings.json; AGENTIC_HELPERS decides when it is set. The words first,
+// Oracle, Sentry), on or off, kept in settings.json; HEARTH_CODE_HELPERS decides when it is set. The words first,
 // then the real app in a pseudo-terminal (see app.test.mjs).
 import { test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -16,14 +16,14 @@ import { T, setup, quit } from './app-setup.mjs';
 
 const all = () => new Set(['named', 'tests', 'rag', 'lsp']);
 
-test('which are on: AGENTIC_HELPERS when set, else what /helpers saved, else all four', () => {
+test('which are on: HEARTH_CODE_HELPERS when set, else what /helpers saved, else all four', () => {
   expect([...helpersFrom({}, {})]).toEqual(['named', 'tests', 'rag', 'lsp']);
   expect([...helpersFrom({ helpers: ['tests', 'lsp'] }, {})]).toEqual(['tests', 'lsp']);
   expect([...helpersFrom({ helpers: [] }, {})]).toEqual([]);
-  expect([...helpersFrom({ helpers: ['tests'] }, { AGENTIC_HELPERS: 'rag' })]).toEqual(['rag']);
-  expect([...helpersFrom({}, { AGENTIC_HELPERS: 'off' })]).toEqual([]);
+  expect([...helpersFrom({ helpers: ['tests'] }, { HEARTH_CODE_HELPERS: 'rag' })]).toEqual(['rag']);
+  expect([...helpersFrom({}, { HEARTH_CODE_HELPERS: 'off' })]).toEqual([]);
   // The codenames work wherever the ids do.
-  expect([...helpersFrom({}, { AGENTIC_HELPERS: 'Scout,oracle' })]).toEqual(['named', 'rag']);
+  expect([...helpersFrom({}, { HEARTH_CODE_HELPERS: 'Scout,oracle' })]).toEqual(['named', 'rag']);
   expect([...helpersOn(['medic', 'lsp', 'nope'])]).toEqual(['tests', 'lsp']);
 });
 
@@ -46,10 +46,10 @@ test('/helpers off 3, off oracle, on rag, off all: by number, codename or name; 
   expect(changeHelpers(all(), 'off', '7', env).tone).toBe('warn');
   expect(changeHelpers(all(), 'off', '', env).text).toBe('Say which one: /helpers off 3, /helpers off oracle, /helpers off all.');
   expect(changeHelpers(all(), 'maybe', '1', env).tone).toBe('warn');
-  // Set where the app started, AGENTIC_HELPERS decides: nothing changes, and it says why.
-  const set = changeHelpers(all(), 'off', '1', { AGENTIC_HELPERS: 'all' });
+  // Set where the app started, HEARTH_CODE_HELPERS decides: nothing changes, and it says why.
+  const set = changeHelpers(all(), 'off', '1', { HEARTH_CODE_HELPERS: 'all' });
   expect(set.changed).toBeUndefined();
-  expect(set.text).toStartWith('AGENTIC_HELPERS=all is set where hearth code started, so it decides');
+  expect(set.text).toStartWith('HEARTH_CODE_HELPERS=all is set where hearth code started, so it decides');
 });
 
 test('the panel: one row a helper, on or off, its codename in bold, with what it brought to the last request', () => {
@@ -87,8 +87,8 @@ test('on screen: the Helpers line lists each item under its codename, the panel 
 test('/helpers in the app: the four listed, one switched off and kept in settings.json, all switched off', async () => {
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([]);
-  const was = process.env.AGENTIC_HELPERS;
-  delete process.env.AGENTIC_HELPERS; // the tests set it (test-env.mjs); here /helpers decides
+  const was = process.env.HEARTH_CODE_HELPERS;
+  delete process.env.HEARTH_CODE_HELPERS; // the tests set it (test-env.mjs); here /helpers decides
   let r;
   try {
     r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
@@ -99,7 +99,7 @@ test('/helpers in the app: the four listed, one switched off and kept in setting
       { type: '/helpers off all' }, { key: 'enter' }, { wait: 'All four helpers off' },
       ...quit,
     ] });
-  } finally { if (was === undefined) delete process.env.AGENTIC_HELPERS; else process.env.AGENTIC_HELPERS = was; }
+  } finally { if (was === undefined) delete process.env.HEARTH_CODE_HELPERS; else process.env.HEARTH_CODE_HELPERS = was; }
   await fake.close();
   expect(r.snapshots.list).toContain('Helpers · 4 of 4 on · what comes along with a request before the first step');
   expect(r.snapshots.list).toMatch(/1\s+on\s+SCOUT\s+Files you name\s+read whole before the first step \(Read first\)/);
@@ -109,10 +109,10 @@ test('/helpers in the app: the four listed, one switched off and kept in setting
   expect(JSON.parse(readFileSync(join(base, 'home', 'settings.json'), 'utf8')).helpers).toEqual([]);
 }, T);
 
-test('/helpers with AGENTIC_HELPERS set: it says that the variable decides, and changes nothing', async () => {
+test('/helpers with HEARTH_CODE_HELPERS set: it says that the variable decides, and changes nothing', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_HELPERS: 'named' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_HELPERS: 'named' }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: 'Welcome' },
     { type: '/helpers' }, { key: 'enter' }, { wait: 'Light checks' }, { sleep: 150 }, { snapshot: 'list' },
     { type: '/helpers on 3' }, { key: 'enter' }, { wait: 'so it decides' },
@@ -120,6 +120,6 @@ test('/helpers with AGENTIC_HELPERS set: it says that the variable decides, and 
   ] });
   await fake.close();
   expect(r.snapshots.list).toContain('Helpers · 1 of 4 on');
-  expect(r.snapshots.list).toContain('AGENTIC_HELPERS=named decides');
-  expect(r.text).toContain('AGENTIC_HELPERS=named is set where hearth code started, so it decides which helpers are on.');
+  expect(r.snapshots.list).toContain('HEARTH_CODE_HELPERS=named decides');
+  expect(r.text).toContain('HEARTH_CODE_HELPERS=named is set where hearth code started, so it decides which helpers are on.');
 }, T);

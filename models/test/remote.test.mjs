@@ -9,12 +9,12 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 
-// A throwaway home before the models part is loaded (it reads AGENTIC_HOME once): nothing here reaches the real ~/.agentic-coder.
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-remote-home-'));
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
+// A throwaway home before the models part is loaded (it reads HEARTH_CODE_HOME once): nothing here reaches the real ~/.hearth-code.
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-remote-home-'));
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 const { parseAddress, isPrivateHost, directUrl, remoteLabel, remoteProblem, remoteRisk, sshArgs, openTunnel, probe, pickRemoteModel, pickHearthModel, hearthModelsOf, connectRemote, endpointOf, authHeaders, remoteModel, GENERIC_REMOTE, validSshDest, validKey, keyEnd, warmUp, serveArgs, lanAddresses, serverArgs, MODELS, HOME } = await import('../index.mjs');
 const { serveHosts, relayTo } = await import('../runtime/serve.mjs');
-test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.agentic-coder')); });
+test('the tests run in a throwaway home', () => { expect([join(homedir(), '.hearth-code'), join(homedir(), '.agentic-coder')]).not.toContain(HOME); });
 
 // A stand-in remote: /health open, the rest behind `key` (as llama-server
 // --api-key); /props and /v1/models say what it runs; a chat answers one word.
@@ -95,38 +95,38 @@ test('a key is one printable line; only a long one shows its end', () => {
 });
 
 test('the key is kept in a file readable by you only when the Keychain is not used, and never in settings.json', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-remote-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-remote-'));
   const script = `const m = await import(${JSON.stringify(join(import.meta.dir, '..', 'runtime', 'remote.mjs'))});
     const where = m.saveKey('test-test-0123456789');
     console.log(JSON.stringify({ where, store: m.keyStore(), read: m.readKey() }));
     m.removeKey(); console.log(JSON.stringify({ after: m.readKey() }));`;
-  const r = spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, AGENTIC_HOME: home, AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '' } });
+  const r = spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '' } });
   const [a, b] = r.stdout.trim().split('\n').map((l) => JSON.parse(l));
   expect(a).toEqual({ where: 'file', store: 'file', read: 'test-test-0123456789' });
   expect(b).toEqual({ after: null });
   expect(statSync(join(home, 'remote-keys.json')).mode & 0o777).toBe(0o600);
-  // AGENTIC_REMOTE_KEY wins (a script, a test)
-  const e = spawnSync('bun', ['-e', script.replace("m.saveKey('test-test-0123456789')", "'env'")], { encoding: 'utf8', env: { ...process.env, AGENTIC_HOME: home, AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: 'from-env-key' } });
+  // HEARTH_CODE_REMOTE_KEY wins (a script, a test)
+  const e = spawnSync('bun', ['-e', script.replace("m.saveKey('test-test-0123456789')", "'env'")], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: 'from-env-key' } });
   expect(JSON.parse(e.stdout.trim().split('\n')[0]).read).toBe('from-env-key');
 });
 
 test('each service keeps its key under its own name (a key saved before Run on stays under "default"), and connecting reads the right one', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-remote-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-remote-'));
   const remote = JSON.stringify(join(import.meta.dir, '..', 'runtime', 'remote.mjs'));
   const script = `const m = await import(${remote});
     m.saveKey('test-claude-0123456789', 'claude'); m.saveKey('test-old-0123456789');
     console.log(JSON.stringify({ claude: m.readKey('claude'), old: m.readKey(), machine: m.readKey('machine'), search: m.readKey('search-brave') }));`;
-  const run = (env) => JSON.parse(spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, AGENTIC_HOME: home, AGENTIC_REMOTE_KEYSTORE: 'file', ...env } }).stdout.trim());
-  expect(run({ AGENTIC_REMOTE_KEY: '' })).toEqual({ claude: 'test-claude-0123456789', old: 'test-old-0123456789', machine: null, search: null });
-  // AGENTIC_REMOTE_KEY stands in for any remote's key, never a web search service's
-  expect(run({ AGENTIC_REMOTE_KEY: 'from-env-key' })).toEqual({ claude: 'from-env-key', old: 'from-env-key', machine: 'from-env-key', search: null });
+  const run = (env) => JSON.parse(spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_REMOTE_KEYSTORE: 'file', ...env } }).stdout.trim());
+  expect(run({ HEARTH_CODE_REMOTE_KEY: '' })).toEqual({ claude: 'test-claude-0123456789', old: 'test-old-0123456789', machine: null, search: null });
+  // HEARTH_CODE_REMOTE_KEY stands in for any remote's key, never a web search service's
+  expect(run({ HEARTH_CODE_REMOTE_KEY: 'from-env-key' })).toEqual({ claude: 'from-env-key', old: 'from-env-key', machine: 'from-env-key', search: null });
   const { sourceOf, keyIdOf, REMOTE_SOURCES } = await import('../index.mjs');
   expect(REMOTE_SOURCES).toEqual(['claude', 'machine', 'openai', 'hearth']);
   expect([sourceOf({ kind: 'claude' }), sourceOf({ kind: 'openai' }), sourceOf({ kind: 'llama' }), sourceOf({ kind: 'openai', source: 'machine' })]).toEqual(['claude', 'openai', 'machine', 'machine']);
   expect([keyIdOf({ key: true }), keyIdOf({ keyId: 'claude' })]).toEqual(['default', 'claude']);
   // connecting reads the key under the remote's own name (saved here only in a throwaway home:
   // run in one process after a file that loaded the models part first, HOME can be the real one)
-  if (HOME === join(homedir(), '.agentic-coder')) throw new Error('not in a throwaway home: the key would land in the real one');
+  if ([join(homedir(), '.hearth-code'), join(homedir(), '.agentic-coder')].includes(HOME)) throw new Error('not in a throwaway home: the key would land in the real one');
   const fake = await startFakeServer([], { key: 'test-machine-0123456789', props: true });
   const { saveKey } = await import('../index.mjs');
   saveKey('test-machine-0123456789', 'machine');
@@ -155,7 +155,7 @@ function fakeSsh(dir, { fail = null } = {}) {
 }
 
 test('the SSH tunnel: opened on a free local port, the model reached through it, closed after; a refused ssh says why', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-ssh-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-ssh-'));
   const fake = await startFakeServer([], { props: true });
   const t = await openTunnel({ dest: 'me@studio', remotePort: fake.port, ssh: fakeSsh(dir) });
   expect(t.port).toBeGreaterThanOrEqual(17650);
@@ -336,8 +336,8 @@ test('hearth serve passes another address\'s connections on to the model on this
 });
 
 test('hearth serve’s key: made once, readable by you only, kept across starts; --new-key replaces it', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-serve-'));
-  const run = (fresh) => JSON.parse(spawnSync('bun', ['-e', `const m = await import(${JSON.stringify(join(import.meta.dir, '..', 'runtime', 'serve.mjs'))}); console.log(JSON.stringify(m.serveKey({ fresh: ${fresh} })));`], { encoding: 'utf8', env: { ...process.env, AGENTIC_HOME: home } }).stdout);
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-serve-'));
+  const run = (fresh) => JSON.parse(spawnSync('bun', ['-e', `const m = await import(${JSON.stringify(join(import.meta.dir, '..', 'runtime', 'serve.mjs'))}); console.log(JSON.stringify(m.serveKey({ fresh: ${fresh} })));`], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: home } }).stdout);
   const first = run(false);
   expect(first.made).toBe(true);
   expect(first.key).toMatch(/^ac-[A-Za-z0-9_-]{32}$/);

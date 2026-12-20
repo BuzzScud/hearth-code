@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { searchFiles, listFiles } from '../src/tools/fs.mjs';
 
 function repo() {
-  const d = mkdtempSync(join(tmpdir(), 'agentic-search-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-search-'));
   writeFileSync(join(d, 'a.mjs'), 'export const MAX_STEPS = 40;\nconst x = 12;\n-- a dashed line\nplain words here\n');
   spawnSync('git', ['init', '-q'], { cwd: d });
   return d;
@@ -32,7 +32,7 @@ test('a pattern that starts with a dash is a pattern, not a flag', () => {
 });
 
 test('a walk of a very big folder stops and says so', async () => {
-  const d = mkdtempSync(join(tmpdir(), 'agentic-walk-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-walk-'));
   mkdirSync(join(d, 'x'));
   for (let i = 0; i < 40; i++) writeFileSync(join(d, 'x', `f${i}.txt`), 'hello\n');
   const fs = await import('../src/tools/fs.mjs');
@@ -44,13 +44,13 @@ test('a walk of a very big folder stops and says so', async () => {
 
 test('a command the model runs gets no keys; its output is kept to its ends, decoded whole', async () => {
   const { withoutSecrets, secretName, keepEnds, runCommand } = await import('../src/tools/run.mjs');
-  for (const k of ['ANTHROPIC_API_KEY', 'ANTHROPIC_ADMIN_KEY', 'AGENTIC_REMOTE_KEY', 'AGENTIC_SEARCH_KEY', 'AGENTIC_MCP_KEY', 'OPENAI_API_KEY', 'GITHUB_TOKEN', 'GH_TOKEN', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'NPM_TOKEN', 'DB_PASSWORD'])
+  for (const k of ['ANTHROPIC_API_KEY', 'ANTHROPIC_ADMIN_KEY', 'HEARTH_CODE_REMOTE_KEY', 'HEARTH_CODE_SEARCH_KEY', 'HEARTH_CODE_MCP_KEY', 'OPENAI_API_KEY', 'GITHUB_TOKEN', 'GH_TOKEN', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'NPM_TOKEN', 'DB_PASSWORD'])
     expect([k, secretName(k)]).toEqual([k, true]);
-  for (const k of ['PATH', 'HOME', 'SSH_AUTH_SOCK', 'LANG', 'TMPDIR', 'AGENTIC_HOME', 'KEYCHAIN_PATH', 'MONKEY'])
+  for (const k of ['PATH', 'HOME', 'SSH_AUTH_SOCK', 'LANG', 'TMPDIR', 'HEARTH_CODE_HOME', 'KEYCHAIN_PATH', 'MONKEY'])
     expect([k, secretName(k)]).toEqual([k, false]);
   expect(withoutSecrets({ PATH: '/bin', ANTHROPIC_API_KEY: 'x' })).toEqual({ PATH: '/bin' });
   process.env.AUDIT_TEST_TOKEN = 'sekret-123';
-  const d = mkdtempSync(join(tmpdir(), 'agentic-env-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-env-'));
   const fenced = await runCommand('echo "[$AUDIT_TEST_TOKEN]"', { cwd: d, sandbox: { readOnly: [] } });
   expect(fenced.lines.join('\n')).toContain('[]');
   const typed = await runCommand('echo "[$AUDIT_TEST_TOKEN]"', { cwd: d, sandbox: false });
@@ -71,7 +71,7 @@ test('a command the model runs gets no keys; its output is kept to its ends, dec
 test('an Edit worked out before the question is not written over a file saved meanwhile; links and guessed paths', async () => {
   const { prepare, execute, resolvePath } = await import('../src/agent/tools.mjs');
   const { symlinkSync } = await import('node:fs');
-  const d = mkdtempSync(join(tmpdir(), 'agentic-stale-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-stale-'));
   writeFileSync(join(d, 'a.txt'), 'one\ntwo\n');
   const env = { cwd: d };
   const args = { path: 'a.txt', old_text: 'two', new_text: 'TWO' };
@@ -88,7 +88,7 @@ test('an Edit worked out before the question is not written over a file saved me
   expect(r2.error).toBeUndefined();
   expect((await import('node:fs')).readFileSync(join(d, 'a.txt'), 'utf8')).toBe('one\ntwo\nthree\n');
   // a new file under a folder that links outside the project is outside
-  const out = mkdtempSync(join(tmpdir(), 'agentic-out-'));
+  const out = mkdtempSync(join(tmpdir(), 'hearth-code-out-'));
   symlinkSync(out, join(d, 'linked'));
   expect(resolvePath(d, 'linked/new.txt').inside).toBe(false);
   // a full path somewhere else is not moved onto the project's file of the same name for a write
@@ -145,11 +145,11 @@ test('a tool call written as text runs only when it ends the reply', async () =>
 test('a server that sends nothing is given up on; "context canceled" is not a full context', async () => {
   const { watched } = await import('../src/agent/client.mjs');
   const { CONTEXT_FULL } = await import('../src/agent/agent-model.mjs');
-  process.env.AGENTIC_FIRST_WORD_SECS = '0.2';
+  process.env.HEARTH_CODE_FIRST_WORD_SECS = '0.2';
   async function* silent(signal) { await new Promise((_, no) => signal.addEventListener('abort', () => no(signal.reason))); yield 1; }
   let err = null;
   try { for await (const _ of watched(silent, null, 'The test server')) {} } catch (e) { err = e; }
-  delete process.env.AGENTIC_FIRST_WORD_SECS;
+  delete process.env.HEARTH_CODE_FIRST_WORD_SECS;
   expect(err?.stalled).toBe(true);
   expect(err.message).toContain('The test server sent nothing');
   // esc still stops it as before

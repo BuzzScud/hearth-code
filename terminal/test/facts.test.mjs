@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { memoryDirs, dirFor, parseFact, formatFact, readFacts, applyChanges, undoLast, restoreFact, markUsed, changeTrust, pinFact, tidy, openMemory, memoryNotes, looksSecret, namesMissingFile, fileNames, countDay, health, healthLine, readLog, FIRST_FACTS, RETIRE_AT, noteDay, workedDays, heldTidy, tidyHeld, keepHeld, readState } from '../src/agent/facts.mjs';
 
 const place = () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-facts-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-facts-'));
   const repo = join(home, 'work', 'repo');
   mkdirSync(join(repo, '.git', 'info'), { recursive: true });
   mkdirSync(join(repo, 'src'), { recursive: true });
@@ -204,7 +204,7 @@ test('what is read at every start: the rules in full, then one short line per fa
 });
 
 test('the project is looked through once for many facts, with the same answers as one look per fact', () => {
-  const root = mkdtempSync(join(tmpdir(), 'agentic-names-'));
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-names-'));
   mkdirSync(join(root, 'src', 'deep'), { recursive: true });
   mkdirSync(join(root, 'node_modules', 'x'), { recursive: true });
   writeFileSync(join(root, 'src', 'deep', 'legend.js'), '');
@@ -216,7 +216,7 @@ test('the project is looked through once for many facts, with the same answers a
 });
 
 test('the health line: requests with a fact, saves offered and taken, what was taken out, from the last 7 days', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-health-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-health-'));
   const repo = join(home, 'repo'); mkdirSync(join(repo, '.git'), { recursive: true });
   const dirs = memoryDirs(repo, home);
   openMemory(repo, { home, today: '2026-09-30' }); // the first rules are not saves

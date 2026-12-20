@@ -13,7 +13,7 @@ import { MODELS, DEFAULT_MODEL, effortBudget } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
 const model = MODELS[DEFAULT_MODEL];
-const project = () => { const d = mkdtempSync(join(tmpdir(), 'agentic-limits-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
+const project = () => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-limits-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 
 test('/effort is the one command for the panel (/increase is gone), and every limit has a default on one of its own steps', () => {
   expect(COMMANDS.some((c) => c.name === 'increase')).toBe(false);
@@ -207,8 +207,8 @@ test('the thinking cap reaches the model copy; the registry model is never chang
 
 test('a test run from the Run tab: the tests\' defaults are the app\'s but 32k, it gets only the rows changed, and a value out of range falls back', () => {
   expect(testDefaults(model)).toEqual({ ...defaultLimits(model), context: TEST_CTX });
-  for (const env of [{}, { AGENTIC_TEST_SETTINGS: 'not json' }, { AGENTIC_TEST_SETTINGS: '[4]' }, { AGENTIC_TEST_SETTINGS: '{}' }]) expect(testSettings(env)).toBeNull();
-  expect(testSettings({ AGENTIC_TEST_SETTINGS: '{"tries":4}' })).toEqual({ tries: 4 });
+  for (const env of [{}, { HEARTH_CODE_TEST_SETTINGS: 'not json' }, { HEARTH_CODE_TEST_SETTINGS: '[4]' }, { HEARTH_CODE_TEST_SETTINGS: '{}' }]) expect(testSettings(env)).toBeNull();
+  expect(testSettings({ HEARTH_CODE_TEST_SETTINGS: '{"tries":4}' })).toEqual({ tries: 4 });
   expect(testLimits(model, null)).toBeNull(); // no settings: the run is as it always was
   const l = testLimits(model, { tries: 4, steps: 999 });
   expect(l.tries).toBe(4);

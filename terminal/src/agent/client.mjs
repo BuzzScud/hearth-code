@@ -187,10 +187,10 @@ async function* spilling(args, sp) {
 // A server that keeps the connection open and sends nothing (18 Nov 2026, the audit: requests had no time limit,
 // so hearth -p, a helper or a side call waited for ever on a stalled server). Reading a long conversation again
 // can take minutes before the first word, so the first wait is long; after it, a quiet stretch is a stall.
-// AGENTIC_FIRST_WORD_SECS and AGENTIC_QUIET_SECS change them.
+// HEARTH_CODE_FIRST_WORD_SECS and HEARTH_CODE_QUIET_SECS change them.
 // whole: hearth's door, which sends a tool call whole once it is written. Once its answer has begun, a long quiet
 // stretch is a big call being written, not a stall (21 Nov 2026: hearth wrote a dashboard file for 5 minutes and the
-// request was stopped for it), so it gets AGENTIC_WHOLE_QUIET_SECS, 10 minutes (the owner's pick); a big file goes in
+// request was stopped for it), so it gets HEARTH_CODE_WHOLE_QUIET_SECS, 10 minutes (the owner's pick); a big file goes in
 // parts there (tools-defs.mjs HEARTH_WRITE_DEF), each well under it.
 const secsEnv = (name, d) => { const n = Number(process.env[name]); return (Number.isFinite(n) && n > 0 ? n : d) * 1000; };
 const ANSWERING = new Set(['reasoning', 'text', 'tool']);
@@ -205,7 +205,7 @@ export async function* watched(make, signal, what, { whole = false } = {}) {
     timer = setTimeout(() => { fired = `${what} sent nothing for ${ms >= 120_000 ? `${Math.round(ms / 60_000)} minutes` : `${Math.round(ms / 1000)} s`}, so the request was stopped`; ac.abort(new Error(fired)); }, ms);
     timer.unref?.();
   };
-  arm(secsEnv('AGENTIC_FIRST_WORD_SECS', 1200));
+  arm(secsEnv('HEARTH_CODE_FIRST_WORD_SECS', 1200));
   let answering = false;
   try {
     // A wait in a service's line (hearth's door says why: 'queued'; a busy service asked again: 'busy') is no word: it
@@ -214,7 +214,7 @@ export async function* watched(make, signal, what, { whole = false } = {}) {
     for await (const ev of make(ac.signal)) {
       if (ev?.type !== 'queued' && ev?.type !== 'busy') {
         answering ||= whole && ANSWERING.has(ev?.type);
-        arm(answering ? secsEnv('AGENTIC_WHOLE_QUIET_SECS', 600) : secsEnv('AGENTIC_QUIET_SECS', 300));
+        arm(answering ? secsEnv('HEARTH_CODE_WHOLE_QUIET_SECS', 600) : secsEnv('HEARTH_CODE_QUIET_SECS', 300));
       }
       yield ev;
     }
@@ -254,7 +254,7 @@ async function hearthAnswers(url, signal, timeoutMs = 20_000) {
   } catch { return false; }
 }
 // Waits until hearth's door answers (a look every `everyMs`), calling onWait(ms away) before each wait. False when stopped.
-export async function waitForHearth(url, signal, { everyMs = Number(process.env.AGENTIC_HEARTH_LOOK_MS) || 30_000, onWait = null, answers = hearthAnswers } = {}) {
+export async function waitForHearth(url, signal, { everyMs = Number(process.env.HEARTH_CODE_HEARTH_LOOK_MS) || 30_000, onWait = null, answers = hearthAnswers } = {}) {
   const t0 = Date.now();
   for (;;) {
     if (signal?.aborted) return false;
@@ -405,13 +405,13 @@ async function* streamRaw({ url, messages, tools, toolChoice = 'auto', thinking,
 // practice task's request (3 Oct 2026, in 5 of 9 hard tasks). With a first line of their own, two
 // conversations share no start the service could take one's saved state for. Such a model reads the
 // instructions again for each conversation anyway, so this costs nothing there.
-// AGENTIC_OWN_START: on (the default: every model of an Ollama service, as since 3 Oct 2026) · off ·
+// HEARTH_CODE_OWN_START: on (the default: every model of an Ollama service, as since 3 Oct 2026) · off ·
 // auto (only the model kinds where the mixing was seen, OWN_START_KINDS). The line costs a model that
 // can reuse a conversation's saved start that reuse, and "costs nothing" was measured on one kind
 // only: the switch is there so the cost can be measured on the others (the fix plan's M2).
 export const OWN_START_KINDS = ['qwen35moe'];
 export function ownStartOn(ep, env = process.env) {
-  const v = String(env.AGENTIC_OWN_START ?? 'on').toLowerCase();
+  const v = String(env.HEARTH_CODE_OWN_START ?? 'on').toLowerCase();
   if (['off', '0', 'false'].includes(v)) return false;
   if (v !== 'auto') return true;
   return OWN_START_KINDS.includes(String(ep?.family ?? '').toLowerCase());

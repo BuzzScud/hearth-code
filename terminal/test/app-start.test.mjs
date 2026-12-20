@@ -63,10 +63,10 @@ test('start-up says what it waits for; a message typed meanwhile is sent when re
 // The safety check is a menu: ❯ on "Yes" first, the arrows move it, enter
 // picks. Here it is moved down to No and back up to Yes before enter.
 test('a folder not yet trusted gets the safety check first; arrows + enter say yes, and it is remembered', async () => {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-e2e-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-e2e-'));
   const cwd = join(base, 'demo-project');
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
-  const env = { AGENTIC_HOME: join(base, 'home'), AGENTIC_MODEL_AT_START: 'on' }; // no trust seeded
+  const env = { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_MODEL_AT_START: 'on' }; // no trust seeded
   const fake = await startFakeServer([{ text: 'Hello.' }]);
   const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: 'Quick safety check' }, { sleep: 200 }, { snapshot: 'menu' }, { key: 'down' }, { sleep: 100 }, { snapshot: 'onNo' }, { key: 'up' }, { sleep: 100 }, { key: 'enter' },
@@ -87,10 +87,10 @@ test('a folder not yet trusted gets the safety check first; arrows + enter say y
 
 test('safety check: typing 2 picks No at once and nothing is read; 1 still says yes', async () => {
   const mk = () => {
-    const base = mkdtempSync(join(tmpdir(), 'agentic-e2e-'));
+    const base = mkdtempSync(join(tmpdir(), 'hearth-code-e2e-'));
     const cwd = join(base, 'demo-project');
     cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
-    return { base, cwd, env: { AGENTIC_HOME: join(base, 'home'), AGENTIC_MODEL_AT_START: 'on' } };
+    return { base, cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_MODEL_AT_START: 'on' } };
   };
   const a = mk();
   const no = await runInPty({ cwd: a.cwd, env: a.env, args: ['--no-flows'], steps: [
@@ -113,14 +113,14 @@ test('safety check: typing 2 picks No at once and nothing is read; 1 still says 
 // and one line says which. The folder it started in is the next start's last folder.
 test('typed in the home folder: no question; it starts in the last folder worked in, else the home folder, and says so', async () => {
   const mk = () => {
-    const base = mkdtempSync(join(tmpdir(), 'agentic-e2e-'));
+    const base = mkdtempSync(join(tmpdir(), 'hearth-code-e2e-'));
     const home = join(base, 'home-folder');
-    const repo = join(home, 'agentic-coder');
+    const repo = join(home, 'hearth-code');
     cpSync(join(import.meta.dir, '..', 'demo-project'), repo, { recursive: true });
     mkdirSync(join(repo, 'terminal', 'src'), { recursive: true });
     writeFileSync(join(repo, 'terminal', 'src', 'cli.jsx'), '');
     seedTrust(base, home); // the home folder trusted, and with it everything inside it
-    return { base, home, repo, env: { HOME: home, AGENTIC_HOME: join(base, 'home'), AGENTIC_REPO: repo, AGENTIC_MODEL_AT_START: 'on' } };
+    return { base, home, repo, env: { HOME: home, HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo, HEARTH_CODE_MODEL_AT_START: 'on' } };
   };
   const a = mk();
   writeFileSync(join(a.base, 'home', 'last-folder'), `${a.repo}/`); // as the Dock app writes it
@@ -131,9 +131,9 @@ test('typed in the home folder: no question; it starts in the last folder worked
   ] });
   await fake.close();
   expect(r.text).not.toContain('Where should it work?');
-  expect(r.text.replace(/\s+/g, ' ')).toContain('Working in ~/agentic-coder (the folder you last worked in). hearth --folder <path> starts somewhere else.');
+  expect(r.text.replace(/\s+/g, ' ')).toContain('Working in ~/hearth-code (the folder you last worked in). hearth --folder <path> starts somewhere else.');
   expect(r.text).not.toContain('Quick safety check'); // the home folder's yes covers the folder inside it
-  expect(r.snapshots.start).toMatch(/● ready[^\n]*~\/agentic-coder/); // the start page: working in the folder picked
+  expect(r.snapshots.start).toMatch(/● ready[^\n]*~\/hearth-code/); // the start page: working in the folder picked
   expect(readFileSync(join(a.base, 'home', 'last-folder'), 'utf8')).toBe(a.repo);
   // No last folder (or one that is gone): the home folder, the question's own first answer.
   const b = mk();
@@ -154,13 +154,13 @@ test('typed in the home folder: no question; it starts in the last folder worked
 // home folder, (Where to start, asked until 9 Dec 2026,) enter on the safety check, then typing. Under Bun 1.4.2
 // nothing typed reached the prompt box on one Mac (a race; never on the other).
 test('typed in the home folder, enter through the safety check: typing reaches the prompt box', async () => {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-e2e-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-e2e-'));
   const home = join(base, 'home-folder');
-  const repo = join(home, 'agentic-coder');
+  const repo = join(home, 'hearth-code');
   cpSync(join(import.meta.dir, '..', 'demo-project'), repo, { recursive: true });
   mkdirSync(join(repo, 'terminal', 'src'), { recursive: true });
   writeFileSync(join(repo, 'terminal', 'src', 'cli.jsx'), '');
-  const env = { HOME: home, AGENTIC_HOME: join(base, 'home'), AGENTIC_REPO: repo }; // no trust seeded, no model
+  const env = { HOME: home, HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo }; // no trust seeded, no model
   const r = await runInPty({ cwd: home, env, args: ['--no-flows'], steps: [
     { wait: 'Quick safety check' }, { sleep: 200 }, { key: 'enter' },
     { wait: '? for shortcuts' }, { sleep: 1000 }, { type: 'hello there' }, { wait: '> hello there' }, { snapshot: 'typed' }, ...quitTyped,

@@ -7,7 +7,7 @@
 // ui/); this file feeds them where things are on the screen and draws the cells over everything else, as
 // one layer of absolute boxes in the live part (screen.jsx), so whatever is under it shows around it.
 // Frames: 30 a second while it moves, ten a second while it stands (a blink lasts 130 ms), and a frame is
-// drawn only when a cell changed. AGENTIC_BOT=off leaves it out (the app tests); settings.json "bot": false
+// drawn only when a cell changed. HEARTH_CODE_BOT=off leaves it out (the app tests); settings.json "bot": false
 // is /bot hide, kept for every window.
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, Text } from 'ink';
@@ -21,7 +21,7 @@ export const KEEP_ROWS = 3;
 // The fewest window rows that keep KEEP_ROWS for it in a conversation; a shorter window draws it over
 // the rows above the box instead.
 export const KEEP_FROM = 30;
-// AGENTIC_BOT=off: screen-switches.mjs (plain, so the app's logic needs no screen); named here too, as before.
+// HEARTH_CODE_BOT=off: screen-switches.mjs (plain, so the app's logic needs no screen); named here too, as before.
 export { botAllowed } from './screen-switches.mjs';
 
 // Rows from the live part's top to a node's: its top and its parents', up to the live part (Ink's layout).

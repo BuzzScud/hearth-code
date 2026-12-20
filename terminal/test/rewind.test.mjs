@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { Rewind, pruneRewind, currentId, blobId, keyOf, rowNote, rewindChoices, planLines, ago } from '../src/app/rewind.mjs';
 
 function project() {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-rewind-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-rewind-'));
   const cwd = join(base, 'proj');
   mkdirSync(join(cwd, 'src'), { recursive: true });
   writeFileSync(join(cwd, 'src', 'app.js'), 'export const a = 1;\n');

@@ -21,12 +21,12 @@ import { MODELS, DEFAULT_MODEL, EMBEDDERS, DEFAULT_EMBEDDER } from '../../models
 let home, oldHome, oldRules;
 // The prompt files as shipped, but no skills: these tests are about the rest of the prompt (prompt-files.test.mjs has the skills).
 beforeEach(() => {
- oldHome = process.env.AGENTIC_HOME; home = mkdtempSync(join(tmpdir(), 'agentic-instructions-')); process.env.AGENTIC_HOME = home;
- oldRules = process.env.AGENTIC_RULES_DIR; const rules = join(home, '.rules'); mkdirSync(rules);
+ oldHome = process.env.HEARTH_CODE_HOME; home = mkdtempSync(join(tmpdir(), 'hearth-code-instructions-')); process.env.HEARTH_CODE_HOME = home;
+ oldRules = process.env.HEARTH_CODE_RULES_DIR; const rules = join(home, '.rules'); mkdirSync(rules);
  for (const f of ['bug-fixing.md', 'TOOLS.md']) writeFileSync(join(rules, f), readFileSync(new URL(`../rules/${f}`, import.meta.url), 'utf8'));
- writeFileSync(join(rules, 'SKILLS.md'), '# Skills\n'); process.env.AGENTIC_RULES_DIR = rules;
+ writeFileSync(join(rules, 'SKILLS.md'), '# Skills\n'); process.env.HEARTH_CODE_RULES_DIR = rules;
 });
-afterEach(() => { if (oldHome === undefined) delete process.env.AGENTIC_HOME; else process.env.AGENTIC_HOME = oldHome; if (oldRules === undefined) delete process.env.AGENTIC_RULES_DIR; else process.env.AGENTIC_RULES_DIR = oldRules; });
+afterEach(() => { if (oldHome === undefined) delete process.env.HEARTH_CODE_HOME; else process.env.HEARTH_CODE_HOME = oldHome; if (oldRules === undefined) delete process.env.HEARTH_CODE_RULES_DIR; else process.env.HEARTH_CODE_RULES_DIR = oldRules; });
 const changed = { general: 'Read evidence first. Report verified outcomes.', planning: 'Inspect, plan, check, revise.' };
 
 test('defaults, atomic persistence, version conflicts and undo preserve both sections', () => {
@@ -169,7 +169,7 @@ test('the parts of the prompt cover it exactly, in order, each with where it com
  expect(d.cost.parts.at(-1)).toMatchObject({ id: 'tools', group: 'tools', start: null });
  expect(d.notes.map((n) => [n.kind, n.status])).toEqual([['project', 'whole'], ['parent', 'whole']]);
  expect(d.rank).toContain('they win'); expect(d.notesRoom).toBe(12000); expect(d.version).toBe('new');
- // an old prompt (AGENTIC_PROMPT=old) has no Work habits part and says so
+ // an old prompt (HEARTH_CODE_PROMPT=old) has no Work habits part and says so
  const parts = promptParts(d.preview.replace(/\nWork habits\n[\s\S]*?\n\n(?=Fixing a bug)/, '\n'), d.notes);
  expect(parts.some((p) => p.id === 'habits')).toBe(false);
 });
@@ -222,7 +222,7 @@ test('the design style is saved from the page like /design style and told to the
 });
 
 test('Try a request names the design cards a page request would bring, in its look; mix only peeks at whose turn it is', () => {
- const dir = join(home, 'design'), was = { d: process.env.AGENTIC_DESIGN_DIR, a: process.env.AGENTIC_DESIGN };
+ const dir = join(home, 'design'), was = { d: process.env.HEARTH_CODE_DESIGN_DIR, a: process.env.HEARTH_CODE_DESIGN };
  for (const set of ['your rules', 'opus', 'fable']) mkdirSync(join(dir, set), { recursive: true });
  writeFileSync(join(dir, 'your rules', 'rules.md'), '# Rules\n- For: every page\n- Words: page\n- Always: yes\n\n## Fit\n- No sideways scroll.\n');
  for (const set of ['opus', 'fable']) {
@@ -232,7 +232,7 @@ test('Try a request names the design cards a page request would bring, in its lo
  const load = settingsHooks.load;
  let style = 'mix';
  settingsHooks.load = () => ({ design: { style } });
- process.env.AGENTIC_DESIGN_DIR = dir; delete process.env.AGENTIC_DESIGN;
+ process.env.HEARTH_CODE_DESIGN_DIR = dir; delete process.env.HEARTH_CODE_DESIGN;
  try {
   const t = designTry(home, 'make a playful landing page for my app');
   expect(t).toMatchObject({ page: true, on: true, style: 'mix', turn: 'opus', example: 'opus/landing.md', look: 'opus/look-bold.md' });
@@ -244,7 +244,7 @@ test('Try a request names the design cards a page request would bring, in its lo
   expect(designTry(home, 'why is the landing page slow?')).toMatchObject({ page: false, cards: [] });
  } finally {
   settingsHooks.load = load; rmSync(dir, { recursive: true, force: true });
-  if (was.d === undefined) delete process.env.AGENTIC_DESIGN_DIR; else process.env.AGENTIC_DESIGN_DIR = was.d;
-  if (was.a === undefined) delete process.env.AGENTIC_DESIGN; else process.env.AGENTIC_DESIGN = was.a;
+  if (was.d === undefined) delete process.env.HEARTH_CODE_DESIGN_DIR; else process.env.HEARTH_CODE_DESIGN_DIR = was.d;
+  if (was.a === undefined) delete process.env.HEARTH_CODE_DESIGN; else process.env.HEARTH_CODE_DESIGN = was.a;
  }
 });

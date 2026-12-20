@@ -24,7 +24,7 @@ test('the terminal cursor sits where you type, ⌥-click arrows land on the lett
   const fake = await startFakeServer([]);
   // 80 columns: 74 for the text, so this wraps after "lima " (73 cells), the rest on a second row
   const P = 'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa';
-  const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, AGENTIC_CLIPBOARD: clip }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 300 },
     { type: P }, { sleep: 400 }, { snapshot: 'typed' },
     // ⌥-click on the c of "charlie" (row 1, cell 12) from the end (row 2, cell 24): up once, left 12, sent at once

@@ -85,7 +85,7 @@ export function skillsCommand(self, arg, busy) {
     case 'open': {
       const dir = skillsDir();
       try { mkdirSync(dir, { recursive: true }); } catch (e) { noted('skills-cmd mkdirSync', e); }
-      if (!process.env.AGENTIC_NO_OPEN) { try { Bun.spawn(['open', dir], { stdout: 'ignore', stderr: 'ignore' }); } catch {} }
+      if (!process.env.HEARTH_CODE_NO_OPEN) { try { Bun.spawn(['open', dir], { stdout: 'ignore', stderr: 'ignore' }); } catch {} }
       say(`Your saved skills: ${tilde(dir)} · one .md file each (## Name, - Words:, - About:, then the steps); a file changed there is read at the next message.`);
       return;
     }

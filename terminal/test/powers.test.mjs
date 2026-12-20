@@ -7,8 +7,8 @@ import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-powers-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-powers-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { powersRows, powersText, sshServers } = await import('../src/app/powers.mjs');
 const { matchCommands, COMMANDS, WHEN_ROOM } = await import('../src/app/commands.mjs');
 
@@ -20,7 +20,7 @@ const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch(req) {
 afterAll(() => server.stop(true));
 
 function place() {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-powers-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-powers-'));
   const home = join(dir, 'home'), repo = join(dir, 'repo');
   mkdirSync(join(home, '.ssh'), { recursive: true });
   writeFileSync(join(home, '.ssh', 'config'), 'Host *\n  AddKeysToAgent yes\nHost build-box build\n  HostName 192.0.2.4\nHost mini\n  User me\n');
@@ -82,7 +82,7 @@ test('what is missing is said with its fix: no sign-in, a read-only sign-in, a m
   const gone = byWhat(await withGlobal(dir, () => powersRows({ cwd: repo, mode: 'ask', home, sshAdd, token: null })));
   expect(gone['Signed commits']).toMatchObject({ mark: '!', text: 'git names ~/.ssh/gone.pub, which is not there: /powers signing <key> points git at another' });
   // not a repo
-  const loose = mkdtempSync(join(tmpdir(), 'agentic-powers-loose-'));
+  const loose = mkdtempSync(join(tmpdir(), 'hearth-code-powers-loose-'));
   const out = byWhat(await withGlobal(dir, () => powersRows({ cwd: loose, mode: 'ask', home, sshAdd })));
   expect(out['This repo'].text).toContain('is not in a git repo');
   expect(out['Sign-in']).toBe(undefined);

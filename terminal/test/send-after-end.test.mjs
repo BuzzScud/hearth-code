@@ -12,7 +12,7 @@ import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
 test('a message sent as the reply before it ends waits for that one to finish, and gets its own reply', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-send-after-end-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-send-after-end-'));
   const fake = await startFakeServer([{ text: 'Once upon a time.' }, { text: 'You are welcome.' }]);
   // /rewind's copy at the end of a message, as slow as on a busy Mac
   const rewind = { begin: async () => ({ id: 1 }), finish: () => new Promise((r) => setTimeout(r, 150)), moved: () => {} };

@@ -62,8 +62,8 @@ export function watchPart(self) {
     t.unref?.();
     const first = setTimeout(() => {
       say(repairNow(), 'warn');
-      if (process.env.AGENTIC_SEEDED === '1') {
-        delete process.env.AGENTIC_SEEDED;
+      if (process.env.HEARTH_CODE_SEEDED === '1') {
+        delete process.env.HEARTH_CODE_SEEDED;
         say(['This copy has a home of its own and started with your services; it reads your keys from the Keychain and never writes there.'], 'dim');
       }
     }, 1500);
@@ -99,7 +99,7 @@ export function watchPart(self) {
   // A permissions file that cannot be read turns every saved rule off: said once.
   const permissionsNote = () => {
     const r = rulesFor(self.cwd);
-    if (r.broken) self.push({ type: 'note', text: `~/.agentic-coder/permissions.json cannot be read (${r.broken}), so none of your saved rules apply until it is fixed or deleted.`, tone: 'warn' });
+    if (r.broken) self.push({ type: 'note', text: `~/.hearth-code/permissions.json cannot be read (${r.broken}), so none of your saved rules apply until it is fixed or deleted.`, tone: 'warn' });
   };
   return { servicesWatch, ramWatch, copySelection, savedSinceNote, permissionsNote };
 }

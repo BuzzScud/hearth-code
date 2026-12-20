@@ -9,9 +9,9 @@ import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-instructions-kept-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
-process.env.AGENTIC_WARM_NEXT = 'off';
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-instructions-kept-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_WARM_NEXT = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { systemNews, SYSTEM_NEWS_MAX } = await import('../src/agent/agent-said.mjs');
@@ -24,7 +24,7 @@ const RULE = '- Always say which file you changed.';
 
 // Two messages with AGENTS.md saved between them (more: what is added to it). → the agent and every step's request.
 async function twoMessages({ hearth, more = RULE }) {
-  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-instructions-kept-')));
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-instructions-kept-')));
   writeFileSync(join(cwd, 'AGENTS.md'), '# Rules\n- Answer in English.\n');
   const fake = await fakeOllama();
   closing.push(() => fake.close?.());

@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { runInPty } from './pty.mjs';
 import { T, setup, quit } from './app-setup.mjs';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-lean-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-lean-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { leanFrom, LEAN_LINES, LEAN_NOTE, LEAN_AUTO, LEAN_AUTO_NOTE, HOOKS, MODEL_HOOKS } = await import('../src/agent/way.mjs');
@@ -22,7 +22,7 @@ const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
 const remote = { ...MODELS[DEFAULT_MODEL], remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' } };
 let dir;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'agentic-lean-'));
+  dir = mkdtempSync(join(tmpdir(), 'hearth-code-lean-'));
   // A project whose tests always fail: on the full harness a change here is sent back and put back.
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'mini', type: 'module', scripts: { test: 'exit 1' } }));
   writeFileSync(join(dir, 'lib.mjs'), 'export const f = (x) => x;\n');
@@ -30,12 +30,12 @@ beforeEach(() => {
 const sys = () => systemPrompt({ cwd: dir, git: 'none' });
 const agentOn = (url, extra = {}) => new Agent({ url, model: remote, cwd: dir, system: sys(), memory: false, flows: false, mode: 'bypass', confirmPlan: false, way: 'model', hooks: MODEL_HOOKS, thinking: false, ctx: 131072, ask: async () => ({ choice: 'yes' }), ...extra });
 
-test('the switch: settings.json "lean", and AGENTIC_LEAN over it; with neither, the model decides (auto)', () => {
+test('the switch: settings.json "lean", and HEARTH_CODE_LEAN over it; with neither, the model decides (auto)', () => {
   expect(leanFrom({}, {})).toBe(LEAN_AUTO);
   expect(leanFrom({ lean: true }, {})).toBe(true);
   expect(leanFrom({ lean: false }, {})).toBe(false);
-  expect(leanFrom({ lean: true }, { AGENTIC_LEAN: 'off' })).toBe(false);
-  expect(leanFrom({}, { AGENTIC_LEAN: 'on' })).toBe(true);
+  expect(leanFrom({ lean: true }, { HEARTH_CODE_LEAN: 'off' })).toBe(false);
+  expect(leanFrom({}, { HEARTH_CODE_LEAN: 'on' })).toBe(true);
 });
 
 // 7 Oct 2026, the owner's pick: lean on Claude unless they chose. The app's checks stepped in 11 times in

@@ -9,7 +9,7 @@ import { sandboxProfile, fenceHint, shellPath, SHELL, sandboxed, forgetPorts, OW
 import { startShell } from '../src/tools/run.mjs';
 
 test('the profile closes outbound network and still allows this Mac', () => {
-  const root = mkdtempSync(join(tmpdir(), 'agentic-sandbox-'));
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-sandbox-'));
   const p = sandboxProfile(root, { home: join(root, 'home') });
   const deny = p.indexOf('(deny network-outbound)');
   const local = p.indexOf('(allow network-outbound (remote ip "localhost:*"))');
@@ -26,7 +26,7 @@ test('the profile closes outbound network and still allows this Mac', () => {
 // The order above is only text: sandbox-exec must also accept the profile, or every
 // command fails (a "127.0.0.1:*" host stopped each one with exit 65).
 test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('sandbox-exec accepts the profile and a command runs', () => {
-  const root = mkdtempSync(join(tmpdir(), 'agentic-sandbox-'));
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-sandbox-'));
   const r = spawnSync('/usr/bin/sandbox-exec', ['-p', sandboxProfile(root), '/bin/zsh', '-c', 'echo ok'], { encoding: 'utf8' });
   expect(r.stderr).toBe('');
   expect([r.status, r.stdout]).toEqual([0, 'ok\n']);
@@ -35,12 +35,12 @@ test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('s
 // Bypass permissions (the owner's pick, 3 Oct 2026): the folders and the internet open, what
 // already runs on this Mac, the app's own folder and ~/.ssh stay closed.
 test('the open profile (Bypass): any folder, the internet and this Mac\'s servers; apps, signals, the app\'s folder and ~/.ssh\'s keys stay closed', () => {
-  const root = mkdtempSync(join(tmpdir(), 'agentic-sandbox-'));
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-sandbox-'));
   const home = join(root, 'home');
   const p = sandboxProfile(root, { home, open: true });
   expect(p).not.toContain('(deny network-outbound)\n');
   expect(p).not.toContain(`(deny file-read-data (subpath ${JSON.stringify(home)}))`);
-  expect(p).toContain(`(deny file-write* (subpath ${JSON.stringify(join(home, '.agentic-coder'))})`);
+  expect(p).toContain(`(deny file-write* (subpath ${JSON.stringify(join(home, '.hearth-code'))})`);
   expect(p).toContain(`(deny file-read-data file-write* (subpath ${JSON.stringify(join(home, '.ssh'))}))`);
   // ssh's own public files, and the folder's names, are read again after that deny (the last matching rule wins): never a key.
   const pub = p.indexOf(`(allow file-read-data (literal ${JSON.stringify(join(home, '.ssh'))}) (literal ${JSON.stringify(join(home, '.ssh', 'config'))})`);
@@ -57,7 +57,7 @@ test('the open profile (Bypass): any folder, the internet and this Mac\'s server
 });
 
 test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('sandbox-exec accepts the open profile: a file outside the project is read there, and not without it', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
   const project = join(home, 'proj');
   mkdirSync(project);
   writeFileSync(join(home, 'other.txt'), 'outside\n');
@@ -69,7 +69,7 @@ test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('s
 // 18 Oct 2026: in Bypass, `ssh root@<server>` failed for every server ("hostkeys_foreach failed for
 // ~/.ssh/known_hosts: Operation not permitted"). ssh may read what it needs to log in through the agent, and no more.
 test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('the open profile lets ssh read its settings, known servers and public keys, never a key, and write nothing there', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
   const project = join(home, 'proj');
   const ssh = join(home, '.ssh');
   mkdirSync(project);
@@ -95,17 +95,17 @@ test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('t
 // The audit of 18 Nov 2026: the normal fence let a command write to system folders, and Bypass kept the door's key
 // and cloud sign-ins out of reach only by the words of the command.
 test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('the fence writes only in the project, the caches and temp; Bypass never reads the door key or cloud sign-ins', () => {
-  const root = mkdtempSync(join(tmpdir(), 'agentic-sandbox-'));
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-sandbox-'));
   const home = join(root, 'home');
   const project = join(root, 'project');
   const outside = join(root, 'outside');
-  for (const d of [home, project, outside, join(home, '.agentic-coder'), join(home, '.aws')]) mkdirSync(d, { recursive: true });
-  writeFileSync(join(home, '.agentic-coder', 'door.key'), 'acd-secret');
+  for (const d of [home, project, outside, join(home, '.hearth-code'), join(home, '.aws')]) mkdirSync(d, { recursive: true });
+  writeFileSync(join(home, '.hearth-code', 'door.key'), 'acd-secret');
   writeFileSync(join(home, '.aws', 'credentials'), 'aws-secret');
   const run = (profile, cmd) => spawnSync('/usr/bin/sandbox-exec', ['-p', profile, '/bin/zsh', '-c', cmd], { encoding: 'utf8', cwd: project });
   const fence = sandboxProfile(project, { home });
   expect(run(fence, 'echo hi > made.txt && cat made.txt').stdout).toBe('hi\n');
-  expect(run(fence, `echo x > ${JSON.stringify(join(tmpdir(), `agentic-fence-${process.pid}.txt`))} && echo ok`).stdout).toBe('ok\n');
+  expect(run(fence, `echo x > ${JSON.stringify(join(tmpdir(), `hearth-code-fence-${process.pid}.txt`))} && echo ok`).stdout).toBe('ok\n');
   expect(run(fence, 'echo x > /dev/null && echo ok').stdout).toBe('ok\n');
   // A folder outside the project that is not temp: here, a stand-in for /opt/homebrew/bin.
   if (!outside.startsWith('/private/tmp') && !outside.startsWith('/private/var/folders') && !outside.startsWith('/tmp')) {
@@ -113,21 +113,21 @@ test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('t
   }
   expect(fence).toContain('(deny file-write* (subpath "/"))');
   const open = sandboxProfile(project, { home, open: true });
-  expect(run(open, `cat ${JSON.stringify(join(home, '.agentic-coder', 'door.key'))}`).stdout).toBe('');
-  expect(run(open, `cat ${JSON.stringify(join(home, '.agentic-coder'))}/door.*`).stdout).toBe('');
+  expect(run(open, `cat ${JSON.stringify(join(home, '.hearth-code', 'door.key'))}`).stdout).toBe('');
+  expect(run(open, `cat ${JSON.stringify(join(home, '.hearth-code'))}/door.*`).stdout).toBe('');
   expect(run(open, `cat ${JSON.stringify(join(home, '.aws', 'credentials'))}`).stdout).toBe('');
   expect(run(open, 'echo hi && echo ok').stdout).toBe('hi\nok\n');
   const self = sandboxProfile(project, { home, open: true, self: true });
-  expect(run(self, `cat ${JSON.stringify(join(home, '.agentic-coder', 'door.key'))}`).stdout).toBe('');
+  expect(run(self, `cat ${JSON.stringify(join(home, '.hearth-code', 'door.key'))}`).stdout).toBe('');
   // own (the fence Bypass on hearth used from 25 Nov 2026 until 7 Dec, when Bypass dropped the sandbox): the app's folder
   // may be written, but not the files that could lift its limits.
   expect(OWN_SHUT).toEqual(['door.key', 'trust.json', 'checks.json', 'hooks.json', 'hooks-state.json', 'permissions.json', 'mcp.json', 'mcp-state.json']);
   const own = sandboxProfile(project, { home, open: true, own: true });
-  const inOwn = (f) => JSON.stringify(join(home, '.agentic-coder', f));
+  const inOwn = (f) => JSON.stringify(join(home, '.hearth-code', f));
   expect(run(own, `echo '{}' > ${inOwn('settings.json')} && cat ${inOwn('settings.json')}`).stdout).toBe('{}\n');
   for (const f of ['hooks.json', 'permissions.json', 'mcp.json', 'trust.json']) {
     expect([f, run(own, `echo '{}' > ${inOwn(f)}`).status === 0]).toEqual([f, false]);
-    expect([f, existsSync(join(home, '.agentic-coder', f))]).toEqual([f, false]);
+    expect([f, existsSync(join(home, '.hearth-code', f))]).toEqual([f, false]);
   }
   expect(run(own, `echo '{}' > ${inOwn('made.tmp')} && mv ${inOwn('made.tmp')} ${inOwn('hooks.json')}`).status).not.toBe(0); // nor by a rename onto it
   expect(run(own, `cat ${inOwn('door.key')}`).stdout).toBe('');
@@ -156,7 +156,7 @@ test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('B
   const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('{"version":"0.0.0"}') });
   try {
     forgetPorts();
-    const root = mkdtempSync(join(tmpdir(), 'agentic-sandbox-'));
+    const root = mkdtempSync(join(tmpdir(), 'hearth-code-sandbox-'));
     const cmd = `curl -s -m 5 http://127.0.0.1:${server.port}/api/version; echo " exit=$?"`;
     const run = (open) => new Promise((resolve) => {
       const p = Bun.spawn(['/usr/bin/sandbox-exec', '-p', sandboxProfile(root, { home: join(root, 'home'), open }), '/bin/zsh', '-c', cmd], { cwd: root, stdout: 'pipe' });

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 let rankFiles, MIN_CLOSE, pickFile, doneCounts;
 beforeAll(async () => {
-  process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-rank-home-'));
+  process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-rank-home-'));
   ({ rankFiles, MIN_CLOSE } = await import('../src/agent/rank.mjs'));
   ({ pickFile } = await import('../src/flows/localize.mjs'));
   ({ doneCounts } = await import('../src/app/screen.jsx'));
@@ -16,7 +16,7 @@ beforeAll(async () => {
 
 // A project with one file per topic.
 function project() {
-  const d = mkdtempSync(join(tmpdir(), 'agentic-rank-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-rank-'));
   mkdirSync(join(d, 'src'));
   writeFileSync(join(d, 'src', 'weather.mjs'), '// The weather widget: clouds, sun and rain icons.\nexport function weatherIcon(kind) { return kind; }\n');
   writeFileSync(join(d, 'src', 'billing.mjs'), '// Invoices and payments.\nexport function invoiceTotal(lines) { return 0; }\n');

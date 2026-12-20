@@ -8,7 +8,7 @@
 //   git            the branch and the changed files (git status), the last commits (git log)
 //   the folder     what is at its top
 // Not in the home folder (it is not a project: only the memory there), not for a helper (its task is
-// part of the parent's). AGENTIC_OPENING=off leaves it out.
+// part of the parent's). HEARTH_CODE_OPENING=off leaves it out.
 // Whose machine it is decides the memory (3 Oct 2026): facts about the user go in full only to the
 // owner's own other computer (model.remote.mine: hearth serve at a private address or over SSH); any
 // other service gets the project's facts in full and none about the user (the prompt's short lines are
@@ -29,7 +29,7 @@ const OPENING_TOP = 40; // entries of the folder's top
 const COMMIT_CHARS = 110; // a commit's line, cut (this repo's subjects run to paragraphs)
 const SKIP = new Set(['.git', '.DS_Store', '.agentic']);
 
-export const openingOn = () => !['off', '0', 'false'].includes(String(process.env.AGENTIC_OPENING ?? 'on').toLowerCase());
+export const openingOn = () => !['off', '0', 'false'].includes(String(process.env.HEARTH_CODE_OPENING ?? 'on').toLowerCase());
 
 export const MEMORY_TO = ['mine', 'all', 'none'];
 export function memoryToRemote(home = HOME) {

@@ -10,9 +10,9 @@ import { findPrivateDir } from './docs-dir.mjs';
 import { noted } from '../quiet.mjs';
 
 // Where the owner's memory about them is kept on this Mac: the project's private folder. Never with a home of a test's
-// own (AGENTIC_HOME) or a folder named outright (AGENTIC_MEMORY): those are never a link to repair.
+// own (HEARTH_CODE_HOME) or a folder named outright (HEARTH_CODE_MEMORY): those are never a link to repair.
 export function memoryPlaces() {
-  if (process.env.AGENTIC_HOME || process.env.AGENTIC_MEMORY) return [];
+  if (process.env.HEARTH_CODE_HOME || process.env.HEARTH_CODE_MEMORY) return [];
   const priv = findPrivateDir();
   return priv ? [join(priv, 'memory-about-you')] : [];
 }
@@ -41,8 +41,8 @@ export function startMemory(cwd, { rules = null } = {}) {
 export function sayMemory({ sayStart, push }, m = started) {
   if (!m) return;
   for (const n of m.notes) push({ type: 'note', ...n });
-  // AGENTIC_MEMORY_LINE=off (the app tests' screens): no line, but a folder found again or missing is still said.
-  if (/^(off|0|false|no)$/i.test(process.env.AGENTIC_MEMORY_LINE ?? '')) return;
+  // HEARTH_CODE_MEMORY_LINE=off (the app tests' screens): no line, but a folder found again or missing is still said.
+  if (/^(off|0|false|no)$/i.test(process.env.HEARTH_CODE_MEMORY_LINE ?? '')) return;
   const warn = m.status.state === 'broken';
   sayStart({ kind: 'memory', words: m.words, warn }, { type: 'note', text: `${m.words} · /memory shows it`, tone: warn ? 'warn' : 'dim' });
 }

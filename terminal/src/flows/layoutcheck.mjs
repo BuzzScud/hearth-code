@@ -42,15 +42,15 @@ export const PASSES = [
 ];
 const PASS_MS = 20_000;
 
-// A headless Chrome on this machine: AGENTIC_CHROME, the installed apps,
+// A headless Chrome on this machine: HEARTH_CODE_CHROME, the installed apps,
 // Playwright's cache (newest first), then the usual names on the PATH (Linux CI).
-// Chrome started from a command the app runs (AGENTIC_COMMAND, tools/run.mjs), which may be inside its protected space: there
+// Chrome started from a command the app runs (HEARTH_CODE_COMMAND, tools/run.mjs), which may be inside its protected space: there
 // Chrome's own sandbox and GPU process cannot start (5 Dec 2026: "sandbox initialization failed: Operation not permitted", and
 // every design and page test failed in a run inside the app). One process, software drawing: it works inside and outside.
-export const commandChrome = (env = process.env) => (env.AGENTIC_COMMAND ? ['--no-sandbox', '--use-gl=swiftshader', '--in-process-gpu', '--single-process'] : []);
+export const commandChrome = (env = process.env) => (env.HEARTH_CODE_COMMAND ? ['--no-sandbox', '--use-gl=swiftshader', '--in-process-gpu', '--single-process'] : []);
 
 export function findChrome() {
-  const named = process.env.AGENTIC_CHROME;
+  const named = process.env.HEARTH_CODE_CHROME;
   if (named) return existsSync(named) ? named : null;
   const apps = ['Google Chrome', 'Chromium', 'Microsoft Edge', 'Brave Browser'].map((a) => `/Applications/${a}.app/Contents/MacOS/${a}`);
   for (const a of apps) if (existsSync(a)) return a;
@@ -415,8 +415,8 @@ const CLICK_PASS = { name: 'clicks', width: 1440, height: 900, clicks: true };
 // The same probe for the form pass (its button stubs on: a Save that opens a message box stays on the page).
 const FORM_PROBE = CLICK_PROBE.replace('var FORMS = false;', 'var FORMS = true;');
 const FORM_PASS = { name: 'forms', width: 1440, height: 900, clicks: true, forms: true };
-// AGENTIC_FORM_CHECK=off: no form pass (the Bonsai check's "before" side, models/evals/tools/bonsai-check.mjs).
-const formsOn = () => process.env.AGENTIC_FORM_CHECK !== 'off';
+// HEARTH_CODE_FORM_CHECK=off: no form pass (the Bonsai check's "before" side, models/evals/tools/bonsai-check.mjs).
+const formsOn = () => process.env.HEARTH_CODE_FORM_CHECK !== 'off';
 
 // The page with the probe and a <base> put first in <head>, on its first line.
 export function withProbe(html, pageDir, probeUrl) {
@@ -461,7 +461,7 @@ export async function layoutCheck(pageAbs, { chrome = findChrome(), passes = PAS
   if (!existsSync(pageAbs)) return { skipped: `${pageAbs} is missing` };
   const t0 = Date.now();
   const html = readFileSync(pageAbs, 'utf8');
-  const scratch = mkdtempSync(join(tmpdir(), 'agentic-layout-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'hearth-code-layout-'));
   try {
     const copy = (probe, file) => {
       writeFileSync(join(scratch, `${file}.js`), probe);
@@ -695,7 +695,7 @@ export async function layoutCheckUrl(url, { chrome = findChrome(), passes = PASS
   const got = await fetchFor(url, 5000);
   if (got.error) return { skipped: `${got.error} (is its server running?)` };
   if (got.status >= 400) return { skipped: `it answers ${got.status}` };
-  const scratch = mkdtempSync(join(tmpdir(), 'agentic-layout-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'hearth-code-layout-'));
   const dt = await devtools(chrome, scratch);
   try {
     if (!dt) return { skipped: 'the browser could not start' };

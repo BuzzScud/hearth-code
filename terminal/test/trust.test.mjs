@@ -5,11 +5,11 @@ import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-trust-home-'));
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-trust-home-'));
 const { isTrusted, saveTrust, trustedRoot } = await import('../src/app/trust.mjs');
 
 test('nothing is trusted until saved; a yes covers the folder and its children', () => {
-  const a = mkdtempSync(join(tmpdir(), 'agentic-trust-a-'));
+  const a = mkdtempSync(join(tmpdir(), 'hearth-code-trust-a-'));
   expect(isTrusted(a)).toBe(false);
   saveTrust(a);
   expect(isTrusted(a)).toBe(true);
@@ -27,14 +27,14 @@ test('an unreadable trust.json is never written over: the yes holds for this sta
   const { readFileSync, writeFileSync, readdirSync, existsSync, rmSync } = await import('node:fs');
   const { forgetTrust } = await import('../src/app/trust.mjs');
   const { backupsDir } = await import('../src/app/store.mjs');
-  const file = join(process.env.AGENTIC_HOME, 'trust.json');
+  const file = join(process.env.HEARTH_CODE_HOME, 'trust.json');
   const was = existsSync(file) ? readFileSync(file, 'utf8') : null;
   const broken = '{ "/Users/me/project-a": "2026-10-01T00:00:00.000Z", oops }';
   writeFileSync(file, broken);
   const dir = backupsDir('trust');
   const copies = () => (existsSync(dir) ? readdirSync(dir).length : 0);
   const before = copies();
-  const b = mkdtempSync(join(tmpdir(), 'agentic-trust-b-'));
+  const b = mkdtempSync(join(tmpdir(), 'hearth-code-trust-b-'));
   expect(saveTrust(b)).toBe(false);
   expect(saveTrust(b)).toBe(false);
   expect(forgetTrust('/Users/me/project-a')).toBe(false);
@@ -44,7 +44,7 @@ test('an unreadable trust.json is never written over: the yes holds for this sta
   rmSync(file);
   expect(saveTrust(b)).toBe(true);
   expect(isTrusted(b)).toBe(true);
-  expect(readdirSync(process.env.AGENTIC_HOME).filter((f) => f.startsWith('trust.json.'))).toEqual([]); // no file left beside it
+  expect(readdirSync(process.env.HEARTH_CODE_HOME).filter((f) => f.startsWith('trust.json.'))).toEqual([]); // no file left beside it
   expect(forgetTrust(b)).toBe(true);
   expect(isTrusted(b)).toBe(false);
   if (was !== null) writeFileSync(file, was);

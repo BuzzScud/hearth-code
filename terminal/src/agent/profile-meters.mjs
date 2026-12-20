@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { HOME } from '../../../models/index.mjs';
 import { noted } from '../quiet.mjs';
 
-const metersDir = () => join(process.env.AGENTIC_HOME ?? HOME, 'profile-meters');
+const metersDir = () => join(process.env.HEARTH_CODE_HOME ?? HOME, 'profile-meters');
 const dayOf = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
 let mine = { day: null, profiles: {} };
