@@ -305,7 +305,7 @@ export class Agent extends EventEmitter {
   ownTools() {
     const agents = this.agentsOffered();
     // On hearth with its small sizes: the Agent tool names hearth 3.0's three helpers (tools-defs.mjs agentToolDef).
-    const all = toolSchemas(this.way, this.webTools(), { agents, screen: this.screenOn(), helpers: agents ? this.helperAgents() : [], self: this.ownOn() && !this.isHelper, sizes: agents && Boolean(this.hearthUse('lookup')), send: this.sendOn() });
+    const all = toolSchemas(this.way, this.webTools(), { agents, screen: this.screenOn(), computer: this.screenOn(), helpers: agents ? this.helperAgents() : [], self: this.ownOn() && !this.isHelper, sizes: agents && Boolean(this.hearthUse('lookup')), send: this.sendOn() });
     // CodeSearch only when it can run (4 Oct 2026: qwen3-coder-next called it twice, was told twice
     // "the code search is off here", and those two errors helped stop it at five in a row).
     // The same for the four never called in 40 runs on a service (5 Oct 2026): Map not in the home
@@ -437,6 +437,16 @@ export class Agent extends EventEmitter {
   // Working alone (agent-checks.mjs answerAlone): in Bypass permissions on hearth the model answers its own Ask.
   // "alone": false in settings.json, or AGENTIC_ALONE=off, puts every question to you again; a helper never asks.
   aloneOn() { return this.mode === 'bypass' && canOf(this).aloneInBypass && this.alone !== false && process.env.AGENTIC_ALONE !== 'off'; }
+  // The chat's connectors (the owner's pick "A · Like Claude", 19 Dec 2026: the window's + menu, /browser): what this
+  // conversation may use, off again in every new one as Claude's connectors are. browser: the Computer tool in the
+  // preferred browser (browserApp, settings.json "browser"), with no question; screen: the Screen and Computer tools on
+  // other apps; web: the web tools. permissions.mjs connectorsSay and computer.mjs hold them.
+  connectorsNow() {
+    if (this.conn?.id !== this.conversation) this.conn = { id: this.conversation, browser: false, screen: true, web: true };
+    const { id, ...on } = this.conn;
+    return { ...on, browserApp: this.browserApp || 'Safari' };
+  }
+  setConnector(key, on) { this.connectorsNow(); this.conn[key] = Boolean(on); }
   // The Screen tool (tools/screen.mjs): on a Mac, for a model that can look at pictures now or
   // once its vision is turned on (visionOn); "screen": false in settings.json leaves it out.
   // mayLook: the app says whether this model can turn its vision on (App.jsx).

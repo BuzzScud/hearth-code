@@ -33,6 +33,7 @@ import { spawn } from 'node:child_process';
 import { tmpdir, homedir, platform } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { sleep } from '../shared/sleep.mjs';
 
 export const PASSES = [
   { name: 'desktop', width: 1440, height: 900 },
@@ -617,7 +618,6 @@ export function isLocalAddress(text) {
   const [a, b] = [Number(m[1]), Number(m[2])];
   return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 100 && b >= 64 && b <= 127);
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // A fetch with a time limit of its own (AbortSignal.timeout never fires under bun test).
 async function fetchFor(url, ms) {
   const ac = new AbortController();

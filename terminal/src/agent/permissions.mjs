@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { isLocalAddress } from '../flows/layoutcheck.mjs';
 import { bareSite } from '../tools/browser.mjs';
+import { browserOf, isLook } from '../tools/computer.mjs';
 import { pushDir, pushGate } from '../tools/outside.mjs';
 import { isMcpCall, mcpRule, parseMcpRule } from './mcp.mjs';
 import { FILEOPS, FILEOPS_CHANGERS } from '../tools/fileops.mjs';
@@ -270,6 +271,9 @@ export function checkRule(kind, text, { protect = [] } = {}) {
   // A screen rule: Screen(TextEdit), or Screen(whole screen).
   const scr = SCREEN_RULE.exec(t);
   if (scr) return { rule: `Screen(${scr[1].trim()})` };
+  // An app the Computer tool may work in: Computer(Safari).
+  const cmp = COMPUTER_RULE.exec(t);
+  if (cmp) return { rule: `Computer(${cmp[1].trim()})` };
   // A browser rule, Browser(site), and a database rule, Database(host/name).
   const br = BROWSER_RULE.exec(t);
   if (br) return { rule: `Browser(${br[1].toLowerCase().replace(/^www\./, '')})` };
@@ -321,6 +325,26 @@ const WEB_RULE = /^(WebSearch|WebFetch\((?:www\.)?([a-z0-9.-]+\.[a-z0-9-]+)\))$/
 const screenTarget = (args) => String(args?.app ?? '').trim().replace(/\s+/g, ' ').slice(0, 60) || 'whole screen';
 const screenRule = (args) => `Screen(${screenTarget(args)})`;
 const SCREEN_RULE = /^Screen\(([^()]{1,60})\)$/i;
+// The Computer tool (tools/computer.mjs): the app it may work in, "Computer(Safari)". A click or a key can do
+// anything that app does, so each app asks once in every mode but Bypass, and plan mode may only look.
+const computerRule = (args) => `Computer(${String(args?.app ?? '').trim().replace(/\s+/g, ' ').slice(0, 60)})`;
+const COMPUTER_RULE = /^Computer\(([^()]{1,60})\)$/i;
+// The chat's connectors (agent.mjs connectorsNow: the window's + menu, /browser; the owner's pick "A · Like Claude",
+// 19 Dec 2026), or null where there are none (a helper, a test). Browser on lets the Computer tool work in the chat's
+// own browser without a question; off, browsers are refused. Your screen and Web search off refuse their tools.
+// Your never-list and plan mode still hold.
+function connectorsSay(name, args, c, { mode, rules }) {
+  if (!c) return null;
+  if (name === 'WebSearch' || name === 'WebFetch') return c.web === false ? { decision: 'deny', reason: 'Web search is off in this chat (the + menu in the chat box)' } : null;
+  if (name !== 'Computer' && name !== 'Screen') return null;
+  const browser = name === 'Computer' ? browserOf(args?.app) : null;
+  if (!browser) return c.screen === false ? { decision: 'deny', reason: 'Your screen is off in this chat (the + menu in the chat box)' } : null;
+  if (!c.browser) return { decision: 'deny', reason: 'the Browser connector is off in this chat: the user turns it on with + in the chat box (or /browser on)' };
+  if (browser !== browserOf(c.browserApp)) return { decision: 'deny', reason: `this chat's browser is ${c.browserApp}` };
+  if (hasRule(rules?.never, computerRule(args))) return { decision: 'deny', reason: `blocked by your rule "${computerRule(args)}" (/permissions)` };
+  if (mode === 'plan' && !isLook(args?.action)) return { decision: 'deny', reason: 'plan mode is on: it may look at the browser, not click or type' };
+  return { decision: 'allow', why: `the Browser connector is on in this chat (${c.browserApp})` };
+}
 // The Browser tool (tools/browser.mjs): a page on the internet is asked about by its site, as WebFetch's
 // are, "Browser(site)"; a file in the project and a page on this Mac or your own network never ask. The
 // Database tool (tools/database.mjs): a PostgreSQL database is asked about by host and name,
@@ -371,7 +395,7 @@ const hasRule = (list, rule) => [...(list ?? [])].some((r) => String(r).toLowerC
 //   mcp: for a tool of an MCP server, what the app knows of it: { server, tool, reads, changed }.
 //   self: Bypass with the Claude API (isSelf): the app's own files, git push and its own processes are open.
 //   own: the app's own files and the App tool are open (isOwnOpen: Bypass on hearth); self has it too.
-export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, rules, rel, mcp } = {}) {
+export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, rules, rel, mcp, connectors = null } = {}) {
   // Don't ask: judged as Accept edits, then whatever would ask is refused (dontAsk below).
   if (mode === DONT_ASK) return dontAsk(judge(name, args, { mode: 'edits', allowedPrefixes, inside, cwd, rules, rel, mcp }), name, mcp);
   const bypass = mode === 'bypass';
@@ -458,6 +482,8 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
   if (name === 'Agent') return { decision: 'allow', why: args?.kind === 'general' ? 'each change the helper makes asks as your mode says' : 'the helper only reads' };
   if (name === 'Remember') return { decision: 'allow', why: 'it writes to the memory, not to the project' };
   if (name === 'Rename' || name === 'TestFirst') return mode === 'plan' ? { decision: 'deny', reason: 'plan mode is on, so nothing may be changed yet' } : { decision: 'allow', why: 'each change it makes asks as your mode says' };
+  const said = connectorsSay(name, args, connectors, { mode, rules });
+  if (said) return said;
   // The screen: a picture of one app's window, or of all of it. It changes nothing, but it can
   // show anything that is open, so each app asks once (this time, this session, always, no),
   // in every mode but Bypass; your never-list holds even there.
@@ -468,6 +494,16 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     if (saved || hasRule(allowedPrefixes, rule)) return { decision: 'allow', why: `"${rule}" is allowed (${saved ? 'saved' : 'this session'})` };
     if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
     return { decision: 'ask', rule, why: `the model has not been allowed to look at ${screenTarget(args) === 'whole screen' ? 'the whole screen' : screenTarget(args)} yet` };
+  }
+  if (name === 'Computer') {
+    if (!String(args?.app ?? '').trim()) return { decision: 'deny', reason: 'no app was named to work in' };
+    const rule = computerRule(args);
+    if (hasRule(rules?.never, rule)) return { decision: 'deny', reason: `blocked by your rule "${rule}" (/permissions)` };
+    if (mode === 'plan' && !isLook(args?.action)) return { decision: 'deny', reason: 'plan mode is on: it may look at the app, not click or type' };
+    const saved = hasRule(rules?.allow, rule);
+    if (saved || hasRule(allowedPrefixes, rule)) return { decision: 'allow', why: `"${rule}" is allowed (${saved ? 'saved' : 'this session'})` };
+    if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
+    return { decision: 'ask', rule, why: `the model has not been allowed to work in ${String(args.app).trim()} yet` };
   }
   // The web: a search sends its words to the search service, a page is read from a site. Each asks
   // first (it changes nothing here, so plan mode asks too), until a rule allows it: "don't ask

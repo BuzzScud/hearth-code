@@ -473,10 +473,10 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
       if (u.pathname === '/') return new Response(UI, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       if (u.pathname === '/sessions') { let list = []; try { list = listSessions(folder).slice(0, 200); } catch {} return Response.json(list); }
       if (u.pathname === '/pic') {
-        // A picture in the prompt's tray or in a message you sent (bridge.mjs trayOf, view.mjs picsOf): only a file the
-        // app named there, never any other path.
+        // A picture in the prompt's tray or in a message you sent (bridge.mjs trayOf, view.mjs picsOf), or the one a
+        // Computer step came back with (view.mjs stepView pic): only a file the app named there, never any other path.
         const f = u.searchParams.get('f') ?? '';
-        const named = [...runs.values()].some(({ st }) => (st.last?.tray ?? []).some((x) => x.file === f) || Object.values(st.items).some((v) => v?.pics?.some((p) => p.file === f)));
+        const named = [...runs.values()].some(({ st }) => (st.last?.tray ?? []).some((x) => x.file === f) || Object.values(st.items).some((v) => v?.pics?.some((p) => p.file === f)) || Object.values(st.steps).some((d) => d?.pic === f));
         if (!named || !existsSync(f)) return new Response('Not here.', { status: 404 });
         return new Response(Bun.file(f), { headers: { 'content-type': PIC_TYPE[extname(f).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-store' } }); // a copy's name can come back after the week's clean-up: never an old picture
       }

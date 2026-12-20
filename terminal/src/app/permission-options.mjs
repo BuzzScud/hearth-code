@@ -37,8 +37,8 @@ export function permissionOptions(req, prefix, saveRule = null) {
   if (req.name === 'HooksProject') return req.running
     ? [{ label: 'Stop running them (asked again next time)', choice: 'stop' }, { label: 'Keep them running (esc)', choice: 'no' }]
     : [{ label: 'Yes, run them (asked again if .agentic/hooks.json changes)', choice: 'yes' }, { label: 'Not now (this session)', choice: 'no' }, { label: 'Never for this project', choice: 'never' }];
-  // The screen: once per app (the user's pick, 1 Oct 2026): this time, this session, or saved.
-  if (req.name === 'Screen') return [{ label: 'This time', choice: 'yes' }, { label: 'For this session', choice: 'always' }, { label: 'Always (saved for this folder)', choice: 'save' }, { label: 'No (esc)', choice: 'no' }];
+  // The screen, and working in an app: once per app (the user's pick, 1 Oct 2026): this time, this session, or saved.
+  if (req.name === 'Screen' || req.name === 'Computer') return [{ label: 'This time', choice: 'yes' }, { label: 'For this session', choice: 'always' }, { label: 'Always (saved for this folder)', choice: 'save' }, { label: 'No (esc)', choice: 'no' }];
   // A protected file asks every time (permissions.mjs), so it has no "allow all edits".
   if (req.once) return [yes, no];
   if (req.name === 'Rename') return [yes, { label: 'Yes, and allow all edits this session (shift+tab)', choice: 'always' }, no];

@@ -13,7 +13,12 @@
 //   text-pdf <out.pdf> <page> [<page> …]      → a PDF with one page of text per argument (the tests' PDFs)
 //   screen-access                             → "yes" when this terminal may take pictures of the screen (Screen Recording), else "no"
 //   screen-ask                                → asks macOS for it (its dialog, shown once), then as screen-access
-//   windows                                   → JSON {"front": app, "windows": [{id, app, title, x, y, w, h}]}, front to back
+//   windows                                   → JSON {"front": app, "frontPid", "windows": [{id, app, pid, bundle, title, x, y, w, h}]}, front to back
+//   control-access                            → "yes" when this terminal may click and type in other apps (Accessibility), else "no"
+//   control-ask                               → asks macOS for it (its dialog), then as control-access
+//   idle                                      → seconds since the last key or mouse input of any kind
+//   input <json>                              → one mouse or keyboard action at a point on screen (computer.mjs sends it),
+//                                               then JSON {"x","y"}: where the pointer is. {"do": move | click | drag | scroll | type | key | cursor, …}
 import AppKit
 import Foundation
 import ImageIO
@@ -24,6 +29,55 @@ import UniformTypeIdentifiers
 func fail(_ message: String, _ code: Int32 = 1) -> Never {
   FileHandle.standardError.write((message + "\n").data(using: .utf8)!)
   exit(code)
+}
+
+// Mouse and keys (the Computer tool): events posted as the HID system would, so the app under the pointer gets them.
+// macOS drops them unless this terminal is allowed under Accessibility (control-access).
+let eventSource = CGEventSource(stateID: .hidSystemState)
+func sleepMs(_ ms: Int) { usleep(useconds_t(ms * 1000)) }
+func modifierFlags(_ names: [String]) -> CGEventFlags {
+  var flags = CGEventFlags()
+  for name in names {
+    switch name {
+    case "cmd": flags.insert(.maskCommand)
+    case "ctrl": flags.insert(.maskControl)
+    case "alt": flags.insert(.maskAlternate)
+    case "shift": flags.insert(.maskShift)
+    case "fn": flags.insert(.maskSecondaryFn)
+    default: break
+    }
+  }
+  return flags
+}
+func mouse(_ type: CGEventType, _ at: CGPoint, _ button: CGMouseButton = .left, _ flags: CGEventFlags = [], clicks: Int = 1) {
+  let e = CGEvent(mouseEventSource: eventSource, mouseType: type, mouseCursorPosition: at, mouseButton: button)
+  e?.setIntegerValueField(.mouseEventClickState, value: Int64(clicks))
+  e?.flags = flags
+  e?.post(tap: .cghidEventTap)
+}
+func keyPress(_ code: CGKeyCode, _ flags: CGEventFlags = []) {
+  for down in [true, false] {
+    let e = CGEvent(keyboardEventSource: eventSource, virtualKey: code, keyDown: down)
+    e?.flags = flags
+    e?.post(tap: .cghidEventTap)
+  }
+}
+// Text as typed: each piece goes as its own characters (any language, whatever the keyboard), a new line as Return.
+func typeText(_ text: String) {
+  for (i, line) in text.components(separatedBy: "\n").enumerated() {
+    if i > 0 { keyPress(36); sleepMs(20) }
+    var units = Array(line.utf16)
+    while !units.isEmpty {
+      var piece = Array(units.prefix(20)) // macOS takes at most 20 a key event
+      units.removeFirst(piece.count)
+      for down in [true, false] {
+        let e = CGEvent(keyboardEventSource: eventSource, virtualKey: 0, keyDown: down)
+        e?.keyboardSetUnicodeString(stringLength: piece.count, unicodeString: &piece)
+        e?.post(tap: .cghidEventTap)
+      }
+      sleepMs(10)
+    }
+  }
 }
 
 func writePNG(_ image: CGImage, to path: String) {
@@ -188,12 +242,69 @@ case "windows":
           let b = w[kCGWindowBounds as String] as? [String: Any] else { continue }
     let width = (b["Width"] as? Double) ?? 0, height = (b["Height"] as? Double) ?? 0
     if width < 60 || height < 40 { continue }
-    list.append(["id": id, "app": (w[kCGWindowOwnerName as String] as? String) ?? "", "title": (w[kCGWindowName as String] as? String) ?? "",
+    let pid = (w[kCGWindowOwnerPID as String] as? Int32) ?? 0
+    let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? ""
+    list.append(["id": id, "app": (w[kCGWindowOwnerName as String] as? String) ?? "", "pid": pid, "bundle": bundle, "title": (w[kCGWindowName as String] as? String) ?? "",
                  "x": (b["X"] as? Double) ?? 0, "y": (b["Y"] as? Double) ?? 0, "w": width, "h": height])
   }
-  let front = NSWorkspace.shared.frontmostApplication?.localizedName ?? ""
-  let data = try! JSONSerialization.data(withJSONObject: ["front": front, "windows": list])
+  let frontApp = NSWorkspace.shared.frontmostApplication
+  let data = try! JSONSerialization.data(withJSONObject: ["front": frontApp?.localizedName ?? "", "frontPid": frontApp?.processIdentifier ?? 0, "windows": list])
   print(String(data: data, encoding: .utf8)!)
+
+case "control-access":
+  print(AXIsProcessTrusted() ? "yes" : "no")
+
+case "control-ask":
+  let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+  print(AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary) ? "yes" : "no")
+
+case "idle":
+  print(CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!))
+
+case "input":
+  guard args.count >= 3, let o = (try? JSONSerialization.jsonObject(with: Data(args[2].utf8))) as? [String: Any], let what = o["do"] as? String else { fail("usage: input <json>") }
+  let num = { (k: String) in (o[k] as? Double) ?? 0 }
+  let at = CGPoint(x: num("x"), y: num("y"))
+  let flags = modifierFlags((o["mods"] as? [String]) ?? [])
+  let times = max(1, min(100, (o["count"] as? Int) ?? 1))
+  switch what {
+  case "move":
+    mouse(.mouseMoved, at)
+  case "click":
+    let (down, up, button): (CGEventType, CGEventType, CGMouseButton) = switch (o["button"] as? String) ?? "left" {
+      case "right": (.rightMouseDown, .rightMouseUp, .right)
+      case "middle": (.otherMouseDown, .otherMouseUp, .center)
+      default: (.leftMouseDown, .leftMouseUp, .left)
+    }
+    mouse(.mouseMoved, at)
+    sleepMs(30)
+    for n in 1...min(times, 3) { mouse(down, at, button, flags, clicks: n); mouse(up, at, button, flags, clicks: n); sleepMs(40) }
+  case "drag":
+    let to = CGPoint(x: num("toX"), y: num("toY"))
+    mouse(.mouseMoved, at)
+    mouse(.leftMouseDown, at, .left, flags)
+    for i in 1...12 {
+      let t = Double(i) / 12
+      mouse(.leftMouseDragged, CGPoint(x: at.x + (to.x - at.x) * t, y: at.y + (to.y - at.y) * t), .left, flags)
+      sleepMs(15)
+    }
+    mouse(.leftMouseUp, to, .left, flags)
+  case "scroll":
+    mouse(.mouseMoved, at)
+    let e = CGEvent(scrollWheelEvent2Source: eventSource, units: .line, wheelCount: 2, wheel1: Int32(num("dy")), wheel2: Int32(num("dx")), wheel3: 0)
+    e?.flags = flags
+    e?.post(tap: .cghidEventTap)
+  case "type":
+    typeText((o["text"] as? String) ?? "")
+  case "key":
+    for _ in 0..<times { keyPress(CGKeyCode((o["code"] as? Int) ?? 0), flags); sleepMs(20) }
+  case "cursor":
+    break
+  default:
+    fail("unknown input \(what)")
+  }
+  let now = CGEvent(source: nil)?.location ?? .zero
+  print("{\"x\":\(now.x),\"y\":\(now.y)}")
 
 default:
   fail("unknown command \(args[1])")
