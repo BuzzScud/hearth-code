@@ -138,10 +138,10 @@ function rowMove(s, dir, opts) {
   return { cursor: indexAt(s.value, rows[row + dir], goalX), goalX };
 }
 
-// The whole prompt highlighted by a key (⌥A, or ctrl+a twice). all: it is not
+// The whole prompt highlighted by a key (⌥A, or ctrl+a twice) or a triple click. all: it is not
 // copied, so ⌥A then ⌘V pastes over it. skip: the ! of shell mode stays out,
 // so a delete keeps the mode.
-const selectAll = (v, skip = 0) => ({ value: v, cursor: v.length, anchor: Math.min(skip, v.length), all: true });
+export const selectAll = (v, skip = 0) => ({ value: v, cursor: v.length, anchor: Math.min(skip, v.length), all: true });
 
 // The selected range [start, end), or null.
 export function selection(s) {

@@ -703,8 +703,8 @@ export function App({ opts, win, onRestart }) {
   // the box is on screen (with or without text in it, since 30 Sep 2026, so a
   // click on the model's label in the footer starts or stops the model): a
   // press puts the cursor there, a drag highlights (the selection shift +
-  // arrows make: copied at once, delete removes it) and a double click takes
-  // the word. The conversation's text is Terminal's, as in Claude Code (9 Oct
+  // arrows make: copied at once, delete removes it), a double click takes
+  // the word and a triple click the whole prompt. The conversation's text is Terminal's, as in Claude Code (9 Oct
   // 2026): the pointer resting on it, a press on it or a scroll gives the mouse
   // back until a key or a paste, so a drag there is Terminal's own highlight and
   // a scroll moves the conversation; fn held is Terminal's own highlight anywhere.

@@ -15,7 +15,7 @@ import { HOME } from '../../../models/index.mjs';
 import { attachDropped, attachClipboard, quickLook, trayItems } from './attach.mjs';
 import { pasteField, editField, rowsOf as remoteRows, startEdit } from './remote-form.mjs';
 import { WEB_ROWS } from './web-form.mjs';
-import { withUndo, insertText, promptTextWidth, cursorCell, posAt, wordAt, moveBy, cursorLine, selectedText, undoEdit, redoEdit, editInput } from './edit-input.mjs';
+import { withUndo, insertText, promptTextWidth, cursorCell, posAt, wordAt, moveBy, cursorLine, selectedText, undoEdit, redoEdit, editInput, selectAll } from './edit-input.mjs';
 import { DOUBLE_CLICK_MS, parseCursorReply, parseMouse, REST_MS, ASK_CURSOR } from './mouse.mjs';
 import { fromScreen } from './screen-copy.mjs';
 import { addHistory, restoreSession } from './store.mjs';
@@ -219,11 +219,14 @@ export function keysPart(self) {
     // a press counts only on one of the box's own rows
     if (row < 0 || row >= boxRows) { m.down = false; return; }
     const to = posAt(s, row, x, o);
-    const again = Boolean(m.last) && m.last.to === to && Date.now() - m.last.t < DOUBLE_CLICK_MS;
-    m.last = again ? null : { to, t: Date.now() };
-    m.down = !again;
+    // presses at one place count up: a second takes the word (double click), a third the whole prompt (triple)
+    const same = Boolean(m.last) && m.last.to === to && Date.now() - m.last.t < DOUBLE_CLICK_MS;
+    const n = same ? (m.last.n ?? 1) + 1 : 1;
+    m.last = n >= 3 ? null : { to, t: Date.now(), n };
+    m.down = n === 1;
     self.setPopup(null);
-    if (again) { const [a, b] = wordAt(s.value, to); self.setInput((p) => withUndo(p, { value: p.value, cursor: b, anchor: a })); return; }
+    if (n === 2) { const [a, b] = wordAt(s.value, to); self.setInput((p) => withUndo(p, { value: p.value, cursor: b, anchor: a })); return; }
+    if (n >= 3) { self.setInput((p) => withUndo(p, selectAll(p.value, o.skip))); return; }
     self.setInput((p) => withUndo(p, { value: p.value, cursor: to, anchor: ev.shift ? (p.anchor ?? p.cursor) : to }));
   };
   // What the pointer is on, above the live part (the prompt box, the footer, the tray, the bot and the reply

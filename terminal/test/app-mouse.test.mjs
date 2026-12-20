@@ -78,7 +78,7 @@ const press = async ({ write, raw }, at, cursor) => {
   write(`\x1b[${c.row};${c.col}R`);
 };
 
-test('the mouse is on from the start (/mouse off gives it back); /mouse on: a drag in the prompt box highlights across rows and copies, delete removes it, a double click takes a word, a scroll hands the mouse back until a key, an empty box keeps it (for the footer\'s model label)', async () => {
+test('the mouse is on from the start (/mouse off gives it back); /mouse on: a drag in the prompt box highlights across rows and copies, delete removes it, a double click takes a word, a triple click the whole prompt, a scroll hands the mouse back until a key, an empty box keeps it (for the footer\'s model label)', async () => {
   const { cwd, env, base } = setup();
   const clip = join(base, 'clipboard.txt');
   const fake = await startFakeServer([]);
@@ -126,6 +126,22 @@ test('the mouse is on from the start (/mouse off gives it back); /mouse on: a dr
     { sleep: 1600 }, { fn: ({ raw }) => { seen.after = last(raw(), MOUSE_ON, MOUSE_OFF); } },
     { type: 'X' }, { sleep: 300 }, { snapshot: 'replaced' }, // typing replaces the word…
     { fn: ({ raw }) => { seen.typedBack = last(raw(), MOUSE_ON, MOUSE_OFF); } }, // …and takes the mouse back
+    // a triple click takes the whole prompt (20 Dec 2026): not copied, delete clears it
+    { fn: async (t) => {
+      const term = await t.screen();
+      const at = cellOf(term, 'november');
+      const on = { col: at.col + 2, row: at.row };
+      const rel = `\x1b[<0;${on.col};${on.row}m`;
+      await press(t, on); t.write(rel);
+      await press(t, on, on); t.write(rel);
+      // the third press: the cursor now sits at the word's end (the second press took it), and the app
+      // works its map out from where its cursor really is, so the answer says that, not the clicked cell
+      await press(t, on); t.write(rel);
+      await pause(150); // the third press lands within DOUBLE_CLICK_MS of the second
+    } },
+    { fn: () => { seen.threeClip = readFileSync(clip, 'utf8'); } },
+    { snapshot: 'allThree' },
+    { key: 'backspace' }, { sleep: 300 }, { snapshot: 'threeCleared' },
     { key: 'ctrlC' }, { sleep: 300 }, { fn: ({ raw }) => { seen.cleared = last(raw(), MOUSE_ON, MOUSE_OFF); } },
     { key: '\x1b[<0;9;9M' }, { sleep: 200 }, { snapshot: 'stray' }, // one that was still on its way
     ...quit,
@@ -151,6 +167,9 @@ test('the mouse is on from the start (/mouse off gives it back); /mouse on: a dr
   expect(seen.after).toBe(MOUSE_OFF); // still Terminal's: the scroll is not over until you type
   expect(seen.typedBack).toBe(MOUSE_ON);
   expect(prompt(r.snapshots.replaced)).toBe('alpha bravo november X papa');
+  expect(seen.threeClip).toBe('oscar'); // the whole prompt selected by a triple click is not copied: the clipboard keeps the double click's word
+  expect(prompt(r.snapshots.allThree)).toBe('alpha bravo november X papa'); // every letter highlighted, the text itself untouched
+  expect(prompt(r.snapshots.threeCleared)).not.toContain('november'); // and delete cleared it all (the box shows its empty-prompt hint)
   expect(seen.cleared).toBe(MOUSE_ON); // an empty box keeps it
   expect(r.snapshots.stray).not.toContain('[<0;9;9M');
   expect(r.raw.split(MOUSE_ON).length).toBe(r.raw.split(MOUSE_OFF).length); // handed back every time it was taken
