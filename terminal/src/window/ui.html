@@ -1020,13 +1020,14 @@ function barParts(L) {
     c.push([num(kTok(L.tokens ?? 0)) + ' tokens', '', 0]);
     c.push([num(L.tps > 0 ? Math.round(L.tps) : '–') + ' tok/s', '', 2]);
   }
-  const cells = c.map(([h, w, p]) => '<span class="c8 p' + p + '"' + (w ? ' style="--w:' + w + '"' : '') + '>' + h + '</span>').join('');
+  const cells = c.map(cellHtml8).join('');
   // what the verb is on, in the verb's own size beside it: the file it reads or edits, the pattern it searches (20 Dec
   // 2026, "its all matching, styles match, text is uniform": before, a cell like the numbers)
   const what = q ? '' : ls.k === 'writing' || (ls.k === 'tool' && !ls.cmd) ? whatOf(ls) : '';
-  if (q) return { glyph, verb: q.verb, kind: 'q' + ls.k + (q.about ? 'a' : '') + (q.slow ? 's' : ''), slow: q.slow, t, cells, tip: q.tip, what };
-  return { glyph, verb: ls.verb[0], kind: ls.k + (hp ? 'h' : ''), slow: false, t, cells, what };
+  if (q) return { glyph, verb: q.verb, kind: 'q' + ls.k + (q.about ? 'a' : '') + (q.slow ? 's' : ''), slow: q.slow, t, cells, parts: c, tip: q.tip, what };
+  return { glyph, verb: ls.verb[0], kind: ls.k + (hp ? 'h' : ''), slow: false, t, cells, parts: c, what };
 }
+const cellHtml8 = ([h, w, p]) => '<span class="c8 p' + p + '"' + (w ? ' style="--w:' + w + '"' : '') + '>' + h + '</span>';
 // what a step is on, said short: a file by its name (the whole path on hover), a pattern in quotes, else its words
 function whatOf(ls) {
   const a = String(ls.verb[1] ?? '').trim();
@@ -1036,18 +1037,32 @@ function whatOf(ls) {
   const name = /^[~.\w-]*\//.test(a) && !/\s/.test(a) ? a.split('/').pop() : a;
   return '<span class="wt8' + (name !== a ? ' f' : '') + '" title="' + esc(a) + '">' + esc(name) + '</span>';
 }
-function liveBarHtml(calls) {
+// planned: this request has made a to-do list of its own (steps.js: a TodoWrite in its turn). Without one, a list whose
+// to-dos are all done is the request before's and is not said (20 Dec 2026, the owner's screenshot of a new message in
+// the same chat: "All to-dos done" from the last request); one with to-dos left may be the one it goes on with.
+function liveBarHtml(calls, planned = true) {
   const L = S.last?.live, st = S.last;
   if (!L || L.phase !== 'working' || st?.perm) return null;
   const w = barParts(L), clock = L.turnStart ? '<span class="clk8" title="This request so far">' + num(mmssOf(w.t - L.turnStart)) + '</span>' : '';
-  const callsTx = '<span class="cl8">' + num(calls) + ' step' + (calls === 1 ? '' : 's') + '</span>';
-  const items = st?.todos ?? [], done = (x) => x.status === 'done' || x.status === 'completed', at = items.findIndex((x) => !done(x));
+  const stop = '<span class="esc8"><b>esc</b><span class="e2"> to interrupt</span></span>';
   const verb = '<span class="vg8"' + (w.tip ? ' title="' + esc(w.tip) + '"' : '') + '><i class="gl8">' + w.glyph + '</i><span>' + esc(w.verb) + '</span>' + (w.what || '') + '</span>';
+  // The start of a request, before its first step (20 Dec 2026, the owner: "it looks so plain when i start a chat again,
+  // in the same chat"; picked "A · Like Claude Code"): one line under the message, no box, nothing from the request before
+  // (no to-dos, no "0 steps"): the verb… (the clock · its numbers · esc to interrupt), a reading bar beside the verb. The
+  // box comes with the first step. Helpers at work keep the box: their rows are in it.
+  if (calls === 0 && !(typeof tlHelpers === 'function' && tlHelpers(L))) {
+    const bar = w.parts.filter(([h]) => h.includes('class="mtr')), rest = w.parts.filter(([h]) => !h.includes('class="mtr'));
+    return '<div class="th8 lv st8' + (w.slow ? ' warn' : '') + '" data-kind="' + w.kind + '">' + verb + (bar.length ? '<span class="cells">' + bar.map(cellHtml8).join('') + '</span>' : '')
+      + '<span class="pn8">' + clock + (rest.length ? '<span class="cells">' + rest.map(cellHtml8).join('') + '</span>' : '') + stop + '</span></div>';
+  }
+  const callsTx = calls ? '<span class="cl8">' + num(calls) + ' step' + (calls === 1 ? '' : 's') + '</span>' : '';
+  const done = (x) => x.status === 'done' || x.status === 'completed', all = st?.todos ?? [];
+  const items = planned || !all.every(done) ? all : [], at = items.findIndex((x) => !done(x));
   const of = at < 0 ? '' : '<span class="of8">' + num(at + 1) + ' of ' + num(items.length) + '</span>';
   const title = '<span class="tt8">' + esc(at < 0 ? 'All to-dos done' : items[at].text) + '</span>';
   const boxes = '<span class="bx8">' + items.slice(0, 12).map((x, i) => '<i class="' + (done(x) ? 'd' : i === at ? 'cur' : '') + '"></i>').join('') + '</span>';
   return '<div class="th8 lv lv1' + (w.slow ? ' warn' : '') + '" data-kind="' + w.kind + '">' + verb + '<span class="cells">' + w.cells + '</span>'
-    + (items.length ? '<span class="todo8">' + boxes + title + of + '</span>' : '') + callsTx + clock + '<span class="esc8"><b>esc</b><span class="e2"> to interrupt</span></span></div>';
+    + (items.length ? '<span class="todo8">' + boxes + title + of + '</span>' : '') + callsTx + clock + stop + '</div>';
 }
 window.liveBarOn = () => true;
 // Puts html into el changing only what changed when its shape is the same (the same elements in the same order): the

@@ -160,7 +160,8 @@
     // slow: a read past its usual time and 15 s (liveStepOf's over), a step sent whole past the most it may write, else a minute
     const slow = ls.k === 'read' ? Boolean(ls.over) : ls.k === 'whole' ? estOf(ls).slow : secs > 60;
     const first = turnCalls === 0;
-    const verb = slow ? 'Still thinking' : ls.k === 'whole' ? 'Planning the next step' : first ? 'Planning' : 'Thinking';
+    // (20 Dec 2026: before the request's first step a step sent whole is its first, so Planning, not "the next step")
+    const verb = slow ? 'Still thinking' : first ? 'Planning' : ls.k === 'whole' ? 'Planning the next step' : 'Thinking';
     const about = !first && ls.k !== 'whole' ? aboutOf(lastCall) : '';
     const p = usual != null ? Math.max(0, Math.min(0.99, secs / Math.max(0.001, usual))) : null;
     const left = usual != null ? Math.ceil(usual - secs) : null;
@@ -413,7 +414,7 @@
   window.tlBarTick = () => {
     const el = document.querySelector('#items > .th8w.live8');
     if (!el || typeof window.liveBarHtml !== 'function') return;
-    const h = window.liveBarHtml(Number(el.dataset.calls) || 0);
+    const h = window.liveBarHtml(Number(el.dataset.calls) || 0, el.dataset.plan === '1');
     if (h) { writeBar(el, h); window.fitBar8?.(el); } else render();
     // the step under way's time goes on with the bar's clock (a long command may send nothing for a while)
     for (const e of document.querySelectorAll('#items .cd7.bare .tm7[data-since], #items .hp7 .du[data-since]')) { const v = dur(now() - Number(e.dataset.since)); if (e.textContent !== v) e.textContent = v; }
@@ -697,9 +698,11 @@
         // the reply under way: its helpers' steps too, while they work (its own count takes a helper in once it has ended)
         const helping = hp && t.i === turns.length - 1 ? '<span>·</span><span>' + plural(hp.n, 'helper') + ' at work</span>' : '';
         // the reply under way: its working header, when the page draws one (ui.html liveBarHtml); else the bar as it was
-        const lb = t.i === turns.length - 1 && working && typeof window.liveBarHtml === 'function' ? window.liveBarHtml(calls) : null;
+        // (planned: this request made its own to-do list, so the header's list is this request's; 20 Dec 2026)
+        const lb = t.i === turns.length - 1 && working && typeof window.liveBarHtml === 'function' ? window.liveBarHtml(calls, Boolean(t.plan)) : null;
         el.classList.toggle('live8', Boolean(lb));
         el.dataset.calls = calls;
+        el.dataset.plan = t.plan ? '1' : '';
         // the header is the line under way now: a press on it shows or hides what streams, as the verb's own line did
         // (27 Oct 2026, "7 · Smooth"), kept for the next reply too
         if (lb) { el.dataset.tail7 = '1'; el.title = tailOpen ? 'Press to hide what it writes' : 'What it writes is hidden: press to show it'; }
