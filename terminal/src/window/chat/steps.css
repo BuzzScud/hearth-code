@@ -151,8 +151,25 @@
 .slot7:empty { display: none; }
 /* The reply's header while it works and the step under way without a head of its own (19 Dec 2026, the window's chat polish;
    moved here from ui.html so hearth's staff chat, which copies this folder, draws them the same) */
-#items > .th8w.live8 { position: sticky; top: 0; z-index: 3; background: var(--raise, #1f1f22); box-shadow: 0 8px 14px -12px rgba(0,0,0,.7); cursor: pointer; } /* a press shows or hides what streams */
-.convo:has(.th8w.live8) { -webkit-mask-image: none; mask-image: none; }
+/* In its place at the top of the reply, scrolling with it (20 Dec 2026, the owner: "this is overlapping … dont always show
+   that bar on the chat when you scroll lower"): no longer pinned over the rows, as it was from 19 Dec. */
+#items > .th8w.live8 { background: var(--raise, #1f1f22); cursor: pointer; } /* a press shows or hides what streams */
+/* The start of a request, before its first step (20 Dec 2026, the owner's pick "A · Like Claude Code"; ui.html liveBarHtml):
+   one line under the message, no box (the box comes with the first step): the turning mark, the verb… with a soft shine,
+   then (the clock · its numbers · esc to interrupt). Amber, still, when it takes longer than usual. */
+#items > .th8w.live8:has(> .st8), #items > .th8w.live8:has(> .st8) + .ch7.live { background: none; border-color: transparent; }
+.th8.lv.st8 { height: 38px; gap: 10px; padding: 0 var(--in, 14px); }
+.th8.lv.st8 > * { flex: none; display: inline-flex; align-items: center; }
+.th8.lv.st8 .gl8 { font-size: 15px; width: 16px; }
+.th8.lv.st8 .vg8 > span:first-of-type::after { content: "…"; }
+.th8.lv.st8:not(.warn) .vg8 > span:first-of-type { background: linear-gradient(90deg, var(--text, #e6e6ea) 0 40%, #fff 50%, var(--text, #e6e6ea) 60% 100%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: sh8 2.4s linear infinite; }
+@keyframes sh8 { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .th8.lv.st8 .vg8 > span:first-of-type { animation: none; } }
+.th8.lv.st8 .cells { flex: none; gap: 0; overflow: visible; }
+.th8.lv.st8 .pn8 { color: var(--faint, #8b8b93); white-space: nowrap; min-width: 0; overflow: hidden; }
+.th8.lv.st8 .pn8::before { content: "("; } .th8.lv.st8 .pn8::after { content: ")"; }
+.th8.lv.st8 .pn8 > * + *::before, .th8.lv.st8 .pn8 .cells > * + *::before { content: "·"; margin: 0 3px 0 7px; color: var(--faint, #8b8b93); } /* + the part's own 4-5 px gap */
+.th8.lv.st8 .pn8 > * { display: inline-flex; align-items: center; gap: 4px; }
 /* one rule for every part of the bar (the owner: "ensure its all uniform / centered / aligned"): the same gap between parts,
    every number bright and every word faint, every part centred on the bar's middle line, the box's own inner edges */
 .th8.lv { --gap8: 18px; overflow: hidden; white-space: nowrap; color: var(--faint, #8b8b93); font: var(--t-meta, 12px)/16px var(--sans, -apple-system, BlinkMacSystemFont, "Inter", sans-serif); font-variant-numeric: tabular-nums; }

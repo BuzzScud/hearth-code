@@ -785,8 +785,12 @@ const BAR = `[...document.querySelectorAll('.th8')].map((b) => b.textContent)`;
 // The reply box's header while it works (19 Dec 2026, the owner's pick "Design 1 · One line"; ~/Desktop/Fixes/ac chat ui
 // polish 19 Dec): the strip over the box and the step under way's own line became this one line over the reply's steps:
 // the verb, its numbers, the to-do, the calls, the clock and esc, each a part (HEAD). The step under way is a card of what
-// it writes, runs or reads, its time on the right (CARD: its words, its time).
-const HEAD = `(() => { const h = document.querySelector('#items > .th8w.live8 .th8.lv'); return h ? [h.querySelector('.vg8 > span').textContent, ...[...h.querySelectorAll('.wt8, .cells > *, .tt8, .of8, .cl8, .clk8, .esc8')].map((e) => e.textContent.trim())].filter(Boolean) : null; })()`;
+// it writes, runs or reads, its time on the right (CARD: its words, its time). Its parts are read in that order whatever
+// their place: the start of a request draws the clock first, "Planning… (0:12 · about 3 s left · esc to interrupt)" (20 Dec
+// 2026, the owner's pick "A · Like Claude Code").
+const HEAD = `(() => { const h = document.querySelector('#items > .th8w.live8 .th8.lv'); return h ? [h.querySelector('.vg8 > span').textContent, ...['.wt8', '.cells > *', '.tt8', '.of8', '.cl8', '.clk8', '.esc8'].flatMap((q) => [...h.querySelectorAll(q)]).map((e) => e.textContent.trim())].filter(Boolean) : null; })()`;
+// The start of a request, before its first step (20 Dec 2026, "A · Like Claude Code"): a line, no box (START).
+const START = `(() => { const el = document.querySelector('#items > .th8w.live8'); if (!el) return null; const h = el.querySelector('.th8.lv'); return { line: h.classList.contains('st8'), box: getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)', todo: Boolean(h.querySelector('.todo8')), steps: h.querySelector('.cl8')?.textContent.trim() ?? null, pinned: getComputedStyle(el).position === 'sticky' }; })()`;
 const CARD = `(() => { const c = document.querySelector('.ch7.live .cd7.bare'); return c ? [c.querySelector('.bb7').textContent, c.querySelector('.tm7')?.textContent ?? ''] : null; })()`;
 const WARN = `Boolean(document.querySelector('#items > .th8w.live8 .th8.lv.warn'))`;
 
@@ -1005,7 +1009,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 }, 60_000);
 
 // hearth sends a tool call in one piece once it is written (21 Nov 2026: a dashboard file written for 5 minutes read
-// "Writing… 16 words" the whole time). After 15 s of quiet the header says Planning the next step (20 Dec 2026, the owner:
+// "Writing… 16 words" the whole time). After 15 s of quiet the header says Planning the next step (Planning before the
+// request's first step, 20 Dec 2026) (20 Dec 2026, the owner:
 // "show 'thinking' or 'planning' instead of it saying its waiting in line, or for a server"; picked "2 · Planning"), with
 // about how much is written at the last reply's speed and what came before it in the card; the real reason on its hover.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a call hearth is still writing says Planning the next step, with about how much is written', async () => {
@@ -1016,7 +1021,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const TIP = `document.querySelector('#items > .th8w.live8 .vg8')?.title ?? null`;
     // 200 s quiet at 18 tokens a second: about 3.6k written.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 200_000, wholeTps: 18 } });
-    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning the next step', 'about 3.6k tokens written']);
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning', 'about 3.6k tokens written']);
     expect(await p.js(TIP)).toBe('hearth sends this step whole, once it is written');
     // the card: what came before it, its time on the right; no server words
     expect(await p.js(CARD)).toEqual(['Let me write the dashboard file.', expect.stringMatching(/^3:2\d$/)]);
@@ -1030,7 +1035,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(HEAD)).toContain('about 3.6k tokens written');
     // No speed known yet: the word alone.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 40_000, wholeTps: null } });
-    expect((await p.js(HEAD))[0]).toBe('Planning the next step');
+    expect((await p.js(HEAD))[0]).toBe('Planning');
     expect((await p.js(HEAD)).join(' ')).not.toMatch(/tokens written/);
     // Under 15 s of quiet, or a service that streams its calls: the answer's own line.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 5_000, wholeTps: 18 } });
@@ -1052,8 +1057,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const step = (more) => ({ ...base, live: { phase: 'working', turnStart, tokens: 30, waiting: true, whole: true, wholeTps: 9, ...more } });
     const TIP = `document.querySelector('#items > .th8w.live8 .vg8')?.title ?? null`;
     const TEXT = `document.querySelector('#items > .th8w.live8 .th8.lv').textContent`;
-    // Read for about 5 s, then 120 s of nothing: planning the next step, about 1.1k tokens at 9 a second.
+    // Read for about 5 s, then 120 s of nothing: planning, about 1.1k tokens at 9 a second; after a step of the request's
+    // own, planning the next step (before it there is no step: Planning, 20 Dec 2026).
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: 5 }));
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning', 'about 1.1k tokens written']);
+    await p.say({ ...step({ stepStart: Date.now() - 125_000, readSecs: 5 }), ...turnState(turnRaw(Date.now() - 200_000).slice(0, 4), true) });
     expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning the next step', 'about 1.1k tokens written']);
     // Inside its reading time: Planning (the reply's first step), a bar over its usual time and about how long is left.
     await p.say(step({ stepStart: Date.now() - 2_000, readSecs: 5, readTok: 5100 }));
@@ -1082,6 +1090,37 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect((await p.js(HEAD))[0]).toBe('Still thinking');
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: 5, whole: false }));
     expect((await p.js(HEAD))[0]).toBe('Still thinking');
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// A new message in the same chat (20 Dec 2026, the owner: "it looks so plain when i start a chat again, in the same chat";
+// picked "A · Like Claude Code"): before its first step the reply is one line under the message, no box, and nothing of the
+// request before (its finished to-dos, "0 steps"); with the first step come the box and its header. The header stays in its
+// place, not pinned over the rows (the owner: "this is overlapping … dont always show that bar on the chat when you scroll
+// lower"). A finished list from before is not said until the request makes its own; one with to-dos left still is.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a new request starts as one line with nothing from the request before, its box comes with the first step, and the header is not pinned', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 90_000;
+    const old = [{ text: 'Find the bug', status: 'done' }, { text: 'Fix and test it', status: 'done' }];
+    const ask = [{ key: 'u2', type: 'user', text: 'commit and push it', cards: [] }];
+    const live = { phase: 'working', turnStart: t0, stepStart: t0, tokens: 0, waiting: true, whole: true, readSecs: 4, wholeTps: 50 };
+    await p.say({ ...base, ...turnState(ask, true), todos: old, live });
+    expect(await p.js(START)).toEqual({ line: true, box: false, todo: false, steps: null, pinned: false });
+    expect(await p.js(HEAD)).toEqual(['Planning', expect.stringMatching(/^about [34]\.\dk tokens written$/), expect.stringMatching(/^1:3\d$/), 'esc to interrupt']);
+    // its first step: the box and its header; the finished list from before still unsaid
+    const ran = { key: 'b9', rail: true, type: 'tool', label: 'Bash', arg: 'git status', view: { kind: 'bash', code: 0, lines: ['clean'] }, at: t0 + 30_000, ms: 200 };
+    const next = { ...live, stepStart: Date.now() - 2000, readSecs: 5, readTok: 3000, whole: false };
+    await p.say({ ...base, ...turnState([...ask, ran], true), todos: old, live: next });
+    expect(await p.js(START)).toEqual({ line: false, box: true, todo: false, steps: '1 step', pinned: false });
+    // a list from before with a to-do left may be the one it goes on with: said
+    await p.say({ ...base, ...turnState([...ask, ran], true), todos: [old[0], { text: 'Fix and test it', status: 'in_progress' }], live: next });
+    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['Fix and test it', '2 of 2', '1 step']));
+    // a list of its own, all done: said
+    const plan = { key: 'p9', rail: true, type: 'tool', label: 'TodoWrite', arg: '1 to-do', view: { kind: 'todos', items: [{ text: 'Push it', status: 'completed' }] }, at: t0 + 40_000, ms: 2 };
+    await p.say({ ...base, ...turnState([...ask, ran, plan], true), todos: [{ text: 'Push it', status: 'completed' }], live: next });
+    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['All to-dos done', '2 steps']));
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
@@ -1265,7 +1304,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const at = (raw, live) => ({ ...base, ...turnState(raw, true), live: { phase: 'working', turnStart: t0, stepStart: null, tokens: 0, waiting: true, ...live } });
     await p.say(at(ask, { running, helpers: [helper()] }));
     let head = await p.js(HEAD);
-    expect(head).toEqual(['Exploring', '1 helper', '12.4k tokens', 'Fix roundCents', '1 of 1', '0 steps', expect.stringMatching(/^9:3\d$/), 'esc to interrupt']);
+    expect(head).toEqual(['Exploring', '1 helper', '12.4k tokens', 'Fix roundCents', '1 of 1', expect.stringMatching(/^9:3\d$/), 'esc to interrupt']); // no "0 steps" (20 Dec 2026)
     expect(head.filter((x) => /\d:\d\d/.test(x))).toHaveLength(1);
     expect(head.join(' ')).not.toMatch(/running|Read\(|\bExplore\b/);
     expect(await p.js(ROWS)).toEqual([['Explore', 'its tests', '30 steps', expect.stringMatching(/^9:3\d$/), 'Read ~/project/src']]);
