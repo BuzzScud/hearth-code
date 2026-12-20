@@ -620,5 +620,8 @@ export function keysPart(self) {
     }
     self.setInput((s) => withUndo(s, editInput(s, ch, key, rowsOf(s))));
   };
+  // The Mac window's prompt field (19 Dec 2026): its words come as act 'input' (window/bridge.mjs), and a key the app
+  // acts on (enter, tab, esc, ↑ ↓, ctrl+…) comes in the same act, after them, here: as a key typed in Terminal is.
+  self.windowKey = (ch, key) => { flushArrows(); onKey(ch, key); };
   return { submitFn, onPaste, onTerminalReply, flushArrows, onKey };
 }

@@ -14,7 +14,8 @@
   const cut = (s, n) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   const plain = (t) => String(t ?? '').replace(/\*\*|__|`/g, '').replace(/^\s*(\d+\.|[-*•])\s+/gm, '').replace(/\s+/g, ' ').trim();
   const firstSentence = (t) => plain(t).split(/(?<=[.!?])\s+(?=[A-Z0-9"(])/)[0] ?? '';
-  const dur = (ms) => { if (ms == null || ms < 0) return ''; const s = ms / 1000; return s < 10 ? s.toFixed(1) + ' s' : s < 60 ? Math.round(s) + ' s' : Math.floor(s / 60) + 'm ' + String(Math.round(s % 60)).padStart(2, '0') + 's'; };
+  // a step's time, said as every time in the chat is (the page's timeOf: "1.4 s", "35 s", "1:04")
+  const dur = (ms) => (ms == null || ms < 0 ? '' : typeof timeOf === 'function' ? timeOf(ms) : (ms / 1000).toFixed(1) + ' s');
   const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const ktok = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n ?? 0));
   const now = () => Date.now() - (S.skew || 0);
@@ -224,6 +225,20 @@
     return { est, slow: est != null && ls.room > 0 && est > ls.room };
   }
   function cardHtml(ls) {
+    // the page's header says what it does and for how long (ui.html liveBarOn, 19 Dec 2026, the owner: "this is redundant …
+    // clean it up when it writes"): the card shows only what it writes, the thought, the words, the edit, the command
+    if (typeof window.liveBarOn === 'function' && window.liveBarOn()) {
+      // hidden by a press on the header (the line under way since Design 1): nothing streams here until the next press.
+      // A read or a wait in line keeps its steps to the first word and why it reads so much (16 Dec 2026, the owner: the
+      // waiting line says what it does); its warning and "Try another server" are the header's own.
+      const reading = ls.k === 'read' || (ls.k === 'wait' && ls.verb[0] === 'Waiting in line');
+      const body = !tailOpen ? '' : reading ? readBodyHtml(ls, false) : ls.k === 'wait' ? '' : bodyHtml(ls);
+      if (!body) return '';
+      // its time on the right, in the rows' own time column (19 Dec 2026, the owner: "ensure the text box always shows the
+      // time in the row too, on the right side")
+      const code = body.startsWith('<div class="code7');
+      return '<div class="cd7 bare' + (code ? ' code' : '') + '"><div class="bb7">' + body + '</div><span class="du tm7" data-since="' + (ls.since ?? '') + '" title="This step so far">' + dur(now() - ls.since) + '</span></div>';
+    }
     const [vb, tg] = ls.verb;
     // the request is open while nothing has come: a dot that beats beside the time, so a long read is not a frozen screen
     const beat = ls.k === 'read' || ls.k === 'wait' ? '<span class="hb7' + (ls.over ? ' slow' : '') + '" title="The request is open: the server has it"></span>' : '';
@@ -271,7 +286,7 @@
   // than the step's new lines, where the time comes from, and past its usual time what you can do: Esc stops it, and on
   // hearth or a profile with a backup, "try another server" (bridge.mjs 'elsewhere', agent-model.mjs sendElsewhere).
   let liveL = null;
-  function readBodyHtml(ls) {
+  function readBodyHtml(ls, warnLine = true) {
     const L = liveL ?? {}, inLine = ls.k === 'wait';
     const stages = [(inLine || L.wasQueued) ? ['In line', inLine ? 'now' : 'done'] : null, ['Reading', inLine ? '' : 'now'], ['Writing', '']].filter(Boolean);
     const strip = '<div class="stg7">' + stages.map(([n, c]) => '<span class="' + c + '">' + (c === 'done' ? '✓ ' : '') + n + '</span>').join('<span class="sep">›</span>') + '</div>';
@@ -279,11 +294,20 @@
     const from = !inLine && ls.est != null && ls.saved ? 'Time from this server’s reading speed last session.' : !inLine && ls.est == null ? 'No reading speed known for this server yet: it shows after this reply.' : '';
     const lines = [why, from].filter(Boolean).map((t) => '<div class="est7">' + esc(t) + '</div>').join('');
     const usual = ls.est != null ? ', usually about ' + Math.max(1, Math.round(ls.est)) + ' s' : '';
-    const warn = ls.over ? '<div class="warn7">⚠ Taking longer than usual: ' + esc(dur(now() - ls.since)) + esc(usual) + ' <span class="sep">·</span> <kbd>Esc</kbd> stops it'
+    const warn = warnLine && ls.over ? '<div class="warn7">⚠ Taking longer than usual: ' + esc(dur(now() - ls.since)) + esc(usual) + ' <span class="sep">·</span> <kbd>Esc</kbd> stops it'
       + (L.elsewhere ? ' <span class="sep">·</span> <button class="else7" data-else7="1">' + (L.elsewhere === 'backup' ? 'Send to the backup server' : 'Try another server') + '</button>' : '') + '</div>' : '';
     return strip + lines + warn;
   }
   window.tlLive = (L) => liveStepOf(L);
+  // the working header's clock and numbers, four times a second (ui.html's tick), and back to the plain bar when it ends
+  window.tlBarTick = () => {
+    const el = document.querySelector('#items > .th8w.live8');
+    if (!el || typeof window.liveBarHtml !== 'function') return;
+    const h = window.liveBarHtml(Number(el.dataset.calls) || 0);
+    if (h) { writeBar(el, h); window.fitBar8?.(el); } else render();
+    // the step under way's time goes on with the bar's clock (a long command may send nothing for a while)
+    for (const e of document.querySelectorAll('#items .cd7.bare .tm7[data-since]')) { const v = dur(now() - Number(e.dataset.since)); if (e.textContent !== v) e.textContent = v; }
+  };
   window.tlEst = estOf;
   window.tlHelpers = helpersOf;
   // the rows of a part: the model's line when the plan renamed it, each step (opened, what it holds under it), a web
@@ -352,6 +376,8 @@
     }
   }
   function write(el, html) { const h = hash(html); if (el.dataset.h !== h) { el.innerHTML = html; el.dataset.h = h; addCopy(el); } }
+  // the working header: its digits changed in place (ui.html morph8), so nothing in it moves or starts again
+  function writeBar(el, html) { const h = hash(html); if (el.dataset.h !== h) { if (window.morph8) window.morph8(el, html); else el.innerHTML = html; el.dataset.h = h; } }
   const made = (cls, key, quiet) => { const el = document.createElement('div'); el.className = cls + (quiet ? '' : ' enter7'); el.dataset.k = key; return el; };
   function place(box, el, prev) { if ((prev ? prev.nextSibling : box.firstChild) !== el) box.insertBefore(el, prev ? prev.nextSibling : box.firstChild); return el; }
   function partInto(el, p, n, t0, live, turn, quiet, closed) {
@@ -556,7 +582,16 @@
         el.dataset.turn = t.done?.key ?? '';
         // the reply under way: its helpers' steps too, while they work (its own count takes a helper in once it has ended)
         const helping = hp && t.i === turns.length - 1 ? '<span>·</span><span>' + plural(hp.steps, 'helper step') + '</span>' : '';
-        write(el, '<div class="th8"><span><b>' + calls + '</b> tool call' + (calls === 1 ? '' : 's') + '</span>' + helping + (secs != null ? '<span>·</span><span class="v">' + (t.secs != null ? footSecs(secs) : mmss(secs * 1000)) + '</span>' : '') + '<span class="sp"></span><button class="lk8" data-all7="open">Open all</button><span>·</span><button class="lk8" data-all7="close">Close all</button></div>');
+        // the reply under way: its working header, when the page draws one (ui.html liveBarHtml); else the bar as it was
+        const lb = t.i === turns.length - 1 && working && typeof window.liveBarHtml === 'function' ? window.liveBarHtml(calls) : null;
+        el.classList.toggle('live8', Boolean(lb));
+        el.dataset.calls = calls;
+        // the header is the line under way now: a press on it shows or hides what streams, as the verb's own line did
+        // (27 Oct 2026, "7 · Smooth"), kept for the next reply too
+        if (lb) { el.dataset.tail7 = '1'; el.title = tailOpen ? 'Press to hide what it writes' : 'What it writes is hidden: press to show it'; }
+        else if (el.dataset.tail7) { delete el.dataset.tail7; el.removeAttribute('title'); }
+        if (lb) { writeBar(el, lb); window.fitBar8?.(el); }
+        else write(el, '<div class="th8"><span><b>' + calls + '</b> tool call' + (calls === 1 ? '' : 's') + '</span>' + helping + (secs != null ? '<span>·</span><span class="v">' + (t.secs != null ? footSecs(secs) : mmss(secs * 1000)) + '</span>' : '') + '<span class="sp"></span><button class="lk8" data-all7="open">Open all</button><span>·</span><button class="lk8" data-all7="close">Close all</button></div>');
       } else if (b.foot) {
         const key = 'bf:' + b.foot.i;
         el = have.get(key) ?? made('bf7w', key, fresh);

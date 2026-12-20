@@ -11,7 +11,7 @@ import { VtScreen } from '../src/window/vt.mjs';
 import { viewItem, heldView, stepView, ansiRows, cellRows, xterm } from '../src/window/view.mjs';
 import { windowWanted, runWindow, dropText, openWindowFree, sameKey, urlFromEnv } from '../src/window/server.mjs';
 import { droppedFiles, pathsOnly } from '../src/agent/images.mjs';
-import { makeBridge, usageOf, meterOf, modelNowOf, effortWords, helpersOf } from '../src/window/bridge.mjs';
+import { makeBridge, windowKey, usageOf, meterOf, modelNowOf, effortWords, helpersOf } from '../src/window/bridge.mjs';
 import { printedOf } from '../src/app/screen.jsx';
 import { HOME } from '../../models/index.mjs';
 
@@ -278,6 +278,82 @@ test('the window\'s clicks place the cursor and copy a highlight: act cursor mov
   act({ do: 'copy', text: '' }); await settle();
   expect(readFileSync(clip, 'utf8')).toBe('Math.floor'); // nothing selected: nothing copied
   delete process.env.AGENTIC_CLIPBOARD;
+  bridge.close();
+  srv.close();
+});
+
+// The prompt as a text field in the window (19 Dec 2026, the owner: "allow me to copy and click in the chat field
+// like claude code"): what it holds comes as act 'input' — its words, where the cursor is, and its count (seq, kept
+// in the prompt and sent back as inputSeq, so the field takes the app's words only once the app has taken its own)
+// — and a key the app acts on (ui.html ptKey: enter, tab, shift+tab, esc, ↑ ↓, ctrl with a letter) comes in the
+// same act, after the words, so the two never cross. The box's Stop while it works is its own act: the reply stops,
+// as esc does then.
+test('the box\'s keys go to the app as Ink gives them: enter, tab, shift+tab, esc, the arrows, and ctrl with a letter', () => {
+  const k = (b) => windowKey(b);
+  expect(k('\r')?.[1]).toMatchObject({ return: true, upArrow: false, ctrl: false });
+  expect(k('\t')?.[1]).toMatchObject({ tab: true });
+  expect(k('\x1b[Z')?.[1]).toMatchObject({ tab: true, shift: true });
+  expect(k('\x1b')?.[1]).toMatchObject({ escape: true });
+  expect(k('\x1b[A')?.[1]).toMatchObject({ upArrow: true });
+  expect(k('\x1b[B')?.[1]).toMatchObject({ downArrow: true });
+  // ctrl with a letter the app acts on (app-keys.mjs): c, r, l, o, t, v, p, f
+  for (const [b, ch] of [['\x03', 'c'], ['\x12', 'r'], ['\x0c', 'l'], ['\x0f', 'o'], ['\x14', 't'], ['\x16', 'v'], ['\x10', 'p'], ['\x06', 'f']]) {
+    expect(k(b)).toEqual([ch, expect.objectContaining({ ctrl: true })]);
+  }
+  // anything else the app does not act on: null, and the box keeps it
+  expect(k('\x01')).toBeNull(); // ctrl+a is not one of them
+  expect(k('a')).toBeNull();
+  expect(k('\x1bOC')).toBeNull();
+  expect(k(null)).toBeNull();
+  expect(k(42)).toBeNull();
+});
+
+test("the box's words reach the app with their count, and the key after them: act 'input'; its Stop: act 'stop'", async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'window-box-'));
+  const path = join(dir, 'b.sock');
+  let conn = null;
+  const srv = net.createServer((s) => { conn = s; });
+  await new Promise((r) => srv.listen(path, r));
+  const bridge = makeBridge(path, 'k');
+  let prompt = { value: 'old words', cursor: 4, seq: 7 };
+  const keys = [];
+  const stopped = [];
+  const self = {
+    setInput: (next) => { prompt = typeof next === 'function' ? next(prompt) : next; },
+    windowKey: (...k) => keys.push(k),
+    agent: { busy: false },
+    S: { current: { live: { phase: 'idle' } } },
+    interrupt: () => stopped.push(true),
+  };
+  bridge.publish({ items: [], live: { phase: 'idle' }, input: prompt, mode: 'ask', width: 100, columns: 100, rows: 30, stepsView: { steps: 'grouped', open: new Set() } }, self);
+  for (let i = 0; i < 40 && !conn; i++) await Bun.sleep(25);
+  const act = (m) => conn.write(`${JSON.stringify({ t: 'act', ...m })}\n`);
+  const settle = () => new Promise((r) => setTimeout(r, 100));
+  // the words set the prompt and its count rides in it; enter after them goes to the app's key handler
+  act({ do: 'input', value: 'fix the tests', cursor: 8, seq: 12, key: '\r' }); await settle();
+  expect(prompt).toMatchObject({ value: 'fix the tests', cursor: 8, seq: 12 });
+  expect(keys.map(([ch, key]) => [ch, Boolean(key.return)])).toEqual([['', true]]);
+  // a key the app does not act on stays with the box; no count in the act, the prompt keeps its own
+  keys.length = 0;
+  act({ do: 'input', value: 'fix the tests now', cursor: 18 }); await settle();
+  expect(prompt).toMatchObject({ value: 'fix the tests now', cursor: 17, seq: 12 }); // past the last letter: the end
+  expect(keys).toEqual([]);
+  // the cursor is kept inside the words
+  act({ do: 'input', value: 'ab', cursor: 99, seq: 20 }); await settle();
+  expect(prompt.cursor).toBe(2);
+  act({ do: 'input', value: 'ab', cursor: -4, seq: 21 }); await settle();
+  expect(prompt.cursor).toBe(0);
+  // the box's Stop while it works: idle and not busy, nothing happens; the agent busy, or the reply's own phase
+  // saying working, the reply stops, as esc does then
+  act({ do: 'stop' }); await settle();
+  expect(stopped).toEqual([]);
+  self.agent.busy = true;
+  act({ do: 'stop' }); await settle();
+  expect(stopped).toEqual([true]);
+  self.agent.busy = false;
+  self.S.current.live.phase = 'working';
+  act({ do: 'stop' }); await settle();
+  expect(stopped).toEqual([true, true]);
   bridge.close();
   srv.close();
 });

@@ -227,7 +227,10 @@ export function App({ opts, win, onRestart }) {
   const [input, setInputState] = useState({ value: '', cursor: 0 });
   const inputNow = useRef(input);
   const setInput = useCallback((next) => {
-    const v = typeof next === 'function' ? next(inputNow.current) : next;
+    let v = typeof next === 'function' ? next(inputNow.current) : next;
+    // The Mac window's field counts what it sends (act 'input' seq, window/bridge.mjs); the count stays with the text
+    // through the app's own changes (history, a send that empties it), so the field knows the app has taken its words.
+    if (v && v.seq == null && inputNow.current?.seq != null) v = { ...v, seq: inputNow.current.seq };
     inputNow.current = v;
     setInputState(v);
   }, []);

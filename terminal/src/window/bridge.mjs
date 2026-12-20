@@ -25,6 +25,7 @@ import { sharedLine, takeOverId } from '../app/app-shared.mjs';
 import { attachFeed, readFeedLine } from '../agent/feed.mjs';
 import { copyToClipboard } from '../app/clipboard.mjs';
 import { withUndo } from '../app/edit-input.mjs';
+import { loopsForWindow, loopAct, loopStart } from './bridge-loops.mjs';
 
 // The question box as it stands (app-ask.mjs): every tab, the row you are on, the ticks, what you typed and the answers
 // so far (19 Nov 2026, the owner: "i also cant select the answer correctly"). Before, the window drew the request's
@@ -61,6 +62,18 @@ const SEND_MS = 33; // at most 30 states a second; a burst of redraws is sent as
 const REDIAL_MS = Number(process.env.AGENTIC_WINDOW_REDIAL_MS) || 250, REDIAL_MAX_MS = 5000, PENDING_MAX = 200;
 
 // key: the window server's word for its own app (AGENTIC_WINDOW_KEY), said first, so the window listens to this app only.
+// The keys the window's prompt field hands the app after its words (ui.html ptKey: enter, tab, shift+tab, esc, ↑ ↓,
+// ctrl+c r l o t v p f), as Ink 7's useInput gives them to the app's key handler: [input, key], or null for any other.
+const NO_KEY = { upArrow: false, downArrow: false, leftArrow: false, rightArrow: false, pageDown: false, pageUp: false, home: false, end: false, return: false, escape: false, ctrl: false, shift: false, tab: false, backspace: false, delete: false, meta: false, super: false, hyper: false, capsLock: false, numLock: false };
+const WINDOW_KEYS = { '\r': { return: true }, '\t': { tab: true }, '\x1b[Z': { tab: true, shift: true }, '\x1b': { escape: true }, '\x1b[A': { upArrow: true }, '\x1b[B': { downArrow: true } };
+export function windowKey(bytes) {
+  if (typeof bytes !== 'string') return null;
+  if (WINDOW_KEYS[bytes]) return ['', { ...NO_KEY, ...WINDOW_KEYS[bytes] }];
+  const letter = bytes.length === 1 ? String.fromCharCode(bytes.charCodeAt(0) + 96) : '';
+  if (/^[crlotvpf]$/.test(letter)) return [letter, { ...NO_KEY, ctrl: true }];
+  return null;
+}
+
 export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process.env.AGENTIC_WINDOW_KEY) {
   if (!path) return null;
   let sock = null, open = false, timer = null, last = null, self = null, inbox = '';
@@ -86,6 +99,8 @@ export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process
   // While the link is down only the newest state is worth sending when it is back (each state carries what changed
   // since the one before, so the caches are emptied then and the whole screen goes again): what waits is kept short.
   const send = (msg) => { const line = `${JSON.stringify(msg)}\n`; if (open) sock.write(line); else if (msg?.t !== 'state') { pendingWrites.push(line); if (pendingWrites.length > PENDING_MAX) pendingWrites.shift(); } };
+  // A word for the page from the app (the Loops page's buttons): shown there as a toast.
+  const said = (text, warn = false) => { if (text) send({ t: 'said', text: String(text).slice(0, 300), warn: Boolean(warn) }); };
   // The link to the window comes back by itself (9 Dec 2026, the owner: the question box "looks frozen" after a while
   // away). Before, a link that closed stayed closed: every redraw after it waited in pendingWrites for ever and the
   // window kept showing its last picture, a question box that took no answer among it. Now it is dialled again
@@ -155,6 +170,22 @@ export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process
       self.setInput((p) => withUndo(p, { value: p.value, cursor: Math.max(0, Math.min(m.at | 0, p.value.length)), anchor: null }));
     }
     else if (m.do === 'copy' && typeof m.text === 'string' && m.text) copyToClipboard(m.text);
+    // The prompt as a text field in the window (19 Dec 2026, the owner: "allow me to copy and click in the chat field like
+    // claude code"): what it holds comes as it changes, with its count (seq, kept in the prompt and sent back as
+    // inputSeq, so the field takes the app's words only once the app has taken its own); a key the app acts on comes in
+    // the same act, after the words, so the two never cross, and goes to the app's key handler (app-keys.mjs windowKey).
+    else if (m.do === 'input' && typeof m.value === 'string' && self.setInput) {
+      const value = m.value, at = Number.isFinite(m.cursor) ? Math.max(0, Math.min(m.cursor | 0, value.length)) : value.length;
+      self.setInput((p) => ({ ...withUndo(p, { value, cursor: at, anchor: null }), seq: Number.isFinite(m.seq) ? m.seq : (p.seq ?? 0) }));
+      const k = windowKey(m.key);
+      if (k) self.windowKey?.(...k);
+    }
+    // The box's Stop while it works (19 Dec 2026): the reply stops, as esc does then. Never esc itself: an open / menu
+    // or a highlight takes an esc first.
+    else if (m.do === 'stop') { if (self.agent?.busy || self.S?.current?.live?.phase === 'working') self.interrupt?.(); }
+    // The Loops page (bridge-loops.mjs): a loop's button, and a loop started from the Library or the New loop form.
+    else if (m.do === 'loop') loopAct(self, m, said);
+    else if (m.do === 'loop-start') loopStart(self, m, said);
     // A click on a question's row or tab (9 Dec 2026): what was clicked, worked out against the question as it is now
     // (keys-pickers.mjs permPick), never ↑/↓ counted from the window's last screen.
     else if (m.do === 'pick') self.permPick?.(m);
@@ -281,7 +312,7 @@ export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process
         helpers: helpersOf(live.helpers) },
       // the model that answered last and its server (hearth's door names both), while it is still the one in use
       served,
-      input: { value: app.input?.value ?? '', cursor: app.input?.cursor ?? 0 }, tray: trayOf(app.tray), placeholder: app.placeholder ?? '', inputMode: app.inputMode ?? 'prompt', argHint: app.argHint ?? null,
+      input: { value: app.input?.value ?? '', cursor: app.input?.cursor ?? 0 }, inputSeq: app.input?.seq ?? 0, tray: trayOf(app.tray), placeholder: app.placeholder ?? '', inputMode: app.inputMode ?? 'prompt', argHint: app.argHint ?? null,
       menu: app.menu ? { kind: app.menu.kind, index: app.menu.index ?? 0, items: (app.menu.items ?? []).slice(0, 60).map((x) => ({ label: x.label, desc: x.desc ?? '' })) } : null,
       perm, panel, full,
       // the model button's menu (model-menu.mjs) and the Chats list's "Shared with M2" line (app-shared.mjs)
@@ -290,6 +321,8 @@ export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process
       model: modelNowOf(app.modelState),
       hold: Boolean(app.hold), start: app.hold ? { model: app.start?.model, effort: effortWords(knownOf(app.start).effort), cwd: app.start?.cwd, git: app.start?.git ?? null, recent: (app.start?.recent ?? []).slice(0, 12).map((r) => ({ id: r.id, title: String(r.title ?? '').replace(/\s+/g, ' ').slice(0, 140), updated: r.updated ?? null, turns: r.turns ?? 0, ...(r.mac ? { mac: r.mac } : {}), ...(r.openOn ? { openOn: r.openOn } : {}) })), convs: (app.start?.recent ?? []).length, theirs: (app.start?.recent ?? []).filter((r) => r.mac).length, memory: app.start?.memory ?? null } : null,
       queued: app.queued?.length ? app.queued.join(' · ') : null, notice: app.notice ?? null, tip: app.tip ?? null, usageText, usage, meter, acct: app.acct ?? null, files, todos, spend: app.spend ?? '', loopsBadge: app.loopsBadge ?? null,
+      // this window's loops, for the Loops page (bridge-loops.mjs)
+      loops: loopsForWindow(self?.loopsRef?.current),
       stats: { ctxUsed: app.stats?.ctxUsed ?? null, ctx: app.ctx ?? null },
       // the last reply's changed files, for the workbench's review (bridge-wb.mjs)
       wbTurn: working ? null : wbTurn(self),

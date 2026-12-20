@@ -320,6 +320,15 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
       const p = u.pathname;
       const body = req.method === 'POST' ? await req.json().catch(() => ({})) : null;
       if (p === '/places/agents') return json({ ...agents(), loops: loopsNow() });
+      // the Loops page (19 Dec 2026): every loop that can be started (the ready-made ones, yours, this folder's) and the
+      // loops running in the other windows on this Mac; this window's own come with its state (bridge.mjs loops)
+      if (p === '/places/loops') {
+        const { libraryOf } = await import('../app/loop-files.mjs');
+        const library = libraryOf({ home: HOME, folders: [{ path: folder, shown: folder.split('/').filter(Boolean).pop() || folder }] }).map((l) => ({
+          id: l.id, from: l.from, name: l.name, about: l.about ?? '', kind: l.fields?.kind ?? 'task', every: l.fields?.every ?? '', mode: l.fields?.mode ?? 'ask', askFirst: Boolean(l.fields?.askFirst),
+          picture: (l.picture ?? []).slice(0, 4), fills: (l.fills ?? []).map((f) => ({ key: f.key, value: f.value ?? '' })), message: String(l.message ?? '').slice(0, 400), project: l.project ?? null, trusted: l.trusted !== false }));
+        return json({ library, others: loopsNow() });
+      }
       if (p === '/places/review' && u.searchParams.get('count') === '1') { const root = await repoRoot(folder); return json({ files: root ? statusCount((await git(root, ['status', '--porcelain=v1', '-z'])).out) : null }); }
       if (p === '/places/open-url') { const url = u.searchParams.get('u'); if (!shownUrls.has(url)) return json({ ok: false, why: 'Only a page the Git place showed opens from here.' }, 400); if (!env.AGENTIC_NO_OPEN) open(url); return json({ ok: true }); }
       if (p === '/places/review') return json(req.method === 'POST' ? await reviewAct(folder, body) : await reviewOf(folder));
