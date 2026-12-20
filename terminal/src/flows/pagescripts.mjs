@@ -5,7 +5,10 @@
 //               1 = the bug shows, 2 = the check could not run
 // Both open the page the same way and use the browser the project already
 // has (Playwright). They are kept as text, so the check reads the same in
-// your project whatever Agentic Coder was built with. No backticks inside them.
+// your project whatever Agentic Coder was built with. No backticks inside them, and
+// no imports but node's own (node:…): they run in the project, where Agentic
+// Coder's files are not (20 Dec 2026: a shared sleep import here broke every page
+// check; pagecheck.test.mjs checks the imports).
 
 const IMPORTS = String.raw`import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -14,7 +17,6 @@ import { createRequire } from 'node:module';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sleep } from '../shared/sleep.mjs';
 `;
 
 // Opening the page: a server the project starts itself (on a free port), or
@@ -38,7 +40,7 @@ async function openSite(root, spec) {
       if (child.exitCode !== null) throw new Error('the server (' + spec.serve.cmd + ') stopped: ' + err.trim().split('\n').slice(-3).join(' | '));
       try { const r = await fetch(base + spec.url, { redirect: 'manual' }); if (r.status < 500) break; } catch {}
       if (i > 120) { stop(); throw new Error('the server (' + spec.serve.cmd + ') did not answer in 60 s'); }
-      await sleep(500);
+      await new Promise((r) => setTimeout(r, 500));
     }
     return { base, stop };
   }

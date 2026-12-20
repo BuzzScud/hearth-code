@@ -101,6 +101,13 @@ test('both scripts are valid JavaScript', () => {
   writeFileSync(join(dir, 'probe.mjs'), probeScript());
   writeFileSync(join(dir, 'check.mjs'), checkScript({ spec: { browser: '.', engines: ['webkit'], size: { width: 800, height: 600 }, files: '.', url: '/index.html', waitFor: [], steps: [], covered: '#a', by: '.b', keep: true }, up: '..', head: ['one', 'two'] }));
   for (const f of ['probe.mjs', 'check.mjs']) expect([f, spawnSync('node', ['--check', join(dir, f)], { encoding: 'utf8' }).stderr]).toEqual([f, '']);
+  // They run in the project, where Agentic Coder's own files are not: node's own modules only (20 Dec 2026, a shared
+  // sleep import made every page check stop at its first line). Playwright comes through createRequire at run time.
+  for (const f of ['probe.mjs', 'check.mjs']) {
+    const from = [...readFileSync(join(dir, f), 'utf8').matchAll(/^\s*import\b[^;]*?from\s+'([^']+)'/gm)].map((m) => m[1]);
+    expect(from.length).toBeGreaterThan(0);
+    expect([f, from.filter((m) => !m.startsWith('node:'))]).toEqual([f, []]);
+  }
   expect(readFileSync(join(dir, 'check.mjs'), 'utf8')).toStartWith('// one\n// two\nimport');
 });
 
