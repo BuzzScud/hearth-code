@@ -16,7 +16,7 @@ import { findChrome } from '../flows/layoutcheck.mjs';
 import { hasDatabase } from '../tools/database.mjs';
 import { LEAN_AUTO, LEAN_AUTO_NOTE, OPT_IN_HOOKS, hooksOn, leanForModel, leanPrompt, wayOf, wayPrompt } from './way.mjs';
 import { SeenFiles } from './seen.mjs';
-import { MCP_GROUP, groupOfTool, groupsOffered, moreToolsAnswer, onDemandOf, onDemandTools } from './tool-groups.mjs';
+import { MCP_GROUP, groupOfTool, groupsOffered, moreToolsAnswer, onDemandOf, onDemandTools, smallToolsOf } from './tool-groups.mjs';
 import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -35,6 +35,7 @@ import { upFrontFor } from './room.mjs';
 import { readResults, testsFailed } from '../flows/results.mjs';
 import { runCommand } from '../tools/run.mjs';
 import { Jobs, took } from '../tools/jobs.mjs';
+import { Monitors } from '../tools/watch.mjs';
 import { complete } from '../flows/llm.mjs';
 import { changedLines } from '../tools/edit.mjs';
 import { helpersOn } from './helpers.mjs';
@@ -205,6 +206,8 @@ export class Agent extends EventEmitter {
     this.readFiles = new SeenFiles(); // files read (or written) in this conversation
     // Background commands (Bash with background: true): each one's end is news for the model (jobEnded).
     this.jobs = new Jobs({ onEnd: (job) => this.jobEnded(job) });
+    // Monitors (the Monitor tool, tools/watch.mjs, 19 Dec 2026): what they see is news, as a job's end is (monitorNews).
+    this.monitors = new Monitors({ onNews: (m, lines, end) => this.monitorNews(m, lines, end) });
     this.jobNews = []; // jobs that ended by themselves, not yet told
     // Your own hooks (user-hooks.mjs UserHooks): commands of yours at seven moments, beside the app's checks.
     this.userHooks = userHooks;
@@ -292,6 +295,8 @@ export class Agent extends EventEmitter {
       const servers = this.toolsJoined.filter((id) => id.startsWith(MCP_GROUP)).map((id) => id.slice(MCP_GROUP.length));
       return onDemandTools(own, this.mcpDefsOf(servers), this.toolsJoined, this.toolGroups(own));
     }
+    // A small context (under 64k, 19 Dec 2026): only the groups of the tools added that day wait; MCP is as always.
+    if (this.smallTools()) return onDemandTools(own, this.mcpDefs(), this.toolsJoined, this.toolGroups(own));
     // The tools of the user's MCP servers go last, in one order, so the list above them never moves.
     const mcp = this.mcpDefs();
     return mcp.length ? [...own, ...mcp] : own;
@@ -342,8 +347,12 @@ export class Agent extends EventEmitter {
     this.mcpResumed = typeof s?.mcpStamp === 'string' ? s.mcpStamp : null;
   }
   onDemand() { return !this.isHelper && !this.toolFilter && onDemandOf(this.toolsOnDemand, endpointOf(this.url)); }
-  // The groups there are: the app's that hold a tool it would offer, then each MCP server on.
-  toolGroups(own) { return groupsOffered((own ?? this.ownTools()).map((t) => t.function.name), this.mcpEntries()); }
+  // A context under 64k (tool-groups.mjs smallToolsOf, the owner's pick of 19 Dec 2026): the tools added that day wait in
+  // their groups (files, git, terminal, debug, watch, machines) until the model asks for one with MoreTools.
+  smallTools() { return !this.isHelper && !this.toolFilter && smallToolsOf(this.toolsOnDemand, endpointOf(this.url), this.ctx); }
+  // The groups there are: the app's that hold a tool it would offer, then each MCP server on (tools on demand); in a small
+  // context, the groups of the tools added on 19 Dec 2026 too.
+  toolGroups(own) { return groupsOffered((own ?? this.ownTools()).map((t) => t.function.name), this.mcpEntries(), { full: this.onDemand(), small: this.smallTools() }); }
   joinTools(id) {
     if (!id || this.toolsJoined.includes(id)) return false;
     this.toolsJoined = [...this.toolsJoined, id];
@@ -619,7 +628,7 @@ export class Agent extends EventEmitter {
   // and `coding -p` give one), so a move to another project switches the lists;
   // read at every call, so a rule saved in another window counts at once.
   savedRules() { return (typeof this.permissions === 'function' ? this.permissions(this.cwd) : this.permissions) ?? null; }
-  reset(system) { if (system == null) this.settleSystem(); this.systemNext = null; this.systemKnown = null; this.topBefore = null; for (const j of this.jobs.all) j.orphan = true; this.jobNews = []; this.conversation = newConversation(); this.messages = [{ role: 'system', content: system ?? this.messages[0].content }]; this.todos = null; clearCheckpoint(this.cwd); this.readFiles = new SeenFiles(); this.mapGiven = false; this.keptWrite = null; this.desktopAsked = false; this.desktopMade = null; this.mcpFrozen = null; this.mcpResumed = null; this.mcpPlans = null; this.toolPlace = null; this.toolsJoined = []; this.timedTo = 0; this.cardsGiven = new Set(); this.rulesNested = null; this.task = null; this.ledger.used = 0; this.ledger.add(this.messages[0].content, 1200); }
+  reset(system) { if (system == null) this.settleSystem(); this.systemNext = null; this.systemKnown = null; this.topBefore = null; for (const j of this.jobs.all) j.orphan = true; this.monitors?.stopAll('cleared'); this.jobNews = []; this.conversation = newConversation(); this.messages = [{ role: 'system', content: system ?? this.messages[0].content }]; this.todos = null; clearCheckpoint(this.cwd); this.readFiles = new SeenFiles(); this.mapGiven = false; this.keptWrite = null; this.desktopAsked = false; this.desktopMade = null; this.mcpFrozen = null; this.mcpResumed = null; this.mcpPlans = null; this.toolPlace = null; this.toolsJoined = []; this.timedTo = 0; this.cardsGiven = new Set(); this.rulesNested = null; this.task = null; this.ledger.used = 0; this.ledger.add(this.messages[0].content, 1200); }
   // A new conversation (/clear) starts in the folder Agentic Coder was started
   // in: a yes to "Work in <project>?" lasts for its conversation only, and each
   // project can be offered again. True when it moved back.
@@ -795,13 +804,31 @@ export class Agent extends EventEmitter {
     if (this.idle()) this.emit('jobs-waiting', { count: this.jobNews.length });
   }
 
+  // What a monitor saw (tools/watch.mjs): a batch of the lines that matched, or its end (end: why it stopped by itself).
+  // News as a job's end is: with the next step while a reply runs, as a message of its own once nothing runs. A
+  // monitor of a conversation that was cleared, or one stopped, says nothing more.
+  monitorNews(m, lines, end) {
+    if (m.stoppedBy) return;
+    const first = lines.find((l) => l.trim()) ?? '';
+    this.emit('note', { text: end ? `${m.id} ended (${end}): ${m.label}` : `${m.id} saw ${lines.length} line${lines.length === 1 ? '' : 's'}: ${first.slice(0, 120)}`, tone: 'dim' });
+    this.jobNews.push({ monitor: true, id: m.id, label: m.label, lines, end, matches: m.matches });
+    if (this.idle()) this.emit('jobs-waiting', { count: this.jobNews.length });
+  }
+
   // The ended jobs not told yet, as one note (and from now on told); null when there are none.
   takeJobNews(lines = 10) {
     if (!this.jobNews.length) return null;
     return this.jobNews.splice(0).map((j) => {
-      const last = this.jobs.tail(j, lines);
+      // A monitor's news is what it saw (tools/watch.mjs), and why it ended when it did.
+      if (j.monitor) return `monitor ${j.id} (${j.label}) ${j.lines.length ? `saw:\n${j.lines.join('\n')}` : 'saw nothing new'}${j.end ? `\nIt ended by itself: ${j.end} (${j.matches} match${j.matches === 1 ? '' : 'es'} in all).` : ''}`;
       // A background agent's news is its report (tools/jobs.mjs startAgent).
       if (j.agent) return `background agent ${j.agent} (${j.id}) ended after ${took(j.ended - j.started)}. ${j.report}`;
+      // A task handed to another Mac's Agentic Coder (tools/remote.mjs): its answer, and its last steps.
+      if (j.kind === 'task') {
+        const steps = this.jobs.tail(j, 8);
+        return `the task you handed to ${j.machine} (${j.id}) ended after ${took(j.ended - j.started)}, exit code ${j.code ?? '?'}.${steps.length ? ` Its last steps there:\n${steps.join('\n')}\n` : ' '}${j.report}`;
+      }
+      const last = this.jobs.tail(j, lines);
       return `background job ${j.id} (${j.command}) ended by itself: exit code ${j.code ?? '?'} after ${took(j.ended - j.started)}.${last.length ? ` Its last lines:\n${last.join('\n')}` : ''}`;
     }).join('\n\n');
   }
@@ -810,13 +837,19 @@ export class Agent extends EventEmitter {
   jobWake() {
     const ids = this.jobNews.map((j) => j.id);
     const agents = this.jobNews.some((j) => j.agent);
+    const tasks = this.jobNews.some((j) => j.kind === 'task');
+    const onlyMonitors = this.jobNews.every((j) => j.monitor);
     const news = this.takeJobNews(20);
     if (!news) return null;
     return {
       text: agents
         ? `(From Agentic Coder, not the user: ${news})\nA background agent you started finished after your last reply. Check what it says it found before you act on it, then carry on with what it was for; send it back with the Agent tool's agent: <its name> if it needs to do more; if nothing is left to do, say so in one line.`
-        : `(From Agentic Coder, not the user: ${news})\nA background job you started ended after your last reply. Carry on with what it was for; if nothing is left to do, say so in one line.`,
-      shown: `${ids.join(', ')} ended`,
+        : tasks
+          ? `(From Agentic Coder, not the user: ${news})\nA task you handed to another machine ended after your last reply. Check what it says it did before you act on it (Remote can read its files there), then carry on with what it was for; if nothing is left to do, say so in one line.`
+          : onlyMonitors
+            ? `(From Agentic Coder, not the user: ${news})\nSomething you are monitoring happened after your last reply. Act on it if it needs you (Monitor with action stop ends a watch you no longer need); if nothing needs doing, say so in one line.`
+            : `(From Agentic Coder, not the user: ${news})\nA background job you started ended after your last reply. Carry on with what it was for; if nothing is left to do, say so in one line.`,
+      shown: onlyMonitors ? `${[...new Set(ids)].join(', ')} saw something` : `${ids.join(', ')} ended`,
     };
   }
 

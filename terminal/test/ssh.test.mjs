@@ -347,7 +347,8 @@ test('a server the request names as an ssh command, and the line that goes with 
   for (const t of ['can you ssh into it?', 'the ssh key is on my Mac', 'fix the ssh-config parser', 'ssh orbit']) expect([t, sshNamed(t)]).toEqual([t, null]);
   expect(sshNote(HOST, { open: true })).toContain(`run ssh with Bash, as typed. ssh ${HOST} alone checks the login`);
   expect(sshNote(HOST, { open: true })).toContain('never ask for a password');
-  expect(sshNote(HOST)).toContain('only in Bypass permissions');
+  expect(sshNote(HOST)).toContain('Bash reaches other computers only in Bypass permissions, but the Remote tool reaches them in every mode');
+  expect(sshNote(HOST)).toContain(`Remote {"action": "run", "machine": "${HOST}", "command": "<the command>"}`);
 });
 
 // The run of 18 Oct 2026 on Qwen3.6, in Bypass, after the fence was fixed: thinking cut at 4.1k, then this reply.
@@ -403,5 +404,5 @@ test('an answer that ran ssh is let through; outside Bypass the line says where 
   await agentOn(manual.url, cwd, { mode: 'ask' }).send(ASK);
   await manual.close();
   expect(manual.requests).toHaveLength(1);
-  expect(manual.requests[0].messages.findLast((m) => m.role === 'user').content).toContain('Commands reach other computers only in Bypass permissions');
+  expect(manual.requests[0].messages.findLast((m) => m.role === 'user').content).toContain('Bash reaches other computers only in Bypass permissions, but the Remote tool reaches them in every mode');
 });

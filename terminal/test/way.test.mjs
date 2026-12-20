@@ -14,10 +14,11 @@ import { AutoSave } from '../src/app/autosave.mjs';
 import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 import { findChrome } from '../src/flows/layoutcheck.mjs';
-// The 44 tools added 19 Dec 2026 (file ops, git, terminal, debugging), after Jobs on every way.
-import { FILE_TOOL_DEFS, GIT_TOOL_DEFS, SHELL_TOOL_DEFS, DEBUG_TOOL_DEFS } from '../src/agent/tools-defs.mjs';
+// The 44 tools added 19 Dec 2026 (file ops, git, terminal, debugging), after Jobs on every way; then WaitFor, Monitor and
+// Remote (waiting and watching, your other machines), the same day.
+import { FILE_TOOL_DEFS, GIT_TOOL_DEFS, SHELL_TOOL_DEFS, DEBUG_TOOL_DEFS, WATCH_TOOL_DEFS, REMOTE_TOOL_DEF } from '../src/agent/tools-defs.mjs';
 
-const EXTRA_TOOL_NAMES = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS].map((d) => d.name);
+const EXTRA_TOOL_NAMES = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF].map((d) => d.name);
 
 const model = MODELS[DEFAULT_MODEL];
 const Q = "Which function computes tax in this project, and what is its default rate? Don't change any files.";
@@ -377,12 +378,15 @@ test('switching the way mid-conversation changes the prompt and the tools for th
   await agent.send('and checkout.mjs?');
   await fake.close();
   const [a, b] = chats(fake).slice(-2);
-  expect(a.tools.length).toBe(9 + EXTRA_TOOL_NAMES.length);
+  // In a context under 64k (this test's 32k) the tools added on 19 Dec 2026 wait behind MoreTools (tool-groups.mjs).
+  expect(a.tools.length).toBe(9 + 1);
   // the app's eight, the model's own four (no CodeSearch: the code search is off here; no Remember: no memory; MultiEdit; no NotebookEdit: no notebook),
-  // LSP and Database (a folder of code), Browser where there is a Chrome, Jobs, the 44 new tools, and Agent (a helper)
-  expect(b.tools.length).toBe(16 + EXTRA_TOOL_NAMES.length + (findChrome() ? 1 : 0));
+  // LSP and Database (a folder of code), Browser where there is a Chrome, Jobs, MoreTools, and Agent (a helper)
+  expect(b.tools.length).toBe(16 + 1 + (findChrome() ? 1 : 0));
+  expect(b.tools.map((t) => t.function.name)).toContain('MoreTools');
   expect(b.tools.map((t) => t.function.name)).toContain('MultiEdit');
-  expect(b.tools.at(-1).function.name).toBe('Agent');
+  expect(b.tools.at(-2).function.name).toBe('Agent');
+  expect(b.tools.at(-1).function.name).toBe('MoreTools'); // the start set, then MoreTools (tool-groups.mjs onDemandTools)
   agent.setWay('app');
   expect(agent.messages[0].content).toContain(ONE_AT_A_TIME);
 });

@@ -88,10 +88,10 @@ test('what is missing is said with its fix: no sign-in, a read-only sign-in, a m
   expect(out['Sign-in']).toBe(undefined);
 });
 
-test('/powers is a command in the / menu where there is room, the first to go, and found typed in any window', () => {
+test('/powers is a command in the / menu where there is room, the first to go but /machines, and found typed in any window', () => {
   expect(COMMANDS.find((c) => c.name === 'powers').arg).toBe('[signing <key> [here]]');
-  expect([...WHEN_ROOM].at(-1)).toBe('powers');
+  expect([...WHEN_ROOM].slice(-2)).toEqual(['powers', 'machines']); // /machines (19 Dec 2026) after it, so it goes first
   expect(matchCommands('/pow').map((c) => c.name)).toEqual(['powers']);
-  expect(matchCommands('/', { room: 49 }).map((c) => c.name).slice(-2)).toEqual(['powers', 'exit']);
+  expect(matchCommands('/', { room: 49 }).map((c) => c.name).slice(-3)).toEqual(['powers', 'machines', 'exit']);
   expect(matchCommands('/').map((c) => c.name)).not.toContain('powers'); // an 80 × 24 window keeps its 18
 });

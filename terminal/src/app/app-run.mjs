@@ -720,6 +720,7 @@ export function runPart(self) {
       self.setLeaving(true);
       quietly(() => self.loopsRef.current?.close());
       quietly(() => self.agent.jobs?.stopAll()); // the background commands end with the window
+      quietly(() => self.agent.monitors?.stopAll('quit')); // and the monitors (tools/watch.mjs)
       quietly(() => self.closeProfiles()); // the router's own connections; this window's meters written
       await Promise.resolve(quietly(() => self.agent.endSession('quit'))).catch(() => {}); // your SessionEnd hooks, 5 s at most
       quietly(() => self.abortRef.current?.abort());

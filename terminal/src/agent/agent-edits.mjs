@@ -13,7 +13,7 @@ export class EditsPart {
   // NotebookEdit run here. → the step's answer (a promise), or null when runStep goes on as before.
   earlyStep(call, signal) {
     if (call.name === MORE_TOOLS) return Promise.resolve(this.runMoreTools(call));
-    if (this.onDemand()) this.joinGroupOf(call.name);
+    if (this.onDemand() || this.smallTools()) this.joinGroupOf(call.name);
     if (call.name === 'MultiEdit') return this.multiEdit(call, signal);
     if (call.name === 'NotebookEdit') return this.notebookEdit(call, signal);
     return null;

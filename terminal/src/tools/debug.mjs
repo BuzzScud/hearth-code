@@ -297,7 +297,7 @@ async function profileRun(args, cwd, { kind, signal, bypass = false } = {}) {
   try { found = readdirSync(dir).find((f) => /\.(cpuprofile|heapprofile)$/.test(f)); } catch { /* nothing written */ }
   const where = found ? join(dir, found) : null;
   const body = r.lines.join('\n');
-  return { text: `${body || '(no output)'}\n(exit code ${r.code})${where ? `\nThe profile is ${where}: open it at https://trace.corbt.dev or in chrome://inspect (DevTools, Memory/CPU).` : '\n(no profile file was written)'}`, ...(r.code !== 0 ? { error: true } : {}) };
+  return { text: `${body || '(no output)'}\n(exit code ${r.code})${where ? `\nThe profile is ${where}: open it in Chrome's DevTools on this Mac (chrome://inspect → Open dedicated DevTools for Node → Performance or Memory → Load).` : '\n(no profile file was written)'}`, ...(r.code !== 0 ? { error: true } : {}) };
 }
 // ---- Reproduce: a failing command, saved and replayed ----
 // Saved under the app's home (~/.agentic-coder/reproduce), not in the project: they outlive
