@@ -65,9 +65,11 @@ export function trayOf(tray) {
 // The helpers the request waits for (app-run.mjs live.helpers, from the agent's 'helper' events), as the strip at the chat
 // box and the bar over the steps show them: the ones still working, not a side job (what) nor one in the background, which
 // the conversation does not wait for. lastAt: when its last step came. null with none.
+// task: what it was sent to do (20 Dec 2026, the owner: "make sure i can see it all": the window draws a row for each
+// helper at work, its task and its last step; one that ended is the conversation's step of it).
 export function helpersOf(list) {
   const on = (list ?? []).filter((h) => !h.done && !h.what && !h.background);
-  return on.length ? on.map((h) => ({ kind: h.kind ?? 'Helper', started: h.started ?? null, steps: h.steps ?? 0, tokens: h.tokens ?? 0, last: String(h.last ?? '').slice(0, 120), lastAt: h.lastAt ?? h.started ?? null })) : null;
+  return on.length ? on.map((h) => ({ kind: h.kind ?? 'Helper', task: String(h.task ?? '').slice(0, 200), started: h.started ?? null, steps: h.steps ?? 0, tokens: h.tokens ?? 0, last: String(h.last ?? '').slice(0, 120), lastAt: h.lastAt ?? h.started ?? null })) : null;
 }
 
 const SEND_MS = 33; // at most 30 states a second; a burst of redraws is sent as the last of them

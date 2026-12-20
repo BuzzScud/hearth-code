@@ -193,3 +193,35 @@
 .th8.lv .mtr.run { position: relative; } .th8.lv .mtr.run i { position: absolute; top: 0; left: 0; animation: mtr8 1.8s ease-in-out infinite; }
 @keyframes mtr8 { 0% { left: -30%; } 100% { left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .th8.lv .mtr.run i { animation: none; left: 35%; } }
+/* One look for every step (20 Dec 2026, the owner: "clean up the chat ui, thinking, planning, writing, make sure i can see
+   it all, its all matching, styles match, text is uniform and clean"): the header's verb is a row's name (13 px, white;
+   only its turning mark is the accent), what it is on sits beside it in the rows' words (a file in the rows' code type),
+   the step under way keeps its time in the rows' time column in the rows' faint 12 px, helpers are rows, and the answer
+   streams in the answer's own look. */
+.th8.lv .vg8 { color: var(--text, #e6e6ea); font-size: var(--t-step, 13px); font-weight: 600; gap: 10px; }
+.th8.lv .gl8 { color: var(--accent, #5fafff); }
+.th8.lv .wt8 { display: block; margin-left: -2px; color: var(--ch-body); font-weight: 400; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 44ch; }
+.th8.lv .wt8.f { font: var(--t-code, 12.5px) var(--mono); }
+.th8.lv1 > .vg8 { flex: 0 1 auto; min-width: 0; }
+.cd7.bare .tm7 { color: var(--faint); font-size: var(--t-meta); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* the helpers at work: a row each, in the rows' grid; its mark turns while it works; its last step under it */
+.cd7.bare.hps, #items > .bx .cd7.bare.hps { display: block; padding: 0; margin: 0 0 6px; }
+.l7.hp7 { cursor: default; } .l7.hp7:hover { background: none; }
+.l7.hp7.run .b7 { color: var(--accent); font-size: var(--t-step); }
+.l7.hp7 .ar { color: var(--ch-body); }
+.sub7.hs7 { padding-bottom: 3px; } .sub7.hs7 .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub7 .mono { font: var(--t-meta) var(--mono); }
+/* a test run that failed: its failing tests under it, in the failure's soft red */
+.l7.bad + .sub7 { padding-top: 1px; }
+/* what streams: the thought in the rows' size, the answer as the answer reads */
+.tail7 { font: var(--t-step)/1.55 var(--sans); color: var(--dim); }
+.tail7.say7 { font: var(--t-say)/1.6 var(--sans); color: var(--ch-reply); }
+.tail7.say7 .md > :first-child { margin-top: 0; } .tail7.say7 .md p, .tail7.say7 .md ul, .tail7.say7 .md ol { margin: 0 0 8px; } .tail7.say7 .md ul, .tail7.say7 .md ol { padding-left: 20px; }
+.tail7.say7 .md code { font: var(--t-meta) var(--mono); background: var(--raise2); border-radius: 4px; padding: 0 4px; }
+.tail7.say7 .md strong { color: var(--ch-bold); font-weight: 600; }
+/* the part under way before its first step (Planning): nothing under the header, the box closes on it (before, an empty
+   strip a few pixels tall) */
+#items > .bx.ch7.live:has(.hd7.none):not(:has(.s7:not(:empty))) { border-top-color: transparent; }
+#items > .ch7.live:has(.hd7.none):not(:has(.s7:not(:empty))) .fold7 { display: none; }
+/* a narrow header: what the verb is on goes first, as the file's cell did (ui.html fitBar8) */
+.th8w.f1 .th8.lv .wt8 { display: none; }

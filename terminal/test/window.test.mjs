@@ -15,6 +15,18 @@ import { makeBridge, windowKey, usageOf, meterOf, modelNowOf, effortWords, helpe
 import { printedOf } from '../src/app/screen.jsx';
 import { HOME } from '../../models/index.mjs';
 
+// 20 Dec 2026, the owner, with a screenshot of "Reading al… cat ~/.agentic/memory/facts/*.md …" and "Explore · 3 helpers ·
+// Search(run)": the app's read before the first step goes to the window as what it read (its lines, not the command it stands
+// for), and a helper's report with its task, its steps, its time and what it did, so its row says them and opens to them
+test('the window gets what the memory read read, and a helper report with its task, steps, time and what it did', () => {
+  const cmd = 'cat ~/.agentic/memory/facts/*.md .agentic/memory/facts/*.md; cat NOTES/MAP.md';
+  const o = stepView({ key: 'o', type: 'tool', label: 'Reading all memory files', arg: cmd, given: true, view: { kind: 'opening', title: 'Reading all memory files', command: cmd, lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"], content: 'Agentic Coder read these for you.' } });
+  expect(o).toMatchObject({ k: 'opening', title: 'Reading all memory files', lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"] });
+  const a = stepView({ key: 'a', type: 'tool', label: 'Explore', arg: 'where it is, handed to a helper first', given: true, view: { kind: 'agent', steps: 21, secs: 12.5, reason: 'done', content: '⏺ Search(run)\n⏺ Read(src/a.mjs)\n\nIt is in a.mjs:1.' } });
+  expect(a).toMatchObject({ k: 'agent', label: 'Explore', task: 'where it is, handed to a helper first', steps: 21, reason: 'done', ms: 12500 });
+  expect(a.content).toEqual(['⏺ Search(run)', '⏺ Read(src/a.mjs)', 'It is in a.mjs:1.']);
+});
+
 test('the pretend screen keeps text, moves, erasing, wide letters, the other screen, and answers where the cursor is', () => {
   const said = [];
   const vt = new VtScreen(20, 5, { reply: (s) => said.push(s) });
@@ -205,18 +217,19 @@ test("the app's side: each redraw as data, only what changed, and the window's c
   expect(lines[3].live.helpers).toBeNull();
   // the helpers the request waits for, while they work (8 Dec 2026, the owner: the strip said "running 0:00 · 0 tokens"
   // while one took its 30th step): their kind, start, steps, tokens and last step; not one that ended, a side job, or one
-  // in the background, which the conversation does not wait for
+  // in the background, which the conversation does not wait for. Its task too (20 Dec 2026: the window draws a row for each
+  // helper at work, "Explore · its tests")
   const helpers = [
-    { id: 'a1', kind: 'Explore', model: 'hearth-4b', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9 },
+    { id: 'a1', kind: 'Explore', task: 'its tests, handed to a helper first', model: 'hearth-4b', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9 },
     { id: 'a2', kind: 'Explore', model: 'hearth-4b', started: 6, steps: 12, tokens: 3000, last: 'Search(total)', done: true, secs: 40, reason: 'done' },
     { id: 'memory-note', kind: 'Side job', what: 'memory note', model: 'hearth-2b', started: 7 },
     { id: 'a3', kind: 'Agent', model: 'hearth-9b', started: 8, steps: 2, tokens: 900, last: 'Bash(ls)', background: true },
   ];
   bridge.publish({ ...app, live: { phase: 'working', turnStart: 1, running: { label: 'Explore', arg: 'its tests · 30 steps' }, helpers } }, self);
   for (let i = 0; i < 40 && lines.length < 5; i++) await Bun.sleep(25);
-  expect(lines[4].live.helpers).toEqual([{ kind: 'Explore', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9 }]);
+  expect(lines[4].live.helpers).toEqual([{ kind: 'Explore', task: 'its tests, handed to a helper first', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9 }]);
   expect(helpersOf(helpers.slice(1))).toBeNull();
-  expect(helpersOf([{ id: 'b', started: 3 }])).toEqual([{ kind: 'Helper', started: 3, steps: 0, tokens: 0, last: '', lastAt: 3 }]);
+  expect(helpersOf([{ id: 'b', started: 3 }])).toEqual([{ kind: 'Helper', task: '', started: 3, steps: 0, tokens: 0, last: '', lastAt: 3 }]);
   bridge.close();
   srv.close();
 });
