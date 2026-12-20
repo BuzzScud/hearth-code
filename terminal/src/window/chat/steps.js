@@ -15,13 +15,17 @@
   const plain = (t) => String(t ?? '').replace(/\*\*|__|`/g, '').replace(/^\s*(\d+\.|[-*•])\s+/gm, '').replace(/\s+/g, ' ').trim();
   const firstSentence = (t) => plain(t).split(/(?<=[.!?])\s+(?=[A-Z0-9"(])/)[0] ?? '';
   // a step's time, said as every time in the chat is (the page's timeOf: "1.4 s", "35 s", "1:04")
-  const dur = (ms) => (ms == null || ms < 0 ? '' : typeof timeOf === 'function' ? timeOf(ms) : (ms / 1000).toFixed(1) + ' s');
+  // (20 Dec 2026, the owner: "make sure i can see it all … text is uniform and clean"): a step under a tenth of a second
+  // says "<0.1 s", not "0.0 s", which read as a time that never started
+  const dur = (ms) => (ms == null || ms < 0 ? '' : ms < 100 ? '<0.1 s' : typeof timeOf === 'function' ? timeOf(ms) : (ms / 1000).toFixed(1) + ' s');
   const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const ktok = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n ?? 0));
   const now = () => Date.now() - (S.skew || 0);
   const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h + ':' + s.length; };
   const isCall = (d) => !['think', 'said', 'note', 'machine'].includes(d.k);
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  // each plan step's list before it, set by draw for the turn: a later plan step says what moved (ccOf 'todos')
+  let todoPrev = new Map();
   // what is opened (a step, a source list), what is folded (a part, a long answer opened), kept for this window
   const opened = new Set(), shut = new Set(), unfolded = new Set(), unshut = new Set();
   let tailOpen = true;
@@ -51,14 +55,30 @@
   // The helpers the request waits for (bridge.mjs helpersOf) as one (8 Dec 2026, the owner, on "running 0:00 · 0 tokens"
   // at the chat box while an explore helper took its 30th step: "i see no progress // or is it working?"): how many,
   // since the first began, their steps and tokens together, and the step that came last (its helper's kind). null with none.
+  // (20 Dec 2026, the owner, on "Explore · 3 helpers 7:33 · 58 steps · Search(run)": "ensure that the agentic coder is
+  // showing what its doing here, cleanly"): each one with its task, so the window draws a row for each (helperRowsHtml);
+  // one that ended is the conversation's own step of it, a row like any other.
   function helpersOf(L) {
-    const hs = L?.helpers ?? [];
+    const hs = (L?.helpers ?? []).filter((h) => !h.done);
     if (!hs.length) return null;
     const newest = hs.reduce((a, h) => ((h.lastAt ?? 0) >= (a.lastAt ?? 0) ? h : a));
-    return { n: hs.length, kind: newest.kind, last: newest.last ?? '', since: Math.min(...hs.map((h) => h.started ?? now())), steps: hs.reduce((x, h) => x + (h.steps ?? 0), 0), tokens: hs.reduce((x, h) => x + (h.tokens ?? 0), 0) };
+    return { n: hs.length, kind: newest.kind, kinds: [...new Set(hs.map((h) => h.kind))], last: newest.last ?? '', since: Math.min(...hs.map((h) => h.started ?? now())), steps: hs.reduce((x, h) => x + (h.steps ?? 0), 0), tokens: hs.reduce((x, h) => x + (h.tokens ?? 0), 0), list: hs };
+  }
+  // what helpers of these kinds do, said as the header's verb: Exploring, Looking up, Reviewing; helpers of mixed kinds, Working
+  const HELPER_VERB = { Explore: 'Exploring', Lookup: 'Looking up', Review: 'Reviewing', Plan: 'Planning', Test: 'Testing', Agent: 'Working' };
+  const helperVerb = (hp) => (hp.kinds.length === 1 ? HELPER_VERB[hp.kinds[0]] ?? 'Working' : 'Working');
+  // a helper's task as it was sent, without the app's own words for a search it hands out first
+  const taskOf = (t) => String(t ?? '').replace(/,? handed to a helper first$/, '').trim();
+  // a helper's step as it says it ("Search(run)", agent-helpers.mjs), in the rows' own words: ['Searched', '“run”']
+  const STEP_DONE = { Read: 'Read', View: 'Read', Search: 'Searched', Grep: 'Searched', Glob: 'Searched', List: 'Listed', Bash: 'Ran', Update: 'Edited', Edit: 'Edited', Write: 'Wrote', Create: 'Wrote', WebSearch: 'Searched the web', WebFetch: 'Fetched', TodoWrite: 'Planned', Map: 'Read the map' };
+  function stepWords(raw) {
+    const m = /^(\w+)\(([\s\S]*)\)$/.exec(String(raw ?? '').trim());
+    if (!m) return [String(raw ?? ''), ''];
+    const [, label, arg] = m, v = STEP_DONE[label] ?? label;
+    return [v, v === 'Searched' || v === 'Searched the web' ? '“' + arg + '”' : arg];
   }
   // the step under way, from the app's live state: what it does now and since when
-  const LABEL_VERB = { Read: 'Reading', Search: 'Searching', Grep: 'Searching', List: 'Listing', Edit: 'Editing', Write: 'Writing', WebSearch: 'Searching the web', WebFetch: 'Fetching', TodoWrite: 'Planning', Ask: 'Asking you', Agent: 'Asking a helper' };
+  const LABEL_VERB = { Read: 'Reading', View: 'Reading', Search: 'Searching', Grep: 'Searching', Glob: 'Searching', List: 'Listing', Edit: 'Editing', Update: 'Editing', Write: 'Writing', WebSearch: 'Searching the web', WebFetch: 'Fetching', TodoWrite: 'Planning', Ask: 'Asking you', Agent: 'Asking a helper', Map: 'Reading the map' };
   function liveStepOf(L) {
     const since = L.stepStart ?? L.turnStart ?? now();
     // hearth (an Ollama service) sends a tool call in one piece once it is written: its words stop while a long one is
@@ -81,11 +101,13 @@
       const path = words?.path ?? w.path;
       return { key: 'live', k: 'writing', words, since, verb: [vb, path ? base(path) : cmd ? cmd.split('\n')[0] : w.name === 'Edit' ? 'an edit' : w.name ? 'a ' + w.name + ' call' : ''] };
     }
+    // helpers at work: the reply waits for them (its running call is theirs, the Agent tool or the app's search first)
+    const hw = helpersOf(L);
+    // (display() labels a helper's call Explore, Lookup, Agent or its own kind, in small letters)
+    const ran = String(L.running?.label ?? '').toLowerCase();
+    if (hw && (!L.running || ['agent', 'explore', 'lookup'].includes(ran) || hw.kinds.some((k) => String(k).toLowerCase() === ran))) return { key: 'live', k: 'helpers', since: hw.since, hp: hw, verb: [helperVerb(hw), ''] };
     if (L.running) { const lb = L.running.label ?? ''; return { key: 'live', k: 'tool', since, cmd: lb === 'Bash' ? L.running.arg ?? '' : null, verb: [lb === 'Bash' ? (TESTY.test(L.running.arg) ? 'Testing' : 'Running') : LABEL_VERB[lb] ?? lb, L.running.arg ?? ''] }; }
     if (L.task) return { key: 'live', k: 'tool', since, verb: ['Working', L.task] };
-    // helpers at work between their steps (one has ended, the others are not at their next yet): not "Waiting… for the model"
-    const hp = helpersOf(L);
-    if (hp) return { key: 'live', k: 'tool', since, verb: [hp.kind, hp.last || 'starting'] };
     // waiting in hearth's line, the service reading what is new (its time known), or only waiting
     if (L.waiting && L.queued) return { key: 'live', k: 'wait', since, verb: ['Waiting in line', L.queued] };
     // Reading what is new (16 Dec 2026, the owner: "can we change the ui to include what its actually doing? instead of it
@@ -160,6 +182,7 @@
       const out = (d.head ?? []).map(line).join('') + ((d.tail ?? []).length ? (d.n > d.head.length + d.tail.length ? '<div class="gap">… ' + (d.n - d.head.length - d.tail.length) + ' lines between …</div>' : '') + d.tail.map(line).join('') : '');
       return '<div class="dt"><div class="cmd">' + esc(d.arg) + '</div>' + (d.n ? '<div class="out">' + out + '</div>' : '') + '</div>';
     }
+    if (d.k === 'opening') return '<div class="dt"><div class="out">' + (d.lines ?? []).map((l) => '<div>' + esc(l) + '</div>').join('') + '</div></div>';
     if (d.k === 'todos') return '<div class="dt">' + (d.items ?? []).map((t) => '<div class="todo' + (t.done ? ' done' : t.now ? ' now' : '') + '">' + (t.done ? '✓' : t.now ? '▸' : '○') + ' ' + esc(t.text) + '</div>').join('') + '</div>';
     if (d.k === 'answer') return '<div class="dt"><div class="prose">' + esc(d.question) + '</div><div class="ans">→ ' + esc(d.answer || '(no answer kept)') + '</div></div>';
     // a Computer step opens on the picture it came back with (the page's picUrl; a host without it shows the words)
@@ -190,7 +213,16 @@
     switch (d.k) {
       case 'diff': return [d.created ? 'Wrote' : 'Edited', d.path];
       case 'bash': case 'job': return ['Ran', d.arg];
-      case 'todos': return ['Planned', ''];
+      // the plan: its to-dos the first time, then the one it ticked off or moved to (todoPrev, set by draw)
+      case 'todos': { const prev = todoPrev.get(d), items = d.items ?? [];
+        if (!prev) return ['Planned', items.map((t) => t.text).join(' · ')];
+        const ticked = items.filter((t, i) => t.done && !prev[i]?.done), now = items.find((t) => t.now);
+        return ['To-do', ticked.length ? '✓ ' + ticked.map((t) => t.text).join(' · ✓ ') : now ? '▸ ' + now.text : items.map((t) => t.text).join(' · ')]; }
+      // the app's read before the first step (opening.mjs): what it read, in words, never the command it stands for
+      // (20 Dec 2026: "Reading al…" over "cat ~/.agentic/memory/facts/*.md …", a command that never ran)
+      case 'opening': return ['Read', String(d.title || d.label || 'what the project holds').replace(/^Reading\s+/i, '')];
+      // a helper's report: its kind, and its task as it was sent
+      case 'agent': return [d.label || 'Helper', taskOf(d.task || d.arg)];
       case 'answer': return asked(d) ? ['Asked', d.question] : [d.label, String(d.question ?? '').replace(d.label, '').trim() || d.arg || ''];
       case 'websearch': return ['Web search', d.query ? '“' + d.query + '”' : ''];
       case 'fetched': return ['Fetched', d.url];
@@ -222,7 +254,9 @@
     if ((d.k === 'bash' || d.k === 'job') && d.code) return 'exit ' + d.code;
     if (d.k === 'job') return 'in the background';
     if (d.k === 'bash') return d.n ? plural(d.n, 'line') : 'no output';
-    if (d.k === 'todos') return plural((d.items ?? []).length, 'to-do') + ' · ' + (d.items ?? []).filter((t) => t.done).length + ' done';
+    if (d.k === 'todos') { const items = d.items ?? [], done = items.filter((t) => t.done).length; return todoPrev.get(d) ? done + ' of ' + items.length + ' done' : plural(items.length, 'to-do'); }
+    if (d.k === 'opening') return esc((d.lines ?? []).join(' · '));
+    if (d.k === 'agent') return plural(d.steps ?? 0, 'step') + (d.reason && !['done', 'answered'].includes(d.reason) ? ' · ' + esc(d.reason) : '');
     if (d.k === 'websearch') return plural(d.sources?.length || d.count || 0, 'source');
     if (toolSays(d)) return '<span class="mono">' + esc(cut(plain(d.answer), 64)) + '</span>';
     if (d.k === 'answer') return d.answer ? 'You: ' + esc(cut(d.answer, 80)) : 'no answer kept';
@@ -232,7 +266,13 @@
     if (d.k === 'check') return d.problems?.length ? esc(d.bad ?? plural(d.problems.length, 'problem') + (d.again ? ' left' : '')) + (d.sent ? '<small>sent back to fix</small>' : '') : esc(cut((d.ok ?? 'nothing broken').split(' · ')[0], 60)) + (d.where ? '<small>' + esc(d.where) + '</small>' : d.title === 'Layout check' ? '<small>1440 px, phone, dark</small>' : '');
     return '';
   }
-  const under = (d) => failed(d) ? esc(cut(d.message || d.arg || 'failed', 260)) : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : '';
+  // a test run that failed: the tests that failed, from what it printed (✗ lines, "(fail)" lines), three at most
+  const FAIL_LINE = /^\s*(?:✗|×|✕|\(fail\)|FAIL\b|not ok\b)\s*/;
+  function failsOf(d) {
+    const ls = [...(d.head ?? []), ...(d.tail ?? [])].filter((l, i, a) => FAIL_LINE.test(l) && a.indexOf(l) === i).map((l) => l.replace(FAIL_LINE, '').replace(/\s*\[[\d.]+\s*m?s\]\s*$/, '').trim());
+    return ls.length ? ls.slice(0, 3).map((l) => '✗ ' + esc(cut(l, 120))).join('<br>') + (ls.length > 3 ? '<br>… ' + (ls.length - 3) + ' more' : '') : '';
+  }
+  const under = (d) => failed(d) ? esc(cut(d.message || d.arg || 'failed', 260)) : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
   // a row; when it started, in its tip; a press opens what it holds
   function ccHtml(key, d, t0, name, arg, n) {
     const tip = [d.at && t0 ? mmss(d.at - t0) : '', d.ms != null ? dur(d.ms) : ''].filter(Boolean).join(' · ');
@@ -284,6 +324,7 @@
       const reading = ls.k === 'read' || (ls.k === 'wait' && ls.verb[0] === 'Waiting in line');
       // Thinking / Planning (quietOf): no steps to the first word, no server words; a step sent whole shows only its words
       const q = quietOf(ls);
+      if (ls.k === 'helpers') return '<div class="cd7 bare hps">' + helperRowsHtml(ls.hp) + '</div>';
       const body = !tailOpen ? '' : q ? (ls.k === 'whole' && ls.text ? tailHtml(ls) : '') : reading ? readBodyHtml(ls, false) : ls.k === 'wait' ? '' : bodyHtml(ls);
       if (!body) return '';
       // its time on the right, in the rows' own time column (19 Dec 2026, the owner: "ensure the text box always shows the
@@ -298,11 +339,27 @@
     const body = tailOpen ? bodyHtml(ls) : '';
     return '<div class="cd7">' + line + (body ? '<div class="bd7">' + body + '</div>' : '') + '</div>';
   }
+  // The helpers at work, a row each (20 Dec 2026, the owner: "make sure i can see it all"): its mark turning while it
+  // works, its kind, its task, its steps and its own time, in the rows' columns; under it, its last step in the rows' words
+  // ("Searched “run”", not "Search(run)"). One that ended is the reply's own step, a row above.
+  function helperRowsHtml(hp) {
+    const g = STILL.matches ? '✻' : GLYPHS[Math.floor(now() / 120) % GLYPHS.length];
+    return hp.list.map((h) => {
+      const [v, a] = stepWords(h.last);
+      return '<div class="l7 hp7 run" title="' + esc((h.kind ?? 'Helper') + ': ' + taskOf(h.task)) + '"><span class="b7">' + g + '</span><span class="nm">' + esc(h.kind ?? 'Helper') + '</span><span class="ar">' + esc(cut(taskOf(h.task) || 'its task', 160)) + '</span><span class="rs7">' + plural(h.steps ?? 0, 'step') + '</span><span class="du" data-since="' + (h.started ?? '') + '">' + dur(now() - (h.started ?? now())) + '</span></div>'
+        + '<div class="sub7 hs7"><span class="k">⎿</span><span class="v">' + (h.last ? esc(v) + (a ? ' <span class="mono">' + esc(cut(a, 110)) + '</span>' : '') : 'starting') + '</span></div>';
+    }).join('');
+  }
   // what streams: its newest words, TAIL_LINES whole lines at most, starting at a whole word
   function tailHtml(d) {
     let t = d.k === 'said' || d.k === 'whole' ? String(d.text ?? '') : plain(d.text);
     if (t.length > 3200) { t = t.slice(-3200); t = '… ' + t.slice(t.search(/\s/) + 1); }
-    return '<div class="tail7' + (d.k === 'said' || d.k === 'whole' ? ' w' : '') + '"><div>' + esc(t) + '<span class="caret7"></span></div></div>';
+    // (20 Dec 2026, "its all matching, styles match"): the answer streams in the answer's own look, its caret after its last word
+    if (d.k === 'said' && typeof md === 'function') {
+      const h = md(t), caret = '<span class="caret7"></span>', at = h.search(/<\/(p|li|td|th|h[1-6]|code)>(?![\s\S]*<\/(p|li|td|th|h[1-6]|code)>)/);
+      return '<div class="tail7 say7"><div class="md">' + (at >= 0 ? h.slice(0, at) + caret + h.slice(at) : h + caret) + '</div></div>';
+    }
+    return '<div class="tail7' + (d.k === 'whole' ? ' w' : '') + '"><div>' + esc(t) + '<span class="caret7"></span></div></div>';
   }
   const codeRow = (mark, n, text, last) => '<div class="' + (mark === '+' ? 'add' : mark === '-' ? 'del' : '') + '"><span class="n">' + (n ?? '') + '</span><span class="t">' + esc(text) + (last ? '<span class="caret7"></span>' : '') + '</span></div>';
   // a call as it is written: an edit's old lines then its new ones, a file with its line numbers, a command
@@ -323,6 +380,7 @@
     return '<div class="code7 diff' + (w.kind === 'edit' ? ' nonum' : '') + '">' + shown.map(([m, n, x], i) => codeRow(m, n, x, i === shown.length - 1)).join('') + '</div>';
   }
   function bodyHtml(ls) {
+    if (ls.k === 'helpers') return '<div class="hps">' + helperRowsHtml(ls.hp) + '</div>';
     if (ls.k === 'think' || ls.k === 'said') return tailHtml(ls);
     if (ls.k === 'whole') {
       const { est, slow } = estOf(ls);
@@ -358,7 +416,7 @@
     const h = window.liveBarHtml(Number(el.dataset.calls) || 0);
     if (h) { writeBar(el, h); window.fitBar8?.(el); } else render();
     // the step under way's time goes on with the bar's clock (a long command may send nothing for a while)
-    for (const e of document.querySelectorAll('#items .cd7.bare .tm7[data-since]')) { const v = dur(now() - Number(e.dataset.since)); if (e.textContent !== v) e.textContent = v; }
+    for (const e of document.querySelectorAll('#items .cd7.bare .tm7[data-since], #items .hp7 .du[data-since]')) { const v = dur(now() - Number(e.dataset.since)); if (e.textContent !== v) e.textContent = v; }
   };
   window.tlEst = estOf;
   window.tlHelpers = helpersOf;
@@ -459,7 +517,7 @@
       const block = Math.max(0, ...[...String(v.text).matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1].split('\n').length));
       if (block >= 25) { const open = unfolded.has(v.key), n = String(v.text).split('\n').length; return '<div class="reply reply7' + (open ? ' open' : '') + '"><div class="rb">' + md(v.text) + '</div><button class="more7" data-fold7="' + esc(v.key) + '">' + (open ? 'Show less' : 'Show all · ' + plural(n, 'line')) + '</button></div>'; }
     }
-    if (v.t === 'done' && v.calls != null) return itemHtml({ ...v, steps: 0 }, null, null).replace(/<\/div>$/, ' · ' + plural(v.calls, 'tool call') + '</div>');
+    if (v.t === 'done' && v.calls != null) return itemHtml({ ...v, steps: 0 }, null, null).replace(/<\/div>$/, ' · ' + plural(v.calls, 'step') + '</div>');
     return itemHtml(v, null, null);
   }
 
@@ -564,6 +622,7 @@
     }
     // the turns: each part numbered within its turn, its times from the turn's start, the turn's own counts
     let turn = null, lastUser = -1;
+    const prevs = new Map();
     blocks.forEach((b, i) => { if (b.item?.t === 'user') lastUser = i; });
     const turns = [];
     blocks.forEach((b, i) => {
@@ -572,12 +631,13 @@
       turn.blocks.push(b);
       if (b.part) {
         b.n = ++turn.n; turn.parts++;
-        for (const k of b.part.keys) { const d = S.steps[k]; if (!d) continue; turn.steps.push(d); if (appLine(d)) turn.apps.push(d.k === 'machine' ? 'Read ' + plural((d.notes ?? []).length, 'note') + ' for the model' + (d.design?.length ? ' and ' + plural(d.design.length, 'design card') : '') : d.text); if (d.k === 'think') turn.think += d.tokens ?? 0; turn.start ??= d.at ?? null; }
+        for (const k of b.part.keys) { const d = S.steps[k]; if (!d) continue; turn.steps.push(d); if (d.k === 'todos') { if (turn.plan) prevs.set(d, turn.plan); turn.plan = d.items ?? []; } if (appLine(d)) turn.apps.push(d.k === 'machine' ? 'Read ' + plural((d.notes ?? []).length, 'note') + ' for the model' + (d.design?.length ? ' and ' + plural(d.design.length, 'design card') : '') : d.text); if (d.k === 'think') turn.think += d.tokens ?? 0; turn.start ??= d.at ?? null; }
       }
       // a turn that ended started where its end line says (so its times read as they did while it worked)
       if (b.item?.t === 'done' && b.item.at > 0 && b.item.secs != null) { turn.start = b.item.at - b.item.secs * 1000; turn.secs = b.item.secs; }
       if (working && i > lastUser) turn.start = st.live.turnStart ?? turn.start;
     });
+    todoPrev = prevs;
     // each turn: its box (when it has steps), what goes in it, and the answer under it
     const ordered = [];
     for (const t of turns) {
@@ -635,7 +695,7 @@
         have.delete(key);
         el.dataset.turn = t.done?.key ?? '';
         // the reply under way: its helpers' steps too, while they work (its own count takes a helper in once it has ended)
-        const helping = hp && t.i === turns.length - 1 ? '<span>·</span><span>' + plural(hp.steps, 'helper step') + '</span>' : '';
+        const helping = hp && t.i === turns.length - 1 ? '<span>·</span><span>' + plural(hp.n, 'helper') + ' at work</span>' : '';
         // the reply under way: its working header, when the page draws one (ui.html liveBarHtml); else the bar as it was
         const lb = t.i === turns.length - 1 && working && typeof window.liveBarHtml === 'function' ? window.liveBarHtml(calls) : null;
         el.classList.toggle('live8', Boolean(lb));
@@ -645,7 +705,7 @@
         if (lb) { el.dataset.tail7 = '1'; el.title = tailOpen ? 'Press to hide what it writes' : 'What it writes is hidden: press to show it'; }
         else if (el.dataset.tail7) { delete el.dataset.tail7; el.removeAttribute('title'); }
         if (lb) { writeBar(el, lb); window.fitBar8?.(el); }
-        else write(el, '<div class="th8"><span><b>' + calls + '</b> tool call' + (calls === 1 ? '' : 's') + '</span>' + helping + (secs != null ? '<span>·</span><span class="v">' + (t.secs != null ? footSecs(secs) : mmss(secs * 1000)) + '</span>' : '') + '<span class="sp"></span><button class="lk8" data-all7="open">Open all</button><span>·</span><button class="lk8" data-all7="close">Close all</button></div>');
+        else write(el, '<div class="th8"><span><b>' + calls + '</b> step' + (calls === 1 ? '' : 's') + '</span>' + helping + (secs != null ? '<span>·</span><span class="v">' + (t.secs != null ? footSecs(secs) : mmss(secs * 1000)) + '</span>' : '') + '<span class="sp"></span><button class="lk8" data-all7="open">Open all</button><span>·</span><button class="lk8" data-all7="close">Close all</button></div>');
       } else if (b.foot) {
         const key = 'bf:' + b.foot.i;
         el = have.get(key) ?? made('bf7w', key, fresh);

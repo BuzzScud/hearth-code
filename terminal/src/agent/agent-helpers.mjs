@@ -196,7 +196,8 @@ export class HelpersPart {
     const tokens = () => Math.max(0, (helper.stats?.outTokens ?? 0) - tok0) + streamed;
     // The helpers panel (app/helpers-panel.mjs, 28 Oct 2026): which model it runs on, its steps and its last one, as it goes.
     // background: one sent with background: true, which the conversation does not wait for (the window's strip leaves it out).
-    const panel = (more = {}) => this.emit('helper', { id, kind: own ? own.kind : kind === 'general' ? 'Agent' : kind === 'lookup' ? 'Lookup' : 'Explore', model: ownUse?.model ?? helper.modelName() ?? this.helpersAway?.model ?? this.modelName(), steps: steps.length, last: steps.at(-1)?.slice(2) ?? '', lastAt: stepAt, started: t0, tokens: tokens(), ...(bg ? { background: true } : {}), ...more });
+    // task: what it was sent to do (its description), for the window's row of it
+    const panel = (more = {}) => this.emit('helper', { id, kind: own ? own.kind : kind === 'general' ? 'Agent' : kind === 'lookup' ? 'Lookup' : 'Explore', task: String(args.description ?? shown.arg ?? '').slice(0, 200), model: ownUse?.model ?? helper.modelName() ?? this.helpersAway?.model ?? this.modelName(), steps: steps.length, last: steps.at(-1)?.slice(2) ?? '', lastAt: stepAt, started: t0, tokens: tokens(), ...(bg ? { background: true } : {}), ...more });
     const piece = (n) => { streamed += n; if (Date.now() - saidAt >= 500) { saidAt = Date.now(); panel(); } };
     helper.on('reasoning', () => piece(1));
     helper.on('text', () => piece(1));

@@ -786,7 +786,7 @@ const BAR = `[...document.querySelectorAll('.th8')].map((b) => b.textContent)`;
 // polish 19 Dec): the strip over the box and the step under way's own line became this one line over the reply's steps:
 // the verb, its numbers, the to-do, the calls, the clock and esc, each a part (HEAD). The step under way is a card of what
 // it writes, runs or reads, its time on the right (CARD: its words, its time).
-const HEAD = `(() => { const h = document.querySelector('#items > .th8w.live8 .th8.lv'); return h ? [h.querySelector('.vg8 > span').textContent, ...[...h.querySelectorAll('.cells > *, .tt8, .of8, .cl8, .clk8, .esc8')].map((e) => e.textContent.trim())].filter(Boolean) : null; })()`;
+const HEAD = `(() => { const h = document.querySelector('#items > .th8w.live8 .th8.lv'); return h ? [h.querySelector('.vg8 > span').textContent, ...[...h.querySelectorAll('.wt8, .cells > *, .tt8, .of8, .cl8, .clk8, .esc8')].map((e) => e.textContent.trim())].filter(Boolean) : null; })()`;
 const CARD = `(() => { const c = document.querySelector('.ch7.live .cd7.bare'); return c ? [c.querySelector('.bb7').textContent, c.querySelector('.tm7')?.textContent ?? ''] : null; })()`;
 const WARN = `Boolean(document.querySelector('#items > .th8w.live8 .th8.lv.warn'))`;
 
@@ -803,16 +803,17 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the plan named each part; the model's line stays as its first line; a thought is a faint row of its own (14 Dec
     // 2026); the part under way ends with the step under way
     expect(await p.js(PARTS)).toEqual([
-      { title: '▸ Find the bug', live: false, shut: false, open: 0, lines: ['Looking at the cart first. |  | ', 'Planned |  | 2 to-dos · 0 done', 'Read | cart.mjs | 2 lines', 'Thought | It floors. | '] },
-      { title: '▸ Fix and test it', live: true, shut: false, open: 0, lines: ['Planned |  | 2 to-dos · 1 done', 'Edited | cart.mjs | +1 −1'] },
+      { title: '▸ Find the bug', live: false, shut: false, open: 0, lines: ['Looking at the cart first. |  | ', 'Planned | Find the bug · Fix and test it | 2 to-dos', 'Read | cart.mjs | 2 lines', 'Thought | It floors. | '] },
+      { title: '▸ Fix and test it', live: true, shut: false, open: 0, lines: ['To-do | ✓ Find the bug | 1 of 2 done', 'Edited | cart.mjs | +1 −1'] },
     ]);
     // when each step started from the turn's start and how long it took, in its tip (the model's line has neither); how
     // long each took, always in sight on its right (4 Dec 2026, the owner's pick "times shown, not on hover")
-    expect(await p.js(`[...document.querySelectorAll('.ch7')[0].querySelectorAll('.tl7 .l7')].map((l) => l.title)`)).toEqual(['', '0:02 · 0.0 s', '0:03 · 0.0 s', '0:04 · 2.5 s']);
-    expect(await p.js(`[...document.querySelectorAll('.ch7')[0].querySelectorAll('.tl7 .l7 .du')].map((d) => [d.textContent, getComputedStyle(d).opacity])`)).toEqual([['0.0 s', '1'], ['0.0 s', '1'], ['2.5 s', '1']]);
+    // a step under a tenth of a second says so, never "0.0 s" (20 Dec 2026)
+    expect(await p.js(`[...document.querySelectorAll('.ch7')[0].querySelectorAll('.tl7 .l7')].map((l) => l.title)`)).toEqual(['', '0:02 · <0.1 s', '0:03 · <0.1 s', '0:04 · 2.5 s']);
+    expect(await p.js(`[...document.querySelectorAll('.ch7')[0].querySelectorAll('.tl7 .l7 .du')].map((d) => [d.textContent, getComputedStyle(d).opacity])`)).toEqual([['<0.1 s', '1'], ['<0.1 s', '1'], ['2.5 s', '1']]);
     // the header (19 Dec 2026, Design 1): what it does now, the to-do, the turn's calls and clock, how to stop it; the
     // card under way: the command, its time on the right
-    expect(await p.js(HEAD)).toEqual(['Testing', 'Fix roundCents', '1 of 1', '4 tool calls', expect.stringMatching(/^1:0\d$/), 'esc to interrupt']);
+    expect(await p.js(HEAD)).toEqual(['Testing', 'Fix roundCents', '1 of 1', '4 steps', expect.stringMatching(/^1:0\d$/), 'esc to interrupt']);
     expect(await p.js(CARD)).toEqual(['bun test', expect.stringMatching(/^\d+\.\d s$/)]);
     expect(await p.js(`document.querySelector('.ch7.live .cd7 .cmd7').textContent`)).toBe('bun test');
     // one line: nothing over the box while it works; who answers is the title bar's one button, said once
@@ -837,10 +838,12 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.say(at(8, { thinking: 'Two of them fail on the totals.', thinkStart: Date.now() - 1500 }));
     const now = await p.js(PARTS);
     expect(now[0]).toMatchObject({ shut: true, open: 1 });
-    expect(now[1].lines).toEqual(['Planned |  | 2 to-dos · 1 done', 'Edited | cart.mjs | +1 −1', 'Ran | bun test | 1 failed']);
+    // a test run that failed says which tests failed, under its row (20 Dec 2026), and how many on its right
+    expect(now[1].lines).toEqual(['To-do | ✓ Find the bug | 1 of 2 done', 'Edited | cart.mjs | +1 −1', 'Ran | bun test | ✗ totals']);
+    expect(await p.js(`document.querySelector('[data-k="b1"] .l7 .rs7').textContent`)).toBe('1 failed');
     expect((await p.js(HEAD))[0]).toBe('Thinking');
     expect(await p.js(CARD)).toEqual(['Two of them fail on the totals.', expect.stringMatching(/^\d+\.\d s$/)]);
-    expect(await p.js(HEAD)).toContain('5 tool calls');
+    expect(await p.js(HEAD)).toContain('5 steps');
     expect(now[1].open).toBe(1);
     expect(await p.js(`[document.querySelector('[data-k="e1"]').__kept, document.querySelector('[data-k="b1"]').classList.contains('enter7'), document.querySelector('[data-k="e1"]').classList.contains('enter7')]`)).toEqual([1, true, false]);
     // Unfolded again by its title; nothing went to the app: no keys, no actions.
@@ -882,7 +885,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 // A reply done (27 Oct 2026, the owner's picks): a web search shows its query and its sources ("show lines during web
 // search, sources"), an answer that pastes a whole file folds to its first lines, Copy is only inside a box ("ONLY KEEP
 // IT INSIDE OF THE CODE BOX"), and the end line counts tool calls, not the model's replies.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a web search with its sources, a pasted file folded, Copy inside boxes, and the end line in tool calls', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a web search with its sources, a pasted file folded, Copy inside boxes, and the end line in steps', async () => {
   const p = await openPage();
   try {
     // ended just now, so its box is still open (it folds 3 s after a reply ends, window-look.test.mjs)
@@ -899,7 +902,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.say({ ...base, ...turnState(raw, false) });
     expect((await p.js(PARTS))[0].lines).toEqual(['Web search | “bun 1.3” | 6 sources', 'Read | index.html | 2 lines']);
     // the times from the turn's start, as its end line gives it (as they read while it worked)
-    expect(await p.js(`[...document.querySelectorAll('.l7')].map((e) => e.title)`)).toEqual(['0:01 · 1.2 s', '0:03 · 0.0 s']);
+    expect(await p.js(`[...document.querySelectorAll('.l7')].map((e) => e.title)`)).toEqual(['0:01 · 1.2 s', '0:03 · <0.1 s']);
     const srcs = () => p.js(`[...document.querySelectorAll('.src7')].map((a) => a.querySelector('.host').textContent + ' ' + a.getAttribute('href'))`);
     expect(await srcs()).toEqual([1, 2, 3, 4].map((i) => `site${i}.example https://www.site${i}.example/bun`));
     expect(await p.js(`document.querySelector('.src7 .age').textContent`)).toBe('2 days ago');
@@ -916,8 +919,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(open).toMatchObject({ open: true, button: 'Show less' });
     expect(open.h).toBeGreaterThan(shut.h * 2);
     expect(await p.js(`[...document.querySelectorAll('.cp7')].map((b) => b.parentElement.firstElementChild.tagName)`)).toEqual(['PRE']);
-    // the box's bar: the reply's tool calls, not its replies; its foot when it was done (14 Dec 2026: no end line under a box)
-    expect((await p.js(BAR)).at(-1)).toMatch(/^2 tool calls·9\.0 s/); // one time format since 19 Dec 2026
+    // the box's bar: the reply's tool calls, not its replies, said as steps (one word for a count everywhere since 20 Dec
+    // 2026); its foot when it was done (14 Dec 2026: no end line under a box)
+    expect((await p.js(BAR)).at(-1)).toMatch(/^2 steps·9\.0 s/); // one time format since 19 Dec 2026
     const end = await p.js(`[...document.querySelectorAll('#items .bf7')].at(-1).textContent`);
     expect(end).toMatch(/^done \d/);
     expect(end).not.toContain('step');
@@ -964,7 +968,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   try {
     // 19 Dec 2026 (Design 1): what it does and its numbers are the header's, a press on it shows or hides what streams;
     // what streams is the card under way's
-    const box = () => p.js(`(() => { const head = document.querySelector('#items > .th8w.live8 .th8.lv'); if (!head) return null; const part = document.querySelector('.ch7.live'), t = part?.querySelector('.tail7'); return { tag: head.querySelector('.vg8 > span').textContent, said: [...head.querySelectorAll('.cells > *')].map((g) => g.textContent.trim()).filter(Boolean).join(' | '), tail: t ? t.textContent : null, mono: Boolean(t?.classList.contains('w')), h: part ? Math.round(part.getBoundingClientRect().height) : 0 }; })()`);
+    const box = () => p.js(`(() => { const head = document.querySelector('#items > .th8w.live8 .th8.lv'); if (!head) return null; const part = document.querySelector('.ch7.live'), t = part?.querySelector('.tail7'); return { tag: head.querySelector('.vg8 > span').textContent, said: [...head.querySelectorAll('.cells > *')].map((g) => g.textContent.trim()).filter(Boolean).join(' | '), tail: t ? t.textContent : null, mono: Boolean(t?.classList.contains('w')), say: Boolean(t?.classList.contains('say7')), font: t ? getComputedStyle(t).fontFamily : null, h: part ? Math.round(part.getBoundingClientRect().height) : 0 }; })()`);
     const lines = (n) => Array.from({ length: n }, (_, i) => `Line ${i + 1} of the thinking.`).join('\n');
     let turnStart = Date.now();
     await p.say({ ...base, live: { phase: 'working', turnStart, stepStart: Date.now() - 4000, firstTokenAt: Date.now() - 3200, tokens: 50, stepTokens: 20, tps: 5, thinking: lines(3), thinkTokens: 20, thinkStart: Date.now() - 4000 } });
@@ -986,7 +990,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect((await box()).tail).toContain('A new thought.');
     // The answer as it comes, the thought still there until the reply ends: Writing, its words counted, in the same place.
     await p.say({ ...base, live: { phase: 'working', turnStart, tokens: 9, stepTokens: 4, thinking: 'A new thought.', text: 'Here it is.', textStart: Date.now() } });
-    expect(await box()).toMatchObject({ tag: 'Writing', said: expect.stringMatching(/^9 tokens/), mono: true, tail: 'Here it is.' });
+    // the answer streams in the answer's own look, not code type (20 Dec 2026, "its all matching, styles match")
+    const writing = await box();
+    expect(writing).toMatchObject({ tag: 'Writing', said: expect.stringMatching(/^9 tokens/), mono: false, say: true, tail: 'Here it is.' });
+    expect(writing.font).not.toMatch(/mono/i);
     const css = Array.from({ length: 60 }, (_, i) => `.part-${i + 1} { padding: ${i}px; }`).join('\n');
     await p.say({ ...base, live: { phase: 'working', turnStart, tokens: 900, text: css } });
     expect(await p.js(`(() => { const t = document.querySelector('.ch7.live .tail7'), last = t.firstElementChild.getBoundingClientRect(); return t.textContent.includes('.part-60 { padding: 59px; }') && last.bottom <= t.getBoundingClientRect().bottom + 1; })()`)).toBe(true);
@@ -1198,13 +1205,14 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await rows()).toEqual([['del', '', '  Math.floor(x * 100) / 100;'], ['add', '', '  // round, not floor'], ['add', '', '  Math.round(x * 100']]);
     // the header (19 Dec 2026, Design 1): what it does and on which file, the request's tokens and speed, the to-do under
     // way, the calls, the clock and esc; who answers and how full the context is: the title bar's one button
-    expect(await p.js(HEAD)).toEqual(['Editing', 'cart.mjs', '418 tokens', '41 tok/s', 'Fix and test it', '2 of 2', '4 tool calls', expect.stringMatching(/^1:0\d$/), 'esc to interrupt']);
+    expect(await p.js(HEAD)).toEqual(['Editing', 'cart.mjs', '418 tokens', '41 tok/s', 'Fix and test it', '2 of 2', '4 steps', expect.stringMatching(/^1:0\d$/), 'esc to interrupt']);
     expect(await p.js(`[document.getElementById('mbname').textContent, document.getElementById('mbctx').textContent]`)).toEqual(['hearth 3.0', '45%· 59.0k of 128k']);
     // a narrow column (the editor open beside it): the file and the speed go first, then the to-do and "to interrupt";
     // the verb, the tokens, the calls, the clock and esc stay, and nothing is cut (19 Dec 2026, the header's fit)
     const kept = (w) => p.js(`(() => { const el = document.querySelector('#items > .th8w.live8'); el.style.width = '${w}px'; window.fitBar8(el); const h = el.querySelector('.th8.lv'); const vis = (e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; const parts = [h.querySelector('.vg8 > span'), ...h.querySelectorAll('.cells > *, .tt8, .of8, .cl8, .clk8, .esc8 b, .esc8 .e2')].filter((e) => e && vis(e)).map((e) => e.textContent.trim()).filter(Boolean); return { r: parts.join(' | '), cut: [...h.querySelectorAll('*')].some((e) => vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') || h.scrollWidth > h.clientWidth + 1 }; })()`);
-    expect(await kept(640)).toEqual({ r: expect.stringMatching(/^Editing \| 418 tokens \| Fix and test it \| 2 of 2 \| 4 tool calls \| 1:0\d \| esc$/), cut: false });
-    expect(await kept(420)).toEqual({ r: expect.stringMatching(/^Editing \| 418 tokens \| 4 tool calls \| 1:0\d \| esc$/), cut: false });
+    // (20 Dec 2026: the file sits beside the verb and goes first; the speed and "to interrupt" stay while they fit)
+    expect(await kept(640)).toEqual({ r: expect.stringMatching(/^Editing \| 418 tokens \| (41 tok\/s \| )?Fix and test it \| 2 of 2 \| 4 steps \| 1:0\d \| esc( \| to interrupt)?$/), cut: false });
+    expect(await kept(420)).toEqual({ r: expect.stringMatching(/^Editing \| 418 tokens \| (41 tok\/s \| )?4 steps \| 1:0\d \| esc$/), cut: false });
     await p.js(`document.querySelector('#items > .th8w.live8').style.width = ''`);
     expect(await p.js(`document.querySelector('#pframe.on > #bottom > #prompt') !== null`)).toBe(true);
     // the model that is connected, where the window names it, and what was asked for in the model menu's head
@@ -1241,36 +1249,68 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 
 // 8 Dec 2026, the owner, with a screenshot of the strip reading "Explore… request 9:32 | running 0:00 0 tokens" and the bar
 // "0 steps · 9:32" while an explore helper (the app's search first, on hearth) took its 30th step: "i see no progress // or
-// is it working?". Their pick: while helpers work, the strip shows their time, steps and tokens; the bar counts their steps.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: while helpers work the strip shows their time, steps and tokens and the bar their steps; after them, as before', async () => {
+// is it working?". 20 Dec 2026, the owner, with a screenshot of "Explore · 3 helpers 7:33 · 58 steps · 4.5k tokens ·
+// Search(run) … 1 tool call 7:34": "ensure that the agentic coder is showing what its doing here, cleanly". The header says
+// what they do (Exploring), how many and what they wrote, with one clock, the request's; each helper at work is a row of its
+// own: its kind, its task, its steps and its time, its last step under it in the rows' words; one that ended is the reply's
+// own step, a row like any other.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: while helpers work the header says how many, each is a row with its task, steps, time and last step in words, and one clock; after them, as before', async () => {
   const p = await openPage();
   try {
     const t0 = Date.now() - 572_000, ask = [{ key: 'u2', type: 'user', text: 'run its tests', cards: [] }];
     const running = { label: 'Explore', arg: 'its tests, handed to a helper first · 30 steps · Read(~/project/src)' };
-    const helper = (n, more = {}) => ({ kind: 'Explore', started: t0 + 1000, steps: 30, tokens: 12400, last: 'Read(~/project/src)', lastAt: Date.now() - 4000, ...more, ...n });
+    const helper = (n, more = {}) => ({ kind: 'Explore', task: 'its tests, handed to a helper first', started: t0 + 1000, steps: 30, tokens: 12400, last: 'Read(~/project/src)', lastAt: Date.now() - 4000, ...more, ...n });
+    const ROWS = `[...document.querySelectorAll('#items .hp7')].map((r) => [r.querySelector('.nm').textContent, r.querySelector('.ar').textContent, r.querySelector('.rs7').textContent, r.querySelector('.du').textContent, r.nextElementSibling?.classList.contains('sub7') ? r.nextElementSibling.querySelector('.v').textContent : ''])`;
     // the screenshot's state: helpers sent before the conversation's first reply, so no step of its own has started
     const at = (raw, live) => ({ ...base, ...turnState(raw, true), live: { phase: 'working', turnStart: t0, stepStart: null, tokens: 0, waiting: true, ...live } });
     await p.say(at(ask, { running, helpers: [helper()] }));
-    // the header (19 Dec 2026, Design 1): the helper's time, its steps, tokens and last step; the switch under the box says
-    // how many run
     let head = await p.js(HEAD);
-    expect(head).toEqual(['Explore', expect.stringMatching(/^helper 9:3\d$/), '30 steps', '12.4k tokens', 'Read(~/project/src)', 'Fix roundCents', '1 of 1', '0 tool calls', expect.stringMatching(/^9:3\d$/), 'esc to interrupt']);
-    expect(head.join(' ')).not.toContain('running');
+    expect(head).toEqual(['Exploring', '1 helper', '12.4k tokens', 'Fix roundCents', '1 of 1', '0 steps', expect.stringMatching(/^9:3\d$/), 'esc to interrupt']);
+    expect(head.filter((x) => /\d:\d\d/.test(x))).toHaveLength(1);
+    expect(head.join(' ')).not.toMatch(/running|Read\(|\bExplore\b/);
+    expect(await p.js(ROWS)).toEqual([['Explore', 'its tests', '30 steps', expect.stringMatching(/^9:3\d$/), 'Read ~/project/src']]);
     expect(await p.js(`document.querySelector('.subsw .sw2').textContent`)).toBe('1 running');
-    // three side by side, the first ended: between the others' steps the card and the strip name the step that came last,
-    // not "Waiting… for the model"; the ended one is a step of the reply's own
-    const ended = { key: 'x1', rail: true, type: 'tool', label: 'Explore', arg: 'where it is, handed to a helper first', view: { kind: 'agent', steps: 12, secs: 300, reason: 'done', content: 'found it' }, at: t0 + 2000, ms: 300_000 };
-    await p.say(at([...ask, ended], { running: null, helpers: [helper({ steps: 31, tokens: 13000, lastAt: Date.now() - 9000 }), helper({ steps: 14, tokens: 7100, last: 'Search(cart.test)', lastAt: Date.now() - 2000, started: t0 + 1500 })] }));
-    expect(await p.js(HEAD)).toEqual(['Explore', expect.stringMatching(/^2 helpers 9:3\d$/), '45 steps', '20.1k tokens', 'Search(cart.test)', 'Fix roundCents', '1 of 1', '1 tool call', expect.stringMatching(/^9:3\d$/), 'esc to interrupt']);
+    // three side by side, the first ended: it is the reply's own step; the two at work a row each, their last steps in words
+    const ended = { key: 'x1', rail: true, type: 'tool', label: 'Explore', arg: 'where it is, handed to a helper first', view: { kind: 'agent', steps: 12, secs: 300, reason: 'done', content: '⏺ Search(roundCents)\n\nfound it' }, at: t0 + 2000, ms: 300_000 };
+    await p.say(at([...ask, ended], { running: null, helpers: [helper({ steps: 31, tokens: 13000, lastAt: Date.now() - 9000 }), helper({ task: 'what depends on it, handed to a helper first', steps: 14, tokens: 7100, last: 'Search(cart.test)', lastAt: Date.now() - 2000, started: t0 + 1500 })] }));
+    expect(await p.js(HEAD)).toEqual(['Exploring', '2 helpers', '20.1k tokens', 'Fix roundCents', '1 of 1', '1 step', expect.stringMatching(/^9:3\d$/), 'esc to interrupt']);
+    expect(await p.js(ROWS)).toEqual([['Explore', 'its tests', '31 steps', expect.stringMatching(/^9:3\d$/), 'Read ~/project/src'], ['Explore', 'what depends on it', '14 steps', expect.stringMatching(/^9:3\d$/), 'Searched “cart.test”']]);
+    expect((await p.js(PARTS)).flatMap((x) => x.lines)).toContain('Explore | where it is | 12 steps');
+    // the ended one opens to what it did and its report
+    await p.click('[data-r7="x1"]');
+    expect(await p.js(`document.querySelector('[data-k="x1"] .det7').innerText`)).toContain('found it');
     expect(await p.js(`document.querySelector('.subsw .sw2').textContent`)).toBe('2 running');
     // the helpers done (or one in the background, which the conversation does not wait for: bridge.mjs leaves it out): a
     // command of the conversation's own shows as before, its time from when its step began
     await p.say(at([...ask, ended], { running: { label: 'Bash', arg: 'bun test' }, stepStart: Date.now() - 5000, tokens: 420, helpers: null }));
     head = await p.js(HEAD);
-    expect(head).toEqual(['Testing', 'Fix roundCents', '1 of 1', '1 tool call', expect.stringMatching(/^9:3\d$/), 'esc to interrupt']);
+    expect(head).toEqual(['Testing', 'Fix roundCents', '1 of 1', '1 step', expect.stringMatching(/^9:3\d$/), 'esc to interrupt']);
     expect(head.join(' ')).not.toContain('helper');
+    expect(await p.js(ROWS)).toEqual([]);
     expect(await p.js(CARD)).toEqual(['bun test', expect.stringMatching(/^\d\.\d s$/)]);
     expect(await p.js(`document.querySelector('.subsw .sw2').textContent`)).toBe('On · side by side');
+    expect(p.got()).toEqual([]);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// 20 Dec 2026, the owner, with a screenshot of "Reading al… cat ~/.agentic/memory/facts/*.md .agentic/memory/facts/*.md;
+// cat NOTES/MAP.md": the app's read before the first step is a row like any other, one word for its name and what it read
+// (its lines), never the command it stands for, which never ran; nothing in a row's name is cut.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the memory read says Read and what it read, never the command it stands for, and no name is cut', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 20_000, cmd = 'cat ~/.agentic/memory/facts/*.md .agentic/memory/facts/*.md; cat NOTES/MAP.md';
+    const raw = [
+      { key: 'u3', type: 'user', text: 'test the helpers', cards: [] },
+      { key: 'o1', rail: true, type: 'tool', label: 'Reading all memory files', arg: cmd, given: true, view: { kind: 'opening', title: 'Reading all memory files', command: cmd, lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"], content: 'Agentic Coder read these for you.' }, at: t0 + 1000, ms: 30 },
+    ];
+    await p.say({ ...base, ...turnState(raw, true), live: { phase: 'working', turnStart: t0, stepStart: Date.now() - 1000, waiting: true, tokens: 0 } });
+    expect((await p.js(PARTS)).flatMap((x) => x.lines)).toEqual(["Read | all memory files | 49 facts about you · 152 about this project · Claude's notes: 40 topics"]);
+    expect(await p.js(`document.getElementById('items').innerText`)).not.toContain('cat ~/');
+    expect(await p.js(`[...document.querySelectorAll('#items .l7 .nm')].filter((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width > e.clientWidth + 1; }).length`)).toBe(0);
+    await p.click('[data-r7="o1"]');
+    expect(await p.js(`document.querySelector('[data-k="o1"] .det7 .out').innerText`)).toBe("49 facts about you · 152 about this project\nClaude's notes: 40 topics");
     expect(p.got()).toEqual([]);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }

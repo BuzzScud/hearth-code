@@ -98,6 +98,11 @@ export function stepView(x) {
   if (v.kind === 'error') return { ...d, err: true, message: short(v.message, 400) };
   if (v.kind === 'websearch') return { ...d, query: tilde(v.query ?? (x.arg && x.arg !== '""' ? String(x.arg).replace(/^"|"$/g, '') : '')), count: v.count ?? 0, service: v.service ?? '', sources: (v.sources ?? []).slice(0, 20).map((r) => ({ title: short(r.title, 160), url: String(r.url ?? ''), age: r.age ?? null })) };
   if (v.kind === 'fetched') return { ...d, url: v.url ?? x.arg ?? '', status: v.status ?? null };
+  // the app's read before the first step (opening.mjs) and a helper's report (agent-helpers.mjs): what it read, in its own
+  // lines; the helper's task, steps, time and what it did (20 Dec 2026, "make sure i can see it all": before, the window
+  // had only the command the read stands for and the helper's label)
+  if (v.kind === 'opening') return { ...d, title: short(v.title ?? x.label, 120), lines: (v.lines ?? []).slice(0, 8).map((l) => tilde(short(l, 200))) };
+  if (v.kind === 'agent') return { ...d, task: tilde(short(x.arg ?? '', 200)), steps: v.steps ?? 0, reason: v.reason ?? null, ms: d.ms ?? (v.secs != null ? Math.round(v.secs * 1000) : null), content: lines(v.content, 40) };
   return d;
 }
 const todoNow = (x) => (x?.type === 'tool' && x.view?.kind === 'todos' ? (x.view.items ?? []).find((t) => t.status !== 'done' && t.status !== 'completed')?.text ?? null : null);

@@ -112,6 +112,8 @@ test('a helper says how it goes: its model, each step, and how it ended', async 
     await a.send('where is parse defined? use a helper');
     expect(seen.length).toBeGreaterThanOrEqual(3);
     expect(seen[0]).toMatchObject({ kind: 'Explore', steps: 0, last: '' });
+    // what it was sent to do, on every event (20 Dec 2026: the window draws a row for each helper at work, its task in it)
+    expect(seen.every((e) => e.task === 'find parse')).toBe(true);
     expect(seen.some((e) => e.steps === 1 && e.last === 'Read(a.mjs)')).toBe(true);
     expect(seen.at(-1)).toMatchObject({ done: true, reason: 'done', steps: 1 });
     expect(new Set(seen.map((e) => e.id)).size).toBe(1);

@@ -149,7 +149,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(look.rows).toEqual(['• Edited +1 −1', '◦ Thought ', '• Browser {"docWidth":390,"hasHScroll":false}', '• Ran 1 line', '✓ Layout nothing broken1440 px, phone, dark', '✓ Design 4.7/5', '✓ Asked You: Looks good']);
     // one box: the bar, the parts and the checks, the foot; the answer under it, outside the box
     expect(look.box).toEqual(['i*', '[th', 'p', 'p', 'p', 'bf]', 'i*']);
-    expect(look.bar).toMatch(/^5 tool calls·50:00Open all·Close all$/); // one time format since 19 Dec 2026 (timeOf)
+    expect(look.bar).toMatch(/^5 steps·50:00Open all·Close all$/); // one time format since 19 Dec 2026 (timeOf); "steps" since 20 Dec
     expect(look.foot).toMatch(/^MadeAudit\.html|^Madeaudit\.html·done \d+:\d\d (AM|PM)·read again 1× \(4 min\)·1 app note ▸$/);
     // the list keeps its numbers over the blank line between them; the table is a table
     expect(look.lists).toEqual(['1:2']);
