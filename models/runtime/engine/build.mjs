@@ -1,8 +1,8 @@
-// Builds a model server Agentic Coder runs (ENGINES in models/registry.mjs): the
+// Builds a model server hearth code runs (ENGINES in models/registry.mjs): the
 // official llama.cpp, or Prism ML's (branch prism) plus our Metal patch, at the
 // engine's commit, as static llama-server and llama-bench in
 // ~/.agentic-coder/engine/<tag>/. Needs git, cmake and Apple's command line tools;
-// about 3 minutes on the M4. `coding setup` calls it; by hand:
+// about 3 minutes on the M4. `hearth setup` calls it; by hand:
 //   node models/runtime/engine/build-now.mjs [official|prism]
 // (This module only defines the build: the one-file `agentic-coder` binary loads it on
 // every start, so running anything at import time would rebuild each time.)

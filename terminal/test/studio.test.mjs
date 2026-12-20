@@ -188,7 +188,7 @@ test('the agent: a page request gets the pieces in the example card\'s place; th
   expect(notes.some((t) => /^Design studio: the design guide \+ your rules\/rules \+ studio\/cards\/stat-card \(≈[\d,]+ tokens\)\.$/.test(t))).toBe(true);
   // the Write's result said what was built and which colour draws nothing
   const afterWrite = JSON.stringify(steps[1].messages.at(-1));
-  expect(afterWrite).toContain('Agentic Coder built the styles');
+  expect(afterWrite).toContain('hearth code built the styles');
   expect(afterWrite).toContain('text-blue-500');
   expect(notes.some((t) => /^Built the styles into sales\.html \(\d+ classes, [\d.]+ KB, [\d.]+ s\), in place of the Tailwind link; not in your theme: text-blue-500\.$/.test(t))).toBe(true);
   // after the Edit: rebuilt, the stock colour gone, still one built line

@@ -32,7 +32,7 @@ const save = async (answer, o = {}) => {
 
 test('what the model is shown: each turn with its result, what is saved with its id, and the rules', () => {
   expect(lessonText(passed, 0)).toBe('Turn 1 (fix): "the symbol list is hidden behind the legend, fix it" → the check passed\n  changed: legend.js\n  check: node desks/chart/tools/e2e/symmenu-layer.mjs → passed\n  tries: Fix ✗✗✓ (try 3 passed)\n  it found: So the cause: the legend sits above the menu.');
-  expect(lessonText(stuck, 1)).toBe('Turn 2 (question): "explain legend.js" → Agentic Coder got STUCK\n  trouble: It kept repeating the same step, so it stopped.\n  then the user CORRECTED it: "no, I asked about the legend"');
+  expect(lessonText(stuck, 1)).toBe('Turn 2 (question): "explain legend.js" → hearth code got STUCK\n  trouble: It kept repeating the same step, so it stopped.\n  then the user CORRECTED it: "no, I asked about the legend"');
   const p = savePrompt({ lessons: [passed], conversation: 'User: fix it', saved: [{ id: 'tests-run', kind: 'project', text: 'Tests run with bun.' }, { id: 'w', kind: 'worked', text: 'Worked: lowering the z-index.' }], today: '2026-09-26' });
   expect(p.system).toContain(`Save at most ${MAX_FACTS} facts`);
   expect(p.system).toContain('Today is 2026-09-26.');
@@ -157,7 +157,7 @@ test('first use in a project: earlier conversations and test runs are read once,
   const fake = await startFakeServer([{ text: JSON.stringify({ add: [{ kind: 'you', text: 'Explain things simply, in plain words.', turn: 1 }, { kind: 'worked', text: 'Worked: all 28 practice tasks passed on this code.', turn: 2 }], drop: [] }) }]);
   const out = await seedMemory({ url: fake.url, model, cwd: where.repo, home: where.home, sessionsDir, record: [{ name: 'The 28 practice tasks', result: 'pass', passed: 28, total: 28 }], today: '2026-09-26' });
   expect(out.added.map((f) => [f.kind, f.from])).toEqual([['you', 'what was done here before'], ['worked', 'what was done here before']]);
-  expect(JSON.stringify(fake.requests[0])).toContain('What was done here before Agentic Coder had a memory');
+  expect(JSON.stringify(fake.requests[0])).toContain('What was done here before hearth code had a memory');
   expect(readState(where.project).seeded).toBe('2026-09-26');
   // once: the second start reads nothing and asks nothing
   expect(await seedMemory({ url: fake.url, model, cwd: where.repo, home: where.home, sessionsDir, today: '2026-09-27' })).toBe(null);

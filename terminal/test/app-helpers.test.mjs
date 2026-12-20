@@ -49,7 +49,7 @@ test('/helpers off 3, off oracle, on rag, off all: by number, codename or name; 
   // Set where the app started, AGENTIC_HELPERS decides: nothing changes, and it says why.
   const set = changeHelpers(all(), 'off', '1', { AGENTIC_HELPERS: 'all' });
   expect(set.changed).toBeUndefined();
-  expect(set.text).toStartWith('AGENTIC_HELPERS=all is set where Agentic Coder started, so it decides');
+  expect(set.text).toStartWith('AGENTIC_HELPERS=all is set where hearth code started, so it decides');
 });
 
 test('the panel: one row a helper, on or off, its codename in bold, with what it brought to the last request', () => {
@@ -121,5 +121,5 @@ test('/helpers with AGENTIC_HELPERS set: it says that the variable decides, and 
   await fake.close();
   expect(r.snapshots.list).toContain('Helpers · 1 of 4 on');
   expect(r.snapshots.list).toContain('AGENTIC_HELPERS=named decides');
-  expect(r.text).toContain('AGENTIC_HELPERS=named is set where Agentic Coder started, so it decides which helpers are on.');
+  expect(r.text).toContain('AGENTIC_HELPERS=named is set where hearth code started, so it decides which helpers are on.');
 }, T);

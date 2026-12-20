@@ -169,7 +169,7 @@ test('Auto: a check that does not answer clearly asks you', async () => {
 });
 
 test("Don't ask: nothing is asked, not even the plan question; edits and file commands run, the rest is refused and the run goes on", async () => {
-  // (Three refusals in a row would bring the "stuck" question, which coding -p answers by going on.)
+  // (Three refusals in a row would bring the "stuck" question, which hearth -p answers by going on.)
   const { asked, tools, cwd } = await run([write('made.md', 'ok\n'), bash('mkdir -p out && cp made.md out/made.md'), bash('npm install left-pad'), bash('node --test'), bash('git commit -m x'), write('.env', 'A=1\n'), { text: 'Done.' }], { mode: 'dontask', confirmPlan: true, rules: { allow: ['node --test'] } });
   expect(asked).toEqual([]);
   expect(readFileSync(join(cwd, 'out', 'made.md'), 'utf8')).toBe('ok\n');
@@ -180,7 +180,7 @@ test("Don't ask: nothing is asked, not even the plan question; edits and file co
   expect(tools.some((t) => t.label === 'Bash' && String(t.arg).includes('node --test') && !t.error)).toBe(true); // the run went on to its allowed step
 });
 
-test("coding -p --mode dontask: a run with nobody there edits, is refused the rest, and finishes on its own (no --yes)", async () => {
+test("hearth -p --mode dontask: a run with nobody there edits, is refused the rest, and finishes on its own (no --yes)", async () => {
   const { runHeadless } = await import('../src/headless.mjs');
   const cwd = project();
   const fake = await startFakeServer([write('made.md', 'ok\n'), bash('npm install left-pad'), bash('git commit -m x'), write('.env', 'A=1\n'), bash('node --test'), { text: 'Done.' }]);

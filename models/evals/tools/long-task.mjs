@@ -42,7 +42,7 @@ const effort = thinking ? 'high' : undefined;
 // Looked up read-only (scanServers would also stop servers it finds left over).
 const running = spawnSync('ps', ['-axwwo', 'command'], { encoding: 'utf8' }).stdout.split('\n').filter((l) => /^\/\S*llama-server\s/.test(l));
 const big = Object.values(MODELS).filter((m) => running.some((l) => l.includes(`/${m.file} `)));
-if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit Agentic Coder, run coding stop, then try again.`); process.exit(3); }
+if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit hearth code, run coding stop, then try again.`); process.exit(3); }
 const mmss = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 console.log(`${model.name} · ${Math.round(ctx / 1024)}k memory · ${thinking ? 'High' : 'Low'} effort · thinking cap ${model.thinkingBudget.toLocaleString('en-US')}`);
 // Right after another model stopped, its memory takes up to a minute to come back.

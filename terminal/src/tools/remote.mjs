@@ -7,7 +7,7 @@
 // - read / write: a file there (read numbered as Read numbers lines; write makes its folders);
 // - copy: a file or a folder between here and there, either way ("m2:~/notes.txt" names the side over there);
 // - job: a command there in the background, a job here (Jobs, WaitFor and Monitor work on it as on any job);
-// - task: hand a whole task to the other Mac's Agentic Coder (`coding -p` there, through its door, or over ssh when its
+// - task: hand a whole task to the other Mac's hearth code (`hearth -p` there, through its door, or over ssh when its
 //   door is older), a job here whose end brings its answer.
 // A command there ends with its ssh connection (guarded): a timeout, esc or a stopped job here stops it there too. What
 // it may do is judged in permissions.mjs (remoteNeeds): what only reads runs, a change asks every time, a secret always.
@@ -25,7 +25,7 @@ import { listMachines, resolveMachine, machineLabel, sshRun, sshArgs, sshBin, ss
 export const REMOTE = new Set(['Remote']);
 const REMOTE_ACTIONS = ['machines', 'run', 'read', 'write', 'copy', 'job', 'task'];
 const COPY_MAX = 200 * 1024 * 1024;
-// A line of `coding -p --events` (agent/feed.mjs, whose version 1 this reads): the event, or null for any other line.
+// A line of `hearth -p --events` (agent/feed.mjs, whose version 1 this reads): the event, or null for any other line.
 const feedLine = (line) => { try { const o = JSON.parse(line); return o && o.v === 1 && typeof o.t === 'string' ? o : null; } catch { return null; } };
 const clamp = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.max(lo, Math.min(hi, n)) : d; };
 const clip = (s, n = 200) => { const t = String(s ?? ''); return t.length > n ? `${t.slice(0, n)}…` : t; };
@@ -314,7 +314,7 @@ function streamSsh(target, command, { signal, put, putErr = put }) {
   });
 }
 
-// ---- task: the other Mac's Agentic Coder ---------------------------------------------------------------------------
+// ---- task: the other Mac's hearth code ---------------------------------------------------------------------------
 const TASK_MODES = ['plan', 'auto', 'edits', 'ask', 'bypass'];
 // One event of the other agent as a line of the job (taskEvent's shape, app/door.mjs).
 function taskLine(ev) {
@@ -327,7 +327,7 @@ function taskLine(ev) {
 
 async function taskAction(args, { jobs }) {
   const prompt = String(args.prompt ?? '').trim();
-  if (!prompt) return { text: 'Remote task needs "prompt": the task, as you would write it to Agentic Coder there.', error: true };
+  if (!prompt) return { text: 'Remote task needs "prompt": the task, as you would write it to hearth code there.', error: true };
   const folder = String(args.folder ?? args.cwd ?? '').trim();
   if (!folder) return { text: 'Remote task needs "folder": the project folder on that machine (~/… is its home), where it works.', error: true };
   if (!jobs) return { text: 'Background jobs are not available here, so a task cannot be handed over.', error: true };
@@ -339,7 +339,7 @@ async function taskAction(args, { jobs }) {
   if (r.error) return { text: r.error, error: true };
   await new Promise((res) => setTimeout(res, 2500));
   const first = capLines(r.job.out, 20);
-  return { text: `Handed the task to ${where}'s Agentic Coder as ${r.job.id} (mode ${mode}, in ${folder}). It works there on its own; Jobs shows its steps and stops it, WaitFor waits for its end, and its answer comes to you when it ends.${first.length ? `\nSo far:\n${first.join('\n')}` : ''}` };
+  return { text: `Handed the task to ${where}'s hearth code as ${r.job.id} (mode ${mode}, in ${folder}). It works there on its own; Jobs shows its steps and stops it, WaitFor waits for its end, and its answer comes to you when it ends.${first.length ? `\nSo far:\n${first.join('\n')}` : ''}` };
 }
 
 // The task, through the door when this Mac keeps a key for it (app/door.mjs taskOnMac), else over ssh (`coding -p --events`
@@ -364,9 +364,10 @@ async function runTaskThere({ m, target, folder, prompt, mode, signal, put }) {
       put(`(the door: ${why}; going over ssh instead)\n`);
     }
   }
+  // `coding`, not `hearth`: the other Mac may run a version from before 20 Dec 2026, which has only that name.
   const command = remoteCommand(guarded(`coding -p --events --mode ${mode} --folder ${remoteDir(folder)} ${shq(prompt)}`));
   let buf = '';
-  let plain = ''; // what it printed that is not the feed: an Agentic Coder from before --events prints its answer so
+  let plain = ''; // what it printed that is not the feed: a hearth code from before --events prints its answer so
   let errText = '';
   const r = await streamSsh(target, command, {
     signal,
@@ -386,7 +387,7 @@ async function runTaskThere({ m, target, folder, prompt, mode, signal, put }) {
   if (answer) return { code: r.code, report: `Its answer:\n${answer}` };
   if (r.code === 0 && plain.trim()) return { code: 0, report: `Its answer:\n${plain.trim()}` };
   const said = `${errText}\n${plain}`.trim().split('\n').filter((l) => l.trim()).slice(-6).join('\n');
-  return { code: r.code || 1, report: `It gave no answer (exit code ${r.code}).${said ? `\n${said}` : ''}${/command not found|not found: coding/.test(said) ? `\n(${machineLabel(m)} has no coding command: install Agentic Coder there first.)` : ''}${why ? `\n(The door first: ${why}.)` : ''}` };
+  return { code: r.code || 1, report: `It gave no answer (exit code ${r.code}).${said ? `\n${said}` : ''}${/command not found|not found: coding/.test(said) ? `\n(${machineLabel(m)} has no coding command: install hearth code there first.)` : ''}${why ? `\n(The door first: ${why}.)` : ''}` };
 }
 
 // One call of the Remote tool: { text, error? }.

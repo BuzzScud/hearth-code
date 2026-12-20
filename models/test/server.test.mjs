@@ -90,7 +90,7 @@ test('the model stays loaded after the window quits, the next start takes it ove
     for (let i = 0; i < 40; i++) { await sleep(250); if (!alive(a.pid)) { stoppedAfter = (i + 1) * 250; break; } }
     let regLeft = true;
     for (let i = 0; i < 20 && regLeft; i++) { regLeft = existsSync(join(HOME, 'servers', a.port + '.json')); if (regLeft) await sleep(100); }
-    // coding stop: a kept server with no window stops at once
+    // hearth stop: a kept server with no window stops at once
     const c = winOut(winRun());
     const stopped = stopIdleServers();
     await sleep(300);

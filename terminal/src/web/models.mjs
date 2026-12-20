@@ -1,4 +1,4 @@
-// The models the web uses, by job (Agentic Coder Web, 8 Oct 2026, the owner's pick "A · control
+// The models the web uses, by job (hearth code Web, 8 Oct 2026, the owner's pick "A · control
 // room"): an admin picks a model for each job from what the services really have, and says who
 // may pick each model. Kept in settings.json under models:
 //   roles:  { tasks, chat, standIn, lastResort, helper } → { service, model } (or null)
@@ -10,7 +10,7 @@ import { DEFAULT_MODEL, LAST_RESORT } from './config.mjs';
 const k = (n) => `${Math.round(n / (n % 1024 ? 1000 : 1024))}k`;
 
 export const ROLES = [
-  { id: 'tasks', label: 'Tasks default', what: 'An Agentic Coder run when the person picked no model.' },
+  { id: 'tasks', label: 'Tasks default', what: 'A hearth code run when the person picked no model.' },
   { id: 'chat', label: 'Chat default', what: 'A plain chat (this copy\'s chat, the API\'s chat) when the person picked no model.' },
   { id: 'standIn', label: 'Stand-in', what: 'Where a request goes when its own service gives no first word in time. Never the last resort.' },
   { id: 'lastResort', label: 'Last resort', what: 'Huge work, only after the person says yes to switching (Laguna today).' },

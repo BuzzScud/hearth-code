@@ -162,7 +162,7 @@ export function drawTree(s, { cols = 112, rows: H = 59, now = Date.now(), reduce
   };
   const advisor = advisorOf(s);
   let y = roomy ? 1 : 0;
-  C.center(0, W, y, [g('AGENTIC CODER · /agents', 'c-white b'), g('  ·  ', 'c-faint'), g(String(s.model).toUpperCase(), `${ORANGE} b`), g(' WORKS', 'c-white b'), g('  ·  ', 'c-faint'), g(advisor.toUpperCase(), `${PURPLE} b`), g(' ON CALL', 'c-white b')]); y++;
+  C.center(0, W, y, [g('HEARTH CODE · /agents', 'c-white b'), g('  ·  ', 'c-faint'), g(String(s.model).toUpperCase(), `${ORANGE} b`), g(' WORKS', 'c-white b'), g('  ·  ', 'c-faint'), g(advisor.toUpperCase(), `${PURPLE} b`), g(' ON CALL', 'c-white b')]); y++;
   if (!tight) {
     for (let i = 1; i < W - 1; i++) C.put(i, y, '─', 'c-faint');
     y++;

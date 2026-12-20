@@ -49,7 +49,7 @@ const freePct = every(5000, () => {
 });
 const ollamaNow = every(3000, () => ollamaStatus());
 
-// Where Bonsai is set up: the saved service at this Mac's Ollama address (Agentic Coder's "machine" one, for the owner).
+// Where Bonsai is set up: the saved service at this Mac's Ollama address (hearth code's "machine" one, for the owner).
 function bonsaiService(settings = loadSettings()) {
   const all = remotesOf(settings);
   const port = Number(new URL(OLLAMA_URL()).port || 11434);

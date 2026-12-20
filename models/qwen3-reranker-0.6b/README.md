@@ -2,10 +2,10 @@
 
 The model behind /effort's **Reranker** row. By Qwen, Apache 2.0; the GGUF
 file is llama.cpp's own conversion (`ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF`,
-639 MB). It runs in Agentic Coder's own engine in its reranking mode
+639 MB). It runs in hearth code's own engine in its reranking mode
 (`llama-server --rerank`), beside Gemma, and only when the row is on.
 
-`coding setup` downloads it. Without it the Reranker row says so and stays off.
+`hearth setup` downloads it. Without it the Reranker row says so and stays off.
 
 ## What it does
 
@@ -22,7 +22,7 @@ with it off; only the choice changes.
 Measured on 29 Sep 2026 on the M4, with BGE-M3 finding the candidates
 (`models/evals/dev/experiments/rerank-bakeoff/`, raw output in
 `results/bakeoff-2026-09-29/`, on this Mac only).
-Code: 12 requests about Agentic Coder's own functions, written before any
+Code: 12 requests about hearth code's own functions, written before any
 run (the code index of `terminal/src` + `models/runtime`), the reranker
 reading the best 15 parts, 700 characters each, as the app does.
 Memory: the recall set (`models/evals/bench/memory/recall-set.json`: 20
@@ -59,7 +59,7 @@ started: the search goes on in its own order and says why, once. Measured on the
 M4 with Gemma (32k) and BGE-M3 loaded: 1.58 GB free before it, 0.83 GB after.
 
 A whole request with Gemma (29 Sep, the big-project question practice task, run as
-`coding -p` does): the same answer and the same pieces as with the rows off, 49 s
+`hearth -p` does): the same answer and the same pieces as with the rows off, 49 s
 against 42 s: the reranker's first start and each search that brought something.
 
 A real check on this repo's files (Read first, 3 requests, BGE-M3 + Hybrid +

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agentic Coder Remote</title>
+<title>hearth code Remote</title>
 <style>
 :root {
   --page: #f9f9f7; --surface: #fcfcfb; --panel: #f3f3f0; --line: #e3e2dc;
@@ -221,8 +221,8 @@ pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.5; wh
     const b = $('#banner');
     b.hidden = d.state === 'ok'; b.className = `banner${d.state === 'down' ? ' down' : ''}`;
     b.innerHTML = d.state === 'down' ? `<b>The service did not answer:</b> ${esc(d.why)}. ${d.seenAt ? `The cards are what it listed ${ago(d.seenAt)} (${esc(new Date(d.seenAt).toLocaleString())}); Try it, Load and Unload wait until it answers.` : 'It has never been read from here, so there is no list to show yet.'}`
-      : d.state === 'setup' ? `<b>${esc((d.services.find((s) => s.id === d.service) || {}).word)} is not ready:</b> ${esc(d.why)}. Finish it in Agentic Coder with <code>/remote</code>.`
-      : d.state === 'none' ? '<b>No service is saved yet.</b> In Agentic Coder, type <code>/remote</code>, pick where it runs (Another service, Claude API or My other computer), and press Connect. Its models then show here.' : '';
+      : d.state === 'setup' ? `<b>${esc((d.services.find((s) => s.id === d.service) || {}).word)} is not ready:</b> ${esc(d.why)}. Finish it in hearth code with <code>/remote</code>.`
+      : d.state === 'none' ? '<b>No service is saved yet.</b> In hearth code, type <code>/remote</code>, pick where it runs (Another service, Claude API or My other computer), and press Connect. Its models then show here.' : '';
     $('#split').style.display = d.state === 'none' || d.state === 'setup' ? 'none' : '';
     drawList(); drawDetail();
   }
@@ -288,8 +288,8 @@ pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.5; wh
       const sp = m.specialties;
       const spec = sp ? `<div class="sect"><h3>What it is good at</h3>${sp.note ? `<p class="lead"><b>${esc(sp.note.family)}.</b> ${esc(sp.note.text)}</p>` : '<p class="quiet">No note for this family yet: below is only what the service says.</p>'}
         ${sp.tags.length ? `<div class="spec" style="margin-top:10px">${sp.tags.map((t) => `<span class="t">${esc(t.tag)}</span><span class="w">${esc(t.why)}</span>`).join('')}</div>` : ''}
-        <p class="from">${sp.note ? 'The first line is a note kept in Agentic Coder for this family; the' : 'The'} lines under it are worked out from what the service says.</p></div>`
-        : m.note || m.description ? `<div class="sect"><h3>What it is good at</h3><p class="lead">${esc(m.note || m.description)}</p><p class="from">${m.note ? 'A note kept in Agentic Coder.' : 'The service\'s own description.'}</p></div>` : '';
+        <p class="from">${sp.note ? 'The first line is a note kept in hearth code for this family; the' : 'The'} lines under it are worked out from what the service says.</p></div>`
+        : m.note || m.description ? `<div class="sect"><h3>What it is good at</h3><p class="lead">${esc(m.note || m.description)}</p><p class="from">${m.note ? 'A note kept in hearth code.' : 'The service\'s own description.'}</p></div>` : '';
       const facts = ol ? [fact('Name', esc(m.id)), fact('Family', esc(m.family)), fact('Size', esc(m.params), /moe/i.test(m.family || '') ? 'mixture of experts' : ''), fact('File', esc(gb(m.bytes))), fact('Compression', esc(m.quant), m.quant ? 'how the weights are packed: lower bits = smaller, a little less exact' : ''),
         fact('Longest context', esc(ctxWord(m.ctx)), m.ctx ? `${m.ctx.toLocaleString()} tokens` : ''), fact('Added to the service', esc(day(m.modified))), fact('Same weights as', esc((m.sameAs || []).join(', '))), fact('Also listed as', esc((m.copies || []).join(', ')))]
         : [fact('Name', esc(m.name || m.id)), fact('Id', esc(m.id)), fact('Context', esc(ctxWord(m.ctx)), m.ctx ? `${m.ctx.toLocaleString()} tokens` : ''), fact('Longest answer', esc(m.maxOut ? `${m.maxOut.toLocaleString()} tokens` : '')), fact('Price', esc(money(m.price))), fact('Made by', esc(m.owner)), fact('Released', esc(day(m.created))), fact('File', esc(m.file)), fact('Slots', esc(m.slots > 1 ? m.slots : ''))];
@@ -305,12 +305,12 @@ pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.5; wh
         ...(ol ? [row(m.embedding, 'Search', 'it turns text into numbers to find similar text (a helper, not a chat model)', 'not a search helper'), row(m.chat, 'Chat', 'it answers in words', 'it does not chat')] : []),
       ];
       const lv = d?.levels ? `<div class="sect"><h3>Effort levels in /effort</h3><dl class="facts">${d.levels.map((l) => fact(l.label, esc(l.note))).join('')}</dl></div>` : '';
-      const big = ol && d ? `<div class="sect"><h3>Big-model mode</h3><p style="margin:0">${d.big ? '<b class="ok">On for this model.</b> It is 30B or larger and calls tools, so Agentic Coder gives it more steps (80), more tries (12) and longer reads (400 lines).' : 'Off for this model: it is under 30B, or cannot call tools. The usual limits apply.'}</p></div>` : '';
+      const big = ol && d ? `<div class="sect"><h3>Big-model mode</h3><p style="margin:0">${d.big ? '<b class="ok">On for this model.</b> It is 30B or larger and calls tools, so hearth code gives it more steps (80), more tries (12) and longer reads (400 lines).' : 'Off for this model: it is under 30B, or cannot call tools. The usual limits apply.'}</p></div>` : '';
       const caps = d?.caps ? `<div class="sect"><h3>How the app talks to it</h3><dl class="facts">${fact('Thinking', esc(d.caps.alwaysThinks ? 'always thinks (Low is the least)' : d.caps.adaptive ? 'thinks as much as it needs (adaptive)' : d.caps.budget ? 'thinks within a token budget' : 'no thinking'))}${fact('Effort setting', esc(d.caps.effort ? 'yes: low, medium, high' : 'no'))}</dl></div>` : '';
       return `<div class="cols"><div class="sect"><h3>What it can do <span>${ol ? 'as the service lists it' : ''}</span></h3><div class="can">${rows.join('')}</div></div><div>${lv}${big}${caps}${!lv && !big && !caps ? waiting(d) : ''}</div></div>`;
     }
     if (S.tab === 'memory') {
-      if (!ol) return `<div class="cols"><div class="sect"><h3>Context</h3><div class="big">${esc(ctxWord(m.ctx) || '—')}</div><p class="quiet">${m.ctx ? `${m.ctx.toLocaleString()} tokens it can read at once.` : 'The service does not say.'}${m.kind === 'claude' ? ' Agentic Coder keeps a session to 200k unless /remote\'s Context row asks for more: every step sends the conversation again.' : ''}</p></div><div class="sect"><h3>Memory</h3><p class="quiet" style="margin:0">${m.kind === 'claude' ? 'Runs on Anthropic\'s computers: nothing to load or unload.' : 'This service does not say how much memory its model uses.'}</p></div></div>`;
+      if (!ol) return `<div class="cols"><div class="sect"><h3>Context</h3><div class="big">${esc(ctxWord(m.ctx) || '—')}</div><p class="quiet">${m.ctx ? `${m.ctx.toLocaleString()} tokens it can read at once.` : 'The service does not say.'}${m.kind === 'claude' ? ' hearth code keeps a session to 200k unless /remote\'s Context row asks for more: every step sends the conversation again.' : ''}</p></div><div class="sect"><h3>Memory</h3><p class="quiet" style="margin:0">${m.kind === 'claude' ? 'Runs on Anthropic\'s computers: nothing to load or unload.' : 'This service does not say how much memory its model uses.'}</p></div></div>`;
       const ld = x?.loaded;
       const pct = ld && ld.size ? Math.round((ld.vram / ld.size) * 100) : null;
       return `<div class="cols"><div><div class="sect"><h3>Context</h3><dl class="facts">${fact('Longest it can take', esc(ctxWord(m.ctx) || '—'), m.ctx ? `${m.ctx.toLocaleString()} tokens` : '')}${d ? fact('The app asks for', `<b>${esc(ctxWord(d.runsAt))}</b>`, `from ${d.runsAtFrom}`) : ''}${ld ? fact('Loaded at', esc(ctxWord(ld.ctx))) : ''}</dl><p class="from">A longer context holds more of the conversation and more files, but takes more of the service's GPU memory.</p></div></div>
@@ -323,7 +323,7 @@ pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.5; wh
       const ps = Object.entries(x.params ?? {});
       const PN = { temperature: 'Temperature (higher = more varied)', top_p: 'Top P', top_k: 'Top K', min_p: 'Min P', repeat_penalty: 'Repeat penalty', num_ctx: 'Context it sets', stop: 'Stops at', presence_penalty: 'Presence penalty', num_predict: 'Longest answer' };
       return `<div class="cols"><div><div class="sect"><h3>Its own settings <span>the service uses these unless the app says otherwise</span></h3>${ps.length ? `<dl class="facts">${ps.map(([k, v]) => fact(PN[k] ?? k, esc(Array.isArray(v) ? v.join('   ') : v))).join('')}</dl>` : '<p class="quiet" style="margin:0">None set: the service\'s defaults.</p>'}</div>
-        <div class="sect"><h3>Built-in system prompt</h3>${x.system ? `<pre>${esc(x.system)}</pre>` : '<p class="quiet" style="margin:0">None. Agentic Coder sends its own.</p>'}</div></div>
+        <div class="sect"><h3>Built-in system prompt</h3>${x.system ? `<pre>${esc(x.system)}</pre>` : '<p class="quiet" style="margin:0">None. hearth code sends its own.</p>'}</div></div>
         <div class="sect"><h3>Chat template <span>how a conversation is laid out for it</span></h3>${x.template ? `<pre>${esc(x.template)}</pre>` : '<p class="quiet" style="margin:0">None given.</p>'}</div></div>`;
     }
     if (S.tab === 'inside') {
@@ -343,7 +343,7 @@ pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.5; wh
       const tr = t ? `<div class="sect"><h3>Try it <span>${esc(ago(t.at))}</span></h3><p class="lead"><span class="${t.ok ? 'ok' : 'no'}">${t.ok ? '✔ Passed: it works with the agent' : `✗ Did not pass${t.why ? `: ${esc(t.why)}` : ''}`}</span></p>${(t.steps ?? []).length ? `<div class="can">${t.steps.map((x) => `<span class="${x.ok ? 'ok' : 'no'}">${x.ok ? '✔' : '✗'}</span><span class="w" style="grid-column:span 2">${esc(x.text)}</span>`).join('')}</div>` : ''}<dl class="facts" style="margin-top:8px">${fact('Speed', esc(t.tokS ? `${Math.round(t.tokS)} tokens a second` : ''))}${fact('Took', esc(t.secs != null ? secs(t.secs) : ''), 'loading included')}</dl><p class="from">The same try-out /remote runs the first time you pick a model: /model shows this ✔ or ✗ too.</p></div>`
         : `<div class="sect"><h3>Try it</h3><p style="margin:0">Not tried yet. <b>Try it</b> ${how}: you get ✔ or ✗, each step, how long it took and its speed. It is kept, and /model shows it too.</p></div>`;
       const runs = d?.runs ?? [];
-      const rr = `<div class="sect"><h3>Tests on it <span>from the test record</span></h3>${runs.length ? `<table class="runs"><tr><th class="n">When</th><th>Test</th><th class="n">Result</th><th class="n">Time</th></tr>${runs.map((r) => `<tr><td class="n">${esc(day(r.at))}</td><td>${esc(r.name)}${r.note ? `<br><small class="quiet">${esc(r.note.length > 200 ? `${r.note.slice(0, 200)}…` : r.note)}</small>` : ''}</td><td class="n ${r.result === 'pass' ? 'ok' : 'no'}">${r.total ? `${r.passed} of ${r.total}` : esc(r.result)}</td><td class="n">${esc(r.secs >= 600 ? `${Math.round(r.secs / 60)} min` : secs(r.secs))}</td></tr>`).join('')}</table>` : `<p class="quiet" style="margin:0">${d ? 'No test has run on it yet. The Arena runs one (/test in Agentic Coder).' : 'Reading…'}</p>`}</div>`;
+      const rr = `<div class="sect"><h3>Tests on it <span>from the test record</span></h3>${runs.length ? `<table class="runs"><tr><th class="n">When</th><th>Test</th><th class="n">Result</th><th class="n">Time</th></tr>${runs.map((r) => `<tr><td class="n">${esc(day(r.at))}</td><td>${esc(r.name)}${r.note ? `<br><small class="quiet">${esc(r.note.length > 200 ? `${r.note.slice(0, 200)}…` : r.note)}</small>` : ''}</td><td class="n ${r.result === 'pass' ? 'ok' : 'no'}">${r.total ? `${r.passed} of ${r.total}` : esc(r.result)}</td><td class="n">${esc(r.secs >= 600 ? `${Math.round(r.secs / 60)} min` : secs(r.secs))}</td></tr>`).join('')}</table>` : `<p class="quiet" style="margin:0">${d ? 'No test has run on it yet. The Arena runs one (/test in hearth code).' : 'Reading…'}</p>`}</div>`;
       return `<div class="cols"><div>${tr}</div>${rr}</div>`;
     }
     if (S.tab === 'tune') return tunePane(m, d);

@@ -145,7 +145,7 @@ test('the agent: a saved skill asks first even on Accept edits, lands in the hom
     const notes = [];
     agent.on('note', (e) => notes.push(e.text));
     await agent.send('save the deploy steps as a skill');
-    expect(notes.some((t) => t.startsWith('Skill: Save a skill (Agentic Coder; its words here: as a skill'))).toBe(true);
+    expect(notes.some((t) => t.startsWith('Skill: Save a skill (hearth code; its words here: as a skill'))).toBe(true);
     expect(asked.map((a) => [a.name, a.prepared.rel, a.once])).toEqual([['Write', 'SKILLS/deploy-the-site', true]]);
     expect(readFileSync(join(dir(), 'deploy-the-site.md'), 'utf8')).toBe(DEPLOY);
     expect(fake.requests.filter((r) => r.tools?.length).length).toBe(2); // no test run, no "nothing changed" sent it back

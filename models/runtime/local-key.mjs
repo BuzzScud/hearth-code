@@ -2,7 +2,7 @@
 // program that reaches its port, and its open CORS let any web page you visit use the model or read its saved
 // slots. Each start now passes --api-key-file with this file (made once, 0600, in the app's home); every request
 // of the app to 127.0.0.1 or localhost carries it (authHeaders in remote.mjs, the embedder, the reranker).
-// /health stays open, as llama-server keeps it. `coding serve` keeps its own key (serve.mjs).
+// /health stays open, as llama-server keeps it. `hearth serve` keeps its own key (serve.mjs).
 import { existsSync, readFileSync, writeFileSync, mkdirSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';

@@ -67,7 +67,7 @@ export function workedOut(m) {
   if (m?.thinking) add('Thinks first', 'it can reason before answering (Effort High), slower but better on hard steps');
   if (m?.vision) add('Reads pictures', 'it can look at screenshots and images you paste');
   if (/moe/i.test(m?.family ?? '') || /-a\d+b|moe/i.test(name)) add('Quick for its size', 'a mixture of experts: only part of it works on each word');
-  if (b >= 30) add('Big', `${m.params}: more knowledge and steadier on long tasks; Agentic Coder gives it more room`);
+  if (b >= 30) add('Big', `${m.params}: more knowledge and steadier on long tasks; hearth code gives it more room`);
   else if (b && b < 1) add('Tiny', `${m.params}: fast, for small helper jobs only`);
   else if (b && b <= 8) add('Small', `${m.params}: quick, but weaker on long or tricky tasks`);
   if ((m?.ctx ?? 0) >= 128_000) add('Long context', `it can hold up to ${Math.round(m.ctx / 1024)}k tokens: whole files and long conversations`);

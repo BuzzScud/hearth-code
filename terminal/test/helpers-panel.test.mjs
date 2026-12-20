@@ -198,7 +198,7 @@ test('a helper on the smaller model: short instructions, thinking as the convers
     const r = await a.runHelper('h1', { prompt: 'How long does a done row stay?', kind: 'explore' }, { label: 'Agent', arg: 'rows' });
     expect(seen[0].system.startsWith(SMALL_HELPER)).toBe(true);
     expect(seen[0].system).toContain('copy that line from the Read result');
-    expect(seen[0].system).not.toContain('Agentic Coder, a coding assistant in the user');
+    expect(seen[0].system).not.toContain('hearth code, a coding assistant in the user');
     expect(seen[0].thinking).toBe(true); // without it 2B's reports covered one part of two (28 Oct 2026)
     expect(seen[1].prompt).toContain('`saveRow` is not in the project');
     expect(seen[1].prompt).toContain('panel.mjs:9 is past the end');

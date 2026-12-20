@@ -68,7 +68,7 @@ test('a command that fails is said as a note, never a rejection; busy is the one
   expect(said).toEqual([['/settings stopped on an error: the panel broke', 'error']]);
   // a ! line or /compact running (the gate says busy, though no reply is): /clear waits
   const flashed = [];
-  const gated = { agent: { busy: false }, busyNote: () => 'Wait for Agentic Coder to finish, or press esc first', flash: (t) => flashed.push(t), push: () => {} };
+  const gated = { agent: { busy: false }, busyNote: () => 'Wait for hearth code to finish, or press esc first', flash: (t) => flashed.push(t), push: () => {} };
   await slashPart(gated).runSlashFn('/clear');
-  expect(flashed).toEqual(['Wait for Agentic Coder to finish, or press esc first']);
+  expect(flashed).toEqual(['Wait for hearth code to finish, or press esc first']);
 });

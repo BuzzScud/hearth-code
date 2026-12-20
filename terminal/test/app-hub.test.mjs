@@ -32,8 +32,8 @@ test('/settings → Weights starts the viewer inside the window: the note names 
   expect(r.snapshots.menu).toContain("each model's weights"); // and beside the list, what the row is
   expect(r.text).toContain(`Weights of ${D.name} opened in the browser at http://127.0.0.1:`); // the models whose files are on this Mac
   expect(served.facts).toEqual({ name: D.file, size: 8 });
-  expect(served.page).toContain('<title>Agentic Coder Weights</title>');
-  expect(served.hub).toContain('<title>Agentic Coder Hub</title>');
+  expect(served.page).toContain('<title>hearth code Weights</title>');
+  expect(served.hub).toContain('<title>hearth code Hub</title>');
   expect(served.bytes).toBe('stand');
 }, T);
 
@@ -42,8 +42,8 @@ test('/docs opens the hub on the harness page and says how many pages the DOCS f
   mkdirSync(join(base, 'home', 'models'), { recursive: true });
   writeFileSync(join(base, 'home', 'models', 'Qwen3.5-9B-MTP-UD-Q5_K_XL.gguf'), 'stand-in');
   const docs = join(base, 'agentic-coder DOCS'); mkdirSync(docs);
-  writeFileSync(join(docs, 'agentic-coder-harness-flow-v2.html'), '<!doctype html><title>Agentic Coder harness v2</title><p>flow');
-  writeFileSync(join(docs, 'agentic-coder-structure-v4.html'), '<!doctype html><title>Agentic Coder structure v4</title><p>tree');
+  writeFileSync(join(docs, 'agentic-coder-harness-flow-v2.html'), '<!doctype html><title>hearth code harness v2</title><p>flow');
+  writeFileSync(join(docs, 'agentic-coder-structure-v4.html'), '<!doctype html><title>hearth code structure v4</title><p>tree');
   const fake = await startFakeServer([]);
   let served = null;
   const r = await runInPty({ cwd, env: { ...env, AGENTIC_NO_OPEN: '1', AGENTIC_DOCS: docs }, args: ['--url', fake.url, '--no-flows'], steps: [
@@ -54,10 +54,10 @@ test('/docs opens the hub on the harness page and says how many pages the DOCS f
   ] });
   await fake.close();
   expect(r.text).toContain('?tab=harness · 2 pages from');
-  expect(r.text.replace(/\s+/g, ' ')).toContain('harness: Agentic Coder harness v2 · structure: Agentic Coder structure v4'); // the longer name wraps the note
+  expect(r.text.replace(/\s+/g, ' ')).toContain('harness: hearth code harness v2 · structure: hearth code structure v4'); // the longer name wraps the note
   expect(served.list.pinned.harness.file).toBe('agentic-coder-harness-flow-v2.html');
   expect(served.page).toContain('flow');
-  expect(served.hub).toContain('<title>Agentic Coder Hub</title>');
+  expect(served.hub).toContain('<title>hearth code Hub</title>');
 }, T);
 
 test('/tests opens the Arena on the test record and says how many runs it holds and the latest', async () => {
@@ -78,7 +78,7 @@ test('/tests opens the Arena on the test record and says how many runs it holds 
   await fake.close();
   expect(r.text.replace(/\s+/g, ' ')).toContain('?tab=arena&record=1 · 2 runs recorded, the latest: The chart bug (0 of 1)');
   expect(served.data.rows.map((x) => x.id)).toEqual(['b', 'a']);
-  expect(served.page).toContain('<title>Agentic Coder test record</title>');
+  expect(served.page).toContain('<title>hearth code test record</title>');
 }, T);
 
 test('/help: a box in the middle says the Help page opened in the browser; the page has every command, key and setting', async () => {
@@ -97,7 +97,7 @@ test('/help: a box in the middle says the Help page opened in the browser; the p
   ] });
   await fake.close();
   const box = r.snapshots.box.split('\n');
-  const title = box.findIndex((l) => l.includes('Agentic Coder help'));
+  const title = box.findIndex((l) => l.includes('hearth code help'));
   expect(title).toBeGreaterThan(0);
   expect(r.snapshots.box).toContain('Opened a help page in your browser');
   expect(r.snapshots.box).toMatch(/http:\/\/127\.0\.0\.1:\d+\/\?tab=help/);
@@ -122,7 +122,7 @@ test('/help: a box in the middle says the Help page opened in the browser; the p
   expect(served.data.keys.flatMap((g) => g.rows.map(([k]) => k))).toContain('shift + ← →');
   expect(served.data.modes.map((m) => m.id)).toEqual(['auto', 'ask', 'edits', 'plan', 'bypass']); // the five modes, Auto first as in /mode
   expect(served.data.effort.map((l) => l.id)).toEqual(['low', 'high']); // the default model: no Medium
-  expect(served.page).toContain('<title>Agentic Coder Help</title>');
+  expect(served.page).toContain('<title>hearth code Help</title>');
   expect(served.hub).toContain('data-tab="help"');
 }, T);
 

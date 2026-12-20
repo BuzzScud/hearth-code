@@ -230,7 +230,7 @@ test('a job that ends after the reply wakes the model with its end; one it stopp
   expect(notes.some((t) => /^job1 ended, exit code 0 after \d+ s: sleep 0\.5; echo tests-passed$/.test(t))).toBe(true);
   const w = agent.jobWake();
   expect(w.shown).toBe('job1 ended');
-  expect(w.text).toMatch(/^\(From Agentic Coder, not the user: background job job1 \(sleep 0\.5; echo tests-passed\) ended by itself: exit code 0 after \d+ s\. Its last lines:\ntests-passed\)\nA background job you started ended after your last reply\. Carry on/);
+  expect(w.text).toMatch(/^\(From hearth code, not the user: background job job1 \(sleep 0\.5; echo tests-passed\) ended by itself: exit code 0 after \d+ s\. Its last lines:\ntests-passed\)\nA background job you started ended after your last reply\. Carry on/);
   expect(agent.jobWake()).toBe(null); // told once
   await agent.send(w.text, { shown: w.shown, wake: true });
   // Stopped by the model: a line in its result, no news, no wake.

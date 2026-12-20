@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A stand-in for Prism's llama-server binary, for testing Agentic Coder's own
+// A stand-in for Prism's llama-server binary, for testing hearth code's own
 // start-up: it takes a moment to load, renders a simple chat template, "reads"
 // prompts slowly, saves and restores slot files, and streams a fixed reply.
 import { createServer } from 'node:http';
@@ -20,7 +20,7 @@ endWithRun(); // ends once the test that started it is gone
 // so a test that counts the starts counts the servers that ran.
 const noteStart = () => { if (process.env.FAKE_LLAMA_ARGS) appendFileSync(process.env.FAKE_LLAMA_ARGS, `${JSON.stringify(process.argv.slice(2))}\n`); };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// --api-key-file (coding serve): everything but /health asks for that key, as the real one does.
+// --api-key-file (hearth serve): everything but /health asks for that key, as the real one does.
 const keyFile = process.argv.includes('--api-key-file') ? arg('--api-key-file') : null;
 const key = keyFile ? readFileSync(keyFile, 'utf8').split('\n')[0].trim() : null;
 createServer(async (req, res) => {

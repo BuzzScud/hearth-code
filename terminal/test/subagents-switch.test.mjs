@@ -66,7 +66,7 @@ async function fakeDoor({ main, helperMs = 250 } = {}) {
   return { url, seen, most: () => most, close: () => new Promise((r) => server.close(r)) };
 }
 
-// An agent on that door, as Agentic Coder talks to hearth: an Ollama door with its sizes, the model decides.
+// An agent on that door, as hearth code talks to hearth: an Ollama door with its sizes, the model decides.
 const onDoor = (url, { hearth = true, sizes = true, model = 'hearth', subagents = true, cwd = dir } = {}) => {
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, hearth, ...(hearth ? { hearthSizes: sizes ? ['hearth-2b', 'hearth-4b', 'hearth-9b'] : [] } : {}), thinks: true, tools: true, model, numCtx: 131072, free: true });
   return new Agent({ url, model: { ...local, remote: { model } }, cwd, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 131072, subagents });

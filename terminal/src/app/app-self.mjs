@@ -1,5 +1,5 @@
 // The window as the model drives it (agent/tools.mjs appTool; the owner's pick, 8 Oct 2026): when
-// Agentic Coder works on itself (Bypass permissions on the Claude API, permissions.mjs isSelf), the
+// hearth code works on itself (Bypass permissions on the Claude API, permissions.mjs isSelf), the
 // App tool runs a slash command as the user would type it, reads or changes a setting, and restarts
 // the app on GitHub's main (main, always, 18 Oct 2026: a change of its own code is in it once pushed).
 // App.jsx hands appBridge(self) to the Agent as agent.app.
@@ -49,11 +49,11 @@ export function appBridge(self) {
     // in it: then it does not restart, and says to push first.
     async restart(reason, { files } = {}) {
       const w = self.updateRef.current;
-      if (!w?.repo) return { error: 'This window does not run from the Agentic Coder repo (the coding command), so it cannot restart on new code.' };
-      if (!canRestart()) return { error: 'This window was not started by the coding command, so it cannot restart itself; tell the user to quit and start it again.' };
+      if (!w?.repo) return { error: 'This window does not run from the hearth code repo (the hearth command), so it cannot restart on new code.' };
+      if (!canRestart()) return { error: 'This window was not started by the hearth command, so it cannot restart itself; tell the user to quit and start it again.' };
       if (process.env.AGENTIC_BUILD) {
         const mine = await notOnMain(w.repo, files).catch(() => []);
-        if (mine.length) return { error: `${mine.length === 1 ? mine[0] : `${mine.length} files of the app (${mine.slice(0, 3).join(', ')}${mine.length > 3 ? ' …' : ''})`} ${mine.length === 1 ? 'is' : 'are'} not on GitHub's main yet, and the coding command runs main only: commit and push to main, then restart (/update). To try it before that: bun run start in the repo.` };
+        if (mine.length) return { error: `${mine.length === 1 ? mine[0] : `${mine.length} files of the app (${mine.slice(0, 3).join(', ')}${mine.length > 3 ? ' …' : ''})`} ${mine.length === 1 ? 'is' : 'are'} not on GitHub's main yet, and the hearth command runs main only: commit and push to main, then restart (/update). To try it before that: bun run start in the repo.` };
       }
       self.push({ type: 'note', text: `↻ Restarting on the new code${reason ? `: ${reason}` : ''}…`, tone: 'dim' });
       const s = self.sessionRef.current;
@@ -77,7 +77,7 @@ export function appBridge(self) {
         if (self.quittingRef) self.quittingRef.current = true;
         try {
           self.abortRef.current?.abort();
-          if (!s.title) s.title = reason || 'Agentic Coder working on itself';
+          if (!s.title) s.title = reason || 'hearth code working on itself';
           try { self.saveNow(); } catch {}
           self.onRestart?.(args);
           self.setLeaving(true);

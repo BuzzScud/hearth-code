@@ -1,6 +1,6 @@
 // One hard task, the same for every model on a service, one run each (4 Oct 2026, the owner's ask: "1
 // hard test. the same test for all models and measure it from there … a coding task … related to what
-// we do"). Their picks: task 40-hard-harness-reads (an Agentic Coder change), the six big models, one
+// we do"). Their picks: task 40-hard-harness-reads (a hearth code change), the six big models, one
 // run each, the full picture: each check's part, time, steps, tokens, and whether the final answer told
 // the truth about what passed.
 //   bun run eval:shootout --remote <address> --models a,b,c [--task 40] [--timeout 1500] [--reps 3] [--ctx 65536] [--lean] [--page file.html]

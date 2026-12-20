@@ -62,7 +62,7 @@ test.skipIf(needs('python3'))('below 80×24 a note replaces the screen and keys 
   } finally { await t.close(); await fake.close(); }
 }, T);
 
-test.skipIf(needs('python3'))('esc closes the "/" menu first and keeps Agentic Coder working; the next esc stops it', async () => {
+test.skipIf(needs('python3'))('esc closes the "/" menu first and keeps hearth code working; the next esc stops it', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ reasoning: 'Thinking it over at length. '.repeat(400) }], { delayMs: 10 });
   const t = openTerm({ cwd, env, cols: 120, rows: 36, args: ['--url', fake.url, '--no-flows'] });

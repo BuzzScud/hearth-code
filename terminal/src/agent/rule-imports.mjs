@@ -1,7 +1,7 @@
 // The rules files' @imports, read as Claude Code reads them (10 Dec 2026, the owner: "ensure it reads it all like claude
 // code, at the start of a message, for its instructions and everything else it needs to complete the task"; their pick
 // "Headings + matching parts"). Claude Code reads a CLAUDE.md's `@path` lines as part of it, five deep. This repo's
-// CLAUDE.md is `@AGENTS.md` + `@AGENTS-DETAILS.md`, and Agentic Coder had read neither import: AGENTS-DETAILS.md, the
+// CLAUDE.md is `@AGENTS.md` + `@AGENTS-DETAILS.md`, and hearth code had read neither import: AGENTS-DETAILS.md, the
 // background to every feature, never reached it. That file is 275 KB, about 69k tokens: more than hearth's whole 64k
 // window. So an import that fits the rules room comes whole, as Claude Code gives it; one that does not comes as its map
 // (its headings, mapOf) with the rules, and its parts that share the most words with each request come with that

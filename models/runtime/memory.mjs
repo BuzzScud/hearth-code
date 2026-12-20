@@ -60,7 +60,7 @@ export const draftBytes = (m) => (m.draft ? filePart(m, m.draft.bytes) + m.draft
 // What starting the model takes out of the free memory: its files (the share
 // in use), the cache, each slot's running state and checkpoints (the cache is
 // shared), a server's own fixed state (stateBytes, once), the helper, the working space. The helper is counted whenever the
-// model has one (coding setup fetches it) unless it is switched off with AGENTIC_HELPER=off.
+// model has one (hearth setup fetches it) unless it is switched off with AGENTIC_HELPER=off.
 export const needBytes = (m, ctx, { draft = Boolean(m.draft) && process.env.AGENTIC_HELPER !== 'off' } = {}) => filePart(m, m.bytes) + kvBytesPerToken(m) * ctx + (m.slots ?? 1) * ((m.fixedStateBytes ?? 0) + (m.checkpoints ?? 0) * (m.checkpointBytes ?? 0)) + (m.stateBytes ?? 0) + (draft ? draftBytes(m) : 0) + visionBytes(m) + OVERHEAD;
 // The vision add-on, when the model is loaded with it (withVision): its file, whole, and its working space.
 export const visionBytes = (m) => (m?.visionOn && m.vision ? m.vision.bytes + (m.vision.computeBytes ?? 0) : 0);

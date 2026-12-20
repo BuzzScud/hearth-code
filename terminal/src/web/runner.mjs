@@ -1,7 +1,7 @@
-// Chats and runs (Agentic Coder Web). A chat is a list of events in a file of its own; each message
-// on the Mac copy is an Agentic Coder run (`coding -p --loop-events`, started as /loop starts its
+// Chats and runs (hearth code Web). A chat is a list of events in a file of its own; each message
+// on the Mac copy is a hearth code run (`hearth -p --loop-events`, started as /loop starts its
 // runs: app/loops.mjs startRun) in the user's own folder, with:
-//   - its own Agentic Coder home (memory, settings, trust) under the user's folder, never the owner's;
+//   - its own hearth code home (memory, settings, trust) under the user's folder, never the owner's;
 //   - its model requests sent to this server's gateway with a one-time token (AGENTIC_REMOTE_KEY);
 //   - the calculator through this server's /mcp/run/<token>, allowed without asking;
 //   - Accept edits (edits in the folder go through, every command asks in the browser), the folder
@@ -24,8 +24,8 @@ const TEXT_EXT = new Set(['', '.md', '.txt', '.js', '.mjs', '.cjs', '.jsx', '.ts
 // Words that ask for the whole folder at once ("read the whole project", "every file").
 const WHOLE = /\b(whole|entire|every|all (of )?the|all) (project|repo|repository|codebase|folder|monorepo|files?|code)\b|\bmonorepo\b|\bevery file\b/i;
 export const newId = (p) => `${p}_${randomBytes(9).toString('base64url')}`;
-// The command that runs Agentic Coder itself: the installed app is its own program; from the repo,
-// Bun with cli.jsx (whatever started this server: coding web, the container's main.mjs, a test).
+// The command that runs hearth code itself: the installed app is its own program; from the repo,
+// Bun with cli.jsx (whatever started this server: hearth web, the container's main.mjs, a test).
 export const agenticCommand = () => (import.meta.dir.startsWith('/$bunfs') ? [process.execPath] : [process.execPath, join(import.meta.dir, '..', 'cli.jsx')]);
 
 const clip = (s, n) => (String(s ?? '').length > n ? `${String(s).slice(0, n - 1)}…` : String(s ?? ''));
@@ -221,7 +221,7 @@ export class Runner {
     live.timers.push(setTimeout(() => { this.append(chat, { t: 'note', text: `The run reached its ${s.limits.runMins}-minute limit and was stopped.` }); child.kill({ wait: true }); }, s.limits.runMins * 60_000));
   }
 
-  // The user's own Agentic Coder home for a run: the gateway as its Ollama service, the calculator
+  // The user's own hearth code home for a run: the gateway as its Ollama service, the calculator
   // allowed, their folder trusted, no web reading unless the admin allows it.
   prepareHome(d, { model, token }) {
     const s = this.settings();

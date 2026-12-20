@@ -1,8 +1,8 @@
-// "Update available" in the lower right, as in Claude Code: while Agentic Coder runs,
+// "Update available" in the lower right, as in Claude Code: while hearth code runs,
 // it looks at its own repo every 20 s. The app is built from GitHub's main only (main, always: the owner's
 // pick, 18 Oct 2026; terminal/app/agentic-coder-launcher.sh): when GitHub's main has code of the app's that
 // this app was not built from (AGENTIC_BUILT_COMMIT), a restart would run something new, and the badge says
-// so. /update restarts Agentic Coder through the launcher (which builds that main first) and picks the
+// so. /update restarts hearth code through the launcher (which builds that main first) and picks the
 // conversation back up. A change in the folder is in the app only once it is pushed to main.
 // GitHub is asked too (git fetch, 30 s after the start, then every 5 min, and
 // at each /update), so a push from anywhere else shows up as well.
@@ -23,7 +23,7 @@ const FETCH_FIRST_MS = 30_000;
 
 // Every git call runs without a terminal: in its own session, so neither git
 // nor ssh can open /dev/tty to ask for a password or a host key (a prompt fails
-// instead of taking over Agentic Coder's screen and keys), with every prompt turned
+// instead of taking over hearth code's screen and keys), with every prompt turned
 // off by env too and TLS checks that settings cannot switch off. A time limit
 // stops git and whatever it started (the https helper); output is capped.
 function gitEnv() {
@@ -53,17 +53,17 @@ const changed = async (repo, from, to) => ((await git(repo, ['diff', '--name-onl
 
 
 // When the running code was built: the app file's time at start (another
-// `coding` may replace the file later), or now when run from the source.
+// `hearth` may replace the file later), or now when run from the source.
 function builtAt() {
   try { if (!/(^|\/)bun$/.test(process.execPath)) return statSync(process.execPath).mtimeMs; } catch {}
   return Date.now();
 }
 
-// What the coding command builds the app from (the launcher's main_ref): GitHub's main as this Mac last
+// What the hearth command builds the app from (the launcher's main_ref): GitHub's main as this Mac last
 // fetched it; a repo with no GitHub, its own main.
 export const mainRef = async (repo) => (await rev(repo, 'refs/remotes/origin/main')) ?? rev(repo, 'refs/heads/main');
 
-// One look. `start` = { main } as it was when Agentic Coder started; `built` = when the running code was
+// One look. `start` = { main } as it was when hearth code started; `built` = when the running code was
 // built; `commit` = the commit of main it was built from (the launcher passes AGENTIC_BUILT_COMMIT).
 // Returns the badge's state or null.
 export async function checkUpdate(repo, start, built, commit = process.env.AGENTIC_BUILT_COMMIT) {
@@ -115,11 +115,11 @@ export async function notOnMain(repo, files = null) {
   return cands.filter((f) => onMain.get(f) !== have.get(f));
 }
 
-// What a Mac's app is, put against GitHub's main as this Mac last fetched it (coding status, /jumptomac,
-// coding sessions <mac>): the commit of main it was built from (agentic-coder.commit, which a door hands
+// What a Mac's app is, put against GitHub's main as this Mac last fetched it (hearth status, /jumptomac,
+// hearth sessions <mac>): the commit of main it was built from (agentic-coder.commit, which a door hands
 // over). No commit: an app from before 18 Oct 2026, which kept none.
 export async function versionText(commit, repo = findRepo()) {
-  if (!commit) return 'an older Agentic Coder (no version)';
+  if (!commit) return 'an older hearth code (no version)';
   const short = commit.slice(0, 7);
   const main = repo ? await mainRef(repo) : null;
   if (!main) return `main at ${short}`;
@@ -169,7 +169,7 @@ export async function fetchMain(repo, timeout = 20_000) {
 export const plain = (text) => String(text ?? '').split('\n').map((l) => l.replace(/^(fatal|error): /, '').replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim()).find(Boolean)?.slice(0, 200) ?? '';
 export const msEnv = (name, dflt) => { const v = process.env[`AGENTIC_${name}`]; return v === undefined || v === '' ? dflt : Number(v) || 0; };
 
-// The `coding` command keeps itself current (10 Oct 2026). The launcher only replaced itself when a pull at
+// The `hearth` command keeps itself current (10 Oct 2026). The launcher only replaced itself when a pull at
 // its own start brought a change to it; one that came in by /update, or a launcher installed before 9 Oct
 // (which never replaced itself), stayed old for ever, and that Mac needed `bun run install-cli` by hand.
 // Now the app, at each start and each /update restart, puts main's launcher in its place when they differ:
@@ -257,7 +257,7 @@ export const canRestart = () => Boolean(process.env.AGENTIC_RESTART_FILE);
 export const folderArgs = (cwd, startCwd) => (cwd && cwd !== startCwd ? ['--folder', cwd] : []);
 export const withStartFolder = (args, opts) => (!args.includes('--folder') && (opts.picked || opts.folder) ? ['--folder', opts.cwd, ...args] : args);
 // Written fresh ('wx': a file or link someone put in its place is removed, not
-// followed or reused), readable by you only. If it cannot be written, Agentic Coder
+// followed or reused), readable by you only. If it cannot be written, hearth code
 // ends normally instead (code 0), so the launcher does not restart it.
 export function leaveRestart(args) {
   const file = process.env.AGENTIC_RESTART_FILE;
@@ -265,7 +265,7 @@ export function leaveRestart(args) {
     try { unlinkSync(file); } catch {}
     writeFileSync(file, args.map((a) => `${String(a).replace(/[\r\n]/g, ' ')}\n`).join(''), { flag: 'wx', mode: 0o600 });
   } catch (e) {
-    process.stderr.write(`\x1b[33m  Could not restart (${plain(e.message)}). Start coding again to use the update.\x1b[0m\n`);
+    process.stderr.write(`\x1b[33m  Could not restart (${plain(e.message)}). Start hearth again to use the update.\x1b[0m\n`);
     process.exit(0);
   }
 }

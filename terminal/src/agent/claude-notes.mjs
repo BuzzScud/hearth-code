@@ -1,15 +1,15 @@
 // Claude's notes: what Claude Code has written down about your work over
-// many conversations (its memory folder), as a second place Agentic Coder's memory
+// many conversations (its memory folder), as a second place hearth code's memory
 // looks. There are hundreds of them, far more than the model can hold, so
 // they come the way saved facts do (recall.mjs): up to four that fit a
 // request, found by meaning, cut to the part that fits, written into the
 // request itself.
 //   read where they are   every time, so a note written today is there today
-//   never changed         Agentic Coder's own numbers for them are kept in its own
+//   never changed         hearth code's own numbers for them are kept in its own
 //                         folder (~/.agentic-coder/claude-notes), not beside them
 //   sign-ins, servers     a note about them is left out whole; in a note that
 //   and secrets           is kept, a line that holds one is left out
-//   written for Claude    the model is told so: a note may name tools Agentic Coder
+//   written for Claude    the model is told so: a note may name tools hearth code
 //                         does not have, and may be out of date
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -38,7 +38,7 @@ export const CUT = 0.6;
 export const NEAR = 0.5;
 export const WORDS = 9.5;
 export const MARGIN = 0.04;
-// A note about the project Agentic Coder is working in counts as a little closer,
+// A note about the project hearth code is working in counts as a little closer,
 // and so does a note on how the user likes things done: it holds for every
 // project, where a note about one design round holds for that round.
 const HERE = 0.02;
@@ -209,7 +209,7 @@ const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] 
 // (written, in Claude's memory, to decide exactly this).
 export const wording = (n) => `${n.title ? `${n.title}. ` : ''}${n.name.replace(/-/g, ' ')}: ${holdsSecret(n.description) ? '' : n.description}`.slice(0, 1200);
 
-// Where Agentic Coder keeps its own numbers for the notes (never beside the notes).
+// Where hearth code keeps its own numbers for the notes (never beside the notes).
 const notesStore = () => process.env.AGENTIC_CLAUDE_STORE ?? join(process.env.AGENTIC_HOME ?? HOME, 'claude-notes');
 let held = null; // the numbers as last read: { file, model, kept, vec }
 async function vectorsFor(notes, embedder, signal, store = notesStore()) {
@@ -251,7 +251,7 @@ function byWords(text, notes) {
   }));
 }
 
-// The folders Agentic Coder is working in, by name: ~/Desktop/MAIN2026/desks/chart
+// The folders hearth code is working in, by name: ~/Desktop/MAIN2026/desks/chart
 // gives main2026 and chart. A name any project could have says nothing.
 const ANY_PROJECT = new Set(['project', 'projects', 'desktop', 'documents', 'downloads', 'users', 'home', 'code', 'work', 'worktrees', 'repo', 'repos', 'src', 'app', 'apps', 'site', 'web', 'main', 'test', 'tests', 'desk', 'desks', 'private', 'folders', 'var', 'tmp', 'temp']);
 const THROWAWAY = /^\/(private\/)?(tmp|var\/folders)\//;
@@ -268,7 +268,7 @@ export function foldersOf(cwd, home = homedir()) {
 // 'none' (no folder, or nothing in it).
 //   kind   how the request was sorted. For work on the code here (fix,
 //          change, rename) a note about ANOTHER project of the user's does
-//          not come along: notes about Agentic Coder's own practice tasks fitted
+//          not come along: notes about hearth code's own practice tasks fitted
 //          "the tests fail, fix them" in every project (28 Sep 2026). Notes
 //          on how the user likes things done and on how something is done
 //          on this Mac hold everywhere.

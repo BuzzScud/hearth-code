@@ -1,5 +1,5 @@
 // Started in the home folder: a general question is answered and the turn ends; a named project is not offered —
-// Agentic Coder stays in the home folder (17 Dec 2026: never ask "Work in …?", never move).
+// hearth code stays in the home folder (17 Dec 2026: never ask "Work in …?", never move).
 // home-flow.mjs runs in its own process with HOME set to a pretend home folder.
 import { test, expect } from 'bun:test';
 import { mkdtempSync } from 'node:fs';

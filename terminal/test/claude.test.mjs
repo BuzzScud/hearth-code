@@ -44,7 +44,7 @@ test('what each model takes: Opus 5.5 always thinks and binds its thinking; Haik
 
 test('the request: system hoisted, tool calls and results paired (results first), no sampling, effort from Effort, thinking bound, fallbacks, cached', () => {
   const messages = [
-    { role: 'system', content: 'You are Agentic Coder.' },
+    { role: 'system', content: 'You are hearth code.' },
     { role: 'user', content: 'what is in a.txt?' },
     { role: 'assistant', content: 'Let me look.', tool_calls: [{ id: 'toolu_1', type: 'function', function: { name: 'Read', arguments: '{"path":"a.txt"}' } }] },
     { role: 'tool', tool_call_id: 'toolu_1', content: 'hello' },
@@ -53,7 +53,7 @@ test('the request: system hoisted, tool calls and results paired (results first)
     { role: 'assistant', content: '', tool_calls: [{ id: 'toolu_2', type: 'function', function: { name: 'Read', arguments: 'not json' } }] },
   ];
   const p = claudeParams({ model: 'claude-opus-5-5', messages, tools: TOOLS, thinking: false, maxTokens: 500 });
-  expect(p.system).toBe('You are Agentic Coder.');
+  expect(p.system).toBe('You are hearth code.');
   expect(p.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'user', 'assistant', 'user']);
   expect(p.messages[1].content).toEqual([{ type: 'text', text: 'Let me look.' }, { type: 'tool_use', id: 'toolu_1', name: 'Read', input: { path: 'a.txt' } }]);
   expect(p.messages[2].content).toEqual([{ type: 'tool_result', tool_use_id: 'toolu_1', content: 'hello' }, { type: 'text', text: 'and b?' }]);

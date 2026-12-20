@@ -1,16 +1,16 @@
 # Fixing a bug
 
-Agentic Coder follows this file. It is the only copy: change it here and Agentic Coder changes (the `coding`
+hearth code follows this file. It is the only copy: change it here and hearth code changes (the `hearth`
 command's app once the change is on GitHub's main).
 
-- **Every time** goes into Agentic Coder's instructions for every request.
-- When a request is about a bug, Agentic Coder sorts it into one of the kinds below by its
+- **Every time** goes into hearth code's instructions for every request.
+- When a request is about a bug, hearth code sorts it into one of the kinds below by its
   **Words**, and that kind's steps go with the request.
-- **Tests see it: no** means the project's whole test suite can't show that kind of bug. Agentic Coder's
+- **Tests see it: no** means the project's whole test suite can't show that kind of bug. hearth code's
   fix mode then skips the suite and works step by step, unless the request names a check, or
-  the main tool is a browser check and the project has a browser: then Agentic Coder makes the check first.
+  the main tool is a browser check and the project has a browser: then hearth code makes the check first.
 - **Runs of the check** is how many runs in a row the named check must pass.
-- Agentic Coder is built from GitHub's main with this file inside it: an edit is in the app once it is pushed
+- hearth code is built from GitHub's main with this file inside it: an edit is in the app once it is pushed
   (then /update).
 
 ## Every time

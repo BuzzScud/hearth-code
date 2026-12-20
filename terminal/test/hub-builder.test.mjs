@@ -32,14 +32,14 @@ test('the Test builder is a window over the hub, not a tab, and serves one page 
   expect(page0).not.toContain('data-tab="builder"');
   expect(page0).toContain('<div id="bm" role="dialog" aria-modal="true" aria-label="Test builder">');
   expect(page0).toContain('<iframe id="bframe" title="Test builder"></iframe>');
-  // ?tab=builder (coding hub builder) is the Arena with the window open over it.
+  // ?tab=builder (hearth hub builder) is the Arena with the window open over it.
   expect(page0).toContain("builder: 'arena'");
   expect(page0).toContain('if (builderAsk) openBuilder(builderAsk);');
   const r = await fetch(`${H}/builder`);
   expect([r.status, r.headers.get('content-type')]).toEqual([200, 'text/html; charset=utf-8']);
   const page = await r.text();
   expect(page).toContain('<meta charset="utf-8">');
-  expect(page).toContain('<title>Agentic Coder test builder</title>');
+  expect(page).toContain('<title>hearth code test builder</title>');
   expect(page).not.toMatch(/(?:src|href)="https?:/);
   expect(page).not.toMatch(/url\(\s*['"]?https?:/);
   // The page's parts: your tests by level, the paste box, the trash, the editor's buttons.

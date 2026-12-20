@@ -1,4 +1,4 @@
-// The rename from Bonsai Code to Agentic Coder: since 3 Oct 2026 the old names are no longer read
+// The rename from Bonsai Code to hearth code: since 3 Oct 2026 the old names are no longer read
 // (the owner's pick in the clean-up plan of 30 Sep): a BONSAI_* switch, the old state-folder switch
 // and folder, and a .bonsai/ project folder do nothing, and the new names work as before.
 import { test, expect } from 'bun:test';
@@ -47,5 +47,5 @@ test('the nightly review is scheduled under the new job name and the new switch,
   expect(p).toContain('<key>AGENTIC_NO_UPDATE</key>');
   expect(p.toLowerCase()).not.toContain('bonsai');
   // With no app there, it says so in the new name and touches nothing (no scheduler call).
-  expect(() => install({ bin: '/nonexistent/agentic-coder' })).toThrow('the Agentic Coder app is not installed');
+  expect(() => install({ bin: '/nonexistent/agentic-coder' })).toThrow('the hearth code app is not installed');
 });

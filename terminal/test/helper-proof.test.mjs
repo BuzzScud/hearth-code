@@ -27,7 +27,7 @@ test('the lines it cites, read from the files; a cite a few lines off shown wher
     'src/app/profiles.mjs:5  export function helpersTo(data, model) {  (cited as line 4)',
   ]);
   const block = proofBlock(c);
-  expect(block).toContain('read from the files by Agentic Coder just now');
+  expect(block).toContain('read from the files by hearth code just now');
   expect(block).toContain('  src/app/panel.mjs:3  export const KEEP_DONE_MS = 6000;');
   expect(block).not.toContain('Not confirmed');
 });

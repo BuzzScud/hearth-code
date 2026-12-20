@@ -18,7 +18,7 @@ export function tailscaleName() {
   return hostname().split('.')[0].toLowerCase();
 }
 const TAILSCALE = ['/Applications/Tailscale.app/Contents/MacOS/Tailscale', 'tailscale'];
-// The Tailscale name of the Mac at an address (what coding attach takes), else the address.
+// The Tailscale name of the Mac at an address (what hearth attach takes), else the address.
 // Asked without stopping the door: other windows are served meanwhile.
 export function tailscalePeer(addr, { bins = TAILSCALE } = {}) {
   const tryBin = (bin) => new Promise((done) => {
@@ -55,7 +55,7 @@ function tailscaleStatus({ bins = TAILSCALE } = {}) {
   return (async () => { for (const b of bins) { const st = await tryBin(b); if (st) return st; } return null; })();
 }
 // The other Macs on this Tailscale network, for /jumptomac's box: { self, macs: [{ name, online, lastSeen }] },
-// each by the name coding attach takes (its Tailscale name); null when Tailscale does not answer.
+// each by the name hearth attach takes (its Tailscale name); null when Tailscale does not answer.
 export async function tailscaleMacs(opts) {
   const st = await tailscaleStatus(opts);
   if (!st) return null;

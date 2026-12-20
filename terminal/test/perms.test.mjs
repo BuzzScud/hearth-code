@@ -140,7 +140,7 @@ test('a trusted folder can be forgotten by number; its rules stop applying until
   const list = trustedFolders();
   const n = list.findIndex((f) => f.path.endsWith('proj')) + 1;
   const r = say(proj, `forget ${n}`);
-  expect(r.text).toMatch(/Forgot .*proj: the safety check asks again the next time Agentic Coder starts there\. This window keeps working until you leave it\./);
+  expect(r.text).toMatch(/Forgot .*proj: the safety check asks again the next time hearth code starts there\. This window keeps working until you leave it\./);
   expect(store.rulesFor(proj).allow).toEqual([]);
   saveTrust(proj);
   expect(store.rulesFor(proj).allow).toEqual(['npm test']);          // trusted again: they are back

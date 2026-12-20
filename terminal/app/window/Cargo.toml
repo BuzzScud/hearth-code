@@ -1,4 +1,4 @@
-# Agentic Coder's window (12 Oct 2026, the owner's pick: its own Mac window, built with Tauri, in
+# hearth code's window (12 Oct 2026, the owner's pick: its own Mac window, built with Tauri, in
 # place of the terminal). A thin shell: it opens one window on the page the window server serves
 # (terminal/src/window/), which runs the real app and draws it in design 2. No logic lives here.
 [package]

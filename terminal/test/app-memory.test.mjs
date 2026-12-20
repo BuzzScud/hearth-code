@@ -11,7 +11,7 @@ import { T, setup, quit } from './app-setup.mjs';
 import { applyChanges, readFacts } from '../src/agent/facts.mjs';
 
 const memories = (base, cwd) => ({ you: join(base, 'memory-about-you'), project: join(cwd, '.agentic', 'memory') });
-const isSave = (json) => JSON.stringify(json.messages?.[0] ?? '').includes("You keep Agentic Coder's memory");
+const isSave = (json) => JSON.stringify(json.messages?.[0] ?? '').includes("You keep hearth code's memory");
 
 test('facts come back with the request that fits them; /memory shows both memories; /memory undo takes the last save back', async () => {
   const { cwd, env, base } = setup();

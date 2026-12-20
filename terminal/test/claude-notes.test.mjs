@@ -105,7 +105,7 @@ test('by meaning: the note that fits comes back, nothing for a request about som
   const r = await recallClaude('/tmp/somewhere', 'turn this html report into a pdf', { embedder, dir, store: keep });
   expect(r).toMatchObject({ how: 'meaning', of: 4 });
   expect(r.notes[0].part).not.toContain('sk-abc');
-  // Agentic Coder's numbers are kept in its own folder; Claude's folder is as it was, to the byte and the second.
+  // hearth code's numbers are kept in its own folder; Claude's folder is as it was, to the byte and the second.
   expect(existsSync(join(keep, 'vectors.json'))).toBe(true);
   expect(snapshot(dir)).toBe(before);
   // The notes' numbers were worked out once, then only the request's.
@@ -186,7 +186,7 @@ test('the thirteen lines on how the user likes things done are saved once, alway
   const first = openMemory(repo, { home, today: '2026-09-28', rules: CLAUDE_RULES });
   expect(first.rules.length).toBe(13);
   const { you } = memoryDirs(repo, home);
-  expect(readFacts(you).filter((f) => f.always).length).toBe(15); // with the two rules the user gave Agentic Coder directly
+  expect(readFacts(you).filter((f) => f.always).length).toBe(15); // with the two rules the user gave hearth code directly
   // A line the user removed does not come back at the next start.
   const gone = readFacts(you).find((f) => f.text.startsWith('Explain simply'));
   applyChanges(you, { retire: [{ id: gone.id, reason: 'removed by the user' }] });

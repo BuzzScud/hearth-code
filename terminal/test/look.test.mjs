@@ -94,7 +94,7 @@ test('once the minimum has passed the answer stands; Low (auto) never waits; nor
     expect(notes.some((n) => n.includes('asked it to look further'))).toBe(false);
     expect(a.messages.at(-1).content).toBe('It adds them.');
     setSystemTime();
-    // a bare Agent does not look first; the app and coding -p set the row from /effort
+    // a bare Agent does not look first; the app and hearth -p set the row from /effort
     expect(agentFor(fake.url, cwd, { thinking: true, effort: 'high' }).look).toBe('off');
     // auto on Low (thinking off): no note with the request, no wait
     const low = agentFor(fake.url, cwd, { thinking: false });

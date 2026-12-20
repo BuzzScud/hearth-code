@@ -1,4 +1,4 @@
-// A user's own folder (Agentic Coder Web, the Mac copy): list, read, upload (a .zip is unpacked),
+// A user's own folder (hearth code Web, the Mac copy): list, read, upload (a .zip is unpacked),
 // download one file or all of it as a .zip, delete. Every path is checked to stay inside the
 // folder, links included: nothing here reads or writes outside it.
 import { existsSync, mkdirSync, readdirSync, realpathSync, statSync, rmSync, lstatSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { spawn, spawnSync } from 'node:child_process';
 const MAX_LIST = 3000;
 export const MAX_UPLOAD = 200 * 1024 * 1024;
 const SHOW_MAX = 512 * 1024;
-// Agentic Coder's own notes in a folder are listed but not offered as plain files.
+// hearth code's own notes in a folder are listed but not offered as plain files.
 const HIDDEN = new Set(['.git', 'node_modules', '.DS_Store']);
 
 // The real path of `rel` inside `root`, or an Error saying why not. `make`: the parent may not exist yet.

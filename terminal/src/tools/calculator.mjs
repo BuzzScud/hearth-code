@@ -1,5 +1,5 @@
 // The user's calculator (the Thesis web API, 8 Oct 2026) as tools for the web backend
-// (terminal/src/web/) and, through its /mcp, for Agentic Coder itself. Its address is the
+// (terminal/src/web/) and, through its /mcp, for hearth code itself. Its address is the
 // user's own and is never written here (the repo is public): the web settings' calc row, or
 // AGENTIC_CALC_URL.
 //

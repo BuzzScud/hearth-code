@@ -1,7 +1,7 @@
 // The remote check (▶ Run a test → Remote check, `/test remote`): /remote and
 // `coding serve` end to end with the real model, both on this Mac. `coding serve
 // --local` starts the model behind a new key in a throwaway home (its engine and
-// model files are the ones in ~/.agentic-coder, linked); Agentic Coder, from a
+// model files are the ones in ~/.agentic-coder, linked); hearth code, from a
 // second throwaway home, uses it as a remote the way /remote does: through the
 // key, as llama.cpp and as an OpenAI-compatible server, for a plain answer and
 // for a task that reads a file. A wrong key must be refused; a window on the
@@ -43,7 +43,7 @@ rebuildIfAsked(options(args), (dir, rows, summary) => writePage(dir, rows, summa
 // Refused while a big model is loaded: serve loads one more copy (one fits at a time).
 const running = spawnSync('ps', ['-axwwo', 'command'], { encoding: 'utf8' }).stdout.split('\n').filter((l) => /^\/\S*llama-server\s/.test(l));
 const big = Object.values(MODELS).filter((m) => running.some((l) => l.includes(`/${m.file} `)));
-if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit Agentic Coder, run coding stop, then try again.`); process.exit(3); }
+if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit hearth code, run coding stop, then try again.`); process.exit(3); }
 for (let i = 0; i < 24 && !contextCheck(model, CTX, { draft: hasDraft(model) }).fits; i++) { if (!i) console.log('waiting for memory to free up (up to 2 minutes)…'); await new Promise((r) => setTimeout(r, 5000)); }
 const fit = contextCheck(model, CTX, { draft: hasDraft(model) });
 if (!fit.fits) { console.error(`refused: ${fit.note}`); process.exit(4); }

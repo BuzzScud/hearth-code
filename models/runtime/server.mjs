@@ -1,6 +1,6 @@
 // Starts and looks after llama-server for one model (on the model's engine): picks a free
 // port, waits until it is healthy, restarts it once if it crashes, and stops
-// it when Agentic Coder exits.
+// it when hearth code exits.
 import { localKeyFile } from './local-key.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync, openSync, closeSync, appendFileSync, statSync, readSync } from 'node:fs';
@@ -71,7 +71,7 @@ if grep -q '"pid":'"$S"'[,}]' "$R" 2>/dev/null; then rm -rf "$U" "$R"; fi`;
 function watch(pid, port, secs) {
   const step = Math.max(1, Math.min(10, Math.floor(secs / 3)));
   // Started through a shell that leaves at once, so the watcher is nobody's
-  // child: it outlives Agentic Coder and Terminal's title does not show its `sleep`.
+  // child: it outlives hearth code and Terminal's title does not show its `sleep`.
   const args = [String(pid), usersDir(port), regFile(port), String(secs), String(step)];
   spawn('/bin/sh', ['-c', '/bin/sh -c "$0" agentic-watch "$@" </dev/null >/dev/null 2>&1 &', WATCH, ...args], { detached: true, stdio: 'ignore' }).unref();
 }
@@ -103,7 +103,7 @@ function alive(pid) {
   try { process.kill(pid, 0); return true; } catch { return false; }
 }
 
-// Servers other Agentic Coder windows started. A server whose window is gone is
+// Servers other hearth code windows started. A server whose window is gone is
 // left over, so it is stopped; one whose window is still open can be shared.
 export function scanServers() {
   mkdirSync(REG_DIR, { recursive: true });
@@ -137,12 +137,12 @@ export function mlxServerScript() {
   return [here, at(process.env.AGENTIC_BUILD), at(process.env.AGENTIC_REPO)].find((p) => p && existsSync(p)) ?? here;
 }
 
-// Whether the model's guessing helper is used: it is on this Mac (coding setup
+// Whether the model's guessing helper is used: it is on this Mac (hearth setup
 // downloads it) and not switched off with AGENTIC_HELPER=off.
 export const hasDraft = (model) => Boolean(model?.draft && process.env.AGENTIC_HELPER !== 'off' && existsSync(draftPath(model)));
 
-// host: where it listens ('127.0.0.1', this Mac only; `coding serve` opens it wider, serve.mjs).
-// key: this Mac's own key for the server (local-key.mjs); `coding serve` passes its own instead.
+// host: where it listens ('127.0.0.1', this Mac only; `hearth serve` opens it wider, serve.mjs).
+// key: this Mac's own key for the server (local-key.mjs); `hearth serve` passes its own instead.
 export function serverArgs(model, { ctx, port, draft = false, host = '127.0.0.1', key = true, available } = {}) {
   const keyArgs = key ? ['--api-key-file', localKeyFile()] : [];
   // A model that only compares meanings: the engine's embedding mode, one
@@ -231,16 +231,16 @@ export class ModelServer extends EventEmitter {
   // using it is gone (see LINGER_SECS); 0 stops it with this process.
   // helper: false starts without the guessing helper even when its file is
   // there (chooseContext turns it off at High effort when memory is short).
-  // listen: `coding serve` (serve.mjs): { host, port, args } — the address it
+  // listen: `hearth serve` (serve.mjs): { host, port, args } — the address it
   // opens, its fixed port, and the key and https flags. Never shared from here.
   async start({ ctx, share = true, lingerSecs = this.lingerSecs ?? 0, helper, listen = null } = {}) {
     this.lingerSecs = lingerSecs;
     const bin = serverBinOf(this.model);
-    const run = `coding setup${this.model.id && this.model.id !== DEFAULT_MODEL ? ` --model ${this.model.id}` : ''}`;
+    const run = `hearth setup${this.model.id && this.model.id !== DEFAULT_MODEL ? ` --model ${this.model.id}` : ''}`;
     if (!existsSync(bin)) throw new Error(`The model server (${engineOf(this.model).tag}) is missing at ${bin}. Run: ${run}`);
     if (!existsSync(modelPath(this.model))) throw new Error(`The model file is missing at ${modelPath(this.model)}. Run: ${run}`);
     const live = scanServers();
-    // One `coding serve` runs over https is not shared (its certificate names another host).
+    // One `hearth serve` runs over https is not shared (its certificate names another host).
     // A picture needs the vision add-on: a server kept loaded without it is not shared.
     const same = share && !listen && live.find((e) => e.model === this.model.file && !e.serve?.https && (!this.model.visionOn || e.vision));
     if (same) {
@@ -248,8 +248,8 @@ export class ModelServer extends EventEmitter {
         const r = await fetch(`http://127.0.0.1:${same.port}/health`);
         if (r.ok) {
           Object.assign(this, { port: same.port, ctx: same.ctx, shared: same, child: null, draft: Boolean(same.draft), vision: Boolean(same.vision) });
-          // `coding serve` running here: this window uses it too, with its key.
-          if (same.serve?.keyFile) { try { setEndpoint(this.url, { kind: 'llama', key: readFileSync(same.serve.keyFile, 'utf8').split('\n')[0].trim(), label: 'coding serve' }); } catch {} }
+          // `hearth serve` running here: this window uses it too, with its key.
+          if (same.serve?.keyFile) { try { setEndpoint(this.url, { kind: 'llama', key: readFileSync(same.serve.keyFile, 'utf8').split('\n')[0].trim(), label: 'hearth serve' }); } catch {} }
           // idle: kept loaded from an earlier start, no other window on it now.
           const idle = Boolean(same.linger) && !(same.users ?? []).some((p) => p !== process.pid);
           if (same.linger) addUser(same.port);
@@ -275,7 +275,7 @@ export class ModelServer extends EventEmitter {
     // The port is looked at, then the server is started on it: another window (or test) starting in
     // that same moment looked too, saw it free, and one of the two servers finds it taken and exits
     // while loading (3 Oct 2026). Then this one moves to the next free port, a few times at most; the
-    // exit of that first try is not a crash, and nothing is said of it. coding serve's port is the one
+    // exit of that first try is not a crash, and nothing is said of it. hearth serve's port is the one
     // it was given, so there the start fails as before.
     for (let tries = 0; ; tries++) {
       try { return await this.startOn(port, { ctx, lingerSecs, draft, listen, bin, logPath }); } catch (e) {
@@ -398,7 +398,7 @@ export function stopServer(e) {
   dropRegistration(e.port, e.pid);
 }
 
-// `coding stop`: stops servers kept loaded that no open window is using.
+// `hearth stop`: stops servers kept loaded that no open window is using.
 export function stopIdleServers() {
   const out = { stopped: [], inUse: [] };
   for (const e of scanServers()) {
@@ -412,7 +412,7 @@ export function stopIdleServers() {
 
 // Other copies of this model's file already loaded, apart from the servers app
 // windows keep loaded (those are shared as before): a practice-test run, a
-// speed probe, a `coding -p` run, another program. Two copies of a 7 GB model
+// speed probe, a `hearth -p` run, another program. Two copies of a 7 GB model
 // do not fit side by side on a 16 GB Mac. Each: { pid, port, who, bytes }.
 // psText: `ps -Ao pid=,ppid=,rss=,command=`; live: scanServers() (tests pass their own).
 export function otherCopies(model, { psText = null, live = null } = {}) {
@@ -444,19 +444,19 @@ function programOf(cmd) {
   const i = words.findIndex((w, k) => k > 0 && !w.startsWith('-'));
   return { prog, path: i > 0 ? words[i] : '', script: i > 0 ? words[i].split('/').pop() : '', args: i > 0 ? words.slice(i + 1) : [] };
 }
-// Agentic Coder itself: its command, its built app, or its cli.jsx run by bun.
+// hearth code itself: its command, its built app, or its cli.jsx run by bun.
 const isCoding = ({ prog, script }) => /^(coding|agentic-coder)$/.test(prog) || script === 'cli.jsx';
 
 // Who a server belongs to, from the programs above it. Each by its own program, not by words anywhere in its line
-// (18 Nov 2026, the audit: a shell whose line held "agentic" and "mkdir -p" was taken for a coding -p run).
+// (18 Nov 2026, the audit: a shell whose line held "agentic" and "mkdir -p" was taken for a hearth -p run).
 function whoStarted(r, byPid) {
   for (let p = byPid.get(r.ppid), i = 0; p && i < 8; p = byPid.get(p.ppid), i++) {
     const own = programOf(p.cmd);
     if (/evals\/bench\//.test(own.path)) return 'a practice-test run';
     if (/evals\/battle\//.test(own.path)) return 'a battle (Gemma vs Qwen)';
     if (/probe|speed|compare/i.test(own.path.split('/').pop())) return 'a speed test';
-    if (isCoding(own) && own.args.some((a) => a === '-p' || a === '--print')) return 'a coding -p run';
-    if (isCoding(own) && own.args[0] === 'serve') return 'coding serve (for another machine)';
+    if (isCoding(own) && own.args.some((a) => a === '-p' || a === '--print')) return 'a hearth -p run';
+    if (isCoding(own) && own.args[0] === 'serve') return 'hearth serve (for another machine)';
   }
   return /probe/i.test(r.cmd) ? 'a speed test' : 'another program';
 }

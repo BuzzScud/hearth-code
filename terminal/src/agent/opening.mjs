@@ -10,7 +10,7 @@
 // Not in the home folder (it is not a project: only the memory there), not for a helper (its task is
 // part of the parent's). AGENTIC_OPENING=off leaves it out.
 // Whose machine it is decides the memory (3 Oct 2026): facts about the user go in full only to the
-// owner's own other computer (model.remote.mine: coding serve at a private address or over SSH); any
+// owner's own other computer (model.remote.mine: hearth serve at a private address or over SSH); any
 // other service gets the project's facts in full and none about the user (the prompt's short lines are
 // as before). settings.json "memoryToRemote" (/remote's Memory sent row): mine (the default) · all · none.
 import { readdirSync, statSync, readFileSync } from 'node:fs';
@@ -148,7 +148,7 @@ export function openingRead(cwd, { memory = null, home = homedir(), you = true, 
   // Nothing to say (no memory, not a git repository, an empty folder): no step.
   if (!parts.length) return null;
   const command = commands.join('; ');
-  const body = `Agentic Coder read these for you before your first step; nothing has changed since, so do not read them again.\n\n${parts.join('\n\n')}`;
+  const body = `hearth code read these for you before your first step; nothing has changed since, so do not read them again.\n\n${parts.join('\n\n')}`;
   // The call it goes in as: a List of the project; in the home folder (no project, only the memory and
   // the notes map) a Read of the memory's index, not a List of the home folder whose answer lists
   // nothing (15 Oct 2026, on the Claude API in the home folder).

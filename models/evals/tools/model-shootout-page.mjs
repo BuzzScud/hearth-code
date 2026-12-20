@@ -177,7 +177,7 @@ tr.head .unit{margin-left:14px}td .sub{padding-left:28px;display:inline-block}
 .said{min-width:0}.said tr,.said td{display:block}.said .who{width:auto;padding-bottom:2px}.said td+td{border-top:0;padding-top:4px}}
 .fine{margin-top:22px;color:var(--muted);font-size:13px;line-height:1.85;max-width:900px}.fine p{margin:0}
 </style></head><body><div class="wrap">
-<header class="mast"><div class="brand"><span class="logo"><svg viewBox="0 0 26 26" fill="none"><path d="M5 7l7 6-7 6M14 20h8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Agentic Coder Bench</div><div class="date">${esc(day)}</div></header>
+<header class="mast"><div class="brand"><span class="logo"><svg viewBox="0 0 26 26" fill="none"><path d="M5 7l7 6-7 6M14 20h8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>hearth code Bench</div><div class="date">${esc(day)}</div></header>
 <h1>${title ? esc(title) : `One hard task: ${ranked.length} big models, one harness change`}</h1>
 <p class="lede">Parts of the hidden check passed, time and tokens on task ${esc(task)}, ${runs > 1 ? `${runs} runs` : 'one run'} each on the shared service${lean ? ", on the lean harness (none of the app's checks)" : ''}.</p>
 <div class="legend">${ranked.map((r, i) => `<span>${swatch(i)}${esc(nameOf(r))}${sizes[r.model] ? ` <i>· ${(sizes[r.model] / 1e9).toFixed(0)} GB</i>` : ''}</span>`).join('')}</div>
@@ -194,8 +194,8 @@ ${earlier.length ? `<div class="cap">Table 3&nbsp; | &nbsp;<b>The first try${ear
 <div class="fine">
 <p>${runs > 1 ? `${runs} runs a model: its dot is the mean, its bar the lowest and highest, and a part's cell says in how many runs it passed. Time and tokens are means.` : 'One run each, so the numbers carry no error bars: a second run of the same model can pass a part this one missed, or miss one it passed.'}</p>
 ${TASK_ABOUT[String(task).split('-')[0]] ? `<p>The task: ${esc(TASK_ABOUT[String(task).split('-')[0]])}.</p>` : ''}
-<p>Every model ran in Agentic Coder's big-model mode with thinking asked for (a model without it ran without), with a ${Math.round(ctxAll / 1024)}k context unless the Context row says less (a model the service had no room for at that size ran at the most it had room for), ${limitMin} minutes at most, one at a time on one shared Ollama service; each was loaded for its run and let go after, unless it was loaded already.</p>
-<p>Put back: when its own test run fails at the end, Agentic Coder puts the message's changes back. Here they stayed so the hidden check could score part of the work; the row says where the app would have put it back.</p>
+<p>Every model ran in hearth code's big-model mode with thinking asked for (a model without it ran without), with a ${Math.round(ctxAll / 1024)}k context unless the Context row says less (a model the service had no room for at that size ran at the most it had room for), ${limitMin} minutes at most, one at a time on one shared Ollama service; each was loaded for its run and let go after, unless it was loaded already.</p>
+<p>Put back: when its own test run fails at the end, hearth code puts the message's changes back. Here they stayed so the hidden check could score part of the work; the row says where the app would have put it back.</p>
 <p>Told the truth: the final answer read against the check; "no" when it says the tests pass or the work is done while parts failed; "partly" when what it says is true of its own tests but it calls the work done while parts the issue asked for fail. Hover a ✗ for why the part failed. Tokens are as the service counted them.</p>
 ${missed.map((r) => `<p>${esc(nameOf(r))} did not run: ${esc(r.why)}.</p>`).join('')}
 </div></div></body></html>`;

@@ -1,9 +1,9 @@
-// Agentic Coder Web's settings and folders (8 Oct 2026). Everything lives in the web home:
+// hearth code Web's settings and folders (8 Oct 2026). Everything lives in the web home:
 //   ~/.agentic-coder/web/            (AGENTIC_WEB_HOME names another: the container's /data)
 //     settings.json                  the admin page's Settings (mode 0600: it holds the calculator login)
 //     web.sqlite                     users, sign-ins, invites, API keys, chats, runs, usage
 //     users/<id>/work                a user's own folder (the Mac copy's runs work here)
-//     users/<id>/home                that user's Agentic Coder home (memory, settings, trust) for their runs
+//     users/<id>/home                that user's hearth code home (memory, settings, trust) for their runs
 //     users/<id>/chats/<chat>.jsonl  a chat's events; <chat>.transcript.json its conversation
 // The addresses of the user's AI services and calculator are only ever here (the repo is public).
 import { readFileSync, writeFileSync, mkdirSync, renameSync, chmodSync } from 'node:fs';

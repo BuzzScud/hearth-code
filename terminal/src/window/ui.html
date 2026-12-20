@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agentic Coder</title>
+<title>hearth code</title>
 <!-- The window's page (12 Oct 2026, design 2 as picked: the title bar with Chats · New · Remote | Loops | Help, the model
      in the middle, settings, the folder and search on the right; the bot header; the conversation; the live status line;
      the prompt between two lines; one compact row for the mode). It draws what the app sends (bridge.mjs through
@@ -577,7 +577,7 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
   </div>
 </div>
 <div class="shell" id="shell">
-<nav class="rail" id="rail" aria-label="Agentic Coder"></nav>
+<nav class="rail" id="rail" aria-label="hearth code"></nav>
 <div class="mainc" id="mainc">
 <nav class="ctabs" id="ctabs" aria-label="Conversations"></nav>
 <div class="wbrow" id="wbrow"><div id="wb"></div><div id="chatgrip"></div><div class="body" id="body"></div></div>
@@ -618,7 +618,7 @@ window.placeAct = placeAct;
 // ---- the line to the app -----------------------------------------------------------------------------
 let ws = null;
 // The page with no window server behind it (opened as a file, or without its word): nothing will ever draw, so it says
-// how to start Agentic Coder instead of staying an empty frame.
+// how to start hearth code instead of staying an empty frame.
 const ALONE = location.protocol === 'file:' || !T;
 function connect() {
   if (ALONE) { S.alone = true; render(); return; }
@@ -674,7 +674,7 @@ function downBar() {
   if (!S.down) { el?.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'downbar'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99;padding:6px 14px;border-radius:999px;font:13px var(--sans,system-ui);background:var(--warn,#c98a00);color:#111;box-shadow:0 2px 10px rgba(0,0,0,.25)'; document.body.append(el); }
   const left = Math.ceil(((S.retryAt || 0) - Date.now()) / 1000);
-  el.textContent = (S.held.length ? 'Reconnecting… your ' + (S.held.some((m) => m.t === 'act') ? 'answer goes' : 'typing goes') + ' the moment it is back' : 'Reconnecting to Agentic Coder…') + (S.tries > 1 && left > 0 ? ' · trying again in ' + left + ' s' : '');
+  el.textContent = (S.held.length ? 'Reconnecting… your ' + (S.held.some((m) => m.t === 'act') ? 'answer goes' : 'typing goes') + ' the moment it is back' : 'Reconnecting to hearth code…') + (S.tries > 1 && left > 0 ? ' · trying again in ' + left + ' s' : '');
 }
 let screenWanted = null;
 function wantScreen() { const w = !S.last; if (w !== screenWanted) { screenWanted = w; send({ t: 'screen', on: w }); } }
@@ -716,8 +716,8 @@ function pressAll(seq) { moving = moving.then(async () => { for (const k of seq)
 // Nor over a question, a list the app drew (/model, /settings…), the / menu or a full-screen view: the keys would go to
 // it (18 Nov 2026, the UI audit: New over a permission question sent /clear and enter to the question).
 function run(cmd) {
-  if (S.alone) return toast('Opened on its own: type coding in Terminal to start Agentic Coder');
-  if (!S.last) return toast('Agentic Coder is still starting');
+  if (S.alone) return toast('Opened on its own: type coding in Terminal to start hearth code');
+  if (!S.last) return toast('hearth code is still starting');
   if (S.last.perm) return toast('Answer the question first');
   if (S.last.panel || S.last.full) return toast('Close what is open first: esc');
   if (S.last.menu?.items?.length) return toast('Close the / menu first: esc');
@@ -946,7 +946,7 @@ const shownModel = (m) => { const s = String(m ?? '').trim(); for (const [re, n]
 // The model's own name, without the server a remote one carries ("hearth-4.0 · employee.hearth.monster" → "hearth 4.0"):
 // the title-bar button and the menu's head say the model; the menu's second line says where it runs.
 const modelOnly = (n) => { const s = String(n ?? '').split(' · ')[0].trim(); return s ? shownModel(s) : n; };
-function connectedName(st, none = 'Agentic Coder') { return shownModel(st?.served?.model) || shownModel(st?.modelName) || none; }
+function connectedName(st, none = 'hearth code') { return shownModel(st?.served?.model) || shownModel(st?.modelName) || none; }
 const doorName = (d) => String(d ?? '').replace(/^./, (c) => c.toUpperCase());
 function whereHtml(st) {
   const sv = st?.served;
@@ -1131,7 +1131,7 @@ function promptHtml(st) {
   // one shell whatever the field holds: a change of its words or its mode never draws it again (syncPrompt sets the rest;
   // the + and the Browser chip are drawn in their own slot, connHtml)
   return '<div class="prompt pbox" id="prompt"><div class="pconn" id="pconn"></div><div class="prow"><span class="m" title="A shell command">!</span>'
-    + '<div class="pin"><textarea id="ptext" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Message Agentic Coder"></textarea><div class="phint" id="phint"></div></div></div>'
+    + '<div class="pin"><textarea id="ptext" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Message hearth code"></textarea><div class="phint" id="phint"></div></div></div>'
     + '<div class="pbar" id="pbar"></div></div>';
 }
 // The box's left slot (main's + menu, 19 Dec 2026, in the text-field box): the + for this chat's connectors and, while
@@ -1300,7 +1300,7 @@ const askBy = (p) => (p.helper ? '<span class="ax">· asked by the ' + esc(p.hel
 const ASK_KEYS = '<kbd>↑</kbd><kbd>↓</kbd> to choose · <kbd>Enter</kbd> to answer · <kbd>Esc</kbd>';
 function askHtml(p) {
   const B = p.box, n = B.tabs.length, multi = n > 1, t = B.tabs[B.at];
-  const head = askHead(p.title || 'Agentic Coder asks', askBy(p) + (multi ? '<span class="ax">· ' + Math.min(B.at + 1, n) + ' of ' + n + '</span>' : ''));
+  const head = askHead(p.title || 'hearth code asks', askBy(p) + (multi ? '<span class="ax">· ' + Math.min(B.at + 1, n) + ' of ' + n + '</span>' : ''));
   const tabs = multi ? '<div class="atabs">' + B.tabs.map((x, i) => '<button class="atab' + (i === B.at ? ' on' : '') + '" data-atab="' + i + '">' + (x.answer != null ? '<span class="ok">✓</span> ' : '') + esc(x.header) + '</button>').join('') + '<button class="atab' + (B.at === n ? ' on' : '') + '" data-atab="' + n + '">Submit</button></div>' : '';
   if (!t) {
     const missing = B.tabs.some((x) => x.answer == null);
@@ -1322,7 +1322,7 @@ function permHtml(p) {
   if (p.box) return askHtml(p);
   const what = p.question ? '<div class="q">' + esc(p.question) + '</div>' : p.command ? '<div class="what"><span class="pr">$ </span>' + esc(p.command) + '</div>' : p.path ? '<div class="what path">' + (p.created ? 'Create ' : 'Edit ') + esc(p.path) + '</div>' : '';
   const diff = p.hunk?.length ? '<div class="diff">' + p.hunk.map((h) => '<div class="' + (h.type === '+' ? 'add' : h.type === '-' ? 'del' : '') + '"><span class="n">' + esc(h.newNo ?? h.oldNo ?? '') + '</span>' + esc(h.type === ' ' ? ' ' : h.type) + ' ' + esc(h.text) + '</div>').join('') + '</div>' : '';
-  return '<div class="perm needs">' + askHead(p.title || (p.name === 'Ask' ? 'Agentic Coder asks' : p.name) || 'Agentic Coder asks', askBy(p)) + '<div class="abd">' + what + diff
+  return '<div class="perm needs">' + askHead(p.title || (p.name === 'Ask' ? 'hearth code asks' : p.name) || 'hearth code asks', askBy(p)) + '<div class="abd">' + what + diff
     + (p.autoReason ? '<div class="anote">Auto asks you: ' + esc(p.autoReason) + '</div>' : '')
     + (p.outside ? '<div class="anote">' + esc(p.outside) + '</div>' : '')
     + '<div class="arows">' + p.options.map((o, i) => '<div class="opt' + (i === p.selected ? ' on' : '') + '" data-opt="' + i + '"><span class="mk">' + (i === p.selected ? '❯' : i + 1) + '</span><div class="lb">' + esc(o) + '</div></div>').join('') + '</div>'
@@ -1409,7 +1409,7 @@ function modelMenuHtml() {
   const efs = S.last?.efforts ?? [], lv = S.effortNow ?? S.last?.effortLevel ?? null, q = S.modelQ ?? '', rows = menuRows();
   // The model's own pill, moved here from the title bar's middle (17 Dec 2026, the owner): its name, the effort and
   // its state's dot, over the filter row; clicking it again closes the menu.
-  const pn = modelOnly(S.modelName ?? 'Agentic Coder'), pdot = S.modelDot ? ' ' + S.modelDot : '';
+  const pn = modelOnly(S.modelName ?? 'hearth code'), pdot = S.modelDot ? ' ' + S.modelDot : '';
   let h = '<div class="mpop" id="mdrop" role="menu">' + menuTopHtml(S.last, pn, pdot) + '<div class="mq"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>'
     + '<span class="qt' + (q ? '' : ' ph') + '">' + (q ? esc(q) + '<i></i>' : 'Switch model…') + '</span><kbd>esc</kbd></div><div class="ml">';
   let i = 0;
@@ -1439,7 +1439,7 @@ function paintButton(st) {
   const b = document.getElementById('mbtn'), nm = document.getElementById('mbname'), ef = document.getElementById('mbeff'), cx = document.getElementById('mbctx');
   if (!b || !nm) return;
   let moved = false;
-  const name = modelOnly(S.modelName || 'Agentic Coder'), e = S.modelEff || '', c = ctxNow(st), paused = Boolean(st?.usage?.capped);
+  const name = modelOnly(S.modelName || 'hearth code'), e = S.modelEff || '', c = ctxNow(st), paused = Boolean(st?.usage?.capped);
   if (nm.textContent !== name) { nm.textContent = name; moved = true; }
   if (ef.textContent !== e) { ef.textContent = e; moved = true; } ef.hidden = !e;
   const h = paused ? '<b class="bad">paused</b>' : c ? '<span class="cb8"><i class="' + (c.tone || '') + '" style="width:' + Math.max(2, c.pct) + '%"></i></span><span class="pc' + (c.tone ? ' ' + c.tone : '') + '">' + c.pct + '%</span>' + (c.used ? '<span class="cx8">· ' + esc(c.used) + ' of ' + esc(c.of) + '</span>' : '') : '';
@@ -1791,7 +1791,7 @@ function keyMenuHtml(u, acct) {
   const earlier = !onHearth && u?.account?.earlier > 0.005 ? ' ' + money(u.account.earlier) + ' from earlier this month came before keys were told apart: not counted.' : '';
   return head + (onHearth ? hearthRowsHtml(acct, true) + (rows ? '<div class="sep"></div>' + rows : '') : rows + '<div class="sep"></div>' + hearthRowsHtml(acct, false))
     + '<div class="sep"></div>' + add
-    + '<div class="ft">' + (onHearth ? 'hearth’s key is its model only: Agentic Coder keeps its own tools. A Claude key switches back to the Claude API on it.' : 'Each key counts only its own account’s dollars, this month on this Mac. Switching asks: this window, or every window.' + earlier) + '</div></div>';
+    + '<div class="ft">' + (onHearth ? 'hearth’s key is its model only: hearth code keeps its own tools. A Claude key switches back to the Claude API on it.' : 'Each key counts only its own account’s dollars, this month on this Mac. Switching asks: this window, or every window.' + earlier) + '</div></div>';
 }
 // Under the box, its left edge with the box's, inside the window.
 function placeKeyMenu() {
@@ -1935,8 +1935,8 @@ function render() {
     if (n < S.afterSwap.from) { const was = S.afterSwap; S.afterSwap = null; if (was.hearth) run('/remote claude'); run('/key add'); }
     else if (Date.now() - S.afterSwap.at > 120000) S.afterSwap = null;
   }
-  if (S.gone) return frameOf('gone', '<div class="gone">Agentic Coder has quit. Close this window, or run coding again.</div>');
-  if (S.alone) return frameOf('alone', '<div class="alone"><div class="card"><h1>Start Agentic Coder to use this window</h1><p>This is the page of Agentic Coder’s own window. It fills in when the app runs behind it, so opened on its own it stays empty.</p><div class="cmd"><span class="gt">$</span><span>coding</span><button type="button" data-act="copycmd">Copy</button></div><p class="small">Type it in Terminal in any project folder: the window opens with your conversation.</p></div></div>');
+  if (S.gone) return frameOf('gone', '<div class="gone">hearth code has quit. Close this window, or run coding again.</div>');
+  if (S.alone) return frameOf('alone', '<div class="alone"><div class="card"><h1>Start hearth code to use this window</h1><p>This is the page of hearth code’s own window. It fills in when the app runs behind it, so opened on its own it stays empty.</p><div class="cmd"><span class="gt">$</span><span>coding</span><button type="button" data-act="copycmd">Copy</button></div><p class="small">Type it in Terminal in any project folder: the window opens with your conversation.</p></div></div>');
   const st = S.last;
   // The model's name, its tip and its effort now live in the model menu's head (17 Dec 2026, the owner: the middle
   // pill moved into the menu); drawn there while the menu is open, and kept here for when it opens.
@@ -1953,7 +1953,7 @@ function render() {
   if (S.usageCard || S.find || S.modeMenu || S.modelMenu || S.keyMenu) renderDrops();
   if (S.side) renderSide();
   // Before the app draws as data (the folder question, the safety check): its own screen, as drawn.
-  if (!st) return frameOf('screen', '<div class="screen">' + (S.screen ? runsHtml(S.screen.rows) : '<span style="color:var(--faint)">Starting Agentic Coder…</span>') + '</div>');
+  if (!st) return frameOf('screen', '<div class="screen">' + (S.screen ? runsHtml(S.screen.rows) : '<span style="color:var(--faint)">Starting hearth code…</span>') + '</div>');
   if (frame !== 'main') frameOf('main');
   const c = document.getElementById('convo');
   // Scroll anchoring (17 Dec 2026, the owner: "it keeps jumping up and down"): a part rolling up or a box folding takes
@@ -2100,7 +2100,7 @@ function chatRow(c) {
     + '<button class="nw" tabindex="-1" data-newwin="' + esc(c.id) + '" title="Open in a new window (⌘Enter)">↗</button></div>';
 }
 // Another window on this folder (19 Nov 2026, the owner: "open more than 1 chat and use more than 1 agentic coder at a
-// time"): a new chat, or a saved one, each its own Agentic Coder, while this one keeps going (server.mjs /new-window).
+// time"): a new chat, or a saved one, each its own hearth code, while this one keeps going (server.mjs /new-window).
 // ---- the conversations in this window (5 Dec 2026, design 1 · Tabs on top) ------------------------------------------
 // The server says every conversation in short (title, state, since when) with each change, and which one is shown.
 S.tabs = []; S.tabActive = null;
@@ -2386,7 +2386,7 @@ function pastedPicture(cd) {
 // app as Terminal types a drop (server.mjs dropText), so each becomes [Image #n] with its card over the box.
 window.agenticDropped = (paths) => {
   if (!Array.isArray(paths) || !paths.length) return;
-  if (!S.last) return toast('Agentic Coder is still starting');
+  if (!S.last) return toast('hearth code is still starting');
   window.placeGo?.('chat');
   send({ t: 'drop', paths });
 };
@@ -2409,7 +2409,7 @@ document.addEventListener('pointerdown', (e) => { const el = e.button === 0 && e
 document.addEventListener('click', (e) => {
   const t = e.target;
   // Opened on its own (ALONE): every button but Copy says how to start the app; none of them has an app to reach.
-  if (S.alone && !t.closest('[data-act="copycmd"]')) { if (t.closest('button, [data-act], [data-run]')) toast('Opened on its own: type coding in Terminal to start Agentic Coder'); return; }
+  if (S.alone && !t.closest('[data-act="copycmd"]')) { if (t.closest('button, [data-act], [data-run]')) toast('Opened on its own: type coding in Terminal to start hearth code'); return; }
   { const kv = t.closest('[data-kview]'); if (kv) { openModelMenu(false); openKeyMenu(true); S.keyBack = true; renderDrops(); return; } }
   if (t.closest('[data-kback]')) { openKeyMenu(false); openModelMenu(true); return; }
   // the mode's pop-up closes on a click anywhere outside it (its own button toggles it)

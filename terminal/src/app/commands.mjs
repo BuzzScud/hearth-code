@@ -1,7 +1,7 @@
 // Slash commands shown in the menu when you type "/".
 export const COMMANDS = [
   { name: 'help', desc: 'Open the Help page in the browser: every command, key and setting' },
-  { name: 'status', desc: "Which Agentic Coder runs, against GitHub's main: this app, the coding command, the window, the door, this folder and your other Macs" },
+  { name: 'status', desc: "Which hearth code runs, against GitHub's main: this app, the hearth command, the window, the door, this folder and your other Macs" },
   { name: 'clear', desc: 'Start a new conversation: clears the screen and what the model remembers of this one, back in the folder you started in' },
   { name: 'compact', desc: 'Summarize the conversation to free memory', arg: '[what to keep]' },
   { name: 'btw', desc: 'Ask a quick side question without interrupting the main conversation: on a remote, the lowest model there answers when it is ready', arg: '[question]' },
@@ -13,7 +13,7 @@ export const COMMANDS = [
   { name: 'math', desc: 'Ask with the math notes (~/Desktop/MATH); alone: list its topics', arg: '[question]' },
   { name: 'design', desc: 'Ask with the design examples; alone: the folder and what is on · on|off, check on|off, ask on|off (look before it checks), sets all|<set,set>, style auto|opus|fable|mix, studio [on|off] (the UI pieces), init (this project\'s DESIGN.md from its styles)', arg: '[request|on|off|check|ask|sets|style|studio|init]' },
   { name: 'init', desc: 'Write an AGENTS.md with notes about this project' },
-  { name: 'memory', desc: 'What Agentic Coder remembers about you and this project; undo takes the last save back', arg: '[undo|open]' },
+  { name: 'memory', desc: 'What hearth code remembers about you and this project; undo takes the last save back', arg: '[undo|open]' },
   { name: 'instructions', desc: 'Edit the instructions and prompt files (AGENTS, TOOLS, SKILLS.md) in the hub' },
   // /skills (28 Oct 2026): your saved skills (~/.agentic-coder/skills, every project) and SKILLS.md's (agent/skill-store.mjs).
   { name: 'skills', desc: 'Your saved skills and SKILLS.md’s: steps a request’s words bring, kept for every project; save turns this conversation into one', arg: '[save [name]|show <name>|remove <name>|open|library]' },
@@ -44,7 +44,7 @@ export const COMMANDS = [
   // /key (19 Nov 2026): several Claude API keys by name; the window's account box runs it too.
   { name: 'key', desc: 'Your Claude API keys by name: list them, switch (this window or every window), add one, name or remove one', arg: '[use|add|name|remove] [name]' },
   { name: 'remote', desc: 'Where the model runs: this Mac, the Claude API, your other computer or another service; Connect checks it first', arg: '[claude|computer|service|here]', picker: true },
-  { name: 'jumptomac', desc: 'Jump this window to your other Mac: its sessions open here, shown on both screens, and ctrl+b there comes back here (that Mac needs coding door on; alone: a box of your saved Macs, online or not)', arg: '[mac]', picker: true },
+  { name: 'jumptomac', desc: 'Jump this window to your other Mac: its sessions open here, shown on both screens, and ctrl+b there comes back here (that Mac needs hearth door on; alone: a box of your saved Macs, online or not)', arg: '[mac]', picker: true },
   { name: 'loop', desc: 'A message sent again by itself, every so often or until its job is done. Alone: your loops, or a page to set one up; with words: /loop run the tests every 10 min until 6pm', arg: '[what it should do, how often, when it stops]' },
   { name: 'web', desc: 'What the model may do on the web: search with Brave Search or Tavily (your API key), read pages (each site asks first), and Claude’s own web tools on the Claude API; Test checks the key', picker: true },
   { name: 'mcp', desc: 'Your MCP servers: tools from programs on this Mac and services on the internet (GitHub, a database, your own scripts); add one, Test it, switch its tools on or off and mark the ones that only read; each tool asks before its first use' },
@@ -58,23 +58,23 @@ export const COMMANDS = [
   { name: 'bot', desc: 'The bot over the prompt box: hide it (it waves and dives into the box) or show it again (it pops back out); alone: the other one', arg: '[hide|show]' },
   { name: 'doctor', desc: 'Check the model, the server and this Mac' },
   { name: 'weights', desc: "See the models' weights in the browser (the hub)" },
-  { name: 'docs', desc: 'Open the hub on the harness and structure diagrams and every Agentic Coder page' },
+  { name: 'docs', desc: 'Open the hub on the harness and structure diagrams and every hearth code page' },
   { name: 'arena', desc: 'Open the hub on the Arena: run a test on one model, or battle two with it (the New 28, Work 28, Practice 28, tests you make, the checks), one model at a time' },
   { name: 'test', desc: 'Pick a test in the Arena for this model: press Run there, watch it live (it keeps going if you close this)', arg: '[name|task number]' },
   { name: 'tests', desc: 'Open the Arena on the test record: every test run and its result' },
   { name: 'morning', desc: 'The morning brief on your repos: the day drawn, what needs you, what closed', arg: '[today|yesterday|date]' },
-  { name: 'update', desc: 'Restart on new Agentic Coder code, keeping this conversation · /update memory saves to memory now', arg: '[memory]' },
+  { name: 'update', desc: 'Restart on new hearth code code, keeping this conversation · /update memory saves to memory now', arg: '[memory]' },
   { name: 'settings', desc: 'Everything else in one menu: status bar, helpers, rules, instructions, memory, the hub pages and the tools' },
   // /context (7 Dec 2026, the owner's pick "A1 · Meter"): the context window's meter and sizes; /context 32k sets it at once.
   { name: 'context', desc: 'The context window on this service: how full it is, where it cleans up, and the sizes it takes; ←→ and enter change it, or /context 32k', arg: '[size]' },
-  // /connections (7 Dec 2026, the owner's pick "B · Like phone widgets"): everything Agentic Coder connects to as one board of
+  // /connections (7 Dec 2026, the owner's pick "B · Like phone widgets"): everything hearth code connects to as one board of
   // cards (panels-connections.mjs). Before /exit (which stays last), and only when there is room, so the rows before it keep their places.
-  { name: 'connections', desc: 'Everything Agentic Coder connects to, on one board: each model service and its key, This Mac, your MCP servers, web search and your other Macs; what needs you says why, with its fix' },
+  { name: 'connections', desc: 'Everything hearth code connects to, on one board: each model service and its key, This Mac, your MCP servers, web search and your other Macs; what needs you says why, with its fix' },
   // /powers (17 Dec 2026): what it can do from this folder, each checked; before /exit, and only when there is room.
   { name: 'powers', desc: 'What it can do from this folder, each checked: signed commits, the ssh agent and servers, git push, the sign-in, pull requests and Send', arg: '[signing <key> [here]]' },
   // /machines (19 Dec 2026): your other machines for the Remote tool; after /powers, and only when there is room.
-  { name: 'machines', desc: 'Your other machines for the Remote tool: online or not, ssh, their door and Agentic Coder, nicknames · /machines name m2 server-1', arg: '[name <nickname> [machine]]' },
-  { name: 'exit', desc: 'Quit Agentic Coder' },
+  { name: 'machines', desc: 'Your other machines for the Remote tool: online or not, ssh, their door and hearth code, nicknames · /machines name m2 server-1', arg: '[name <nickname> [machine]]' },
+  { name: 'exit', desc: 'Quit hearth code' },
 ];
 
 // /settings: the commands kept out of the / menu, in three groups. Enter on a
@@ -98,7 +98,7 @@ export const SETTINGS = [
   ] },
   { group: 'Pages · the hub in the browser', rows: [
     { name: 'weights', label: 'Weights', note: "each model's weights, alone or side by side" },
-    { name: 'docs', label: 'Docs', note: 'the diagrams and every Agentic Coder page' },
+    { name: 'docs', label: 'Docs', note: 'the diagrams and every hearth code page' },
     { name: 'arena', label: 'Arena', note: 'run a test on one model, or battle two' },
     { name: 'tests', label: 'Test record', note: 'every test run and its result, in the Arena' },
   ] },
@@ -138,7 +138,7 @@ const SERVICE_MENU = new Set(['tune', 'bonsai']);
 // shows /jumptomac, with three all of them. /loops, the board, had a row of its own until 9 Oct 2026
 // ("can we make 1 command for it all?"): /loop alone opens it now, and /loops typed still does.
 // /jobs (3 Oct 2026): the background commands, listed and stopped.
-// /status (18 Oct 2026, with "main, always": which Agentic Coder runs, against GitHub's main) after them: where it
+// /status (18 Oct 2026, with "main, always": which hearth code runs, against GitHub's main) after them: where it
 // shows, it is the row under /help that /calc had, and typing /sta finds it anywhere.
 // /bot (9 Oct 2026): hides or shows the bot over the prompt box (bot-layer.jsx); last, so it goes first.
 // /steps (9 Oct 2026): how a reply's steps show (task-rows.jsx); after /bot.

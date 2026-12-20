@@ -217,7 +217,7 @@ echo "The tests fail in one place" >&2
   const news = [];
   e.jobs.onEnd = (j) => news.push(j);
   const r = await R.remoteTool({ action: 'task', machine: 'm2', prompt: 'make the tests pass', folder: '~/site', mode: 'edits' }, e);
-  expect(r.text).toMatch(/^Handed the task to m2 \(server-1\)'s Agentic Coder as job1 \(mode edits, in ~\/site\)\./);
+  expect(r.text).toMatch(/^Handed the task to m2 \(server-1\)'s hearth code as job1 \(mode edits, in ~\/site\)\./);
   expect(await until(() => news.length === 1, 15000)).toBe(true);
   const job = news[0];
   expect(job.kind).toBe('task');
@@ -235,7 +235,7 @@ echo "The tests fail in one place" >&2
   e2.jobs.onEnd = (j) => done2.push(j);
   await R.remoteTool({ action: 'task', machine: 'm2', prompt: 'x', folder: '~' }, e2);
   expect(await until(() => done2.length === 1, 15000)).toBe(true);
-  expect(done2[0].report).toContain('has no coding command: install Agentic Coder there first');
+  expect(done2[0].report).toContain('has no coding command: install hearth code there first');
   expect((await R.remoteTool({ action: 'task', machine: 'm2', prompt: 'x' }, env(cwd))).text).toContain('needs "folder"');
 });
 
@@ -277,12 +277,12 @@ test('the Remote tool through execute, and the /machines rows: online, ssh, the 
   expect(p.head).toContain('nicknames: m4 → mac-mini, m2 → server-1');
 });
 
-test('a task through the door: coding -p --events there, in its folder and mode, its events as they come; a stop stops it there', async () => {
+test('a task through the door: hearth -p --events there, in its folder and mode, its events as they come; a stop stops it there', async () => {
   const D = await import('../src/app/door.mjs');
   const { saveKey } = await import('../../models/index.mjs');
   const launcher = join(base, 'fake-coding.sh');
   const argsLog = join(base, 'launcher-args.log');
-  // The other Mac's Agentic Coder (the door runs its launcher): the feed of a run on stdout, its answer on stderr.
+  // The other Mac's hearth code (the door runs its launcher): the feed of a run on stdout, its answer on stderr.
   writeFileSync(launcher, `#!/bin/sh
 for a in "$@"; do printf '%s\\n' "$a"; done > ${argsLog}
 case "$*" in *forever*) sleep 41396 ;; esac
@@ -341,13 +341,13 @@ test('an older door says it cannot take a task, and the Remote tool goes over ss
   process.env.AGENTIC_DOOR_AT = `server-1=127.0.0.1:${old.address().port}`;
   saveKey('old-k', 'door-server-1', 'test');
   try {
-    await expect(D.taskOnMac('server-1', { folder: base, prompt: 'x' })).rejects.toMatchObject({ older: true, message: 'server-1 runs an older Agentic Coder, whose door cannot take a task yet (it updates at its next start)' });
+    await expect(D.taskOnMac('server-1', { folder: base, prompt: 'x' })).rejects.toMatchObject({ older: true, message: 'server-1 runs an older hearth code, whose door cannot take a task yet (it updates at its next start)' });
     const e = env(project());
     const done = [];
     e.jobs.onEnd = (j) => done.push(j);
     await R.remoteTool({ action: 'task', machine: 'm2', prompt: 'what is a?', folder: '~' }, e);
     expect(await until(() => done.length === 1, 15000)).toBe(true);
-    expect(done[0].out).toContain('(the door: server-1 runs an older Agentic Coder, whose door cannot take a task yet (it updates at its next start); going over ssh instead)');
+    expect(done[0].out).toContain('(the door: server-1 runs an older hearth code, whose door cannot take a task yet (it updates at its next start); going over ssh instead)');
     expect(JSON.parse(readFileSync(sshLog, 'utf8').trim().split('\n').at(-1)).command).toContain("coding -p --events --mode auto --folder ~ 'what is a?'");
   } finally { old.close(); delete process.env.AGENTIC_DOOR_AT; }
 });

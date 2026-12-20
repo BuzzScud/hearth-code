@@ -426,7 +426,7 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
     return tokFor(this, String(result.content)) > 400 ? [call, result] : null;
   }
 
-  // What it looked at and changed in this message, from Agentic Coder's own record:
+  // What it looked at and changed in this message, from hearth code's own record:
   // a summary can forget a file, this list cannot.
   seenSoFar() {
     const t = this.turn;
@@ -443,8 +443,8 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
     if (t.searches?.length) lines.push(`Searches I ran: ${t.searches.map((s) => `"${s}"`).join(', ')}.`);
     const changed = [...new Set((t.diffs.match(/^(\S[^\n]*):$/gm) ?? []).map((l) => l.slice(0, -1)))];
     if (changed.length) lines.push(`Files I have changed: ${changed.join(', ')}.`);
-    if (this.keptWrite) lines.push(`Agentic Coder still keeps the content of my Write call that had no path (${this.keptWrite.content.split('\n').length} lines): I send Write with only "path" to save it, and do not write it again.`);
-    return lines.length ? `\n\nFrom Agentic Coder's record of this message:\n${lines.map((l) => `- ${l}`).join('\n')}` : '';
+    if (this.keptWrite) lines.push(`hearth code still keeps the content of my Write call that had no path (${this.keptWrite.content.split('\n').length} lines): I send Write with only "path" to save it, and do not write it again.`);
+    return lines.length ? `\n\nFrom hearth code's record of this message:\n${lines.map((l) => `- ${l}`).join('\n')}` : '';
   }
 
   // The conversation starts over from the request (word for word) and the
@@ -452,7 +452,7 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
   restartFrom(summary, held = null) {
     // The request stays word for word (the summary once became "the task" and
     // the model started the investigation over, in a folder it made up). The
-    // notes are Agentic Coder's own, in its own mouth, not a message from the user.
+    // notes are hearth code's own, in its own mouth, not a message from the user.
     const capped = (s) => (s.length > 6000 ? `${s.slice(0, 6000)}\n${CUT_MARK}` : s);
     const opening = (this.turn?.opening ?? []).filter((m) => this.messages.includes(m)).map((m) => ({ role: m.role, content: capped(String(m.content)) }));
     if (!opening.some((m) => m.role === 'user')) {

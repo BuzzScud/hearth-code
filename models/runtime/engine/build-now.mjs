@@ -1,4 +1,4 @@
-// Builds an engine by hand (coding setup does the same when it is missing):
+// Builds an engine by hand (hearth setup does the same when it is missing):
 //   node models/runtime/engine/build-now.mjs [official|prism]
 // With no name: the default model's engine.
 import { ENGINE, ENGINES, HOME } from '../../registry.mjs';

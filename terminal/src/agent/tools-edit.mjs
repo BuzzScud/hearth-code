@@ -221,7 +221,7 @@ function checkWith(bin, args, ext, text, { bun = false } = {}) {
   return line ? `${msg} (line ${line})` : msg;
 }
 
-// bun: the one that runs Agentic Coder (the app is built with it) or the usual place.
+// bun: the one that runs hearth code (the app is built with it) or the usual place.
 function bunBin() {
   if (/(^|\/)bun$/.test(process.execPath)) return process.execPath;
   const home = join(homedir(), '.bun', 'bin', 'bun');

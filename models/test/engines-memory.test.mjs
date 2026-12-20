@@ -121,7 +121,7 @@ test('another copy of the model: found by its whole path, apart from the servers
   expect(got).toEqual([
     { pid: 201, port: 17602, who: 'a practice-test run', bytes: b },
     { pid: 301, port: 17650, who: 'a speed test', bytes: b },
-    { pid: 351, port: 17603, who: 'a coding -p run', bytes: b },
+    { pid: 351, port: 17603, who: 'a hearth -p run', bytes: b },
     { pid: 360, port: 17604, who: 'another program', bytes: b },
   ]);
 });
@@ -156,7 +156,7 @@ test('a start that waited for other copies counts what the servers that quit hel
 });
 
 // The audit of 18 Nov 2026: the label came from words anywhere in a parent's line, so a shell running the tests
-// (`cd ~/…/agentic-coder && mkdir -p x && bun run test`) made a stand-in "a coding -p run".
+// (`cd ~/…/agentic-coder && mkdir -p x && bun run test`) made a stand-in "a hearth -p run".
 test('who has the model is read from each program above it, not from words in a shell line', () => {
   const model = gemma;
   const file = modelPath(gemma);
@@ -169,7 +169,7 @@ test('who has the model is read from each program above it, not from words in a 
   const who = (parent) => otherCopies(model, { psText: ps(parent), live: [] })[0]?.who;
   const shell = "/bin/zsh -c source ~/.zshrc && eval 'cd ~/Desktop/PROJECTS/agentic-coder && mkdir -p x && bun run test'";
   expect(who(shell)).toBe('another program');
-  expect(who('bun /Users/x/agentic-coder/terminal/src/cli.jsx -p "what is 6 times 7"')).toBe('a coding -p run');
-  expect(who('/Users/x/.agentic-coder/app/agentic-coder serve --port 8080')).toBe('coding serve (for another machine)');
+  expect(who('bun /Users/x/agentic-coder/terminal/src/cli.jsx -p "what is 6 times 7"')).toBe('a hearth -p run');
+  expect(who('/Users/x/.agentic-coder/app/agentic-coder serve --port 8080')).toBe('hearth serve (for another machine)');
   expect(who('node models/evals/bench/run.mjs --only 3')).toBe('a practice-test run');
 });

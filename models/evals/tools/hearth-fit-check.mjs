@@ -1,5 +1,5 @@
 // hearth fit check (21 Nov 2026, the owner: "we need to ensure its optimized and wired correctly … i want to use hearth api and
-// work on code for the site like that and do other tasks", picked "Full Arena check"). Agentic Coder on hearth's API the way the
+// work on code for the site like that and do other tasks", picked "Full Arena check"). hearth code on hearth's API the way the
 // owner runs it: their saved thinking and effort, and a copy of their /profiles (a profile on any server other than hearth is
 // pointed at a closed port, so a job that would leave hearth shows up as a failed request instead of running somewhere: no Claude
 // spend, no job on another service). Four kinds of work, each in a fresh copy of the shop through `coding -p`, on GitHub's main

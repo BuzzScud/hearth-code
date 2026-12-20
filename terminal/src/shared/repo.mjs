@@ -1,4 +1,4 @@
-// Where Agentic Coder's own code lives and which of its files are the app (moved from app/update.mjs on 14 Dec 2026, so
+// Where hearth code's own code lives and which of its files are the app (moved from app/update.mjs on 14 Dec 2026, so
 // the agent's self.mjs needs nothing of the screen's code). Imports nothing of the app.
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,7 +19,7 @@ export function isAppCode(path) {
   return /\.(mjs|js|jsx|json|md|html|txt|swift|py)$/.test(path);
 }
 
-// Where Agentic Coder's code lives: the launcher passes AGENTIC_REPO; run from the
+// Where hearth code's code lives: the launcher passes AGENTIC_REPO; run from the
 // source (bun run start), it is the repo this file sits in.
 export function findRepo() {
   const tries = [process.env.AGENTIC_REPO, join(import.meta.dir, '..', '..', '..')].filter(Boolean);

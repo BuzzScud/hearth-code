@@ -43,11 +43,11 @@ const BASE_RE = /\/\* base: [^*]*\*\/[\s\S]*?\/\* end base \*\/\n?/;
 // stylesheet between them as one line after every save; Read shows that line folded (hideBase), and an Edit that names
 // the fold means the real line (realBase), as the design studio's built line is.
 export const BASE_MARKS = '/* base: DESIGN/bank/base.css */ /* end base */';
-const BASE_NOTE = '/* base: DESIGN/bank/base.css (filled in by Agentic Coder after every save: write your own styles after it, never inside) */';
+const BASE_NOTE = '/* base: DESIGN/bank/base.css (filled in by hearth code after every save: write your own styles after it, never inside) */';
 const BASE_OPEN_RE = /\/\* base: [^*]*\*\//;
 const BASE_LINE_RE = /\/\* base: DESIGN\/bank\/base\.css \(filled in[^*]*\*\/[^\n]*?\/\* end base \*\//;
 const BASE_FOLD = `${BASE_NOTE} /* end base */`;
-const BASE_FILL = `Do not copy the base styles into your page: put the line ${BASE_MARKS} first in your <style>, as the page does, and Agentic Coder fills in the whole of base.css there after every save. Write only your page's own styles after it.`;
+const BASE_FILL = `Do not copy the base styles into your page: put the line ${BASE_MARKS} first in your <style>, as the page does, and hearth code fills in the whole of base.css there after every save. Write only your page's own styles after it.`;
 
 // base.css as one line, its comments out (the line stays one line, so a Read's line numbers do not move).
 const flatCss = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
@@ -374,7 +374,7 @@ function designMdFromStyles(cwd, { name = basename(cwd), today = new Date() } = 
   const c = s.colours, d = s.dark;
   const date = today.toISOString().slice(0, 10);
   const y = (v) => JSON.stringify(v);
-  const front = ['---', `name: ${y(name)}`, `description: ${y(`The look of ${name}, read from its styles by Agentic Coder (/design init) on ${date}. Pages made here follow it; edit it to change them.`)}`,
+  const front = ['---', `name: ${y(name)}`, `description: ${y(`The look of ${name}, read from its styles by hearth code (/design init) on ${date}. Pages made here follow it; edit it to change them.`)}`,
     'colors:', ...[['canvas', c.paper], ['surface-card', c.surface], ['ink', c.ink], ['ink-mute', c.muted], ['hairline', c.line], ['primary', c.accent], ['on-primary', c.accentInk], ['success', c.good], ['warning', c.wait], ['error', c.bad]].map(([k, v]) => `  ${k}: ${y(v)}`),
     ...(s.font ? ['typography:', '  body:', `    fontFamily: ${s.font}`, `    fontSize: ${s.sizes.find((v) => v >= 14 && v <= 18) ?? 16}px`] : []),
     ...(s.radius ? ['rounded:', `  md: ${s.radius}px`] : []), '---'];

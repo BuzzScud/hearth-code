@@ -114,7 +114,7 @@ export function makeAgent(self) {
     // A remote that stopped answering is connected again (a new tunnel, say); if it cannot be, the reply stops and you are asked.
     waitForServer: async () => { if (remoteRef.current.on) await remoteFnRef.current.reconnect(); else if (restartRef.current) await restartRef.current; else if (serverRef.current) await serverRef.current.restart(); },
     // A conversation that starts over from its notes: the instructions come
-    // back from their saved reading (a server Agentic Coder started itself).
+    // back from their saved reading (a server hearth code started itself).
     rewarm: async (signal) => {
       const a = agentRef.current;
       if (!serverRef.current || !a?.warmed || a.slots?.main === undefined) return;

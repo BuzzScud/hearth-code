@@ -323,7 +323,7 @@ test('a command that names a protected file asks every time, whatever rule you s
 test('the question: four choices with "always allow … in this folder"; a protected file or command has only yes and no', async () => {
   const { permissionOptions } = await import('../src/app/screen.jsx');
   expect(permissionOptions({ name: 'Bash' }, 'node --test', 'node --test').map((o) => [o.choice, o.label])).toEqual([
-    ['yes', 'Yes'], ['always', "Yes, and don't ask again for node --test this session"], ['save', 'Yes, and always allow node --test in this folder'], ['no', 'No, and tell Agentic Coder what to do differently (esc)']]);
+    ['yes', 'Yes'], ['always', "Yes, and don't ask again for node --test this session"], ['save', 'Yes, and always allow node --test in this folder'], ['no', 'No, and tell hearth code what to do differently (esc)']]);
   expect(permissionOptions({ name: 'Bash' }, null, null).map((o) => o.choice)).toEqual(['yes', 'no']);          // words that cannot make a rule
   expect(permissionOptions({ name: 'Bash', once: true, protectedBy: '.env' }, 'cp', 'cp').map((o) => o.choice)).toEqual(['yes', 'no']);
   for (const name of ['Edit', 'Write', 'Rename']) expect([name, permissionOptions({ name, once: true, protectedBy: '.env' }, null).map((o) => o.choice)]).toEqual([name, ['yes', 'no']]);
@@ -572,7 +572,7 @@ test('a heredoc body is the program\'s text: a division is not the folder /, a r
   expect(outsidePath('expr 4 / 2', p)).toBe('/');                                                    // a bare / outside a body is still the disk
 });
 
-// ---- Don't ask (19 Nov 2026, Claude Code's dontAsk): for coding -p and scripts --------------------
+// ---- Don't ask (19 Nov 2026, Claude Code's dontAsk): for hearth -p and scripts --------------------
 
 test("Don't ask: by name and alias, never one of the five, never in the shift+tab walk", async () => {
   const { DONT_ASK } = await import('../src/agent/permissions.mjs');

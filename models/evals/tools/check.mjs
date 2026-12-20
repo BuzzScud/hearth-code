@@ -1,4 +1,4 @@
-// `bun run check`: is anything in Agentic Coder that should not be? One line per
+// `bun run check`: is anything in hearth code that should not be? One line per
 // check, in plain words: ✓ fine, ! worth a look, ✗ wrong. It changes nothing in
 // the repo: it reads the files, git, what is installed on this Mac, and asks
 // GitHub and npm. Ends with code 1 when a check is wrong; the run goes in the
@@ -30,9 +30,9 @@ const SHAPES = [
   ['a Hugging Face token', /\bhf_[A-Za-z0-9]{30,}/g],
   ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:\\n|\s)*[A-Za-z0-9+/=]{40,}/g],
   ['a broker setting', /\b(?:PROJECTX|TOPSTEP)_[A-Z]{2,}\w*/g],
-  // Agentic Coder's own keys (18 Nov 2026): the door's (acd-) and coding serve's (ac-), 24 random bytes in base64url;
+  // hearth code's own keys (18 Nov 2026): the door's (acd-) and coding serve's (ac-), 24 random bytes in base64url;
   // a web API key (acw_) and a web run's token (acr_), letters and digits.
-  ['an Agentic Coder key', /\b(?:acd?-[A-Za-z0-9_-]{32}|acw_[A-Za-z0-9]{32}|acr_[A-Za-z0-9]{40})(?![A-Za-z0-9_-])/g],
+  ['a hearth code key', /\b(?:acd?-[A-Za-z0-9_-]{32}|acw_[A-Za-z0-9]{32}|acr_[A-Za-z0-9]{40})(?![A-Za-z0-9_-])/g],
   ['a password or key written out', /\b(?:api[_-]?key|secret|passwd|password|auth[_-]?token)["']?\s*[:=]\s*["']([^"'\s]{12,})["']/gi],
 ];
 
@@ -76,7 +76,7 @@ export function riskyName(path) {
 }
 
 // ---- where the code connects ---------------------------------------------------------------
-// The places Agentic Coder's own code names. A new one is looked at before it ships.
+// The places hearth code's own code names. A new one is looked at before it ships.
 // www.apple.com: the first lines every scheduler file on a Mac carries (the
 // night review's, terminal/src/app/review.mjs). A name in a header: nothing connects to it.
 // api.search.brave.com and api.tavily.com: the web search services /web offers, used only with your key (30 Sep 2026).
@@ -504,7 +504,7 @@ async function installedApp() {
   const have = readFileSync(launcher, 'utf8');
   // An installed launcher from before 3 Oct 2026 also read the app's old name (until bun run install-cli).
   const repo = /^REPO="\$\{AGENTIC_REPO:-\$\{BONSAI_REPO:-(.*)\}\}"$/m.exec(have)?.[1] ?? /^REPO="\$\{AGENTIC_REPO:-([^$]*)\}"$/m.exec(have)?.[1];
-  if (!repo) bad.push(`${tilde(launcher)} is not Agentic Coder's launcher`);
+  if (!repo) bad.push(`${tilde(launcher)} is not hearth code's launcher`);
   else if (resolve(repo) !== resolve(root)) notes.push(`the installed app is built from another folder's git: ${tilde(repo)}`);
   const commit = (() => { try { return readFileSync(`${app}.commit`, 'utf8').trim(); } catch { return ''; } })() || (/^[0-9a-f]{40}$/.test(process.env.AGENTIC_BUILT_COMMIT ?? '') ? process.env.AGENTIC_BUILT_COMMIT : '');
   const main = lines((await git('rev-parse', '-q', '--verify', 'refs/remotes/origin/main^{commit}')).out)[0] ?? lines((await git('rev-parse', '-q', '--verify', 'refs/heads/main^{commit}')).out)[0];
@@ -609,7 +609,7 @@ export async function check({ fast = false, tests = true, offline = false, say =
   const paint = (code, s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
   const files = (await git('ls-files', '-z', '--cached', '--others', '--exclude-standard')).out.split('\0').filter(Boolean);
   const opts = { files, fast, offline };
-  say(`\n${paint(1, 'Agentic Coder check')}  ${paint(2, `${codeLabel(root)} · ${new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`)}\n`);
+  say(`\n${paint(1, 'hearth code check')}  ${paint(2, `${codeLabel(root)} · ${new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`)}\n`);
   // Everything but the unit tests runs at once; the lines come in this order.
   const safe = (name, job) => [name, Promise.resolve().then(() => job(opts)).catch((e) => look('this check could not run', [String(e.message ?? e).slice(0, 200)]))];
   const list = [

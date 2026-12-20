@@ -1,7 +1,7 @@
 // What the terminal needs from the Arena (through models/index.mjs):
 //   startBattle()  the runner up (started in the background when it is not), and its address
 //   battleHold()   what the app says while a battle or a test holds the memory, or null: while it
-//                  is there an Agentic Coder window lets go of its model when idle and waits
+//                  is there a hearth code window lets go of its model when idle and waits
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, closeSync } from 'node:fs';
 import { join, resolve, dirname, basename } from 'node:path';
@@ -35,7 +35,7 @@ function jsRunner() {
 // never joins it, so its tests and records stay apart (18 Nov 2026, the audit); it says so instead, since the
 // address is taken. AGENTIC_BATTLE_PORT gives that home a runner of its own.
 const otherHome = (up) => Number(up?.pid) > 0 && Number(up.pid) !== runnerPid();
-const OTHER_HOME = () => `the Arena's address (port ${BATTLE_PORT}) is taken by the runner of another Agentic Coder home, so this one does not join it: set AGENTIC_BATTLE_PORT to give this home its own`;
+const OTHER_HOME = () => `the Arena's address (port ${BATTLE_PORT}) is taken by the runner of another hearth code home, so this one does not join it: set AGENTIC_BATTLE_PORT to give this home its own`;
 
 export async function startBattle({ env = process.env } = {}) {
   const up = await pingInfo();

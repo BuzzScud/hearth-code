@@ -1,4 +1,4 @@
-// The Map (src/app/map-hub.mjs, map.html): every file of the window's folder, or of Agentic Coder's own code, read
+// The Map (src/app/map-hub.mjs, map.html): every file of the window's folder, or of hearth code's own code, read
 // live as notes and links; the hub serves it at /map, and the window's rail opens it under Code.
 import { test, expect } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -65,7 +65,7 @@ test('describe and importsOf: the top comment, a #! line skipped; a path that is
   expect(importsOf('a/x.mjs', "import './b'; import y from './c'; import z from './gone.mjs'; import fs from 'node:fs';", has)).toEqual({ to: ['a/b.mjs', 'a/c/index.mjs'], pkgs: ['node:fs'] });
 });
 
-test("Agentic Coder's own map: its flow chart, the seam's links, the Arena's tasks as one note each, no home path", () => {
+test("hearth code's own map: its flow chart, the seam's links, the Arena's tasks as one note each, no home path", () => {
   const d = mapData(mkdtempSync(join(tmpdir(), 'agentic-map-other-')), { of: 'agentic' });
   expect(d.of).toBe('agentic');
   expect(d.flow).toBe('agentic');

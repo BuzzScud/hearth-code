@@ -52,9 +52,9 @@ const rows = pages
   .map((f) => ({ f, st: statSync(join(here, f)) }))
   .sort((a, b) => b.st.mtimeMs - a.st.mtimeMs)
   .map(({ f, st }) => `| [${f.replace(/\|/g, '\\|')}](${encodeURI(f)}) | ${kind(f)} | ${title(f).replace(/\|/g, '\\|')} | ${size(st.size)} | ${new Date(st.mtimeMs).toISOString().slice(0, 10)} |`);
-const readme = `# Agentic Coder docs
+const readme = `# hearth code docs
 
-Every diagram, preview, report and test page about Agentic Coder, newest first, by group:
+Every diagram, preview, report and test page about hearth code, newest first, by group:
 ${PAGE_GROUPS.map((g) => `\`${g}/\``).join(', ')}. Pages are saved straight into these
 folders; \`bun run docs\` rewrites this index before a commit. The pages are single HTML
 files with nothing loaded from outside; download one and open it in a browser to see it

@@ -21,9 +21,9 @@ test('menuLocal: every model, ready only with its file and its engine here, the 
   const row = rows.find((r) => r.id === 'bonsai25');
   expect(row).toMatchObject({ name: 'Bonsai 2.5 27B', ready: true, on: true, gb: '7.5 GB', write: 13.8, read: 53, setup: null });
   const qwen = rows.find((r) => r.id === 'qwen');
-  expect(qwen).toMatchObject({ ready: false, on: false, setup: 'coding setup --model qwen' });
+  expect(qwen).toMatchObject({ ready: false, on: false, setup: 'hearth setup --model qwen' });
   // its file here but not its engine: not ready yet
-  expect(menuLocal(null, { here: (p) => p === modelPath(b) }).find((r) => r.id === 'bonsai25')).toMatchObject({ ready: false, file: true, engine: false, setup: 'coding setup --model bonsai25' });
+  expect(menuLocal(null, { here: (p) => p === modelPath(b) }).find((r) => r.id === 'bonsai25')).toMatchObject({ ready: false, file: true, engine: false, setup: 'hearth setup --model bonsai25' });
   // on a remote nothing here is in use
   expect(menuLocal({ id: 'bonsai25', remote: { source: 'hearth' } }, { here }).some((r) => r.on)).toBe(false);
 });
@@ -40,7 +40,7 @@ test('localByWord: an id, a name with or without spaces, or the start of one; no
 
 // 16 Dec 2026 (the owner's pick "1 · Full redesign": each row says if it is online and how fast, and Get for a model
 // not here): a service's state, context and first word's wait come only from what this window saw, never a ping; one
-// used earlier keeps its context and wait without a dot. Get runs `coding setup --model <id>` behind the conversation,
+// used earlier keeps its context and wait without a dot. Get runs `hearth setup --model <id>` behind the conversation,
 // the row says so meanwhile, and a note says when it is done or why it stopped.
 test('menuHealth: the one in use from its connection, one used earlier keeps what it had, no dot for it', () => {
   const seen = new Map();
@@ -54,7 +54,7 @@ test('menuHealth: the one in use from its connection, one used earlier keeps wha
   expect(after).toEqual([{ id: 'hearth', on: false, ctx: '256k', ms: 413 }, { id: 'claude', on: true, st: 'online', ctx: '1M', ms: 1200 }]);
 });
 
-test('getLocalModel: runs coding setup --model <id> behind, the menu says getting, a note when done or stopped', async () => {
+test('getLocalModel: runs hearth setup --model <id> behind, the menu says getting, a note when done or stopped', async () => {
   const home = mkdtempSync(join(tmpdir(), 'mm-get-'));
   const was = process.env.AGENTIC_HOME; process.env.AGENTIC_HOME = home;
   try {

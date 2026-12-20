@@ -13,7 +13,7 @@ import { homedir } from 'node:os';
 // A message that asks to save to memory. Only whole requests count, so "update
 // the memory usage in cache.mjs" stays a code change.
 const ASKS = [
-  /^(please\s+)?(update|save|refresh)\s+(your\s+|the\s+|my\s+|(?:bonsai|agentic coder|coder)'?s?\s+)?memory\s*(now|please)?\s*[.!]*$/i,
+  /^(please\s+)?(update|save|refresh)\s+(your\s+|the\s+|my\s+|(?:bonsai|agentic coder|hearth code|hearth|coder)'?s?\s+)?memory\s*(now|please)?\s*[.!]*$/i,
   /^(please\s+)?(save|add|put|write)\s+(this|that|it|these|those|everything)\s+(to|in|into)\s+(your\s+|the\s+|my\s+)?memory\b/i,
   /^(please\s+)?remember\s*(:|\s(this|that|these|to)\b)/i,
   /^(please\s+)?(update|save)\s+(your\s+|the\s+)?memory\s*(with|:)\s*\S/i,
@@ -50,7 +50,7 @@ export function memoryFile(cwd, home = homedir()) {
   return join(at, '.agentic', 'notes.md');
 }
 
-// The conversation, short: what the user and Agentic Coder said (no tool output).
+// The conversation, short: what the user and hearth code said (no tool output).
 export function digest(messages, maxChars = 9000) {
   const lines = [];
   for (const m of messages) {
@@ -59,7 +59,7 @@ export function digest(messages, maxChars = 9000) {
     // Without the facts that were brought back for the request (recall.mjs).
     const t = text.replace(/\n\n\(From your memory,[\s\S]*\)\s*$/, '').replace(/\s+/g, ' ').trim();
     if (!t || t.startsWith('[')) continue;
-    lines.push(`${m.role === 'user' ? 'User' : 'Agentic Coder'}: ${t.slice(0, 700)}`);
+    lines.push(`${m.role === 'user' ? 'User' : 'hearth code'}: ${t.slice(0, 700)}`);
   }
   let out = '';
   for (let i = lines.length - 1; i >= 0; i--) { if (out.length + lines[i].length > maxChars) break; out = `${lines[i]}\n${out}`; }

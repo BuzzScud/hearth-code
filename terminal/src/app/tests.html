@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agentic Coder test record</title>
+<title>hearth code test record</title>
 <style>
 :root{--bg:#f7f6f2;--card:#ffffff;--ink:#1c1b18;--mute:#6b675e;--faint:#a19c90;--line:#e3dfd5;--soft:#efece4;--best:#f3d9cc;--bestInk:#8a3a1c;--up:#1d7a46;--down:#b3261e;--warn:#8a5a00;--c-before:#2a78d6;--c-after:#eb6834}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--card:#1d1f24;--ink:#ecebe6;--mute:#a4a19a;--faint:#6f6c66;--line:#2e3037;--soft:#24262c;--best:#4a2b1f;--bestInk:#ffb899;--up:#5fd08f;--down:#ff8a80;--warn:#f0c060;--c-before:#3987e5;--c-after:#d95926}}
@@ -129,7 +129,7 @@ code{font:12px ui-monospace,Menlo,monospace;color:var(--mute);overflow-wrap:anyw
 </head>
 <body>
 <main>
-<h1>Agentic Coder test record</h1>
+<h1>hearth code test record</h1>
 <p class="lede" id="lede">Reading the record…</p>
 <aside aria-label="Model"><div class="side-in">
 <p class="side-h" id="side-h">Model</p>
@@ -159,7 +159,7 @@ code{font:12px ui-monospace,Menlo,monospace;color:var(--mute);overflow-wrap:anyw
   const built = $('data');
   let data;
   try { data = built ? JSON.parse(built.textContent) : await (await fetch('/tests.json', { cache: 'no-store' })).json(); }
-  catch { $('lede').textContent = 'The test record could not be read. Open this page from Agentic Coder with /tests.'; return; }
+  catch { $('lede').textContent = 'The test record could not be read. Open this page from hearth code with /tests.'; return; }
   const live = !built;
   let all = data.rows ?? [], KINDS = data.kinds ?? {}, models = data.models ?? []; // read again every 10 s while the page is in view
   let rows = all, order = [], kind = 'all'; // the rows in view (the model picked, then the kind), the kinds in them, the tab shown
@@ -561,9 +561,9 @@ code{font:12px ui-monospace,Menlo,monospace;color:var(--mute);overflow-wrap:anyw
 <li>The Overview shows the unit tests and the repo check on one line, then a grid: each model down the side, each test the Arena runs whole across the top, and in each cell that model's latest whole run and its change since the run before. Pick a cell to see its runs over time under the grid.</li>
 <li>Each kind of test has its own tab. It shows as many runs as fit the window and pages through the rest, newest first; the search box (the / key) and Failed · Has a page narrow the list. Pick a run to see all of it: its change since the run before, its notes, the code it ran on, its settings, its raw results and its results page.</li>
 <li>A check is ✓ or ✗; where it passes with fewer than all right, its bar shows beside it ("at most 4 wrong"). A measurement (16 of 50 found, a speed) is a grey number with no mark: it counts something, it does not pass or fail. A unit-test run that fails keeps the names of the tests that failed, and each is marked by the run after it: flaky (it passed the next run on the same code), passed the next run (the code had changed), or failed again.</li>
-<li>${live ? 'This page reads the file each time it opens, so it is always current. A saved copy of this page is kept in the DOCS folder under tests.' : `This is the saved copy, written ${day(data.made)} at ${clock(data.made)}. In Agentic Coder, <code>/tests</code> shows the record as it is now.`}</li>
+<li>${live ? 'This page reads the file each time it opens, so it is always current. A saved copy of this page is kept in the DOCS folder under tests.' : `This is the saved copy, written ${day(data.made)} at ${clock(data.made)}. In hearth code, <code>/tests</code> shows the record as it is now.`}</li>
 <li>Raw results stay on this Mac under <code>models/&lt;model&gt;/results/</code>; a results page, where one was made, is in the DOCS folder.</li>
-<li>${live ? 'Tests are run from the Arena, the page this record is shown over: tick a test, a set or a check there, say who runs it (one model, or two: a battle) and set the run in its panel. A ▶ in the grid here picks that test there, on that model. A run\'s line lands here when it ends, with the rows of the panel it changed (its settings); a battle\'s line names no model, since its vote is blind. <code>/test</code> in Agentic Coder opens the Arena with a test picked, <code>/tests</code> opens it on this record.' : 'In the hub, the Arena runs the tests: this record is shown over it.'}</li></ul>
+<li>${live ? 'Tests are run from the Arena, the page this record is shown over: tick a test, a set or a check there, say who runs it (one model, or two: a battle) and set the run in its panel. A ▶ in the grid here picks that test there, on that model. A run\'s line lands here when it ends, with the rows of the panel it changed (its settings); a battle\'s line names no model, since its vote is blind. <code>/test</code> in hearth code opens the Arena with a test picked, <code>/tests</code> opens it on this record.' : 'In the hub, the Arena runs the tests: this record is shown over it.'}</li></ul>
 <p>Nothing on this page loads from the internet.</p>`;
   draw();
 })();

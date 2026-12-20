@@ -8,7 +8,7 @@ import { wrap, Diff, diffParts } from '../ui/parts.jsx';
 import { MENU_ROWS } from './screen-footer.jsx';
 import { diffW, fitPath } from './screen-items.jsx';
 
-const PERM_TITLE = { Edit: 'Edit file', Write: 'Create file', Bash: 'Bash command', Rename: 'Rename', Test: 'Approve this test', Ask: 'Agentic Coder asks', WebSearch: 'Web search', WebFetch: 'Read a web page', Screen: 'Look at the screen', Computer: 'Work in an app', Browser: 'Open a page in the browser', Database: 'Look into a database', Mcp: 'MCP tool', McpProject: 'A project brings its own MCP servers', McpSignIn: 'An MCP server needs a sign-in', HooksProject: 'A project brings its own hooks' };
+const PERM_TITLE = { Edit: 'Edit file', Write: 'Create file', Bash: 'Bash command', Rename: 'Rename', Test: 'Approve this test', Ask: 'hearth code asks', WebSearch: 'Web search', WebFetch: 'Read a web page', Screen: 'Look at the screen', Computer: 'Work in an app', Browser: 'Open a page in the browser', Database: 'Look into a database', Mcp: 'MCP tool', McpProject: 'A project brings its own MCP servers', McpSignIn: 'An MCP server needs a sign-in', HooksProject: 'A project brings its own hooks' };
 
 // What each permission question offers: permission-options.mjs (plain, so the app's logic needs no screen).
 

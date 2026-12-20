@@ -1,5 +1,5 @@
 // Check first, for a bug the test suite cannot see on a page (a layout bug:
-// something covered, behind, underneath). Before any fix, Agentic Coder opens the
+// something covered, behind, underneath). Before any fix, hearth code opens the
 // page in the browser the project already has (Playwright), does what the
 // request describes, finds what covers what and why, and writes a small
 // check that fails today. The fix is then tried against that check, and the
@@ -344,7 +344,7 @@ export async function pageCheckFirst(ctx, task, { scratch, files, plan }) {
   const write = () => checkScript({ spec, up: relative(dirname(rel), '.') || '.', head: [
     `After ${stepsText(steps)}: ${pair.covered} must be on top of ${pair.by}.`,
     `  node ${rel}        exit 0 = pass · 1 = the bug shows · 2 = the check could not run`,
-    `Made by Agentic Coder on ${new Date().toISOString().slice(0, 10)} from the request:`,
+    `Made by hearth code on ${new Date().toISOString().slice(0, 10)} from the request:`,
     ...task.split('\n')[0].slice(0, 300).match(/.{1,96}(?:\s|$)/g).map((l) => `  ${l.trim()}`),
     `It opens ${pageRel} itself (${open.how}) in a headless browser, at ${SIZE.width}x${SIZE.height}, and reaches nothing outside this Mac.`,
   ] });
@@ -361,7 +361,7 @@ export async function pageCheckFirst(ctx, task, { scratch, files, plan }) {
   ctx.tool('Bash', cmd, { kind: 'bash', code: run.code, lines: run.out.trimEnd().split('\n').slice(-12), ms: run.ms }, run.code !== 0);
   if (run.code !== 1) {
     scratch.restore(rel);
-    return { ok: false, why: run.code === 0 ? 'the check Agentic Coder made passes today, so it does not show the bug' : `the check Agentic Coder made could not run (${/^ERROR (.+)$/m.exec(run.out)?.[1] ?? 'no result'})` };
+    return { ok: false, why: run.code === 0 ? 'the check hearth code made passes today, so it does not show the bug' : `the check hearth code made could not run (${/^ERROR (.+)$/m.exec(run.out)?.[1] ?? 'no result'})` };
   }
   const spots = findSpots(cwd, files, pageRel, pair);
   const report = [

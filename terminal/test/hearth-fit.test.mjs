@@ -1,4 +1,4 @@
-// Agentic Coder on hearth's API, made to fit (21 Nov 2026, the hearth fit audit: a `coding -p` run did its work, then sent
+// hearth code on hearth's API, made to fit (21 Nov 2026, the hearth fit audit: a `hearth -p` run did its work, then sent
 // one more call that waited 940 s in the door's line and never ended or printed anything). On a stand-in door: a wait in
 // the line is no word (the request is still stopped at its first-word limit), the app's own checks of a turn have a limit of
 // their own and go to hearth's review size, and a run held on one server (hearth@poseidon) keeps every job there.

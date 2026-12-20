@@ -150,7 +150,7 @@ test('a stand-in Ollama reply with a kept count shows reused on the step; one wi
   } finally { dropEndpoint?.(none.url); await none.close(); }
 });
 
-test('coding -p and the bench: the run gives its timeline from its start and the sums', async () => {
+test('hearth -p and the bench: the run gives its timeline from its start and the sums', async () => {
   const svc = await onService();
   try {
     const r = await runHeadless({ prompt: 'fix the typo in notes.txt', cwd: dir, url: svc.url, model: remote(), thinking: false, flows: false, autoApprove: true, way: 'model', lean: true });

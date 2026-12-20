@@ -36,7 +36,7 @@ function seesData(cwd, prompt, focused, way = 'app') {
 }
 
 // The folders the preview can be shown for: the hub's own, the home folder, and
-// the ones Agentic Coder was used in (its history, newest first) or trusted.
+// the ones hearth code was used in (its history, newest first) or trusted.
 export function knownFolders(cwd, { home = homedir(), state = instructionHome() } = {}) {
   const out = [cwd, home];
   try {
@@ -109,7 +109,7 @@ export const tokenHooks = {
     } catch {}
     if (!server) return null;
     const by = server.model.replace(/\.gguf$/i, '');
-    // `coding serve` running here asks for its key (models/runtime/serve.mjs).
+    // `hearth serve` running here asks for its key (models/runtime/serve.mjs).
     let auth = {};
     try { if (server.serve?.keyFile) auth = { authorization: `Bearer ${readFileSync(server.serve.keyFile, 'utf8').split('\n')[0].trim()}` }; } catch {}
     // Else this Mac's own key for its servers (models/runtime/local-key.mjs).

@@ -22,13 +22,13 @@ export const CARDS = [
     ic: '<circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c1.8 1.8 1.8 9.2 0 11M8 2.5c-1.8 1.8-1.8 9.2 0 11"/>' },
   { group: 'Lab', name: 'Arena', sub: 'Run a test on one model, or battle two; the test record', place: 'p:arena', json: '/tests.json', href: '/arena',
     ic: '<path d="M3 13l4-4M9 3l4 4-6 6-4-4z"/>' },
-  { group: 'Lab', name: 'Flow', sub: 'How a request moves through Agentic Coder', place: 'p:flow', json: '/flow.json', href: '/flow',
+  { group: 'Lab', name: 'Flow', sub: 'How a request moves through hearth code', place: 'p:flow', json: '/flow.json', href: '/flow',
     ic: '<circle cx="4" cy="4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><path d="M5.5 4H10a2 2 0 0 1 2 2v4.5"/>' },
   { group: 'Lab', name: 'Test builder', sub: 'Make your own tests: easy, medium, hard', place: 'p:builder', json: '/builder.json', href: '/builder',
     ic: '<path d="M3 13h10M5 13V7l3-3 3 3v6"/>' },
   { group: 'Lab', name: 'Bonsai', sub: 'Bonsai on this Mac, live', place: 'p:bonsai', json: '/bonsai.json', href: '/bonsai',
     ic: '<path d="M8 14V8M8 8c-3 0-4.5-2-4.5-4C6 4 8 5.5 8 8zM8 9.5c2.5 0 4-1.5 4-3.5-2.5 0-4 1.5-4 3.5z"/>' },
-  { group: 'Lab', name: 'All docs', sub: 'Every page about Agentic Coder: reports, diagrams, tests', place: 'p:hub', json: '/docs.json', href: '/?tab=docs',
+  { group: 'Lab', name: 'All docs', sub: 'Every page about hearth code: reports, diagrams, tests', place: 'p:hub', json: '/docs.json', href: '/?tab=docs',
     ic: '<path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3M6 9h4M6 11.5h3"/>' },
 ];
 

@@ -1,5 +1,5 @@
 // /permissions: what runs without asking, what never runs, which files always
-// ask, and the mode Agentic Coder starts in. This file is the command's words
+// ask, and the mode hearth code starts in. This file is the command's words
 // and panels; the rules themselves are judged in agent/permissions.mjs and
 // kept by perm-store.mjs. Every function answers plain data for App.jsx:
 //   { text, tone }        a line to print
@@ -43,7 +43,7 @@ export function summary(cwd, { session } = {}) {
 const testsWord = (cwd, s) => { const t = testsFor(cwd, s); return t?.tests === 'outside' ? `outside, asks every run · ${t.where === 'everywhere' ? 'every folder' : 'this folder'}` : 'inside the protected space'; };
 function testsPanel(cwd) {
   return { title: `Where the tests run · ${testsWord(cwd, readState())}`, pad: 4, rows: [
-    ['Inside: every command, tests too, runs in Agentic Coder\'s protected space. About 40 of its own tests cannot run there (a sandbox inside it, the program list, stopping programs).'],
+    ['Inside: every command, tests too, runs in hearth code\'s protected space. About 40 of its own tests cannot run there (a sandbox inside it, the program list, stopping programs).'],
     ['Outside (Bypass only, any model): bun run test, bun run check, bun test and npm test run as your Terminal would. Each run asks first and lists the test files changed since the last commit.'],
     ['A push waits for bun run check to pass on the commit it sends, in every mode, in a repo with a check script.'],
     ['/permissions tests outside · /permissions tests inside · add "everywhere" for every folder · /permissions tests reset'],
@@ -91,7 +91,7 @@ export function section(what, cwd, { session } = {}) {
       // Bypass lets both run (permissions.mjs judge, 7 Dec 2026); the words said "always" (17 Dec 2026).
       ['', 'a git commit always asks first, but in Bypass'],
       ['', 'a git push always asks first, but in Bypass (it still waits for the full check)'],
-      ['Yours, in every mode too (also `coding -p --yes`):'],
+      ['Yours, in every mode too (also `hearth -p --yes`):'],
       ...(list.length ? list : [['', 'none yet: /permissions never <command>']]),
       ['/permissions never <command> · /permissions remove never <n> · /permissions everywhere never <n>'],
     ] };
@@ -112,7 +112,7 @@ export function section(what, cwd, { session } = {}) {
     return { title: `Trusted folders · ${list.length}`, pad: 4, rows: [
       ['The safety check\'s yes. A yes covers a folder and everything inside it.'],
       ...list.map((f, i) => [`${i + 1}`, `${tilde(f.path)}${at === realFolder(f.path) || at.startsWith(`${realFolder(f.path)}/`) ? '   ← you are in it' : ''}`]),
-      ['/permissions forget <n>: the safety check asks again the next time Agentic Coder starts there.'],
+      ['/permissions forget <n>: the safety check asks again the next time hearth code starts there.'],
     ] };
   }
   return null; // the start-up mode is a picker (/permissions mode), not a list
@@ -215,7 +215,7 @@ export function changePermissions(cwd, arg, { mode, session } = {}) {
     const f = list[i - 1];
     if (!forgetTrust(f.path)) return warn(`${tilde(f.path)} is not in the trusted list any more.`);
     const inIt = realFolder(cwd) === realFolder(f.path) || realFolder(cwd).startsWith(`${realFolder(f.path)}/`);
-    return { text: `Forgot ${tilde(f.path)}: the safety check asks again the next time Agentic Coder starts there.${inIt ? ' This window keeps working until you leave it.' : ''}`, changed: true };
+    return { text: `Forgot ${tilde(f.path)}: the safety check asks again the next time hearth code starts there.${inIt ? ' This window keeps working until you leave it.' : ''}`, changed: true };
   }
   // The sites commands may reach inside the sandbox (tools/net-proxy.mjs): the list, add, remove. Saved in settings.json
   // "netAllow" for every folder; the package registries and code hosts are always on it.

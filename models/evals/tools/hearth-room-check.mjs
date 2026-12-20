@@ -1,4 +1,4 @@
-// hearth room check (the Arena → hearth room check, 7 Dec 2026): how much of Agentic Coder's time on hearth goes to reading a
+// hearth room check (the Arena → hearth room check, 7 Dec 2026): how much of hearth code's time on hearth goes to reading a
 // conversation again and to thinking cut off, from the app's own request record (activity/requests.jsonl), with no model and
 // no call to any server. The owner, that night: "check on the agentic coder, its running very slow?". One task that afternoon
 // took 4.1 hours: 33 whole reads again (67 minutes), 12 steps cut after thinking past 4,096 tokens (32 minutes), the cleanup

@@ -25,7 +25,7 @@ test('a size typed: 32k, 48K, 65536; too small, too big, or not a size', () => {
   expect(parseSize('64 k')).toBe(65536);
   expect(parseSize('big')).toBe(null);
   expect(sizeProblem(null, 65536)).toBe('say a size: /context 32k');
-  expect(sizeProblem(4096, 65536)).toBe('8k is the least Agentic Coder works in');
+  expect(sizeProblem(4096, 65536)).toBe('8k is the least hearth code works in');
   expect(sizeProblem(131072, 65536, 'hearth')).toBe('hearth takes 64k at most');
   expect(sizeProblem(32768, 65536)).toBe(null);
 });

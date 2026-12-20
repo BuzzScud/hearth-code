@@ -63,13 +63,13 @@ test('/btw when idle: c copies the answer, f sends the question and answer with 
     { type: 'say hi' }, { key: 'enter' }, { wait: 'Hi.' }, { waitGone: 'esc to interrupt' },
     { type: '/btw what did I ask?' }, { key: 'enter' }, { wait: 'f to send to main' },
     { type: 'c' }, { wait: 'copied the answer' },
-    { type: 'f' }, { wait: 'go to Agentic Coder with your next message' },
+    { type: 'f' }, { wait: 'go to hearth code with your next message' },
     { type: 'carry on' }, { key: 'enter' }, { wait: 'Noted.' },
     ...quit,
   ] });
   await fake.close();
   expect(readFileSync(clip, 'utf8')).toBe('You asked me to say hi.');
-  expect(fake.requests.filter(isSide)[0].messages[1].content).toContain('Right now Agentic Coder is idle');
+  expect(fake.requests.filter(isSide)[0].messages[1].content).toContain('Right now hearth code is idle');
   const last = fake.requests.filter((j) => !isSide(j)).at(-1).messages.at(-1).content;
   expect(last).toContain('the user asked a side question with /btw');
   expect(last).toContain('Question: what did I ask?');

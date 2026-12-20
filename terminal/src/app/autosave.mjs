@@ -63,7 +63,7 @@ export class AutoSave {
   // each round is done"): a model that decides (Claude) gets it too, on top of its own Remember.
   get afterTaskOn() { return Boolean(this.agent.memory) && savingOn(); }
   // A service (Claude, OpenAI-style, Ollama) takes the save's call beside the conversation; a llama.cpp
-  // server (this Mac's, or `coding serve`) needs its side slot, as its one slot is the conversation's.
+  // server (this Mac's, or `hearth serve`) needs its side slot, as its one slot is the conversation's.
   get onService() { const kind = endpointOf(this.agent.url)?.kind; return Boolean(kind) && kind !== 'llama'; }
   // Mid-conversation saves need the side slot or a service; without either (a shared or a
   // given server) the save waits for the window to close. On a service it runs beside the next
@@ -316,7 +316,7 @@ async function answers(port) {
   try { return (await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(3000) })).ok; } catch { return false; }
 }
 
-// `coding memory-save <job>`: the save handed over by a window that closed.
+// `hearth memory-save <job>`: the save handed over by a window that closed.
 // It keeps the model loaded while it works, leaves what it saved for the
 // next start to show, and never prints: nobody is watching.
 export async function runJob(file) {
@@ -334,7 +334,7 @@ export async function runJob(file) {
     // Only a model still loaded is used: if it has gone meanwhile, the save waits for the next
     // /start here (a .wait file, as when the window closed with the model off). Nothing loads for it.
     // The ctx given never decides (start() joins a running copy of the same file at whatever size it runs), but start()
-    // loads a copy of its own when the one found cannot be joined: it did not answer, it is a `coding serve` over https,
+    // loads a copy of its own when the one found cannot be joined: it did not answer, it is a `hearth serve` over https,
     // it lacks a vision add-on the model wants, or it ended a moment ago. So it is joined only when it can be, and a
     // copy start() loaded all the same is stopped at once (the audit of 18 Nov 2026: a second copy, or one after the
     // window's had gone, could load for a save).

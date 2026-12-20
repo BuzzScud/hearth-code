@@ -1,4 +1,4 @@
-// `coding setup`: gets what Agentic Coder needs into ~/.agentic-coder — the model
+// `hearth setup`: gets what hearth code needs into ~/.agentic-coder — the model
 // server (llama.cpp built from source on the model's engine, see
 // models/runtime/engine), the model, its guessing helper and the memory's
 // matcher — and checks the files' SHA-256. Safe to run again: finished parts are skipped.
@@ -28,7 +28,7 @@ export async function download(url, file, say, { idleMs = 60_000, bytes = 0, fet
   const stop = new AbortController();
   let timer = null;
   const awake = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), idleMs); };
-  const stalled = () => new Error(`the download stopped: nothing came for ${Math.round(idleMs / 1000)} s from ${new URL(url).host}. Run coding setup again to carry on from ${(got / 1e9).toFixed(2)} GB`);
+  const stalled = () => new Error(`the download stopped: nothing came for ${Math.round(idleMs / 1000)} s from ${new URL(url).host}. Run hearth setup again to carry on from ${(got / 1e9).toFixed(2)} GB`);
   let got = have;
   awake();
   try {
@@ -53,8 +53,8 @@ export async function download(url, file, say, { idleMs = 60_000, bytes = 0, fet
       await pipeline(res.body, count, createWriteStream(part, { flags: resumed ? 'a' : 'w' }));
     } catch (e) {
       if (stop.signal.aborted) throw stalled();
-      if (e.code === 'ENOSPC') throw new Error(`the disk is full: ${(got / 1e9).toFixed(2)} GB of ${(total / 1e9).toFixed(2)} GB came. Make room, then run coding setup again to carry on`);
-      throw new Error(`the download stopped (${e.code ?? e.message}). Run coding setup again to carry on from ${(got / 1e9).toFixed(2)} GB`);
+      if (e.code === 'ENOSPC') throw new Error(`the disk is full: ${(got / 1e9).toFixed(2)} GB of ${(total / 1e9).toFixed(2)} GB came. Make room, then run hearth setup again to carry on`);
+      throw new Error(`the download stopped (${e.code ?? e.message}). Run hearth setup again to carry on from ${(got / 1e9).toFixed(2)} GB`);
     }
   } finally { clearTimeout(timer); }
   renameSync(part, file);
@@ -77,7 +77,7 @@ async function fetchChecked({ name, url, file, bytes, sha }, say) {
   }
   say(`Checking ${name}…`);
   const sum = await sha256(file);
-  if (sum !== sha) throw new Error(`${name} is damaged (SHA-256 ${sum.slice(0, 12)}…); delete ${file} and run coding setup again`);
+  if (sum !== sha) throw new Error(`${name} is damaged (SHA-256 ${sum.slice(0, 12)}…); delete ${file} and run hearth setup again`);
 }
 
 // The model's vision add-on (what lets it look at a picture), downloaded and
@@ -98,7 +98,7 @@ async function askLicense(m, say, accept) {
   say(`  ${m.license.says}`);
   say(`  The whole text: ${m.url.replace('/tree/', '/blob/')}/${m.license.file}`);
   if (!accept) {
-    if (!process.stdin.isTTY) throw new Error(`${m.name} needs its runtime's license accepted: run coding setup --model ${m.id} --accept-license`);
+    if (!process.stdin.isTTY) throw new Error(`${m.name} needs its runtime's license accepted: run hearth setup --model ${m.id} --accept-license`);
     const rl = createInterface({ input: process.stdin, output: process.stdout });
     const yes = /^y(es)?$/i.test((await rl.question('Install it under these terms? [y/N] ')).trim());
     rl.close();
@@ -127,7 +127,7 @@ async function setupMlx(m, say) {
   const wheels = readdirSync(join(dir, 'crystal_runtime')).filter((w) => /macosx.*\.whl$/.test(w)).map((w) => /-cp(\d+)-/.exec(w)?.[1]).filter(Boolean);
   const found = spawnSync('/bin/sh', ['-lc', 'for p in python3.13 python3.11 python3.10 python3; do command -v $p; done'], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
   const py = found.find((p) => wheels.includes(spawnSync(p, ['-c', 'import sys; print("%d%d" % sys.version_info[:2])'], { encoding: 'utf8' }).stdout.trim()));
-  if (!py) throw new Error(`${m.name} needs Python ${wheels.map((v) => `${v[0]}.${v.slice(1)}`).join(', ')} (its runtime is built for those): install one (brew install python@3.13), then run coding setup --model ${m.id} again`);
+  if (!py) throw new Error(`${m.name} needs Python ${wheels.map((v) => `${v[0]}.${v.slice(1)}`).join(', ')} (its runtime is built for those): install one (brew install python@3.13), then run hearth setup --model ${m.id} again`);
   const step = (what, cmd, args) => { say(what); const r = spawnSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); if (r.status !== 0) throw new Error(`${what.replace(/…$/, '')} failed: ${(r.stderr || r.stdout).trim().split('\n').slice(-3).join(' · ')}`); };
   const pip = join(home, 'venv', 'bin', 'pip');
   step(`Making its Python (${py})…`, py, ['-m', 'venv', join(home, 'venv')]);

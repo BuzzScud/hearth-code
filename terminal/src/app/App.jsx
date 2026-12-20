@@ -1,4 +1,4 @@
-// Agentic Coder's terminal app: starts the model, runs the agent, and turns
+// hearth code's terminal app: starts the model, runs the agent, and turns
 // its events into the screen; handles the prompt box, permission prompts,
 // slash commands, layouts, sessions and keys.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -152,7 +152,7 @@ export function App({ opts, win, onRestart }) {
   }, [win]);
   // The text a menu was closed for with esc (typing again opens it).
   const [menuClosedFor, setMenuClosedFor] = useState(null);
-  // Where Agentic Coder works; it can move into a project named from the home folder.
+  // Where hearth code works; it can move into a project named from the home folder.
   const [cwd, setCwd] = useState(opts.cwd);
   // Read once, as the window opens (a useState initializer: an argument to useRef would be worked out again at every
   // render, every streamed token). The object is the window's own and changes in place.
@@ -186,7 +186,7 @@ export function App({ opts, win, onRestart }) {
   // What the Weights tab has saved (each model's edited copy, by model): feeds
   // the weights badge in the lower right.
   const [editedSaved, setEditedSaved] = useState(readEditedAll);
-  // New Agentic Coder code on main since this start: the "Update available" badge,
+  // New hearth code code on main since this start: the "Update available" badge,
   // and /update, which restarts this window on it.
   const [update, setUpdate] = useState(null);
   const updateRef = useRef(null);
@@ -416,7 +416,7 @@ export function App({ opts, win, onRestart }) {
   const queueEscArmed = useRef(0);
   const sessionRef = useRef({ id: newSessionId(), title: null, items: [] });
   const filesRef = useRef(null);
-  const answerRef = useRef(null); // resolves Agentic Coder's question with what you type next
+  const answerRef = useRef(null); // resolves hearth code's question with what you type next
 
   // /rewind (rewind.mjs): copies of the folder around each message and
   // command, in AGENTIC_HOME/rewind. AGENTIC_REWIND=off leaves them out.
@@ -430,7 +430,7 @@ export function App({ opts, win, onRestart }) {
   if (mcpRef.current === undefined) { try { mcpRef.current = openMcp(cwd); } catch { mcpRef.current = null; } }
   if (!agentRef.current) makeAgent(self); // app-agent.mjs: the agent, its memory and hooks, made once
   const agent = agentRef.current;
-  // The window as the model drives it when Agentic Coder works on itself (app-self.mjs): the App tool's bridge.
+  // The window as the model drives it when hearth code works on itself (app-self.mjs): the App tool's bridge.
   agent.app = appBridge(self);
   const mcpHub = mcpRef.current?.hub ?? null;
   // Saving on its own (autosave.mjs): a little after a task, and on quit.

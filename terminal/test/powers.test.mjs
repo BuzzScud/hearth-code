@@ -1,4 +1,4 @@
-// /powers and coding powers (app/powers.mjs, 17 Dec 2026): what it can do from a folder, each power checked, and the
+// /powers and hearth powers (app/powers.mjs, 17 Dec 2026): what it can do from a folder, each power checked, and the
 // fix said where one is missing. Everything outside is a stand-in: a home of the test's own (its ~/.ssh and
 // ~/.ssh/config), an ssh-add that prints what it is told, git's global settings in a file of the test's own, and a
 // forge on a free port. No sign-in is ever printed.

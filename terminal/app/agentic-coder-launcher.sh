@@ -1,10 +1,10 @@
 #!/bin/sh
-# The `coding` command. GitHub's main is the original (18 Oct 2026, the owner's pick, "main, always"): each start
+# The `hearth` command. GitHub's main is the original (18 Oct 2026, the owner's pick, "main, always"): each start
 # asks GitHub for its main (at most 8 s), builds the one-file app from a clean copy of it when its code changed
 # (~/.agentic-coder/build/main, about 3 s), and runs that. Changes made in the folder and not pushed are never in
 # the app: run them with `bun run start`. The folder itself is fast-forwarded to GitHub's main for that work, only
 # on main and never over your own changes. A build that fails leaves the last good app in place. A rebuilt app also
-# restarts the door (door.mjs runDoor), so one `coding` is the whole update.
+# restarts the door (door.mjs runDoor), so one `hearth` is the whole update.
 # /update in the app ends it with code 75 and the arguments to start again with; this script then builds GitHub's
 # main and starts it again, in this window.
 #   Installed as ~/.local/bin/coding by `bun run install-cli`; after that it installs itself from GitHub's main.
@@ -25,7 +25,7 @@ BUN="$(command -v bun 2>/dev/null || echo "$HOME/.bun/bin/bun")"
 RESTART="$HOME/.agentic-coder/restart.$$"
 # The window (terminal/src/window/server.mjs windowApp): where `bun run window` puts it.
 WHOME="${AGENTIC_HOME:-$HOME/.agentic-coder}"
-WIN="$WHOME/app/Agentic Coder Window.app"
+WIN="$WHOME/app/hearth code Window.app"
 
 dim() { printf '\033[2m%s\033[0m\n' "$1" >&2; }
 warn() { printf '\033[33m%s\033[0m\n' "$1" >&2; }
@@ -127,7 +127,7 @@ pull() {
   # that pull changed a package file, so a start does not run an install where other sessions work for nothing.
   [ "${1:-}" = noinstall ] && return 0
   if [ -n "$(g diff --name-only "$old" "$new" -- package.json package-lock.json bun.lock patches)" ] && [ -x "$BUN" ]; then
-    dim "↻ Installing the packages Agentic Coder now needs…"
+    dim "↻ Installing the packages hearth code now needs…"
     (cd "$REPO" && "$BUN" install) >"$LOG.install" 2>&1 || warn "! bun install failed (see $(tilde "$LOG.install"))"
   fi
 }
@@ -165,7 +165,7 @@ packages_ready() {
   (cd "$(dirname "$mods")" && PKG="$1" MODS="$(basename "$mods")" "$BUN" -e 'const fs = require("fs"), path = require("path"), { spawnSync } = require("child_process"), { PKG, MODS } = process.env, p = require(path.join(PKG, "package.json")); const has = Object.keys(p.dependencies ?? {}).every((d) => fs.existsSync(`${MODS}/${d}/package.json`)); const patched = Object.entries(p.patchedDependencies ?? {}).every(([spec, file]) => spawnSync("git", ["apply", "--check", "-R", "--directory", `${MODS}/${spec.slice(0, spec.lastIndexOf("@"))}`, path.join(PKG, file)]).status === 0); process.exit(has && patched ? 0 : 1)') >/dev/null 2>&1
 }
 install_packages() {
-  dim "↻ Installing the packages Agentic Coder now needs…"
+  dim "↻ Installing the packages hearth code now needs…"
   (cd "$1" && "$BUN" install) >"$LOG.install" 2>&1 || warn "! bun install failed (see $(tilde "$LOG.install"))"
 }
 
@@ -252,7 +252,7 @@ rebuild() {
     printf '%s' "$BUNV" > "$APP.bun"
   fi
   printf '%s' "$want" > "$APP.commit"
-  [ "$build" = 1 ] && dim "↻ Agentic Coder updated to main ($(printf '%s' "$want" | cut -c1-7))"
+  [ "$build" = 1 ] && dim "↻ hearth code updated to main ($(printf '%s' "$want" | cut -c1-7))"
   # This script too, from the same commit (what bun run install-cli does): used from the next start. Only the
   # installed launcher for this repo, a plain file of yours, replaced whole (mv), so this run carries on with it.
   # The folder goes in place of the first mark only (update.mjs refreshLauncher), word for word; the mark is
@@ -265,7 +265,7 @@ rebuild() {
   return 0
 }
 
-# Agentic Coder's own window (terminal/app/window, a Tauri shell) is built from the same copy of main by itself: the
+# hearth code's own window (terminal/app/window, a Tauri shell) is built from the same copy of main by itself: the
 # first time on a Mac that has Rust's cargo (18 Oct 2026, the owner: "make coding build the window by itself"), and
 # again whenever main changes its code. In the background, so no start waits: until it is in place, the window you
 # have (or the terminal) is used. Not off a Mac, nor where the window is turned off (AGENTIC_WINDOW=off, as in the
@@ -278,6 +278,10 @@ window_shell() {
   [ -z "${AGENTIC_IN_HOST:-}" ] && [ -z "${AGENTIC_WINDOW_CHILD:-}" ] || return 0
   case "$(printf '%s' "${AGENTIC_WINDOW:-}" | tr '[:upper:]' '[:lower:]')" in off | 0 | no | false | terminal) return 0 ;; esac
   tree="$(g rev-parse -q --verify "$(cat "$APP.commit" 2>/dev/null):terminal/app/window" 2>/dev/null)" && [ -n "$tree" ] || return 0
+  old_win="$WHOME/app/Agentic Coder Window.app"
+  if [ ! -e "$WIN" ] && [ -d "$old_win" ] && mv "$old_win" "$WIN"; then
+    if [ -f "$old_win.tree" ]; then mv "$old_win.tree" "$WIN.tree"; fi
+  fi
   [ -d "$WIN" ] && [ "$(cat "$WIN.tree" 2>/dev/null)" = "$tree" ] && return 0
   lock="$WHOME/build/window.lock"
   wlog="$WHOME/logs/window-build.log"
@@ -290,12 +294,12 @@ window_shell() {
     rm -rf "$lock"
   fi
   if [ "$(cat "$failed" 2>/dev/null)" = "$tree" ]; then
-    [ -d "$WIN" ] || warn "! The window did not build (see $(tilde "$wlog"); bun run window in $(tilde "$REPO") shows why). coding tries again when main changes it."
+    [ -d "$WIN" ] || warn "! The window did not build (see $(tilde "$wlog"); bun run window in $(tilde "$REPO") shows why). hearth tries again when main changes it."
     return 0
   fi
   if ! command -v cargo >/dev/null && [ ! -x "$HOME/.cargo/bin/cargo" ]; then
     if [ -d "$WIN" ]; then warn "! The window has an update on GitHub's main, and building it needs Rust (rustup.rs). The window you have is used until then."
-    else dim "Agentic Coder opens in its own window once Rust is installed (rustup.rs): the next coding builds it."; fi
+    else dim "hearth code opens in its own window once Rust is installed (rustup.rs): the next start builds it."; fi
     return 0
   fi
   mkdir -p "$WHOME/build" "$WHOME/logs" && mkdir "$lock" 2>/dev/null || return 0
@@ -303,14 +307,14 @@ window_shell() {
   ws="$WHOME/build/window-src"
   if ! { rm -rf "$ws" && cp -R "$SRC/terminal/app/window" "$ws"; }; then rm -rf "$lock" "$ws"; return 0; fi
   if [ -d "$WIN" ]; then dim "↻ The window is being built from GitHub's main in the background (see $(tilde "$wlog")); the next start uses it."
-  else dim "↻ Building Agentic Coder's window for the first time, in the background (a few minutes; see $(tilde "$wlog")); a start after that opens it."; fi
+  else dim "↻ Building hearth code's window for the first time, in the background (a few minutes; see $(tilde "$wlog")); a start after that opens it."; fi
   # nohup: it carries on when this Terminal closes. The stamp is written only when the build put the window in
   # place; a failure is written down instead, so the next starts do not run the same failing build again.
   nohup sh -c 'echo $$ > "$1/pid"; if sh "$2/build.sh"; then printf "%s" "$3" > "$4.tree"; rm -f "$5"; else printf "%s" "$3" > "$5"; fi; rm -rf "$2" "$1"' \
     window-build "$lock" "$ws" "$tree" "$WIN" "$failed" >"$wlog" 2>&1 </dev/null &
 }
 
-# A Terminal that opens updates Agentic Coder (18 Oct 2026, the owner: "update it so if a terminal opens, it updates
+# A Terminal that opens updates hearth code (18 Oct 2026, the owner: "update it so if a terminal opens, it updates
 # from git"; their picks: in the background, on every Mac with coding). ~/.zshrc starts `AGENTIC_ON_OPEN=1 coding`
 # behind the prompt; on_open asks GitHub, pulls and builds as a start does, and ends without starting the app: at most
 # once every 10 minutes (AGENTIC_ON_OPEN_EVERY, minutes) and one at a time. A new version is said once, dim, at the
@@ -332,7 +336,7 @@ on_open() {
   fetch_main
   pull noinstall
   rebuild
-  # What earlier test runs left running (a run cut off, one inside Agentic Coder's sandbox, which cannot stop
+  # What earlier test runs left running (a run cut off, one inside hearth code's sandbox, which cannot stop
   # another's): stopped by the tests' own sweep. Run from the clean copy of the main built just now, never from the
   # folder, whose files anyone working in it may have changed (18 Nov 2026, the audit). Outside any sandbox.
   if [ -f "$SRC/terminal/test/test-tmp.mjs" ] && [ "$(cat "$APP.commit" 2>/dev/null)" = "$(main_ref)" ] && [ -x "$BUN" ]; then
@@ -341,7 +345,7 @@ on_open() {
   window_shell
   now="$(cat "$APP.commit" 2>/dev/null)"
   if [ -n "$now" ] && [ "$now" != "$was" ]; then
-    printf "↻ Agentic Coder updated to GitHub's main (%s)\n" "$(printf '%s' "$now" | cut -c1-7)" > "$WHOME/logs/on-open.said"
+    printf "↻ hearth code updated to GitHub's main (%s)\n" "$(printf '%s' "$now" | cut -c1-7)" > "$WHOME/logs/on-open.said"
   fi
   rm -rf "$lock"
 }
@@ -358,25 +362,46 @@ on_open_hook() {
   if [ "${AGENTIC_ON_OPEN_HOOK:-}" != on ]; then
     # Only you at a terminal: not the window's or a session's own run of this script (their terminal is the app's).
     [ -t 0 ] && [ -t 2 ] && [ -z "${AGENTIC_IN_HOST:-}" ] && [ -z "${AGENTIC_WINDOW_CHILD:-}" ] || return 0
-    printf 'Update Agentic Coder from GitHub whenever a Terminal opens? It adds a few lines to %s [Y/n] ' "$(tilde "${ZDOTDIR:-$HOME}/.zshrc")" >&2
+    printf 'Update hearth code from GitHub whenever a Terminal opens? It adds a few lines to %s [Y/n] ' "$(tilde "${ZDOTDIR:-$HOME}/.zshrc")" >&2
     read -r yes_ || yes_=n
-    case "$yes_" in [nN]*) mkdir -p "$WHOME" && echo "declined $(date)" > "$WHOME/on-open.hook"; dim "Not added: coding updates itself when you start it."; return 0 ;; esac
+    case "$yes_" in [nN]*) mkdir -p "$WHOME" && echo "declined $(date)" > "$WHOME/on-open.hook"; dim "Not added: hearth updates itself when you start it."; return 0 ;; esac
   fi
   rc="${ZDOTDIR:-$HOME}/.zshrc"
-  if ! grep -qF '>>> Agentic Coder: update when a Terminal opens' "$rc" 2>/dev/null; then
+  # The block a Mac got before 20 Dec 2026 says Agentic Coder; it still works (it runs coding), so none is added.
+  if ! grep -qF -e '>>> hearth code: update when a Terminal opens' -e '>>> Agentic Coder: update when a Terminal opens' "$rc" 2>/dev/null; then
     cat >> "$rc" <<'ZSHRC' || return 0
 
-# >>> Agentic Coder: update when a Terminal opens (coding put these lines here; delete them to stop it) >>>
+# >>> hearth code: update when a Terminal opens (coding put these lines here; delete them to stop it) >>>
 if [ -x "$HOME/.local/bin/coding" ]; then
   ( AGENTIC_ON_OPEN=1 nohup "$HOME/.local/bin/coding" >/dev/null 2>&1 </dev/null & )
   _agentic_said() { local f="$HOME/.agentic-coder/logs/on-open.said"; [ -s "$f" ] && printf '\033[2m%s\033[0m\n' "$(cat "$f")" && rm -f "$f"; return 0; }
   autoload -Uz add-zsh-hook && add-zsh-hook precmd _agentic_said
 fi
-# <<< Agentic Coder <<<
+# <<< hearth code <<<
 ZSHRC
-    dim "Agentic Coder now updates itself from GitHub when a Terminal opens (lines added to $(tilde "$rc"); delete them to stop it)."
+    dim "hearth code now updates itself from GitHub when a Terminal opens (lines added to $(tilde "$rc"); delete them to stop it)."
   fi
   mkdir -p "$WHOME" && date > "$WHOME/on-open.hook"
+}
+
+# The hearth command (20 Dec 2026, the owner's pick: "type hearth"; the app was Agentic Coder until then): a
+# two-line script beside coding that runs coding, so coding stays the one that updates itself and the old name keeps
+# working. It is put there only while no other program has the name: hearth's own terminal app installs a `hearth`
+# command too, and that one is never replaced (on that Mac, coding is this app's name). Answers 2 when it is someone
+# else's, 0 otherwise.
+HEARTH_MARK='# hearth code: the hearth command runs coding'
+hearth_link() {
+  hb="$HOME/.local/bin"
+  [ -x "$hb/coding" ] || return 0
+  if [ -e "$hb/hearth" ] || [ -L "$hb/hearth" ]; then
+    grep -qF "$HEARTH_MARK" "$hb/hearth" 2>/dev/null || return 2
+  elif [ -n "$(command -v hearth 2>/dev/null)" ]; then
+    return 2
+  fi
+  want_h="$(printf '#!/bin/sh\n%s\nexec "$HOME/.local/bin/coding" "$@"' "$HEARTH_MARK")"
+  [ "$(cat "$hb/hearth" 2>/dev/null)" = "$want_h" ] && return 0
+  printf '%s\n' "$want_h" > "$hb/hearth.new" && chmod 755 "$hb/hearth.new" && mv -f "$hb/hearth.new" "$hb/hearth"
+  return 0
 }
 
 # bun run install-cli (AGENTIC_INSTALL=1, run from the repo with AGENTIC_REPO set to it): this file becomes
@@ -384,7 +409,7 @@ ZSHRC
 # through sed or a shell's quotes), then that coding builds and installs main and ends (AGENTIC_BUILD_ONLY).
 install_cli() {
   if [ -z "${AGENTIC_REPO:-}" ] || unsafe_path "$REPO"; then
-    printf 'bun run install-cli: the folder %s has a quote, $, backquote, backslash, } or new line in its path, which the coding command cannot hold. Move or rename it, then run this again.\n' "$(tilde "$REPO")" >&2
+    printf 'bun run install-cli: the folder %s has a quote, $, backquote, backslash, } or new line in its path, which the hearth command cannot hold. Move or rename it, then run this again.\n' "$(tilde "$REPO")" >&2
     exit 1
   fi
   bin="$HOME/.local/bin"
@@ -392,7 +417,11 @@ install_cli() {
   REPO_PATH="$REPO" awk -v mark="__RE""PO__" 'BEGIN { repo = ENVIRON["REPO_PATH"] } !done && (i = index($0, mark)) { $0 = substr($0, 1, i - 1) repo substr($0, i + length(mark)); done = 1 } { print }' "$0" > "$bin/coding.new" \
     && chmod +x "$bin/coding.new" && mv -f "$bin/coding.new" "$bin/coding" || exit 1
   AGENTIC_INSTALL= AGENTIC_REPO="$REPO" AGENTIC_BUILD_ONLY=1 "$bin/coding" || exit $?
-  printf "installed ~/.local/bin/coding: it runs GitHub's main, built again from %s's git when main's code changes\n" "$(tilde "$REPO")"
+  if hearth_link; then
+    printf "installed ~/.local/bin/hearth (and coding, its old name): it runs GitHub's main, built again from %s's git when main's code changes\n" "$(tilde "$REPO")"
+  else
+    printf "installed ~/.local/bin/coding: it runs GitHub's main, built again from %s's git when main's code changes. Another program has the name hearth here (%s), so it was left alone: type coding\n" "$(tilde "$REPO")" "$(command -v hearth)"
+  fi
   exit 0
 }
 
@@ -406,6 +435,7 @@ if [ "${AGENTIC_ON_OPEN:-0}" = 1 ]; then on_open; exit 0; fi
 fetch_main
 pull
 on_open_hook
+hearth_link
 if [ "${AGENTIC_BUILD_ONLY:-0}" = 1 ]; then rebuild; exit 0; fi
 while :; do
   rebuild

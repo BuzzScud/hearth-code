@@ -1,4 +1,4 @@
-// The model download of `coding setup` (models/runtime/setup.mjs download, 18 Nov 2026): written through a
+// The model download of `hearth setup` (models/runtime/setup.mjs download, 18 Nov 2026): written through a
 // pipeline (an error is a plain reason, never a crash), stopped when nothing comes for a while, carried on from
 // the .part a cut left (a Range request), started again when the server sends the whole file. A stand-in server
 // on a free port of this Mac plays the download site.
@@ -66,7 +66,7 @@ test('nothing for a while ends the download with a plain reason and keeps the .p
   const file = join(dir(), 'model.gguf');
   let e = null;
   try { await download(`${base}/stall`, file, quiet, { idleMs: 1000 }); } catch (x) { e = x; }
-  expect(e?.message).toMatch(/^the download stopped: nothing came for 1 s from 127\.0\.0\.1:\d+\. Run coding setup again to carry on from 0\.00 GB$/);
+  expect(e?.message).toMatch(/^the download stopped: nothing came for 1 s from 127\.0\.0\.1:\d+\. Run hearth setup again to carry on from 0\.00 GB$/);
   expect(statSync(`${file}.part`).size).toBe(1000);
   ranges.length = 0;
   await download(`${base}/file`, file, quiet);
@@ -77,7 +77,7 @@ test('nothing for a while ends the download with a plain reason and keeps the .p
 test('a file that cannot be written is a plain error, not a crash; a .part already whole is not asked for again', async () => {
   const file = join(dir(), 'model.gguf');
   mkdirSync(`${file}.part`); // what the write meets is not a file
-  await expect(download(`${base}/file`, file, quiet)).rejects.toThrow(/^the download stopped \(EISDIR\)\. Run coding setup again/);
+  await expect(download(`${base}/file`, file, quiet)).rejects.toThrow(/^the download stopped \(EISDIR\)\. Run hearth setup again/);
   const whole = join(dir(), 'model.gguf');
   writeFileSync(`${whole}.part`, DATA);
   await download(`${base}/file`, whole, quiet, { bytes: DATA.length, fetchFn: () => { throw new Error('asked again'); } });

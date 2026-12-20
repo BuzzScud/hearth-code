@@ -46,7 +46,7 @@ export function slashPart(self) {
         if (pc?.missing) { self.push({ type: 'note', text: `${pc.server} has no prompt called ${pc.prompt}. Type /${pc.server}: to see its prompts.`, tone: 'warn' }); break; }
         if (pc?.need?.length) { self.push({ type: 'note', text: `/${pc.server}:${pc.prompt} needs ${pc.need.join(' and ')}: /${pc.server}:${pc.prompt} ${pc.need.map((n) => `${n}=…`).join(' ')}`, tone: 'warn' }); break; }
         if (pc) {
-          if (busy) { self.flash('Wait for Agentic Coder to finish, or press esc first'); break; }
+          if (busy) { self.flash('Wait for hearth code to finish, or press esc first'); break; }
           let got;
           try { got = promptText(await self.mcpHub.prompt(pc.server, pc.prompt, pc.args)); } catch (e) { self.push({ type: 'note', text: `${pc.server}'s prompt ${pc.prompt} could not be had: ${e.message}.`, tone: 'warn' }); break; }
           if (!got) { self.push({ type: 'note', text: `${pc.server}'s prompt ${pc.prompt} came back empty.`, tone: 'warn' }); break; }

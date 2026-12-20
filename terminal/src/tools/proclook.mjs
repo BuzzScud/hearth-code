@@ -64,7 +64,7 @@ const WHY = {
   env: "ps's environment view (-E, e) shows the keys in other programs' environments, which commands never get. Leave -E out",
 };
 const stand = (out, name) => `#!/bin/sh
-# Agentic Coder's stand-in for ${name}: macOS starts ${name} only outside the command's fence, so the app ran it before this command.
+# hearth code's stand-in for ${name}: macOS starts ${name} only outside the command's fence, so the app ran it before this command.
 # (Its words never say "sandbox" or "not permitted": sandbox.mjs fenceHint would add a line for a block there was not.)
 k=$(printf '%s\\n' "$@" | /sbin/md5 -q)
 d=${JSON.stringify(out)}

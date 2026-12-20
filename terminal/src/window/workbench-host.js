@@ -69,7 +69,7 @@
   const asked = new Map();
   const ask = (what, args = {}, ms = 60_000) => new Promise((res) => {
     const id = `a${Math.random().toString(36).slice(2, 9)}`;
-    const timer = setTimeout(() => { asked.delete(id); res({ ok: false, why: 'Agentic Coder did not answer in time.' }); }, ms);
+    const timer = setTimeout(() => { asked.delete(id); res({ ok: false, why: 'hearth code did not answer in time.' }); }, ms);
     asked.set(id, (m) => { clearTimeout(timer); asked.delete(id); res(m); });
     send({ t: 'act', do: what, id, ...args });
   });
@@ -77,7 +77,7 @@
   // the tests' and the debugger's runs by id, and the debugger's answers by question
   const runs = new Map(), answers = new Map();
   const host = {
-    agentName: 'Agentic Coder', live: true,
+    agentName: 'hearth code', live: true,
     // the newer tools (workbench-run.mjs, workbench-debug.mjs): the project's code for the language service, the tests,
     // the debugger, a file of the folder for the browser preview and the servers this Mac runs
     sources: (near = []) => get(`/wb/sources${near.length ? `?${near.map((p) => `near=${encodeURIComponent(p)}`).join('&')}` : ''}`),
@@ -107,8 +107,8 @@
     // into the prompt, as a paste: you send it when you have said what you want
     toChat: (text) => { send({ t: 'paste', text }); toast('Added to the prompt'); },
     commands: () => [['/model', 'Model'], ['/remote', 'Remote'], ['/mode', 'Mode'], ['/loop', 'Loops'], ['/memory', 'Memory'], ['/skills', 'Skills'], ['/mcp', 'MCP servers'], ['/usage', 'Usage'], ['/settings', 'Settings'], ['/help', 'Help']]
-      .map(([cmd, name]) => ({ title: `Agentic Coder: ${name}`, k: cmd, run: () => run(cmd) }))
-      .concat([{ title: 'Agentic Coder: New Chat in a New Window', k: '⌘N', run: () => newWindow() }, { title: 'Agentic Coder: Show the Folder in Finder', k: '', run: () => fetch(at('/reveal')) }]),
+      .map(([cmd, name]) => ({ title: `hearth code: ${name}`, k: cmd, run: () => run(cmd) }))
+      .concat([{ title: 'hearth code: New Chat in a New Window', k: '⌘N', run: () => newWindow() }, { title: 'hearth code: Show the Folder in Finder', k: '', run: () => fetch(at('/reveal')) }]),
     store: { get: (k) => saved[k] ?? null, set: (k, v) => { saved[k] = v; clearTimeout(saveTimer); saveTimer = setTimeout(() => post('/wb/state', { state: saved }), 400); } },
   };
 

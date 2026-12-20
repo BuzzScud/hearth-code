@@ -1,5 +1,5 @@
 // The chat on a page of its own (chat/host.js, 17 Dec 2026, the owner's pick "A · One shared chat": hearth's staff portal shows
-// Agentic Coder's chat, only in its own colours). A page with the chat's files and nothing of the window's: the same
+// hearth code's chat, only in its own colours). A page with the chat's files and nothing of the window's: the same
 // conversation draws the same box as the window does, and a question is answered there, with the mouse and with the keys.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';

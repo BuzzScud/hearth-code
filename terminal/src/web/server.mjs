@@ -1,4 +1,4 @@
-// Agentic Coder Web's server (8 Oct 2026, the owner's ask: "a web interface … a backend and tools
+// hearth code Web's server (8 Oct 2026, the owner's ask: "a web interface … a backend and tools
 // server with API access … multi user support … route requests to my AI and calculator"). One Bun
 // server gives:
 //   the page                 /, /invite/<t>, /reset/<t> (page.html; it asks the API for the rest)

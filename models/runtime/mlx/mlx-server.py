@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The model server for a model on Apple's MLX (engine 'mlx' in models/registry.mjs): Bonsai 2 27B ConstantKV,
 whose closed runtime (crystal_runtime, a research license) keeps the attention memory of its 16 full-attention
-layers at a fixed size. It answers the parts of llama-server's API that Agentic Coder uses, so the app talks to it
+layers at a fixed size. It answers the parts of llama-server's API that hearth code uses, so the app talks to it
 the way it talks to llama.cpp:
 
   GET  /health                 200 once the model is loaded (503 while it loads)
@@ -26,7 +26,7 @@ three times gave the same next-word scores to the last bit.
 
     python mlx-server.py --pack <model folder> --port 17600 [--host 127.0.0.1] [-c 65536]
         [--reasoning-budget 2048] [--reasoning-budget-message " I have thought enough. Now I act on it."]
-        [--api-key-file <file> [--ssl-cert-file <cert> --ssl-key-file <key>]]   (coding serve)"""
+        [--api-key-file <file> [--ssl-cert-file <cert> --ssl-key-file <key>]]   (hearth serve)"""
 import argparse, json, os, queue, random, re, sys, threading, time, traceback, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -44,7 +44,7 @@ ap.add_argument('--chunk', type=int, default=512, help='tokens read in one pass'
 ap.add_argument('--reasoning-budget', type=int, default=2048)
 ap.add_argument('--reasoning-budget-message', default=' I have thought enough. Now I act on it.')
 ap.add_argument('--api-key', default=None)
-ap.add_argument('--api-key-file', default=None, help='the key on its first line (coding serve)')
+ap.add_argument('--api-key-file', default=None, help='the key on its first line (hearth serve)')
 ap.add_argument('--ssl-cert-file', default=None)
 ap.add_argument('--ssl-key-file', default=None)
 ap.add_argument('--alias', default='coding')
@@ -561,7 +561,7 @@ class Handler(BaseHTTPRequestHandler):
 log(f'mlx-server listening on {A.host}:{A.port} (loading {PACK.name})')
 srv = ThreadingHTTPServer((A.host, A.port), Handler)
 srv.daemon_threads = True
-if A.ssl_cert_file and A.ssl_key_file:  # coding serve over https
+if A.ssl_cert_file and A.ssl_key_file:  # hearth serve over https
     import ssl
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain(A.ssl_cert_file, A.ssl_key_file)
     srv.socket = ctx.wrap_socket(srv.socket, server_side=True)

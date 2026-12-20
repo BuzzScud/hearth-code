@@ -26,7 +26,7 @@ export const noteLines = (err) => String(err ?? '').split('\n').filter((l) => l.
 export async function refusal(model, ctx) {
   const running = spawnSync('ps', ['-axwwo', 'command'], { encoding: 'utf8' }).stdout.split('\n').filter((l) => /^\/\S*llama-server\s/.test(l));
   const big = Object.values(MODELS).filter((m) => running.some((l) => l.includes(`/${m.file} `)));
-  if (big.length) return `${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit Agentic Coder, run coding stop, then try again.`;
+  if (big.length) return `${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit hearth code, run coding stop, then try again.`;
   for (let i = 0; i < 24 && !contextCheck(model, ctx, { draft: hasDraft(model) }).fits; i++) { if (!i) console.log('waiting for memory to free up (up to 2 minutes)…'); await new Promise((r) => setTimeout(r, 5000)); }
   const fit = contextCheck(model, ctx, { draft: hasDraft(model) });
   return fit.fits ? null : fit.note;

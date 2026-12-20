@@ -155,7 +155,7 @@ export const machineLabel = (m) => (m.nicks?.length ? `${m.nicks[0]} (${m.name})
 
 // ---- commands over ssh ----------------------------------------------------------------------------------------------
 export const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
-// The PATH a person's own Terminal has, first: what bun's, the coding command's and Homebrew's installers add.
+// The PATH a person's own Terminal has, first: what bun's, the hearth command's and Homebrew's installers add.
 const PATH_FIRST = 'export PATH="$HOME/.bun/bin:$HOME/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:$PATH" PYTHONUNBUFFERED=1';
 // A folder there, as the shell there should read it: ~ and ~/… stay its home, anything else quoted.
 export function remoteDir(dir) {

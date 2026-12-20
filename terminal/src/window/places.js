@@ -32,11 +32,11 @@
     fold: svg('<rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M6.5 3v10M10.5 6.3 8.8 8l1.7 1.7"/>'), unfold: svg('<rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M6.5 3v10M9 6.3 10.7 8 9 9.7"/>'), caret: svg('<path d="M5 6.5l3 3 3-3"/>', 12), ext: svg('<path d="M9.5 3H13v3.5M13 3L7.5 8.5M11 9.5V13H3V5h3.5"/>', 13),
   };
   const PAGES = {
-    memory: ['Memory', 'what Agentic Coder remembers about you and this project'], profiles: ['Profiles', 'which server and model each AI, task type and skill uses'],
+    memory: ['Memory', 'what hearth code remembers about you and this project'], profiles: ['Profiles', 'which server and model each AI, task type and skill uses'],
     instructions: ['Instructions', 'AGENTS.md, TOOLS.md, SKILLS.md and the remote set'], harness: ['Harness', 'one harness, every model beside the others'],
     remote: ['Remote models', 'the models on the services you connect to'], arena: ['Arena', 'run a test on one model, or battle two; the test record'],
-    flow: ['Flow', 'how a request moves through Agentic Coder'], map: ['Map', 'every file of this folder as a flow chart, a graph and notes: what each does, what it links to'], builder: ['Test builder', 'make your own tests: easy, medium, hard'],
-    bonsai: ['Bonsai', 'Bonsai on this Mac, live'], help: ['Help', 'every command, key and setting'], hub: ['All docs', 'every page about Agentic Coder: reports, diagrams, tests'],
+    flow: ['Flow', 'how a request moves through hearth code'], map: ['Map', 'every file of this folder as a flow chart, a graph and notes: what each does, what it links to'], builder: ['Test builder', 'make your own tests: easy, medium, hard'],
+    bonsai: ['Bonsai', 'Bonsai on this Mac, live'], help: ['Help', 'every command, key and setting'], hub: ['All docs', 'every page about hearth code: reports, diagrams, tests'],
     command: ['Command Center', 'Set up and Lab on one page: every service, profile and test page, and how each is standing'],
   };
   // Each place: id (a view of the window: chat, agents, review, git, p:<page>), act (ui.html's own: side, fold) or run

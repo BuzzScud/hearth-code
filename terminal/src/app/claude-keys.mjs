@@ -67,7 +67,7 @@ export function addKey(key, name = '') {
   let n = 2;
   while (ids.has(`claude-${n}`)) n++;
   const entry = { id: listNow.length ? `claude-${n}` : 'claude', name: nm, end: keyEnd(k), tag };
-  try { saveKey(k, entry.id, `Agentic Coder · Claude API${nm ? ` · ${nm}` : ''}`); } catch (e) { return { error: `The key could not be kept: ${e.message}.` }; }
+  try { saveKey(k, entry.id, `hearth code · Claude API${nm ? ` · ${nm}` : ''}`); } catch (e) { return { error: `The key could not be kept: ${e.message}.` }; }
   changeKeys((list) => ({ list: [...list.filter((e) => e.id !== entry.id), entry] }));
   return { key: entry };
 }

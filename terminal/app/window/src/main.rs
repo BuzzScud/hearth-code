@@ -25,7 +25,7 @@ fn main() {
     // (18 Nov 2026, the audit: on the command line the key showed in ps).
     let url = std::env::var("AGENTIC_WINDOW_URL").ok().filter(|u| !u.is_empty())
         .or_else(|| args.iter().position(|a| a == "--url").and_then(|i| args.get(i + 1)).cloned());
-    let title = args.iter().position(|a| a == "--title").and_then(|i| args.get(i + 1)).cloned().unwrap_or_else(|| "Agentic Coder".into());
+    let title = args.iter().position(|a| a == "--title").and_then(|i| args.get(i + 1)).cloned().unwrap_or_else(|| "hearth code".into());
     tauri::Builder::default()
         .setup(move |app| {
             let target = match &url {
@@ -54,5 +54,5 @@ fn main() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("Agentic Coder's window could not start");
+        .expect("hearth code's window could not start");
 }

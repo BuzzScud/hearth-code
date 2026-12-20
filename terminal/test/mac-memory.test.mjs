@@ -14,7 +14,7 @@ import { setup, T } from './app-setup.mjs';
 const G = 2 ** 30;
 // This Mac at 13:39 on 28 Sep: Gemma loaded at 16k, 1.4 GB free.
 const LOADED = { total: 16 * G, avail: 1.44 * G, compressed: 3.0 * G, swapUsed: 1.07 * G, level: 2 };
-// The same Mac after `coding stop`: Gemma's 7 GB free again.
+// The same Mac after `hearth stop`: Gemma's 7 GB free again.
 const FRESH = { ...LOADED, avail: 8.44 * G, level: 1 };
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 

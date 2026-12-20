@@ -140,7 +140,7 @@ export function dollarsOf(text) {
 // reads the answer from <home>/usage/claude-bill.json: { month, usd, at, tried, error }.
 const ADMIN_KEY_ID = 'claude-admin';
 export const adminKey = () => process.env.ANTHROPIC_ADMIN_KEY || readKey(ADMIN_KEY_ID);
-export const saveAdminKey = (key) => (key ? saveKey(key, ADMIN_KEY_ID, 'Agentic Coder Claude Admin key') : removeKey(ADMIN_KEY_ID));
+export const saveAdminKey = (key) => (key ? saveKey(key, ADMIN_KEY_ID, 'hearth code Claude Admin key') : removeKey(ADMIN_KEY_ID));
 export const readBill = () => readJson('claude-bill.json');
 export const clearBill = () => writeJson('claude-bill.json', {});
 const BILL_EVERY_MS = 60_000;

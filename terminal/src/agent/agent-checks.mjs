@@ -23,7 +23,7 @@ import { canOf } from './abilities.mjs';
 // The app's own checks of a turn (listing the cases, reading the code against them, checking it did everything) on a
 // model on another machine (21 Nov 2026, the hearth fit audit): each was a call of the conversation's own model with no
 // limit of its own, awaited before the answer was given. On hearth's API one waited 940 s in the door's line behind other
-// keys' jobs after the work was done, and `coding -p` printed nothing and never ended. Now on a remote each has
+// keys' jobs after the work was done, and `hearth -p` printed nothing and never ended. Now on a remote each has
 // CHECK_SECS (AGENTIC_CHECK_SECS), then is skipped with a line, and on hearth it goes to hearth's own size for its job
 // (onHearth: the review list, 9b first), so it waits for no 27b. On this Mac (a llama.cpp side slot) it is as it was.
 const CHECK_SECS = 120;
@@ -260,13 +260,13 @@ export class ChecksPart {
   }
 
   // Who checks that a model on another machine stays on task (drift.mjs): on an Ollama service its Side
-  // jobs helper, else the main model; on the owner's other Mac (coding serve) the main model on the
+  // jobs helper, else the main model; on the owner's other Mac (hearth serve) the main model on the
   // server's second lane, as Auto's check does, so the conversation's own lane is not read again.
   driftWho() {
     if (!this.model?.remote) return null;
     const ep = endpointOf(this.url);
     if (ep?.ollama) return { use: this.sideUse() };
-    if (ep?.kind === 'llama') return this.slots?.side !== undefined ? { slot: this.slots.side } : { none: 'its server has one lane (coding serve --slots 2 gives it a second)' };
+    if (ep?.kind === 'llama') return this.slots?.side !== undefined ? { slot: this.slots.side } : { none: 'its server has one lane (hearth serve --slots 2 gives it a second)' };
     return null;
   }
   // Who takes the second look (second-look.mjs): on a model on another machine as for Stays on task; on this
@@ -371,7 +371,7 @@ export class ChecksPart {
     try {
       const r = await complete({ what: 'checking it did everything', url: this.url, model: this.model, slot: this.slots?.side, signal: c.signal, use: c.use, temperature: 0, maxTokens: 220,
         system: 'You check whether a coding assistant did everything a request asked. Judge only from the request, the changes and its report.',
-        user: `Request:\n${request.slice(0, 2000)}\n\nChanges made (diff lines, + added, - removed; a line ${CUT_MARK} means Agentic Coder shortened the change for this check, not that anything is missing):\n${this.turn.diffs.length > 16000 ? `${this.turn.diffs.slice(0, 16000)}\n${CUT_MARK}` : this.turn.diffs}\n\nIts report:\n${(answer ?? '').slice(0, 1000)}\n\nBreak the request into its distinct asks (parts, at most 6) and judge each one against the changes. A request with one ask has one part. A part is done only when it is done fully, the way the person asking would expect: a story, notes, a description or documentation that is only a sentence or two, a placeholder, a stub or a TODO counts as not done. Is every part of the request done? If something the request asks for is missing from the changes, say what in one short sentence.`,
+        user: `Request:\n${request.slice(0, 2000)}\n\nChanges made (diff lines, + added, - removed; a line ${CUT_MARK} means hearth code shortened the change for this check, not that anything is missing):\n${this.turn.diffs.length > 16000 ? `${this.turn.diffs.slice(0, 16000)}\n${CUT_MARK}` : this.turn.diffs}\n\nIts report:\n${(answer ?? '').slice(0, 1000)}\n\nBreak the request into its distinct asks (parts, at most 6) and judge each one against the changes. A request with one ask has one part. A part is done only when it is done fully, the way the person asking would expect: a story, notes, a description or documentation that is only a sentence or two, a placeholder, a stub or a TODO counts as not done. Is every part of the request done? If something the request asks for is missing from the changes, say what in one short sentence.`,
         schema: { type: 'object', properties: { parts: { type: 'array', items: { type: 'object', properties: { part: { type: 'string' }, done: { type: 'boolean' } }, required: ['part', 'done'] }, maxItems: 6 }, done: { type: 'boolean' }, missing: { type: 'string' } }, required: ['parts', 'done', 'missing'] } });
       if (!r.json) return null;
       // Parts first: a request with several asks fails on the ones not done
@@ -426,7 +426,7 @@ export class ChecksPart {
     const t = this.turn;
     if (!t || !this.checkIns || t.changed || !LOOKS.has(call.name)) return null;
     // Working alone (aloneOn: Bypass on hearth) nobody is there to answer, and the app answers its own question, so each check-in
-    // was a step spent on itself: 22 in 6 measured runs on hearth (26 Nov 2026, the Agentic Coder vs hearth page), one every 2 to 5
+    // was a step spent on itself: 22 in 6 measured runs on hearth (26 Nov 2026, the hearth code vs hearth page), one every 2 to 5
     // minutes. The stuck question still catches a loop.
     if (this.aloneOn?.()) return null;
     const args = parseArgs(call.name, call.args).args ?? {};
@@ -506,7 +506,7 @@ export class ChecksPart {
 
   // The step limit reached: one question, Keep going or Stop here. { more: true } carries on, with
   // { text } for the model when you said what to do next; { stop } ends the message. No one to ask
-  // (coding -p, a loop: 'skip') stops, as before.
+  // (hearth -p, a loop: 'skip') stops, as before.
   async limitAsk(steps, signal) {
     const plan = this.turn?.planAt != null ? this.todos ?? [] : [];
     const q = limitQuestion(steps, { goal: plan.find((x) => x.status === 'in_progress')?.text ?? '' });
@@ -573,7 +573,7 @@ export class ChecksPart {
   // Several questions (more) are asked one after another, each with its place ("1 of 2"); the
   // window asks them all together instead, a tab each (askTogether).
   async askUser(id, args, shown, signal) {
-    this.userHooks?.fire('Notification', { message: `Agentic Coder asks: ${String(args.question ?? '').slice(0, 200)}`, notification_type: 'question' });
+    this.userHooks?.fire('Notification', { message: `hearth code asks: ${String(args.question ?? '').slice(0, 200)}`, notification_type: 'question' });
     const questions = askedQuestions(args);
     if (!questions.length) questions.push({ question: String(args.question ?? ''), options: [], about: [], recommended: -1, several: false });
     if (this.ask?.together) return this.askTogether(id, questions, shown, signal);

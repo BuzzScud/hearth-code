@@ -1,5 +1,5 @@
 // One run of a loop (/loop, app/loops.mjs), from the run's side. The window that owns the loop
-// starts `coding -p --loop-events` for each run; this is how the two talk:
+// starts `hearth -p --loop-events` for each run; this is how the two talk:
 //   the run writes one JSON line per thing that happens to its stdout:
 //     { t: 'tool', label, arg, error, given, test, failed }   a step (test: it ran the tests; failed: they failed, when known)
 //     { t: 'note', text }                             a line from the app

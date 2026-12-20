@@ -9,4 +9,4 @@ Looks at one pull request's checks every 5 minutes and ends once they all pass o
 - Asks: number = 1
 
 ## Each run
-Run coding pr {number} in this folder (a Gitea or Forgejo pull request; on GitHub, gh pr checks {number}). Say each part that changed since the last run. A part that passed on every run is not what blocks it. When a part fails on the newest commit, name the failed test and its first error line, and say whether it is REAL (fails on the newest) or once (failed before, not since). Change nothing. End with LOOP DONE once every part has passed on the newest commit, or the pull request is closed.
+Run hearth pr {number} in this folder (a Gitea or Forgejo pull request; on GitHub, gh pr checks {number}). Say each part that changed since the last run. A part that passed on every run is not what blocks it. When a part fails on the newest commit, name the failed test and its first error line, and say whether it is REAL (fails on the newest) or once (failed before, not since). Change nothing. End with LOOP DONE once every part has passed on the newest commit, or the pull request is closed.

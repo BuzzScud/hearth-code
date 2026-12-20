@@ -1,5 +1,5 @@
-// The AI gateway (Agentic Coder Web, 8 Oct 2026): every model request of the web goes through
-// here, from the page's chat, from a run's `coding -p` (pointed at this server as its Ollama
+// The AI gateway (hearth code Web, 8 Oct 2026): every model request of the web goes through
+// here, from the page's chat, from a run's `hearth -p` (pointed at this server as its Ollama
 // service, with the run's own token), and from API keys (Ollama's API and the OpenAI shape).
 // What it does on the way:
 //   - picks the service that has the model (a run's own first);
@@ -67,7 +67,7 @@ export class Gateway {
     const get = async (path) => { const r = await this.fetch(`${sv.url}${path}`, { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw new Error(`${r.status}`); return r.json(); };
     let value;
     try {
-      // Every model with what it can do (Agentic Coder's own reading of /api/show, kept per set of
+      // Every model with what it can do (hearth code's own reading of /api/show, kept per set of
       // weights, so only new models are asked again), and what is in memory with its times.
       const [cat, ps] = await Promise.all([ollamaCatalog({ url: sv.url, timeoutMs: 8000 }), get('/api/ps').catch(() => ({ models: [] }))]);
       if (!cat) throw new Error('no answer (or not an Ollama service)');
@@ -131,7 +131,7 @@ export class Gateway {
   // ---- one request ----
   // who: { user, via, run? }. Answers a Response (streamed as the service streams it).
   async handle(who, { method, path, body, signal }) {
-    if (!GATEWAY_PATHS.has(path)) return json({ error: `${path} is not offered through Agentic Coder Web` }, 404);
+    if (!GATEWAY_PATHS.has(path)) return json({ error: `${path} is not offered through hearth code Web` }, 404);
     if (LISTS.has(path)) return this.lists(who, path);
     if (method !== 'POST' || !body || typeof body !== 'object') return json({ error: 'POST a JSON body' }, 400);
     const model = String(body.model ?? '');

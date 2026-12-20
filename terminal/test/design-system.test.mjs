@@ -1,4 +1,4 @@
-// The design system (18 Oct 2026, the owner's plan A: "i want to drastically improve / optimize the Agentic Coder Design
+// The design system (18 Oct 2026, the owner's plan A: "i want to drastically improve / optimize the hearth code Design
 // System"): the guide every design request gets, the look (a project's DESIGN.md, else the user's own, with their rules
 // in every project), /design init writing a project's DESIGN.md from its styles, the bank of whole pages picked by kind,
 // "Not quite" kept as a rule, the scores of the four-way look, and the four-way picture itself. Fixture folders only.
@@ -119,7 +119,7 @@ h1 { font-size: 28px; } h2 { font-size: 20px; } small { font-size: 12px; } .btn 
   expect(s.sizes).toEqual([12, 15, 20, 28]);
   const r = DS.writeDesignMd(p, { name: 'Shop', today: new Date('2026-10-18T12:00:00Z') });
   expect(r.abs).toBe(join(p, 'DESIGN.md'));
-  expect(r.text).toContain('description: "The look of Shop, read from its styles by Agentic Coder (/design init) on 2026-10-18.');
+  expect(r.text).toContain('description: "The look of Shop, read from its styles by hearth code (/design init) on 2026-10-18.');
   expect(r.text).toContain('Dark mode (from the styles\' dark block): paper #0c0a09, ink #fafaf9.');
   const look = lookFromDesignMd('shop', r.text);
   expect(look).not.toBeNull();
@@ -191,7 +191,7 @@ test('the bank: the page of the kind asked for, as its outline and a skeleton cu
   const small = DS.bankNote(entry, { max: 2400, scriptMax: 20, base: false });
   expect(small).not.toContain('.x { color: red; }');
   expect(small).toContain('are in DESIGN/bank/base.css');
-  expect(small).toContain('Agentic Coder fills in the whole of base.css there after every save');
+  expect(small).toContain('hearth code fills in the whole of base.css there after every save');
   expect(small).toMatch(/Its script is \d+ characters: Read DESIGN\/bank\/table\/orders\.html/);
   expect(DS.scriptOf('<script src="x.js"></script><script>a()</script><script>b()</script>')).toBe('a()\n\nb()');
 });

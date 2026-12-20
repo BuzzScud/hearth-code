@@ -62,7 +62,7 @@ export function slashWindow(self) {
         await self.updateNow();
         break;
       case 'status': {
-        // /status: which Agentic Coder runs here and on your other Macs, against GitHub's main (status.mjs).
+        // /status: which hearth code runs here and on your other Macs, against GitHub's main (status.mjs).
         self.push({ type: 'note', text: 'Asking GitHub and your other Macs…', tone: 'dim' });
         const { statusRows, statusText } = await import('./status.mjs');
         const s = await statusRows().catch((e) => ({ head: `The status could not be had: ${e.message}`, rows: [] }));

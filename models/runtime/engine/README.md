@@ -1,6 +1,6 @@
-# The model servers Agentic Coder builds
+# The model servers hearth code builds
 
-Agentic Coder builds llama.cpp's `llama-server` from source, on this Mac, as one of two
+hearth code builds llama.cpp's `llama-server` from source, on this Mac, as one of two
 engines (`ENGINES` in `models/registry.mjs`). Each model names the engine it runs on
 (`engine` in its `model.mjs`); a model that names none runs on `DEFAULT_ENGINE`.
 
@@ -9,7 +9,7 @@ engines (`ENGINES` in `models/registry.mjs`). Each model names the engine it run
 | `official` | llama.cpp's own release (`ggml-org/llama.cpp`, v0.5.0, commit `7fe450e`), as released | what Google's guide for Gemma 4 asks for |
 | `prism` | Prism ML's llama.cpp (branch `prism`, commit `adfffbe`) plus one change of ours, `pq2-multicol.patch` | the Bonsai 27B's ternary file (PQ2_0), which only Prism's build reads |
 
-`coding setup` runs `build.mjs` for the engines the model in use and the memory's matcher
+`hearth setup` runs `build.mjs` for the engines the model in use and the memory's matcher
 need: it clones the engine's commit, applies our patch when the engine has one, and builds
 static `llama-server` and `llama-bench` into `~/.agentic-coder/engine/<tag>/`. It takes about
 3 minutes on the M4 and needs git, cmake and Apple's command line tools. By hand:
@@ -24,7 +24,7 @@ changing the patch run `node models/runtime/engine/make-patch.mjs` (a test check
 
 ## Why a build of our own
 
-With the 27B model, Agentic Coder guesses ahead: a small helper model (DFlash2, see `draft` in
+With the 27B model, hearth code guesses ahead: a small helper model (DFlash2, see `draft` in
 `models/bonsai-2-27b/model.mjs`) proposes the next word and the 27B checks the guess in the
 same pass as its own next word. That only pays if checking two words costs about what writing
 one does. In Prism's release it did not: on the M4's GPU the model file's format (PQ2_0) fell
@@ -46,4 +46,4 @@ Results match the CPU reference on all 151 PQ2_0 multiply checks in `test-backen
 `GGML_METAL_PQ2_MC_MAXC` (2 to 8) retune it for another chip.
 
 A new build gets a new tag, so an old build is never replaced while it is in use. Prism's
-release that Agentic Coder used before stays in `~/.agentic-coder/bin/` and can be removed.
+release that hearth code used before stays in `~/.agentic-coder/bin/` and can be removed.

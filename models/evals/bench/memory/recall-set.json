@@ -7,7 +7,7 @@
   {"id": "f4", "kind": "you", "text": "Make a backup before moving or deleting many files."},
   {"id": "f5", "kind": "you", "text": "Reports are delivered as one self-contained HTML file."},
   {"id": "f6", "kind": "project", "text": "Run the tests with `bun run test`; a bare `bun test` is not recorded."},
-  {"id": "f7", "kind": "project", "text": "Every page about Agentic Coder is saved in the 'bonsai-code DOCS' folder."},
+  {"id": "f7", "kind": "project", "text": "Every page about hearth code is saved in the 'bonsai-code DOCS' folder."},
   {"id": "f8", "kind": "project", "text": "Run `bun run docs` before each commit to mirror the DOCS folder."},
   {"id": "f9", "kind": "project", "text": "The terminal imports the models part only through models/index.mjs."},
   {"id": "f10", "kind": "project", "text": "The 27B's settings, such as sampling and context, are in models/bonsai-2-27b/model.mjs."},

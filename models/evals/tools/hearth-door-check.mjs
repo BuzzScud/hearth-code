@@ -1,4 +1,4 @@
-// hearth door check (the Arena → hearth door check, 20 Nov 2026): Agentic Coder on hearth's API, before and after it
+// hearth door check (the Arena → hearth door check, 20 Nov 2026): hearth code on hearth's API, before and after it
 // treated hearth as hearth. The owner had connected it with their hearth key and a task took about 5 minutes, then
 // failed ("A newer job from this key took its place"); its own request log said 82% of what hearth's 27b wrote was
 // thinking nobody set, and every side job ended at its cap with nothing back. The same small change in a copy of the

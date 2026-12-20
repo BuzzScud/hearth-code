@@ -1,11 +1,11 @@
 // Background sessions, like Claude Code's `claude --bg` and `claude attach`.
 //
-// A `coding` window does not run the app itself. It starts a keeper (the
-// session host, `coding session-host`): a process with no window that runs the
+// A `hearth` window does not run the app itself. It starts a keeper (the
+// session host, `hearth session-host`): a process with no window that runs the
 // app in a pretend terminal (Bun's built-in PTY). The window only shows what
 // the app draws and sends it your keys. So:
 //   - ctrl+b in the window leaves the app running with no window ("sent to the
-//     background"); `coding attach` opens it again;
+//     background"); `hearth attach` opens it again;
 //   - several windows can show one session at once (this Mac's, and another
 //     Mac's through the door, door.mjs). The app is drawn at the size of the
 //     one used last (typed in, resized or opened), and what any of them types
@@ -194,7 +194,7 @@ export function describe(s, now = Date.now(), { mac = true } = {}) {
 
 // ---- the host -----------------------------------------------------------------------------------
 
-// What the host runs in its pretend terminal: the `coding` launcher when this
+// What the host runs in its pretend terminal: the `hearth` launcher when this
 // is the installed app (so /update can restart it there), else this same
 // program (bun cli.jsx while developing).
 export function appCommand(args, env = process.env, self = selfCommand()) {
@@ -240,7 +240,7 @@ export function typedBySomeone(keys) {
 // door opens is sized by its first line), not someone resizing it.
 const OPENING_MS = 2000;
 
-// The host itself (`coding session-host`, started by startHost). spec: { name,
+// The host itself (`hearth session-host`, started by startHost). spec: { name,
 // folder, cmd, cols, rows }; env: the app's environment. It runs until the app
 // quits.
 export async function runHost(spec, env = process.env) {
@@ -368,7 +368,7 @@ export async function runHost(spec, env = process.env) {
         const to = typedLast && viewers.has(typedLast) ? typedLast : [...viewers].find((x) => x.owner) ?? [...viewers][0];
         const mac = String(json(body).mac ?? '').slice(0, 80);
         if (!to) sock.end(frame(F.NOTE, { ok: false, text: 'no window is open on this session' }));
-        else if (!to.jumps) sock.end(frame(F.NOTE, { ok: false, text: 'the window you typed in runs an older Agentic Coder; open a new one (coding) and try again' }));
+        else if (!to.jumps) sock.end(frame(F.NOTE, { ok: false, text: 'the window you typed in runs an older hearth code; open a new one (coding) and try again' }));
         else { to.sock.write(frame(F.JUMP, { mac })); log(`a window was sent to ${mac}`); sock.end(frame(F.NOTE, { ok: true })); }
         return;
       }
@@ -551,7 +551,7 @@ export function viewSession({ connect, name: named, owner = false, fresh = false
       setTimeout(() => { try { sock.destroy(); } catch {} go(); }, 500);
     };
     const send = (kind, body) => { try { sock.write(frame(kind, body)); } catch {} };
-    const reopen = () => (where ? `coding attach ${where} ${name}` : `coding attach ${name}`);
+    const reopen = () => (where ? `hearth attach ${where} ${name}` : `hearth attach ${name}`);
     const onKeys = (chunk) => {
       const keys = Buffer.from(chunk);
       // While the link is down nothing typed can arrive; ctrl+b, ctrl+c or esc stops the waiting.
@@ -707,7 +707,7 @@ export function viewSession({ connect, name: named, owner = false, fresh = false
 
 export const localConnect = (rec) => () => net.connect(rec.socket);
 
-// `coding` in a terminal: the app goes into a new session and this window shows it.
+// `hearth` in a terminal: the app goes into a new session and this window shows it.
 // view: how the window shows it (cli.jsx gives one that can jump to another Mac, door.mjs).
 export async function hostThisWindow({ folder, args, view = viewSession }) {
   let rec;

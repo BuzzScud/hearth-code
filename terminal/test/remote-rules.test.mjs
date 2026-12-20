@@ -152,7 +152,7 @@ test('a file missing from the remote folder: TOOLS and SKILLS fall back to the l
   expect(readSkills(undefined, 'remote')).toEqual(readSkills());
   unlinkSync(join(rules, 'remote', 'HARNESS.md'));
   expect(readPromptFile('harness', rules, 'remote')).toMatchObject({ from: 'built-in', set: 'remote' });
-  expect(harnessOf().who).toContain('You are Agentic Coder');
+  expect(harnessOf().who).toContain('You are hearth code');
   unlinkSync(join(rules, 'remote', 'GIT.md'));
   expect(readGuides('remote').map((g) => g.name)).not.toContain('GIT');
   expect(systemPrompt({ cwd: proj, git: 'g', set: 'remote' })).not.toContain('RULES/GIT.md');

@@ -20,7 +20,7 @@ test('the door address on the same site, and the words that go into the chat', (
   expect(tasksUrl('not a url')).toBe(null);
   expect(taskText({ text: ' Run it ', folder: 'hearth-agent' })).toBe('Work in the hearth-agent folder. Run it');
   expect(taskText({ text: 'Run it', folder: 'where it is now' })).toBe('Run it');
-  expect(endOf({ reason: 'done', secs: 41.2, steps: 5 })).toEqual(['done', 'finished in Agentic Coder in 41 s · 5 steps']);
+  expect(endOf({ reason: 'done', secs: 41.2, steps: 5 })).toEqual(['done', 'finished in hearth code in 41 s · 5 steps']);
   expect(endOf({ reason: 'interrupted' })[0]).toBe('failed');
 });
 

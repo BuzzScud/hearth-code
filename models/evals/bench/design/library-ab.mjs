@@ -92,7 +92,7 @@ async function main() {
   if (s.error) { console.error(s.error); return 2; }
   const before = opt('before', null);
   const cardsBefore = opt('cards-before', null);
-  if (before && !existsSync(join(before, 'terminal/src/cli.jsx'))) { console.error(`--before ${before} is not a checkout of Agentic Coder`); return 2; }
+  if (before && !existsSync(join(before, 'terminal/src/cli.jsx'))) { console.error(`--before ${before} is not a checkout of hearth code`); return 2; }
   const only = opt('only', null)?.split(',').map((x) => x.trim());
   const prompts = PROMPTS.filter((p) => !only || only.includes(p.id));
   const minutes = Number(opt('minutes', 15));

@@ -154,7 +154,7 @@ export function modelPart(self) {
     if (id === 'memory-save') {
       // Asked at a start about what the last window's second look found, or after a task.
       const again = self.pendingSaveRef.current?.again;
-      return { title: 'Remember for next time?', blurb: again ? 'What the last window found when it read the conversation again is listed above. /memory undo takes a save back.' : 'What Agentic Coder learned in that task is listed above. /memory undo takes a save back.', what: 'memory', current: 'save', options: [{ id: 'save', label: 'Save', note: 'read at every start from now on' }, { id: 'skip', label: 'Skip', note: 'not saved, and not offered again; /update memory still saves it if you ask' }] };
+      return { title: 'Remember for next time?', blurb: again ? 'What the last window found when it read the conversation again is listed above. /memory undo takes a save back.' : 'What hearth code learned in that task is listed above. /memory undo takes a save back.', what: 'memory', current: 'save', options: [{ id: 'save', label: 'Save', note: 'read at every start from now on' }, { id: 'skip', label: 'Skip', note: 'not saved, and not offered again; /update memory still saves it if you ask' }] };
     }
     // Archive or delete a conversation (the home page's rows): yes or no, the one picked from the
     // conv-action picker (its id and label kept in convActionRef).
@@ -175,9 +175,9 @@ export function modelPart(self) {
     if (id === 'startmode') {
       const st = startModeFor(self.agent.cwd);
       const now = st && !st.here ? ` Now it starts in ${modeWord(st.mode)}, saved ${st.where === 'everywhere' ? 'for every folder' : `for ${st.key.replace(homedir(), '~')}`}.` : '';
-      return { title: 'Start-up mode', blurb: `What Agentic Coder starts in for ${self.agent.cwd.replace(homedir(), '~')}, saved for this folder; /mode and shift+tab change this conversation, and with nothing saved a window starts in the mode the last one was left in.${now}`, what: 'startmode', current: st?.here ? st.mode : 'reset', options: [...MODE_OPTIONS, { id: 'reset', label: 'Not saved', note: 'use the one saved above it or for every folder, else the last window\'s mode' }] };
+      return { title: 'Start-up mode', blurb: `What hearth code starts in for ${self.agent.cwd.replace(homedir(), '~')}, saved for this folder; /mode and shift+tab change this conversation, and with nothing saved a window starts in the mode the last one was left in.${now}`, what: 'startmode', current: st?.here ? st.mode : 'reset', options: [...MODE_OPTIONS, { id: 'reset', label: 'Not saved', note: 'use the one saved above it or for every folder, else the last window\'s mode' }] };
     }
-    if (id === 'mode') return { title: 'Mode', blurb: 'How Agentic Coder asks before it changes things. For this conversation; shift+tab switches too.', what: 'mode', current: self.agent.mode, options: MODE_OPTIONS };
+    if (id === 'mode') return { title: 'Mode', blurb: 'How hearth code asks before it changes things. For this conversation; shift+tab switches too.', what: 'mode', current: self.agent.mode, options: MODE_OPTIONS };
     if (id === 'vision-get') {
       const gb = ((self.model.vision?.bytes ?? 0) / 1e9).toFixed(2);
       return { title: `Look at the picture? ${self.model.name} needs its vision add-on`, blurb: `A one-time download of ${gb} GB (then kept with the model). It loads only in windows where you attach a picture.`, what: 'the picture', current: null, options: [
@@ -286,7 +286,7 @@ export function modelPart(self) {
     // /model on a service: a model that cannot use tools is picked only after a yes (the user's pick, 1 Oct 2026).
     if (id === 'service-chat-only') {
       const m = self.chatOnlyRef.current?.m;
-      return { title: `${m?.id ?? 'This model'} cannot use tools`, blurb: 'On it Agentic Coder can only answer in words: no file reads, edits, commands or searches. The chat stays, and /model switches back.', what: 'the model', current: 'stay', options: [
+      return { title: `${m?.id ?? 'This model'} cannot use tools`, blurb: 'On it hearth code can only answer in words: no file reads, edits, commands or searches. The chat stays, and /model switches back.', what: 'the model', current: 'stay', options: [
         { id: 'stay', label: `Stay on ${self.model.remote?.model ?? self.model.name}`, note: 'nothing changes' },
         { id: 'switch', label: `Switch to ${m?.id ?? 'it'} anyway`, note: 'it answers in words only; its settings come next' },
       ] };
@@ -323,7 +323,7 @@ export function modelPart(self) {
   // /effort uses it too, to restart on a new context or thinking cap (`done` is its note).
   // midTurn: the model asked for it in the middle of its reply (vision for a picture it read).
   const switchModel = async (next, done, { midTurn = false } = {}) => {
-    if (self.S.current.live !== IDLE && !midTurn) { self.push({ type: 'note', text: 'Agentic Coder is in the middle of a reply. Let it finish (or press esc), then switch.', tone: 'warn' }); return; }
+    if (self.S.current.live !== IDLE && !midTurn) { self.push({ type: 'note', text: 'hearth code is in the middle of a reply. Let it finish (or press esc), then switch.', tone: 'warn' }); return; }
     // The model is off (not started yet, or /stop): the pick is kept and nothing loads; /start loads it.
     if (self.modelOffNow() && !midTurn) {
       self.setModel(next);
@@ -335,7 +335,7 @@ export function modelPart(self) {
     const cur = self.serverRef.current;
     // Only one 27B fits in memory, so nobody else may be on the old server.
     const others = cur?.port ? liveUsers(cur.port).filter((p) => p !== process.pid) : [];
-    if (others.length) { self.push({ type: 'note', text: `Another Agentic Coder window is using ${self.model.name}. Close it first, then switch.`, tone: 'warn' }); return; }
+    if (others.length) { self.push({ type: 'note', text: `Another hearth code window is using ${self.model.name}. Close it first, then switch.`, tone: 'warn' }); return; }
     self.setModel(next);
     self.setStarting(true); self.setStartPhase('loading'); self.setStartedAt(Date.now());
     // /stop while it switches calls the switch off (stopModel bumps loadRef): it ends quietly.
@@ -369,7 +369,7 @@ export function modelPart(self) {
       let up = false;
       srv.on('crash', ({ code, signal }) => {
         if (!up) return;
-        if (srv.restarts >= 3) { self.push({ type: 'note', text: `The model server keeps stopping (code ${code ?? signal}). See ~/.agentic-coder/logs/server.log, then restart Agentic Coder.`, tone: 'error' }); return; }
+        if (srv.restarts >= 3) { self.push({ type: 'note', text: `The model server keeps stopping (code ${code ?? signal}). See ~/.agentic-coder/logs/server.log, then restart hearth code.`, tone: 'error' }); return; }
         self.push({ type: 'note', text: `The model server stopped (code ${code ?? signal}); restarting it.`, tone: 'warn' });
         self.restartRef.current = srv.restart().then(() => { self.push({ type: 'note', text: 'The model server is back.', tone: 'dim' }); }).catch((e) => self.push({ type: 'note', text: e.message, tone: 'error' })).finally(() => { self.restartRef.current = null; });
       });

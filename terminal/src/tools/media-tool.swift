@@ -1,4 +1,4 @@
-// Agentic Coder's media helper, built on first use with the Mac's own Swift
+// hearth code's media helper, built on first use with the Mac's own Swift
 // (media.mjs keeps the built copy in ~/.agentic-coder/tools). It uses only what
 // macOS has: PDFKit for PDFs, ImageIO for pictures, AppKit for the clipboard.
 //   pdf-text <file.pdf>                       → JSON {"pages": ["text of page 1", …]}

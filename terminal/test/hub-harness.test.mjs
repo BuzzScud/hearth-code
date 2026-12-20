@@ -51,7 +51,7 @@ test('the hub has a built-in Harness tab: the page is served with its five tabs,
     expect(data.models.filter((m) => m.tags.includes('default'))).toHaveLength(1);
     expect(data.tools).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', ...EXTRA_TOOL_NAMES]);
     const help = await (await fetch(base + '/help')).text();
-    expect(help).toContain("['Harness', 'how a request travels through Agentic Coder, and every model in /model");
+    expect(help).toContain("['Harness', 'how a request travels through hearth code, and every model in /model");
   } finally { s.stop(); }
 });
 

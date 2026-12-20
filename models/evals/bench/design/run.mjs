@@ -1,6 +1,6 @@
 // Do the design examples make the model's pages better? (29 Sep 2026: "can we
 // teach the models to be better designers by having a folder hold design
-// examples?") The same five page requests, the user's own from Agentic Coder's
+// examples?") The same five page requests, the user's own from hearth code's
 // history, are run with the real model the way `coding -p` runs them, once per
 // arm, each in an empty folder:
 //   today   no design cards, no layout check (how it worked before)
@@ -119,7 +119,7 @@ async function main() {
 
   const running = spawnSync('ps', ['-axwwo', 'command'], { encoding: 'utf8' }).stdout.split('\n').filter((l) => /^\/\S*llama-server\s/.test(l));
   const big = Object.values(MODELS).filter((m) => running.some((l) => l.includes(`/${m.file} `)));
-  if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit Agentic Coder, run coding stop, then try again.`); return 3; }
+  if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit hearth code, run coding stop, then try again.`); return 3; }
   console.log(`${model.name} · ${thinking ? 'High' : 'Low'} effort · ${armIds.length} arm${armIds.length === 1 ? '' : 's'} (${armIds.join(', ')}) × ${pages.length} pages = ${total} runs · at most ${minutes} min each`);
   console.log(`design examples: ${sets.map((s) => `${s.name} ${s.cards.length}`).join(' · ')}`);
   if (!contextCheck(model, ctx, { draft: hasDraft(model) }).fits) console.log('waiting for memory to free up (up to 2 minutes)…');

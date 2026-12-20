@@ -76,7 +76,7 @@ function psEnv() {
   try { return psRows(['-E', '-o', 'pid=,command='], (p) => [p.pid, ...p.args, ...p.env].join(' ')); } catch { return null; }
 }
 // ps for this user's processes, or the same rows from the process table when ps cannot start: /bin/ps is setuid,
-// and macOS never starts such a program inside a sandbox, so in Agentic Coder's fence (the test runs the app
+// and macOS never starts such a program inside a sandbox, so in hearth code's fence (the test runs the app
 // starts) every ps here failed and no program of a run was ever found or stopped (18 Oct 2026).
 function psRows(args, row) {
   try { return execFileSync('ps', [...args, '-u', String(process.getuid())], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); } catch (e) { if (e.code !== 'EPERM') throw e; }
@@ -170,7 +170,7 @@ export async function stopProcesses(pids, { graceMs = 500, refused = [] } = {}) 
 
 // A run folder's programs stopped and the folder removed. { stopped }: how many programs there were.
 // A folder whose programs could not be listed, or refused the signal, stays ({ left: true }): it is what a
-// later run outside the sandbox finds them by. Inside Agentic Coder's fence the earlier run's programs are
+// later run outside the sandbox finds them by. Inside hearth code's fence the earlier run's programs are
 // another sandbox's; removing their folder left them running with nothing to find them by (18 Oct 2026:
 // the apps and stand-in model servers of two runs the app had started, still running after it).
 export async function cleanRun(dir, opts = {}) {
@@ -245,7 +245,7 @@ export async function sweepRuns({ base = RUN_BASE, ...opts } = {}) {
 
 // One line for the suite's output, only when something was there to clean, and one for what could not be.
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-export const sweepWords = ({ folders, stopped, left = 0, held = 0 }) => `${folders || stopped ? `Cleaned up after an earlier test run: ${[folders ? plural(folders, 'folder') : '', stopped ? `${plural(stopped, 'program')} stopped` : ''].filter(Boolean).join(', ')}.\n` : ''}${left || held ? 'Some programs of earlier test runs could not be stopped from inside a sandbox (Agentic Coder\'s fence); the next test run in a Terminal stops them.\n' : ''}`;
+export const sweepWords = ({ folders, stopped, left = 0, held = 0 }) => `${folders || stopped ? `Cleaned up after an earlier test run: ${[folders ? plural(folders, 'folder') : '', stopped ? `${plural(stopped, 'program')} stopped` : ''].filter(Boolean).join(', ')}.\n` : ''}${left || held ? 'Some programs of earlier test runs could not be stopped from inside a sandbox (hearth code\'s fence); the next test run in a Terminal stops them.\n' : ''}`;
 
 // bun terminal/test/test-tmp.mjs --sweep [--base <folder>]: the sweep, from run-suite.mjs (a bun of its
 // own: the models part imports no file of the terminal's but its index).

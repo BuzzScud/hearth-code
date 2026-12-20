@@ -292,13 +292,13 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a stopped reply says why, a message sent while it works shows as queued, and the mode has its name', async () => {
   const p = await openPage();
   try {
-    const stopped = viewItem({ type: 'done', key: 'd2', reason: 'interrupted', text: 'Interrupted · What should Agentic Coder do instead?', secs: 1.2, at: Date.now() });
+    const stopped = viewItem({ type: 'done', key: 'd2', reason: 'interrupted', text: 'Interrupted · What should hearth code do instead?', secs: 1.2, at: Date.now() });
     const limit = viewItem({ type: 'done', key: 'd3', reason: 'limit', text: 'Stopped at the step limit', secs: 30, at: Date.now() });
     await p.say({ ...base, order: [...base.order, 'd2', 'd3'], items: { ...items, d2: stopped, d3: limit } });
     const ends = await p.js(`[...document.querySelectorAll('#items .endline')].map((e) => e.textContent)`);
     expect(ends).toHaveLength(3);
     expect(ends[0]).toContain('Worked for 41 s'); // one time format since 19 Dec 2026 (timeOf)
-    expect(ends[1]).toContain('■Interrupted · What should Agentic Coder do instead?');
+    expect(ends[1]).toContain('■Interrupted · What should hearth code do instead?');
     expect(ends[1]).not.toContain(' for ');
     expect(ends[2]).toContain('Stopped at the step limit · 30 s');
     // no header over a conversation (6 Dec 2026, "1 · Tidy"): the footer's button names the mode
@@ -725,7 +725,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // A card of its own (16 Dec 2026, the owner's pick "B · Its own card"; "ensure all text is uniform, aligned correctly"):
     // one header line; the marks in one column; the title, the question, the answers and the keys on one left edge; the
     // chat's sizes only (the question 14, an answer 13, its note and the keys 12)
-    expect(await p.js(`document.querySelector('.perm .ah').textContent`)).toBe('?Agentic Coder asks· 1 of 3needs your answer');
+    expect(await p.js(`document.querySelector('.perm .ah').textContent`)).toBe('?hearth code asks· 1 of 3needs your answer');
     expect(await p.js(`(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), mid = (s) => Math.round(r(s).left + r(s).width / 2); return { marks: [...new Set([mid('.perm .ah .am'), ...[...document.querySelectorAll('.aopt .mk')].map((m) => Math.round(m.getBoundingClientRect().left + m.getBoundingClientRect().width / 2))])].length, edge: [...new Set(['.perm .ah .at', '.perm .q', '.aopt .lb', '.perm .aacts .keys'].map((s) => Math.round(r(s).left)))].length, sizes: ['.perm .q', '.aopt .lb', '.aopt .ab', '.perm .aacts .keys'].map((s) => getComputedStyle(document.querySelector(s)).fontSize) }; })()`)).toEqual({ marks: 1, edge: 1, sizes: ['14px', '13px', '12px', '12px'] });
     // A click names the question and the row (9 Dec 2026, the owner: "clicks did nothing"): before, it was ↑/↓ counted
     // from this window's last screen, then Enter, and an old screen made the count wrong. No keys go now.
@@ -1555,7 +1555,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 }, 90_000);
 
 // 14 Dec 2026 (the owner: "update the agentic coder ui too, so i can choose between api or a local model on the mac"):
-// 16 Dec 2026, the Agentic Coder to-do's #3 (the owner's picks: 3 keys in total, any mix of hearth and Claude; at 3, "+ Add"
+// 16 Dec 2026, the hearth code to-do's #3 (the owner's picks: 3 keys in total, any mix of hearth and Claude; at 3, "+ Add"
 // asks which to swap out; /model and /connections whole inside the top pop-up with ← back).
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: every key in one list, 3 at most, a 4th swaps one out; on hearth a Claude key switches back on it', async () => {
   const p = await openPage();
@@ -1676,7 +1676,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'employee.hearth.monster', on: true, st: 'online', ms: 420, ctx: '256k' }, { id: 'claude', word: 'claude', name: 'claude-opus-5-5', where: 'Claude API', on: false, ctx: '1M' }];
     const local = [
       { id: 'bonsai25', name: 'Bonsai 2.5 27B', by: 'Prism ML', gb: '7.5 GB', ready: true, write: 13.8, read: 53, on: false, setup: null },
-      { id: 'qwen', name: 'Qwen3.5 9B', by: 'Qwen', gb: '6.9 GB', ready: false, write: 18.1, read: 190, on: false, setup: 'coding setup --model qwen' },
+      { id: 'qwen', name: 'Qwen3.5 9B', by: 'Qwen', gb: '6.9 GB', ready: false, write: 18.1, read: 190, on: false, setup: 'hearth setup --model qwen' },
     ];
     const efforts = [{ id: 'low', label: 'Low' }, { id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }];
     await p.say({ ...base, modelName: 'hearth-4.0', models, local, efforts, effortLevel: 'high' });

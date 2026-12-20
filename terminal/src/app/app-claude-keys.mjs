@@ -44,7 +44,7 @@ export function claudeKeysPart(self) {
   // request. scope: 'window' or 'all'.
   const switchKey = async (e, scope) => {
     if (!onClaude()) { self.settings.remotes = saveKeyForAll(e).remotes; note(`${named(e)} is the Claude API key from the next connect, in every window.`); return; }
-    if (busy()) { note('Agentic Coder is in the middle of a reply. Let it finish (or press esc), then switch keys.', 'warn'); return; }
+    if (busy()) { note('hearth code is in the middle of a reply. Let it finish (or press esc), then switch keys.', 'warn'); return; }
     const key = readKey(e.id);
     if (!key) { note(`${keyWord(e)} is not in the Keychain any more: /key add puts it back.`, 'warn'); return; }
     const res = await checkKey({ url: rr().conn.url, key });

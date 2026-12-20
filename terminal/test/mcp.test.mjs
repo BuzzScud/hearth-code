@@ -599,7 +599,7 @@ test('a server you sign in to: not connected until you do; the browser round tri
   expect(tab.status).toBe(200);
   expect(tab.kept).toBe(true);
   expect(tab.text.indexOf('Finishing…')).toBeGreaterThan(0);
-  expect(tab.text.indexOf('Agentic Coder is connected')).toBeGreaterThan(tab.text.indexOf('Finishing…'));
+  expect(tab.text.indexOf('hearth code is connected')).toBeGreaterThan(tab.text.indexOf('Finishing…'));
   expect(tab.text).toContain('#wait{display:none}');
   expect(tab.text).toContain('It can use tracker now, as you.');
   expect(tab.text).toMatch(/on this Mac until \d{1,2} [A-Z][a-z]{2,3} \d{4}/);
@@ -740,7 +740,7 @@ test('a sign-in the service refuses, or one nobody finishes, says why and keeps 
   expect(tab.text).toContain('Not connected');
   expect(tab.text).toContain('access_denied');
   expect(tab.text).toContain('then <kbd>s</kbd> on nope');
-  expect(tab.text).not.toContain('Agentic Coder is connected');
+  expect(tab.text).not.toContain('hearth code is connected');
   const ac = new AbortController();
   const slow = signIn(store.serverOf('slow', { url: deny.url, auth: 'oauth' }), { open: () => { setTimeout(() => ac.abort(), 50); }, signal: ac.signal });
   expect(await slow).toEqual({ ok: false, error: 'stopped' });

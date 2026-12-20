@@ -29,7 +29,7 @@ const tsOf = (box, name) => (box.ts?.macs ?? []).find((m) => m.name === name) ??
 
 // A Mac's row after its name, as pieces: [{ text, tone }] (tone: on, off, dim).
 export function rowStatus(box, row, now = Date.now()) {
-  if (row.add) return box.adding !== null ? [{ text: 'its Tailscale name · enter tries it · esc stops', tone: 'dim' }] : [{ text: 'its Tailscale name · it needs coding door on there', tone: 'dim' }];
+  if (row.add) return box.adding !== null ? [{ text: 'its Tailscale name · enter tries it · esc stops', tone: 'dim' }] : [{ text: 'its Tailscale name · it needs hearth door on there', tone: 'dim' }];
   const t = tsOf(box, row.name);
   const where = t ? (t.online ? [{ text: '● online', tone: 'on' }] : [{ text: '○ offline', tone: 'off' }, ...(agoWords(t.lastSeen, now) ? [{ text: ` · Tailscale last saw it ${agoWords(t.lastSeen, now)}`, tone: 'dim' }] : [])])
     : box.ts === undefined ? [{ text: '…', tone: 'dim' }] : [{ text: 'not on this Tailscale network', tone: 'dim' }];

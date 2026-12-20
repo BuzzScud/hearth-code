@@ -1,5 +1,5 @@
-// The window server (12 Oct 2026, the owner's picks: Agentic Coder in its own Mac window, Tauri, doing everything
-// the terminal does, in the terminal's place). `coding` in a terminal starts it: it runs the real app in a pretend
+// The window server (12 Oct 2026, the owner's picks: hearth code in its own Mac window, Tauri, doing everything
+// the terminal does, in the terminal's place). `hearth` in a terminal starts it: it runs the real app in a pretend
 // terminal (as the keeper does, sessions.mjs), takes what the app draws as data (bridge.mjs, over a socket only
 // this user can open), and serves the window's page (ui.html) on this Mac only, at an address with a key nobody
 // else has. The window (terminal/app/window/, a Tauri shell) opens that page. Keys and clicks come back the same
@@ -42,12 +42,15 @@ import { rigPixels, trimmed } from '../ui/bot-rig.mjs';
 import { HOME } from '../../../models/index.mjs';
 import { noted } from '../quiet.mjs';
 
-const APP_NAME = 'Agentic Coder Window.app';
+const APP_NAME = 'hearth code Window.app';
+// Its name until 20 Dec 2026 (the app was Agentic Coder): the launcher moves it to APP_NAME at its next start.
+const OLD_APP_NAME = 'Agentic Coder Window.app';
 // What /pic answers a picture as (media.mjs isImage's kinds the window's browser draws).
 const PIC_TYPE = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif', '.tif': 'image/tiff', '.tiff': 'image/tiff', '.bmp': 'image/bmp' };
 // The window's program: AGENTIC_WINDOW_APP, else the one `bun run window` installs, else a build of it here.
 export function windowApp(env = process.env) {
-  const tries = [env.AGENTIC_WINDOW_APP, join(HOME, 'app', APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'build', 'window-target', 'release', 'agentic-coder-window')];
+  // A window built before 20 Dec 2026 is still in its old place until the next start moves it (OLD_APP_NAME).
+  const tries = [env.AGENTIC_WINDOW_APP, join(HOME, 'app', APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'app', OLD_APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'build', 'window-target', 'release', 'agentic-coder-window')];
   return tries.find((p) => p && existsSync(p)) ?? null;
 }
 // A key compared in the same time whatever it holds (18 Nov 2026: `!==` stops at the first letter that differs).
@@ -58,7 +61,7 @@ export const sameKey = (a, b) => typeof a === 'string' && typeof b === 'string' 
 export function urlFromEnv(exe) {
   try { return /<key>AgenticURLFromEnv<\/key>\s*<true\/>/.test(readFileSync(join(exe, '..', '..', 'Info.plist'), 'utf8')); } catch { return false; }
 }
-// `coding` in a terminal opens the window, unless: --terminal, -p, --bg, AGENTIC_WINDOW=off, over SSH or in tmux
+// `hearth` in a terminal opens the window, unless: --terminal, -p, --bg, AGENTIC_WINDOW=off, over SSH or in tmux
 // (no window to open there), not a Mac, the tests, or no window built.
 export function windowWanted(opts = {}, env = process.env) {
   if (opts.terminal || opts.print || opts.bg) return false;
@@ -67,8 +70,8 @@ export function windowWanted(opts = {}, env = process.env) {
   if (process.platform !== 'darwin') return false;
   return Boolean(windowApp(env));
 }
-// `coding` in a terminal (14 Oct 2026, the owner's pick: the window lets Terminal go): the window starts as
-// `coding window` in a session of its own (detached), so closing that Terminal leaves it open. What it prints
+// `hearth` in a terminal (14 Oct 2026, the owner's pick: the window lets Terminal go): the window starts as
+// `hearth window` in a session of its own (detached), so closing that Terminal leaves it open. What it prints
 // goes to ~/.agentic-coder/logs/window.log. Returns the command it started.
 export function openWindowFree({ folder = process.cwd(), args = [], env = process.env, run = spawn } = {}) {
   const cmd = [...selfCommand(), 'window', '--folder', folder, ...args.filter((a) => a !== '--terminal')];
@@ -80,7 +83,7 @@ export function openWindowFree({ folder = process.cwd(), args = [], env = proces
   if (typeof out === 'number') try { closeSync(out); } catch {}
   return cmd;
 }
-// What runs in the pretend terminal: the installed `coding` (so /update restarts it there), else this program.
+// What runs in the pretend terminal: the installed `hearth` (so /update restarts it there), else this program.
 function appCommand(args, env) {
   if (env.AGENTIC_LAUNCHER && existsSync(env.AGENTIC_LAUNCHER)) return [env.AGENTIC_LAUNCHER, ...args];
   const launcher = join(homedir(), '.local', 'bin', 'coding');
@@ -91,7 +94,7 @@ function appCommand(args, env) {
 // with its spaces and marks escaped by \ and a space after, so the app makes each one a chip (app/attach.mjs).
 export const dropText = (paths) => paths.filter((p) => typeof p === 'string' && p).map((p) => `${p.replace(/[\s!"#$&'()*,;<>?[\\\]^`{|}~=]/g, '\\$&')} `).join('');
 // Another window, a program of its own (19 Nov 2026, the owner: "open more than 1 chat and use more than
-// 1 agentic coder at a time"): `coding window --folder <at>` started detached, so this window closing leaves it open.
+// 1 agentic coder at a time"): `hearth window --folder <at>` started detached, so this window closing leaves it open.
 function openAnother(at, args, env) {
   const [cmd, ...rest] = appCommand(['window', '--folder', at, ...args], env);
   const child = spawn(cmd, rest, { cwd: at, env: { ...env, AGENTIC_WINDOW_DETACH: '1' }, detached: true, stdio: 'ignore' });
@@ -417,7 +420,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   // A conversation that stopped (red) while you were not looking at it: the Mac says so at once, with why (10 Dec 2026).
   function noteStop(run) {
     if (command || env.AGENTIC_WINDOW_NOTIFY === 'off') return;
-    execFile('osascript', ['-e', `display notification ${JSON.stringify(`${titleOf(run)}: ${run.alert?.why ?? 'it stopped'}`)} with title "Agentic Coder stopped" sound name "Basso"`], () => {});
+    execFile('osascript', ['-e', `display notification ${JSON.stringify(`${titleOf(run)}: ${run.alert?.why ?? 'it stopped'}`)} with title "hearth code stopped" sound name "Basso"`], () => {});
   }
   function noteAsks(tabs) {
     for (const t of tabs) {
@@ -425,7 +428,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
         if (command || env.AGENTIC_WINDOW_NOTIFY === 'off') { asked.set(t.id, null); continue; }
         asked.set(t.id, setTimeout(() => {
           const r = runs.get(t.id);
-          if (r && stateOf(r) === 'asks') execFile('osascript', ['-e', `display notification ${JSON.stringify(`${titleOf(r)} is waiting for your answer`)} with title "Agentic Coder needs you" sound name "Glass"`], () => {});
+          if (r && stateOf(r) === 'asks') execFile('osascript', ['-e', `display notification ${JSON.stringify(`${titleOf(r)} is waiting for your answer`)} with title "hearth code needs you" sound name "Glass"`], () => {});
         }, ASK_NOTE_MS));
       } else if (t.state !== 'asks' && asked.has(t.id)) { clearTimeout(asked.get(t.id)); asked.delete(t.id); }
     }
@@ -483,7 +486,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
       if (u.pathname === '/reveal') { execFile('open', [folder]); return Response.json({ ok: true }); }
       if (u.pathname === '/other-folder') {
         // A folder picked in the Mac's own dialog, then a window of its own on it.
-        return new Promise((resolve) => execFile('osascript', ['-e', 'POSIX path of (choose folder with prompt "Open Agentic Coder in which folder?")'], (err, out) => {
+        return new Promise((resolve) => execFile('osascript', ['-e', 'POSIX path of (choose folder with prompt "Open hearth code in which folder?")'], (err, out) => {
           const at = String(out ?? '').trim();
           if (err || !at) return resolve(Response.json({ ok: false }));
           another(at, []);
@@ -561,10 +564,10 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   let win = null;
   if (open) {
     const exe = windowApp(env);
-    const title = ['--title', `Agentic Coder — ${tilde(folder)}`];
+    const title = ['--title', `hearth code — ${tilde(folder)}`];
     if (exe) win = urlFromEnv(exe) ? Bun.spawn([exe, ...title], { env: { ...process.env, AGENTIC_WINDOW_URL: url }, stdio: ['ignore', 'ignore', 'ignore'] }) : Bun.spawn([exe, '--url', url, ...title], { stdio: ['ignore', 'ignore', 'ignore'] });
     else execFile('open', [url]);
-    say(`Agentic Coder is open in its own window (${tilde(folder)}). Closing it quits. \`coding --terminal\` runs it here instead.\n`);
+    say(`hearth code is open in its own window (${tilde(folder)}). Closing it quits. \`hearth --terminal\` runs it here instead.\n`);
   }
   // Closing the window ends every conversation in it, as closing its terminal did: each saves, then ends.
   const endApp = () => { closingAll = true; for (const r of [...runs.values()]) endRun(r); if (![...runs.values()].some((r) => !r.asleep)) resolveEnd(ended ?? 0); };

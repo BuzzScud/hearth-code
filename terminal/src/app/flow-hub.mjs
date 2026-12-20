@@ -1,4 +1,4 @@
-// The hub's Flow tab: how Agentic Coder works, as eight drawings, with every
+// The hub's Flow tab: how hearth code works, as eight drawings, with every
 // model in /model drawn into them. Nothing on it is typed in by hand any more:
 // each time the tab opens it reads what the Harness tab reads (the model list
 // and each settings card, the limits in use, the newest test the models have in
@@ -133,7 +133,7 @@ export function flowPage(d, { dated = '' } = {}) {
     const speed = (m) => (m.read || m.write ? [`${m.read ? `reads ${m.read}` : ''}${m.read && m.write ? ' · ' : ''}${m.write ? `writes ${m.write}` : ''}`, 'tokens a second'] : ['speed not measured']);
     const mbox = (g, m, x, y, w) => g.box(x, y, w, mh, { k: `mdl${live(m) ? ' live' : ''}`, attr: `data-model="${esc(m.id)}"`, t: m.name, s: [{ t: m.tags.join(' · ') || 'in /model', k: live(m) ? 'live' : 'dim' }, `${m.fileGB} GB file`, ...speed(m)] });
     f.box(230, 6, 1030, 40, { k: 'ghost', t: `Test bench (models/evals): runs the terminal’s agent with no screen, on ${many ? 'each model in turn' : 'the model'}, and grades the result` });
-    f.box(20, 110, 120, 72, { k: 'you', t: 'You', s: ['in Terminal, or via', 'Agentic Coder.app'] });
+    f.box(20, 110, 120, 72, { k: 'you', t: 'You', s: ['in Terminal, or via', 'hearth code.app'] });
     f.box(20, 300, 120, 80, { t: 'coding', s: ['launcher: builds', 'GitHub’s main'], mono: true });
     f.group(200, 64, 630, 370, 'PART 1 · THE TERMINAL  (terminal/)', 't1');
     f.box(216, 110, 120, 72, { k: 't1', t: 'Screen', s: ['Ink · keys', '/ commands'] });
@@ -337,7 +337,7 @@ export function flowPage(d, { dated = '' } = {}) {
     f.arrow([[570, 322], [570, 388]], { label: 'fits', lp: [578, 360], a: 'start' });
     f.arrow([[400, 430], [450, 430]]); f.arrow([[690, 430], [740, 430]]); f.arrow([[980, 430], [1030, 430]]);
     f.arrow([[1130, 388], [1130, 322], [1040, 322]], { d: true, label: 'score', lp: [1138, 355], a: 'start' });
-    f.text(20, 520, [`The memory belongs to the terminal, not to a model: ${many ? `${list(M.map(short))} read the same facts` : 'a model swapped in reads the same facts'}. Nothing is ever deleted: taken-out facts go to retired/.`, 'When a window closes the conversation is read again, and what is new is asked about at the next start; coding memory-review does the same at night, only if you schedule it.'], { k: 's' });
+    f.text(20, 520, [`The memory belongs to the terminal, not to a model: ${many ? `${list(M.map(short))} read the same facts` : 'a model swapped in reads the same facts'}. Nothing is ever deleted: taken-out facts go to retired/.`, 'When a window closes the conversation is read again, and what is new is asked about at the next start; hearth memory-review does the same at night, only if you schedule it.'], { k: 's' });
   }
 
   /* 7 · Test bench */
@@ -375,7 +375,7 @@ export function flowPage(d, { dated = '' } = {}) {
 ├─ <b>terminal/</b>            part 1 · the agent you talk to
 │  ├─ src/               cli · app (screen) · agent (loop) · flows · tools · ui · morning
 │  ├─ test/  scripts/   unit tests, keys-in-a-real-terminal tests, report builders
-│  └─ app/               Agentic Coder.app launcher, the <code>coding</code> script, icon
+│  └─ app/               hearth code.app launcher, the <code>coding</code> script, icon
 ├─ <b>models/</b>              part 2 · the models and the bench
 │  ├─ index.mjs          the one door
 │  ├─ runtime/           llama-server, memory fit, warm-up, setup
@@ -383,7 +383,7 @@ ${M.map((m) => `│  ├─ ${esc(`${d.folders[m.id]}/`.padEnd(19))}<em>${esc(m.
 │  ├─ bge-m3/            finds memory facts by meaning
 │  └─ evals/             the test bench
 ├─ <b>docs/</b>                every diagram, report and test page · private/ stays on this Mac
-└─ Agentic Coder.app     double-click: pick a folder, opens Terminal running coding</pre></div>
+└─ hearth code.app     double-click: pick a folder, opens Terminal running coding</pre></div>
  <div class="card"><h3>On this Mac, outside the repo</h3>
 <pre><b>~/.local/bin/coding</b>          the launcher you type
 <b>~/.agentic-coder/</b>
@@ -396,7 +396,7 @@ ${M.map((m) => `│  ├─ ${esc(`${d.folders[m.id]}/`.padEnd(19))}<em>${esc(m.
 └─ settings.json  trust.json
 <b>~/.agentic/memory</b>         what it remembers about you
 <b>&lt;project&gt;/.agentic/memory</b>  what it remembers about a project</pre>
- <p class="note">Model files are downloaded once with <code>coding setup</code>. Nothing here is sent anywhere: the model runs on this Mac. A model added to the list in <code>models/</code> shows up on this tab by itself.</p></div>
+ <p class="note">Model files are downloaded once with <code>hearth setup</code>. Nothing here is sent anywhere: the model runs on this Mac. A model added to the list in <code>models/</code> shows up on this tab by itself.</p></div>
 </div>`;
 
   const legend = `<p class="legend"><span><i class="dotm"></i>can call the model</span><span><i class="ln m"></i>talks to the model</span><span><i class="ln dash"></i>falls back, repeats or comes back</span><span><i class="twk"></i>${many ? 'a number for each model' : 'the model’s own number'}, from your runs${many ? '<span class="when-all">; bold = better</span>' : ''}</span></p>`;
@@ -405,7 +405,7 @@ ${M.map((m) => `│  ├─ ${esc(`${d.folders[m.id]}/`.padEnd(19))}<em>${esc(m.
   const ownBox = many ? `<b>${sw('Every model in /model has its own box', '{name} is the model drawn here')}</b><span class="when-all">; one is loaded at a time</span>.` : 'The model is the box on the right.';
   const TABS = [
     ['big', 'Big picture', 'Two parts joined by one door', `You type in a terminal. The terminal decides how to do the job and calls the model only when it has to. ${ownBox}`,
-      fig(f1, `Agentic Coder: you talk to the terminal (part 1); the terminal reaches a local model only through models/index.mjs (part 2): ${M.map((m) => m.name).join(' or ')}${many ? ', one loaded at a time' : ''}.`) + legend + cap('The terminal never reads a model’s settings directly; it goes through one file, models/index.mjs. `/update` exits the app with code 75, and the launcher builds GitHub’s main and restarts it in the same window.')],
+      fig(f1, `hearth code: you talk to the terminal (part 1); the terminal reaches a local model only through models/index.mjs (part 2): ${M.map((m) => m.name).join(' or ')}${many ? ', one loaded at a time' : ''}.`) + legend + cap('The terminal never reads a model’s settings directly; it goes through one file, models/index.mjs. `/update` exits the app with code 75, and the launcher builds GitHub’s main and restarts it in the same window.')],
     ['req', 'One request', 'What happens to one request', `${STEPS.length} steps from your Enter key to “done”. The line over them is the Harness tab’s ${STAGES.length}: ${esc(stagesInWords())}.${EX ? ` Under them, <b>${many ? sw('the same real request on each model', 'one real request on {name}') : 'one real request'}</b>, step for step.` : ''}`,
       fig(f2, `The ${STEPS.length} steps a request takes, the ${STAGES.length} stages they group into${EX ? ', and one real task on each model under them' : ''}.`) + legend + cap(`Only some steps use the model (amber dot).${EX ? ` The ${many ? 'rows are' : 'row is'} task ${EX.n} of the newest run ${many ? `${runWho} did` : 'it did'}: what ${many ? 'each model' : 'it'} really did at each step.` : ''}`)],
     ['sort', 'Sorting', 'Step 2 in detail: where a request goes', 'Rules look at your words first. The model is asked only when no rule fits.',
@@ -424,7 +424,7 @@ ${M.map((m) => `│  ├─ ${esc(`${d.folders[m.id]}/`.padEnd(19))}<em>${esc(m.
   const chips = many
     ? `<span class="chips" role="group" aria-label="Draw the flow with"><button type="button" class="chip" data-pick="" aria-pressed="true">${M.length === 2 ? 'Both' : `All ${M.length}`}</button>${M.map((m) => `<button type="button" class="chip" data-pick="${esc(m.id)}" data-name="${esc(m.name)}" data-short="${esc(short(m))}" aria-pressed="false"><i class="dot"></i>${esc(m.name)}${tags(m)}</button>`).join('')}</span>`
     : `<span class="chips">${M.map((m) => `<span class="chip"><i class="dot"></i>${esc(m.name)}${tags(m)}</span>`).join('')}</span>`;
-  const body = `<div class="top"><h1>Agentic Coder: how it works</h1><span class="dateline">${many ? sw('a coding agent in your terminal, running a model on this Mac', 'a coding agent in your terminal, with {name} as the model') : 'a coding agent in your terminal, running a model on this Mac'}${dated ? ` · saved ${esc(dated)}` : ''}</span><span class="grow"></span>${chips}</div>
+  const body = `<div class="top"><h1>hearth code: how it works</h1><span class="dateline">${many ? sw('a coding agent in your terminal, running a model on this Mac', 'a coding agent in your terminal, with {name} as the model') : 'a coding agent in your terminal, running a model on this Mac'}${dated ? ` · saved ${esc(dated)}` : ''}</span><span class="grow"></span>${chips}</div>
   <nav role="tablist">${TABS.map(([id, name], i) => `<button role="tab" data-v="${id}" aria-selected="${i === 0}">${i + 1} · ${name}</button>`).join('')}</nav>
   ${TABS.map(([id, , h2, lead, html], i) => `<section class="view" data-v="${id}"${i ? ' hidden' : ''}><h2>${h2}</h2><p class="lead">${lead}</p>${html}</section>`).join('\n')}`;
   return shell.replace('<!--flow-->', () => body);

@@ -108,7 +108,7 @@ test('a runner of another home at the Arena\'s address is never joined: the tab 
   try {
     const r = await hubGet('/arena');
     expect(r.status).toBe(200);
-    expect(await r.text()).toContain('taken by the runner of another Agentic Coder home, so this one does not join it');
+    expect(await r.text()).toContain('taken by the runner of another hearth code home, so this one does not join it');
   } finally { writeFileSync(pidFile, ours); }
   expect((await hubGet('/arena')).status).toBe(302);
 }, 60_000);

@@ -1,8 +1,8 @@
 // How the user likes things done: thirteen lines, boiled down (28 Sep 2026)
-// from the 52 notes Claude Code keeps on it, put in Agentic Coder's words and left
-// out where Agentic Coder cannot do the thing at all (it cannot open an app). They
+// from the 52 notes Claude Code keeps on it, put in hearth code's words and left
+// out where hearth code cannot do the thing at all (it cannot open an app). They
 // hold everywhere and are read in full at every start, beside the two rules
-// the user gave Agentic Coder directly (FIRST_FACTS in facts.mjs). Saved once: a
+// the user gave hearth code directly (FIRST_FACTS in facts.mjs). Saved once: a
 // line the user removed afterwards does not come back. The user read the
 // fifteen and dropped two (28 Sep): "never rm -rf" and "commit only on my word"
 // (the app's own blocks still refuse rm -rf, and a commit or a push asks every time).

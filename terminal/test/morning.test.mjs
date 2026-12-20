@@ -1,4 +1,4 @@
-// The morning brief (/morning, coding morning): reading repos, picking what
+// The morning brief (/morning, hearth morning): reading repos, picking what
 // earns a line, checking the model's words against the facts, the page with
 // its calendar, the saved history — and /morning end to end in the app.
 import { test, expect } from 'bun:test';
@@ -225,7 +225,7 @@ test('/morning today in the app: reads the repos, the model writes the words, th
   await fake.close();
   const flat = r.text.replace(/\s+/g, ' '); // the note is long enough to wrap
   expect(flat).toContain('Read 1 repo in');
-  expect(flat).toContain('Agentic Coder wrote the words, all checked against the facts');
+  expect(flat).toContain('hearth code wrote the words, all checked against the facts');
   expect(flat).toContain('1 day in the calendar');
   const asked = fake.requests.find((x) => x.response_format);
   expect(asked.response_format.json_schema.schema.required).toEqual(['headline', 'acts', 'attention', 'resolved']);

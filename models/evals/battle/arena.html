@@ -1421,7 +1421,7 @@ body.compact .term { font-size: 11.5px; line-height: 1.42; }
     const gone = F.removed.length ? `<div class="rmline">${F.removed.length} file${F.removed.length > 1 ? 's' : ''} come${F.removed.length > 1 ? '' : 's'} out when you save · <button class="link" data-act="undorm">keep ${F.removed.length > 1 ? 'them' : 'it'}</button></div>` : '';
     return `<div class="steps3">
         <div class="stp"><div class="sh"><span class="no">1</span>What should it do?</div><div class="sb">
-          <textarea id="f-prompt" placeholder="Type it the way you'd ask Agentic Coder, e.g.&#10;&#10;Make a tip calculator page with a bill box, a tip % slider and the total per person. Save it to my Desktop.">${esc(F.prompt)}</textarea>
+          <textarea id="f-prompt" placeholder="Type it the way you'd ask hearth code, e.g.&#10;&#10;Make a tip calculator page with a bill box, a tip % slider and the total per person. Save it to my Desktop.">${esc(F.prompt)}</textarea>
           ${editing ? '' : `<div class="guess"><span>Or start from:</span>${EXAMPLES.map(([n], i) => `<button class="pill" data-act="example" data-i="${i}">${n}</button>`).join('')}</div>`}
           <div class="guess"><span>Kind${F.kind ? '' : ' (guessed)'}:</span>${Object.entries(kindName).map(([key, n]) => `<button class="pill" data-act="kind" data-v="${key}" aria-pressed="${k === key}">${n}</button>`).join('')}</div>
           <div class="namerow"><span>Name</span><input id="f-name" type="text" value="${esc(F.nameTouched ? F.name : nameFrom(F.prompt))}" placeholder="taken from the prompt"></div>
@@ -1668,7 +1668,7 @@ body.compact .term { font-size: 11.5px; line-height: 1.42; }
     } finally { polling = false; }
     clearTimeout(poll.t); poll.t = setTimeout(poll, S.st?.running || S.st?.line?.length ? 1000 : 2500);
   }
-  // /test in Agentic Coder, and the record's ▶: a test, a set or a check picked for you, with who runs it.
+  // /test in hearth code, and the record's ▶: a test, a set or a check picked for you, with who runs it.
   let asked = { test: ask.get('test'), model: ask.get('model'), n: ask.get('n'), think: ask.get('think'), fresh: ask.get('new') === '1', rec: ask.get('record') === '1' };
   function pickByName(id, n) {
     const SETS_OF = { practice28: 'practice', work28: 'work28', new28: 'new28', mine: 'mine', 'mine-easy': 'mine-easy', 'mine-medium': 'mine-medium', 'mine-hard': 'mine-hard' };

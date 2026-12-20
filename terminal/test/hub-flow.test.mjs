@@ -45,7 +45,7 @@ test('the hub has a built-in Flow page, in the Structure tab: the page is drawn 
     expect(hub).toContain('<button data-tab="structure" aria-haspopup="menu" aria-expanded="false" title="Structure and Flow: click again for the menu">Structure<i class="caret" aria-hidden="true"></i></button>');
     expect(hub).toMatch(/<div class="menu" id="menu" role="menu" aria-label="Page of the Structure tab" hidden><button type="button" role="menuitemradio" data-view="structure" aria-checked="true">.*<b>Structure<\/b>.*<button type="button" role="menuitemradio" data-view="flow" aria-checked="false">.*<b>Flow<\/b>/);
     expect(hub).toContain("if (tab === 'structure' && view === 'flow') return show('/flow'");
-    expect(hub).toContain("if (tab === 'flow') { tab = 'structure'; view = 'flow'; }"); // an old address and `coding hub flow` open it there
+    expect(hub).toContain("if (tab === 'flow') { tab = 'structure'; view = 'flow'; }"); // an old address and `hearth hub flow` open it there
     expect(hub).toMatch(/const builtIn = [^\n]*t === 'flow' \|\| \(t === 'structure' && view === 'flow'\)/); // it opens before the DOCS folder is read, and without one
     const r = await fetch(base + '/flow');
     expect(r.status).toBe(200);
@@ -55,7 +55,7 @@ test('the hub has a built-in Flow page, in the Structure tab: the page is drawn 
     expect(page).toContain('<meta charset="utf-8">');
     expect(count(page, '<button role="tab"')).toBe(8);
     expect(page).not.toContain('<!--flow-->');
-    expect(page).toContain('aria-label="Agentic Coder: you talk to the terminal (part 1)');
+    expect(page).toContain('aria-label="hearth code: you talk to the terminal (part 1)');
     expect(page).not.toMatch(/(?:src|href)="https?:/);
     expect(page).not.toMatch(/url\(\s*['"]?https?:/);
     expect(seen(page)).not.toMatch(/undefined|NaN|\[object/);
@@ -64,7 +64,7 @@ test('the hub has a built-in Flow page, in the Structure tab: the page is drawn 
     for (const m of data.models) { expect(page).toContain(`data-model="${m.id}"`); expect(page).toContain(`data-pick="${m.id}"`); expect(data.folders[m.id]).toEqual(expect.any(String)); }
     if (data.paths) expect(data.paths.map((p) => p.id)).toEqual(PATHS);
     const help = await (await fetch(base + '/help')).text();
-    expect(help).toContain("['Structure', 'two pages behind one tab, picked with the switch beside it. Structure: where every part of Agentic Coder lives (the tab opens on it). Flow: how Agentic Coder works, as a flow diagram in eight tabs");
+    expect(help).toContain("['Structure', 'two pages behind one tab, picked with the switch beside it. Structure: where every part of hearth code lives (the tab opens on it). Flow: how hearth code works, as a flow diagram in eight tabs");
     expect(help).toContain('every model in /model drawn into it');
     expect(help).not.toContain("['Flow',");
   } finally { s.stop(); }

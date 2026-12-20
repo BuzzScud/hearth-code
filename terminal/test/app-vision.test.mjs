@@ -110,7 +110,7 @@ test.skipIf(needs('pictures', mediaTool))('the add-on not downloaded yet: it ask
   expect(existsSync(join(base, 'home', 'models', D.vision.file))).toBe(false); // nothing downloaded
 }, 150_000);
 
-test.skipIf(needs('pictures', mediaTool))('coding -p with a picture in the prompt: sent to a server that can see', async () => {
+test.skipIf(needs('pictures', mediaTool))('hearth -p with a picture in the prompt: sent to a server that can see', async () => {
   const { cwd, env } = project();
   const fake = await startFakeServer([{ text: 'HELLO 42' }], { vision: true });
   const p = Bun.spawn(['bun', CLI, '-p', 'what does @shot.png say?', '--url', fake.url, '--no-flows'], { cwd, env: { ...process.env, ...env, AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1' }, stdout: 'pipe', stderr: 'pipe' });
@@ -136,7 +136,7 @@ test.skipIf(needs('pictures', mediaTool))('a picture the model reads by itself t
   expect(r.text.replace(/\s+/g, ' ')).toContain(`${D.name} can look at pictures now`);
 }, 150_000);
 
-test.skipIf(needs('pictures', mediaTool))('coding -p: a picture the model reads by itself reloads it with its add-on, once', async () => {
+test.skipIf(needs('pictures', mediaTool))('hearth -p: a picture the model reads by itself reloads it with its add-on, once', async () => {
   const { cwd, env, base } = project();
   standIn(base, { vision: true });
   const args = join(base, 'server-args.jsonl');

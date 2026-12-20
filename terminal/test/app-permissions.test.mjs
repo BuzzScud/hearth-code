@@ -1,5 +1,5 @@
 // /permissions in the real app (a pseudo-terminal, see app.test.mjs) and in
-// `coding -p`: the "always allow" choice, a protected file in Auto-edit, the
+// `hearth -p`: the "always allow" choice, a protected file in Auto-edit, the
 // saved start-up mode, a rules file that cannot be read, the picker, and the
 // never-list under --yes. The model is the scripted fake.
 import { test, expect } from 'bun:test';
@@ -49,7 +49,7 @@ test('Auto-edit: a protected file asks with only yes and no, and says why; no le
   await fake.close();
   expect(r.snapshots.env).toContain('Protected: .env always asks before a change, even in Accept edits and Auto.');
   expect(r.snapshots.env).toMatch(/1\. Yes\s/);
-  expect(r.snapshots.env).toMatch(/2\. No, and tell Agentic Coder/);
+  expect(r.snapshots.env).toMatch(/2\. No, and tell hearth code/);
   expect(r.snapshots.env).not.toContain('allow all edits');
   expect(existsSync(join(cwd, 'notes.md'))).toBe(true);
   expect(existsSync(join(cwd, '.env'))).toBe(false);
@@ -101,7 +101,7 @@ test('/permissions: six rows with what they hold, enter opens a list, test says 
   expect(saved.folders[realpathSync(cwd)].mode).toBe('plan');
 }, T);
 
-test('coding -p: your never-list holds under --yes, and a command you allowed runs without --yes', async () => {
+test('hearth -p: your never-list holds under --yes, and a command you allowed runs without --yes', async () => {
   const { cwd, env, base } = setup();
   saveRules(base, { everywhere: { never: ['npm publish'] }, folders: { [realpathSync(cwd)]: { allow: ['node --test'] } } });
   const fake = await startFakeServer([bash('npm publish --access public'), { text: 'Publishing was refused.' }]);
@@ -118,8 +118,8 @@ test('coding -p: your never-list holds under --yes, and a command you allowed ru
   expect(r2.code).toBe(0);
 }, T * 2);
 
-// 18 Oct 2026: --mode was read and then left out of a plain run, so `coding -p … --mode bypass` ran in Manual.
-test('coding -p --mode bypass runs in Bypass; a word that is not a mode says so', async () => {
+// 18 Oct 2026: --mode was read and then left out of a plain run, so `hearth -p … --mode bypass` ran in Manual.
+test('hearth -p --mode bypass runs in Bypass; a word that is not a mode says so', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'In Bypass.' }, { text: 'As before.' }]);
   const r = await runInPty({ cwd, env, args: ['-p', 'which mode?', '--mode', 'bypass', '--url', fake.url, '--no-flows'], steps: [{ wait: 'In Bypass.' }, { sleep: 300 }] });

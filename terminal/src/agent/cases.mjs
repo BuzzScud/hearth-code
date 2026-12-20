@@ -183,7 +183,7 @@ export function gapCases(request, cases, max = 8) {
 // One case more in the message's list, unless its example is there already.
 export const addCase = (turn, c) => { if (!(turn.cases ??= []).some((x) => x.example === c.example)) turn.cases.push(c); };
 // What the model is told: the list, and that each needs a test.
-export const casesTold = (cases) => `(The request's cases, as Agentic Coder lists them; before your answer stands, each needs a test that uses its example as written:\n${cases.map((c, i) => `${i + 1}. ${c.text}`).join('\n')}\nPut them in your plan and add a test for each. What each gives is said loosely here: take the exact shape of a result from the request and the code, not from this list. If a case is wrong, say so in one line.)`;
+export const casesTold = (cases) => `(The request's cases, as hearth code lists them; before your answer stands, each needs a test that uses its example as written:\n${cases.map((c, i) => `${i + 1}. ${c.text}`).join('\n')}\nPut them in your plan and add a test for each. What each gives is said loosely here: take the exact shape of a result from the request and the code, not from this list. If a case is wrong, say so in one line.)`;
 
 // A pattern that finds the example in a test however its names and numbers were chosen: the command (the
 // first word) and its flags stay as they are, with any number for a number (-4 is any -N); every other word

@@ -1,4 +1,4 @@
-// BGE-M3 (BAAI, MIT): the small model that finds the saved facts of Agentic Coder's
+// BGE-M3 (BAAI, MIT): the small model that finds the saved facts of hearth code's
 // memory that fit a request. It writes nothing: it turns a text into 1,024
 // numbers, and two texts that mean the same get numbers that are close, so
 // "run the suite" lands next to "the tests". It runs in the same engine as

@@ -138,7 +138,7 @@ if (!urls.original || !urls.edited) {
   // Looked up read-only (scanServers would also stop servers it finds left over).
   const running = spawnSync('ps', ['-axwwo', 'command'], { encoding: 'utf8' }).stdout.split('\n').filter((l) => /^\/\S*llama-server\s/.test(l));
   const big = [...Object.values(MODELS), copy].filter((m) => running.some((l) => l.includes(`/${m.file} `)));
-  if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit Agentic Coder, run coding stop, then try again.`); process.exit(3); }
+  if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit hearth code, run coding stop, then try again.`); process.exit(3); }
   try { spawn('caffeinate', ['-i', '-w', String(process.pid)], { detached: true, stdio: 'ignore' }).unref(); } catch {}
 }
 console.log(`Edited copy vs original · ${base.name} · ${manifest.edits.length} edit${manifest.edits.length === 1 ? '' : 's'} saved ${new Date(manifest.saved).toLocaleString('en-GB')} · ${CHECKS.length} fixed questions${words.length ? ` + ${words.length} of your words` : ''}, on each`);

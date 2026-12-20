@@ -1,4 +1,4 @@
-// coding pr (terminal/src/app/pr-checks.mjs) on a stand-in Gitea: the evening of 19 Nov 2026 played again, when a pull
+// hearth pr (terminal/src/app/pr-checks.mjs) on a stand-in Gitea: the evening of 19 Nov 2026 played again, when a pull
 // request sat Not ready for hours while its card said "phone failure" and phone had passed on every run.
 import { test, expect, afterAll } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -217,15 +217,15 @@ test('watch: out of time says what is still running', async () => {
   expect(w).toEqual({ code: 3, why: 'Still running after 2 min: phone.' });
 });
 
-test('a pull request that does not merge cleanly says so and points to coding pr clash', async () => {
+test('a pull request that does not merge cleanly says so and points to hearth pr clash', async () => {
   const { api, state } = stand();
   state.mergeable = false;
-  expect(prText(await readPr(api, 7))).toContain('It does not merge cleanly with main: coding pr clash 7 shows each clash and why each side changed it.');
+  expect(prText(await readPr(api, 7))).toContain('It does not merge cleanly with main: hearth pr clash 7 shows each clash and why each side changed it.');
 });
 
 // 19 Nov 2026, #1461 against #1456: the pull request moved the tabs to the top of the box and took the old line out; main had added a
 // rule to that line. The clash shows both, with why each side changed the file, and how to join it.
-test('coding pr clash: each clash\'s three sides and both sides\' reasons, read without touching the folder', async () => {
+test('hearth pr clash: each clash\'s three sides and both sides\' reasons, read without touching the folder', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'pr-clash-'));
   const origin = join(dir, 'origin.git');
   sh(dir, 'init', '-q', '--bare', origin);
@@ -257,7 +257,7 @@ test('coding pr clash: each clash\'s three sides and both sides\' reasons, read 
   expect(text).toContain('  Why main changed it since:\n    - hearth window: one menu holds the tabs');
   expect(text).toContain('  the pull request:\n    (nothing: this side took the lines out)');
   expect(text).toContain("main's change goes where the pull request put that code");
-  expect(text).toContain('coding pr guard 7 && git push origin HEAD:box-one-menu');
+  expect(text).toContain('hearth pr guard 7 && git push origin HEAD:box-one-menu');
   // nothing in the folder changed: no merge started, the same branch, the same files
   expect(sh(w, 'status', '--porcelain')).toBe(before);
   expect(sh(w, 'rev-parse', '--abbrev-ref', 'HEAD')).toBe('main');

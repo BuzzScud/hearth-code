@@ -96,7 +96,7 @@ export const MODEL_TOOL_DEFS = [
   },
   {
     name: 'TestFirst',
-    description: "Hand a bug fix or a code change to Agentic Coder's test-first worker: it writes a test that shows the problem (or the new behaviour), tries changes until that test and the project's tests pass, and reports back what it changed. Good for a change to the code of a project with tests. You can also do the work yourself with Read and Edit.",
+    description: "Hand a bug fix or a code change to hearth code's test-first worker: it writes a test that shows the problem (or the new behaviour), tries changes until that test and the project's tests pass, and reports back what it changed. Good for a change to the code of a project with tests. You can also do the work yourself with Read and Edit.",
     parameters: { type: 'object', properties: { task: str("The whole task: the user's words, and what you found"), kind: { type: 'string', enum: ['fix', 'change'], description: 'fix: something is broken; change: add or change behaviour' } }, required: ['task'] },
   },
   {
@@ -475,7 +475,7 @@ const SCREEN_TOOL_DEF = {
 // (agent.mjs sendOn); it asks as a push does (permissions.mjs).
 export const SEND_TOOL_DEF = {
   name: 'Send',
-  description: "Send this repo's work: push the branch, open a pull request on the repo's own host (GitHub or Gitea, from git's origin, with git's own sign-in; no gh needed) and add the labels the repo is set to get (git config agentic.send.labels; for hearth that is factory-ready, which is \"send it to the factory\"). It commits nothing: commit with Bash first, by path. A pull request already open from the branch is the one used. On the branch pull requests go into, it only pushes. Use it when the user says send it, open a pull request, or send it to the factory; then report the link it gives and stop. To set up signed commits with a key the user has, run coding powers signing <key> with Bash (never make a key).",
+  description: "Send this repo's work: push the branch, open a pull request on the repo's own host (GitHub or Gitea, from git's origin, with git's own sign-in; no gh needed) and add the labels the repo is set to get (git config agentic.send.labels; for hearth that is factory-ready, which is \"send it to the factory\"). It commits nothing: commit with Bash first, by path. A pull request already open from the branch is the one used. On the branch pull requests go into, it only pushes. Use it when the user says send it, open a pull request, or send it to the factory; then report the link it gives and stop. To set up signed commits with a key the user has, run hearth powers signing <key> with Bash (never make a key).",
   parameters: { type: 'object', properties: { title: str("Optional: the pull request's title (else the last commit's)"), body: str('Optional: what it changes and how it was tested (else the commits, one a line)'), base: str('Optional: the branch it goes into (else the repo\'s agentic.send.base, else its default branch)'), labels: { type: 'array', items: { type: 'string' }, description: "Optional: labels to add instead of the repo's own" } }, required: [] },
 };
 
@@ -498,14 +498,14 @@ export const COMPUTER_TOOL_DEF = {
     duration: { type: 'number', description: 'For wait: seconds, up to 10' },
   }, required: ['app', 'action'] },
 };
-// Agentic Coder itself (self.mjs; the owner's pick, 8 Oct 2026): offered only when the app works on
+// hearth code itself (self.mjs; the owner's pick, 8 Oct 2026): offered only when the app works on
 // itself (Bypass permissions on the Claude API, permissions.mjs isSelf). command runs a slash command
 // as the user would type it; setting reads or changes one key of settings.json; restart starts the
 // app again on GitHub's main (the launcher builds it; a change is in it once pushed, 18 Oct 2026) and
 // picks this conversation back up. Commands that would end or replace the conversation are refused (APP_NOT).
 export const APP_TOOL_DEF = {
   name: 'App',
-  description: "Agentic Coder itself, the app you run in: drive it as the user would. action command: run a slash command as typed (\"/mode auto\", \"/effort high\", \"/hooks lean\", \"/permissions allow npm test\", \"/rules\", \"/helpers off 2\"); its answer comes back as the notes the screen showed. action setting: with key alone, that key's value from the app's settings.json (no key: every key); with value too, set it (a JSON value: true, \"low\", 3) and say what changed. action restart: after you changed the app's own code, its tests pass and you pushed it to GitHub's main (the app is built from main only; a change still only in the folder is refused), start the app again on that code (it is built first, in a few seconds) and pick this conversation back up; a build that fails leaves the last good version running and the conversation says so. Available only while the user runs Agentic Coder in Bypass permissions on the Claude API.",
+  description: "hearth code itself, the app you run in: drive it as the user would. action command: run a slash command as typed (\"/mode auto\", \"/effort high\", \"/hooks lean\", \"/permissions allow npm test\", \"/rules\", \"/helpers off 2\"); its answer comes back as the notes the screen showed. action setting: with key alone, that key's value from the app's settings.json (no key: every key); with value too, set it (a JSON value: true, \"low\", 3) and say what changed. action restart: after you changed the app's own code, its tests pass and you pushed it to GitHub's main (the app is built from main only; a change still only in the folder is refused), start the app again on that code (it is built first, in a few seconds) and pick this conversation back up; a build that fails leaves the last good version running and the conversation says so. Available only while the user runs hearth code in Bypass permissions on the Claude API.",
   parameters: { type: 'object', properties: {
     action: { type: 'string', enum: ['command', 'setting', 'restart'], description: 'command, setting or restart' },
     command: str('For command: the slash command as the user would type it, starting with /'),
@@ -591,7 +591,7 @@ export const WATCH_TOOL_DEFS = [
 // tailscale?"; picks "1 · Full", "Both" ssh and the door, "Read freely, ask to change"): tools/remote.mjs.
 export const REMOTE_TOOL_DEF = {
   name: 'Remote',
-  description: "Your other machines, over Tailscale and ssh with this Mac's saved keys. action machines: who they are (nicknames such as m2, online or not; check: true tries ssh on each). run: a command there (cwd: the folder there; at most timeout seconds, 600 at most, and stopping it here stops it there). read / write: a file there (~/… is its home; read numbers its lines, offset and limit page it). copy: a file or a folder between here and there, from → to, the far side written machine:path (\"m2:~/notes.txt\"). job: a command there in the background, a job here that Jobs, WaitFor and Monitor work on, and whose end you are told. task: hand a whole task to that Mac's Agentic Coder (prompt, folder there, mode plan, auto, edits or bypass): it works there on its own, a job here, and its answer comes to you when it ends. What only reads (machines, read, a command that only reads or runs tests, a task in plan mode) goes through; anything that changes something there asks the user each time. Not for this machine: use Bash and the other tools here.",
+  description: "Your other machines, over Tailscale and ssh with this Mac's saved keys. action machines: who they are (nicknames such as m2, online or not; check: true tries ssh on each). run: a command there (cwd: the folder there; at most timeout seconds, 600 at most, and stopping it here stops it there). read / write: a file there (~/… is its home; read numbers its lines, offset and limit page it). copy: a file or a folder between here and there, from → to, the far side written machine:path (\"m2:~/notes.txt\"). job: a command there in the background, a job here that Jobs, WaitFor and Monitor work on, and whose end you are told. task: hand a whole task to that Mac's hearth code (prompt, folder there, mode plan, auto, edits or bypass): it works there on its own, a job here, and its answer comes to you when it ends. What only reads (machines, read, a command that only reads or runs tests, a task in plan mode) goes through; anything that changes something there asks the user each time. Not for this machine: use Bash and the other tools here.",
   parameters: { type: 'object', properties: {
     action: { type: 'string', enum: ['machines', 'run', 'read', 'write', 'copy', 'job', 'task'] },
     machine: str('The machine: its nickname (m2), its name, or an address'),
@@ -604,7 +604,7 @@ export const REMOTE_TOOL_DEF = {
     append: { type: 'boolean', description: 'write: add to the end instead of replacing it' },
     from: str('copy: what to copy: a path here, or machine:path'),
     to: str('copy: where it goes: machine:path, or a path here'),
-    prompt: str('task: the task, as the user would write it to Agentic Coder there'),
+    prompt: str('task: the task, as the user would write it to hearth code there'),
     folder: str('task: the project folder on that machine where it works'),
     mode: { type: 'string', enum: ['plan', 'auto', 'edits', 'bypass'], description: 'task: its permission mode there (default auto; plan only reads)' },
     timeout: { type: 'integer', description: 'run: seconds it may take (default 120, at most 600)' },

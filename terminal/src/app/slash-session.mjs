@@ -19,15 +19,15 @@ export function slashSession(self) {
         // The whole Help page (commands, keys, modes, effort, where things
         // live) opens in the hub's Help tab; here, a box in the middle says so.
         const hub = self.openHub('help');
-        if (hub) self.setPopup({ title: 'Agentic Coder help', text: 'Opened a help page in your browser, with every command, key and setting.', url: hub.url });
+        if (hub) self.setPopup({ title: 'hearth code help', text: 'Opened a help page in your browser, with every command, key and setting.', url: hub.url });
         break;
       }
       case 'clear':
-        if (busy) { self.flash('Wait for Agentic Coder to finish, or press esc first'); break; }
+        if (busy) { self.flash('Wait for hearth code to finish, or press esc first'); break; }
         {
           // Your hooks: SessionEnd for the conversation that goes, SessionStart for the new one.
           self.agent.endSession('clear').then(() => self.agent.startSession('clear')).catch(() => {});
-          // Back in the folder Agentic Coder was started in, if a "Work in <project>?" moved it.
+          // Back in the folder hearth code was started in, if a "Work in <project>?" moved it.
           const back = self.agent.startOver(self.copyRef.current?.work ?? self.opts.cwd); // a window in its own copy stays there
           self.sessionRef.current = { id: newSessionId(), title: null, items: [] };
           self.setOpenGroups(new Set());
@@ -45,11 +45,11 @@ export function slashSession(self) {
           self.setItems(self.itemsRef.current);
           self.win?.clear();
           self.rewindRef.current?.setSession(self.sessionRef.current.id);
-          if (back) self.push({ type: 'note', text: `Back in ${short(self.opts.cwd)}, the folder Agentic Coder was started in.`, tone: 'dim' });
+          if (back) self.push({ type: 'note', text: `Back in ${short(self.opts.cwd)}, the folder hearth code was started in.`, tone: 'dim' });
         }
         break;
       case 'btw': {
-        // A quick side question, like Claude Code's: it runs while Agentic Coder works.
+        // A quick side question, like Claude Code's: it runs while hearth code works.
         if (!arg) { self.push({ type: 'note', text: 'Ask the question after it: /btw what are you doing right now?', tone: 'dim' }); break; }
         if (self.S.current.starting) { self.push({ type: 'note', text: 'The model is still starting; ask again in a moment.', tone: 'dim' }); break; }
         // Only on a remote (3 Oct 2026, the owner's pick): there another model, or the main one
@@ -76,7 +76,7 @@ export function slashSession(self) {
         }
         if (run?.running) { self.push({ type: 'note', text: 'A /agents run is going: /agents opens it, /agents stop ends it.', tone: 'dim' }); break; }
         if (sub === 'demo') { self.startAgents('build a Kepler solver: where an orbit is at time t', { demo: true }); break; }
-        if (busy || self.S.current.starting) { self.flash('Wait for Agentic Coder to finish, or press esc first'); break; }
+        if (busy || self.S.current.starting) { self.flash('Wait for hearth code to finish, or press esc first'); break; }
         if (self.modelOffNow()) { self.push({ type: 'note', text: 'The model is off: /start loads it, then /agents again.', tone: 'dim' }); break; }
         // Plan mode turns every edit away: said up front, not at each step (the run says it too).
         if (self.agent.mode === 'plan') { self.push({ type: 'note', text: '/agents writes its files and the code, and Plan mode only reads: leave Plan mode (shift+tab), then /agents again.', tone: 'warn' }); break; }
@@ -89,7 +89,7 @@ export function slashSession(self) {
         self.startAgents(arg);
         break;
       }
-      // /jumptomac [mac]: this window goes to your other Mac's sessions (the menu coding attach
+      // /jumptomac [mac]: this window goes to your other Mac's sessions (the menu hearth attach
       // <mac> shows) and this session keeps running; ctrl+b there comes back. The window does it
       // (door.mjs viewJumping): the app only asks its host to send the window that typed this.
       case 'jobs': {
@@ -140,7 +140,7 @@ export function slashSession(self) {
         // Alone: "Jump to a Mac", the box of your saved Macs (jump-box.mjs); with a name: straight there.
         const here = process.env.AGENTIC_IN_HOST;
         const mac = arg.trim();
-        if (!here) { self.push({ type: 'note', text: 'This window cannot jump: it runs the app itself, not a background session (an older Bun, or sessions switched off). Quit, then type: coding attach <mac>', tone: 'warn' }); break; }
+        if (!here) { self.push({ type: 'note', text: 'This window cannot jump: it runs the app itself, not a background session (an older Bun, or sessions switched off). Quit, then type: hearth attach <mac>', tone: 'warn' }); break; }
         if (!mac) { self.openJumpBox(); break; }
         if (!MAC_NAME.test(mac)) { self.push({ type: 'note', text: `"${mac}" is not a Mac’s name: letters, digits, dots and hyphens (its Tailscale name, like server-1).`, tone: 'warn' }); break; }
         await self.jumpTo(mac);
@@ -150,7 +150,7 @@ export function slashSession(self) {
         // The morning brief: the repos read, the words written by the model on
         // its side slot and checked against the facts, and the page (with every
         // earlier morning in its calendar) opened in the browser.
-        if (busy || self.S.current.live.phase === 'working') { self.flash('Wait for Agentic Coder to finish, or press esc first'); break; }
+        if (busy || self.S.current.live.phase === 'working') { self.flash('Wait for hearth code to finish, or press esc first'); break; }
         const day = arg.toLowerCase() || 'auto';
         if (!/^(auto|today|yesterday|\d{4}-\d{2}-\d{2})$/.test(day)) { self.push({ type: 'note', text: 'Use /morning, or /morning today, yesterday or a date (2026-09-26).', tone: 'warn' }); break; }
         const ac = new AbortController();
@@ -174,7 +174,7 @@ export function slashSession(self) {
         break;
       }
       case 'compact':
-        if (busy) { self.flash('Wait for Agentic Coder to finish, or press esc first'); break; }
+        if (busy) { self.flash('Wait for hearth code to finish, or press esc first'); break; }
         if (self.modelOffNow()) { self.push({ type: 'note', text: 'The model is off: /start loads it, then /compact can summarize.', tone: 'dim' }); break; }
         // agent.compact leaves a conversation this short as it is; said, so ctrl+p is not silent.
         if ((self.agent.said?.() ?? self.agent.messages?.length ?? 0) <= 3) { self.flash('Nothing to summarize yet: the conversation is still short', 2500); break; }

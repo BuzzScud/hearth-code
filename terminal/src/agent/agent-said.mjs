@@ -191,11 +191,11 @@ export function isLooping(text) {
 // A reply that asks the user something: a question anywhere (outside code)
 // or a request for input ("Give me a little detail and I'll dig in"). Such a
 // reply ends the turn and waits: no "go ahead", no follow-up checks.
-// Agentic Coder's own notes go into the conversation where the user's words go, so
+// hearth code's own notes go into the conversation where the user's words go, so
 // each one says it is automatic: once, a note ("the story is cut off") was
 // taken as the user's report and the model spent 20 minutes on it.
-export const AUTO = '[Automatic note from Agentic Coder, not from the user]';
-export const CUT_MARK = '[… cut here by Agentic Coder for this check; the rest is in the file]';
+export const AUTO = '[Automatic note from hearth code, not from the user]';
+export const CUT_MARK = '[… cut here by hearth code for this check; the rest is in the file]';
 export const auto = (text) => `${AUTO} ${text}`;
 // The same call again: after the second, and with "Keep going" to the stuck question.
 export const SAME_STEP = 'You already did exactly this step. Do something different, or finish.';
@@ -226,11 +226,11 @@ export const SSH_OPEN = "ssh, scp and rsync log in to servers with this Mac's sa
 // nothing fenced or blocked but the user's never-list, so the note says how to act with that, as Claude Code's own rules do.
 export const BYPASS_OPEN = `Bypass permissions is on: you may do whatever the user's own Terminal can. Read, List, Search, Write and Edit any file on this Mac (a full path is fine), and commands run with no sandbox: the internet, the servers and programs running here, the system log (log show), apps (open -a, osascript), launchctl, stopping processes, rm -rf, git push and a force push. Nothing is refused but the user's never-list, and a git push waits for the repo's full check when it has one. So act as carefully as the user would: never stop a server or process you did not start, never delete or rewrite what cannot be got back (rm -rf, git reset --hard, a force push, git stash or git clean in a folder others work in) unless the user asked for exactly that, and say what you did. ${SSH_OPEN}`;
 // The same on hearth (permissions.mjs isOwnOpen): its own files and the App tool too.
-export const OWN_OPEN = `${BYPASS_OPEN} Agentic Coder's own settings, rules, skills, hooks and memory may change too (a copy of each file as it was is kept first), and the App tool runs its slash commands, reads or sets a setting, and restarts it.`;
+export const OWN_OPEN = `${BYPASS_OPEN} hearth code's own settings, rules, skills, hooks and memory may change too (a copy of each file as it was is kept first), and the App tool runs its slash commands, reads or sets a setting, and restarts it.`;
 // With it while the model answers its own questions (agent.mjs aloneOn).
 export const ALONE_NOTE = 'You work alone here: the user wants the work finished without them, so decide what you can yourself, and say in your answer what you decided.';
-// The same while Agentic Coder works on itself (permissions.mjs isSelf: Bypass on the Claude API).
-export const SELF_OPEN = `${BYPASS_OPEN} You run on the Claude API, so Agentic Coder may work on itself: its own settings, rules, hooks, memory and code may change (a copy of each file as it was is kept first). The App tool runs its slash commands, reads or sets a setting, and restarts it on code you changed; when its own code changed and the tests pass, it restarts on its own after your answer.`;
+// The same while hearth code works on itself (permissions.mjs isSelf: Bypass on the Claude API).
+export const SELF_OPEN = `${BYPASS_OPEN} You run on the Claude API, so hearth code may work on itself: its own settings, rules, hooks, memory and code may change (a copy of each file as it was is kept first). The App tool runs its slash commands, reads or sets a setting, and restarts it on code you changed; when its own code changed and the tests pass, it restarts on its own after your answer.`;
 // The turn's last word when it was stopped as stuck: before, the user got only the app's
 // warning line after 5 minutes of work (3 Oct 2026, a math check of a folder).
 export const STUCK_WORD = (why) => `You were stopped because ${why}. Do not call any tool. In at most five short lines, tell the user what you found so far (with the numbers and file names you have), what blocked you, and what they could tell you or try next.`;
@@ -452,7 +452,7 @@ export function keptWriteNote(path, kept, { append = false } = {}) {
   const rest = append
     ? `add the rest with Write and append: true, one part at a time (each up to about 150 lines), in order, until the file is whole`
     : `add the rest with Edit, old_text = those last lines exactly as above and new_text = the same lines followed by the next part. Keep each part well under 100 lines`;
-  return `Your Write of ${path} ran out of room before the end. Agentic Coder saved what had arrived: its first ${kept.lines} lines, which end with:\n${tail}\nThe file is unfinished on purpose. Carry on from line ${kept.lines + 1}: ${rest}, and do not write the file again from the start.`;
+  return `Your Write of ${path} ran out of room before the end. hearth code saved what had arrived: its first ${kept.lines} lines, which end with:\n${tail}\nThe file is unfinished on purpose. Carry on from line ${kept.lines + 1}: ${rest}, and do not write the file again from the start.`;
 }
 
 const inParts = (file, append = false) => (append
@@ -694,7 +694,7 @@ export function helperPrompt(system, kind, own = null) {
 // lighter helper"): instead of the conversation's whole instructions (its rules, skills, habits), only where it works
 // and how to look, then the helper part; an explore helper covers every part and copies each line it found, which the
 // app checks.
-export const SMALL_HELPER = `You are a helper of Agentic Coder, a coding assistant. You work inside one project folder: use paths relative to it, and "." for the folder itself. You see the files only through your tools.
+export const SMALL_HELPER = `You are a helper of hearth code, a coding assistant. You work inside one project folder: use paths relative to it, and "." for the folder itself. You see the files only through your tools.
 
 Tool use
 - Search for a name before you Read: then Read only the files the search points to, and in a long file pass find with the name to get the lines around it.
@@ -764,4 +764,4 @@ export const asksForCount = (request) => /\bhow many (?:steps|tool calls|tools|c
 // The app's own count so far, in the two numbers the answer gives: steps (each reply of the model's, the one being
 // written included) and tool calls (each tool it called; its plan updates said apart).
 export const stepCountLine = (steps, calls, plans = 0) =>
-  `(Agentic Coder's own count so far: ${steps} step${steps === 1 ? '' : 's'} (each reply of yours is one: your next reply, the answer too, is step ${steps + 1}) and ${calls} tool call${calls === 1 ? '' : 's'}${plans ? ` (${plans} of them TodoWrite)` : ''}. When you say how many steps you took, give both numbers from this count, never a count of your own.)`;
+  `(hearth code's own count so far: ${steps} step${steps === 1 ? '' : 's'} (each reply of yours is one: your next reply, the answer too, is step ${steps + 1}) and ${calls} tool call${calls === 1 ? '' : 's'}${plans ? ` (${plans} of them TodoWrite)` : ''}. When you say how many steps you took, give both numbers from this count, never a count of your own.)`;

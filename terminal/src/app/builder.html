@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agentic Coder test builder</title>
+<title>hearth code test builder</title>
 <style>
 :root{--bg:#f7f6f2;--card:#fff;--ink:#1c1b18;--mute:#6b675e;--faint:#a19c90;--line:#e3dfd5;--soft:#efece4;--up:#1d7a46;--down:#b3261e;--warn:#8a5a00;--acc:#2a78d6}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--card:#1d1f24;--ink:#ecebe6;--mute:#a4a19a;--faint:#77746d;--line:#2e3037;--soft:#24262c;--up:#5fd08f;--down:#ff8a80;--warn:#f0c060;--acc:#5b9cf0}}
@@ -423,7 +423,7 @@ textarea.in{flex:1;min-height:90px;width:100%;resize:none;padding:8px 10px;borde
   document.addEventListener('visibilitychange', async () => { if (document.hidden || !D || S.busy || window.builderDirty()) return; try { D = await call('/builder.json'); if (S.mode === 'edit' && S.sel !== 'new') pick(S.sel); draw(); } catch { /* the hub went away */ } });
 
   (async () => {
-    try { D = await call('/builder.json'); } catch (e) { $('#stage').innerHTML = `<div class="box"><div class="none err">The hub is not answering (${esc(e.message)}). Is Agentic Coder still open?</div></div>`; return; }
+    try { D = await call('/builder.json'); } catch (e) { $('#stage').innerHTML = `<div class="box"><div class="none err">The hub is not answering (${esc(e.message)}). Is hearth code still open?</div></div>`; return; }
     const q = new URL(location.href).searchParams;
     pick(q.has('new') ? 'new' : q.get('test') ?? D.tests[0]?.id);
     draw();

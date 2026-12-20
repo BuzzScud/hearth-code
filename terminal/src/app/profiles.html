@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agentic Coder Profiles</title>
+<title>hearth code Profiles</title>
 <style>
 :root {
   --page: #f9f9f7; --surface: #fcfcfb; --panel: #f3f3f0; --line: #e3e2dc;
@@ -72,7 +72,7 @@ async function load() {
     if (!r.ok) throw new Error(String(r.status));
     state = await r.json();
   } catch {
-    if (!down) { down = true; if (state) flash('The hub is not answering: these are the profiles as last read. Trying again…', true); else $('#main').innerHTML = '<div class="empty"><b>The hub is not answering.</b><p>Open this page again from Agentic Coder (<code>/profiles</code> or <code>coding hub profiles</code>). It tries again every 5 s.</p></div>'; }
+    if (!down) { down = true; if (state) flash('The hub is not answering: these are the profiles as last read. Trying again…', true); else $('#main').innerHTML = '<div class="empty"><b>The hub is not answering.</b><p>Open this page again from hearth code (<code>/profiles</code> or <code>hearth hub profiles</code>). It tries again every 5 s.</p></div>'; }
     return;
   }
   if (down) { down = false; flash('The hub is answering again'); }
@@ -98,7 +98,7 @@ function meterWords(m) {
 function draw() {
   const main = $('#main');
   if (!state) return;
-  if (!state.saved) { main.innerHTML = `<div class="empty"><b>No profiles saved yet.</b><p>Open <code>/profiles</code> in an Agentic Coder window ${state.remote ? '' : 'on a model on /remote '}and change anything: it starts them from your /subagents helpers (Main, Fast, Vision, Search, Review…), and from then on this tab and every window share them.</p></div>`; return; }
+  if (!state.saved) { main.innerHTML = `<div class="empty"><b>No profiles saved yet.</b><p>Open <code>/profiles</code> in a hearth code window ${state.remote ? '' : 'on a model on /remote '}and change anything: it starts them from your /subagents helpers (Main, Fast, Vision, Search, Review…), and from then on this tab and every window share them.</p></div>`; return; }
   const names = state.profiles.map((p) => p.name);
   const opt = (v, label, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(label)}</option>`;
   const profs = state.profiles.map((p) => {

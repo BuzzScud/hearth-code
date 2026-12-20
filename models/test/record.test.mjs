@@ -52,7 +52,7 @@ test('the saved copy is the Tests page with the record inside it; with no DOCS f
   const out = writeSnapshot({ file, docsDir });
   expect(out).toBe(join(docsDir, SNAPSHOT));
   const html = readFileSync(out, 'utf8');
-  expect(html).toContain('<title>Agentic Coder test record</title>');
+  expect(html).toContain('<title>hearth code test record</title>');
   expect(html).not.toContain('<!--DATA-->');
   const json = /<script id="data" type="application\/json">(.*?)<\/script>/s.exec(html)[1];
   expect(json).not.toContain('</script>'); // a name cannot close the data block

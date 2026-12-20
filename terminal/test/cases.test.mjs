@@ -78,7 +78,7 @@ test('the first change lists the cases in a call of their own; an untested case 
     const notes = [];
     a.on('note', (e) => notes.push(e.text));
     await a.send('add g to the project, with tests');
-    expect(results(a).some((t) => t.includes("The request's cases, as Agentic Coder lists them") && t.includes('`g(3)` → 3'))).toBe(true);
+    expect(results(a).some((t) => t.includes("The request's cases, as hearth code lists them") && t.includes('`g(3)` → 3'))).toBe(true);
     expect(results(a).some((t) => t.includes(CASES_ASK))).toBe(false);
     expect(notes.some((t) => /listed by a call of their own: 2,/.test(t))).toBe(true);
     const back = autoNotes(a).filter((t) => /have no test yet/.test(t));

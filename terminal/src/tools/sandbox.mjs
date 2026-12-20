@@ -82,7 +82,7 @@ function gitDirs(cwd) {
 // opens for that one server: net (the internet), and local: the ports of services already
 // running on this Mac it may reach ([5432] for your Postgres), or 'any'.
 // open: Bypass permissions (the owner's pick, 3 Oct 2026): any folder and the internet, but
-// still no apps started, no signals to what already runs here, Agentic Coder's own
+// still no apps started, no signals to what already runs here, hearth code's own
 // folder not written, and ~/.ssh not read (permissions.mjs SECRET_FILES) but for ssh's public
 // files (SSH_PUBLIC) and the folder's list of names, so ssh logs in through this Mac's ssh agent with no key file open to it (ssh.mjs).
 // Since 25 Nov 2026 (the owner, on hearth's model failing to find why a server was slow: "all permissions") Bypass also
@@ -234,10 +234,10 @@ export function fenceHint(output, { open = false, self = false, own = false, com
   // In Bypass the folders and this Mac's servers are open: what is still closed is starting apps, signals to what
   // already runs here, the services' data folders and the app's own folder.
   return open && self
-    ? '\n(Blocked even when Agentic Coder works on itself: apps cannot be started (open <a page, a PDF, a picture or a web address> on its own works), programs already running on this Mac cannot be stopped, and door.key and trust.json cannot be changed.)'
+    ? '\n(Blocked even when hearth code works on itself: apps cannot be started (open <a page, a PDF, a picture or a web address> on its own works), programs already running on this Mac cannot be stopped, and door.key and trust.json cannot be changed.)'
     : open && own
-    ? '\n(Blocked even with Agentic Coder\'s own files open to you: apps cannot be started (open <a page, a PDF, a picture or a web address> on its own works), programs already running on this Mac cannot be stopped, a key file cannot be read, and its hooks, the permission rules, the MCP servers, door.key and trust.json cannot be changed.)'
+    ? '\n(Blocked even with hearth code\'s own files open to you: apps cannot be started (open <a page, a PDF, a picture or a web address> on its own works), programs already running on this Mac cannot be stopped, a key file cannot be read, and its hooks, the permission rules, the MCP servers, door.key and trust.json cannot be changed.)'
     : open
-    ? '\n(Blocked even in Bypass: apps cannot be started (open <a page, a PDF, a picture or a web address> on its own works), programs already running on this Mac cannot be stopped, a key file cannot be read, and Agentic Coder\'s own folder cannot be changed.)'
+    ? '\n(Blocked even in Bypass: apps cannot be started (open <a page, a PDF, a picture or a web address> on its own works), programs already running on this Mac cannot be stopped, a key file cannot be read, and hearth code\'s own folder cannot be changed.)'
     : '\n(Files outside the project folder cannot be read or changed, and apps cannot be opened; stay inside the project.)';
 }

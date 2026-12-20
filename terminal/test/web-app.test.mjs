@@ -1,9 +1,9 @@
-// Agentic Coder Web (terminal/src/web/, 8 Oct 2026): the calculator's two fixes, the fair line, the
+// hearth code Web (terminal/src/web/, 8 Oct 2026): the calculator's two fixes, the fair line, the
 // accounts, and the server over HTTP with pretend services: nobody in without signing in, two users
 // kept apart (an admin may look), the AI gateway (Laguna only after a yes, nothing unloaded, a silent
 // service's request moved to the stand-in and said), the Laguna question for a request too big, the
-// tools server (MCP over HTTP, and Agentic Coder's own MCP hub connecting to it), the chat with the
-// calculator, and a real Agentic Coder run in a user's folder: it asks before a command, runs it
+// tools server (MCP over HTTP, and hearth code's own MCP hub connecting to it), the chat with the
+// calculator, and a real hearth code run in a user's folder: it asks before a command, runs it
 // after a yes, and the next message carries the conversation on.
 import { test, expect, afterAll } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, symlinkSync, realpathSync } from 'node:fs';
@@ -235,7 +235,7 @@ test('accounts: the first admin from the setup link, sign-in, five wrong tries w
   db.close();
 });
 
-test('coding web: its options, and the login item it writes runs the installed app', () => {
+test('hearth web: its options, and the login item it writes runs the installed app', () => {
   expect(parseArgs([])).toMatchObject({ cmd: 'run', port: 60020 });
   expect(parseArgs(['run', '--port', '0', '--server', '--host', '0.0.0.0'])).toMatchObject({ port: 0, mode: 'server', hosts: ['0.0.0.0'] });
   expect(parseArgs(['invite', 'sam', '--admin'])).toMatchObject({ cmd: 'invite', name: 'sam', admin: true });
@@ -411,7 +411,7 @@ test('a request too big for the default model asks before Laguna, and Stop ends 
   expect(ai1.chats().length).toBe(0);
 });
 
-test('the tools server: MCP over HTTP with a key, and Agentic Coder\'s own MCP hub connects to a run\'s address', async () => {
+test('the tools server: MCP over HTTP with a key, and hearth code\'s own MCP hub connects to a run\'s address', async () => {
   const ai1 = fakeOllama(MODELS);
   const { call, sam, w, B } = await web({ ai1, calcUrl: fakeCalc().url });
   const key = (await call('/api/keys', { jar: sam, method: 'POST', body: { name: 'k' } })).json.key;
@@ -456,7 +456,7 @@ test('the chat: your AI calls the calculator and answers with its number', async
 // The tests' own switches go to the run's process too (it starts with a clean environment).
 const SWITCHES = Object.fromEntries(['AGENTIC_HELPERS', 'AGENTIC_DESIGN', 'AGENTIC_LAYOUT', 'AGENTIC_STUDIO', 'AGENTIC_TRYOUT', 'AGENTIC_SECOND_LOOK', 'AGENTIC_OPEN', 'AGENTIC_LAST_MODE', 'AGENTIC_PAGE_READ', 'AGENTIC_DESKTOP_DEFAULT', 'AGENTIC_MEMORY_SAVE', 'NODE_ENV'].filter((k) => process.env[k] != null).map((k) => [k, process.env[k]]));
 
-test('a run: Agentic Coder works in the user\'s own folder through the gateway, asks before a command, runs it after a yes, and the next message carries the conversation on', async () => {
+test('a run: hearth code works in the user\'s own folder through the gateway, asks before a command, runs it after a yes, and the next message carries the conversation on', async () => {
   const ai1 = fakeOllama([{ name: 'coder', gb: 9, loaded: 32768, pinned: true }], (b) => {
     if (!b.tools?.length) return { content: 'ok' };
     const said = String([...b.messages].reverse().find((m) => m.role === 'user')?.content ?? '');

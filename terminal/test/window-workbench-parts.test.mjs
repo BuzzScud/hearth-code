@@ -111,10 +111,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     p.setState({ live: { phase: 'working' }, wbTurn: null, steps: { s1: { k: 'read', arg: '"src/cart.mjs"' }, s2: { k: 'diff', path: 'src/price.mjs', hunk: [['-', 4, null, '  return price'], ['+', null, 4, '  return Math.max(0, …)']] } } });
     expect(await p.until(`window.WB.state().tabs.flat().includes('f:src/price.mjs') && document.querySelectorAll('.wbx-side-b .wbx-live').length === 2`)).toBe(true);
     expect(await p.until(`document.querySelectorAll('.wbx-ed .wbx-ai-line').length === 1`)).toBe(true);
-    expect(await p.js(`document.querySelector('.wbx-foot').textContent.includes('Agentic Coder is working')`)).toBe(true);
+    expect(await p.js(`document.querySelector('.wbx-foot').textContent.includes('hearth code is working')`)).toBe(true);
     // the reply ends with its copies kept: a line over the editor, and the Review tab with the file as it was
     p.setState({ live: { phase: 'idle' }, wbTurn: { n: 4, files: [{ path: 'src/price.mjs', status: 'changed', undone: false }] } });
-    expect(await p.until(`document.querySelector('.wbx-notice')?.textContent.includes('Agentic Coder changed 1 file.')`)).toBe(true);
+    expect(await p.until(`document.querySelector('.wbx-notice')?.textContent.includes('hearth code changed 1 file.')`)).toBe(true);
     expect(await p.js(`document.querySelectorAll('.wbx-side-b .wbx-live').length`)).toBe(0);
     await p.click('.wbx-notice button', 'Review');
     expect(await p.until(`Boolean(document.querySelector('.wbx-rv .monaco-diff-editor')) && window.monaco.editor.getModels().some((m) => m.uri.scheme === 'wbx-rv-before' && m.getValue().includes('return price - price'))`, 15_000)).toBe(true);
@@ -139,7 +139,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.until(`Boolean(document.querySelector('.wbx-term .xterm'))`, 15_000)).toBe(true);
     expect(await p.js(`document.querySelector('.wbx-act button[aria-label^="Terminal"]').className`)).toBe('on');
     expect(await p.js(`[...document.querySelectorAll('.wbx-ptab')].map((t) => [t.textContent, Math.round(t.getBoundingClientRect().height)])`)).toEqual([['Problems', 34], ['Terminal', 34]]);
-    expect(await p.js(`Boolean(document.querySelector('.wbx-pacts .wbx-ib[title^="Send to Agentic Coder"]'))`)).toBe(true);
+    expect(await p.js(`Boolean(document.querySelector('.wbx-pacts .wbx-ib[title^="Send to hearth code"]'))`)).toBe(true);
     await p.click('.wbx-pacts .wbx-ib[title^="The panel the whole"]');
     expect(await p.js(`document.querySelector('.wbx-groups').hidden && document.querySelector('.wbx-panel').getBoundingClientRect().height > 600`)).toBe(true);
     await p.click('.wbx-pacts .wbx-ib[title^="Give the files"]');

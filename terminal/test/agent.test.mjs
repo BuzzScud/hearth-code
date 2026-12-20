@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, mkdirSync, writeFileSync, existsSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent, safeArgs, claimsAlreadyThere, asksForWork, claimsDone, wantsDesktop, AUTO, CHECK_INS } from '../src/agent/agent.mjs';
-// Agentic Coder's "go ahead" nudge, as it reads now (labelled as automatic).
+// hearth code's "go ahead" nudge, as it reads now (labelled as automatic).
 const isNudge = (c) => c.startsWith(AUTO) && c.includes('did not do it');
 import { systemPrompt } from '../src/agent/prompt.mjs';
 import { goingRound } from '../src/agent/agent-said.mjs';
@@ -247,7 +247,7 @@ test('a reply that asks you something ends the turn, even mid-task and after "I\
   expect(fake.remaining()).toBe(1);
 });
 
-test('the screenshot of 2026-09-26: "hello, can you help me with something?" gets one answer, then Agentic Coder waits', async () => {
+test('the screenshot of 2026-09-26: "hello, can you help me with something?" gets one answer, then hearth code waits', async () => {
   const cwd = project();
   const answer = "Hello! Of course — I can help. What are you working on or trying to figure out? Give me a little detail and I'll dig in.";
   const fake = await startFakeServer([{ reasoning: 'The user is greeting me and asking for help.', text: answer }, { text: 'never sent' }]);
@@ -583,7 +583,7 @@ test('a good change checked only through a cut-off pipe: the app runs the tests 
   expect(readFileSync(join(cwd, 'export.mjs'), 'utf8')).toContain('// a note');
 });
 
-// 18 Oct 2026: the check after a change ran the whole suite, which in Agentic Coder's own folder takes 3 to 6 minutes;
+// 18 Oct 2026: the check after a change ran the whole suite, which in hearth code's own folder takes 3 to 6 minutes;
 // the 2-minute limit cut it off and the apps its tests had started ran on. It runs the files that cover the change.
 test('the check after a change runs the test files that cover it, and the whole suite when none does', async () => {
   const checked = async (path, edit) => {
@@ -1188,7 +1188,7 @@ test('in Bypass, a file written outside the project does not run its tests; a fi
   expect(both).toContain('Checking the change: echo checked');
 });
 
-test('without the app\'s screen (coding -p, the benches) nothing is offered, copied or opened; a no leaves it where it is', async () => {
+test('without the app\'s screen (hearth -p, the benches) nothing is offered, copied or opened; a no leaves it where it is', async () => {
   // each run in a folder of its own: writing the same page again changes nothing
   const folders = () => {
     const home = mkdtempSync(join(tmpdir(), 'agentic-home-'));

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agentic Coder Weights</title>
+<title>hearth code Weights</title>
 <style>
 /* The hub's own tokens (hub.html), the blue ↔ red pair for a weight's sign, one blue ramp for sizes. */
 :root {
@@ -279,7 +279,7 @@ svg.line { width: 100%; height: 100%; display: block; overflow: visible; }
     <h2>Pick a model file</h2>
     <p>Choose a model’s <code>.gguf</code> file from <code>~/.agentic-coder/models</code>. The page reads only the bytes it needs, so the multi-GB file is never copied or loaded whole.</p>
     <p><button class="btn primary" id="pick">Open a model file…</button></p>
-    <p class="hint">Nothing leaves this Mac. To skip the picking, type <code>/weights</code> in Agentic Coder or run <code>coding hub weights</code>: it opens this page with every model in <code>/model</code> already loaded.</p>
+    <p class="hint">Nothing leaves this Mac. To skip the picking, type <code>/weights</code> in hearth code or run <code>hearth hub weights</code>: it opens this page with every model in <code>/model</code> already loaded.</p>
   </div>
 </main>
 <input type="file" id="file" accept=".gguf" hidden>
@@ -808,14 +808,14 @@ async function start() {
     $('#file').onchange = (e) => { const f = e.target.files[0]; if (f) openFiles([{ id: 'file', name: f.name.replace(/\.gguf$/i, ''), by: '', file: f.name, size: f.size, tags: [], src: f, single: true }]); };
     return;
   }
-  note('Loading the models…', '', 'Reading each file’s header through the Agentic Coder hub.');
+  note('Loading the models…', '', 'Reading each file’s header through the hearth code hub.');
   let list = [], answered = false;
   try { const r = await fetch('/models.json'); if (r.ok) { answered = true; const d = await r.json(); inUse = d.inUse; list = d.models.map((m) => ({ ...m, src: m.missing ? null : httpFile('/model/' + encodeURIComponent(m.id), m.file, m.size) })); } } catch {}
   if (!list.some((m) => m.src)) { // a hub started on one file: that file alone
     try { const one = await (await fetch('/model.json')).json(); if (!one.missing) list = [{ id: 'file', name: one.name.replace(/\.gguf$/i, ''), by: '', file: one.name, size: one.size, tags: [], src: httpFile('/model', one.name, one.size), single: true }]; } catch {}
   }
   // The hub answered with no file on this Mac (a window on a service or the Claude API needs none): not a window gone.
-  if (!list.some((m) => m.src)) return note('No model yet', 'No model file is on this Mac yet. Run <code>coding setup</code> to download one.', answered ? 'A model on another machine (/remote) has no file here to show.' : 'Is the Agentic Coder window that opened this page still running?');
+  if (!list.some((m) => m.src)) return note('No model yet', 'No model file is on this Mac yet. Run <code>hearth setup</code> to download one.', answered ? 'A model on another machine (/remote) has no file here to show.' : 'Is the hearth code window that opened this page still running?');
   openFiles(list);
 }
 window.__openFile = (f) => openFiles([{ id: 'file', name: f.name.replace(/\.gguf$/i, ''), by: '', file: f.name, size: f.size, tags: [], src: f, single: true }]); // for the checks
@@ -823,7 +823,7 @@ async function openFiles(list) {
   LIST.length = 0; for (const k of Object.keys(M)) delete M[k];
   for (const d of list) { const m = { ...d, fileName: d.file, model: null, err: null, stats: new Map(), scan: null, edits: [], saved: d.edited || null, rows: new Map(), tix: null, chan: {} }; LIST.push(m); M[m.id] = m; }
   await Promise.all(LIST.filter((m) => m.src).map(async (m) => { try { m.model = await Core.parseHeader(m.src); setup(m); } catch (e) { m.err = e.message; m.model = null; } }));
-  if (!ready().length) return note('Could not read the model', esc(LIST.map((m) => m.err).filter(Boolean)[0] || 'The file could not be read.'), served ? 'Is the Agentic Coder window that opened this page still running?' : '');
+  if (!ready().length) return note('Could not read the model', esc(LIST.map((m) => m.err).filter(Boolean)[0] || 'The file could not be read.'), served ? 'Is the hearth code window that opened this page still running?' : '');
   // a model's name where there is little room: its first word, unless another model shares it
   for (const m of LIST) { const w = m.name.split(' ')[0]; m.short = w.length > 2 && LIST.filter((o) => o.name.split(' ')[0] === w).length === 1 ? w : m.name; }
   tidyStore(); fromHash(); fixWho(); render();
@@ -1233,7 +1233,7 @@ const canSave = (m) => served && m.edits.length > 0 && !sameAsSaved(m);
 function editNote(m) {
   const t = cur(m), pk = R[m.id].pick;
   if (m.editMsg) return m.editMsg;
-  if (!served) return 'Open this page with /weights in Agentic Coder to save. Here the edits only preview.';
+  if (!served) return 'Open this page with /weights in hearth code to save. Here the edits only preview.';
   if (sameAsSaved(m)) return `Saved ${new Date(m.saved.saved).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Pick “${m.name} · edited” in /model to run on it.`;
   if (m.saved) return m.edits.length ? 'Changed since the last save.' : 'A copy is saved; this list is empty.';
   if (m.edits.length) return 'Not saved yet. Saving writes a copy; the original is never touched.';

@@ -1,4 +1,4 @@
-// The Agentic Coder hub: `/weights`, `/docs`, `coding weights` and `coding docs`
+// The hearth code hub: `/weights`, `/docs`, `coding weights` and `coding docs`
 // all start this one small local server (127.0.0.1 only). It hands out
 //   /                 the hub page (hub.html, built in): tabs Weights · Harness · Structure (its two pages: Structure and Flow) · Arena · Remote · Memory · Instructions · All docs · Help
 //   /weights          the weights viewer (weights.html, built in): every model in /model, one alone or side by side
@@ -9,8 +9,8 @@
 //   /docs/<group>/<file>  one page from that folder (html, pdf, png), read live
 //   /help, /help.json the Help page and what it lists (help.mjs)
 //   /harness, /harness.json the Harness tab: one harness, every model in /model beside the others, read live (harness-hub.mjs)
-//   /flow, /flow.json the Flow page, in the Structure tab: how Agentic Coder works as a flow diagram, every model in /model drawn into it, read live (flow-hub.mjs)
-//   /map, /map.json   the Map (the window's rail, under Code): every file of the folder, or of Agentic Coder (?of=agentic), as a flow chart, a graph and notes, read live (map-hub.mjs)
+//   /flow, /flow.json the Flow page, in the Structure tab: how hearth code works as a flow diagram, every model in /model drawn into it, read live (flow-hub.mjs)
+//   /map, /map.json   the Map (the window's rail, under Code): every file of the folder, or of hearth code (?of=agentic), as a flow chart, a graph and notes, read live (map-hub.mjs)
 //   /arena            the Arena tab: run a test on one model, or battle two. It is the arena runner's own page
 //                     (models/evals/battle/): started when it is not up, and told this hub's address so its
 //                     Record button can show the page below. /battle is the same (its name before 30 Sep 2026)
@@ -19,7 +19,7 @@
 //   /builder, /builder.json, /builder/…   the Test builder (a window over the Arena since 30 Sep 2026): making tests of your own, in full, by level
 //     (Easy, Medium, Hard): paste a list of prompts, checks suggested from each prompt's words, try them with
 //     no model (builder-hub.mjs). The tests are the Arena's "My tests", on this Mac only
-//   /memory, /memory.json the memory: what Agentic Coder remembers about you and this project (memory-hub.mjs)
+//   /memory, /memory.json the memory: what hearth code remembers about you and this project (memory-hub.mjs)
 //   /profiles, /profiles.json, /profiles/…   the Profiles tab: the profiles of /profiles, read from and saved to
 //                     the same file (profiles-hub.mjs)
 //   /bonsai, /bonsai.json, /bonsai/…   the Bonsai tab: Bonsai 2 9B on this Mac's Ollama, live (bonsai-hub.mjs)
@@ -94,7 +94,7 @@ export function listDocs(dir) {
 
 // The hub's usual address. A fixed port keeps the page's saved place (the
 // open tensor, the Channels and Layers results) from one start to the next,
-// since the browser keeps those per address. Taken already (a second Agentic Coder
+// since the browser keeps those per address. Taken already (a second hearth code
 // window) → any free port. AGENTIC_HUB_PORT overrides; 0 = any free port, which
 // every test run uses: a test's hub (no model file) on 8757 answered the tab
 // the real hub had opened, and Weights said the model was missing (27 Sep).

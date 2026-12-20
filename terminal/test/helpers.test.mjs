@@ -241,7 +241,7 @@ test('tests: a fix request gets the failing run before the first step, as a run 
   const r = await run(cwd, 'The tests fail, fix the bug.', [{ text: 'Done.' }], { helpers: 'tests' });
   expect(r.given).toEqual(['Bash(node --test)']);
   const bash = r.first.find((m) => m.role === 'tool');
-  expect(bash.content).toStartWith('(Agentic Coder ran the tests before your first step; nothing has changed since.)\n$ node --test\n1 of 4 tests fail: median of an even count');
+  expect(bash.content).toStartWith('(hearth code ran the tests before your first step; nothing has changed since.)\n$ node --test\n1 of 4 tests fail: median of an even count');
   expect(r.events.some((e) => e.type === 'note' && /Running node --test first/.test(e.text))).toBe(true);
   expect(r.helpers.items[0]).toMatchObject({ from: 'tests', text: 'node --test · 1 of 4 fail' });
   // A request that is not about something broken: no run.

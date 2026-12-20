@@ -277,7 +277,7 @@ test('a monitor\'s matches after the reply wake the agent once, as a job\'s end 
   expect(await until(() => waits.length >= 1)).toBe(true);
   const w = agent.jobWake();
   expect(w.shown).toBe('mon1 saw something');
-  expect(w.text).toBe('(From Agentic Coder, not the user: monitor mon1 (server.log for error) saw:\nTypeError: x is undefined)\nSomething you are monitoring happened after your last reply. Act on it if it needs you (Monitor with action stop ends a watch you no longer need); if nothing needs doing, say so in one line.');
+  expect(w.text).toBe('(From hearth code, not the user: monitor mon1 (server.log for error) saw:\nTypeError: x is undefined)\nSomething you are monitoring happened after your last reply. Act on it if it needs you (Monitor with action stop ends a watch you no longer need); if nothing needs doing, say so in one line.');
   expect(agent.jobWake()).toBe(null); // told once
   agent.reset();
   expect(agent.monitors.running().length).toBe(0);

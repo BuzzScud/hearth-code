@@ -23,7 +23,7 @@ function place() {
   const dirs = memoryDirs(repo, home);
   applyChanges(dirs.project, { add: [
     { kind: 'project', text: 'Run the tests with `node --test`.' },
-    { kind: 'project', text: 'Every page about Agentic Coder is saved in the DOCS folder.' },
+    { kind: 'project', text: 'Every page about hearth code is saved in the DOCS folder.' },
     { kind: 'worked', text: 'Worked: the symbol list showed again after lowering the legend\'s z-index.' },
     { kind: 'project', text: 'The flags are read in export.mjs.' },
     { kind: 'project', text: 'The colours are set in theme.css.' }, // names a file that is not there
@@ -84,8 +84,8 @@ test('trust moves a fact: between two that fit alike the trusted one comes first
   changeTrust(project, [b.id], +1, 'the task passed its check');
   let r = await recall(repo, 'the symbol menu and the legend', { embedder, home, mark: false });
   expect(r.facts[0].id).toBe(b.id);
-  changeTrust(project, [b.id], -2, 'you corrected Agentic Coder');
-  changeTrust(project, [b.id], -2, 'you corrected Agentic Coder');
+  changeTrust(project, [b.id], -2, 'you corrected hearth code');
+  changeTrust(project, [b.id], -2, 'you corrected hearth code');
   changeTrust(project, [a.id], +1, 'the task passed its check');
   r = await recall(repo, 'the symbol menu and the legend', { embedder, home, mark: false });
   expect(r.facts[0].id).toBe(a.id);
@@ -135,7 +135,7 @@ test('in a conversation: the fact goes into the request the model reads, stays t
   // on the screen: one Context line, the fact in its list
   expect(events.find((e) => e.type === 'context').items).toMatchObject([{ from: 'memory', text: 'Run the tests with `node --test`.' }]);
   expect(events.some((e) => e.type === 'note' && /^From memory/.test(e.text))).toBe(false);
-  expect(digest(agent.messages)).toContain('User: can you check the suite still passes\nAgentic Coder: They pass.');
+  expect(digest(agent.messages)).toContain('User: can you check the suite still passes\nhearth code: They pass.');
   expect(digest(agent.messages)).not.toContain('From your memory');
 });
 
@@ -151,7 +151,7 @@ test('the turn passed its check: the facts it used gain trust, and what happened
   expect(agent.lessons).toHaveLength(1);
 });
 
-test('Agentic Coder got stuck: the facts it used lose trust; you stop it: they lose more; you correct it afterwards: the same, once', async () => {
+test('hearth code got stuck: the facts it used lose trust; you stop it: they lose more; you correct it afterwards: the same, once', async () => {
   const same = { tool: { name: 'Read', args: { path: 'export.mjs' } } };
   const stuck = await converse([same, same, same, same, same, same], ['where are the flags read, the json export?']);
   expect(stuck.reasons).toEqual(['stuck']);

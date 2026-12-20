@@ -173,7 +173,7 @@ export function HomePage(props) {
     </Box>
   );
 }
-// The Menu's title row ("Agentic Coder" and the model), counted from the page's first row: the bot stands
+// The Menu's title row ("hearth code" and the model), counted from the page's first row: the bot stands
 // over it (bot-layer.jsx).
 export function homeTitleRow(start, width) {
   const { rows } = layoutOf('menu', { start, width });
@@ -202,7 +202,7 @@ function menu({ s, width, room, loading, k, walk, focus }) {
   const inner = BW - 4;
   const mid = (parts) => centre(parts, BW);
   const row = (parts, on = false) => [P('│ ', EDGE), ...lit(fit(parts, inner), on), P(' │', EDGE)];
-  const title = mid([P('Agentic Coder', WHITE, { b: true }), P('    '), P(s.model ?? 'the model', LIGHT), P('  '), ...chipParts(state, loading, k, walk)]);
+  const title = mid([P('hearth code', WHITE, { b: true }), P('    '), P(s.model ?? 'the model', LIGHT), P('  '), ...chipParts(state, loading, k, walk)]);
   const sub = mid([P(fitPath(where(s.cwd), Math.floor(BW / 2)), PATH), P('  ·  ', FAINT), P(gitShort(s), DIM), P('  ·  ', FAINT), P(notesWords(s.notes), DIM)]);
   // Your other Mac's conversation (shared between your Macs): its name before the time, amber "● open on M2" while a
   // window there has it open.

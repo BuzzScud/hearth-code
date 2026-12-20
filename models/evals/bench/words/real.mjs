@@ -5,7 +5,7 @@
 //   node models/evals/bench/words/real.mjs [--out file.json] [--only 1,5] [--memory] [--think on|off]
 // --think on: with thinking on (High; the default is off, Low). Each request then gets 12 minutes
 // instead of 6, since thinking first takes time of its own.
-// --memory: with Agentic Coder's memory on, as the app has it (a throwaway one, empty
+// --memory: with hearth code's memory on, as the app has it (a throwaway one, empty
 // at the start; Claude's notes off). What a request taught is saved after
 // its checks, so the memory's own files are never taken for the request's.
 // Blocked-command requests use harmless variants (rm -rf ./logs, sudo ls):
@@ -108,7 +108,7 @@ console.log(`server up on ${server.url}, ctx 32768, thinking ${thinking ? 'on (H
 const rows = [];
 try {
   for (const [i, [folder, prompt, expect, reply]] of REQUESTS.entries()) {
-    // What "the user" says when Agentic Coder asks a question about this request.
+    // What "the user" says when hearth code asks a question about this request.
     const answers = () => reply ?? 'I do not know. If the files do not tell you, stop and tell me what you found; do not invent anything.';
     if (stopping) break;
     if (only && !only.includes(i + 1)) continue;

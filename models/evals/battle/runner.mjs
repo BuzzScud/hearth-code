@@ -1,6 +1,6 @@
 // The Arena's runner: tests on one model, battles of two, and the checks, one model at a time.
 // `/arena` (and `coding arena`) starts it when it is not up (start.mjs); it keeps going when the
-// Agentic Coder window closes, and stops by itself after 2 hours with nothing to do.
+// hearth code window closes, and stops by itself after 2 hours with nothing to do.
 //   http://127.0.0.1:8758/    the Arena page (the hub shows it in its Arena tab)
 // Everything you start goes in ONE line (state.json), run one at a time, because only one model fits:
 //   a test on two models    a battle (any two; Gemma and Qwen unless it names others): which model
@@ -16,9 +16,9 @@
 // Each press of ▶ Run is one group (a batch, kept in state.json): its runs carry its id, so the
 // page's Results step shows what that press ran, and any earlier one (/api/batches, /api/batch).
 // Before a model loads, the runner holds the memory (running.json): kept-loaded models nobody
-// uses are unloaded, an Agentic Coder window lets go of its model once its reply ends, and
+// uses are unloaded, a hearth code window lets go of its model once its reply ends, and
 // anything else (coding -p, a run from Terminal) is waited for.
-// While Agentic Coder is connected to a service with /remote, that service's models join in
+// While hearth code is connected to a service with /remote, that service's models join in
 // (remote-entrants.mjs): alone or in a battle, beside the models on this Mac or against each other.
 // They take no memory here, so a run on one never waits for it; the checks stay on this Mac's models.
 // Only the Arena page itself may change anything (its requests carry this address as their origin).
@@ -167,7 +167,7 @@ function holders() {
     const m = /^\s*(\d+)\s+(.*)$/.exec(line); if (!m || !SERVER_PROCESS.test(m[2])) continue;
     if (!files.some((f) => m[2].includes(f))) continue; // another home's (a test's) or a small helper model
     const e = windows.get(Number(m[1]));
-    out.push({ pid: Number(m[1]), who: e ? 'an Agentic Coder window (it lets go of its model when its reply ends)' : 'another program (a run from Terminal, a speed test or coding -p)' });
+    out.push({ pid: Number(m[1]), who: e ? 'a hearth code window (it lets go of its model when its reply ends)' : 'another program (a run from Terminal, a speed test or coding -p)' });
   }
   return out;
 }
@@ -435,7 +435,7 @@ function loadedNow() {
     if (!model) continue;
     const e = reg.get(Number(m[1]));
     const users = e?.linger ? (() => { try { return readdirSync(join(HOME, 'servers', `${e.port}.users`)).map(Number).filter(alive); } catch { return []; } })() : [];
-    const who = busy && !e ? 'this run' : e?.linger ? (users.length ? 'an Agentic Coder window' : 'kept loaded after a window closed') : 'another program (a run from Terminal or coding -p)';
+    const who = busy && !e ? 'this run' : e?.linger ? (users.length ? 'a hearth code window' : 'kept loaded after a window closed') : 'another program (a run from Terminal or coding -p)';
     out.push({ model: model.name, who });
   }
   return out;

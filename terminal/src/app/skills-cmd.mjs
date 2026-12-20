@@ -61,7 +61,7 @@ export function skillsCommand(self, arg, busy) {
     case '': self.push(skillsPanel()); return;
     case 'library': self.push(skillsPanel({ library: true })); return;
     case 'save': {
-      if (busy) { self.flash('Wait for Agentic Coder to finish first'); return; }
+      if (busy) { self.flash('Wait for hearth code to finish first'); return; }
       if (!self.agent.messages?.some((m) => m.role === 'assistant')) { say('Nothing to save yet: do the task first, then /skills save. Or describe one: "save a skill for deploying the site: …".', 'warn'); return; }
       self.sendPrompt(saveSkillPrompt(name), `/skills save${name ? ` ${name}` : ''}`);
       return;
@@ -74,7 +74,7 @@ export function skillsCommand(self, arg, busy) {
     }
     case 'remove':
     case 'delete': {
-      if (busy) { self.flash('Wait for Agentic Coder to finish first'); return; }
+      if (busy) { self.flash('Wait for hearth code to finish first'); return; }
       const s = name && find(name);
       if (!s) { say(name ? `No skill called ${name}. /skills lists them.` : 'Which one? /skills remove <name>.', 'warn'); return; }
       if (s.from !== 'saved' && s.from !== 'library') { say(`${s.name} is in ${skillWhere(s)}, not one of your saved skills: change it in the hub's Instructions → 08 SKILLS.md.`, 'warn'); return; }

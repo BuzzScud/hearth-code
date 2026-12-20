@@ -19,7 +19,7 @@ test('the rows: saved Macs first (the one gone to last on top), then the ones on
   const [one, studio, add] = jumpRows(box);
   expect(text(rowStatus(box, one, NOW))).toBe('● online · saved · used last');
   expect(text(rowStatus(box, studio, NOW))).toBe('○ offline · Tailscale last saw it 2 h ago · on Tailscale, not saved');
-  expect(text(rowStatus(box, add, NOW))).toBe('its Tailscale name · it needs coding door on there');
+  expect(text(rowStatus(box, add, NOW))).toBe('its Tailscale name · it needs hearth door on there');
   expect(jumpInfo(box)).toEqual({ text: 'Tailscale sees 2 other Macs here: server-1, mac-studio (mac-studio offline)', tone: 'dim' });
   // before Tailscale answers, and when it does not
   const asking = openJumpBox({ saved: ['server-1'], last: 'server-1' });
@@ -74,7 +74,7 @@ test('saved Macs: a Mac gone to before the list existed counts as saved; forgett
   expect(savedMacs()).toEqual(['ok-name']);
 });
 
-test('Tailscale’s list: other Macs only, by the name coding attach takes, online and when last seen; null when it does not answer', async () => {
+test('Tailscale’s list: other Macs only, by the name hearth attach takes, online and when last seen; null when it does not answer', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ts-'));
   const file = join(dir, 'status.json');
   writeFileSync(file, JSON.stringify({

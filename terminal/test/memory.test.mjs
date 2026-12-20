@@ -47,7 +47,7 @@ test('a git worktree shares the main folder\'s memory; a submodule keeps its own
 });
 
 test('the digest: what was said, without tool output', () => {
-  expect(digest([{ role: 'user', content: 'hi' }, { role: 'tool', content: 'x' }, { role: 'assistant', content: 'Hello' }])).toBe('User: hi\nAgentic Coder: Hello');
+  expect(digest([{ role: 'user', content: 'hi' }, { role: 'tool', content: 'x' }, { role: 'assistant', content: 'Hello' }])).toBe('User: hi\nhearth code: Hello');
 });
 
 test('"update memory" with the memory off: says so, asks the model nothing, writes no notes file', async () => {

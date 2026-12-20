@@ -1,6 +1,6 @@
-// `coding serve` itself, with the stand-in llama-server (fake-llama-server.mjs)
+// `hearth serve` itself, with the stand-in llama-server (fake-llama-server.mjs)
 // in a throwaway home: it starts behind a new key, prints what to type into
-// /remote, answers only with that key, a `coding -p` with /remote on gets its
+// /remote, answers only with that key, a `hearth -p` with /remote on gets its
 // answer through it, a busy port is refused, and ctrl+c stops it cleanly. The
 // real model does the same in the Remote check (models/evals/tools/remote-check.mjs).
 import { test, expect } from 'bun:test';
@@ -35,7 +35,7 @@ function run(args, { cwd, env }) {
   const p = Bun.spawn(['bun', CLI, ...args], { cwd, env: { ...process.env, ...quiet, ...env }, stdout: 'pipe', stderr: 'pipe' });
   return Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]).then(([out, err, code]) => ({ out, err, code }));
 }
-// Starts `coding serve` and waits for its "ctrl+c stops it"; { p, out(), stop() }.
+// Starts `hearth serve` and waits for its "ctrl+c stops it"; { p, out(), stop() }.
 async function startServe(args, { cwd, env }) {
   const p = Bun.spawn(['bun', CLI, 'serve', ...args], { cwd, env: { ...process.env, ...quiet, ...env }, stdout: 'pipe', stderr: 'pipe' });
   let text = '';
@@ -46,7 +46,7 @@ async function startServe(args, { cwd, env }) {
   return { p, out: () => text, stop: async () => { p.kill('SIGINT'); await p.exited; } };
 }
 
-test('coding serve: a new key readable by you only, the form’s values printed, only /health without the key, a remote answer through it, ctrl+c stops it', async () => {
+test('hearth serve: a new key readable by you only, the form’s values printed, only /health without the key, a remote answer through it, ctrl+c stops it', async () => {
   const { serveHome, clientHome, proj } = homes();
   const port = await freePort();
   const s = await startServe(['--local', '--port', String(port), '--ctx', '8k'], { cwd: proj, env: { AGENTIC_HOME: serveHome } });
@@ -64,22 +64,22 @@ test('coding serve: a new key readable by you only, the form’s values printed,
   expect((await fetch(`${url}/health`)).status).toBe(200);
   expect((await fetch(`${url}/props`)).status).toBe(401);
   expect((await fetch(`${url}/props`, { headers: { authorization: `Bearer ${key}` } })).status).toBe(200);
-  // Agentic Coder with /remote on answers through it
+  // hearth code with /remote on answers through it
   writeFileSync(join(clientHome, 'settings.json'), JSON.stringify({ remote: { use: true, address: '127.0.0.1', port, connect: 'http', kind: 'llama', model: '', context: 0, key: true, keyEnd: key.slice(-4) } }));
   const r = await run(['-p', 'hello', '--no-flows'], { cwd: proj, env: { AGENTIC_HOME: clientHome, AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: key } });
   expect(r.out.trim()).toBe('Hello from the stand-in model.');
-  expect(r.err).toContain(`· On the remote model: ${D.name} · 127.0.0.1:${port}`); // coding serve serves the default model
+  expect(r.err).toContain(`· On the remote model: ${D.name} · 127.0.0.1:${port}`); // hearth serve serves the default model
   // started again, it keeps its key; a port in use is refused
   const busy = await run(['serve', '--local', '--port', String(port)], { cwd: proj, env: { AGENTIC_HOME: serveHome } });
   expect(busy.code).toBe(1);
-  expect(busy.err).toContain(`coding serve: port ${port} is in use; pick another with --port`);
+  expect(busy.err).toContain(`hearth serve: port ${port} is in use; pick another with --port`);
   await s.stop();
   await Bun.sleep(500);
   expect(readdirSync(join(serveHome, 'servers')).filter((f) => f.endsWith('.json'))).toEqual([]);
   expect((await fetch(`${url}/health`).then((x) => x.status, () => 'gone'))).toBe('gone');
 }, T);
 
-test('coding serve on every network only when asked: it listens on every address, warns, says where others reach it and that macOS may ask; --new-key replaces the key', async () => {
+test('hearth serve on every network only when asked: it listens on every address, warns, says where others reach it and that macOS may ask; --new-key replaces the key', async () => {
   const { serveHome, proj } = homes();
   const port = await freePort();
   const args = join(serveHome, 'args.jsonl');
@@ -108,7 +108,7 @@ test('coding serve on every network only when asked: it listens on every address
   expect(bad.out).toContain('--local           this machine only: reach it with an SSH tunnel');
 }, T);
 
-test('coding serve at an address of this Mac: the model listens on this Mac only, and that address passes its connections on to it', async () => {
+test('hearth serve at an address of this Mac: the model listens on this Mac only, and that address passes its connections on to it', async () => {
   const { serveHome, proj } = homes();
   const port = await freePort();
   const args = join(serveHome, 'args.jsonl');

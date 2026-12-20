@@ -289,7 +289,7 @@ td small{color:var(--ink2);font-size:12px}
 @media (max-width:760px){.pair{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.tabpanel{padding:12px}main{padding:14px 16px}.parts th:first-child{width:auto}th,td{padding:6px 8px}}
 </style></head><body><main>
 <h1>Long task: where the time goes</h1>
-<p class="sub">Step 3 of Agentic Coder (the coding model, its runtime and its context builder) · ${A.map((a) => esc(a.m.name)).join(' and ')} · your settings: ${kctx(settings.ctx)} memory, ${settings.thinking ? 'High' : 'Low'} effort, thinking cap ${n0(settings.thinkingBudget)} · 29 Sep 2026</p>
+<p class="sub">Step 3 of hearth code (the coding model, its runtime and its context builder) · ${A.map((a) => esc(a.m.name)).join(' and ')} · your settings: ${kctx(settings.ctx)} memory, ${settings.thinking ? 'High' : 'Low'} effort, thinking cap ${n0(settings.thinkingBudget)} · 29 Sep 2026</p>
 <div class="tabbox">
 <div class="tabbar" role="tablist" aria-label="Sections">
 <button role="tab" id="t-verdict" aria-controls="p-verdict" aria-selected="true">1 · Verdict</button>
@@ -338,7 +338,7 @@ ${twiceRows.length ? `<table class="twice" style="margin-top:12px"><thead><tr><t
 
 <section class="tabpanel" role="tabpanel" id="p-notes" aria-labelledby="t-notes" hidden>
 <div class="pair"><div>
-<h2>The question <small>· the same for both, in a copy of Agentic Coder's own code</small></h2>
+<h2>The question <small>· the same for both, in a copy of hearth code's own code</small></h2>
 <p class="task">${esc(settings.task)}</p>
 <h2>Settings</h2>
 <ul class="notes">

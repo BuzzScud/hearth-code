@@ -1,4 +1,4 @@
-# Agentic Coder Web, the AI-server copy (chat + calculator; no folders or runs: Linux has no folder
+# hearth code Web, the AI-server copy (chat + calculator; no folders or runs: Linux has no folder
 # fence). Built from the repo's root:
 #   docker compose -f terminal/app/web-container/compose.yml up -d --build
 FROM oven/bun:1.4.2-slim

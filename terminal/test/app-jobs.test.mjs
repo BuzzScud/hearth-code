@@ -28,7 +28,7 @@ test('a background job that ends after the reply wakes the model; /jobs lists it
   expect(woke).toContain('↻ job1 ended: the model carries on');
   const chats = fake.requests.filter((q) => q.stream && q.messages);
   const wake = chats.at(-1).messages.filter((m) => m.role === 'user').at(-1).content;
-  expect(wake).toContain('From Agentic Coder, not the user: background job job1 (sleep 3; echo all-tests-passed) ended by itself: exit code 0');
+  expect(wake).toContain('From hearth code, not the user: background job job1 (sleep 3; echo all-tests-passed) ended by itself: exit code 0');
   expect(wake).toContain('all-tests-passed');
   expect(r.snapshots.jobs).toMatch(/Background commands \(0 running; they end when this window closes\)/);
   expect(r.snapshots.jobs).toMatch(/job1 · ended, exit code 0 after \d+ s · sleep 3; echo all-tests-passed/);

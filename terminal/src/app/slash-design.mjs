@@ -20,7 +20,7 @@ export function slashDesign(self) {
         const topics = mathTopics();
         if (!topics.length) { self.push({ type: 'note', text: 'No math notes found (~/Desktop/MATH is missing or has no .md files).', tone: 'warn' }); break; }
         if (!arg) { self.push({ type: 'panel', title: 'Math topics (~/Desktop/MATH)', pad: 28, rows: topics }); break; }
-        if (busy) { self.flash('Wait for Agentic Coder to finish, or press esc first'); break; }
+        if (busy) { self.flash('Wait for hearth code to finish, or press esc first'); break; }
         self.agent.mathForce = true;
         self.sendPrompt(arg, `/math ${arg}`);
         break;
@@ -124,7 +124,7 @@ export function slashDesign(self) {
         // update [source,…] [force]: the newest of each library from GitHub, made into pieces and checked in a browser.
         const up = /^update(?:\s+(.+))?$/i.exec(a);
         if (up) {
-          if (busy || self.S.current.live.phase === 'working') { self.flash('Wait for Agentic Coder to finish, or press esc first'); break; }
+          if (busy || self.S.current.live.phase === 'working') { self.flash('Wait for hearth code to finish, or press esc first'); break; }
           const words = (up[1] ?? '').toLowerCase().split(/[\s,]+/).filter(Boolean);
           const force = words.includes('force');
           const recheck = words.includes('recheck');
@@ -156,7 +156,7 @@ export function slashDesign(self) {
           keep({ sets: want });
           break;
         }
-        if (busy) { self.flash('Wait for Agentic Coder to finish, or press esc first'); break; }
+        if (busy) { self.flash('Wait for hearth code to finish, or press esc first'); break; }
         self.agent.designForce = true;
         self.sendPrompt(a, `/design ${a}`);
         break;

@@ -6,7 +6,7 @@
 //   - a page on this Mac takes the browser back (http://127.0.0.1:<port>/callback; the first free
 //     port of SIGNIN_PORTS), and checks the state it was sent with;
 //   - the browser is opened with `open` (a test gives its own opener, that follows the redirect);
-//   - with nobody there (a hub starting a server, coding -p), nothing opens: the server is marked
+//   - with nobody there (a hub starting a server, hearth -p), nothing opens: the server is marked
 //     "sign in needed", and /mcp does it when you ask.
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
@@ -25,7 +25,7 @@ export function readSignin(server) {
 function writeSignin(server, data) {
   const keep = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
   if (!Object.keys(keep).length) { removeKey(secretId(server)); return; }
-  saveSecret(JSON.stringify(keep), secretId(server), `Agentic Coder MCP sign-in · ${server.name}`);
+  saveSecret(JSON.stringify(keep), secretId(server), `hearth code MCP sign-in · ${server.name}`);
 }
 // A sign-in is kept 30 days on this Mac (the owner's pick, 14 Dec 2026: "remember the device for 30 days"), counted from
 // the browser round trip (at), whatever the service lets its token last (hearth's: 90 days). After that its tokens are
@@ -54,7 +54,7 @@ export function oauthProvider(server, { redirectUrl = null, onRedirect = null } 
     // With nobody there, still an address (a client registered with one), but no browser opens.
     get redirectUrl() { return redirect; },
     get clientMetadata() {
-      return { client_name: 'Agentic Coder', redirect_uris: [redirect], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' };
+      return { client_name: 'hearth code', redirect_uris: [redirect], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], token_endpoint_auth_method: 'none' };
     },
     state() { state = randomBytes(16).toString('base64url'); return state; },
     expectedState: () => state,
@@ -87,7 +87,7 @@ export function oauthProvider(server, { redirectUrl = null, onRedirect = null } 
 // tokens, so it could say Signed in to a sign-in that then failed. Now, with a code, the tab is sent at once with a
 // Finishing… card and the request is held; when signIn ends, the rest is sent: Signed in (the tokens are kept by then) or
 // the real reason, and a style that hides the Finishing card. No script on the page, and every word from the service is
-// escaped. Without a code (the service said no) the answer goes at once. Held at most HOLD_MS: then "look in Agentic Coder".
+// escaped. Without a code (the service said no) the answer goes at once. Held at most HOLD_MS: then "look in hearth code".
 const HOLD_MS = 20_000;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const hostOf = (url) => { try { return new URL(url).host; } catch { return ''; } };
@@ -116,19 +116,19 @@ function tabCard(server, { state, reason = '', said = false, now = Date.now() } 
   const host = esc(hostOf(server?.url));
   const where = `<dt>Server</dt><dd>${name}${host ? ` · ${host}` : ''}</dd>`;
   if (state === 'ok') {
-    return `<section class="card">${steps(3)}<div class="res"><span class="ring">${TICK}</span><div><h1>Agentic Coder is connected</h1><p>It can use ${name} now, as you.</p></div></div>`
+    return `<section class="card">${steps(3)}<div class="res"><span class="ring">${TICK}</span><div><h1>hearth code is connected</h1><p>It can use ${name} now, as you.</p></div></div>`
       + `<dl>${where}<dt>Kept</dt><dd>on this Mac until ${esc(dayOf(now + keepMs()))}</dd></dl><p class="foot">You can close this tab (<kbd>⌘W</kbd>).</p></section>`;
   }
   if (state === 'bad') {
     return `<section class="card">${steps(said ? 1 : 2)}<div class="res"><span class="ring bad">${CROSS}</span><div><h1>Not connected</h1><p>${esc(sentence(reason) || 'The sign-in did not finish.')}</p></div></div>`
-      + `<dl>${where}<dt>Try again</dt><dd>In Agentic Coder: <kbd>/mcp</kbd>, then <kbd>s</kbd> on ${name}</dd></dl><p class="foot">You can close this tab (<kbd>⌘W</kbd>).</p></section>`;
+      + `<dl>${where}<dt>Try again</dt><dd>In hearth code: <kbd>/mcp</kbd>, then <kbd>s</kbd> on ${name}</dd></dl><p class="foot">You can close this tab (<kbd>⌘W</kbd>).</p></section>`;
   }
   if (state === 'still') {
-    return `<section class="card">${steps(2)}<div class="res"><span class="ring wait"></span><div><h1>Still finishing</h1><p>Look in Agentic Coder: it says there when it's done.</p></div></div><dl>${where}</dl><p class="foot">You can close this tab (<kbd>⌘W</kbd>).</p></section>`;
+    return `<section class="card">${steps(2)}<div class="res"><span class="ring wait"></span><div><h1>Still finishing</h1><p>Look in hearth code: it says there when it's done.</p></div></div><dl>${where}</dl><p class="foot">You can close this tab (<kbd>⌘W</kbd>).</p></section>`;
   }
-  return `<section class="card" id="wait">${steps(2)}<div class="res"><span class="ring wait"></span><div><h1>Finishing…</h1><p>Agentic Coder is getting its key from ${name}.</p></div></div><p class="foot">Leave this tab open for a moment.</p></section>`;
+  return `<section class="card" id="wait">${steps(2)}<div class="res"><span class="ring wait"></span><div><h1>Finishing…</h1><p>hearth code is getting its key from ${name}.</p></div></div><p class="foot">Leave this tab open for a moment.</p></section>`;
 }
-const tabHead = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark light"><title>Sign-in · Agentic Coder</title><style>${TAB_CSS}</style></head><body><main>`;
+const tabHead = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark light"><title>Sign-in · hearth code</title><style>${TAB_CSS}</style></head><body><main>`;
 // The whole tab at one state (a refused sign-in, a second visit, and tests).
 export const signinTab = (server, at) => `${tabHead()}${tabCard(server, at)}</main></body></html>`;
 // The result for a signIn's return: { ok } · { ok: false, error }.
@@ -187,7 +187,7 @@ async function resourceMetadataOf(serverUrl, { fetchFn = (...a) => globalThis.fe
     const res = await fetchFn(serverUrl, {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'Agentic Coder', version: '0' } } }),
+      body: JSON.stringify({ jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'hearth code', version: '0' } } }),
     });
     await res.body?.cancel?.().catch(() => {});
     return res.status === 401 ? extract(res).resourceMetadataUrl : undefined;

@@ -1,6 +1,6 @@
 // The door: another Mac opening this Mac's background sessions (sessions.mjs).
 //
-// `coding door on` keeps a small listener running on this Mac (started from
+// `hearth door on` keeps a small listener running on this Mac (started from
 // Terminal; a login item brings it back after a restart). It listens only on this Mac's Tailscale
 // address, never on the home network or the internet, and lets in only a
 // window that gives its key (made here, readable by you only; Tailscale
@@ -8,7 +8,7 @@
 // the sessions here, open one, or start a new one. Every frame after the key is
 // passed to the session's host unchanged, so a window there works like one here.
 //
-// On the other Mac, `coding attach <this Mac's name>` asks for the key once and
+// On the other Mac, `hearth attach <this Mac's name>` asks for the key once and
 // keeps it in the Keychain (agentic-coder-remote, account door-<name>).
 import net from 'node:net';
 import { lookup } from 'node:dns/promises';
@@ -95,7 +95,7 @@ export function windowFileText(cmd, name, { cols, rows } = {}, agenticHome = pro
   const q = (x) => `'${String(x).replace(/'/g, `'\\''`)}'`;
   const size = Number(cols) >= 20 && Number(rows) >= 5 ? `printf '\\033[8;%d;%dt' ${Math.round(rows)} ${Math.round(cols)}\n` : '';
   return `#!/bin/sh
-# Opened in Terminal by Agentic Coder's door: another Mac of yours works in this session, and this
+# Opened in Terminal by hearth code's door: another Mac of yours works in this session, and this
 # window shows it too. What is typed in either window reaches it; closing this one only leaves.
 ${size}export AGENTIC_DOOR_WINDOW=1
 ${agenticHome ? `export AGENTIC_HOME=${q(agenticHome)}\n` : ''}exec ${cmd.map(q).join(' ')} attach ${q(name)}
@@ -132,13 +132,13 @@ export function limiter({ tries = 5, windowMs = 60_000, now = () => Date.now() }
 
 // Listens until stopped. host: the address to listen on (Tailscale's; a test
 // gives 127.0.0.1). key: what a window must give. startEnv: the environment a
-// session started from here gets (the PATH saved by `coding door on`).
+// session started from here gets (the PATH saved by `hearth door on`).
 // key: a fixed key (a test), else the key file, read at each knock so a new key counts at once.
 // mac: this Mac's name, as the other one knows it. peerName(address): the other Mac's.
 // show(name, size): opens a window here on a session, and start(...): starts one (a test gives
 // its own of both). staleMs: how long a window that checks in may say nothing before it is let go.
 // foldersMs: how long the folders' list may take before the list is answered without it.
-// The version of Agentic Coder this Mac runs, for the other Mac's list (main, always, 18 Oct 2026): the commit of
+// The version of hearth code this Mac runs, for the other Mac's list (main, always, 18 Oct 2026): the commit of
 // GitHub's main its app was built from, beside the app. The door runs that app (it starts again when the app is
 // rebuilt). null: an app from before, which kept none.
 export function appVersion(file = join(homedir(), '.agentic-coder', 'app', 'agentic-coder.commit')) {
@@ -244,8 +244,8 @@ export function openDoor({ host, port = DOOR_PORT, key = null, startEnv = proces
         });
         return;
       }
-      // A task handed over from another Mac (the Remote tool's task, tools/remote.mjs, 19 Dec 2026): Agentic Coder runs it
-      // here as `coding -p --events` in the folder named, in the mode named, and its events go back as they come, then
+      // A task handed over from another Mac (the Remote tool's task, tools/remote.mjs, 19 Dec 2026): hearth code runs it
+      // here as `hearth -p --events` in the folder named, in the mode named, and its events go back as they come, then
       // how it ended. The prompt comes in a frame of its own after the hello (a hello is 4 KB at most). The Mac that asked
       // closing the connection (its job stopped, it quit) stops the run here.
       if (h.op === 'task') {
@@ -286,7 +286,7 @@ export function openDoor({ host, port = DOOR_PORT, key = null, startEnv = proces
       };
       if (h.op === 'attach') {
         const rec = validName(h.name) ? readRecord(h.name) : null;
-        if (!rec || !listBackground().some((s) => s.name === rec.name)) { say(`No session called ${h.name ?? ''} here. coding sessions <this Mac> lists them.`, { gone: true }); return; }
+        if (!rec || !listBackground().some((s) => s.name === rec.name)) { say(`No session called ${h.name ?? ''} here. hearth sessions <this Mac> lists them.`, { gone: true }); return; }
         // No window here shows it (sent to the background, or started with --bg): one opens. Not
         // when the same window only comes back after a lost link.
         join(rec, { window: rec.local === 0 && !h.again });
@@ -328,13 +328,13 @@ export function openDoor({ host, port = DOOR_PORT, key = null, startEnv = proces
 }
 
 // ── Tasks (the Remote tool's task, tools/remote.mjs, 19 Dec 2026): the run here is door-task.mjs's runTask ──────────
-// A task handed to another Mac's Agentic Coder: it runs there in folder, in mode, and onEvent(ev) hears each of its events
+// A task handed to another Mac's hearth code: it runs there in folder, in mode, and onEvent(ev) hears each of its events
 // as they come (taskEvent's shape). → { code, err } once it ended there. Throws an Error with words for you; .older: its door
-// does not know tasks yet (an Agentic Coder from before 19 Dec 2026); .nokey: no key for its door is kept here. signal: the
+// does not know tasks yet (a hearth code from before 19 Dec 2026); .nokey: no key for its door is kept here. signal: the
 // connection closes, and the run there stops with it.
 export async function taskOnMac(host, { folder, prompt, mode = 'auto' }, { signal = null, onEvent = () => {}, port = DOOR_PORT, startMs = 15_000 } = {}) {
   const key = readKey(keyIdFor(host));
-  if (!key) throw Object.assign(new Error(`no key for ${host}'s door is kept here (coding sessions ${host} asks for it once)`), { nokey: true });
+  if (!key) throw Object.assign(new Error(`no key for ${host}'s door is kept here (hearth sessions ${host} asks for it once)`), { nokey: true });
   let at;
   try { at = await doorAddress(host); } catch (e) { throw new Error(reachProblem(e, host)); }
   return new Promise((resolve, reject) => {
@@ -358,7 +358,7 @@ export async function taskOnMac(host, { folder, prompt, mode = 'auto' }, { signa
       if (kind === F.ENDED) { finish(resolve, { code: Number.isInteger(b.code) ? b.code : 1, err: String(b.err ?? '') }); return; }
       if (kind === F.NOTE) {
         const text = String(b.text ?? '');
-        finish(reject, Object.assign(new Error(text === 'wrong key' ? `${host}'s door did not take the key kept here (coding sessions ${host} asks again)` : text === 'the door does not know that' ? `${host} runs an older Agentic Coder, whose door cannot take a task yet (it updates at its next start)` : text), { older: text === 'the door does not know that' }));
+        finish(reject, Object.assign(new Error(text === 'wrong key' ? `${host}'s door did not take the key kept here (hearth sessions ${host} asks again)` : text === 'the door does not know that' ? `${host} runs an older hearth code, whose door cannot take a task yet (it updates at its next start)` : text), { older: text === 'the door does not know that' }));
       }
     });
     sock.on('data', (c) => { try { read(c); } catch (e) { finish(reject, e); } });
@@ -370,7 +370,7 @@ export async function taskOnMac(host, { folder, prompt, mode = 'auto' }, { signa
 // The Remote tool's task finds it through shared/doors.mjs: the tools do not import the screen.
 lendTask(taskOnMac);
 
-// The door process: started from Terminal by `coding door on` (or `coding door start`), never by
+// The door process: started from Terminal by `hearth door on` (or `hearth door start`), never by
 // launchd itself. macOS lets a program reach your Desktop, Documents and Downloads only as the app
 // that started it may: a login item's program may not, so a session it started could not open a
 // project on the Desktop (measured 3 Oct 2026: the launcher's look at the repo waited for a
@@ -392,7 +392,7 @@ function spawnDoor() {
   return child.pid;
 }
 
-// `coding door run`: waits for Tailscale's address, then listens on it; if the address goes
+// `hearth door run`: waits for Tailscale's address, then listens on it; if the address goes
 // (Tailscale off), it waits again. When the app is rebuilt (an update) it starts the new one in
 // its place, which keeps Terminal's permissions.
 export async function runDoor({ port = readState().port ?? DOOR_PORT } = {}) {
@@ -421,7 +421,7 @@ export async function runDoor({ port = readState().port ?? DOOR_PORT } = {}) {
   }
 }
 
-// The login item only brings the door back: at login and every 5 minutes it runs `coding door
+// The login item only brings the door back: at login and every 5 minutes it runs `hearth door
 // ensure`, which (when the door is on and not running) opens Terminal on door-start.command, so
 // the door starts from Terminal again. That window says so, and can be closed.
 const START_FILE = () => join(home(), 'door-start.command');
@@ -447,7 +447,7 @@ function plistText(cmd) {
 export function startFileText(cmd, agenticHome = process.env.AGENTIC_HOME) {
   const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
   return `#!/bin/sh
-# Opened in Terminal by Agentic Coder's login item (com.agentic-coder.door) when the door is on but
+# Opened in Terminal by hearth code's login item (com.agentic-coder.door) when the door is on but
 # not running: the door starts from Terminal, so the sessions it starts may use your Desktop.
 ${agenticHome ? `export AGENTIC_HOME=${q(agenticHome)}\n` : ''}${cmd.map(q).join(' ')} door start
 exit
@@ -483,23 +483,23 @@ function stopDoor(st) {
   if (doorRunning(st)) { try { process.kill(st.pid, 'SIGTERM'); } catch {} }
 }
 
-// `coding door [on|off|start|ensure|key|new-key]`. say(text) prints a line. Answers the exit code.
+// `hearth door [on|off|start|ensure|key|new-key]`. say(text) prints a line. Answers the exit code.
 export async function doorCli(args, { say = (t) => process.stdout.write(`${t}\n`) } = {}) {
   const what = args[0] ?? 'status';
   const at = tailscaleAddress();
   const st = readState();
   const port = Number(args[args.indexOf('--port') + 1]) || st.port || DOOR_PORT;
-  // The key is shown when it is made (the first coding door on, and new-key) and when asked for (coding door key),
+  // The key is shown when it is made (the first hearth door on, and new-key) and when asked for (hearth door key),
   // never with the door's state: a status typed in a shared or recorded Terminal showed it every time (18 Nov 2026).
   const how = ({ key = false } = {}) => {
-    say(`  On your other Mac:  coding attach ${tailscaleName()}`);
+    say(`  On your other Mac:  hearth attach ${tailscaleName()}`);
     if (key) say(`  It asks once for this key (keep it to yourself):  ${doorKey()}`);
-    else say('  It asks once for this Mac\'s door key: coding door key shows it here.');
+    else say('  It asks once for this Mac\'s door key: hearth door key shows it here.');
   };
   const where = () => (at ? ` on ${at}, port ${port}` : ' (waiting for Tailscale)');
   if (what === 'on' || what === 'start') {
-    if (!canHost()) { say(`coding door: ${OLD_BUN()}; then coding door on again.`); return 1; }
-    if (what === 'start' && !st.on) { say('The door is off. coding door on opens it.'); return 1; }
+    if (!canHost()) { say(`hearth door: ${OLD_BUN()}; then hearth door on again.`); return 1; }
+    if (what === 'start' && !st.on) { say('The door is off. hearth door on opens it.'); return 1; }
     if (!at) say('! Tailscale is not on here yet; the door opens as soon as it is.');
     const made = !existsSync(KEY_FILE());
     doorKey();
@@ -514,12 +514,12 @@ export async function doorCli(args, { say = (t) => process.stdout.write(`${t}\n`
       chmodSync(START_FILE(), 0o755);
       writeFileSync(PLIST(), plistText([...doorCommand(), 'door', 'ensure']));
       const why = await loadItem();
-      if (why) say(`! The login item did not load (${why}): after a restart, run coding door start.`);
+      if (why) say(`! The login item did not load (${why}): after a restart, run hearth door start.`);
     }
     say(`The door is open${where()}: only your Tailscale devices can reach it, and only with the key.`);
     if (what === 'on') {
       how({ key: made });
-      say('  After a restart it comes back by itself (a Terminal window opens to start it). coding door off closes it.');
+      say('  After a restart it comes back by itself (a Terminal window opens to start it). hearth door off closes it.');
     }
     return 0;
   }
@@ -546,17 +546,17 @@ export async function doorCli(args, { say = (t) => process.stdout.write(`${t}\n`
     return 0;
   }
   if (what === 'key') {
-    if (!existsSync(KEY_FILE())) { say('There is no door key yet: coding door on makes one.'); return 1; }
+    if (!existsSync(KEY_FILE())) { say('There is no door key yet: hearth door on makes one.'); return 1; }
     say(`This Mac's door key (keep it to yourself):  ${doorKey()}`);
     return 0;
   }
   if (what === 'status') {
     const on = st.on && doorRunning(st);
-    say(on ? `The door is open${where()}.` : st.on ? 'The door is on but not running. coding door start starts it.' : 'The door is closed. coding door on opens it for your other Macs (over Tailscale, with a key).');
+    say(on ? `The door is open${where()}.` : st.on ? 'The door is on but not running. hearth door start starts it.' : 'The door is closed. hearth door on opens it for your other Macs (over Tailscale, with a key).');
     if (on) how();
     return 0;
   }
-  say('coding door: on · off · start · key · new-key (with nothing: whether it is open)');
+  say('hearth door: on · off · start · key · new-key (with nothing: whether it is open)');
   return 2;
 }
 
@@ -603,15 +603,15 @@ async function ask({ host, port, hello, timeoutMs = 8000 }) {
   });
 }
 
-// What another Mac runs, for coding status and /status: its door's list, asked with the key kept here and never
+// What another Mac runs, for hearth status and /status: its door's list, asked with the key kept here and never
 // asked for, so nothing waits on you. { commit } (null: an app from before 18 Oct 2026, which kept none), or
 // { why } when it could not be had.
 export async function macVersion(host, { port = DOOR_PORT, timeoutMs = 4000 } = {}) {
   const key = readKey(keyIdFor(host));
-  if (!key) return { why: `no key for its door kept here yet (coding sessions ${host} asks for it once)` };
+  if (!key) return { why: `no key for its door kept here yet (hearth sessions ${host} asks for it once)` };
   let r;
   try { r = await ask({ host, port, hello: { key, op: 'list', v: PROTO }, timeoutMs }); } catch (e) { return { why: reachProblem(e, host) }; }
-  if (r.kind !== F.LIST) return { why: r.body?.text === 'wrong key' ? `its door did not take the key kept here (coding sessions ${host} asks again)` : String(r.body?.text ?? 'it answered something odd') };
+  if (r.kind !== F.LIST) return { why: r.body?.text === 'wrong key' ? `its door did not take the key kept here (hearth sessions ${host} asks again)` : String(r.body?.text ?? 'it answered something odd') };
   const c = r.body.app?.commit;
   return { commit: typeof c === 'string' && /^[0-9a-f]{40}$/.test(c) ? c : null };
 }
@@ -621,18 +621,18 @@ export async function macVersion(host, { port = DOOR_PORT, timeoutMs = 4000 } = 
 export async function macConvs(folder, { macs = savedMacs(), port = DOOR_PORT, timeoutMs = 4000 } = {}) {
   return Promise.all(macs.map(async (host) => {
     const key = readKey(keyIdFor(host));
-    if (!key) return { host, convs: [], why: `no key for ${host}'s door kept here yet (coding sessions ${host} asks for it once)` };
+    if (!key) return { host, convs: [], why: `no key for ${host}'s door kept here yet (hearth sessions ${host} asks for it once)` };
     try {
       const r = await ask({ host, port, hello: { key, op: 'convs', v: PROTO, folder: tilde(folder) }, timeoutMs });
       if (r.kind === F.LIST) return { host, convs: Array.isArray(r.body.convs) ? r.body.convs : [] };
-      return { host, convs: [], why: r.body?.text === 'the door does not know that' ? `${host} runs an older Agentic Coder (it updates at its next start)` : String(r.body?.text ?? `${host} answered something odd`) };
+      return { host, convs: [], why: r.body?.text === 'the door does not know that' ? `${host} runs an older hearth code (it updates at its next start)` : String(r.body?.text ?? `${host} answered something odd`) };
     } catch (e) { return { host, convs: [], why: reachProblem(e, host) }; }
   }));
 }
 // One conversation moved here from that Mac into `folder`: the id it is opened by here. Throws with words for you.
 export async function takeFromMac(host, id, folder, { port = DOOR_PORT, timeoutMs = 30_000 } = {}) {
   const key = readKey(keyIdFor(host));
-  if (!key) throw new Error(`No key for ${host}'s door is kept here yet: coding sessions ${host} asks for it once.`);
+  if (!key) throw new Error(`No key for ${host}'s door is kept here yet: hearth sessions ${host} asks for it once.`);
   let r;
   try { r = await ask({ host, port, hello: { key, op: 'take', v: PROTO, id }, timeoutMs }); } catch (e) { throw new Error(reachProblem(e, host)); }
   if (r.kind !== F.LIST) throw new Error(String(r.body?.text ?? `${host} answered something odd`));
@@ -640,11 +640,11 @@ export async function takeFromMac(host, id, folder, { port = DOOR_PORT, timeoutM
 }
 
 // ── Sharing (conv-sync.mjs) ───────────────────────────────────────────────────────────────────────────────────────────
-const older = (r, host) => (r.body?.text === 'the door does not know that' ? `${host} runs an older Agentic Coder (it updates at its next start)` : String(r.body?.text ?? `${host} answered something odd`));
+const older = (r, host) => (r.body?.text === 'the door does not know that' ? `${host} runs an older hearth code (it updates at its next start)` : String(r.body?.text ?? `${host} answered something odd`));
 // The other Mac's new conversations kept here, and the windows open there noted. { host, copied, both } or { host, why }.
 export async function pullFrom(host, { port = DOOR_PORT, home: h = home(), timeoutMs = 8000, names } = {}) {
   const key = readKey(keyIdFor(host));
-  if (!key) { const why = `no key for ${host}'s door kept here yet (coding sessions ${host} asks for it once)`; noteStatus(host, { ok: false, why }, { home: h }); return { host, why }; }
+  if (!key) { const why = `no key for ${host}'s door kept here yet (hearth sessions ${host} asks for it once)`; noteStatus(host, { ok: false, why }, { home: h }); return { host, why }; }
   let nm = names;
   if (nm === undefined) { try { nm = loadSettings().macNames ?? null; } catch { nm = null; } }
   try {
@@ -729,12 +729,12 @@ export async function letGoFromMac(host, id, { port = DOOR_PORT, timeoutMs = 20_
 
 // A Mac that takes the connection and then says nothing (3 Oct 2026, the first try between two
 // Macs: minutes of it, then it answered at once): what holds it is on that Mac's screen.
-export const SILENT = (host) => `${host} took the connection but did not answer. Look at its screen: macOS may be asking there whether Agentic Coder may accept incoming connections (Allow), or about a folder. Then try again.`;
+export const SILENT = (host) => `${host} took the connection but did not answer. Look at its screen: macOS may be asking there whether hearth code may accept incoming connections (Allow), or about a folder. Then try again.`;
 // In plain words, why the door could not be reached.
 export function reachProblem(e, host) {
   if (e.code === 'SILENT') return SILENT(host);
   if (e.code === 'NOT_TAILSCALE') return `${host} is at ${(e.found ?? []).join(', ') || 'an address'}, which is not on your Tailscale network, so its door key was not sent there. Is Tailscale on here? (tailscale status lists the names its Macs go by)`;
-  if (e.code === 'ECONNREFUSED') return `${host} answered, but its door is closed. On ${host}, run: coding door on`;
+  if (e.code === 'ECONNREFUSED') return `${host} answered, but its door is closed. On ${host}, run: hearth door on`;
   if (e.code === 'ENOTFOUND' || e.code === 'EAI_AGAIN') return `No Mac called ${host} was found. Is Tailscale on here? (tailscale status lists the names)`;
   if (e.message === 'timeout' || e.code === 'ETIMEDOUT' || e.code === 'EHOSTUNREACH') return `${host} did not answer. Is it awake, with Tailscale on?`;
   return `Could not reach ${host}: ${e.message}`;
@@ -773,13 +773,13 @@ async function remoteList({ host, port = DOOR_PORT, askKey = typeKey }) {
   let key = readKey(id);
   for (let tries = 0; tries < 3; tries++) {
     if (!key) {
-      key = await askKey(`The key for ${host}'s door (on ${host}: coding door key shows it): `);
+      key = await askKey(`The key for ${host}'s door (on ${host}: hearth door key shows it): `);
       if (!key) throw new Error('No key given; nothing was opened.');
     }
     let r;
     try { r = await ask({ host, port, hello: { key, op: 'list', v: PROTO } }); } catch (e) { throw new Error(reachProblem(e, host)); }
     if (r.kind === F.LIST) {
-      if (readKey(id) !== key) { try { saveKey(key, id, `Agentic Coder door (${host})`); } catch {} }
+      if (readKey(id) !== key) { try { saveKey(key, id, `hearth code door (${host})`); } catch {} }
       // v: what that Mac's door speaks (none: an app from before folders and the check-in). app: the commit of main
       // its app was built from (none: from before 18 Oct 2026).
       return { sessions: r.body.sessions ?? [], key, v: Number(r.body.v) || 1, folders: r.body.folders ?? [], last: r.body.last ?? null, app: r.body.app ?? null };
@@ -807,21 +807,21 @@ export function newRows({ host, v, folders = [], last = null }) {
   return rows;
 }
 
-// `coding attach <host> [name]` and `coding sessions <host>`: through the door.
+// `hearth attach <host> [name]` and `hearth sessions <host>`: through the door.
 export async function attachRemote({ host, name, port = DOOR_PORT, pick, listOnly = false, askSave = false, say = (t) => process.stdout.write(`${t}\n`), typeLine = (p) => typeKey(p, { show: true }), beatMs, retryMs }) {
   const { sessions, key, v, folders, last, app } = await remoteList({ host, port });
   // Its Tailscale address, looked up once: every connection after the list goes there (the key only ever does).
   const at = await doorAddress(host).catch((e) => { throw new Error(reachProblem(e, host)); });
-  // Which Agentic Coder it runs, against GitHub's main as this Mac knows it.
+  // Which hearth code it runs, against GitHub's main as this Mac knows it.
   const runs = await versionText(typeof app?.commit === 'string' && /^[0-9a-f]{40}$/.test(app.commit) ? app.commit : null).catch(() => null);
   if (listOnly) {
     if (runs) say(`${host} runs ${runs}.`);
-    if (!sessions.length) say(`Nothing is running on ${host}. coding attach ${host} starts a session there.`);
+    if (!sessions.length) say(`Nothing is running on ${host}. hearth attach ${host} starts a session there.`);
     for (const s of sessions) say(`  ${describe(s, Date.now(), { mac: false })}`);
     return 0;
   }
   // A Mac reached for the first time (its door took the key): asked once whether /jumptomac's box keeps
-  // it (the owner's pick, 3 Oct 2026; a jump only, not coding attach). The list is written out first, so
+  // it (the owner's pick, 3 Oct 2026; a jump only, not hearth attach). The list is written out first, so
   // the Mac gone to last no longer counts as saved by itself once you said no.
   if (pick && askSave) {
     try {
@@ -852,7 +852,7 @@ export async function attachRemote({ host, name, port = DOOR_PORT, pick, listOnl
         hello.folder = folder;
       }
     }
-    if (v < 2) process.stderr.write(`\x1b[2m${host} runs an older Agentic Coder: update it there (git pull, then coding) to pick a folder or carry on a conversation.\x1b[0m\n`);
+    if (v < 2) process.stderr.write(`\x1b[2m${host} runs an older hearth code: update it there (git pull, then coding) to pick a folder or carry on a conversation.\x1b[0m\n`);
   }
   // Keys go at once, and a dead link is noticed by the system too; the window's own check-in is faster.
   const connect = () => { const s = net.connect({ host: at, port: portOf(host, port) }); try { s.setNoDelay(true); s.setKeepAlive(true, 15_000); } catch {} return s; };
@@ -868,7 +868,7 @@ export async function attachRemote({ host, name, port = DOOR_PORT, pick, listOnl
 }
 
 // A window that can jump (/jumptomac, typed in the app it shows): it leaves that session running,
-// shows the other Mac's sessions (the same menu as coding attach <mac>), and when that one is left
+// shows the other Mac's sessions (the same menu as hearth attach <mac>), and when that one is left
 // (ctrl+b) or ends, comes back to the session it jumped from. view: viewSession's own words.
 export async function viewJumping(view, { pick, say = (t) => process.stderr.write(`${t}\n`) } = {}) {
   let now = { ...view, jumps: true };

@@ -63,7 +63,7 @@ export const LIMITS = [
     show: (v) => (v === 'off' ? 'Off' : EMBEDDERS[v]?.name ?? v),
     note: (v) => {
       if (v === 'off') return 'words only: the code search (Oracle) pauses';
-      if (!embedderReady(EMBEDDERS[v])) return `⚠ not on this Mac: coding setup downloads it (${mb(EMBEDDERS[v].bytes)})`;
+      if (!embedderReady(EMBEDDERS[v])) return `⚠ not on this Mac: hearth setup downloads it (${mb(EMBEDDERS[v].bytes)})`;
       return `finds pieces by meaning · ~${mb(loadedBytesOf(EMBEDDERS[v]))}`;
     },
   },
@@ -85,7 +85,7 @@ export const LIMITS = [
     note: (v, e) => {
       if (v === 'off') return 'the search’s own order';
       const m = RERANKERS[v];
-      if (!rerankerReady(m)) return `⚠ not on this Mac: coding setup downloads it (${mb(m.bytes)})`;
+      if (!rerankerReady(m)) return `⚠ not on this Mac: hearth setup downloads it (${mb(m.bytes)})`;
       const last = e.lastRerank ? ` · last ${(e.lastRerank.ms / 1000).toFixed(1)} s` : '';
       return `reads the best ${m.pool} with your request · ~2 s a search, ~${mb(loadedBytesOf(m))}${last}`;
     },
@@ -101,7 +101,7 @@ export const LIMITS = [
       // A remote holds nothing of this Mac's memory: what this Mac would need says nothing there.
       // (switching: /model's menu for a model not in use yet, which loads at it as you switch.)
       if (e.model?.remote?.ollama) return v ? `${k(v)} on the service · ${e.model.remote.model} ${e.switching ? 'loads at this size as you switch' : 'loads again at this size; the chat stays'}` : `the service's own${e.ctxNow ? ` · ${k(e.ctxNow)} ${e.switching ? 'loaded now' : 'now'}` : ''}`;
-      if (e.model?.remote) return 'set where it runs: /remote’s Context row, or coding serve --ctx there';
+      if (e.model?.remote) return 'set where it runs: /remote’s Context row, or hearth serve --ctx there';
       if (!v) return '32k, or 16k when memory is short';
       // With the speed helper when it comes along, as the start checks (a test says which).
       // The search models still to load count too, as the start's check counts them.
@@ -514,7 +514,7 @@ export function applySearch(agent, values, { make = { embedder: (m) => new Embed
   if (agent.reranker?.model?.id === r) return null;
   agent.reranker?.stop({ keep: false }).catch(() => {});
   agent.reranker = null;
-  if (!ready.reranker(RERANKERS[r])) return `${RERANKERS[r].name} is not on this Mac yet, so the reranker stays off: run coding setup (${mb(RERANKERS[r].bytes)}), then save it again in /effort.`;
+  if (!ready.reranker(RERANKERS[r])) return `${RERANKERS[r].name} is not on this Mac yet, so the reranker stays off: run hearth setup (${mb(RERANKERS[r].bytes)}), then save it again in /effort.`;
   agent.reranker = make.reranker(RERANKERS[r]);
   return null;
 }

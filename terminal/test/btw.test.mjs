@@ -9,7 +9,7 @@ const convo = [
   { role: 'user', content: 'fix the failing date test\n\n<file path="src/when.mjs">\n1\tconst x = 1;\n</file>' },
   { role: 'assistant', content: '', tool_calls: [{ id: 'a', type: 'function', function: { name: 'Read', arguments: JSON.stringify({ path: 'test/when.test.mjs' }) } }] },
   { role: 'tool', tool_call_id: 'a', content: Array.from({ length: 200 }, (_, i) => `${i + 1}\tline ${i + 1}`).join('\n') },
-  { role: 'user', content: '[Automatic note from Agentic Coder, not from the user] The tests fail (output above). Find what is wrong.' },
+  { role: 'user', content: '[Automatic note from hearth code, not from the user] The tests fail (output above). Find what is wrong.' },
   { role: 'assistant', content: 'The day was read in UTC; I switched it to local time.' },
 ];
 
@@ -17,12 +17,12 @@ test('the copy: every message in order, no system prompt, results cut, attached 
   const parts = conversationParts(convo);
   expect(parts.join('\n')).not.toContain('SYSTEM PROMPT');
   expect(parts[0]).toBe('User: fix the failing date test\n\n[attached file src/when.mjs]');
-  expect(parts[1]).toBe('Agentic Coder used Read(test/when.test.mjs)');
+  expect(parts[1]).toBe('hearth code used Read(test/when.test.mjs)');
   expect(parts[2].startsWith('  Result: 1\tline 1')).toBe(true);
   expect(parts[2]).toMatch(/… \(\d+ more lines cut\)$/);
   expect(parts[2].length).toBeLessThan(460);
-  expect(parts[3]).toStartWith("(Agentic Coder's own note to itself: The tests fail");
-  expect(parts[4]).toBe('Agentic Coder: The day was read in UTC; I switched it to local time.');
+  expect(parts[3]).toStartWith("(hearth code's own note to itself: The tests fail");
+  expect(parts[4]).toBe('hearth code: The day was read in UTC; I switched it to local time.');
 });
 
 test('right now: working (time, step, tool) or idle, and the to-do list', () => {
@@ -31,7 +31,7 @@ test('right now: working (time, step, tool) or idle, and the to-do list', () => 
   expect(s).toContain('still working on the last request (4m 12s so far), on step 2 of 4: find the cause, running Bash(bun test).');
   expect(s).toContain('[done] read the test');
   expect(s).toContain('[doing now] run the tests');
-  expect(rightNow({ busy: false, live: { phase: 'idle' } })).toBe('Right now Agentic Coder is idle, waiting for the user.');
+  expect(rightNow({ busy: false, live: { phase: 'idle' } })).toBe('Right now hearth code is idle, waiting for the user.');
 });
 
 test('room: the pool less the conversation, its reply room while it works, the answer and a margin', () => {
@@ -45,7 +45,7 @@ test('room: the pool less the conversation, its reply room while it works, the a
 });
 
 test('the side messages: short instructions + the conversation + right now + the question; the oldest part goes first when short of room', () => {
-  const now = 'Right now Agentic Coder is idle, waiting for the user.';
+  const now = 'Right now hearth code is idle, waiting for the user.';
   const full = sideMessages({ messages: convo, question: 'eta?', now, room: 4000 });
   expect(full[0]).toEqual({ role: 'system', content: BTW_SYSTEM });
   expect(full).toHaveLength(2);

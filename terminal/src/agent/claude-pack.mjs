@@ -205,7 +205,7 @@ function skillCard(raw, file) {
   const steps = [...n.body.matchAll(/^#{2,3}\s+(.+)$/gm)].map((m) => m[1].trim()).filter((h) => !/^(overview|contents?|table of contents)$/i.test(h)).slice(0, 12);
   const desc = n.description.replace(/\s+/g, ' ').trim();
   const when = /(use (this|it) (when|whenever|for)|triggers?(?: on)?:|when the user)[^.]*\./i.exec(desc)?.[0] ?? '';
-  return { name, description: desc, text: `What it is for: ${desc.slice(0, 600)}${when && !desc.slice(0, 600).includes(when) ? `\nWhen to use it: ${when}` : ''}${steps.length ? `\nIts main steps (its own headings): ${steps.join(' · ')}` : ''}\n\nA skill of Claude Code's, not one of yours: Agentic Coder has its own skills, listed in your instructions.` };
+  return { name, description: desc, text: `What it is for: ${desc.slice(0, 600)}${when && !desc.slice(0, 600).includes(when) ? `\nWhen to use it: ${when}` : ''}${steps.length ? `\nIts main steps (its own headings): ${steps.join(' · ')}` : ''}\n\nA skill of Claude Code's, not one of yours: hearth code has its own skills, listed in your instructions.` };
 }
 function partsOfAll(text) {
   const part = (n) => { const a = text.indexOf(`\n# Part ${n} `); if (a < 0) return ''; const b = text.indexOf('\n# Part ', a + 10); return text.slice(a, b < 0 ? undefined : b); };

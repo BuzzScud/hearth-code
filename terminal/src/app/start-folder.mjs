@@ -1,4 +1,4 @@
-// Where to start (2 Oct 2026, the owner's ask). `coding` typed in the home folder, where a new
+// Where to start (2 Oct 2026, the owner's ask). `hearth` typed in the home folder, where a new
 // Terminal window opens, first asked which folder to work in: the home folder or Agentic
 // Coder's own (the repo the launcher passes); since 9 Dec 2026 it picks by itself (autoStartFolder). From the home folder a run once guessed a
 // notes.txt, and Read found one seven folders down in a test project. Typed anywhere else,
@@ -35,7 +35,7 @@ export function startFolders(opts, { home = homedir(), repo = findRepo() } = {})
   if (!repo || real(opts.cwd) !== real(home) || real(repo) === real(home)) return null;
   return [
     { path: home, shown: '~', what: 'your home folder', good: 'general questions, Desktop files' },
-    { path: repo, shown: short(repo, home), what: 'Agentic Coder', good: 'its code, tests and docs' },
+    { path: repo, shown: short(repo, home), what: 'hearth code', good: 'its code, tests and docs' },
   ];
 }
 

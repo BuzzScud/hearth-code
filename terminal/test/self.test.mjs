@@ -1,4 +1,4 @@
-// Agentic Coder working on itself (agent/self.mjs): the copy kept of one of its own files before
+// hearth code working on itself (agent/self.mjs): the copy kept of one of its own files before
 // a change, and which of a turn's changed files are the app's own code (so the window restarts on
 // them once the tests pass, agent-work.mjs).
 import { test, expect } from 'bun:test';

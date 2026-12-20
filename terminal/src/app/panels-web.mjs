@@ -19,7 +19,7 @@ export function panelsWeb(self, own) {
     if (webWarning(pk)?.tone === 'error') { self.setPicker({ ...pk, error: 'Nothing was saved: fix the line above first.' }); return; }
     const v = pk.values;
     if (v.search !== 'off' && pk.key !== null) {
-      try { if (pk.key) saveKey(pk.key, searchKeyId(v.search), 'Agentic Coder web search'); else removeKey(searchKeyId(v.search)); } catch (e) { self.setPicker({ ...pk, error: `Nothing was saved: the key could not be kept (${e.message}).` }); return; }
+      try { if (pk.key) saveKey(pk.key, searchKeyId(v.search), 'hearth code web search'); else removeKey(searchKeyId(v.search)); } catch (e) { self.setPicker({ ...pk, error: `Nothing was saved: the key could not be kept (${e.message}).` }); return; }
     }
     const w = toWebSettings(pk);
     self.setPicker(null);

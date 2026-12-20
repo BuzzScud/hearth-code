@@ -158,7 +158,7 @@ test('the mouse is on from the start (/mouse off gives it back); /mouse on: a dr
   expect(r.code).toBe(0);
 }, T);
 
-test('the mouse while Agentic Coder answers: a drag still lands on its letters with the answer streaming in above the box; quitting with text in the box hands the mouse back', async () => {
+test('the mouse while hearth code answers: a drag still lands on its letters with the answer streaming in above the box; quitting with text in the box hands the mouse back', async () => {
   const { cwd, env, base } = setup();
   const clip = join(base, 'clipboard.txt');
   const long = Array.from({ length: 60 }, (_, i) => `Sentence number ${i} of a long answer that keeps coming.`).join(' ');

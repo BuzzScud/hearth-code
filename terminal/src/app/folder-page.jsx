@@ -1,4 +1,4 @@
-// Where should it work? The page `coding` shows when typed in the home folder, before anything in a folder is
+// Where should it work? The page `hearth` shows when typed in the home folder, before anything in a folder is
 // read (start-folder.mjs, cli.jsx pickStartFolder). The owner's pick of three designs drawn by the real code,
 // "2 · Doors" (9 Oct 2026; the round is private: docs/private/design rounds/agentic-coder-where-should-it-work-
 // 3-designs-2026-10-09.html). Before it, "1 · Cards" (2 Oct): the bot on the left and a card per folder in the
@@ -43,7 +43,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const subject = (r) => tidySubject(subjectOf(r));
 // A folder's last conversations as the start page lists them (the same prompt again shown once), without the
 // app's own restart notes.
-const lastOf = (f, n) => recentOf((f.recent ?? []).filter((x) => !/^\(Agentic Coder restarted/.test(x.title ?? '')), n);
+const lastOf = (f, n) => recentOf((f.recent ?? []).filter((x) => !/^\((?:hearth code|Agentic Coder) restarted/.test(x.title ?? '')), n);
 function wrapWords(text, w) {
   const out = [];
   let line = '';
@@ -69,7 +69,7 @@ const Rows = ({ rows, width, pad = 0 }) => (
 // In the middle of the window's height: blank rows over it, so its middle is the window's.
 const lifted = (rows, height) => [...Array.from({ length: Math.max(0, Math.floor((height - rows.length) / 2)) }, () => []), ...rows];
 
-const LEAD = 'It reads, searches and runs things in one folder. You typed coding in your home folder, so it asks which one first.';
+const LEAD = 'It reads, searches and runs things in one folder. You started it in your home folder, so it asks which one first.';
 const convWord = (f) => (f.convs ? plural(f.convs, 'conversation') : 'no conversations yet');
 const trustMark = (f, on) => (f.trusted ? P('✓', on ? HUE.accent : HUE.dim) : P('!', WARN));
 const trustWord = (f) => (f.trusted ? P('trusted', HUE.dim) : P('safety check next', WARN));

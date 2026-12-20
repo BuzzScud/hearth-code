@@ -56,7 +56,7 @@ export function slashTools(self) {
         // /model, one alone or side by side), /docs on the harness diagram with
         // structure and every page one tab away.
         const here = Object.values(MODELS).filter((m) => m.format !== 'mlx' && existsSync(modelPath(m)));
-        if (cmd === 'weights' && !here.length) { self.push({ type: 'note', text: `No model file is here yet (${modelPath(MODELS[DEFAULT_MODEL])}). Run coding setup first.`, tone: 'warn' }); break; }
+        if (cmd === 'weights' && !here.length) { self.push({ type: 'note', text: `No model file is here yet (${modelPath(MODELS[DEFAULT_MODEL])}). Run hearth setup first.`, tone: 'warn' }); break; }
         const hub = self.openHub(cmd === 'docs' ? 'harness' : 'weights'); if (!hub) break;
         const w = hub.server; const url = hub.url;
         if (cmd === 'docs') {

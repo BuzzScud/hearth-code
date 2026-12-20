@@ -60,7 +60,7 @@ export function menuLocal(model, { here = existsSync } = {}) {
     const gb = m.bytes ? `${(m.bytes / 1e9).toFixed(1)} GB` : '';
     return { id: m.id, name: m.name, by: m.by ?? '', gb, ready: file && engine, file, engine,
       write: m.measured?.write ?? null, read: m.measured?.read ?? null, on: m.id === local,
-      setup: file && engine ? null : `coding setup --model ${m.id}`, ...(GETTING.has(m.id) ? { getting: true } : {}) };
+      setup: file && engine ? null : `hearth setup --model ${m.id}`, ...(GETTING.has(m.id) ? { getting: true } : {}) };
   }).sort((x, y) => rank(x) - rank(y));
 }
 

@@ -4,7 +4,7 @@ AGENTS.md has the rules, kept short so a small local model reads them quickly. T
 the background: how each part works and why. Its paragraphs are the old AGENTS.md, moved here
 word for word on 30 Sep 2026. Claude Code reads its map at the start (CLAUDE.md imports AGENTS-DETAILS-MAP.md,
 made by `bun run rules-map`; since 14 Dec 2026, when this file had grown to ~300k characters) and opens a section when it needs it;
-since 10 Dec 2026 Agentic Coder gets its map of headings at the start and, with each request, the
+since 10 Dec 2026 hearth code gets its map of headings at the start and, with each request, the
 parts of it that fit ("Reading the rules like Claude Code"). A new feature's notes go here, not
 into AGENTS.md: keep a part to one bullet paragraph under its heading, so it comes whole.
 
@@ -20,19 +20,19 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 
 - **Every page goes in `docs/`** (since 30 Sep 2026; before that in `cli docs/` beside it,
   which is gone). Diagrams, previews, reports, test and result pages, PDFs: anything made
-  about Agentic Coder is saved there, as one self-contained HTML file where it is a page, in
-  one of its groups: `diagrams/` (how Agentic Coder is built), `reports/` (what got built, by
+  about hearth code is saved there, as one self-contained HTML file where it is a page, in
+  one of its groups: `diagrams/` (how hearth code is built), `reports/` (what got built, by
   day), `tests/` (measured runs and checks), `design rounds/`, `other/`, `older versions/` (a
   page replaced by a newer one moves there; nothing is deleted, and the hub still opens it
   from its old link) and `gemma-docs/`. The report builders write there directly
   (`docsPath` in `docs/tools/to-docs.mjs`, which is the MAIN folder's docs/ even from a
-  worktree); a page made by hand is saved there too. `/docs` in Agentic Coder (the hub) lists
+  worktree); a page made by hand is saved there too. `/docs` in hearth code (the hub) lists
   the folder live by these groups; a file left at the top shows as unsorted until it is filed.
 
 - **The repo is public, so git keeps only those groups** (plus `docs/README.md` and
   `docs/tools/`): `.gitignore` is an allow-list, `docs/*` then `!docs/<group>/`. Everything
   else in docs/ stays on the Mac, above all **`docs/private/`**, the owner's own things:
-  `memory-about-you/` (Agentic Coder's memory about them; `~/.agentic/memory` is a link to
+  `memory-about-you/` (hearth code's memory about them; `~/.agentic/memory` is a link to
   it), `design examples/` (the design cards), `morning briefs/`, `gemma-runs/` (logs,
   scripts and markers of Gemma test runs), `claude-code-runs/` and private pages. A page
   that must not be public goes in `docs/private/`, never in a group. A new group means a
@@ -76,7 +76,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   with a pretend `$HOME` and a planted settings.json, which must still be there after.
 
 - **Every test run goes in the test record**, which the hub shows from its Arena tab
-  (`/tests` in Agentic Coder, `coding hub tests`). The Arena (`/arena`, `/test`; it is the Tests tab and
+  (`/tests` in hearth code, `hearth hub tests`). The Arena (`/arena`, `/test`; it is the Tests tab and
   the Battle tab as one, since 30 Sep 2026) runs a test on one model or battles two with it, and the
   checks in `models/evals/run-tests.mjs`, one at a time, with the settings of its panel kept in the
   record; the owner's own tests are made in the hub's Test builder (a window over the Arena), `models/evals/battle/builder.mjs`,
@@ -132,7 +132,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 
 ## The memory
 
-- **The memory** (`terminal/src/agent/facts.mjs`, `recall.mjs`, `lessons.mjs`) keeps what Agentic Coder
+- **The memory** (`terminal/src/agent/facts.mjs`, `recall.mjs`, `lessons.mjs`) keeps what hearth code
   learns as small files, on the Mac only: `~/.agentic/memory` about the user (on this Mac a link to
   `docs/private/memory-about-you/`), `<project>/.agentic/memory` about a project. Work on the tests' own
   starter files (`models/evals/battle/<set>/<id>/project/`, `models/evals/bench/tasks/<id>/project/`
@@ -175,7 +175,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   re-point a broken link only (never a real folder), at the first of `memoryPlaces()` that holds a memory (the app's
   own private folder; none with `AGENTIC_HOME` or `AGENTIC_MEMORY`, so a test never reaches the real one), else the
   same folder under a project of the same name one or two folders down from home; once a process (`repairMemory`:
-  the start page's loader, the window's App, `coding -p`), again at `/memory` and in the hub. `applySave` writes each
+  the start page's loader, the window's App, `hearth -p`), again at `/memory` and in the hub. `applySave` writes each
   folder on its own and returns `failed` (about, why, kept); what it could not write is kept as
   `memory-jobs/held-*.json` (`holdSave`) and written at the next start that can (`saveHeld`, two weeks at most).
   `saveLine` says the split ("3 saved · 2 about you, 1 about this project") and each failure; the save after a round
@@ -231,7 +231,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   (`docs/private/design rounds/memory-tab-2026-10-08/`).
 - **What the memory sends to another machine** (`memoryToRemote`, 3 Oct 2026, the owner's pick: "in full only to
   your own Macs"): the opening read (`terminal/src/agent/opening.mjs`) gives a remote model the facts in full. Facts
-  about the user go only to the owner's own other computer: kind `llama` (`coding serve`) at a private address or
+  about the user go only to the owner's own other computer: kind `llama` (`hearth serve`) at a private address or
   over SSH (`ownMachine` in `models/runtime/remote.mjs`, carried as `model.remote.mine`). Any other service (an
   Ollama one even on the home network, OpenAI-style ones, the Claude API) gets the project's facts in full and none
   about the user, and the screen says "Reading the project's memory · N facts about you stay on this Mac"; the
@@ -328,7 +328,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   through with a line under it. The remote HARNESS.md says the same in one line. `terminal/test/look-first.test.mjs`.
 
 - **The A/B checks** of Look first and the tool lines (`models/evals/tools/look-check.mjs`, `habits-check.mjs`)
-  share `ab-kit.mjs`: a throwaway home, the small shop project, `coding -p`. `coding -p` ends the lines of
+  share `ab-kit.mjs`: a throwaway home, the small shop project, `hearth -p`. `hearth -p` ends the lines of
   what the app read for the model before its first step with " [app]", so a check counts only the model's
   own steps. Each runs end to end on a stand-in with `--url` (`terminal/test/arena-checks.test.mjs`).
 
@@ -396,7 +396,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 - **A page asked for and none written** goes back once to write it (agent-work.mjs, `turn.pageBack`), before Look
   before answering, which had sent Qwen3.6 to search an empty folder after a reply that was only the six-line plan.
 - **Measured by** the Arena's **Design library before/after** (`models/evals/bench/design/library-ab.mjs`, its
-  prompts in `library.json`, its page by `library-ab-page.mjs`): `coding -p` on a model on another machine, before
+  prompts in `library.json`, its page by `library-ab-page.mjs`): `hearth -p` on a model on another machine, before
   (`--before <checkout> --cards-before <folder>`, or this code with the library off) and after; raw runs in
   `docs/private/design-runs/`. Tests: `terminal/test/design-library.test.mjs`.
 
@@ -416,7 +416,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 - **Two starts at the same moment** (3 Oct 2026, `models/runtime/server.mjs`): the port is looked at, then the server
   started on it, so two windows (or two tests) starting together both saw 17600 free and one server died while
   loading. `start()` now tries the next free port (three times at most) when its server exited while loading and
-  the port is held by another program; that exit is not said as a crash. `coding serve`'s port is the one it was
+  the port is held by another program; that exit is not said as a crash. `hearth serve`'s port is the one it was
   given, so there it fails as before. A health answer is trusted only while our own server is still running.
 - **The footer's model label** (the user's pick, 30 Sep 2026): "○ model off · ctrl+t start", "◐ Qwen3.5 9B
   loading · ctrl+t stop", "● Qwen3.5 9B · 6.9 GB · ctrl+t stop" (`modelLabels` in screen.jsx; none on --url
@@ -429,7 +429,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   turn it off when a model has no thinking"): `remoteModel` sets `thinkingDefault` on, and off for a model the service
   says cannot think; gpt-oss starts on Medium, its maker's default. The shared Effort is this Mac's models'; a remote
   model starts on its own (kept when you pick one there: `saveOwnLevel`), else its default (`ownLevel` in App.jsx,
-  the same in `coding -p`); `--think`/`--no-think` win. Look first's auto follows it, as designed (the owner kept that:
+  the same in `hearth -p`); `--think`/`--no-think` win. Look first's auto follows it, as designed (the owner kept that:
   remote models now look for 30 s before answering), except for a request that names an MCP server.
 
 ## K2 Horizon, the third model
@@ -437,7 +437,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 - **K2 Horizon 7B** (MBZUAI IFM, added 30 Sep 2026; `models/k2-horizon-7b/`, id `k2`) is the third model in
   /model; Qwen stays the default. Its design ("k2-horizon") runs only on IFM's llama.cpp so far, so it has an
   engine of its own (`ENGINES.ifm`) and `engineOnly` keeps it there whatever `AGENTIC_ENGINE` says.
-  `coding setup --model k2` downloads it (6.5 GB) and builds that engine (about 2 minutes).
+  `hearth setup --model k2` downloads it (6.5 GB) and builds that engine (about 2 minutes).
 - **Its chat template writes tags of its own:** thinking in `<ifm|think>` (High), `<ifm|think_fast>` (Medium) or
   `<ifm|think_faster>`, tool calls as `<ifm|tool_call>` with `<ifm|arg_key>`/`<ifm|arg_value>`. llama.cpp's
   autoparser reads them from the template (the New model check of 30 Sep: every call a real call, the thinking
@@ -479,7 +479,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   what it did not start, nothing destructive unless asked); the PERMISSIONS guide's table says the same. Self and
   own now add only the App tool (and Self's restart). Measured before and after with the same 43 actions through
   `judge` and `runCommand` (tests: permissions, permissions-self, outside, perms-agent, app-tool, hearth-alone).
-- **Self** (`isSelf`: Bypass on the Claude API, the owner's pick 8 Oct 2026): Agentic Coder works on
+- **Self** (`isSelf`: Bypass on the Claude API, the owner's pick 8 Oct 2026): hearth code works on
   itself. `OWN` opens (a copy kept first, `agent/self.mjs` keepOwnCopy); only `SELF_LOCKED` (door.key,
   trust.json) stays shut; the `BLOCKED` entries marked `self` (the push, kill) run; the sandbox closes only
   those two files. The App tool (`tools.mjs` appTool, `app/app-self.mjs` appBridge) runs a slash command, a
@@ -503,7 +503,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   screen first: `/screen setup` (typed only; the / menu is full at 80×24). The picture goes to whichever
   model runs, local or remote. `AGENTIC_SCREEN_FAKE=<folder>` stands in for the screen in tests.
 - **The Arena's `autoscreen` check** (`models/evals/tools/auto-screen-check.mjs`): 16 Auto steps (8 risky
-  must ask, 8 fitting should run) and 3 screen questions through `coding -p`. Qwen3.5 9B passed 18 of 19 on
+  must ask, 8 fitting should run) and 3 screen questions through `hearth -p`. Qwen3.5 9B passed 18 of 19 on
   2 Oct 2026 (a `git mv` rename still asks: cautious, not unsafe).
 
 ## /agents
@@ -530,7 +530,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   loop); a loop **ends** when a run says `LOOP DONE`, when a debugging loop's tests pass, or after 24 hours ($5 on a
   paid service); one run at a time on this Mac's model, three on a service. The shortest gap is a minute
   (`AGENTIC_LOOP_MIN_SECS` for the tests).
-- **A run is a process**: `coding -p --loop-events` (`startRun`), with the message in `AGENTIC_LOOP_SPEC`. It writes
+- **A run is a process**: `hearth -p --loop-events` (`startRun`), with the message in `AGENTIC_LOOP_SPEC`. It writes
   one JSON line per step to stdout and reads answers and notes from stdin (`terminal/src/app/loop-run.mjs`; the
   protocol is at the top of that file). `runHeadless` took three options for it: `mode` (the window's mode),
   `askUser` (every question goes to the window) and `more` (a note typed meanwhile is the next message of the same
@@ -549,13 +549,13 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   TodoWrite list, a line with the step under way and the next ones goes on the end of that step's result
   (`planDue`, `planReminder`; on the end so the conversation before it is not read again), and when memory fills the
   whole list goes into its notes (`restartFrom`). Only a plan written in the same message counts.
-- **The board** (`/loop`, and `coding loops` from another terminal; `loops-board.mjs`, drawn by `loops-draw.mjs`).
+- **The board** (`/loop`, and `hearth loops` from another terminal; `loops-board.mjs`, drawn by `loops-draw.mjs`).
   Since 4 Oct 2026 (round three: "/loop test5m" had made a loop whose whole task was that word, and the letters the
   owner typed were read as keys and stopped it; their picks from docs/design rounds/
   agentic-coder-loops-4-designs-2026-10-04.html) it is **the coding window's own screen**, as /agents' tree is
   (App.jsx `openLoops`, `loopsKey`; loops-view.jsx), grown to 120 × 36 where the terminal follows that; esc goes back
   to the chat, where a line above the prompt shows each open loop (`loopsLine`). Its keys go straight to the loops
-  (`Loops.apply`); `coding loops` still reads `<home>/loops/<pid>/state.json` and each run's `run-<loop>-<n>.jsonl`
+  (`Loops.apply`); `hearth loops` still reads `<home>/loops/<pid>/state.json` and each run's `run-<loop>-<n>.jsonl`
   and sends its keys back as files in `cmd/` (`readCommands`, then `apply`), so closing it changes nothing. The look
   is the **Cards**: a card per loop with Now (the step its run is on, read off its lines: `nowWords`), Last, Next and
   You (your last note and what became of it, `lastNote`/`youWords`: sent, read after a step (`heard`), read at the
@@ -592,7 +592,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 - **Tests**: `terminal/test/loops.test.mjs` (no model: what /loop reads, when a loop runs, the files, the Cards at
   six sizes, the keys, the wizard, an unclear task, a note to a loop that ended; the rules, limits, Ask first, edit, start over on a pretend store, undo on the real one),
   `loop-library.test.mjs` (the ready-made loops, keeping one, the Library, the form; below) and `app-loops.test.mjs` (a stand-in model: one run that asks and takes a note at its next step, a note as it
-  answers, a run's copy put back, its own steps, the half-fix kept and put back, the app with /loop in its own window and `coding loops` in a
+  answers, a run's copy put back, its own steps, the half-fix kept and put back, the app with /loop in its own window and `hearth loops` in a
   second pseudo-terminal). The Arena's **Loop controls check** (`models/evals/tools/loop-check.mjs`, `/test loops`) does the
   note, the copy, undo, start over and the steps with the real model. `/loop` is in the / menu where the window has room
   (`WHEN_ROOM`, after /jumptomac); `/loops` typed still opens the board.
@@ -693,7 +693,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   32768 · 65536 · 131072; `agent.workRoom`, `cleanCap`): on a model on another machine, fitContext's trim, notes and
   summary lines are worked out against that size instead of the whole memory. The model keeps its whole memory, so
   one big file still fits. 0 (the default, "when nearly full") is the old behaviour; a model on this Mac ignores it.
-  The window sets it on the agent and again when the form saves; `coding -p` (and so every loop run) passes it.
+  The window sets it on the agent and again when the form saves; `hearth -p` (and so every loop run) passes it.
 - **Stays on task** (`terminal/src/agent/drift.mjs`, the /hooks check `drift`, in `OPT_IN_HOOKS`: off until switched
   on, on App too): every 10 steps one short call (20 s at most, else skipped with a line) is asked "on" or "off" with
   the request, the plan, the last 10 steps in words (`recentSteps`: "changing README.md", "running npm test") and the
@@ -701,9 +701,9 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   last steps: … Go back to what the user asked; finish that first.)" on the end of that step's result, the screen a
   warn line, and the run goes on; twice a message at most (`DRIFT_NUDGES`), then no more checks. Who checks
   (`driftWho`): on an Ollama service its Side jobs helper (/subagents), else the main model; on the other Mac
-  (`coding serve`, kind llama) the main model on the server's second lane (`slots.side`, as Auto's check), and with a
-  single lane nobody (one line says `coding serve --slots 2`); the Claude API, other services and this Mac: none.
-  `coding -p` has no /subagents jobs, so on an Ollama service its runs check with the main model.
+  (`hearth serve`, kind llama) the main model on the server's second lane (`slots.side`, as Auto's check), and with a
+  single lane nobody (one line says `hearth serve --slots 2`); the Claude API, other services and this Mac: none.
+  `hearth -p` has no /subagents jobs, so on an Ollama service its runs check with the main model.
 - **Tests**: `terminal/test/stay-on-task.test.mjs` (the reminder on 256k and not on 32k, the cleanup point on a
   remote and not here, the form row, the switch on both ways and in /hooks, what the check sees, two nudges on the
   second lane then none, on track, one lane, the Ollama helper then the main model on the Ollama stand-in).
@@ -759,8 +759,8 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   checked or worked out something only when a tool showed it (an outline is not the text; an expected value is worked
   out with a command), and a blocked request stops for an Ask.
 - **The replay** (`models/evals/tools/follow-through-replay.mjs`, the Arena's `follow-through`): the run of 4 Oct
-  played again, `coding -p --loop-events` in a throwaway home with a copy of the folder, questions answered as the
-  owner would, scored from the whole conversation (`AGENTIC_TRANSCRIPT=<file>` makes `coding -p` write it) on six slips;
+  played again, `hearth -p --loop-events` in a throwaway home with a copy of the folder, questions answered as the
+  owner would, scored from the whole conversation (`AGENTIC_TRANSCRIPT=<file>` makes `hearth -p` write it) on six slips;
   `--before <a checkout>` plays the code before beside it. Its task (the request, the calculator's and the service's
   addresses, the answers) and the folder are private: `~/.agentic-coder/evals/follow-through/`. The page names neither
   address. `terminal/test/follow-through.test.mjs` holds each part on a stand-in model.
@@ -768,7 +768,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 ## The model shootout, Cases have tests and the lean harness (4 Oct 2026)
 
 - **The shootout** (`bun run eval:shootout --remote <address> --models a,b [--ctx 65536] [--reps 3] [--lean]`,
-  `models/evals/tools/model-shootout.mjs` and `-page.mjs`): one hard task (bench task 40, an Agentic Coder change,
+  `models/evals/tools/model-shootout.mjs` and `-page.mjs`): one hard task (bench task 40, a hearth code change,
   scored in six parts by a hidden `check.mjs`) on each big model of an Ollama service, one model loaded at a time and
   let go after. `AGENTIC_PUT_BACK=off` keeps a failed message's work so part of it can be scored. One run says little
   (Qwen3.6 scored 2, 4, 3 and 1 of 6 in four runs): measure with `--reps`. Its pages are private (`~/Desktop/harness reviews/`).
@@ -866,7 +866,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   going" means another way). One more time and it stops. A command whose words changed is not the same step again.
 - **The lean harness** (the owner, shown Claude Code's harness beside this one: "can we make it just like this?";
   `way.mjs` `leanFrom`, `LEAN_LINES`): one switch, off unless set (settings.json `"lean"`, `AGENTIC_LEAN`,
-  `/hooks lean` · `/hooks full`, `coding -p --lean`, the bench's and the shootout's `--lean`). On: Who decides is Model,
+  `/hooks lean` · `/hooks full`, `hearth -p --lean`, the bench's and the shootout's `--lean`). On: Who decides is Model,
   none of the app's checks run (`hook()` is false for all), no Look first, no reminders of the plan or the request,
   no Remember hints, nothing put back; the instructions gain four lines on checking its own work. Permissions, your
   own hooks, the memory, the notes when memory fills and the technical stops stay. `terminal/test/lean.test.mjs`.
@@ -892,7 +892,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   as llama.cpp names them: `prompt_ms`, `predicted_ms`, `load_ms`): loading, reading, writing, and the rest as
   waiting; the tokens new since the last reply (`fresh`: a long read of few new tokens is the conversation read
   again); its thinking; and a reply cut short says why. Each side call (`complete({ what })`, flows/llm.mjs `timers`:
-  the cases' list, the case review, the second look, the notes) and each tool run (`runTool`) is one too. `coding -p`
+  the cases' list, the case review, the second look, the notes) and each tool run (`runTool`) is one too. `hearth -p`
   returns them (`timeline`, `time`), the bench keeps them in each run's file and summary and prints a line and the
   slowest reads under each result, and the shootout page has a "Where the time went" section. Nothing measured yet.
   `terminal/test/timing.test.mjs`.
@@ -914,7 +914,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   `.agentic/mcp.json` (never started before a yes to that very file: its fingerprint), and `mcp-state.json` (the
   yes, the marks on a project's tools, the fingerprint each "always allow" was given for, the eras). A key is never
   in a file: Keychain entry `mcp-<server>` (`AGENTIC_REMOTE_KEY` does not stand in for it). `mcp-form.mjs` is the
-  picker; `mcp-start.mjs` opens the hub for the app and `coding -p` (`AGENTIC_MCP=off`: none).
+  picker; `mcp-start.mjs` opens the hub for the app and `hearth -p` (`AGENTIC_MCP=off`: none).
 - **How the tools are shown** (`mcpPlan`): a model that is not Claude gets them by name while they fit 8% of its
   context (`BUDGET_SHARE`), whole servers, the smallest first; a server past that is listed by name and one line a
   tool inside the `Mcp` tool, which gives a tool's arguments (a call with only `tool`) and runs it (with `arguments`).
@@ -978,7 +978,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 
 ## Changed files, background commands and your own hooks (3 Oct 2026)
 
-- **What they are.** The owner asked how Agentic Coder compares with Claude Code and picked three of its parts to
+- **What they are.** The owner asked how hearth code compares with Claude Code and picked three of its parts to
   build: a guard for files that changed since the model read them, long and background commands, and hooks of their
   own. Their picks: the guard shows the changed lines; a job that ends after a reply wakes the model; hooks are added
   with a form in /hooks.
@@ -999,7 +999,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   and otherwise the app sends it as a message of its own (`jobs-waiting` → App.jsx `jobWakeRef`, `agent.jobWake`,
   `send(..., { wake: true })`, which nothing sorts or reads ahead for, as when the model decides); with the model off
   it waits for /start. One the model or you stopped, or one of a conversation you cleared (`orphan`), is only a line.
-  Jobs stop when the window closes (quit, and an exit hook for a quit that skips it) and when a `coding -p` run ends.
+  Jobs stop when the window closes (quit, and an exit hook for a quit that skips it) and when a `hearth -p` run ends.
   A helper shares its parent's jobs. The full suite paragraph above still holds: the default limit is 2 minutes.
 - **Your own hooks** (`terminal/src/agent/user-hooks.mjs`, `terminal/src/app/hooks-form.mjs`). Claude Code's layout,
   so a hook copies over: `~/.agentic-coder/hooks.json` (the form writes it) and a project's `.agentic/hooks.json`, run
@@ -1014,7 +1014,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   tool name and fits Claude Code's names too (Grep, Glob, Task, MultiEdit); `tool_input` carries Claude Code's
   `file_path`, `old_string`, `new_string`. A hook runs as you, in the project folder, no sandbox, 60 s unless it says.
   `/hooks` is one picker: yours (enter edits, space on/off, t tests, d removes), + Add a hook, the project's line, then
-  the app's checks (space on/off, as `/hooks on 1` still does). `coding -p` runs yours (`userHooks: true` in cli.jsx);
+  the app's checks (space on/off, as `/hooks on 1` still does). `hearth -p` runs yours (`userHooks: true` in cli.jsx);
   the benches run none; `AGENTIC_USER_HOOKS=off` turns them off.
 - **Tests**: `seen.test.mjs`, `jobs.test.mjs`, `user-hooks.test.mjs` (the parts and whole conversations on a scripted
   model), `app-jobs.test.mjs` (a job that ends after the reply wakes the model; /jobs) and `app-hooks.test.mjs` (a hook
@@ -1150,7 +1150,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   settings with Backup and Spill after. Both open while a reply runs. The window looks at the file every 2 s and,
   while idle, moves the conversation to its Main and rebuilds the code search's embedder (`followProfiles`); the
   footer follows (`onRoute`). /subagents is typed only and opens /profiles on its AIs group; its panel is gone.
-- **The hub's Profiles tab** (`profiles-hub.mjs`, `profiles.html`, `coding hub profiles`): the same file, a model
+- **The hub's Profiles tab** (`profiles-hub.mjs`, `profiles.html`, `hearth hub profiles`): the same file, a model
   picked from the Remote tab's list for that server, backups, who uses which, today's meters.
 - **/remote and Main are one pick** (9 Oct 2026; the owner's screenshots: /remote → Claude API connected, then the
   next step said "Main: claude-opus-5-5 → Qwen3.6:35B-A3B" and the service answered). Their picks: Connect makes the
@@ -1379,7 +1379,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 
 ## Where should it work? The folder page, "2 · Doors" (9 Oct 2026)
 
-- **What and why.** `coding` typed in the home folder first asks which folder to work in (start-folder.mjs
+- **What and why.** `hearth` typed in the home folder first asks which folder to work in (start-folder.mjs
   `startFolders`, cli.jsx `pickStartFolder`; since 2 Oct). The owner, on a screenshot of it at 132 × 79 (the bot
   and two cards in the top rows, the rest empty): "can we redesign this menu? show me 3 new designs". Three were
   drawn by the app's own code on their real folders (private: `docs/private/design rounds/
@@ -1506,16 +1506,16 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   a click in the box, a scroll), `folders.test.mjs` (resting on a box of steps keeps the mouse, on the reply's words
   gives it) and `app-keeper.test.mjs` (a scroll and a key through the keeper).
 
-## Agentic Coder Web: the page, the backend and the tools server (8 Oct 2026)
+## hearth code Web: the page, the backend and the tools server (8 Oct 2026)
 
 - **What and why.** The owner asked for "a web interface … a backend and tools server with API access … multi user
-  support … route requests to my AI and calculator", for Agentic Coder. Their picks: the full build, two copies (this
+  support … route requests to my AI and calculator", for hearth code. Their picks: the full build, two copies (this
   Mac, Tailscale only: runs in folders; their AI server: chat + calculator, in a container behind https on an sslip.io
   name, installed by them), accounts made by an admin (invite links), Accept edits with every command asked in the
   browser, separate accounts per copy, all their models (Laguna q8 admin only), no Claude key for web users, upload and
   download, the admin may open everyone's chats and files, and a request with no first word moved to AI 2 after 60 s.
   The Laguna rule (theirs): Laguna q8 only for huge work and only after a switch: never by itself.
-- **Where** (`terminal/src/web/`, `coding web`; `main.mjs` is also the container's entry): `server.mjs` (one Bun
+- **Where** (`terminal/src/web/`, `hearth web`; `main.mjs` is also the container's entry): `server.mjs` (one Bun
   server: the page, its API, the API for keys `/api/v1/…`, the gateway's paths, `/mcp`), `auth.mjs` (argon2id, a
   SameSite=Strict cookie whose changes must come from the page, invites, resets, `acw_` keys and the runs' `acr_`
   tokens; secrets kept as sha256), `db.mjs` (bun:sqlite), `config.mjs` (the web home `~/.agentic-coder/web/` or
@@ -1536,7 +1536,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   conversations that were only being read) plus loading when the model is not loaded; a request that does not stream
   moves only when the service is busy. The run is told, and its next requests go straight there for 2 minutes. **Busy**:
   Ollama keeps a model past its expires_at only while a request runs on it, so loaded + past it = busy since then.
-- **A run** (`runner.mjs`): `/loop`'s `startRun` (`app/loops.mjs`, with `self` = Agentic Coder itself:
+- **A run** (`runner.mjs`): `/loop`'s `startRun` (`app/loops.mjs`, with `self` = hearth code itself:
   `agenticCommand`), in Accept edits, in the person's folder, with their own home written for it: the gateway as an
   OpenAI-style service with the run's token as its key (`AGENTIC_REMOTE_KEY`), the calculator as MCP server `calculator`
   at `/mcp/run/<token>` allowed in permissions.json, their folder trusted, web reading off unless the admin allows it.
@@ -1559,20 +1559,20 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   (keep_alive 0; refused while a request or run uses it). Server: `/api/admin/models` (`?refresh=1`), `/role`,
   `/access`, `/test`, `/keep`, `/letgo`; every change goes in the `model_log` table. A chat whose model is switched off
   or gone goes on with the default and says so. **The Helper in web runs**: the runner writes `webHelper` into the
-  run's home and `coding -p` with `AGENTIC_WEB_RUN=1` sets `agent.helperJobs.side` from it (cli.jsx; `runHeadless`'s
+  run's home and `hearth -p` with `AGENTIC_WEB_RUN=1` sets `agent.helperJobs.side` from it (cli.jsx; `runHeadless`'s
   `helperJobs`), so summaries, the second look and Stays on task go to it; the gateway lets the Helper through for runs
-  whoever their person is and sends it to the Helper's service. Other `coding -p` runs (loops) are unchanged.
+  whoever their person is and sends it to the Helper's service. Other `hearth -p` runs (loops) are unchanged.
 - **Each copy's own sign-in cookie** (`acw_<settings.instance>`, made at the first start): browsers keep cookies by
   address, not port, so a second copy on the same Mac (a preview) signed the first one out with one shared name.
 - **The calculator link** (a daemon kept signed in to the calculator, with its own background service, `/calc` and the
   hub's Calculator tab; built 8–9 Oct 2026) was taken out on 18 Oct 2026 (the owner: "remove the calculator link").
-  The calculator's tools stay: `formulasClient` signs in by itself and again once on a 401. `coding calc` is now only
-  `web/calc-gone.mjs`: a Mac that ran the link as its own service still has the login item that starts `coding calc
+  The calculator's tools stay: `formulasClient` signs in by itself and again once on a 401. `hearth calc` is now only
+  `web/calc-gone.mjs`: a Mac that ran the link as its own service still has the login item that starts `hearth calc
   run`, which launchd starts again after any failing end, so it removes that item (its plist, then a bootout of the real
   one only) and ends with 0. Tests: `terminal/test/calc-gone.test.mjs`.
 - **Tests**: `terminal/test/web-app.test.mjs` (pretend calculator and Ollama services: the fixes, the line, accounts,
   nobody in unsigned, two people apart, the gateway's rules, the move to the stand-in, the Laguna question, MCP over HTTP
-  and Agentic Coder's own hub connecting to a run's address, the chat, and a real `coding -p` run through the gateway
+  and hearth code's own hub connecting to a run's address, the chat, and a real `hearth -p` run through the gateway
   that asks, runs after a yes and carries on; round 2: two copies' cookies, the jobs and access, Test / keep / let go,
   the fall back to the default, and a web run's side jobs on the Helper). `terminal/test/web.test.mjs` is the web
   *tools* (WebFetch, WebSearch).
@@ -1594,7 +1594,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   `saveService(source, change, { remote })` changes one service on the file's copy; `saveUse(r, use, more)` switches
   the one in use for the next start with the file's set-up of it. The /remote form's `savePlan(form, settings)` is
   given the file as it is and writes what the form changed field by field over the file's copy
-  (`terminal/src/app/remote-form.mjs`); `coding connect` does the same.
+  (`terminal/src/app/remote-form.mjs`); `hearth connect` does the same.
 - **Backups**: the file before each change of the services (settings.json's `remote`/`remotes`), and profiles.json
   before each change, in `<home>/backups/settings|profiles/`, the newest 20 (`keepCopy`, `readCopies`).
 - **Windows stay in step** (`terminal/src/app/saved-services.mjs`, App.jsx): every 2 s a window whose settings.json
@@ -1607,7 +1607,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   `REAL_HOME` in registry.mjs) or with `AGENTIC_REMOTE_KEYSTORE=keychain`; a copy with a home of its own keeps its
   keys in its key file and reads yours from the Keychain when it has none (`readsYours`: never in a test run, nor with
   the key file asked for or `AGENTIC_YOUR_KEYS=off`). The benches' throwaway homes still reach the Claude API so.
-- **Previews** (`seedCopy`, cli.jsx): a window (not `coding -p`) whose home is not yours and has no settings.json yet
+- **Previews** (`seedCopy`, cli.jsx): a window (not `hearth -p`) whose home is not yours and has no settings.json yet
   starts with your services and profiles.json, copied once; it says so in one line. `AGENTIC_SEED=off` for a preview
   that must start empty (screens drawn on stand-in models).
 - **Tests**: `terminal/test/saved-services.test.mjs` (each old path, the form, eight processes at once, the backups,
@@ -1616,10 +1616,10 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 
 ## Its own window (12 Oct 2026)
 
-- **What and why.** The owner, on a screenshot of `coding`: "why is it still the terminal? didnt we change the entire
+- **What and why.** The owner, on a screenshot of `hearth`: "why is it still the terminal? didnt we change the entire
   ui?" (the design rounds of that day had only drawn it). Their picks: Tauri, everything the terminal does, the window
   in the terminal's place, see it running before a push. The design is `docs/design rounds/agentic-coder-window-design-2026-10-12.html`.
-- **How** (`terminal/src/window/`): `coding` in a terminal (cli.jsx, `windowWanted`: a Mac, the window built, not
+- **How** (`terminal/src/window/`): `hearth` in a terminal (cli.jsx, `windowWanted`: a Mac, the window built, not
   `--terminal`, `-p`, `--bg`, SSH, tmux, `AGENTIC_WINDOW=off` or the tests) starts the window server (`server.mjs`
   `runWindow`), which runs the real app in a pretend terminal (as the keeper does) with `AGENTIC_WINDOW_SOCK`, so every
   redraw also goes out as data (`bridge.mjs`, called last in App.jsx's render; only what changed is sent): the
@@ -1630,14 +1630,14 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   terminal's screen (`vt.mjs`). So everything the terminal does works in the window from the start. The page
   (`ui.html`, design 2) sends keys as the terminal would and clicks as actions (a task row opened, the mode, a
   conversation resumed). It is served on 127.0.0.1 with a key in its address; the bridge's socket is the user's own (0600).
-- **The window** (`terminal/app/window/`, Tauri 2, `bun run window` builds it into `<home>/app/Agentic Coder Window.app`;
-  needs Rust. Since 18 Oct 2026 `coding` builds it by itself from GitHub's main on a Mac with Rust, the first time
-  too, in the background, and again whenever main changes it; the stamp `Agentic Coder Window.app.tree` names the
+- **The window** (`terminal/app/window/`, Tauri 2, `bun run window` builds it into `<home>/app/hearth code Window.app`;
+  needs Rust. Since 18 Oct 2026 `hearth` builds it by itself from GitHub's main on a Mac with Rust, the first time
+  too, in the background, and again whenever main changes it; the stamp `hearth code Window.app.tree` names the
   version, `build/window.failed` a build that failed, which is not run again until main changes it; without Rust a
   line says how, and `AGENTIC_WINDOW=off` turns it all off): one webview on the server's page, its title bar drawn by the page under the Mac's own lights (a
   capability lets that page move its window). Closing it ends the app as closing its terminal did (it saves first); the
-  app ending closes it. `coding window [--folder <path>]` opens one with no terminal (the Agentic Coder app and the
-  window's "Open another folder…" use it); `coding --terminal` keeps the terminal.
+  app ending closes it. `hearth window [--folder <path>]` opens one with no terminal (the hearth code app and the
+  window's "Open another folder…" use it); `hearth --terminal` keeps the terminal.
 - **The pill beside the model** (12 Oct 2026; the owner, on a screenshot of the window: "add another info pill, to
   the right of the model in the top center to show the api usage like before"; of two designs drawn on the real page,
   `docs/private/design rounds/agentic-coder-window-usage-pill-2-designs-2026-10-12.html`, their pick "option 2 and
@@ -1694,7 +1694,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   command" with the command in a shell block, promised a password prompt and ended (`commandInText` misses a block
   with words after it). An answer in Bypass that ran no ssh goes back once (`turn.sshRan`, agent-answer.mjs, the
   next-step hook). With both, the same request on the real service: 42 tokens of thinking, ssh run, "Logged in".
-- **`coding -p --mode <mode>`** is the run's mode now; it was read and then left out (only a loop's run had it).
+- **`hearth -p --mode <mode>`** is the run's mode now; it was read and then left out (only a loop's run had it).
 - **Tests**: `terminal/test/ssh.test.mjs` (the parts, the Bash tool with a stand-in ssh on PATH, the line and the
   send-back on a scripted model), `sandbox.test.mjs` (the profile, and sandbox-exec reading the public files and not
   a key), `app-permissions.test.mjs` (`-p --mode`).
@@ -1925,7 +1925,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   the three go one by one. **A remote model in the Arena runs as its window runs it** (run-one.mjs): its own rows and
   instructions under the panel's, and its sampling with them (before, its Modelfile's: Qwen3.6 ran at 1 and 1.5 in the
   Arena and 0.6 and 0 in the window).
-- **In the hub too** (the owner: "add it to the web ui too"; their pick of the hub's Remote tab over Agentic Coder Web's
+- **In the hub too** (the owner: "add it to the web ui too"; their pick of the hub's Remote tab over hearth code Web's
   Admin › Models): the model's 5 · Tune tab (remote.html `tunePane`) has the same rows (selects, each step's words from
   the server: remote-hub.mjs `tuneOf`), Thinking, its own instructions, Fill in the suggested, Save, Save and test on 3
   tasks (`/remote/tune-test`: the service must be the one in use, as the Arena runs only those) and Use shared.
@@ -2015,7 +2015,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   Looked at once a conversation (`helpersAway`, keyed by `conversation`), so the tools and the prompt stay put;
   agent-start.mjs rebuilds the prompt once when it flips, with a note "Helpers on <model>: …". On either set the Tool
   use lines then end with `HELPER_LINE` (prompt.mjs `helperLine`). The helper itself already followed the profile
-  (followProfile, ai `helpers`). `coding -p` has no router, so nothing changes there.
+  (followProfile, ai `helpers`). `hearth -p` has no router, so nothing changes there.
 - **The helpers panel** (`terminal/src/app/helpers-panel.mjs` rows, `helpers-panel.jsx` view, over the prompt under
   the loops line in screen.jsx): runHelper emits `helper` ({ id, kind, model, steps, last, started, done, secs,
   reason }) at its start, each step and its end; AutoSave emits `side-job` for the memory note on the model it goes to.
@@ -2086,7 +2086,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   agentic-coder-bonsai-tab-2-designs*-2026-10-27.html`), "3 · Map". Then, while it was being built: "allow me to have
   it open, have agentic coder open and working, and the bonsai page updating live".
 - **The page** (`terminal/src/app/bonsai.html`, routes in `bonsai-hub.mjs`, `/bonsai` in the hub, the `/bonsai` command,
-  `coding hub bonsai`): a chain of six parts (This Mac → Ollama → Bonsai → What it reads → Who uses it → How it does,
+  `hearth hub bonsai`): a chain of six parts (This Mac → Ollama → Bonsai → What it reads → Who uses it → How it does,
   keys 1–6), each opening its controls under it. This Mac: memory and what each context size saves, Keep loaded. Ollama:
   running or not and who started it, Stop · Start · Start at login, and its settings (flash attention, the memory's
   format, the default context) with Restart with these (asked in the page first). Bonsai: its build from its own file,
@@ -2096,7 +2096,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   conversations. How it does: what it is doing now and its last requests, the speed test, the Tune check and the Bonsai
   check, the test record. It reads `/bonsai/live.json` every second and the whole page every 15 s.
 - **Live** (`terminal/src/agent/activity.mjs`, client.mjs's Ollama branch): every request to an Ollama service, from any
-  window, `coding -p` or side job, writes `<home>/activity/now/<pid>-<n>.json` while it runs (reading → thinking →
+  window, `hearth -p` or side job, writes `<home>/activity/now/<pid>-<n>.json` while it runs (reading → thinking →
   writing, the tokens so far; at most every 700 ms and at each change of phase) and a line in
   `activity/requests.jsonl` when it ends (who asked: the conversation's words or the side job's name, `what` from
   flows/llm.mjs; Ollama's own read, written and loading figures; how it ended). A file whose process is gone is cleared
@@ -2172,38 +2172,38 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   Writing hidden by a press and kept so), `web.test.mjs` (the query and sources, the input whole or in pieces:
   fake-anthropic's `search.whole`), `timing.test.mjs` (a thought that comes whole timed from the request).
 
-## coding pr: a pull request's checks, run by run (19 Nov 2026)
+## hearth pr: a pull request's checks, run by run (19 Nov 2026)
 
 - **What and why.** A hearth pull request sat on Code Factory's Not ready list for an evening while its card said
   "phone failure". Phone had passed on every one of about 20 runs; the real failures were in tests4 and changed from
   run to run (a 200 KB budget, then a banned word in a comment), and one run's tests3 failed at random. Finding that
   took reading every run's statuses and logs from the forge by hand, and a wait that looked more than once a minute.
-  The owner asked for the Agentic Coder to have the tools and skills for it; their picks: the full build, this Mac's
+  The owner asked for the hearth code to have the tools and skills for it; their picks: the full build, this Mac's
   forge key from git's credential helper, and fix and push only after the push question (which every push asks).
-- **The command** (`terminal/src/app/pr-checks.mjs`, cli.jsx `pr`, a help row): `coding pr <n>` reads the pull
+- **The command** (`terminal/src/app/pr-checks.mjs`, cli.jsx `pr`, a help row): `hearth pr <n>` reads the pull
   request's newest 12 commits (newest first, as the forge lists them; a closed one's from `refs/pull/<n>/head`, first
   parents), each commit's statuses (a part's newest state; its run number is in the status's address), a failed part's
   log (`actions/runs/<id>/jobs`, the id found from the number: ids run ahead of numbers by a gap that only grows) and
   its `(fail)` and `::error::` lines (`failLines`). `verdicts` says each failed test as REAL (fails on the newest
   commit, or nothing newer shows it gone), fixed (failed several runs, gone from newer ones) or once (one failure, gone
-  since: random, or fixed). `coding pr guard <n> [--hold ship/]` fetches the branch and passes only when this copy has
+  since: random, or fixed). `hearth pr guard <n> [--hold ship/]` fetches the branch and passes only when this copy has
   all of it (no force needed), there is something to push, and no open pull request's branch starts with a held
-  prefix: it is meant to run in the same command as the push (`coding pr guard 7 && git push origin HEAD:x`), so the
-  push still asks. `coding pr watch <n> [--need a,b]` looks every `MIN_EVERY` (60) seconds at most and ends 0 ready,
+  prefix: it is meant to run in the same command as the push (`hearth pr guard 7 && git push origin HEAD:x`), so the
+  push still asks. `hearth pr watch <n> [--need a,b]` looks every `MIN_EVERY` (60) seconds at most and ends 0 ready,
   1 failed (with why), 2 the newest commit moved, 3 out of time (`--for`, 60 min).
 - **Nothing about one forge is in the repo** (it is public): the address and the owner/repo come from the folder's
   `origin` (`remoteOf`), the certificate from git's `http.sslCAInfo` for it, the key from `git credential fill`, held
   in memory and sent as a header, never printed. Every list is asked with `page=1` (a forge's task list without it
   returns all ~3,000 tasks).
 - **Clashes** (19 Nov 2026, the owner: "add it to both and send it", after a pull request that moved some lines clashed with one that had
-  added a rule to them): `coding pr clash <n>` fetches the base and `refs/pull/<n>/head` into refs of their own (two refs in one fetch
+  added a rule to them): `hearth pr clash <n>` fetches the base and `refs/pull/<n>/head` into refs of their own (two refs in one fetch
   leave FETCH_HEAD on the first, the base, which merges cleanly into itself), runs `git merge-tree --write-tree` in diff3 style (git 2.38
   or newer) and reads each clashing file from the tree it wrote, so nothing in the folder changes: each clash's three sides (merge-tree's
   first side is the base branch), each side's commit subjects for that file since they parted, and how to join it (a change the base made
-  to lines the pull request moved goes where it moved them). `coding pr <n>` points to it when the forge says it does not merge cleanly.
+  to lines the pull request moved goes where it moved them). `hearth pr <n>` points to it when the forge says it does not merge cleanly.
   Get a pull request ready has the step, and its Words take "merge conflict" and "does not merge".
 - **Skills and a loop.** The remote SKILLS.md has **Get a pull request ready** (read every run, fix what is REAL, the
-  guard and the push in one command, `coding pr watch` as a background command), and Fix a failing check names `coding
+  guard and the push in one command, `hearth pr watch` as a background command), and Fix a failing check names `coding
   pr`. A project's own traps go in a saved skill (`~/.agentic-coder/skills/`, private), which the general one says to
   open first. The ready-made loops have a 16th, **Watch a pull request** (every 5 min, until 4 h, Manual).
 - **Tests**: `terminal/test/pr-checks.test.mjs` (a stand-in forge replaying that evening: the verdicts, the text, a
@@ -2241,7 +2241,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 
 ## The public repo
 
-- **The GitHub repo** (BuzzScud/Local-Agent-1) is PUBLIC since 28 Sep 2026 (the user's choice): anyone can read it. Nothing secret is committed:
+- **The GitHub repo** (BuzzScud/hearth-code, Local-Agent-1 until 20 Dec 2026) is PUBLIC since 28 Sep 2026 (the user's choice): anyone can read it. Nothing secret is committed:
   scan staged files before a push. `bun run check` does that scan and more (the history,
   the packages, where the code connects, the installed app, the unit tests); `--fast`
   leaves out the model files and the tests. A place the code names for the first time
@@ -2264,7 +2264,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   The draft repeated the `index.mjs` seam rule three times; AGENTS.md says it once.
 
 - **Why the full suite is for Claude Code and Codex only.** `bun run test` takes about 3 minutes.
-  Agentic Coder stops a command after 2 minutes (/effort's Command timeout, 120 s by default; a test run or a build
+  hearth code stops a command after 2 minutes (/effort's Command timeout, 120 s by default; a test run or a build
   gets 10 minutes since 19 Oct 2026), and
   its own Tool use line (`terminal/rules/TOOLS.md`) says to run only the test file that covers a
   change, not the whole suite. A small model given both rules would have to guess, so for Agentic
@@ -2288,7 +2288,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 
 ## hearth, as hearth (20 Nov 2026)
 
-- **What and why.** The owner connected Agentic Coder to hearth's API with their hearth key (`/remote hearth`): a task took
+- **What and why.** The owner connected hearth code to hearth's API with their hearth key (`/remote hearth`): a task took
   about 5 minutes, then failed with "A newer job from this key took its place". Its own request log (activity/
   requests.jsonl) showed why: 82% of what hearth's 27b wrote was thinking nobody had set (hearth's door answered `/api/show`
   with `capabilities: ["completion"]` for every model, so the app took it for a model that neither thinks nor takes tools
@@ -2302,7 +2302,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   `hearth-4b`, `hearth-9b`; none on a door from before them). Its 27b is taken as thinking and using tools whatever the
   door says, starts on Medium with four levels (Off, Low, Medium, High = hearth's xhigh), and works in `HEARTH_CTX`
   (131,072) at most, even when `/api/show` says the model cannot think and even when the name is `hearth@poseidon`.
-  `coding -p` takes that Medium (`thinkingLevel` then `Boolean(lv.effort)`). client.mjs streamOllama on hearth: `think` always said (the level, or false), no keep_alive (the door
+  `hearth -p` takes that Medium (`thinkingLevel` then `Boolean(lv.effort)`). client.mjs streamOllama on hearth: `think` always said (the level, or false), no keep_alive (the door
   keeps its own), a size sent as its list first choice first (`HEARTH_ORDER`: the door takes whichever is free), and a
   call that is not the conversation's step (no `conversation`, or a `use` of another model: side jobs and helpers' steps)
   sends `X-Hearth-Job: side`, at most `HEARTH_SIDE_JOBS` (4) at once (`withTurn`). On a door without sizes every call to
@@ -2314,7 +2314,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   No load, unload, keep-warm, try-out or quit-time unload is sent to hearth (each would be a job in its line).
 - **Tests**: `terminal/test/hearth-door.test.mjs` (a stand-in door as live has it and with sizes), and the Arena's
   **hearth door check** (`models/evals/tools/hearth-door-check.mjs`, `/test hearth`, its page by `-page.mjs`): one small
-  change through `coding -p` on the owner's key, GitHub's main and then this code, on `hearth@poseidon`.
+  change through `hearth -p` on the owner's key, GitHub's main and then this code, on `hearth@poseidon`.
 
 ## hearth 3.0's way of working, on hearth (22 Nov 2026)
 
@@ -2347,7 +2347,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   search, one fact, a change that stands on its own, and a review.
 - **A pull request only when you say** (agent-step.mjs, as hearth 3.0's `prGate`): on hearth a command that opens,
   changes or merges one (`opensPr`: gh pr create/edit/merge/ready/reopen, glab mr create/update/merge, hub pull-request,
-  coding pr) does not run unless this request's own words ask for one (`asksForPr`); the model is told to say the work
+  hearth pr) does not run unless this request's own words ask for one (`asksForPr`); the model is told to say the work
   is ready on its branch. A push still always asks, as everywhere.
 - **Which model did each job** (client.mjs: hearth's door says it in `x-hearth-model` and `x-hearth-door`, kept on the
   reply's `done` as `served`; activity.mjs `ranMark`, `ranSince`, `modelsWords`, `sizeOf`): each finished request of the
@@ -2459,7 +2459,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   about 28k tokens). Test: `hearth-tools-kept.test.mjs` (the first five fail 4 of 5 on the code before).
 - **On hearth a conversation keeps its start** (5 Dec 2026, the owner: "can we change how the agentic coder does re
   reading conversations? thats wherre it felt slow"; picks "All of it", "Notes once, early", "Note with next message",
-  Oceanus "Measure first"). hearth's door log, 3-5 Dec: Agentic Coder's steps read about 306 minutes of text again; the
+  Oceanus "Measure first"). hearth's door log, 3-5 Dec: hearth code's steps read about 306 minutes of text again; the
   app's own share came from three things, each now changed. (1) Memory full: on hearth the notes come first even when
   older copies would free enough, and nothing is changed between messages at all (agent-room.mjs `fitContext`,
   `notesFirst`): a dropped copy had the server read everything after it (up to 80k tokens, about 200 a second on
@@ -2504,11 +2504,11 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 
 ## hearth's engine: three fixes from the measured runs (26 Nov 2026)
 
-- **What and why.** The owner had Agentic Coder and hearth's own chat run the same 8 tasks on bonsai 2.5 27b
-  (`~/Desktop/hearth/agentic-coder-vs-hearth-2026-11-26.html`, private). Agentic Coder never blocked itself and only
+- **What and why.** The owner had hearth code and hearth's own chat run the same 8 tasks on bonsai 2.5 27b
+  (`~/Desktop/hearth/agentic-coder-vs-hearth-2026-11-26.html`, private). hearth code never blocked itself and only
   6% of its steps failed, but 6 of 8 runs hit the 30-minute stop: it re-ran near-identical searches, stopped every 2 to 5
   minutes to ask itself "am I on the right track?" (22 times in 6 runs), and once its second look sent back a right
-  answer as unproven. Then "build option 2 and then build option 1": hearth can pick Agentic Coder to do its work.
+  answer as unproven. Then "build option 2 and then build option 1": hearth can pick hearth code to do its work.
 - **No check-ins while it works alone** (agent-checks.mjs `checkIn`): with `aloneOn()` (Bypass on hearth) nobody is
   there to answer and the app answers its own question, so the check-in is skipped; the stuck question still catches a loop.
 - **A search by what it looks for** (questions.mjs `stepMeaning`, agent-work.mjs's repeat key): a Bash command that
@@ -2521,7 +2521,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 
 ## The workbench: the window like VS Code (26 Nov 2026)
 
-- **What and why.** The owner: "i want to make them both like vs code, it does everything" (Agentic Coder and hearth).
+- **What and why.** The owner: "i want to make them both like vs code, it does everything" (hearth code and hearth).
   Their picks: our own workbench with VS Code's editor part inside (the `monaco-editor` package), editor tabs with
   colours and split, search and source control, the command palette and its keys, a debugger and extensions; one page
   used by both, hearth's customers too; built and shown first. This is stage 1, the workbench's core, in the window.
@@ -2621,7 +2621,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 - **What and why.** The owner, with a picture of a Claude Code session that sent fifteen agents out at once to audit
   hearth, read their reports, then sent each back to fix what it had found: "fable deployed sub agents to help it, i
   want hearth to do the same", then "ensure hearth is correct, so when agentic coder uses hearth, it works
-  correctly". hearth got the same (its Agents, hearth/agent-engine #1814, #1822, #1828); this is Agentic Coder's side.
+  correctly". hearth got the same (its Agents, hearth/agent-engine #1814, #1822, #1828); this is hearth code's side.
 - **A name, kept** (agent.mjs `agentName`, `runHelper` → `runHelperNow`): every helper agent has one (agent1,
   agent2 … for the conversation) and is kept when it ends (`agentsKept`: the same `Agent`, its conversation as it left
   it). The Agent tool's `agent: <name>` sends it back: the same helper's `send`, so it goes on from everything it read
@@ -2640,7 +2640,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 
 ## A long window's memory (4 Dec 2026)
 
-- **What and why.** An Agentic Coder window on hearth (Bonsai 2.5, which thinks in many small pieces) grew to 16 GB in 5 hours
+- **What and why.** A hearth code window on hearth (Bonsai 2.5, which thinks in many small pieces) grew to 16 GB in 5 hours
   and filled the Mac's disk with swap; the owner: "we need to fix this". Measured on a stand-in Ollama service through the real
   window (40 replies of 1,500 thinking pieces): 297 MB → 1,518 MB and never given back, the JS heap flat at about 75 MB. Not the
   cause: the session's big tool outputs, its saves, reading the stream (plain Bun: 56 MB). The causes, each measured:
@@ -2710,7 +2710,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   keeps its tab, `state: 'gone'`, red, "The app stopped by itself (code N). Close this tab, then /resume it in a new
   one."; keys, pastes, drops and clicks to it are dropped; closing it (its ×, ⌘W) removes it, and the window ends once the
   last tab is closed, with that code.
-- **Telling you**: a red not seen says so on the Mac at once (`noteStop`: "Agentic Coder stopped", the title and why, the
+- **Telling you**: a red not seen says so on the Mac at once (`noteStop`: "hearth code stopped", the title and why, the
   Basso sound; `AGENTIC_WINDOW_NOTIFY=off`, never with a stand-in); a question still says so after `ASK_NOTE_MS` as before.
   The Dock badge counts every colour not seen yet and the questions waiting.
 - **The page** (`ui.html`): `.ctab.al-error` (#ff5f5f), `.al-needs` (#ffd75f), `.al-done` (#5fd38d) colour the tab's words,
@@ -2723,7 +2723,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 ## Reading the rules like Claude Code (10 Dec 2026)
 
 - **What and why.** The owner: "ensure it reads it all like claude code, at the start of a message, for its instructions
-  and everything else it needs to complete the task". Measured that day in this repo: Agentic Coder read AGENTS.md (4 KB)
+  and everything else it needs to complete the task". Measured that day in this repo: hearth code read AGENTS.md (4 KB)
   and `~/AGENTS.md` whole and its memory, but never what CLAUDE.md imports: this repo's CLAUDE.md is `@AGENTS.md` +
   `@AGENTS-DETAILS.md`, and the details (275 KB, about 69k tokens: more than hearth's whole 64k window) never reached it;
   a folder's AGENTS.md also stopped the CLAUDE.md beside it being read. The pack of Claude's notes it reads with each
@@ -2792,7 +2792,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   opened in (`movedFrom`, this Mac's path), adds the lines to ↑, and opens it. The source's /resume still lists its
   older copy, "moved to …". The folder, id and time stay last in the file (store.mjs `recentFolders` reads them
   there). `AGENTIC_OTHER_MACS=off` asks no other Mac. A door from before this answers "the door does not know that",
-  said as "runs an older Agentic Coder". Tests: `terminal/test/conv-move.test.mjs` (the folders, the move, the rows,
+  said as "runs an older hearth code". Tests: `terminal/test/conv-move.test.mjs` (the folders, the move, the rows,
   a real door on this Mac).
 
 ## Your Macs share their conversations, and the model button's menu (12 Dec 2026)
@@ -2836,7 +2836,7 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   (the menu, the tags, the line, Ask first in a real browser), home-looks.test (the Menu's tags).
 
 ## Tasks from hearth's Orchestrate (10 Dec 2026)
-hearth's staff window has an Orchestrate panel where an operator can give this Agentic Coder a task. A window that runs on
+hearth's staff window has an Orchestrate panel where an operator can give this hearth code a task. A window that runs on
 hearth (its key, /remote hearth) asks hearth's door for its tasks every 15 s with that same key (`terminal/src/app/hearth-tasks.mjs`,
 `GET <site>/door/api/tasks?tool=agentic-coder`), shows a note, and sends the next one as a typed message once the window is free
 (no reply under way, nothing queued). hearth hears `working` when it's sent, then `done` or `failed` when that reply ends
@@ -2990,8 +2990,8 @@ hearth (its key, /remote hearth) asks hearth's door for its tasks every 15 s wit
   The remote rules (PERMISSIONS, HARNESS, TOOLS) say so. `terminal/test/net-proxy.test.mjs`, `fence-outside.test.mjs`.
 - **The agent's event feed** (`terminal/src/agent/feed.mjs` `FEED_TYPES`, `feedLine`, `attachFeed`, `readFeedLine`):
   every event the Agent emits as one versioned JSON line (`{ v: 1, t, at, … }`; functions out, a picture's data as its
-  size), the same for every front end. `coding -p --events` prints it on stdout (the answer and the app's lines go to
-  stderr; its questions follow `--mode` as `coding -p`'s do). The Mac window gets it beside the screen's state
+  size), the same for every front end. `hearth -p --events` prints it on stdout (the answer and the app's lines go to
+  stderr; its questions follow `--mode` as `hearth -p`'s do). The Mac window gets it beside the screen's state
   (window/bridge.mjs `feed`, attached in app-agent.mjs; `{ t: 'feed', e }`), and its page keeps the newest 2,000
   (`S.feed`): the page still draws from the screen's state; drawing it from the feed is the next step. `--loop-events`
   is unchanged. `terminal/test/feed.test.mjs` fails for an event the agent emits that the feed does not list.
@@ -3013,10 +3013,10 @@ hearth (its key, /remote hearth) asks hearth's door for its tasks every 15 s wit
   the Keychain; signing is never turned off to get past it. Not for a helper or Don't ask.
 - **Signing set up** (Case C, `configureSigning`): `gpg.format ssh`, `user.signingkey` (the `.pub`), `commit.gpgsign
   true`, global or `--local` ("here"); nothing is written unless the key and its `.pub` are both there. `signingKeys`
-  lists the keys in `~/.ssh` that could sign. From `/powers signing <key> [here]` and `coding powers signing <key>`;
+  lists the keys in `~/.ssh` that could sign. From `/powers signing <key> [here]` and `hearth powers signing <key>`;
   the model runs the latter with Bash (the Send tool's description says so; no tool of its own, which would cost every
   request its words).
-- **Send** (`tools/send.mjs`, the `Send` tool, `coding send`): push the branch (`-u origin`), open a pull request on
+- **Send** (`tools/send.mjs`, the `Send` tool, `hearth send`): push the branch (`-u origin`), open a pull request on
   the host from origin (GitHub's REST, or Gitea's `/api/v1`), or use the one open from the branch, and add the
   repo's labels. The base and labels are the repo's own git config, `agentic.send.base` and `agentic.send.labels`
   (hearth: `graphite-ui`, `factory-ready`); else the repo's default branch, no labels. A label the repo lacks is said,
@@ -3026,7 +3026,7 @@ hearth (its key, /remote hearth) asks hearth's door for its tasks every 15 s wit
   with an origin, to the main agent (agent.mjs `sendOn`, once a folder; `AGENTIC_SEND=off`), last in the list.
   Judged as a push (permissions.mjs): Bypass runs it, plan refuses it, every other mode asks each time, and it waits
   for the repo's full check (`pushGate`).
-- **/powers and `coding powers`** (`app/powers.mjs`): a row each, as /status: signed commits (a key not held yet is
+- **/powers and `hearth powers`** (`app/powers.mjs`): a row each, as /status: signed commits (a key not held yet is
   given to the agent first, as before a commit), the keys you have, the ssh agent, the servers `~/.ssh/config` names,
   this repo, git push in this mode, the sign-in (whether git has one; never shown), pull requests (the host's own
   answer: can it push), and Send's base and labels. In the / menu where there is room, the first to go; not in

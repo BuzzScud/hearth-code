@@ -207,7 +207,7 @@ export class McpPart {
     if (d.decision === 'deny') return fail(shown, `Not allowed: ${d.reason}. Do something else.`, { kind: 'denied', message: d.reason });
     if (d.decision === 'ask') {
       this.emit('tool-ask', { id, name: call.name, ...shown });
-      this.userHooks?.fire('Notification', { message: `Agentic Coder needs your permission to use ${call.name}`, notification_type: 'permission_prompt' });
+      this.userHooks?.fire('Notification', { message: `hearth code needs your permission to use ${call.name}`, notification_type: 'permission_prompt' });
       const answer = await this.ask({ id, name: MCP_TOOL, args, ...shown, ...(d.once ? { once: true } : { rule }), mcp: { id: entry.id, server: entry.server, tool: entry.tool, name: entry.name, print: now, says: entry.says, changed, note, where: server?.where ?? null, runs: server?.runs ?? null } });
       if (signal?.aborted) return { text: 'Interrupted.', stop: 'interrupted' };
       if (answer.choice === 'no') {

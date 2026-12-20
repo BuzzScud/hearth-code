@@ -141,7 +141,7 @@ ${gallery}
 <h2>How it was run</h2>
 <p class="lead">Each request ran in an empty folder with the real model, the way <code>coding -p</code> runs it, once per arm. Every page was then measured the same way, whatever the arm: opened in headless Chrome at 1440×900, on a 390-wide phone and in dark mode, and checked for sideways scroll, text that overlaps, runs out of its box or is too faint, script errors, and a missing charset or viewport line.</p>
 <ul>${arms.map((a) => `<li><b>${esc(ARM_LABEL[a])}</b></li>`).join('')}</ul>
-<h3>The requests (your own, from Agentic Coder's history)</h3>
+<h3>The requests (your own, from hearth code's history)</h3>
 <ol>${pages.map((p) => { const r = all.find((x) => x.page === p); return `<li><b>${esc(p)}</b>${r?.cards ? ` <span class="prompt">· cards used: ${esc(r.cards.replace(/^Design examples: /, ''))}</span>` : ''}</li>`; }).join('')}</ol>
 <p class="prompt">Raw results: ${dirs.map((d) => esc(d.split('/models/')[1] ? `models/${d.split('/models/')[1]}` : d)).join(' · ')}</p>
 </div></section>

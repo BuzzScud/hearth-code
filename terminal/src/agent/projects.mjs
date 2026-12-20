@@ -1,4 +1,4 @@
-// Started in a folder that is not a project (the home folder, say), Agentic Coder can
+// Started in a folder that is not a project (the home folder, say), hearth code can
 // go into the project a request names: "fix the chart bug in MAIN2026".
 import { readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';

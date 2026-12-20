@@ -24,9 +24,9 @@ test('Qwen3.5 9B is the default (since 30 Sep 2026), K2 Horizon 7B the second mo
 });
 
 // A model's files may leave the Mac to free the disk (3 Oct 2026: all but Qwen's) and come back with
-// coding setup --model <id>: every link names a fixed revision of its repo, so a later upload cannot
+// hearth setup --model <id>: every link names a fixed revision of its repo, so a later upload cannot
 // change a file under its checksum.
-test('every download names a fixed revision of its repo, so coding setup brings back the file its checksum names', () => {
+test('every download names a fixed revision of its repo, so hearth setup brings back the file its checksum names', () => {
   const all = [...Object.values(MODELS), ...Object.values(EMBEDDERS), ...Object.values(RERANKERS)];
   const links = all.flatMap((x) => [x, x.draft, x.vision]).filter((x) => x?.url && x.sha256).map((x) => x.url);
   expect(links.length).toBeGreaterThanOrEqual(5); // 11 until Gemma and the Bonsais left (9 Oct 2026)

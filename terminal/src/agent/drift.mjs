@@ -4,7 +4,7 @@
 // The check sees the request, the plan, the steps in plain words and the model's own last words,
 // never what a file, a command or a page said, so their text cannot steer it (as Auto's check,
 // auto-check.mjs). Who checks: on an Ollama service its Side jobs helper (else the main model);
-// on the owner's other Mac (coding serve) the main model on the server's second lane; nowhere else.
+// on the owner's other Mac (hearth serve) the main model on the server's second lane; nowhere else.
 import { complete } from '../flows/llm.mjs';
 import { stepSaid } from './questions.mjs';
 

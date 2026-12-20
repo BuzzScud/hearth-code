@@ -78,7 +78,7 @@ export const TIPS = [
 ];
 export const INIT_TIP = '/init writes an AGENTS.md with notes about this project';
 // Only in a window that can do it: one showing a background session (app/sessions.mjs).
-const BG_TIP = 'ctrl+b sends this window to the background; coding attach opens it again';
+const BG_TIP = 'ctrl+b sends this window to the background; hearth attach opens it again';
 // AGENTIC_TIPS=off leaves the line as "? for shortcuts" (the app's tests set it: a random tip would
 // change every screen they read).
 export const tipsOn = (env = process.env) => !/^(off|0|false|no)$/i.test(env.AGENTIC_TIPS ?? '');
@@ -231,8 +231,8 @@ function Split({ width, left, right }) {
   );
 }
 function TitleLine({ width }) {
-  const words = `Agentic Coder v${VERSION} `;
-  return <Text><Text color={RAIL}>── </Text><Text bold color={WHITE}>Agentic Coder</Text><Text color={C.dim}> v{VERSION} </Text><Text color={RAIL}>{'─'.repeat(Math.max(0, width - 3 - words.length))}</Text></Text>;
+  const words = `hearth code v${VERSION} `;
+  return <Text><Text color={RAIL}>── </Text><Text bold color={WHITE}>hearth code</Text><Text color={C.dim}> v{VERSION} </Text><Text color={RAIL}>{'─'.repeat(Math.max(0, width - 3 - words.length))}</Text></Text>;
 }
 const Heading = ({ children, color = C.accent }) => <Text bold color={color}>{children}</Text>;
 
@@ -455,7 +455,7 @@ function LauncherPage({ s, width, room, loading, k, typing, walk }) {
   const head = (t, hint) => <Box width={colW}><Box flexGrow={1}><Text bold color={WHITE}>{t}</Text></Box>{hint ? <Text color={C.dim}>{hint}</Text> : null}</Box>;
   const status = (named) => centred(
     <Text wrap="truncate-end">
-      {named ? <Text><Text bold color={WHITE}>Agentic Coder</Text><Text color={C.dim}> v{VERSION}   </Text></Text> : null}
+      {named ? <Text><Text bold color={WHITE}>hearth code</Text><Text color={C.dim}> v{VERSION}   </Text></Text> : null}
       <Text bold color={WHITE}>{s.model ?? 'the model'}</Text>{'  '}{stateLine(s, loading, 36, k, width >= 100)}
       <Text color={C.faint}>{'   '}</Text><Text color={PATH}>{fitPath(where(s.cwd ?? ''), Math.max(16, colW - (s.model ?? '').length - 5 - (width >= 100 ? 44 : 26) - (named ? 24 : 0)))}</Text>
     </Text>,
@@ -480,13 +480,13 @@ function LauncherPage({ s, width, room, loading, k, typing, walk }) {
     ...(recent.length
       ? recent.slice(0, n).map((r, i) => recentRow(r, i, colW, s.now))
       : [<Text color={C.dim}>  No conversations here yet · <Text color={WHITE}>/init</Text> writes an AGENTS.md for this project</Text>]),
-    ...(recent.length > n ? [<Text color={C.dim}>  <Text color={WHITE}>/resume</Text> lists all {all.length} · <Text color={WHITE}>coding -c</Text> goes on with the last one</Text>] : []),
+    ...(recent.length > n ? [<Text color={C.dim}>  <Text color={WHITE}>/resume</Text> lists all {all.length} · <Text color={WHITE}>hearth -c</Text> goes on with the last one</Text>] : []),
     null,
     head('Or start something new', ''),
     ...(on.enter ? [<Text color={C.dim}>{'  '}<Text color={WHITE}>↵</Text>{'  '}type in the box below and press enter</Text>] : []),
     <Box paddingLeft={2}>{keysLine(TRY, colW - 3)}</Box>,
     ...(on.tip && s.tip && room - 2 >= START_BIG ? [<Box paddingLeft={2}>{tipLine(s.tip)}</Box>] : []),
-    ...(on.running && running.length ? [null, head('Running in the background', 'coding attach <name>'), ...running.map((r) => <Text wrap="truncate-end">{'  '}<Text color={WHITE}>{r.name.padEnd(16)}</Text><Text color={C.dim}>{cut(r.folder ?? '', 40)}</Text></Text>)] : []),
+    ...(on.running && running.length ? [null, head('Running in the background', 'hearth attach <name>'), ...running.map((r) => <Text wrap="truncate-end">{'  '}<Text color={WHITE}>{r.name.padEnd(16)}</Text><Text color={C.dim}>{cut(r.folder ?? '', 40)}</Text></Text>)] : []),
     ...(on.news && news.length ? [null, <Text wrap="truncate-end"><Text color={C.faint}>New in the app  </Text><Text color={PATH}>{headline(news[0].text)}</Text><Text color={C.faint}>  · {ago(news[0].at, s.now)}</Text></Text>] : []),
   ];
   // What goes first when the rows run short: the bot, the name, the newest change, the background
@@ -541,7 +541,7 @@ export function recentRows(start, width) {
 
 // The safety check, in the start page's columns: the bot peeking, the folder not trusted yet, the
 // question with its two answers (selected: the row ❯ marks).
-const TRUST_TEXT = 'Is this a folder you created or one you trust? Agentic Coder reads its notes (AGENTS.md) into the model, and can read, edit and run things here once you allow them. A yes covers this folder and everything inside it, and is remembered.';
+const TRUST_TEXT = 'Is this a folder you created or one you trust? hearth code reads its notes (AGENTS.md) into the model, and can read, edit and run things here once you allow them. A yes covers this folder and everything inside it, and is remembered.';
 export const TRUST_OPTIONS = ['Yes, I trust this folder', 'No, exit'];
 export function TrustPage({ width, cwd, model, selected = 0 }) {
   const L = leftWidth(width);

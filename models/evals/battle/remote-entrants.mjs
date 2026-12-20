@@ -1,5 +1,5 @@
 // The remote models in the Arena (3 Oct 2026, the owner's ask: "when /remote is connected, allow the
-// remote models to participate in the arena"). While Agentic Coder is connected to a service with
+// remote models to participate in the arena"). While hearth code is connected to a service with
 // /remote (settings.json "remote", its `use` on), that service's models join the Arena's Who list
 // beside the models on this Mac: a test on one of them alone, or a battle with any other.
 //   An Ollama service         every model it has that can chat and call tools (its helpers left out)

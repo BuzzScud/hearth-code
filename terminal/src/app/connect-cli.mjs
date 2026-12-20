@@ -1,4 +1,4 @@
-// `coding connect`: point this terminal at a model on another machine (or a
+// `hearth connect`: point this terminal at a model on another machine (or a
 // service) without opening the app. It is /remote's Connect, typed in a line:
 // the address (and the key, if the server has one) are checked the same way
 // (testForm), and only when that works are they saved the same way (savePlan,
@@ -11,18 +11,18 @@ import { saveKey, removeKey, remoteRisk, remoteLabel, validKey, parseAddress } f
 import { saveSettings } from './store.mjs';
 import { openForm, startEdit, commitEdit, testForm, withTest, savePlan, toProfile, formWarning, sourceWord } from './remote-form.mjs';
 
-const CONNECT_HELP = `coding connect [address]: use a model on another machine, with no model downloaded here.
-  coding connect                     asks for the address and the API key
-  coding connect 192.168.1.40:8080   the address as /remote takes it (http://host:port too)
+const CONNECT_HELP = `hearth connect [address]: use a model on another machine, with no model downloaded here.
+  hearth connect                     asks for the address and the API key
+  hearth connect 192.168.1.40:8080   the address as /remote takes it (http://host:port too)
   --key KEY          the API key (else asked; --key-stdin reads it from a pipe)
   --no-key           the server needs none
-  --server openai    the server is OpenAI-compatible (Ollama, LM Studio, vLLM…); else llama.cpp (coding serve)
+  --server openai    the server is OpenAI-compatible (Ollama, LM Studio, vLLM…); else llama.cpp (hearth serve)
   --model NAME       the model's name, for an OpenAI-compatible server with several
   --save-anyway      keep it even when the server does not answer now
   Checked first, then saved: the same as /remote → Connect. /remote changes it later.
 `;
 
-// What was typed after "coding connect".
+// What was typed after "hearth connect".
 export function parseConnectArgs(a) {
   const out = { address: '', key: undefined, server: 'llama', model: '', saveAnyway: false, help: false, bad: [] };
   for (let i = 0; i < a.length; i++) {
@@ -77,28 +77,28 @@ async function attempt(settings, { address, key, server, model }, check) {
   return { form: res.ok ? withTest(form, res, 'go') : form, res };
 }
 
-// Runs `coding connect`; answers the exit code. io: { settings, ask, out, err, check }.
+// Runs `hearth connect`; answers the exit code. io: { settings, ask, out, err, check }.
 export async function connectCli(argv, { settings, ask = terminalAsker(), out = (t) => process.stdout.write(t), err = (t) => process.stderr.write(t), check = testForm } = {}) {
   const o = parseConnectArgs(argv);
   if (o.help) { out(CONNECT_HELP); return 0; }
-  if (o.bad.length) { err(`coding connect: I do not know "${o.bad.join(' ')}".\n${CONNECT_HELP}`); return 2; }
+  if (o.bad.length) { err(`hearth connect: I do not know "${o.bad.join(' ')}".\n${CONNECT_HELP}`); return 2; }
   let { address, key, model, server } = o;
   for (;;) {
     if (!address) {
-      if (!ask) { err('coding connect: give the address (coding connect 192.168.1.40:8080), or run it in a terminal to be asked.\n'); return 2; }
+      if (!ask) { err('hearth connect: give the address (hearth connect 192.168.1.40:8080), or run it in a terminal to be asked.\n'); return 2; }
       address = await ask.line('  Address of the model (an IP or name, with :port, or http(s)://…): ');
-      if (!address) { err('coding connect: nothing typed; nothing saved.\n'); return 2; }
+      if (!address) { err('hearth connect: nothing typed; nothing saved.\n'); return 2; }
     }
     if (key === undefined) key = ask ? await ask.secret('  API key (enter if the server needs none): ') : '';
-    if (key && !validKey(key)) { err('coding connect: the API key has a space or a line break in it.\n'); return 2; }
+    if (key && !validKey(key)) { err('hearth connect: the API key has a space or a line break in it.\n'); return 2; }
     let { form, res } = await attempt(settings, { address, key, server, model }, check);
     // An OpenAI-compatible server (Ollama, LM Studio…) with several models, none named: pick one.
     if (!res.ok && !model && res.models?.length > 1) {
-      if (!ask) { err(`\n  It has ${res.models.length} models: ${res.models.slice(0, 8).join(', ')}${res.models.length > 8 ? '…' : ''}\n  Name one: coding connect ${address} --model NAME\n`); return 1; }
+      if (!ask) { err(`\n  It has ${res.models.length} models: ${res.models.slice(0, 8).join(', ')}${res.models.length > 8 ? '…' : ''}\n  Name one: hearth connect ${address} --model NAME\n`); return 1; }
       err(`\n  ${address} has ${res.models.length} models:\n${res.models.map((m, i) => `    ${String(i + 1).padStart(2)}. ${m}`).join('\n')}\n`);
       const pick = await ask.line('  Which one? (number or name): ');
       model = /^\d+$/.test(pick) ? res.models[Number(pick) - 1] ?? '' : pick;
-      if (!model) { err('coding connect: nothing picked; nothing saved.\n'); return 2; }
+      if (!model) { err('hearth connect: nothing picked; nothing saved.\n'); return 2; }
       server = 'openai';
       ({ form, res } = await attempt(settings, { address, key, server, model }, check));
     }
@@ -110,7 +110,7 @@ export async function connectCli(argv, { settings, ask = terminalAsker(), out = 
       const risk = remoteRisk(toProfile(form));
       if (risk) err(`  ! ${risk}.\n`);
       keepPlan(form, settings);
-      err(`  ✓ Saved: Agentic Coder uses ${sourceWord('machine')} ${remoteLabel(toProfile(form))}. /remote changes it later.\n`);
+      err(`  ✓ Saved: hearth code uses ${sourceWord('machine')} ${remoteLabel(toProfile(form))}. /remote changes it later.\n`);
       return 0;
     }
     if (!ask) { err('  Nothing saved. --save-anyway keeps it when the server is off for now.\n'); return 1; }
@@ -132,7 +132,7 @@ export async function connectCli(argv, { settings, ask = terminalAsker(), out = 
 // The keys first (nothing is written when one cannot be kept), then settings.json: as the app's Connect does, on
 // the file as it is when it saves (a window may have saved a service while this asked).
 function keepPlan(form, settings) {
-  for (const k of savePlan(form, settings, { connect: true }).keys) { if (k.op === 'save') saveKey(k.key, k.id, `Agentic Coder · ${sourceWord(k.source)}`); else removeKey(k.id); }
+  for (const k of savePlan(form, settings, { connect: true }).keys) { if (k.op === 'save') saveKey(k.key, k.id, `hearth code · ${sourceWord(k.source)}`); else removeKey(k.id); }
   let plan;
   const next = saveSettings((now) => { plan = savePlan(form, now, { connect: true }); return { remotes: plan.remotes, ...(plan.remote ? { remote: plan.remote } : {}) }; });
   settings.remotes = next.remotes;

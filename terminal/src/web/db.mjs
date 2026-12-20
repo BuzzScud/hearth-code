@@ -1,4 +1,4 @@
-// Agentic Coder Web's database (bun:sqlite, one file in the web home). Secrets are kept only as
+// hearth code Web's database (bun:sqlite, one file in the web home). Secrets are kept only as
 // their sha256: sign-in sessions, invite and reset links, API keys. Passwords are argon2id
 // (Bun.password, auth.mjs).
 import { Database } from 'bun:sqlite';

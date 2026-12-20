@@ -1,6 +1,6 @@
 import { noted } from '../quiet.mjs';
 // Orchestrate's tasks (10 Dec 2026, hearth's Orchestrate panel: the owner's "orchestrate everything coming in", Design B). An
-// operator on hearth gives this Agentic Coder a task; a window running on hearth (its key, /remote hearth) asks hearth's door for
+// operator on hearth gives this hearth code a task; a window running on hearth (its key, /remote hearth) asks hearth's door for
 // its tasks every TASKS_EVERY_MS with that same key (GET <site>/door/api/tasks?tool=agentic-coder), sends the next one as a
 // message once the window is free, and tells hearth how it went (POST …/api/tasks/<id>: working, then done or failed when the
 // reply ends). hearth hands each task to one asker only, so two windows never both run it. Nothing runs while the window is
@@ -20,9 +20,9 @@ export function taskText(t) {
 }
 // How a reply's end reads to hearth: (reason from the turn-end event) → [state, note].
 export function endOf({ reason, secs, steps } = {}) {
-  if (reason === 'interrupted') return ['failed', 'stopped in Agentic Coder before it finished'];
+  if (reason === 'interrupted') return ['failed', 'stopped in hearth code before it finished'];
   const n = Number(steps) || 0;
-  return ['done', `finished in Agentic Coder${secs ? ` in ${Math.round(secs)} s` : ''}${n ? ` · ${n} ${n === 1 ? 'step' : 'steps'}` : ''}`];
+  return ['done', `finished in hearth code${secs ? ` in ${Math.round(secs)} s` : ''}${n ? ` · ${n} ${n === 1 ? 'step' : 'steps'}` : ''}`];
 }
 
 // urlOf(): the window's hearth address, or null when it isn't on hearth. headersOf(url): its key's header. busy(): a reason the
@@ -52,7 +52,7 @@ export function hearthTasks({ urlOf, headersOf, busy, send, say = () => {}, fetc
     const t = pending.shift();
     running = { id: t.id, url: t.url };
     say(`A task from hearth's Orchestrate${t.folder ? ` (${t.folder})` : ''}: ${String(t.text).slice(0, 160)}`);
-    await report(t.url, t.id, 'working', 'started in Agentic Coder');
+    await report(t.url, t.id, 'working', 'started in hearth code');
     try { send(taskText(t)); } catch (e) { await report(t.url, t.id, 'failed', `it couldn't be sent: ${e?.message ?? e}`); running = null; }
   };
   const timer = timers.setInterval(() => { tick().catch(() => {}); }, every);

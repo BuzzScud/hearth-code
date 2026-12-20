@@ -263,7 +263,7 @@ export function showValue(form, id) {
 // The line after a row: what it means, or what the last check found.
 export function rowNote(form, id) {
   const t = form.test && !form.test.running ? form.test : null;
-  if (id === 'source') return ({ here: 'the model loads on this Mac · nothing leaves it', claude: 'Anthropic’s models · billed to your API key', machine: 'running coding serve or a llama-server', openai: 'OpenRouter, OpenAI, Ollama, LM Studio, vLLM…', hearth: 'hearth Lite, hearth or hearth Code, on your hearth key' })[form.source];
+  if (id === 'source') return ({ here: 'the model loads on this Mac · nothing leaves it', claude: 'Anthropic’s models · billed to your API key', machine: 'running hearth serve or a llama-server', openai: 'OpenRouter, OpenAI, Ollama, LM Studio, vLLM…', hearth: 'hearth Lite, hearth or hearth Code, on your hearth key' })[form.source];
   if (id === 'go') {
     // While it runs: what was found so far, what it waits for, and for how long (a model loading
     // on a service can take minutes, and a line that never changes reads as stuck).
@@ -279,7 +279,7 @@ export function rowNote(form, id) {
     return form.source === 'claude' ? 'checks the key and asks for one word (a fraction of a cent), then switches' : `checks it answers, saves it, then this window uses ${m || 'it'} there`;
   }
   if (id === 'keep') return form.inUse === form.source ? 'keeps it · Connect uses it now' : `keeps it, without connecting · ${staysOn(form)}`;
-  if (id === 'memory') return ({ mine: 'facts about you go whole only to coding serve on your own computer; any other service gets the project’s', all: 'every service gets every fact, about you too', none: 'no memory goes with the first step of a conversation' })[form.memory ?? 'mine'];
+  if (id === 'memory') return ({ mine: 'facts about you go whole only to hearth serve on your own computer; any other service gets the project’s', all: 'every service gets every fact, about you too', none: 'no memory goes with the first step of a conversation' })[form.memory ?? 'mine'];
   if (id === 'cleanAt') return form.cleanAt ? `notes and a fresh start once a chat reaches about ${Math.round(form.cleanAt / 1024)}k, so your request stays near; the model keeps its whole memory` : 'notes and a fresh start when its whole memory is nearly full (a 256k model: about 200k)';
   const v = cur(form);
   const claude = v.kind === 'claude';
@@ -297,15 +297,15 @@ export function rowNote(form, id) {
     case 'key': {
       const pending = form.keys[form.source] !== null ? ' · • not saved yet' : '';
       if (claude) return `sk-ant-… from console.anthropic.com → API keys · kept in the ${store}${process.env.ANTHROPIC_API_KEY ? ' · blank: ANTHROPIC_API_KEY' : ''}${pending}`;
-      return `${form.source === 'machine' ? 'the one coding serve printed' : form.source === 'hearth' ? 'hk_… from hearth → Tools → API → Keys' : 'the service’s key'} · kept in the ${store}${pending}`;
+      return `${form.source === 'machine' ? 'the one hearth serve printed' : form.source === 'hearth' ? 'hk_… from hearth → Tools → API → Keys' : 'the service’s key'} · kept in the ${store}${pending}`;
     }
-    case 'kind': return v.kind === 'llama' ? 'coding serve, or a llama-server you started' : 'Ollama, LM Studio, vLLM… on that computer';
+    case 'kind': return v.kind === 'llama' ? 'hearth serve, or a llama-server you started' : 'Ollama, LM Studio, vLLM… on that computer';
     case 'model': {
       if (claude) return CLAUDE_MODELS.find((m) => m.id === (v.model || DEFAULT_CLAUDE_MODEL))?.note ?? 'from your key’s list of models';
       if (t?.models?.length) return `enter opens the list · ←→ picks one of the ${t.models.length} it has`;
       return v.kind === 'llama' ? 'blank: whatever it runs' : 'the name the service wants (Connect lists them)';
     }
-    case 'port': return claude ? 'blank: https’s own' : ssh ? 'the model’s port on that computer (coding serve: 8080)' : v.kind === 'llama' ? 'blank: 8080, coding serve’s' : 'blank: the address’s own';
+    case 'port': return claude ? 'blank: https’s own' : ssh ? 'the model’s port on that computer (hearth serve: 8080)' : v.kind === 'llama' ? 'blank: 8080, hearth serve’s' : 'blank: the address’s own';
     case 'context': return claude ? `the model’s own, at most ${Math.round(CLAUDE_CTX / 1000)}k: each step sends the chat again` : t?.ctx ? `the server says ${Math.round(t.ctx / 1024)}k` : 'the server’s own, else 32k';
     default: return '';
   }

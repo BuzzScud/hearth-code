@@ -139,7 +139,7 @@ function sampleInput(form, cwd) {
   }
   if (v.event === 'UserPromptSubmit') return { ...base, prompt: 'A test message from /hooks' };
   if (v.event === 'Stop') return { ...base, stop_hook_active: false };
-  if (v.event === 'Notification') return { ...base, message: 'Agentic Coder needs your permission to use Bash (a test)' };
+  if (v.event === 'Notification') return { ...base, message: 'hearth code needs your permission to use Bash (a test)' };
   if (v.event === 'SessionStart') return { ...base, source: 'startup' };
   return { ...base, reason: 'quit' };
 }

@@ -1,4 +1,4 @@
-// This repo's AGENTS.md stays short enough for a small model (30 Sep 2026): Agentic Coder reads it
+// This repo's AGENTS.md stays short enough for a small model (30 Sep 2026): hearth code reads it
 // at the start of every session here, before the first message, and it had grown one feature note
 // at a time from 5,400 to 8,000 characters in two days. The rules stay in AGENTS.md; how things
 // work and why goes in AGENTS-DETAILS.md, which Claude Code reads through CLAUDE.md and Agentic
@@ -22,9 +22,9 @@ test('AGENTS.md keeps its headings, so a cut drops whole sections and names them
   for (const h of ['Commands', 'Hard rules', 'Where things go']) expect(heads).toContain(h);
 });
 
-// Since 10 Dec 2026 (the owner: "ensure it reads it all like claude code"): Agentic Coder follows CLAUDE.md's imports too.
+// Since 10 Dec 2026 (the owner: "ensure it reads it all like claude code"): hearth code follows CLAUDE.md's imports too.
 // AGENTS-DETAILS.md is far too long for its rules room, so it comes as its map, and its parts come with each request.
-test('the background is in AGENTS-DETAILS.md: Claude Code reads both; Agentic Coder AGENTS.md whole and the details as a map', () => {
+test('the background is in AGENTS-DETAILS.md: Claude Code reads both; hearth code AGENTS.md whole and the details as a map', () => {
   expect(existsSync(join(root, 'AGENTS-DETAILS.md'))).toBe(true);
   expect(read('AGENTS.md')).toContain('AGENTS-DETAILS.md');
   // Since 14 Dec 2026 CLAUDE.md imports the map of the details (AGENTS-DETAILS-MAP.md, rules-map.test.mjs), so Claude Code

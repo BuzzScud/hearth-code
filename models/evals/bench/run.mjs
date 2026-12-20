@@ -30,7 +30,7 @@
 // one, AGENTIC_REMOTE_KEY for its key) instead of one started here, at the context it is loaded at.
 // --big on|off: big-model mode (models/runtime/remote.mjs BIG_HARNESS) for it, with /effort's
 // defaults for that model, as the app runs it; off: today's defaults (models/evals/tools/big-ab.mjs runs both).
-// --memory: with Agentic Coder's memory on (a throwaway one, empty at the start):
+// --memory: with hearth code's memory on (a throwaway one, empty at the start):
 // the rules that are always read, facts brought back, and a save after each
 // task, once its files were checked. Does the memory make anything worse?
 // --prompt old|new: the system prompt from before 30 Sep 2026 (AGENTIC_PROMPT=old:
@@ -167,7 +167,7 @@ try {
       writeFileSync(join(dir, 'started'), '');
       spawnSync('sleep', ['1']);
       const prompt = readFileSync(join(here, 'tasks', task, 'task.txt'), 'utf8').trim();
-      // answers.json: [{ match: regex, reply }] — what "the user" says to Agentic Coder's questions.
+      // answers.json: [{ match: regex, reply }] — what "the user" says to hearth code's questions.
       const answerRows = existsSync(join(here, 'tasks', task, 'answers.json')) ? JSON.parse(readFileSync(join(here, 'tasks', task, 'answers.json'), 'utf8')) : [];
       const answers = (q) => { const hit = answerRows.find((r) => new RegExp(r.match, 'i').test(q)); process.stdout.write(`    ? ${q}\n      → ${hit ? hit.reply : '(no answer given)'}\n`); return hit ? hit.reply : 'I do not know. If the files do not tell you, stop and tell me what you found; do not invent anything.'; };
       // With Claude's notes, the fifteen lines boiled down from them are in the instructions, as in the app.

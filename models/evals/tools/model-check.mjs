@@ -1,5 +1,5 @@
 // The New model check (the Arena → New model check, `/test modelcheck`): what a model added to
-// /model does with Agentic Coder's own requests, through the app's real client (the same
+// /model does with hearth code's own requests, through the app's real client (the same
 // streaming, thinking split and tool-call reading a reply gets). Made on 30 Sep 2026 for K2
 // Horizon 7B, whose engine (IFM's llama.cpp) knows its design but not its tags: the check shows
 // whether its tool calls come back as real calls or are read from the text, and whether its
@@ -102,7 +102,7 @@ let memory = null;
 if (!url) {
   const running = spawnSync('ps', ['-axwwo', 'command'], { encoding: 'utf8' }).stdout.split('\n').filter((l) => SERVER_PROCESS.test(l));
   const big = Object.values(MODELS).filter((m) => running.some((l) => l.includes(`/${m.file} `)));
-  if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit Agentic Coder, run coding stop, then try again.`); process.exit(3); }
+  if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit hearth code, run coding stop, then try again.`); process.exit(3); }
   // Memory a model just let go comes back over a minute or so: wait up to 2 minutes for it.
   const fitsAt = (c) => contextCheck(model, c).fits;
   if (!ctx && !fitsAt(16_384)) console.log('waiting for memory to free up (up to 2 minutes)…');

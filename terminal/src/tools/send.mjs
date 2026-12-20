@@ -8,7 +8,7 @@
 // It commits nothing: a commit is made with Bash first, by path, so another session's work in the same folder is never
 // swept in (AGENTS.md, "Other sessions may be working here too"). On the base branch itself it only pushes.
 //
-// Where it reads from, as coding pr does (app/pr-checks.mjs): the folder's origin; the key from git's own credential
+// Where it reads from, as hearth pr does (app/pr-checks.mjs): the folder's origin; the key from git's own credential
 // helper (the Keychain on a Mac), held in memory for the calls and never printed, written to a file or put in a
 // command line; and the host's own certificate from git's http.sslCAInfo for that address. Nothing about one host is
 // written here, so the repo names no private address. No gh needed.

@@ -1,6 +1,6 @@
 // Background sessions (src/app/sessions.mjs) and the door between Macs (src/app/door.mjs):
 // the frames, the names, the modes a joining window is told, the door's key and its list,
-// and end to end in a pseudo-terminal: ctrl+b, coding sessions, coding attach, two windows
+// and end to end in a pseudo-terminal: ctrl+b, hearth sessions, hearth attach, two windows
 // at once, closing the window a session started in, and a window through the door.
 import { test, expect, afterEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, utimesSync, symlinkSync } from 'node:fs';
@@ -59,7 +59,7 @@ test('a window that joins is told the modes the app has on, even ones cut in two
 });
 
 test('names: the folder and a number, home for the home folder, only safe letters', () => {
-  expect(S.newName('/x/Agentic Coder')).toBe('agentic-coder-1');
+  expect(S.newName('/x/hearth code')).toBe('hearth-code-1');
   expect(S.newName(process.env.HOME)).toBe('home-1');
   expect(S.newName('/x/___')).toBe('session-1');
   expect(S.validName('agentic-coder-1')).toBe(true);
@@ -112,7 +112,7 @@ test('the door: the key is checked, the list shows no socket, process or prompt,
 });
 
 // Main, always (18 Oct 2026): the other Mac's list says which commit of GitHub's main its app was built from, so
-// /jumptomac and coding sessions <mac> can say whether it is current. An app from before kept no commit.
+// /jumptomac and hearth sessions <mac> can say whether it is current. An app from before kept no commit.
 test("the door's list says which commit of main its app was built from; an app from before says none", async () => {
   const commit = 'a'.repeat(40);
   const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-k', version: () => ({ commit }) });
@@ -128,7 +128,7 @@ test("the door's list says which commit of main its app was built from; an app f
 });
 
 test('why the door could not be reached, in plain words', () => {
-  expect(D.reachProblem({ code: 'ECONNREFUSED' }, 'mac-2')).toContain('On mac-2, run: coding door on');
+  expect(D.reachProblem({ code: 'ECONNREFUSED' }, 'mac-2')).toContain('On mac-2, run: hearth door on');
   expect(D.reachProblem({ code: 'ENOTFOUND' }, 'mac-2')).toContain('Is Tailscale on');
   expect(D.reachProblem(new Error('timeout'), 'mac-2')).toContain('did not answer');
 });
@@ -176,7 +176,7 @@ test('before its key is taken a socket may send 4 KB at most, and only a few suc
   } finally { door.close(); }
 });
 
-test('coding door shows its key only when asked (coding door key) or when it is made, never with the door\'s state', async () => {
+test('hearth door shows its key only when asked (hearth door key) or when it is made, never with the door\'s state', async () => {
   const home = mkdtempSync(join(tmpdir(), 'door-key-'));
   const was = process.env.AGENTIC_HOME;
   process.env.AGENTIC_HOME = home;
@@ -186,7 +186,7 @@ test('coding door shows its key only when asked (coding door key) or when it is 
   const fake = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30_000)', 'door', 'run'], { stdio: 'ignore' });
   try {
     expect(await D.doorCli(['key'], { say })).toBe(1);
-    expect(said.pop()).toBe('There is no door key yet: coding door on makes one.');
+    expect(said.pop()).toBe('There is no door key yet: hearth door on makes one.');
     expect(await D.doorCli(['new-key'], { say })).toBe(0);
     const key = readFileSync(join(home, 'door.key'), 'utf8').trim();
     expect(said.join('\n')).toContain(key); // made now: shown once
@@ -196,7 +196,7 @@ test('coding door shows its key only when asked (coding door key) or when it is 
     expect(await D.doorCli(['status'], { say })).toBe(0);
     expect(said.join('\n')).toContain('The door is ');
     expect(said.join('\n')).not.toContain(key);
-    expect(said.join('\n')).toContain('coding door key shows it here');
+    expect(said.join('\n')).toContain('hearth door key shows it here');
     said.length = 0;
     expect(await D.doorCli(['key'], { say })).toBe(0);
     expect(said).toEqual([`This Mac's door key (keep it to yourself):  ${key}`]);
@@ -220,7 +220,7 @@ afterEach(() => {
 function sessionsEnv() {
   const { cwd, env, base } = setup();
   homes.push(env.AGENTIC_HOME);
-  // What runInPty gives the app it starts, for one started here (coding --bg) too.
+  // What runInPty gives the app it starts, for one started here (hearth --bg) too.
   const quiet = { AGENTIC_NO_OPEN: '1', AGENTIC_FETCH_EVERY: '0', AGENTIC_CLAUDE_NOTES: 'off', AGENTIC_TIPS: 'off', AGENTIC_MEMORY_LINE: 'off', AGENTIC_HOME_LOOK: 'launcher', AGENTIC_BOT: 'off', AGENTIC_STEPS: 'open', TERM: 'xterm-256color' };
   return { cwd, base, env: { ...env, ...quiet, AGENTIC_SESSIONS: 'on', AGENTIC_MEMORY_SAVE: 'off' } };
 }
@@ -244,7 +244,7 @@ async function until(fn, ms = 15_000) {
   return false;
 }
 
-test.skipIf(!S.canHost())('ctrl+b leaves the app running; coding sessions lists it; coding attach <name> opens that one with what was typed; quitting there ends only it', async () => {
+test.skipIf(!S.canHost())('ctrl+b leaves the app running; hearth sessions lists it; hearth attach <name> opens that one with what was typed; quitting there ends only it', async () => {
   const { cwd, env } = sessionsEnv();
   const fake = await startFakeServer([]);
   try {
@@ -253,12 +253,12 @@ test.skipIf(!S.canHost())('ctrl+b leaves the app running; coding sessions lists 
       { wait: 'Still running in the background: demo-project-1' },
     ] });
     expect(a.code).toBe(0);
-    expect(a.text).toContain('coding attach demo-project-1');
+    expect(a.text).toContain('hearth attach demo-project-1');
     // On a line of its own, under the prompt box, not over its edge.
     expect(a.text.split('\n').find((l) => l.includes('Still running in the background'))).not.toMatch(/[─╯╰]/);
     expect(records(env)).toEqual(['demo-project-1.json']);
 
-    // A second one, so coding attach must open the one named.
+    // A second one, so hearth attach must open the one named.
     expect(coding(['--bg', '--url', fake.url], { cwd, env }).stdout).toContain('Started in the background: demo-project-2');
     const listed = coding(['sessions'], { cwd, env });
     expect(listed.stdout).toContain('demo-project-1 · ');
@@ -269,7 +269,7 @@ test.skipIf(!S.canHost())('ctrl+b leaves the app running; coding sessions lists 
     expect(other.status).toBe(1);
     expect(other.stderr).toContain('demo-project-9');
     // In case it was a slip of the name: what does run on this Mac is said too.
-    expect(other.stderr).toContain('If you meant a session on this Mac, these run here: demo-project-1, demo-project-2. coding sessions lists them.');
+    expect(other.stderr).toContain('If you meant a session on this Mac, these run here: demo-project-1, demo-project-2. hearth sessions lists them.');
 
     // Opened again in a smaller window: the whole screen is drawn again at its size, the typed text still there.
     const b = await runInPty({ cwd, env, cols: 100, rows: 30, args: ['attach', 'demo-project-1'], steps: [
@@ -381,9 +381,9 @@ test.skipIf(!S.canHost())('through the door: another window lists and opens a se
     expect(r.snapshots.open).toContain('over the door');
     // Lower right, which Mac the keys go to; the session's list names who is in it.
     expect(r.snapshots.open).toContain('⇄ on server-1');
-    // It had no window on this Mac (coding --bg), so one was opened here, at the other window's size.
+    // It had no window on this Mac (hearth --bg), so one was opened here, at the other window's size.
     expect(windows).toEqual([{ name: 'demo-project-1', cols: 110, rows: 32 }]);
-    expect(r.text).toContain('coding attach 127.0.0.1 demo-project-1');
+    expect(r.text).toContain('hearth attach 127.0.0.1 demo-project-1');
     expect(r.code).toBe(0);
     expect(records(env)).toEqual(['demo-project-1.json']);
 
@@ -497,7 +497,7 @@ test('the rows that start a session on the other Mac: its folders, its home, a t
   expect(D.newRows({ host: 'server-1', v: 1, folders })).toEqual([{ text: 'Start a new session on server-1', hello: { op: 'new' } }]);
 });
 
-test('the window opened on this Mac for a session another Mac works in: its size, then coding attach', () => {
+test('the window opened on this Mac for a session another Mac works in: its size, then hearth attach', () => {
   const text = D.windowFileText(['/Users/x/.agentic-coder/app/agentic-coder'], 'demo-1', { cols: 120, rows: 40 }, '');
   expect(text.startsWith('#!/bin/sh\n')).toBe(true);
   expect(text).toContain("printf '\\033[8;%d;%dt' 40 120\n");
@@ -746,7 +746,7 @@ test.skipIf(!S.canHost())('/jumptomac: the host sends the window that typed last
     await new Promise((r) => setTimeout(r, 200));
     const no = await S.askJump('jump-1', 'server-1');
     expect(no.ok).toBe(false);
-    expect(no.text).toContain('older Agentic Coder');
+    expect(no.text).toContain('older hearth code');
     // The one that can: it typed last, it is told the Mac; the other hears nothing of it.
     a.s.write(S.frame(S.F.INPUT, 'y'));
     await new Promise((r) => setTimeout(r, 200));

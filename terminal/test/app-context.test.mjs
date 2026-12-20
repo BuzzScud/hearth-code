@@ -39,5 +39,5 @@ test('/context: the meter and the sizes; ← then enter changes the window for t
   expect(after32.remotes.openai.contexts['coder:30b']).toBe(32768);
   expect(flat(s.typed)).toContain('Context window 32k → 48k for coder:30b');
   expect(settingsOf(base).remote.contexts['coder:30b']).toBe(49152);
-  expect(flat(s.small)).toContain('The context window stays 48k: 8k is the least Agentic Coder works in.');
+  expect(flat(s.small)).toContain('The context window stays 48k: 8k is the least hearth code works in.');
 }, T);

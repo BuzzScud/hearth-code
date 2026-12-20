@@ -26,12 +26,12 @@ test('classic: the whole task, answering each question by key', async () => {
   // The turn on its rail: your message on its strip, then each step with its mark, closed by ╰─.
   expect(r.text).toMatch(/◇ \S.* {2}\d+s\n/); // a thought: its first sentence, its seconds at the end
   for (const s of ['› add a --json flag to export.mjs', '○ Read  export.mjs · 19 lines', '☐ Update Todos', '✎ Changed  export.mjs · +1 line',
-    "14  +   if (argv.includes('--json'))", '❯ Ran  node --test · 3 pass · 0 fail', '✔ toCsv writes a header row', '╰─ ⠿', '⏵⏵ accept edits │', 'Saved. Continue this conversation with: coding -c']) expect(r.text).toContain(s);
+    "14  +   if (argv.includes('--json'))", '❯ Ran  node --test · 3 pass · 0 fail', '✔ toCsv writes a header row', '╰─ ⠿', '⏵⏵ accept edits │', 'Saved. Continue this conversation with: hearth -c']) expect(r.text).toContain(s);
   expect(readFileSync(join(cwd, 'export.mjs'), 'utf8')).toContain("argv.includes('--json')");
   expect(existsSync(join(base, 'home', 'sessions'))).toBe(true);
 }, T);
 
-test('Agentic Coder asks: tick by number then enter, or type the answer right in the box', async () => {
+test('hearth code asks: tick by number then enter, or type the answer right in the box', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([
     { tool: { name: 'Ask', args: { question: 'Which file should change?', options: ['export.mjs', 'trades.json'] } } },
@@ -48,7 +48,7 @@ test('Agentic Coder asks: tick by number then enter, or type the answer right in
     { wait: 'Named it --json.' }, ...quit,
   ] });
   await fake.close();
-  expect(r.snapshots.asking).toContain('Agentic Coder asks');
+  expect(r.snapshots.asking).toContain('hearth code asks');
   expect(r.snapshots.asking).toMatch(/❯ 1\. \[ \] export\.mjs[\s│]+2\. \[ \] trades\.json[\s│]+3\. \[ \] Type something…/);
   expect(r.snapshots.asking).toContain('Space tick · Enter done · ↑/↓ move · Esc stop'); // esc stops: no row for it
   expect(r.snapshots.typing).toMatch(/❯ 1\. Type something: --json/);
@@ -102,7 +102,7 @@ test('working: the live thinking line above the spinner, which shows time, token
   expect(r.snapshots.thinking).toMatch(/╰─ [⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] [A-Z][a-z]+… \(\d+s · ↓ [\d.]+k? tokens this session · this step \d+s · (↓ [\d.]+ tok\/s|reading) · esc to interrupt\)/);
   expect(r.snapshots.thinking).not.toMatch(/┃/); // no streaming window: one layout, like Claude Code
   expect(r.text).toMatch(/◇ I should read export\.mjs first/); // what it had thought so far is kept, one row
-  expect(r.text).toMatch(/╰─ ■ Interrupted · What should Agentic Coder do instead\?/); // the end line closes the rail
+  expect(r.text).toMatch(/╰─ ■ Interrupted · What should hearth code do instead\?/); // the end line closes the rail
 }, T);
 
 test('a finished turn leaves its time behind, like Claude Code: "⠿ Worked for 2s · done 12:58 PM"', async () => {

@@ -138,7 +138,7 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
       });
       return { server: 'OpenAI-compatible service', models, groups: [{ id: 'all', text: 'Models it lists', ids: models.map((m) => m.id) }] };
     }
-    // My other computer: a llama.cpp server (or coding serve) runs one model.
+    // My other computer: a llama.cpp server (or hearth serve) runs one model.
     const p = await probe({ url: c.url, kind: 'llama', key: c.key, timeoutMs: 10_000 });
     if (!p.ok) throw new Error(p.error);
     const m = { id: p.model || 'its model', file: p.file, ctx: p.ctx, slots: p.slots, vision: p.vision, loaded: true, kind: 'llama', known: false, chat: true, tools: true };

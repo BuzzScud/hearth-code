@@ -39,10 +39,10 @@ const writePage = (out, rows, summary, prev) => writeResultsPage(picturePage, ou
 rebuildIfAsked(options(args), (dir, rows, summary) => writePage(dir, rows, summary, previous(dir, summary)));
 
 if (!model.vision) { console.error(`${model.name} has no vision add-on`); process.exit(2); }
-if (!existsSync(visionPath(model))) { console.error(`refused: ${model.name}'s vision add-on is not downloaded yet (${visionPath(model)}). Attach a picture in Agentic Coder once, or run coding setup, then try again.`); process.exit(4); }
+if (!existsSync(visionPath(model))) { console.error(`refused: ${model.name}'s vision add-on is not downloaded yet (${visionPath(model)}). Attach a picture in hearth code once, or run coding setup, then try again.`); process.exit(4); }
 const running = spawnSync('ps', ['-axwwo', 'command'], { encoding: 'utf8' }).stdout.split('\n').filter((l) => /^\/\S*llama-server\s/.test(l));
 const big = Object.values(MODELS).filter((m) => running.some((l) => l.includes(`/${m.file} `)));
-if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit Agentic Coder, run coding stop, then try again.`); process.exit(3); }
+if (big.length) { console.error(`refused: ${big.map((m) => m.name).join(', ')} is loaded (one big model at a time). Quit hearth code, run coding stop, then try again.`); process.exit(3); }
 const vm = withVision(model);
 for (let i = 0; i < 24 && !contextCheck(vm, CTX, { draft: hasDraft(model) }).fits; i++) { if (!i) console.log('waiting for memory to free up (up to 2 minutes)…'); await new Promise((r) => setTimeout(r, 5000)); }
 const fit = contextCheck(vm, CTX, { draft: hasDraft(model) });

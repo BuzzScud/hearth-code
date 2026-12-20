@@ -1,5 +1,5 @@
 // A task handed over from another Mac, run here (the Remote tool's task, tools/remote.mjs, 19 Dec 2026): the door
-// (door.mjs) takes its hello and its prompt, then runTask runs `coding -p --events` in the folder and mode named and sends
+// (door.mjs) takes its hello and its prompt, then runTask runs `hearth -p --events` in the folder and mode named and sends
 // the run's events back as they come, then how it ended. The Mac that asked letting go stops the run here. there, untilde
 // and tilde are the door's own (a folder that answers in time; ~ as this Mac's home, both ways).
 import { spawn } from 'node:child_process';

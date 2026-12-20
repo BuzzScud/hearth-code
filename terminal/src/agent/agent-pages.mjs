@@ -66,7 +66,7 @@ export class PagesPart {
     if (told.has(prepared.rel)) return null;
     told.add(prepared.rel);
     this.emit('note', { text: `Filled in the base styles in ${prepared.rel} (DESIGN/bank/base.css, ${(r.bytes / 1024).toFixed(1)} KB, one line).`, tone: 'dim' });
-    return `Agentic Coder filled in the whole of DESIGN/bank/base.css between the base marks of ${prepared.rel}, as one line: Read shows it folded, and it is filled in again after every save, so write the page's own styles after it, never inside it.`;
+    return `hearth code filled in the whole of DESIGN/bank/base.css between the base marks of ${prepared.rel}, as one line: Read shows it folded, and it is filled in again after every save, so write the page's own styles after it, never inside it.`;
   }
 
   // What a saved page claims that is not so (flows/page-truth.mjs, 13 Dec 2026): code quoted under a file and line that

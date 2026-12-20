@@ -1,13 +1,13 @@
 #!/bin/sh
-# Installs Agentic Coder on a Mac in one go:
-#   curl -fsSL https://raw.githubusercontent.com/BuzzScud/Local-Agent-1/main/install.sh | sh
+# Installs hearth code on a Mac in one go:
+#   curl -fsSL https://raw.githubusercontent.com/BuzzScud/hearth-code/main/install.sh | sh
 # 1. checks the Mac (macOS, Apple Silicon, memory, Apple's command line tools)
 # 2. installs Bun if it is missing (asks first)
 # 3. gets the code into ~/agentic-coder (or updates it when it is already there)
-# 4. builds the app and puts the `coding` command in ~/.local/bin
+# 4. builds the app and puts the `hearth` command in ~/.local/bin
 # 5. the model: asks where it runs. On this Mac: builds the model server and downloads the
-#    models (`coding setup`). Somewhere else (another machine, or an API): downloads nothing,
-#    and asks for the address and key (`coding connect`).
+#    models (`hearth setup`). Somewhere else (another machine, or an API): downloads nothing,
+#    and asks for the address and key (`hearth connect`).
 # Safe to run again: finished parts are skipped.
 #   AGENTIC_DIR=~/somewhere   where the code goes (default ~/agentic-coder)
 #   AGENTIC_YES=1             answer yes to every question (no prompts; the model goes on this Mac)
@@ -17,15 +17,15 @@
 
 usage() {
   cat <<'USAGE'
-Installs Agentic Coder on a Mac in one go:
-  curl -fsSL https://raw.githubusercontent.com/BuzzScud/Local-Agent-1/main/install.sh | sh
+Installs hearth code on a Mac in one go:
+  curl -fsSL https://raw.githubusercontent.com/BuzzScud/hearth-code/main/install.sh | sh
 1. checks the Mac (macOS, Apple Silicon, memory, Apple's command line tools)
 2. installs Bun if it is missing (asks first)
 3. gets the code into ~/agentic-coder (or updates it when it is already there)
-4. builds the app and puts the `coding` command in ~/.local/bin
+4. builds the app and puts the `hearth` command in ~/.local/bin
 5. the model: asks where it runs. On this Mac: builds the model server and downloads the
-   models (`coding setup`). Somewhere else (another machine, or an API): downloads nothing,
-   and asks for the address and key (`coding connect`).
+   models (`hearth setup`). Somewhere else (another machine, or an API): downloads nothing,
+   and asks for the address and key (`hearth connect`).
 Safe to run again: finished parts are skipped.
   AGENTIC_DIR=~/somewhere   where the code goes (default ~/agentic-coder)
   AGENTIC_YES=1             answer yes to every question (no prompts; the model goes on this Mac)
@@ -47,7 +47,7 @@ main() {
     esac
   done
 
-  REPO_URL="${AGENTIC_REPO_URL:-https://github.com/BuzzScud/Local-Agent-1.git}"
+  REPO_URL="${AGENTIC_REPO_URL:-https://github.com/BuzzScud/hearth-code.git}"
   DIR="${AGENTIC_DIR:-$HOME/agentic-coder}"
   BIN_DIR="$HOME/.local/bin"
 
@@ -69,7 +69,7 @@ main() {
     case "$answer" in [nN]*) return 1 ;; *) return 0 ;; esac
   }
 
-  printf '\033[1mAgentic Coder installer\033[0m: a coding agent for your terminal.\n'
+  printf '\033[1mhearth code installer\033[0m: a coding agent for your terminal.\n'
 
   # ---- where the model runs ---------------------------------------------------------------------
   if [ "$MODE" = ask ]; then
@@ -89,7 +89,7 @@ main() {
 
   # ---- 1. the Mac -----------------------------------------------------------------------------
   bold "1/5  Checking this Mac"
-  [ "$(uname -s)" = Darwin ] || fail "Agentic Coder runs on macOS only."
+  [ "$(uname -s)" = Darwin ] || fail "hearth code runs on macOS only."
   ok "macOS $(sw_vers -productVersion 2>/dev/null)"
   if [ "$(uname -m)" = arm64 ]; then ok "Apple Silicon"
   elif [ "$MODE" = remote ]; then ok "$(uname -m) (fine: the model runs somewhere else)"
@@ -114,7 +114,7 @@ main() {
     BUN="$HOME/.bun/bin/bun"
     [ -x "$BUN" ] || fail "Bun did not install. Install it by hand (https://bun.sh), then run this installer again."
     ok "Bun $("$BUN" --version) installed"
-  else fail "Agentic Coder needs Bun. Install it (https://bun.sh), then run this installer again."; fi
+  else fail "hearth code needs Bun. Install it (https://bun.sh), then run this installer again."; fi
 
   # ---- 3. the code ----------------------------------------------------------------------------
   bold "3/5  Getting the code"
@@ -122,13 +122,13 @@ main() {
     if git -C "$DIR" pull --ff-only --quiet 2>/dev/null; then ok "updated $DIR"
     else warn "could not update $DIR (local changes?): using it as it is"; fi
   elif [ -e "$DIR" ]; then
-    fail "$DIR already exists and is not Agentic Coder. Move it, or pick another folder: AGENTIC_DIR=~/somewhere"
+    fail "$DIR already exists and is not hearth code. Move it, or pick another folder: AGENTIC_DIR=~/somewhere"
   else
     quiet git clone "$REPO_URL" "$DIR"
     ok "downloaded to $DIR"
   fi
 
-  # ---- 4. the app and the `coding` command -----------------------------------------------------
+  # ---- 4. the app and the `hearth` command -----------------------------------------------------
   bold "4/5  Building the app"
   cd "$DIR"
   quiet "$BUN" install
@@ -140,18 +140,18 @@ main() {
   if [ "${SHELL##*/}" = zsh ] && [ ! -e "$HOME/.agentic-coder/on-open.hook" ]; then
     if [ "${AGENTIC_YES:-0}" = 1 ]; then HOOK=on
     elif (exec </dev/tty) 2>/dev/null; then
-      if ask "Update Agentic Coder from GitHub whenever a Terminal opens? (adds a few lines to ~/.zshrc)"; then HOOK=on
+      if ask "Update hearth code from GitHub whenever a Terminal opens? (adds a few lines to ~/.zshrc)"; then HOOK=on
       else mkdir -p "$HOME/.agentic-coder" && echo "declined $(date)" > "$HOME/.agentic-coder/on-open.hook"; fi
     fi
   fi
   quiet env AGENTIC_ON_OPEN_HOOK="$HOOK" "$BUN" run install-cli
-  ok "the coding command is at $BIN_DIR/coding (it rebuilds itself when the code changes)"
+  ok "the hearth command is at $BIN_DIR/hearth, and coding still works (it rebuilds itself when the code changes)"
   case ":$PATH:" in
     *":$BIN_DIR:"*) ;;
     *)
       case "${SHELL##*/}" in bash) rc="$HOME/.bash_profile" ;; *) rc="$HOME/.zshrc" ;; esac
       if ! grep -qs '\.local/bin' "$rc"; then
-        printf '\n# Agentic Coder: the coding command\nexport PATH="$HOME/.local/bin:$PATH"\n' >>"$rc"
+        printf '\n# hearth code: the hearth command\nexport PATH="$HOME/.local/bin:$PATH"\n' >>"$rc"
         ok "added ~/.local/bin to your PATH in $rc"
       fi
       NEW_TERMINAL=1
@@ -164,9 +164,9 @@ main() {
     if (exec </dev/tty) 2>/dev/null; then
       echo "  Next: the address of the model, and its API key if it has one. They are checked first."
       if "$BIN_DIR/coding" connect </dev/tty; then MODEL_READY=1
-      else warn "not saved: run  coding connect  when you have the address (or /remote inside the app)"; fi
+      else warn "not saved: run  hearth connect  when you have the address (or /remote inside the app)"; fi
     else
-      warn "no terminal to ask: run  coding connect  (or /remote inside the app) to give it the address"
+      warn "no terminal to ask: run  hearth connect  (or /remote inside the app) to give it the address"
     fi
   else
     bold "5/5  The model"
@@ -180,20 +180,20 @@ main() {
         if command -v brew >/dev/null 2>&1 && ask "The build needs cmake. Install it with Homebrew?"; then
           brew install cmake
         else
-          fail "The build needs cmake. Install it (brew install cmake), then run: coding setup"
+          fail "The build needs cmake. Install it (brew install cmake), then run: hearth setup"
         fi
       fi
       "$BIN_DIR/coding" setup
       MODEL_READY=1
     else
-      warn "skipped: run  coding setup  when you are ready (needs cmake: brew install cmake), or  coding connect  to use a model somewhere else"
+      warn "skipped: run  hearth setup  when you are ready (needs cmake: brew install cmake), or  hearth connect  to use a model somewhere else"
     fi
   fi
 
   # ---- done -------------------------------------------------------------------------------------
   bold "Done."
-  [ "${NEW_TERMINAL:-0}" = 1 ] && echo "  Open a new terminal window first (so it finds the coding command)."
-  [ "${MODEL_READY:-0}" = 1 ] || echo "  Run  coding setup  to get a model here, or  coding connect  to use one somewhere else."
+  [ "${NEW_TERMINAL:-0}" = 1 ] && echo "  Open a new terminal window first (so it finds the hearth command)."
+  [ "${MODEL_READY:-0}" = 1 ] || echo "  Run  hearth setup  to get a model here, or  hearth connect  to use one somewhere else."
   echo "  Then go to any project and start:"
   echo "    cd ~/your-project"
   echo "    coding"

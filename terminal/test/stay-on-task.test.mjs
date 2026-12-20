@@ -165,7 +165,7 @@ test('on track: a line on screen and nothing for the model; a single lane, this 
   expect(on.notes.some((n) => /^Stays on task: on track \([\d.]+ s\)\.$/.test(n))).toBe(true);
   const lane = await run(remote, [...looks(11), { text: 'f3.mjs.' }], { endpoint: { kind: 'llama' }, hooks: ['drift'], slots: null });
   expect(lane.checks).toHaveLength(0);
-  expect(lane.notes).toContain('Stays on task: not checked, its server has one lane (coding serve --slots 2 gives it a second).');
+  expect(lane.notes).toContain('Stays on task: not checked, its server has one lane (hearth serve --slots 2 gives it a second).');
   expect((await run(local, [...looks(11), { text: 'f3.mjs.' }], { hooks: ['drift'], slots: { main: 0, side: 1 } })).checks).toHaveLength(0);
   expect((await run(remote, [...looks(11), { text: 'f3.mjs.' }], { endpoint: { kind: 'llama' }, hooks: [], slots: { main: 0, side: 1 } })).checks).toHaveLength(0);
 }, 30_000);

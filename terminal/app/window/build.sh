@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds Agentic Coder's own window (12 Oct 2026, a Tauri shell: terminal/app/window/) and puts it where `coding`
-# finds it: <home>/app/Agentic Coder Window.app (terminal/src/window/server.mjs windowApp). Needs Rust (rustup);
+# Builds hearth code's own window (12 Oct 2026, a Tauri shell: terminal/app/window/) and puts it where `hearth`
+# finds it: <home>/app/hearth code Window.app (terminal/src/window/server.mjs windowApp). Needs Rust (rustup);
 # the first build takes a few minutes, later ones under one. `bun run window` runs this.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -14,7 +14,7 @@ fi
 cd "$here"
 # --locked: the crates Cargo.lock names, never newer ones picked at build time (18 Nov 2026, the audit).
 CARGO_TARGET_DIR="$target" "$cargo" build --release --locked -j "${AGENTIC_WINDOW_JOBS:-4}"
-app="$home/app/Agentic Coder Window.app"
+app="$home/app/hearth code Window.app"
 new="$app.new"
 rm -rf "$new"
 mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources"
@@ -26,8 +26,8 @@ cat > "$new/Contents/Info.plist" <<'PLIST'
 <plist version="1.0"><dict>
   <key>CFBundleExecutable</key><string>agentic-coder-window</string>
   <key>CFBundleIdentifier</key><string>dev.agentic-coder.window</string>
-  <key>CFBundleName</key><string>Agentic Coder</string>
-  <key>CFBundleDisplayName</key><string>Agentic Coder</string>
+  <key>CFBundleName</key><string>hearth code</string>
+  <key>CFBundleDisplayName</key><string>hearth code</string>
   <key>CFBundleIconFile</key><string>icon.icns</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>

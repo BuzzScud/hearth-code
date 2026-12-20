@@ -1,4 +1,4 @@
-// Who is asking (Agentic Coder Web, 8 Oct 2026): accounts made by an admin (an invite link), a
+// Who is asking (hearth code Web, 8 Oct 2026): accounts made by an admin (an invite link), a
 // sign-in cookie for the page, API keys for scripts and other apps, and the one-time tokens of the
 // runs this server starts (their model requests come back through the gateway with it).
 //   - Passwords: argon2id (Bun.password), at least 10 characters.

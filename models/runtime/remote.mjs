@@ -5,7 +5,7 @@
 // in the macOS Keychain under its own name (keyIdOf); every call to a model
 // server asks endpointOf(url) for the key and the kind of server, so the rest
 // of the app keeps passing a plain url.
-//   kind 'llama':  llama.cpp's llama-server (`coding serve` on the other
+//   kind 'llama':  llama.cpp's llama-server (`hearth serve` on the other
 //                  machine, or one you started): everything works as it does
 //                  on this Mac, the thinking switch and the side slot included.
 //   kind 'openai': any OpenAI-compatible server (vLLM, Ollama, LM Studio,
@@ -28,7 +28,7 @@ export const REMOTE_KINDS = ['llama', 'openai', 'claude'];
 const addressOf = (r) => String(r?.address ?? '').trim() || (r?.kind === 'claude' ? CLAUDE_HOST : '');
 export const CONNECTS = ['http', 'https', 'ssh'];
 // What a remote is, as /remote's Run on row names it: the Claude API, another
-// computer running llama.cpp (coding serve), another OpenAI-compatible service, or
+// computer running llama.cpp (hearth serve), another OpenAI-compatible service, or
 // hearth (19 Nov 2026, the owner: "i want to be able to add hearth as an api, i can
 // only add claude"): hearth's own OpenAI-compatible door, its address and model filled
 // in, so only its key (hk_…, from hearth's Tools → API page) is typed, and the other
@@ -73,7 +73,7 @@ export const shownName = (m) => { const s = String(m ?? '').trim(); for (const [
 export const HEARTH_AGENTS = [
   { ask: 'hearth-lite', name: 'hearth Lite', aliases: ['hearth/lite'] },
   { ask: 'hearth', name: 'hearth', aliases: ['hearth/oto'] },
-  { ask: 'hearth-code', name: 'hearth Code', aliases: ['hearth/code'] },
+  { ask: 'hearth-code', name: 'hearth Code agent', aliases: ['hearth/code'] },
 ];
 const foldHearth = (n) => String(n ?? '').trim().toLowerCase().replace(/:latest$/i, '').replace(/[\s_]+/g, '-');
 export function hearthAgentOf(id) {
@@ -218,7 +218,7 @@ export const hearthAbilities = (o) => (o ? { ...o, known: true, chat: true, tool
 export const sourceOf = (r) => (REMOTE_SOURCES.includes(r?.source) ? r.source : r?.kind === 'claude' ? 'claude' : r?.kind === 'openai' ? 'openai' : 'machine');
 // The name its key is kept under: its service's (a key saved before is under 'default').
 export const keyIdOf = (r) => r?.keyId || 'default';
-// llama-server's own default port (and `coding serve`'s).
+// llama-server's own default port (and `hearth serve`'s).
 export const SERVE_PORT = 8080;
 export const DEFAULT_REMOTE = { use: false, address: '', port: null, connect: 'http', kind: 'llama', model: '', context: 0, key: false, keyEnd: '' };
 
@@ -257,7 +257,7 @@ export function isPrivateHost(host) {
   return h === '::1' || /^f[cd][0-9a-f]{2}:/.test(h) || /^fe80:/.test(h);
 }
 
-// The owner's own other computer: coding serve (llama.cpp) reached at a private address or over SSH.
+// The owner's own other computer: hearth serve (llama.cpp) reached at a private address or over SSH.
 // Facts about the user go in full only there (terminal opening.mjs); an Ollama service on the home
 // network, any OpenAI-compatible service and the Claude API are someone else's machine (3 Oct 2026).
 export const ownMachine = (r) => r?.kind === 'llama' && (r.connect === 'ssh' || isPrivateHost(parseAddress(addressOf(r))?.host ?? ''));
@@ -379,7 +379,7 @@ export function readKey(id = 'default') {
 }
 
 // label: what Keychain Access shows for it (the web search keys have their own).
-export function saveKey(key, id = 'default', label = 'Agentic Coder remote model') {
+export function saveKey(key, id = 'default', label = 'hearth code remote model') {
   if (!validKey(key)) throw new Error('an API key is one line of letters, digits and symbols, with no spaces');
   if (keyStore() === 'keychain') {
     // Through security's own command line (-i), so the key is never in a
@@ -410,7 +410,7 @@ export function removeKey(id = 'default') {
 // A secret longer than a key, kept the same way (an MCP server's sign-in: its client and its tokens,
 // as JSON). Stored as base64url, one line, so it goes through security's command line like a key.
 const SECRET_MAX = 32 * 1024;
-export function saveSecret(text, id, label = 'Agentic Coder') {
+export function saveSecret(text, id, label = 'hearth code') {
   const b64 = Buffer.from(String(text), 'utf8').toString('base64url');
   if (b64.length > SECRET_MAX) throw new Error('that is too long to keep');
   if (keyStore() === 'keychain') {
@@ -848,7 +848,7 @@ export function remoteModel(r, info = {}) {
   const where = remoteLabel(r);
   const ctx = r?.context || (r?.kind === 'claude' && info.ctx ? Math.min(info.ctx, CLAUDE_CTX) : info.ctx) || null;
   const hearth = sourceOf(r) === 'hearth';
-  // hearth's door said "completion" only: still a model that thinks and uses tools (hearthAbilities). coding -p
+  // hearth's door said "completion" only: still a model that thinks and uses tools (hearthAbilities). hearth -p
   // reads thinkingDefault and thinkingEffort here, so this cannot wait on connectRemote having patched ollama first
   // ("hearth@poseidon" on a completion-only door sent think: false on every step, 20 Nov 2026).
   const o = hearth ? (hearthAbilities(info.ollama) ?? { known: true, chat: true, tools: true, thinking: true }) : (info.ollama ?? null);
@@ -915,7 +915,7 @@ export async function connectRemote(r, { signal, ssh = 'ssh', key = undefined, s
     const o = info.ollama ?? null;
     // Every request names the context, so the model is never loaded again behind the agent's back:
     // its own (or /remote's), else the size it is loaded at now, else the least the agent works in
-    // (floorCtx). Before, a cold model (coding -p, the bench) was named nothing and loaded at the
+    // (floorCtx). Before, a cold model (hearth -p, the bench) was named nothing and loaded at the
     // service's own 4k while the agent planned for 32k, and one loaded at 4k stayed at 4k.
     const loadedOk = o?.loaded && o.loadedCtx >= floorCtx(o) ? o.loadedCtx : null;
     const numCtx0 = o ? ollamaCtxOf(r, info.model) || loadedOk || (serviceSize && !o.loaded ? null : floorCtx(o)) : null;

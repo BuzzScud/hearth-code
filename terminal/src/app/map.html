@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!-- The Map (map-hub.mjs serves it, and /map.json what it draws): Flow chart · Graph · Folders, and a note for every
-     file, read live from the window's folder or from Agentic Coder's own code (?of=agentic). Only the Flow chart of
-     Agentic Coder itself is written here by hand (FLOW, BAND, ARROWS); any other folder's is worked out from its imports.
-     This page needs a server: open it from Agentic Coder with /map or from map-hub.mjs, not as a static file. -->
+     file, read live from the window's folder or from hearth code's own code (?of=agentic). Only the Flow chart of
+     hearth code itself is written here by hand (FLOW, BAND, ARROWS); any other folder's is worked out from its imports.
+     This page needs a server: open it from hearth code with /map or from map-hub.mjs, not as a static file. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -139,7 +139,7 @@ body.noside #side{display:none}
 <header>
   <h1 id="h1">Map</h1>
   <span class="meta" id="meta"></span>
-  <div class="tabs" id="ofsw" hidden><button data-of="folder">This folder</button><button data-of="agentic">Agentic Coder</button></div>
+  <div class="tabs" id="ofsw" hidden><button data-of="folder">This folder</button><button data-of="agentic">hearth code</button></div>
   <div class="tabs" id="tabs" style="margin-left:0">
     <button data-v="flow" class="on">Flow chart</button>
     <button data-v="graph">Graph</button>
@@ -184,11 +184,11 @@ try { if (window.top !== window) document.documentElement.classList.add('embed')
 const OF = new URLSearchParams(location.search).get('of') === 'agentic' ? 'agentic' : 'folder';
 const fail = (why) => { document.getElementById('main').innerHTML = '<div class="err">' + String(why).replace(/[<>&]/g, '') + '</div>'; };
 // This page needs a server to read map.json; opened as a file, it cannot work.
-if(location.protocol==='file:'){ fail('This map needs a server. Open it from Agentic Coder with /map, or run map-hub.mjs. It cannot work as a static file.'); }
+if(location.protocol==='file:'){ fail('This map needs a server. Open it from hearth code with /map, or run map-hub.mjs. It cannot work as a static file.'); }
 else{ fetch('map.json?of=' + OF).then((r) => r.json()).then((d) => { if (d.error) return fail('The map could not be read: ' + d.error); if (!d.nodes.length) return fail('No text files to map in ' + d.root + '.'); main(d); }).catch((e) => fail('The map could not be read: ' + e.message)); }
 function main(DATA) {
 const AC = DATA.flow === 'agentic';
-document.getElementById('h1').textContent = 'Map · ' + (AC ? 'Agentic Coder' : DATA.name);
+document.getElementById('h1').textContent = 'Map · ' + (AC ? 'hearth code' : DATA.name);
 if (DATA.agenticRoot && !DATA.folderIsAgentic) { const sw = document.getElementById('ofsw'); sw.hidden = false; for (const b of sw.querySelectorAll('button')) { b.classList.toggle('on', b.dataset.of === DATA.of); b.onclick = () => { location.search = b.dataset.of === 'agentic' ? '?of=agentic' : ''; }; } }
 // ---------- groups ----------
 const AC_GROUPS = [
@@ -355,7 +355,7 @@ function openFolder(path){
 }
 function openDocs(){
   sel=null;
-  noteEl.classList.add('open');noteEl.innerHTML=CLOSE+`<h2>docs/</h2><div class="crumb">docs</div><p class="desc">Pages about Agentic Coder: one self-contained HTML file each, in a group folder. Pages are not code, so they are counted here and not drawn as dots. <code>docs/private/</code> is never in git.</p><h5>Groups</h5><div class="wl">${Object.entries(DATA.docs).sort((a,b)=>b[1]-a[1]).map(([g,c])=>`<small style="color:#ccc">docs/${esc(g)} · ${c} files</small>`).join('')}</div>`;
+  noteEl.classList.add('open');noteEl.innerHTML=CLOSE+`<h2>docs/</h2><div class="crumb">docs</div><p class="desc">Pages about hearth code: one self-contained HTML file each, in a group folder. Pages are not code, so they are counted here and not drawn as dots. <code>docs/private/</code> is never in git.</p><h5>Groups</h5><div class="wl">${Object.entries(DATA.docs).sort((a,b)=>b[1]-a[1]).map(([g,c])=>`<small style="color:#ccc">docs/${esc(g)} · ${c} files</small>`).join('')}</div>`;
 }
 noteEl.addEventListener('click',e=>{
   if(e.target.id==='nclose'){ closeNote(); return; }
@@ -366,15 +366,15 @@ noteEl.addEventListener('click',e=>{
 
 // ---------- flow chart ----------
 const AC_FLOW=[
- {c:0,id:'you',t:'You',d:'Type coding in any project folder, or open the Mac window.',cls:'you'},
+ {c:0,id:'you',t:'You',d:'Type hearth in any project folder, or open the Mac window.',cls:'you'},
  {c:0,id:'install',g:'root',p:'install.sh',d:'One-line install: checks the Mac, Bun, clones, builds, gets the model.',files:['install.sh','package.json']},
- {c:0,id:'launcher',t:'coding launcher',g:'t-shell',p:'terminal/app/',d:'The coding command: builds the app from GitHub main when it changed, restarts it on /update (exit 75).',files:['terminal/app/agentic-coder-launcher.sh','terminal/app/make-app.sh']},
+ {c:0,id:'launcher',t:'hearth launcher',g:'t-shell',p:'terminal/app/',d:'The hearth command: builds the app from GitHub main when it changed, restarts it on /update (exit 75).',files:['terminal/app/agentic-coder-launcher.sh','terminal/app/make-app.sh']},
  {c:0,id:'macwin',t:'Mac window (Tauri)',g:'t-shell',p:'terminal/app/window/',d:'The Mac window: a Tauri (Rust) shell with one webview on the window server.',files:['terminal/app/window/src/main.rs','terminal/app/window/build.sh']},
  {c:1,id:'cli',g:'t-src',p:'terminal/src/cli.jsx',d:'The entry point: flags (-p, -c, --mode, --agents), subcommands (setup, connect, loops, morning), then the screen.',files:['terminal/src/cli.jsx']},
  {c:1,id:'app',g:'t-app',dir:'terminal/src/app',d:'The app: Ink screen, prompt box, slash commands, settings, loops board, /agents tree, hubs in the browser, store, update checks.',files:['terminal/src/app/App.jsx','terminal/src/app/store.mjs','terminal/src/app/commands.mjs','terminal/src/app/limits.mjs','terminal/src/app/loops.mjs','terminal/src/app/door.mjs']},
  {c:1,id:'ui',g:'t-ui',dir:'terminal/src/ui',d:'Drawing parts in Claude Code’s look, the three designs, the Visor bot.',files:['terminal/src/ui/parts.jsx','terminal/src/ui/designs.jsx']},
  {c:1,id:'window',g:'t-window',dir:'terminal/src/window',d:'The app’s side of the window: bridge, places (rail + tabs), the workbench ties.',files:['terminal/src/window/bridge.mjs','terminal/src/window/places.mjs']},
- {c:0,id:'web',g:'t-web',dir:'terminal/src/web',d:'Agentic Coder Web: accounts, sign-in, a user’s folder, plain chat (sqlite).',files:['terminal/src/web/auth.mjs','terminal/src/web/chat.mjs','terminal/src/web/db.mjs']},
+ {c:0,id:'web',g:'t-web',dir:'terminal/src/web',d:'hearth code Web: accounts, sign-in, a user’s folder, plain chat (sqlite).',files:['terminal/src/web/auth.mjs','terminal/src/web/chat.mjs','terminal/src/web/db.mjs']},
  {c:1,id:'morning',g:'t-morning',dir:'terminal/src/morning',d:'The morning brief: gathers repos, commits and CI, renders the day.',files:['terminal/src/morning/gather.mjs','terminal/src/morning/cli.mjs']},
  {c:2,id:'agent',g:'t-agent',dir:'terminal/src/agent',d:'The agent loop: send the conversation, stream the reply, run the tool it asks for (asking first when needed), feed the result back, repeat. Plus prompt, permissions, memory, helpers, MCP.',files:['terminal/src/agent/agent.mjs','terminal/src/agent/prompt.mjs','terminal/src/agent/tools.mjs','terminal/src/agent/permissions.mjs','terminal/src/agent/recall.mjs','terminal/src/agent/helpers.mjs','terminal/src/agent/mcp.mjs']},
  {c:2,id:'flows',g:'t-flows',dir:'terminal/src/flows',d:'Fixed paths for a request: clarify, change test-first, explain, apply a diff; and llm.mjs, the model call they share.',files:['terminal/src/flows/llm.mjs','terminal/src/flows/change.mjs','terminal/src/flows/clarify.mjs']},
@@ -398,14 +398,14 @@ const AC_BAND=[
  {id:'etools',g:'m-tools',dir:'models/evals/tools',d:'bun run test (run-suite), bun run check (secrets, hosts), the test record, shootouts.',files:['models/evals/tools/run-suite.mjs','models/evals/tools/check.mjs','models/evals/record.mjs']},
  {id:'edev',g:'m-dev',dir:'models/evals/dev',d:'One-off experiments against a real model (memory, thinking cap, reranker bake-off).',files:[]},
  {id:'scripts',g:'t-scripts',dir:'terminal/scripts',d:'Demo recorder and previews, pack, codemap, report, UI walk.',files:['terminal/scripts/pack.mjs','terminal/scripts/codemap.mjs']},
- {id:'docs',t:'docs/',d:'Pages about Agentic Coder: reports, diagrams, tests, design rounds, Gemma docs, the code map. Not code; counted in the explorer.',docs:true},
+ {id:'docs',t:'docs/',d:'Pages about hearth code: reports, diagrams, tests, design rounds, Gemma docs, the code map. Not code; counted in the explorer.',docs:true},
  {id:'ci',g:'root',p:'.github/workflows/tests.yml',d:'CI: the tests on each push.',files:['.github/workflows/tests.yml']},
  {id:'agentsmd',g:'root',p:'AGENTS.md · AGENTS-DETAILS.md',d:'The rules for any coding agent working in this repo, and the why behind each.',files:['AGENTS.md','AGENTS-DETAILS.md','README.md']},
 ];
 const AC_ARROWS=[
- ['you','launcher','types coding'],['install','launcher','installs'],['you','macwin','opens'],
+ ['you','launcher','types hearth'],['install','launcher','installs'],['you','macwin','opens'],
  ['launcher','cli','builds + starts'],['macwin','window','webview'],
- ['cli','app',''],['cli','morning','coding morning'],['window','app',''],['web','agent','chat'],
+ ['cli','app',''],['cli','morning','hearth morning'],['window','app',''],['web','agent','chat'],
  ['app','ui',''],['app','agent','your message'],['app','flows','/agents, /loop'],
  ['flows','agent',''],['agent','tools','tool calls'],['rules','agent','read by the model'],
  ['agent','mindex','asks for a model'],['tindex','agent','',true],
@@ -465,7 +465,7 @@ function boxHTML(b){
   return `<div class="box ${b.cls||''}" id="fb-${b.id}" data-box="${b.id}"><div class="bt">${b.g?`<i style="background:${col(b.g)}"></i>`:''}${esc(title)}</div>${path&&path!==title?`<div class="bp">${esc(path)}</div>`:''}<div class="bd">${esc(b.d)}</div>${count?`<div class="bn">${count}</div>`:''}${(b.files||[]).length?`<div class="chips">${b.files.filter(f=>byId[f]).slice(0,4).map(f=>`<span class="chip" data-id="${esc(f)}">${esc(/^(model\.mjs|README\.md)$/.test(short(byId[f]))?f.split('/').slice(-2,-1)[0]:short(byId[f]))}</span>`).join('')}</div>`:''}</div>`;
 }
 const AC_COLH=['1 · Start it','2 · The screen','3 · The agent','4 · The seam','5 · Models','6 · Where the model runs'];
-// Agentic Coder's own chart keeps its six drawn columns (scaled to the page's width); any other folder's columns share the
+// hearth code's own chart keeps its six drawn columns (scaled to the page's width); any other folder's columns share the
 // page's width (fr), so nothing is scaled at all.
 function drawCols(){
   const cols=document.getElementById('cols'), COLH=AC?AC_COLH:AUTO.heads;

@@ -78,7 +78,7 @@ export function panelsHooks(self, own) {
     else if (row.theirs) { if (key.return || ch === ' ') say("This project's hooks follow its file (.agentic/hooks.json); its line above stops them all.", 'dim'); }
     else if (row.check) {
       if (!(key.return || ch === ' ')) return;
-      if (self.agent.busy) { say('Wait for Agentic Coder to finish first.', 'warn'); return; }
+      if (self.agent.busy) { say('Wait for hearth code to finish first.', 'warn'); return; }
       if (self.agent.lean) { say('The lean harness is on, so none of these run: /hooks full brings them back.', 'warn'); return; }
       const r = changeHooks(self.agent.hooks, checkOn({ ...pk, way: 'model' }, row.check) ? 'off' : 'on', row.check.id);
       if (r.changed) { self.agent.hooks = r.on; saveSettings({ hooks: [...r.on] }); }

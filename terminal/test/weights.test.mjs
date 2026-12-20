@@ -21,9 +21,9 @@ test('the pages, the model facts and exact byte ranges come back; bad ranges are
   const s = startWeightsServer({ path, docsDir: null });
   try {
     expect(s.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
-    const hub = await (await fetch(s.url)).text(); for (const t of ['<title>Agentic Coder Hub</title>', 'data-tab="harness"', 'data-tab="structure"', 'data-tab="arena"', 'data-tab="docs"', "fetch('/docs.json')"]) expect(hub).toContain(t);
+    const hub = await (await fetch(s.url)).text(); for (const t of ['<title>hearth code Hub</title>', 'data-tab="harness"', 'data-tab="structure"', 'data-tab="arena"', 'data-tab="docs"', "fetch('/docs.json')"]) expect(hub).toContain(t);
     const page = await fetch(s.url + 'weights'); expect(page.headers.get('content-type')).toContain('text/html'); const html = await page.text();
-    for (const t of ['<title>Agentic Coder Weights</title>', '<meta charset="utf-8">', "fetch('/model.json')", 'id="core"']) expect(html).toContain(t);
+    for (const t of ['<title>hearth code Weights</title>', '<meta charset="utf-8">', "fetch('/model.json')", 'id="core"']) expect(html).toContain(t);
     expect(await (await fetch(s.url + 'model.json')).json()).toEqual({ name: 'stand-in.gguf', size: 1000 });
     const r = await fetch(s.url + 'model', { headers: { Range: 'bytes=250-259' } });
     expect(r.status).toBe(206); expect(r.headers.get('content-range')).toBe('bytes 250-259/1000');
@@ -186,7 +186,7 @@ test('the test record: the page is built in (the Arena shows it), and /tests.jso
   const s = startWeightsServer({ path, docsDir: null, port: 0 });
   try {
     const page = await fetch(s.url + 'tests'); expect(page.headers.get('content-type')).toContain('text/html');
-    const html = await page.text(); for (const t of ['<title>Agentic Coder test record</title>', '<meta charset="utf-8">', "fetch('/tests.json'", '<!--DATA-->', 'id="models"', 'Not model-specific']) expect(html).toContain(t);
+    const html = await page.text(); for (const t of ['<title>hearth code test record</title>', '<meta charset="utf-8">', "fetch('/tests.json'", '<!--DATA-->', 'id="models"', 'Not model-specific']) expect(html).toContain(t);
     expect((await (await fetch(s.url + 'tests.json')).json()).rows).toEqual([]); // nothing recorded yet
     const { recordTest } = await import('../../models/index.mjs');
     recordTest({ kind: 'tasks', name: 'The 28 practice tasks', at: '2026-09-25T21:09:27.000Z', code: 'abc1234', passed: 28, total: 28, secs: 1974 }, { snapshot: false, quiet: true });

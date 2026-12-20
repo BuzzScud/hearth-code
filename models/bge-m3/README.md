@@ -1,11 +1,11 @@
 # BGE-M3
 
-The small model that matches a request to the saved facts of Agentic Coder's memory
+The small model that matches a request to the saved facts of hearth code's memory
 (`terminal/src/agent/recall.mjs`). By BAAI, MIT license; the GGUF file is
-gpustack's (`bge-m3-Q8_0.gguf`, 605 MB). It runs in Agentic Coder's own engine in its
+gpustack's (`bge-m3-Q8_0.gguf`, 605 MB). It runs in hearth code's own engine in its
 embedding mode (`llama-server --embedding --pooling cls`), beside the 27B.
 
-`coding setup` downloads it. Without it the memory still works: facts are then
+`hearth setup` downloads it. Without it the memory still works: facts are then
 matched by their words.
 
 ## Why this one

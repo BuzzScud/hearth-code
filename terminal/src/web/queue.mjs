@@ -1,4 +1,4 @@
-// The line for runs (Agentic Coder Web): at most `perUser` runs of one person at a time and `total`
+// The line for runs (hearth code Web): at most `perUser` runs of one person at a time and `total`
 // at once (the admin's Settings: 1 and 2). Turns go round the people waiting: when a place frees, the
 // next run is the one whose person has the fewest running, then whose last run started longest
 // ago, then the one waiting longest. So nobody's second run starts before everyone else's first.

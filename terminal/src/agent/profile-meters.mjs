@@ -1,7 +1,7 @@
 // What each profile's requests did today (/profiles, 8 Oct 2026, the owner's pick of the full build):
 // how many, the wait before the first word (mostly the wait in line on a busy service), the writing
 // speed, how many went to the backup, and what they cost. Each window keeps one small file a day,
-// profile-meters/<day>/<pid>.json in Agentic Coder's home, as the cost meter does (spend.mjs), so
+// profile-meters/<day>/<pid>.json in hearth code's home, as the cost meter does (spend.mjs), so
 // /profiles and the hub add up every window, the ones closed today too, and no two windows write
 // the same file.
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';

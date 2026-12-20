@@ -1,4 +1,4 @@
-// The app's side of the window (12 Oct 2026: Agentic Coder in its own window). When the window server runs the
+// The app's side of the window (12 Oct 2026: hearth code in its own window). When the window server runs the
 // app (AGENTIC_WINDOW_SOCK names its socket), every redraw of the app's screen also goes to the window as data:
 // the conversation (view.mjs), the turn under way, the prompt as typed, the open menu, a permission question, the
 // mode and the model, and for a panel the window has no view of its own yet, the app's own drawing of it. Only
@@ -171,7 +171,7 @@ export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process
     else if (m.do === 'browser-app' && m.app) self.applyChoice?.('browser-app', String(m.app));
     else if (m.do === 'resume' && m.id) {
       // the app's one gate (app-run.mjs canStartTurn: a reply, a ! command, /agents), which says why itself
-      if (self.canStartTurn ? !self.canStartTurn() : self.agent?.busy) { if (!self.canStartTurn) self.flash?.('Wait for Agentic Coder to finish, or press esc first'); return; }
+      if (self.canStartTurn ? !self.canStartTurn() : self.agent?.busy) { if (!self.canStartTurn) self.flash?.('Wait for hearth code to finish, or press esc first'); return; }
       if (self.holdRef) self.holdRef.current = false;
       // Ask first's yes in the window's own card (a conversation open on the other Mac): taken over, then opened.
       if (m.takeOver) takeOverId(self, m.id); else self.resumeSession?.(m.id);

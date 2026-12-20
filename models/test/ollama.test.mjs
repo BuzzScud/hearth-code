@@ -190,7 +190,7 @@ test('connecting to an Ollama service: its own chat with the model’s context, 
     expect([t.numCtx, t.ctx]).toEqual([131072, 131072]);
     expect(endpointOf(t.url)).toMatchObject({ ollama: true, numCtx: 131072, thinks: false });
     t.stop();
-    // a cold one: the floor is named, so the service loads it at what the agent plans for (coding -p, the bench)
+    // a cold one: the floor is named, so the service loads it at what the agent plans for (hearth -p, the bench)
     const cold = await connectRemote({ ...r, model: 'coder:30b' });
     expect([cold.numCtx, cold.ctx]).toEqual([32768, 32768]);
     expect(endpointOf(cold.url)).toMatchObject({ numCtx: 32768 });

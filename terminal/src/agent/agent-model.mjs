@@ -54,7 +54,7 @@ export class ModelPart {
   // on this Mac. Right after an answer that thought, the conversation goes once as the next message will send it,
   // with a stand-in message and one token to write, so the service has read it by then. The next message stops
   // it if it is still going (what it read stays read). AGENTIC_WARM_NEXT=off turns it off (the tests). noWarmNext: a run
-  // with no next message (coding -p, headless.mjs), where it was a whole read of the conversation as the process ended.
+  // with no next message (hearth -p, headless.mjs), where it was a whole read of the conversation as the process ended.
   // force: read ahead whether or not the answer thought (a tidy between messages on hearth changed the conversation).
   warmNext({ force = false } = {}) {
     if (!endpointOf(this.url)?.ollama || this.isHelper || this.noWarmNext || !this.lastAsk || String(process.env.AGENTIC_WARM_NEXT ?? 'on').toLowerCase() === 'off') return false;
@@ -162,7 +162,7 @@ export class ModelPart {
   }
 
   // Whether the service ends the thinking at a cap of ours (client.mjs thinking_budget_tokens): llama.cpp,
-  // this Mac's server and `coding serve`, does; Ollama, OpenAI-style services and the Claude API take
+  // this Mac's server and `hearth serve`, does; Ollama, OpenAI-style services and the Claude API take
   // none, and there Reply length holds the thinking and the answer (4 Oct 2026: a remote run showed
   // "39 of 64" after the step-down, a cap the service never had).
   capsThinking() {

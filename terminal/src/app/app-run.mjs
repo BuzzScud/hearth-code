@@ -92,7 +92,7 @@ export function runPart(self) {
   const busyNoteFn = () => {
     const a = self.agent;
     const cur = self.S.current;
-    if (a.busy || a.sending || cur.perm || cur.live?.phase === 'working') return 'Wait for Agentic Coder to finish, or press esc first';
+    if (a.busy || a.sending || cur.perm || cur.live?.phase === 'working') return 'Wait for hearth code to finish, or press esc first';
     if (self.agentsRef.current?.running) return 'An /agents run is going: wait for it, or /agents stop';
     return null;
   };
@@ -355,7 +355,7 @@ export function runPart(self) {
         // How often the service read again what it had held in this request, and for how long (agent-model.mjs
         // noteReadAgain), for its end line too: "read again 2× (5 min)".
         const reread = rereadWords(rereads, rereadSecs);
-        if (reason === 'interrupted') { self.push({ type: 'done', reason, text: 'Interrupted · What should Agentic Coder do instead?', secs, at, usd, cached, session, models, reread }); self.setPlaceholder('Tell Agentic Coder what to do instead'); }
+        if (reason === 'interrupted') { self.push({ type: 'done', reason, text: 'Interrupted · What should hearth code do instead?', secs, at, usd, cached, session, models, reread }); self.setPlaceholder('Tell hearth code what to do instead'); }
         else if (reason === 'done') self.push({ type: 'done', reason, past, secs, at, steps, calls, reads, thinkTokens, left, usd, cached, session, models, reread });
         // Esc in the question box after some answers: they went to the model, which waits for you.
         else if (reason === 'declined' && self.agentRef.current?.happened?.answersSent) self.push({ type: 'done', reason, text: 'Stopped after your answers · it waits for your next message', secs, at, left, usd, cached, session, models, reread });
@@ -364,7 +364,7 @@ export function runPart(self) {
         self.pre.current = null;
         // In its own copy: changed files are offered back to the real folder (copies.mjs).
         if (self.copyRef.current && !self.queuedRef.current) setTimeout(() => self.askCopyBack(), 60);
-        if (reason === 'declined') self.setPlaceholder('Tell Agentic Coder what to do instead');
+        if (reason === 'declined') self.setPlaceholder('Tell hearth code what to do instead');
         self.saveNow();
         const q = self.queuedRef.current;
         if (q) { self.queuedRef.current = null; self.setQueued(null); }
@@ -420,7 +420,7 @@ export function runPart(self) {
     // as it is; otherwise the memory size is chosen from what is free now.
     let running = runningServer(self.model);
     // Kept loaded at another size than the one you picked, with no other
-    // window on it: it restarts at yours (before, it kept the old size until coding stop).
+    // window on it: it restarts at yours (before, it kept the old size until hearth stop).
     let freeBefore = 0; // what is free with that copy's memory back (freeWithHandBack)
     if (picked && running?.linger && running.ctx !== picked && !(running.users ?? []).some((p) => p !== process.pid)) {
       freeBefore = freeWithHandBack(self.model, running.ctx, { draft: Boolean(running.draft) });
@@ -460,7 +460,7 @@ export function runPart(self) {
     let up = false;
     srv.on('crash', ({ code, signal }) => {
       if (!up) return;
-      if (srv.restarts >= 3) { self.push({ type: 'note', text: `The model server keeps stopping (code ${code ?? signal}). See ~/.agentic-coder/logs/server.log, then restart Agentic Coder.`, tone: 'error' }); return; }
+      if (srv.restarts >= 3) { self.push({ type: 'note', text: `The model server keeps stopping (code ${code ?? signal}). See ~/.agentic-coder/logs/server.log, then restart hearth code.`, tone: 'error' }); return; }
       self.push({ type: 'note', text: `The model server stopped (code ${code ?? signal}); restarting it.`, tone: 'warn' });
       self.restartRef.current = srv.restart().then(() => { self.push({ type: 'note', text: 'The model server is back.', tone: 'dim' }); }).catch((e) => self.push({ type: 'note', text: e.message, tone: 'error' })).finally(() => { self.restartRef.current = null; });
     });
@@ -476,7 +476,7 @@ export function runPart(self) {
         self.agent.ctx = st.ctx;
         self.setCtx(st.ctx);
         self.agent.syncRules();
-        if (!st.idle) self.push({ type: 'note', text: `Sharing the model with another Agentic Coder window (port ${st.port}); replies wait their turn.`, tone: 'dim' });
+        if (!st.idle) self.push({ type: 'note', text: `Sharing the model with another hearth code window (port ${st.port}); replies wait their turn.`, tone: 'dim' });
       }
     } catch (e) {
       if (stillOn()) {
@@ -556,13 +556,13 @@ export function runPart(self) {
   // /stop: the model is unloaded and its memory given back. A reply under way stops first; a load
   // under way is called off. Another window on the same copy keeps it: this window only lets go.
   const stopModel = async () => {
-    if (self.opts.url) { self.push({ type: 'note', text: `This window uses the model server at ${self.opts.url} (--url). Agentic Coder did not start it, so /stop leaves it running.`, tone: 'dim' }); return; }
+    if (self.opts.url) { self.push({ type: 'note', text: `This window uses the model server at ${self.opts.url} (--url). hearth code did not start it, so /stop leaves it running.`, tone: 'dim' }); return; }
     if (self.remoteRef.current.on) { self.push({ type: 'note', text: 'On the remote model: nothing is loaded on this Mac. /remote off goes back to the model on this Mac.', tone: 'dim' }); return; }
     const srv = self.serverRef.current;
     const b = self.battleRef.current;
     const wasOn = self.wantRef.current || Boolean(srv?.port);
     if (!wasOn) {
-      // Nothing loaded here; a copy an earlier window left loaded is freed (as `coding stop` does).
+      // Nothing loaded here; a copy an earlier window left loaded is freed (as `hearth stop` does).
       const r = stopIdleServers();
       self.push({ type: 'note', text: r.stopped.length ? `The model was off here; freed the copy an earlier window had left loaded (port ${r.stopped.map((e) => e.port).join(', ')}).` : 'The model is already off. /start loads it.', tone: 'dim' });
       return;
@@ -595,7 +595,7 @@ export function runPart(self) {
     await done.catch(() => {});
     const freed = Math.max(0, availableBytes() - before);
     self.push({ type: 'note', text: others
-      ? `This window let go of ${self.model.name}. Another Agentic Coder window still uses it, so it stays loaded until that one quits or types /stop.`
+      ? `This window let go of ${self.model.name}. Another hearth code window still uses it, so it stays loaded until that one quits or types /stop.`
       : `${self.model.name} is unloaded${freed > 5e8 ? `: ${(freed / 1e9).toFixed(1)} GB back to the Mac` : ''}. /start loads it again.`, tone: 'dim' });
   };
   // /start: the model on this Mac loads (the window opens with it off, unless /autostart is on).
@@ -750,29 +750,29 @@ export function runPart(self) {
     } finally { self.exit(); }
   };
 
-  // /update: Agentic Coder starts again on the new code (the launcher builds GitHub's main) and
+  // /update: hearth code starts again on the new code (the launcher builds GitHub's main) and
   // picks this conversation back up; the model stays loaded in between. Run from the source
   // (bun run start), an update only on GitHub is brought into the repo's main first, if git can
   // do that without touching anything uncommitted.
   const updateNowFn = async () => {
     const w = self.updateRef.current;
-    if (!w?.repo) { self.push({ type: 'note', text: 'Updates are looked for when Agentic Coder runs from its repo (the coding command); AGENTIC_NO_UPDATE=1 turns them off.', tone: 'dim' }); return; }
-    if (self.S.current.live.phase === 'working' || self.S.current.perm) { self.push({ type: 'note', text: 'Agentic Coder is busy. Let it finish (or press esc), then /update.', tone: 'warn' }); return; }
+    if (!w?.repo) { self.push({ type: 'note', text: 'Updates are looked for when hearth code runs from its repo (the hearth command); AGENTIC_NO_UPDATE=1 turns them off.', tone: 'dim' }); return; }
+    if (self.S.current.live.phase === 'working' || self.S.current.perm) { self.push({ type: 'note', text: 'hearth code is busy. Let it finish (or press esc), then /update.', tone: 'warn' }); return; }
     const u = await w.check();
     const built = process.env.AGENTIC_BUILT_COMMIT;
     if (!u && built) {
       // Main, always: what the folder has and main does not is not in any restart (update.mjs notOnMain).
       const mine = await notOnMain(w.repo).catch(() => []);
       const own = !mine.length ? '' : ` ${mine.length === 1 ? `${mine[0]} is changed in the folder and is` : `${mine.length} files of the app are changed in the folder and are`} not on main yet: push, then /update.`;
-      self.push({ type: 'note', text: `Agentic Coder is up to date: it runs GitHub's main (${built.slice(0, 7)}).${own}`, tone: 'dim' });
+      self.push({ type: 'note', text: `hearth code is up to date: it runs GitHub's main (${built.slice(0, 7)}).${own}`, tone: 'dim' });
       return;
     }
-    if (!u) { self.push({ type: 'note', text: 'Agentic Coder is up to date: no new code on main since this window started.', tone: 'dim' }); return; }
+    if (!u) { self.push({ type: 'note', text: 'hearth code is up to date: no new code on main since this window started.', tone: 'dim' }); return; }
     if (u.kind === 'pull') {
       const r = await bringIn(w.repo);
       if (!r.ok) { self.push({ type: 'note', text: `Could not bring the update in: ${r.why}. Pull it into the repo yourself, then /update.`, tone: 'warn' }); return; }
     }
-    if (!canRestart()) { self.push({ type: 'note', text: `The update is ${u.kind === 'pull' ? 'in the repo now' : 'on main'}. This window was not started by the coding command, so quit and start it again to use it.`, tone: 'warn' }); return; }
+    if (!canRestart()) { self.push({ type: 'note', text: `The update is ${u.kind === 'pull' ? 'in the repo now' : 'on main'}. This window was not started by the hearth command, so quit and start it again to use it.`, tone: 'warn' }); return; }
     // Leaving now: once, and no keys meanwhile (as quitFn).
     if (self.quittingRef.current) return;
     self.quittingRef.current = true;
@@ -898,7 +898,7 @@ export function runPart(self) {
         [`${ok(size === self.model.bytes)} model file`, size ? `${(size / 1e9).toFixed(2)} GB · ${short(file)}` : `missing: download ${self.model.url}`],
         // Off is fine (it waits for /start), so it is not marked as a fault.
         self.modelOffNow() ? ['· server running', 'no: the model is off · /start loads it'] : [`${ok(!!self.agent.url && !self.starting)} server running`, self.serverRef.current?.port ? `port ${self.serverRef.current.port}, context ${Math.round(self.agent.ctx / 1024)}k` : self.opts.url ? self.opts.url : 'not running'],
-        [`${ok(true)} vision`, !self.model.vision ? `${self.model.name} cannot look at pictures` : self.agent.canSee ? 'on: it can look at pictures in this window' : existsSync(visionPath(self.model)) ? 'off: turns on when you attach a picture' : `not downloaded: attaching a picture offers it (${(self.model.vision.bytes / 1e9).toFixed(2)} GB), or coding setup`],
+        [`${ok(true)} vision`, !self.model.vision ? `${self.model.name} cannot look at pictures` : self.agent.canSee ? 'on: it can look at pictures in this window' : existsSync(visionPath(self.model)) ? 'off: turns on when you attach a picture' : `not downloaded: attaching a picture offers it (${(self.model.vision.bytes / 1e9).toFixed(2)} GB), or hearth setup`],
         [`${ok(avail > needBytes(self.model, 16384))} free memory`, `${(avail / 1e9).toFixed(1)} GB (32k needs ${(needBytes(self.model, 32768) / 1e9).toFixed(1)} GB, 16k ${(needBytes(self.model, 16384) / 1e9).toFixed(1)} GB)`],
         [`${ok(disk === null || disk > 2)} disk space`, disk === null ? 'unknown' : `${disk.toFixed(1)} GB free`],
         [`${ok(true)} terminal`, `${process.env.TERM_PROGRAM ?? 'unknown'} · ${process.env.COLORTERM === 'truecolor' ? 'true colour' : '256 colours'} · ${self.columns}×${self.rows}`],

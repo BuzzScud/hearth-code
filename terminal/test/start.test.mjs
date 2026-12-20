@@ -54,7 +54,7 @@ test('the Launcher: the greeting, the name in block letters, the model, this fol
   expect(tall.findIndex((l) => l.includes('▄▄            ▄▄'))).toBeLessThan(tall.findIndex((l) => l.includes('Welcome back!')));
   expect(text).not.toContain('▄▄            ▄▄');
   const narrow = draw(h(StartPage, { start: { ...START, room: 12 }, width: 80 }), 80).join('\n');
-  expect(narrow).toContain('Agentic Coder v');
+  expect(narrow).toContain('hearth code v');
   expect(narrow).not.toContain(blockWord('AGENTIC')[0]);
 });
 
@@ -259,8 +259,8 @@ test('the safety check in the same columns: nothing read, the question, the answ
 const conv = (title, hrs) => ({ id: title, title, updated: at(hrs) });
 const FOLDERS = [
   { shown: '~', what: 'your home folder', good: 'general questions, Desktop files', convs: 8, last: at(1), trusted: true,
-    recent: [conv('Billing or invoice snapshot', 1), conv('Billing or invoice snapshot', 2), conv('(Agentic Coder restarted on the code you changed)', 3), conv('Launch or event countdown card', 30)] },
-  { shown: '~/agentic-coder', what: 'Agentic Coder', good: 'its code, tests and docs', convs: 0, last: null, trusted: false, recent: [] },
+    recent: [conv('Billing or invoice snapshot', 1), conv('Billing or invoice snapshot', 2), conv('(hearth code restarted on the code you changed)', 3), conv('Launch or event countdown card', 30)] },
+  { shown: '~/agentic-coder', what: 'hearth code', good: 'its code, tests and docs', convs: 0, last: null, trusted: false, recent: [] },
 ];
 // "2 · Doors" (9 Oct 2026, the owner's pick of three): the folders side by side under the bot, each with its last
 // conversations, in the middle of the window's height.
@@ -270,7 +270,7 @@ test('where to start: the two folders side by side, each with what it is and its
     const text = lines.join('\n');
     expect(lines.length).toBeLessThanOrEqual(rows);
     for (const l of lines) expect([...l].length).toBeLessThanOrEqual(w);
-    for (const s of ['Where should it work?', '~/agentic-coder', 'your home folder', 'Agentic Coder', '8 conversations', 'no conversations yet', '✓ trusted', '! safety check next', '↵ starts in ~', 'esc exit']) expect(text).toContain(s);
+    for (const s of ['Where should it work?', '~/agentic-coder', 'your home folder', 'hearth code', '8 conversations', 'no conversations yet', '✓ trusted', '! safety check next', '↵ starts in ~', 'esc exit']) expect(text).toContain(s);
     expect(text).toMatch(/❯ 1/);
     expect(text).not.toMatch(/❯ 2/);
   }
@@ -281,7 +281,7 @@ test('where to start: the two folders side by side, each with what it is and its
   expect(text).toContain('so it asks which one first');
   expect(text).toContain('▄'); // the bot
   expect(text.match(/Billing or invoice snapshot/g)).toHaveLength(1);
-  expect(text).not.toContain('Agentic Coder restarted');
+  expect(text).not.toContain('hearth code restarted');
   expect(text).toContain('Launch or event countdown card');
   expect(text).toMatch(/❯ 2/);
   expect(text).toContain('↵ starts in ~/agentic-coder');
@@ -307,19 +307,19 @@ test('a folder\'s door says what the app already knows: its conversations, the l
   expect(folderFacts({ path: '/h/x', shown: '~/x' }, { sessions, trusted })).toEqual({ path: '/h/x', shown: '~/x', convs: 0, last: null, recent: [], trusted: false });
 });
 
-test('where to start is asked only in the home folder, with Agentic Coder\'s folder found; not elsewhere, and not when continuing', () => {
+test('where to start is asked only in the home folder, with hearth code\'s folder found; not elsewhere, and not when continuing', () => {
   const base = mkdtempSync(join(tmpdir(), 'agentic-start-folder-')); // under a link on macOS (/var is /private/var)
   const home = join(base, 'home'), repo = join(home, 'agentic-coder'), other = join(home, 'project');
   mkdirSync(repo, { recursive: true });
   mkdirSync(other);
   // A Terminal's folder is the real path: still the home folder, offered as spelled so it shows under ~.
   const offered = startFolders({ cwd: realpathSync(home) }, { home, repo });
-  expect(offered.map(folderOption)).toEqual(['~ · your home folder', '~/agentic-coder · Agentic Coder']);
+  expect(offered.map(folderOption)).toEqual(['~ · your home folder', '~/agentic-coder · hearth code']);
   expect(offered.map((f) => f.path)).toEqual([home, repo]);
   for (const o of [{ cwd: other }, { cwd: repo }, { cwd: home, continueLast: true }, { cwd: home, resumeId: 'abc' }, { cwd: home, folder: true }]) expect(startFolders(o, { home, repo })).toBe(null);
   expect(startFolders({ cwd: home }, { home, repo: null })).toBe(null); // no repo found: nothing to pick between
   expect(startFolders({ cwd: home }, { home, repo: home })).toBe(null);
-  expect(startFolders({ cwd: home }, { home, repo: '/opt/agentic-coder' }).map(folderOption)[1]).toBe('/opt/agentic-coder · Agentic Coder');
+  expect(startFolders({ cwd: home }, { home, repo: '/opt/agentic-coder' }).map(folderOption)[1]).toBe('/opt/agentic-coder · hearth code');
 });
 
 test('where to start is picked by itself: the last folder worked in when it is still a folder, else the first offered (home)', () => {
@@ -349,7 +349,7 @@ test('settings.json "startFolder" (~/Desktop) is where coding starts, wherever i
   expect(startFolders({ cwd: startFolderOf({ startFolder: '~/Desktop' }, { home, cwd: home }) }, { home, repo: join(home, 'agentic-coder') })).toBe(null);
 });
 
-test('"startFolder" never moves coding -p (a loop\'s run, a script) nor the window\'s own copy: they work where they were started', async () => {
+test('"startFolder" never moves hearth -p (a loop\'s run, a script) nor the window\'s own copy: they work where they were started', async () => {
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-start-at-p-')));
   const home = join(base, 'home'), desk = join(base, 'Desktop'), project = join(base, 'project');
   for (const d of [home, desk, project]) mkdirSync(d, { recursive: true });
@@ -484,7 +484,7 @@ test('the page keeps to the rows it is given: never more, nothing past the edge,
 
 test('the full page: numbered conversations, background sessions, the app\'s newest change, the tip', () => {
   const text = draw(h(StartPage, { start: { ...MANY, room: 49 }, width: 152 }), 152).join('\n');
-  for (const s of [' 1  1h ago   Fix bug number 0 in the cart', 'click one, or /resume 2', '/resume lists all 30', 'Running in the background', 'coding attach <name>', 'home-1',
+  for (const s of [' 1  1h ago   Fix bug number 0 in the cart', 'click one, or /resume 2', '/resume lists all 30', 'Running in the background', 'hearth attach <name>', 'home-1',
     'New in the app', 'Steer a loop while it runs', 'Tip  /init writes an AGENTS.md']) expect(text).toContain(s);
   expect(text).not.toContain('feat(loops)'); // a change by its headline
   expect(text).not.toContain('[skip ci]');
@@ -495,7 +495,7 @@ test('the full page: numbered conversations, background sessions, the app\'s new
 test('a small window: the title, the model, the conversations, the keys', () => {
   const lines = draw(h(StartPage, { start: { ...MANY, room: 9 }, width: 80 }), 80);
   expect(lines).toHaveLength(9);
-  expect(lines[0]).toMatch(/^── Agentic Coder/);
+  expect(lines[0]).toMatch(/^── hearth code/);
   expect(lines[1]).toContain('Qwen3.5 9B  ● ready');
   expect(lines[2]).toMatch(/^Recent activity\s+click one, or \/resume 2$/);
   expect(lines[3]).toMatch(/^ 1 {2}1h ago/);

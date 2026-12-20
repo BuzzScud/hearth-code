@@ -22,7 +22,7 @@ test('the run before: the newest finished one on the same model, never a stopped
   expect(previousRun(out, now, 'door-check-')).toBe(null);
 });
 
-test('the command line, a run folder\'s name, and the steps coding -p printed', () => {
+test('the command line, a run folder\'s name, and the steps hearth -p printed', () => {
   const { opt, has } = options(['--model', 'qwen', '--no-record']);
   expect([opt('model', 'x'), opt('out', 'dflt'), has('no-record'), has('rebuild')]).toEqual(['qwen', 'dflt', true, false]);
   expect(stampOf(new Date(2026, 9, 3, 9, 5))).toBe('2026-10-03-0905');

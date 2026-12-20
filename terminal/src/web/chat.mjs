@@ -1,12 +1,12 @@
-// The plain chat (Agentic Coder Web): one of your AI's models with the calculator as its tools,
+// The plain chat (hearth code Web): one of your AI's models with the calculator as its tools,
 // through the gateway (so it waits its turn, moves to the stand-in, and counts). The AI-server copy
-// has only this; on the Mac copy a message starts an Agentic Coder run instead (runner.mjs), and the
+// has only this; on the Mac copy a message starts a hearth code run instead (runner.mjs), and the
 // API's POST /api/v1/chat is this on either. Events, one at a time to `say`:
 //   { t: 'status', text } · { t: 'text', delta } · { t: 'tool', name, args, out? } · { t: 'note', text }
 //   { t: 'stats', tokens, secs } · { t: 'done', secs, text } · { t: 'error', text }
 import { CALC_TOOLS, runCalcTool } from '../tools/calculator.mjs';
 
-const SYSTEM = "You are Agentic Coder's chat. For any arithmetic or formula, call the calculate tool instead of working it out yourself, then answer in plain words. Use the formulas tool to look up the user's saved formulas.";
+const SYSTEM = "You are hearth code's chat. For any arithmetic or formula, call the calculate tool instead of working it out yourself, then answer in plain words. Use the formulas tool to look up the user's saved formulas.";
 const ROUNDS = 6;
 // Thinking: off for a short chat on the models that think by default; gpt-oss takes a level.
 const thinkFor = (model) => (/gpt-?oss/i.test(model) ? 'low' : /qwen3|deepseek-r1|laguna/i.test(model) ? false : undefined);

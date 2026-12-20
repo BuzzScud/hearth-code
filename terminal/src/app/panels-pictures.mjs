@@ -14,7 +14,7 @@ export function panelsPictures(self, own) {
     if (self.model.remote && self.agent.helperUse?.('pictures')) return false;
     // hearth's door reads pictures itself (abilities readsPictures); the message goes now, picture and all.
     if (self.model.remote && endpointOf(self.agent.url)?.hearth) return false;
-    if (self.model.remote) { self.push({ type: 'note', text: `The remote model (${remoteLabel(self.settings.remote)}) cannot look at pictures${self.model.remote.kind === 'llama' ? ': its coding serve has no vision add-on (coding setup there gets it)' : ''}. The message goes with a line saying so.`, tone: 'warn' }); return false; }
+    if (self.model.remote) { self.push({ type: 'note', text: `The remote model (${remoteLabel(self.settings.remote)}) cannot look at pictures${self.model.remote.kind === 'llama' ? ': its hearth serve has no vision add-on (hearth setup there gets it)' : ''}. The message goes with a line saying so.`, tone: 'warn' }); return false; }
     if (self.opts.url) { self.push({ type: 'note', text: 'The model server given with --url is not looking at pictures (start it with its --mmproj file). The message goes with a line saying so.', tone: 'warn' }); return false; }
     if (!self.model.vision) {
       // Another model on this Mac can: you are asked whether it takes this message.

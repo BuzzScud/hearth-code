@@ -82,7 +82,7 @@ test('on the door as it is: hearth thinks and takes tools whatever it says, work
     // Named for one server ("hearth@poseidon") it is hearth all the same: its levels, Medium, thinking on.
     const at = remoteModel({ ...hearthRemote(d.base), model: 'hearth@poseidon' }, { ...c.info, model: 'hearth@poseidon', ollama: { ...c.info.ollama, id: 'hearth@poseidon' } });
     expect([at.thinkingEffort, at.thinkingLevels.map((l) => l.id), at.thinkingDefault]).toEqual(['medium', ['off', 'low', 'medium', 'high'], true]);
-    // coding -p uses thinkingLevel then Boolean(lv.effort): a completion-only door, or ollama left unpatched,
+    // hearth -p uses thinkingLevel then Boolean(lv.effort): a completion-only door, or ollama left unpatched,
     // still thinks at Medium (the after run of 20 Nov 2026 sent think: false on every step).
     const pick = (m) => { const lv = thinkingLevel(m, m.thinkingDefault ?? true, m.thinkingEffort); return [Boolean(lv.effort), lv.id, lv.effort]; };
     expect(pick(model)).toEqual([true, 'medium', 'medium']);

@@ -1,6 +1,6 @@
-// /machines and `coding machines` (19 Dec 2026, the owner's pick "1 · Full": the Remote tool and "a /machines panel"):
+// /machines and `hearth machines` (19 Dec 2026, the owner's pick "1 · Full": the Remote tool and "a /machines panel"):
 // every machine the Remote tool can reach, each with what Tailscale says of it, whether ssh gets in and how fast, its door
-// and the Agentic Coder it runs (a task goes through the door), and its nicknames. `/machines name m2 server-1` gives one a
+// and the hearth code it runs (a task goes through the door), and its nicknames. `/machines name m2 server-1` gives one a
 // nickname the tools know it by (Remote {"machine": "m2"}); `/machines name m2` takes it away.
 import { listMachines, sshCheck, machineLabel, resolveMachine, nicknames, validNick } from '../tools/machines.mjs';
 import { saveSettings } from './store.mjs';
@@ -28,7 +28,7 @@ export async function machinesRows({ list = null, check = sshCheck, version = ma
     const where = [m.os, m.address].filter(Boolean).join(' · ');
     if (m.self) {
       const d = door();
-      rows.push({ mark: '·', what, text: `${where}${where ? ' · ' : ''}door ${d.on ? (d.running ? `on (port ${d.port ?? 7790})` : 'on, not running (coding door start)') : 'off (coding door on lets your other Macs hand it tasks)'}` });
+      rows.push({ mark: '·', what, text: `${where}${where ? ' · ' : ''}door ${d.on ? (d.running ? `on (port ${d.port ?? 7790})` : 'on, not running (hearth door start)') : 'off (hearth door on lets your other Macs hand it tasks)'}` });
       continue;
     }
     if (m.online === false) { rows.push({ mark: '!', what, text: `${where}${where ? ' · ' : ''}offline on Tailscale${m.lastSeen ? `, last seen ${m.lastSeen}` : ''}` }); continue; }

@@ -35,7 +35,7 @@ export function netAllowed(host, list) {
   return list.some((a) => h === a || h.endsWith(`.${a}`));
 }
 
-const refuse = (host) => `Agentic Coder's sandbox lets commands reach only the sites on its list; ${host} is not on it. Ask the user to add it (/permissions net add ${host}).`;
+const refuse = (host) => `hearth code's sandbox lets commands reach only the sites on its list; ${host} is not on it. Ask the user to add it (/permissions net add ${host}).`;
 
 // Starts the proxy. → { port, close }. list(): the list at each request.
 export function startNetProxy({ list = () => netAllowList() } = {}) {

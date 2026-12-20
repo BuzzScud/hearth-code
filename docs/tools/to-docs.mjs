@@ -1,4 +1,4 @@
-// Every finished Agentic Coder page (report, preview, diagram, test page) is
+// Every finished hearth code page (report, preview, diagram, test page) is
 // saved into this repo's docs/ folder, in one of its page groups: the pages'
 // one home since 30 Sep 2026 (before that they were saved into "cli docs"
 // beside it and copied here). docs/ is on GitHub, which is public, so git
@@ -38,7 +38,7 @@ export const DOCS_DIR = process.env.AGENTIC_DOCS ?? join(mainFolder(), 'docs');
 export const PRIVATE_DIR = join(DOCS_DIR, PRIVATE);
 
 // What in a published page would point at this Mac's owner: the home folder's
-// path (/Users/<name>/…), or the same path as Agentic Coder writes it into a
+// path (/Users/<name>/…), or the same path as hearth code writes it into a
 // folder name (Users-<name>-…, the sessions folder). [] when there is none.
 export function ownerMarks(text, home = homedir()) {
   const marks = [];

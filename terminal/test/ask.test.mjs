@@ -172,7 +172,7 @@ test('without a screen, the answers hook replies and every question is recorded'
   await Promise.all([fake.close(), fake2.close(), fake3.close()]);
 });
 
-test('coding -p follows /effort\'s Search rows: the saved retriever is used, Embedder Off leaves every search to words', async () => {
+test('hearth -p follows /effort\'s Search rows: the saved retriever is used, Embedder Off leaves every search to words', async () => {
   const { defaultLimits } = await import('../src/app/limits.mjs');
   const model = MODELS[DEFAULT_MODEL];
   const fake = await startFakeServer([{ text: 'Hello.' }]);

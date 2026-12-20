@@ -141,13 +141,13 @@ export function checkReport(report, cwd) {
 // What goes under the report for the conversation: the lines, read just now, and what could not be confirmed.
 export function proofBlock({ proof, problems }) {
   const parts = [];
-  if (proof.length) parts.push(`The lines it cites, read from the files by Agentic Coder just now:\n${proof.map((p) => `  ${p}`).join('\n')}`);
+  if (proof.length) parts.push(`The lines it cites, read from the files by hearth code just now:\n${proof.map((p) => `  ${p}`).join('\n')}`);
   if (problems.length) parts.push(`Not confirmed by the files: ${problems.join('; ')}.`);
   return parts.join('\n\n');
 }
 
 // Sent to the helper once when its report names what the files do not have.
-export const recheckNote = (problems) => `Agentic Coder checked your report against the files: ${problems.join('; ')}. Look again with your tools and send the report again, with file:line for each thing you name.`;
+export const recheckNote = (problems) => `hearth code checked your report against the files: ${problems.join('; ')}. Look again with your tools and send the report again, with file:line for each thing you name.`;
 
 // A review finding that says something is missing, checked against the file it names (20 Dec 2026: the second
 // opinion on a change reported three "missing import/export" findings, all false — it reads the diff, not the

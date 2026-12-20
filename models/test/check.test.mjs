@@ -24,10 +24,10 @@ test('real-looking keys are found, each with its line; the finding never shows t
   expect(what(['-----BEGIN RSA PRIV', 'ATE KEY-----\n', real, real].join(''))).toEqual(['a private key']);
   expect(what(['PROJECT', 'X_API_KEY=1'].join(''))).toEqual(['a broker setting']);
   expect(what(['pass', `word: "${real}"`].join(''))).toEqual(['a password or key written out']);
-  // Agentic Coder's own keys, made as the app makes them (door.mjs, serve.mjs, web/auth.mjs)
+  // hearth code's own keys, made as the app makes them (door.mjs, serve.mjs, web/auth.mjs)
   const b64 = randomBytes(24).toString('base64url');
   const letters = (n) => Array.from(randomBytes(n), (x) => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'[x % 57]).join('');
-  for (const key of [['ac', 'd-', b64], ['a', 'c-', b64], ['ac', 'w_', letters(32)], ['ac', 'r_', letters(40)]].map((p) => p.join(''))) expect([key.slice(0, 4), what(`const k = "${key}";`)]).toEqual([key.slice(0, 4), ['an Agentic Coder key']]);
+  for (const key of [['ac', 'd-', b64], ['a', 'c-', b64], ['ac', 'w_', letters(32)], ['ac', 'r_', letters(40)]].map((p) => p.join(''))) expect([key.slice(0, 4), what(`const k = "${key}";`)]).toEqual([key.slice(0, 4), ['a hearth code key']]);
   // a word that only starts the same, a cookie's name (acw_ and a copy's 10-letter id) and a made-up one are not
   expect(what(`an ac-${'adapter'}-holder · ${['ac', 'w_'].join('')}${letters(10)} · ${['ac', 'd-'].join('')}${'abcdefghijklmnopqrstuvwxyz012345'}`)).toEqual([]);
 });

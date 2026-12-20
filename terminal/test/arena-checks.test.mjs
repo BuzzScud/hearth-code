@@ -1,5 +1,5 @@
 // The Arena's Look first check and Tool habits check end to end (models/evals/tools/look-check.mjs,
-// habits-check.mjs): each runner through the real `coding -p`, on a scripted stand-in model (--url),
+// habits-check.mjs): each runner through the real `hearth -p`, on a scripted stand-in model (--url),
 // without a line in the test record or a page (--no-record). The real-model runs are the owner's,
 // from ▶ Run a test.
 import { test, expect } from 'bun:test';
@@ -92,7 +92,7 @@ test('the Agents check: 6 runs, each task as a plain request and through /agents
   } finally { await fake.close(); }
 }, 300_000);
 
-// The MCP check (mcp-check.mjs): 9 checks on two stand-in MCP servers, through the real `coding -p`
+// The MCP check (mcp-check.mjs): 9 checks on two stand-in MCP servers, through the real `hearth -p`
 // and the real window. The stand-in model here uses the right tool for each request, so the check's
 // own machinery is what is tested: the servers start from the throwaway home's mcp.json, the calls
 // are read from the servers' own log, "nobody to say yes" really runs nothing, a server that stops

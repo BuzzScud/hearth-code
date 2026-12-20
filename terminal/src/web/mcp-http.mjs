@@ -1,6 +1,6 @@
-// The tools server (Agentic Coder Web): the calculator's tools as an MCP server over HTTP, one
+// The tools server (hearth code Web): the calculator's tools as an MCP server over HTTP, one
 // JSON-RPC message a POST, answered as JSON (MCP's streamable HTTP, with no stream of its own).
-//   /mcp            for API keys: Agentic Coder ("url" + "auth": "key"), Claude Code, any MCP app
+//   /mcp            for API keys: hearth code ("url" + "auth": "key"), Claude Code, any MCP app
 //   /mcp/run/<tok>  for this server's own runs (their mcp.json names it; loopback only)
 import { CALC_TOOLS, runCalcTool } from '../tools/calculator.mjs';
 

@@ -56,7 +56,7 @@ test('the step: the memory, git (branch, changed files, the last commits) and th
   const r = openingRead(repo, { memory: { home }, home });
   expect(r.args.description).toBe('Reading all memory files');
   expect(r.args.command).toContain('git log --oneline');
-  expect(r.body).toStartWith('Agentic Coder read these for you before your first step');
+  expect(r.body).toStartWith('hearth code read these for you before your first step');
   expect(r.body).toContain('a long sentence that would be cut in the short lines of the prompt is here whole.');
   expect(r.body).toContain('Git: branch main, 1 changed file (not committed)\n M src/cart.mjs');
   expect(r.body).toContain(`The last ${OPENING_COMMITS} commits:`);
@@ -101,7 +101,7 @@ test('the agent: once a conversation on the remote set, as a List step it did no
     expect(asked.some((m) => m.tool_calls?.some((c) => c.function.name === 'Bash'))).toBe(false);
     const result = asked[asked.indexOf(call) + 1];
     expect(result.role).toBe('tool');
-    expect(result.content).toStartWith('Agentic Coder read these for you before your first step');
+    expect(result.content).toStartWith('hearth code read these for you before your first step');
     expect(result.content).toContain('The tests run with node --test from the repo top.');
     expect(asked.indexOf(call)).toBeGreaterThan(asked.findIndex((m) => m.role === 'user')); // after the request, before any step of its own
     expect(events[0]).toMatchObject({ name: 'List', label: 'Reading all memory files', given: true, view: { kind: 'opening' } });
@@ -138,7 +138,7 @@ test('/compact on a short remote chat makes no call to the service; a longer one
     await a.send('say hello again');
     await a.compact();
     expect(summaries()).toHaveLength(1);
-    expect(summaries()[0].messages[1].content.split('Agentic Coder read these for you').length - 1).toBe(1);
+    expect(summaries()[0].messages[1].content.split('hearth code read these for you').length - 1).toBe(1);
     expect(a.messages.some((m) => m.opening)).toBe(false); // the summary took it away…
     await a.send('and now?');
     expect(a.messages.filter((m) => m.opening)).toHaveLength(1); // …and it came back once
@@ -146,7 +146,7 @@ test('/compact on a short remote chat makes no call to the service; a longer one
 });
 
 // What the opening read sends of the memory (3 Oct 2026, the fix plan's Part 4): facts about you go in
-// full only to your own other computer (coding serve at a private address or over SSH); any other
+// full only to your own other computer (hearth serve at a private address or over SSH); any other
 // service gets the project's facts in full and none about you. settings.json "memoryToRemote":
 // mine (the default) · all · none. Each is checked on a pretend service that keeps what it was sent.
 const service = (r) => ({ ...local, remote: remoteModel({ use: true, port: null, connect: 'http', model: 'big-coder', context: 0, key: false, keyEnd: '', ...r }).remote });
@@ -179,12 +179,12 @@ test('an Ollama service, even on the home network, gets the project\'s facts in 
   // Of its 3 facts about you, the 2 rules a new memory starts with are in the instructions' Memory lines
   // (4 Oct 2026: the label said all of them stayed); the one other stays on this Mac.
   expect(r.label).toBe("Reading the project's memory");
-  // A public address is not yours either, even running coding serve; nor is the Claude API.
+  // A public address is not yours either, even running hearth serve; nor is the Claude API.
   expect(service({ source: 'machine', kind: 'llama', address: 'gpu.example.com' }).remote.mine).toBe(false);
   expect(service({ source: 'claude', kind: 'claude', connect: 'https', address: '' }).remote.mine).toBe(false);
 });
 
-test('your own other computer (coding serve at a private address, Tailscale or over SSH) gets the memory whole', async () => {
+test('your own other computer (hearth serve at a private address, Tailscale or over SSH) gets the memory whole', async () => {
   const mine = service({ source: 'machine', kind: 'llama', address: '127.0.0.1:8080' });
   expect(mine.remote.mine).toBe(true);
   expect(service({ source: 'machine', kind: 'llama', address: '100.101.102.103' }).remote.mine).toBe(true);

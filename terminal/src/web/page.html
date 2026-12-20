@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Agentic Coder</title>
+<title>hearth code</title>
 <style>
 :root {
   --page: #f9f9f7; --surface: #fcfcfb; --panel: #f3f3f0; --line: #e3e2dc;
@@ -269,7 +269,7 @@ body { grid-template-rows: minmax(0, 1fr); }
 <!-- Sign in -->
 <section id="s-signin" class="gate" hidden>
   <form class="card" id="signin-form" autocomplete="on">
-    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--accent)"/><path d="M10 12l5 4-5 4M17 21h6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Agentic Coder</div>
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--accent)"/><path d="M10 12l5 4-5 4M17 21h6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>hearth code</div>
     <h2>Sign in</h2>
     <p class="sub">Your chats, your folder and your own API keys.</p>
     <span class="addr" id="signin-addr"></span>
@@ -284,7 +284,7 @@ body { grid-template-rows: minmax(0, 1fr); }
 <!-- Invite, the first account, a password reset -->
 <section id="s-link" class="gate" hidden>
   <form class="card" id="link-form" autocomplete="on">
-    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--accent)"/><path d="M10 12l5 4-5 4M17 21h6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Agentic Coder</div>
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--accent)"/><path d="M10 12l5 4-5 4M17 21h6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>hearth code</div>
     <h2 id="link-title">You're invited</h2>
     <p class="sub" id="link-sub"></p>
     <div class="notice" id="link-notice"><b>Good to know:</b> the admin can open your chats and files. Your password and API keys stay yours.</div>
@@ -299,7 +299,7 @@ body { grid-template-rows: minmax(0, 1fr); }
 <!-- The app -->
 <section id="s-app" class="app" hidden>
   <div class="top">
-    <div class="brand" style="font-size:14px"><svg viewBox="0 0 32 32" aria-hidden="true" style="width:22px;height:22px"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--accent)"/><path d="M10 12l5 4-5 4M17 21h6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="bname">Agentic Coder</span></div>
+    <div class="brand" style="font-size:14px"><svg viewBox="0 0 32 32" aria-hidden="true" style="width:22px;height:22px"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--accent)"/><path d="M10 12l5 4-5 4M17 21h6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="bname">hearth code</span></div>
     <span class="addr" id="top-addr"></span>
     <span class="sp"></span>
     <div class="health" id="health"></div>
@@ -484,7 +484,7 @@ async function openLink(kind, token, me) {
     try { info = await api(`/api/invite/${token}`); } catch (e) { $('#link-title').textContent = 'This link does not work'; $('#link-sub').textContent = e.message; $('#link-form').querySelectorAll('label, button, #link-notice').forEach((x) => { x.hidden = true; }); return; }
     const first = me.setup;
     $('#link-title').textContent = first ? 'Make the first admin' : "You're invited";
-    $('#link-sub').innerHTML = first ? 'Nobody has an account yet. This account will be the admin: it makes invites for everyone else.' : `<b>${esc(info.by ?? 'The admin')}</b> invited you to Agentic Coder${info.role === 'admin' ? ' as an admin' : ''}. Pick a username and a password.`;
+    $('#link-sub').innerHTML = first ? 'Nobody has an account yet. This account will be the admin: it makes invites for everyone else.' : `<b>${esc(info.by ?? 'The admin')}</b> invited you to hearth code${info.role === 'admin' ? ' as an admin' : ''}. Pick a username and a password.`;
     $('#link-notice').hidden = first;
     $('#link-name').value = first ? '' : info.name;
     $('#link-name').placeholder = info.name;
@@ -602,7 +602,7 @@ function modelWarn() {
   const m = picked(); const w = $('#mwarn');
   const say = (h) => { w.hidden = !h; w.innerHTML = h ?? ''; };
   if (!m) return say(null);
-  if (m.warnings?.length) return say(`<b>⚠ ${esc(m.name)}: ${esc(m.warnings[0])}.</b> ${m.caps && !m.caps.chat ? 'It is an embedding model: pick another to talk to.' : isMac() ? 'Agentic Coder needs tools to read, edit and run things; with this model a task will most likely stop at its first step.' : 'It answers in words only, without using the calculator.'}`);
+  if (m.warnings?.length) return say(`<b>⚠ ${esc(m.name)}: ${esc(m.warnings[0])}.</b> ${m.caps && !m.caps.chat ? 'It is an embedding model: pick another to talk to.' : isMac() ? 'hearth code needs tools to read, edit and run things; with this model a task will most likely stop at its first step.' : 'It answers in words only, without using the calculator.'}`);
   if (m.lastResort) return say(`<b>${esc(m.name)} is the last resort.</b> It is several times slower and holds your AI while it works, so everyone else waits. Admins only.`);
   const sv = S.health?.services?.find((x) => x.id === m.service);
   const b = sv?.busy?.[0];
@@ -669,7 +669,7 @@ function stepHtml(e) {
   const err = e.error;
   const res = e.result != null ? (err ? esc(e.result) : `= <b>${esc(typeof e.result === 'number' ? fmtN(e.result) : e.result)}</b>`) : '';
   const arg = String(e.arg ?? '');
-  return `<div class="step ${err ? 'err' : ''}"><span class="i">${err ? '✗' : '⏺'}</span><span>${esc(e.label)}<span class="arg">(${esc(arg.length > 260 ? `${arg.slice(0, 259)}…` : arg)})</span>${e.given ? '<span class="tag">Agentic Coder</span>' : ''}</span>${res ? `<span class="res">${res}</span>` : ''}</div>`;
+  return `<div class="step ${err ? 'err' : ''}"><span class="i">${err ? '✗' : '⏺'}</span><span>${esc(e.label)}<span class="arg">(${esc(arg.length > 260 ? `${arg.slice(0, 259)}…` : arg)})</span>${e.given ? '<span class="tag">hearth code</span>' : ''}</span>${res ? `<span class="res">${res}</span>` : ''}</div>`;
 }
 function askHtml(e, answered, mine) {
   const open = !answered && mine && S.live;
@@ -679,7 +679,7 @@ function askHtml(e, answered, mine) {
   }
   if (e.name === 'Ask') {
     const opts = Array.isArray(e.options) ? e.options : [];
-    return `<div class="ask"><div class="q">Agentic Coder asks</div><div style="font-size:13px;margin:4px 0 8px;white-space:pre-wrap">${esc(e.text)}</div>${open ? `${opts.length ? `<div class="row" style="margin-bottom:8px">${opts.map((o) => `<button class="btn" data-ans="${esc(e.id)}" data-ch="yes" data-text="${esc(o)}" type="button">${esc(o)}</button>`).join('')}</div>` : ''}<textarea data-ans-text="${esc(e.id)}" placeholder="Your answer"></textarea><div class="row"><button class="btn primary" data-ans="${esc(e.id)}" data-ch="yes" data-take="1" type="button">Send answer</button><button class="btn" data-ans="${esc(e.id)}" data-ch="no" type="button">Don't answer</button></div>` : done || '<div class="done">Not answered.</div>'}</div>`;
+    return `<div class="ask"><div class="q">hearth code asks</div><div style="font-size:13px;margin:4px 0 8px;white-space:pre-wrap">${esc(e.text)}</div>${open ? `${opts.length ? `<div class="row" style="margin-bottom:8px">${opts.map((o) => `<button class="btn" data-ans="${esc(e.id)}" data-ch="yes" data-text="${esc(o)}" type="button">${esc(o)}</button>`).join('')}</div>` : ''}<textarea data-ans-text="${esc(e.id)}" placeholder="Your answer"></textarea><div class="row"><button class="btn primary" data-ans="${esc(e.id)}" data-ch="yes" data-take="1" type="button">Send answer</button><button class="btn" data-ans="${esc(e.id)}" data-ch="no" type="button">Don't answer</button></div>` : done || '<div class="done">Not answered.</div>'}</div>`;
   }
   const title = e.name === 'Bash' ? 'Run this command in your folder?' : e.name === 'Mcp' || /^mcp__/.test(e.name) ? 'Use this tool?' : e.name === 'WebFetch' ? 'Read this page?' : `Allow ${esc(e.name)}?`;
   return `<div class="ask"><div class="q">${title}</div><div class="cmd">${esc(String(e.text ?? '').replace(/^May it (run|use): /, ''))}</div>${open ? `<div class="row"><button class="btn primary" data-ans="${esc(e.id)}" data-ch="yes" type="button">Allow</button>${e.always ? `<button class="btn" data-ans="${esc(e.id)}" data-ch="always" type="button">Always allow ${esc(e.always)}</button>` : ''}<button class="btn" data-ans="${esc(e.id)}" data-ch="no" type="button">Deny</button><span class="fine" style="margin:0">waits up to 30 min, then the run stops</span></div>` : done || '<div class="done">Not answered.</div>'}</div>`;
@@ -694,7 +694,7 @@ function renderChat() {
   $('#compose').hidden = !mine;
   let html = '';
   if (!c) {
-    html = `<div class="empty-chat"><h3>${isMac() ? 'Ask Agentic Coder to do something in your folder' : 'Ask your AI anything'}</h3><p>${isMac() ? 'It reads, edits and runs things in your own folder (Files). Edits go straight through; every command asks you first.' : 'Math goes through your calculator.'}</p></div>`;
+    html = `<div class="empty-chat"><h3>${isMac() ? 'Ask hearth code to do something in your folder' : 'Ask your AI anything'}</h3><p>${isMac() ? 'It reads, edits and runs things in your own folder (Files). Edits go straight through; every command asks you first.' : 'Math goes through your calculator.'}</p></div>`;
   } else {
     const answers = new Map(S.events.filter((e) => e.t === 'answered').map((e) => [String(e.id), e]));
     let sinceUserFinal = false;
@@ -848,18 +848,18 @@ const ROUTES = () => [
   ['POST /api/v1/chat', 'Chat with your AI, the calculator as its tool (JSON lines)', 1],
   ['POST /v1/chat/completions', 'Your AI in the OpenAI shape, for other apps', 1],
   ['POST /api/chat · /api/generate', 'Your AI in Ollama\'s own shape', 1],
-  ['POST /api/v1/tasks', 'Start an Agentic Coder run in your folder', isMac()],
+  ['POST /api/v1/tasks', 'Start a hearth code run in your folder', isMac()],
   ['GET /api/v1/tasks/:id/events', 'Its steps as they happen (server-sent events)', isMac()],
   ['POST /api/v1/tasks/:id/answer', 'Allow or deny what it asks', isMac()],
   ['POST /api/v1/tasks/:id/stop', 'Stop it', isMac()],
   ['GET · PUT · DELETE /api/v1/files/…', 'Your folder; GET /api/v1/files.zip for all of it', isMac()],
-  ['POST /mcp', 'The calculator\'s tools for Agentic Coder, Claude Code or any MCP app', 1],
+  ['POST /mcp', 'The calculator\'s tools for hearth code, Claude Code or any MCP app', 1],
 ].filter((r) => r[2]);
 const EX = {
   calc: ['Calculator', (b) => `curl ${b}/api/v1/calc \\\n  -H "Authorization: Bearer acw_…" \\\n  -d '{"expression": "P*r/(1-(1+r)^-n)",\n       "variables": {"P": 250000, "r": 0.005, "n": 360}}'`],
   chat: ['Chat', (b) => `curl -N ${b}/api/v1/chat \\\n  -H "Authorization: Bearer acw_…" \\\n  -d '{"model": "${S.defaultModel}",\n       "messages": [{"role": "user", "content": "What is phi^10?"}]}'\n\n→ one JSON line per piece: status, text, tool, done`],
   task: ['Run a task', (b) => `curl ${b}/api/v1/tasks \\\n  -H "Authorization: Bearer acw_…" \\\n  -d '{"prompt": "Add tests for parse.js"}'\n\n→ {"id": "c_…", "run": "r_…", "place": 0}\n\ncurl -N ${b}/api/v1/tasks/c_…/events \\\n  -H "Authorization: Bearer acw_…"`],
-  mcp: ['MCP', (b) => `Agentic Coder (/mcp, or ~/.agentic-coder/mcp.json):\n{ "servers": { "acw": { "url": "${b}/mcp", "auth": "key" } } }\n\nClaude Code:\nclaude mcp add --transport http acw ${b}/mcp \\\n  --header "Authorization: Bearer acw_…"`],
+  mcp: ['MCP', (b) => `hearth code (/mcp, or ~/.agentic-coder/mcp.json):\n{ "servers": { "acw": { "url": "${b}/mcp", "auth": "key" } } }\n\nClaude Code:\nclaude mcp add --transport http acw ${b}/mcp \\\n  --header "Authorization: Bearer acw_…"`],
   openai: ['OpenAI-style apps', (b) => `Base URL:  ${b}/v1\nAPI key:   acw_…\nModel:     any of your AI's models, e.g. ${S.defaultModel}\n\nRequests wait their turn and move to the stand-in like the page's.`],
 };
 async function loadKeys() {
@@ -1013,7 +1013,7 @@ function drawModels(body) {
   $$('#abody [data-letgo]').forEach((btn) => { btn.onclick = () => {
     const m = find(btn.dataset.letgo);
     const jobs = m.roles.map((r) => b.roles.find((x) => x.id === r)?.label).filter(Boolean);
-    modal(`Let ${m.name} go?`, `<p>It leaves ${esc(svc(m.service))}'s memory for everyone, your own Agentic Coder windows included. The next request for it waits while it loads again (${m.gb} GB).</p>${jobs.length ? `<div class="notice"><b>It is the ${esc(jobs.join(' and the '))}.</b> Their next request loads it again.</div>` : ''}${m.inUse || m.runs ? '<div class="notice"><b>It is working right now:</b> it can be let go when that finishes.</div>' : ''}`, 'Let it go', async () => { MB = await api('/api/admin/models/letgo', { method: 'POST', body: split(btn.dataset.letgo) }); drawModels(body); toast(`${m.name} was let go.`); }, true);
+    modal(`Let ${m.name} go?`, `<p>It leaves ${esc(svc(m.service))}'s memory for everyone, your own hearth code windows included. The next request for it waits while it loads again (${m.gb} GB).</p>${jobs.length ? `<div class="notice"><b>It is the ${esc(jobs.join(' and the '))}.</b> Their next request loads it again.</div>` : ''}${m.inUse || m.runs ? '<div class="notice"><b>It is working right now:</b> it can be let go when that finishes.</div>' : ''}`, 'Let it go', async () => { MB = await api('/api/admin/models/letgo', { method: 'POST', body: split(btn.dataset.letgo) }); drawModels(body); toast(`${m.name} was let go.`); }, true);
   }; });
 }
 

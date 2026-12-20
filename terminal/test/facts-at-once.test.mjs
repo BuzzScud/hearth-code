@@ -1,4 +1,4 @@
-// Two Agentic Coder windows in one folder save at the same moment (part 1 of the
+// Two hearth code windows in one folder save at the same moment (part 1 of the
 // memory plan, step 7). Each window is its own process, as in real use, and
 // both start their save on the same millisecond. Afterwards every fact has
 // to be there, once, under a name of its own, and the log and the list of
