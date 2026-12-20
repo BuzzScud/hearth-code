@@ -639,16 +639,18 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
     import net from 'node:net';
     const me = process.env.HEARTH_CODE_WINDOW_SOCK.split('/').pop();
     const s = net.connect(process.env.HEARTH_CODE_WINDOW_SOCK);
-    // a slow start (SLOW_START=1, and not the first run — its socket is the one with -2): says hi like the app, but
-    // draws nothing until its first key — a new conversation whose app still reads its memory; the window keeps what
-    // it shows until then (ready, server.mjs)
-    const slow = process.env.SLOW_START === '1' && /-\d+\.sock$/.test(me);
+    // a slow start (the second run, its socket the one with -2): says hi like the app, but draws nothing until its first
+    // key — a new conversation whose app still reads its memory; the window keeps what it shows until then (ready,
+    // server.mjs). In the template, a backslash is written twice to reach the stand-in as one.
+    const slow = /-2\\.sock$/.test(me);
     let n = 0, outcome = { end: null, fault: null };
     const say = (more) => s.write(JSON.stringify({ t: 'state', now: Date.now(), order: ['u'], items: { u: { t: 'user', key: 'u', text: 'hello from ' + me } }, live: { phase: 'idle' }, perm: null, outcome, ...more }) + '\\n');
     const ends = { d: 'done', e: 'error', s: 'interrupted' };
     s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n'); if (!slow) say({}); });
     process.stdin.setRawMode?.(true);
+    let drawn = false;
     process.stdin.on('data', (d) => { const t = String(d); if (t.includes('q')) process.exit(5);
+      if (slow && !drawn) { drawn = true; say({}); } // the first key is when a slow app finally draws
       if (t === 'a') say({ perm: { name: 'Ask', question: 'Which?' } }); else if (t === 'k') say({});
       else if (t === 'w') { outcome = { end: null, fault: null }; say({ live: { phase: 'working' } }); }
       else if (ends[t]) { outcome = { end: { key: 'i' + ++n, reason: ends[t], text: t === 'e' ? 'Stopped by an error' : null }, fault: t === 'e' ? { key: 'i' + ++n, text: 'fetch failed' } : null }; say({}); }
@@ -656,6 +658,7 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
       else s.write(JSON.stringify({ t: 'typed', text: t, me }) + '\\n'); });
   `);
   let url = null;
+  process.env.HEARTH_CODE_READY_MS = '800'; // the safety net's wait for a new tab that draws nothing (5 s in the app)
   const done = runWindow({ folder: dir, open: false, command: [process.execPath, stand], env: process.env, onUrl: (u) => { url = u; }, say: () => {} });
   for (let i = 0; i < 80 && !url; i++) await Bun.sleep(25);
   const got = [];
@@ -667,23 +670,30 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
   expect(got[0]).toMatchObject({ t: 'hello', active: 1 });
   expect(tabs().tabs).toHaveLength(1);
   // a second conversation: shown at once, and its own keys
-  ws.send(JSON.stringify({ t: 'tab', op: 'new' }));
-  await until(() => tabs()?.tabs?.length === 2);
-  // a new conversation whose app has drawn nothing yet (SLOW_START=1): its hello says ready false, and the second
-  // hello with state comes only when the app's first state lands (a key here: the stand-in draws then)
   const hellos = () => got.filter((m) => m.t === 'hello');
-  if (process.env.SLOW_START === '1') {
-    expect(hellos().at(-1)).toMatchObject({ active: 2, state: null, ready: false });
-    await Bun.sleep(100);
-    expect(hellos().length).toBe(2); // nothing yet: the page keeps what it showed, no blank frame between the two
-    ws.send(JSON.stringify({ t: 'keys', data: 'x' }));
-    await until(() => hellos().length === 3 && hellos().at(-1).active === 2);
-    expect(hellos().at(-1).ready).toBe(true);
-    expect(hellos().at(-1).state?.items?.u?.text).toMatch(/hello from \d+-2\.sock/);
-  } else {
-    await until(() => tabs().tabs[1].state === 'idle');
-    expect(hellos().at(-1)).toMatchObject({ active: 2, ready: true });
-  }
+  ws.send(JSON.stringify({ t: 'tab', op: 'new' }));
+  await until(() => hellos().at(-1)?.active === 2);
+  expect(hellos().at(-1).tabs).toHaveLength(2);
+  // a new conversation whose app has drawn nothing yet (the stand-in's second run): its hello says ready false and
+  // nothing more comes for a while, so the page keeps what it showed; after the safety net's wait a hello says ready with
+  // no state (the page shows the tab's own screen); the app's first state brings the hello with it, once: the states
+  // after it go as themselves, never as the whole conversation again (it went at every redraw, 20 Dec 2026)
+  const before = hellos().length;
+  expect(hellos().at(-1)).toMatchObject({ active: 2, state: null, ready: false });
+  await Bun.sleep(100);
+  expect(hellos().length).toBe(before);
+  await until(() => hellos().length === before + 1);
+  expect(hellos().at(-1)).toMatchObject({ active: 2, state: null, ready: true });
+  delete process.env.HEARTH_CODE_READY_MS;
+  ws.send(JSON.stringify({ t: 'keys', data: 'x' }));
+  await until(() => hellos().length === before + 2);
+  expect(hellos().at(-1)).toMatchObject({ active: 2, ready: true });
+  expect(hellos().at(-1).state?.items?.u?.text).toMatch(/hello from \d+-2\.sock/);
+  const states = () => got.filter((m) => m.t === 'state').length, statesBefore = states();
+  for (const n of [1, 2]) { ws.send(JSON.stringify({ t: 'keys', data: 'k' })); await until(() => states() >= statesBefore + n); }
+  await Bun.sleep(50);
+  expect(states()).toBeGreaterThanOrEqual(statesBefore + 2);
+  expect(hellos().length).toBe(before + 2);
   await until(() => tabs().tabs[1].title?.startsWith('hello from'));
   expect(tabs().tabs[1].title).toMatch(/hello from \d+-2\.sock/);
   ws.send(JSON.stringify({ t: 'keys', data: 'x' }));

@@ -27,13 +27,15 @@ const note = (m) => appendFileSync(process.env.AUDIT_LOG, JSON.stringify(m) + '\
 const s = net.connect(process.env.HEARTH_CODE_WINDOW_SOCK);
 let seen = 0, inbox = '';
 const say = () => { try { const at = statSync(process.env.AUDIT_STATE).mtimeMs; if (at === seen) return; seen = at; s.write(JSON.stringify({ t: 'state', now: Date.now(), ...JSON.parse(readFileSync(process.env.AUDIT_STATE, 'utf8')) }) + '\\n'); } catch {} };
-s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n'); say(); setInterval(say, 30); });
+// AUDIT_SLOW_NEW: a new tab's app (not the first, its socket ends -2.sock and on) draws only after that many ms
+const slow = process.env.AUDIT_SLOW_NEW && /-\\d+\\.sock$/.test(process.env.HEARTH_CODE_WINDOW_SOCK) ? Number(process.env.AUDIT_SLOW_NEW) : 0;
+s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n'); const go = () => { say(); setInterval(say, 30); }; if (slow) setTimeout(go, slow); else go(); });
 s.on('data', (d) => { inbox += d; let i; while ((i = inbox.indexOf('\\n')) >= 0) { const l = inbox.slice(0, i); inbox = inbox.slice(i + 1); try { note({ from: 'socket', ...JSON.parse(l) }); } catch {} } });
 process.stdin.setRawMode?.(true);
 process.stdin.on('data', (d) => note({ from: 'keys', data: String(d) }));
 `;
 
-async function openPage() {
+async function openPage({ env: more = {} } = {}) {
   const folder = mkdtempSync(join(tmpdir(), 'window-page-'));
   const log = join(folder, 'got.jsonl'), stateFile = join(folder, 'state.json'), standIn = join(folder, 'stand-in.mjs');
   writeFileSync(log, '');
@@ -45,7 +47,7 @@ async function openPage() {
   let url = null;
   // Another window asked for (+ New, ⌘N, a chat's ↗) is written down here, never opened.
   const opened = [];
-  const done = runWindow({ folder, open: false, command: [process.execPath, standIn], env: { ...process.env, AUDIT_LOG: log, AUDIT_STATE: stateFile }, onUrl: (u) => { url = u; }, say: () => {}, another: (at, more) => opened.push([at, more]) });
+  const done = runWindow({ folder, open: false, command: [process.execPath, standIn], env: { ...process.env, AUDIT_LOG: log, AUDIT_STATE: stateFile, ...more }, onUrl: (u) => { url = u; }, say: () => {}, another: (at, more) => opened.push([at, more]) });
   for (let i = 0; i < 200 && !url; i++) await Bun.sleep(25);
   // The graphics chip in the browser's own process: a sandboxed run has no GPU process of its own.
   const chrome = Bun.spawn([findChrome(), '--headless', '--no-sandbox', '--disable-gpu', '--use-gl=swiftshader', '--in-process-gpu', '--single-process', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'window-page-chrome-'))}`, '--remote-debugging-port=0', 'about:blank'], { stderr: 'pipe', stdout: 'ignore' });
@@ -172,6 +174,41 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect((await pos()).back).toBe(true);
     await p.click('.ctab[data-tab="2"]');
     await atLatest('tab 2 shown');
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// A new conversation comes in cleanly (20 Dec 2026, the owner: "transition cleanly and naturally when you open a new
+// conversation… looks laggy"): while its app starts, the chat shown stays, dimmed and out of reach, never the blank
+// "Starting hearth code…" frame; its first draw then fades in. Recorded every frame from the click, as the eye sees it.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a new conversation holds the chat shown, dimmed, until its first draw, then fades in, with no blank frame between', async () => {
+  const p = await openPage({ env: { AUDIT_SLOW_NEW: '900' } });
+  try {
+    await p.say(base);
+    await p.js(`(() => { const rec = window.__rec = [], t0 = performance.now(), b = document.getElementById('body');
+      const tick = () => { rec.push({ t: Math.round(performance.now() - t0), pending: b.classList.contains('pending'), swapped: b.classList.contains('swapped'), inert: b.inert, op: Number(getComputedStyle(b).opacity), text: b.textContent }); if (performance.now() - t0 < 2600) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); })()`);
+    await p.click('[data-act="newtab"]');
+    // what the new tab's app draws once it is up (the first tab's app says it too, but that tab is not shown now)
+    await p.say({ ...base, order: ['n1'], items: { n1: { t: 'user', key: 'n1', text: 'A brand new question about invoices', cards: [] } } });
+    for (let i = 0; i < 80 && (await p.js(`window.__rec.at(-1).t`)) < 2600; i++) await Bun.sleep(50);
+    const rec = (await p.js(`window.__rec`)).map((r) => ({ ...r, old: r.text.includes('why does checkout round'), new: r.text.includes('A brand new question'), blank: r.text.includes('Starting hearth code') }));
+    expect(rec.length).toBeGreaterThan(60);
+    // never blank: each frame holds the chat before or the new one, and the start frame never shows
+    expect(rec.filter((r) => r.blank || (!r.old && !r.new))).toEqual([]);
+    // first the chat shown, held: dimmed (once its 120 ms ease is through) and out of reach
+    const held = rec.filter((r) => r.pending);
+    expect(held.length).toBeGreaterThan(10);
+    expect(held.every((r) => r.old && !r.new && r.inert)).toBe(true);
+    expect(held.filter((r) => r.t - held[0].t > 200).every((r) => r.op < 0.6)).toBe(true);
+    // then the new one, coming in: the fade's frames climb, never dip, to whole
+    const from = rec.findIndex((r) => r.new);
+    expect(from).toBeGreaterThan(rec.indexOf(held.at(-1)));
+    const fade = rec.slice(from).filter((r) => r.swapped);
+    expect(fade.some((r) => r.op > 0 && r.op < 0.95)).toBe(true);
+    for (let i = 1; i < fade.length; i++) expect(fade[i].op).toBeGreaterThanOrEqual(fade[i - 1].op - 0.001);
+    expect(rec.at(-1)).toMatchObject({ pending: false, swapped: false, inert: false, op: 1, new: true, old: false });
+    expect(await p.js(`document.querySelectorAll('.ctab').length`)).toBe(2);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
