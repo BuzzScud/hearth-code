@@ -21,12 +21,12 @@ export function habitsPage({ summary: s, rows, prev = null, raw = [] }) {
       { k: 'Time, all four tasks', v: `${sec(v.old.secs)} → ${sec(v.new.secs)}`, sub: 'shown, not judged: proving and searching take steps', dir: 'lower is faster' },
     ],
     how: [
-      `The model: ${s.name} at Effort Low, through <b>coding -p --yes --no-flows</b> (no memory, Look first off), in a throwaway home whose engine and model files are links to the ones in ~/.agentic-coder. The fix and change shortcuts are off, so every task goes step by step and the Tool use lines are what guide it. The search task runs with Who decides: Model, so the app reads nothing for it first and its first look is its own. What the app reads for a task before the first step is not counted as the model’s. A first request loads the model and is not counted.`,
+      `The model: ${s.name} at Effort Low, through <b>coding -p --yes --no-flows</b> (no memory, Look first off), in a throwaway home whose engine and model files are links to the ones in ~/.hearth-code. The fix and change shortcuts are off, so every task goes step by step and the Tool use lines are what guide it. The search task runs with Who decides: Model, so the app reads nothing for it first and its first look is its own. What the app reads for a task before the first step is not counted as the model’s. A first request loads the model and is not counted.`,
       'Before: TOOLS.md with the three Tool use lines from before 30 Sep evening. Now: TOOLS.md as shipped, with four more (search before reading, only the test file that covers a change, done only once a tool shows it, a fitting skill opened from the list). The example skill “Write a test” is on in both.',
       'The habits, from the lines coding -p prints: ran just the test file (a test command ran and the suite’s second file left no mark); searched before reading (its first Search or Read was a Search); proved it before saying done (after its last change it ran a command or read the file back itself, not the app’s own check); opened the fitting skill (Read SKILLS/write-a-test).',
       'The work: a new test that uses withTax and a suite that passes, with cart.mjs unchanged; the answer names 50 and config.mjs; applyDiscount never negative (10 at 150% is at least 0, 100 at 10% is 90) and the suite passes; test/tax.test.mjs made, using withTax, and the suite passes.',
       'The rule, written before the first run: the new lines show more of the four habits than the old ones, and at least as many tasks are right. One run of each task: a first look, not a proof.',
-      `Nothing in ~/.agentic-coder was written but this run’s line in the test record. The Mac’s load at the end: ${s.load}. Code: ${s.code}.`,
+      `Nothing in ~/.hearth-code was written but this run’s line in the test record. The Mac’s load at the end: ${s.load}. Code: ${s.code}.`,
     ],
   });
 }

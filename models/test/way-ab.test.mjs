@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { RUN_TESTS, runCommand, cleanSettings } from '../evals/run-tests.mjs';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-way-ab-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-way-ab-'));
 const DOCS = join(HOME, 'docs');
 const RECORD = join(HOME, 'record.jsonl');
 const REPO = join(import.meta.dir, '..', '..');
@@ -18,7 +18,7 @@ const NODE = process.execPath.endsWith('bun') ? 'node' : process.execPath;
 mkdirSync(join(DOCS, 'tests'), { recursive: true });
 
 const run = (extra) => new Promise((ok) => {
-  const child = spawn(NODE, [join(REPO, 'models/evals/tools/way-ab.mjs'), ...extra], { cwd: REPO, env: { ...process.env, AGENTIC_DOCS: DOCS, AGENTIC_TEST_RECORD: RECORD, AGENTIC_HOME: HOME } });
+  const child = spawn(NODE, [join(REPO, 'models/evals/tools/way-ab.mjs'), ...extra], { cwd: REPO, env: { ...process.env, HEARTH_CODE_DOCS: DOCS, HEARTH_CODE_TEST_RECORD: RECORD, HEARTH_CODE_HOME: HOME } });
   let text = '';
   child.stdout.on('data', (d) => { text += d; }); child.stderr.on('data', (d) => { text += d; });
   child.on('exit', (code) => ok({ code, text }));

@@ -18,7 +18,7 @@ import { THINK_BUDGET_SECS } from '../src/agent/agent-said.mjs';
 // A model on an Ollama service, as remoteModel makes one (only what the rows read).
 const on = (name) => ({ id: 'remote', name, remote: { kind: 'openai', model: name, ollama: '0.40.11' }, maxCtx: 262144, thinkingLevels: [{ id: 'off', label: 'Off' }, { id: 'on', label: 'On', effort: 'on' }] });
 const bonsai = on('bonsai-2:9b');
-const project = () => { const d = mkdtempSync(join(tmpdir(), 'agentic-tune-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
+const project = () => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-tune-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 
 test('presets move the sampling rows together; a row moved by hand reads as Custom; Preset itself is never saved or listed as a change', () => {
   const v = readLimits({}, bonsai);
@@ -101,9 +101,9 @@ test('an agent on a model with its own instructions starts with them in its prom
   expect(replaceInstructionBlock(plain.messages[0].content, plain.workingInstructions)).toBe(plain.messages[0].content);
 });
 
-test('Thinking time: the agent’s time for a request, auto what it started with; AGENTIC_THINK_BUDGET still wins', () => {
-  const was = process.env.AGENTIC_THINK_BUDGET;
-  delete process.env.AGENTIC_THINK_BUDGET;
+test('Thinking time: the agent’s time for a request, auto what it started with; HEARTH_CODE_THINK_BUDGET still wins', () => {
+  const was = process.env.HEARTH_CODE_THINK_BUDGET;
+  delete process.env.HEARTH_CODE_THINK_BUDGET;
   try {
     const agent = { thinkBudgetSecs: 420 }; // a run that started with its own (a practice run's limit)
     const base = readLimits({}, bonsai);
@@ -112,11 +112,11 @@ test('Thinking time: the agent’s time for a request, auto what it started with
     applyLimits(agent, { ...base, thinkTime: 0 });
     expect(agent.thinkBudgetSecs).toBe(420);
     expect(limitNote('thinkTime', { values: { thinkTime: 0 } })).toContain(`${Math.round(THINK_BUDGET_SECS / 60)} min`);
-    process.env.AGENTIC_THINK_BUDGET = '600';
+    process.env.HEARTH_CODE_THINK_BUDGET = '600';
     applyLimits(agent, { ...base, thinkTime: 3600 });
     expect(agent.thinkBudgetSecs).toBe(420);
-    expect(limitNote('thinkTime', { values: { thinkTime: 3600 } })).toContain('AGENTIC_THINK_BUDGET (10 min) is set for this window and wins');
-  } finally { if (was === undefined) delete process.env.AGENTIC_THINK_BUDGET; else process.env.AGENTIC_THINK_BUDGET = was; }
+    expect(limitNote('thinkTime', { values: { thinkTime: 3600 } })).toContain('HEARTH_CODE_THINK_BUDGET (10 min) is set for this window and wins');
+  } finally { if (was === undefined) delete process.env.HEARTH_CODE_THINK_BUDGET; else process.env.HEARTH_CODE_THINK_BUDGET = was; }
 });
 
 test('Bonsai’s suggested values are the ones measured on this Mac: 64k and 120 steps, its sampling left to you', () => {

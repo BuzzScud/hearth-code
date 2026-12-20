@@ -11,7 +11,7 @@
 // /effort's Reranker row would pick, to compare (nothing in the app changes).
 //
 // The sets: agentic-coder.json here (this repo), and any set on this Mac in
-// ~/.agentic-coder/evals/code/*.json ("private": true keeps its questions and
+// ~/.hearth-code/evals/code/*.json ("private": true keeps its questions and
 // names out of the test record, which is mirrored to GitHub). No bar yet: it
 // is the ruler a change to the search is measured with.
 //   node models/evals/bench/code/search.mjs [--rerank] [--set <name>] [--no-record]

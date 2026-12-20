@@ -162,7 +162,7 @@ const where = (it, cwd) => {
   return shortPath(/^(\.\.\/)+/.test(String(p)) && it.arg ? it.arg : p, cwd);
 };
 // A command as short as it reads the same: a cd into the project in front of it dropped, the home
-// folder written ~ (cd ~/Desktop/agentic-coder && git log …).
+// folder written ~ (cd ~/Desktop/hearth-code && git log …).
 export function shortCommand(cmd, cwd) {
   let s = String(cmd ?? '');
   if (cwd && cwd !== HOME_DIR) for (const c of [cwd, shortPath(cwd)]) if (s.startsWith(`cd ${c} && `) || s.startsWith(`cd ${c}/ && `)) s = s.slice(s.indexOf('&& ') + 3);

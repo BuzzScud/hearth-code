@@ -11,8 +11,8 @@ import { runInPty } from './pty.mjs';
 import { T, setup, seedTrust, quit } from './app-setup.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-// A throwaway home before the models part is imported (it reads AGENTIC_HOME once).
-process.env.AGENTIC_HOME = join(mkdtempSync(join(tmpdir(), 'agentic-app-loops-')), 'home');
+// A throwaway home before the models part is imported (it reads HEARTH_CODE_HOME once).
+process.env.HEARTH_CODE_HOME = join(mkdtempSync(join(tmpdir(), 'hearth-code-app-loops-')), 'home');
 const L = await import('../src/app/loops.mjs');
 const cli = join(import.meta.dir, '..', 'src', 'cli.jsx');
 const self = [process.execPath, cli];
@@ -82,7 +82,7 @@ test('a note that comes as the run gives its answer is its next message; a run k
     const r = await runOnce({ folder: dir, prompt: 'Some tests fail. Fix sum.mjs.', url: fake2.url, mode: 'edits', rewind: session }, { env: env2 });
     expect(r.end).toMatchObject({ reason: 'done', usd: 0, point: 1, until: 1, files: [{ path: 'sum.mjs', by: 'edit' }] });
     expect(readFileSync(join(dir, 'sum.mjs'), 'utf8')).toContain('add = (a, b) => a + b'); // the half-fix stayed
-    const m = new L.Loops({ home: env2.AGENTIC_HOME, pid: process.pid, folder: dir, start: () => ({ on() {}, send() {}, kill() {} }) });
+    const m = new L.Loops({ home: env2.HEARTH_CODE_HOME, pid: process.pid, folder: dir, start: () => ({ on() {}, send() {}, kill() {} }) });
     const l = m.add(L.parseLoop('debug'));
     l.runs.push({ n: 1, point: r.end.point, until: r.end.until, files: r.end.files });
     expect(await m.undo(l.id, 1)).toEqual({ text: 'Put back run 1: sum.mjs' });
@@ -117,13 +117,13 @@ test('a no stops that step and the run says so; a run whose window is gone ends'
 const SUM = "export const add = (a, b) => a - b;\nexport const mul = (a, b) => a + b;\nexport const div = (a, b) => a * b;\nexport const sub = (a, b) => a - b;\n";
 const SUM_TEST = "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { add, mul, div, sub } from './sum.mjs';\ntest('add adds', () => assert.equal(add(2, 3), 5));\ntest('mul multiplies', () => assert.equal(mul(2, 3), 6));\ntest('div divides', () => assert.equal(div(6, 3), 2));\ntest('sub subtracts', () => assert.equal(sub(5, 3), 2));\n";
 function sumProject() {
-  const base = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-loop-fix-')));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-loop-fix-')));
   const cwd = join(base, 'sum');
   mkdirSync(cwd, { recursive: true });
   writeFileSync(join(cwd, 'sum.mjs'), SUM);
   writeFileSync(join(cwd, 'sum.test.mjs'), SUM_TEST);
   seedTrust(base, cwd);
-  return { cwd, env: { AGENTIC_HOME: join(base, 'home') } };
+  return { cwd, env: { HEARTH_CODE_HOME: join(base, 'home') } };
 }
 // The model runs the tests, reads the file, makes one change, runs the tests again, and says what is left.
 const script = (edit) => [
@@ -165,7 +165,7 @@ test('a loop\'s run keeps a half-fix when fewer tests fail and none fails newly;
     const { cwd, env } = sumProject();
     const fake = await startFakeServer(script(fixAdd));
     try {
-      const child = spawn(process.execPath, [cli, '-p', '--yes', '--no-flows', '--url', fake.url, 'Some tests fail. Fix sum.mjs.'], { cwd, env: { ...process.env, ...env, AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      const child = spawn(process.execPath, [cli, '-p', '--yes', '--no-flows', '--url', fake.url, 'Some tests fail. Fix sum.mjs.'], { cwd, env: { ...process.env, ...env, HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off' }, stdio: ['ignore', 'pipe', 'pipe'] });
       let err = '';
       child.stderr.on('data', (d) => { err += d; });
       await new Promise((r) => child.on('exit', r));
@@ -178,7 +178,7 @@ test('a loop\'s run keeps a half-fix when fewer tests fail and none fails newly;
 // ---- the app, and its board in its own window (/loops) ----
 test('/loop in the app: the Library with no loop yet, + New loop is the wizard, test5m asked about; a sentence opens the wizard filled in and enter starts it; its line above the prompt; /loop in this window answers it, a note and "always" reach it, ^G shows its run, tab the Library; a rule and a stop; quitting ends the loops and removes their folder', async () => {
   const { cwd, env } = setup();
-  const E = { ...env, AGENTIC_LOOP_MIN_SECS: '1' };
+  const E = { ...env, HEARTH_CODE_LOOP_MIN_SECS: '1' };
   // Every run wants to make a file (which asks in Manual mode), then says so; a note gets "Noted."
   let runs = 0;
   const fake = await startFakeServer([], { route: (json) => {
@@ -188,7 +188,7 @@ test('/loop in the app: the Library with no loop yet, + New loop is the wizard, 
     runs++;
     return { tool: { name: 'Bash', args: { command: 'touch made.txt', description: 'make a file' } } };
   } });
-  const dir = join(env.AGENTIC_HOME, 'loops');
+  const dir = join(env.HEARTH_CODE_HOME, 'loops');
   let whileOpen = [];
   try {
     const app = runInPty({ cwd, env: E, args: ['--url', fake.url, '--no-flows'], cols: 124, rows: 40, timeoutMs: 120_000, steps: [
@@ -222,7 +222,7 @@ test('/loop in the app: the Library with no loop yet, + New loop is the wizard, 
       ...quit,
     ] });
     // `hearth loops` in another terminal still shows the same board, and esc closes it.
-    for (let i = 0; i < 300 && !(L.listBoards(env.AGENTIC_HOME)[0]?.loops ?? []).some((l) => l.current?.needs); i++) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 300 && !(L.listBoards(env.HEARTH_CODE_HOME)[0]?.loops ?? []).some((l) => l.current?.needs); i++) await new Promise((r) => setTimeout(r, 100));
     const board = await runInPty({ cwd, env: E, args: ['loops'], cols: 124, rows: 38, timeoutMs: 30_000, steps: [
       { wait: 'TASK  make a file called made.txt', ms: 10_000 }, { sleep: 300 }, { snapshot: 'cards' }, { key: 'esc' },
     ] });
@@ -283,7 +283,7 @@ test('hearth loops with no loop anywhere says how to make one', async () => {
 // mode, on the board's own screen, with no cursor. Now the board ends, gives the terminal back and says why.
 test('hearth loops: a board that cannot be drawn ends with the terminal given back and says why', async () => {
   const { cwd, env } = setup();
-  const dir = join(env.AGENTIC_HOME, 'loops', String(process.pid)); // this test's own process stands in for the window
+  const dir = join(env.HEARTH_CODE_HOME, 'loops', String(process.pid)); // this test's own process stands in for the window
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'state.json'), JSON.stringify({ pid: process.pid, name: 'broken', folder: cwd, started: 1, loops: [null] }));
   const r = await runInPty({ cwd, env, args: ['loops'], cols: 124, rows: 38, timeoutMs: 20_000, steps: [{ wait: 'The loop board stopped on an error' }, { sleep: 300 }] });

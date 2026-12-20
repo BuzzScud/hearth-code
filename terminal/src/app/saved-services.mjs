@@ -97,17 +97,17 @@ export function repairServices({ settings = {}, profiles = null, copies = [], ke
 }
 
 // The repair at a window's start, on the real files: saves what it brought back. Answers the lines to show.
-// AGENTIC_SERVICES_REPAIR=off leaves it out (the tests: test-env.mjs).
+// HEARTH_CODE_SERVICES_REPAIR=off leaves it out (the tests: test-env.mjs).
 export function repairNow() {
-  if (process.env.AGENTIC_SERVICES_REPAIR === 'off') return [];
+  if (process.env.HEARTH_CODE_SERVICES_REPAIR === 'off') return [];
   let profiles = null;
   try { profiles = JSON.parse(readFileSync(join(HOME, 'profiles.json'), 'utf8')); } catch {}
-  // AGENTIC_REMOTE_KEY stands in for every key: it says nothing of the keys kept.
-  const keyOf = process.env.AGENTIC_REMOTE_KEY ? () => null : (id) => readKey(id);
+  // HEARTH_CODE_REMOTE_KEY stands in for every key: it says nothing of the keys kept.
+  const keyOf = process.env.HEARTH_CODE_REMOTE_KEY ? () => null : (id) => readKey(id);
   let said = [];
   saveSettings((now) => {
     const res = repairServices({ settings: now, profiles, copies: readCopies('settings'), keyOf });
-    said = process.env.AGENTIC_REMOTE_KEY ? res.said.filter((l) => !l.includes('key is not kept')) : res.said;
+    said = process.env.HEARTH_CODE_REMOTE_KEY ? res.said.filter((l) => !l.includes('key is not kept')) : res.said;
     return res.patch ?? {};
   });
   return said;
@@ -115,11 +115,11 @@ export function repairNow() {
 
 // A copy of the app with a home of its own (a preview, a worktree's try-out; not a test) starts with your services:
 // what settings.json says of them and profiles.json, copied once, when its home has no settings yet. Its keys are
-// read from yours when it needs them (runtime/remote.mjs readsYours), never copied to a file. AGENTIC_SEED=off: none.
+// read from yours when it needs them (runtime/remote.mjs readsYours), never copied to a file. HEARTH_CODE_SEED=off: none.
 // Answers whether it copied.
 const SEEDED = ['remote', 'remotes', 'memoryToRemote', 'remoteCleanAt'];
 export function seedCopy({ home = HOME, from = REAL_HOME } = {}) {
-  if (isRealHome(home) || process.env.NODE_ENV === 'test' || process.env.AGENTIC_SEED === 'off') return false;
+  if (isRealHome(home) || process.env.NODE_ENV === 'test' || process.env.HEARTH_CODE_SEED === 'off') return false;
   const mine = join(home, 'settings.json');
   if (existsSync(mine)) return false;
   let yours;

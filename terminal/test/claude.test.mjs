@@ -9,16 +9,16 @@ import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { startFakeAnthropic } from './fake-anthropic.mjs';
 
-// A throwaway home before the models part is loaded (it reads AGENTIC_HOME once).
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-claude-home-'));
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
+// A throwaway home before the models part is loaded (it reads HEARTH_CODE_HOME once).
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-claude-home-'));
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 const { claudeParams, strictSchema } = await import('../src/agent/claude.mjs');
 const { streamChat } = await import('../src/agent/client.mjs');
 const { complete } = await import('../src/flows/llm.mjs');
 const { setEndpoint, dropEndpoint, connectRemote, probe, claudeCaps, GENERIC_REMOTE, directUrl, remoteLabel, remoteProblem, remoteRisk, HOME } = await import('../../models/index.mjs');
 const { openForm, moveRow, showValue, rowNote, toProfile } = await import('../src/app/remote-form.mjs');
 
-test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.agentic-coder')); });
+test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
 const drain = async (it) => { const out = []; for await (const ev of it) out.push(ev); return out; };
 const TOOLS = [{ type: 'function', function: { name: 'Read', description: 'Read a file', parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } } }];

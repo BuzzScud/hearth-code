@@ -11,7 +11,7 @@
 //   exportOwn(), importOwn(data)    every test in one file, and back in (one already here is skipped)
 //   tryChecks(...)     a test's page checks on a page, with no model: a page you hand it, else the
 //                      last page a run of the test made (keepPage, called by run-one.mjs)
-// Nothing here is in git: the tests live in ~/.agentic-coder/battle/ on this Mac only.
+// Nothing here is in git: the tests live in ~/.hearth-code/battle/ on this Mac only.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, renameSync, cpSync, rmSync, statSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
@@ -133,7 +133,7 @@ export function restoreOwn(name, home = battleHome()) {
 export function exportOwn(home = battleHome()) {
   const P = paths(home);
   return {
-    app: 'agentic-coder', what: 'my-tests', version: 1, exported: new Date().toISOString(),
+    app: 'hearth-code', what: 'my-tests', version: 1, exported: new Date().toISOString(),
     tests: mine(home).map((t) => ({
       title: t.title, level: LEVELS[t.level] ? t.level : null, kind: t.kind, prompt: t.prompt, minutes: t.minutes ?? null, design: Boolean(t.design), checks: cleanChecks(t.checks), ask: t.answers?.[0]?.reply ?? '',
       files: (t.files ?? []).map((f) => ({ path: f, b64: readFileSync(join(P.tests, t.id, 'project', f)).toString('base64') })),
@@ -191,7 +191,7 @@ export async function tryChecks({ id = null, checks = [], prompt = '', page = nu
   let src = page && typeof page.html === 'string' && page.html.trim() ? { name: basename(String(page.name || 'page.html')).replace(/[^\w.-]+/g, '-') || 'page.html', html: page.html, at: page.at ?? null, model: null, given: true } : null;
   if (!src && id) { const last = lastPage(id, home); if (last) src = { name: last.name, html: readFileSync(last.file, 'utf8'), at: last.at, model: last.model, given: false }; }
   if (!src) return { page: null, results: [], pass: null };
-  const work = mkdtempSync(join(tmpdir(), 'agentic-try-'));
+  const work = mkdtempSync(join(tmpdir(), 'hearth-code-try-'));
   try {
     writeFileSync(join(work, /\.html?$/i.test(src.name) ? src.name : `${src.name}.html`), src.html);
     const tried = list.filter((c) => PAGE_CHECKS.includes(c.type));

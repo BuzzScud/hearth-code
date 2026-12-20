@@ -57,14 +57,14 @@ const meta = readJson(join(test, 'meta.json'), {});
 const limitMs = Number(opt('timeout', limitSecsOf(meta))) * 1000;
 // The design folder: the test's own switch decides, not what the shell happens to have set.
 const design = meta.design === true ? { auto: true, check: true, sets: 'all' } : undefined;
-if (design) for (const k of ['AGENTIC_DESIGN', 'AGENTIC_LAYOUT', 'AGENTIC_DESIGN_SETS']) delete process.env[k];
+if (design) for (const k of ['HEARTH_CODE_DESIGN', 'HEARTH_CODE_LAYOUT', 'HEARTH_CODE_DESIGN_SETS']) delete process.env[k];
 const prompt = readFileSync(join(test, 'task.txt'), 'utf8').trim();
 const KIND = { Read: 'read', Search: 'read', Plan: 'plan', Update: 'edit', Write: 'edit', Test: 'edit', Bash: 'bash', Ask: 'ask' };
 // Under a step, the Arena's run screen shows what it gave: a command's last lines, a change's first ones.
 const outOf = (ev) => (ev.view?.kind === 'diff' ? (ev.view.hunk ?? []).filter((h) => h.type !== ' ').slice(0, 3).map((h) => `${h.type} ${String(h.text).slice(0, 150)}`)
   : Array.isArray(ev.view?.lines) ? ev.view.lines.filter((l) => String(l).trim()).slice(-3).map((l) => String(l).slice(0, 160)) : []);
 
-const dir = mkdtempSync(join(tmpdir(), 'agentic-battle-'));
+const dir = mkdtempSync(join(tmpdir(), 'hearth-code-battle-'));
 const work = join(dir, 'project');
 cpSync(join(test, 'project'), work, { recursive: true });
 writeFileSync(join(dir, 'started'), '');

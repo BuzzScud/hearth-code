@@ -30,10 +30,10 @@ export function rulesFilePage({ summary: s, rows, prev = null, raw = [] }) {
     ],
     how: [
       `The two files: the old AGENTS.md (${n(s.chars?.old)} characters, from git at ${s.oldFrom}, before AGENTS-DETAILS.md came in) and this code's (${n(s.chars?.new)} characters, beside its AGENTS-DETAILS.md and CLAUDE.md). The model: ${s.name}, ${s.ctx / 1024}k, thinking off, no memory, no code search.`,
-      `The questions: ${q} about working in this repo, each asked in a fresh conversation in a folder holding only that file (and, for the new one, its details file), so the answer comes from the rules and nothing else. Every answer is in both files. A right answer holds the words the check names (for example <code>bun run docs</code>, <code>AGENTIC_HOME</code>, <code>older versions</code>), never a model's judgement.`,
+      `The questions: ${q} about working in this repo, each asked in a fresh conversation in a folder holding only that file (and, for the new one, its details file), so the answer comes from the rules and nothing else. Every answer is in both files. A right answer holds the words the check names (for example <code>bun run docs</code>, <code>HEARTH_CODE_HOME</code>, <code>older versions</code>), never a model's judgement.`,
       `The start: the instructions the app builds for that folder (without the tool list), read by the engine with nothing saved, the best of two tries. In the app the part before the rules is restored from a saved reading, so the difference between the two files is what a session start gains.`,
       `The task: “add a test that a 128k window gets 36,000 characters of rules room”, on a copy of the repo at this code with that file, up to 10 minutes. It passes when the test is there and <code>bun test terminal/test/room.test.mjs</code> passes with one test more (run by the check after the clock stops). Tests it ran with the new file: ${tests('new')}. With the old: ${tests('old')}.`,
-      'The rule, written before the first run: the new file gets at least as many right answers as the old, its start is faster, and the task passes with it in no more time than with the old. Nothing in ~/.agentic-coder was written but this run’s line in the test record.',
+      'The rule, written before the first run: the new file gets at least as many right answers as the old, its start is faster, and the task passes with it in no more time than with the old. Nothing in ~/.hearth-code was written but this run’s line in the test record.',
     ],
   });
 }

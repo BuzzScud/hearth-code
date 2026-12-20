@@ -21,7 +21,7 @@ test('--way model: no sorting line, the model reads two files in one reply, /eff
     ...quit,
   ] });
   await fake.close();
-  if (process.env.AGENTIC_SNAPSHOTS) (await import('node:fs')).writeFileSync(process.env.AGENTIC_SNAPSHOTS, JSON.stringify(r.snapshots, null, 1));
+  if (process.env.HEARTH_CODE_SNAPSHOTS) (await import('node:fs')).writeFileSync(process.env.HEARTH_CODE_SNAPSHOTS, JSON.stringify(r.snapshots, null, 1));
   const a = r.snapshots.answer;
   expect(a).not.toContain('┊'); // the line under the request that says how it was sorted
   expect(a).not.toContain('Sorted as');

@@ -164,7 +164,7 @@ test('/settings in the smallest window (80 × 24): the whole menu shows, its rul
 // `hearth hub <tab>` prints the hub's address with its tab, then waits for ctrl+c.
 function hubLine(args, env) {
   return new Promise((resolve, reject) => {
-    const p = spawn('bun', [CLI, ...args], { env: { ...process.env, ...env, AGENTIC_NO_OPEN: '1', AGENTIC_HUB_PORT: '0', AGENTIC_NO_UPDATE: '1' } });
+    const p = spawn('bun', [CLI, ...args], { env: { ...process.env, ...env, HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_HUB_PORT: '0', HEARTH_CODE_NO_UPDATE: '1' } });
     let out = '';
     const done = (v) => { clearTimeout(t); p.kill('SIGINT'); resolve(v); };
     const t = setTimeout(() => { p.kill('SIGKILL'); reject(new Error(`no hub line: ${out}`)); }, 15_000);
@@ -200,12 +200,12 @@ test('hearth hub [tab]: --help lists it once instead of six words; each tab open
 test('a settings.json that cannot be read is said as the window opens, and its first save leaves it as it was', async () => {
   const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
   const { cwd, env } = setup();
-  mkdirSync(env.AGENTIC_HOME, { recursive: true });
-  const file = join(env.AGENTIC_HOME, 'settings.json');
+  mkdirSync(env.HEARTH_CODE_HOME, { recursive: true });
+  const file = join(env.HEARTH_CODE_HOME, 'settings.json');
   const broken = '{ "remotes": { "ollama": { "url": "http://10.0.0.9:11434" } }, "limits": { "steps": 40 },, }\n';
   writeFileSync(file, broken);
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_LAST_MODE: 'on' }, args: ['--url', fake.url, '--no-flows', '--mode', 'edits'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_LAST_MODE: 'on' }, args: ['--url', fake.url, '--no-flows', '--mode', 'edits'], steps: [
     { wait: '? for shortcuts' }, { wait: 'cannot be read' }, { sleep: 300 }, { snapshot: 'open' },
     { key: '\x1b[Z' }, { sleep: 400 }, // shift+tab: the mode changes, a save more
     ...quit,

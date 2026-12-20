@@ -79,10 +79,10 @@ export const TIPS = [
 export const INIT_TIP = '/init writes an AGENTS.md with notes about this project';
 // Only in a window that can do it: one showing a background session (app/sessions.mjs).
 const BG_TIP = 'ctrl+b sends this window to the background; hearth attach opens it again';
-// AGENTIC_TIPS=off leaves the line as "? for shortcuts" (the app's tests set it: a random tip would
+// HEARTH_CODE_TIPS=off leaves the line as "? for shortcuts" (the app's tests set it: a random tip would
 // change every screen they read).
-export const tipsOn = (env = process.env) => !/^(off|0|false|no)$/i.test(env.AGENTIC_TIPS ?? '');
-export const startTip = (start, pick = (xs) => xs[Math.floor(Math.random() * xs.length)]) => (!tipsOn() ? null : start?.notes?.includes('AGENTS.md') ? pick(process.env.AGENTIC_IN_HOST ? [...TIPS, BG_TIP] : TIPS) : INIT_TIP);
+export const tipsOn = (env = process.env) => !/^(off|0|false|no)$/i.test(env.HEARTH_CODE_TIPS ?? '');
+export const startTip = (start, pick = (xs) => xs[Math.floor(Math.random() * xs.length)]) => (!tipsOn() ? null : start?.notes?.includes('AGENTS.md') ? pick(process.env.HEARTH_CODE_IN_HOST ? [...TIPS, BG_TIP] : TIPS) : INIT_TIP);
 
 // The Visor bot II (1 Oct 2026, the user's pick "1 · Studio"): a white helmet with a dark glass
 // visor, its eyes in blue light (the app's hue, ui/theme.mjs HUE), an antenna whose light pulses while the model loads, ear lights,

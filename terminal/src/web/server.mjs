@@ -37,7 +37,7 @@ const SECURITY_HEADERS = {
 
 export function startWeb({ port = WEB_PORT, hosts = null, mode = null, env = process.env, log = (s) => process.stdout.write(`${s}\n`), trustProxy = false, dbFile, runExtra = {} } = {}) {
   let settings = loadSettings(env);
-  // The first start keeps what the environment gave (AGENTIC_AI_URLS, AGENTIC_CALC_URL…) in settings.json.
+  // The first start keeps what the environment gave (HEARTH_CODE_AI_URLS, HEARTH_CODE_CALC_URL…) in settings.json.
   if (!existsSync(settingsFile()) && (settings.services.length || settings.calc.url || settings.hosts.mac || settings.hosts.server)) settings = { ...saveSettings({ services: settings.services, calc: settings.calc, hosts: settings.hosts }), mode: settings.mode };
   // This copy's own id (its cookie's name): made once, kept in settings.json.
   if (!settings.instance) settings = { ...saveSettings({ instance: randomWord(10) }), mode: settings.mode };

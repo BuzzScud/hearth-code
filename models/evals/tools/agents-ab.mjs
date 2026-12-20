@@ -78,7 +78,7 @@ async function run() {
   const stamp = stampOf(now);
   const out = opt('out') ?? join(modelFolder(model), 'results', `agents-check-${stamp}`);
   mkdirSync(out, { recursive: true });
-  const tmp = mkdtempSync(join(tmpdir(), 'agentic-agents-check-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'hearth-code-agents-check-'));
   const home = throwawayHome(join(tmp, 'home'), { model: model.id, thinking: false, memory: false });
   const base = makeShop(join(tmp, 'shop'));
   let stopping = false;

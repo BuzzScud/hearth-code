@@ -6,8 +6,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-ids-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-ids-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { freshIds, pairedResults, uniqueIds } = await import('../src/agent/tool-ids.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { claudeParams } = await import('../src/agent/claude.mjs');
@@ -48,7 +48,7 @@ test('pairedResults pairs each result with its own call by order, whatever the i
 });
 
 test('the memory\'s tidy on a conversation where every call is call_0: different commands stay, only an older run of the same one goes', () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-ids-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-ids-'));
   writeFileSync(join(cwd, 'x.mjs'), 'export const x = 1;\n');
   const a = new Agent({ url: 'http://127.0.0.1:1', model: remote, cwd, system: 'x', memory: false, flows: false, way: 'model', hooks: [], thinking: false, ctx: 32768 });
   a.messages.push({ role: 'user', content: 'find it' },

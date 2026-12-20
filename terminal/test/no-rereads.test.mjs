@@ -17,8 +17,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-rereads-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-rereads-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { streamChat } = await import('../src/agent/client.mjs');
 const { readAgain, rereadWords } = await import('../src/agent/timing.mjs');
@@ -57,7 +57,7 @@ const big = (word, lines = 120) => Array.from({ length: lines }, (_, i) => `${wo
 let n = 0;
 const step = (name, args, result) => { const id = `c${++n}`; return [{ role: 'assistant', content: '', tool_calls: [{ id, type: 'function', function: { name, arguments: JSON.stringify(args) } }] }, { role: 'tool', tool_call_id: id, content: result }]; };
 function agentWith(steps, { url = 'http://127.0.0.1:1', model = remote, ...extra } = {}) {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-rereads-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-rereads-'));
   writeFileSync(join(cwd, 'tools.mjs'), 'export const x = 1;\n');
   const a = new Agent({ url, model, cwd, system: 'x', memory: false, flows: false, way: 'model', hooks: [], thinking: false, ctx: 32768, ...extra });
   a.messages.push({ role: 'user', content: 'change tools.mjs' }, ...steps.flat());

@@ -143,7 +143,7 @@ function applyPatch(args, cwd) {
   if (!patch.trim()) return { text: 'ApplyPatch needs "patch": a unified diff (as diff -u makes), with a/ and b/ paths for -p1.', error: true };
   const stripArg = Number(args.strip);
   const strip = Number.isFinite(stripArg) ? Math.max(0, Math.min(4, stripArg)) : 1; // strip: 0 is -p0, a real ask
-  const file = join(tmpdir(), `agentic-patch-${Date.now()}.diff`);
+  const file = join(tmpdir(), `hearth-code-patch-${Date.now()}.diff`);
   writeFileSync(file, patch.endsWith('\n') ? patch : `${patch}\n`);
   try {
     const r = spawnSync('patch', ['-p', String(strip), '-i', file, ...(args.check === true ? ['--dry-run'] : [])], { cwd, encoding: 'utf8', timeout: 60_000, maxBuffer: 8 * 1024 * 1024 });

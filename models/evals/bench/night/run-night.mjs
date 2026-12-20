@@ -60,7 +60,7 @@ function run(name, cmd, cmdArgs, { env = {}, minutes }) {
 
 const STEPS = [
   ['words-quick', false, () => run('words-quick', 'node', ['terminal/test/sweep.mjs', '--json', join(dir, 'words-quick.json')], { minutes: 5 })],
-  ['screens', true, async () => { for (const [c, r] of [[80, 24], [109, 55], [155, 43], [200, 60]]) await run(`screens-${c}x${r}`, 'node', ['terminal/scripts/capture-ui.mjs', '--out', join(dir, `screens-${c}x${r}.json`)], { env: { AGENTIC_BIN: BIN, COLS: String(c), ROWS: String(r) }, minutes: 8 }); }],
+  ['screens', true, async () => { for (const [c, r] of [[80, 24], [109, 55], [155, 43], [200, 60]]) await run(`screens-${c}x${r}`, 'node', ['terminal/scripts/capture-ui.mjs', '--out', join(dir, `screens-${c}x${r}.json`)], { env: { HEARTH_CODE_BIN: BIN, COLS: String(c), ROWS: String(r) }, minutes: 8 }); }],
   ['soak', true, () => run('soak', 'node', ['models/evals/tools/soak.mjs', '--starts', '10', '--minutes', '35', '--out', join(dir, 'soak.json')], { minutes: 50 })],
   ['reread', true, () => run('reread', 'node', ['models/evals/tools/reread.mjs', '--minutes', '15', '--out', join(dir, 'reread.json')], { minutes: 25 })],
   ['speed', true, () => run('speed', 'node', ['models/evals/tools/speed.mjs', '--out', join(dir, 'speed.json')], { minutes: 80 })],

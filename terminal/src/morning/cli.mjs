@@ -6,6 +6,7 @@
 //   bun cli.mjs render --facts facts.json [--words words.json] [--out page.html] [--no-save]
 //   bun cli.mjs render --rebuild                   # the page from the saved days only
 //   bun cli.mjs run    [--day …] [--no-fetch]      # the whole run with plain words, no model
+import '../start-names.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expand, loadConfig } from './config.mjs';
 import { gather } from './gather.mjs';

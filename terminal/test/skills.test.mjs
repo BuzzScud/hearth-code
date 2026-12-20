@@ -6,10 +6,10 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, readdi
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-// A throwaway home BEFORE the models part is first imported (it reads AGENTIC_HOME once).
-const FIRST_HOME = mkdtempSync(join(tmpdir(), 'agentic-skills-home-'));
-process.env.AGENTIC_HOME = FIRST_HOME;
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+// A throwaway home BEFORE the models part is first imported (it reads HEARTH_CODE_HOME once).
+const FIRST_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-skills-home-'));
+process.env.HEARTH_CODE_HOME = FIRST_HOME;
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { readSkills, pickSkill, skillNote, skillsList, readSkillPath, savedSkillText, savedSkills, SAVE_SKILL } = await import('../src/agent/prompt-files.mjs');
 const { skillsDir, savedSkillFiles, writeSkillFile, removeSkillFile, skillUses, noteSkillUse } = await import('../src/agent/skill-store.mjs');
 const { prepare, execute } = await import('../src/agent/tools.mjs');
@@ -26,18 +26,18 @@ const DEPLOY = '## Deploy the site\n- Words: deploy the site, ship it\n- About: 
 let rules, proj, saved;
 const dir = () => skillsDir();
 beforeEach(() => {
-  expect(HOME).toBe(FIRST_HOME); // the throwaway, never ~/.agentic-coder
+  expect(HOME).toBe(FIRST_HOME); // the throwaway, never ~/.hearth-code
   rmSync(dir(), { recursive: true, force: true });
-  saved = process.env.AGENTIC_RULES_DIR;
-  const root = mkdtempSync(join(tmpdir(), 'agentic-skills-'));
+  saved = process.env.HEARTH_CODE_RULES_DIR;
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-skills-'));
   rules = join(root, 'rules'); proj = join(root, 'proj');
   for (const d of [rules, proj]) mkdirSync(d);
   copyFileSync(join(SOURCE, 'bug-fixing.md'), join(rules, 'bug-fixing.md'));
   copyFileSync(join(SOURCE, 'TOOLS.md'), join(rules, 'TOOLS.md'));
   writeFileSync(join(rules, 'SKILLS.md'), SKILLS);
-  process.env.AGENTIC_RULES_DIR = rules;
+  process.env.HEARTH_CODE_RULES_DIR = rules;
 });
-afterEach(() => { if (saved === undefined) delete process.env.AGENTIC_RULES_DIR; else process.env.AGENTIC_RULES_DIR = saved; });
+afterEach(() => { if (saved === undefined) delete process.env.HEARTH_CODE_RULES_DIR; else process.env.HEARTH_CODE_RULES_DIR = saved; });
 
 test('the store: one file a skill in the home, written whole, removed into .removed (nothing deleted), uses counted', () => {
   expect(dir()).toBe(join(FIRST_HOME, 'skills'));
@@ -152,7 +152,7 @@ test('the agent: a saved skill asks first even on Accept edits, lands in the hom
     expect(notes.some((t) => /no file changed|Running the tests/i.test(t))).toBe(false);
     expect(agent.messages.find((m) => m.role === 'tool').content).toStartWith('Saved the skill SKILLS/deploy-the-site');
     // the next message in any project brings it by its words
-    const other = mkdtempSync(join(tmpdir(), 'agentic-skills-other-'));
+    const other = mkdtempSync(join(tmpdir(), 'hearth-code-skills-other-'));
     expect(pickSkill('ship it now', readSkills()).slug).toBe('deploy-the-site');
     // the list wears the folder the skills really live in (17 Dec 2026, 329675d), not a guessed
     // SKILLS/<name>: this test's throwaway home is not under ~, so it is shown as it is
@@ -193,7 +193,7 @@ test('/skills: the panel (yours, then SKILLS.md\'s, with uses), show, save sends
   expect(pushed.at(-1).text).toStartWith('Removed deploy-the-site from your skills; the file is kept at ');
   expect(savedSkillFiles()).toEqual([]);
   expect(readdirSync(join(dir(), '.removed')).length).toBe(1);
-  process.env.AGENTIC_NO_OPEN = '1';
+  process.env.HEARTH_CODE_NO_OPEN = '1';
   skillsCommand(self, 'open', false);
   expect(pushed.at(-1).text).toContain('one .md file each');
 });

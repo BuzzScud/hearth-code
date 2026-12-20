@@ -15,6 +15,7 @@
 //   node models/evals/bench/design/library-ab-page.mjs <results folder> [<results folder>…] [--record]   the page from saved runs
 // Each run prints a PASS or FAIL line (PASS: a page made with no layout problem). No address is ever
 // written into the repo: a service comes from your saved /remote set-ups or the command line.
+import { stateHome } from '../../../registry.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -33,7 +34,7 @@ process.on('SIGTERM', () => { stopping = true; });
 process.on('SIGINT', () => { stopping = true; });
 
 function service() {
-  const settingsFile = join(process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder'), 'settings.json');
+  const settingsFile = join(process.env.HEARTH_CODE_HOME ?? stateHome(), 'settings.json');
   let real = {};
   try { real = JSON.parse(readFileSync(settingsFile, 'utf8')); } catch {}
   const name = opt('service', null);
@@ -51,8 +52,8 @@ function runOne({ code, prompt, dir, remote, real, env: extra, minutes }) {
   mkdirSync(work, { recursive: true });
   writeFileSync(join(home, 'settings.json'), JSON.stringify({ remote, remotes: { run: remote }, effort: real.effort, limits: real.limits, thinking: real.thinking, memory: false }, null, 1));
   writeFileSync(join(home, 'trust.json'), JSON.stringify({ [realpathSync(work)]: new Date().toISOString() }));
-  const env = { ...process.env, AGENTIC_HOME: home, AGENTIC_MEMORY_SAVE: 'off', AGENTIC_TRANSCRIPT: join(dir, 'transcript.json'), AGENTIC_NO_OPEN: '1', AGENTIC_NEWS: 'off', AGENTIC_MCP: 'off', AGENTIC_DESIGN: 'on', AGENTIC_LAYOUT: 'on', AGENTIC_STUDIO: 'on', ...extra };
-  for (const k of ['AGENTIC_STUDIO_DIR', ...(extra.AGENTIC_DESIGN_DIR ? [] : ['AGENTIC_DESIGN_DIR'])]) delete env[k];
+  const env = { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_TRANSCRIPT: join(dir, 'transcript.json'), HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_NEWS: 'off', HEARTH_CODE_MCP: 'off', HEARTH_CODE_DESIGN: 'on', HEARTH_CODE_LAYOUT: 'on', HEARTH_CODE_STUDIO: 'on', ...extra };
+  for (const k of ['HEARTH_CODE_STUDIO_DIR', ...(extra.HEARTH_CODE_DESIGN_DIR ? [] : ['HEARTH_CODE_DESIGN_DIR'])]) delete env[k];
   const t0 = Date.now();
   return new Promise((done) => {
     const c = spawn('bun', [join(code, 'terminal/src/cli.jsx'), '-p', prompt, '--yes'], { cwd: work, env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -67,7 +68,7 @@ function runOne({ code, prompt, dir, remote, real, env: extra, minutes }) {
 
 // A picture of the page at 1440×900, made smaller for the results page (JPEG, 900 px wide).
 export function picture(chrome, page, out) {
-  const prof = mkdtempSync(join(tmpdir(), 'agentic-library-shot-'));
+  const prof = mkdtempSync(join(tmpdir(), 'hearth-code-library-shot-'));
   const png = `${out}.png`;
   try {
     spawnSync(chrome, ['--headless', '--disable-gpu', '--no-first-run', '--hide-scrollbars', `--user-data-dir=${prof}`, '--window-size=1440,900', '--virtual-time-budget=2500', `--screenshot=${png}`, `file://${page}`], { timeout: 45_000, stdio: 'ignore' });
@@ -100,8 +101,8 @@ async function main() {
   const out = opt('out', join(PRIVATE_DIR, 'design-runs', `library-${day}-${s.label.replace(/[^\w.-]+/g, '-')}`));
   mkdirSync(out, { recursive: true });
   const arms = before
-    ? [{ id: 'before', code: before, env: { ...(cardsBefore ? { AGENTIC_DESIGN_DIR: cardsBefore } : {}) }, what: 'the code before the library' }, { id: 'after', code: root, env: { AGENTIC_DESIGN_LIBRARY: 'on' }, what: 'this code' }]
-    : [{ id: 'before', code: root, env: { AGENTIC_DESIGN_LIBRARY: 'off' }, what: 'this code, library off' }, { id: 'after', code: root, env: { AGENTIC_DESIGN_LIBRARY: 'on' }, what: 'this code, library on' }];
+    ? [{ id: 'before', code: before, env: { ...(cardsBefore ? { HEARTH_CODE_DESIGN_DIR: cardsBefore } : {}) }, what: 'the code before the library' }, { id: 'after', code: root, env: { HEARTH_CODE_DESIGN_LIBRARY: 'on' }, what: 'this code' }]
+    : [{ id: 'before', code: root, env: { HEARTH_CODE_DESIGN_LIBRARY: 'off' }, what: 'this code, library off' }, { id: 'after', code: root, env: { HEARTH_CODE_DESIGN_LIBRARY: 'on' }, what: 'this code, library on' }];
   const chrome = findChrome();
   const resFile = join(out, 'results.json');
   let rows = [];

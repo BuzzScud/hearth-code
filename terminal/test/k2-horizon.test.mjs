@@ -98,16 +98,16 @@ test('K2 sends its tool-call format and only the efforts its template takes', ()
   expect(thinkingKwargs(MODELS.qwen, false)).toEqual({ enable_thinking: false });
 });
 
-test('K2 runs on IFM\'s engine, even when AGENTIC_ENGINE points the others elsewhere', () => {
+test('K2 runs on IFM\'s engine, even when HEARTH_CODE_ENGINE points the others elsewhere', () => {
   expect(engineOf(k2)).toBe(ENGINES.ifm);
   expect(ENGINES.ifm.commit).toMatch(/^[0-9a-f]{40}$/);
-  const was = process.env.AGENTIC_ENGINE;
+  const was = process.env.HEARTH_CODE_ENGINE;
   try {
-    process.env.AGENTIC_ENGINE = 'prism';
+    process.env.HEARTH_CODE_ENGINE = 'prism';
     expect(engineOf(k2).id).toBe('ifm');
     expect(engineOf(MODELS.qwen).id).toBe('prism');
   } finally {
-    if (was === undefined) delete process.env.AGENTIC_ENGINE; else process.env.AGENTIC_ENGINE = was;
+    if (was === undefined) delete process.env.HEARTH_CODE_ENGINE; else process.env.HEARTH_CODE_ENGINE = was;
   }
   // The third model in /model; no vision add-on; the layout from its file.
   expect(Object.keys(MODELS)).toEqual(['qwen', 'k2', 'bonsai25']);
@@ -116,7 +116,7 @@ test('K2 runs on IFM\'s engine, even when AGENTIC_ENGINE points the others elsew
 });
 
 test('a whole K2 turn: thinking "as thinking", a call written in it, run, then the answer', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-k2-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-k2-'));
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   const fake = await startFakeServer([
     { reasoning: `The user wants the name. Read package.json.\n</ifm|think_fast>\nLet me look.\n${xmlCall}` },

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { RUN_TESTS } from '../evals/run-tests.mjs';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-cache-check-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-cache-check-'));
 const DOCS = join(HOME, 'docs');
 const RECORD = join(HOME, 'record.jsonl');
 const REPO = join(import.meta.dir, '..', '..');
@@ -17,7 +17,7 @@ const NODE = process.execPath.endsWith('bun') ? 'node' : process.execPath;
 mkdirSync(join(DOCS, 'tests'), { recursive: true });
 
 const run = (extra) => new Promise((ok) => {
-  const child = spawn(NODE, [join(REPO, 'models/evals/tools/cache-check.mjs'), ...extra], { cwd: REPO, env: { ...process.env, AGENTIC_DOCS: DOCS, AGENTIC_TEST_RECORD: RECORD, AGENTIC_HOME: HOME } });
+  const child = spawn(NODE, [join(REPO, 'models/evals/tools/cache-check.mjs'), ...extra], { cwd: REPO, env: { ...process.env, HEARTH_CODE_DOCS: DOCS, HEARTH_CODE_TEST_RECORD: RECORD, HEARTH_CODE_HOME: HOME } });
   let text = '';
   child.stdout.on('data', (d) => { text += d; }); child.stderr.on('data', (d) => { text += d; });
   child.on('exit', (code) => ok({ code, text }));
@@ -45,7 +45,7 @@ test('it is in the Arena, and runs three hard tasks on the Claude API under a sp
   expect(RUN_TESTS.find((t) => t.id === 'cache')).toMatchObject({ name: 'Cache check', script: 'models/evals/tools/cache-check.mjs', total: 3, model: false, record: { kind: 'other', name: '^Cache check$' } });
   const r = await run(['--out', join(HOME, 'dry'), '--dry']);
   expect(r.code).toBe(0);
-  expect(r.text.trim()).toMatch(/^AGENTIC_SPEND_PID=cache-check-\d{4}-\d\d-\d\d-\d{4} .*bench\/run\.mjs --remote claude --think on --only 31,37,39 --out .*dry\/run --no-record$/);
+  expect(r.text.trim()).toMatch(/^HEARTH_CODE_SPEND_PID=cache-check-\d{4}-\d\d-\d\d-\d{4} .*bench\/run\.mjs --remote claude --think on --only 31,37,39 --out .*dry\/run --no-record$/);
   expect((await run(['--remote-model', 'claude-sonnet-5-5', '--only', '31', '--dry'])).text).toContain('--remote claude --remote-model claude-sonnet-5-5 --think on --only 31 ');
 });
 

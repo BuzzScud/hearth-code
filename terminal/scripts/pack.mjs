@@ -1,4 +1,4 @@
-// `bun run pack`: builds the pack of Claude's notes (~/.agentic-coder/claude-pack, claude-pack.mjs)
+// `bun run pack`: builds the pack of Claude's notes (~/.hearth-code/claude-pack, claude-pack.mjs)
 // from Claude Code's memory folders on this Mac and the copies named once with --from (a "Claude
 // memory …" folder and a "Claude skills and tools …" folder copied from another Mac); later runs use
 // the same copies, kept in the pack's pack.json. Claude's own folders and the copies are only read.

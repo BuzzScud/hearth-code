@@ -39,8 +39,8 @@ test('ownerMarks finds the home folder path, and its folded form in a file name;
 });
 
 test('mainFolder: a worktree leads back to the main folder, where the pages are', () => {
-  const main = mkdtempSync(join(tmpdir(), 'agentic-main-'));
-  const tree = mkdtempSync(join(tmpdir(), 'agentic-tree-'));
+  const main = mkdtempSync(join(tmpdir(), 'hearth-code-main-'));
+  const tree = mkdtempSync(join(tmpdir(), 'hearth-code-tree-'));
   mkdirSync(join(main, '.git', 'worktrees', 'x'), { recursive: true });
   writeFileSync(join(tree, '.git'), `gitdir: ${join(main, '.git', 'worktrees', 'x')}\n`);
   expect(mainFolder(tree)).toBe(main);
@@ -48,7 +48,7 @@ test('mainFolder: a worktree leads back to the main folder, where the pages are'
 });
 
 test('bun run docs rewrites the index from the groups only, and stops on a page with the home folder path (a copy of docs/, not the real one)', () => {
-  const copy = mkdtempSync(join(tmpdir(), 'agentic-docs-'));
+  const copy = mkdtempSync(join(tmpdir(), 'hearth-code-docs-'));
   cpSync(join(repo, 'docs', 'tools'), join(copy, 'docs', 'tools'), { recursive: true });
   const put = (f, text = '<title>x</title>') => { mkdirSync(dirname(join(copy, 'docs', f)), { recursive: true }); writeFileSync(join(copy, 'docs', f), text); };
   put('diagrams/zz-diagram.html', '<title>A diagram</title>'); put('gemma-docs/test/zz-gemma.html', '<title>A Gemma page</title>');

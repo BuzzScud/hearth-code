@@ -1,4 +1,4 @@
-// Who decides (/effort's row, "way" in settings.json, AGENTIC_WAY): the app or the model.
+// Who decides (/effort's row, "way" in settings.json, HEARTH_CODE_WAY): the app or the model.
 // The user's ask of 30 Sep 2026 was to bring the six steps of a request as close to Claude Code
 // as they can go (docs/diagrams/agentic-coder-question-walkthrough-2026-09-30.html, tab 2).
 //   app    (the default, as before) the app sorts the request with word rules, runs a focused
@@ -21,7 +21,7 @@ import { toolUseText, toolUseFor } from './prompt-files.mjs';
 export const wayOf = (v) => (v === 'model' ? 'model' : 'app');
 
 // The lean harness (4 Oct 2026; the owner, shown Claude Code's own harness beside this one: "can we make it
-// just like this?"). One switch (settings.json "lean", AGENTIC_LEAN, /hooks lean · /hooks full, --lean), off
+// just like this?"). One switch (settings.json "lean", HEARTH_CODE_LEAN, /hooks lean · /hooks full, --lean), off
 // unless set, that leaves what Claude Code's has: the instructions, the folder's AGENTS.md and the memory
 // before the first call; the model deciding every step (Who decides is Model while it is on); permissions and
 // your own hooks around each step; notes when memory fills. Off with it: every one of the app's checks
@@ -32,11 +32,11 @@ export const wayOf = (v) => (v === 'model' ? 'model' : 'app');
 // Mac, and on Claude Opus 5.5 they stepped in 11 times in one 43-reply run. With nothing chosen (LEAN_AUTO) a
 // Claude model works lean and every other model keeps the checks, looked at again at each message (the Agent's
 // leanNow), so a /remote switch takes effect from the next one. /hooks lean · /hooks full save a choice
-// (settings.json "lean" true or false), which holds for every model; AGENTIC_LEAN and --lean decide as before.
+// (settings.json "lean" true or false), which holds for every model; HEARTH_CODE_LEAN and --lean decide as before.
 // hearth too (13 Dec 2026, the owner's pick "Lean on hearth", shown VS Code's Cline doing better on the same door and
 // model): on hearth every step is a whole trip to a busy server, and the app's checks and Look first were steps of
 // their own, 36 over 127 requests in the M2's sessions since 8 Dec; Cline, with none, gathered more each step.
-export const leanEnv = (env = process.env) => env.AGENTIC_LEAN;
+export const leanEnv = (env = process.env) => env.HEARTH_CODE_LEAN;
 export const LEAN_AUTO = 'auto';
 export const leanForModel = (model) => model?.remote?.kind === 'claude' || model?.remote?.source === 'hearth';
 export function leanFrom(settings = {}, env = process.env) {
@@ -58,7 +58,7 @@ export function leanPrompt(system, on) {
   if (on) return has ? system : `${system.replace(/\s+$/, '')}\n\n${LEAN_LINES}\n`;
   return has ? `${system.replace(LEAN_LINES, '').replace(/\s+$/, '')}\n` : system;
 }
-export const wayEnv = (env = process.env) => env.AGENTIC_WAY;
+export const wayEnv = (env = process.env) => env.HEARTH_CODE_WAY;
 
 // The app's checks, as hooks. On App each one runs as it always has (its own switches still
 // hold: /design check for the layout, the plan question with confirmPlan, the check-ins).
@@ -95,7 +95,7 @@ const HOOK_IDS = HOOKS.map((h) => h.id);
 // Checks that run only when switched on, on either way (4 Oct 2026, the owner's pick: "Stays on task"
 // is built off, for them to turn on and try). The others run always on App.
 export const OPT_IN_HOOKS = new Set(['drift']);
-// On for Model way unless settings.json or AGENTIC_HOOKS says otherwise. App way runs every
+// On for Model way unless settings.json or HEARTH_CODE_HOOKS says otherwise. App way runs every
 // hook either way. next-step is the fourth: a reply that names a cause and stops.
 // look-first and real-files (3 Oct 2026, the owner's picks): models on another machine answered
 // "where is…?" from nothing and named files that are not there.
@@ -107,9 +107,9 @@ export const OPT_IN_HOOKS = new Set(['drift']);
 // empty (3 Dec 2026, the owner: "it said the model ended with an empty answer.. we need to fix that asap"; on hearth,
 // which works on Model way, a 29-minute run of 56 commands ended blank): on for Model way too.
 export const MODEL_HOOKS = ['empty', 'next-step', 'tests', 'done', 'stuck', 'said-done', 'look-first', 'real-files', 'blocked', 'results', 'read-first', 'to-do', 'page-read', 'cases', 'case-review', 'second-look'];
-export const hooksEnv = (env = process.env) => env.AGENTIC_HOOKS;
+export const hooksEnv = (env = process.env) => env.HEARTH_CODE_HOOKS;
 
-// The hooks on, as a Set: AGENTIC_HOOKS when set ("all", "off", or a list such as
+// The hooks on, as a Set: HEARTH_CODE_HOOKS when set ("all", "off", or a list such as
 // "empty,tests"), else settings.json's "hooks" (a list), else the four Model starts with.
 export function hooksOn(value) {
   if (value instanceof Set) return new Set(HOOK_IDS.filter((h) => value.has(h)));
@@ -129,7 +129,7 @@ export function hooksFrom(settings = {}, env = process.env) {
 // "/hooks <on|off> <number|id|label|all>" → { on, changed, text, tone }.
 export function changeHooks(on, what, arg, env = process.env) {
   const set = hooksEnv(env);
-  if (set !== undefined) return { text: `AGENTIC_HOOKS=${set} is set where hearth code started, so it decides which hooks are on. Start it without that (unset AGENTIC_HOOKS) to switch them here.`, tone: 'warn' };
+  if (set !== undefined) return { text: `HEARTH_CODE_HOOKS=${set} is set where hearth code started, so it decides which hooks are on. Start it without that (unset HEARTH_CODE_HOOKS) to switch them here.`, tone: 'warn' };
   if (what !== 'on' && what !== 'off') return { text: 'Say on or off, and which one: /hooks on 1, /hooks on tests, /hooks off all.', tone: 'warn' };
   const a = String(arg ?? '').trim().toLowerCase();
   if (!a) return { text: `Say which one: /hooks ${what} 1, /hooks ${what} tests, /hooks ${what} all.`, tone: 'warn' };
@@ -208,7 +208,7 @@ export function wayPrompt(system, way) {
     const end = tools >= 0 ? s.indexOf('\n\n', tools + 1) : -1;
     if (end > 0) s = `${s.slice(0, end)}\n${MODEL_TOOL_LINES}${s.slice(end)}`;
   }
-  // After the Work habits' last line, when the prompt has them (AGENTIC_PROMPT=old does not),
+  // After the Work habits' last line, when the prompt has them (HEARTH_CODE_PROMPT=old does not),
   // or the remote set's How you work.
   const habits = s.includes('Work habits\n') ? s.indexOf('Work habits\n') : s.indexOf('How you work\n');
   if (habits >= 0) {

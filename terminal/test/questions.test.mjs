@@ -14,7 +14,7 @@ import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
 const model = MODELS[DEFAULT_MODEL];
-const project = () => { const d = mkdtempSync(join(tmpdir(), 'agentic-questions-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
+const project = () => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-questions-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 
 test('a choice is a string or { label, about, recommended }; "(recommended)" in a label counts too', () => {
   const [q] = askedQuestions({ question: ' What should the footer show? ', options: [

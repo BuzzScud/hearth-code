@@ -71,12 +71,12 @@ mkdirSync(out, { recursive: true });
 
 // The throwaway home, set once the models part has read the real one (the test record is kept
 // there); the sessions and the door read it at each use, and so does every keeper started here.
-const base = mkdtempSync(join(tmpdir(), 'agentic-door-check-'));
+const base = mkdtempSync(join(tmpdir(), 'hearth-code-door-check-'));
 const home = join(base, 'home');
 mkdirSync(home, { recursive: true });
-const realHome = process.env.AGENTIC_HOME; // put back before the run is recorded: the record is found by it
-process.env.AGENTIC_HOME = home;
-process.env.AGENTIC_SESSIONS = 'on';
+const realHome = process.env.HEARTH_CODE_HOME; // put back before the run is recorded: the record is found by it
+process.env.HEARTH_CODE_HOME = home;
+process.env.HEARTH_CODE_SESSIONS = 'on';
 const KEY = 'acd-door-check';
 
 const rows = [];
@@ -89,7 +89,7 @@ const record = (name) => { try { return JSON.parse(readFileSync(join(home, 'back
 // A session whose program is `cmd`, in a keeper of its own (the app's, started as the app starts it).
 async function host(name, cmd, { cols = 100, rows: r = 30 } = {}) {
   const spec = { name, folder: base, cmd, cols, rows: r };
-  const p = spawn(BUN, [CLI, 'session-host'], { cwd: base, stdio: 'ignore', env: { ...process.env, AGENTIC_HOST_SPEC: JSON.stringify(spec) } });
+  const p = spawn(BUN, [CLI, 'session-host'], { cwd: base, stdio: 'ignore', env: { ...process.env, HEARTH_CODE_HOST_SPEC: JSON.stringify(spec) } });
   hosts.push(p);
   if (!(await until(() => { const rec = record(name); return rec?.socket && existsSync(rec.socket); }, 10_000))) throw new Error(`the keeper of ${name} did not start`);
   return p;
@@ -287,7 +287,7 @@ try {
     const conv = join(home, 'sessions', 'repo', 'a.json');
     writeFileSync(conv, JSON.stringify({ title: 'the door', messages: [], cwd: root, id: 'a', updated: new Date().toISOString() })); // as the app saves one
     utimesSync(conv, new Date(), new Date());
-    const d3 = await openDoor({ ...doorOpts, port: 0, startEnv: { ...process.env, AGENTIC_LAUNCHER: standIn } });
+    const d3 = await openDoor({ ...doorOpts, port: 0, startEnv: { ...process.env, HEARTH_CODE_LAUNCHER: standIn } });
     try {
       const p3 = d3.address().port;
       const named = await windowTo(p3, { op: 'new', folder: project, v: 2 });
@@ -334,7 +334,7 @@ try {
   for (const h of hosts) { try { h.kill('SIGKILL'); } catch {} }
   try { rmSync(base, { recursive: true, force: true }); } catch {}
   // The test record is the real one again (it was written into the throwaway home once, 3 Oct 2026).
-  if (realHome === undefined) delete process.env.AGENTIC_HOME; else process.env.AGENTIC_HOME = realHome;
+  if (realHome === undefined) delete process.env.HEARTH_CODE_HOME; else process.env.HEARTH_CODE_HOME = realHome;
 }
 
 const OF = 10;

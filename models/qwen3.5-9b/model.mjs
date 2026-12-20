@@ -42,7 +42,7 @@ export default {
   // file stayed in active use. 0.55 as Gemma's, with the same small margin.
   fileInUse: 0.55,
   // n-grams already in the prompt speed up edits, as on the other models; the
-  // fallback when the helper is off (AGENTIC_HELPER=off).
+  // fallback when the helper is off (HEARTH_CODE_HELPER=off).
   spec: { type: 'ngram-simple', n: 12, m: 48 },
   // Its vision add-on (the multimodal projector, Unsloth's F16): loaded with the
   // model only once a picture is attached (--mmproj). computeBytes: its working space.

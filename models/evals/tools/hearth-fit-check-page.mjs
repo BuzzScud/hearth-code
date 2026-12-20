@@ -31,7 +31,7 @@ ${line('The work', 'right is right', (r) => `${r.ok ? 'right' : 'wrong'}<br><sma
     more: [{ id: 'tasks', name: 'Each task', html: tasks || '<p>No task ran.</p>' }],
     how: [
       `Four pieces of work, each in a fresh copy of the small shop through <code>coding -p</code>, first on GitHub's main (${esc(s.beforeCode ?? '—')}), then on this code (${esc(s.code)}), one task at a time so both sides see the same hour on hearth.`,
-      `Each run had a throwaway home on the owner's hearth key (the Keychain's, handed over as AGENTIC_REMOTE_KEY), with the owner's saved thinking (${esc(String(s.thinking))}) and effort (${esc(String(s.effort))})${s.profiles ? ' and a copy of their /profiles in which every server other than hearth is a closed port, so a job that would leave hearth fails where it can be counted and runs nowhere' : ''}.`,
+      `Each run had a throwaway home on the owner's hearth key (the Keychain's, handed over as HEARTH_CODE_REMOTE_KEY), with the owner's saved thinking (${esc(String(s.thinking))}) and effort (${esc(String(s.effort))})${s.profiles ? ' and a copy of their /profiles in which every server other than hearth is a closed port, so a job that would leave hearth fails where it can be counted and runs nowhere' : ''}.`,
       'Seconds, reading, writing and thinking come from each home’s activity record. Waiting after its last request is the run’s end less the end of its last request: a run that finished its work and did not end shows there.',
       `Model: ${esc(s.model)}, so every request goes to hearth’s 27b on Poseidon, never the copies kept for customers.`,
     ],

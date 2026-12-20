@@ -189,7 +189,7 @@ const PAGE_WHOLE = 300;
 const PAGE_PART = 250;
 // An address on this Mac or a private network (the model server, Ollama, the hub, a router's page): WebFetch runs
 // in the app, outside the sandbox, so it reaches what commands may not. Read only when your request names it
-// (18 Nov 2026, the audit); a site's name that leads to such an address counts too. AGENTIC_FETCH_LOCAL=on: always.
+// (18 Nov 2026, the audit); a site's name that leads to such an address counts too. HEARTH_CODE_FETCH_LOCAL=on: always.
 export function privateIp(ip) {
   const h = String(ip ?? '').toLowerCase().replace(/^\[|\]$/g, '').replace(/^::ffff:/, '');
   if (h === '::1' || h === '::' || /^f[cd][0-9a-f]{2}:/.test(h) || /^fe[89ab][0-9a-f]:/.test(h)) return true;
@@ -209,7 +209,7 @@ const namedIn = (request, u) => { const r = String(request ?? '').toLowerCase();
 export async function webFetch(args, env, max) {
   let url;
   try { url = webUrl(args.url).href; } catch (e) { return { text: `WebFetch: ${e.message}.`, error: true, view: { kind: 'error', message: e.message } }; }
-  if (!['on', '1', 'true'].includes(String(process.env.AGENTIC_FETCH_LOCAL ?? '').toLowerCase()) && !namedIn(env.request, new URL(url)) && await localTarget(url)) {
+  if (!['on', '1', 'true'].includes(String(process.env.HEARTH_CODE_FETCH_LOCAL ?? '').toLowerCase()) && !namedIn(env.request, new URL(url)) && await localTarget(url)) {
     const why = `${new URL(url).host} is on this Mac or a private network, and your request did not name it`;
     return { text: `WebFetch: ${why}, so it was not read. Ask the user if they want it read.`, error: true, view: { kind: 'error', message: why } };
   }

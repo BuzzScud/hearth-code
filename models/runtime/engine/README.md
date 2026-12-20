@@ -11,15 +11,15 @@ engines (`ENGINES` in `models/registry.mjs`). Each model names the engine it run
 
 `hearth setup` runs `build.mjs` for the engines the model in use and the memory's matcher
 need: it clones the engine's commit, applies our patch when the engine has one, and builds
-static `llama-server` and `llama-bench` into `~/.agentic-coder/engine/<tag>/`. It takes about
+static `llama-server` and `llama-bench` into `~/.hearth-code/engine/<tag>/`. It takes about
 3 minutes on the M4 and needs git, cmake and Apple's command line tools. By hand:
 `node models/runtime/engine/build-now.mjs [official|prism]`.
 
-`AGENTIC_ENGINE=official` (or `prism`) runs everything on one engine: for a comparison, or
+`HEARTH_CODE_ENGINE=official` (or `prism`) runs everything on one engine: for a comparison, or
 as a way back. A saved warm-up belongs to the engine that saved it
 (`models/runtime/warmup.mjs`), so switching reads the instructions again once.
 
-`patch.mjs` holds the same patch as text so the one-file `agentic-coder` binary carries it; after
+`patch.mjs` holds the same patch as text so the one-file `hearth-code` binary carries it; after
 changing the patch run `node models/runtime/engine/make-patch.mjs` (a test checks they match).
 
 ## Why a build of our own
@@ -46,4 +46,4 @@ Results match the CPU reference on all 151 PQ2_0 multiply checks in `test-backen
 `GGML_METAL_PQ2_MC_MAXC` (2 to 8) retune it for another chip.
 
 A new build gets a new tag, so an old build is never replaced while it is in use. Prism's
-release that hearth code used before stays in `~/.agentic-coder/bin/` and can be removed.
+release that hearth code used before stays in `~/.hearth-code/bin/` and can be removed.

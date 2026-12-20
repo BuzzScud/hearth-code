@@ -19,7 +19,7 @@ export default {
   watch: [],
   // A new design ("k2-horizon"): only IFM's llama.cpp runs it so far (their
   // pull request to llama.cpp is not merged), so it keeps that engine even
-  // when AGENTIC_ENGINE points the others at one.
+  // when HEARTH_CODE_ENGINE points the others at one.
   engine: 'ifm',
   engineOnly: true,
   file: 'K2-Horizon-7B-Q5_K_M.gguf',

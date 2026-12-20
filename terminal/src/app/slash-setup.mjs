@@ -161,7 +161,7 @@ export function slashSetup(self) {
           break;
         }
         const set = helpersEnv();
-        self.push({ type: 'panel', title: `Helpers · ${self.agent.helpers.size} of 4 on · what comes along with a request before the first step${set !== undefined ? ` · AGENTIC_HELPERS=${set} decides` : ''}`, pad: 35, rows: helperRows(self.agent.helpers, self.agent.lastHelpers ?? [], { ragPaused: self.limitsRef.current.embedder === 'off' }) });
+        self.push({ type: 'panel', title: `Helpers · ${self.agent.helpers.size} of 4 on · what comes along with a request before the first step${set !== undefined ? ` · HEARTH_CODE_HELPERS=${set} decides` : ''}`, pad: 35, rows: helperRows(self.agent.helpers, self.agent.lastHelpers ?? [], { ragPaused: self.limitsRef.current.embedder === 'off' }) });
         break;
       }
       case 'hooks': {
@@ -172,7 +172,7 @@ export function slashSetup(self) {
           if (busy) { self.flash('Wait for hearth code to finish first'); break; }
           // /hooks lean · /hooks full: the lean harness (way.mjs), like Claude Code's: no app checks at all.
           if (/^(lean|full)$/i.test(what)) {
-            if (leanEnv() !== undefined) { self.push({ type: 'note', text: `AGENTIC_LEAN=${leanEnv()} is set where hearth code started, so it decides. Start it without that (unset AGENTIC_LEAN) to switch here.`, tone: 'warn' }); break; }
+            if (leanEnv() !== undefined) { self.push({ type: 'note', text: `HEARTH_CODE_LEAN=${leanEnv()} is set where hearth code started, so it decides. Start it without that (unset HEARTH_CODE_LEAN) to switch here.`, tone: 'warn' }); break; }
             const on = what.toLowerCase() === 'lean';
             self.agent.leanAuto = false; // your choice from now on, for every model (way.mjs LEAN_AUTO)
             const changed = self.agent.setLean(on);

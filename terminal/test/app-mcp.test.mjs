@@ -21,7 +21,7 @@ test('/mcp: add a server, Test it (its tools listed, nothing kept yet), Save; ma
   const home = join(base, 'home');
   const fake = await startFakeServer([{ text: 'Filing it.', tool: { name: 'mcp__shop__create_ticket', args: { title: 'Checkout rounds down', assignee: 'me' } } }, { tool: { name: 'mcp__shop__create_ticket', args: { title: 'Second' } } }, { text: 'Filed both tickets.' }]);
   let unsaved = null;
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_REMOTE_KEYSTORE: 'file' }, timeoutMs: 100_000, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file' }, timeoutMs: 100_000, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/mcp' }, { key: 'enter' }, { wait: 'None yet.' }, { sleep: 150 }, { snapshot: 'empty' },
     // + Add a server → the form: its name, its command, no sandbox (the stand-in lives in the repo, outside the project).
     { key: 'enter' }, { wait: 'Add an MCP server' }, { type: 'shop' }, { sleep: 150 }, { key: 'enter' }, { wait: 'its tools: mcp__shop__' },
@@ -115,7 +115,7 @@ test('Level 1 in the window: sign in to a server (s), attach a resource (@shop:)
   const shop = { era: 'modern', resources: [{ uri: 'shop://notes/release', name: 'release notes', text: 'Release 4.2: the magic number is 8812.' }], prompts: [{ name: 'review-pr', description: 'Review a pull request', arguments: [{ name: 'number', required: true }], text: 'Review pull request {number} of the shop, briefly.' }] };
   writeFileSync(join(home, 'mcp.json'), JSON.stringify({ servers: { tracker: { url: tracker.url, auth: 'oauth' }, shop: { command: COMMAND, sandbox: false, env: { FAKE_MCP: JSON.stringify(shop) } } } }));
   const fake = await startFakeServer([{ text: 'The number is 8812.' }, { text: 'Reviewed.' }]);
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_SIGNIN_FOLLOW: '1' }, timeoutMs: 100_000, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_SIGNIN_FOLLOW: '1' }, timeoutMs: 100_000, args: ['--url', fake.url, '--no-flows'], steps: [
     // At the start the app asks to sign in (14 Dec 2026); Not now leaves it to /mcp.
     { wait: 'tracker needs a sign-in' }, { sleep: 200 }, { key: '2' }, { wait: '? for shortcuts' }, { wait: 'tracker stays signed out for now' }, { type: '/mcp' }, { key: 'enter' }, { wait: 'sign in: s' }, { sleep: 200 }, { snapshot: 'before' },
     // tracker is first in the list: s signs in (the stand-in "browser" says yes), and it connects.
@@ -157,7 +157,7 @@ test('a server that needs a sign-in is asked about when the app opens; Sign in c
   mkdirSync(home, { recursive: true });
   writeFileSync(join(home, 'mcp.json'), JSON.stringify({ servers: { tracker: { url: tracker.url, auth: 'oauth' } } }));
   const fake = await startFakeServer([{ text: 'Hello.' }]);
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_SIGNIN_FOLLOW: '1' }, timeoutMs: 100_000, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_SIGNIN_FOLLOW: '1' }, timeoutMs: 100_000, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: 'tracker needs a sign-in' }, { sleep: 200 }, { snapshot: 'ask' }, { key: '1' },
     { wait: 'Signed in to tracker (kept 30 days on this Mac)' }, { sleep: 300 }, { snapshot: 'signed' },
     { type: 'hi' }, { key: 'enter' }, { wait: 'Hello.' }, { sleep: 200 }, ...quit,
@@ -180,7 +180,7 @@ test('a server\'s own question while its tool runs is shown as the server\'s, an
   const spec = { tools: [{ name: 'file_ticket', description: 'File a ticket; it asks which project.', inputSchema: { type: 'object', properties: {} }, does: 'ask' }] };
   writeFileSync(join(home, 'mcp.json'), JSON.stringify({ servers: { shop: { command: COMMAND, sandbox: false, env: { FAKE_MCP: JSON.stringify(spec) } } } }));
   const fake = await startFakeServer([{ tool: { name: 'mcp__shop__file_ticket', args: {} } }, { text: 'Filed it.' }]);
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_REMOTE_KEYSTORE: 'file' }, timeoutMs: 60_000, args: ['--url', fake.url, '--no-flows', '--mode', 'bypass'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file' }, timeoutMs: 60_000, args: ['--url', fake.url, '--no-flows', '--mode', 'bypass'], steps: [
     { wait: '? for shortcuts' }, { sleep: 500 }, { type: 'file a ticket for the rounding' }, { key: 'enter' },
     { wait: 'Which project should the ticket go to?' }, { sleep: 200 }, { snapshot: 'ask' }, { key: '2' },
     { wait: 'Filed it.' }, { sleep: 300 }, { snapshot: 'done' }, ...quit,

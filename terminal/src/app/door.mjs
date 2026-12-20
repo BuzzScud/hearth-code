@@ -9,7 +9,8 @@
 // passed to the session's host unchanged, so a window there works like one here.
 //
 // On the other Mac, `hearth attach <this Mac's name>` asks for the key once and
-// keeps it in the Keychain (agentic-coder-remote, account door-<name>).
+// keeps it in the Keychain (hearth-code-remote, account door-<name>).
+import { stateHome, dropOldItem } from '../old-names.mjs';
 import net from 'node:net';
 import { lookup } from 'node:dns/promises';
 import { spawn, spawnSync } from 'node:child_process';
@@ -29,9 +30,9 @@ import { versionText } from './update.mjs';
 import { noted } from '../quiet.mjs';
 import { sleep } from '../shared/sleep.mjs';
 
-const home = () => process.env.AGENTIC_HOME ?? HOME;
+const home = () => process.env.HEARTH_CODE_HOME ?? HOME;
 export const DOOR_PORT = 7790;
-const DOOR_LABEL = 'com.agentic-coder.door';
+const DOOR_LABEL = 'com.hearth-code.door';
 const KEY_FILE = () => join(home(), 'door.key');
 const STATE_FILE = () => join(home(), 'door.json');
 const PLIST = () => join(homedir(), 'Library', 'LaunchAgents', `${DOOR_LABEL}.plist`);
@@ -89,20 +90,20 @@ export async function doorFolders(max = 5) {
 // A session another Mac started, or opened while no window here showed it, is shown on this Mac
 // too (the owner's pick, 3 Oct 2026: "seeing it both in my terminal and the server 1 terminal"):
 // a Terminal window opens on it, set to the other window's size. It only shows the session: the
-// size stays the other window's until this one is typed in or resized (AGENTIC_DOOR_WINDOW).
+// size stays the other window's until this one is typed in or resized (HEARTH_CODE_DOOR_WINDOW).
 // Closing that window only leaves the session.
-export function windowFileText(cmd, name, { cols, rows } = {}, agenticHome = process.env.AGENTIC_HOME) {
+export function windowFileText(cmd, name, { cols, rows } = {}, agenticHome = process.env.HEARTH_CODE_HOME) {
   const q = (x) => `'${String(x).replace(/'/g, `'\\''`)}'`;
   const size = Number(cols) >= 20 && Number(rows) >= 5 ? `printf '\\033[8;%d;%dt' ${Math.round(rows)} ${Math.round(cols)}\n` : '';
   return `#!/bin/sh
 # Opened in Terminal by hearth code's door: another Mac of yours works in this session, and this
 # window shows it too. What is typed in either window reaches it; closing this one only leaves.
-${size}export AGENTIC_DOOR_WINDOW=1
-${agenticHome ? `export AGENTIC_HOME=${q(agenticHome)}\n` : ''}exec ${cmd.map(q).join(' ')} attach ${q(name)}
+${size}export HEARTH_CODE_DOOR_WINDOW=1
+${agenticHome ? `export HEARTH_CODE_HOME=${q(agenticHome)}\n` : ''}exec ${cmd.map(q).join(' ')} attach ${q(name)}
 `;
 }
 function showHere(name, size) {
-  if (process.platform !== 'darwin' || process.env.AGENTIC_NO_OPEN || !validName(name)) return;
+  if (process.platform !== 'darwin' || process.env.HEARTH_CODE_NO_OPEN || !validName(name)) return;
   const file = join(BG_DIR(), `${name}.command`);
   try {
     writeFileSync(file, windowFileText(doorCommand(), name, size), { mode: 0o700 });
@@ -141,7 +142,7 @@ export function limiter({ tries = 5, windowMs = 60_000, now = () => Date.now() }
 // The version of hearth code this Mac runs, for the other Mac's list (main, always, 18 Oct 2026): the commit of
 // GitHub's main its app was built from, beside the app. The door runs that app (it starts again when the app is
 // rebuilt). null: an app from before, which kept none.
-export function appVersion(file = join(homedir(), '.agentic-coder', 'app', 'agentic-coder.commit')) {
+export function appVersion(file = join(stateHome(), 'app', 'hearth-code.commit')) {
   try { const commit = readFileSync(file, 'utf8').trim(); return /^[0-9a-f]{40}$/.test(commit) ? { commit } : null; } catch { return null; }
 }
 
@@ -428,7 +429,7 @@ const START_FILE = () => join(home(), 'door-start.command');
 function plistText(cmd) {
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const logs = join(home(), 'logs', 'door.log');
-  const env = process.env.AGENTIC_HOME ? `\n  <key>EnvironmentVariables</key>\n  <dict><key>AGENTIC_HOME</key><string>${esc(process.env.AGENTIC_HOME)}</string></dict>` : '';
+  const env = process.env.HEARTH_CODE_HOME ? `\n  <key>EnvironmentVariables</key>\n  <dict><key>HEARTH_CODE_HOME</key><string>${esc(process.env.HEARTH_CODE_HOME)}</string></dict>` : '';
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -444,12 +445,12 @@ function plistText(cmd) {
 </plist>
 `;
 }
-export function startFileText(cmd, agenticHome = process.env.AGENTIC_HOME) {
+export function startFileText(cmd, agenticHome = process.env.HEARTH_CODE_HOME) {
   const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
   return `#!/bin/sh
-# Opened in Terminal by hearth code's login item (com.agentic-coder.door) when the door is on but
+# Opened in Terminal by hearth code's login item (com.hearth-code.door) when the door is on but
 # not running: the door starts from Terminal, so the sessions it starts may use your Desktop.
-${agenticHome ? `export AGENTIC_HOME=${q(agenticHome)}\n` : ''}${cmd.map(q).join(' ')} door start
+${agenticHome ? `export HEARTH_CODE_HOME=${q(agenticHome)}\n` : ''}${cmd.map(q).join(' ')} door start
 exit
 `;
 }
@@ -458,6 +459,8 @@ const loaded = () => launchctl('print', `gui/${process.getuid()}/${DOOR_LABEL}`)
 // Taken out, and waited for: a bootstrap right after a bootout fails ("5: Input/output error")
 // while the old one is still going away (measured 3 Oct 2026).
 async function unloadItem() {
+  // The item by its name until 20 Dec 2026 (com.agentic-coder.door) goes too: one door item is left, by the new name.
+  dropOldItem('door');
   if (!loaded()) return;
   launchctl('bootout', `gui/${process.getuid()}/${DOOR_LABEL}`);
   for (let i = 0; i < 30 && loaded(); i++) await sleep(100);
@@ -475,7 +478,7 @@ async function loadItem() {
 // The app's command: the installed app (it is rebuilt in place by the launcher), or bun with
 // cli.jsx while developing.
 function doorCommand() {
-  const app = join(homedir(), '.agentic-coder', 'app', 'agentic-coder');
+  const app = join(stateHome(), 'app', 'hearth-code');
   const self = selfCommand();
   return self.length === 1 && existsSync(app) ? [app] : self;
 }
@@ -562,11 +565,11 @@ export async function doorCli(args, { say = (t) => process.stdout.write(`${t}\n`
 
 // ---- the other Mac's side: going through the door -------------------------------------------------------
 
-// Where a Mac's name leads: the system looks it up (Tailscale's names). AGENTIC_DOOR_AT
+// Where a Mac's name leads: the system looks it up (Tailscale's names). HEARTH_CODE_DOOR_AT
 // ("server-1=127.0.0.1") stands in for that in the tests and the preview pages, whose other Mac
 // is this one.
 // With a port ("server-1=127.0.0.1:50123") when the stand-in door is not on the usual one.
-const standIn = (host) => (process.env.AGENTIC_DOOR_AT ?? '').split(',').map((x) => x.split('=')).find(([n]) => n === host)?.[1] ?? '';
+const standIn = (host) => (process.env.HEARTH_CODE_DOOR_AT ?? '').split(',').map((x) => x.split('=')).find(([n]) => n === host)?.[1] ?? '';
 const addressOf = (host) => standIn(host).split(':')[0] || host;
 const portOf = (host, port) => Number(standIn(host).split(':')[1]) || port;
 
@@ -699,7 +702,7 @@ const POKE_MS = 4000;
 let pokedAt = 0, pokeTimer = null;
 const pokeKeys = new Map();
 export function pokeMacs({ port = DOOR_PORT } = {}) {
-  if (pokeTimer || process.env.AGENTIC_OTHER_MACS === 'off') return;
+  if (pokeTimer || process.env.HEARTH_CODE_OTHER_MACS === 'off') return;
   pokeTimer = setTimeout(() => {
     pokeTimer = null;
     pokedAt = Date.now();

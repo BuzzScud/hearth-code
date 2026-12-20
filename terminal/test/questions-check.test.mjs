@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { startFakeServer } from './fake-server.mjs';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-questions-check-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-questions-check-'));
 const DOCS = join(HOME, 'docs');
 mkdirSync(join(DOCS, 'tests'), { recursive: true });
 const RECORD = join(HOME, 'record.jsonl');
@@ -24,7 +24,7 @@ test('a run: a line per request, the raw results, a results page, and a line in 
   fake = await startFakeServer([plain('One?'), named, ...Array.from({ length: 6 }, (_, i) => plain(`Q${i}?`))]);
   const out = join(HOME, 'run1');
   const r = await new Promise((ok) => {
-    const child = spawn(NODE, [join(REPO, 'models', 'evals', 'tools', 'questions-check.mjs'), '--model', 'qwen', '--url', fake.url, '--out', out], { cwd: REPO, env: { ...process.env, AGENTIC_DOCS: DOCS, AGENTIC_TEST_RECORD: RECORD, AGENTIC_HOME: HOME } });
+    const child = spawn(NODE, [join(REPO, 'models', 'evals', 'tools', 'questions-check.mjs'), '--model', 'qwen', '--url', fake.url, '--out', out], { cwd: REPO, env: { ...process.env, HEARTH_CODE_DOCS: DOCS, HEARTH_CODE_TEST_RECORD: RECORD, HEARTH_CODE_HOME: HOME } });
     let text = '';
     child.stdout.on('data', (d) => { text += d; }); child.stderr.on('data', (d) => { text += d; });
     child.on('exit', (code) => ok({ code, text }));

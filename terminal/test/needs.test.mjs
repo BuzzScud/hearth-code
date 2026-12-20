@@ -15,13 +15,13 @@ test('a tool that is here is not skipped; one that is missing gives its reason; 
   expect(needs('playwright', () => null, { quiet: true })).toBe(REASONS.playwright); // quiet: this file's own output must not count as a skip
   expect(needs('sandbox', () => { throw new Error('no'); }, { quiet: true })).toBe(REASONS.sandbox);
   expect(() => needs('telepathy')).toThrow('no tool called "telepathy"');
-  expect(hiddenTools({ AGENTIC_TEST_HIDE: 'pytest, chrome' })).toEqual(['pytest', 'chrome']);
+  expect(hiddenTools({ HEARTH_CODE_TEST_HIDE: 'pytest, chrome' })).toEqual(['pytest', 'chrome']);
   expect(hiddenTools({})).toEqual([]);
   expect(globalThis.needs).toBe(needs); // the models part's tests reach it through the preload
 });
 
 test('in a real run a hidden tool skips its tests, one line each, and nothing fails; with the tool here they run', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-needs-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-needs-'));
   const file = join(dir, 'tool.test.mjs');
   writeFileSync(file, `import { test, expect } from 'bun:test';
 import { needs } from ${JSON.stringify(join(import.meta.dir, 'needs.mjs'))};
@@ -30,7 +30,7 @@ test.skipIf(needs('chrome', here))('needs the browser, one', () => { expect(1).t
 test.skipIf(needs('chrome', here))('needs the browser, two', () => { expect(1).toBe(1); });
 test('needs nothing', () => { expect(1).toBe(1); });
 `);
-  const run = (hide) => spawnSync('bun', ['test', file], { cwd: REPO, encoding: 'utf8', timeout: 60_000, env: { ...process.env, AGENTIC_TEST_HIDE: hide, NO_COLOR: '1', FORCE_COLOR: '0' } });
+  const run = (hide) => spawnSync('bun', ['test', file], { cwd: REPO, encoding: 'utf8', timeout: 60_000, env: { ...process.env, HEARTH_CODE_TEST_HIDE: hide, NO_COLOR: '1', FORCE_COLOR: '0' } });
   const hidden = run('chrome');
   const out = `${hidden.stdout}${hidden.stderr}`;
   expect(hidden.status).toBe(0);

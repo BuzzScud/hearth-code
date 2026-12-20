@@ -28,7 +28,7 @@ const MAX_FILES = 200_000;
 const MIN_FREE = 10 * 1024 ** 3;
 // A copy with no note of its maker (made by an app from before 3 Oct 2026) is left over after this long.
 const OLD_MS = 60 * 60_000;
-const PREFIX = 'agentic-scratch-';
+const PREFIX = 'hearth-code-scratch-';
 const freeBytes = (dir) => { try { const s = statfsSync(dir); return Number(s.bavail) * Number(s.bsize); } catch { return null; } };
 const isAlive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 // A folder copied without write permission (iCloud's) stops rmSync part way: opened up, the rest goes too.

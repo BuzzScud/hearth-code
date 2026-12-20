@@ -18,6 +18,7 @@
 //   the files changed since the last commit: a test file the model wrote runs outside too.
 // The command is read as plain words: anything a shell would do more with (; & | < > $ ` ( ) { } * ? ! ~user, a line break)
 // leaves it to the shell, in the fence, as before. → { file, args, cwd } or null.
+import { stateHome } from '../old-names.mjs';
 import { existsSync, statSync, readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
@@ -121,7 +122,7 @@ export function headOf(dir) {
 
 // The checks that passed, as the app saw them end (checks.json in its own folder, which no model may write:
 // permissions.mjs CHECKS_RECORD, sandbox.mjs SELF_SHUT). { "<repo>": { sha, at } }
-const ownHome = () => process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder');
+const ownHome = () => process.env.HEARTH_CODE_HOME ?? stateHome();
 export const checksFile = () => join(ownHome(), 'checks.json');
 const readChecks = () => { try { const d = JSON.parse(readFileSync(checksFile(), 'utf8')); return d && typeof d === 'object' ? d : {}; } catch { return {}; } };
 export function recordCheck(head) {
@@ -136,7 +137,7 @@ export function recordCheck(head) {
 }
 // A full check you ran yourself (the test record's "Repo check" line, at this commit and clean). Read only outside Bypass,
 // where no command the model runs can write the record; in Bypass only checks.json counts.
-const recordFile = () => process.env.AGENTIC_TEST_RECORD ?? join(ownHome(), 'tests', 'record.jsonl');
+const recordFile = () => process.env.HEARTH_CODE_TEST_RECORD ?? join(ownHome(), 'tests', 'record.jsonl');
 function recordedPass(sha) {
   let text = '';
   try { text = readFileSync(recordFile(), 'utf8'); } catch { return false; }

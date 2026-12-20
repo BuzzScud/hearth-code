@@ -5,9 +5,9 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-times-home-')); // before the models part is imported
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-times-home-')); // before the models part is imported
 const { saveTime, loadTimes, median, startLeft, typicalStart } = await import('../src/app/start-times.mjs');
-const file = () => join(mkdtempSync(join(tmpdir(), 'agentic-times-')), 'start-times.json');
+const file = () => join(mkdtempSync(join(tmpdir(), 'hearth-code-times-')), 'start-times.json');
 
 test('the last five of each part are kept per model, with the kind the last start had', () => {
   const f = file();

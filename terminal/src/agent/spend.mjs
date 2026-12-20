@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { HOME, CLAUDE_HOST } from '../../../models/index.mjs';
 
 export const spendEvents = new EventEmitter();
-export const spendDir = () => join(process.env.AGENTIC_HOME ?? HOME, 'spend');
+export const spendDir = () => join(process.env.HEARTH_CODE_HOME ?? HOME, 'spend');
 // Today as YYYY-MM-DD, in this Mac's own time.
 export const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -50,8 +50,8 @@ const addCache = (a = {}, b) => ({ sent: (a.sent ?? 0) + b.sent, hit: (a.hit ?? 
 
 // One answer from a remote: counted, written to today's file, and told to the screen.
 // ep: the remote's endpoint (models remote.mjs: price, free). Returns its dollars (null: not known; 0: free).
-// (A save handed over by a window that closed counts under that window: AGENTIC_SPEND_PID, autosave.mjs.)
-export function recordSpend(ep, usage, { dir = spendDir(), pid = process.env.AGENTIC_SPEND_PID ?? process.pid, now = new Date() } = {}) {
+// (A save handed over by a window that closed counts under that window: HEARTH_CODE_SPEND_PID, autosave.mjs.)
+export function recordSpend(ep, usage, { dir = spendDir(), pid = process.env.HEARTH_CODE_SPEND_PID ?? process.pid, now = new Date() } = {}) {
   if (!ep?.remote || !usage) return null;
   if (ep.free && !Number.isFinite(usage.cost)) return 0;
   const usd = costOf(usage, ep.price);

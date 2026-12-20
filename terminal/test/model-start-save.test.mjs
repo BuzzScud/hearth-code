@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 
 // Each case runs in a process of its own: HOME is fixed when models/ is first imported.
 function run(body) {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-start-save-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-start-save-'));
   const repo = join(base, 'repo');
   mkdirSync(repo, { recursive: true });
   const src = (p) => JSON.stringify(join(import.meta.dir, '..', p));
@@ -27,8 +27,8 @@ function run(body) {
     console.log(JSON.stringify(out));
     process.exit(0);
   `;
-  // AGENTIC_BIN: the process a save is handed to; /usr/bin/true stands in (it only has to start).
-  const r = spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, AGENTIC_HOME: join(base, 'home'), AGENTIC_MEMORY: join(base, 'about-you'), AGENTIC_MEMORY_SAVE: 'on', AGENTIC_BIN: '/usr/bin/true' }, timeout: 30_000 });
+  // HEARTH_CODE_BIN: the process a save is handed to; /usr/bin/true stands in (it only has to start).
+  const r = spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_MEMORY: join(base, 'about-you'), HEARTH_CODE_MEMORY_SAVE: 'on', HEARTH_CODE_BIN: '/usr/bin/true' }, timeout: 30_000 });
   if (r.status !== 0) throw new Error(r.stderr || r.stdout);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
@@ -79,8 +79,8 @@ test('a save handed over at quit joins only a copy that answers: one that does n
     const { spawn } = await import('node:child_process');
     // a registered "server" that is alive but answers nothing on its port
     const fake = spawn('sleep', ['30'], { stdio: 'ignore' });
-    mkdirSync(join(process.env.AGENTIC_HOME, 'servers'), { recursive: true });
-    writeFileSync(join(process.env.AGENTIC_HOME, 'servers', '17991.json'), JSON.stringify({ pid: fake.pid, owner: process.pid, port: 17991, ctx: 8192, slots: 1, model: model.file, linger: 60 }));
+    mkdirSync(join(process.env.HEARTH_CODE_HOME, 'servers'), { recursive: true });
+    writeFileSync(join(process.env.HEARTH_CODE_HOME, 'servers', '17991.json'), JSON.stringify({ pid: fake.pid, owner: process.pid, port: 17991, ctx: 8192, slots: 1, model: model.file, linger: 60 }));
     mkdirSync(jobsDir(), { recursive: true });
     const file = join(jobsDir(), '1-1.json');
     writeFileSync(file, JSON.stringify({ cwd: repo, home: null, url: 'http://127.0.0.1:17991', remote: false, model: model.id, slot: 1, ctx: 32768, stopAfter: false, review: true, ask: false, lessons: agent.lessons, messages: agent.messages }));

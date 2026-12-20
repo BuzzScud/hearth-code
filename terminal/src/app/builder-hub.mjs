@@ -1,6 +1,6 @@
 // The hub's Test builder (a window over the Arena tab, a tab of its own until 30 Sep 2026): making tests of your own, in full (models/evals/battle/builder.mjs).
 // A test made here is one of the Battle arena's "My tests", with a level (Easy, Medium, Hard), kept
-// on this Mac only in ~/.agentic-coder/battle/tests/. The files are read and written here directly,
+// on this Mac only in ~/.hearth-code/battle/tests/. The files are read and written here directly,
 // so the tab works whether or not the arena's runner is up.
 //   GET  /builder.json        your tests, the trash, the levels, the kinds, the checks
 //   POST /builder/suggest     { prompt, kind } → the checks that fit those words

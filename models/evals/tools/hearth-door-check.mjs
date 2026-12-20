@@ -29,8 +29,8 @@ const { recordTest, codeLabel, HEARTH_ADDRESS } = await import('../../index.mjs'
 const MODEL = o.opt('model', 'hearth@poseidon-seats');
 const look = o.has('look');
 const TASK = 'In src/price.mjs, applyDiscount can return a negative price when the percent is over 100. Make it never go below 0, add a test for that in test/price.test.mjs, and run the tests.';
-const key = spawnSync('security', ['find-generic-password', '-s', 'agentic-coder-remote', '-a', 'hearth', '-w'], { encoding: 'utf8' }).stdout.trim();
-if (!key) { console.log('no hearth key in the Keychain (agentic-coder-remote / hearth): set it up with /remote hearth first'); process.exit(2); }
+const key = spawnSync('security', ['find-generic-password', '-s', 'hearth-code-remote', '-a', 'hearth', '-w'], { encoding: 'utf8' }).stdout.trim();
+if (!key) { console.log('no hearth key in the Keychain (hearth-code-remote / hearth): set it up with /remote hearth first'); process.exit(2); }
 
 // GitHub's main as it was, unless a checkout is named: a clean copy of origin/main with this repo's packages.
 function beforeCheckout() {
@@ -52,7 +52,7 @@ async function arm(name, checkout) {
   trust(home, shop);
   const t0 = Date.now();
   const run = await new Promise((ok) => {
-    const p = spawn(BUN, [join(checkout, 'terminal', 'src', 'cli.jsx'), '-p', TASK, '--yes', '--mode', 'bypass'], { cwd: shop, env: { ...process.env, AGENTIC_HOME: home, AGENTIC_REMOTE_KEY: key, AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1', AGENTIC_NO_OPEN: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(BUN, [join(checkout, 'terminal', 'src', 'cli.jsx'), '-p', TASK, '--yes', '--mode', 'bypass'], { cwd: shop, env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_REMOTE_KEY: key, HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1', HEARTH_CODE_NO_OPEN: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     p.stdout.on('data', (d) => { out += d; });
     p.stderr.on('data', (d) => { err += d; });

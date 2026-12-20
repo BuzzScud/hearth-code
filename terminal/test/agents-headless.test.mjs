@@ -26,20 +26,20 @@ function route(json) {
 }
 
 test('hearth -p --agents: the six stages on the real agent, a real failing test then the code, the files written, GO, nothing committed', async () => {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-agents-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-agents-'));
   const cwd = join(base, 'adder');
   mkdirSync(join(cwd, 'test'), { recursive: true });
   writeFileSync(join(cwd, 'package.json'), JSON.stringify({ name: 'adder', type: 'module', scripts: { test: 'bun test' } }));
   writeFileSync(join(cwd, 'bun.lock'), '');
   const fake = await startFakeServer([], { route });
   const notes = [];
-  // The test's own home: nothing of the real ~/.agentic-coder is read or written.
-  const homeWas = process.env.AGENTIC_HOME;
-  process.env.AGENTIC_HOME = join(base, 'home');
+  // The test's own home: nothing of the real ~/.hearth-code is read or written.
+  const homeWas = process.env.HEARTH_CODE_HOME;
+  process.env.HEARTH_CODE_HOME = join(base, 'home');
   const r = await runHeadless({ prompt: 'add two numbers', cwd, url: fake.url, model: { name: 'Stand-in', sampling: {} }, autoApprove: true, agents: true, flows: true, rank: false, helpers: 'off',
     onEvent: (type, ev) => { if (type === 'note') notes.push(ev.text); } });
   await fake.close();
-  if (homeWas === undefined) delete process.env.AGENTIC_HOME; else process.env.AGENTIC_HOME = homeWas;
+  if (homeWas === undefined) delete process.env.HEARTH_CODE_HOME; else process.env.HEARTH_CODE_HOME = homeWas;
   expect(r.reason).toBe('done');
   expect(r.finalText.split('\n')[0]).toMatch(/^GO · 0 critical/);
   expect(r.finalText).toContain('Verdict: GO');

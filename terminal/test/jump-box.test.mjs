@@ -1,5 +1,5 @@
 // /jumptomac alone: the "Jump to a Mac" box (jump-box.mjs) and the saved Macs and Tailscale's list behind it
-// (door.mjs). No app, no network: Tailscale is the file AGENTIC_TAILSCALE_STATUS names.
+// (door.mjs). No app, no network: Tailscale is the file HEARTH_CODE_TAILSCALE_STATUS names.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -86,13 +86,13 @@ test('Tailscale’s list: other Macs only, by the name hearth attach takes, onli
       d: { DNSName: 'droplet.example.ts.net.', OS: 'linux', Online: true },
     },
   }));
-  const before = process.env.AGENTIC_TAILSCALE_STATUS;
-  process.env.AGENTIC_TAILSCALE_STATUS = file;
+  const before = process.env.HEARTH_CODE_TAILSCALE_STATUS;
+  process.env.HEARTH_CODE_TAILSCALE_STATUS = file;
   try {
     expect(await tailscaleMacs()).toEqual({ self: 'christians-mac-mini', macs: [{ name: 'server-1', online: true, lastSeen: null }, { name: 'mac-studio', online: false, lastSeen: '2026-10-03T20:00:00Z' }] });
-    process.env.AGENTIC_TAILSCALE_STATUS = join(dir, 'missing.json');
+    process.env.HEARTH_CODE_TAILSCALE_STATUS = join(dir, 'missing.json');
     expect(await tailscaleMacs()).toBe(null);
   } finally {
-    if (before === undefined) delete process.env.AGENTIC_TAILSCALE_STATUS; else process.env.AGENTIC_TAILSCALE_STATUS = before;
+    if (before === undefined) delete process.env.HEARTH_CODE_TAILSCALE_STATUS; else process.env.HEARTH_CODE_TAILSCALE_STATUS = before;
   }
 });

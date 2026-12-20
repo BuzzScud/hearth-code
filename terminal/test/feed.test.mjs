@@ -74,7 +74,7 @@ test('hearth -p --events: the feed on stdout, one line an event, the answer on s
   const fake = await startFakeServer([{ tool: { name: 'Read', args: { path: 'a.js' } } }, { text: 'a is 1.' }]);
   try {
     const cli = join(import.meta.dir, '..', 'src', 'cli.jsx');
-    const child = spawn(process.execPath, [cli, '-p', '--yes', '--no-flows', '--events', '--url', fake.url, 'what is a?'], { cwd, env: { ...process.env, AGENTIC_HOME: join(base, 'home'), AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [cli, '-p', '--yes', '--no-flows', '--events', '--url', fake.url, 'what is a?'], { cwd, env: { ...process.env, HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off' }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });

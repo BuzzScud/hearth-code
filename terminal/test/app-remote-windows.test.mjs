@@ -38,7 +38,7 @@ test('a busy paid service: the window waits and asks again, nothing is summarize
   const svc = await paidService();
   // Look first off: a model on /remote thinks by default (3 Oct 2026), and Look first follows it; this test is the busy retry, one answer.
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ limits: { look: 'off' }, remote: { use: true, source: 'openai', address: '127.0.0.1', port: svc.port, connect: 'http', kind: 'openai', model: MODEL, context: 0, key: false, keyEnd: '' } }));
-  const r = await runInPty({ cwd, cols: 140, env: { ...env, AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_BUSY_WAITS: '0.3,0.3,0.3,0.3' }, args: ['--no-flows'], steps: [
+  const r = await runInPty({ cwd, cols: 140, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_BUSY_WAITS: '0.3,0.3,0.3,0.3' }, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 300 },
     { type: 'what does export.mjs do?' }, { key: 'enter' }, { wait: 'one line per trade' }, { wait: 'for this request' }, { sleep: 400 }, { snapshot: 'done' },
     { type: '/meters on' }, { key: 'enter' }, { wait: 'this window ·' }, { sleep: 300 }, { snapshot: 'meters' },
@@ -60,7 +60,7 @@ test('a busy paid service: the window waits and asks again, nothing is summarize
 
 test('two windows in one folder: the second asks, works in its own copy, and asks before putting the changed file back', async () => {
   const { base, cwd, env } = setup();
-  const e = { ...env, AGENTIC_MEMORY_SAVE: 'off' };
+  const e = { ...env, HEARTH_CODE_MEMORY_SAVE: 'off' };
   const idle = await startFakeServer([]);
   const fake = await startFakeServer([{ tool: { name: 'Write', args: { path: 'notes.txt', content: 'from window 2\n' } } }, { text: 'Wrote notes.txt.' }]);
   const one = runInPty({ cwd, env: e, args: ['--url', idle.url, '--no-flows'], timeoutMs: 60_000, steps: [{ wait: '? for shortcuts' }, { sleep: 9000 }, ...quit] });
@@ -113,7 +113,7 @@ test('/remote in a second window, "Just this window": that window moves, the fir
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...cl, use: true }, remotes: { openai: s, claude: cl } }));
   const server = (r) => ({ kind: r.kind, source: r.source, address: r.address, port: null, connect: r.connect, keyId: r.keyId });
   writeFileSync(join(base, 'home', 'profiles.json'), JSON.stringify({ profiles: { Main: { server: server(cl), model: 'claude-opus-5-5', backup: null, spillAfter: 30 } }, uses: { 'ai:main': 'Main' } }));
-  const e = { ...env, AGENTIC_MEMORY_SAVE: 'off', AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: KEY, ANTHROPIC_API_KEY: '' };
+  const e = { ...env, HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: KEY, ANTHROPIC_API_KEY: '' };
   const footer = (t) => t.trimEnd().split('\n').filter((l) => /⏵⏵/.test(l)).at(-1) ?? '';
   let switched;
   const moved = new Promise((r) => { switched = r; });

@@ -7,7 +7,7 @@ import { mkdtempSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-subagents-home-'));
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-subagents-home-'));
 const { HOME, pickRemoteModel, setEndpoint, dropEndpoint, ollamaCatalog, endpointOf } = await import('../../models/index.mjs');
 const { abilitiesOf } = await import('../src/agent/abilities.mjs');
 const { StartPart } = await import('../src/agent/agent-start.mjs');
@@ -20,7 +20,7 @@ const { useOf, reviewChange, describePictures, findingsOf, RemoteEmbedder, check
 const { findChrome } = await import('../src/flows/layoutcheck.mjs');
 const { bareCallInText } = await import('../src/agent/agent.mjs');
 const { fakeOllama } = await import('./fake-ollama.mjs');
-test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.agentic-coder')); });
+test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
 // Their service's 26 names (2 Oct 2026), with what ollama.mjs would say of each.
 const M = (id, o = {}) => ({ id, family: 'llama', params: '8.0B', quant: 'Q4_K_M', bytes: 4.9e9, modified: '2025-12-01', ctx: 131072, known: true, chat: true, tools: true, thinking: false, vision: false, embedding: false, loaded: false, loadedCtx: null, sameAs: [], ...o });
@@ -232,7 +232,7 @@ test('on hearth, pictures go as pictures to a model that cannot see them: no hel
 });
 
 test('UI design · checks: a picture of the page (headless Chrome, when this Mac has it) goes to the model that sees, with the request; LGTM is nothing to fix', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-look-page-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-look-page-'));
   const page = join(dir, 'card.html');
   writeFileSync(page, '<!doctype html><meta charset="utf-8"><title>Card</title><body style="font:20px sans-serif"><h1>Card</h1><button>Save</button>');
   const chrome = findChrome();

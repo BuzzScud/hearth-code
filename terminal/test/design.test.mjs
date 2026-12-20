@@ -13,8 +13,8 @@ const PLAN = { text: 'Main thing: the figure\nSize: a card 380 px wide, centred\
 // The page plan is asked before the model's first step (agent-pages.mjs pageBrief): answered out of turn, so the scripted replies stay the steps'.
 const planRoute = (j) => (j.messages?.[0]?.content === BRIEF_SYSTEM ? PLAN : null);
 
-const FIX = join(tmpdir(), `agentic-design-fixture-${process.pid}`);
-process.env.AGENTIC_DESIGN_DIR = FIX;
+const FIX = join(tmpdir(), `hearth-code-design-fixture-${process.pid}`);
+process.env.HEARTH_CODE_DESIGN_DIR = FIX;
 const D = await import('../src/agent/design.mjs');
 const L = await import('../src/flows/layoutcheck.mjs');
 const { resolvePath, prepare, execute } = await import('../src/agent/tools.mjs');
@@ -166,7 +166,7 @@ test('the style: opus or fable wins with its own best fitting card, even over a 
   expect(D.pickCards('make a dashboard for my miner', { dir: FIX, style: 'fable' }).more.map((c) => c.file)).toEqual(['opus/dashboard.md']);
   // the chosen set has nothing that fits: the usual order
   expect(D.pickCards('make a timer widget', { dir: FIX, style: 'fable' }).examples[0].file).toBe('opus/widget.md');
-  const home = join(tmpdir(), `agentic-design-turn-${process.pid}`);
+  const home = join(tmpdir(), `hearth-code-design-turn-${process.pid}`);
   try {
     expect(D.mixTurn({ home, peek: true })).toBe('opus');
     expect(D.mixTurn({ home })).toBe('opus');
@@ -185,7 +185,7 @@ test('/design lists the looks apart from the kinds, and stars the chosen style',
 }));
 
 test('DESIGN/ paths reach the folder read-only, as MATH/ does; climbing out does not work', async () => {
-  const cwd = join(tmpdir(), `agentic-design-proj-${process.pid}`); mkdirSync(cwd, { recursive: true });
+  const cwd = join(tmpdir(), `hearth-code-design-proj-${process.pid}`); mkdirSync(cwd, { recursive: true });
   const p = resolvePath(cwd, 'DESIGN/opus/dashboard.md');
   expect(p).toMatchObject({ inside: true, design: true, abs: join(FIX, 'opus', 'dashboard.md') });
   expect(resolvePath(cwd, 'DESIGN/../secrets.txt').design).toBeUndefined();
@@ -199,20 +199,20 @@ test('DESIGN/ paths reach the folder read-only, as MATH/ does; climbing out does
   expect(found.text).toContain('DESIGN/opus/dashboard.md');
 });
 
-test('the switches: saved settings, with AGENTIC_DESIGN, AGENTIC_LAYOUT, AGENTIC_LAYOUT_ASK and AGENTIC_DESIGN_SETS on top', () => {
-  const keep = { d: process.env.AGENTIC_DESIGN, l: process.env.AGENTIC_LAYOUT, a: process.env.AGENTIC_LAYOUT_ASK, s: process.env.AGENTIC_DESIGN_SETS, st: process.env.AGENTIC_DESIGN_STYLE, so: process.env.AGENTIC_STUDIO };
+test('the switches: saved settings, with HEARTH_CODE_DESIGN, HEARTH_CODE_LAYOUT, HEARTH_CODE_LAYOUT_ASK and HEARTH_CODE_DESIGN_SETS on top', () => {
+  const keep = { d: process.env.HEARTH_CODE_DESIGN, l: process.env.HEARTH_CODE_LAYOUT, a: process.env.HEARTH_CODE_LAYOUT_ASK, s: process.env.HEARTH_CODE_DESIGN_SETS, st: process.env.HEARTH_CODE_DESIGN_STYLE, so: process.env.HEARTH_CODE_STUDIO };
   try {
-    delete process.env.AGENTIC_DESIGN; delete process.env.AGENTIC_LAYOUT; delete process.env.AGENTIC_LAYOUT_ASK; delete process.env.AGENTIC_DESIGN_SETS;
-    delete process.env.AGENTIC_DESIGN_STYLE; delete process.env.AGENTIC_STUDIO;
+    delete process.env.HEARTH_CODE_DESIGN; delete process.env.HEARTH_CODE_LAYOUT; delete process.env.HEARTH_CODE_LAYOUT_ASK; delete process.env.HEARTH_CODE_DESIGN_SETS;
+    delete process.env.HEARTH_CODE_DESIGN_STYLE; delete process.env.HEARTH_CODE_STUDIO;
     expect(D.designSettings(undefined)).toEqual({ auto: true, check: true, ask: true, sets: 'all', style: 'auto', studio: true, polish: true, brief: true, learn: true, library: true, look: null });
     expect(D.designSettings({ auto: false, sets: ['opus'] })).toEqual({ auto: false, check: true, ask: true, sets: ['opus'], style: 'auto', studio: true, polish: true, brief: true, learn: true, library: true, look: null });
     expect(D.designSettings({ ask: false }).ask).toBe(false); // /design ask off: it checks by itself
     expect(D.designSettings({ style: 'fable' }).style).toBe('fable');
     expect(D.designSettings({ style: 'purple' }).style).toBe('auto'); // not a style: the usual order
-    process.env.AGENTIC_DESIGN = 'on'; process.env.AGENTIC_LAYOUT = 'off'; process.env.AGENTIC_LAYOUT_ASK = 'off'; process.env.AGENTIC_DESIGN_SETS = 'Fable, opus'; process.env.AGENTIC_DESIGN_STYLE = 'Mix';
+    process.env.HEARTH_CODE_DESIGN = 'on'; process.env.HEARTH_CODE_LAYOUT = 'off'; process.env.HEARTH_CODE_LAYOUT_ASK = 'off'; process.env.HEARTH_CODE_DESIGN_SETS = 'Fable, opus'; process.env.HEARTH_CODE_DESIGN_STYLE = 'Mix';
     expect(D.designSettings({ auto: false, style: 'opus' })).toEqual({ auto: true, check: false, ask: false, sets: ['fable', 'opus'], style: 'mix', studio: true, polish: true, brief: true, learn: true, library: true, look: null });
   } finally {
-    for (const [k, v] of [['AGENTIC_DESIGN', keep.d], ['AGENTIC_LAYOUT', keep.l], ['AGENTIC_LAYOUT_ASK', keep.a], ['AGENTIC_DESIGN_SETS', keep.s], ['AGENTIC_DESIGN_STYLE', keep.st], ['AGENTIC_STUDIO', keep.so]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    for (const [k, v] of [['HEARTH_CODE_DESIGN', keep.d], ['HEARTH_CODE_LAYOUT', keep.l], ['HEARTH_CODE_LAYOUT_ASK', keep.a], ['HEARTH_CODE_DESIGN_SETS', keep.s], ['HEARTH_CODE_DESIGN_STYLE', keep.st], ['HEARTH_CODE_STUDIO', keep.so]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
   }
 });
 
@@ -287,7 +287,7 @@ test('the probe goes first in <head> on its own line, so script line numbers sta
 });
 
 test('the pages to check: the .html files changed, and a page beside a changed stylesheet that uses it', () => {
-  const cwd = join(tmpdir(), `agentic-design-pages-${process.pid}`); mkdirSync(join(cwd, 'site'), { recursive: true });
+  const cwd = join(tmpdir(), `hearth-code-design-pages-${process.pid}`); mkdirSync(join(cwd, 'site'), { recursive: true });
   writeFileSync(join(cwd, 'site', 'index.html'), '<link rel="stylesheet" href="style.css">');
   writeFileSync(join(cwd, 'site', 'other.html'), '<p>no styles</p>');
   writeFileSync(join(cwd, 'site', 'style.css'), 'body{}');
@@ -305,7 +305,7 @@ const BAD = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewpo
 const GOOD = BAD.replace('grid-template-columns:300px 300px', 'grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))').replace('color:#c8c8c8', 'color:#595959');
 
 test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('in a real browser: a page too wide for a phone and faint text are found; the fixed page is clean', async () => {
-  const dir = join(tmpdir(), `agentic-design-real-${process.pid}`); mkdirSync(dir, { recursive: true });
+  const dir = join(tmpdir(), `hearth-code-design-real-${process.pid}`); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'bad.html'), BAD);
   writeFileSync(join(dir, 'good.html'), GOOD);
   const bad = await L.layoutCheck(join(dir, 'bad.html'), { chrome });
@@ -346,7 +346,7 @@ chips();
 </script></body></html>`;
 
 test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('in a real browser: the click pass finds the dead button and the one that throws, and leaves the working ones alone', async () => {
-  const dir = join(tmpdir(), `agentic-design-clicks-${process.pid}`); mkdirSync(dir, { recursive: true });
+  const dir = join(tmpdir(), `hearth-code-design-clicks-${process.pid}`); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'weather.html'), BUTTONS);
   const r = await L.layoutCheck(join(dir, 'weather.html'), { chrome });
   const clicks = r.problems.filter((p) => /^Clicking /.test(p));
@@ -390,7 +390,7 @@ const TODO = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
 <script>document.getElementById('add').onclick = function () { var f = document.getElementById('what'), li = document.createElement('li'); li.textContent = f.value; document.getElementById('list').appendChild(li); f.value = ''; };</script></body></html>`;
 
 test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('in a real browser: the form pass finds a Save that adds nothing, and leaves working forms alone', async () => {
-  const dir = join(tmpdir(), `agentic-design-forms-${process.pid}`); mkdirSync(dir, { recursive: true });
+  const dir = join(tmpdir(), `hearth-code-design-forms-${process.pid}`); mkdirSync(dir, { recursive: true });
   const pages = { 'notes.html': NOTES(false), 'fixed.html': NOTES(true), 'settings.html': KEEPS, 'todo.html': TODO };
   for (const [f, html] of Object.entries(pages)) writeFileSync(join(dir, f), html);
   const lost = (r) => r.problems.filter((p) => /^Typing "Form check \d+" into the boxes/.test(p));
@@ -400,8 +400,8 @@ test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('in a real bro
   for (const f of ['fixed.html', 'settings.html', 'todo.html']) expect(lost(await L.layoutCheck(join(dir, f), { chrome }))).toEqual([]);
   // Off for the Bonsai check's "before" side, and with the click look off.
   expect(lost(await L.layoutCheck(join(dir, 'notes.html'), { chrome, clicks: false }))).toEqual([]);
-  process.env.AGENTIC_FORM_CHECK = 'off';
-  try { expect(lost(await L.layoutCheck(join(dir, 'notes.html'), { chrome }))).toEqual([]); } finally { delete process.env.AGENTIC_FORM_CHECK; }
+  process.env.HEARTH_CODE_FORM_CHECK = 'off';
+  try { expect(lost(await L.layoutCheck(join(dir, 'notes.html'), { chrome }))).toEqual([]); } finally { delete process.env.HEARTH_CODE_FORM_CHECK; }
 }, 60_000);
 
 // 30 Sep (the design studio's pieces): text for screen readers only is never drawn, so it
@@ -413,7 +413,7 @@ const QUIET = `<!doctype html><html><head><meta charset="utf-8"><meta name="view
 <script>document.getElementById('f').onsubmit = function (e) { e.preventDefault(); document.getElementById('said').textContent = 'Signing in'; };</script></body></html>`;
 
 test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('in a real browser: screen-reader-only text is not "overlapping" or "cut", and a sign-in button counts once its password box is filled', async () => {
-  const dir = join(tmpdir(), `agentic-design-quiet-${process.pid}`); mkdirSync(dir, { recursive: true });
+  const dir = join(tmpdir(), `hearth-code-design-quiet-${process.pid}`); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'signin.html'), QUIET);
   const r = await L.layoutCheck(join(dir, 'signin.html'), { chrome });
   expect(r.problems).toEqual([]);
@@ -435,7 +435,7 @@ const CLIPPED = (bad) => `<!doctype html><html><head><meta charset="utf-8"><meta
 <div class="card"><pre style="overflow-x:auto;margin:0">{ "id": "po_93kd", "status": "pending", "amount": 125000, "arrives": "2026-10-20" }</pre></div></body></html>`;
 
 test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('in a real browser: text partly hidden by a box around it is cut; a carousel and a scroll area are not', async () => {
-  const dir = join(tmpdir(), `agentic-design-clip-${process.pid}`); mkdirSync(dir, { recursive: true });
+  const dir = join(tmpdir(), `hearth-code-design-clip-${process.pid}`); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'bad.html'), CLIPPED(true));
   writeFileSync(join(dir, 'good.html'), CLIPPED(false));
   const bad = await L.layoutCheck(join(dir, 'bad.html'), { chrome, clicks: false });
@@ -445,7 +445,7 @@ test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('in a real bro
 }, 60_000);
 
 test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('in a real browser: text cut off with an ellipsis counts only where it shows; text over text is still found', async () => {
-  const dir = join(tmpdir(), `agentic-design-cut-${process.pid}`); mkdirSync(dir, { recursive: true });
+  const dir = join(tmpdir(), `hearth-code-design-cut-${process.pid}`); mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'cut.html'), CUT(false));
   writeFileSync(join(dir, 'over.html'), CUT(true));
   const cut = await L.layoutCheck(join(dir, 'cut.html'), { chrome, clicks: false });
@@ -459,7 +459,7 @@ test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('the agent: a 
   const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
-  const cwd = join(tmpdir(), `agentic-design-agent-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
+  const cwd = join(tmpdir(), `hearth-code-design-agent-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
   const fake = await startFakeServer([
     { tool: { name: 'Write', args: { path: 'dash.html', content: BAD } } },
     { text: 'I made dash.html.' },
@@ -470,10 +470,10 @@ test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('the agent: a 
   const notes = [];
   const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: true, check: true } });
   agent.on('note', (e) => notes.push(e.text));
-  const keep = { d: process.env.AGENTIC_DESIGN, l: process.env.AGENTIC_LAYOUT };
-  process.env.AGENTIC_DESIGN = 'on'; process.env.AGENTIC_LAYOUT = 'on';
+  const keep = { d: process.env.HEARTH_CODE_DESIGN, l: process.env.HEARTH_CODE_LAYOUT };
+  process.env.HEARTH_CODE_DESIGN = 'on'; process.env.HEARTH_CODE_LAYOUT = 'on';
   try { await agent.send('make a dashboard page for my miner'); } finally {
-    for (const [k, v] of [['AGENTIC_DESIGN', keep.d], ['AGENTIC_LAYOUT', keep.l]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    for (const [k, v] of [['HEARTH_CODE_DESIGN', keep.d], ['HEARTH_CODE_LAYOUT', keep.l]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     await fake.close();
   }
   // the cards went with the request, and said so
@@ -500,7 +500,7 @@ test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('the agent: a 
   const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
-  const cwd = join(tmpdir(), `agentic-design-still-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
+  const cwd = join(tmpdir(), `hearth-code-design-still-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
   const faint = GOOD.replace('color:#595959', 'color:#c8c8c8');
   const fake = await startFakeServer([
     { tool: { name: 'Write', args: { path: 'dash.html', content: faint } } },
@@ -515,10 +515,10 @@ test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('the agent: a 
   const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: false, check: true } });
   agent.on('note', (e) => seen.push({ type: 'note', text: e.text }));
   agent.on('assistant', (e) => { if (e.final) seen.push({ type: 'answer', text: e.text }); });
-  const keep = process.env.AGENTIC_LAYOUT;
-  process.env.AGENTIC_LAYOUT = 'on';
+  const keep = process.env.HEARTH_CODE_LAYOUT;
+  process.env.HEARTH_CODE_LAYOUT = 'on';
   try { await agent.send('make a dashboard page for my miner'); } finally {
-    if (keep === undefined) delete process.env.AGENTIC_LAYOUT; else process.env.AGENTIC_LAYOUT = keep;
+    if (keep === undefined) delete process.env.HEARTH_CODE_LAYOUT; else process.env.HEARTH_CODE_LAYOUT = keep;
     await fake.close();
   }
   const last = seen.at(-1);

@@ -74,7 +74,7 @@ async function run() {
   const stamp = stampOf(now);
   const out = opt('out') ?? join(modelFolder(model), 'results', `look-check-${stamp}`);
   mkdirSync(out, { recursive: true });
-  const tmp = mkdtempSync(join(tmpdir(), 'agentic-look-check-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'hearth-code-look-check-'));
   // Effort High (Look first's auto is 30 s there); off or auto per run.
   const settings = (look) => ({ model: model.id, thinking: true, effort: 'high', memory: false, limits: { look } });
   const home = throwawayHome(join(tmp, 'home'), settings('off'));

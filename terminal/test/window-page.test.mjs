@@ -24,10 +24,10 @@ const STAND_IN = `
 import net from 'node:net';
 import { readFileSync, appendFileSync, statSync } from 'node:fs';
 const note = (m) => appendFileSync(process.env.AUDIT_LOG, JSON.stringify(m) + '\\n');
-const s = net.connect(process.env.AGENTIC_WINDOW_SOCK);
+const s = net.connect(process.env.HEARTH_CODE_WINDOW_SOCK);
 let seen = 0, inbox = '';
 const say = () => { try { const at = statSync(process.env.AUDIT_STATE).mtimeMs; if (at === seen) return; seen = at; s.write(JSON.stringify({ t: 'state', now: Date.now(), ...JSON.parse(readFileSync(process.env.AUDIT_STATE, 'utf8')) }) + '\\n'); } catch {} };
-s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.AGENTIC_WINDOW_KEY }) + '\\n'); say(); setInterval(say, 30); });
+s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n'); say(); setInterval(say, 30); });
 s.on('data', (d) => { inbox += d; let i; while ((i = inbox.indexOf('\\n')) >= 0) { const l = inbox.slice(0, i); inbox = inbox.slice(i + 1); try { note({ from: 'socket', ...JSON.parse(l) }); } catch {} } });
 process.stdin.setRawMode?.(true);
 process.stdin.on('data', (d) => note({ from: 'keys', data: String(d) }));
@@ -1303,7 +1303,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const t0 = Date.now() - 20_000, cmd = 'cat ~/.agentic/memory/facts/*.md .agentic/memory/facts/*.md; cat NOTES/MAP.md';
     const raw = [
       { key: 'u3', type: 'user', text: 'test the helpers', cards: [] },
-      { key: 'o1', rail: true, type: 'tool', label: 'Reading all memory files', arg: cmd, given: true, view: { kind: 'opening', title: 'Reading all memory files', command: cmd, lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"], content: 'Agentic Coder read these for you.' }, at: t0 + 1000, ms: 30 },
+      { key: 'o1', rail: true, type: 'tool', label: 'Reading all memory files', arg: cmd, given: true, view: { kind: 'opening', title: 'Reading all memory files', command: cmd, lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"], content: 'hearth code read these for you.' }, at: t0 + 1000, ms: 30 },
     ];
     await p.say({ ...base, ...turnState(raw, true), live: { phase: 'working', turnStart: t0, stepStart: Date.now() - 1000, waiting: true, tokens: 0 } });
     expect((await p.js(PARTS)).flatMap((x) => x.lines)).toEqual(["Read | all memory files | 49 facts about you · 152 about this project · Claude's notes: 40 topics"]);
@@ -1519,7 +1519,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('[data-rvundo]');
     expect(await until(`document.querySelectorAll('[data-rvundo]').length === 0`)).toBe(true);
     expect(sh('cat cart.mjs').split('\n').slice(0, 11).join('')).toBe('aBcdefghijk');
-    expect(sh(`ls "$AGENTIC_HOME/window/undone" 2>/dev/null || ls ${JSON.stringify(process.env.AGENTIC_HOME ?? '')}/window/undone`).trim().length > 0).toBe(true);
+    expect(sh(`ls "$HEARTH_CODE_HOME/window/undone" 2>/dev/null || ls ${JSON.stringify(process.env.HEARTH_CODE_HOME ?? '')}/window/undone`).trim().length > 0).toBe(true);
     // Commit… goes to the conversation as a message (the app's own checks hold), and the chat is shown
     await p.click('[data-rv="commit"]');
     expect(p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('')).toContain('Commit the changes I kept');

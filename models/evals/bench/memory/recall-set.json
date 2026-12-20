@@ -19,7 +19,7 @@
   {"id": "f16", "kind": "failed", "text": "Failed: raising the z-index of #sym-menu did not bring the symbol list above the legend."},
   {"id": "f17", "kind": "mistake", "text": "In app tests, text left in the prompt needs one more ctrl+c before the app quits."},
   {"id": "f18", "kind": "project", "text": "The night test run is started with models/evals/bench/night/start.sh."},
-  {"id": "f19", "kind": "project", "text": "The hub's Tests tab reads ~/.agentic-coder/tests/record.jsonl."},
+  {"id": "f19", "kind": "project", "text": "The hub's Tests tab reads ~/.hearth-code/tests/record.jsonl."},
   {"id": "f20", "kind": "mistake", "text": "A file longer than the reply limit must be written in parts, not in one Write."}
  ],
  "tune": [

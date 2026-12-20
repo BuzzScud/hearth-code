@@ -70,7 +70,7 @@ export function promptParts(prompt, sources) {
   add('tooluse', 'Tool use', 'yours', at('\nTool use\n', end) + 1, 'terminal/rules/TOOLS.md, tab 07', { edit: 'tools' });
   add('skills', 'Skills list', 'yours', at('\nSkills\n', end) > 0 ? at('\nSkills\n', end) + 1 : -1, 'terminal/rules/SKILLS.md, tab 08', { edit: 'skills' });
   add('habits', 'Work habits', 'built', at('\nWork habits\n', end) > 0 ? at('\nWork habits\n', end) + 1 : -1, 'Built in (new 30 Sep: how Opus and Fable work)');
-  add('example', 'Worked example', 'built', at('\nExample of good work', end) > 0 ? at('\nExample of good work', end) + 1 : -1, 'Built in (AGENTIC_EXAMPLE=1)');
+  add('example', 'Worked example', 'built', at('\nExample of good work', end) > 0 ? at('\nExample of good work', end) + 1 : -1, 'Built in (HEARTH_CODE_EXAMPLE=1)');
   add('bugs', 'Fixing a bug', 'built', at('\nFixing a bug\n', end) > 0 ? at('\nFixing a bug\n', end) + 1 : -1, 'terminal/rules/bug-fixing.md');
   add('rules', 'Rules', 'built', at('\nRules\n', end) + 1, 'Built in (the app enforces them)');
   const session = at(SESSION_MARK, end);
@@ -154,7 +154,7 @@ export function instructionsData(cwd, home, { folder } = {}) {
 // both: settings.json's place is fixed when models/index.mjs is first imported,
 // so a test file could otherwise write the real one.
 export const settingsHooks = { load: (cwd) => loadSettings(cwd), save: (patch) => saveSettings(patch) };
-// The saved set (auto, local or remote) and AGENTIC_INSTRUCTIONS when it decides instead.
+// The saved set (auto, local or remote) and HEARTH_CODE_INSTRUCTIONS when it decides instead.
 function instructionsChoice() {
   const saved = settingsHooks.load().instructions;
   return { saved: RULE_SETS.includes(saved) ? saved : 'auto', env: instructionsEnv() ?? null };
@@ -165,7 +165,7 @@ function designInfo(cwd) {
   const s = designSettings(settingsHooks.load(cwd).design);
   const { dir, sets } = readCards(designDir());
   return { style: s.style, styles: STYLES.map((id) => ({ id, words: styleWords(id) })), on: s.auto, dir: dir ? dir.replace(homedir(), '~') : null,
-    fromEnv: Boolean(process.env.AGENTIC_DESIGN_STYLE),
+    fromEnv: Boolean(process.env.HEARTH_CODE_DESIGN_STYLE),
     sets: sets.map((x) => ({ name: x.name, kinds: x.cards.filter((c) => !c.look && !c.always).length, looks: x.cards.filter((c) => c.look).map((c) => c.file.split('/').pop().replace(/^look-|\.md$/gi, '')) })) };
 }
 

@@ -80,7 +80,7 @@ export function buildBattlePage({ dirs, date, requests, rule }) {
   const label = (p) => `${p.n != null ? `${p.n} · ` : ''}${p.name ?? p.id}`;
 
   // What the two picture tabs draw from: every run, its pictures and its page.
-  const data = { key: `agentic-ui-battle-${date}`, models: models.map((m) => ({ id: m.id, name: m.name })), requests: reqs.map((p) => ({ id: p.id, label: label(p) })), runs: {}, battle: [], before: [], studio: [] };
+  const data = { key: `hearth-code-ui-battle-${date}`, models: models.map((m) => ({ id: m.id, name: m.name })), requests: reqs.map((p) => ({ id: p.id, label: label(p) })), runs: {}, battle: [], before: [], studio: [] };
   const hasStudio = models.some((m) => m.s.studio.runs);
   const ARMS = hasStudio ? ['on', 'off', 'studio'] : ['on', 'off'];
   for (const m of models) {

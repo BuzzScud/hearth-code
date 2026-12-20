@@ -13,6 +13,7 @@
 //   node models/evals/tools/bonsai-helpers.mjs [--remote <address>] [--main bonsai-2:9b] [--helper bonsai-2:4b] [--ask] [--out <dir>] [--no-record]
 //   node models/evals/tools/bonsai-helpers.mjs --rebuild <a run's folder>
 // The Arena starts it with node; the agent is the app's own code, which needs Bun, so it runs itself again under Bun.
+import { stateHome } from '../../registry.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -43,8 +44,8 @@ const right = {
 
 // The real test record and settings, before the home moves to a throwaway one (the agent's memory, profiles and
 // sessions go there; the record line goes to yours).
-const realHome = process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder');
-const recordAt = process.env.AGENTIC_TEST_RECORD ?? join(realHome, 'tests', 'record.jsonl');
+const realHome = process.env.HEARTH_CODE_HOME ?? stateHome();
+const recordAt = process.env.HEARTH_CODE_TEST_RECORD ?? join(realHome, 'tests', 'record.jsonl');
 let real = {};
 try { real = JSON.parse(readFileSync(join(realHome, 'settings.json'), 'utf8')); } catch {}
 
@@ -63,7 +64,7 @@ const home = join(scratch, 'home');
 mkdirSync(home, { recursive: true });
 const remote0 = { ...(real.remote ?? {}), use: true, kind: real.remote?.kind ?? 'openai', address: url, model: MAIN, connect: 'http' };
 writeFileSync(join(home, 'settings.json'), JSON.stringify({ remote: remote0, remotes: real.remotes ?? {} }, null, 2));
-Object.assign(process.env, { AGENTIC_HOME: home, AGENTIC_MEMORY_SAVE: 'off', AGENTIC_WARM_NEXT: 'off' });
+Object.assign(process.env, { HEARTH_CODE_HOME: home, HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_WARM_NEXT: 'off' });
 
 // The project: the app's window code as this commit has it, outside any repo (no rules file, no git above it).
 const project = join(scratch, 'project');

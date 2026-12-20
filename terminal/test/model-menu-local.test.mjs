@@ -56,7 +56,7 @@ test('menuHealth: the one in use from its connection, one used earlier keeps wha
 
 test('getLocalModel: runs hearth setup --model <id> behind, the menu says getting, a note when done or stopped', async () => {
   const home = mkdtempSync(join(tmpdir(), 'mm-get-'));
-  const was = process.env.AGENTIC_HOME; process.env.AGENTIC_HOME = home;
+  const was = process.env.HEARTH_CODE_HOME; process.env.HEARTH_CODE_HOME = home;
   try {
     const notes = [], self = { push: (m) => notes.push(m) };
     const child = new EventEmitter(), calls = [];
@@ -81,5 +81,5 @@ test('getLocalModel: runs hearth setup --model <id> behind, the menu says gettin
     getLocalModel(self, 'qwen', { run, command: ['/bin/coding'], here: () => true });
     expect([calls.length, notes.at(-1).text]).toEqual([n, expect.stringContaining('already on this Mac')]);
     expect(getLocalModel(self, 'gemma', { run, here: () => false })).toBe(false);
-  } finally { if (was === undefined) delete process.env.AGENTIC_HOME; else process.env.AGENTIC_HOME = was; }
+  } finally { if (was === undefined) delete process.env.HEARTH_CODE_HOME; else process.env.HEARTH_CODE_HOME = was; }
 });

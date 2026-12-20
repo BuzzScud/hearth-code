@@ -1,15 +1,15 @@
 // The Screen tool (tools/screen.mjs): whether a picture may be taken, the windows on screen,
 // the app the model names, the picture made smaller for the model, and what the model is told
-// when it cannot look. AGENTIC_SCREEN_FAKE stands in for the screen; the helper is built in a
+// when it cannot look. HEARTH_CODE_SCREEN_FAKE stands in for the screen; the helper is built in a
 // throwaway home. The question it asks is in permissions.test.mjs, the app's side in app-screen.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-screen-home-'));
-const fake = mkdtempSync(join(tmpdir(), 'agentic-screen-'));
-process.env.AGENTIC_SCREEN_FAKE = fake;
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-screen-home-'));
+const fake = mkdtempSync(join(tmpdir(), 'hearth-code-screen-'));
+process.env.HEARTH_CODE_SCREEN_FAKE = fake;
 const media = await import('../src/tools/media.mjs');
 const screen = await import('../src/tools/screen.mjs');
 const { execute, toolDefs, display } = await import('../src/agent/tools.mjs');

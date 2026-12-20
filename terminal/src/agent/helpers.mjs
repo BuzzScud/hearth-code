@@ -16,7 +16,7 @@
 //          and where each name the request uses is defined and used
 // Read first has its own room (at most 8,000 tokens, agent.mjs RANK_MAX_TOKENS);
 // CEILING is for the rest.
-// AGENTIC_HELPERS picks them: unset or "all" = every one, "off" = none (the
+// HEARTH_CODE_HELPERS picks them: unset or "all" = every one, "off" = none (the
 // way before), or a list such as "named,tests" (or "scout,medic").
 // On screen each one goes by its codename (CODENAMES): Scout, Medic, Oracle,
 // Sentry. The ids above stay the names settings.json and the bench keep.
@@ -34,7 +34,7 @@ export const codenameOf = (from) => CODENAMES[HELPER_OF[from] ?? from] ?? from;
 // A helper's id from its id or its codename, any case.
 const idOf = (n) => HELPER_NAMES.find((h) => h === n || CODENAMES[h].toLowerCase() === String(n).toLowerCase());
 
-export function helpersOn(value = process.env.AGENTIC_HELPERS) {
+export function helpersOn(value = process.env.HEARTH_CODE_HELPERS) {
   if (value instanceof Set) return value;
   const ids = (list) => new Set(HELPER_NAMES.filter((h) => list.some((n) => idOf(n) === h)));
   if (Array.isArray(value)) return ids(value);

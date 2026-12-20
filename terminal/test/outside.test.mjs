@@ -9,7 +9,7 @@ import { outsideFence, plainWords } from '../src/tools/outside.mjs';
 import { runCommand } from '../src/tools/run.mjs';
 import { fenceHint } from '../src/tools/sandbox.mjs';
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-outside-')));
+const dir = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-outside-')));
 const home = join(dir, 'home');
 mkdirSync(join(home, 'Desktop'), { recursive: true });
 writeFileSync(join(home, 'Desktop', 'page.html'), '<!doctype html><meta charset="utf-8"><p>hi</p>');
@@ -87,9 +87,9 @@ const { testRunOutside, changesLine, pushGate, pushDir, recordCheck, headOf, che
 const { judge } = await import('../src/agent/permissions.mjs');
 const ownHome = join(dir, 'own');
 mkdirSync(ownHome, { recursive: true });
-process.env.AGENTIC_HOME = ownHome;
-process.env.AGENTIC_TEST_RECORD = join(ownHome, 'record.jsonl');
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME = ownHome;
+process.env.HEARTH_CODE_TEST_RECORD = join(ownHome, 'record.jsonl');
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 
 // A repo with a test and a check script, one commit, unsigned.
 function repo(name, scripts = { test: 'true', check: 'true' }) {
@@ -169,7 +169,7 @@ test('a push waits for the full check on the commit it sends; a repo with no che
   g('commit', '-q', '-m', 'second');
   expect(pushGate(r, { bypass: true })).toMatch(/has not passed on/);
   // a check you ran yourself counts outside Bypass, where no command could write the record; not in Bypass
-  writeFileSync(process.env.AGENTIC_TEST_RECORD, `${JSON.stringify({ kind: 'check', name: 'Repo check', result: 'pass', code: headOf(r).sha.slice(0, 7) })}\n`);
+  writeFileSync(process.env.HEARTH_CODE_TEST_RECORD, `${JSON.stringify({ kind: 'check', name: 'Repo check', result: 'pass', code: headOf(r).sha.slice(0, 7) })}\n`);
   expect(pushGate(r, { bypass: false })).toBe(null);
   expect(pushGate(r, { bypass: true })).toMatch(/has not passed on/);
   // a failed check keeps nothing
@@ -187,10 +187,10 @@ test('no model may write the record of passed checks, in any mode', async () => 
   const { CHECKS_RECORD, decide } = await import('../src/agent/permissions.mjs');
   for (const list of [SELF_SHUT, OWN_SHUT, CHECKS_RECORD]) expect(list).toContain('checks.json');
   // Bypass changes every other file, the app's own too (7 Dec 2026), but not this one
-  const rel = '../Users/x/.agentic-coder/checks.json';
-  expect(decide('Write', { path: '/Users/x/.agentic-coder/checks.json' }, { mode: 'bypass', cwd: '/p', inside: false, rel }).decision).toBe('deny');
-  for (const command of ['echo {} > ~/.agentic-coder/checks.json', 'cp x ~/.agentic-coder/checks.json', "cd ~/.agentic-coder && sed -i '' s/a/b/ checks.json"])
+  const rel = '../Users/x/.hearth-code/checks.json';
+  expect(decide('Write', { path: '/Users/x/.hearth-code/checks.json' }, { mode: 'bypass', cwd: '/p', inside: false, rel }).decision).toBe('deny');
+  for (const command of ['echo {} > ~/.hearth-code/checks.json', 'cp x ~/.hearth-code/checks.json', "cd ~/.hearth-code && sed -i '' s/a/b/ checks.json"])
     expect([command, decide('Bash', { command }, { mode: 'bypass', cwd: '/p' }).decision]).toEqual([command, 'deny']);
-  expect(decide('Bash', { command: 'cat ~/.agentic-coder/checks.json' }, { mode: 'bypass', cwd: '/p' }).decision).toBe('allow'); // reading it is fine
-  expect(decide('Write', { path: '/Users/x/.agentic-coder/settings.json' }, { mode: 'bypass', cwd: '/p', inside: false, rel: '../Users/x/.agentic-coder/settings.json' }).decision).toBe('allow');
+  expect(decide('Bash', { command: 'cat ~/.hearth-code/checks.json' }, { mode: 'bypass', cwd: '/p' }).decision).toBe('allow'); // reading it is fine
+  expect(decide('Write', { path: '/Users/x/.hearth-code/settings.json' }, { mode: 'bypass', cwd: '/p', inside: false, rel: '../Users/x/.hearth-code/settings.json' }).decision).toBe('allow');
 });

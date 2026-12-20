@@ -28,7 +28,7 @@ export function doorPage({ summary: s, rows, prev = null, raw = [] }) {
       'A new session: the door starts the app’s keeper with a stand-in in the app’s place that prints its folder and what it was started with. Named folder: it must start there with <code>--folder</code>. A folder that is not there: refused, nothing started. The last conversation: it starts in that conversation’s folder with <code>-c</code>.',
       'Never waiting: a door whose look at its folders never comes back (as when macOS guards a folder, or a drive went away) must still answer a list, without folders (rule: within 6 s; the door gives the folders 4 s).',
       'The window on this Mac: the check counts the times the door asks for one (once for a session opened with no window here, once for each session started from the other Mac, not again when the same window comes back) and its size. Terminal’s own window is not opened by a check. Not measured here: two real Macs, and Tailscale between them.',
-      `Nothing in ~/.agentic-coder was written but this run’s line in the test record. The Mac’s load at the end: ${s.load}. Code: ${s.code}.`,
+      `Nothing in ~/.hearth-code was written but this run’s line in the test record. The Mac’s load at the end: ${s.load}. Code: ${s.code}.`,
     ],
   });
 }

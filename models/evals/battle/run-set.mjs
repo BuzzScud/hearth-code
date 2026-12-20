@@ -8,12 +8,12 @@
 // --level (your own tests): only the tests of that level (the Test builder sets it). A test of your
 // own stops at its level's time (Easy 5, Medium 10, Hard 20 minutes, or its own) and is worth its
 // level's points (1, 2, 3): the run ends with the points it got.
-// It plays your copies in the arena (~/.agentic-coder/battle/tests/), so an edit made there is what
+// It plays your copies in the arena (~/.hearth-code/battle/tests/), so an edit made there is what
 // runs. One line per test as it ends, then a line in the test record (Battle sets). Raw results:
 // models/<model>/results/sets/<set>-<time>/<test>/ (result.json, events.jsonl, run.log, files/).
 // Control-C (or SIGTERM, the hub's Stop) stops the test under way (it saves what it has), skips the
 // rest, and records what ran as stopped; a second Control-C quits at once.
-// AGENTIC_BATTLE_FAKE=1: stand-in runs (fake-one.mjs), no model, for the tests.
+// HEARTH_CODE_BATTLE_FAKE=1: stand-in runs (fake-one.mjs), no model, for the tests.
 import { spawn } from 'node:child_process';
 import { mkdirSync, openSync, closeSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -24,7 +24,7 @@ import { paths, seedSuites, listTests, readJson, SUITES, LEVELS, limitSecsOf, po
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..', '..');
-const FAKE = process.env.AGENTIC_BATTLE_FAKE === '1';
+const FAKE = process.env.HEARTH_CODE_BATTLE_FAKE === '1';
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const SETS = ['work28', 'new28', 'practice', 'mine'];

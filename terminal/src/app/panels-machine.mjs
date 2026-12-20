@@ -15,7 +15,7 @@ export function panelsMachine(self, own) {
       const prev = self.macRef.current;
       self.macRef.current = m;
       if (!prev || prev.level !== m.level) self.redrawMac((n) => n + 1);
-    }, Number(process.env.AGENTIC_MAC_EVERY) || 5000); // ms; the tests read it faster
+    }, Number(process.env.HEARTH_CODE_MAC_EVERY) || 5000); // ms; the tests read it faster
     return () => clearInterval(id);
   };
   const readServicePs = () => {
@@ -45,7 +45,7 @@ export function panelsMachine(self, own) {
     // Once a service, then every 30 s; not again on hearth (11 Dec 2026, the window's speed round: its door never gives
     // the GPU's numbers and keeps the model itself, so each tab's look every 30 s was a request for nothing), and a service
     // that gives no answer is asked half as often each time, every 5 minutes at the least often.
-    const every = Number(process.env.AGENTIC_PS_EVERY) || 30_000; // ms; the tests read it faster
+    const every = Number(process.env.HEARTH_CODE_PS_EVERY) || 30_000; // ms; the tests read it faster
     let wait = every, id = null;
     const next = () => { if (!on) return; id = setTimeout(async () => { await read(); wait = self.psRef.current ? every : Math.min(wait * 2, Math.max(every, 300_000)); next(); }, wait); };
     read().then(() => { if (!endpointOf(self.psConn?.url)?.hearth) next(); });

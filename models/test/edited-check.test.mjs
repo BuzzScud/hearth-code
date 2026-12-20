@@ -28,7 +28,7 @@ function gguf(kv, tensors) {
   const data = Buffer.alloc(off); tensors.forEach((t, i) => t.data.copy(data, offs[i])); return Buffer.concat([head, data]);
 }
 function home({ edits }) {
-  const h = mkdtempSync(join(tmpdir(), 'agentic-edited-check-')); const models = join(h, 'models'); mkdirSync(models, { recursive: true }); mkdirSync(join(h, 'docs', 'tests'), { recursive: true });
+  const h = mkdtempSync(join(tmpdir(), 'hearth-code-edited-check-')); const models = join(h, 'models'); mkdirSync(models, { recursive: true }); mkdirSync(join(h, 'docs', 'tests'), { recursive: true });
   writeFileSync(join(models, COPY), gguf([['general.architecture', 8, 'qwen4'], ['tokenizer.ggml.model', 8, 'llama'], ['tokenizer.ggml.tokens', 9, { type: 8, items: ['<pad>', '▁king', '▁queen', '<start_of_turn>'] }], ['tokenizer.ggml.token_type', 9, { type: 5, items: [3, 1, 1, 3] }]], [{ name: 'token_embd.weight', dims: [4, 4], type: 0, data: Buffer.alloc(64) }]));
   if (edits) writeFileSync(join(models, 'edited-qwen.json'), JSON.stringify({ base: 'qwen', file: COPY, saved: '2026-09-30T15:00:00.000Z', edits }));
   return h;
@@ -43,7 +43,7 @@ function run(h, extra) {
   return new Promise((resolve) => {
     // No colour setting of either kind goes to the command: with both set (the repo check runs the tests
     // under NO_COLOR, and this passed FORCE_COLOR: ''), node warns on stderr, which must stay empty.
-    const env = { ...process.env, AGENTIC_HOME: h, AGENTIC_DOCS: join(h, 'docs'), AGENTIC_TEST_RECORD: join(h, 'record.jsonl') };
+    const env = { ...process.env, HEARTH_CODE_HOME: h, HEARTH_CODE_DOCS: join(h, 'docs'), HEARTH_CODE_TEST_RECORD: join(h, 'record.jsonl') };
     for (const k of ['FORCE_COLOR', 'NO_COLOR']) delete env[k];
     const c = spawn('node', [SCRIPT, '--model', 'qwen', '--out', join(h, 'raw'), ...extra], { env, cwd: repo });
     let out = '', err = ''; c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { err += d; }); c.on('exit', (code) => resolve({ code, out, err }));

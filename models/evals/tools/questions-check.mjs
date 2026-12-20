@@ -60,7 +60,7 @@ for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { if (stopping) p
 let url = opt('url'), srv = null, conn = null;
 const t0 = Date.now();
 if (remoteAt) {
-  try { conn = await connectRemote({ use: true, source: 'openai', kind: 'openai', connect: 'http', address: remoteAt, model: opt('remote-model', ''), key: Boolean(process.env.AGENTIC_REMOTE_KEY) }); }
+  try { conn = await connectRemote({ use: true, source: 'openai', kind: 'openai', connect: 'http', address: remoteAt, model: opt('remote-model', ''), key: Boolean(process.env.HEARTH_CODE_REMOTE_KEY) }); }
   catch (e) { console.error(`the remote at ${remoteAt} did not answer: ${e.message}`); process.exit(1); }
   url = conn.url; model = { ...conn.model, name: `${conn.model.remote?.model ?? 'a model'} on a service` }; // no address: the page is public
   console.log(`${model.name} · ${REQUESTS.length} vague requests · on the service`);

@@ -20,11 +20,11 @@ on open droppedItems
 end open
 
 on launchIn(p)
-	do shell script "mkdir -p \"$HOME/.agentic-coder\" && printf %s " & quoted form of p & " > \"$HOME/.agentic-coder/last-folder\""
+	do shell script "mkdir -p \"$HOME/.hearth-code\" && printf %s " & quoted form of p & " > \"$HOME/.hearth-code/last-folder\""
 	-- Its own window (12 Oct 2026): coding window opens the folder in hearth code's window (terminal/src/window/).
 	-- Without the window built (bun run window), Terminal as before.
 	try
-		do shell script "test -d \"$HOME/.agentic-coder/app/hearth code Window.app\" || test -d \"$HOME/.agentic-coder/app/Agentic Coder Window.app\""
+		do shell script "test -d \"$HOME/.hearth-code/app/hearth code Window.app\" || test -d \"$HOME/.hearth-code/app/Agentic Coder Window.app\""
 		do shell script "\"$HOME/.local/bin/coding\" window --folder " & quoted form of p & " > /dev/null 2>&1 &"
 		return
 	end try
@@ -40,7 +40,7 @@ end launchIn
 
 on lastFolder()
 	try
-		set p to do shell script "cat \"$HOME/.agentic-coder/last-folder\""
+		set p to do shell script "cat \"$HOME/.hearth-code/last-folder\""
 		if p is "" then return missing value
 		return (POSIX file p) as alias
 	on error
@@ -53,7 +53,7 @@ on installed()
 		do shell script "test -x \"$HOME/.local/bin/coding\""
 		return true
 	on error
-		display dialog "The hearth command isn't installed yet." & return & return & "In Terminal, run:" & return & "cd ~/Desktop/agentic-coder && bun run install-cli" buttons {"OK"} default button 1 with title "hearth code" with icon caution
+		display dialog "The hearth command isn't installed yet." & return & return & "In Terminal, run:" & return & "cd ~/Desktop/hearth-code && bun run install-cli" buttons {"OK"} default button 1 with title "hearth code" with icon caution
 		return false
 	end try
 end installed

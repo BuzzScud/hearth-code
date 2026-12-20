@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { RUN_TESTS } from '../evals/run-tests.mjs';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-bonsai-speed-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-bonsai-speed-'));
 const DOCS = join(HOME, 'docs');
 const RECORD = join(HOME, 'record.jsonl');
 const REPO = join(import.meta.dir, '..', '..');
@@ -31,7 +31,7 @@ const ollama = (laterNs) => new Promise((ok) => {
 });
 afterAll(() => { for (const s of servers) s.close(); });
 const run = (extra) => new Promise((ok) => {
-  const child = spawn(NODE, [join(REPO, 'models/evals/tools/bonsai-speed.mjs'), ...extra], { cwd: REPO, env: { ...process.env, AGENTIC_DOCS: DOCS, AGENTIC_TEST_RECORD: RECORD, AGENTIC_HOME: HOME } });
+  const child = spawn(NODE, [join(REPO, 'models/evals/tools/bonsai-speed.mjs'), ...extra], { cwd: REPO, env: { ...process.env, HEARTH_CODE_DOCS: DOCS, HEARTH_CODE_TEST_RECORD: RECORD, HEARTH_CODE_HOME: HOME } });
   let text = '';
   child.stdout.on('data', (d) => { text += d; }); child.stderr.on('data', (d) => { text += d; });
   child.on('exit', (code) => ok({ code, text }));

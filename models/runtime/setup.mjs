@@ -1,4 +1,4 @@
-// `hearth setup`: gets what hearth code needs into ~/.agentic-coder — the model
+// `hearth setup`: gets what hearth code needs into ~/.hearth-code — the model
 // server (llama.cpp built from source on the model's engine, see
 // models/runtime/engine), the model, its guessing helper and the memory's
 // matcher — and checks the files' SHA-256. Safe to run again: finished parts are skipped.
@@ -110,7 +110,7 @@ async function askLicense(m, say, accept) {
 
 // An MLX model (format 'mlx', engine python), once its license is accepted: every file of its
 // repository at the pinned revision, each checked against model.files; then its engine, a Python of its
-// own (a venv in ~/.agentic-coder/engine/<tag>) with the pack's own requirements and its runtime's wheel
+// own (a venv in ~/.hearth-code/engine/<tag>) with the pack's own requirements and its runtime's wheel
 // from the pack. Safe to run again.
 async function setupMlx(m, say) {
   const eng = engineOf(m), home = join(HOME, 'engine', eng.tag);

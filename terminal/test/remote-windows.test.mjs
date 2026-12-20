@@ -9,10 +9,10 @@ import { spawnSync } from 'node:child_process';
 const ROOT = join(import.meta.dir, '..', '..');
 // Runs `script` in a fresh bun with its own home (settings are read from it at import).
 function inHome(script, settings) {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-rw-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-rw-'));
   mkdirSync(join(base, 'home'), { recursive: true });
   if (settings) writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify(settings));
-  const r = spawnSync('bun', ['-e', script], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, AGENTIC_HOME: join(base, 'home'), AGENTIC_MEMORY_SAVE: 'off' }, timeout: 30_000 });
+  const r = spawnSync('bun', ['-e', script], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_MEMORY_SAVE: 'off' }, timeout: 30_000 });
   if (r.status !== 0) throw new Error(r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').at(-1));
 }
@@ -38,7 +38,7 @@ test('own service: what a window keeps for its save never holds a typed key', ()
 });
 
 // The cost meter: its own home, so the real one is never written.
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-rw-home-'));
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-rw-home-'));
 const { costOf, recordSpend, todaySpend, spendLabel, money, dayOf } = await import('../src/agent/spend.mjs');
 const { footerParts } = await import('../src/app/screen.jsx');
 const { meterWords } = await import('../src/app/remote-footer.mjs');
@@ -55,7 +55,7 @@ test('cost: the service\'s own figure first, else its prices ($ a million; cache
 });
 
 test('cost: each window its own file a day; today adds every window; a free service counts nothing; unknown counts tokens', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-spend-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-spend-'));
   const paid = { remote: true, label: 'svc', price: { in: 1, out: 2 } };
   const now = new Date();
   recordSpend(paid, { prompt_tokens: 1_000_000, completion_tokens: 0 }, { dir, pid: 111, now });

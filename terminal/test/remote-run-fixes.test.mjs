@@ -8,8 +8,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-run-fixes-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-run-fixes-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent, STEP_DOWN_CAP } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { execute } = await import('../src/agent/tools.mjs');
@@ -36,14 +36,14 @@ test('a command that reaches for a web page outside Bypass is told to call WebFe
 });
 
 test.skipIf(globalThis.needs?.('sandbox'))('in Manual, the real sandbox refuses curl and the result names WebFetch', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-net-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-net-'));
   const r = await execute('Bash', { command: `curl -sL --connect-timeout 5 ${URL} 2>&1 | head -5` }, {}, { cwd, permissionsNow: () => ({ mode: 'ask' }) });
   expect(r.text).toContain(`call the WebFetch tool: WebFetch {"url": "${URL}"}`);
 });
 
 test('the mode a window starts in: --mode, else a saved start-up mode, else the last window\'s, else Manual', () => {
-  const was = process.env.AGENTIC_LAST_MODE;
-  process.env.AGENTIC_LAST_MODE = 'on';
+  const was = process.env.HEARTH_CODE_LAST_MODE;
+  process.env.HEARTH_CODE_LAST_MODE = 'on';
   try {
     expect(firstMode('auto', { lastMode: 'bypass' })).toEqual({ mode: 'auto', from: 'flag' });
     expect(firstMode(undefined, { mode: 'plan', modeFrom: 'folder', lastMode: 'bypass' })).toEqual({ mode: 'plan', from: 'saved' });
@@ -51,14 +51,14 @@ test('the mode a window starts in: --mode, else a saved start-up mode, else the 
     expect(firstMode(undefined, { lastMode: 'bypass' })).toEqual({ mode: 'bypass', from: 'last' });
     expect(firstMode(undefined, { lastMode: 'nonsense' })).toEqual({ mode: 'ask', from: 'default' });
     expect(firstMode(undefined, {})).toEqual({ mode: 'ask', from: 'default' });
-    process.env.AGENTIC_LAST_MODE = 'off';
+    process.env.HEARTH_CODE_LAST_MODE = 'off';
     expect(firstMode(undefined, { lastMode: 'bypass' })).toEqual({ mode: 'ask', from: 'default' });
-  } finally { process.env.AGENTIC_LAST_MODE = was; }
+  } finally { process.env.HEARTH_CODE_LAST_MODE = was; }
 });
 
 test('the window keeps the mode it is left in, and the next one starts in it with a line saying so', async () => {
   const { cwd, env, base } = setup();
-  const on = { ...env, AGENTIC_LAST_MODE: 'on' };
+  const on = { ...env, HEARTH_CODE_LAST_MODE: 'on' };
   const fake = await startFakeServer([]);
   await runInPty({ cwd, env: on, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/mode bypass' }, { key: 'enter' }, { wait: '⏵⏵ bypass │' }, { sleep: 300 }, ...quit,
@@ -76,7 +76,7 @@ test('the window keeps the mode it is left in, and the next one starts in it wit
 const service = { ...model, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' }, replyTokens: 8192 };
 
 test('a reply cut off at your Reply length with nothing arrived goes again once with the room the context has', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-room-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-room-'));
   const fake = await startFakeServer([{ finish: 'length', tokens: 8192 }, { text: 'Done.' }]);
   const notes = [];
   const a = new Agent({ url: fake.url, model: service, cwd, system: systemPrompt({ cwd, git: 'none' }), thinking: false, ctx: 131072, mode: 'edits', flows: false, confirmPlan: false, memory: false, way: 'model', hooks: [], ask: async () => ({ choice: 'yes' }) });
@@ -92,7 +92,7 @@ test('a reply cut off at your Reply length with nothing arrived goes again once 
 });
 
 test('with Look before answering on, a cut reply is still a cut, not an answer without a look', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-room-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-room-'));
   const fake = await startFakeServer([{ finish: 'length', tokens: 8192 }, { tool: { name: 'List', args: { path: '.' } } }, { text: 'Done.' }]);
   const notes = [];
   const a = new Agent({ url: fake.url, model: service, cwd, system: systemPrompt({ cwd, git: 'none' }), thinking: false, ctx: 131072, mode: 'edits', flows: false, confirmPlan: false, memory: false, way: 'model', hooks: ['look-first'], ask: async () => ({ choice: 'yes' }) });
@@ -104,7 +104,7 @@ test('with Look before answering on, a cut reply is still a cut, not an answer w
 });
 
 test('a second cut in the same message, or no room to give, is told to build in parts as before', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-room-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-room-'));
   const cut = { finish: 'length', tokens: 8192 };
   const fake = await startFakeServer([cut, cut, { text: 'In parts.' }]);
   const a = new Agent({ url: fake.url, model: service, cwd, system: systemPrompt({ cwd, git: 'none' }), thinking: false, ctx: 131072, mode: 'edits', flows: false, confirmPlan: false, memory: false, way: 'model', hooks: [], ask: async () => ({ choice: 'yes' }) });
@@ -121,7 +121,7 @@ test('a second cut in the same message, or no room to give, is told to build in 
 // Since 5 Oct 2026 the app holds a cap of its own there (one reply of Qwen3.6 thought for 14 minutes, to the end of
 // its reply room): the model's thinking budget for a reply, which the meter shows, and thinking off past half the time.
 test('a service that takes no thinking cap is not stepped down to 64 tokens: the app holds the model\'s budget, and past half the time thinking goes off', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-cap-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-cap-'));
   const fake = await startFakeServer([{ text: 'ok' }]);
   const make = () => new Agent({ url: fake.url, model: service, cwd, system: 's', thinking: true, ctx: 131072, memory: false, flows: false, thinkBudgetSecs: 10, way: 'model', hooks: [] });
   try {

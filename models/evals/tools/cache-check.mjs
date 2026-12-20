@@ -23,8 +23,8 @@ import { buildCheckPage } from './check-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..'); // the repo this code runs from
-const home = process.env.AGENTIC_REPO ?? root; // where the results go
-const docsDir = process.env.AGENTIC_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
+const home = process.env.HEARTH_CODE_REPO ?? root; // where the results go
+const docsDir = process.env.HEARTH_CODE_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const only = opt('only', '31,37,39');
@@ -39,10 +39,10 @@ const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate
 const out = from ?? opt('out') ?? join(home, 'models', 'remote', 'results', `cache-check-${stamp}`);
 // The run's own name for its spend files, so its replies are told from every window's (agent/spend.mjs).
 const spendId = `cache-check-${stamp}`;
-const spendDir = join(process.env.AGENTIC_HOME ?? HOME, 'spend');
+const spendDir = join(process.env.HEARTH_CODE_HOME ?? HOME, 'spend');
 
 const benchArgs = [join(root, 'models', 'evals', 'bench', 'run.mjs'), '--remote', 'claude', ...(name ? ['--remote-model', name] : []), '--think', 'on', '--only', only, '--out', join(out, 'run'), '--no-record'];
-if (args.includes('--dry')) { console.log(`AGENTIC_SPEND_PID=${spendId} ${[process.execPath, ...benchArgs].join(' ')}`); process.exit(0); }
+if (args.includes('--dry')) { console.log(`HEARTH_CODE_SPEND_PID=${spendId} ${[process.execPath, ...benchArgs].join(' ')}`); process.exit(0); }
 
 let stopping = false;
 let child = null;
@@ -75,7 +75,7 @@ if (!from) {
   try { spawn('caffeinate', ['-i', '-w', String(process.pid)], { detached: true, stdio: 'ignore' }).unref(); } catch {}
   console.log(`Cache check: practice tasks ${only} on the Claude API, thinking on`);
   const code = await new Promise((ok) => {
-    child = spawn(process.execPath, benchArgs, { cwd: root, env: { ...process.env, AGENTIC_SPEND_PID: spendId }, stdio: ['ignore', 'pipe', 'pipe'] });
+    child = spawn(process.execPath, benchArgs, { cwd: root, env: { ...process.env, HEARTH_CODE_SPEND_PID: spendId }, stdio: ['ignore', 'pipe', 'pipe'] });
     // The run's own PASS/FAIL lines are the task's check, not this one's: they are shown as "task …".
     createInterface({ input: child.stdout }).on('line', (l) => console.log(l.replace(/^(PASS|FAIL)(\s+)/, 'task $1$2')));
     createInterface({ input: child.stderr }).on('line', (l) => console.error(l));

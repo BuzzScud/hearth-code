@@ -11,12 +11,12 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fakeOllama } from './fake-ollama.mjs';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-arena-remote-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-arena-remote-'));
 const PORT = 20000 + Math.floor(Math.random() * 20000);
 const REPO = join(import.meta.dir, '..', '..');
 const NODE = process.execPath.endsWith('bun') ? 'node' : process.execPath;
 const BATTLE = join(REPO, 'models', 'evals', 'battle');
-const ENV = { ...process.env, AGENTIC_HOME: HOME, AGENTIC_BATTLE_PORT: String(PORT), AGENTIC_TEST_RECORD: join(HOME, 'record.jsonl'), AGENTIC_MEMORY_SAVE: 'off' };
+const ENV = { ...process.env, HEARTH_CODE_HOME: HOME, HEARTH_CODE_BATTLE_PORT: String(PORT), HEARTH_CODE_TEST_RECORD: join(HOME, 'record.jsonl'), HEARTH_CODE_MEMORY_SAVE: 'off' };
 delete ENV.FORCE_COLOR;
 const O = `http://127.0.0.1:${PORT}`;
 const get = async (p) => (await fetch(`${O}${p}`)).json();
@@ -32,7 +32,7 @@ let runner = null;
 beforeAll(async () => {
   svc = await fakeOllama();
   connect(true);
-  runner = spawn(NODE, [join(BATTLE, 'runner.mjs')], { env: { ...ENV, AGENTIC_BATTLE_FAKE: '1', AGENTIC_BATTLE_FAKE_MS: '60' }, stdio: 'ignore' });
+  runner = spawn(NODE, [join(BATTLE, 'runner.mjs')], { env: { ...ENV, HEARTH_CODE_BATTLE_FAKE: '1', HEARTH_CODE_BATTLE_FAKE_MS: '60' }, stdio: 'ignore' });
   await until(async () => { try { return (await get('/api/ping')).arena; } catch { return false; } });
 });
 afterAll(async () => { try { runner?.kill('SIGTERM'); } catch {} await svc?.close(); });
@@ -144,7 +144,7 @@ test('a real run on the model /remote uses (loaded): nothing loads first and it 
 test('a real run on a service that never loads the model (busy, no room): it names what is loaded there and ends with that reason', async () => {
   const busy = await fakeOllama({ noRoom: true });
   const keep = svc; svc = busy; connect(true);
-  const r = await runOne(R('tiny:3b'), 'noroom', { AGENTIC_ARENA_LOAD_MINS: '0.03' });
+  const r = await runOne(R('tiny:3b'), 'noroom', { HEARTH_CODE_ARENA_LOAD_MINS: '0.03' });
   svc = keep; connect(true);
   await busy.close();
   expect(r.code).toBe(1);
@@ -160,7 +160,7 @@ test('a real run on a tuned model: its own sampling and instructions go with its
   const r0 = { use: true, source: 'openai', kind: 'openai', connect: 'http', address: svc.url, model: 'coder:30b', key: false };
   writeFileSync(join(HOME, 'settings.json'), JSON.stringify({ remote: { ...r0, tuned: { 'coder:30b': { limits: { temperature: 0.6, presence: 0, topK: 20 }, notes: 'Read each file once, then edit it.' } } } }));
   const from = svc.seen.length;
-  const r = await runOne(R('coder:30b'), 'tuned', { AGENTIC_TEST_SETTINGS: JSON.stringify({ temperature: 0.2 }) });
+  const r = await runOne(R('coder:30b'), 'tuned', { HEARTH_CODE_TEST_SETTINGS: JSON.stringify({ temperature: 0.2 }) });
   connect(true);
   expect(r.code, r.log).toBe(0);
   const chats = svc.seen.slice(from).filter((x) => x.path === '/api/chat' && x.body.model === 'coder:30b' && x.body.stream);

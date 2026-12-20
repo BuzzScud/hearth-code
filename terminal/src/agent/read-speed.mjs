@@ -2,12 +2,12 @@
 // the ui to include what its actually doing? instead of it looking like its frozen?"). The first step of a session had
 // no reading speed yet, so the window could only say "Waiting… for the model to read what is new"; with the speed this
 // server read at last time, it says how much it reads and about how long that takes from the first step on.
-// In hearth code's home (AGENTIC_HOME, read at each use, so a test's own home holds it), one number per server+model.
+// In hearth code's home (HEARTH_CODE_HOME, read at each use, so a test's own home holds it), one number per server+model.
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { HOME } from '../../../models/index.mjs';
 
-const speedFile = () => join(process.env.AGENTIC_HOME ?? HOME, 'read-speeds.json');
+const speedFile = () => join(process.env.HEARTH_CODE_HOME ?? HOME, 'read-speeds.json');
 const keyOf = (url, model) => `${String(url ?? '').replace(/\/+$/, '')} ${model ?? ''}`.trim();
 const readAll = (file) => { try { return JSON.parse(readFileSync(file, 'utf8')) ?? {}; } catch { return {}; } };
 

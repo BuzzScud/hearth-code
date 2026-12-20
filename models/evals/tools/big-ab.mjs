@@ -14,7 +14,7 @@
 //   --no-record: a look only; no line in the test record and no results page
 //   --from <dir>: the page and the record line from two runs already made (<dir>/off and <dir>/on)
 //   --dry: print the two commands it would run, and stop
-// From a copy of the repo, AGENTIC_REPO=~/Desktop/agentic-coder sends the raw runs to the main
+// From a copy of the repo, HEARTH_CODE_REPO=~/Desktop/hearth-code sends the raw runs to the main
 // folder's models/ and the page to its docs/. Stop (SIGTERM): the run under way saves what it did,
 // the other side is not started, and the page shows what ran.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,8 +28,8 @@ import { buildPromptPage, sideTotals, flips } from './prompt-ab-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..'); // the repo this code runs from
-const home = process.env.AGENTIC_REPO ?? root; // where the results go
-const docsDir = process.env.AGENTIC_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
+const home = process.env.HEARTH_CODE_REPO ?? root; // where the results go
+const docsDir = process.env.HEARTH_CODE_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const only = opt('only', null);
@@ -45,7 +45,7 @@ try { saved = JSON.parse(readFileSync(join(HOME, 'settings.json'), 'utf8')).remo
 const address = opt('remote', null) ?? (saved?.address ? directUrl(saved) : null);
 const name = opt('remote-model', null) ?? (opt('remote', null) ? null : saved?.model || null);
 if (!from && (!address || !name)) { console.error('no service: set one up in /remote (Another service), or give --remote <address> --remote-model <name>'); process.exit(2); }
-const key = !opt('remote', null) && saved?.key ? readKey(keyIdOf(saved)) : process.env.AGENTIC_REMOTE_KEY;
+const key = !opt('remote', null) && saved?.key ? readKey(keyIdOf(saved)) : process.env.HEARTH_CODE_REMOTE_KEY;
 
 const pad = (n) => String(n).padStart(2, '0');
 const now = new Date();
@@ -73,7 +73,7 @@ if (!from) {
     if (stopping) break;
     console.log(`Big-model mode ${s}: the ${only ? `practice tasks ${only}` : 'Practice 28'} on ${name} at ${address}`);
     const code = await new Promise((ok) => {
-      child = spawn(process.execPath, benchArgs(s), { cwd: root, env: { ...process.env, ...(key ? { AGENTIC_REMOTE_KEY: key } : {}) }, stdio: ['ignore', 'pipe', 'pipe'] });
+      child = spawn(process.execPath, benchArgs(s), { cwd: root, env: { ...process.env, ...(key ? { HEARTH_CODE_REMOTE_KEY: key } : {}) }, stdio: ['ignore', 'pipe', 'pipe'] });
       // "PASS on  think=off  7-explain-code …": the Arena counts the lines that start with PASS or FAIL.
       createInterface({ input: child.stdout }).on('line', (l) => console.log(l.replace(/^(PASS|FAIL)(\s+)/, `$1 ${s}$2`)));
       createInterface({ input: child.stderr }).on('line', (l) => console.error(l));

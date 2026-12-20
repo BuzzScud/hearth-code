@@ -8,10 +8,10 @@
 //   hooks/hooks.json (or hooks.json)               hooks, as Claude Code writes them
 //   .mcp.json (or mcp.json, or plugin.json's "mcpServers")   MCP servers
 // ${CLAUDE_PLUGIN_ROOT} in a hook's or a server's command is the plugin's folder.
-// Where they are kept, in the app's home (AGENTIC_HOME's in a test, so a test never sees yours):
-//   ~/.agentic-coder/plugins/<name>/        a copy of the plugin, made by /plugins add (a folder or a git address)
-//   ~/.agentic-coder/plugins.json           which are on, where each came from and when
-//   ~/.agentic-coder/plugins/.removed/      what /plugins remove took out, dated, so nothing is lost
+// Where they are kept, in the app's home (HEARTH_CODE_HOME's in a test, so a test never sees yours):
+//   ~/.hearth-code/plugins/<name>/        a copy of the plugin, made by /plugins add (a folder or a git address)
+//   ~/.hearth-code/plugins.json           which are on, where each came from and when
+//   ~/.hearth-code/plugins/.removed/      what /plugins remove took out, dated, so nothing is lost
 // Adding one is your yes to it: /plugins add shows what it brings first. The model cannot change these
 // files (the app's own, permissions.mjs OWN). A plugin changes no permission, mode or never-list: its
 // skills and helpers are words, its hooks run as yours do, its servers ask as yours do.
@@ -111,7 +111,7 @@ export function addPlugin(source, { home = HOME, cwd = process.cwd(), replace = 
   let tmp = null;
   try {
     if (git) {
-      tmp = mkdtempSync(join(tmpdir(), 'agentic-plugin-'));
+      tmp = mkdtempSync(join(tmpdir(), 'hearth-code-plugin-'));
       try { execFileSync('git', ['clone', '--depth', '1', '--quiet', src, join(tmp, 'p')], { stdio: ['ignore', 'ignore', 'pipe'], timeout: 120_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }); } catch (e) { return { ok: false, error: `git could not fetch ${src}: ${String(e.stderr ?? e.message).trim().split('\n').at(-1)}` }; }
       from = join(tmp, 'p');
     } else {

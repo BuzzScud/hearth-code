@@ -36,10 +36,10 @@ import { listMetas, practiceList, LEVELS } from './battle/store.mjs';
 // card pick, a page with the design folder on, one with it off and one with the design studio
 // on. null: the list is not here.
 // Read from the repo each time: beside this file, or, inside the built app, in the repo the
-// launcher names (AGENTIC_REPO).
+// launcher names (HEARTH_CODE_REPO).
 const COMPONENTS = ['bench', 'design', 'components.json'];
 export function componentLines() {
-  for (const dir of [dirname(fileURLToPath(import.meta.url)), process.env.AGENTIC_REPO ? join(process.env.AGENTIC_REPO, 'models', 'evals') : null]) {
+  for (const dir of [dirname(fileURLToPath(import.meta.url)), process.env.HEARTH_CODE_REPO ? join(process.env.HEARTH_CODE_REPO, 'models', 'evals') : null]) {
     try { if (dir) return JSON.parse(readFileSync(join(dir, ...COMPONENTS), 'utf8')).length * 4; } catch { /* not there: the next place */ }
   }
   return null;
@@ -177,7 +177,7 @@ export const RUN_TESTS = [
   { id: 'hearth-room', name: 'hearth room check', what: 'where hearth code\'s time on hearth went, from its own record of each request (no model, no call to any server): the conversation with the most hearth steps before this code was installed against your use since, the share of steps that read the whole conversation again and the steps cut at the thinking cap, and that conversation\'s own step sizes replayed through the cleanup as it was (45k, notes first) and as it is (the door\'s line by its count, old output trimmed); it holds when the replay reads again fewer tokens than before with no request over the door\'s line, a cut at the 2k thinking cap costs at most 100 s, and, once you have 20 steps since, fewer steps read again whole than before, with a results page (a few seconds)', model: false, total: 4, count: '^(PASS|FAIL)\\s',
     script: 'models/evals/tools/hearth-room-check.mjs', args: () => [],
     stop: 'SIGTERM', record: { kind: 'other', name: '^hearth room check$', part: false } },
-  { id: 'ladder', name: 'Maps and notes check', what: 'the code maps (docs/map) and the pack of Claude’s notes, on the model /remote uses on a service: 16 questions about your work (does the right note come, here and as a service gets them), 20 “where is it?” questions in agentic-coder and MAIN2026 with the remote and the local instructions, 4 MAIN2026 questions asked inside it, and 3 questions about you that must keep your notes on this Mac; compared with the run before the maps, with a private results page', model: false, total: 79, count: '^(PASS|FAIL)\\s',
+  { id: 'ladder', name: 'Maps and notes check', what: 'the code maps (docs/map) and the pack of Claude’s notes, on the model /remote uses on a service: 16 questions about your work (does the right note come, here and as a service gets them), 20 “where is it?” questions in hearth-code and MAIN2026 with the remote and the local instructions, 4 MAIN2026 questions asked inside it, and 3 questions about you that must keep your notes on this Mac; compared with the run before the maps, with a private results page', model: false, total: 79, count: '^(PASS|FAIL)\\s',
     script: 'models/evals/tools/ladder-check.mjs', args: () => ['--label', 'after'],
     stop: 'SIGTERM', record: { kind: 'other', name: '^Maps and notes check$', part: false } },
   { id: 'components', name: 'UI component battle', what: 'your UI component requests in four parts: which design cards and studio pieces each one gets (no model), the pages built with the design folder on, again with it off, and with the design studio on; run it on both models for the battle, with a results page and blind votes', model: true, think: true, total: null, lines: componentLines, count: '^(PASS|FAIL)\\s',
@@ -207,7 +207,7 @@ export const RUN_TESTS = [
   { id: 'door', name: 'Door check', what: 'background sessions and the door between Macs, on this Mac alone: a big paste arrives whole, a window whose link stalls is let go and takes no more memory, wrong keys sent together are still slowed, a cut link comes back by itself, a new session starts in the folder named, and a list is answered even when the folders cannot be read; no model, about 90 seconds, with a results page', model: false, total: 10, count: '^(PASS|FAIL)\\s',
     script: 'models/evals/tools/door-check.mjs', args: () => [],
     stop: 'SIGTERM', record: { kind: 'other', name: '^Door check$', part: false } },
-  { id: 'follow-through', name: 'Follow-through replay', what: 'the calculator task of 4 Oct 2026 played again on the model /remote uses on a service, from the home folder in Bypass, as it was run then: the same request, a copy of the folder, questions answered as you would; it passes when the run leaves no wrong file name as a dead end, no long page or data file without its parts, no login unasked and unsaid, no "all passed" after a failing run, and writes a plan; about 15 minutes, with a results page. Its task and folder are private: they live on the Mac that made them (~/.agentic-coder/evals/follow-through)', model: false, total: 1, count: '^(PASS|FAIL)\\s',
+  { id: 'follow-through', name: 'Follow-through replay', what: 'the calculator task of 4 Oct 2026 played again on the model /remote uses on a service, from the home folder in Bypass, as it was run then: the same request, a copy of the folder, questions answered as you would; it passes when the run leaves no wrong file name as a dead end, no long page or data file without its parts, no login unasked and unsaid, no "all passed" after a failing run, and writes a plan; about 15 minutes, with a results page. Its task and folder are private: they live on the Mac that made them (~/.hearth-code/evals/follow-through)', model: false, total: 1, count: '^(PASS|FAIL)\\s',
     script: 'models/evals/tools/follow-through-replay.mjs', args: () => [],
     stop: 'SIGTERM', record: { kind: 'check', name: '^Follow-through replay$', part: false } },
 ];
@@ -223,7 +223,7 @@ export function findRunTest(words) {
   return RUN_TESTS.find((t) => hit(t).includes(w)) ?? RUN_TESTS.find((t) => hit(t).some((x) => x.startsWith(w))) ?? null;
 }
 
-// The Practice 28 as the Arena keeps them (~/.agentic-coder/battle/tests/): each by its number,
+// The Practice 28 as the Arena keeps them (~/.hearth-code/battle/tests/): each by its number,
 // with your copies after it (18, 18b, 18c). Before the arena ever started: the originals in the repo.
 //   key: '18b' (what you pick), only: 'p18b' (run-set.mjs's --only), title, copy: a copy of yours
 export function practiceChoices(home) {
@@ -291,9 +291,9 @@ export function runCommand(id, { model = null, n = null, think = false, models =
   const total = totalOf(t);
   if (t.own && !total) throw new Error(t.own === true ? 'you have no tests of your own yet: the Test builder (in the Arena) makes one' : `you have no ${LEVELS[t.own].name} tests yet: the Test builder (in the Arena) sets a test’s level`);
   const on = Boolean(t.think && think);
-  // The control panel's changed rows reach the run as AGENTIC_TEST_SETTINGS (a test with no model takes none).
+  // The control panel's changed rows reach the run as HEARTH_CODE_TEST_SETTINGS (a test with no model takes none).
   const set = t.model ? cleanSettings(settings) : null;
-  return { test: t, n: key, think: on, total, settings: set, env: set ? { AGENTIC_TEST_SETTINGS: JSON.stringify(set) } : {}, argv: [t.script, ...t.args(t.model ? model : null, pickArg, on)] };
+  return { test: t, n: key, think: on, total, settings: set, env: set ? { HEARTH_CODE_TEST_SETTINGS: JSON.stringify(set) } : {}, argv: [t.script, ...t.args(t.model ? model : null, pickArg, on)] };
 }
 
 // What the page needs to show them (no functions): the list, with each one's command as text,

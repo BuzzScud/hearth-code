@@ -14,7 +14,7 @@ const MSG = 'make the hello files';
 const lastUser = (q) => String([...q.messages].reverse().find((m) => m.role === 'user')?.content ?? '');
 // A message is over once /rewind has saved it (its list in the test's home).
 const saved = (env, n) => ({ fn: async () => {
-  const dir = join(env.AGENTIC_HOME, 'rewind', 'sessions');
+  const dir = join(env.HEARTH_CODE_HOME, 'rewind', 'sessions');
   const count = () => { try { return readdirSync(dir).flatMap((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')).points).length; } catch { return 0; } };
   const t0 = Date.now();
   while (count() < n) { if (Date.now() - t0 > 20_000) throw new Error(`message ${n} was never saved for /rewind`); await new Promise((r) => setTimeout(r, 100)); }

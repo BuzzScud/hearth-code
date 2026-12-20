@@ -15,7 +15,7 @@ const A = 'test-anthropic-key-0123456789'; // the stand-in's own key: account â€
 // account â€¦2222; built here so no key-like text sits in the file (the repo check's secrets scan)
 const B = ['sk', 'ant', 'api03', 'stand', 'in', 'key', 'for', 'work', '9Qk2'].join('-');
 const ORGS = { [A]: 'org-aaaa-1111', [B]: 'org-bbbb-2222' };
-const KEYS_ONLY_IN_FILE = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
+const KEYS_ONLY_IN_FILE = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
 const lines = (text) => text.split('\n').map((l) => l.trimEnd());
 const flat = (text) => text.replace(/\s+/g, ' ');
 const claudeAt = (url) => ({ source: 'claude', address: url, port: null, connect: 'http', kind: 'claude', model: 'claude-opus-5-5', context: 0, key: true, keyEnd: '6789', keyId: 'claude' });

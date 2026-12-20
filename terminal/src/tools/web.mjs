@@ -21,10 +21,10 @@ export const PROVIDER_NAMES = { brave: 'Brave Search', tavily: 'Tavily' };
 // Where each service answers, and where you get a key.
 const PROVIDER_HOSTS = { brave: 'https://api.search.brave.com', tavily: 'https://api.tavily.com' };
 export const PROVIDER_KEYS = { brave: 'api-dashboard.search.brave.com', tavily: 'app.tavily.com' };
-// A service's key: in the Keychain beside /remote's (its own entry), or AGENTIC_SEARCH_KEY (a script, a test).
+// A service's key: in the Keychain beside /remote's (its own entry), or HEARTH_CODE_SEARCH_KEY (a script, a test).
 export const searchKeyId = (provider) => `search-${provider}`;
-export const searchKey = (provider) => process.env.AGENTIC_SEARCH_KEY || (SEARCH_PROVIDERS.includes(provider) ? readKey(searchKeyId(provider)) : null);
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) AgenticCoder/1.0 Safari/605.1.15';
+export const searchKey = (provider) => process.env.HEARTH_CODE_SEARCH_KEY || (SEARCH_PROVIDERS.includes(provider) ? readKey(searchKeyId(provider)) : null);
+const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) HearthCode/1.0 Safari/605.1.15';
 
 // "x:" is a scheme when "//" follows, or it is one that never has it ("localhost:3000" is a site and a port).
 const hasScheme = (t) => /^[a-z][a-z\d+.-]*:\/\//i.test(t) || /^(mailto|data|javascript|about|tel|file):/i.test(t);
@@ -136,7 +136,7 @@ export async function fetchPage(address, { signal, timeoutMs = FETCH_TIMEOUT, ma
   const base = { url: url.href, status: res.status, type, bytes: buf.length, cut };
   const isPdfBody = type === 'application/pdf' || buf.subarray(0, 5).toString('latin1') === '%PDF-';
   if (isPdfBody || type.startsWith('image/')) {
-    const file = join(tmpdir(), `agentic-web-${process.pid}-${Date.now()}.${isPdfBody ? 'pdf' : (type.split('/')[1] || 'img').replace(/[^a-z0-9]/g, '')}`);
+    const file = join(tmpdir(), `hearth-code-web-${process.pid}-${Date.now()}.${isPdfBody ? 'pdf' : (type.split('/')[1] || 'img').replace(/[^a-z0-9]/g, '')}`);
     writeFileSync(file, buf);
     try {
       if (isPdfBody) {
@@ -162,8 +162,8 @@ export async function searchWeb(query, { provider, key, count = SEARCH_COUNT, si
   if (!key) throw new Error(`no API key for ${PROVIDER_NAMES[provider]}: add it in /web`);
   const q = String(query ?? '').trim();
   if (!q) throw new Error('nothing to search for');
-  // AGENTIC_SEARCH_URL: a stand-in service (the tests).
-  const host = (process.env.AGENTIC_SEARCH_URL || PROVIDER_HOSTS[provider]).replace(/\/+$/, '');
+  // HEARTH_CODE_SEARCH_URL: a stand-in service (the tests).
+  const host = (process.env.HEARTH_CODE_SEARCH_URL || PROVIDER_HOSTS[provider]).replace(/\/+$/, '');
   const timeout = AbortSignal.timeout(timeoutMs);
   const both = signal ? AbortSignal.any([signal, timeout]) : timeout;
   let res;

@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { startFakeServer } from './fake-server.mjs';
 import { startFakeAnthropic } from './fake-anthropic.mjs';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-agents-home-'));
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-agents-home-'));
 const { runHeadless } = await import('../src/headless.mjs');
 const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
 const { toolDefs, EXPLORE_TOOLS } = await import('../src/agent/tools.mjs');
@@ -21,7 +21,7 @@ const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const model = MODELS[DEFAULT_MODEL];
 
 function project() {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-agents-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-agents-'));
   writeFileSync(join(cwd, 'a.mjs'), 'export const a = 1;\nexport function parse(x) {\n  return JSON.parse(x);\n}\n');
   writeFileSync(join(cwd, 'b.mjs'), 'import { parse } from "./a.mjs";\nexport const b = parse("2");\n');
   return cwd;
@@ -101,7 +101,7 @@ test('without a yes (hearth -p with no --yes), a general helper’s change is re
 test('from the home folder, a helper works in the folder hearth code was started in (17 Dec 2026: never ask "Work in …?", never move)', async () => {
   // The old behavior asked "Work in ~/shop?" and moved there. Now hearth code always works in the folder it
   // was started in: no question, no move. A helper changes files by the path it is given, so it works here too.
-  const home = mkdtempSync(join(tmpdir(), 'agentic-agents-fakehome-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-agents-fakehome-'));
   const cwd = join(home, 'shop');
   mkdirSync(cwd);
   writeFileSync(join(cwd, 'a.mjs'), 'export const a = 1;\n');
@@ -112,7 +112,7 @@ test('from the home folder, a helper works in the folder hearth code was started
     { text: 'Changed a.mjs: a = 2.' },
     { text: 'Done: a is 2 now.' },
   ]);
-  const rewind = new Rewind({ home: mkdtempSync(join(tmpdir(), 'agentic-agents-rewind-')), session: 's1' });
+  const rewind = new Rewind({ home: mkdtempSync(join(tmpdir(), 'hearth-code-agents-rewind-')), session: 's1' });
   const asked = [];
   const ask = async (req) => { const q = String(req.args?.question ?? ''); asked.push(q); return { choice: 'yes' }; };
   const agent = new Agent({ url: fake.url, model, cwd: home, home, system: systemPrompt({ cwd: home, git: 'test', tests: null }), thinking: false, mode: 'edits', flows: false, verify: false, confirmPlan: false, checkIns: false, way: 'model', rewind, ask });

@@ -28,7 +28,7 @@
 //   --no-record: a look only; no line in the test record
 //   --page-only [--date 2026-09-30]: the page again from what is saved, no model
 //   --dry: print the card pick and the command it would run, and stop
-// From a copy of the repo, AGENTIC_REPO=~/Desktop/agentic-coder sends the raw
+// From a copy of the repo, HEARTH_CODE_REPO=~/Desktop/hearth-code sends the raw
 // runs to the main folder's models/ and the page to its docs/.
 // Stop (the Tests tab's Stop, SIGTERM): the page under way is stopped, the rest
 // is not started, and the results page shows what ran.
@@ -88,8 +88,8 @@ function writeBattlePage({ home, docsDir, date, requests }) {
 }
 
 async function main() {
-  const home = process.env.AGENTIC_REPO ?? root; // where the results go
-  const docsDir = process.env.AGENTIC_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
+  const home = process.env.HEARTH_CODE_REPO ?? root; // where the results go
+  const docsDir = process.env.HEARTH_CODE_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
   const args = process.argv.slice(2);
   const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
   const today = new Date().toLocaleDateString('en-CA'); // the local date, 2026-09-30
@@ -111,12 +111,12 @@ async function main() {
   const look = args.includes('--no-record');
   const out = opt('out', join(home, 'models', basename(modelFolder(model)), 'results', RESULTS(today)));
   // The parts decide; nothing in the environment may.
-  for (const k of ['AGENTIC_DESIGN', 'AGENTIC_LAYOUT', 'AGENTIC_DESIGN_SETS', 'AGENTIC_DESIGN_STYLE', 'AGENTIC_STUDIO']) delete process.env[k];
+  for (const k of ['HEARTH_CODE_DESIGN', 'HEARTH_CODE_LAYOUT', 'HEARTH_CODE_DESIGN_SETS', 'HEARTH_CODE_DESIGN_STYLE', 'HEARTH_CODE_STUDIO']) delete process.env[k];
 
   // Part 1: the card pick.
   const dir = designDir();
   const sets = dir ? readCards(dir).sets : [];
-  if (!dir || !sets.length) { console.error('refused: the "design examples" folder is missing or empty (docs/private/design examples; AGENTIC_DESIGN_DIR names another).'); return 6; }
+  if (!dir || !sets.length) { console.error('refused: the "design examples" folder is missing or empty (docs/private/design examples; HEARTH_CODE_DESIGN_DIR names another).'); return 6; }
   const studio = order.includes('studio');
   if (studio && !readPieces().pieces.length) { console.error('refused: the "design studio" folder is missing or has no pieces (docs/private/design studio). --order on,off runs without it.'); return 6; }
   console.log(`UI component battle on ${model.name}${think ? ', thinking at High' : ', thinking off'}: ${requests.length} request${requests.length === 1 ? '' : 's'}, ${studio ? 'four' : 'three'} parts`);

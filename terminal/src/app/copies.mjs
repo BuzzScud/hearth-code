@@ -20,13 +20,13 @@ import { tmpdir } from 'node:os';
 import { HOME } from '../../../models/index.mjs';
 import { noted } from '../quiet.mjs';
 
-const home = () => process.env.AGENTIC_HOME ?? HOME;
+const home = () => process.env.HEARTH_CODE_HOME ?? HOME;
 const WINDOWS = () => join(home(), 'windows');
 const COPIES = () => join(home(), 'copies');
 // Linked into a copy instead of copied (a package manager or a build puts them back).
 const LINKED = ['node_modules', '.venv', 'venv'];
 // Never copied, never counted as a change.
-const SKIP = new Set([...LINKED, '.git', '__pycache__', '.next', '.nuxt', '.parcel-cache', '.turbo', '.DS_Store', '.agentic-check']);
+const SKIP = new Set([...LINKED, '.git', '__pycache__', '.next', '.nuxt', '.parcel-cache', '.turbo', '.DS_Store', '.hearth-code-check']);
 export const MAX_FILES = 25_000; // a bigger folder is not copied
 
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
@@ -250,7 +250,7 @@ export function putBack(m, { only = null, force = false } = {}) {
     if (same(theirs, mine)) { applied.push(c.path); continue; } // the folder has it already
     if (force || same(theirs, baseBuf)) write = mine;
     else if (mine && baseBuf && theirs && !isBinary(mine) && !isBinary(baseBuf) && !isBinary(theirs)) {
-      const dir = mkdtempSync(join(tmpdir(), 'agentic-merge-'));
+      const dir = mkdtempSync(join(tmpdir(), 'hearth-code-merge-'));
       const [a, o, b] = ['theirs', 'base', 'mine'].map((n) => join(dir, n));
       writeFileSync(a, theirs); writeFileSync(o, baseBuf); writeFileSync(b, mine);
       const r = run('git', ['merge-file', '-p', a, o, b], { env: cleanEnv() });
@@ -298,5 +298,5 @@ export function changeLines(m, changes) {
   return out;
 }
 let temp = null;
-function fileFor(text) { temp ??= mkdtempSync(join(tmpdir(), 'agentic-count-')); const f = join(temp, String(Math.random()).slice(2)); writeFileSync(f, text); return f; }
+function fileFor(text) { temp ??= mkdtempSync(join(tmpdir(), 'hearth-code-count-')); const f = join(temp, String(Math.random()).slice(2)); writeFileSync(f, text); return f; }
 function tidyTemp() { if (temp) rmSync(temp, { recursive: true, force: true }); temp = null; }

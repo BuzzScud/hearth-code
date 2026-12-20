@@ -1,4 +1,4 @@
-// The maps left over before pruning existed (15 Oct 2026, ~/.agentic-coder/maps: 54,418 files, 247 MB):
+// The maps left over before pruning existed (15 Oct 2026, ~/.hearth-code/maps: 54,418 files, 247 MB):
 // code search indexes whose folder is gone, and project maps not changed for a week (cheap to make
 // again: a project in use gets its map back the next time it is mapped). Counts them; --delete deletes.
 //   bun models/evals/tools/maps-leftovers.mjs [--delete]

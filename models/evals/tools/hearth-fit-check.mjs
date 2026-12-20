@@ -15,6 +15,7 @@
 //   6 the four runs' time in all at most 10% over main's
 // On hearth's 27b on Poseidon by default (--model hearth@poseidon-seats: the door names it so; "hearth@poseidon" matches no server): tests never go to the copies kept for customers.
 // Usage: bun models/evals/tools/hearth-fit-check.mjs [--before <checkout>] [--model <name>] [--only quick,fix] [--arms after] [--look] [--hold-before no]
+import { stateHome } from '../../registry.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -53,15 +54,15 @@ const HOLD_BEFORE = o.opt('hold-before', 'yes') !== 'no';
 const tasks = only ? TASKS.filter((t) => only.includes(t.id)) : TASKS;
 
 // HEARTH_FIT_KEY: the key for a run off a Mac (no Keychain: 21 Nov 2026, run on Triton while the M4 was off).
-const key = process.env.HEARTH_FIT_KEY?.trim() || (spawnSync('security', ['find-generic-password', '-s', 'agentic-coder-remote', '-a', 'hearth', '-w'], { encoding: 'utf8' }).stdout ?? '').trim();
-if (!key) { console.log('no hearth key in the Keychain (agentic-coder-remote / hearth): set it up with /remote hearth first'); process.exit(2); }
-const own = (() => { try { return JSON.parse(readFileSync(join(homedir(), '.agentic-coder', 'settings.json'), 'utf8')); } catch { return {}; } })();
+const key = process.env.HEARTH_FIT_KEY?.trim() || (spawnSync('security', ['find-generic-password', '-s', 'hearth-code-remote', '-a', 'hearth', '-w'], { encoding: 'utf8' }).stdout ?? '').trim();
+if (!key) { console.log('no hearth key in the Keychain (hearth-code-remote / hearth): set it up with /remote hearth first'); process.exit(2); }
+const own = (() => { try { return JSON.parse(readFileSync(join(stateHome(), 'settings.json'), 'utf8')); } catch { return {}; } })();
 
 // The owner's /profiles, with every server that isn't hearth's door pointed at a closed port (named, so it shows where it led).
 const CLOSED = 'http://127.0.0.1:9';
 function ownProfiles(door = null) {
   let p = null;
-  try { p = JSON.parse(readFileSync(join(homedir(), '.agentic-coder', 'profiles.json'), 'utf8')); } catch { return null; }
+  try { p = JSON.parse(readFileSync(join(stateHome(), 'profiles.json'), 'utf8')); } catch { return null; }
   const profiles = {};
   for (const [name, x] of Object.entries(p.profiles ?? {})) {
     const onHearth = String(x.server?.address ?? '').startsWith(HEARTH_ADDRESS.replace(/\/v1$/, ''));
@@ -131,7 +132,7 @@ async function runOne(arm, checkout, task) {
   trust(home, shop);
   const t0 = Date.now();
   const run = await new Promise((ok) => {
-    const p = spawn(BUN, [join(checkout, 'terminal', 'src', 'cli.jsx'), '-p', task.prompt, '--yes', '--mode', 'bypass'], { cwd: shop, env: { ...process.env, AGENTIC_HOME: home, AGENTIC_REMOTE_KEY: key, AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1', AGENTIC_NO_OPEN: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(BUN, [join(checkout, 'terminal', 'src', 'cli.jsx'), '-p', task.prompt, '--yes', '--mode', 'bypass'], { cwd: shop, env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_REMOTE_KEY: key, HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1', HEARTH_CODE_NO_OPEN: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '', killed = false;
     p.stdout.on('data', (d) => { out += d; });
     p.stderr.on('data', (d) => { err += d; });

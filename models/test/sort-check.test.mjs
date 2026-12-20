@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-sort-check-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-sort-check-'));
 const DOCS = join(HOME, 'docs');
 const RECORD = join(HOME, 'record.jsonl');
 const REPO = join(import.meta.dir, '..', '..');
@@ -31,7 +31,7 @@ const url = await new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(`ht
 afterAll(() => server.close());
 
 const run = (out, extra = ['--model', 'qwen', '--url', url, '--out', out]) => new Promise((ok) => {
-  const child = spawn(NODE, [join(REPO, 'models', 'evals', 'tools', 'sort-check.mjs'), ...extra], { cwd: REPO, env: { ...process.env, AGENTIC_DOCS: DOCS, AGENTIC_TEST_RECORD: RECORD, AGENTIC_HOME: HOME } });
+  const child = spawn(NODE, [join(REPO, 'models', 'evals', 'tools', 'sort-check.mjs'), ...extra], { cwd: REPO, env: { ...process.env, HEARTH_CODE_DOCS: DOCS, HEARTH_CODE_TEST_RECORD: RECORD, HEARTH_CODE_HOME: HOME } });
   let text = '';
   child.stdout.on('data', (d) => { text += d; }); child.stderr.on('data', (d) => { text += d; });
   child.on('exit', (code) => ok({ code, text }));

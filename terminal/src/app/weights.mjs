@@ -14,7 +14,7 @@
 //   /arena            the Arena tab: run a test on one model, or battle two. It is the arena runner's own page
 //                     (models/evals/battle/): started when it is not up, and told this hub's address so its
 //                     Record button can show the page below. /battle is the same (its name before 30 Sep 2026)
-//   /tests, /tests.json   the test record: every test run and its result, read live from ~/.agentic-coder/tests/record.jsonl
+//   /tests, /tests.json   the test record: every test run and its result, read live from ~/.hearth-code/tests/record.jsonl
 //                     (the Arena shows it over its own page)
 //   /builder, /builder.json, /builder/…   the Test builder (a window over the Arena since 30 Sep 2026): making tests of your own, in full, by level
 //     (Easy, Medium, Hard): paste a list of prompts, checks suggested from each prompt's words, try them with
@@ -95,10 +95,10 @@ export function listDocs(dir) {
 // The hub's usual address. A fixed port keeps the page's saved place (the
 // open tensor, the Channels and Layers results) from one start to the next,
 // since the browser keeps those per address. Taken already (a second hearth code
-// window) → any free port. AGENTIC_HUB_PORT overrides; 0 = any free port, which
+// window) → any free port. HEARTH_CODE_HUB_PORT overrides; 0 = any free port, which
 // every test run uses: a test's hub (no model file) on 8757 answered the tab
 // the real hub had opened, and Weights said the model was missing (27 Sep).
-const envPort = Number(process.env.AGENTIC_HUB_PORT || NaN);
+const envPort = Number(process.env.HEARTH_CODE_HUB_PORT || NaN);
 export const HUB_PORT = Number.isInteger(envPort) && envPort >= 0 ? envPort : 8757;
 
 // onEdits: called after a save or revert of an edited copy (the app shows a

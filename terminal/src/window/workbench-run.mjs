@@ -108,7 +108,7 @@ export function makeTestRuns({ folder, env = process.env, send = () => {} } = {}
       const cmd = runner && K.testCommand(runner, readJson(join(folder, 'package.json')), { path, name });
       if (!cmd) return { ok: false, why: 'No test runner found in this folder (package.json, bun, pytest or go).' };
       const childEnv = { ...env, FORCE_COLOR: '0', NO_COLOR: '1', CI: '1' };
-      for (const k of ['AGENTIC_WINDOW_SOCK', 'AGENTIC_WINDOW_KEY', 'AGENTIC_WINDOW_CHILD', 'AGENTIC_WINDOW_URL', 'AGENTIC_IN_HOST']) delete childEnv[k];
+      for (const k of ['HEARTH_CODE_WINDOW_SOCK', 'HEARTH_CODE_WINDOW_KEY', 'HEARTH_CODE_WINDOW_CHILD', 'HEARTH_CODE_WINDOW_URL', 'HEARTH_CODE_IN_HOST']) delete childEnv[k];
       let p; try { p = spawn(cmd[0], cmd.slice(1), { cwd: folder, env: childEnv, detached: true }); } catch (e) { return { ok: false, why: e.message }; }
       const t0 = Date.now(); let all = '';
       const on = (d) => { const s = d.toString('utf8'); if (all.length < 4_000_000) all += s; send({ t: 'wbx-test', id, data: s }); };

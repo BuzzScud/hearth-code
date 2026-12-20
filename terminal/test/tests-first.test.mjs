@@ -1,19 +1,19 @@
 // The tests helper's run before the first step (agent-read.mjs): a folder whose run was cut off skips
 // it for a week (tests-first.mjs), and a loop's run whose last run ran the tests skips it (testsFirst).
-// The cut-off is 1.5 s here (AGENTIC_TESTS_FIRST_MS), set before the agent loads.
+// The cut-off is 1.5 s here (HEARTH_CODE_TESTS_FIRST_MS), set before the agent loads.
 import { test, expect } from 'bun:test';
 import { cpSync, mkdtempSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_TESTS_FIRST_MS = '1500';
+process.env.HEARTH_CODE_TESTS_FIRST_MS = '1500';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { slowRun, noteSlow, slowFile, SLOW_DAYS } = await import('../src/agent/tests-first.mjs');
 const { MODELS, DEFAULT_MODEL, HOME } = await import('../../models/index.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
 
-const tmp = (name) => mkdtempSync(join(tmpdir(), `agentic-tests-first-${name}-`));
+const tmp = (name) => mkdtempSync(join(tmpdir(), `hearth-code-tests-first-${name}-`));
 const fixture = () => { const d = join(tmp('fix'), 'project'); cpSync(join(import.meta.dir, 'fixture-fix'), d, { recursive: true }); return d; };
 
 async function send(cwd, prompt, { testsFirst } = {}) {

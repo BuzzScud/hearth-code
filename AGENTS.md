@@ -26,12 +26,12 @@ folder map; AGENTS-DETAILS.md has the background to every rule here.
   (`terminal/test/two-parts.test.mjs` fails otherwise). Never weaken a failing test.
 - The GitHub repo is public. Nothing secret is committed. A place the code connects to
   for the first time is added to `KNOWN_HOSTS` (`models/evals/tools/check.mjs`) on purpose.
-- Tests never touch the user's real memory: set `AGENTIC_HOME`, and
-  `AGENTIC_MEMORY_SAVE=off` unless the test is about saving.
+- Tests never touch the user's real memory: set `HEARTH_CODE_HOME`, and
+  `HEARTH_CODE_MEMORY_SAVE=off` unless the test is about saving.
 - A test that drives the app ends with the app quitting (`quitTyped` when text is left
   in the prompt).
 - A page that must not be public goes in `docs/private/`, never in a group. Never point
-  `AGENTIC_DOCS` at a folder of private files.
+  `HEARTH_CODE_DOCS` at a folder of private files.
 - The Arena's scoring changes only when the task is the Arena.
 
 ## Where things go
@@ -48,7 +48,7 @@ folder map; AGENTS-DETAILS.md has the background to every rule here.
   briefs, run logs). Git never keeps it.
 - Raw model results: `models/<model>/results/`, not in git. A test's working copy of
   another project goes outside the repo.
-- Every measured run goes in the test record (`~/.agentic-coder/tests/record.jsonl`).
+- Every measured run goes in the test record (`~/.hearth-code/tests/record.jsonl`).
   `bun run test`, `bun run eval` and `bun run eval:words` add their own line; anything
   else calls `recordTest()` from `models/evals/record.mjs`.
 

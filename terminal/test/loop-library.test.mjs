@@ -7,9 +7,9 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const root = mkdtempSync(join(tmpdir(), 'agentic-loop-library-'));
-process.env.AGENTIC_HOME = join(root, 'home');
-process.env.AGENTIC_LOOP_MIN_SECS = '60';
+const root = mkdtempSync(join(tmpdir(), 'hearth-code-loop-library-'));
+process.env.HEARTH_CODE_HOME = join(root, 'home');
+process.env.HEARTH_CODE_LOOP_MIN_SECS = '60';
 const L = await import('../src/app/loops.mjs');
 const F = await import('../src/app/loop-files.mjs');
 const D = await import('../src/app/loops-draw.mjs');

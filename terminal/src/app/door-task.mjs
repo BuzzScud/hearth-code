@@ -28,7 +28,7 @@ export async function runTask({ h, prompt, sock, who, mac, startEnv, log, there,
   if (sock.destroyed) return;
   const cmd = appCommand(['-p', '--events', '--mode', mode, '--folder', folder, task], startEnv);
   let child;
-  try { child = spawn(cmd[0], cmd.slice(1), { cwd: folder, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...startEnv, AGENTIC_TASK_FROM: String(who ?? '') } }); } catch (e) { say(`the task did not start: ${e.message}`); return; }
+  try { child = spawn(cmd[0], cmd.slice(1), { cwd: folder, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env: { ...startEnv, HEARTH_CODE_TASK_FROM: String(who ?? '') } }); } catch (e) { say(`the task did not start: ${e.message}`); return; }
   log(`${who} handed over a task in ${tilde(folder)} (${mode})`);
   sock.write(frame(F.NAMED, { v: PROTO, mac, task: true, pid: child.pid, folder: tilde(folder), mode }));
   let buf = '';

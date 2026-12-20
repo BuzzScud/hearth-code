@@ -40,10 +40,10 @@ export const CODE_SEARCH_CHARS = 6000; // what one CodeSearch brings back, at mo
 // 29 Sep, while Low passed it in under 3). The chat keeps the template's thinking switch and is
 // capped at STEP_DOWN_CAP tokens a reply: Gemma's template puts the switch at the very top of the
 // prompt, so turning it off would read the whole conversation again. The focused paths' own calls
-// stop thinking. AGENTIC_THINK_BUDGET: seconds (0: never); the practice runs pass their limit.
+// stop thinking. HEARTH_CODE_THINK_BUDGET: seconds (0: never); the practice runs pass their limit.
 export const THINK_BUDGET_SECS = 900;
 export const STEP_DOWN_CAP = 64;
-export const budgetFromEnv = () => { const v = Number(process.env.AGENTIC_THINK_BUDGET); return Number.isFinite(v) && v >= 0 ? v : THINK_BUDGET_SECS; };
+export const budgetFromEnv = () => { const v = Number(process.env.HEARTH_CODE_THINK_BUDGET); return Number.isFinite(v) && v >= 0 ? v : THINK_BUDGET_SECS; };
 export const TRIM_AT = 0.78; // share of the context that starts a trim
 export const TRIM_TO = 0.45; // …and where it stops
 export const FULL = 0.85; // past this share (with the reply room counted) trimming was not enough: summarize
@@ -89,7 +89,7 @@ export const DOOR_MARGIN = 1024;
 export const RESULT_MAX = 30_000; // the most characters one tool result keeps (Claude Code's own for a command)
 // On hearth each tool result is kept small as it comes in (20 Dec 2026, the owner's pick "Keep each tool result small when it
 // comes in"): about 1,500 tokens, a command's about 1,000 (its start and its end), the whole in a file it can Read. Old results
-// then never need trimming, and every read of the chat is shorter. AGENTIC_SMALL_RESULTS=off keeps RESULT_MAX there too.
+// then never need trimming, and every read of the chat is shorter. HEARTH_CODE_SMALL_RESULTS=off keeps RESULT_MAX there too.
 export const RESULT_SMALL = 4_800;
 export const BASH_SMALL = 3_200;
 // Room kept free for one reply: thinking (up to the server's reasoning budget)
@@ -109,7 +109,7 @@ export const LEAST_THINK = 512;
 // steps"): the first step of your message, a step after a tool failed and a step after you answered its question think up to
 // the model's cap; every other step (read the next file, run the next command) up to this. Over 9-10 Dec, 505 such steps
 // thought a median of 206 tokens but a p90 of 2,048: capping them here cuts about 38% of what it wrote, about a fifth of
-// each step's time, on servers every coding tool shares. AGENTIC_THINK=old turns it off.
+// each step's time, on servers every coding tool shares. HEARTH_CODE_THINK=old turns it off.
 export const ROUTINE_THINK = 512;
 // Claude's notes that go with a request in a memory of 16k or less (else claude-notes.mjs TOP).
 export const SMALL_CTX_NOTES = 2;
@@ -128,7 +128,7 @@ export const MAP_MIN_FILES = 4; // fewer code files than this: no project map, t
 // ~2,950 tokens at 16k (about 20 s of reading), ~5,900 at 32k, at most 8,000.
 export const RANK_SHARE = 0.18;
 export const RANK_MAX_TOKENS = 8000;
-export const TESTS_FIRST_MS = Number(process.env.AGENTIC_TESTS_FIRST_MS) || 60_000; // the tests helper's run before the first step (a test sets it shorter)
+export const TESTS_FIRST_MS = Number(process.env.HEARTH_CODE_TESTS_FIRST_MS) || 60_000; // the tests helper's run before the first step (a test sets it shorter)
 // Asking about code even when the request was not sorted (plan mode, a folder that is not a project).
 export const EXPLAIN = /\b(explain|describe|walk me through|summari[sz]e|what does|how does|what is in|tell me about)\b/i;
 // A message that says the last turn went wrong.

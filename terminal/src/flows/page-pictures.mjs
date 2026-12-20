@@ -57,7 +57,7 @@ figure{margin:0}figcaption{margin:0 0 6px 2px}img{display:block;border:1px solid
 export async function pagePictures(abs, { chrome = findChrome() } = {}) {
   if (!chrome) return null;
   const t0 = Date.now();
-  const scratch = mkdtempSync(join(tmpdir(), 'agentic-pictures-'));
+  const scratch = mkdtempSync(join(tmpdir(), 'hearth-code-pictures-'));
   let dt = null;
   try {
     dt = await devtools(chrome, scratch);

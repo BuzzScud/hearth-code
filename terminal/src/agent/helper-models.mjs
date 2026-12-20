@@ -64,7 +64,7 @@ export async function describePictures({ url, use, images, question = '', signal
     throw e;
   }
 }
-const PICTURE_SECS = Number(process.env.AGENTIC_PICTURE_SECS) || 90;
+const PICTURE_SECS = Number(process.env.HEARTH_CODE_PICTURE_SECS) || 90;
 
 // The words a description goes into the message as.
 export const describedNote = (images, model, text) => `(The user attached ${images.length === 1 ? 'a picture' : `${images.length} pictures`} (${images.map((i) => i.path).join(', ')}). You cannot see ${images.length === 1 ? 'it' : 'them'}; ${model}, which can, describes ${images.length === 1 ? 'it' : 'them'}:\n${text})`;
@@ -187,7 +187,7 @@ function runQuiet(cmd, args, timeoutMs = 30_000) {
   });
 }
 async function quickLookPage(abs) {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-look-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-look-'));
   try {
     await runQuiet('/usr/bin/qlmanage', ['-t', '-s', '1440', '-o', dir, abs]);
     const png = readFileSync(join(dir, `${basename(abs)}.png`));
@@ -198,7 +198,7 @@ async function quickLookPage(abs) {
 
 export async function screenshotPage(abs, chrome) {
   if (!chrome) return canQuickLook() ? quickLookPage(abs) : null;
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-look-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-look-'));
   const out = join(dir, 'page.png');
   try {
     await runQuiet(chrome, ['--headless=new', '--disable-gpu', ...commandChrome(), `--user-data-dir=${join(dir, 'profile')}`, '--hide-scrollbars', '--window-size=1440,900', `--screenshot=${out}`, pathToFileURL(abs).href]);

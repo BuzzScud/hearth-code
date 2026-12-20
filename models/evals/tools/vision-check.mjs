@@ -1,7 +1,7 @@
 // The vision check (▶ Run a test → Vision check, `/test vision`): pictures and
 // PDFs with the real model and its vision add-on, on this Mac. It runs in a
 // throwaway home whose engine and model files are links to the ones in
-// ~/.agentic-coder (the add-on too), in a small project with pictures of text
+// ~/.hearth-code (the add-on too), in a small project with pictures of text
 // the model cannot guess, a PDF with its text, and a scanned page (a PDF that is
 // only a picture). It asks through `coding -p` the way you would: @hello.png, a
 // picture dragged in from another folder (its path, spaces escaped), @invoice.pdf,
@@ -9,7 +9,7 @@
 // by page. Then without the add-on (a second home without that file): it must
 // say so and send the words alone. Last, the real window in a pseudo-terminal:
 // the first picture turns the model's vision on (a reload), and it answers.
-// Nothing in ~/.agentic-coder is written but this run's line in the test record.
+// Nothing in ~/.hearth-code is written but this run's line in the test record.
 // Pass: all 8 checks.
 //   node models/evals/tools/vision-check.mjs --model qwen [--out dir] [--no-record]
 //   node models/evals/tools/vision-check.mjs --rebuild <a run's folder>: draws that run's page again
@@ -58,7 +58,7 @@ const out = opt('out') ?? join(modelFolder(model), 'results', `vision-check-${st
 mkdirSync(out, { recursive: true });
 
 // Home A has every model file (the add-on too), home B all but the add-on; each builds its own helper.
-const base = mkdtempSync(join(tmpdir(), 'agentic-vision-check-'));
+const base = mkdtempSync(join(tmpdir(), 'hearth-code-vision-check-'));
 const homeA = join(base, 'home-a'), homeB = join(base, 'home-b'), proj = join(base, 'project'), other = join(base, 'Desktop copy');
 for (const d of [homeA, homeB, join(homeB, 'models'), proj, other]) mkdirSync(d, { recursive: true });
 symlinkSync(join(HOME, 'engine'), join(homeA, 'engine'));
@@ -72,7 +72,7 @@ for (const h of [homeA, homeB]) {
   writeFileSync(join(h, 'settings.json'), JSON.stringify({ model: model.id, thinking: false, memory: false }));
 }
 const dragged = join(other, 'my shot 1.png');
-const quiet = { AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1', AGENTIC_HELPERS: 'off', AGENTIC_NO_OPEN: '1' };
+const quiet = { HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1', HEARTH_CODE_HELPERS: 'off', HEARTH_CODE_NO_OPEN: '1' };
 
 // The model servers running in a home of this run: { pid, cmd }.
 const servers = (home = base) => spawnSync('ps', ['-axwwo', 'pid=,command='], { encoding: 'utf8' }).stdout.split('\n').map((l) => /^\s*(\d+)\s+(.*)$/.exec(l)).filter((m) => m && /llama-server\s/.test(m[2]) && m[2].includes(home)).map((m) => ({ pid: Number(m[1]), cmd: m[2] }));
@@ -81,7 +81,7 @@ const servers = (home = base) => spawnSync('ps', ['-axwwo', 'pid=,command='], { 
 function codingP(home, prompt, ms = 300_000) {
   return new Promise((ok) => {
     const t = Date.now();
-    const p = spawn(BUN, [CLI, '-p', prompt, '--no-flows'], { cwd: proj, env: { ...process.env, ...quiet, AGENTIC_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(BUN, [CLI, '-p', prompt, '--no-flows'], { cwd: proj, env: { ...process.env, ...quiet, HEARTH_CODE_HOME: home }, stdio: ['ignore', 'pipe', 'pipe'] });
     let o = '', e = '', mmproj = null, file = null;
     p.stdout.on('data', (d) => { o += d; });
     p.stderr.on('data', (d) => { e += d; });
@@ -125,7 +125,7 @@ const drawn = await check('helper', 'the picture and PDF helper builds and draws
     m.textImage(${JSON.stringify(join(base, 'scan.png'))}, 'CODE 5519', { w: 1200, h: 500 });
     const s = Bun.spawnSync(['/usr/bin/sips', '-s', 'format', 'pdf', ${JSON.stringify(join(base, 'scan.png'))}, '--out', p + '/scan.pdf']);
     console.log(JSON.stringify({ buildSecs, sips: s.exitCode, scan: s.exitCode === 0 ? m.pdfText(p + '/scan.pdf') : null, invoice: m.pdfText(p + '/invoice.pdf').length }));`;
-  const r = spawnSync(BUN, ['-e', script], { cwd: root, env: { ...process.env, AGENTIC_HOME: homeA }, encoding: 'utf8', timeout: 300_000 });
+  const r = spawnSync(BUN, ['-e', script], { cwd: root, env: { ...process.env, HEARTH_CODE_HOME: homeA }, encoding: 'utf8', timeout: 300_000 });
   const j = JSON.parse(r.stdout.trim().split('\n').at(-1) || '{}');
   const built = readdirSync(join(homeA, 'tools')).filter((f) => f.startsWith('media-'));
   const files = ['hello.png', 'note.png', 'invoice.pdf', 'scan.pdf'].every((f) => existsSync(join(proj, f))) && existsSync(dragged);
@@ -166,7 +166,7 @@ if (drawn) {
     let a = 0, b = 0;
     const logFile = join(homeA, 'logs', 'server.log');
     const logAt = existsSync(logFile) ? readFileSync(logFile, 'utf8').length : 0;
-    const r = await runInPty({ cwd: proj, env: { ...quiet, AGENTIC_HOME: homeA }, args: ['--no-flows'], timeoutMs: 600_000, steps: [
+    const r = await runInPty({ cwd: proj, env: { ...quiet, HEARTH_CODE_HOME: homeA }, args: ['--no-flows'], timeoutMs: 600_000, steps: [
       { wait: '? for shortcuts', ms: 60_000 }, { waitGone: `Starting ${model.name}`, ms: 240_000 }, { sleep: 500 },
       { type: 'What does the picture @hello.png say? Reply with just the text on it.' }, { sleep: 300 }, { fn: () => { a = Date.now(); } }, { key: 'enter' },
       { wait: `Turning on ${model.name}'s vision`, ms: 30_000 }, { wait: `${model.name} can look at pictures now`, ms: 240_000 }, { fn: () => { b = Date.now(); } },

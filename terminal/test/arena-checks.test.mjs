@@ -25,9 +25,9 @@ const script = (req) => {
 // spawnSync holds every server in the process until the command ends on Bun 1.4 (1.2 kept serving).
 // ms and extra (2 Oct, the Agents check): its own time limit, and more arguments for the runner.
 async function runCheck(file, url, { ms = 230_000, extra = [] } = {}) {
-  const out = mkdtempSync(join(tmpdir(), 'agentic-arena-check-'));
+  const out = mkdtempSync(join(tmpdir(), 'hearth-code-arena-check-'));
   const r = await new Promise((resolve) => {
-    const p = spawn('node', [join(RUNNERS, file), '--model', 'qwen', '--url', url, '--no-record', '--out', out, ...extra], { env: { ...process.env, AGENTIC_HOME: mkdtempSync(join(tmpdir(), 'agentic-arena-home-')) }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn('node', [join(RUNNERS, file), '--model', 'qwen', '--url', url, '--no-record', '--out', out, ...extra], { env: { ...process.env, HEARTH_CODE_HOME: mkdtempSync(join(tmpdir(), 'hearth-code-arena-home-')) }, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     p.stdout.on('data', (c) => { stdout += c; });

@@ -7,8 +7,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-copies-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-copies-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
 
@@ -19,7 +19,7 @@ let n = 0;
 const call = (name, args) => { const id = `c${++n}`; return { id, msg: { role: 'assistant', content: '', tool_calls: [{ id, type: 'function', function: { name, arguments: JSON.stringify(args) } }] } }; };
 const step = (name, args, result, extra = {}) => { const c = call(name, args); return [c.msg, { role: 'tool', tool_call_id: c.id, content: result, ...extra }]; };
 function agentWith(steps, model = remote, extra = {}) {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-copies-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-copies-'));
   writeFileSync(join(cwd, 'tools.mjs'), 'export const x = 1;\n');
   const a = new Agent({ url: 'http://127.0.0.1:1', model, cwd, system: 'x', memory: false, flows: false, way: 'model', hooks: [], thinking: false, ctx: 32768, ...extra });
   a.messages.push({ role: 'user', content: 'change tools.mjs' }, ...steps.flat());

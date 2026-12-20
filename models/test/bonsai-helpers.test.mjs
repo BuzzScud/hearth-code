@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { RUN_TESTS } from '../evals/run-tests.mjs';
 import { helpersPage } from '../evals/tools/bonsai-helpers-page.mjs';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-bonsai-helpers-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-bonsai-helpers-'));
 const DOCS = join(HOME, 'docs');
 const REPO = join(import.meta.dir, '..', '..');
 mkdirSync(join(DOCS, 'tests'), { recursive: true });
@@ -50,7 +50,7 @@ test('--rebuild draws a run’s page again from its folder, with no model and no
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'summary.json'), JSON.stringify(summary));
   writeFileSync(join(dir, 'rows.json'), JSON.stringify(rows));
-  const r = spawnSync('bun', [join(REPO, 'models/evals/tools/bonsai-helpers.mjs'), '--rebuild', dir], { cwd: REPO, encoding: 'utf8', env: { ...process.env, AGENTIC_DOCS: DOCS, AGENTIC_TEST_RECORD: join(HOME, 'record.jsonl'), AGENTIC_HOME: HOME } });
+  const r = spawnSync('bun', [join(REPO, 'models/evals/tools/bonsai-helpers.mjs'), '--rebuild', dir], { cwd: REPO, encoding: 'utf8', env: { ...process.env, HEARTH_CODE_DOCS: DOCS, HEARTH_CODE_TEST_RECORD: join(HOME, 'record.jsonl'), HEARTH_CODE_HOME: HOME } });
   expect(r.status).toBe(0);
   expect(r.stdout).toContain(`results page drawn again: ${summary.page}`);
   expect(readFileSync(join(DOCS, summary.page), 'utf8')).toContain('3 · Side by side');

@@ -6,8 +6,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-send-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-send-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { forgeOf, send, sendSettings, addLabels, apiOf } = await import('../src/tools/send.mjs');
 const { judge } = await import('../src/agent/permissions.mjs');
 const { toolDefs, execute } = await import('../src/agent/tools.mjs');
@@ -40,7 +40,7 @@ afterAll(() => { for (const s of servers) s.stop(true); });
 
 // A repo with one commit on main, a bare repo to push to, and a branch with one more commit.
 function repo(url) {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-send-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-send-'));
   const work = join(dir, 'work'), bare = join(dir, 'bare.git');
   const g = (cwd, ...a) => spawnSync('git', ['-C', cwd, ...a], { encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: join(dir, 'none'), GIT_CONFIG_NOSYSTEM: '1' } });
   spawnSync('git', ['init', '-q', '--bare', bare]);
@@ -110,7 +110,7 @@ test('GitHub: the repo\'s default branch when none is named, labels by name; on 
 });
 
 test('what stops a send, before anything is pushed: no repo, no host, no sign-in, a key the host refuses', async () => {
-  expect((await send({ cwd: mkdtempSync(join(tmpdir(), 'agentic-send-none-')), token: KEY })).why).toBe('This folder is not in a git repo.');
+  expect((await send({ cwd: mkdtempSync(join(tmpdir(), 'hearth-code-send-none-')), token: KEY })).why).toBe('This folder is not in a git repo.');
   const local = repo('/nowhere/else');
   expect((await send({ cwd: local.work, token: KEY })).why).toContain('is not a GitHub or Gitea address');
   const f = forge('gitea'); servers.push(f.server);
@@ -137,7 +137,7 @@ test('labels the repo has are added; with none asked, nothing is called', async 
 });
 
 test('Send is judged as a push: Bypass runs it, plan refuses it, every other mode asks each time, Don\'t ask refuses', () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-send-judge-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-send-judge-'));
   const d = (mode) => judge('Send', {}, { mode, cwd });
   expect(d('bypass').decision).toBe('allow');
   expect(d('plan').decision).toBe('deny');
@@ -150,7 +150,7 @@ test('offered only when asked for (a repo with an origin), last, so the list bef
   expect(names({})).not.toContain('Send');
   expect(names({ send: true }).at(-1)).toBe('Send');
   expect(names({ send: true }).slice(0, -1)).toEqual(names({}));
-  const r = await execute('Send', {}, {}, { cwd: mkdtempSync(join(tmpdir(), 'agentic-send-none-')) });
+  const r = await execute('Send', {}, {}, { cwd: mkdtempSync(join(tmpdir(), 'hearth-code-send-none-')) });
   expect(r.error).toBe(true);
   expect(r.text).toBe('Not sent: This folder is not in a git repo.');
 });

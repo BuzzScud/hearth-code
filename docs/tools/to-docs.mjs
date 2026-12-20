@@ -34,7 +34,7 @@ export const PAGE_GROUPS = ['diagrams', 'reports', 'tests', 'design rounds', 'ot
 // The owner's own folder inside docs/: on this Mac only, never in git.
 export const PRIVATE = 'private';
 export const published = (rel) => { const parts = String(rel).split('/'); return parts.length > 1 && PAGE_GROUPS.includes(parts[0]); };
-export const DOCS_DIR = process.env.AGENTIC_DOCS ?? join(mainFolder(), 'docs');
+export const DOCS_DIR = process.env.HEARTH_CODE_DOCS ?? join(mainFolder(), 'docs');
 export const PRIVATE_DIR = join(DOCS_DIR, PRIVATE);
 
 // What in a published page would point at this Mac's owner: the home folder's
@@ -56,7 +56,7 @@ export function ownerMarks(text, home = homedir()) {
 // recreating it; a missing group folder is made.
 export function docsPath(name) {
   if (!existsSync(DOCS_DIR)) {
-    console.error(`${DOCS_DIR.replace(homedir(), '~')} is not there (moved? set AGENTIC_DOCS). Nothing written.`);
+    console.error(`${DOCS_DIR.replace(homedir(), '~')} is not there (moved? set HEARTH_CODE_DOCS). Nothing written.`);
     process.exit(1);
   }
   const p = join(DOCS_DIR, name);

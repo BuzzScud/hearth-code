@@ -21,12 +21,12 @@ test('a real error is kept; a missing file and a stop are not', () => {
 
 test('notedAs keeps the line and gives back the old value', async () => {
   const h = home();
-  const before = process.env.AGENTIC_HOME;
-  process.env.AGENTIC_HOME = h;
+  const before = process.env.HEARTH_CODE_HOME;
+  process.env.HEARTH_CODE_HOME = h;
   try {
     expect(await Promise.reject(new Error('save failed')).catch(notedAs('autosave save', null))).toBe(null);
     expect(quietCount({ home: h }).last).toBe('autosave save: save failed');
-  } finally { if (before === undefined) delete process.env.AGENTIC_HOME; else process.env.AGENTIC_HOME = before; }
+  } finally { if (before === undefined) delete process.env.HEARTH_CODE_HOME; else process.env.HEARTH_CODE_HOME = before; }
 });
 
 test('past its size the file moves aside; old lines are not counted', () => {

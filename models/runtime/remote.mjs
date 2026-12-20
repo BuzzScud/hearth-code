@@ -340,38 +340,52 @@ export function modelFetch(url, path, init = {}) {
 // ---- the key ------------------------------------------------------------------------------------
 
 // Kept in the macOS Keychain (never in settings.json, the logs, or a saved
-// conversation). AGENTIC_REMOTE_KEY wins over it (a script, a test);
-// AGENTIC_REMOTE_KEYSTORE=file keeps it in ~/.agentic-coder/remote-keys.json
+// conversation). HEARTH_CODE_REMOTE_KEY wins over it (a script, a test);
+// HEARTH_CODE_REMOTE_KEYSTORE=file keeps it in ~/.hearth-code/remote-keys.json
 // (readable by you only), which is also the fallback off macOS.
 // The Keychain is the whole Mac's, not a home's: a copy of the app with a home of its own (a test, a preview, a
 // worktree's try-out) had written its keys over yours there (12 Oct 2026: the Claude key in the Keychain was not
 // the one settings.json named, and the owner kept typing it in again). Such a copy keeps its keys in its own key
 // file, and reads yours from the Keychain when it has none of its own (`readsYours`), never writing them.
-// AGENTIC_REMOTE_KEYSTORE=keychain is the Keychain whatever the home.
-const SERVICE = 'agentic-coder-remote';
+// HEARTH_CODE_REMOTE_KEYSTORE=keychain is the Keychain whatever the home.
+const SERVICE = 'hearth-code-remote';
 const SECURITY = '/usr/bin/security';
 const keyFile = () => join(HOME, 'remote-keys.json');
 const hasKeychain = () => process.platform === 'darwin' && existsSync(SECURITY);
 export const keyStore = () => {
-  const asked = process.env.AGENTIC_REMOTE_KEYSTORE;
+  const asked = process.env.HEARTH_CODE_REMOTE_KEYSTORE;
   if (asked === 'file' || !hasKeychain()) return 'file';
   return asked === 'keychain' || isRealHome() ? 'keychain' : 'file';
 };
 // A copy with a home of its own reads your keys when it has none: never in a test run (bun test sets NODE_ENV
-// for every process it starts), never with the key file asked for, and not with AGENTIC_YOUR_KEYS=off.
-export const readsYours = () => keyStore() === 'file' && hasKeychain() && !process.env.AGENTIC_REMOTE_KEYSTORE
-  && process.env.NODE_ENV !== 'test' && process.env.AGENTIC_YOUR_KEYS !== 'off';
-const fromKeychain = (id) => {
-  const r = spawnSync(SECURITY, ['find-generic-password', '-a', id, '-s', SERVICE, '-w'], { encoding: 'utf8', timeout: 10_000 });
+// for every process it starts), never with the key file asked for, and not with HEARTH_CODE_YOUR_KEYS=off.
+export const readsYours = () => keyStore() === 'file' && hasKeychain() && !process.env.HEARTH_CODE_REMOTE_KEYSTORE
+  && process.env.NODE_ENV !== 'test' && process.env.HEARTH_CODE_YOUR_KEYS !== 'off';
+// Its entries were under agentic-coder-remote until 20 Dec 2026 (the app was Agentic Coder): one found only there is
+// copied to the new name the first time it is read, so nothing is typed in again; the old entry stays (an older copy of
+// the app on this Mac reads it, and it is the way back). removeKey takes out both.
+const OLD_SERVICE = 'agentic-coder-remote';
+const findIn = (service, id, run) => {
+  const r = run(SECURITY, ['find-generic-password', '-a', id, '-s', service, '-w'], { encoding: 'utf8', timeout: 10_000 });
   return r.status === 0 ? r.stdout.replace(/\n$/, '') || null : null;
+};
+export const fromKeychain = (id, run = spawnSync) => {
+  const now = findIn(SERVICE, id, run);
+  if (now !== null) return now;
+  const old = findIn(OLD_SERVICE, id, run);
+  if (old !== null) {
+    const q = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+    run(SECURITY, ['-i'], { input: `add-generic-password -U -a ${q(id)} -s ${q(SERVICE)} -l ${q('hearth code')} -w ${q(old)}\n`, encoding: 'utf8', timeout: 10_000 });
+  }
+  return old;
 };
 const fromFile = (id) => { try { return JSON.parse(readFileSync(keyFile(), 'utf8'))[id] ?? null; } catch { return null; } };
 // A key the server can take in a header: printable, no spaces or line breaks.
 export const validKey = (key) => typeof key === 'string' && /^[\x21-\x7e]{1,4096}$/.test(key);
 
-// AGENTIC_REMOTE_KEY stands in for any remote's key (not a web search service's, an MCP server's, nor the
+// HEARTH_CODE_REMOTE_KEY stands in for any remote's key (not a web search service's, an MCP server's, nor the
 // Claude Admin key /usage reads the bill with).
-const envKey = (id) => (process.env.AGENTIC_REMOTE_KEY && !/^(search|mcp)-|^claude-admin$/.test(String(id)) ? process.env.AGENTIC_REMOTE_KEY : null);
+const envKey = (id) => (process.env.HEARTH_CODE_REMOTE_KEY && !/^(search|mcp)-|^claude-admin$/.test(String(id)) ? process.env.HEARTH_CODE_REMOTE_KEY : null);
 export function readKey(id = 'default') {
   if (envKey(id)) return envKey(id);
   if (keyStore() === 'keychain') return fromKeychain(id);
@@ -399,7 +413,7 @@ export function saveKey(key, id = 'default', label = 'hearth code remote model')
 }
 
 export function removeKey(id = 'default') {
-  if (keyStore() === 'keychain') { spawnSync(SECURITY, ['delete-generic-password', '-a', id, '-s', SERVICE], { stdio: 'ignore', timeout: 10_000 }); return; }
+  if (keyStore() === 'keychain') { for (const s of [SERVICE, OLD_SERVICE]) spawnSync(SECURITY, ['delete-generic-password', '-a', id, '-s', s], { stdio: 'ignore', timeout: 10_000 }); return; }
   try {
     const all = JSON.parse(readFileSync(keyFile(), 'utf8'));
     delete all[id];

@@ -1,7 +1,7 @@
 // The user's calculator (the Thesis web API, 8 Oct 2026) as tools for the web backend
 // (terminal/src/web/) and, through its /mcp, for hearth code itself. Its address is the
 // user's own and is never written here (the repo is public): the web settings' calc row, or
-// AGENTIC_CALC_URL.
+// HEARTH_CODE_CALC_URL.
 //
 // POST /api/calculate needs no sign-in; its answer is read with two fixes:
 //   - a failed sum still answers HTTP 200 with a top-level ok: true, so the truth is
@@ -16,8 +16,8 @@ const TIMEOUT_MS = 15_000;
 export const fixExpression = (expression) => String(expression ?? '').replace(/\bphi\b/g, '((1+sqrt(5))/2)');
 
 const baseOf = (url) => {
-  const u = url ?? process.env.AGENTIC_CALC_URL;
-  if (!u) throw new Error('no calculator address: set it in the web settings (Admin → Settings) or AGENTIC_CALC_URL');
+  const u = url ?? process.env.HEARTH_CODE_CALC_URL;
+  if (!u) throw new Error('no calculator address: set it in the web settings (Admin → Settings) or HEARTH_CODE_CALC_URL');
   return String(u).replace(/\/+$/, '');
 };
 

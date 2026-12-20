@@ -12,8 +12,8 @@ import { noted } from '../quiet.mjs';
 const BUSY_TRIES = 5;
 // Seconds before each next try (the service's own "retry after" wins when it asks for longer).
 const BUSY_WAITS = [10, 20, 40, 60];
-// AGENTIC_BUSY_WAITS="0.1,0.1,0.1,0.1" makes them short (the tests); read at each use.
-const busyWaits = () => { const w = process.env.AGENTIC_BUSY_WAITS?.split(',').map(Number).filter((n) => n >= 0); return w?.length ? w : BUSY_WAITS; };
+// HEARTH_CODE_BUSY_WAITS="0.1,0.1,0.1,0.1" makes them short (the tests); read at each use.
+const busyWaits = () => { const w = process.env.HEARTH_CODE_BUSY_WAITS?.split(',').map(Number).filter((n) => n >= 0); return w?.length ? w : BUSY_WAITS; };
 const BUSY_STATUS = new Set([429, 503, 529]);
 // The longest single wait (seconds) a service may ask for.
 const LONGEST_WAIT = 120;
@@ -24,8 +24,8 @@ const LONGEST_WAIT = 120;
 const HEARTH_DOWN = /hearth isn.t answering right now/i;
 export const isHearthDown = (e) => e?.status === 503 && HEARTH_DOWN.test(e?.message ?? '');
 
-// In hearth code's home (AGENTIC_HOME, read at each use, so a test's own home holds it).
-const busyFile = () => join(process.env.AGENTIC_HOME ?? HOME, 'remote-busy.json');
+// In hearth code's home (HEARTH_CODE_HOME, read at each use, so a test's own home holds it).
+const busyFile = () => join(process.env.HEARTH_CODE_HOME ?? HOME, 'remote-busy.json');
 
 // The service said it is busy: a 429 (too many requests), 503 or 529 (overloaded), or those
 // words. A model that has no room to load is not busy: waiting does not make it fit.

@@ -4,7 +4,7 @@
 // Pontus and Mini 2, which read each one again from the start (164-189 s before the first word, against under a second on
 // the seat that held it). Every window and tab on this Mac writes its long chat here while it works, and a third one is
 // told so before it starts: finishing one first is quicker. It still goes on: the warning changes nothing it sends.
-// One small file in hearth code's home (AGENTIC_HOME, read at each use, so a test's own home holds it), as busy.mjs's.
+// One small file in hearth code's home (HEARTH_CODE_HOME, read at each use, so a test's own home holds it), as busy.mjs's.
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { HOME } from '../../../models/index.mjs';
@@ -16,7 +16,7 @@ export const FAST_SEATS = 2;
 // A chat that hasn't said it is working for this long is over (its window closed, or the Mac slept).
 export const LONG_FRESH_MS = 3 * 60_000;
 
-const longFile = () => join(process.env.AGENTIC_HOME ?? HOME, 'long-chats.json');
+const longFile = () => join(process.env.HEARTH_CODE_HOME ?? HOME, 'long-chats.json');
 const readAll = (file) => { try { const v = JSON.parse(readFileSync(file, 'utf8')); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 const alive = (pid) => { if (!(Number(pid) > 0)) return false; try { process.kill(Number(pid), 0); return true; } catch (e) { return e?.code === 'EPERM'; } };
 // The chats still working: fresh, and their process still running.

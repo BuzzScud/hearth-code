@@ -1,6 +1,6 @@
 // Where the DOCS folder is: the repo's own docs/ (since 30 Sep 2026; it was
-// `cli docs/` beside it before that). AGENTIC_DOCS names it outright, else
-// AGENTIC_REPO (the launcher passes it), else the repo this source runs from;
+// `cli docs/` beside it before that). HEARTH_CODE_DOCS names it outright, else
+// HEARTH_CODE_REPO (the launcher passes it), else the repo this source runs from;
 // from a worktree, the main folder's docs/, where the private things are.
 // A leaf module, so the agent can find the folder (the design examples live
 // in its private/ folder) without loading the hub.
@@ -30,8 +30,8 @@ export function mainFolder(dir) {
 }
 
 export function findDocsDir() {
-  const repo = process.env.AGENTIC_REPO;
-  const tries = [process.env.AGENTIC_DOCS, repo && join(mainFolder(repo), 'docs'), join(mainFolder(join(here, '..', '..', '..')), 'docs')].filter(Boolean);
+  const repo = process.env.HEARTH_CODE_REPO;
+  const tries = [process.env.HEARTH_CODE_DOCS, repo && join(mainFolder(repo), 'docs'), join(mainFolder(join(here, '..', '..', '..')), 'docs')].filter(Boolean);
   return tries.find(isDir) ?? null;
 }
 

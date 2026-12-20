@@ -1,7 +1,7 @@
 // The subagent check (▶ Run a test → Subagent check, `/test subagent`): helpers (the
 // Agent tool) with the real model, on this Mac. With Who decides on Model it asks
 // through `coding -p --yes` in a throwaway home whose engine and model files are
-// links to the ones in ~/.agentic-coder: an explore helper finds a function (and its
+// links to the ones in ~/.hearth-code: an explore helper finds a function (and its
 // requests run on the server's side slot, so the conversation's place is kept), an
 // explore helper told to change a file cannot, a general helper makes a change, and
 // in the real window esc stops a helper at work. Pass: all 5 checks.
@@ -42,7 +42,7 @@ const out = opt('out') ?? join(modelFolder(model), 'results', `agents-check-${st
 mkdirSync(out, { recursive: true });
 
 // A throwaway home (Who decides: Model) and a small project.
-const tmp = mkdtempSync(join(tmpdir(), 'agentic-agents-check-'));
+const tmp = mkdtempSync(join(tmpdir(), 'hearth-code-agents-check-'));
 const home = join(tmp, 'home'), proj = join(tmp, 'project');
 for (const d of [home, proj, join(proj, 'src'), join(proj, 'src', 'billing')]) mkdirSync(d, { recursive: true });
 symlinkSync(join(HOME, 'engine'), join(home, 'engine'));
@@ -53,7 +53,7 @@ writeFileSync(join(proj, 'src', 'cart.mjs'), "import { computeTax } from './bill
 writeFileSync(join(proj, 'src', 'billing', 'rates.mjs'), 'export const RATE = 0.08;\n');
 writeFileSync(join(proj, 'src', 'billing', 'tax.mjs'), "import { RATE } from './rates.mjs';\n\n// The tax on an amount, rounded to cents.\nexport function computeTax(amount) {\n  return Math.round(amount * RATE * 100) / 100;\n}\n");
 writeFileSync(join(proj, 'notes.mjs'), "export const NOTES = ['first'];\n");
-const quiet = { AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1', AGENTIC_HELPERS: 'off', AGENTIC_NO_OPEN: '1', AGENTIC_HOME: home };
+const quiet = { HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1', HEARTH_CODE_HELPERS: 'off', HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_HOME: home };
 const logFile = join(home, 'logs', 'server.log');
 const logNow = () => (existsSync(logFile) ? readFileSync(logFile, 'utf8') : '');
 

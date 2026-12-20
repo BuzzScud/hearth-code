@@ -8,8 +8,9 @@ import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 
+// The item it takes away was made before the rename (20 Dec 2026), so it has the old name.
 export const CALC_LABEL = 'com.agentic-coder.calc-link';
-const launchDir = () => process.env.AGENTIC_LAUNCH_DIR ?? join(homedir(), 'Library', 'LaunchAgents');
+const launchDir = () => process.env.HEARTH_CODE_LAUNCH_DIR ?? join(homedir(), 'Library', 'LaunchAgents');
 
 // The login item gone, its file first: run as that very service, the bootout at the end stops this process. Only
 // the real login items are booted out (a folder of a test's own never reaches launchd).

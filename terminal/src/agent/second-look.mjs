@@ -91,5 +91,5 @@ export async function secondLook({ url, model, slot, use, request = '', plan = '
 // What the model is told when the answer does not hold.
 export const lookText = (problems) => `A second look at your answer against what happened in this message (it can be wrong):\n${problems.map((p) => `- ${p}`).join('\n')}\nAnswer again: fix what is real and keep what is right. If work is missing, do it first.`;
 
-// Off by AGENTIC_SECOND_LOOK=off (the tests' stand-in services count every call).
-export const lookOn = (env = process.env) => !/^(off|0|no|false)$/i.test(String(env.AGENTIC_SECOND_LOOK ?? ''));
+// Off by HEARTH_CODE_SECOND_LOOK=off (the tests' stand-in services count every call).
+export const lookOn = (env = process.env) => !/^(off|0|no|false)$/i.test(String(env.HEARTH_CODE_SECOND_LOOK ?? ''));

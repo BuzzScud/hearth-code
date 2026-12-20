@@ -82,9 +82,9 @@ export function serveArgs({ local = false, host = null, keyFile = SERVE_KEY_FILE
 
 // Starts it and prints the form's values. say(text) prints a line. Answers
 // { server, key, port, stop() }; the caller keeps the process alive.
-// host: where it listens (serveHosts; AGENTIC_SERVE_HOST, until `hearth serve` takes --host); showKey: the key printed
+// host: where it listens (serveHosts; HEARTH_CODE_SERVE_HOST, until `hearth serve` takes --host); showKey: the key printed
 // although it was made before.
-export async function serve({ modelId = DEFAULT_MODEL, port = SERVE_PORT, local = false, host = process.env.AGENTIC_SERVE_HOST || null, ctx = null, cert = null, certKey = null, newKey = false, showKey = false, ifaces, say = (t) => process.stdout.write(`${t}\n`) } = {}) {
+export async function serve({ modelId = DEFAULT_MODEL, port = SERVE_PORT, local = false, host = process.env.HEARTH_CODE_SERVE_HOST || null, ctx = null, cert = null, certKey = null, newKey = false, showKey = false, ifaces, say = (t) => process.stdout.write(`${t}\n`) } = {}) {
   const base = MODELS[modelId];
   if (!base) throw new Error(`no model called ${modelId}; there are ${Object.keys(MODELS).join(', ')}`);
   // Another machine's /remote may attach a picture at any time, so a served model

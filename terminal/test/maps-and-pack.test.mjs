@@ -10,8 +10,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-maps-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-maps-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { buildPack, packView, packState, projectName, sameProject, nowPart, datesIn } = await import('../src/agent/claude-pack.mjs');
 const { fitLines, partsOf, openPart, nearestPart, splitPart, mapRoom, readLadder, PART_CHARS } = await import('../src/agent/ladder.mjs');
 const { mapTree, writeMap, checkMap, parseLabels, fileCard, codeLine, lineFor, folderCard, folderHash, labelRequest } = await import('../src/tools/codemap.mjs');
@@ -32,7 +32,7 @@ const longBody = () => `**Now: the desk runs from MAIN2026/desks/ladder on :1739
 
 // A home folder with Claude Code's memory (this Mac's) and a copy taken on another Mac.
 function fixture() {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-pack-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-pack-'));
   const home = join(base, 'home');
   const slug = home.replace(/[/.]/g, '-');
   write(join(home, '.claude', 'projects', slug, 'memory'), {
@@ -77,7 +77,7 @@ test('a project\'s name from the folder Claude Code named its memory after, or a
   expect(projectName('Desktop-Main-Projects--2-SEP-PROJECT-')).toBe('2-SEP-PROJECT');
   expect(projectName('-Users-x-Desktop-VPN-FOLDER--VPN-JUL-29', '-Users-x')).toBe('VPN-JUL-29');
   expect(sameProject('MAIN2026', '/Users/x/Desktop/MAIN2026-main-2/desks', '/Users/x')).toBe(true);
-  expect(sameProject('MAIN2026', '/Users/x/Desktop/agentic-coder', '/Users/x')).toBe(false);
+  expect(sameProject('MAIN2026', '/Users/x/Desktop/hearth-code', '/Users/x')).toBe(false);
 });
 
 test('the pack: every note once, a project\'s with its prefix, this Mac\'s over the copy\'s, secrets out, topics from the lists', () => {
@@ -136,7 +136,7 @@ test('a long note keeps how it stands now (its opening, How to apply, its newest
 test('what a model may see of the pack: all of it here; on a service only the project it works in; never outside the pack', () => {
   const f = fixture();
   buildPack({ home: f.home, copies: f.copies, out: f.out });
-  const all = packView(f.out, { sent: 'all', cwd: '/Users/x/Desktop/agentic-coder', home: '/Users/x' });
+  const all = packView(f.out, { sent: 'all', cwd: '/Users/x/Desktop/hearth-code', home: '/Users/x' });
   expect(all.file('NOTES/notes/plain-words.md')).toContain('Lead with the result.');
   expect(all.file('NOTES/MAP.md')).toContain("Claude Code's own tools");
   expect(all.file('NOTES/reference/claude-code-tools/Read.md')).toContain('Reads a file.');
@@ -155,7 +155,7 @@ test('what a model may see of the pack: all of it here; on a service only the pr
   const webapp = JSON.parse(readFileSync(join(f.out, 'pack.json'), 'utf8')).topics.find((t) => t.title === 'MAIN2026 · Webapp perf');
   expect(m26.file(`NOTES/${webapp.files[0]}`)).toContain('main2026--stale-chunk');
   // Elsewhere on a service: nothing (no project of the pack).
-  expect(packView(f.out, { sent: 'project', cwd: '/Users/x/Desktop/agentic-coder', home: '/Users/x' }).map()).toBeNull();
+  expect(packView(f.out, { sent: 'project', cwd: '/Users/x/Desktop/hearth-code', home: '/Users/x' }).map()).toBeNull();
   expect(packView(f.out, { sent: 'none', cwd: '/Users/x' })).toBeNull();
   // For /memory: how many, when, and whether a note of this Mac is newer than the pack.
   const st = packState(f.out);
@@ -188,7 +188,7 @@ test('the matcher reads the pack when there is one, and a service gets only the 
 });
 
 test('the ladder: whole lines to the room, a part by its name and never outside, the part nearest a request', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-ladder-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-ladder-'));
   writeFileSync(join(dir, 'MAP.md'), '# Code map\n\nIntro.\n\n- desks/ — the trading desks: ladder, nfl → desks.md\n- backend/ — the API server and its routes → backend.md\n');
   writeFileSync(join(dir, 'desks.md'), '# desks/\n\n- desks/ladder/fixings.js (300) — prices each CME fixing\n');
   writeFileSync(join(dir, 'backend.md'), '# backend/\n\n- backend/api/routes/ops/healthDeep.js (80) — the deep health check route\n');
@@ -213,7 +213,7 @@ test('the ladder: whole lines to the room, a part by its name and never outside,
 
 // A small project in git, for the code map.
 function project() {
-  const root = join(mkdtempSync(join(tmpdir(), 'agentic-codemap-')), 'shop');
+  const root = join(mkdtempSync(join(tmpdir(), 'hearth-code-codemap-')), 'shop');
   write(join(root, 'src', 'cart'), { 'index.mjs': '// The cart: adds items and totals them.\nexport function total(xs) { return xs.reduce((a, b) => a + b, 0); }\n', 'tax.mjs': '// Tax for a total, by state.\nexport const tax = (t) => t * 0.08;\n' });
   write(join(root, 'src', 'pages'), { 'checkout.jsx': 'export default function Checkout() { return null; }\n' });
   write(join(root, 'test'), { 'cart.test.mjs': "import { total } from '../src/cart/index.mjs';\n" });
@@ -266,7 +266,7 @@ test('this repo\'s own docs/map is right: every path in it exists, no part over 
   // On the CI runner "this Mac's account" is "runner" — a word the maps use in plain English
   // ("the test runner"), so the account check there flags words, not a leak (17 Dec 2026: it
   // failed every run). Off the runner nothing is set aside, as before.
-  const onRunner = process.env.AGENTIC_ON_CI === '1';
+  const onRunner = process.env.HEARTH_CODE_ON_CI === '1';
   const problems = checkMap(repoRoot).filter((p) => !(onRunner && p.endsWith("names this Mac's account")));
   expect(problems).toEqual([]);
 });

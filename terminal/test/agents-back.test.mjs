@@ -7,8 +7,8 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-agents-back-home-'));
-process.env.AGENTIC_MEMORY_SAVE ??= 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-agents-back-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE ??= 'off';
 const { Jobs } = await import('../src/tools/jobs.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { AGENT_TOOL_DEF, agentToolDef } = await import('../src/agent/tools-defs.mjs');
@@ -17,7 +17,7 @@ const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
 
 const dir = () => {
-  const d = mkdtempSync(join(tmpdir(), 'agentic-agents-back-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-agents-back-'));
   writeFileSync(join(d, 'a.mjs'), 'export const a = 1;\n');
   return d;
 };

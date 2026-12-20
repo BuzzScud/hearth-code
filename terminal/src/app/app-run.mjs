@@ -57,10 +57,10 @@ function replayed(items) {
   });
 }
 
-// How often a conversation is saved while a reply works (agentEvents' stepSave); AGENTIC_STEP_SAVE_MS for the tests.
-const STEP_SAVE_MS = () => Number(process.env.AGENTIC_STEP_SAVE_MS ?? 10_000);
-// The longest a streamed piece waits to be drawn (agentEvents' liveSoon); AGENTIC_LIVE_MS for a test.
-const LIVE_MS = () => Number(process.env.AGENTIC_LIVE_MS ?? 80);
+// How often a conversation is saved while a reply works (agentEvents' stepSave); HEARTH_CODE_STEP_SAVE_MS for the tests.
+const STEP_SAVE_MS = () => Number(process.env.HEARTH_CODE_STEP_SAVE_MS ?? 10_000);
+// The longest a streamed piece waits to be drawn (agentEvents' liveSoon); HEARTH_CODE_LIVE_MS for a test.
+const LIVE_MS = () => Number(process.env.HEARTH_CODE_LIVE_MS ?? 80);
 
 // The messages typed while it works, in order (App.jsx queuedRef; the audit of 18 Nov 2026: it was one slot, and a
 // second message typed during a reply took the first one's place). `current` is the next to go, null when none: a part
@@ -460,7 +460,7 @@ export function runPart(self) {
     let up = false;
     srv.on('crash', ({ code, signal }) => {
       if (!up) return;
-      if (srv.restarts >= 3) { self.push({ type: 'note', text: `The model server keeps stopping (code ${code ?? signal}). See ~/.agentic-coder/logs/server.log, then restart hearth code.`, tone: 'error' }); return; }
+      if (srv.restarts >= 3) { self.push({ type: 'note', text: `The model server keeps stopping (code ${code ?? signal}). See ~/.hearth-code/logs/server.log, then restart hearth code.`, tone: 'error' }); return; }
       self.push({ type: 'note', text: `The model server stopped (code ${code ?? signal}); restarting it.`, tone: 'warn' });
       self.restartRef.current = srv.restart().then(() => { self.push({ type: 'note', text: 'The model server is back.', tone: 'dim' }); }).catch((e) => self.push({ type: 'note', text: e.message, tone: 'error' })).finally(() => { self.restartRef.current = null; });
     });
@@ -756,10 +756,10 @@ export function runPart(self) {
   // do that without touching anything uncommitted.
   const updateNowFn = async () => {
     const w = self.updateRef.current;
-    if (!w?.repo) { self.push({ type: 'note', text: 'Updates are looked for when hearth code runs from its repo (the hearth command); AGENTIC_NO_UPDATE=1 turns them off.', tone: 'dim' }); return; }
+    if (!w?.repo) { self.push({ type: 'note', text: 'Updates are looked for when hearth code runs from its repo (the hearth command); HEARTH_CODE_NO_UPDATE=1 turns them off.', tone: 'dim' }); return; }
     if (self.S.current.live.phase === 'working' || self.S.current.perm) { self.push({ type: 'note', text: 'hearth code is busy. Let it finish (or press esc), then /update.', tone: 'warn' }); return; }
     const u = await w.check();
-    const built = process.env.AGENTIC_BUILT_COMMIT;
+    const built = process.env.HEARTH_CODE_BUILT_COMMIT;
     if (!u && built) {
       // Main, always: what the folder has and main does not is not in any restart (update.mjs notOnMain).
       const mine = await notOnMain(w.repo).catch(() => []);
@@ -833,7 +833,7 @@ export function runPart(self) {
         models: self.S.current.catalog?.models ?? [], picked: self.agent.helperJobs?.side?.on ? self.agent.helperJobs.side.model : null,
         memo: (self.sideMemo.current[self.agent.url] ??= {}),
       } : null;
-      const r = await askAside({ agent: self.agent, question, live: self.S.current.live, signal: ac.signal, remote, tryMs: Number(process.env.AGENTIC_BTW_TRY_MS) || undefined, onText: (all) => mine((b) => ({ ...b, text: all, phase: 'writing' })), onNote: (wait) => mine((b) => (b.phase === 'answering' ? { ...b, wait } : b)) });
+      const r = await askAside({ agent: self.agent, question, live: self.S.current.live, signal: ac.signal, remote, tryMs: Number(process.env.HEARTH_CODE_BTW_TRY_MS) || undefined, onText: (all) => mine((b) => ({ ...b, text: all, phase: 'writing' })), onNote: (wait) => mine((b) => (b.phase === 'answering' ? { ...b, wait } : b)) });
       if (ac.signal.aborted) return;
       if (r.noRoom) mine((b) => ({ ...b, phase: 'noroom', text: "No room for a side question right now: the conversation fills the model's memory. Ask again after this step, or /compact when it is done." }));
       else mine((b) => ({ ...b, phase: r.text ? 'done' : 'error', text: r.text || 'No answer came back. Try asking again.', who: r.text ? r.who ?? null : null }));

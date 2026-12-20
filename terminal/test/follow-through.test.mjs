@@ -10,8 +10,8 @@ import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-follow-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-follow-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent, claimsAllGood, claimsFound, severalAsks, fullPathsIn } = await import('../src/agent/agent.mjs');
 const { execute, wallOf, settlePath } = await import('../src/agent/tools.mjs');
 const { asksToMake } = await import('../src/agent/tools-paths.mjs');
@@ -30,7 +30,7 @@ const remote = { ...local, remote: { model: 'big-coder' } };
 const REPORT = 'forecast-exports-report-2026-10-03.html';
 // The run's folder, small: the report page (long, with its sections), a plan page, an export.
 function folder() {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-follow-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-follow-'));
   const work = join(dir, 'forecast export work 3OCT');
   mkdirSync(join(work, 'equity-orbit-export-2026-10-03-0118'), { recursive: true });
   const sections = ['verdict', 'scores', 'horizon', 'bands'].map((id, i) => `<section id="${id}">\n<h2>Part ${i + 1}</h2>\n${'<p>words</p>\n'.repeat(40)}<h3>The math</h3>\n<p>z = (r - median) / (1.4826 * MAD)</p>\n</section>`).join('\n');
@@ -62,7 +62,7 @@ test('Read counts the parts it lists: never -1', async () => {
   const r = await execute('Read', { path: `forecast export work 3OCT/${REPORT}` }, {}, { cwd: dir, request: 'what is in it' });
   expect(r.view.outline).toBe(true);
   expect(r.view.parts).toBeGreaterThan(5);
-  const flat = await execute('Read', { path: 'big.txt' }, {}, { cwd: (() => { const d = mkdtempSync(join(tmpdir(), 'agentic-flat-')); writeFileSync(join(d, 'big.txt'), 'x\n'.repeat(900)); return d; })(), request: 'q' });
+  const flat = await execute('Read', { path: 'big.txt' }, {}, { cwd: (() => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-flat-')); writeFileSync(join(d, 'big.txt'), 'x\n'.repeat(900)); return d; })(), request: 'q' });
   expect(flat.view.parts).toBe(0);
 });
 
@@ -266,8 +266,8 @@ test('the second look sees the request, its own calls and the app\'s facts, neve
 });
 
 test('the second look in a conversation: after real work, once a message, on the other Mac\'s second lane; a plain question gets none', async () => {
-  const was = process.env.AGENTIC_SECOND_LOOK;
-  process.env.AGENTIC_SECOND_LOOK = 'on';
+  const was = process.env.HEARTH_CODE_SECOND_LOOK;
+  process.env.HEARTH_CODE_SECOND_LOOK = 'on';
   try {
     const wrong = await talk([RUN, { text: 'Two of 24 failed.' }, { text: 'Two of 24 failed: phi and Wilson. I said so.' }], 'test the formulas', { hooks: ['second-look'], endpoint: { kind: 'llama' }, slots: { main: 0, side: 1 }, look: { verdict: 'wrong', problems: ['It does not say which two failed.'] } });
     expect(wrong.looks).toHaveLength(1);
@@ -280,7 +280,7 @@ test('the second look in a conversation: after real work, once a message, on the
     expect(ok.notes.some((n) => /^Second look: the answer holds \([\d.]+ s\)\.$/.test(n))).toBe(true);
     const plain = await talk([{ text: 'It holds four parts.' }], 'what is in the report?', { hooks: ['second-look'], endpoint: { kind: 'llama' }, slots: { main: 0, side: 1 } });
     expect(plain.looks).toHaveLength(0);
-    const offEnv = await (async () => { process.env.AGENTIC_SECOND_LOOK = 'off'; return talk([RUN, { text: 'Two failed.' }], 'test the formulas', { hooks: ['second-look'], endpoint: { kind: 'llama' }, slots: { main: 0, side: 1 } }); })();
+    const offEnv = await (async () => { process.env.HEARTH_CODE_SECOND_LOOK = 'off'; return talk([RUN, { text: 'Two failed.' }], 'test the formulas', { hooks: ['second-look'], endpoint: { kind: 'llama' }, slots: { main: 0, side: 1 } }); })();
     expect(offEnv.looks).toHaveLength(0);
-  } finally { if (was === undefined) delete process.env.AGENTIC_SECOND_LOOK; else process.env.AGENTIC_SECOND_LOOK = was; }
+  } finally { if (was === undefined) delete process.env.HEARTH_CODE_SECOND_LOOK; else process.env.HEARTH_CODE_SECOND_LOOK = was; }
 }, 60_000);

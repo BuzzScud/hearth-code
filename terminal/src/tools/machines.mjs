@@ -15,15 +15,15 @@ import { join } from 'node:path';
 import { keysReady } from './ssh.mjs';
 import { HOME } from '../../../models/index.mjs';
 
-// The ssh program. AGENTIC_SSH_BIN stands in for it (the tests: a script that runs the command here).
-export const sshBin = () => process.env.AGENTIC_SSH_BIN || '/usr/bin/ssh';
+// The ssh program. HEARTH_CODE_SSH_BIN stands in for it (the tests: a script that runs the command here).
+export const sshBin = () => process.env.HEARTH_CODE_SSH_BIN || '/usr/bin/ssh';
 const TAILSCALE = ['/Applications/Tailscale.app/Contents/MacOS/Tailscale', 'tailscale'];
 
-// Tailscale's own status, read without stopping anything; null when it does not answer. AGENTIC_TAILSCALE_STATUS
+// Tailscale's own status, read without stopping anything; null when it does not answer. HEARTH_CODE_TAILSCALE_STATUS
 // names a file that stands in for it (as the door's tests have it). Kept 10 s, so a list and a call after it ask once.
 let tsCache = null;
 export function tailscaleStatus({ bins = TAILSCALE, now = Date.now() } = {}) {
-  if (process.env.AGENTIC_TAILSCALE_STATUS) { try { return Promise.resolve(JSON.parse(readFileSync(process.env.AGENTIC_TAILSCALE_STATUS, 'utf8'))); } catch { return Promise.resolve(null); } }
+  if (process.env.HEARTH_CODE_TAILSCALE_STATUS) { try { return Promise.resolve(JSON.parse(readFileSync(process.env.HEARTH_CODE_TAILSCALE_STATUS, 'utf8'))); } catch { return Promise.resolve(null); } }
   if (tsCache && now - tsCache.at < 10_000) return tsCache.p;
   const tryBin = (bin) => new Promise((done) => {
     let out = '';
@@ -40,11 +40,11 @@ export function tailscaleStatus({ bins = TAILSCALE, now = Date.now() } = {}) {
 }
 
 // ~/.ssh/config's Host blocks: [{ names: [every name on the Host line], hostName, user, port }]. Names with * ? or !
-// are patterns, not machines, and are left out (a block of only those is left out whole). AGENTIC_SSH_CONFIG names a file
+// are patterns, not machines, and are left out (a block of only those is left out whole). HEARTH_CODE_SSH_CONFIG names a file
 // that stands in for it (the tests; "off": none).
 export function sshConfigHosts({ home = homedir(), text = null } = {}) {
   let src = text;
-  const file = process.env.AGENTIC_SSH_CONFIG || join(home, '.ssh', 'config');
+  const file = process.env.HEARTH_CODE_SSH_CONFIG || join(home, '.ssh', 'config');
   if (src == null && file === 'off') return [];
   if (src == null) { try { src = readFileSync(file, 'utf8'); } catch { return []; } }
   const hosts = [];

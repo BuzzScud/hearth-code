@@ -86,7 +86,7 @@ const thinking = opt('think', 'off') === 'on';
 const effort = thinking ? 'high' : undefined;
 const limitMin = thinking ? 12 : 6;
 const withMemory = args.includes('--memory');
-const memoryHome = withMemory ? mkdtempSync(join(tmpdir(), 'agentic-words-memory-')) : null;
+const memoryHome = withMemory ? mkdtempSync(join(tmpdir(), 'hearth-code-words-memory-')) : null;
 // One small model for the whole run, stopped with it.
 const embedder = withMemory && embedderReady() ? new Embedder() : null;
 const saves = [];
@@ -112,7 +112,7 @@ try {
     const answers = () => reply ?? 'I do not know. If the files do not tell you, stop and tell me what you found; do not invent anything.';
     if (stopping) break;
     if (only && !only.includes(i + 1)) continue;
-    const base = mkdtempSync(join(tmpdir(), 'agentic-words-'));
+    const base = mkdtempSync(join(tmpdir(), 'hearth-code-words-'));
     const cwd = join(base, 'project');
     cpSync(FOLDERS[folder], cwd, { recursive: true });
     // Everything copied counts as old; changes after this are the model's.

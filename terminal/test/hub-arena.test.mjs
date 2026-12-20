@@ -11,13 +11,13 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
 // A throwaway home and a port of its own, set before the hub (and the models part) load.
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-hub-run-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-hub-run-'));
 const PORT = 20000 + Math.floor(Math.random() * 20000);
-process.env.AGENTIC_HOME = HOME;
-process.env.AGENTIC_BATTLE_PORT = String(PORT);
-process.env.AGENTIC_TEST_RECORD = join(HOME, 'record.jsonl');
-process.env.AGENTIC_BATTLE_FAKE = '1'; // the runner the hub starts is in practice mode too
-process.env.AGENTIC_BATTLE_FAKE_MS = '40';
+process.env.HEARTH_CODE_HOME = HOME;
+process.env.HEARTH_CODE_BATTLE_PORT = String(PORT);
+process.env.HEARTH_CODE_TEST_RECORD = join(HOME, 'record.jsonl');
+process.env.HEARTH_CODE_BATTLE_FAKE = '1'; // the runner the hub starts is in practice mode too
+process.env.HEARTH_CODE_BATTLE_FAKE_MS = '40';
 const { startWeightsServer } = await import('../src/app/weights.mjs');
 const REPO = join(import.meta.dir, '..', '..');
 const O = `http://127.0.0.1:${PORT}`;

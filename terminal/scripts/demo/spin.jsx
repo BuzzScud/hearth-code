@@ -71,7 +71,7 @@ function Demo() {
         <Text color={phase.tps ? C.accent : C.dim}>  {phase.tps ? '↓ writing' : '· no tokens'}</Text><Text color={C.dim}>  {phase.what}{paused ? '  (paused)' : ''}</Text>
       </Text>
       <Box height={1} />
-      <Text color={C.dim}>hearth code uses Orbit.  AGENTIC_SPINNER=classic coding  or  =bloom  shows another look</Text>
+      <Text color={C.dim}>hearth code uses Orbit.  HEARTH_CODE_SPINNER=classic coding  or  =bloom  shows another look</Text>
     </Box>
   );
 }

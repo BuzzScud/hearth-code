@@ -1,5 +1,5 @@
-// The Arena's files, on this Mac only (never in git): ~/.agentic-coder/battle/
-// (AGENTIC_HOME moves it with the rest).
+// The Arena's files, on this Mac only (never in git): ~/.hearth-code/battle/
+// (HEARTH_CODE_HOME moves it with the rest).
 //   tests/<id>/        one test: meta.json, task.txt, project/ (its starter files), check.sh (optional)
 //   battles/<id>/      one run of one test: battle.json (mode: a battle of both models, or one model
 //                      alone), A/ and B/ (each model's run: result.json, events.jsonl, files/ with
@@ -30,7 +30,7 @@ import { HOME } from '../../registry.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const battleHome = () => join(HOME, 'battle');
-export const BATTLE_PORT = Number((process.env.AGENTIC_BATTLE_PORT ?? '') || 8758);
+export const BATTLE_PORT = Number((process.env.HEARTH_CODE_BATTLE_PORT ?? '') || 8758);
 export const LIMIT_SECS = 600; // each model's run stops at 10 minutes
 // The levels of a test of your own: what a pass is worth, and how long a one-model run of it may take.
 export const LEVELS = { easy: { name: 'Easy', points: 1, minutes: 5 }, medium: { name: 'Medium', points: 2, minutes: 10 }, hard: { name: 'Hard', points: 3, minutes: 20 } };

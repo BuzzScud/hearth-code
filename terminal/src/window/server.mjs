@@ -8,6 +8,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, chmodSync, openSync, closeSync, readFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { homedir } from 'node:os';
+import { installedApp } from '../old-names.mjs';
 import { execFile, spawn } from 'node:child_process';
 import UI_PAGE from './ui.html' with { type: 'text' };
 import { withChat } from './chat/index.mjs';
@@ -47,32 +48,34 @@ const APP_NAME = 'hearth code Window.app';
 const OLD_APP_NAME = 'Agentic Coder Window.app';
 // What /pic answers a picture as (media.mjs isImage's kinds the window's browser draws).
 const PIC_TYPE = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif', '.tif': 'image/tiff', '.tiff': 'image/tiff', '.bmp': 'image/bmp' };
-// The window's program: AGENTIC_WINDOW_APP, else the one `bun run window` installs, else a build of it here.
+// The window's program: HEARTH_CODE_WINDOW_APP, else the one `bun run window` installs, else a build of it here.
 export function windowApp(env = process.env) {
   // A window built before 20 Dec 2026 is still in its old place until the next start moves it (OLD_APP_NAME).
-  const tries = [env.AGENTIC_WINDOW_APP, join(HOME, 'app', APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'app', OLD_APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'build', 'window-target', 'release', 'agentic-coder-window')];
+  // Its program was agentic-coder-window too: a window moved to its new name keeps it until it is built again.
+  const tries = [env.HEARTH_CODE_WINDOW_APP, join(HOME, 'app', APP_NAME, 'Contents', 'MacOS', 'hearth-code-window'), join(HOME, 'app', APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'app', OLD_APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'build', 'window-target', 'release', 'hearth-code-window')];
   return tries.find((p) => p && existsSync(p)) ?? null;
 }
 // A key compared in the same time whatever it holds (18 Nov 2026: `!==` stops at the first letter that differs).
 export const sameKey = (a, b) => typeof a === 'string' && typeof b === 'string' && timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
-// A window that reads its page's address (with the key) from AGENTIC_WINDOW_URL, which no other account sees, instead
-// of --url, which `ps` shows to every account on the Mac: build.sh marks it in its Info.plist (AgenticURLFromEnv) when
+// A window that reads its page's address (with the key) from HEARTH_CODE_WINDOW_URL, which no other account sees, instead
+// of --url, which `ps` shows to every account on the Mac: build.sh marks it in its Info.plist (HearthCodeURLFromEnv) when
 // main.rs reads it. An older window still gets --url.
 export function urlFromEnv(exe) {
-  try { return /<key>AgenticURLFromEnv<\/key>\s*<true\/>/.test(readFileSync(join(exe, '..', '..', 'Info.plist'), 'utf8')); } catch { return false; }
+  // AgenticURLFromEnv: the same mark in a window built before 20 Dec 2026, which reads AGENTIC_WINDOW_URL (given too).
+  try { return /<key>(?:HearthCode|Agentic)URLFromEnv<\/key>\s*<true\/>/.test(readFileSync(join(exe, '..', '..', 'Info.plist'), 'utf8')); } catch { return false; }
 }
-// `hearth` in a terminal opens the window, unless: --terminal, -p, --bg, AGENTIC_WINDOW=off, over SSH or in tmux
+// `hearth` in a terminal opens the window, unless: --terminal, -p, --bg, HEARTH_CODE_WINDOW=off, over SSH or in tmux
 // (no window to open there), not a Mac, the tests, or no window built.
 export function windowWanted(opts = {}, env = process.env) {
   if (opts.terminal || opts.print || opts.bg) return false;
-  if (/^(off|0|no|false|terminal)$/i.test(String(env.AGENTIC_WINDOW ?? ''))) return false;
+  if (/^(off|0|no|false|terminal)$/i.test(String(env.HEARTH_CODE_WINDOW ?? ''))) return false;
   if (env.SSH_CONNECTION || env.SSH_TTY || env.TMUX || env.NODE_ENV === 'test') return false;
   if (process.platform !== 'darwin') return false;
   return Boolean(windowApp(env));
 }
 // `hearth` in a terminal (14 Oct 2026, the owner's pick: the window lets Terminal go): the window starts as
 // `hearth window` in a session of its own (detached), so closing that Terminal leaves it open. What it prints
-// goes to ~/.agentic-coder/logs/window.log. Returns the command it started.
+// goes to ~/.hearth-code/logs/window.log. Returns the command it started.
 export function openWindowFree({ folder = process.cwd(), args = [], env = process.env, run = spawn } = {}) {
   const cmd = [...selfCommand(), 'window', '--folder', folder, ...args.filter((a) => a !== '--terminal')];
   const logs = join(HOME, 'logs');
@@ -85,9 +88,9 @@ export function openWindowFree({ folder = process.cwd(), args = [], env = proces
 }
 // What runs in the pretend terminal: the installed `hearth` (so /update restarts it there), else this program.
 function appCommand(args, env) {
-  if (env.AGENTIC_LAUNCHER && existsSync(env.AGENTIC_LAUNCHER)) return [env.AGENTIC_LAUNCHER, ...args];
+  if (env.HEARTH_CODE_LAUNCHER && existsSync(env.HEARTH_CODE_LAUNCHER)) return [env.HEARTH_CODE_LAUNCHER, ...args];
   const launcher = join(homedir(), '.local', 'bin', 'coding');
-  if (process.execPath === join(homedir(), '.agentic-coder', 'app', 'agentic-coder') && existsSync(launcher)) return [launcher, ...args];
+  if (installedApp(process.execPath) && existsSync(launcher)) return [launcher, ...args];
   return [...selfCommand(), ...args];
 }
 // Files dropped on the window (main.rs hands the page their paths): typed as Terminal types a drop, each path
@@ -97,7 +100,7 @@ export const dropText = (paths) => paths.filter((p) => typeof p === 'string' && 
 // 1 agentic coder at a time"): `hearth window --folder <at>` started detached, so this window closing leaves it open.
 function openAnother(at, args, env) {
   const [cmd, ...rest] = appCommand(['window', '--folder', at, ...args], env);
-  const child = spawn(cmd, rest, { cwd: at, env: { ...env, AGENTIC_WINDOW_DETACH: '1' }, detached: true, stdio: 'ignore' });
+  const child = spawn(cmd, rest, { cwd: at, env: { ...env, HEARTH_CODE_WINDOW_DETACH: '1' }, detached: true, stdio: 'ignore' });
   child.on('error', () => {}); // a program that cannot start must not take this window down with it
   child.unref();
 }
@@ -150,12 +153,12 @@ export function stateOf(run) {
   return 'idle';
 }
 // Sleeping tabs (11 Dec 2026, the redesign's "speed + stability", measured that day: one window with 5 tabs was 5 apps of
-// 124–153 MB each, ~770 MB of an 8 GB Mac): a tab not shown, idle AGENTIC_TAB_SLEEP_MIN minutes (20; off or 0: never)
+// 124–153 MB each, ~770 MB of an 8 GB Mac): a tab not shown, idle HEARTH_CODE_TAB_SLEEP_MIN minutes (20; off or 0: never)
 // with nothing waiting on it, saves and ends its app. Its tab stays, "zz"; shown again it wakes, its conversation picked up
 // (--resume) by a new app in the same place. Never one that works, asks, has text typed, a panel or a loop open, helpers
 // at work, a colour not looked at yet, or a conversation it could not pick up again.
 export function sleepMs(env = process.env) {
-  const v = String(env.AGENTIC_TAB_SLEEP_MIN ?? '').trim();
+  const v = String(env.HEARTH_CODE_TAB_SLEEP_MIN ?? '').trim();
   if (/^(off|no|false|never)$/i.test(v)) return 0;
   const n = v === '' ? 20 : Number(v);
   return Number.isFinite(n) && n > 0 ? n * 60_000 : 0;
@@ -206,8 +209,8 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   let ended = null; // the exit code of the last run, once every run has ended
   let resolveEnd = null;
   const allEnded = new Promise((r) => { resolveEnd = r; });
-  const childBase = { ...env, AGENTIC_WINDOW_CHILD: '1', AGENTIC_SESSIONS: 'off', TERM: env.TERM && env.TERM !== 'dumb' ? env.TERM : 'xterm-256color' };
-  delete childBase.AGENTIC_IN_HOST;
+  const childBase = { ...env, HEARTH_CODE_WINDOW_CHILD: '1', HEARTH_CODE_SESSIONS: 'off', TERM: env.TERM && env.TERM !== 'dumb' ? env.TERM : 'xterm-256color' };
+  delete childBase.HEARTH_CODE_IN_HOST;
   const helloOf = (run) => ({ t: 'hello', state: run.st.last ? { ...run.st.last, items: run.st.items, order: run.st.order, steps: run.st.steps } : null, folder: tilde(folder), cols: run.vt.cols, rows: run.vt.rows, bot: BOT, tabs: tabsOf(), active: run.id });
   let tabsSent = '';
   const pushTabs = () => { const t = tabsOf(); const j = JSON.stringify(t); if (j === tabsSent) return; tabsSent = j; sendAll({ t: 'tabs', tabs: t, active: active?.id ?? null }); noteAsks(t); };
@@ -318,7 +321,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     };
     // command: what runs in the pretend terminal instead of the app (the tests' stand-in).
     run.proc = Bun.spawn(command ?? appCommand([...(id === 1 ? args : withoutResume(args)).filter((a) => a !== '--terminal'), ...more], env), {
-      cwd: folder, env: { ...childBase, AGENTIC_WINDOW_SOCK: sockPath, AGENTIC_WINDOW_KEY: appKey },
+      cwd: folder, env: { ...childBase, HEARTH_CODE_WINDOW_SOCK: sockPath, HEARTH_CODE_WINDOW_KEY: appKey },
       terminal: { cols: size[0], rows: size[1], data(_t, bytes) { run.vt.write(bytes); run.pushScreen(); } },
     });
     runs.set(id, run);
@@ -415,17 +418,17 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     setTimeout(() => { try { run.proc.kill('SIGKILL'); } catch {} }, 8000).unref?.();
   }
   // A conversation that waits on you (a question or a permission open) for ASK_NOTE_MS is said once by the Mac
-  // (5 Dec 2026: one waited 9 h 12 min on three questions with nothing to tell you). Off with AGENTIC_WINDOW_NOTIFY=off.
+  // (5 Dec 2026: one waited 9 h 12 min on three questions with nothing to tell you). Off with HEARTH_CODE_WINDOW_NOTIFY=off.
   const asked = new Map(); // run id → timer
   // A conversation that stopped (red) while you were not looking at it: the Mac says so at once, with why (10 Dec 2026).
   function noteStop(run) {
-    if (command || env.AGENTIC_WINDOW_NOTIFY === 'off') return;
+    if (command || env.HEARTH_CODE_WINDOW_NOTIFY === 'off') return;
     execFile('osascript', ['-e', `display notification ${JSON.stringify(`${titleOf(run)}: ${run.alert?.why ?? 'it stopped'}`)} with title "hearth code stopped" sound name "Basso"`], () => {});
   }
   function noteAsks(tabs) {
     for (const t of tabs) {
       if (t.state === 'asks' && !asked.has(t.id)) {
-        if (command || env.AGENTIC_WINDOW_NOTIFY === 'off') { asked.set(t.id, null); continue; }
+        if (command || env.HEARTH_CODE_WINDOW_NOTIFY === 'off') { asked.set(t.id, null); continue; }
         asked.set(t.id, setTimeout(() => {
           const r = runs.get(t.id);
           if (r && stateOf(r) === 'asks') execFile('osascript', ['-e', `display notification ${JSON.stringify(`${titleOf(r)} is waiting for your answer`)} with title "hearth code needs you" sound name "Glass"`], () => {});
@@ -565,7 +568,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   if (open) {
     const exe = windowApp(env);
     const title = ['--title', `hearth code — ${tilde(folder)}`];
-    if (exe) win = urlFromEnv(exe) ? Bun.spawn([exe, ...title], { env: { ...process.env, AGENTIC_WINDOW_URL: url }, stdio: ['ignore', 'ignore', 'ignore'] }) : Bun.spawn([exe, '--url', url, ...title], { stdio: ['ignore', 'ignore', 'ignore'] });
+    if (exe) win = urlFromEnv(exe) ? Bun.spawn([exe, ...title], { env: { ...process.env, HEARTH_CODE_WINDOW_URL: url, AGENTIC_WINDOW_URL: url }, stdio: ['ignore', 'ignore', 'ignore'] }) : Bun.spawn([exe, '--url', url, ...title], { stdio: ['ignore', 'ignore', 'ignore'] });
     else execFile('open', [url]);
     say(`hearth code is open in its own window (${tilde(folder)}). Closing it quits. \`hearth --terminal\` runs it here instead.\n`);
   }

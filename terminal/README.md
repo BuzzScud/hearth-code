@@ -17,8 +17,8 @@ and `/meters on` adds the old status bar (model, speed, memory, effort) for thos
 When a commit that changes hearth code's code lands on main while it runs, the lower right says
 `↻ Update available · /update to use it`; pushed to GitHub's main from a worktree but not in this
 folder yet, `↻ Update on GitHub · /update to get it` (`src/app/update.mjs`, checked every 20 s;
-`AGENTIC_NO_UPDATE=1` turns it off). GitHub itself is asked too, with `git fetch` 30 s after the
-start, every 5 minutes and at each `/update` (`AGENTIC_FETCH_EVERY=<ms>`, `0` never), so a push
+`HEARTH_CODE_NO_UPDATE=1` turns it off). GitHub itself is asked too, with `git fetch` 30 s after the
+start, every 5 minutes and at each `/update` (`HEARTH_CODE_FETCH_EVERY=<ms>`, `0` never), so a push
 from another machine shows as well. That fetch only reads: it moves one ref
 (`refs/remotes/origin/main`), never your branches, tags, submodules or files; only from an https,
 ssh or on-this-Mac origin (never `http://`, `git://` or `ext::`); with TLS checks on, objects
@@ -48,12 +48,12 @@ Commands: `/help /clear /compact /btw /effort /mode /math /rewind /resume /model
 
 **/rewind** puts things back to before one of your messages: the files the model changed, the conversation, or
 both. Before each message and when its work ends, the folder is copied into a private store
-(`~/.agentic-coder/rewind/`, a git folder of its own: the project's git, its staging and stashes are never
+(`~/.hearth-code/rewind/`, a git folder of its own: the project's git, its staging and stashes are never
 touched), and again around each command the model runs. Only the model's changes go back: its edits and what
 its commands changed. A file that changed while it worked but by neither, or that you (or another window)
 changed since, is left alone and named. In the home folder, or a folder of more than 25,000 files, only the
 text before each Edit or Write is kept. Copies go 7 days after a conversation was last used;
-`AGENTIC_REWIND=off` turns it off.
+`HEARTH_CODE_REWIND=off` turns it off.
 `/settings` holds the rest in one menu: Setup (permissions, status bar, helpers, rules, instructions, memory),
 Pages (weights, docs, tests, the test builder, battle: the hub in the browser) and Tools (stats, doctor, init, update).
 Each of those still works typed in full (`/doctor`, `/memory undo`); it just is not in the `/` list.
@@ -91,8 +91,8 @@ and the project does.
 | Keeping clean | Once a day: repeats merge, a fact about a file that is gone and a project fact not used on 30 of the days the app was used there are taken out of use (a month away counts nothing). A tidy that would take out more than 3 facts and more than a quarter of a folder asks first: `/memory` lists them, `/memory tidy` takes them out, `/memory keep` keeps them. Nothing is deleted: `retired/` keeps it. |
 | Seeing it | `/memory` (both memories), `/memory undo` (takes the last save back), `/memory open` or `hearth hub memory` (the hub's Memory tab: edit, pin, take out, bring back). |
 | At night | `hearth memory-review` reads the day's conversations again and tidies. `--install` schedules it (1 to 6 in the morning, on power, the Mac idle for 30 minutes, no hearth code window open); nothing is scheduled unless you run that. |
-| Claude's notes | What Claude Code has written down about your work (its memory folder, hundreds of notes) is a second place the memory looks. It is read where it is, every time, and never changed; hearth code's own numbers for the notes are kept in `~/.agentic-coder/claude-notes`. The one or two notes that fit a request go along with it, cut to the part that fits (about 1,100 characters each), found by meaning and by the words they share. A note about sign-ins, servers or secrets is left out whole; in a note that is kept, a line that holds one is left out. Fifteen lines on how you like things done, boiled down from those notes, are read at every start (`src/agent/claude-rules.mjs`). `"claudeNotes": false` in `settings.json` leaves them out; a path names another folder (`AGENTIC_CLAUDE_NOTES` does the same). |
-| Off | `"memory": false` in `settings.json` (yours or a folder's). `AGENTIC_MEMORY_SAVE=off` keeps the memory but stops saving on its own. |
+| Claude's notes | What Claude Code has written down about your work (its memory folder, hundreds of notes) is a second place the memory looks. It is read where it is, every time, and never changed; hearth code's own numbers for the notes are kept in `~/.hearth-code/claude-notes`. The one or two notes that fit a request go along with it, cut to the part that fits (about 1,100 characters each), found by meaning and by the words they share. A note about sign-ins, servers or secrets is left out whole; in a note that is kept, a line that holds one is left out. Fifteen lines on how you like things done, boiled down from those notes, are read at every start (`src/agent/claude-rules.mjs`). `"claudeNotes": false` in `settings.json` leaves them out; a path names another folder (`HEARTH_CODE_CLAUDE_NOTES` does the same). |
+| Off | `"memory": false` in `settings.json` (yours or a folder's). `HEARTH_CODE_MEMORY_SAVE=off` keeps the memory but stops saving on its own. |
 
 The names from before the rename (`BONSAI_*` switches, `.bonsai/` project folders, `~/.bonsai-code`) are no longer read since 3 Oct 2026.
 
@@ -123,14 +123,14 @@ instead, so the run goes on with what only reads, what `/permissions allow` cove
 you marked as reading.
 
 `/permissions` (also the first row of `/settings`) adds your own rules on top, kept in
-`~/.agentic-coder/permissions.json` for a folder (and what is inside it) or for every folder, and
+`~/.hearth-code/permissions.json` for a folder (and what is inside it) or for every folder, and
 never in the project, so a project you download cannot bring rules of its own:
 
 | | |
 |---|---|
 | Runs without asking | `/permissions allow npm test`, or "always allow" when it asks. A rule covers its command with options added (`npm test --watch`; for npm, bun and the like, what follows `--` too), not other words (`rm notes.txt` never covers `rm notes.txt other.txt`); end it with `*` for anything after it (`git add *`). In a chain (`a && b`, `a; b`, `a \| b`, or two lines) every part must be covered or only read. |
 | Never runs | `/permissions never npm publish`: refused in every mode, `hearth -p --yes` included, wherever the words appear in a command. |
-| Protected files | Always ask before a change, even in Auto-edit, with no "allow all edits": `.env`, `.env.*`, keys, `.git/`, `.agentic/settings.json` and `.agentic-coder/` (when you work from the home folder), and yours (`/permissions protect config/prod.*`). A link to one counts; so does `.ENV`. A command that names one (`cp .env.example .env`) asks too, whatever rule you saved, and no rule naming one can be saved; reading one (`cat .env`) is unchanged. |
+| Protected files | Always ask before a change, even in Auto-edit, with no "allow all edits": `.env`, `.env.*`, keys, `.git/`, `.agentic/settings.json` and `.hearth-code/` (when you work from the home folder), and yours (`/permissions protect config/prod.*`). A link to one counts; so does `.ENV`. A command that names one (`cp .env.example .env`) asks too, whatever rule you saved, and no rule naming one can be saved; reading one (`cat .env`) is unchanged. |
 | Start-up mode | `/permissions mode edits` (add `everywhere` for every folder, `reset` to take it away); the welcome box says when a saved mode is on. `/mode` and shift+tab still change only the conversation. |
 | Trusted folders | `/permissions folders` lists them; `/permissions forget 2` makes the safety check ask again there. |
 
@@ -160,7 +160,7 @@ Practice runs (`bun run eval`) never read your rules. Code: `src/agent/permissio
     and carries on from the request and the notes (plus hearth code's own list of what was read
     and changed). Emptying old output, the way before, made it read everything after it
     again: three to four minutes each time. That way is still the fallback, and
-    `AGENTIC_WHEN_FULL=trim` brings it back.
+    `HEARTH_CODE_WHEN_FULL=trim` brings it back.
   - A question changes nothing: Edit and Write are turned away, and a command that is not
     plain reading runs in a throwaway copy of the project.
   - A question starts with the code it is about already read (`src/flows/explain.mjs`):
@@ -194,7 +194,7 @@ Practice runs (`bun run eval`) never read your rules. Code: `src/agent/permissio
     check must fail today, you approve it, the tries are scored by it, and it stays in
     the project. A fix that hides the covering thing does not pass. With no browser, or
     no passing try, the work goes step by step, with the check and the findings in hand.
-    `AGENTIC_CHECK_FIRST=off` turns it off; a `page` entry in `.agentic/settings.json`
+    `HEARTH_CODE_CHECK_FIRST=off` turns it off; a `page` entry in `.agentic/settings.json`
     (`serve`, `in`, `port`, `url`) says how to open a page when hearth code cannot tell.
   - Change: a test first (cross-checked against drafts, then approved by you), then
     tries. Two tests and two drafts; more only when they disagree.
@@ -213,11 +213,11 @@ Practice runs (`bun run eval`) never read your rules. Code: `src/agent/permissio
   text that overlaps, spills or is too faint, script errors, a missing charset or viewport line.
   After its fix the page is checked again. `/design` lists the sets, `/design off` and
   `/design check off` turn the two parts off, `/design sets opus,fable` picks the sets, and
-  `/design <request>` sends the cards with any request. `AGENTIC_DESIGN`, `AGENTIC_LAYOUT`
-  and `AGENTIC_DESIGN_SETS` win over what is saved. The benches run without either, unless
+  `/design <request>` sends the cards with any request. `HEARTH_CODE_DESIGN`, `HEARTH_CODE_LAYOUT`
+  and `HEARTH_CODE_DESIGN_SETS` win over what is saved. The benches run without either, unless
   asked. `models/evals/bench/design/run.mjs` is the before/after test on five of the
   user's own page requests.
-- **The project map** (`src/tools/repomap.mjs`, cached under `~/.agentic-coder/maps`) is
+- **The project map** (`src/tools/repomap.mjs`, cached under `~/.hearth-code/maps`) is
   what files are chosen from and the first thing the loop sees in a bigger project.
 - **A check before "done"**: when the loop changed files, one forced-JSON check compares
   the diff with the request and sends it back once if a part is missing.

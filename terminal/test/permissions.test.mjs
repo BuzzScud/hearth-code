@@ -60,7 +60,7 @@ test('"don\'t ask again" remembers what the command runs, and covers it again wi
 });
 
 test('commands stay inside the project folder', () => {
-  const cwd = `${homedir()}/Desktop/agentic-coder/demo-project`;
+  const cwd = `${homedir()}/Desktop/hearth-code/demo-project`;
   const out = {
     'cd ~/Desktop/MAIN2026 && git status': '~/Desktop/MAIN2026', 'cat ~/.ssh/id_ed25519': '~/.ssh/id_ed25519', 'cd': '~', 'ls && cd': '~',
     'cd .. && ls': '..', 'ls ../..': '../..', 'cat $HOME/.zshrc': '$HOME/.zshrc', 'find . -newer /tmp': '/tmp', 'ls ~/Desktop/24\\ SEP\\ CODE/': '~/Desktop/24 SEP CODE/',
@@ -130,7 +130,7 @@ test('readers with a flag that writes or runs a program do not count as reading 
   const cwd = homedir();
   const writes = ['rg --pre rm x .', 'sort -o src/app.js /dev/null', 'sort --output=a.txt b', 'git diff --output=src/app.js', 'git log --output=x',
     "sed -I '' s/a/b/ f", "sed -n 'w out' in", "sed 's/a/b/w out' in", "sed -n '1e rm x' f", 'git branch -D main', 'git branch -m old new', 'git branch newname',
-    'tree -o x', 'uniq in.txt out.txt', 'xxd -r dump bin', 'echo $ANTHROPIC_API_KEY', 'printf %s "${AGENTIC_REMOTE_KEY}"', 'git diff --ext-diff', 'sort --compress-program=sh x'];
+    'tree -o x', 'uniq in.txt out.txt', 'xxd -r dump bin', 'echo $ANTHROPIC_API_KEY', 'printf %s "${HEARTH_CODE_REMOTE_KEY}"', 'git diff --ext-diff', 'sort --compress-program=sh x'];
   for (const c of writes) expect([c, isReadOnly(c)]).toEqual([c, false]);
   for (const c of writes) expect([c, decide('Bash', { command: c }, { mode: 'plan', cwd }).decision]).not.toEqual([c, 'allow']);
   const reads = ['rg -n foo src', 'sort -n a.txt', 'git diff HEAD~1', 'git branch', 'git branch -a', 'git branch --list "feat/*"', 'git branch -vv',
@@ -178,7 +178,7 @@ test('"always allow" saves what a command runs (the script for npm run / bun run
 });
 
 test('saved rules: every part of a chain must be covered, and a rule never reaches past a ; & | or new line', () => {
-  const cwd = `${homedir()}/Desktop/agentic-coder/demo-project`;
+  const cwd = `${homedir()}/Desktop/hearth-code/demo-project`;
   const rules = { allow: ['npm test', 'bun run test'] };
   const d = (command, extra = {}) => decide('Bash', { command }, { mode: 'ask', cwd, rules, ...extra });
   for (const c of ['npm test', 'npm test -- foo', 'npm test --watch', 'npm test && git status', 'cd src && npm test', 'npm test | tail -5', 'npm test 2>&1 | tail -20', 'npm test; ls', 'bun run test', 'npm test && bun run test'])
@@ -194,7 +194,7 @@ test('saved rules: every part of a chain must be covered, and a rule never reach
 });
 
 test('saved rules never lift the fixed lists: blocked commands, a commit, plan mode, the folder fence', () => {
-  const cwd = `${homedir()}/Desktop/agentic-coder/demo-project`;
+  const cwd = `${homedir()}/Desktop/hearth-code/demo-project`;
   const rules = { allow: ['git push', 'git commit', 'npm test', 'sudo ls', 'ls ~'] };
   const d = (command, mode = 'ask') => decide('Bash', { command }, { mode, cwd, rules });
   expect(d('git push origin main')).toEqual({ decision: 'ask', once: true }); // a push asks every time, a saved rule or not
@@ -208,7 +208,7 @@ test('saved rules never lift the fixed lists: blocked commands, a commit, plan m
 });
 
 test('your never-list wins in every mode, over your allow-list, and finds the command inside quotes and chains', () => {
-  const cwd = `${homedir()}/Desktop/agentic-coder/demo-project`;
+  const cwd = `${homedir()}/Desktop/hearth-code/demo-project`;
   const rules = { allow: ['npm publish', 'npm test'], never: ['npm publish', 'docker compose down'] };
   for (const mode of ['ask', 'edits', 'plan']) {
     for (const c of ['npm publish', 'npm publish --tag beta', 'npm test && npm publish', 'sh -c "npm publish"', 'echo x; npm publish', 'xargs npm publish', 'docker compose down -v'])
@@ -242,7 +242,7 @@ test('protected files always ask, even in Auto-edit, and the question has no "al
   expect(protectedBy('src/config/prod.json', ['config/prod.*'])).toBe('config/prod.*');
   expect(protectedBy('config/dev.json', ['config/prod.*'])).toBe(null);
   // whatever the case (on a Mac .ENV is .env), a link and where it points, the app's own folder in a home-folder project
-  for (const p of ['.ENV', '.Env.Local', 'Keys/ID_RSA', '.GIT/config', '.agentic-coder/permissions.json', '.agentic-coder/trust.json']) expect([p, protectedBy(p) !== null]).toEqual([p, true]);
+  for (const p of ['.ENV', '.Env.Local', 'Keys/ID_RSA', '.GIT/config', '.hearth-code/permissions.json', '.hearth-code/trust.json']) expect([p, protectedBy(p) !== null]).toEqual([p, true]);
   expect(protectedBy(['notes.md', '.env'])).toBe('.env');
   expect(protectedBy(['notes.md', undefined])).toBe(null);
   expect(PROTECTED).toContain('.env');
@@ -281,7 +281,7 @@ test('what a typed rule may be (/permissions allow | never | protect)', () => {
 });
 
 test('judge says why: the /permissions test panel prints it; decide() is the same decision without it', () => {
-  const cwd = `${homedir()}/Desktop/agentic-coder/demo-project`;
+  const cwd = `${homedir()}/Desktop/hearth-code/demo-project`;
   const ctx = { mode: 'ask', cwd, rules: { allow: ['npm test'] }, allowedPrefixes: new Set(['node --test *']) };
   const why = (command, extra = {}) => judge('Bash', { command }, { ...ctx, ...extra });
   expect(why('git status')).toEqual({ decision: 'allow', why: 'it only reads' });
@@ -303,7 +303,7 @@ test('judge says why: the /permissions test panel prints it; decide() is the sam
 // ---- a command that names a protected file (found on the "all good?" check, 29 Sep) ----
 
 test('a command that names a protected file asks every time, whatever rule you saved; reading one does not', () => {
-  const cwd = `${homedir()}/Desktop/agentic-coder/demo-project`;
+  const cwd = `${homedir()}/Desktop/hearth-code/demo-project`;
   const rules = { allow: ['cp *', 'sed -i *', 'git checkout *', 'npm test'], protect: ['config/prod.*'] };
   for (const mode of ['ask', 'edits']) {
     for (const [command, guard] of [['cp .env.example .env', '.env.*'], ['cp defaults.txt .env', '.env'], ['sed -i s/3000/4000/ .env', '.env'], ['git checkout -- .env', '.env'], ['cp tmp.json config/prod.json', 'config/prod.*'], ['npm test && cp a .ENV', '.env'], ['cp a --target-directory=.git', '.git'], ['cp id_rsa.pub keys/', 'id_rsa*']])
@@ -384,7 +384,7 @@ test('Bypass permissions: nothing asks and nothing is blocked but your never-lis
   expect(d5('Bash', { command: 'npm publish' }, 'bypass', { rules: { never: ['npm publish'] } })).toBe('deny');
   // the app's own files change too, with a copy kept first (self: true, agent-step.mjs keepOwnCopy)
   expect(decide('Write', { path: '.agentic/settings.json' }, ctx5('bypass', { rel: '.agentic/settings.json' }))).toEqual({ decision: 'allow', self: true });
-  for (const c of ['cp x .agentic-coder/permissions.json', 'cat .agentic/settings.json', "cd ~/.agentic-coder/tests && sed -i '' 's/a/b/' record.jsonl", 'grep x a | tee ~/.agentic-coder/settings.json', 'echo $(rm ~/.agentic-coder/settings.json)'])
+  for (const c of ['cp x .hearth-code/permissions.json', 'cat .agentic/settings.json', "cd ~/.hearth-code/tests && sed -i '' 's/a/b/' record.jsonl", 'grep x a | tee ~/.hearth-code/settings.json', 'echo $(rm ~/.hearth-code/settings.json)'])
     expect([c, d5('Bash', { command: c }, 'bypass')]).toEqual([c, 'allow']);
   expect(decide('Write', { path: '.agentic/settings.json' }, ctx5('edits', { rel: '.agentic/settings.json' })).decision).toBe('ask'); // a protected file elsewhere
   expect(d5('WebFetch', { url: 'https://example.org/' }, 'bypass')).toBe('allow');
@@ -550,8 +550,8 @@ test('Bypass lifts the folder fence: any folder and any file for commands and fi
   }
   expect(d5('Edit', { path: '../x.js' }, 'bypass', { inside: false, rel: '../x.js' })).toBe('allow');
   expect(d5('Write', { path: '../app/.env' }, 'bypass', { inside: false, rel: '../app/.env' })).toBe('allow');
-  expect(decide('Write', { path: '/Users/x/.agentic-coder/settings.json' }, ctx5('bypass', { inside: false, rel: '../Users/x/.agentic-coder/settings.json' }))).toEqual({ decision: 'allow', self: true });
-  expect(d5('Bash', { command: 'cp x /Users/x/.agentic-coder/settings.json' }, 'bypass')).toBe('allow');
+  expect(decide('Write', { path: '/Users/x/.hearth-code/settings.json' }, ctx5('bypass', { inside: false, rel: '../Users/x/.hearth-code/settings.json' }))).toEqual({ decision: 'allow', self: true });
+  expect(d5('Bash', { command: 'cp x /Users/x/.hearth-code/settings.json' }, 'bypass')).toBe('allow');
   expect(d5('Edit', { path: '../x.js' }, 'edits', { inside: false, rel: '../x.js' })).toBe('deny');
 });
 

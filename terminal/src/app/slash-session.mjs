@@ -138,7 +138,7 @@ export function slashSession(self) {
       }
       case 'jumptomac': {
         // Alone: "Jump to a Mac", the box of your saved Macs (jump-box.mjs); with a name: straight there.
-        const here = process.env.AGENTIC_IN_HOST;
+        const here = process.env.HEARTH_CODE_IN_HOST;
         const mac = arg.trim();
         if (!here) { self.push({ type: 'note', text: 'This window cannot jump: it runs the app itself, not a background session (an older Bun, or sessions switched off). Quit, then type: hearth attach <mac>', tone: 'warn' }); break; }
         if (!mac) { self.openJumpBox(); break; }

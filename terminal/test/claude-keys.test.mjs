@@ -9,8 +9,8 @@ import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { startFakeAnthropic } from './fake-anthropic.mjs';
 
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
-delete process.env.AGENTIC_REMOTE_KEY;
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
+delete process.env.HEARTH_CODE_REMOTE_KEY;
 const { HOME, readKey } = await import('../../models/index.mjs');
 const { keysOf, findKey, addKey, renameKey, dropKey, saveKeyForAll, savedKeyId, keyRows, newKeyProblem, noteTag } = await import('../src/app/claude-keys.mjs');
 const { loadSettings } = await import('../src/app/store.mjs');

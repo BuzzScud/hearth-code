@@ -9,7 +9,7 @@ import { createServer } from 'node:http';
 import { runInPty } from './pty.mjs';
 import { setup, quitTyped, ON_REMOTE } from './app-setup.mjs';
 
-const NO_ENV_KEYS = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '', ANTHROPIC_API_KEY: '', AGENTIC_THINK_BUDGET: '' };
+const NO_ENV_KEYS = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '', HEARTH_CODE_THINK_BUDGET: '' };
 const down = (n) => Array.from({ length: n }, () => [{ key: 'down' }, { sleep: 70 }]).flat();
 const right = (n) => Array.from({ length: n }, () => [{ key: 'right' }, { sleep: 80 }]).flat();
 const NAME = 'bonsai-2:9b';

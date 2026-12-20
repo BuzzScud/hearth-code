@@ -223,7 +223,7 @@ function partsOfAll(text) {
   return { builtIn: entries(part(3)), tools: entries(part(4)) };
 }
 
-// Builds the pack into out (by default ~/.agentic-coder/claude-pack, through a folder beside it that
+// Builds the pack into out (by default ~/.hearth-code/claude-pack, through a folder beside it that
 // takes its place at the end, so a reader never sees half a pack). → the counts.
 export function buildPack({ home = homedir(), copies = [], out = packDir(), now = new Date() } = {}) {
   const src = findSources({ home, copies });
@@ -483,7 +483,7 @@ let freshAt = 0;
 export function freshPack({ dir = packDir(), home = homedir(), now = Date.now(), force = false } = {}) {
   if (!force && now - freshAt < FRESH_MS) return null;
   freshAt = now;
-  if (process.env.AGENTIC_PACK_FRESH === 'off') return null;
+  if (process.env.HEARTH_CODE_PACK_FRESH === 'off') return null;
   const st = packState(dir);
   if (!st) return null;
   const index = readIndex(dir);

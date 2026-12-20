@@ -9,8 +9,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, utime
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-data-folders-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-data-folders-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { execute, resolvePath } = await import('../src/agent/tools.mjs');
@@ -27,8 +27,8 @@ const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
 const model = { ...MODELS[DEFAULT_MODEL], remote: { model: 'big-coder' } };
 let dir;
 beforeEach(() => {
-  process.env.AGENTIC_SCRIPTS_DIR = mkdtempSync(join(tmpdir(), 'agentic-scripts-'));
-  dir = mkdtempSync(join(tmpdir(), 'agentic-data-'));
+  process.env.HEARTH_CODE_SCRIPTS_DIR = mkdtempSync(join(tmpdir(), 'hearth-code-scripts-'));
+  dir = mkdtempSync(join(tmpdir(), 'hearth-code-data-'));
 });
 
 // A folder of contract exports like the owner's: one folder a contract, an hourly file in each.
@@ -52,10 +52,10 @@ const REQUEST = 'can we backtest this on the nq and es data in the folder here :
 
 test('a folder is code, data or other; a small project with two code files is code', () => {
   expect(folderKind(exportsFolder())).toBe('data');
-  const code = mkdtempSync(join(tmpdir(), 'agentic-code-'));
+  const code = mkdtempSync(join(tmpdir(), 'hearth-code-code-'));
   writeFileSync(join(code, 'export.mjs'), 'x'); writeFileSync(join(code, 'export.test.mjs'), 'x'); writeFileSync(join(code, 'trades.json'), '[]');
   expect(folderKind(code)).toBe('code');
-  expect(folderKind(mkdtempSync(join(tmpdir(), 'agentic-empty-')))).toBe('other');
+  expect(folderKind(mkdtempSync(join(tmpdir(), 'hearth-code-empty-')))).toBe('other');
 });
 
 test("the folder's manifest: plain values, small objects, and an index of its named items", () => {
@@ -69,7 +69,7 @@ test("the folder's manifest: plain values, small objects, and an index of its na
   expect(card.labels.get('CON.F.US.EP.Z26')).toBe('ESZ6 · E-Mini S&P 500: December 2026');
   writeFileSync(join(dir, 'README.md'), '# Exports\nOne folder a contract.\n');
   expect(folderCard(dir).files).toEqual(['README.md', 'manifest.json']);
-  expect(folderCard(mkdtempSync(join(tmpdir(), 'agentic-none-')))).toBeNull();
+  expect(folderCard(mkdtempSync(join(tmpdir(), 'hearth-code-none-')))).toBeNull();
 });
 
 test('names in the request: settled by the manifest, near ones named apart; unclear without it', () => {
@@ -158,7 +158,7 @@ test('the files a command wrote: named in its words (quoted, with spaces) or new
 
 // 7 Oct 2026: a page another session wrote on the Desktop while a command ran was said to be the command's.
 test('on the Desktop, a new file is the command\'s only when the command, its output or its script names it', () => {
-  const desk = mkdtempSync(join(tmpdir(), 'agentic-desk-'));
+  const desk = mkdtempSync(join(tmpdir(), 'hearth-code-desk-'));
   const since = Date.now();
   writeFileSync(join(dir, 'make_page.py'), "from pathlib import Path\n(Path.home() / 'Desktop' / 'es-report.html').write_text('<p>es</p>')\n");
   utimesSync(join(dir, 'make_page.py'), new Date(since - 60_000), new Date(since - 60_000)); // written before the command

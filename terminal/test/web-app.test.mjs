@@ -11,9 +11,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-process.env.AGENTIC_MEMORY_SAVE = 'off';
-const base = mkdtempSync(join(tmpdir(), 'agentic-web-'));
-process.env.AGENTIC_WEB_HOME = join(base, 'web');
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
+const base = mkdtempSync(join(tmpdir(), 'hearth-code-web-'));
+process.env.HEARTH_CODE_WEB_HOME = join(base, 'web');
 const { calculate, formulasClient, fixExpression } = await import('../src/tools/calculator.mjs');
 const { FairQueue } = await import('../src/web/queue.mjs');
 const { Auth, sha, CHECKS_AT_ONCE, TRIES_KEPT } = await import('../src/web/auth.mjs');
@@ -240,8 +240,8 @@ test('hearth web: its options, and the login item it writes runs the installed a
   expect(parseArgs(['run', '--port', '0', '--server', '--host', '0.0.0.0'])).toMatchObject({ port: 0, mode: 'server', hosts: ['0.0.0.0'] });
   expect(parseArgs(['invite', 'sam', '--admin'])).toMatchObject({ cmd: 'invite', name: 'sam', admin: true });
   expect(() => parseArgs(['--what'])).toThrow();
-  const p = launchPlist({ program: ['/Users/x/.agentic-coder/app/agentic-coder'], port: 60020 });
-  expect(p).toContain('<string>/Users/x/.agentic-coder/app/agentic-coder</string><string>web</string><string>run</string><string>--port</string><string>60020</string>');
+  const p = launchPlist({ program: ['/Users/x/.hearth-code/app/hearth-code'], port: 60020 });
+  expect(p).toContain('<string>/Users/x/.hearth-code/app/hearth-code</string><string>web</string><string>run</string><string>--port</string><string>60020</string>');
   expect(p).toContain('<key>RunAtLoad</key><true/>');
 });
 
@@ -250,7 +250,7 @@ test('hearth web: its options, and the login item it writes runs the installed a
 // The web on its own port, with pretend services; signs up an admin (boss) and a user (sam).
 async function web({ ai1, ai2, calcUrl, settings = {}, runExtra, mode } = {}) {
   const home = mkdtempSync(join(base, 'home-'));
-  process.env.AGENTIC_WEB_HOME = home;
+  process.env.HEARTH_CODE_WEB_HOME = home;
   saveSettings({ services: [{ url: ai1.url }, ...(ai2 ? [{ url: ai2.url }] : [])], calc: { url: calcUrl, user: 'calc', pass: 'secret' }, ...settings });
   const w = startWeb({ port: 0, hosts: ['127.0.0.1'], log: () => {}, runExtra, mode });
   stops.push(() => w.stop());
@@ -429,8 +429,8 @@ test('the tools server: MCP over HTTP with a key, and hearth code\'s own MCP hub
   const token = w.auth.runToken({ user: 2, run: 'r_x', service: 0 });
   const home = mkdtempSync(join(base, 'hub-'));
   writeFileSync(join(home, 'mcp.json'), JSON.stringify({ servers: { calculator: { url: `${B}/mcp/run/${token}`, auth: 'none' } } }));
-  const was = process.env.AGENTIC_HOME;
-  process.env.AGENTIC_HOME = home;
+  const was = process.env.HEARTH_CODE_HOME;
+  process.env.HEARTH_CODE_HOME = home;
   try {
     const { openMcp } = await import('../src/app/mcp-start.mjs');
     const m = openMcp(mkdtempSync(join(base, 'proj-')));
@@ -439,7 +439,7 @@ test('the tools server: MCP over HTTP with a key, and hearth code\'s own MCP hub
     expect(m.hub.catalog().map((t) => t.name)).toEqual(['mcp__calculator__calculate', 'mcp__calculator__calculator_functions', 'mcp__calculator__formulas']);
     await m.hub.close?.();
     await m.hub.stopAll?.();
-  } finally { process.env.AGENTIC_HOME = was; }
+  } finally { process.env.HEARTH_CODE_HOME = was; }
 });
 
 test('the chat: your AI calls the calculator and answers with its number', async () => {
@@ -454,7 +454,7 @@ test('the chat: your AI calls the calculator and answers with its number', async
 });
 
 // The tests' own switches go to the run's process too (it starts with a clean environment).
-const SWITCHES = Object.fromEntries(['AGENTIC_HELPERS', 'AGENTIC_DESIGN', 'AGENTIC_LAYOUT', 'AGENTIC_STUDIO', 'AGENTIC_TRYOUT', 'AGENTIC_SECOND_LOOK', 'AGENTIC_OPEN', 'AGENTIC_LAST_MODE', 'AGENTIC_PAGE_READ', 'AGENTIC_DESKTOP_DEFAULT', 'AGENTIC_MEMORY_SAVE', 'NODE_ENV'].filter((k) => process.env[k] != null).map((k) => [k, process.env[k]]));
+const SWITCHES = Object.fromEntries(['HEARTH_CODE_HELPERS', 'HEARTH_CODE_DESIGN', 'HEARTH_CODE_LAYOUT', 'HEARTH_CODE_STUDIO', 'HEARTH_CODE_TRYOUT', 'HEARTH_CODE_SECOND_LOOK', 'HEARTH_CODE_OPEN', 'HEARTH_CODE_LAST_MODE', 'HEARTH_CODE_PAGE_READ', 'HEARTH_CODE_DESKTOP_DEFAULT', 'HEARTH_CODE_MEMORY_SAVE', 'NODE_ENV'].filter((k) => process.env[k] != null).map((k) => [k, process.env[k]]));
 
 test('a run: hearth code works in the user\'s own folder through the gateway, asks before a command, runs it after a yes, and the next message carries the conversation on', async () => {
   const ai1 = fakeOllama([{ name: 'coder', gb: 9, loaded: 32768, pinned: true }], (b) => {
@@ -631,7 +631,7 @@ test('a web run\'s side jobs go to the admin\'s Helper, through the gateway, eve
     return toolDone(b) ? { content: 'Done: out.txt holds hi.' } : { tool: ['Bash', { command: 'echo hi > out.txt', description: 'write the file' }] };
   });
   const env = { ...SWITCHES };
-  delete env.AGENTIC_SECOND_LOOK; // the second look is a side job: on here
+  delete env.HEARTH_CODE_SECOND_LOOK; // the second look is a side job: on here
   const { call, sam, boss } = await web({ ai1, calcUrl: fakeCalc().url, settings: { models: { default: 'coder' } }, runExtra: { env, home: { thinking: false, effort: 'low' } } });
   await call('/api/admin/models/role', { jar: boss, method: 'PUT', body: { role: 'helper', service: 0, model: 'tiny' } });
   // sam may not pick it (admins only; "nobody" is refused for a model that has a job)

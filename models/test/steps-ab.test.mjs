@@ -1,5 +1,5 @@
 // Fewer steps: before vs after (models/evals/tools/steps-ab.mjs, the Arena → Fewer steps): the two runs
-// it starts (before first, AGENTIC_STEPS=old), and, from two runs already made (--from), its verdict
+// it starts (before first, HEARTH_CODE_STEPS=old), and, from two runs already made (--from), its verdict
 // against the rule written before the first run (as many passes, fewer replies, at least 10% less
 // working time with the service's waiting left out), its results page and its line in the test record.
 // No model: the runs are summary.json files as bench/run.mjs writes them.
@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { RUN_TESTS } from '../evals/run-tests.mjs';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-steps-ab-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-steps-ab-'));
 const DOCS = join(HOME, 'docs');
 const RECORD = join(HOME, 'record.jsonl');
 const REPO = join(import.meta.dir, '..', '..');
@@ -18,7 +18,7 @@ const NODE = process.execPath.endsWith('bun') ? 'node' : process.execPath;
 mkdirSync(join(DOCS, 'tests'), { recursive: true });
 
 const run = (extra) => new Promise((ok) => {
-  const child = spawn(NODE, [join(REPO, 'models/evals/tools/steps-ab.mjs'), '--remote', 'http://127.0.0.1:1', '--remote-model', 'Qwen3.6:35B-A3B', ...extra], { cwd: REPO, env: { ...process.env, AGENTIC_DOCS: DOCS, AGENTIC_TEST_RECORD: RECORD, AGENTIC_HOME: HOME } });
+  const child = spawn(NODE, [join(REPO, 'models/evals/tools/steps-ab.mjs'), '--remote', 'http://127.0.0.1:1', '--remote-model', 'Qwen3.6:35B-A3B', ...extra], { cwd: REPO, env: { ...process.env, HEARTH_CODE_DOCS: DOCS, HEARTH_CODE_TEST_RECORD: RECORD, HEARTH_CODE_HOME: HOME } });
   let text = '';
   child.stdout.on('data', (d) => { text += d; }); child.stderr.on('data', (d) => { text += d; });
   child.on('exit', (code) => ok({ code, text }));
@@ -40,8 +40,8 @@ test('it is in the Arena, and runs the 10 hard tasks twice, before first, thinki
   const r = await run(['--out', join(HOME, 'dry'), '--dry']);
   expect(r.code).toBe(0);
   const [before, after] = r.text.trim().split('\n');
-  expect(before).toMatch(/^old: AGENTIC_STEPS=old .*bench\/run\.mjs --remote http:\/\/127\.0\.0\.1:1 --remote-model Qwen3\.6:35B-A3B --think on --effort high --set hard --out .*dry\/old --no-record$/);
-  expect(after).toMatch(/^new: AGENTIC_STEPS=new .*--set hard --out .*dry\/new --no-record$/);
+  expect(before).toMatch(/^old: HEARTH_CODE_STEPS=old .*bench\/run\.mjs --remote http:\/\/127\.0\.0\.1:1 --remote-model Qwen3\.6:35B-A3B --think on --effort high --set hard --out .*dry\/old --no-record$/);
+  expect(after).toMatch(/^new: HEARTH_CODE_STEPS=new .*--set hard --out .*dry\/new --no-record$/);
   expect((await run(['--only', '31,37', '--reps', '2', '--dry'])).text).toContain('--only 31,37 --reps 2');
   expect((await run(['--order', 'old,old', '--dry'])).code).toBe(2);
 });

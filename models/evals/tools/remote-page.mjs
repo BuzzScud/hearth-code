@@ -23,14 +23,14 @@ export function buildRemotePage({ summary: s, rows, prev = null, raw = [] }) {
   ].join('');
   const table = `<table><thead><tr><th>#</th><th>Check</th><th>Result</th><th class="num">Seconds<small>lower is faster</small></th>${prev ? '<th class="num">Before<small>seconds</small></th>' : ''}<th>What it showed</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="dim">${i + 1}</td><td><b>${esc(r.name)}</b></td><td class="${r.ok ? 'ok' : 'no'}">${r.ok ? '✓ passed' : '✗ failed'}</td><td class="num">${sec(r.secs)}</td>${prev ? `<td class="num dim">${before[r.id] ? `${sec(before[r.id].secs)}${before[r.id].ok ? '' : ' ✗'}` : '—'}</td>` : ''}<td class="what" title="${esc(r.detail)}">${esc(r.detail)}</td></tr>`).join('')}</tbody></table>`;
   const how = [
-    `<b>coding serve --local</b> loaded ${esc(s.name)} at 16k in a throwaway home whose engine and model files are links to the ones in ~/.agentic-coder, on port ${s.port}, with a new API key (made by serve, kept in a file readable by you only).`,
+    `<b>coding serve --local</b> loaded ${esc(s.name)} at 16k in a throwaway home whose engine and model files are links to the ones in ~/.hearth-code, on port ${s.port}, with a new API key (made by serve, kept in a file readable by you only).`,
     'hearth code ran from a second throwaway home with /remote on (127.0.0.1, that port, the key) and asked through <b>coding -p</b>, first as a llama.cpp server, then as an OpenAI-compatible one (only the standard fields sent). Effort Low, no memory, no helpers.',
     'The questions: “What is 6 times 7?” (it must say 42) and “What is the secret word in README.md?” (it must read the file and say pineapple).',
     'A wrong key must end the run with an error that says the key was not accepted, and no answer.',
     'A window in the serving home, with /remote off, must use the served model with its key, not load a second copy.',
     'serve then gets ctrl+c: its model server and its registry file must be gone.',
     'Not in it: the SSH tunnel (it needs ssh into this Mac, usually off; a stand-in ssh tests it in the unit tests), https with a certificate, and a server on another machine.',
-    `Nothing in ~/.agentic-coder was written but this run’s line in the test record. The Mac’s load at the end: ${s.load}. Code: ${esc(s.code)}.`,
+    `Nothing in ~/.hearth-code was written but this run’s line in the test record. The Mac’s load at the end: ${s.load}. Code: ${esc(s.code)}.`,
     ...(raw.length ? [`Raw results, on this Mac: ${raw.map((r) => `<code>${esc(r)}</code>`).join(', ')} (serve’s output there has the key taken out).`] : []),
   ];
   const tabs = [['result', 'Result'], ['checks', 'The checks'], ['how', 'How it was measured']];

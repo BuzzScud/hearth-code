@@ -9,7 +9,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { routeByRules } = await import('../src/flows/index.mjs');
@@ -72,8 +72,8 @@ function ollama(script, { hold = () => null } = {}) {
 
 let proj, rules, saved;
 beforeEach(() => {
-  saved = { rules: process.env.AGENTIC_RULES_DIR, warm: process.env.AGENTIC_WARM_NEXT };
-  const root = mkdtempSync(join(tmpdir(), 'agentic-bonsai-cache-'));
+  saved = { rules: process.env.HEARTH_CODE_RULES_DIR, warm: process.env.HEARTH_CODE_WARM_NEXT };
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-bonsai-cache-'));
   proj = join(root, 'proj'); rules = join(root, 'rules');
   for (const d of [proj, rules]) mkdirSync(d);
   copyFileSync(join(SOURCE, 'bug-fixing.md'), join(rules, 'bug-fixing.md'));
@@ -83,11 +83,11 @@ beforeEach(() => {
   writeFileSync(join(proj, 'cart.mjs'), 'export const total = (xs) => xs.reduce((a, b) => a - b, 0);\n');
   writeFileSync(join(proj, 'cart.test.mjs'), "import { total } from './cart.mjs';\nimport { test } from 'node:test';\ntest('t', () => { if (total([1, 2]) !== 3) throw new Error('no'); });\n");
   writeFileSync(join(proj, 'package.json'), '{"type":"module","scripts":{"test":"node --test"}}');
-  process.env.AGENTIC_RULES_DIR = rules;
-  process.env.AGENTIC_WARM_NEXT = 'on';
+  process.env.HEARTH_CODE_RULES_DIR = rules;
+  process.env.HEARTH_CODE_WARM_NEXT = 'on';
 });
 afterEach(() => {
-  for (const [k, v] of [['AGENTIC_RULES_DIR', saved.rules], ['AGENTIC_WARM_NEXT', saved.warm]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  for (const [k, v] of [['HEARTH_CODE_RULES_DIR', saved.rules], ['HEARTH_CODE_WARM_NEXT', saved.warm]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 });
 
 const until = async (f, ms = 5000) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise((r) => setTimeout(r, 20))) { const v = f(); if (v) return v; } return f(); };
@@ -152,7 +152,7 @@ test('Bonsai: the request keeps its notes, and after an answer that thought the 
   } finally { dropEndpoint(svc.url); await svc.close(); }
 }, 60_000);
 
-test('the next message stops a read-ahead still going; none after an answer with no thinking, with AGENTIC_WARM_NEXT=off, or off Ollama', async () => {
+test('the next message stops a read-ahead still going; none after an answer with no thinking, with HEARTH_CODE_WARM_NEXT=off, or off Ollama', async () => {
   let release;
   const held = new Promise((r) => { release = r; });
   const svc = await ollama(reads, { hold: (body) => (body.options?.num_predict === 1 && !body.messages.some((m) => m.content === 'thanks') ? held : null) });
@@ -173,9 +173,9 @@ test('the next message stops a read-ahead still going; none after an answer with
       expect(b.warmNext()).toBe(false);
       expect(plain.chats().some((x) => x.options?.num_predict === 1)).toBe(false);
     } finally { dropEndpoint(plain.url); await plain.close(); }
-    process.env.AGENTIC_WARM_NEXT = 'off';
+    process.env.HEARTH_CODE_WARM_NEXT = 'off';
     expect(a.warmNext()).toBe(false);
-    process.env.AGENTIC_WARM_NEXT = 'on';
+    process.env.HEARTH_CODE_WARM_NEXT = 'on';
     expect(agentOn('http://127.0.0.1:9', MODELS[DEFAULT_MODEL]).warmNext()).toBe(false); // not an Ollama service
   } finally { release(); dropEndpoint(svc.url); await svc.close(); }
 }, 60_000);

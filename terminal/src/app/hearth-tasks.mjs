@@ -5,7 +5,8 @@ import { noted } from '../quiet.mjs';
 // message once the window is free, and tells hearth how it went (POST …/api/tasks/<id>: working, then done or failed when the
 // reply ends). hearth hands each task to one asker only, so two windows never both run it. Nothing runs while the window is
 // not on hearth.
-const TASKS_EVERY_MS = Number(process.env.AGENTIC_TASKS_MS) || 15000;
+const TASKS_EVERY_MS = Number(process.env.HEARTH_CODE_TASKS_MS) || 15000;
+// hearth's door knows this app by its old name (shared/agent.mjs TASK_TOOLS: "agentic-coder"), so that stays.
 export const TOOL = 'agentic-coder';
 
 // The door's tasks address on the same site as the window's hearth address (https://employee.hearth.monster/door/v1 → …/door/api/tasks).

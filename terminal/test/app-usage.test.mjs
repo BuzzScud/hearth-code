@@ -10,7 +10,7 @@ import { runInPty } from './pty.mjs';
 import { T, setup, quit, ON_REMOTE } from './app-setup.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const NO_ENV_KEYS = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: 'test-anthropic-key-0123456789', ANTHROPIC_API_KEY: '' };
+const NO_ENV_KEYS = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: 'test-anthropic-key-0123456789', ANTHROPIC_API_KEY: '' };
 const lines = (text) => text.split('\n').map((l) => l.trimEnd());
 
 test('on the Claude API: no dollars in the footer, /usage in the menu, its card with the month spent, r asks once, esc closes it, no balance or limit', async () => {

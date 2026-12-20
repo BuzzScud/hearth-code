@@ -15,10 +15,10 @@ import { toolSchemas } from '../agent/tools.mjs';
 import { keptOf } from '../agent/timing.mjs';
 import { noted } from '../quiet.mjs';
 
-// Whether this Mac is on Low Power Mode (pmset). AGENTIC_LOW_POWER=on|off stands in, so a test never
+// Whether this Mac is on Low Power Mode (pmset). HEARTH_CODE_LOW_POWER=on|off stands in, so a test never
 // depends on this Mac's setting.
 export function lowPowerOn(env = process.env) {
-  const v = String(env.AGENTIC_LOW_POWER ?? '').toLowerCase();
+  const v = String(env.HEARTH_CODE_LOW_POWER ?? '').toLowerCase();
   if (['1', 'on', 'true', 'yes'].includes(v)) return true;
   if (['0', 'off', 'false', 'no'].includes(v)) return false;
   try {

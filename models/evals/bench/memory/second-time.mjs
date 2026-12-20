@@ -31,7 +31,7 @@ const rows = [];
 const t0 = Date.now();
 try {
   for (const task of tasks) {
-    const base = mkdtempSync(join(tmpdir(), `agentic-second-${task}-`));
+    const base = mkdtempSync(join(tmpdir(), `hearth-code-second-${task}-`));
     const home = join(base, 'home');
     const work = join(base, 'project');
     const kept = join(base, 'memory-kept');
@@ -59,7 +59,7 @@ try {
       clearTimeout(timer);
       writeFileSync(join(base, 'answer.txt'), run.finalText ?? '');
       writeFileSync(join(base, 'asked.txt'), (run.asked ?? []).map((a) => a.question).join('\n'));
-      const aside = join(base, 'agentic-aside');
+      const aside = join(base, 'hearth-code-aside');
       const own = join(work, '.agentic');
       if (existsSync(own)) renameSync(own, aside);
       const check = spawnSync('/bin/zsh', [join(tasksDir, task, 'check.sh')], { cwd: work, encoding: 'utf8', timeout: 60_000 });

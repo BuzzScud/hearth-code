@@ -16,7 +16,7 @@ test('which messages ask to save to memory', () => {
 });
 
 test('the right file: the home folder\'s, the git repo\'s top, or the folder itself', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-mem-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-mem-home-'));
   expect(memoryFile(home, home)).toBe(join(home, '.agentic', 'notes.md'));
   const repo = join(home, 'repo'); mkdirSync(join(repo, '.git'), { recursive: true }); mkdirSync(join(repo, 'src', 'deep'), { recursive: true });
   expect(memoryFile(join(repo, 'src', 'deep'), home)).toBe(join(repo, '.agentic', 'notes.md'));
@@ -28,7 +28,7 @@ test('the right file: the home folder\'s, the git repo\'s top, or the folder its
 });
 
 test('a git worktree shares the main folder\'s memory; a submodule keeps its own', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-mem-wt-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-mem-wt-'));
   const main = join(home, 'main'); const wtGit = join(main, '.git', 'worktrees', 'feature');
   mkdirSync(wtGit, { recursive: true }); writeFileSync(join(wtGit, 'commondir'), '../..\n');
   const wt = join(home, 'worktrees', 'feature'); mkdirSync(join(wt, 'src'), { recursive: true });
@@ -51,7 +51,7 @@ test('the digest: what was said, without tool output', () => {
 });
 
 test('"update memory" with the memory off: says so, asks the model nothing, writes no notes file', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-mem-agent-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-mem-agent-'));
   const fake = await startFakeServer([{ text: '{"add":["Likes self-contained HTML files on the Desktop"],"drop":[]}' }]);
   const asked = [];
   const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'ask', flows: true, ask: async (req) => { asked.push(req); return { choice: 'no' }; } });

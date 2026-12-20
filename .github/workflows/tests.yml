@@ -35,4 +35,4 @@ jobs:
       # been green since this file was added.
       - run: bun run test
         env:
-          AGENTIC_TEST_JOBS: '3'
+          HEARTH_CODE_TEST_JOBS: '3'

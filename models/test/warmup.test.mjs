@@ -4,17 +4,17 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Runs in its own process with its own AGENTIC_HOME (the slot folder comes
+// Runs in its own process with its own HEARTH_CODE_HOME (the slot folder comes
 // from the home folder when models.mjs loads; see server.test.mjs).
 function inChild(body) {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-warm-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-warm-'));
   const src = (p) => JSON.stringify(join(import.meta.dir, '..', '..', p));
   const script = `
     import { createServer } from 'node:http';
     import { writeFileSync, existsSync, readdirSync, utimesSync, mkdirSync } from 'node:fs';
     import { join } from 'node:path';
     const { MODELS, DEFAULT_MODEL, SLOT_DIR, HOME } = await import(${src('models/registry.mjs')});
-    if (HOME !== process.env.AGENTIC_HOME) { console.log(JSON.stringify({ error: 'wrong home' })); process.exit(1); }
+    if (HOME !== process.env.HEARTH_CODE_HOME) { console.log(JSON.stringify({ error: 'wrong home' })); process.exit(1); }
     const { warmUp, pruneSaved } = await import(${src('models/runtime/warmup.mjs')});
     const { systemPrompt, SESSION_MARK } = await import(${src('terminal/index.mjs')});
     const model = MODELS[DEFAULT_MODEL];
@@ -45,7 +45,7 @@ function inChild(body) {
     console.log(JSON.stringify(out));
     process.exit(0);
   `;
-  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, AGENTIC_HOME: home }, encoding: 'utf8', timeout: 30000 });
+  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, HEARTH_CODE_HOME: home }, encoding: 'utf8', timeout: 30000 });
   const line = r.stdout.trim().split('\n').pop();
   if (!line) throw new Error(r.stderr);
   return JSON.parse(line);

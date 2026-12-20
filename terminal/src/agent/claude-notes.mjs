@@ -6,7 +6,7 @@
 // request itself.
 //   read where they are   every time, so a note written today is there today
 //   never changed         hearth code's own numbers for them are kept in its own
-//                         folder (~/.agentic-coder/claude-notes), not beside them
+//                         folder (~/.hearth-code/claude-notes), not beside them
 //   sign-ins, servers     a note about them is left out whole; in a note that
 //   and secrets           is kept, a line that holds one is left out
 //   written for Claude    the model is told so: a note may name tools hearth code
@@ -46,17 +46,17 @@ const WORDS_CAP = 100; // by words: the cut stops growing at 300 notes (recallCl
 const ABOUT_THEM = 0.03;
 
 // Whether Claude's notes are used at all: "claudeNotes": false in
-// settings.json, or AGENTIC_CLAUDE_NOTES=off (the app's tests), leaves them out,
+// settings.json, or HEARTH_CODE_CLAUDE_NOTES=off (the app's tests), leaves them out,
 // and the lines boiled down from them with them.
-export const claudeOn = (settings = {}) => settings.claudeNotes !== false && !['off', ''].includes(process.env.AGENTIC_CLAUDE_NOTES ?? 'on');
+export const claudeOn = (settings = {}) => settings.claudeNotes !== false && !['off', ''].includes(process.env.HEARTH_CODE_CLAUDE_NOTES ?? 'on');
 
-// Where the notes are: AGENTIC_CLAUDE_NOTES or the setting "claudeNotes" names
+// Where the notes are: HEARTH_CODE_CLAUDE_NOTES or the setting "claudeNotes" names
 // the folder ("off" or false: none; a pack's folder means its notes/); otherwise
 // the pack of Claude's notes when one is built (claude-pack.mjs, `bun run pack`:
 // every memory folder and the copies, 3 Oct 2026), else Claude Code's memory
 // folder for your home folder, the one it writes to from any folder on this Mac.
 export function notesDir({ home = homedir(), setting, pack = packDir() } = {}) {
-  const named = process.env.AGENTIC_CLAUDE_NOTES ?? setting;
+  const named = process.env.HEARTH_CODE_CLAUDE_NOTES ?? setting;
   if (named === false || named === 'off' || named === '') return null;
   if (typeof named === 'string') return existsSync(join(named, 'pack.json')) && existsSync(join(named, 'notes')) ? join(named, 'notes') : existsSync(named) ? named : null;
   if (pack && existsSync(join(pack, 'notes', 'MEMORY.md'))) return join(pack, 'notes');
@@ -210,7 +210,7 @@ const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] 
 export const wording = (n) => `${n.title ? `${n.title}. ` : ''}${n.name.replace(/-/g, ' ')}: ${holdsSecret(n.description) ? '' : n.description}`.slice(0, 1200);
 
 // Where hearth code keeps its own numbers for the notes (never beside the notes).
-const notesStore = () => process.env.AGENTIC_CLAUDE_STORE ?? join(process.env.AGENTIC_HOME ?? HOME, 'claude-notes');
+const notesStore = () => process.env.HEARTH_CODE_CLAUDE_STORE ?? join(process.env.HEARTH_CODE_HOME ?? HOME, 'claude-notes');
 let held = null; // the numbers as last read: { file, model, kept, vec }
 async function vectorsFor(notes, embedder, signal, store = notesStore()) {
   const file = join(store, 'vectors.json');
@@ -343,7 +343,7 @@ export async function recallClaude(cwd, text, { embedder = null, dir = notesDir(
   }
   scored.sort((a, b) => b.score - a.score);
   const first = scored.find(fits);
-  const all = Boolean(process.env.AGENTIC_NOTES_ALL);
+  const all = Boolean(process.env.HEARTH_CODE_NOTES_ALL);
   const n = (all ? scored : first ? scored.filter((s) => fits(s) && s.score >= first.score - margin) : []).slice(0, top).length;
   const wordOrder = retriever === 'hybrid' && how === 'meaning' ? scored.filter((s) => s.words > 0).sort((a, b) => b.words - a.words) : null;
   const chosen = all ? { picked: scored.slice(0, top) } : await choose({ query: text, byMeaning: scored, byWords: wordOrder, n, key: (s) => s.note.id, text: (s) => `${s.note.name.replace(/-/g, ' ')}: ${s.note.description}`, retriever, reranker, signal });

@@ -9,11 +9,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-arena-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-arena-'));
 const PORT = 20000 + Math.floor(Math.random() * 20000);
-process.env.AGENTIC_HOME = HOME;
-process.env.AGENTIC_BATTLE_PORT = String(PORT);
-process.env.AGENTIC_TEST_RECORD = join(HOME, 'record.jsonl');
+process.env.HEARTH_CODE_HOME = HOME;
+process.env.HEARTH_CODE_BATTLE_PORT = String(PORT);
+process.env.HEARTH_CODE_TEST_RECORD = join(HOME, 'record.jsonl');
 const REPO = join(import.meta.dir, '..', '..');
 const NODE = process.execPath.endsWith('bun') ? 'node' : process.execPath;
 const RUNNER = join(REPO, 'models', 'evals', 'battle', 'runner.mjs');
@@ -26,7 +26,7 @@ const until = async (fn, ms = 30_000) => { const t0 = Date.now(); for (;;) { con
 const idle = () => until(async () => { const s = await get('/api/state'); return !s.running && (!s.line.length || s.paused) ? s : null; });
 const line = (items) => post('/api/line', { items });
 beforeAll(async () => {
-  runner = spawn(NODE, [RUNNER], { env: { ...process.env, AGENTIC_BATTLE_FAKE: '1', AGENTIC_BATTLE_FAKE_MS: '60' }, stdio: 'ignore' });
+  runner = spawn(NODE, [RUNNER], { env: { ...process.env, HEARTH_CODE_BATTLE_FAKE: '1', HEARTH_CODE_BATTLE_FAKE_MS: '60' }, stdio: 'ignore' });
   await until(async () => { try { return (await get('/api/ping')).arena; } catch { return false; } });
 });
 afterAll(() => { try { runner?.kill('SIGTERM'); } catch {} });
@@ -214,12 +214,12 @@ test('only the Arena page itself may change anything, and what cannot run is ref
 });
 
 test('the line of a runner from before the Arena is carried over: its test runs first, then its battles, still paused', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-arena-old-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-arena-old-'));
   const port = 20000 + Math.floor(Math.random() * 20000);
   mkdirSync(join(home, 'battle'), { recursive: true });
   writeFileSync(join(home, 'battle', 'state.json'), JSON.stringify({ queue: ['n01-date-one-day-early', 'n02-csv-quoted-comma'], paused: true, testLine: [{ key: 'u', test: 'unit', model: null, think: false, settings: null }], testDone: [] }));
   writeFileSync(join(home, 'battle', 'runner.token'), 'old-key');
-  const old = spawn(NODE, [RUNNER], { env: { ...process.env, AGENTIC_HOME: home, AGENTIC_BATTLE_PORT: String(port), AGENTIC_BATTLE_FAKE: '1' }, stdio: 'ignore' });
+  const old = spawn(NODE, [RUNNER], { env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_BATTLE_PORT: String(port), HEARTH_CODE_BATTLE_FAKE: '1' }, stdio: 'ignore' });
   try {
     const o = `http://127.0.0.1:${port}`;
     await until(async () => { try { return (await get('/api/ping', o)).arena; } catch { return false; } });

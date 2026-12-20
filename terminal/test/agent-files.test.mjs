@@ -1,5 +1,5 @@
 // Files you make for the remote set (2 Oct 2026, the .md maker on the Desktop), kept in the app's
-// home (~/.agentic-coder/rules/remote; here a throwaway AGENTIC_HOME's): a guide of your own is
+// home (~/.hearth-code/rules/remote; here a throwaway HEARTH_CODE_HOME's): a guide of your own is
 // listed after the shipped ones and opens at RULES/<NAME>.md, and a helper agent file in its
 // agents/ folder is a helper the main model can hand work to with the Agent tool, with its own
 // instructions, tools and model. A file left in the repo's folder is not one of them.
@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 
-// A throwaway home BEFORE the models part is first imported (it reads AGENTIC_HOME once).
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-agent-files-home-'));
+// A throwaway home BEFORE the models part is first imported (it reads HEARTH_CODE_HOME once).
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-agent-files-home-'));
 const { readGuides, readGuidePath, readHelperAgents, parseHelperAgent, extraGuides, ownDir, GUIDES } = await import('../src/agent/prompt-files.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { prepare, execute, toolDefs, agentToolDef, AGENT_TOOL_DEF, EXPLORE_TOOLS } = await import('../src/agent/tools.mjs');
@@ -38,18 +38,18 @@ Use it to add one test for one behaviour and run only that test file.
 
 let rules, proj, saved;
 beforeEach(() => {
-  saved = { rules: process.env.AGENTIC_RULES_DIR, set: process.env.AGENTIC_INSTRUCTIONS };
-  const root = mkdtempSync(join(tmpdir(), 'agentic-agent-files-'));
+  saved = { rules: process.env.HEARTH_CODE_RULES_DIR, set: process.env.HEARTH_CODE_INSTRUCTIONS };
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-agent-files-'));
   rules = join(root, 'rules'); proj = join(root, 'proj');
   cpSync(SOURCE, rules, { recursive: true });
   mkdirSync(proj);
-  process.env.AGENTIC_RULES_DIR = rules;
-  delete process.env.AGENTIC_INSTRUCTIONS;
+  process.env.HEARTH_CODE_RULES_DIR = rules;
+  delete process.env.HEARTH_CODE_INSTRUCTIONS;
   rmSync(ownDir(), { recursive: true, force: true });
   mkdirSync(ownDir(), { recursive: true });
 });
 afterEach(() => {
-  for (const [k, v] of [['AGENTIC_RULES_DIR', saved.rules], ['AGENTIC_INSTRUCTIONS', saved.set]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  for (const [k, v] of [['HEARTH_CODE_RULES_DIR', saved.rules], ['HEARTH_CODE_INSTRUCTIONS', saved.set]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 });
 const helpersDir = () => { const d = join(ownDir(), 'agents'); mkdirSync(d, { recursive: true }); return d; };
 const names = (req) => (req.tools ?? []).map((t) => t.function?.name ?? t.name);
@@ -57,7 +57,7 @@ const names = (req) => (req.tools ?? []).map((t) => t.function?.name ?? t.name);
 test('a guide you add is listed after the shipped ones, opens at RULES/<NAME>.md and is read-only; other names, the set\'s own files and a file in the repo\'s folder are not guides', async () => {
   const local0 = systemPrompt({ cwd: proj, git: 'g' });
   const own = ownDir();
-  expect(own.startsWith(process.env.AGENTIC_HOME)).toBe(true);
+  expect(own.startsWith(process.env.HEARTH_CODE_HOME)).toBe(true);
   writeFileSync(join(own, 'DEPLOY.md'), '# Deploy\n\nRead this when a change goes live on the server.\n\n## Steps\n\n1. Ship it.\n');
   writeFileSync(join(own, 'step2.md'), '# Step two\n\nUse this for the second step.\n\n## Do\n\n- Go.\n');
   writeFileSync(join(own, 'my notes.md'), 'a space in the name\n');
@@ -251,7 +251,7 @@ test("a helper in Claude Code's format: its front matter's name, description, to
 });
 
 test("where helpers come from: the project's own first, then yours, then Claude Code's folder; a name is taken once", () => {
-  const claude = mkdtempSync(join(tmpdir(), 'agentic-claude-agents-'));
+  const claude = mkdtempSync(join(tmpdir(), 'hearth-code-claude-agents-'));
   writeFileSync(join(claude, 'code-reviewer.md'), REVIEWER);
   writeFileSync(join(claude, 'test-writer.md'), '---\nname: test-writer\ndescription: Claude\'s own\n---\nTheirs.\n');
   writeFileSync(join(helpersDir(), 'TEST-WRITER.md'), WRITER);
@@ -260,7 +260,7 @@ test("where helpers come from: the project's own first, then yours, then Claude 
   const list = readHelperAgents('remote', { cwd: proj, claude, plugins: [] });
   expect(list.map((a) => [a.kind, a.from ?? 'yours'])).toEqual([['code-reviewer', 'project'], ['test-writer', 'yours']]);
   expect(list[0].about).toContain('The project reviews');
-  // A test never sees Claude Code's real folder: with AGENTIC_HOME set, none is read unless named.
+  // A test never sees Claude Code's real folder: with HEARTH_CODE_HOME set, none is read unless named.
   expect(readHelperAgents('remote', { plugins: [] }).map((a) => a.kind)).toEqual(['test-writer']);
 });
 
@@ -287,7 +287,7 @@ test('a helper in plan mode is refused its edits, even when the conversation is 
 });
 
 test('a helper with Isolation: worktree works in its own copy: your folder is untouched, the report shows where and the diff; a copy with no change is taken away', async () => {
-  process.env.AGENTIC_WORKTREES = mkdtempSync(join(tmpdir(), 'agentic-wt-'));
+  process.env.HEARTH_CODE_WORKTREES = mkdtempSync(join(tmpdir(), 'hearth-code-wt-'));
   const git = (...args) => execFileSync('git', ['-C', proj, ...args], { stdio: 'pipe' });
   writeFileSync(join(proj, 'a.mjs'), 'export const add = (a, b) => a - b;\n');
   git('init', '-q'); git('add', '.'); git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'one');
@@ -309,11 +309,11 @@ test('a helper with Isolation: worktree works in its own copy: your folder is un
       const b = new Agent({ url: fake2.url, model: local, cwd: proj, system: 'You are the main agent.', memory: false, flows: false, verify: false, way: 'app', hooks: [], mode: 'edits', instructions: 'remote', checkIns: false, confirmPlan: false });
       const out2 = await b.runHelper('h2', { prompt: 'Look.', kind: 'fixer' }, { label: 'fixer', arg: 'look' });
       expect(out2.text).toContain('changed nothing there; the copy is gone');
-      expect(readdirSync(process.env.AGENTIC_WORKTREES).length).toBe(1); // only the first one's
+      expect(readdirSync(process.env.HEARTH_CODE_WORKTREES).length).toBe(1); // only the first one's
     } finally { await fake2.close(); }
-  } finally { await fake.close(); delete process.env.AGENTIC_WORKTREES; }
+  } finally { await fake.close(); delete process.env.HEARTH_CODE_WORKTREES; }
   // Not a repository: it says so and does not run.
-  const plain = mkdtempSync(join(tmpdir(), 'agentic-plain-'));
+  const plain = mkdtempSync(join(tmpdir(), 'hearth-code-plain-'));
   const c = new Agent({ url: 'http://127.0.0.1:9', model: local, cwd: plain, system: 'x', memory: false, flows: false, verify: false, way: 'app', hooks: [], mode: 'edits', instructions: 'remote' });
   expect((await c.runHelper('h3', { prompt: 'x', kind: 'fixer' }, { label: 'fixer', arg: 'x' })).text).toContain('not in a git repository');
 });
@@ -329,5 +329,5 @@ test('with none of your files nothing changes: no helpers, no added guides, a fi
   expect(readHelperAgents('remote')).toEqual([]);
   expect(extraGuides()).toEqual([]);
   expect(readGuides('remote').map((g) => g.name)).toEqual(GUIDES.filter((g) => g !== 'SUBAGENTS' && g !== 'MCP'));
-  expect(readFileSync(join(SOURCE, 'remote', 'SUBAGENTS.md'), 'utf8')).toContain('~/.agentic-coder/rules/remote/agents');
+  expect(readFileSync(join(SOURCE, 'remote', 'SUBAGENTS.md'), 'utf8')).toContain('~/.hearth-code/rules/remote/agents');
 });

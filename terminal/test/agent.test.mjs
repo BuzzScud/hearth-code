@@ -12,7 +12,7 @@ import { startFakeServer } from './fake-server.mjs';
 import { demoReplies } from './demo-script.mjs';
 
 const model = MODELS[DEFAULT_MODEL];
-const project = () => { const d = mkdtempSync(join(tmpdir(), 'agentic-agent-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
+const project = () => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-agent-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 
 async function run(replies, { answer = 'yes', mode = 'edits', ctx = 32768, abortAfterMs, fakeOpts } = {}) {
   const cwd = project();
@@ -486,7 +486,7 @@ test('a failed check puts the message\'s edits back; a file another hand changed
 
 // A bench that scores part of the work keeps a failed message's edits (the model shootout, 4 Oct 2026:
 // Qwen3.6's 11 of 15 passing tests were put back, and the hidden check scored the untouched copy).
-test('AGENTIC_PUT_BACK=off keeps a failed check\'s edits and says the app would put them back', async () => {
+test('HEARTH_CODE_PUT_BACK=off keeps a failed check\'s edits and says the app would put them back', async () => {
   const replies = [
     { tool: { name: 'Read', args: { path: 'export.mjs' } } },
     { tool: { name: 'Edit', args: { path: 'export.mjs', old_text: '  return toCsv(rows);', new_text: '  return toCsv(rows).toUpperCase();' } } },
@@ -495,14 +495,14 @@ test('AGENTIC_PUT_BACK=off keeps a failed check\'s edits and says the app would 
   const cwd = project();
   const fake = await startFakeServer(replies);
   const notes = [];
-  const was = process.env.AGENTIC_PUT_BACK;
-  process.env.AGENTIC_PUT_BACK = 'off';
+  const was = process.env.HEARTH_CODE_PUT_BACK;
+  process.env.HEARTH_CODE_PUT_BACK = 'off';
   try {
     const agent = new Agent({ url: fake.url, model, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, mode: 'edits', flows: false, confirmPlan: false, ask: async () => ({ choice: 'yes' }) });
     agent.on('note', (e) => notes.push(e.text));
     await agent.send('add a --json flag to export.mjs');
   } finally {
-    if (was === undefined) delete process.env.AGENTIC_PUT_BACK; else process.env.AGENTIC_PUT_BACK = was;
+    if (was === undefined) delete process.env.HEARTH_CODE_PUT_BACK; else process.env.HEARTH_CODE_PUT_BACK = was;
     await fake.close();
   }
   expect(readFileSync(join(cwd, 'export.mjs'), 'utf8')).toContain('toCsv(rows).toUpperCase()');
@@ -1070,7 +1070,7 @@ const CARD = '<!doctype html><html><head><meta charset="utf-8"><title>Card</titl
 const desktopAgent = (fake, { cwd, home, ask, openPage }) => new Agent({ url: fake.url, model, cwd, home, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, mode: 'edits', flows: false, verify: false, confirmPlan: false, checkIns: false, ask, openPage });
 
 test('from the home folder, a page asked for on the Desktop but saved beside it goes back once to be moved, then opens', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
   mkdirSync(join(home, 'Desktop'));
   const fake = await startFakeServer([
     { tool: { name: 'Write', args: { path: 'card.html', content: CARD } } },
@@ -1097,7 +1097,7 @@ test('from the home folder, a page asked for on the Desktop but saved beside it 
 });
 
 test('from a project, a page asked for on the Desktop is offered to be copied there (as -v2 beside an older one), then opens', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
   const cwd = join(home, 'shop');
   mkdirSync(cwd); mkdirSync(join(home, 'Desktop'));
   writeFileSync(join(home, 'Desktop', 'card.html'), 'the first one');
@@ -1123,11 +1123,11 @@ test('from a project, a page asked for on the Desktop is offered to be copied th
   expect(opened).toEqual([join(home, 'Desktop', 'card-v2.html')]);
 });
 
-// 3 Oct 2026, from ~/Desktop/agentic-coder: "create the helper agent file for me and add it to my
+// 3 Oct 2026, from ~/Desktop/hearth-code: "create the helper agent file for me and add it to my
 // desktop" went into the project as Desktop/CodeIndex-Helper.md, every mv out was refused, and the
 // whole test suite ran for a .md. Now a new file asked for there is written right on the Desktop.
 test('from a project, a new file asked for on the Desktop is written right there; nothing else outside opens, and the tests do not run for it', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
   const cwd = join(home, 'shop');
   const desk = join(home, 'Desktop');
   mkdirSync(cwd); mkdirSync(join(desk, 'other-project'), { recursive: true });
@@ -1163,11 +1163,11 @@ test('from a project, a new file asked for on the Desktop is written right there
   expect(existsSync(join(desk, 'stray.md'))).toBe(false);
 });
 
-// 18 Oct 2026, in Bypass from ~/Desktop/PROJECTS/agentic-coder: a design page written straight to ../../ (the
+// 18 Oct 2026, in Bypass from ~/Desktop/PROJECTS/hearth-code: a design page written straight to ../../ (the
 // Desktop; Bypass opens every folder, so not through the Desktop's opening) counted as a change in the project,
 // and the whole suite ran for it, failed in the fence and was cut off at 2 minutes.
 test('in Bypass, a file written outside the project does not run its tests; a file in it still does', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
   const cwd = join(home, 'Desktop', 'PROJECTS', 'shop');
   mkdirSync(cwd, { recursive: true });
   const run = async (writes) => {
@@ -1191,7 +1191,7 @@ test('in Bypass, a file written outside the project does not run its tests; a fi
 test('without the app\'s screen (hearth -p, the benches) nothing is offered, copied or opened; a no leaves it where it is', async () => {
   // each run in a folder of its own: writing the same page again changes nothing
   const folders = () => {
-    const home = mkdtempSync(join(tmpdir(), 'agentic-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
     const cwd = join(home, 'shop');
     mkdirSync(cwd); mkdirSync(join(home, 'Desktop'));
     return { home, cwd };

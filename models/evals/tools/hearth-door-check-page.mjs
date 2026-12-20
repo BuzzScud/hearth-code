@@ -27,7 +27,7 @@ ${line('The change made, tests passing', 'yes is right', b.done ? 'yes' : 'no', 
     title: `hearth door check · ${s.model}`, summary: s, rows, prev, raw,
     passRule: 'all 5 checks on the after side',
     more: [{ id: 'side', name: 'Side by side', html: side }],
-    how: [`The same request twice through <code>coding -p</code>, each in a throwaway home on the owner's hearth key (the Keychain's, handed over as AGENTIC_REMOTE_KEY, never on a command line): ${esc(s.beforeCode)} first, then ${esc(s.code)}. The request: <i>${esc(s.task)}</i>`, 'Each request’s seconds, reading, writing and thinking come from that home’s activity record (the door passes Ollama’s own counts). Waiting is the request’s seconds less its reading and writing.', `Model: ${esc(s.model)}, so every request goes to hearth’s 27b on Poseidon, never the copy kept for customers.`],
+    how: [`The same request twice through <code>coding -p</code>, each in a throwaway home on the owner's hearth key (the Keychain's, handed over as HEARTH_CODE_REMOTE_KEY, never on a command line): ${esc(s.beforeCode)} first, then ${esc(s.code)}. The request: <i>${esc(s.task)}</i>`, 'Each request’s seconds, reading, writing and thinking come from that home’s activity record (the door passes Ollama’s own counts). Waiting is the request’s seconds less its reading and writing.', `Model: ${esc(s.model)}, so every request goes to hearth’s 27b on Poseidon, never the copy kept for customers.`],
   });
 }
 

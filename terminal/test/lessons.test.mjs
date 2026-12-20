@@ -13,7 +13,7 @@ import { FakeEmbedder } from './fake-embedder.mjs';
 
 const model = MODELS[DEFAULT_MODEL];
 const place = () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-lessons-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-lessons-'));
   const repo = join(home, 'work', 'repo');
   mkdirSync(join(repo, '.git'), { recursive: true });
   writeFileSync(join(repo, 'legend.js'), 'export const z = 0;\n');
@@ -52,12 +52,12 @@ test('when there is something to learn: a result, a correction, or the user sayi
 
 test("work on the tests' own starter files is practice: never worth saving, and a save of only that asks the model nothing", async () => {
   // A Battle prompt pasted into the app started in the home folder (29 Sep 2026).
-  const w01 = turn({ request: 'w01 · Fix a futures roll that stays in the old year', outcome: 'passed', files: ['Desktop/agentic-coder/models/evals/battle/work28/w01-contract-roll/project/contracts.mjs'] });
+  const w01 = turn({ request: 'w01 · Fix a futures roll that stays in the old year', outcome: 'passed', files: ['Desktop/hearth-code/models/evals/battle/work28/w01-contract-roll/project/contracts.mjs'] });
   expect(practiceWork(w01, '/Users/me')).toBe(true);
-  expect(practiceWork(turn({ files: ['answer.mjs'] }), '/Users/me/agentic-coder/models/evals/battle/new28/n01-date/solution')).toBe(true);
-  expect(practiceWork(turn({ files: ['stats.mjs'] }), '/Users/me/agentic-coder/models/evals/bench/tasks/10-fix-off-by-one/project')).toBe(true);
+  expect(practiceWork(turn({ files: ['answer.mjs'] }), '/Users/me/hearth-code/models/evals/battle/new28/n01-date/solution')).toBe(true);
+  expect(practiceWork(turn({ files: ['stats.mjs'] }), '/Users/me/hearth-code/models/evals/bench/tasks/10-fix-off-by-one/project')).toBe(true);
   // The arena's and the bench's own code is real work, and so is any other project.
-  expect(practiceWork(turn({ files: ['models/evals/battle/runner.mjs', 'models/evals/bench/run.mjs'] }), '/Users/me/agentic-coder')).toBe(false);
+  expect(practiceWork(turn({ files: ['models/evals/battle/runner.mjs', 'models/evals/bench/run.mjs'] }), '/Users/me/hearth-code')).toBe(false);
   expect(practiceWork(passed, '/Users/me/work/repo')).toBe(false);
   expect(worthSaving([{ ...w01, practice: true }])).toBe(false);
   expect(worthSaving([{ ...w01, practice: true }, passed])).toBe(true);

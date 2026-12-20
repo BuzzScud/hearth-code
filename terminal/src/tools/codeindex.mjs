@@ -8,7 +8,7 @@
 // project takes ~30 s the first time and a 400-file one a few minutes. It
 // waits while the model is answering (paused), so the two do not share the
 // graphics chip and the answer is not slowed; mostly it runs between requests. Kept
-// under ~/.agentic-coder/maps, keyed like the project map by each file's size
+// under ~/.hearth-code/maps, keyed like the project map by each file's size
 // and time, so only a changed file is worked out again. The files are the
 // project map's (repomap.mjs codeFiles): the ones most recently worked on.
 import { readFileSync, statSync, mkdirSync, writeFileSync, renameSync } from 'node:fs';

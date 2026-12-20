@@ -12,10 +12,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeMcpCommand } from './fake-mcp.mjs';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-tools-kept-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
-delete process.env.AGENTIC_TOOLS_ON_DEMAND;
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-tools-kept-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
+delete process.env.HEARTH_CODE_TOOLS_ON_DEMAND;
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { topOf, activityDir } = await import('../src/agent/activity.mjs');
@@ -33,7 +33,7 @@ const names = (tools) => (tools ?? []).map((t) => t.function.name);
 // Four messages; between them what moved the list in real use: the model's vision comes on, the mode leaves Bypass, and
 // a request names the MCP server (its tools are sent back for: the narrowed retry). → every chat request's body.
 async function talk({ hearth, setting = 'auto' }) {
-  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-tools-kept-')));
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-tools-kept-')));
   writeFileSync(join(cwd, 'notes.txt'), 'Hello world\n');
   const c = fakeMcpCommand({});
   const hub = new McpHub({ cwd, startMs: 5000, callMs: 5000, allowed: { print: () => null, remember: () => {} } });
@@ -79,7 +79,7 @@ test('on hearth "on" keeps tools on demand; "auto" is on demand on other service
   expect(onDemandOf('on', { remote: true, kind: 'ollama', hearth: true }, {})).toBe(true);
   expect(onDemandOf('auto', { remote: true, kind: 'openai' }, {})).toBe(true);
   expect(onDemandOf('auto', { remote: true, kind: 'claude' }, {})).toBe(false);
-  expect(onDemandOf('auto', { remote: true, hearth: true }, { AGENTIC_TOOLS_ON_DEMAND: 'on' })).toBe(true);
+  expect(onDemandOf('auto', { remote: true, hearth: true }, { HEARTH_CODE_TOOLS_ON_DEMAND: 'on' })).toBe(true);
 });
 
 test('another service is as before: groups join on demand and the list follows what is on offer', async () => {
@@ -158,15 +158,15 @@ test('on hearth nothing is tidied between messages, however full; a forced read-
   expect(dropped(late)).toBe(0);
   expect(JSON.stringify(late.messages)).toBe(before);
   // read ahead: forced, it goes though the answer didn't think; not forced, as before
-  const was = process.env.AGENTIC_WARM_NEXT;
-  process.env.AGENTIC_WARM_NEXT = 'on';
+  const was = process.env.HEARTH_CODE_WARM_NEXT;
+  process.env.HEARTH_CODE_WARM_NEXT = 'on';
   late.lastAsk = { thinking: false, tools: [], sampling: {} };
   late.messages.push({ role: 'user', content: 'next' }, { role: 'assistant', content: 'Done.' });
   expect(late.warmNext()).toBe(false);
   expect(late.warmNext({ force: true })).toBe(true);
   late.warmCtl?.abort();
   await late.warming;
-  if (was === undefined) delete process.env.AGENTIC_WARM_NEXT; else process.env.AGENTIC_WARM_NEXT = was;
+  if (was === undefined) delete process.env.HEARTH_CODE_WARM_NEXT; else process.env.HEARTH_CODE_WARM_NEXT = was;
   dropEndpoint(url);
 });
 

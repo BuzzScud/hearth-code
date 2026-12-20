@@ -35,7 +35,7 @@ test('/test opens the Arena with this model as who runs it; a name or a task num
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
   let hub = null; let page = null;
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_NO_OPEN: '1' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_NO_OPEN: '1' }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/te' }, { wait: 'Pick a test in the Arena for this model' }, { sleep: 150 }, { snapshot: 'menu' }, { type: 'st' }, { sleep: 100 }, { key: 'enter' },
     { wait: 'The Arena opened in the browser at http://127.0.0.1:' },
     { fn: async ({ text }) => { const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(text)[0]; hub = await (await fetch(`${url}?tab=arena&run=1`)).text(); page = await (await fetch(`${url}tests`)).text(); } },

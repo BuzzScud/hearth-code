@@ -28,7 +28,7 @@ const SETTINGS = { model: 'beta', effort: 'high', limits: { context: 65536, thin
 const cardsOf = (html) => [...html.matchAll(/<article class="mc" data-model="([^"]+)">([\s\S]*?)<\/article>/g)].map(([, id, body]) => ({ id, rows: [...body.matchAll(/<span class="k">([\s\S]*?)<\/span><span class="v( best)?">([\s\S]*?)<\/span><\/div>/g)].map((m) => ({ label: m[1], best: Boolean(m[2]), value: m[3].replace(/<[^>]+>/g, '') })) }));
 
 test('the hub has a built-in Harness tab: the page is served with its five tabs, every model in /model on it, nothing loaded from outside', async () => {
-  const s = startWeightsServer({ path: null, docsDir: null, port: 0, cwd: mkdtempSync(join(tmpdir(), 'agentic-harness-')) });
+  const s = startWeightsServer({ path: null, docsDir: null, port: 0, cwd: mkdtempSync(join(tmpdir(), 'hearth-code-harness-')) });
   try {
     const base = s.url.replace(/\/$/, '');
     const hub = await (await fetch(base + '/')).text();

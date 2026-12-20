@@ -6,8 +6,8 @@
 
 export const KINDS = ['debug', 'test', 'web', 'task'];
 const UNIT = { s: 1, m: 60, h: 3600, d: 86_400 };
-// The shortest gap between two runs of a loop (a test sets AGENTIC_LOOP_MIN_SECS).
-export const minSecs = (env = process.env) => Math.max(1, Number(env.AGENTIC_LOOP_MIN_SECS) || 60);
+// The shortest gap between two runs of a loop (a test sets HEARTH_CODE_LOOP_MIN_SECS).
+export const minSecs = (env = process.env) => Math.max(1, Number(env.HEARTH_CODE_LOOP_MIN_SECS) || 60);
 export const SELF_SECS = 600; // no time given: ten minutes, unless a run says NEXT RUN IN <n> MIN
 export const RETRY_SECS = 15; // a debugging loop tries again this long after a miss
 export const MAX_HOURS = 24;

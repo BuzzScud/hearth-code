@@ -39,7 +39,7 @@ const FAKE = `
 
 // In its own process with its own home: the settings and the test record are read from it.
 function inChild(body, { settings = null, record = null } = {}) {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-remotehub-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-remotehub-'));
   const home = join(base, 'home');
   mkdirSync(join(home, 'tests'), { recursive: true });
   if (record) writeFileSync(join(home, 'tests', 'record.jsonl'), `${record.map((r) => JSON.stringify(r)).join('\n')}\n`);
@@ -61,7 +61,7 @@ function inChild(body, { settings = null, record = null } = {}) {
     s.stop(); fake.stop(true);
     console.log(JSON.stringify(out));
   `;
-  const r = spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, AGENTIC_HOME: home, AGENTIC_MEMORY_SAVE: 'off', AGENTIC_REMOTE_KEYSTORE: 'file', ANTHROPIC_API_KEY: '' }, timeout: 30_000 });
+  const r = spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_REMOTE_KEYSTORE: 'file', ANTHROPIC_API_KEY: '' }, timeout: 30_000 });
   if (r.status !== 0) throw new Error(r.stderr || r.stdout);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }

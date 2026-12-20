@@ -1,6 +1,6 @@
 // /jumptomac alone in the app: the "Jump to a Mac" box (Design 2 of docs/design rounds/agentic-coder-jumptomac-saved-macs-
 // 2-designs-2026-10-03.html, the owner's pick, 3 Oct 2026). The window's keeper is a stand-in on the session's socket that
-// notes which Mac each jump asks for (sessions.mjs askJump); Tailscale is a file (AGENTIC_TAILSCALE_STATUS). The real
+// notes which Mac each jump asks for (sessions.mjs askJump); Tailscale is a file (HEARTH_CODE_TAILSCALE_STATUS). The real
 // jump through a door, and the question that saves a Mac reached for the first time, are in sessions.test.mjs.
 import { test, expect } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -31,7 +31,7 @@ test('/jumptomac alone: the box of saved Macs with what Tailscale says; ⌫ asks
   } }));
   const open = [{ type: '/jumptomac' }, { key: 'enter' }, { wait: 'Tailscale sees', ms: 10_000 }, { sleep: 250 }];
   try {
-    const r = await runInPty({ cwd, env: { ...env, AGENTIC_MODEL_AT_START: 'off', AGENTIC_IN_HOST: 'demo-1', AGENTIC_TAILSCALE_STATUS: ts }, args: ['--no-flows'], timeoutMs: 80_000, steps: [
+    const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_MODEL_AT_START: 'off', HEARTH_CODE_IN_HOST: 'demo-1', HEARTH_CODE_TAILSCALE_STATUS: ts }, args: ['--no-flows'], timeoutMs: 80_000, steps: [
       { wait: '? for shortcuts' }, { sleep: 300 },
       ...open, { snapshot: 'box' },
       // old-mac: saved, not on Tailscale. ⌫ asks, ⌫ again forgets.

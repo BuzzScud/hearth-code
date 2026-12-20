@@ -67,7 +67,7 @@ test.skipIf(needs('pictures', mediaTool))('a server that cannot see: the message
 test.skipIf(needs('pictures', mediaTool))('ctrl+v pastes the clipboard’s picture as [Image #1] (a test clipboard: yours is never read), and it goes with the message', async () => {
   const { cwd, env } = project();
   const fake = await startFakeServer([{ text: 'A pasted picture.' }], { vision: true });
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_TEST_CLIPBOARD: join(cwd, 'shot.png') }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TEST_CLIPBOARD: join(cwd, 'shot.png') }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'look at ' }, { key: '\x16' }, { wait: '[Image #1]' }, { sleep: 200 }, { snapshot: 'pasted' },
     { key: 'enter' }, { wait: 'A pasted picture.' }, ...quit,
   ] });
@@ -113,7 +113,7 @@ test.skipIf(needs('pictures', mediaTool))('the add-on not downloaded yet: it ask
 test.skipIf(needs('pictures', mediaTool))('hearth -p with a picture in the prompt: sent to a server that can see', async () => {
   const { cwd, env } = project();
   const fake = await startFakeServer([{ text: 'HELLO 42' }], { vision: true });
-  const p = Bun.spawn(['bun', CLI, '-p', 'what does @shot.png say?', '--url', fake.url, '--no-flows'], { cwd, env: { ...process.env, ...env, AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1' }, stdout: 'pipe', stderr: 'pipe' });
+  const p = Bun.spawn(['bun', CLI, '-p', 'what does @shot.png say?', '--url', fake.url, '--no-flows'], { cwd, env: { ...process.env, ...env, HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1' }, stdout: 'pipe', stderr: 'pipe' });
   const [out] = await Promise.all([new Response(p.stdout).text(), p.exited]);
   await fake.close();
   expect(out.trim()).toBe('HELLO 42');
@@ -140,7 +140,7 @@ test.skipIf(needs('pictures', mediaTool))('hearth -p: a picture the model reads 
   const { cwd, env, base } = project();
   standIn(base, { vision: true });
   const args = join(base, 'server-args.jsonl');
-  const p = Bun.spawn(['bun', CLI, '-p', 'what is in the screenshot here', '--no-flows'], { cwd, env: { ...process.env, ...env, FAKE_LLAMA_ARGS: args, FAKE_LLAMA_READ: 'shot.png', AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1' }, stdout: 'pipe', stderr: 'pipe' });
+  const p = Bun.spawn(['bun', CLI, '-p', 'what is in the screenshot here', '--no-flows'], { cwd, env: { ...process.env, ...env, FAKE_LLAMA_ARGS: args, FAKE_LLAMA_READ: 'shot.png', HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1' }, stdout: 'pipe', stderr: 'pipe' });
   const [out, err] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
   expect(out.trim()).toBe('The stand-in saw 1 picture.');
   expect(err).toContain(`turning on ${D.name}'s vision for a picture it reads`);
@@ -161,7 +161,7 @@ test.skipIf(needs('pictures', mediaTool))('a dragged screenshot is [Image #1] at
   const pdf = join(cwd, 'invoice.pdf');
   const ql = join(base, 'quicklook.txt');
   const fake = await startFakeServer([{ text: 'I see the dropped picture.' }], { vision: true });
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_TEST_QUICKLOOK: ql }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TEST_QUICKLOOK: ql }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 300 }, { type: 'what is wrong here ' },
     { key: PASTE(dragged(shot)) }, { wait: '[Image #1]' }, { sleep: 300 }, { snapshot: 'dropped' },
     { key: '\x06' }, { sleep: 300 }, // ctrl+f

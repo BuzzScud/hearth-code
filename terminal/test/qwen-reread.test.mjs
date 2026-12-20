@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-qwen-reread-home-'));
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-qwen-reread-home-'));
 const { givenParams, callOpening, readCallText } = await import('../src/agent/qwen-raw.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { TOOL_DEFS } = await import('../src/agent/tools-defs.mjs');
@@ -27,7 +27,7 @@ test('what came of a call is written as its parameters, then the missing one is 
 });
 
 test('a Write that came with only its path is asked for again with its content opened, and the file is written', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-qwen-reread-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-qwen-reread-'));
   const svc = await fakeOllama();
   setEndpoint(svc.url, { remote: true, kind: 'openai', ollama: true, model: 'thinker:35b', family: 'qwen35moe', numCtx: 131072, keepAlive: -1, free: true });
   try {
@@ -46,7 +46,7 @@ test('a Write that came with only its path is asked for again with its content o
 });
 
 test('a whole file pasted into the reply (no Write) is saved: a Write is opened for it and the body streamed in', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-paste-write-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-paste-write-'));
   const svc = await fakeOllama();
   setEndpoint(svc.url, { remote: true, kind: 'openai', ollama: true, model: 'thinker:35b', family: 'qwen35moe', numCtx: 131072, keepAlive: -1, free: true });
   try {

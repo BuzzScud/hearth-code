@@ -35,14 +35,14 @@ import { buildPage, resultsDirs, PAGE_OUT } from './page.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..', '..'); // the repo this code runs from
 // Where the results go: the main folder when the test runs from a copy of it
-// (AGENTIC_REPO=~/Desktop/agentic-coder), so the raw runs land in its models/
+// (HEARTH_CODE_REPO=~/Desktop/hearth-code), so the raw runs land in its models/
 // and the page in its docs/, as every other test's do.
-const home = process.env.AGENTIC_REPO ?? root;
+const home = process.env.HEARTH_CODE_REPO ?? root;
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const today = new Date().toLocaleDateString('en-CA'); // the local date, 2026-09-29
 
-// The user's own page requests (~/.agentic-coder/history.jsonl, 26–28 Sep),
+// The user's own page requests (~/.hearth-code/history.jsonl, 26–28 Sep),
 // with "download it to my desktop" swapped for a file name in the folder.
 // Kept in pages.json, so the memory can tell them apart from real work (models/evals/prompts.mjs).
 export const PAGES = JSON.parse(readFileSync(join(here, 'pages.json'), 'utf8'));
@@ -69,7 +69,7 @@ const mmss = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) %
 // the window's size, or `scale` of it.
 function shoot(chrome, page, out, w, h, scale = 0.5) {
   const png = out.replace(/\.jpg$/, '.png');
-  const prof = mkdtempSync(join(tmpdir(), 'agentic-shot-'));
+  const prof = mkdtempSync(join(tmpdir(), 'hearth-code-shot-'));
   const r = spawnSync(chrome, ['--headless', '--disable-gpu', '--no-first-run', '--hide-scrollbars', `--user-data-dir=${prof}`, `--window-size=${w},${h}`, '--virtual-time-budget=3000', `--screenshot=${png}`, `file://${page}`], { timeout: 30_000, stdio: 'ignore' });
   if (r.status !== 0 || !existsSync(png)) return null;
   const s = spawnSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '62', '-Z', String(Math.round(Math.max(w, h) * scale)), png, '--out', out], { stdio: 'ignore' });
@@ -104,9 +104,9 @@ async function main() {
   const dir = designDir();
   const sets = readCards(dir).sets;
   if (!dir || !sets.length) { console.error('refused: the "design examples" folder is missing or empty (docs/private/design examples).'); return 6; }
-  if (armIds.includes('studio') && !readPieces().pieces.length) { console.error('refused: the "design studio" folder is missing or has no pieces (docs/private/design studio; AGENTIC_STUDIO_DIR names another).'); return 6; }
+  if (armIds.includes('studio') && !readPieces().pieces.length) { console.error('refused: the "design studio" folder is missing or has no pieces (docs/private/design studio; HEARTH_CODE_STUDIO_DIR names another).'); return 6; }
   // The arms decide; nothing in the environment may.
-  for (const k of ['AGENTIC_DESIGN', 'AGENTIC_LAYOUT', 'AGENTIC_DESIGN_SETS', 'AGENTIC_STUDIO']) delete process.env[k];
+  for (const k of ['HEARTH_CODE_DESIGN', 'HEARTH_CODE_LAYOUT', 'HEARTH_CODE_DESIGN_SETS', 'HEARTH_CODE_STUDIO']) delete process.env[k];
 
   const settings = loadSettings(root);
   const limits = set ? testLimits(base0) ?? testDefaults(base0) : readLimits(settings, base0);
@@ -155,7 +155,7 @@ async function main() {
     for (const pg of pages) {
       if (stopping) break;
       n++;
-      const cwd = mkdtempSync(join(tmpdir(), `agentic-design-${arm}-${pg.id}-`));
+      const cwd = mkdtempSync(join(tmpdir(), `hearth-code-design-${arm}-${pg.id}-`));
       const notes = [];
       let tools = 0;
       const ac = new AbortController();

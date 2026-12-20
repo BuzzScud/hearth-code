@@ -21,7 +21,7 @@ const tasksIn = (dir) => {
   try { return readdirSync(dir).map((id) => text(join(dir, id, 'task.txt'))); } catch { return []; }
 };
 
-// home: hearth code's own folder (AGENTIC_HOME moves it, as for the Arena).
+// home: hearth code's own folder (HEARTH_CODE_HOME moves it, as for the Arena).
 export function testPrompts({ home = HOME, now = Date.now() } = {}) {
   if (kept && kept.home === home && now - kept.at < FRESH_MS) return kept.list;
   const list = [

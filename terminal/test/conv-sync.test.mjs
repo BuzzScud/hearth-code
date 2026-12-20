@@ -8,9 +8,9 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const base = mkdtempSync(join(tmpdir(), 'agentic-conv-sync-'));
-process.env.AGENTIC_HOME = join(base, 'home');
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
+const base = mkdtempSync(join(tmpdir(), 'hearth-code-conv-sync-'));
+process.env.HEARTH_CODE_HOME = join(base, 'home');
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 const S = await import('../src/app/conv-sync.mjs');
 const D = await import('../src/app/door.mjs');
 const { saveSession, listSessions, sessionsDirOf, saveSettings } = await import('../src/app/store.mjs');
@@ -170,7 +170,7 @@ test('through a real door: the other Mac\'s new ones kept here, its open windows
   S.noteOpen('d-2', { home: there });
   let poked = 0;
   const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'sync-k', mac: 'server-1', peerName: () => 'christians-mac-mini', share: { home: there, skip: keep, onPoke: () => { poked++; } } });
-  process.env.AGENTIC_DOOR_AT = `server-1=127.0.0.1:${door.address().port}`;
+  process.env.HEARTH_CODE_DOOR_AT = `server-1=127.0.0.1:${door.address().port}`;
   const here = join(base, 'door-m4');
   try {
     expect((await D.pullFrom('server-1', { home: here, names: null })).why).toContain('no key');
@@ -193,7 +193,7 @@ test('through a real door: the other Mac\'s new ones kept here, its open windows
     await expect(D.letGoFromMac('server-1', 'no-such')).rejects.toThrow('not on this Mac');
     saveKey('wrong', 'door-server-1', 'test');
     expect((await D.pullFrom('server-1', { home: here, names: null })).why).toBe('wrong key');
-  } finally { door.close(); delete process.env.AGENTIC_DOOR_AT; }
+  } finally { door.close(); delete process.env.HEARTH_CODE_DOOR_AT; }
   // The poke went to the saved Macs (this home has none saved, so none): the door's own handler is what counts here.
   expect(poked).toBeGreaterThanOrEqual(0);
 }, 30_000);
@@ -201,14 +201,14 @@ test('through a real door: the other Mac\'s new ones kept here, its open windows
 test('a poke reaches the door and starts a look there', async () => {
   let poked = 0;
   const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'poke-k', mac: 'server-1', peerName: () => 'mini', share: { home: join(base, 'poke'), skip: keep, onPoke: () => { poked++; } } });
-  process.env.AGENTIC_DOOR_AT = `server-1=127.0.0.1:${door.address().port}`;
+  process.env.HEARTH_CODE_DOOR_AT = `server-1=127.0.0.1:${door.address().port}`;
   try {
     saveKey('poke-k', 'door-server-1', 'test');
     saveSettings({ macs: ['server-1'] });
     D.pokeMacs();
     for (let i = 0; i < 60 && !poked; i++) await Bun.sleep(100);
     expect(poked).toBe(1);
-  } finally { door.close(); delete process.env.AGENTIC_DOOR_AT; saveSettings({ macs: [] }); }
+  } finally { door.close(); delete process.env.HEARTH_CODE_DOOR_AT; saveSettings({ macs: [] }); }
 }, 15_000);
 
 test('the door\'s sharing looks every so often and soon after a poke, and says only what changed', async () => {
@@ -232,9 +232,9 @@ test('many small conversations go in asks of 100 ids at most (a door takes 4 KB 
   const f = folder('many-work', 'tiny');
   for (let i = 0; i < 230; i++) saveIn(there, f, `2026-12-11T10-00-00-${String(i).padStart(3, '0')}Z`, { title: `t${i}`, messages: msgs(1) }, '2026-12-11T10:00:00.000Z');
   const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'many-k', mac: 'server-1', peerName: () => 'mini', share: { home: there, skip: keep } });
-  process.env.AGENTIC_DOOR_AT = `server-1=127.0.0.1:${door.address().port}`;
+  process.env.HEARTH_CODE_DOOR_AT = `server-1=127.0.0.1:${door.address().port}`;
   try {
     saveKey('many-k', 'door-server-1', 'test');
     expect(await D.pullFrom('server-1', { home: join(base, 'many-m4'), names: null })).toEqual({ host: 'server-1', copied: 230, both: 0 });
-  } finally { door.close(); delete process.env.AGENTIC_DOOR_AT; }
+  } finally { door.close(); delete process.env.HEARTH_CODE_DOOR_AT; }
 }, 30_000);

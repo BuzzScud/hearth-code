@@ -178,13 +178,13 @@ export function HooksPicker({ app }) {
       : at?.id === 'project' ? 'enter to look, and say yes or no · esc close' : 'enter adds a hook · ↑↓ move · esc close';
   return (
     <Box flexDirection="column" borderStyle="round" borderColor={C.accent} paddingX={1} width={app.width}>
-      <Text bold wrap="truncate-end">Hooks · {n}<Text color={C.dim} bold={false}> · {mine} of yours{pk.envSet !== undefined ? ` · AGENTIC_HOOKS=${pk.envSet} decides the app's checks` : ''}</Text></Text>
+      <Text bold wrap="truncate-end">Hooks · {n}<Text color={C.dim} bold={false}> · {mine} of yours{pk.envSet !== undefined ? ` · HEARTH_CODE_HOOKS=${pk.envSet} decides the app's checks` : ''}</Text></Text>
       {win.above ? <Text color={C.dim}>   … {win.above} more above (↑)</Text> : null}
       {win.shown.map((r, k) => {
         const i = win.start + k;
         const on = i === Math.min(pk.index, rows.length - 1);
         const mark = <Text color={C.accent} bold>{on ? '❯ ' : '  '}</Text>;
-        const head = i === 0 ? <Text color={C.dim} wrap="truncate-end">Your hooks · ~/.agentic-coder/hooks.json, in Claude Code's layout{pk.off ? ' · off in this window (AGENTIC_USER_HOOKS=off)' : ''}</Text>
+        const head = i === 0 ? <Text color={C.dim} wrap="truncate-end">Your hooks · ~/.hearth-code/hooks.json, in Claude Code's layout{pk.off ? ' · off in this window (HEARTH_CODE_USER_HOOKS=off)' : ''}</Text>
           : r.check && r.n === 1 ? <><Text> </Text><Text color={C.dim} wrap="truncate-end">The app's checks · on Model the ones on run; on App all of them but Stays on task</Text></> : null;
         let line;
         if (r.id === 'add') line = <Text>{mark}<Text color={on ? C.accent : C.dim} bold={on}>+ Add a hook</Text></Text>;

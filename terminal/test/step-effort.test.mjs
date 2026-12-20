@@ -10,7 +10,7 @@ import { MODELS, GENERIC_REMOTE, setEndpoint, dropEndpoint } from '../../models/
 import { startFakeServer } from './fake-server.mjs';
 import { startFakeAnthropic } from './fake-anthropic.mjs';
 
-const folder = () => mkdtempSync(join(tmpdir(), 'agentic-step-effort-'));
+const folder = () => mkdtempSync(join(tmpdir(), 'hearth-code-step-effort-'));
 
 // Bonsai's template wrote "Reasoning effort is set to xhigh…" first: a new effort mid-turn
 // made the server read the whole conversation again (1 Oct: 3 minutes, three times). Bonsai left

@@ -16,7 +16,7 @@ import { askedQuestions } from '../src/agent/questions.mjs';
 const wait = async (ok, ms = 3000) => { for (let t = 0; t < ms && !ok(); t += 25) await Bun.sleep(25); return ok(); };
 
 test("the app's link to the window comes back by itself, with the whole screen again and the window's clicks heard", async () => {
-  process.env.AGENTIC_WINDOW_REDIAL_MS = '50';
+  process.env.HEARTH_CODE_WINDOW_REDIAL_MS = '50';
   const path = join(mkdtempSync(join(tmpdir(), 'frozen-box-')), 'b.sock');
   const conns = [];
   const srv = net.createServer((s) => { const c = { s, lines: [] }; conns.push(c); let buf = ''; s.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { c.lines.push(JSON.parse(buf.slice(0, i))); buf = buf.slice(i + 1); } }); });
@@ -46,7 +46,7 @@ test("the app's link to the window comes back by itself, with the whole screen a
   expect(picked[0]).toMatchObject({ id: 'q1', at: 0, row: 1 });
   bridge.close();
   srv.close();
-  delete process.env.AGENTIC_WINDOW_REDIAL_MS;
+  delete process.env.HEARTH_CODE_WINDOW_REDIAL_MS;
 });
 
 const twoQuestions = () => {

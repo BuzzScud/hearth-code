@@ -19,7 +19,7 @@ function withStandInModel() {
   symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(home, 'engine', ENGINE.tag, 'llama-server'));
   writeFileSync(join(home, 'models', D.file), 'stand-in');
   // Off at the start: the default, which setup() turns on for the other app tests.
-  return { cwd, home, env: { ...env, AGENTIC_MODEL_AT_START: 'off' } };
+  return { cwd, home, env: { ...env, HEARTH_CODE_MODEL_AT_START: 'off' } };
 }
 // The model servers this home has loaded, and whether their processes are alive.
 const servers = (home) => {
@@ -74,7 +74,7 @@ test('the model is off at the start; a message waits for /start, which loads it 
 test('with /autostart on the model loads as the window opens, and quitting unloads it at once', async () => {
   const { cwd, env, home } = withStandInModel();
   writeFileSync(join(home, 'settings.json'), JSON.stringify({ modelAtStart: true }));
-  const { AGENTIC_MODEL_AT_START, ...rest } = env; // the saved setting decides here
+  const { HEARTH_CODE_MODEL_AT_START, ...rest } = env; // the saved setting decides here
   const seen = {};
   const r = await runInPty({ cwd, env: rest, args: ['--no-flows'], timeoutMs: 90_000, steps: [
     { wait: ' · effort ', ms: 45_000 }, { wait: '? for shortcuts', ms: 45_000 }, { sleep: 500 },

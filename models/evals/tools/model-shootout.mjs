@@ -6,9 +6,10 @@
 //   bun run eval:shootout --remote <address> --models a,b,c [--task 40] [--timeout 1500] [--reps 3] [--ctx 65536] [--lean] [--page file.html]
 // The service is shared: each model is borrowed (borrowOllama) and let go when its run ends, unless it
 // was loaded before (someone's, or yours); one that cannot load or answer is a row that says so.
-// The app's put-back of a failed message is off (AGENTIC_PUT_BACK=off), so part of the work is scored;
+// The app's put-back of a failed message is off (HEARTH_CODE_PUT_BACK=off), so part of the work is scored;
 // the page says where the app would have put it back. Runs one model at a time through models/evals/bench/run.mjs, as the app runs a big model (big-model
 // mode, thinking on where the model has it), with the bench's own test-record line for each.
+import { stateHome } from '../../registry.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, createWriteStream } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -38,7 +39,7 @@ const ctxAll = Number(ctxArgs.find((x) => /^\d+$/.test(x))) || null;
 const ctxOf = Object.fromEntries(ctxArgs.filter((x) => x.includes('=')).map((x) => [x.slice(0, x.lastIndexOf('=')).trim(), Number(x.slice(x.lastIndexOf('=') + 1))]));
 const ctxFor = (m) => ctxOf[m] ?? ctxAll;
 const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-const out = opt('out', join(homedir(), '.agentic-coder', 'tests', 'shootouts', stamp));
+const out = opt('out', join(stateHome(), 'tests', 'shootouts', stamp));
 const page = opt('page', join(homedir(), 'Desktop', 'harness reviews', `model-shootout-${stamp.slice(0, 10)}.html`));
 if (!remote || !models.length) { console.error('usage: model-shootout.mjs --remote <address> --models a,b,c [--task 40] [--timeout 1500] [--page file.html]'); process.exit(2); }
 mkdirSync(out, { recursive: true });
@@ -76,7 +77,7 @@ for (const model of models) {
   const t0 = Date.now();
   const logFile = createWriteStream(join(dir, 'run.log'));
   const code = await new Promise((done) => {
-    const child = spawn(process.execPath, [join(here, '..', 'bench', 'run.mjs'), '--only', task, '--remote', remote, '--remote-model', model, '--big', 'on', '--think', opt('think', 'on'), '--timeout', String(timeoutSecs), '--out', dir, ...(reps > 1 ? ['--reps', String(reps)] : []), ...(lean ? ['--lean'] : []), '--keep', ...(ctxFor(model) ? ['--remote-ctx', String(ctxFor(model))] : [])], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, AGENTIC_PUT_BACK: 'off' } });
+    const child = spawn(process.execPath, [join(here, '..', 'bench', 'run.mjs'), '--only', task, '--remote', remote, '--remote-model', model, '--big', 'on', '--think', opt('think', 'on'), '--timeout', String(timeoutSecs), '--out', dir, ...(reps > 1 ? ['--reps', String(reps)] : []), ...(lean ? ['--lean'] : []), '--keep', ...(ctxFor(model) ? ['--remote-ctx', String(ctxFor(model))] : [])], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, HEARTH_CODE_PUT_BACK: 'off' } });
     child.stdout.on('data', (d) => logFile.write(d));
     child.stderr.on('data', (d) => logFile.write(d));
     // A run that outlasts its time and a minute or two more is stopped (the bench saves what ran).
@@ -116,7 +117,7 @@ for (const model of models) {
     continue;
   }
   // The app puts a message's changes back when its own check fails; here they stay to be scored
-  // (AGENTIC_PUT_BACK=off, a first run scored the put-back copy as 0 of 6), and the log says so.
+  // (HEARTH_CODE_PUT_BACK=off, a first run scored the put-back copy as 0 of 6), and the log says so.
   // With several runs the row's numbers are their means, parts with its lowest and highest, and runs keeps each.
   const mean = (k) => { const v = runs.map((x) => x[k]).filter((x) => typeof x === 'number'); return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null; };
   // Where the time went (terminal/src/agent/timing.mjs), each part the mean of the runs that recorded it.

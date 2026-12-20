@@ -1,15 +1,16 @@
 // Folder trust, like Claude Code's first-visit safety check. Before hearth code
 // reads a folder's notes into the model or runs anything there, the user
 // says once that they trust it. A yes covers the folder and everything
-// inside it, and is kept in ~/.agentic-coder/trust.json. Saying yes to
+// inside it, and is kept in ~/.hearth-code/trust.json. Saying yes to
 // "Work in <project>?" mid-session counts too (src/app/App.jsx).
+import { stateHome } from '../old-names.mjs';
 import { readFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { join, resolve, sep, dirname, basename } from 'node:path';
 import { homedir } from 'node:os';
 import { writeWhole, withLock, keepBroken } from './store.mjs';
 
 // Read when used, not at import, so tests can point it at their own home.
-const home = () => process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder');
+const home = () => process.env.HEARTH_CODE_HOME ?? stateHome();
 const file = () => join(home(), 'trust.json');
 
 // The path with links resolved ("/var/…" on this Mac really is

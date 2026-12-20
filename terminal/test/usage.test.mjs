@@ -9,8 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startFakeAnthropic } from './fake-anthropic.mjs';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-usage-home-'));
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-usage-home-'));
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 const { limitsFrom, noteLimits, tierOf, capOf, noteCapped, usageNow, resetOf, setOwn, fetchBill, readBill, dollarsOf, monthOf } = await import('../src/agent/claude-usage.mjs');
 const { recordSpend, daySpend, dayOf, costOf, claudeSince, cacheOf, dayCache, windowSpend } = await import('../src/agent/spend.mjs');
 const { usagePanel, usageChip, sourceWords, textOf, widthOf, LABEL_W, cacheWords } = await import('../src/app/usage-bar.mjs');
@@ -18,11 +18,11 @@ const { streamChat } = await import('../src/agent/client.mjs');
 const { setEndpoint, dropEndpoint, GENERIC_REMOTE, CLAUDE_HOST } = await import('../../models/index.mjs');
 const { matchCommands } = await import('../src/app/commands.mjs');
 
-// Each test in a home of its own (spend.mjs and claude-usage.mjs read AGENTIC_HOME at each use).
-const base = process.env.AGENTIC_HOME;
+// Each test in a home of its own (spend.mjs and claude-usage.mjs read HEARTH_CODE_HOME at each use).
+const base = process.env.HEARTH_CODE_HOME;
 let n = 0;
-const freshHome = () => { const h = join(base, `usage-${++n}`); mkdirSync(h, { recursive: true }); process.env.AGENTIC_HOME = h; return h; };
-afterEach(() => { process.env.AGENTIC_HOME = base; });
+const freshHome = () => { const h = join(base, `usage-${++n}`); mkdirSync(h, { recursive: true }); process.env.HEARTH_CODE_HOME = h; return h; };
+afterEach(() => { process.env.HEARTH_CODE_HOME = base; });
 
 const OPUS = 'claude-opus-5-5';
 const NOW = new Date(2026, 9, 8, 17, 30).getTime(); // 8 Oct 2026, 5:30 PM on this Mac
@@ -345,7 +345,7 @@ test('Anthropic’s bill: every page of the month added up, once a minute over e
   freshHome();
   const ADMIN = 'stand-in-admin-key-for-the-test';
   const fake = await startFakeAnthropic([], { bill: { adminKey: ADMIN, cents: ['1000', '2050.5', null, '4999.5', '4000'] } });
-  process.env.AGENTIC_ADMIN_URL = fake.url;
+  process.env.HEARTH_CODE_ADMIN_URL = fake.url;
   try {
     const now = Date.now();
     const bill = await fetchBill({ key: ADMIN, now });
@@ -366,7 +366,7 @@ test('Anthropic’s bill: every page of the month added up, once a minute over e
     expect(refused).toMatchObject({ usd: 120.5, error: { status: 401 } });
     expect(readBill().error.message).toMatch(/Admin API/);
     expect(usageNow({ model: OPUS, now: now + 121_000, admin: true }).source.error).toMatchObject({ status: 401 });
-  } finally { delete process.env.AGENTIC_ADMIN_URL; await fake.close(); }
+  } finally { delete process.env.HEARTH_CODE_ADMIN_URL; await fake.close(); }
 });
 
 // 19 Nov 2026, the owner: "i just changed the api key but my $ amount stayed the same".

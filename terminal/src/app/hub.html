@@ -263,7 +263,7 @@ a.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     frame.classList.add('off'); list.classList.add('on'); now.textContent = ''; own.style.display = 'none'; subAsk = null;
     const q = new URL(location.href); q.searchParams.delete('page'); q.searchParams.delete('sub'); history.replaceState(null, '', q);
     if (!docs) { list.innerHTML = '<p class="note">Reading the DOCS folder…</p>'; return; }
-    if (docs.missing) { list.innerHTML = `<p class="note">The DOCS folder was not found. hearth code looks for <code>${esc(docs.dir || 'docs')}</code> in the repo. Set <code>AGENTIC_DOCS</code> to point somewhere else.</p>`; return; }
+    if (docs.missing) { list.innerHTML = `<p class="note">The DOCS folder was not found. hearth code looks for <code>${esc(docs.dir || 'docs')}</code> in the repo. Set <code>HEARTH_CODE_DOCS</code> to point somewhere else.</p>`; return; }
     // Each page a real link (Tab reaches it, ⌘-click opens it in a tab of its own); names and titles escaped.
     const row = (p, kind) => `<a class="row" href="?${esc(new URLSearchParams({ tab: 'docs', page: p.file }))}" data-file="${esc(p.file)}"><span><span class="t">${esc(p.title || p.name)}</span>${p.title ? `<span class="f">${esc(p.name)}</span>` : ''}</span><span class="k">${esc(kind || p.kind)}</span><span class="m">${esc(p.saved)} · ${kb(p.size)}</span></a>`;
     const pinned = [docs.pinned.harness, docs.pinned.structure].filter(Boolean);

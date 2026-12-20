@@ -58,13 +58,13 @@ test('a long end line wraps under itself, not back at the window\'s edge (7 Oct 
 });
 
 test('paths and commands as short as they read the same: from the project inside it, from ~ elsewhere; a cd into the project left off', () => {
-  const home = homedir(), proj = `${home}/Desktop/agentic-coder`;
+  const home = homedir(), proj = `${home}/Desktop/hearth-code`;
   expect(shortPath(`${proj}/docs/map/MAP.md`, proj)).toBe('docs/map/MAP.md');
-  expect(shortPath(`${proj}/docs/map/MAP.md`, home)).toBe('~/Desktop/agentic-coder/docs/map/MAP.md'); // working in the home folder: from ~
+  expect(shortPath(`${proj}/docs/map/MAP.md`, home)).toBe('~/Desktop/hearth-code/docs/map/MAP.md'); // working in the home folder: from ~
   expect(shortPath('/etc/hosts', proj)).toBe('/etc/hosts');
   expect(shortPath('export.mjs', proj)).toBe('export.mjs');
   expect(shortCommand(`cd ${proj} && git log -3`, proj)).toBe('git log -3');
-  expect(shortCommand(`cd ${proj} && git log -3`, home)).toBe('cd ~/Desktop/agentic-coder && git log -3'); // elsewhere the cd says where, shorter
+  expect(shortCommand(`cd ${proj} && git log -3`, home)).toBe('cd ~/Desktop/hearth-code && git log -3'); // elsewhere the cd says where, shorter
   expect(shortCommand(`ls -d ${home}/Desktop/x ${home}/.local/bin`, '/tmp')).toBe('ls -d ~/Desktop/x ~/.local/bin');
   const read = renderToString(h(ToolNode, { it: { type: 'tool', rail: true, label: 'Read', arg: `${proj}/docs/map/MAP.md`, view: { kind: 'read', lines: 8, total: 8 } }, cwd: proj }), { columns: 100 });
   expect(read).toContain('docs/map/MAP.md');

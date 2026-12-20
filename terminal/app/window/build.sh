@@ -4,7 +4,7 @@
 # the first build takes a few minutes, later ones under one. `bun run window` runs this.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
-home="${AGENTIC_HOME:-$HOME/.agentic-coder}"
+home="${HEARTH_CODE_HOME:-$HOME/.hearth-code}"
 target="$home/build/window-target"
 cargo="$(command -v cargo || echo "$HOME/.cargo/bin/cargo")"
 if [ ! -x "$cargo" ]; then
@@ -13,19 +13,19 @@ if [ ! -x "$cargo" ]; then
 fi
 cd "$here"
 # --locked: the crates Cargo.lock names, never newer ones picked at build time (18 Nov 2026, the audit).
-CARGO_TARGET_DIR="$target" "$cargo" build --release --locked -j "${AGENTIC_WINDOW_JOBS:-4}"
+CARGO_TARGET_DIR="$target" "$cargo" build --release --locked -j "${HEARTH_CODE_WINDOW_JOBS:-4}"
 app="$home/app/hearth code Window.app"
 new="$app.new"
 rm -rf "$new"
 mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources"
-cp "$target/release/agentic-coder-window" "$new/Contents/MacOS/agentic-coder-window"
+cp "$target/release/hearth-code-window" "$new/Contents/MacOS/hearth-code-window"
 cp "$here/icons/icon.icns" "$new/Contents/Resources/icon.icns"
 cat > "$new/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleExecutable</key><string>agentic-coder-window</string>
-  <key>CFBundleIdentifier</key><string>dev.agentic-coder.window</string>
+  <key>CFBundleExecutable</key><string>hearth-code-window</string>
+  <key>CFBundleIdentifier</key><string>dev.hearth-code.window</string>
   <key>CFBundleName</key><string>hearth code</string>
   <key>CFBundleDisplayName</key><string>hearth code</string>
   <key>CFBundleIconFile</key><string>icon.icns</string>
@@ -35,13 +35,18 @@ cat > "$new/Contents/Info.plist" <<'PLIST'
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
-# A window whose main.rs reads its page's address from AGENTIC_WINDOW_URL says so here, and the window server then
+# A window whose main.rs reads its page's address from HEARTH_CODE_WINDOW_URL says so here, and the window server then
 # passes the address (with its key) that way instead of on the command line, which ps shows to every account
 # (terminal/src/window/server.mjs urlFromEnv). An older main.rs still takes --url.
-if grep -q AGENTIC_WINDOW_URL "$here/src/main.rs"; then
-  /usr/libexec/PlistBuddy -c 'Add :AgenticURLFromEnv bool true' "$new/Contents/Info.plist" >/dev/null
+if grep -q HEARTH_CODE_WINDOW_URL "$here/src/main.rs"; then
+  /usr/libexec/PlistBuddy -c 'Add :HearthCodeURLFromEnv bool true' "$new/Contents/Info.plist" >/dev/null
 fi
 codesign --force --deep --sign - "$new" >/dev/null 2>&1 || true
 rm -rf "$app"
 mv "$new" "$app"
+# Its name until 20 Dec 2026 (the app was Agentic Coder): a copy left under it goes, and the window's own saved choices
+# (its page's storage, kept by macOS under the app's id, dev.agentic-coder.window until then) are carried over once.
+rm -rf "$home/app/Agentic Coder Window.app" "$home/app/Agentic Coder Window.app.tree"
+wk="$HOME/Library/WebKit"
+if [ -d "$wk/dev.agentic-coder.window" ] && [ ! -e "$wk/dev.hearth-code.window" ]; then cp -R "$wk/dev.agentic-coder.window" "$wk/dev.hearth-code.window" || true; fi
 echo "built: $app"

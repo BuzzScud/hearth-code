@@ -7,6 +7,7 @@
 //   --fast      without the two slow checks (the model files, the unit tests)
 //   --no-tests  without the unit tests only
 //   --offline   without the checks that need the network (GitHub, npm)
+import { stateHome } from '../../registry.mjs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, readFileSync, readdirSync, statSync, lstatSync, mkdtempSync, mkdirSync, cpSync, copyFileSync, rmSync, symlinkSync } from 'node:fs';
@@ -396,7 +397,7 @@ async function packages({ offline }) {
   // list's fingerprints by npm) compared with what is installed, file by file.
   const audit = await run('npm', ['audit', '--json'], { timeout: 60_000 });
   try { const n = JSON.parse(audit.out).metadata?.vulnerabilities?.total; if (n) bad.push(`${n} known problem${n > 1 ? 's' : ''} in the packages (npm audit)`); else if (n == null) notes.push('npm could not be asked for known problems'); } catch { notes.push('npm could not be asked for known problems'); }
-  const tmp = mkdtempSync(join(tmpdir(), 'agentic-check-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'hearth-code-check-'));
   try {
     copyFileSync(join(root, 'package.json'), join(tmp, 'package.json'));
     copyFileSync(lockFile, join(tmp, 'package-lock.json'));
@@ -490,37 +491,37 @@ async function modelFiles({ fast }) {
 }
 
 // Main, always (18 Oct 2026): the launcher builds the app and installs itself from a clean copy of GitHub's main
-// only (terminal/app/agentic-coder-launcher.sh), and writes the commit beside the app (agentic-coder.commit).
+// only (terminal/app/hearth-code-launcher.sh), and writes the commit beside the app (hearth-code.commit).
 // So the app is right when that commit is GitHub's main (or main has none of the app's code since: isAppCode,
 // the launcher's own list) and the launcher is that commit's. A build of a clean copy of it is compared byte for
 // byte too, but a difference there is only worth a look (18 Nov 2026, the audit: the same commit built here again
 // differs from the launcher's build, so the line was always wrong): the commit stamp is what says which main it is.
 async function installedApp() {
-  const home = process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder');
-  const app = join(home, 'app', 'agentic-coder'), launcher = join(homedir(), '.local', 'bin', 'coding');
+  const home = process.env.HEARTH_CODE_HOME ?? stateHome();
+  const app = join(home, 'app', 'hearth-code'), launcher = join(homedir(), '.local', 'bin', 'coding');
   if (!existsSync(app) || !existsSync(launcher)) return look('coding is not installed on this Mac (bun run install-cli)');
   const bad = [], notes = [];
   for (const f of [app, launcher]) if (statSync(f).mode & 0o022) bad.push(`${tilde(f)} can be changed by other accounts on this Mac (chmod 755 "${tilde(f)}")`);
   const have = readFileSync(launcher, 'utf8');
   // An installed launcher from before 3 Oct 2026 also read the app's old name (until bun run install-cli).
-  const repo = /^REPO="\$\{AGENTIC_REPO:-\$\{BONSAI_REPO:-(.*)\}\}"$/m.exec(have)?.[1] ?? /^REPO="\$\{AGENTIC_REPO:-([^$]*)\}"$/m.exec(have)?.[1];
+  const repo = /^REPO="\$\{HEARTH_CODE_REPO:-\$\{BONSAI_REPO:-(.*)\}\}"$/m.exec(have)?.[1] ?? /^REPO="\$\{HEARTH_CODE_REPO:-([^$]*)\}"$/m.exec(have)?.[1];
   if (!repo) bad.push(`${tilde(launcher)} is not hearth code's launcher`);
   else if (resolve(repo) !== resolve(root)) notes.push(`the installed app is built from another folder's git: ${tilde(repo)}`);
-  const commit = (() => { try { return readFileSync(`${app}.commit`, 'utf8').trim(); } catch { return ''; } })() || (/^[0-9a-f]{40}$/.test(process.env.AGENTIC_BUILT_COMMIT ?? '') ? process.env.AGENTIC_BUILT_COMMIT : '');
+  const commit = (() => { try { return readFileSync(`${app}.commit`, 'utf8').trim(); } catch { return ''; } })() || (/^[0-9a-f]{40}$/.test(process.env.HEARTH_CODE_BUILT_COMMIT ?? '') ? process.env.HEARTH_CODE_BUILT_COMMIT : '');
   const main = lines((await git('rev-parse', '-q', '--verify', 'refs/remotes/origin/main^{commit}')).out)[0] ?? lines((await git('rev-parse', '-q', '--verify', 'refs/heads/main^{commit}')).out)[0];
   if (!commit) notes.push('the app was built from a folder by a launcher from before 18 Oct 2026; the next coding builds GitHub\'s main');
   else if ((await git('cat-file', '-e', `${commit}^{commit}`)).code !== 0) notes.push(`the app's commit (${commit.slice(0, 7)}) is not in this repo, so it could not be compared`);
   else {
     const short = commit.slice(0, 7);
-    const theirs = (await git('show', `${commit}:terminal/app/agentic-coder-launcher.sh`)).out;
+    const theirs = (await git('show', `${commit}:terminal/app/hearth-code-launcher.sh`)).out;
     if (repo && theirs && have !== theirs.replace('__REPO__', repo)) notes.push(`the launcher is not main's (${short}); the next coding puts main's in its place`);
     const moved = main && main !== commit ? lines((await git('diff', '--name-only', commit, main, '--')).out).filter(isAppCode) : [];
     if (moved.length) notes.push(`the app is main as it was at ${short}, older than GitHub's main (${moved[0]}); it rebuilds itself at the next start`);
     else {
       // The output's name is written into the file, so the fresh build gets the
       // same name; then the two files must be the same, byte for byte.
-      const name = /\/\$bunfs\/root\/((?:agentic-coder|bonsai)[A-Za-z0-9._-]*)/.exec(readFileSync(app).toString('latin1'))?.[1] ?? 'agentic-coder';
-      const tmp = mkdtempSync(join(tmpdir(), 'agentic-check-'));
+      const name = /\/\$bunfs\/root\/((?:hearth-code|agentic-coder|bonsai)[A-Za-z0-9._-]*)/.exec(readFileSync(app).toString('latin1'))?.[1] ?? 'hearth-code';
+      const tmp = mkdtempSync(join(tmpdir(), 'hearth-code-check-'));
       try {
         const bun = existsSync(join(homedir(), '.bun', 'bin', 'bun')) ? join(homedir(), '.bun', 'bin', 'bun') : 'bun';
         const src = join(tmp, 'main');
@@ -639,7 +640,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const flags = new Set(process.argv.slice(2));
   const fast = flags.has('--fast');
   const r = await check({ fast, tests: !flags.has('--no-tests'), offline: flags.has('--offline') });
-  if (!process.env.CI && !process.env.AGENTIC_NO_RECORD) {
+  if (!process.env.CI && !process.env.HEARTH_CODE_NO_RECORD) {
     recordTest({ kind: 'check', name: `Repo check${fast ? ' (fast)' : ''}`, code: codeLabel(root), passed: r.done - r.wrong, total: r.done, secs: r.secs, result: r.wrong ? 'fail' : 'pass',
       note: [...r.results.filter((x) => x.mark === 'wrong').map((x) => `wrong: ${x.name}`), ...r.results.filter((x) => x.mark === 'look').map((x) => `to look at: ${x.name}`)].join(' · '), raw: '' });
   }

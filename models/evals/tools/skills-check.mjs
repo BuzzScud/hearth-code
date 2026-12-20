@@ -1,7 +1,7 @@
 // The skills check (▶ Run a test → Skills check, `/test skills`): does a skill from
 // SKILLS.md help the real model, on this Mac? The example skill "Write a test" (the one
 // terminal/rules/SKILLS.md ships switched off) is turned on in a throwaway rules folder
-// (AGENTIC_RULES_DIR) and three test-writing tasks each run twice through
+// (HEARTH_CODE_RULES_DIR) and three test-writing tasks each run twice through
 // `coding -p --yes`: without skills (the app's own path, as today) and with it (the app
 // picks it by its words; the steps go with the request, step by step). A seventh run asks
 // without the skill's words, so only the skills list can lead the model to it.
@@ -83,7 +83,7 @@ async function run() {
   mkdirSync(out, { recursive: true });
 
   // A throwaway home (Who decides: App, the default), two rules folders and a small project.
-  const tmp = mkdtempSync(join(tmpdir(), 'agentic-skills-check-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'hearth-code-skills-check-'));
   const home = join(tmp, 'home');
   mkdirSync(home, { recursive: true });
   symlinkSync(join(HOME, 'engine'), join(home, 'engine'));
@@ -110,14 +110,14 @@ async function run() {
   spawnSync('git', ['init', '-q'], { cwd: base });
   spawnSync('git', ['-c', 'user.name=check', '-c', 'user.email=check@example.invalid', 'add', '.'], { cwd: base });
   spawnSync('git', ['-c', 'user.name=check', '-c', 'user.email=check@example.invalid', 'commit', '-qm', 'start'], { cwd: base });
-  const quiet = { AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1', AGENTIC_HELPERS: 'off', AGENTIC_NO_OPEN: '1', AGENTIC_HOME: home };
+  const quiet = { HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1', HEARTH_CODE_HELPERS: 'off', HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_HOME: home };
 
       const testCount = (dir) => readdirSync(join(dir, 'test')).filter((f) => f.endsWith('.mjs') && f !== 'shipping.test.mjs').reduce((n, f) => n + (readFileSync(join(dir, 'test', f), 'utf8').match(/\btest\s*\(/g) ?? []).length, 0);
   const testsText = (dir) => readdirSync(join(dir, 'test')).filter((f) => f.endsWith('.mjs') && f !== 'shipping.test.mjs').map((f) => readFileSync(join(dir, 'test', f), 'utf8')).join('\n');
   function codingP(cwd, prompt, rulesDir, ms = 480_000) {
     return new Promise((ok) => {
       const t = Date.now();
-      const p = spawn(BUN, [CLI, '-p', prompt, '--yes'], { cwd, env: { ...process.env, ...quiet, AGENTIC_RULES_DIR: rulesDir }, stdio: ['ignore', 'pipe', 'pipe'] });
+      const p = spawn(BUN, [CLI, '-p', prompt, '--yes'], { cwd, env: { ...process.env, ...quiet, HEARTH_CODE_RULES_DIR: rulesDir }, stdio: ['ignore', 'pipe', 'pipe'] });
       let o = '', e = '';
       p.stdout.on('data', (d) => { o += d; });
       p.stderr.on('data', (d) => { e += d; });

@@ -1,15 +1,15 @@
 // The Computer tool (tools/computer.mjs): the app brought to the front, its window's picture, the model's
 // coordinates turned into points on screen, each action's event, the keys it knows, and what the model is
-// told when it cannot act. AGENTIC_SCREEN_FAKE stands in for the Mac: input.log gets the events instead of
+// told when it cannot act. HEARTH_CODE_SCREEN_FAKE stands in for the Mac: input.log gets the events instead of
 // the screen. Its questions are in permissions.test.mjs.
 import { test, expect } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-computer-home-'));
-const fake = mkdtempSync(join(tmpdir(), 'agentic-computer-'));
-process.env.AGENTIC_SCREEN_FAKE = fake;
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-computer-home-'));
+const fake = mkdtempSync(join(tmpdir(), 'hearth-code-computer-'));
+process.env.HEARTH_CODE_SCREEN_FAKE = fake;
 const media = await import('../src/tools/media.mjs');
 const computer = await import('../src/tools/computer.mjs');
 const { execute, toolDefs, display } = await import('../src/agent/tools.mjs');
@@ -179,7 +179,7 @@ test('a step keeps the picture it came back with: on disk a week, its path in th
   windows();
   const r = await computer.computerTool({ app: 'TextEdit', action: 'screenshot' });
   expect(existsSync(r.pic)).toBe(true);
-  expect(r.pic.startsWith(join(process.env.AGENTIC_HOME, 'shots'))).toBe(true);
+  expect(r.pic.startsWith(join(process.env.HEARTH_CODE_HOME, 'shots'))).toBe(true);
   const { stepView } = await import('../src/window/view.mjs');
   const step = stepView({ type: 'tool', label: 'Computer', arg: 'TextEdit · screenshot', view: { kind: 'computer', verb: 'Looked at', what: 'TextEdit', detail: '"notes.txt" · 1000×800 picture after', pic: r.pic } });
   expect([step.k, step.verb, step.what, step.pic]).toEqual(['computer', 'Looked at', 'TextEdit', r.pic]);

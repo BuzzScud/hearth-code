@@ -209,12 +209,12 @@ export function thumbRows(t) {
 }
 
 // The attachments full size in Quick Look (macOS's space-bar preview; with several, ← → go through
-// them). It runs on its own, so the window goes on. AGENTIC_TEST_QUICKLOOK names a file the tests
-// read instead; AGENTIC_NO_OPEN (the tests' windows) opens nothing.
+// them). It runs on its own, so the window goes on. HEARTH_CODE_TEST_QUICKLOOK names a file the tests
+// read instead; HEARTH_CODE_NO_OPEN (the tests' windows) opens nothing.
 export function quickLook(files) {
   if (!files.length) return false;
-  if (process.env.AGENTIC_TEST_QUICKLOOK) { try { appendFileSync(process.env.AGENTIC_TEST_QUICKLOOK, `${files.join('\n')}\n`); return true; } catch { return false; } }
-  if (process.env.AGENTIC_NO_OPEN) return true;
+  if (process.env.HEARTH_CODE_TEST_QUICKLOOK) { try { appendFileSync(process.env.HEARTH_CODE_TEST_QUICKLOOK, `${files.join('\n')}\n`); return true; } catch { return false; } }
+  if (process.env.HEARTH_CODE_NO_OPEN) return true;
   try {
     const p = spawn('/usr/bin/qlmanage', ['-p', ...files], { detached: true, stdio: 'ignore' });
     p.on('error', () => {});

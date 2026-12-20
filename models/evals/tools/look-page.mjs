@@ -20,11 +20,11 @@ export function lookPage({ summary: s, rows, prev = null, raw = [] }) {
       { k: 'Sent back to look further', v: String(v.on.backs), sub: 'answers that came before the 30 s minimum', dir: 'fewer is fewer early answers' },
     ],
     how: [
-      `The model: ${s.name} at Effort High (thinking on), through <b>coding -p --yes</b> (no memory), in a throwaway home whose engine and model files are links to the ones in ~/.agentic-coder. A first request loads the model and is not counted.`,
+      `The model: ${s.name} at Effort High (thinking on), through <b>coding -p --yes</b> (no memory), in a throwaway home whose engine and model files are links to the ones in ~/.hearth-code. A first request loads the model and is not counted.`,
       'Look first: the /effort row, off for one run of each question and auto for the other (30 s on High). With it on, the question goes with a note to look around first, and an answer before 30 s with nothing changed is sent back with what it has looked at, at most 3 times.',
       'The questions: four about a small shop whose answers need more than one file (the tax rate and free shipping are set in config.mjs, the rounding in money.mjs). An answer is right when it has every fact asked for: 0.0825 in config.mjs; 50 and 5.99; total, withTax and shippingFor; roundCents, to cents.',
       'The rule, written before the first run: with Look first at least as many right, and at most 60 s more a question on average (the owner’s “up to a minute”).',
-      `Nothing in ~/.agentic-coder was written but this run’s line in the test record. The Mac’s load at the end: ${s.load}. Code: ${s.code}.`,
+      `Nothing in ~/.hearth-code was written but this run’s line in the test record. The Mac’s load at the end: ${s.load}. Code: ${s.code}.`,
     ],
   });
 }

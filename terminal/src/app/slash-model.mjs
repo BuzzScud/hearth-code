@@ -1,5 +1,6 @@
 // The slash commands of the model: /start, /stop, /autostart, /model, /tune, /profiles, /subagents, /usage, /stats, /doctor (app-slash.mjs sends each its own).
 // Moved word for word out of runSlashFn's switch: the same cases, in the same order.
+import { stateHome } from '../old-names.mjs';
 import { remoteLabel } from '../../../models/index.mjs';
 import { kindWord } from './remote-form.mjs';
 import { showLimit } from './limits.mjs';
@@ -31,7 +32,7 @@ export function useLocalModel(self, word) {
 
 // /model <name> get: the menu's Get (16 Dec 2026, the owner's pick "Dimmed, with a Get button"). It runs
 // `hearth setup --model <id>` behind the conversation (a download of gigabytes outlasts a typed !command's 2 minutes),
-// its output in ~/.agentic-coder/logs/setup-<id>.log, and says when it is done. The menu's row says "getting…" while it
+// its output in ~/.hearth-code/logs/setup-<id>.log, and says when it is done. The menu's row says "getting…" while it
 // runs (model-menu.mjs GETTING). It stops with the app, as every program the app starts does.
 export function getLocalModel(self, word, { run = spawn, command = selfCommand(), here = existsSync } = {}) {
   const picked = localByWord(word);
@@ -39,7 +40,7 @@ export function getLocalModel(self, word, { run = spawn, command = selfCommand()
   if (GETTING.has(picked.id)) { self.push({ type: 'note', text: `${picked.name} is still being set up: its log is ${GETTING.get(picked.id).replace(homedir(), '~')}.`, tone: 'dim' }); return true; }
   const ready = here(modelPath(picked)) && (!picked.engine || here(serverBinOf(picked)));
   if (ready) { self.push({ type: 'note', text: `${picked.name} is already on this Mac: pick it to use it.`, tone: 'dim' }); return true; }
-  const logs = join(process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder'), 'logs');
+  const logs = join(process.env.HEARTH_CODE_HOME ?? stateHome(), 'logs');
   mkdirSync(logs, { recursive: true });
   const log = join(logs, `setup-${picked.id}.log`), out = openSync(log, 'w');
   let child;

@@ -9,7 +9,7 @@ import { startWeightsServer, listDocs, findDocsDir, HUB_PORT } from '../src/app/
 import { findPrivateDir } from '../src/app/docs-dir.mjs';
 
 function standIn() {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-weights-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-weights-'));
   const path = join(dir, 'stand-in.gguf');
   const bytes = new Uint8Array(1000); for (let i = 0; i < bytes.length; i++) bytes[i] = i & 255;
   writeFileSync(path, bytes);
@@ -119,22 +119,22 @@ test('the hub keeps its usual address when it is free, and a second hub on the s
   } finally { a.stop(); b.stop(); }
 });
 
-test('a test never takes the real hub\'s port 8757; a normal start does, and AGENTIC_HUB_PORT=0 means any free port', () => {
+test('a test never takes the real hub\'s port 8757; a normal start does, and HEARTH_CODE_HUB_PORT=0 means any free port', () => {
   expect(HUB_PORT).toBe(0); // test-env.mjs, before every test file
   const s = startWeightsServer({ path: null, docsDir: null });
   try { expect(s.port).not.toBe(8757); } finally { s.stop(); }
   const portWith = (v) => {
-    const env = { ...process.env }; delete env.AGENTIC_HUB_PORT; if (v !== undefined) env.AGENTIC_HUB_PORT = v;
+    const env = { ...process.env }; delete env.HEARTH_CODE_HUB_PORT; if (v !== undefined) env.HEARTH_CODE_HUB_PORT = v;
     const r = Bun.spawnSync([process.execPath, '-e', `const { HUB_PORT } = await import(${JSON.stringify(join(import.meta.dir, '..', 'src', 'app', 'weights.mjs'))}); console.log(HUB_PORT);`], { env });
     return Number(r.stdout.toString().trim());
   };
   expect([portWith(undefined), portWith('0'), portWith('9001'), portWith('nope'), portWith('')]).toEqual([8757, 0, 9001, 8757, 8757]);
 });
 
-// The editing endpoints write a manifest and a copy under AGENTIC_HOME, so
+// The editing endpoints write a manifest and a copy under HEARTH_CODE_HOME, so
 // they run in their own process with their own temp home (as warmup.test does).
 test('edits: save builds the copy + manifest and tells the app; a bad edit changes nothing; revert removes both', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-edits-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-edits-'));
   const script = `
     import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
     import { join } from 'node:path';
@@ -162,7 +162,7 @@ test('edits: save builds the copy + manifest and tells the app; a bad edit chang
     s.stop();
     console.log(JSON.stringify(out));
   `;
-  const r = require('node:child_process').spawnSync('bun', ['-e', script], { env: { ...process.env, AGENTIC_HOME: home }, encoding: 'utf8', timeout: 30000 });
+  const r = require('node:child_process').spawnSync('bun', ['-e', script], { env: { ...process.env, HEARTH_CODE_HOME: home }, encoding: 'utf8', timeout: 30000 });
   const out = JSON.parse(r.stdout.trim().split('\n').pop() || (() => { throw new Error(r.stderr); })());
   expect(out.empty).toEqual({ saved: null, all: {} });
   expect(out.saveStatus).toBe(200);
@@ -181,8 +181,8 @@ test('edits: save builds the copy + manifest and tells the app; a bad edit chang
 
 test('the test record: the page is built in (the Arena shows it), and /tests.json is the record read live, newest first', async () => {
   const { dir, path } = standIn();
-  const was = process.env.AGENTIC_TEST_RECORD;
-  process.env.AGENTIC_TEST_RECORD = join(dir, 'tests', 'record.jsonl');
+  const was = process.env.HEARTH_CODE_TEST_RECORD;
+  process.env.HEARTH_CODE_TEST_RECORD = join(dir, 'tests', 'record.jsonl');
   const s = startWeightsServer({ path, docsDir: null, port: 0 });
   try {
     const page = await fetch(s.url + 'tests'); expect(page.headers.get('content-type')).toContain('text/html');
@@ -195,11 +195,11 @@ test('the test record: the page is built in (the Arena shows it), and /tests.jso
     expect(d.rows.map((r) => [r.kind, r.result, r.passed, r.total])).toEqual([['bug', 'fail', 0, 1], ['tasks', 'pass', 28, 28]]);
     expect(d.rows[0].page).toBe('tests/a page.html');
     expect(d.kinds.tasks[0]).toBe('Practice tasks');
-  } finally { s.stop(); if (was == null) delete process.env.AGENTIC_TEST_RECORD; else process.env.AGENTIC_TEST_RECORD = was; }
+  } finally { s.stop(); if (was == null) delete process.env.HEARTH_CODE_TEST_RECORD; else process.env.HEARTH_CODE_TEST_RECORD = was; }
 });
 
 test('the Arena tab: /arena starts the runner when it is not up and sends the tab to its page with the hub\'s address; ?new=1 opens its New test window; the hub lists the tab', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-battle-hub-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-battle-hub-'));
   const port = 21000 + Math.floor(Math.random() * 20000);
   const script = `
     const { startWeightsServer } = await import(${JSON.stringify(join(import.meta.dir, '..', 'src', 'app', 'weights.mjs'))});
@@ -215,7 +215,7 @@ test('the Arena tab: /arena starts the runner when it is not up and sends the ta
     s.stop();
     console.log(JSON.stringify(out));
   `;
-  const env = { ...process.env, AGENTIC_HOME: home, AGENTIC_BATTLE_PORT: String(port), AGENTIC_BATTLE_FAKE: '1', AGENTIC_NO_OPEN: '1' };
+  const env = { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_BATTLE_PORT: String(port), HEARTH_CODE_BATTLE_FAKE: '1', HEARTH_CODE_NO_OPEN: '1' };
   const r = require('node:child_process').spawnSync('bun', ['-e', script], { env, encoding: 'utf8', timeout: 30000 });
   const pid = Number(require('node:fs').readFileSync(join(home, 'battle', 'runner.pid'), 'utf8'));
   try { process.kill(pid, 'SIGTERM'); } catch {}
@@ -230,11 +230,11 @@ test('the Arena tab: /arena starts the runner when it is not up and sends the ta
 });
 
 test('the DOCS folder is the repo\'s docs/, from a worktree the main folder\'s, and the design cards are in its private/', () => {
-  const was = { docs: process.env.AGENTIC_DOCS, repo: process.env.AGENTIC_REPO };
+  const was = { docs: process.env.HEARTH_CODE_DOCS, repo: process.env.HEARTH_CODE_REPO };
   try {
-    delete process.env.AGENTIC_DOCS;
-    const repo = mkdtempSync(join(tmpdir(), 'agentic-docsdir-'));
-    process.env.AGENTIC_REPO = repo;
+    delete process.env.HEARTH_CODE_DOCS;
+    const repo = mkdtempSync(join(tmpdir(), 'hearth-code-docsdir-'));
+    process.env.HEARTH_CODE_REPO = repo;
     mkdirSync(join(repo, 'cli docs')); // the old name is not looked for any more
     expect(findDocsDir()).not.toBe(join(repo, 'cli docs'));
     mkdirSync(join(repo, 'docs'));
@@ -244,16 +244,16 @@ test('the DOCS folder is the repo\'s docs/, from a worktree the main folder\'s, 
     expect(findPrivateDir()).toBe(join(repo, 'docs', 'private'));
     // a worktree of it: its .git is a file naming <main>/.git/worktrees/<name>
     mkdirSync(join(repo, '.git', 'worktrees', 'w'), { recursive: true });
-    const tree = mkdtempSync(join(tmpdir(), 'agentic-docsdir-tree-'));
+    const tree = mkdtempSync(join(tmpdir(), 'hearth-code-docsdir-tree-'));
     mkdirSync(join(tree, 'docs'));
     writeFileSync(join(tree, '.git'), `gitdir: ${join(repo, '.git', 'worktrees', 'w')}\n`);
-    process.env.AGENTIC_REPO = tree;
+    process.env.HEARTH_CODE_REPO = tree;
     expect(findDocsDir()).toBe(join(repo, 'docs'));
-  } finally { for (const [k, v] of [['AGENTIC_DOCS', was.docs], ['AGENTIC_REPO', was.repo]]) { if (v == null) delete process.env[k]; else process.env[k] = v; } }
+  } finally { for (const [k, v] of [['HEARTH_CODE_DOCS', was.docs], ['HEARTH_CODE_REPO', was.repo]]) { if (v == null) delete process.env[k]; else process.env[k] = v; } }
 });
 
 test('the /docs pages: the index and the tools are no pages, private/ keeps its memory to itself, and a page moved to older versions still opens from its old link', async () => {
-  const docs = mkdtempSync(join(tmpdir(), 'agentic-docs-served-'));
+  const docs = mkdtempSync(join(tmpdir(), 'hearth-code-docs-served-'));
   const put = (f, text) => { mkdirSync(join(docs, f, '..'), { recursive: true }); writeFileSync(join(docs, f), text); };
   put('README.md', '# index'); put('tools/sync-docs.mjs', '// tool'); put('tests/new-run.html', '<title>New run</title>');
   put('older versions/old-run.html', '<title>Old run</title>'); put('private/memory-about-you/index.md', '# private'); put('private/mine.html', '<title>Mine</title>');
@@ -272,7 +272,7 @@ test('the /docs pages: the index and the tools are no pages, private/ keeps its 
 // Every model in /model is served under its own name, with the Harness tab's tags, and each
 // keeps its own edited copy. In its own process with its own temp home (the copies are written there).
 test('every model: /models.json lists each with its tags, /model/<id> gives that file\'s bytes, and each model has its own edited copy', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-models-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-models-'));
   const script = `
     import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
     import { join } from 'node:path';
@@ -306,7 +306,7 @@ test('every model: /models.json lists each with its tags, /model/<id> gives that
     out.told = told; s.stop();
     console.log(JSON.stringify(out));
   `;
-  const r = require('node:child_process').spawnSync('bun', ['-e', script], { env: { ...process.env, AGENTIC_HOME: home }, encoding: 'utf8', timeout: 30000 });
+  const r = require('node:child_process').spawnSync('bun', ['-e', script], { env: { ...process.env, HEARTH_CODE_HOME: home }, encoding: 'utf8', timeout: 30000 });
   const out = JSON.parse(r.stdout.trim().split('\n').pop() || (() => { throw new Error(r.stderr); })());
   const K2 = 'K2-Horizon-7B-Q5_K_M', Q = 'Qwen3.5-9B-MTP-UD-Q5_K_XL';
   // no file yet: all are listed (Qwen and K2 Horizon since Gemma and Bonsai 2 left on 9 Oct 2026, Bonsai 2.5 since 14 Dec), both "not on this Mac", and the default is the one in use

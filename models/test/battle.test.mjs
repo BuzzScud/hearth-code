@@ -8,11 +8,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // Everything here lives in a throwaway home and on a port of its own.
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-battle-test-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-battle-test-'));
 const PORT = 20000 + Math.floor(Math.random() * 20000);
-process.env.AGENTIC_HOME = HOME;
-process.env.AGENTIC_BATTLE_PORT = String(PORT);
-process.env.AGENTIC_TEST_RECORD = join(HOME, 'record.jsonl');
+process.env.HEARTH_CODE_HOME = HOME;
+process.env.HEARTH_CODE_BATTLE_PORT = String(PORT);
+process.env.HEARTH_CODE_TEST_RECORD = join(HOME, 'record.jsonl');
 const { runChecks, snapshot, whyOf, scriptsParse } = await import('../evals/battle/checks.mjs');
 const store = await import('../evals/battle/store.mjs');
 const { verify, allTests } = await import('../evals/battle/verify-tests.mjs');

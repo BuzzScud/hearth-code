@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 function inHome(body) {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-edited-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-edited-'));
   const script = `
     import { mkdirSync, writeFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
     import { join } from 'node:path';
@@ -23,7 +23,7 @@ function inHome(body) {
     ${body}
     console.log(JSON.stringify(out));
   `;
-  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, AGENTIC_HOME: home }, encoding: 'utf8', timeout: 30000 });
+  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, HEARTH_CODE_HOME: home }, encoding: 'utf8', timeout: 30000 });
   return JSON.parse(r.stdout.trim().split('\n').pop() || (() => { throw new Error(r.stderr); })());
 }
 const G = 'Qwen3.5-9B-MTP-UD-Q5_K_XL', Q = 'K2-Horizon-7B-Q5_K_M';

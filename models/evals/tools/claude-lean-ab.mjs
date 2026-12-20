@@ -1,5 +1,5 @@
 // Claude: lean vs full (the Arena → Claude: lean vs full, `/test claude-lean`): the 10 hard tasks twice on the
-// Claude API as /remote saved it, first with the app's checks (AGENTIC_LEAN=off: the app decides, every check,
+// Claude API as /remote saved it, first with the app's checks (HEARTH_CODE_LEAN=off: the app decides, every check,
 // reminder and put-back on, as every Claude run went before 7 Oct 2026), then on the lean harness, which a
 // Claude model gets by itself since then (agent/way.mjs LEAN_AUTO), each through bench/run.mjs --remote claude;
 // then one results page and one line in the test record.
@@ -25,8 +25,8 @@ import { buildPromptPage, sideTotals, flips } from './prompt-ab-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..'); // the repo this code runs from
-const home = process.env.AGENTIC_REPO ?? root; // where the results go
-const docsDir = process.env.AGENTIC_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
+const home = process.env.HEARTH_CODE_REPO ?? root; // where the results go
+const docsDir = process.env.HEARTH_CODE_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const only = opt('only', null);
@@ -46,8 +46,8 @@ const out = from ?? opt('out') ?? join(home, 'models', 'remote', 'results', `cla
 // One side's run: the hard tasks (or the tasks picked), thinking on as /remote starts a model, recorded by this script.
 const benchArgs = (side) => [join(root, 'models', 'evals', 'bench', 'run.mjs'), '--remote', 'claude', ...(name ? ['--remote-model', name] : []), '--think', 'on',
   ...(only ? ['--only', only] : ['--set', 'hard']), ...(reps > 1 ? ['--reps', String(reps)] : []), '--out', join(out, side), '--no-record'];
-const sideEnv = (side) => ({ ...process.env, AGENTIC_LEAN: side === 'old' ? 'off' : 'on' });
-if (args.includes('--dry')) { for (const s of order) console.log(`${s}: AGENTIC_LEAN=${sideEnv(s).AGENTIC_LEAN} ${[process.execPath, ...benchArgs(s)].join(' ')}`); process.exit(0); }
+const sideEnv = (side) => ({ ...process.env, HEARTH_CODE_LEAN: side === 'old' ? 'off' : 'on' });
+if (args.includes('--dry')) { for (const s of order) console.log(`${s}: HEARTH_CODE_LEAN=${sideEnv(s).HEARTH_CODE_LEAN} ${[process.execPath, ...benchArgs(s)].join(' ')}`); process.exit(0); }
 
 let stopping = false;
 let child = null;
@@ -119,7 +119,7 @@ const changed = [
 const ctx = sides.new?.ctx ?? sides.old?.ctx ?? null;
 const method = [
   `Model: ${model} on the Claude API${ctx ? `, ${Math.round(ctx / 1024)}k context` : ''}, thinking on. The ${only ? `practice tasks ${only}` : '10 hard tasks'}${reps > 1 ? `, each ${reps} times,` : ''} both ways, ${order[0] === 'old' ? 'full' : 'lean'} first, one after the other.`,
-  'Each side is <code>bench/run.mjs --remote claude --think on --no-record</code> with <code>AGENTIC_LEAN=off</code> or <code>on</code>: the same code, tasks and checks; only the harness differs.',
+  'Each side is <code>bench/run.mjs --remote claude --think on --no-record</code> with <code>HEARTH_CODE_LEAN=off</code> or <code>on</code>: the same code, tasks and checks; only the harness differs.',
   `The rule, set with the first run: lean holds when it passes at least as many tasks, takes fewer replies, and takes at least ${Math.round(FASTER * 100)}% less time in all. The cost is the cost meter's (agent/spend.mjs, the Claude API's prices).`,
   'One run of a task says little: --reps 2 or more for a firmer answer.',
   `Code: <code>${codeLabel(root)}</code>. Run ${now.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}.`,

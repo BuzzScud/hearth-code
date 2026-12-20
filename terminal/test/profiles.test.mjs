@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { profileFor, serverWord, inheritedOf, seedProfiles, readProfiles, writeProfiles, profilesSaved, PROFILES_FILE, rowsOf, groupsNow, GROUPS, stepUse, openProfiles, listRows, cannotDo, usersOf, withMain, withRoles, helpersAway, remoteOfMain, windowView } = await import('../src/app/profiles.mjs');
 const { ProfileRouter, serverKey } = await import('../src/app/profile-router.mjs');
 const { noteServed, noteSpill, readMeters, flushMeters, meterWords } = await import('../src/agent/profile-meters.mjs');
@@ -95,7 +95,7 @@ test('/profiles: ←→ on a row steps through none of its own, then each profil
 });
 
 test('the meters: each window its own file, added up over the windows; a spill counts on the profile it left', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-meters-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-meters-'));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const now = new Date('2026-10-08T14:00:00');
   noteServed('Main', { waitS: 2, tps: 50, usd: null }, { dir, pid: 11, now });
@@ -287,7 +287,7 @@ test('a call on the conversation\'s model that names no profile (a summary, the 
 // ---- the conversation, mid-task ---------------------------------------------------------------
 
 function project() {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-profiles-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-profiles-'));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   for (let i = 0; i < 3; i++) writeFileSync(join(dir, `f${i}.mjs`), `export const v${i} = ${i};\n`);
   return dir;

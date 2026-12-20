@@ -51,7 +51,7 @@ test('each row says what it comes to and what it costs, following the Context wh
 });
 
 test('the agent reads the rows: auto follows its context, a moved value is used as it is', () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-room-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-room-'));
   const a = new Agent({ url: 'http://127.0.0.1:9', model, cwd, ctx: 65536, system: 'x' });
   a.emit = () => {};
   applyLimits(a, defaultLimits(model));
@@ -63,7 +63,7 @@ test('the agent reads the rows: auto follows its context, a moved value is used 
 });
 
 test('a bigger Context reads the rules again once, before the first message, and only when the amount changed', () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-room-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-room-'));
   const long = `# Rules\n\n${Array.from({ length: 160 }, (_, i) => `Rule ${i}: keep line ${i} short and say the real thing plainly.`).join('\n')}\n\n## The last section\nEND-OF-THE-RULES`;
   writeFileSync(join(cwd, 'AGENTS.md'), long);
   expect(long.length).toBeGreaterThan(9000);
@@ -85,7 +85,7 @@ test('a bigger Context reads the rules again once, before the first message, and
 });
 
 test('a question that names a file reads it whole up to Up-front reading, else its outline and the lines that match', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-room-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-room-'));
   const lines = Array.from({ length: 300 }, (_, i) => `export const value${i} = ${i}; // ${'x'.repeat(70)}`);
   writeFileSync(join(cwd, 'big.mjs'), lines.join('\n'));
   const size = lines.join('\n').length;

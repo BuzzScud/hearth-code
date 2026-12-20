@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-rule-imports-home-'));
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-rule-imports-home-'));
 const { systemPrompt, projectNotes, notesRoom } = await import('../src/agent/prompt.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');

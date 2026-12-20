@@ -42,7 +42,7 @@ const reText = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // (Not /var/run or /var/db: DNS and time zones live there.)
 const SERVICE_DATA = ['/opt/homebrew/var', '/usr/local/var'];
 // Keys and sign-ins in the home folder that stay unreadable even in Bypass, where any folder opens (18 Nov 2026,
-// the audit: only a word check kept the door's key out of reach, and "cat ~/.agentic-coder/door.*" got past it;
+// the audit: only a word check kept the door's key out of reach, and "cat ~/.hearth-code/door.*" got past it;
 // ~/.aws/credentials was open). Checked by the sandbox itself, so no spelling of the path reaches them.
 const SECRET_FILES = ['.aws', '.netrc', '.npmrc', '.pypirc', '.docker/config.json', '.kube/config', '.gnupg', '.config/gh', '.config/gcloud',
   '.azure', '.git-credentials', 'Library/Keychains', 'Library/Application Support/com.apple.TCC'];
@@ -102,7 +102,7 @@ export function sandboxProfile(root, { home = homedir(), readOnly = [], net = fa
   const caches = CACHE_DIRS.map(inHome);
   const writable = [project, ...gitDirs(project).filter((d) => !d.startsWith(`${project}/`))];
   const paths = (list) => list.map((p) => `(subpath ${q(p)})`).join(' ');
-  const ownDirs = [...new Set([inHome('.agentic-coder'), process.env.AGENTIC_HOME].filter(Boolean).map(real))];
+  const ownDirs = [...new Set([inHome('.hearth-code'), inHome('.agentic-coder'), process.env.HEARTH_CODE_HOME].filter(Boolean).map(real))];
   const shut = (names) => ownDirs.flatMap((d) => names.map((f) => `(literal ${q(join(d, f))})`)).join(' ');
   const ownClosed = self ? shut(SELF_SHUT) : own ? shut(OWN_SHUT) : paths(ownDirs);
   // Never read, in any mode: the door's key and the secret files above.
@@ -131,7 +131,7 @@ export function sandboxProfile(root, { home = homedir(), readOnly = [], net = fa
       // The public halves of ~/.ssh's keys, and nothing else there: a commit signed with an ssh key reads its own to ask
       // the agent for it (ssh.mjs signingReady, 6 Dec 2026: every signed commit ended here at "Couldn't load public key").
       `(allow file-read-data (regex #"^${reText(inHome('.ssh'))}/[^/]+\\.pub$"))`,
-      // After the tools' allow, which takes in ~/.npmrc (an npm login token) and a door.key under an AGENTIC_HOME outside home: the
+      // After the tools' allow, which takes in ~/.npmrc (an npm login token) and a door.key under an HEARTH_CODE_HOME outside home: the
       // secrets Bypass keeps shut stay shut here too. Until 28 Nov 2026 (the tools audit) the stricter mode let a command cat
       // ~/.npmrc while Bypass refused it. npm still runs without reading it (tried).
       `(deny file-read-data ${keyFiles} ${secretFiles})`,
@@ -147,10 +147,10 @@ export function sandboxProfile(root, { home = homedir(), readOnly = [], net = fa
 }
 
 let usable = null;
-// sandbox-exec is on every Mac; AGENTIC_SANDBOX=0 turns the fence off (for a
+// sandbox-exec is on every Mac; HEARTH_CODE_SANDBOX=0 turns the fence off (for a
 // tool that needs more than it allows).
 export function sandboxAvailable() {
-  if (process.env.AGENTIC_SANDBOX === '0') return false;
+  if (process.env.HEARTH_CODE_SANDBOX === '0') return false;
   if (usable === null) usable = process.platform === 'darwin' && existsSync(SANDBOX_EXEC) && spawnSync(SANDBOX_EXEC, ['-p', '(version 1)(allow default)', '/usr/bin/true']).status === 0;
   return usable;
 }

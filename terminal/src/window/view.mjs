@@ -53,7 +53,7 @@ const rowOf = (r) => ({ id: r.id, words: short(r.text ?? r.guess, 220), said: Bo
 const taskOf = (task) => ({ label: TASKS[task]?.label ?? 'WORKING', color: hexOf(TASKS[task]?.title ?? 'ansi256(245)') });
 
 // A step whole, as the window's timeline draws it (27 Oct 2026, the owner's pick "7 · Smooth" after five rounds of
-// designs, docs/private/design rounds/agentic-coder-window-steps-v5-2026-10-27.html): what it was, on what, how it went,
+// designs, docs/private/design rounds/hearth-code-window-steps-v5-2026-10-27.html): what it was, on what, how it went,
 // when it started and how long it took, and what opens under it. Kept short: a change's first 60 lines, a command's
 // first 6 and last 18, 30 lines of a file, a thought whole. The app's own reading for the model (memory, Claude's notes,
 // design cards: type 'machine') is a step too.

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { noteEntry, writeNote, dueNotes, foldNote, notesToday, notesFolder, readNote, localDay } from '../src/agent/notes.mjs';
 
-const dirsIn = () => { const base = mkdtempSync(join(tmpdir(), 'agentic-notes-')); return { you: join(base, 'you'), project: join(base, 'project') }; };
+const dirsIn = () => { const base = mkdtempSync(join(tmpdir(), 'hearth-code-notes-')); return { you: join(base, 'you'), project: join(base, 'project') }; };
 const lesson = (o = {}) => ({ request: 'fix the legend', outcome: 'passed', files: ['legend.js'], check: { cmd: 'bun test legend', ok: true }, warnings: [], answer: 'Fixed: the legend shows again.', ...o });
 
 test('a note says when, how it ended, what was asked and said, the files and the check, and leaves a key out', () => {
@@ -50,7 +50,7 @@ test('after two weeks a day\'s notes are due, and folding moves them to folded/'
 
 // The AutoSave parts in a process of their own, with its own home and memory (read when the code loads).
 function inChild(body, { save = 'auto' } = {}) {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-notes-run-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-notes-run-'));
   const repo = join(base, 'repo');
   mkdirSync(join(repo, '.git'), { recursive: true });
   writeFileSync(join(repo, 'legend.js'), 'export const z = 0;\n');
@@ -72,7 +72,7 @@ function inChild(body, { save = 'auto' } = {}) {
     console.log(JSON.stringify(out));
     process.exit(0);
   `;
-  const r = spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, AGENTIC_HOME: join(base, 'home'), AGENTIC_MEMORY: join(base, 'about-you'), AGENTIC_MEMORY_SAVE: save }, timeout: 30_000 });
+  const r = spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_MEMORY: join(base, 'about-you'), HEARTH_CODE_MEMORY_SAVE: save }, timeout: 30_000 });
   if (r.status !== 0) throw new Error(r.stderr || r.stdout);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }

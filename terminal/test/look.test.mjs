@@ -4,8 +4,8 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
 
-// A throwaway home BEFORE the models part is first imported (it reads AGENTIC_HOME once).
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-look-home-'));
+// A throwaway home BEFORE the models part is first imported (it reads HEARTH_CODE_HOME once).
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-look-home-'));
 const { lookSecs, showLook, lookBackNote, LOOK_NOTE, LOOK_BACKS, LOOK_STEPS } = await import('../src/agent/look.mjs');
 const { LIMITS, defaultLimits, readLimits, limitNote, limitsToSave, applyLimits, panelData } = await import('../src/app/limits.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
@@ -46,7 +46,7 @@ test('/effort: the last row, auto by default, saved only when moved, its note sa
 });
 
 function project() {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-look-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-look-'));
   writeFileSync(join(cwd, 'cart.mjs'), 'export const total = (xs) => xs.reduce((a, b) => a + b, 0);\n');
   writeFileSync(join(cwd, 'package.json'), '{"type":"module"}');
   return cwd;

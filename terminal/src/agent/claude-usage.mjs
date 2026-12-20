@@ -31,7 +31,7 @@ import { daySpend, dayByOrg, dayOf, windowSpend, recordSpend, claudeSince, dayCa
 import { noted } from '../quiet.mjs';
 
 export const usageEvents = new EventEmitter();
-export const usageDir = () => join(process.env.AGENTIC_HOME ?? HOME, 'usage');
+export const usageDir = () => join(process.env.HEARTH_CODE_HOME ?? HOME, 'usage');
 const readJson = (name) => { try { return JSON.parse(readFileSync(join(usageDir(), name), 'utf8')) ?? {}; } catch { return {}; } };
 function writeJson(name, all) {
   try {
@@ -144,7 +144,7 @@ export const saveAdminKey = (key) => (key ? saveKey(key, ADMIN_KEY_ID, 'hearth c
 export const readBill = () => readJson('claude-bill.json');
 export const clearBill = () => writeJson('claude-bill.json', {});
 const BILL_EVERY_MS = 60_000;
-const adminUrl = () => process.env.AGENTIC_ADMIN_URL || 'https://api.anthropic.com';
+const adminUrl = () => process.env.HEARTH_CODE_ADMIN_URL || 'https://api.anthropic.com';
 export async function fetchBill({ key = adminKey(), now = Date.now(), force = false, fetchFn = fetch } = {}) {
   if (!key) return null;
   const old = readBill();

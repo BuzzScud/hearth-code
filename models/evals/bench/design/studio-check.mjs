@@ -40,7 +40,7 @@ let stopping = false; process.on('SIGTERM', () => { stopping = true; }); process
 export const shell = (name, body) => `<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title></head>\n<body class="min-h-screen bg-paper text-ink font-sans antialiased">\n<main class="mx-auto max-w-6xl p-4 sm:p-8">\n${body}\n</main>\n</body>\n</html>\n`;
 
 function shoot(chrome, page, out, w, h, dark = false) {
-  const prof = mkdtempSync(join(tmpdir(), 'agentic-studio-shot-'));
+  const prof = mkdtempSync(join(tmpdir(), 'hearth-code-studio-shot-'));
   try {
     spawnSync(chrome, ['--headless', '--disable-gpu', '--no-first-run', '--hide-scrollbars', `--user-data-dir=${prof}`, `--window-size=${w},${h}`, '--virtual-time-budget=2000', ...(dark ? ['--blink-settings=preferredColorScheme=0'] : []), `--screenshot=${out}`, `file://${page}`], { timeout: 30_000, stdio: 'ignore' });
   } finally { rmSync(prof, { recursive: true, force: true }); }
@@ -54,7 +54,7 @@ if (!dir || !all.length) { console.log('nothing to check: make "design studio" i
 const chrome = findChrome();
 if (!chrome) { console.log('no headless Chrome on this Mac (Chrome, or Playwright\'s own)'); process.exit(1); }
 const theme = readTheme(dir);
-const scratch = mkdtempSync(join(tmpdir(), 'agentic-studio-check-'));
+const scratch = mkdtempSync(join(tmpdir(), 'hearth-code-studio-check-'));
 if (shots) mkdirSync(shots, { recursive: true });
 
 const rows = [];

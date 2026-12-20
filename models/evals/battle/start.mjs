@@ -20,10 +20,10 @@ async function pingInfo() {
 const ping = async () => Boolean(await pingInfo());
 
 // The repo the runner is in: the launcher names it (the app itself is one built file).
-const repoDir = () => process.env.AGENTIC_REPO ?? resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const repoDir = () => process.env.HEARTH_CODE_REPO ?? resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 // Something that runs a .mjs file: node or bun, the one running now when it is one of them.
 function jsRunner() {
-  if (process.env.AGENTIC_JS) return process.env.AGENTIC_JS;
+  if (process.env.HEARTH_CODE_JS) return process.env.HEARTH_CODE_JS;
   if (/^(node|bun)$/.test(basename(process.execPath))) return process.execPath;
   for (const cmd of ['node', 'bun']) { const r = spawnSync('/usr/bin/which', [cmd], { encoding: 'utf8' }); if (r.status === 0 && r.stdout.trim()) return r.stdout.trim(); }
   const bun = join(homedir(), '.bun', 'bin', 'bun');
@@ -33,9 +33,9 @@ function jsRunner() {
 // A runner answers with its pid, and each runner writes that pid into its home's battle folder (runner.mjs): the
 // one at the address is this home's only when the two are the same. A hub on another home (a test's, a preview's)
 // never joins it, so its tests and records stay apart (18 Nov 2026, the audit); it says so instead, since the
-// address is taken. AGENTIC_BATTLE_PORT gives that home a runner of its own.
+// address is taken. HEARTH_CODE_BATTLE_PORT gives that home a runner of its own.
 const otherHome = (up) => Number(up?.pid) > 0 && Number(up.pid) !== runnerPid();
-const OTHER_HOME = () => `the Arena's address (port ${BATTLE_PORT}) is taken by the runner of another hearth code home, so this one does not join it: set AGENTIC_BATTLE_PORT to give this home its own`;
+const OTHER_HOME = () => `the Arena's address (port ${BATTLE_PORT}) is taken by the runner of another hearth code home, so this one does not join it: set HEARTH_CODE_BATTLE_PORT to give this home its own`;
 
 export async function startBattle({ env = process.env } = {}) {
   const up = await pingInfo();

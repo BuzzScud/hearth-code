@@ -129,17 +129,17 @@ export const SERVER_PROCESS = /(^|\/)(llama-server|mlx-server\.py)(\s|$)/;
 // What the server says when it ends the thinking at the budget, and the model has to act.
 export const BUDGET_MESSAGE = ' I have thought enough. Now I act on it.';
 // The MLX engine's server script: beside this file, or, inside the built app (whose own files are not on
-// disk), in the copy of GitHub's main it was built from (AGENTIC_BUILD), else the repo the launcher names
-// (AGENTIC_REPO).
+// disk), in the copy of GitHub's main it was built from (HEARTH_CODE_BUILD), else the repo the launcher names
+// (HEARTH_CODE_REPO).
 export function mlxServerScript() {
   const here = (() => { try { return fileURLToPath(new URL('./mlx/mlx-server.py', import.meta.url)); } catch { return null; } })();
   const at = (dir) => (dir ? join(dir, 'models', 'runtime', 'mlx', 'mlx-server.py') : null);
-  return [here, at(process.env.AGENTIC_BUILD), at(process.env.AGENTIC_REPO)].find((p) => p && existsSync(p)) ?? here;
+  return [here, at(process.env.HEARTH_CODE_BUILD), at(process.env.HEARTH_CODE_REPO)].find((p) => p && existsSync(p)) ?? here;
 }
 
 // Whether the model's guessing helper is used: it is on this Mac (hearth setup
-// downloads it) and not switched off with AGENTIC_HELPER=off.
-export const hasDraft = (model) => Boolean(model?.draft && process.env.AGENTIC_HELPER !== 'off' && existsSync(draftPath(model)));
+// downloads it) and not switched off with HEARTH_CODE_HELPER=off.
+export const hasDraft = (model) => Boolean(model?.draft && process.env.HEARTH_CODE_HELPER !== 'off' && existsSync(draftPath(model)));
 
 // host: where it listens ('127.0.0.1', this Mac only; `hearth serve` opens it wider, serve.mjs).
 // key: this Mac's own key for the server (local-key.mjs); `hearth serve` passes its own instead.
@@ -445,7 +445,8 @@ function programOf(cmd) {
   return { prog, path: i > 0 ? words[i] : '', script: i > 0 ? words[i].split('/').pop() : '', args: i > 0 ? words.slice(i + 1) : [] };
 }
 // hearth code itself: its command, its built app, or its cli.jsx run by bun.
-const isCoding = ({ prog, script }) => /^(coding|agentic-coder)$/.test(prog) || script === 'cli.jsx';
+// The app's program by its name since 20 Dec 2026 and before (agentic-coder: a process still running from then).
+const isCoding = ({ prog, script }) => /^(coding|hearth-code|agentic-coder)$/.test(prog) || script === 'cli.jsx';
 
 // Who a server belongs to, from the programs above it. Each by its own program, not by words anywhere in its line
 // (18 Nov 2026, the audit: a shell whose line held "agentic" and "mkdir -p" was taken for a hearth -p run).

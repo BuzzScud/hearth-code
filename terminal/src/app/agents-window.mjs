@@ -2,11 +2,11 @@
 // keeping a side that is already bigger (150 × 55 grows to 150 × 59), and goes back to its size when
 // the run ends; on a screen too small Terminal stops at the most it fits, and the tree lays itself
 // out for that. It asks the terminal with the xterm resize code, which Terminal and iTerm2 follow;
-// tmux, VS Code, an SSH session or AGENTIC_AGENTS_RESIZE=off leave the window as it is.
+// tmux, VS Code, an SSH session or HEARTH_CODE_AGENTS_RESIZE=off leave the window as it is.
 const AGENTS_SIZE = [112, 59];
 export const resizeSeq = (cols, rows) => `\x1b[8;${rows};${cols}t`;
 export function canResize(env = process.env, out = process.stdout) {
-  if (!out?.isTTY || env.AGENTIC_AGENTS_RESIZE === 'off') return false;
+  if (!out?.isTTY || env.HEARTH_CODE_AGENTS_RESIZE === 'off') return false;
   if (env.TMUX || env.SSH_CONNECTION || env.SSH_TTY) return false;
   return env.TERM_PROGRAM === 'Apple_Terminal' || env.TERM_PROGRAM === 'iTerm.app';
 }

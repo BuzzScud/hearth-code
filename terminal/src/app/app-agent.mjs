@@ -50,13 +50,13 @@ export function makeAgent(self) {
   const notesChars = limitsRef.current.rulesRoom || notesRoom(ctx);
   const notes = projectNotes(cwd, notesChars, { memory: remembers });
   // The context helpers (agent/helpers.mjs): all on unless /helpers (in
-  // settings.json) or AGENTIC_HELPERS says otherwise. The small model that
+  // settings.json) or HEARTH_CODE_HELPERS says otherwise. The small model that
   // compares meanings serves both the memory and the code search.
   const helpers = helpersFrom(settings);
   // /effort's Embedder row Off: none, and every search goes by words.
   const embedder = (remembers || helpers.has('rag')) && embedderReady() && limitsRef.current.embedder !== 'off' ? new Embedder() : null;
-  // Your own hooks (user-hooks.mjs, /hooks): yours and, once you say yes, the project's. AGENTIC_USER_HOOKS=off: none.
-  if (userHooksRef.current === undefined) userHooksRef.current = process.env.AGENTIC_USER_HOOKS === 'off' ? null : new UserHooks({ cwd, onNote: (text, tone) => hookNoteRef.current?.(text, tone) });
+  // Your own hooks (user-hooks.mjs, /hooks): yours and, once you say yes, the project's. HEARTH_CODE_USER_HOOKS=off: none.
+  if (userHooksRef.current === undefined) userHooksRef.current = process.env.HEARTH_CODE_USER_HOOKS === 'off' ? null : new UserHooks({ cwd, onNote: (text, tone) => hookNoteRef.current?.(text, tone) });
   agentRef.current = new Agent({
     userHooks: userHooksRef.current,
     // "claudeNotes": false in settings.json leaves Claude's notes out; a path names another folder.
@@ -76,8 +76,8 @@ export function makeAgent(self) {
     design: settings.design,
     // A page asked for "on my desktop" opens in the browser at the end of the turn, and one
     // saved elsewhere is offered to be copied there (agent.mjs deliverDesktop): the app does
-    // it, as the model cannot start apps. AGENTIC_OPEN=off (the tests) leaves both out.
-    openPage: process.env.AGENTIC_OPEN === 'off' ? null : (page) => { spawnSync(process.platform === 'darwin' ? 'open' : 'xdg-open', [page], { stdio: 'ignore', timeout: 10_000 }); },
+    // it, as the model cannot start apps. HEARTH_CODE_OPEN=off (the tests) leaves both out.
+    openPage: process.env.HEARTH_CODE_OPEN === 'off' ? null : (page) => { spawnSync(process.platform === 'darwin' ? 'open' : 'xdg-open', [page], { stdio: 'ignore', timeout: 10_000 }); },
     // You are here to look: a page saved for a request stops the turn and asks first (/design ask).
     pageAsk: true,
     // A message typed while it works goes to it with its next step, as in Claude Code (the owner's pick,

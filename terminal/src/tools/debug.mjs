@@ -114,7 +114,7 @@ async function evalRepl(args, cwd, { signal, bypass = false } = {}) {
     if (!existsSync(pp.abs)) return { text: `There is no ${file}.`, error: true };
     target = pp.abs;
   } else {
-    target = join(tmpdir(), `agentic-eval-${Date.now()}.${runtime === 'bun' ? 'ts' : 'mjs'}`);
+    target = join(tmpdir(), `hearth-code-eval-${Date.now()}.${runtime === 'bun' ? 'ts' : 'mjs'}`);
     writeFileSync(target, code.endsWith('\n') ? code : `${code}\n`);
   }
   try {
@@ -300,9 +300,9 @@ async function profileRun(args, cwd, { kind, signal, bypass = false } = {}) {
   return { text: `${body || '(no output)'}\n(exit code ${r.code})${where ? `\nThe profile is ${where}: open it in Chrome's DevTools on this Mac (chrome://inspect → Open dedicated DevTools for Node → Performance or Memory → Load).` : '\n(no profile file was written)'}`, ...(r.code !== 0 ? { error: true } : {}) };
 }
 // ---- Reproduce: a failing command, saved and replayed ----
-// Saved under the app's home (~/.agentic-coder/reproduce), not in the project: they outlive
+// Saved under the app's home (~/.hearth-code/reproduce), not in the project: they outlive
 // the conversation and never touch the folder being worked on.
-const reproDir = (home) => join(home ?? homedir(), '.agentic-coder', 'reproduce');
+const reproDir = (home) => join(home ?? homedir(), '.hearth-code', 'reproduce');
 
 function reproLoad(home) {
   const dir = reproDir(home);

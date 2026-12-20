@@ -9,10 +9,10 @@ import { join } from 'node:path';
 import { createServer } from 'node:net';
 
 // A throwaway home, set before the hub (and the models part) load.
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-hub-builder-'));
-process.env.AGENTIC_HOME = HOME;
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-hub-builder-'));
+process.env.HEARTH_CODE_HOME = HOME;
 // A port nothing listens on (18 Nov 2026: a random number could be one in use, and the hub then talked to that).
-process.env.AGENTIC_BATTLE_PORT = String(await new Promise((ok) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); }));
+process.env.HEARTH_CODE_BATTLE_PORT = String(await new Promise((ok) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); }));
 const { startWeightsServer } = await import('../src/app/weights.mjs');
 const { builderRoute } = await import('../src/app/builder-hub.mjs');
 const REPO = join(import.meta.dir, '..', '..');
@@ -20,7 +20,7 @@ const COMPONENTS = JSON.parse(readFileSync(join(REPO, 'models', 'evals', 'bench'
 const CARD = COMPONENTS.find((c) => c.id === 'data-card').prompt, PLAYER = COMPONENTS.find((c) => c.id === 'media-player').prompt;
 const LIST = `Prompt 1 — Data metric card\n${CARD}\n\n\nPrompt 7 — Mini media player\n${PLAYER}\n`;
 // The arena folder the routes are given here (the hub's own is its home's).
-const ARENA = join(mkdtempSync(join(tmpdir(), 'agentic-hub-builder-arena-')), 'battle');
+const ARENA = join(mkdtempSync(join(tmpdir(), 'hearth-code-hub-builder-arena-')), 'battle');
 let hub = null, H = '';
 beforeAll(() => { hub = startWeightsServer({ path: null, docsDir: null, port: 0, cwd: HOME }); H = hub.url.replace(/\/$/, ''); });
 afterAll(() => { try { hub?.stop(); } catch {} });
@@ -93,7 +93,7 @@ test('the routes through the hub: empty at first, a pasted list becomes tests, a
   expect([pasted.ok, pasted.added.length, pasted.skipped, pasted.data.tests.map((t) => [t.title, t.level])]).toEqual([true, 2, 0, [['Data metric card', null], ['Mini media player', null]]]);
   // They are files in the hub's own home, nowhere else.
   expect(readdirSync(join(HOME, 'battle', 'tests')).sort()).toEqual([...pasted.added].sort());
-  expect(existsSync(join(homedir(), '.agentic-coder', 'battle', 'tests', pasted.added[0]))).toBe(false);
+  expect(existsSync(join(homedir(), '.hearth-code', 'battle', 'tests', pasted.added[0]))).toBe(false);
   const lv = await (await post('/builder/level', { id: pasted.added[1], level: 'hard' })).json();
   expect(lv.data.tests[1]).toMatchObject({ level: 'hard', points: 3, limit: 20 });
   expect(lv.data.tests[1].checks.map((c) => `${c.type}${c.value ? `:${c.value}` : ''}`)).toEqual(['page-made', 'scripts-valid', 'offline', 'layout', 'drawn', 'count:button>=3']);

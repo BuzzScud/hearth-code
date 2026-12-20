@@ -1,4 +1,4 @@
-// A stand-in for run-one.mjs (AGENTIC_BATTLE_FAKE=1): no model, a few seconds, the same files
+// A stand-in for run-one.mjs (HEARTH_CODE_BATTLE_FAKE=1): no model, a few seconds, the same files
 // (events.jsonl as it goes, result.json at the end, a page under files/ for a page test).
 // For the tests and previews of the arena itself; its results say "practice run".
 import { writeFileSync, appendFileSync, mkdirSync, readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const model = opt('model'); const test = opt('test'); const out = opt('out');
-const stepMs = Number(process.env.AGENTIC_BATTLE_FAKE_MS ?? 250);
+const stepMs = Number(process.env.HEARTH_CODE_BATTLE_FAKE_MS ?? 250);
 let meta = {}; try { meta = JSON.parse(readFileSync(join(test, 'meta.json'), 'utf8')); } catch {}
 mkdirSync(join(out, 'files'), { recursive: true });
 const h = createHash('sha1').update(`${test}:${model}`).digest()[0];

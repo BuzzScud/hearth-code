@@ -1,7 +1,7 @@
 // `bun run test`: the unit tests of both parts, and one line in the test
 // record when a full run ends. The test files run side by side, each in its
 // own `bun test`, the slowest of the last run first; a file's output is
-// printed whole when it ends. AGENTIC_TEST_JOBS sets how many run at once
+// printed whole when it ends. HEARTH_CODE_TEST_JOBS sets how many run at once
 // (1 = one after the other). A run narrowed by extra arguments (a file,
 // -t "name") goes to one `bun test` as before and is not recorded.
 //   node models/evals/tools/run-suite.mjs [anything bun test takes]
@@ -38,7 +38,7 @@ function failedIn(text) {
 }
 
 function record({ pass, fail, files, code, failed = [], why = {}, flaky = [] }) {
-  if (extra.length || process.env.CI || process.env.AGENTIC_NO_RECORD || pass == null) return;
+  if (extra.length || process.env.CI || process.env.HEARTH_CODE_NO_RECORD || pass == null) return;
   const words = skipWords(why);
   const label = codeLabel(root);
   recordTest({ kind: 'suite', name: 'Unit tests, both parts', code: label, passed: pass, total: pass + fail, secs: (Date.now() - t0) / 1000,
@@ -66,7 +66,7 @@ function bunTest(paths, { live }) {
 
 // Six files at once (four until 7 Oct 2026: 315 s; eight took 170 s on a quiet Mac but failed a test in every
 // run while other sessions loaded it).
-const jobs = Math.max(1, Number(process.env.AGENTIC_TEST_JOBS) || Math.min(6, cpus().length));
+const jobs = Math.max(1, Number(process.env.HEARTH_CODE_TEST_JOBS) || Math.min(6, cpus().length));
 if (extra.length || jobs === 1) {
   // A file or folder named on the command line is run alone; with only flags
   // (-t "name") both parts are searched.

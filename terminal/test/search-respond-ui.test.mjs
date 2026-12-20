@@ -10,8 +10,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-sru-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-sru-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { plainRead } = await import('../src/agent/tools.mjs');
@@ -27,7 +27,7 @@ const local = MODELS[DEFAULT_MODEL];
 const remote = { ...local, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' } };
 let dir;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'agentic-sru-'));
+  dir = mkdtempSync(join(tmpdir(), 'hearth-code-sru-'));
   mkdirSync(join(dir, 'src'));
   writeFileSync(join(dir, 'src', 'cart.mjs'), 'export const total = (xs) => xs.reduce((a, b) => a + b, 0);\n');
   writeFileSync(join(dir, 'src', 'tax.mjs'), 'export const tax = (x) => x * 0.2;\n');
@@ -79,7 +79,7 @@ test('a code project\'s README goes with the first request to a model on another
 });
 
 test('your standing rules go with each request to a model on another machine, and the opening read says they are in the instructions', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-sru-me-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-sru-me-'));
   openMemory(dir, { home });
   const { you } = memoryDirs(dir, home);
   applyChanges(you, { add: [{ kind: 'you', always: true, text: 'Explain simply: the result first, then a few short steps.' }, { kind: 'you', always: true, text: 'Never say a check passed unless you ran it.' }, { kind: 'you', text: 'The user lives near the sea.' }] });

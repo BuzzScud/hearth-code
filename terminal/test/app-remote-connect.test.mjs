@@ -1,4 +1,4 @@
-// /remote's form, Design 1 of docs/design rounds/agentic-coder-remote-connect-2-designs-2026-10-03.html (the
+// /remote's form, Design 1 of docs/design rounds/hearth-code-remote-connect-2-designs-2026-10-03.html (the
 // owner's pick, 3 Oct 2026). Their window, on server-1 through the door: the service saved but not in use,
 // /remote, → to Another service, ↑, enter. ↑ from Run on landed on Save only and enter saved without
 // connecting, and the line ("Another service saved … This window stays on this Mac") read as if something
@@ -12,7 +12,7 @@ import { runInPty } from './pty.mjs';
 import { T, setup, quit, ON_REMOTE } from './app-setup.mjs';
 import { fakeOllama } from './fake-ollama.mjs';
 
-const NO_ENV_KEYS = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
+const NO_ENV_KEYS = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
 const right = (n) => Array.from({ length: n }, () => [{ key: 'right' }, { sleep: 90 }]).flat();
 const settingsOf = (base) => JSON.parse(readFileSync(join(base, 'home', 'settings.json'), 'utf8'));
 const flat = (t) => t.replace(/\s+/g, ' ');
@@ -22,7 +22,7 @@ function onServer1(base, url) {
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...svc, use: false }, remotes: { openai: svc } }));
   mkdirSync(join(base, 'home', 'background'), { recursive: true });
   writeFileSync(join(base, 'home', 'background', 'demo-1.json'), JSON.stringify({ name: 'demo-1', pid: process.pid, viewers: 2, local: 1, shared: { mac: 'server-1', with: ['christians-mac-mini'] } }));
-  return { ...NO_ENV_KEYS, AGENTIC_MODEL_AT_START: 'off', AGENTIC_IN_HOST: 'demo-1' };
+  return { ...NO_ENV_KEYS, HEARTH_CODE_MODEL_AT_START: 'off', HEARTH_CODE_IN_HOST: 'demo-1' };
 }
 const open = [{ wait: '? for shortcuts' }, { sleep: 2300 }, { snapshot: 'start' }, { type: '/remote' }, { key: 'enter' }, { wait: 'Remote model' }, { sleep: 200 }];
 

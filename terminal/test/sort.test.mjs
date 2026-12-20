@@ -39,7 +39,7 @@ function sortOf(text, { hasPrior = false } = {}) {
 const cleanOptions = (list, question = '') => cleanChoices(list, question).map((c) => c.label);
 
 const model = MODELS[DEFAULT_MODEL];
-const project = () => { const d = join(mkdtempSync(join(tmpdir(), 'agentic-sort-')), 'project'); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
+const project = () => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-sort-')), 'project'); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 
 // One conversation against the scripted model: each message is sent in turn.
 async function talk(messages, replies, { answer, cwd = project(), mode = 'edits' } = {}) {

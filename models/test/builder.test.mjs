@@ -7,10 +7,10 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdi
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 
-// A throwaway home, set before the models part loads: it reads AGENTIC_HOME once, at its first
+// A throwaway home, set before the models part loads: it reads HEARTH_CODE_HOME once, at its first
 // import, so a test file that loaded it first with none set would point every later file in the
-// same run at the real ~/.agentic-coder. Every call below names its own folder as well.
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-builder-home-'));
+// same run at the real ~/.hearth-code. Every call below names its own folder as well.
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-builder-home-'));
 const { parsePrompts, kindOf, partsOf, suggestChecks, startChecks } = await import('../evals/battle/suggest.mjs');
 const { CHECKS, labelOf, countOf, runChecks, runChecksWith, snapshot } = await import('../evals/battle/checks.mjs');
 const { LEVELS, LIMIT_SECS, limitSecsOf, pointsOf, saveTest, listTests, paths, battleHome } = await import('../evals/battle/store.mjs');
@@ -21,11 +21,11 @@ const REPO = join(import.meta.dir, '..', '..');
 const COMPONENTS = JSON.parse(readFileSync(join(REPO, 'models', 'evals', 'bench', 'design', 'components.json'), 'utf8'));
 const [CARD, NOTE, PLAYER] = ['data-card', 'notification', 'media-player'].map((id) => COMPONENTS.find((c) => c.id === id).prompt);
 const LIST = `Prompt 1 — Data metric card\n${CARD}\n\n\nPrompt 5 — Notification card\n${NOTE}\n\n\n\nPrompt 7 — Mini music or media player\n${PLAYER}\n`;
-const fresh = () => mkdtempSync(join(tmpdir(), 'agentic-builder-'));
+const fresh = () => mkdtempSync(join(tmpdir(), 'hearth-code-builder-'));
 const keys = (list) => list.map((c) => `${c.type}${c.value ? `:${c.value}` : ''}`);
 
 test('nothing here can reach the real arena folder: the home these tests loaded with is a throwaway one', () => {
-  expect(battleHome().startsWith(join(homedir(), '.agentic-coder'))).toBe(false);
+  expect([join(homedir(), '.hearth-code'), join(homedir(), '.agentic-coder')].some((real) => battleHome().startsWith(real))).toBe(false);
 });
 
 test('a pasted list: "Prompt N — Title" starts a test and the lines under it are its words; without such lines, each block is one', () => {
@@ -188,7 +188,7 @@ test('duplicate, delete to the trash, bring back; export every test to one file 
   restoreOwn(listTrash(home)[0].name, home);
   // Export: what each test is, files and all. Import: into another Mac's folder; again adds nothing.
   const file = JSON.parse(JSON.stringify(exportOwn(home)));
-  expect(file).toMatchObject({ app: 'agentic-coder', what: 'my-tests', version: 1 });
+  expect(file).toMatchObject({ app: 'hearth-code', what: 'my-tests', version: 1 });
   expect(file.tests.map((t) => [t.title, t.level, t.files.map((f) => f.path)])).toEqual([['Card', 'easy', ['notes/brief.txt']], ['Card (copy)', 'hard', ['notes/brief.txt']], ['Third', 'easy', []]]);
   const other = fresh();
   expect(importOwn(file, other)).toMatchObject({ added: [expect.any(String), expect.any(String), expect.any(String)], skipped: 0 });

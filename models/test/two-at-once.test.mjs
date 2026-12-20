@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { buildTwoPage } from '../evals/tools/two-at-once-page.mjs';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-two-at-once-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-two-at-once-'));
 const DOCS = join(HOME, 'docs');
 mkdirSync(join(DOCS, 'tests'), { recursive: true });
 const REPO = join(import.meta.dir, '..', '..');
@@ -39,7 +39,7 @@ test('--rebuild draws a run\'s page again from its folder, with no model', () =>
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'rows.json'), JSON.stringify(ROWS));
   writeFileSync(join(dir, 'summary.json'), JSON.stringify(summary()));
-  const r = spawnSync(NODE, [join(REPO, 'models/evals/tools/two-at-once.mjs'), '--model', 'qwen', '--rebuild', dir], { cwd: REPO, encoding: 'utf8', env: { ...process.env, AGENTIC_DOCS: DOCS, AGENTIC_HOME: HOME } });
+  const r = spawnSync(NODE, [join(REPO, 'models/evals/tools/two-at-once.mjs'), '--model', 'qwen', '--rebuild', dir], { cwd: REPO, encoding: 'utf8', env: { ...process.env, HEARTH_CODE_DOCS: DOCS, HEARTH_CODE_HOME: HOME } });
   expect(r.status).toBe(0);
   expect(r.stdout).toContain('results page drawn again: tests/agentic-coder-two-at-once-qwen-2026-09-30-1349.html');
   expect(readFileSync(join(DOCS, 'tests/agentic-coder-two-at-once-qwen-2026-09-30-1349.html'), 'utf8')).toContain('<title>Two at once · Qwen3.5 9B</title>');

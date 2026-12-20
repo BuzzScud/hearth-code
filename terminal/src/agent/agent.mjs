@@ -107,12 +107,12 @@ export class Agent extends EventEmitter {
   // whenFull: what happens when the conversation fills the model's memory.
   // 'notes' (the default): it writes down where it is and carries on from
   // its notes. 'trim': old tool output is emptied first (the way before
-  // 2026-09-27; AGENTIC_WHEN_FULL=trim).
+  // 2026-09-27; HEARTH_CODE_WHEN_FULL=trim).
   // memory: what hearth code remembers from one day to the next (facts.mjs).
   // rewarm: puts the saved reading of the instructions back in the model's
   // memory (the app and `hearth -p` pass it), so a conversation that starts
   // over from its notes does not read the instructions again.
-  constructor({ url, model, cwd, system, thinking = true, effort, ctx = 32768, mode = 'ask', ask, waitForServer, verify = true, flows = true, maxTries = 8, testTimeoutMs = 120_000, checkIns = CHECK_INS, confirmPlan = true, slots, trimAt = TRIM_AT, fullAt = FULL, maxSteps = MAX_STEPS, bash = null, whenFull = process.env.AGENTIC_WHEN_FULL === 'trim' ? 'trim' : 'notes', rewarm, memory = null, ranker = null, helpers = null, embedder = null, indexDir, search = null, reranker = null, permissions = null, rewind = null, design, thinkBudgetSecs = budgetFromEnv(), way = 'app', hooks = null, web = null, subagents = true, home = homedir(), openPage = null, pageAsk = false, instructions = null, keepProgress = false, testsFirst = true, mcp = null, userHooks = null, steering = null, waiting = null, lean = false }) {
+  constructor({ url, model, cwd, system, thinking = true, effort, ctx = 32768, mode = 'ask', ask, waitForServer, verify = true, flows = true, maxTries = 8, testTimeoutMs = 120_000, checkIns = CHECK_INS, confirmPlan = true, slots, trimAt = TRIM_AT, fullAt = FULL, maxSteps = MAX_STEPS, bash = null, whenFull = process.env.HEARTH_CODE_WHEN_FULL === 'trim' ? 'trim' : 'notes', rewarm, memory = null, ranker = null, helpers = null, embedder = null, indexDir, search = null, reranker = null, permissions = null, rewind = null, design, thinkBudgetSecs = budgetFromEnv(), way = 'app', hooks = null, web = null, subagents = true, home = homedir(), openPage = null, pageAsk = false, instructions = null, keepProgress = false, testsFirst = true, mcp = null, userHooks = null, steering = null, waiting = null, lean = false }) {
     super();
     // Who decides (way.mjs): 'app' as before, or 'model'; and the app's checks switched on as
     // hooks for when the model decides (on App they all run, as they always have).
@@ -141,7 +141,7 @@ export class Agent extends EventEmitter {
     // nothing is brought back and nothing is learned (tests, practice runs).
     this.memory = memory || null;
     // The context helpers (helpers.mjs): none unless given; the app and
-    // `hearth -p` pass them (/helpers, AGENTIC_HELPERS). Given, they also
+    // `hearth -p` pass them (/helpers, HEARTH_CODE_HELPERS). Given, they also
     // switch Read first (prefetchRanked): 1 the files a request names, 3 the
     // files closest by meaning. Not given (tests, other callers), Read first
     // works as it always has.
@@ -182,7 +182,7 @@ export class Agent extends EventEmitter {
     // the benches and the tests check pages by themselves, as before.
     this.pageAsk = pageAsk;
     // The design examples and the layout check (design.mjs): settings.json's
-    // "design" as saved; AGENTIC_DESIGN, AGENTIC_DESIGN_SETS and AGENTIC_LAYOUT win over it.
+    // "design" as saved; HEARTH_CODE_DESIGN, HEARTH_CODE_DESIGN_SETS and HEARTH_CODE_LAYOUT win over it.
     this.designSaved = design ?? {};
     this.lessons = []; // what happened in each turn, for the next save (lessons.mjs)
     // When hearth code started the server itself it has two slots: the
@@ -425,9 +425,9 @@ export class Agent extends EventEmitter {
   ownOn() { return this.selfOn() || isOwnOpen(this.mode, endpointOf(this.url)); }
   // Send (tools/send.mjs, 17 Dec 2026): in a folder of a git repo with an origin, for the main agent only (a helper
   // never pushes). Looked at once a folder, so the list of tools does not move under a conversation.
-  // AGENTIC_SEND=off: never offered.
+  // HEARTH_CODE_SEND=off: never offered.
   sendOn() {
-    if (this.isHelper || process.env.AGENTIC_SEND === 'off') return false;
+    if (this.isHelper || process.env.HEARTH_CODE_SEND === 'off') return false;
     if (this.sendPlace?.cwd !== this.cwd) {
       const r = spawnSync('git', ['-C', this.cwd ?? '.', 'remote', 'get-url', 'origin'], { encoding: 'utf8', timeout: 3000 });
       this.sendPlace = { cwd: this.cwd, on: r.status === 0 && Boolean(r.stdout.trim()) };
@@ -435,8 +435,8 @@ export class Agent extends EventEmitter {
     return this.sendPlace.on;
   }
   // Working alone (agent-checks.mjs answerAlone): in Bypass permissions on hearth the model answers its own Ask.
-  // "alone": false in settings.json, or AGENTIC_ALONE=off, puts every question to you again; a helper never asks.
-  aloneOn() { return this.mode === 'bypass' && canOf(this).aloneInBypass && this.alone !== false && process.env.AGENTIC_ALONE !== 'off'; }
+  // "alone": false in settings.json, or HEARTH_CODE_ALONE=off, puts every question to you again; a helper never asks.
+  aloneOn() { return this.mode === 'bypass' && canOf(this).aloneInBypass && this.alone !== false && process.env.HEARTH_CODE_ALONE !== 'off'; }
   // The chat's connectors (the owner's pick "A · Like Claude", 19 Dec 2026: the window's + menu, /browser): what this
   // conversation may use, off again in every new one as Claude's connectors are. browser: the Computer tool in the
   // preferred browser (browserApp, settings.json "browser"), with no question; screen: the Screen and Computer tools on
@@ -450,8 +450,8 @@ export class Agent extends EventEmitter {
   // The Screen tool (tools/screen.mjs): on a Mac, for a model that can look at pictures now or
   // once its vision is turned on (visionOn); "screen": false in settings.json leaves it out.
   // mayLook: the app says whether this model can turn its vision on (App.jsx).
-  // AGENTIC_SCREEN=off: never offered (the web's runs: a person on another computer must not see this Mac's screen).
-  screenOn() { return process.platform === 'darwin' && this.screen !== false && process.env.AGENTIC_SCREEN !== 'off' && !this.isHelper && Boolean(this.canSee || this.mayLook?.()); }
+  // HEARTH_CODE_SCREEN=off: never offered (the web's runs: a person on another computer must not see this Mac's screen).
+  screenOn() { return process.platform === 'darwin' && this.screen !== false && process.env.HEARTH_CODE_SCREEN !== 'off' && !this.isHelper && Boolean(this.canSee || this.mayLook?.()); }
   // The web tools on offer (/web): WebSearch with a search service, WebFetch with reading pages.
   // On the Claude API both are Anthropic's own (claude.mjs), unless /web's Claude row is off.
   webTools() {
@@ -655,7 +655,7 @@ export class Agent extends EventEmitter {
   get maxResultChars() { return Math.min(RESULT_MAX, Math.max(4000, Math.floor(this.ctx * 0.15 * 3.6))); }
   // A tool's result on hearth (agent-said.mjs RESULT_SMALL, 20 Dec 2026): small as it comes in. A file you attach yourself
   // keeps maxResultChars: only what the tools bring back is held to this.
-  smallResults() { return Boolean(canOf(this).tidiesLate) && !/^(off|0|false|no)$/i.test(String(process.env.AGENTIC_SMALL_RESULTS ?? 'on').trim()); }
+  smallResults() { return Boolean(canOf(this).tidiesLate) && !/^(off|0|false|no)$/i.test(String(process.env.HEARTH_CODE_SMALL_RESULTS ?? 'on').trim()); }
   get toolResultChars() { return this.smallResults() ? Math.min(this.maxResultChars, RESULT_SMALL) : this.maxResultChars; }
   get bashResultChars() { return this.smallResults() ? Math.min(this.maxResultChars, BASH_SMALL) : null; }
 

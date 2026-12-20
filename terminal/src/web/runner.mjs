@@ -2,7 +2,7 @@
 // on the Mac copy is a hearth code run (`hearth -p --loop-events`, started as /loop starts its
 // runs: app/loops.mjs startRun) in the user's own folder, with:
 //   - its own hearth code home (memory, settings, trust) under the user's folder, never the owner's;
-//   - its model requests sent to this server's gateway with a one-time token (AGENTIC_REMOTE_KEY);
+//   - its model requests sent to this server's gateway with a one-time token (HEARTH_CODE_REMOTE_KEY);
 //   - the calculator through this server's /mcp/run/<token>, allowed without asking;
 //   - Accept edits (edits in the folder go through, every command asks in the browser), the folder
 //     fence on, no Screen tool, no web reading unless the admin turns it on, a clean environment;
@@ -239,14 +239,14 @@ export class Runner {
 
   // What a run's process gets: no more of this server's environment than a shell needs.
   runEnv(d, token, transcript) {
-    const keep = ['PATH', 'LANG', 'LC_ALL', 'TMPDIR', 'USER', 'LOGNAME', 'SHELL', 'TERM', 'TZ', '__CF_USER_TEXT_ENCODING', 'BUN_INSTALL', 'AGENTIC_REPO', 'AGENTIC_BUILD'];
+    const keep = ['PATH', 'LANG', 'LC_ALL', 'TMPDIR', 'USER', 'LOGNAME', 'SHELL', 'TERM', 'TZ', '__CF_USER_TEXT_ENCODING', 'BUN_INSTALL', 'HEARTH_CODE_REPO', 'HEARTH_CODE_BUILD'];
     const env = { HOME: process.env.HOME ?? homedir() };
     for (const k of keep) if (process.env[k] != null) env[k] = process.env[k];
     return {
       ...env,
-      AGENTIC_HOME: d.home, AGENTIC_REMOTE_KEY: token, AGENTIC_TRANSCRIPT: transcript,
-      AGENTIC_UNLOAD: 'off', AGENTIC_TRYOUT: 'off', AGENTIC_SESSIONS: 'off', AGENTIC_NO_OPEN: '1', AGENTIC_NEWS: 'off',
-      AGENTIC_SCREEN: 'off', AGENTIC_USER_HOOKS: 'off', AGENTIC_STUDIO: 'off', AGENTIC_WEB_RUN: '1',
+      HEARTH_CODE_HOME: d.home, HEARTH_CODE_REMOTE_KEY: token, HEARTH_CODE_TRANSCRIPT: transcript,
+      HEARTH_CODE_UNLOAD: 'off', HEARTH_CODE_TRYOUT: 'off', HEARTH_CODE_SESSIONS: 'off', HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_NEWS: 'off',
+      HEARTH_CODE_SCREEN: 'off', HEARTH_CODE_USER_HOOKS: 'off', HEARTH_CODE_STUDIO: 'off', HEARTH_CODE_WEB_RUN: '1',
       ...(this.runExtra.env ?? {}),
     };
   }

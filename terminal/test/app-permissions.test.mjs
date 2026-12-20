@@ -87,7 +87,7 @@ test('/permissions: six rows with what they hold, enter opens a list, test says 
   expect(p).toMatch(/❯ Start-up mode\s+manual · not saved\s/);
   expect(p).toMatch(/Runs without asking\s+1 saved\s/);
   expect(p).toMatch(/Never runs\s+12 fixed · 1 yours\s/);
-  expect(p).toMatch(/Protected files\s+12 built in · 0 yours\s/); // .agentic/mcp.json and .agentic/hooks.json in, the old .bonsai/settings.json out (3 Oct)
+  expect(p).toMatch(/Protected files\s+13 built in · 0 yours\s/); // .agentic/mcp.json and .agentic/hooks.json in, the old .bonsai/settings.json out (3 Oct); .agentic-coder/** in (20 Dec: the state folder's old name, a link to it)
   expect(p).toMatch(/Trusted folders\s+1 trusted\s/);
   // a --url server shows no vision; a home whose picture helper is not built yet says "not checked yet" (19 Oct 2026:
   // the panel no longer builds it first), cut in the list as "not allowed yet" is, and whole in the pane beside it

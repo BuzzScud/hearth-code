@@ -23,12 +23,12 @@ export function skillsPage({ summary: s, rows, prev = null, raw = [] }) {
       { k: 'No words: opened from the list', v: v.opened == null ? '—' : v.opened ? 'yes' : 'no', sub: 'Read SKILLS/write-a-test by itself', dir: 'yes is better' },
     ],
     how: [
-      `The model: ${s.name}, through <b>coding -p --yes</b> (thinking off, no memory, Who decides: App), in a throwaway home whose engine and model files are links to the ones in ~/.agentic-coder. A first request loads the model and is not counted.`,
-      'The skill: “Write a test”, the example terminal/rules/SKILLS.md ships switched off, turned on in a throwaway rules folder (AGENTIC_RULES_DIR). Without skills, the same file as shipped: none on, so the app takes its own path, as today.',
+      `The model: ${s.name}, through <b>coding -p --yes</b> (thinking off, no memory, Who decides: App), in a throwaway home whose engine and model files are links to the ones in ~/.hearth-code. A first request loads the model and is not counted.`,
+      'The skill: “Write a test”, the example terminal/rules/SKILLS.md ships switched off, turned on in a throwaway rules folder (HEARTH_CODE_RULES_DIR). Without skills, the same file as shipped: none on, so the app takes its own path, as today.',
       'The project: a small shop (src/cart.mjs, src/price.mjs) with node --test and one test; a second test file leaves a mark when the whole suite runs, so a run of just one file is told apart. Each run starts from a fresh copy.',
       'A task passes when a new test uses the function asked about, the whole suite passes afterwards (run by the check), and the code under test is unchanged.',
       'The rule, written before the first run: with the skill, at least as many tasks pass as without, and the three take at most 25% more time in all. The seventh run asks without the skill’s words, so only the skills list in the instructions can lead the model to it.',
-      `Nothing in ~/.agentic-coder was written but this run’s line in the test record. The Mac’s load at the end: ${s.load}. Code: ${s.code}.`,
+      `Nothing in ~/.hearth-code was written but this run’s line in the test record. The Mac’s load at the end: ${s.load}. Code: ${s.code}.`,
     ],
   });
 }

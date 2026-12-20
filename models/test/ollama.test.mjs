@@ -9,10 +9,10 @@ import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-ollama-home-'));
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-ollama-home-'));
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 const { ollamaCatalog, ollamaModel, ollamaPs, ollamaCtx, floorCtx, preloadOllama, borrowOllama, RUN_KEEP, isOutOfMemory, COLD_CTX, probe, remoteModel, remoteLevels, ollamaCtxOf, connectRemote, endpointOf, GENERIC_REMOTE, BIG_HARNESS, BIG_WAYS, bigWay, bigHarness, paramsB, HOME } = await import('../index.mjs');
-test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.agentic-coder')); });
+test('the tests run in a throwaway home', () => { expect([join(homedir(), '.hearth-code'), join(homedir(), '.agentic-coder')]).not.toContain(HOME); });
 
 // The models as Ollama 0.32 describes them. loaded: in /api/ps at that context.
 const MODELS = [

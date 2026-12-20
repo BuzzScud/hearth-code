@@ -23,8 +23,8 @@ import { clickCheck } from '../bench/tasks/29-notes-page/click-check.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..'); // the repo this code runs from
-const home = process.env.AGENTIC_REPO ?? root; // where the results go
-const docsDir = process.env.AGENTIC_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
+const home = process.env.HEARTH_CODE_REPO ?? root; // where the results go
+const docsDir = process.env.HEARTH_CODE_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const look = args.includes('--no-record');
@@ -44,8 +44,8 @@ const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate
 const out = from ?? opt('out') ?? join(home, 'models', 'remote', 'results', `bonsai-check-${stamp}`);
 
 // Both sides: the page check on (practice runs have it off), as `coding -p` and a window that checks by itself run it.
-const BOTH = { AGENTIC_DESIGN: 'on', AGENTIC_LAYOUT: 'on', AGENTIC_LAYOUT_ASK: 'off' };
-const sideEnv = (side) => ({ ...BOTH, ...(side === 'before' ? { AGENTIC_INSTRUCTIONS: 'remote', AGENTIC_FORM_CHECK: 'off' } : {}) });
+const BOTH = { HEARTH_CODE_DESIGN: 'on', HEARTH_CODE_LAYOUT: 'on', HEARTH_CODE_LAYOUT_ASK: 'off' };
+const sideEnv = (side) => ({ ...BOTH, ...(side === 'before' ? { HEARTH_CODE_INSTRUCTIONS: 'remote', HEARTH_CODE_FORM_CHECK: 'off' } : {}) });
 const benchArgs = (side) => [join(root, 'models', 'evals', 'bench', 'run.mjs'), '--remote', address, '--remote-model', name, '--think', 'on',
   '--instructions', side === 'before' ? 'remote' : 'auto', '--only', '29', '--reps', String(reps), '--timeout', '1800', '--keep', '--out', join(out, side), '--no-record'];
 if (args.includes('--dry')) { for (const s of sides) console.log(`${s}: ${Object.entries(sideEnv(s)).map(([k, v]) => `${k}=${v}`).join(' ')} ${[process.execPath, ...benchArgs(s)].join(' ')}`); process.exit(0); }
@@ -122,7 +122,7 @@ const changed = [
 const ctx = sides.map((s) => got[s].sum?.ctx).find(Boolean) ?? null;
 const method = [
   `Model: ${name} on ${address}${ctx ? `, ${Math.round(ctx / 1024)}k context` : ''}, thinking on, the app deciding. Practice task 29 (the notes page) ${reps} time${reps === 1 ? '' : 's'} on each side, before then after.`,
-  'Each side is <code>bench/run.mjs --remote … --only 29 --think on --keep</code> with the page check on; before adds <code>AGENTIC_INSTRUCTIONS=remote AGENTIC_FORM_CHECK=off</code>.',
+  'Each side is <code>bench/run.mjs --remote … --only 29 --think on --keep</code> with the page check on; before adds <code>HEARTH_CODE_INSTRUCTIONS=remote HEARTH_CODE_FORM_CHECK=off</code>.',
   'Each page the run left on its Desktop is clicked through in headless Chrome (bench/tasks/29-notes-page/click-check.mjs: the button, the box in the middle with the page dimmed, Cancel, Save and the card it adds, Escape, reopening, dark mode, script errors). Pass is task 29\'s own check, which ends with the same click-through.',
   'The rule, written before the first run: after holds when its pages pass at least as many click checks in all as before\'s, and at least as many runs pass.',
   `Code: <code>${codeLabel(root)}</code>. Run ${now.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}.`,

@@ -40,9 +40,9 @@ export function tailscalePeer(addr, { bins = TAILSCALE } = {}) {
   return (async () => { for (const b of bins) { const n = await tryBin(b); if (n) return n; } return addr; })();
 }
 // Tailscale's own status (`tailscale status --json`), read without stopping anything; null when it does
-// not answer. AGENTIC_TAILSCALE_STATUS names a file that stands in for it (the tests).
+// not answer. HEARTH_CODE_TAILSCALE_STATUS names a file that stands in for it (the tests).
 function tailscaleStatus({ bins = TAILSCALE } = {}) {
-  if (process.env.AGENTIC_TAILSCALE_STATUS) { try { return Promise.resolve(JSON.parse(readFileSync(process.env.AGENTIC_TAILSCALE_STATUS, 'utf8'))); } catch { return Promise.resolve(null); } }
+  if (process.env.HEARTH_CODE_TAILSCALE_STATUS) { try { return Promise.resolve(JSON.parse(readFileSync(process.env.HEARTH_CODE_TAILSCALE_STATUS, 'utf8'))); } catch { return Promise.resolve(null); } }
   const tryBin = (bin) => new Promise((done) => {
     let out = '';
     let p;

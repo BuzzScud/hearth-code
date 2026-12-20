@@ -12,7 +12,7 @@
 //   Rust                       rust-analyzer, with build scripts and macros off: they would run code
 //   Go                         gopls
 // The TypeScript and Python servers are put in the app's home with one command (INSTALL_TS_PY); a
-// missing one is said with that command. AGENTIC_LSP_DIR: another folder holding their node_modules.
+// missing one is said with that command. HEARTH_CODE_LSP_DIR: another folder holding their node_modules.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -24,8 +24,8 @@ import { sleep } from '../shared/sleep.mjs';
 export const IDLE_MS = 10 * 60_000;
 const REQUEST_MS = 30_000; // one question; a big project's first load can take a while
 const DIAG_MS = 15_000; // the first diagnostics of a cold server
-const LSP_DIR = () => process.env.AGENTIC_LSP_DIR || join(HOME, 'tools', 'lsp');
-const INSTALL_TS_PY = 'mkdir -p ~/.agentic-coder/tools/lsp && cd ~/.agentic-coder/tools/lsp && bun add typescript typescript-language-server pyright';
+const LSP_DIR = () => process.env.HEARTH_CODE_LSP_DIR || join(HOME, 'tools', 'lsp');
+const INSTALL_TS_PY = 'mkdir -p ~/.hearth-code/tools/lsp && cd ~/.hearth-code/tools/lsp && bun add typescript typescript-language-server pyright';
 
 // bun: the one that runs hearth code, or the usual place (as tools-edit.mjs bunBin).
 function bunBin() {

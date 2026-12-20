@@ -4,7 +4,7 @@
 // size for comparison. It starts the engine itself for each setting, with the
 // app's own arguments, and asks through `coding -p --url` about four pictures of
 // text drawn for the run. Pass: all four read right at the app's setting.
-// Nothing in ~/.agentic-coder is written but this run's line in the test record.
+// Nothing in ~/.hearth-code is written but this run's line in the test record.
 //   node models/evals/tools/picture-tokens.mjs --model qwen [--out dir] [--no-record]
 //   node models/evals/tools/picture-tokens.mjs --rebuild <a run's folder>: draws that run's page again
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -57,15 +57,15 @@ const out = opt('out') ?? join(modelFolder(model), 'results', `picture-tokens-${
 mkdirSync(out, { recursive: true });
 
 // A throwaway home (it builds its own helper) and project with the pictures.
-const base = mkdtempSync(join(tmpdir(), 'agentic-picture-tokens-'));
+const base = mkdtempSync(join(tmpdir(), 'hearth-code-picture-tokens-'));
 const home = join(base, 'home'), proj = join(base, 'project');
 for (const d of [home, proj]) mkdirSync(d, { recursive: true });
 writeFileSync(join(home, 'trust.json'), JSON.stringify({ [proj]: new Date().toISOString() }));
 // model: the one this run is for (coding -p asks as it would ask this model).
 writeFileSync(join(home, 'settings.json'), JSON.stringify({ model: model.id, thinking: false, memory: false }));
-const draw = spawnSync(BUN, ['-e', `const m = await import(${JSON.stringify(join(root, 'terminal', 'index.mjs'))}); for (const p of ${JSON.stringify(PICTURES)}) m.textImage(${JSON.stringify(proj)} + '/' + p.file, p.text, p.size);`], { cwd: root, env: { ...process.env, AGENTIC_HOME: home }, encoding: 'utf8', timeout: 300_000 });
+const draw = spawnSync(BUN, ['-e', `const m = await import(${JSON.stringify(join(root, 'terminal', 'index.mjs'))}); for (const p of ${JSON.stringify(PICTURES)}) m.textImage(${JSON.stringify(proj)} + '/' + p.file, p.text, p.size);`], { cwd: root, env: { ...process.env, HEARTH_CODE_HOME: home }, encoding: 'utf8', timeout: 300_000 });
 if (draw.status !== 0) { console.error(`the pictures could not be drawn: ${draw.stderr.trim().split('\n').at(-1)}`); process.exit(1); }
-const quiet = { AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1', AGENTIC_HELPERS: 'off', AGENTIC_NO_OPEN: '1', AGENTIC_HOME: home };
+const quiet = { HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1', HEARTH_CODE_HELPERS: 'off', HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_HOME: home };
 
 // The settings: the engine's own size (when the app sets another), then the app's.
 const appArgs = serverArgs(vm, { ctx: CTX, port: PORT, draft: hasDraft(model) });

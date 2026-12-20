@@ -187,15 +187,16 @@ export function neverRule(command, never = []) {
 // Files that always ask before a change, even in Auto-edit: secrets, git's
 // own folder, and this app's settings (a model that could write "mode":
 // "edits" there would turn Auto-edit on for itself; started in the home
-// folder, .agentic-coder/ with the saved rules is inside the project). Yours
+// folder, .hearth-code/ with the saved rules is inside the project). Yours
 // come on top. Names match whatever their case: on a Mac .ENV is .env.
-export const PROTECTED = ['.env', '.env.*', '*.pem', '*.key', 'id_rsa*', 'id_ed25519*', '.git', '.git/**', '.agentic/settings.json', '.agentic/mcp.json', '.agentic/hooks.json', '.agentic-coder/**'];
+export const PROTECTED = ['.env', '.env.*', '*.pem', '*.key', 'id_rsa*', 'id_ed25519*', '.git', '.git/**', '.agentic/settings.json', '.agentic/mcp.json', '.agentic/hooks.json', '.hearth-code/**', '.agentic-coder/**'];
 // The app's own settings and rules: in Bypass, where nothing asks, a change to one is
 // refused instead (a model that could write them could change its own mode or rules).
 // .agentic/mcp.json names programs that start with the next window (a project's MCP servers): a model
 // that could write it could give itself a command to run, and so could one writing .agentic/hooks.json
 // (a project's own hooks, user-hooks.mjs).
-export const OWN = ['.agentic/settings.json', '.agentic/mcp.json', '.agentic/hooks.json', '.agentic-coder/**'];
+// .agentic-coder: the state folder's name until 20 Dec 2026, a link to .hearth-code now: the same files by that path.
+export const OWN = ['.agentic/settings.json', '.agentic/mcp.json', '.agentic/hooks.json', '.hearth-code/**', '.agentic-coder/**'];
 // * is any run of characters within one name, ** any run across folders, ? one character.
 const globText = (g) => g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*').replace(/\?/g, '[^/]');
 const globRe = (g) => new RegExp(`(?:^|/)${globText(g)}$`, 'i');
@@ -238,7 +239,7 @@ function writeTargets(part) {
 
 // The app's own settings and rules a command may change (Bypass refuses it): one named by a part
 // that does more than read, or written with >; after a cd, the names are taken from that folder too.
-// A part that only reads may name them: 7 Oct 2026, a grep of the test record (~/.agentic-coder/tests)
+// A part that only reads may name them: 7 Oct 2026, a grep of the test record (~/.hearth-code/tests)
 // piped on into another command was refused as if it changed the app's own settings.
 // list: the files looked for (OWN; CHECKS_RECORD for the one Bypass leaves to the app).
 function ownChanged(command, list = OWN) {
@@ -719,7 +720,7 @@ export function permissionsTable({ mode = 'ask', rules = null, session = [], sel
     ['Remote naming a place secrets live there (.ssh, .env, .aws, shell history…)', m === 'bypass' ? 'runs' : m === DONT_ASK ? 'refused' : 'always asks'],
     ['A new file on the Desktop the user asked for there (Write ~/Desktop/<name>)', STEPS.edit[m]],
     ['Other files or commands outside the project, the internet from a command', m === 'bypass' ? 'runs, as in the user\'s own Terminal: no sandbox, so every file, the system log (log show), apps (open -a, osascript), launchctl and stopping processes; ssh, scp and rsync log in with this Mac\'s saved keys' : 'refused (the sandbox)'],
-    ['hearth code\'s own settings and rules (~/.agentic-coder, .agentic/)', m === 'bypass' ? 'runs (a copy of each own file is kept first)' : 'refused'],
+    ['hearth code\'s own settings and rules (~/.hearth-code, .agentic/)', m === 'bypass' ? 'runs (a copy of each own file is kept first)' : 'refused'],
     ...(own ? [['The App tool: a slash command, a setting, a restart on new code', 'runs']] : []),
   ];
   return `## Right now (from the app, as you read this)

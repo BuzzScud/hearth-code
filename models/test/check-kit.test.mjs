@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { previousRun, options, stampOf, short, toolsOf } from '../evals/tools/check-kit.mjs';
 
 test('the run before: the newest finished one on the same model, never a stopped one or a later one', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-kit-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-kit-'));
   const run = (name, summary, rows = [{ id: name }]) => { const d = join(dir, name); mkdirSync(d); writeFileSync(join(d, 'summary.json'), JSON.stringify(summary)); writeFileSync(join(d, 'rows.json'), JSON.stringify(rows)); return d; };
   run('web-check-a', { model: 'qwen', finished: '2026-10-01' });
   run('web-check-b', { model: 'qwen', finished: '2026-10-02' });

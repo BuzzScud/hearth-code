@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-components-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-components-'));
 const DESIGN = join(HOME, 'design examples');
 const DOCS = join(HOME, 'docs');
 const RECORD = join(HOME, 'record.jsonl');
@@ -25,15 +25,15 @@ const STUDIO = join(HOME, 'design studio');
 mkdirSync(join(STUDIO, 'components', 'cards'), { recursive: true });
 writeFileSync(join(STUDIO, 'components', 'cards', 'stat-card.html'), '<!--\n# Stat card\n- For: one number\n- Words: data card, metric, sparkline\n-->\n<article class="rounded-card bg-surface p-5">$48,920</article>\n');
 mkdirSync(join(DOCS, 'tests'), { recursive: true });
-process.env.AGENTIC_DESIGN_DIR = DESIGN;
-process.env.AGENTIC_STUDIO_DIR = STUDIO;
+process.env.HEARTH_CODE_DESIGN_DIR = DESIGN;
+process.env.HEARTH_CODE_STUDIO_DIR = STUDIO;
 const { cardPick, pickWords, RESULTS, PAGE, RULE } = await import('../evals/bench/design/components.mjs');
 const { modelSummary, buildBattlePage } = await import('../evals/bench/design/components-page.mjs');
 const { readSet } = await import('../evals/bench/design/run.mjs');
 const { runCommand, runTestById, componentLines, countLines, findRunTest, runCatalog } = await import('../evals/run-tests.mjs');
 
 const run = (extra, env = {}) => new Promise((ok) => {
-  const child = spawn(NODE, [join(REPO, 'models/evals/bench/design/components.mjs'), ...extra], { cwd: REPO, env: { ...process.env, AGENTIC_DESIGN_DIR: DESIGN, AGENTIC_STUDIO_DIR: STUDIO, AGENTIC_TEST_RECORD: RECORD, AGENTIC_HOME: HOME, ...env } });
+  const child = spawn(NODE, [join(REPO, 'models/evals/bench/design/components.mjs'), ...extra], { cwd: REPO, env: { ...process.env, HEARTH_CODE_DESIGN_DIR: DESIGN, HEARTH_CODE_STUDIO_DIR: STUDIO, HEARTH_CODE_TEST_RECORD: RECORD, HEARTH_CODE_HOME: HOME, ...env } });
   let text = '';
   child.stdout.on('data', (d) => { text += d; }); child.stderr.on('data', (d) => { text += d; });
   child.on('exit', (code) => ok({ code, text }));
@@ -182,14 +182,14 @@ test('--dry: the card pick, then the one run of the parts, the folder on first a
   expect(picked.text).toContain('three parts');
   expect(picked.text).toMatch(/--arms today,full --pages notification --effort low --minutes 6 /);
   // No studio folder: the studio part refuses, and --order on,off runs without it.
-  const bare = await run(['--model', 'qwen', '--dry'], { AGENTIC_STUDIO_DIR: join(HOME, 'nowhere') });
+  const bare = await run(['--model', 'qwen', '--dry'], { HEARTH_CODE_STUDIO_DIR: join(HOME, 'nowhere') });
   expect(bare.code).toBe(6); expect(bare.text).toContain('the "design studio" folder is missing or has no pieces');
-  expect((await run(['--model', 'qwen', '--order', 'on,off', '--dry'], { AGENTIC_STUDIO_DIR: join(HOME, 'nowhere') })).code).toBe(0);
+  expect((await run(['--model', 'qwen', '--order', 'on,off', '--dry'], { HEARTH_CODE_STUDIO_DIR: join(HOME, 'nowhere') })).code).toBe(0);
   expect((await run(['--model', 'qwen', '--order', 'on,off,cards', '--dry'])).code).toBe(2);
   expect((await run(['--model', 'qwen', '--order', 'on,on', '--dry'])).code).toBe(2);
   expect((await run(['--model', 'qwen', '--only', '9', '--dry'])).code).toBe(2);
   // No design folder: it refuses before anything else.
-  const none = await run(['--model', 'qwen', '--dry'], { AGENTIC_DESIGN_DIR: join(HOME, 'nowhere') });
+  const none = await run(['--model', 'qwen', '--dry'], { HEARTH_CODE_DESIGN_DIR: join(HOME, 'nowhere') });
   expect(none.code).toBe(6); expect(none.text).toContain('the "design examples" folder is missing or empty');
 });
 
@@ -200,8 +200,8 @@ test('--page-only: the page of a day again, in the DOCS folder', async () => {
   const q = saved('k2', 'K2 Horizon 7B', { on: [0, 0, 0], off: [0, 3, 1] });
   writeFileSync(join(dir, 'runs.json'), readFileSync(join(q.dir, 'runs.json')));
   writeFileSync(join(dir, 'pick.json'), readFileSync(join(q.dir, 'pick.json')));
-  const r = await run(['--page-only', '--date', '2026-09-30'], { AGENTIC_REPO: home, AGENTIC_DOCS: DOCS });
+  const r = await run(['--page-only', '--date', '2026-09-30'], { HEARTH_CODE_REPO: home, HEARTH_CODE_DOCS: DOCS });
   expect(r.text.trim()).toBe(`results page: ${PAGE('2026-09-30')}`);
   expect(readFileSync(join(DOCS, PAGE('2026-09-30')), 'utf8')).toContain('<b>K2 Horizon 7B</b>: the folder is working.');
-  expect((await run(['--page-only', '--date', '2026-01-01'], { AGENTIC_REPO: home, AGENTIC_DOCS: DOCS })).text.trim()).toBe('nothing saved for that date yet');
+  expect((await run(['--page-only', '--date', '2026-01-01'], { HEARTH_CODE_REPO: home, HEARTH_CODE_DOCS: DOCS })).text.trim()).toBe('nothing saved for that date yet');
 });

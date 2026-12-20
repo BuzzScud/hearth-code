@@ -60,6 +60,6 @@ test('the window: grows to 112 × 59 keeping a bigger side, only in Terminal or 
   expect(canResize({ TERM_PROGRAM: 'vscode' }, tty)).toBe(false);
   expect(canResize({ TERM_PROGRAM: 'Apple_Terminal', TMUX: '/tmp/t' }, tty)).toBe(false);
   expect(canResize({ TERM_PROGRAM: 'Apple_Terminal', SSH_TTY: '/dev/ttys1' }, tty)).toBe(false);
-  expect(canResize({ TERM_PROGRAM: 'Apple_Terminal', AGENTIC_AGENTS_RESIZE: 'off' }, tty)).toBe(false);
+  expect(canResize({ TERM_PROGRAM: 'Apple_Terminal', HEARTH_CODE_AGENTS_RESIZE: 'off' }, tty)).toBe(false);
   expect(canResize({ TERM_PROGRAM: 'Apple_Terminal' }, { isTTY: false })).toBe(false);
 });

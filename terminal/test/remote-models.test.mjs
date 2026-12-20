@@ -8,12 +8,12 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-remote-models-home-'));
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-remote-models-home-'));
 const { groupsOf, openService, serviceRows, atRow, moveService, filterService, toggleFold, rowDetail, ctxWord, gbWord, sizeWord, canWord, isBig } = await import('../src/app/remote-models.mjs');
 const { suggestedFor } = await import('../src/app/remote-suggested.mjs');
 const { modelLabels, footerParts } = await import('../src/app/screen.jsx');
 const { HOME, thinkingLevel, remoteModel } = await import('../../models/index.mjs');
-test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.agentic-coder')); });
+test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
 // As ollama.mjs gives them (the real service's models, cut down).
 const M = (id, o = {}) => ({ id, family: 'llama', params: '8.0B', quant: 'Q4_K_M', bytes: 4.9e9, modified: '2025-12-21', ctx: 131072, known: true, chat: true, tools: true, thinking: false, vision: false, embedding: false, loaded: false, loadedCtx: null, sameAs: [], ...o });

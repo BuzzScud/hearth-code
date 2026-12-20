@@ -19,10 +19,10 @@ const STAND_IN = `
 import net from 'node:net';
 import { readFileSync, appendFileSync, statSync } from 'node:fs';
 const note = (m) => appendFileSync(process.env.AUDIT_LOG, JSON.stringify(m) + '\\n');
-const s = net.connect(process.env.AGENTIC_WINDOW_SOCK);
+const s = net.connect(process.env.HEARTH_CODE_WINDOW_SOCK);
 let seen = 0;
 const say = () => { try { const at = statSync(process.env.AUDIT_STATE).mtimeMs; if (at === seen) return; seen = at; s.write(JSON.stringify({ t: 'state', now: Date.now(), ...JSON.parse(readFileSync(process.env.AUDIT_STATE, 'utf8')) }) + '\\n'); } catch {} };
-s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.AGENTIC_WINDOW_KEY }) + '\\n'); say(); setInterval(say, 30); });
+s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n'); say(); setInterval(say, 30); });
 s.on('data', () => {});
 process.stdin.setRawMode?.(true);
 process.stdin.on('data', (d) => note({ from: 'keys', data: String(d) }));

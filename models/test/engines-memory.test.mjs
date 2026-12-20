@@ -9,21 +9,21 @@ import bonsai from './fixtures/bonsai-2-27b.mjs'; // left /model on 9 Oct 2026: 
 
 const gemma = MODELS[DEFAULT_MODEL];
 
-test('each model runs on its engine: Bonsai on Prism, the others on the default; AGENTIC_ENGINE picks one for all but Bonsai', () => {
+test('each model runs on its engine: Bonsai on Prism, the others on the default; HEARTH_CODE_ENGINE picks one for all but Bonsai', () => {
   expect(engineOf(bonsai).id).toBe('prism');
   expect(engineOf(gemma).id).toBe(gemma.engine ?? DEFAULT_ENGINE);
   expect(serverBinOf(bonsai)).toBe(join(HOME, 'engine', ENGINES.prism.tag, 'llama-server'));
   expect(ENGINE).toBe(engineOf(gemma));
   expect(SERVER_BIN).toBe(serverBinOf(gemma));
-  const was = process.env.AGENTIC_ENGINE;
+  const was = process.env.HEARTH_CODE_ENGINE;
   try {
-    process.env.AGENTIC_ENGINE = 'official';
+    process.env.HEARTH_CODE_ENGINE = 'official';
     expect(engineOf(gemma).id).toBe('official');
     expect(engineOf(bonsai).id).toBe('prism'); // its ternary file runs on Prism's only (engineOnly)
-    process.env.AGENTIC_ENGINE = 'nonsense'; // an unknown name is ignored
+    process.env.HEARTH_CODE_ENGINE = 'nonsense'; // an unknown name is ignored
     expect(engineOf(gemma).id).toBe(gemma.engine ?? DEFAULT_ENGINE);
   } finally {
-    if (was === undefined) delete process.env.AGENTIC_ENGINE; else process.env.AGENTIC_ENGINE = was;
+    if (was === undefined) delete process.env.HEARTH_CODE_ENGINE; else process.env.HEARTH_CODE_ENGINE = was;
   }
   // Only Prism's build carries our patch; each engine has its own folder.
   expect(ENGINES.official).toMatchObject({ patch: false, repo: 'https://github.com/ggml-org/llama.cpp.git' });
@@ -87,7 +87,7 @@ test("what uses the most memory, by app: a browser's helpers count as the browse
     ' 1048576 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     ' 2097152 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer)',
     ' 1572864 /Applications/Safari.app/Contents/MacOS/Safari',
-    ' 7000000 /Users/x/.agentic-coder/engine/llama-v0.5.0-7fe450e/llama-server',
+    ' 7000000 /Users/x/.hearth-code/engine/llama-v0.5.0-7fe450e/llama-server',
     ' 524288 node',
   ].join('\n');
   expect(topMemoryUsers(3, ps)).toEqual([
@@ -156,7 +156,7 @@ test('a start that waited for other copies counts what the servers that quit hel
 });
 
 // The audit of 18 Nov 2026: the label came from words anywhere in a parent's line, so a shell running the tests
-// (`cd ~/…/agentic-coder && mkdir -p x && bun run test`) made a stand-in "a hearth -p run".
+// (`cd ~/…/hearth-code && mkdir -p x && bun run test`) made a stand-in "a hearth -p run".
 test('who has the model is read from each program above it, not from words in a shell line', () => {
   const model = gemma;
   const file = modelPath(gemma);
@@ -167,9 +167,9 @@ test('who has the model is read from each program above it, not from words in a 
     row(60, 50, `/x/llama-server -m ${file} --port 17999`),
   ].join('\n');
   const who = (parent) => otherCopies(model, { psText: ps(parent), live: [] })[0]?.who;
-  const shell = "/bin/zsh -c source ~/.zshrc && eval 'cd ~/Desktop/PROJECTS/agentic-coder && mkdir -p x && bun run test'";
+  const shell = "/bin/zsh -c source ~/.zshrc && eval 'cd ~/Desktop/PROJECTS/hearth-code && mkdir -p x && bun run test'";
   expect(who(shell)).toBe('another program');
-  expect(who('bun /Users/x/agentic-coder/terminal/src/cli.jsx -p "what is 6 times 7"')).toBe('a hearth -p run');
-  expect(who('/Users/x/.agentic-coder/app/agentic-coder serve --port 8080')).toBe('hearth serve (for another machine)');
+  expect(who('bun /Users/x/hearth-code/terminal/src/cli.jsx -p "what is 6 times 7"')).toBe('a hearth -p run');
+  expect(who('/Users/x/.hearth-code/app/hearth-code serve --port 8080')).toBe('hearth serve (for another machine)');
   expect(who('node models/evals/bench/run.mjs --only 3')).toBe('a practice-test run');
 });

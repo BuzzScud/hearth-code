@@ -36,7 +36,7 @@ const seen = (html) => html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<sc
 const twins = (html, id) => [...html.matchAll(new RegExp(`<g class="tw(?: sm)?( best)?" data-model="${id}">.*?<text class="twn"[^>]*>([^<]*)</text><text class="twv"[^>]*>([^<]*)</text></g>`, 'g'))].map((m) => ({ name: m[2], value: m[3], best: Boolean(m[1]) }));
 
 test('the hub has a built-in Flow page, in the Structure tab: the page is drawn when it opens, with its eight tabs, every model in /model on it, nothing loaded from outside', async () => {
-  const s = startWeightsServer({ path: null, docsDir: null, port: 0, cwd: mkdtempSync(join(tmpdir(), 'agentic-flow-')) });
+  const s = startWeightsServer({ path: null, docsDir: null, port: 0, cwd: mkdtempSync(join(tmpdir(), 'hearth-code-flow-')) });
   try {
     const base = s.url.replace(/\/$/, '');
     const hub = await (await fetch(base + '/')).text();
@@ -196,9 +196,9 @@ test('one list of steps for the hub: the Flow tab draws all of them, the Harness
 });
 
 test('scripts/flow-page.mjs saves a dated copy of the tab: one file that stands alone and names no folder of this Mac', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-flow-')), out = join(dir, 'flow.html');
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), out = join(dir, 'flow.html');
   // A throwaway home: no test record, so the copy is the drawings without a run's numbers.
-  const r = spawnSync(process.execPath, [join(import.meta.dir, '..', 'scripts', 'flow-page.mjs'), out], { encoding: 'utf8', env: { ...process.env, AGENTIC_HOME: join(dir, 'home') } });
+  const r = spawnSync(process.execPath, [join(import.meta.dir, '..', 'scripts', 'flow-page.mjs'), out], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: join(dir, 'home') } });
   expect(r.stderr).toBe('');
   expect(r.status).toBe(0);
   const page = readFileSync(out, 'utf8');

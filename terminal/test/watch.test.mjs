@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { waitFor, waitKind, patternOf, testCounts, countsLine, Monitors, monitorTool, watchNeeds, localHost } = await import('../src/tools/watch.mjs');
 const { Jobs } = await import('../src/tools/jobs.mjs');
 const { decide } = await import('../src/agent/permissions.mjs');
@@ -18,7 +18,7 @@ const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
 
-const dir = () => realpathSync(mkdtempSync(join(tmpdir(), 'agentic-watch-')));
+const dir = () => realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-watch-')));
 const until = async (ok, ms = 8000) => { const t0 = Date.now(); while (!ok() && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 25)); return ok(); };
 const freePort = () => new Promise((res) => { const s = net.createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
 

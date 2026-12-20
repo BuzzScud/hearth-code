@@ -11,7 +11,7 @@ import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
 const model = MODELS[DEFAULT_MODEL];
-const project = () => { const d = mkdtempSync(join(tmpdir(), 'agentic-perms-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
+const project = () => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-perms-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 const bash = (command) => ({ tool: { name: 'Bash', args: { command, description: 'x' } } });
 const write = (path, content = 'x\n') => ({ tool: { name: 'Write', args: { path, content } } });
 
@@ -62,15 +62,15 @@ test('a protected file asks even on auto-accept, with no "allow all edits"; sayi
   expect(agent.mode).toBe('edits');
 });
 
-test('a link to a protected file is protected too, and so is .agentic-coder/ when the project is the home folder', async () => {
+test('a link to a protected file is protected too, and so is .hearth-code/ when the project is the home folder', async () => {
   // An existing file changes through Edit, after a Read (Write only creates files).
   const edit = { tool: { name: 'Edit', args: { path: 'notes.md', old_text: 'API_URL=http://localhost:3000', new_text: 'API_URL=http://example.com' } } };
   const { asked, cwd } = await run([{ tool: { name: 'Read', args: { path: 'notes.md' } } }, edit, { text: 'Done.' }], { mode: 'edits', answers: ['no'], setup: (d) => { writeFileSync(join(d, '.env'), 'API_URL=http://localhost:3000\n'); symlinkSync(join(d, '.env'), join(d, 'notes.md')); } });
   expect(asked).toEqual([{ name: 'Edit', command: undefined, path: 'notes.md', once: true, protectedBy: '.env' }]);
   expect(readFileSync(join(cwd, '.env'), 'utf8')).toBe('API_URL=http://localhost:3000\n');
-  const home = await run([write('.agentic-coder/permissions.json', '{"everywhere":{"allow":["curl *"]}}'), { text: 'Done.' }], { mode: 'edits', answers: ['no'] });
-  expect(home.asked.map((a) => a.protectedBy)).toEqual(['.agentic-coder/**']);
-  expect(existsSync(join(home.cwd, '.agentic-coder', 'permissions.json'))).toBe(false);
+  const home = await run([write('.hearth-code/permissions.json', '{"everywhere":{"allow":["curl *"]}}'), { text: 'Done.' }], { mode: 'edits', answers: ['no'] });
+  expect(home.asked.map((a) => a.protectedBy)).toEqual(['.hearth-code/**']);
+  expect(existsSync(join(home.cwd, '.hearth-code', 'permissions.json'))).toBe(false);
 });
 
 test('your never-list refuses a command in Auto-edit, before any question', async () => {

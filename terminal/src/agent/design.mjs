@@ -4,7 +4,7 @@
 // builds in a look the user already liked instead of inventing one. The
 // model's weights never change; it is handed the closest card each time,
 // the way a designer is handed a mood board.
-//   where         `docs/private/design examples/` (AGENTIC_DESIGN_DIR names
+//   where         `docs/private/design examples/` (HEARTH_CODE_DESIGN_DIR names
 //                 another), one subfolder per set: your picks, your rules, opus,
 //                 fable, public systems (any other subfolder is a set too)
 //   a card        one .md file: "# Name", then "- For:", "- Words:", and
@@ -29,10 +29,10 @@
 //                 fable: the order below), opus, fable, or mix (opus and fable
 //                 take turns, one page request each; design-turn.json holds
 //                 whose turn it is)
-//   switches      settings.json "design": { auto, check, sets, style, studio, polish, brief, learn }; AGENTIC_DESIGN
-//                 (on|off), AGENTIC_DESIGN_SETS (all | set,set), AGENTIC_DESIGN_STYLE,
-//                 AGENTIC_LAYOUT (on|off, the browser check in flows/layoutcheck.mjs)
-//                 and AGENTIC_STUDIO (on|off, the design studio's pieces in
+//   switches      settings.json "design": { auto, check, sets, style, studio, polish, brief, learn }; HEARTH_CODE_DESIGN
+//                 (on|off), HEARTH_CODE_DESIGN_SETS (all | set,set), HEARTH_CODE_DESIGN_STYLE,
+//                 HEARTH_CODE_LAYOUT (on|off, the browser check in flows/layoutcheck.mjs)
+//                 and HEARTH_CODE_STUDIO (on|off, the design studio's pieces in
 //                 studio.mjs, which take the example card's place) win over it
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve, sep, relative, isAbsolute } from 'node:path';
@@ -53,7 +53,7 @@ export const styleWords = (style) => ({ auto: 'your picks, then Opus, then Fable
 export const LOOK_CHARS = 700;
 
 export function designDir() {
-  const named = process.env.AGENTIC_DESIGN_DIR;
+  const named = process.env.HEARTH_CODE_DESIGN_DIR;
   if (named) return existsSync(named) ? resolve(named) : null;
   const own = findPrivateDir();
   const d = own ? join(own, FOLDER) : null;
@@ -70,28 +70,28 @@ export function designSettings(saved = {}) {
   // library, look (8 Oct 2026): the downloaded pieces (library.mjs) picked with the studio's own, and
   // a brand look every page takes (null: the user's own; a request that names one still gets it).
   const s = { auto: true, check: true, ask: true, sets: 'all', style: 'auto', studio: true, polish: true, brief: true, learn: true, library: true, look: null, ...(saved && typeof saved === 'object' ? saved : {}) };
-  const auto = onOff(process.env.AGENTIC_DESIGN);
-  const check = onOff(process.env.AGENTIC_LAYOUT);
-  const ask = onOff(process.env.AGENTIC_LAYOUT_ASK);
-  const studio = onOff(process.env.AGENTIC_STUDIO);
+  const auto = onOff(process.env.HEARTH_CODE_DESIGN);
+  const check = onOff(process.env.HEARTH_CODE_LAYOUT);
+  const ask = onOff(process.env.HEARTH_CODE_LAYOUT_ASK);
+  const studio = onOff(process.env.HEARTH_CODE_STUDIO);
   if (auto !== undefined) s.auto = auto;
   if (check !== undefined) s.check = check;
   if (ask !== undefined) s.ask = ask;
   s.ask = s.ask !== false;
   if (studio !== undefined) s.studio = studio;
   s.studio = s.studio !== false;
-  for (const [k, env] of [['polish', 'AGENTIC_DESIGN_POLISH'], ['brief', 'AGENTIC_DESIGN_BRIEF'], ['learn', 'AGENTIC_DESIGN_LEARN'], ['library', 'AGENTIC_DESIGN_LIBRARY']]) {
+  for (const [k, env] of [['polish', 'HEARTH_CODE_DESIGN_POLISH'], ['brief', 'HEARTH_CODE_DESIGN_BRIEF'], ['learn', 'HEARTH_CODE_DESIGN_LEARN'], ['library', 'HEARTH_CODE_DESIGN_LIBRARY']]) {
     const v = onOff(process.env[env]);
     if (v !== undefined) s[k] = v;
     s[k] = s[k] !== false;
   }
-  const sets = process.env.AGENTIC_DESIGN_SETS?.trim();
+  const sets = process.env.HEARTH_CODE_DESIGN_SETS?.trim();
   if (sets) s.sets = /^all$/i.test(sets) ? 'all' : sets.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
   if (s.sets !== 'all' && !Array.isArray(s.sets)) s.sets = 'all';
-  const look = process.env.AGENTIC_DESIGN_LOOK?.trim().toLowerCase();
+  const look = process.env.HEARTH_CODE_DESIGN_LOOK?.trim().toLowerCase();
   if (look) s.look = /^(off|none|mine|yours)$/.test(look) ? null : look;
   if (typeof s.look !== 'string' || !s.look) s.look = null;
-  const style = process.env.AGENTIC_DESIGN_STYLE?.trim().toLowerCase();
+  const style = process.env.HEARTH_CODE_DESIGN_STYLE?.trim().toLowerCase();
   if (style) s.style = style;
   if (!STYLES.includes(s.style)) s.style = 'auto';
   return s;

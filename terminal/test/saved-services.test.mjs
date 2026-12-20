@@ -149,34 +149,34 @@ test('at a window\'s start: a service lost from settings.json but used by a prof
   write({ remotes: {} });
   saveSettings({ remotes: { openai: SVC } }); // a backup of the file before (empty), then the service
   write({ remotes: {} }); // lost
-  process.env.AGENTIC_SERVICES_REPAIR = 'on';
+  process.env.HEARTH_CODE_SERVICES_REPAIR = 'on';
   try { expect(repairNow()).toContain('Brought back the other service set-up (http://10.0.0.20:60009): settings.json had lost it; taken from your profiles.'); }
-  finally { process.env.AGENTIC_SERVICES_REPAIR = 'off'; }
+  finally { process.env.HEARTH_CODE_SERVICES_REPAIR = 'off'; }
   expect(file().remotes.openai).toMatchObject({ address: SVC.address, model: 'llama3.2:3b' });
 });
 
 test('a copy of the app with a home of its own keeps its keys to itself and reads yours; your own home keeps the Keychain', () => {
   const remote = JSON.stringify(join(import.meta.dir, '..', '..', 'models', 'runtime', 'remote.mjs'));
   const script = `const m = await import(${remote}); console.log(JSON.stringify({ store: m.keyStore(), reads: m.readsYours() }));`;
-  const { NODE_ENV, AGENTIC_REMOTE_KEYSTORE, AGENTIC_HOME, ...plain } = process.env;
+  const { NODE_ENV, HEARTH_CODE_REMOTE_KEYSTORE, HEARTH_CODE_HOME, ...plain } = process.env;
   const run = (env) => JSON.parse(spawnSync('bun', ['-e', script], { encoding: 'utf8', env }).stdout.trim());
-  const copy = mkdtempSync(join(tmpdir(), 'agentic-copy-'));
+  const copy = mkdtempSync(join(tmpdir(), 'hearth-code-copy-'));
   const mac = process.platform === 'darwin';
-  expect(run({ ...plain, AGENTIC_HOME: copy })).toEqual({ store: 'file', reads: mac });
-  expect(run({ ...plain, AGENTIC_HOME: copy, NODE_ENV: 'test' })).toEqual({ store: 'file', reads: false }); // a test never reads yours
-  expect(run({ ...plain, AGENTIC_HOME: copy, AGENTIC_YOUR_KEYS: 'off' })).toEqual({ store: 'file', reads: false });
-  expect(run({ ...plain, AGENTIC_HOME: copy, AGENTIC_REMOTE_KEYSTORE: 'file' })).toEqual({ store: 'file', reads: false });
+  expect(run({ ...plain, HEARTH_CODE_HOME: copy })).toEqual({ store: 'file', reads: mac });
+  expect(run({ ...plain, HEARTH_CODE_HOME: copy, NODE_ENV: 'test' })).toEqual({ store: 'file', reads: false }); // a test never reads yours
+  expect(run({ ...plain, HEARTH_CODE_HOME: copy, HEARTH_CODE_YOUR_KEYS: 'off' })).toEqual({ store: 'file', reads: false });
+  expect(run({ ...plain, HEARTH_CODE_HOME: copy, HEARTH_CODE_REMOTE_KEYSTORE: 'file' })).toEqual({ store: 'file', reads: false });
   // Your own home (a pretend one): the Keychain on a Mac, as before.
-  const you = mkdtempSync(join(tmpdir(), 'agentic-you-'));
-  expect(run({ ...plain, HOME: you, AGENTIC_HOME: join(you, '.agentic-coder') })).toEqual({ store: mac ? 'keychain' : 'file', reads: false });
+  const you = mkdtempSync(join(tmpdir(), 'hearth-code-you-'));
+  expect(run({ ...plain, HOME: you, HEARTH_CODE_HOME: join(you, '.hearth-code') })).toEqual({ store: mac ? 'keychain' : 'file', reads: false });
   expect(run({ ...plain, HOME: you })).toEqual({ store: mac ? 'keychain' : 'file', reads: false });
 });
 
 test('a preview\'s home starts with your services and profiles, once; never in a test run, nor over its own settings', () => {
-  const yours = mkdtempSync(join(tmpdir(), 'agentic-yours-'));
+  const yours = mkdtempSync(join(tmpdir(), 'hearth-code-yours-'));
   writeFileSync(join(yours, 'settings.json'), JSON.stringify({ remote: { ...CLAUDE, use: true }, remotes: { claude: CLAUDE, openai: SVC }, memoryToRemote: 'mine', lastMode: 'bypass', bot: false }));
   writeFileSync(join(yours, 'profiles.json'), JSON.stringify({ profiles: { Main: { model: 'claude-opus-5-5' } }, uses: {} }));
-  const copy = join(mkdtempSync(join(tmpdir(), 'agentic-copy-')), 'home');
+  const copy = join(mkdtempSync(join(tmpdir(), 'hearth-code-copy-')), 'home');
   expect(seedCopy({ home: copy, from: yours })).toBe(false); // a test run
   const was = process.env.NODE_ENV;
   delete process.env.NODE_ENV;
@@ -185,15 +185,15 @@ test('a preview\'s home starts with your services and profiles, once; never in a
     expect(JSON.parse(readFileSync(join(copy, 'settings.json'), 'utf8'))).toEqual({ remote: { ...CLAUDE, use: true }, remotes: { claude: CLAUDE, openai: SVC }, memoryToRemote: 'mine' });
     expect(JSON.parse(readFileSync(join(copy, 'profiles.json'), 'utf8')).profiles.Main.model).toBe('claude-opus-5-5');
     expect(seedCopy({ home: copy, from: yours })).toBe(false); // its own settings now
-    process.env.AGENTIC_SEED = 'off';
+    process.env.HEARTH_CODE_SEED = 'off';
     expect(seedCopy({ home: join(copy, 'other'), from: yours })).toBe(false);
-  } finally { process.env.NODE_ENV = was; delete process.env.AGENTIC_SEED; }
+  } finally { process.env.NODE_ENV = was; delete process.env.HEARTH_CODE_SEED; }
 });
 
 // Two real windows: the service saved in this one, the Claude API saved by "another window" (the test) after it
 // opened. Before 12 Oct, Save only in /remote wrote back the services this window had read, and the Claude API
 // was gone; then a window on an older version drops it, and this one writes it back.
-const NO_ENV_KEYS = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
+const NO_ENV_KEYS = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
 const right = (n) => Array.from({ length: n }, () => [{ key: 'right' }, { sleep: 90 }]).flat();
 test('the real window: Save only in /remote keeps the Claude API saved elsewhere since it opened; one dropped by another window comes back', async () => {
   const { cwd, env, base } = setup();
@@ -202,7 +202,7 @@ test('the real window: Save only in /remote keeps the Claude API saved elsewhere
   const settingsOf = () => JSON.parse(readFileSync(join(home, 'settings.json'), 'utf8'));
   const service = { ...SVC, address: svc.url, model: 'coder:30b' };
   writeFileSync(join(home, 'settings.json'), JSON.stringify({ remote: { ...service, use: false }, remotes: { openai: service } }));
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, AGENTIC_MODEL_AT_START: 'off' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, HEARTH_CODE_MODEL_AT_START: 'off' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
     { wait: '? for shortcuts' }, { sleep: 600 },
     { fn: () => { const s = settingsOf(); writeFileSync(join(home, 'settings.json'), JSON.stringify({ ...s, remotes: { ...s.remotes, claude: CLAUDE } })); } },
     { sleep: 2600 },
@@ -223,7 +223,7 @@ test('the real window: Save only in /remote keeps the Claude API saved elsewhere
 // The two parts the tests above call directly, through the real window (12 Oct 2026, found by planting: taking either
 // call out of App.jsx or cli.jsx failed no test). At the start, a service settings.json lost but profiles.json uses
 // comes back and is said; a preview's home (not yours, no settings yet) starts with your services, read from a pretend
-// home here (HOME), with the real Keychain never read (AGENTIC_YOUR_KEYS=off).
+// home here (HOME), with the real Keychain never read (HEARTH_CODE_YOUR_KEYS=off).
 test('the real window: at its start a service settings.json lost comes back and is said', async () => {
   const { cwd, env, base } = setup();
   const svc = await fakeOllama();
@@ -231,7 +231,7 @@ test('the real window: at its start a service settings.json lost comes back and 
   writeFileSync(join(home, 'settings.json'), JSON.stringify({ remotes: {} }));
   const server = { kind: 'openai', source: 'openai', address: svc.url, port: null, connect: 'http', keyId: 'openai' };
   writeFileSync(join(home, 'profiles.json'), JSON.stringify({ profiles: { Fast: { server, model: 'coder:30b', backup: null, spillAfter: 0 } }, uses: { 'ai:side': 'Fast' } }));
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, AGENTIC_MODEL_AT_START: 'off', AGENTIC_SERVICES_REPAIR: 'on' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, HEARTH_CODE_MODEL_AT_START: 'off', HEARTH_CODE_SERVICES_REPAIR: 'on' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
     { wait: '? for shortcuts' }, { wait: 'Brought back the other service set-up', ms: 10_000 }, { sleep: 300 }, { snapshot: 'start' },
     ...quit,
   ] });
@@ -243,11 +243,11 @@ test('the real window: at its start a service settings.json lost comes back and 
 test('the real window: a preview\'s home starts with your services and profiles, and says so', async () => {
   const { cwd, env, base } = setup();
   const you = join(base, 'you');
-  mkdirSync(join(you, '.agentic-coder'), { recursive: true });
+  mkdirSync(join(you, '.hearth-code'), { recursive: true });
   const service = { ...SVC, address: 'http://10.0.0.20:60009' };
-  writeFileSync(join(you, '.agentic-coder', 'settings.json'), JSON.stringify({ remote: { ...service, use: false }, remotes: { openai: service, claude: CLAUDE }, lastMode: 'bypass' }));
-  writeFileSync(join(you, '.agentic-coder', 'profiles.json'), JSON.stringify({ profiles: {}, uses: {} }));
-  const r = await runInPty({ cwd, env: { ...env, HOME: you, NODE_ENV: '', AGENTIC_YOUR_KEYS: 'off', AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '', ANTHROPIC_API_KEY: '', AGENTIC_MODEL_AT_START: 'off' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
+  writeFileSync(join(you, '.hearth-code', 'settings.json'), JSON.stringify({ remote: { ...service, use: false }, remotes: { openai: service, claude: CLAUDE }, lastMode: 'bypass' }));
+  writeFileSync(join(you, '.hearth-code', 'profiles.json'), JSON.stringify({ profiles: {}, uses: {} }));
+  const r = await runInPty({ cwd, env: { ...env, HOME: you, NODE_ENV: '', HEARTH_CODE_YOUR_KEYS: 'off', HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '', HEARTH_CODE_MODEL_AT_START: 'off' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
     { wait: '? for shortcuts' }, { wait: 'This copy has a home of its own', ms: 10_000 }, { sleep: 300 }, { snapshot: 'start' },
     ...quit,
   ] });

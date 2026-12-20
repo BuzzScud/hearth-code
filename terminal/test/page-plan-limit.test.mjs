@@ -6,8 +6,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-plan-limit-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-plan-limit-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { BRIEF_MAX_MS } = await import('../src/agent/agent-pages.mjs');
 const { BRIEF_SYSTEM } = await import('../src/agent/design.mjs');
@@ -18,11 +18,11 @@ const PLAN = { text: 'Main thing: the figure\nSize: a card 380 px wide, centred\
 const route = (j) => (j.messages?.[0]?.content === BRIEF_SYSTEM ? PLAN : null);
 
 async function planWith(delayMs, limitMs) {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-plan-limit-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-plan-limit-'));
   const fake = await startFakeServer([], { route, delayMs, chunk: 6 });
-  const keep = { b: process.env.AGENTIC_DESIGN_BRIEF, m: process.env.AGENTIC_DESIGN_BRIEF_MS };
-  process.env.AGENTIC_DESIGN_BRIEF = 'on';
-  process.env.AGENTIC_DESIGN_BRIEF_MS = String(limitMs);
+  const keep = { b: process.env.HEARTH_CODE_DESIGN_BRIEF, m: process.env.HEARTH_CODE_DESIGN_BRIEF_MS };
+  process.env.HEARTH_CODE_DESIGN_BRIEF = 'on';
+  process.env.HEARTH_CODE_DESIGN_BRIEF_MS = String(limitMs);
   const notes = [];
   const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: 'test', thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }) });
   agent.on('note', (e) => notes.push(e.text));
@@ -31,7 +31,7 @@ async function planWith(delayMs, limitMs) {
     const brief = await agent.pageBrief('make a dashboard page', '', new AbortController().signal);
     return { brief, notes, ms: Date.now() - t0 };
   } finally {
-    for (const [k, v] of [['AGENTIC_DESIGN_BRIEF', keep.b], ['AGENTIC_DESIGN_BRIEF_MS', keep.m]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    for (const [k, v] of [['HEARTH_CODE_DESIGN_BRIEF', keep.b], ['HEARTH_CODE_DESIGN_BRIEF_MS', keep.m]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     await fake.close();
     rmSync(cwd, { recursive: true, force: true });
   }
@@ -52,26 +52,26 @@ test('a page plan in time is kept as before', async () => {
 }, 20_000);
 
 test('the Stop button still stops it as a stop, not a skip', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-plan-limit-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-plan-limit-'));
   const fake = await startFakeServer([], { route, delayMs: 300, chunk: 6 });
-  process.env.AGENTIC_DESIGN_BRIEF = 'on';
+  process.env.HEARTH_CODE_DESIGN_BRIEF = 'on';
   const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: 'test', thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }) });
   const stop = new AbortController();
   setTimeout(() => stop.abort(), 300);
   try {
     await expect(agent.pageBrief('make a dashboard page', '', stop.signal)).rejects.toBeDefined();
   } finally {
-    delete process.env.AGENTIC_DESIGN_BRIEF;
+    delete process.env.HEARTH_CODE_DESIGN_BRIEF;
     await fake.close();
     rmSync(cwd, { recursive: true, force: true });
   }
 }, 20_000);
 
 test('the limit is 25 s unless set', () => {
-  const keep = process.env.AGENTIC_DESIGN_BRIEF_MS;
-  delete process.env.AGENTIC_DESIGN_BRIEF_MS;
+  const keep = process.env.HEARTH_CODE_DESIGN_BRIEF_MS;
+  delete process.env.HEARTH_CODE_DESIGN_BRIEF_MS;
   expect(BRIEF_MAX_MS()).toBe(25_000);
-  process.env.AGENTIC_DESIGN_BRIEF_MS = '40000';
+  process.env.HEARTH_CODE_DESIGN_BRIEF_MS = '40000';
   expect(BRIEF_MAX_MS()).toBe(40_000);
-  if (keep === undefined) delete process.env.AGENTIC_DESIGN_BRIEF_MS; else process.env.AGENTIC_DESIGN_BRIEF_MS = keep;
+  if (keep === undefined) delete process.env.HEARTH_CODE_DESIGN_BRIEF_MS; else process.env.HEARTH_CODE_DESIGN_BRIEF_MS = keep;
 });

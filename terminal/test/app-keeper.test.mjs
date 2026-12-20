@@ -1,6 +1,6 @@
 // The app the way a window really runs it since 3 Oct 2026: inside a keeper (sessions.mjs), the window
 // only showing it and sending the keys. The other app tests switch that off (test-env.mjs:
-// AGENTIC_SESSIONS=off), so they drive the app in its own window. These drive the everyday things
+// HEARTH_CODE_SESSIONS=off), so they drive the app in its own window. These drive the everyday things
 // through the keeper: a message and its reply, a paste, a picture dragged in, /clear, the menus before
 // the app and typing after them, a mouse drag. Each ends with the app quitting and no keeper left behind.
 // Elsewhere, also through the keeper: ctrl+b and hearth attach (sessions.test.mjs), a resize
@@ -30,11 +30,11 @@ async function until(fn, ms = 15_000) {
   while (Date.now() - t0 < ms) { if (fn()) return true; await new Promise((r) => setTimeout(r, 100)); }
   return false;
 }
-const QUIET = { AGENTIC_NO_OPEN: '1', AGENTIC_FETCH_EVERY: '0', AGENTIC_CLAUDE_NOTES: 'off', AGENTIC_TIPS: 'off', AGENTIC_MEMORY_LINE: 'off', AGENTIC_HOME_LOOK: 'launcher', AGENTIC_BOT: 'off', AGENTIC_STEPS: 'open', TERM: 'xterm-256color', AGENTIC_SESSIONS: 'on', AGENTIC_MEMORY_SAVE: 'off' };
+const QUIET = { HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_FETCH_EVERY: '0', HEARTH_CODE_CLAUDE_NOTES: 'off', HEARTH_CODE_TIPS: 'off', HEARTH_CODE_MEMORY_LINE: 'off', HEARTH_CODE_HOME_LOOK: 'launcher', HEARTH_CODE_BOT: 'off', HEARTH_CODE_STEPS: 'open', TERM: 'xterm-256color', HEARTH_CODE_SESSIONS: 'on', HEARTH_CODE_MEMORY_SAVE: 'off' };
 function keeperEnv() {
   const { cwd, env, base } = setup();
-  homes.push(env.AGENTIC_HOME);
-  return { cwd, base, home: env.AGENTIC_HOME, env: { ...env, ...QUIET } };
+  homes.push(env.HEARTH_CODE_HOME);
+  return { cwd, base, home: env.HEARTH_CODE_HOME, env: { ...env, ...QUIET } };
 }
 // The app ran in a keeper (its record was there while it ran), and none is left once it has quit.
 const ranInKeeper = async (home, seen) => { expect(seen.record).toEqual(['demo-project-1.json']); expect(await until(() => records(home).length === 0)).toBe(true); };
@@ -120,15 +120,15 @@ test.skipIf(!S.canHost())('through the keeper: /clear wipes the screen and shows
 // on the safety check, then typing (2 Oct 2026, "it won't let me type": the menus and the prompt box
 // read the same keys, here with the keeper between them and the window).
 test.skipIf(!S.canHost())('through the keeper: enter through the safety check, then typing reaches the prompt box', async () => {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-e2e-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-e2e-'));
   const home = join(base, 'home-folder');
-  const repo = join(home, 'agentic-coder');
+  const repo = join(home, 'hearth-code');
   cpSync(join(import.meta.dir, '..', 'demo-project'), repo, { recursive: true });
   mkdirSync(join(repo, 'terminal', 'src'), { recursive: true });
   writeFileSync(join(repo, 'terminal', 'src', 'cli.jsx'), '');
   const appHome = join(base, 'home');
   homes.push(appHome);
-  const env = { ...QUIET, HOME: home, AGENTIC_HOME: appHome, AGENTIC_REPO: repo }; // no trust seeded, no model
+  const env = { ...QUIET, HOME: home, HEARTH_CODE_HOME: appHome, HEARTH_CODE_REPO: repo }; // no trust seeded, no model
   const seen = {};
   const r = await runInPty({ cwd: home, env, args: ['--no-flows'], steps: [
     { wait: 'Quick safety check', ms: 30_000 }, { sleep: 200 }, { key: 'enter' },
@@ -170,7 +170,7 @@ test.skipIf(!S.canHost())('through the keeper: /mouse on, and a drag in the prom
   const picked = P.slice(P.indexOf('charlie'), P.indexOf('golf'));
   const seen = {};
   try {
-    const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, AGENTIC_CLIPBOARD: clip }, args: ['--url', fake.url, '--no-flows'], steps: [
+    const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, args: ['--url', fake.url, '--no-flows'], steps: [
       { wait: '? for shortcuts', ms: 30_000 }, noteRecord(home, seen), { sleep: 300 },
       { type: '/mouse on' }, { key: 'enter' }, { wait: 'Mouse on' },
       { type: P }, { sleep: 400 },
@@ -205,7 +205,7 @@ test.skipIf(!S.canHost())('through the keeper: /remote, → to a saved service, 
   writeFileSync(join(home, 'settings.json'), JSON.stringify({ remote: { ...saved, use: false }, remotes: { openai: saved } }));
   const seen = {};
   try {
-    const r = await runInPty({ cwd, env: { ...env, AGENTIC_MODEL_AT_START: 'off', AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
+    const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_MODEL_AT_START: 'off', HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
       { wait: '? for shortcuts', ms: 30_000 }, noteRecord(home, seen), { sleep: 300 },
       { type: '/remote' }, { key: '\r' }, { wait: 'Remote model' }, { sleep: 200 },
       { key: '\x1b[C' }, { sleep: 100 }, { key: '\x1b[C' }, { sleep: 100 }, { key: '\x1b[C' }, { sleep: 200 },

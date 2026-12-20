@@ -9,8 +9,8 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-page-read-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-page-read-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent, requestReminder } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { execute, plainFetch } = await import('../src/agent/tools.mjs');
@@ -25,8 +25,8 @@ const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
 const model = MODELS[DEFAULT_MODEL];
 let dir;
 beforeEach(() => {
-  process.env.AGENTIC_SCRIPTS_DIR = mkdtempSync(join(tmpdir(), 'agentic-scripts-'));
-  dir = mkdtempSync(join(tmpdir(), 'agentic-pages-'));
+  process.env.HEARTH_CODE_SCRIPTS_DIR = mkdtempSync(join(tmpdir(), 'hearth-code-scripts-'));
+  dir = mkdtempSync(join(tmpdir(), 'hearth-code-pages-'));
 });
 
 // The run's page, small: sections with only a heading, the content inside a script.
@@ -56,8 +56,8 @@ test('read as text: each section shows only its heading, the script is not on sc
 });
 
 test.skipIf(!canRunPages())('on a Mac, the page is opened in WebKit: its scripts run, what they fill counts, and their errors are kept', async () => {
-  const was = process.env.AGENTIC_PAGE_READ;
-  process.env.AGENTIC_PAGE_READ = 'on';
+  const was = process.env.HEARTH_CODE_PAGE_READ;
+  process.env.HEARTH_CODE_PAGE_READ = 'on';
   try {
     const p = join(dir, 'filled.html');
     writeFileSync(p, `<!doctype html><html><body><section id="a"><h2>Alpha</h2><div class="c"></div></section><section id="b"><h2>Beta</h2><div class="c"></div></section>
@@ -68,12 +68,12 @@ test.skipIf(!canRunPages())('on a Mac, the page is opened in WebKit: its scripts
     expect(r.sections.find((s) => s.id === 'b').chars).toBeLessThan(10);
     expect(r.errors.length).toBe(1);
     expect(pageReadNote('filled.html', r, emptyOf(r))).toContain('Its scripts stopped with an error when it opened (1)');
-  } finally { process.env.AGENTIC_PAGE_READ = was; }
+  } finally { process.env.HEARTH_CODE_PAGE_READ = was; }
 }, 30_000);
 
 test('a page the message wrote that is mostly empty goes back once, and is read again after its fix', async () => {
-  const was = process.env.AGENTIC_PAGE_READ;
-  process.env.AGENTIC_PAGE_READ = 'text';
+  const was = process.env.HEARTH_CODE_PAGE_READ;
+  process.env.HEARTH_CODE_PAGE_READ = 'text';
   const fake = await startFakeServer([
     { tool: { name: 'Write', args: { path: 'math.html', content: EMPTY_PAGE } } },
     { text: 'Done: math.html has every formula.' },
@@ -91,7 +91,7 @@ test('a page the message wrote that is mostly empty goes back once, and is read 
     expect(notes.some((t) => /^Page check, .*math\.html: 3 of 3 sections show text/.test(t))).toBe(true);
     expect(fake.remaining()).toBe(0);
     expect(lookFacts(a.turn).some((f) => /^A page it wrote, opened as a reader sees it: .*math\.html: 3 of 3 sections show text/.test(f))).toBe(true);
-  } finally { process.env.AGENTIC_PAGE_READ = was; await fake.close(); }
+  } finally { process.env.HEARTH_CODE_PAGE_READ = was; await fake.close(); }
   expect(MODEL_HOOKS).toContain('page-read');
 });
 
@@ -126,8 +126,8 @@ test('an app that starts empty (something to fill in) is not sent back; a short 
 });
 
 test.skipIf(!canRunPages())('on a Mac, the app is opened in WebKit: its fields are counted, and a script error still sends it back', async () => {
-  const was = process.env.AGENTIC_PAGE_READ;
-  process.env.AGENTIC_PAGE_READ = 'on';
+  const was = process.env.HEARTH_CODE_PAGE_READ;
+  process.env.HEARTH_CODE_PAGE_READ = 'on';
   try {
     const ok = join(dir, 'notes.html');
     writeFileSync(ok, NOTES_APP("document.getElementById('list').innerHTML = '<li>No notes yet.</li>';"));
@@ -139,7 +139,7 @@ test.skipIf(!canRunPages())('on a Mac, the app is opened in WebKit: its fields a
     const b = await readPage(broken);
     expect(b.errors.length).toBe(1);
     expect(emptyOf(b).problem).toBe(true);
-  } finally { process.env.AGENTIC_PAGE_READ = was; }
+  } finally { process.env.HEARTH_CODE_PAGE_READ = was; }
 }, 30_000);
 
 test('scripts with settings before them are saved; ~ in a Python string gets a hint; a long output is kept whole', async () => {

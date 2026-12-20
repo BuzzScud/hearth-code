@@ -9,11 +9,11 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
 // Everything here lives in a throwaway home and on ports of its own.
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-run-a-test-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-run-a-test-'));
 const PORT = 20000 + Math.floor(Math.random() * 20000);
-process.env.AGENTIC_HOME = HOME;
-process.env.AGENTIC_BATTLE_PORT = String(PORT);
-process.env.AGENTIC_TEST_RECORD = join(HOME, 'record.jsonl');
+process.env.HEARTH_CODE_HOME = HOME;
+process.env.HEARTH_CODE_BATTLE_PORT = String(PORT);
+process.env.HEARTH_CODE_TEST_RECORD = join(HOME, 'record.jsonl');
 const { pickTasks } = await import('../evals/bench/pick-tasks.mjs');
 const { RUN_TESTS, runCommand, runCatalog, findRunTest, countLines, runTestById, practiceChoices, practiceChoice, ownCount } = await import('../evals/run-tests.mjs');
 const { holdText, seedSuites, saveTest } = await import('../evals/battle/store.mjs');
@@ -124,7 +124,7 @@ test('each test the tab can run: its script is there, its command names the mode
 });
 
 test('One practice task picks from the Practice 28 as the Battle tab keeps them: your copy after its original; My tests counts yours', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-picks-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-picks-'));
   expect(practiceChoices(home).map((c) => c.key).slice(0, 3)).toEqual(['1', '2', '3']); // before the arena starts: the repo's
   seedSuites(home);
   saveTest({ id: 'p18-writing-noncode-folder', title: 'A shorter story', kind: 'writing', prompt: 'Write two sentences into TEST.txt', checks: [] }, home);
@@ -146,7 +146,7 @@ test('what the app says while a test run holds the memory names the test and its
   expect(holdText({ state: 'running', title: 'Fix a bug', run: 1, of: 2, startedAt: 0 }, 0)).toContain('a battle is running (Fix a bug · run 1 of 2');
 });
 
-const runSet = (extra, env = {}) => spawn(NODE, [join(REPO, 'models', 'evals', 'battle', 'run-set.mjs'), '--model', 'k2', ...extra], { cwd: REPO, env: { ...process.env, AGENTIC_BATTLE_FAKE: '1', AGENTIC_BATTLE_FAKE_MS: '20', ...env } });
+const runSet = (extra, env = {}) => spawn(NODE, [join(REPO, 'models', 'evals', 'battle', 'run-set.mjs'), '--model', 'k2', ...extra], { cwd: REPO, env: { ...process.env, HEARTH_CODE_BATTLE_FAKE: '1', HEARTH_CODE_BATTLE_FAKE_MS: '20', ...env } });
 const collect = (child) => new Promise((ok) => { let out = ''; child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { out += d; }); child.on('exit', (code) => ok({ code, out })); });
 
 test('a Battle set on one model: a line per test, the checks as the arena runs them, one line in the record (Battle sets)', async () => {
@@ -221,7 +221,7 @@ test('a Battle set with thinking on: each test is asked for it, and the record s
 }, 60_000);
 
 test('a Battle set stopped part way: the test under way is left out, the rest skipped, and the line says stopped', async () => {
-  const child = runSet(['--set', 'new28', '--out', join(HOME, 'sets-b')], { AGENTIC_BATTLE_FAKE_MS: '150' });
+  const child = runSet(['--set', 'new28', '--out', join(HOME, 'sets-b')], { HEARTH_CODE_BATTLE_FAKE_MS: '150' });
   let seen = '';
   child.stdout.on('data', (d) => { seen += d; if (/^(PASS|FAIL|NONE)  n01/m.test(seen) && !child.stopSent) { child.stopSent = true; child.kill('SIGTERM'); } });
   const r = await collect(child);
@@ -239,7 +239,7 @@ test('a Battle set stopped part way: the test under way is left out, the rest sk
 async function standInHome() {
   const { engineOf, MODELS } = await import('../index.mjs');
   const { symlinkSync } = await import('node:fs');
-  const home = mkdtempSync(join(tmpdir(), 'agentic-run-standin-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-run-standin-'));
   const tag = engineOf(MODELS.k2).tag; // K2 runs on its own engine, not the default one
   mkdirSync(join(home, 'engine', tag), { recursive: true });
   mkdirSync(join(home, 'models'), { recursive: true });
@@ -247,7 +247,7 @@ async function standInHome() {
   (await import('node:fs')).writeFileSync(join(home, 'models', MODELS.k2.file), 'stand-in');
   return home;
 }
-const practice = (home, args, env = {}) => spawn(NODE, [join(REPO, 'models', 'evals', 'bench', 'run.mjs'), '--model', 'k2', '--think', 'off', '--out', join(home, 'out'), ...args], { cwd: REPO, env: { ...process.env, AGENTIC_HOME: home, AGENTIC_TEST_RECORD: join(home, 'record.jsonl'), AGENTIC_HELPERS: 'off', ...env } });
+const practice = (home, args, env = {}) => spawn(NODE, [join(REPO, 'models', 'evals', 'bench', 'run.mjs'), '--model', 'k2', '--think', 'off', '--out', join(home, 'out'), ...args], { cwd: REPO, env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_TEST_RECORD: join(home, 'record.jsonl'), HEARTH_CODE_HELPERS: 'off', ...env } });
 
 test('run.mjs --only 10 on the stand-in: the task runs and is checked, and its line goes in the record as part of the set', async () => {
   const home = await standInHome();
@@ -300,7 +300,7 @@ test('run.mjs --set 28 on the stand-in, stopped during its first task: that task
 test('real.mjs on the stand-in, stopped during its first request: it says so, saves an empty run as stopped, records nothing', async () => {
   const home = await standInHome();
   const out = join(home, 'words.json');
-  const child = spawn(NODE, [join(REPO, 'models', 'evals', 'bench', 'words', 'real.mjs'), '--model', 'k2', '--only', '1,2', '--think', 'on', '--out', out], { cwd: REPO, env: { ...process.env, AGENTIC_HOME: home, AGENTIC_TEST_RECORD: join(home, 'record.jsonl'), FAKE_LLAMA_REPLY_MS: '20000' } });
+  const child = spawn(NODE, [join(REPO, 'models', 'evals', 'bench', 'words', 'real.mjs'), '--model', 'k2', '--only', '1,2', '--think', 'on', '--out', out], { cwd: REPO, env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_TEST_RECORD: join(home, 'record.jsonl'), FAKE_LLAMA_REPLY_MS: '20000' } });
   let seen = '';
   child.stdout.on('data', (d) => { seen += d; if (/server up/.test(seen) && !child.stopSent) { child.stopSent = true; setTimeout(() => child.kill('SIGTERM'), 1500); } });
   const t0 = Date.now();

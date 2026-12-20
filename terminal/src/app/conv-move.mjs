@@ -5,8 +5,8 @@
 // typed in it, this Mac saves it under its own folder, and that Mac marks its copy "moved to <this Mac>".
 //
 // The same folder on two Macs: the homes differ (/Users/ana on one, /Users/bruno on the other), so a folder is said with
-// ~ for the home; one at another place under the same name (~/Desktop/PROJECTS/agentic-coder here,
-// ~/Desktop/agentic-coder there) counts when no folder there has the very same path. The home folder only ever
+// ~ for the home; one at another place under the same name (~/Desktop/PROJECTS/hearth-code here,
+// ~/Desktop/hearth-code there) counts when no folder there has the very same path. The home folder only ever
 // matches itself.
 import { existsSync, readFileSync, readdirSync, statSync, appendFileSync, mkdirSync, openSync, readSync, fstatSync, closeSync } from 'node:fs';
 import { homedir } from 'node:os';

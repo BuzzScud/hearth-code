@@ -6,9 +6,9 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const unitHome = mkdtempSync(join(tmpdir(), 'agentic-conv-move-'));
-process.env.AGENTIC_HOME = join(unitHome, 'home');
-process.env.AGENTIC_REMOTE_KEYSTORE = 'file';
+const unitHome = mkdtempSync(join(tmpdir(), 'hearth-code-conv-move-'));
+process.env.HEARTH_CODE_HOME = join(unitHome, 'home');
+process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 const M = await import('../src/app/conv-move.mjs');
 const D = await import('../src/app/door.mjs');
 const { saveSession, listSessions, sessionsDirOf } = await import('../src/app/store.mjs');
@@ -86,7 +86,7 @@ test('through a real door: the list, then the move; a wrong key and an older doo
   const id = '2026-12-05T08-00-00-000Z';
   saveSession(there, id, { title: 'make the page', messages: msgs(1) });
   const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-k', mac: 'server-1', peerName: () => 'mac-mini' });
-  process.env.AGENTIC_DOOR_AT = `server-1=127.0.0.1:${door.address().port}`;
+  process.env.HEARTH_CODE_DOOR_AT = `server-1=127.0.0.1:${door.address().port}`;
   try {
     const none = await D.macConvs(there, { macs: ['server-1'] });
     expect(none[0].why).toContain('no key');
@@ -103,5 +103,5 @@ test('through a real door: the list, then the move; a wrong key and an older doo
     saveKey('wrong', 'door-server-1', 'test');
     const [refused] = await D.macConvs(here, { macs: ['server-1'] });
     expect(refused.why).toBe('wrong key');
-  } finally { door.close(); delete process.env.AGENTIC_DOOR_AT; }
+  } finally { door.close(); delete process.env.HEARTH_CODE_DOOR_AT; }
 });

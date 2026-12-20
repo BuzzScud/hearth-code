@@ -39,7 +39,7 @@ export function total(lines) {
 `;
 // The walkthrough's project: two code files and a package.json (a code project).
 function taxProject() {
-  const d = mkdtempSync(join(tmpdir(), 'agentic-way-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-way-'));
   writeFileSync(join(d, 'billing.mjs'), BILLING);
   writeFileSync(join(d, 'checkout.mjs'), CHECKOUT);
   writeFileSync(join(d, 'package.json'), '{"name":"shop","type":"module"}\n');
@@ -299,7 +299,7 @@ test('Rename: the built-in rename, run when the model calls it; refused in plan 
 });
 
 test('TestFirst outside a code project hands the work back to the model', async () => {
-  const d = mkdtempSync(join(tmpdir(), 'agentic-way-empty-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-way-empty-'));
   const m = await agentOn('model', [{ tool: { name: 'TestFirst', args: { task: 'fix the bug' } } }, { text: 'ok' }], { cwd: d, mode: 'edits' });
   await m.agent.send('fix the bug');
   await m.fake.close();
@@ -307,9 +307,9 @@ test('TestFirst outside a code project hands the work back to the model', async 
 });
 
 test('Remember: the model saves one fact, a line says so; nothing is saved with the memory off', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-way-home-'));
-  const before = process.env.AGENTIC_MEMORY_SAVE;
-  delete process.env.AGENTIC_MEMORY_SAVE;
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-way-home-'));
+  const before = process.env.HEARTH_CODE_MEMORY_SAVE;
+  delete process.env.HEARTH_CODE_MEMORY_SAVE;
   try {
     const m = await agentOn('model', [{ tool: { name: 'Remember', args: { fact: 'This shop project runs its checks with node --test.', about: 'project' } } }, { text: 'Noted.' }], { memory: { home, embedder: null } });
     await m.agent.send('we always run the checks with node --test here');
@@ -319,7 +319,7 @@ test('Remember: the model saves one fact, a line says so; nothing is saved with 
     const dir = join(m.cwd, '.agentic', 'memory');
     const saved = readdirSync(dir).filter((f) => f.endsWith('.md') && f !== 'MEMORY.md').map((f) => readFileSync(join(dir, f), 'utf8')).join('\n');
     expect(saved).toContain('runs its checks with node --test');
-  } finally { if (before === undefined) delete process.env.AGENTIC_MEMORY_SAVE; else process.env.AGENTIC_MEMORY_SAVE = before; }
+  } finally { if (before === undefined) delete process.env.HEARTH_CODE_MEMORY_SAVE; else process.env.HEARTH_CODE_MEMORY_SAVE = before; }
   const off = await agentOn('model', [{ tool: { name: 'Remember', args: { fact: 'The user likes short answers.', about: 'you' } } }, { text: 'ok' }]);
   await off.agent.send('I like short answers');
   await off.fake.close();
@@ -327,9 +327,9 @@ test('Remember: the model saves one fact, a line says so; nothing is saved with 
 });
 
 test('Remember: new replaces old — the answer lists the fact about the same thing, replaces retires it; a rule stays', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-way-home-'));
-  const before = process.env.AGENTIC_MEMORY_SAVE;
-  delete process.env.AGENTIC_MEMORY_SAVE;
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-way-home-'));
+  const before = process.env.HEARTH_CODE_MEMORY_SAVE;
+  delete process.env.HEARTH_CODE_MEMORY_SAVE;
   const OLD = 'The backend split branch was pushed on 9 Oct but not merged into main yet.';
   const NEW = 'The backend split branch was merged into main on 9 Oct and pushed.';
   try {
@@ -365,7 +365,7 @@ test('Remember: new replaces old — the answer lists the fact about the same th
     expect(answers[3]).toMatch(/^Not saved: no saved fact about this project has the id "no-such-fact"/);
     expect(readFacts(dir).some((f) => /entirely about prices/.test(f.text))).toBe(false);
     expect(m.events.some((e) => e.type === 'note' && /^Memory: 1 retired/.test(e.text))).toBe(true);
-  } finally { if (before === undefined) delete process.env.AGENTIC_MEMORY_SAVE; else process.env.AGENTIC_MEMORY_SAVE = before; }
+  } finally { if (before === undefined) delete process.env.HEARTH_CODE_MEMORY_SAVE; else process.env.HEARTH_CODE_MEMORY_SAVE = before; }
 });
 
 test('switching the way mid-conversation changes the prompt and the tools for the next message', async () => {
@@ -407,13 +407,13 @@ test('the hooks list, /hooks and the permission rules of the new tools', () => {
   expect([...hooksFrom({}, {})]).toEqual(MODEL_HOOKS);
   expect([...hooksFrom({ hooks: [] }, {})]).toEqual([]);
   expect([...hooksFrom({ hooks: ['layout', 'empty'] }, {})]).toEqual(['empty', 'layout']);
-  expect([...hooksFrom({ hooks: ['layout'] }, { AGENTIC_HOOKS: 'off' })]).toEqual([]);
+  expect([...hooksFrom({ hooks: ['layout'] }, { HEARTH_CODE_HOOKS: 'off' })]).toEqual([]);
   const r = changeHooks(new Set(), 'on', '1', {});
   expect(r.changed).toBe(true);
   expect([...r.on]).toEqual(['empty']);
   expect(changeHooks(r.on, 'on', 'empty', {}).changed).toBe(false);
   expect(changeHooks(new Set(), 'on', 'nothing', {}).text).toMatch(/no hook "nothing"/);
-  expect(changeHooks(new Set(), 'on', 'all', { AGENTIC_HOOKS: 'off' }).text).toMatch(/AGENTIC_HOOKS=off/);
+  expect(changeHooks(new Set(), 'on', 'all', { HEARTH_CODE_HOOKS: 'off' }).text).toMatch(/HEARTH_CODE_HOOKS=off/);
   expect(decide('Map', {}, { mode: 'plan' }).decision).toBe('allow');
   expect(decide('Remember', {}, { mode: 'plan' }).decision).toBe('allow');
   expect(decide('TestFirst', {}, { mode: 'plan' }).decision).toBe('deny');
@@ -422,10 +422,10 @@ test('the hooks list, /hooks and the permission rules of the new tools', () => {
 
 test('the save after a task (and at quit) is the app deciding: off while the model decides', () => {
   const agent = { memory: { home: '/tmp' }, way: 'model', lessons: [], slots: { side: 1 } };
-  const before = process.env.AGENTIC_MEMORY_SAVE;
-  delete process.env.AGENTIC_MEMORY_SAVE;
+  const before = process.env.HEARTH_CODE_MEMORY_SAVE;
+  delete process.env.HEARTH_CODE_MEMORY_SAVE;
   try {
     expect(new AutoSave({ agent }).on).toBe(false);
     expect(new AutoSave({ agent: { ...agent, way: 'app' } }).on).toBe(true);
-  } finally { if (before !== undefined) process.env.AGENTIC_MEMORY_SAVE = before; }
+  } finally { if (before !== undefined) process.env.HEARTH_CODE_MEMORY_SAVE = before; }
 });

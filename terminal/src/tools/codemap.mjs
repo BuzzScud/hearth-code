@@ -6,7 +6,7 @@
 //                  of their own (desks.md → desks--ladder.md)
 // The lines are written by a model from a card per folder (its files' paths, names, opening
 // comments and first lines; terminal/scripts/codemap.mjs), else made from the code itself (codeLine),
-// and kept per file's content (labels.json under ~/.agentic-coder/maps), so after a change only the
+// and kept per file's content (labels.json under ~/.hearth-code/maps), so after a change only the
 // changed files are written again. A line checked against the code by hand ends in ✓.
 // Repo-relative paths only: checkMap fails on a home folder's path, an account, a server's address,
 // a path that is not in the project, or a part over 2,000 tokens.

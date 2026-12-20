@@ -15,29 +15,29 @@
 // (usd, from the cost meter: terminal/src/agent/spend.mjs) and added up on the summary line.
 // --helpers: the context helpers (terminal/src/agent/helpers.mjs), by codename
 // or by id (named,tests,rag,lsp); default what
-// AGENTIC_HELPERS says (unset: all). "off" is the way before them. With the code
+// HEARTH_CODE_HELPERS says (unset: all). "off" is the way before them. With the code
 // search on, each task's copy is indexed before its clock starts.
 // --flows off: no focused paths, every task step by step (where the model
 // makes every Read and test run itself).
 // --way model: the model decides, as in Claude Code (terminal/src/agent/way.mjs): no sorting, no
 // reading ahead, its own tools (Map, CodeSearch, Rename, TestFirst, Remember), several calls a
-// reply, and none of the app's checks (the hooks are off; AGENTIC_HOOKS turns some on). --way app
+// reply, and none of the app's checks (the hooks are off; HEARTH_CODE_HOOKS turns some on). --way app
 // (the default): as before. The row and summary.json name it; Who decides old vs new
 // (models/evals/tools/way-ab.mjs) runs both.
 // A task with a home.txt runs with its project as the home folder (HOME points
 // there for the run), so a request about the Desktop works as in the app.
 // --remote: the tasks on a model on another machine (an Ollama service or any OpenAI-compatible
-// one, AGENTIC_REMOTE_KEY for its key) instead of one started here, at the context it is loaded at.
+// one, HEARTH_CODE_REMOTE_KEY for its key) instead of one started here, at the context it is loaded at.
 // --big on|off: big-model mode (models/runtime/remote.mjs BIG_HARNESS) for it, with /effort's
 // defaults for that model, as the app runs it; off: today's defaults (models/evals/tools/big-ab.mjs runs both).
 // --memory: with hearth code's memory on (a throwaway one, empty at the start):
 // the rules that are always read, facts brought back, and a save after each
 // task, once its files were checked. Does the memory make anything worse?
-// --prompt old|new: the system prompt from before 30 Sep 2026 (AGENTIC_PROMPT=old:
+// --prompt old|new: the system prompt from before 30 Sep 2026 (HEARTH_CODE_PROMPT=old:
 // no Work habits, notes unlabelled, 6,000 characters of notes) or today's; the
 // record line and summary.json name it. --no-record: no line in the test record
 // (Prompt old vs new, models/evals/tools/prompt-ab.mjs, records one line for both).
-// --thinking old|new: how thinking is spent at High. old (AGENTIC_THINK=old): every try thinks and
+// --thinking old|new: how thinking is spent at High. old (HEARTH_CODE_THINK=old): every try thinks and
 // nothing steps down, as before 30 Sep 2026; new: think when it pays (terminal/src/flows/llm.mjs)
 // and the step-down past half the task's time (agent.mjs; each task's time is its limit, --timeout).
 // Thinking old vs new (models/evals/tools/think-ab.mjs) records one line for both.
@@ -96,23 +96,23 @@ if (wayArg && !['app', 'model'].includes(wayArg)) { console.error(`--way app or 
 const wayUsed = wayArg ?? (panel?.way === 'model' ? 'model' : 'app');
 const promptArg = opt('prompt', null);
 if (promptArg && !['old', 'new'].includes(promptArg)) { console.error(`--prompt old or new, not "${promptArg}"`); process.exit(1); }
-if (promptArg === 'old') process.env.AGENTIC_PROMPT = 'old';
-else if (promptArg === 'new') delete process.env.AGENTIC_PROMPT;
-const promptUsed = process.env.AGENTIC_PROMPT === 'old' ? 'old' : 'new';
+if (promptArg === 'old') process.env.HEARTH_CODE_PROMPT = 'old';
+else if (promptArg === 'new') delete process.env.HEARTH_CODE_PROMPT;
+const promptUsed = process.env.HEARTH_CODE_PROMPT === 'old' ? 'old' : 'new';
 const instructionsArg = opt('instructions', null);
 if (instructionsArg && !['local', 'remote', 'auto'].includes(instructionsArg)) { console.error(`--instructions local, remote or auto, not "${instructionsArg}"`); process.exit(1); }
 // Auto unless named, so the choice saved in settings.json never changes what a run measures.
-process.env.AGENTIC_INSTRUCTIONS = instructionsArg ?? 'auto';
+process.env.HEARTH_CODE_INSTRUCTIONS = instructionsArg ?? 'auto';
 const setArg = opt('set', null);
 const thinkingArg = opt('thinking', null);
 if (thinkingArg && !['old', 'new'].includes(thinkingArg)) { console.error(`--thinking old or new, not "${thinkingArg}"`); process.exit(1); }
-if (thinkingArg === 'old') process.env.AGENTIC_THINK = 'old';
-else if (thinkingArg === 'new') delete process.env.AGENTIC_THINK;
-const thinkingUsed = process.env.AGENTIC_THINK === 'old' ? 'old' : 'new';
+if (thinkingArg === 'old') process.env.HEARTH_CODE_THINK = 'old';
+else if (thinkingArg === 'new') delete process.env.HEARTH_CODE_THINK;
+const thinkingUsed = process.env.HEARTH_CODE_THINK === 'old' ? 'old' : 'new';
 const noRecord = args.includes('--no-record');
 // --claude (with --memory): Claude's notes are looked in as well, where they are.
 const withClaude = withMemory && args.includes('--claude');
-const memoryHome = withMemory ? mkdtempSync(join(tmpdir(), 'agentic-eval-memory-')) : null;
+const memoryHome = withMemory ? mkdtempSync(join(tmpdir(), 'hearth-code-eval-memory-')) : null;
 const saves = [];
 // One small model for the whole run, stopped with it (the memory's, and the code search's).
 const embedder = (withMemory || helpers.has('rag')) && embedderReady() ? new Embedder() : null;
@@ -127,7 +127,7 @@ if (remoteAt) {
   const claude = remoteAt === 'claude' ? loadSettings().remotes?.claude : null;
   if (remoteAt === 'claude' && !claude) { console.error('--remote claude: no Claude API is saved in /remote'); process.exit(1); }
   const r = claude ? { ...claude, use: true, ...(opt('remote-model', '') ? { model: opt('remote-model') } : {}) }
-    : { use: true, source: 'openai', kind: 'openai', connect: 'http', address: remoteAt, model: opt('remote-model', ''), key: Boolean(process.env.AGENTIC_REMOTE_KEY), ...(Number(opt('remote-ctx', 0)) ? { context: Number(opt('remote-ctx')) } : {}) };
+    : { use: true, source: 'openai', kind: 'openai', connect: 'http', address: remoteAt, model: opt('remote-model', ''), key: Boolean(process.env.HEARTH_CODE_REMOTE_KEY), ...(Number(opt('remote-ctx', 0)) ? { context: Number(opt('remote-ctx')) } : {}) };
   try { conn = await connectRemote(r); } catch (e) { console.error(`the remote at ${remoteAt} did not answer: ${e.message}`); process.exit(1); }
   if (bigArg === 'off') delete conn.model.harness;
 }
@@ -161,7 +161,7 @@ try {
     for (const task of tasks) {
       if (stopping) break runs;
       if (pastStop()) { console.log(`stop time ${stopAt} reached; not starting ${task}`); continue; }
-      const dir = mkdtempSync(join(tmpdir(), `agentic-eval-${task}-`));
+      const dir = mkdtempSync(join(tmpdir(), `hearth-code-eval-${task}-`));
       const work = join(dir, 'project');
       cpSync(join(here, 'tasks', task, 'project'), work, { recursive: true });
       writeFileSync(join(dir, 'started'), '');

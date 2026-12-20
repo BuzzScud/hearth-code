@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 const REPO = join(import.meta.dir, '..', '..');
 const SCRIPT = join(REPO, 'models', 'evals', 'tools', 'remote-rules-ab.mjs');
 const NODE = process.execPath.endsWith('bun') ? 'node' : process.execPath;
-const env = (home, docs) => ({ ...process.env, AGENTIC_HOME: home, AGENTIC_DOCS: docs, AGENTIC_MEMORY_SAVE: 'off', AGENTIC_TEST_RECORD: join(home, 'record.jsonl') });
+const env = (home, docs) => ({ ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_DOCS: docs, HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_TEST_RECORD: join(home, 'record.jsonl') });
 const run = (args, home, docs) => spawnSync(NODE, [SCRIPT, ...args], { cwd: REPO, env: env(home, docs), encoding: 'utf8', timeout: 60_000 });
 
 // A side's summary.json as bench/run.mjs writes it.
@@ -27,10 +27,10 @@ test('--dry: each set on each side, the remote ones with --instructions remote, 
   expect(r.status).toBe(0);
   const lines = r.stdout.trim().split('\n');
   expect(lines.map((l) => l.split(':')[0])).toEqual(['28 local', '28 remote', '28 remote-noskills', 'hard local', 'hard remote', 'hard remote-noskills']);
-  expect(lines[0]).toContain('AGENTIC_INSTRUCTIONS=local');
+  expect(lines[0]).toContain('HEARTH_CODE_INSTRUCTIONS=local');
   expect(lines[0]).toContain('--instructions local --set 28');
   expect(lines[1]).toContain('--instructions remote --set 28');
-  expect(lines[2]).toMatch(/AGENTIC_RULES_DIR=\S+agentic-rules-noskills-/);
+  expect(lines[2]).toMatch(/HEARTH_CODE_RULES_DIR=\S+hearth-code-rules-noskills-/);
   expect(lines[4]).toContain('--set hard');
   const hard = run(['--dry', '--remote', 'http://svc:1', '--remote-model', 'big-coder', '--sides', 'remote', '--set', 'hard'], home, join(home, 'docs'));
   expect(hard.stdout.trim().split('\n')).toHaveLength(1);

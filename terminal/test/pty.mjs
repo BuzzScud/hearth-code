@@ -13,18 +13,18 @@ const { Terminal } = xterm;
 
 export const KEYS = { tab: '\t', enter: '\r', esc: '\x1b', up: '\x1b[A', down: '\x1b[B', right: '\x1b[C', left: '\x1b[D', shiftTab: '\x1b[Z', ctrlC: '\x03', ctrlL: '\x0c', ctrlO: '\x0f', ctrlP: '\x10', ctrlR: '\x12', ctrlT: '\x14', backspace: '\x7f' };
 
-// AGENTIC_NO_OPEN: the app never opens a browser tab from a test (/help, /weights, /docs).
-// AGENTIC_HUB_PORT=0: its hub takes any free port, never the real hub's 8757.
-// AGENTIC_MEMORY: what the memory holds about you is kept beside the test's
+// HEARTH_CODE_NO_OPEN: the app never opens a browser tab from a test (/help, /weights, /docs).
+// HEARTH_CODE_HUB_PORT=0: its hub takes any free port, never the real hub's 8757.
+// HEARTH_CODE_MEMORY: what the memory holds about you is kept beside the test's
 // own files, never in the real ~/.agentic; and nothing is saved on its own
-// unless the test asks for it (AGENTIC_MEMORY_SAVE). AGENTIC_TIPS=off: the line under the prompt box
+// unless the test asks for it (HEARTH_CODE_MEMORY_SAVE). HEARTH_CODE_TIPS=off: the line under the prompt box
 // says "? for shortcuts" from the start, not a tip picked at random.
-// AGENTIC_NEWS=off: the start page has no What's new, which would change with every commit.
-// AGENTIC_MEMORY_LINE=off: no "Memory · 2 about you …" line at the start (memory-start.mjs); memory-home.test sets it on.
-// AGENTIC_BOT=off: no bot over the prompt box (bot-layer.jsx), so the screens are the ones the tests were
-// written against; bot.test.mjs sets it on. AGENTIC_STEPS=open: every step printed, not grouped into boxes
+// HEARTH_CODE_NEWS=off: the start page has no What's new, which would change with every commit.
+// HEARTH_CODE_MEMORY_LINE=off: no "Memory · 2 about you …" line at the start (memory-start.mjs); memory-home.test sets it on.
+// HEARTH_CODE_BOT=off: no bot over the prompt box (bot-layer.jsx), so the screens are the ones the tests were
+// written against; bot.test.mjs sets it on. HEARTH_CODE_STEPS=open: every step printed, not grouped into boxes
 // (rail.jsx groupWork), for the same reason; folders.test.mjs drives the boxes.
-// AGENTIC_HOME_LOOK=launcher: the start page the app tests were written against (the Launcher, start.jsx);
+// HEARTH_CODE_HOME_LOOK=launcher: the start page the app tests were written against (the Launcher, start.jsx);
 // the Menu, the start page since 8 Oct 2026, is driven by home-looks.test.mjs, which sets it back.
 // No CI, CONTINUOUS_INTEGRATION: Ink draws nothing but the last frame when it thinks it runs on a CI
 // server, and hearth code's own commands run with CI set; so every screen test run from inside the app
@@ -46,7 +46,7 @@ const screenEnd = (text, n = 10) => text.split('\n').map((l) => l.trimEnd()).fil
 const marked = (s) => s.split('\n').filter((l) => l.includes('❯')).join('\n');
 export const rowChanged = (before, now) => marked(before) !== marked(now);
 
-export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = [], env = {}, timeoutMs = 30_000, bin = process.env.AGENTIC_BIN }) {
+export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = [], env = {}, timeoutMs = 30_000, bin = process.env.HEARTH_CODE_BIN }) {
   const out = join(cwd, '..', `pty-${Date.now()}.log`);
   const exe = bin ? `'${bin}'` : `bun ${join(root, 'src/cli.jsx')}`;
   // The shell inside script(1) writes the name of its terminal (the app's) to a file first, so the
@@ -64,7 +64,7 @@ export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = 
   // reached the finally below, and script(1) kept its app running for good); script's going hangs the app's
   // terminal up, which ends the app. The pipeline's own end takes the watch with it.
   const watch = `( while kill -0 ${process.pid} 2>/dev/null; do sleep 1; done; kill -KILL -$$ ) & w=$!`;
-  const child = spawn('/bin/zsh', ['-c', `${watch}; cat ${q(fifo)} | script -q -t 0 ${q(out)} /bin/zsh -c ${q(cmd)} > /dev/null 2>&1; s=$?; kill $w 2>/dev/null; exit $s`], { detached: true, cwd, env: withoutCi({ ...process.env, TERM: 'xterm-256color', AGENTIC_NO_OPEN: '1', AGENTIC_HUB_PORT: '0', AGENTIC_FETCH_EVERY: '0', AGENTIC_MEMORY: join(cwd, '..', 'memory-about-you'), AGENTIC_MEMORY_SAVE: 'off', AGENTIC_CLAUDE_NOTES: 'off', AGENTIC_TIPS: 'off', AGENTIC_MEMORY_LINE: 'off', AGENTIC_BOT_WALK: 'off', AGENTIC_BOT: 'off', AGENTIC_STEPS: 'open', AGENTIC_NEWS: 'off', AGENTIC_HOME_LOOK: 'launcher', ...env }), stdio: 'ignore' });
+  const child = spawn('/bin/zsh', ['-c', `${watch}; cat ${q(fifo)} | script -q -t 0 ${q(out)} /bin/zsh -c ${q(cmd)} > /dev/null 2>&1; s=$?; kill $w 2>/dev/null; exit $s`], { detached: true, cwd, env: withoutCi({ ...process.env, TERM: 'xterm-256color', HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_HUB_PORT: '0', HEARTH_CODE_FETCH_EVERY: '0', HEARTH_CODE_MEMORY: join(cwd, '..', 'memory-about-you'), HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_CLAUDE_NOTES: 'off', HEARTH_CODE_TIPS: 'off', HEARTH_CODE_MEMORY_LINE: 'off', HEARTH_CODE_BOT_WALK: 'off', HEARTH_CODE_BOT: 'off', HEARTH_CODE_STEPS: 'open', HEARTH_CODE_NEWS: 'off', HEARTH_CODE_HOME_LOOK: 'launcher', ...env }), stdio: 'ignore' });
   const fd = openSync(fifo, 'w');
   const stdin = { write: (s) => { try { writeSync(fd, s); } catch {} } };
   const done = new Promise((resolve) => child.on('exit', (code) => resolve(code)));

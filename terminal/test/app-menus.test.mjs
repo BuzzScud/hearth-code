@@ -231,7 +231,7 @@ test('shift + arrows select text in the prompt: copied at once, delete removes i
   const clip = join(base, 'clipboard.txt'); // stands in for the Mac clipboard
   const fake = await startFakeServer([]);
   const SL = '\x1b[1;2D', SU = '\x1b[1;2A'; // what Terminal.app sends for shift+← and shift+↑
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_CLIPBOARD: clip }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'hello world' }, { sleep: 150 },
     ...Array.from({ length: 5 }, () => [{ key: SL }, { sleep: 40 }]).flat(),
     { wait: 'copied 5 chars to clipboard' }, { snapshot: 'selected' },
@@ -290,7 +290,7 @@ test('the @ menu lists the files again when it opens (not while you type in it),
 // and ctrl+o's list stopped at the ends. One way for every list now: round (/model's list still stops, on purpose: app-hub).
 test('/resume\'s list goes round: ↑ from the first is the last, ↓ from the last is the first', async () => {
   const { cwd, env } = setup();
-  const dir = join(env.AGENTIC_HOME, 'sessions', cwd.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-100));
+  const dir = join(env.HEARTH_CODE_HOME, 'sessions', cwd.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-100));
   mkdirSync(dir, { recursive: true });
   for (const [id, title, updated] of [['a', 'the newer one', '2026-11-18T10:00:00.000Z'], ['b', 'the older one', '2026-11-17T10:00:00.000Z']]) {
     writeFileSync(join(dir, `${id}.json`), JSON.stringify({ title, messages: [{ role: 'system', content: 'x' }, { role: 'user', content: title }], items: [], cwd, id, updated }));

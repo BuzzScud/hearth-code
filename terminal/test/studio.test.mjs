@@ -12,10 +12,10 @@ const PLAN = { text: 'Main thing: the figure\nSize: a card 380 px wide, centred\
 // The page plan is asked before the model's first step (agent-pages.mjs pageBrief): answered out of turn, so the scripted replies stay the steps'.
 const planRoute = (j) => (j.messages?.[0]?.content === BRIEF_SYSTEM ? PLAN : null);
 
-const FIX = join(tmpdir(), `agentic-studio-fixture-${process.pid}`);
-const CARDS = join(tmpdir(), `agentic-studio-cards-${process.pid}`);
-process.env.AGENTIC_STUDIO_DIR = FIX;
-process.env.AGENTIC_DESIGN_DIR = CARDS;
+const FIX = join(tmpdir(), `hearth-code-studio-fixture-${process.pid}`);
+const CARDS = join(tmpdir(), `hearth-code-studio-cards-${process.pid}`);
+process.env.HEARTH_CODE_STUDIO_DIR = FIX;
+process.env.HEARTH_CODE_DESIGN_DIR = CARDS;
 const S = await import('../src/agent/studio.mjs');
 const D = await import('../src/agent/design.mjs');
 const { resolvePath, prepare, execute } = await import('../src/agent/tools.mjs');
@@ -74,7 +74,7 @@ test('the notes: the shell, the theme\'s colours and the pieces whole; a piece t
 });
 
 test('STUDIO/ paths reach the folder read-only, as DESIGN/ does; climbing out does not work', async () => {
-  const cwd = join(tmpdir(), `agentic-studio-cwd-${process.pid}`); mkdirSync(cwd, { recursive: true });
+  const cwd = join(tmpdir(), `hearth-code-studio-cwd-${process.pid}`); mkdirSync(cwd, { recursive: true });
   const p = resolvePath(cwd, 'STUDIO/components/cards/stat-card.html');
   expect(p.abs).toBe(join(FIX, 'components', 'cards', 'stat-card.html'));
   expect(p.shelf?.name).toBe('STUDIO');
@@ -85,17 +85,17 @@ test('STUDIO/ paths reach the folder read-only, as DESIGN/ does; climbing out do
   rmSync(cwd, { recursive: true, force: true });
 });
 
-test('the switch: on by default, settings.json design.studio and AGENTIC_STUDIO on top', () => {
-  const keep = process.env.AGENTIC_STUDIO;
+test('the switch: on by default, settings.json design.studio and HEARTH_CODE_STUDIO on top', () => {
+  const keep = process.env.HEARTH_CODE_STUDIO;
   try {
-    delete process.env.AGENTIC_STUDIO;
+    delete process.env.HEARTH_CODE_STUDIO;
     expect(D.designSettings({}).studio).toBe(true);
     expect(D.designSettings({ studio: false }).studio).toBe(false);
-    process.env.AGENTIC_STUDIO = 'on';
+    process.env.HEARTH_CODE_STUDIO = 'on';
     expect(D.designSettings({ studio: false }).studio).toBe(true);
-    process.env.AGENTIC_STUDIO = 'off';
+    process.env.HEARTH_CODE_STUDIO = 'off';
     expect(D.designSettings({}).studio).toBe(false);
-  } finally { if (keep === undefined) delete process.env.AGENTIC_STUDIO; else process.env.AGENTIC_STUDIO = keep; }
+  } finally { if (keep === undefined) delete process.env.HEARTH_CODE_STUDIO; else process.env.HEARTH_CODE_STUDIO = keep; }
 });
 
 const PAGE = `<!doctype html>
@@ -147,7 +147,7 @@ test('read folded, edited for real: the model sees a one-line note where the CSS
   expect(shown.split('\n').length).toBe(built.split('\n').length); // line numbers do not move
   expect(shown).toContain(`<style id="studio-css">${S.BUILT_NOTE}</style>`);
   expect(shown).not.toContain('--paper');
-  const cwd = join(tmpdir(), `agentic-studio-read-${process.pid}`); mkdirSync(cwd, { recursive: true });
+  const cwd = join(tmpdir(), `hearth-code-studio-read-${process.pid}`); mkdirSync(cwd, { recursive: true });
   writeFileSync(join(cwd, 'sales.html'), built);
   const read = await execute('Read', { path: 'sales.html' }, {}, { cwd });
   expect(read.text).toContain(S.BUILT_NOTE);
@@ -164,7 +164,7 @@ test('the agent: a page request gets the pieces in the example card\'s place; th
   const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
-  const cwd = join(tmpdir(), `agentic-studio-agent-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
+  const cwd = join(tmpdir(), `hearth-code-studio-agent-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
   const fake = await startFakeServer([
     { tool: { name: 'Write', args: { path: 'sales.html', content: PAGE } } },
     { tool: { name: 'Edit', args: { path: 'sales.html', old_text: 'text-blue-500', new_text: 'text-ink' } } },
@@ -173,10 +173,10 @@ test('the agent: a page request gets the pieces in the example card\'s place; th
   const notes = [];
   const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: true, check: false } });
   agent.on('note', (e) => notes.push(e.text));
-  const keep = { d: process.env.AGENTIC_DESIGN, s: process.env.AGENTIC_STUDIO, l: process.env.AGENTIC_LAYOUT };
-  process.env.AGENTIC_DESIGN = 'on'; process.env.AGENTIC_STUDIO = 'on'; process.env.AGENTIC_LAYOUT = 'off';
+  const keep = { d: process.env.HEARTH_CODE_DESIGN, s: process.env.HEARTH_CODE_STUDIO, l: process.env.HEARTH_CODE_LAYOUT };
+  process.env.HEARTH_CODE_DESIGN = 'on'; process.env.HEARTH_CODE_STUDIO = 'on'; process.env.HEARTH_CODE_LAYOUT = 'off';
   try { await agent.send('make a stat card page for my revenue'); } finally {
-    for (const [k, v] of [['AGENTIC_DESIGN', keep.d], ['AGENTIC_STUDIO', keep.s], ['AGENTIC_LAYOUT', keep.l]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    for (const [k, v] of [['HEARTH_CODE_DESIGN', keep.d], ['HEARTH_CODE_STUDIO', keep.s], ['HEARTH_CODE_LAYOUT', keep.l]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     await fake.close();
   }
   // the model's steps (the page plan is asked apart, before them)
@@ -206,13 +206,13 @@ test('the agent: with the studio off, a page request gets the cards as before an
   const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
-  const cwd = join(tmpdir(), `agentic-studio-off-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
+  const cwd = join(tmpdir(), `hearth-code-studio-off-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
   const fake = await startFakeServer([{ tool: { name: 'Write', args: { path: 'sales.html', content: PAGE } } }, { text: 'Done.' }], { route: planRoute });
   const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: true, check: false, studio: false } });
-  const keep = { d: process.env.AGENTIC_DESIGN, s: process.env.AGENTIC_STUDIO };
-  process.env.AGENTIC_DESIGN = 'on'; delete process.env.AGENTIC_STUDIO;
+  const keep = { d: process.env.HEARTH_CODE_DESIGN, s: process.env.HEARTH_CODE_STUDIO };
+  process.env.HEARTH_CODE_DESIGN = 'on'; delete process.env.HEARTH_CODE_STUDIO;
   try { await agent.send('make a stat card widget page for my revenue'); } finally {
-    for (const [k, v] of [['AGENTIC_DESIGN', keep.d], ['AGENTIC_STUDIO', keep.s]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    for (const [k, v] of [['HEARTH_CODE_DESIGN', keep.d], ['HEARTH_CODE_STUDIO', keep.s]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     await fake.close();
   }
   const first = JSON.stringify(fake.requests.find((r) => r.messages?.[0]?.content !== BRIEF_SYSTEM).messages);

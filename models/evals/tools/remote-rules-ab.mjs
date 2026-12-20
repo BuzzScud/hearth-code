@@ -13,7 +13,7 @@
 //        [--sides local,remote,remote-noskills] [--only 1,7] [--out dir] [--no-record] [--from <dir>] [--dry]
 //   --remote / --remote-model: the service and its model; else the remote /remote saved (its key from the Keychain)
 //   --sides remote --set hard: the hard tasks alone on the remote set ("Hard practice tasks", /test hard)
-// From a copy of the repo, AGENTIC_REPO=~/Desktop/agentic-coder sends the raw runs to the main folder's
+// From a copy of the repo, HEARTH_CODE_REPO=~/Desktop/hearth-code sends the raw runs to the main folder's
 // models/ and the page to its docs/. Stop (SIGTERM): the run under way saves what it did, the rest is not
 // started, and the page shows what ran.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,8 +28,8 @@ import { buildPromptPage, sideTotals, flips } from './prompt-ab-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..'); // the repo this code runs from
-const home = process.env.AGENTIC_REPO ?? root; // where the results go
-const docsDir = process.env.AGENTIC_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
+const home = process.env.HEARTH_CODE_REPO ?? root; // where the results go
+const docsDir = process.env.HEARTH_CODE_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const only = opt('only', null);
@@ -50,7 +50,7 @@ try { saved = JSON.parse(readFileSync(join(HOME, 'settings.json'), 'utf8')).remo
 const address = opt('remote', null) ?? (saved?.address ? directUrl(saved) : null);
 const name = opt('remote-model', null) ?? (opt('remote', null) ? null : saved?.model || null);
 if (!from && (!address || !name)) { console.error('no service: set one up in /remote (Another service), or give --remote <address> --remote-model <name>'); process.exit(2); }
-const key = !opt('remote', null) && saved?.key ? readKey(keyIdOf(saved)) : process.env.AGENTIC_REMOTE_KEY;
+const key = !opt('remote', null) && saved?.key ? readKey(keyIdOf(saved)) : process.env.HEARTH_CODE_REMOTE_KEY;
 
 const pad = (n) => String(n).padStart(2, '0');
 const now = new Date();
@@ -60,14 +60,14 @@ const out = from ?? opt('out') ?? join(home, 'models', 'remote', 'results', `${a
 // The remote set without its skills: a copy of terminal/rules whose remote SKILLS.md has none
 // (a file there with no "## " skill is used as it is; only a missing one falls back to the local).
 function noSkillsDir() {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-rules-noskills-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-rules-noskills-'));
   cpSync(join(root, 'terminal', 'rules'), dir, { recursive: true });
   writeFileSync(join(dir, 'remote', 'SKILLS.md'), '# Skills (remote models)\n\nSwitched off for this run (remote-rules-ab.mjs, remote-noskills).\n');
   return dir;
 }
 const sideEnv = (side) => ({
-  AGENTIC_INSTRUCTIONS: side === 'local' ? 'local' : 'remote',
-  ...(side === 'remote-noskills' ? { AGENTIC_RULES_DIR: noSkillsDir() } : {}),
+  HEARTH_CODE_INSTRUCTIONS: side === 'local' ? 'local' : 'remote',
+  ...(side === 'remote-noskills' ? { HEARTH_CODE_RULES_DIR: noSkillsDir() } : {}),
 });
 const benchArgs = (side, set) => [join(root, 'models', 'evals', 'bench', 'run.mjs'), '--remote', address, '--remote-model', name, '--think', 'off',
   '--instructions', side === 'local' ? 'local' : 'remote', ...(only ? ['--only', only] : ['--set', set]), '--out', join(out, set, side), '--no-record'];
@@ -89,7 +89,7 @@ if (!from) {
     if (stopping) break;
     console.log(`${s === 'local' ? 'Local' : s === 'remote' ? 'Remote' : 'Remote, skills off'}: the ${only ? `tasks ${only}` : set === 'hard' ? '10 hard tasks' : 'Practice 28'} on ${name} at ${address}`);
     const code = await new Promise((ok) => {
-      child = spawn(process.execPath, benchArgs(s, set), { cwd: root, env: { ...process.env, ...sideEnv(s), ...(key ? { AGENTIC_REMOTE_KEY: key } : {}) }, stdio: ['ignore', 'pipe', 'pipe'] });
+      child = spawn(process.execPath, benchArgs(s, set), { cwd: root, env: { ...process.env, ...sideEnv(s), ...(key ? { HEARTH_CODE_REMOTE_KEY: key } : {}) }, stdio: ['ignore', 'pipe', 'pipe'] });
       // The Arena counts the lines that start with PASS or FAIL.
       createInterface({ input: child.stdout }).on('line', (l) => console.log(l.replace(/^(PASS|FAIL)(\s+)/, `$1 ${s}$2`)));
       createInterface({ input: child.stderr }).on('line', (l) => console.error(l));

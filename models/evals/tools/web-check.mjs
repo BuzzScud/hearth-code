@@ -4,7 +4,7 @@
 // to a stand-in search service that answers in Brave Search's form, so no key of
 // yours is used and no real search is made. It asks through `coding -p --yes`
 // (yes to each page and search) in a throwaway home whose engine and model files
-// are links to the ones in ~/.agentic-coder, with the app's own defaults (flows on); the last check is the real window,
+// are links to the ones in ~/.hearth-code, with the app's own defaults (flows on); the last check is the real window,
 // which must ask before it reads a site. Pass: all 7 checks.
 //   node models/evals/tools/web-check.mjs --model qwen [--out dir] [--no-record]
 //   node models/evals/tools/web-check.mjs --rebuild <a run's folder>: draws that run's page again
@@ -72,14 +72,14 @@ const port = site.address().port;
 const base = `http://127.0.0.1:${port}`;
 
 // A throwaway home with this model, the web on (the stand-in search service), and a project.
-const tmp = mkdtempSync(join(tmpdir(), 'agentic-web-check-'));
+const tmp = mkdtempSync(join(tmpdir(), 'hearth-code-web-check-'));
 const home = join(tmp, 'home'), proj = join(tmp, 'project');
 for (const d of [home, proj]) mkdirSync(d, { recursive: true });
 symlinkSync(join(HOME, 'engine'), join(home, 'engine'));
 symlinkSync(join(HOME, 'models'), join(home, 'models'));
 writeFileSync(join(home, 'trust.json'), JSON.stringify({ [proj]: new Date().toISOString() }));
 writeFileSync(join(home, 'settings.json'), JSON.stringify({ model: model.id, thinking: false, memory: false, web: { search: 'brave', fetch: true, claude: true, keys: { brave: { end: '-key' } } } }));
-const quiet = { AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1', AGENTIC_HELPERS: 'off', AGENTIC_NO_OPEN: '1', AGENTIC_HOME: home, AGENTIC_SEARCH_URL: base, AGENTIC_SEARCH_KEY: 'test-web-check-key' };
+const quiet = { HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1', HEARTH_CODE_HELPERS: 'off', HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_HOME: home, HEARTH_CODE_SEARCH_URL: base, HEARTH_CODE_SEARCH_KEY: 'test-web-check-key' };
 
 const codingP = (prompt, ms = 300_000) => runCoding({ cwd: proj, env: quiet, prompt, ms });
 const said = (r) => `tools: ${tools(r.err).map((t) => short(t, 70)).join(', ') || 'none'} · answered ${JSON.stringify(short(r.out, 60))} in ${r.secs.toFixed(1)} s${r.code ? ` · exit ${r.code}: ${short(r.err.split('\n').at(-1))}` : ''}`;

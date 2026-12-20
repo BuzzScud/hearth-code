@@ -8,7 +8,7 @@ import { diffLines } from '../src/tools/edit.mjs';
 
 let dir;
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), 'agentic-tools-'));
+  dir = mkdtempSync(join(tmpdir(), 'hearth-code-tools-'));
   writeFileSync(join(dir, 'a.js'), 'function add(a, b) {\n  return a + b;\n}\n\nfunction sub(a, b) {\n  return a - b;\n}\n');
   mkdirSync(join(dir, 'src'));
   writeFileSync(join(dir, 'src', 'b.js'), 'export const port = 8790;\n');
@@ -59,7 +59,7 @@ test('arguments: aliases, bad JSON, missing fields, unknown tool', () => {
 });
 
 test('Read on a big model (big-model mode): a file up to 400 lines comes back whole, a part up to 1,000; else the 150 and 400 as before', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-read-big-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-read-big-'));
   writeFileSync(join(dir, 'long.js'), Array.from({ length: 300 }, (_, i) => `const v${i + 1} = ${i + 1};`).join('\n') + '\n');
   writeFileSync(join(dir, 'longer.js'), Array.from({ length: 1500 }, (_, i) => `const w${i + 1} = ${i + 1};`).join('\n') + '\n');
   const read = { whole: 400, part: 400, max: 1000 };
@@ -76,7 +76,7 @@ test('Read on a big model (big-model mode): a file up to 400 lines comes back wh
 });
 
 test('Read of few but long lines (an HTML report): not whole, and a part ends at the last whole line that fits', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-read-long-lines-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-read-long-lines-'));
   const line = (i) => `<path d="${String(i).repeat(1990)}"/>`.slice(0, 2000);
   writeFileSync(join(dir, 'report.html'), Array.from({ length: 20 }, (_, i) => line(i + 1)).join('\n') + '\n');
   writeFileSync(join(dir, 'one.html'), 'x'.repeat(50_000) + '\n');
@@ -120,9 +120,9 @@ test('Read, List and Search', async () => {
 });
 
 test('Search takes a leading (?i) as "any case", in a git repo and outside one', async () => {
-  const plain = mkdtempSync(join(tmpdir(), 'agentic-anycase-'));
+  const plain = mkdtempSync(join(tmpdir(), 'hearth-code-anycase-'));
   writeFileSync(join(plain, 'n.md'), 'Claude Code reads it\n');
-  const repo = mkdtempSync(join(tmpdir(), 'agentic-anycase-git-'));
+  const repo = mkdtempSync(join(tmpdir(), 'hearth-code-anycase-git-'));
   writeFileSync(join(repo, 'n.md'), 'Claude Code reads it\n');
   execFileSync('git', ['init', '-q'], { cwd: repo });
   for (const cwd of [plain, repo]) {
@@ -192,7 +192,7 @@ test('a mistyped full path is forgiven', () => {
 });
 
 test('in Bypass permissions, List of a folder above the project lists that folder, not the project', async () => {
-  const desk = mkdtempSync(join(tmpdir(), 'agentic-desk-'));
+  const desk = mkdtempSync(join(tmpdir(), 'hearth-code-desk-'));
   const project = join(desk, 'project');
   mkdirSync(join(project, 'src'), { recursive: true });
   writeFileSync(join(desk, 'notes.txt'), 'x\n');
@@ -214,7 +214,7 @@ test('a wrong folder in a path finds the file by name; Write will not replace a 
 // 2 Oct: from the home folder, a guessed notes.txt was taken for one seven folders down in another
 // project's test files. A file is guessed only near the top, and never from the home folder.
 test('a wrong path finds the file by name only up to three folders down, and never from the home folder', async () => {
-  const top = mkdtempSync(join(tmpdir(), 'agentic-near-'));
+  const top = mkdtempSync(join(tmpdir(), 'hearth-code-near-'));
   mkdirSync(join(top, 'a/b/c/d'), { recursive: true });
   writeFileSync(join(top, 'a/b/c/near.txt'), 'near\n');
   writeFileSync(join(top, 'a/b/c/d/deep.txt'), 'deep\n');

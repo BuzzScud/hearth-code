@@ -1,16 +1,17 @@
 // hearth code Web's settings and folders (8 Oct 2026). Everything lives in the web home:
-//   ~/.agentic-coder/web/            (AGENTIC_WEB_HOME names another: the container's /data)
+//   ~/.hearth-code/web/            (HEARTH_CODE_WEB_HOME names another: the container's /data)
 //     settings.json                  the admin page's Settings (mode 0600: it holds the calculator login)
 //     web.sqlite                     users, sign-ins, invites, API keys, chats, runs, usage
 //     users/<id>/work                a user's own folder (the Mac copy's runs work here)
 //     users/<id>/home                that user's hearth code home (memory, settings, trust) for their runs
 //     users/<id>/chats/<chat>.jsonl  a chat's events; <chat>.transcript.json its conversation
 // The addresses of the user's AI services and calculator are only ever here (the repo is public).
+import { stateHome } from '../old-names.mjs';
 import { readFileSync, writeFileSync, mkdirSync, renameSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 
-export const webHome = () => process.env.AGENTIC_WEB_HOME ?? join(process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder'), 'web');
+export const webHome = () => process.env.HEARTH_CODE_WEB_HOME ?? join(process.env.HEARTH_CODE_HOME ?? stateHome(), 'web');
 export const settingsFile = () => join(webHome(), 'settings.json');
 export const userDir = (id) => join(webHome(), 'users', String(id));
 
@@ -44,16 +45,16 @@ const merge = (a, b) => {
 };
 
 // The settings as saved, over the defaults; the environment fills what is still empty the first
-// time (AGENTIC_AI_URLS, AGENTIC_CALC_URL, AGENTIC_WEB_MODE, AGENTIC_WEB_MAC, AGENTIC_WEB_SERVER).
+// time (HEARTH_CODE_AI_URLS, HEARTH_CODE_CALC_URL, HEARTH_CODE_WEB_MODE, HEARTH_CODE_WEB_MAC, HEARTH_CODE_WEB_SERVER).
 export function loadSettings(env = process.env) {
   let saved = {};
   try { saved = JSON.parse(readFileSync(settingsFile(), 'utf8')); } catch { /* the defaults */ }
   const s = merge(DEFAULTS, saved);
-  if (!s.services.length && env.AGENTIC_AI_URLS) s.services = String(env.AGENTIC_AI_URLS).split(',').map((u) => u.trim()).filter(Boolean).map((url) => ({ url: url.replace(/\/+$/, '') }));
-  if (!s.calc.url && env.AGENTIC_CALC_URL) s.calc = { ...s.calc, url: env.AGENTIC_CALC_URL.replace(/\/+$/, '') };
-  if (env.AGENTIC_WEB_MODE === 'server' || env.AGENTIC_WEB_MODE === 'mac') s.mode = env.AGENTIC_WEB_MODE;
-  if (!s.hosts.mac && env.AGENTIC_WEB_MAC) s.hosts = { ...s.hosts, mac: env.AGENTIC_WEB_MAC };
-  if (!s.hosts.server && env.AGENTIC_WEB_SERVER) s.hosts = { ...s.hosts, server: env.AGENTIC_WEB_SERVER };
+  if (!s.services.length && env.HEARTH_CODE_AI_URLS) s.services = String(env.HEARTH_CODE_AI_URLS).split(',').map((u) => u.trim()).filter(Boolean).map((url) => ({ url: url.replace(/\/+$/, '') }));
+  if (!s.calc.url && env.HEARTH_CODE_CALC_URL) s.calc = { ...s.calc, url: env.HEARTH_CODE_CALC_URL.replace(/\/+$/, '') };
+  if (env.HEARTH_CODE_WEB_MODE === 'server' || env.HEARTH_CODE_WEB_MODE === 'mac') s.mode = env.HEARTH_CODE_WEB_MODE;
+  if (!s.hosts.mac && env.HEARTH_CODE_WEB_MAC) s.hosts = { ...s.hosts, mac: env.HEARTH_CODE_WEB_MAC };
+  if (!s.hosts.server && env.HEARTH_CODE_WEB_SERVER) s.hosts = { ...s.hosts, server: env.HEARTH_CODE_WEB_SERVER };
   s.services = s.services.map((x, i) => ({ ...x, id: i, label: x.label ?? `AI ${i + 1}` }));
   return s;
 }

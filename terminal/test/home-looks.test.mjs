@@ -141,8 +141,8 @@ test('the real window opens on the Menu: tab picks, the arrows move, enter does 
   for (const [id, title, hours] of [['s1', 'Add a --since flag to export.mjs', 1], ['s2', 'Why does toCsv drop the header?', 5]]) {
     writeFileSync(join(sessions, `${id}.json`), JSON.stringify({ id, title, updated: new Date(Date.now() - hours * 3600e3).toISOString(), messages: [{ role: 'user', content: title }, { role: 'assistant', content: `Answer to ${id}.` }] }));
   }
-  // AGENTIC_HOME_LOOK empty: the window's own default (pty.mjs sets the Launcher for the other tests)
-  const r = await runInPty({ cwd, env: { ...env, FAKE_LLAMA_LOAD_MS: '500', AGENTIC_HOME_LOOK: '' }, cols: 120, rows: 36, args: ['--no-flows'], timeoutMs: 90_000, steps: [
+  // HEARTH_CODE_HOME_LOOK empty: the window's own default (pty.mjs sets the Launcher for the other tests)
+  const r = await runInPty({ cwd, env: { ...env, FAKE_LLAMA_LOAD_MS: '500', HEARTH_CODE_HOME_LOOK: '' }, cols: 120, rows: 36, args: ['--no-flows'], timeoutMs: 90_000, steps: [
     { wait: 'tab to pick from this page', ms: 30_000 }, { waitGone: 'loading · ctrl+t stop', ms: 30_000 }, { sleep: 300 }, { snapshot: 'menu' },
     { key: 'tab' }, { wait: '↵ opens conversation 1 again' }, { snapshot: 'one' },
     { key: 'down' }, { wait: '↵ opens conversation 2 again' }, { snapshot: 'two' },
@@ -182,7 +182,7 @@ test('the Menu: /archive moves a conversation into archive/, /delete removes it,
   for (const [id, title, hours] of [['s1', 'Add a --since flag to export.mjs', 1], ['s2', 'Why does toCsv drop the header?', 5]]) {
     writeFileSync(join(sessions, `${id}.json`), JSON.stringify({ id, title, updated: new Date(Date.now() - hours * 3600e3).toISOString(), messages: [{ role: 'user', content: title }, { role: 'assistant', content: `Answer to ${id}.` }] }));
   }
-  const r = await runInPty({ cwd, env: { ...env, FAKE_LLAMA_LOAD_MS: '500', AGENTIC_HOME_LOOK: '' }, cols: 120, rows: 36, args: ['--no-flows'], timeoutMs: 90_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, FAKE_LLAMA_LOAD_MS: '500', HEARTH_CODE_HOME_LOOK: '' }, cols: 120, rows: 36, args: ['--no-flows'], timeoutMs: 90_000, steps: [
     { wait: 'tab to pick from this page', ms: 30_000 }, { waitGone: 'loading · ctrl+t stop', ms: 30_000 }, { sleep: 300 },
     // /archive: the picker (s1 first), enter picks it, the confirmation has yes already picked, enter archives it.
     { type: '/archive' }, { sleep: 150 }, { key: 'enter' },

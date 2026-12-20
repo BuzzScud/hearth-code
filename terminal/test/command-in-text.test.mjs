@@ -8,8 +8,8 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-cmd-text-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-cmd-text-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { commandInText } = await import('../src/agent/agent-said.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
@@ -38,7 +38,7 @@ test('a reply that says it will run a command and ends with it written out', () 
 });
 
 test('a command written out and not run goes back once to be run, at the first step too', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-cmd-text-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-cmd-text-'));
   const fake = await startFakeServer([{ text: 'First, let me list the folder.\n\n```bash\nls\n```' }, { tool: { name: 'Bash', args: { command: 'ls' } } }, { text: 'The folder is empty.' }]);
   const notes = [];
   const a = agentOn(fake.url, cwd);
@@ -52,7 +52,7 @@ test('a command written out and not run goes back once to be run, at the first s
 });
 
 test('only once a message, and not with Do it now off', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-cmd-text-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-cmd-text-'));
   const twice = await startFakeServer([{ text: 'Let me list it.\n\n```bash\nls\n```' }, { text: 'Let me list it.\n\n```bash\nls\n```' }]);
   await agentOn(twice.url, cwd).send('what is in this folder?');
   await twice.close();
@@ -64,7 +64,7 @@ test('only once a message, and not with Do it now off', async () => {
 });
 
 test('"update memory" while the model decides is the app\'s own save: the model is not asked', async () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-cmd-text-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-cmd-text-'));
   const fake = await startFakeServer([{ text: FIRST }]);
   const said = [];
   const a = agentOn(fake.url, cwd);

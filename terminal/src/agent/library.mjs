@@ -48,7 +48,7 @@ export function readManifest(lib) {
 
 // ── Download ───────────────────────────────────────────────────────────────
 
-const UA = { 'user-agent': 'agentic-coder', accept: 'application/vnd.github+json' };
+const UA = { 'user-agent': 'hearth-code', accept: 'application/vnd.github+json' };
 
 // The newest commit of a source's default branch: { sha, date }.
 async function latestRef(src, { fetchImpl = fetch, signal } = {}) {
@@ -60,9 +60,9 @@ async function latestRef(src, { fetchImpl = fetch, signal } = {}) {
 
 // The source's files at that commit, unpacked into a new folder: its path (the archive's one top folder).
 export async function download(src, sha, { fetchImpl = fetch, signal } = {}) {
-  const r = await fetchImpl(`https://codeload.github.com/${src.repo}/tar.gz/${sha}`, { headers: { 'user-agent': 'agentic-coder' }, signal });
+  const r = await fetchImpl(`https://codeload.github.com/${src.repo}/tar.gz/${sha}`, { headers: { 'user-agent': 'hearth-code' }, signal });
   if (!r.ok) throw new Error(`GitHub answered ${r.status} for ${src.repo}'s files`);
-  const box = mkdtempSync(join(tmpdir(), `agentic-library-${src.id}-`));
+  const box = mkdtempSync(join(tmpdir(), `hearth-code-library-${src.id}-`));
   const tgz = join(box, 'src.tgz');
   writeFileSync(tgz, Buffer.from(await r.arrayBuffer()));
   const out = join(box, 'tree');

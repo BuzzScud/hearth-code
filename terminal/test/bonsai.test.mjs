@@ -133,7 +133,7 @@ function tinyGguf(dir) {
 }
 
 test('Bonsai’s model file: found through Ollama’s manifest, its header read (the tokenizer only counted), a Q2_0 part decoded block by block', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-gguf-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-gguf-'));
   tinyGguf(dir);
   const file = ollamaBlobOf(B, { dir });
   expect(file).toBe(join(dir, 'blobs', 'sha256-abc'));
@@ -163,7 +163,7 @@ test('tools a model goes without: kept for it alone, never the ones it cannot wo
   expect(modelWithLimits(on('tiny:3b'), v).toolsOff).toBe(undefined); // another model given these values does not get them
   const { Agent } = await import('../src/agent/agent.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-tools-off-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-tools-off-'));
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   const names = (m) => new Agent({ url: 'http://127.0.0.1:9', model: m, cwd, system: systemPrompt({ cwd }), verify: false, flows: false }).tools().map((t) => t.function.name);
   const all = names(on(B)), fewer = names(modelWithLimits(on(B), v));
@@ -176,8 +176,8 @@ test('tools a model goes without: kept for it alone, never the ones it cannot wo
 
 test('Ollama’s controls never act in a test run; its settings read from its environment and written back to one', async () => {
   expect(canAct()).toBe('not in a test run');
-  expect(canAct({ NODE_ENV: 'test', AGENTIC_OLLAMA_CONTROL: 'test' })).toBe(null);
-  expect(canAct({ AGENTIC_OLLAMA_CONTROL: 'off' })).toContain('switched off');
+  expect(canAct({ NODE_ENV: 'test', HEARTH_CODE_OLLAMA_CONTROL: 'test' })).toBe(null);
+  expect(canAct({ HEARTH_CODE_OLLAMA_CONTROL: 'off' })).toContain('switched off');
   await expect(stopOllama()).rejects.toThrow('not in a test run');
   await expect(restartOllama({ flash: true, kv: 'q8_0', ctx: 65536 })).rejects.toThrow('not in a test run');
   await expect(setLogin(true)).rejects.toThrow('not in a test run');
@@ -186,8 +186,8 @@ test('Ollama’s controls never act in a test run; its settings read from its en
   expect(envOf({ flash: false, kv: 'q4_0', ctx: 32768 })).toEqual({ OLLAMA_FLASH_ATTENTION: '0', OLLAMA_KV_CACHE_TYPE: 'q4_0', OLLAMA_CONTEXT_LENGTH: '32768' });
   expect(envOf({ flash: true, kv: 'nonsense', ctx: 0 })).toEqual({ OLLAMA_FLASH_ATTENTION: '1', OLLAMA_KV_CACHE_TYPE: 'q8_0' });
   expect(KV_NOTE.q4_0).toBe('a memory tool: slower, and less accurate without the calibration step');
-  expect(lowPowerOn({ AGENTIC_LOW_POWER: 'on' })).toBe(true);
-  expect(lowPowerOn({ AGENTIC_LOW_POWER: 'off' })).toBe(false);
+  expect(lowPowerOn({ HEARTH_CODE_LOW_POWER: 'on' })).toBe(true);
+  expect(lowPowerOn({ HEARTH_CODE_LOW_POWER: 'off' })).toBe(false);
   const page = readFileSync(new URL('../src/app/bonsai.html', import.meta.url), 'utf8');
   expect(page).toContain('Low Power Mode on: answers will be slow');
   expect(page).toContain('kvNote');
@@ -209,10 +209,10 @@ test('the speed test: a fresh prompt read from the start, then a later step that
 });
 
 test('the hub’s Bonsai routes: the whole page, what changes by the second, tools switched off for it, the controls refused here', async () => {
-  const was = process.env.AGENTIC_OLLAMA_URL, wasModels = process.env.OLLAMA_MODELS, wasLP = process.env.AGENTIC_LOW_POWER;
-  process.env.AGENTIC_OLLAMA_URL = svc.url;
-  process.env.AGENTIC_LOW_POWER = 'on';
-  process.env.OLLAMA_MODELS = mkdtempSync(join(tmpdir(), 'agentic-models-')); // never the Mac's own Ollama folder
+  const was = process.env.HEARTH_CODE_OLLAMA_URL, wasModels = process.env.OLLAMA_MODELS, wasLP = process.env.HEARTH_CODE_LOW_POWER;
+  process.env.HEARTH_CODE_OLLAMA_URL = svc.url;
+  process.env.HEARTH_CODE_LOW_POWER = 'on';
+  process.env.OLLAMA_MODELS = mkdtempSync(join(tmpdir(), 'hearth-code-models-')); // never the Mac's own Ollama folder
   tinyGguf(process.env.OLLAMA_MODELS);
   const r0 = { source: 'machine', kind: 'openai', connect: 'http', address: svc.url, model: B, key: false, contexts: { [B]: 65536 }, tuned: { [B]: { limits: { steps: 120 } } } };
   writeFileSync(join(HOME, 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { machine: r0 } }));
@@ -252,15 +252,15 @@ test('the hub’s Bonsai routes: the whole page, what changes by the second, too
     expect(w.patch.rows).toHaveLength(2);
     expect(w.patch.rows[0].slice(0, 8)).toBe('01200120');
     // no model file: said plainly
-    process.env.OLLAMA_MODELS = mkdtempSync(join(tmpdir(), 'agentic-no-models-'));
+    process.env.OLLAMA_MODELS = mkdtempSync(join(tmpdir(), 'hearth-code-no-models-'));
     const r = await bonsaiHub({ cwd: HOME }).route(new Request('http://127.0.0.1:1/bonsai/weights.json'), new URL('http://127.0.0.1:1/bonsai/weights.json'));
     expect([r.status, (await r.json()).error]).toEqual([404, 'Bonsai’s model file was not found in Ollama’s folder']);
     const lv = await get('/bonsai/live.json');
     expect(Object.keys(lv).sort()).toEqual(['at', 'loaded', 'mac', 'now', 'recent', 'speedJob']);
   } finally {
-    if (was === undefined) delete process.env.AGENTIC_OLLAMA_URL; else process.env.AGENTIC_OLLAMA_URL = was;
+    if (was === undefined) delete process.env.HEARTH_CODE_OLLAMA_URL; else process.env.HEARTH_CODE_OLLAMA_URL = was;
     if (wasModels === undefined) delete process.env.OLLAMA_MODELS; else process.env.OLLAMA_MODELS = wasModels;
-    if (wasLP === undefined) delete process.env.AGENTIC_LOW_POWER; else process.env.AGENTIC_LOW_POWER = wasLP;
+    if (wasLP === undefined) delete process.env.HEARTH_CODE_LOW_POWER; else process.env.HEARTH_CODE_LOW_POWER = wasLP;
   }
 });
 

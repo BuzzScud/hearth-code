@@ -22,7 +22,7 @@
 // (remote-entrants.mjs): alone or in a battle, beside the models on this Mac or against each other.
 // They take no memory here, so a run on one never waits for it; the checks stay on this Mac's models.
 // Only the Arena page itself may change anything (its requests carry this address as their origin).
-// AGENTIC_BATTLE_FAKE=1: stand-in runs (fake-one.mjs, fake-test.mjs), no model, for the tests and previews.
+// HEARTH_CODE_BATTLE_FAKE=1: stand-in runs (fake-one.mjs, fake-test.mjs), no model, for the tests and previews.
 import http from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync, existsSync, mkdirSync, openSync, closeSync, appendFileSync, writeFileSync, rmSync, statSync, readdirSync } from 'node:fs';
@@ -37,7 +37,7 @@ import { remoteEntrants, isRemoteId, parseRemoteId, connectedRemote } from './re
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..', '..');
-const FAKE = process.env.AGENTIC_BATTLE_FAKE === '1';
+const FAKE = process.env.HEARTH_CODE_BATTLE_FAKE === '1';
 const P = paths();
 const PORT = BATTLE_PORT;
 const ORIGINS = [`http://127.0.0.1:${PORT}`, `http://localhost:${PORT}`];
@@ -57,7 +57,7 @@ const canRun = (id) => IDS.includes(id) || (isRemoteId(id) && connectedRemote()?
 const vsOf = (v) => (Array.isArray(v) && v.length === 2 && v[0] !== v[1] && v.every((id) => IDS.includes(id) || isRemoteId(id)) ? [...v] : PAIR);
 // The two a page asks for: a remote one only while its service is connected.
 const vsAsked = (v) => { if (Array.isArray(v) && v.some((id) => isRemoteId(id) && !canRun(id))) throw new Error('a model in that battle is on a service /remote is not connected to now: connect it with /remote first'); return vsOf(v); };
-const IDLE_EXIT_MS = Number(process.env.AGENTIC_BATTLE_IDLE_SECS ?? 7200) * 1000;
+const IDLE_EXIT_MS = Number(process.env.HEARTH_CODE_BATTLE_IDLE_SECS ?? 7200) * 1000;
 const GRACE_MS = 90_000; // a run that goes past 10 min + this (stuck loading, say) is stopped
 
 mkdirSync(P.home, { recursive: true });
@@ -203,8 +203,8 @@ function runOne(test, modelId, out, match, side, item) {
   return new Promise((done) => {
     mkdirSync(out, { recursive: true });
     const fd = openSync(join(out, 'run.log'), 'w');
-    const env = { ...process.env }; delete env.FORCE_COLOR; delete env.AGENTIC_TEST_SETTINGS;
-    if (item.settings) env.AGENTIC_TEST_SETTINGS = JSON.stringify(item.settings);
+    const env = { ...process.env }; delete env.FORCE_COLOR; delete env.HEARTH_CODE_TEST_SETTINGS;
+    if (item.settings) env.HEARTH_CODE_TEST_SETTINGS = JSON.stringify(item.settings);
     const script = join(HERE, FAKE ? 'fake-one.mjs' : 'run-one.mjs');
     const child = spawn(process.execPath, [script, '--model', modelId, '--test', join(P.tests, test.id), '--out', out, '--timeout', String(limit), ...(item.think ? ['--think', 'on'] : [])], { cwd: REPO, env, detached: true, stdio: ['ignore', fd, fd] });
     closeSync(fd);
@@ -330,7 +330,7 @@ async function runCheck(item) {
   if (holds && !(await waitForMemory(title, 1, 1, job.model, 'test', t.model ? null : t.memory))) { job.stopAsked = true; finishJob(null); return { job: job.id, status: job.status }; }
   const fd = openSync(join(job.dir, 'run.log'), 'w');
   const env = { ...process.env, ...cmd.env }; delete env.FORCE_COLOR;
-  if (!cmd.settings) delete env.AGENTIC_TEST_SETTINGS;
+  if (!cmd.settings) delete env.HEARTH_CODE_TEST_SETTINGS;
   const argv = FAKE ? [join(HERE, 'fake-test.mjs'), '--test', t.id, '--model', job.model ?? 'none', '--think', job.think ? 'on' : 'off'] : [join(REPO, cmd.argv[0]), ...cmd.argv.slice(1)];
   const child = spawn(FAKE ? process.execPath : NODE, argv, { cwd: REPO, env, detached: true, stdio: ['ignore', fd, fd] });
   closeSync(fd);

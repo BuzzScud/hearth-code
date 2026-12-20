@@ -106,7 +106,7 @@ async function run() {
   const stamp = stampOf(now);
   const out = opt('out') ?? join(modelFolder(model), 'results', `habits-check-${stamp}`);
   mkdirSync(out, { recursive: true });
-  const tmp = mkdtempSync(join(tmpdir(), 'agentic-habits-check-'));
+  const tmp = mkdtempSync(join(tmpdir(), 'hearth-code-habits-check-'));
   const home = throwawayHome(join(tmp, 'home'), { model: model.id, thinking: false, memory: false, limits: { look: 'off' } });
   // Two rules folders: the Tool use lines from before, and TOOLS.md as shipped. The example skill on in both.
   const shippedSkills = readFileSync(join(ROOT, 'terminal', 'rules', 'SKILLS.md'), 'utf8');
@@ -143,7 +143,7 @@ async function run() {
     cpSync(base, cwd, { recursive: true });
     trust(home, cwd);
     const before = { withTax: testsText(cwd).split('withTax').length - 1, cart: readFileSync(join(cwd, 'src', 'cart.mjs'), 'utf8') };
-    const r = await codingP({ cwd, prompt: task.ask, home, args: ['--no-flows', ...(task.args ?? []), ...via], env: { AGENTIC_RULES_DIR: rules[arm] } });
+    const r = await codingP({ cwd, prompt: task.ask, home, args: ['--no-flows', ...(task.args ?? []), ...via], env: { HEARTH_CODE_RULES_DIR: rules[arm] } });
     const suiteRan = existsSync(join(cwd, '.suite-ran')); // before the check's own run of the suite
     rmSync(join(cwd, '.suite-ran'), { force: true });
     const habit = habitOf(task.id, r.err, { suiteRan });
@@ -159,7 +159,7 @@ async function run() {
   try { spawn('caffeinate', ['-i', '-w', String(process.pid)], { detached: true, stdio: 'ignore' }).unref(); } catch {}
   // A first request loads the model, so its seconds are not counted against either side.
   trust(home, base);
-  if (!url) await codingP({ cwd: base, prompt: 'say ready', home, env: { AGENTIC_RULES_DIR: rules.old }, ms: 300_000 });
+  if (!url) await codingP({ cwd: base, prompt: 'say ready', home, env: { HEARTH_CODE_RULES_DIR: rules.old }, ms: 300_000 });
   for (const task of TASKS) { await one(task, 'old'); await one(task, 'new'); }
   stopServers(home);
 

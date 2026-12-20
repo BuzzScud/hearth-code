@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkReport, citesOf, namesOf, proofBlock, refutedMissing, recheckNote } from '../src/agent/helper-proof.mjs';
 
-const cwd = mkdtempSync(join(tmpdir(), 'agentic-proof-'));
+const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-proof-'));
 mkdirSync(join(cwd, 'src', 'app'), { recursive: true });
 writeFileSync(join(cwd, 'src', 'app', 'panel.mjs'), ['// The panel.', '', 'export const KEEP_DONE_MS = 6000;', '', 'export const shown = (list, now) => list.filter((h) => now - h.doneAt < KEEP_DONE_MS);', ''].join('\n'));
 writeFileSync(join(cwd, 'src', 'app', 'profiles.mjs'), ['// Profiles.', 'export function writeProfiles(data) {', '  return data;', '}', 'export function helpersTo(data, model) {', '  return { ...data, model };', '}', ''].join('\n'));

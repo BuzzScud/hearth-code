@@ -4,17 +4,17 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Runs in its own process with its own AGENTIC_HOME: the server module reads
+// Runs in its own process with its own HEARTH_CODE_HOME: the server module reads
 // the home folder when it loads, and this test must never see the real one
 // (an earlier version of it stopped a real model server).
 test('a second window shares a live server; a left-over one is stopped', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-srv-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-srv-'));
   const script = `
     import { spawn } from 'node:child_process';
     import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
     import { join } from 'node:path';
     const { HOME } = await import(${JSON.stringify(join(import.meta.dir, '../registry.mjs'))});
-    if (HOME !== process.env.AGENTIC_HOME) { console.log(JSON.stringify({ error: 'wrong home ' + HOME })); process.exit(1); }
+    if (HOME !== process.env.HEARTH_CODE_HOME) { console.log(JSON.stringify({ error: 'wrong home ' + HOME })); process.exit(1); }
     const { scanServers } = await import(${JSON.stringify(join(import.meta.dir, '../runtime/server.mjs'))});
     const reg = join(HOME, 'servers');
     mkdirSync(reg, { recursive: true });
@@ -44,7 +44,7 @@ test('a second window shares a live server; a left-over one is stopped', () => {
     stranger.kill();
     console.log(JSON.stringify({ live, sig, strangerAlive, left: [17601, 17602, 17603].map((p) => existsSync(join(reg, p + '.json'))) }));
   `;
-  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, AGENTIC_HOME: home }, encoding: 'utf8', timeout: 20000 });
+  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, HEARTH_CODE_HOME: home }, encoding: 'utf8', timeout: 20000 });
   const out = JSON.parse(r.stdout.trim().split('\n').pop());
   expect(out).toEqual({ live: [17600], sig: 'SIGTERM', strangerAlive: true, left: [false, false, false] });
 });
@@ -53,14 +53,14 @@ test('a second window shares a live server; a left-over one is stopped', () => {
 // it and quits, a second window that finds it at once, then the watcher
 // stopping it when no window has used it for the linger time.
 test('the model stays loaded after the window quits, the next start takes it over, and it stops once idle', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-linger-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-linger-'));
   const mod = (p) => JSON.stringify(join(import.meta.dir, '..', p));
   const script = `
     import { spawnSync } from 'node:child_process';
     import { mkdirSync, writeFileSync, existsSync, chmodSync } from 'node:fs';
     import { join, dirname } from 'node:path';
     const { HOME, SERVER_BIN, MODELS, DEFAULT_MODEL, modelPath } = await import(${mod('registry.mjs')});
-    if (HOME !== process.env.AGENTIC_HOME) { console.log(JSON.stringify({ error: 'wrong home ' + HOME })); process.exit(1); }
+    if (HOME !== process.env.HEARTH_CODE_HOME) { console.log(JSON.stringify({ error: 'wrong home ' + HOME })); process.exit(1); }
     const model = MODELS[DEFAULT_MODEL];
     mkdirSync(dirname(SERVER_BIN), { recursive: true });
     writeFileSync(SERVER_BIN, '#!/usr/bin/env bun\\nconst i = process.argv.indexOf("--port"); Bun.serve({ port: Number(process.argv[i + 1]), hostname: "127.0.0.1", fetch: () => new Response("{}") });\\n');
@@ -97,7 +97,7 @@ test('the model stays loaded after the window quits, the next start takes it ove
     console.log(JSON.stringify({ a, b, afterQuit, seen: seen && { port: seen.port, linger: seen.linger }, stoppedAfter, regLeft, c: { shared: c.shared }, stoppedNow: stopped.stopped.length, cGone: !alive(c.pid) }));
     process.exit(0);
   `;
-  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, AGENTIC_HOME: home }, encoding: 'utf8', timeout: 40000 });
+  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, HEARTH_CODE_HOME: home }, encoding: 'utf8', timeout: 40000 });
   const line = r.stdout.trim().split('\n').pop();
   if (!line) throw new Error(r.stderr);
   const out = JSON.parse(line);
@@ -117,13 +117,13 @@ test('the model stays loaded after the window quits, the next start takes it ove
 // moment later, and the old server's watcher then deleted the new one's files. The watcher and
 // the app now remove a port's files only while they still name the server that quit.
 test('a server that quits removes its port files only while they still name it; a newer server on the port keeps its own', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-srv-own-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-srv-own-'));
   const script = `
     import { spawn } from 'node:child_process';
     import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
     import { join } from 'node:path';
     const { HOME } = await import(${JSON.stringify(join(import.meta.dir, '../registry.mjs'))});
-    if (HOME !== process.env.AGENTIC_HOME) { console.log(JSON.stringify({ error: 'wrong home ' + HOME })); process.exit(1); }
+    if (HOME !== process.env.HEARTH_CODE_HOME) { console.log(JSON.stringify({ error: 'wrong home ' + HOME })); process.exit(1); }
     const { WATCH, dropRegistration } = await import(${JSON.stringify(join(import.meta.dir, '../runtime/server.mjs'))});
     const reg = join(HOME, 'servers');
     // The watcher: its server, no window using it, 1 s of linger, looking every 1 s.
@@ -135,7 +135,7 @@ test('a server that quits removes its port files only while they still name it; 
       const newer = spawn('sleep', ['30']);
       writeFileSync(R, JSON.stringify({ pid: namesIt ? srv.pid : newer.pid, owner: process.pid, port, ctx: 4096, model: 'm.gguf' }));
       writeFileSync(join(U, String(process.pid)), '');
-      const w = spawn('/bin/sh', ['-c', WATCH, 'agentic-watch', String(srv.pid), U, R, '1', '1']);
+      const w = spawn('/bin/sh', ['-c', WATCH, 'hearth-code-watch', String(srv.pid), U, R, '1', '1']);
       // this window leaves: the watcher stops the idle server, then ends
       const { rmSync } = await import('node:fs'); rmSync(join(U, String(process.pid)));
       const sig = await new Promise((r) => srv.on('exit', (c, s) => r(s)));
@@ -153,7 +153,7 @@ test('a server that quits removes its port files only while they still name it; 
     const gone = !existsSync(join(reg, '17612.json')) && !existsSync(join(reg, '17612.users'));
     console.log(JSON.stringify({ own, newer, app: { other, left, mine, gone, none: dropRegistration(17699, 1) } }));
   `;
-  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, AGENTIC_HOME: home }, encoding: 'utf8', timeout: 30000 });
+  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, HEARTH_CODE_HOME: home }, encoding: 'utf8', timeout: 30000 });
   const out = JSON.parse(r.stdout.trim().split('\n').pop());
   expect(out.own).toEqual({ sig: 'SIGTERM', reg: false, users: false });   // its own files: removed
   expect(out.newer).toEqual({ sig: 'SIGTERM', reg: true, users: true });   // a newer server's: kept
@@ -163,7 +163,7 @@ test('a server that quits removes its port files only while they still name it; 
 // A port is free only when nothing answers there and it can be taken (9 Oct 2026): in a sandbox the
 // connect to a running server is refused, so the look by connecting alone called a held port free.
 test('portFree: a port something listens on is not free, and is free again once let go', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-free-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-free-'));
   const script = `
     import { createServer } from 'node:net';
     const { portFree } = await import(${JSON.stringify(join(import.meta.dir, '../runtime/server.mjs'))});
@@ -175,7 +175,7 @@ test('portFree: a port something listens on is not free, and is free again once 
     console.log(JSON.stringify({ held, after: await portFree(port) }));
     process.exit(0);
   `;
-  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, AGENTIC_HOME: home }, encoding: 'utf8', timeout: 20000 });
+  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, HEARTH_CODE_HOME: home }, encoding: 'utf8', timeout: 20000 });
   expect(JSON.parse(r.stdout.trim().split('\n').pop() || JSON.stringify({ error: r.stderr.slice(-300) }))).toEqual({ held: false, after: true });
 });
 
@@ -184,7 +184,7 @@ test('portFree: a port something listens on is not free, and is free again once 
 // start the model: llama-server exited while loading (code 1)", and a start test that failed now and then).
 // Here the stand-in server's first start has "someone else" take the port in that very moment.
 test('a port taken between the look and the start: the model starts on the next port, with no crash said and no failed start', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-port-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-port-'));
   const mod = (p) => JSON.stringify(join(import.meta.dir, '..', p));
   const mark = join(home, 'taken');
   // The first start: another program takes the port (a holder that answers /health like a ready server,
@@ -208,7 +208,7 @@ Bun.serve({ port, hostname: '127.0.0.1', fetch: () => new Response('{}') });
     import { mkdirSync, writeFileSync, readFileSync, chmodSync, copyFileSync } from 'node:fs';
     import { dirname } from 'node:path';
     const { HOME, SERVER_BIN, MODELS, DEFAULT_MODEL, modelPath } = await import(${mod('registry.mjs')});
-    if (HOME !== process.env.AGENTIC_HOME) { console.log(JSON.stringify({ error: 'wrong home ' + HOME })); process.exit(1); }
+    if (HOME !== process.env.HEARTH_CODE_HOME) { console.log(JSON.stringify({ error: 'wrong home ' + HOME })); process.exit(1); }
     const model = MODELS[DEFAULT_MODEL];
     mkdirSync(dirname(SERVER_BIN), { recursive: true });
     copyFileSync(${JSON.stringify(standIn)}, SERVER_BIN);
@@ -229,7 +229,7 @@ Bun.serve({ port, hostname: '127.0.0.1', fetch: () => new Response('{}') });
     console.log(JSON.stringify({ failed: failed ? failed.slice(0, 40) : null, first: taken.port, port: started?.port ?? null, alive, crashes: crashes.length }));
     process.exit(0);
   `;
-  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, AGENTIC_HOME: home }, encoding: 'utf8', timeout: 60000 });
+  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, HEARTH_CODE_HOME: home }, encoding: 'utf8', timeout: 60000 });
   const out = JSON.parse(r.stdout.trim().split('\n').pop() || JSON.stringify({ error: r.stderr.slice(-300) }));
   expect(out).toMatchObject({ failed: null, alive: true, crashes: 0 });
   expect(out.port).toBeGreaterThan(out.first); // the next free one (the ones after may be taken too, on a busy Mac)
@@ -238,7 +238,7 @@ Bun.serve({ port, hostname: '127.0.0.1', fetch: () => new Response('{}') });
 // The server's log only grew (24.6 MB by 14 Oct 2026): past its limit it is cut at a start to its
 // newest part, from a line's start, in the same file. In its own process, like the rest here.
 test('the server log: under the limit kept whole; over it, cut in place to its newest lines', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-srv-log-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-srv-log-'));
   const log = join(home, 'server.log');
   const script = `
     import { writeFileSync, readFileSync, statSync } from 'node:fs';
@@ -257,7 +257,7 @@ test('the server log: under the limit kept whole; over it, cut in place to its n
     const mid = readFileSync(log, 'utf8');
     console.log(JSON.stringify({ missing, small, big, same: statSync(log).ino === ino, text, mid }));
   `;
-  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, AGENTIC_HOME: home }, encoding: 'utf8', timeout: 30000 });
+  const r = spawnSync('bun', ['-e', script], { env: { ...process.env, HEARTH_CODE_HOME: home }, encoding: 'utf8', timeout: 30000 });
   const out = JSON.parse(r.stdout.trim().split('\n').pop() || JSON.stringify({ error: r.stderr.slice(-300) }));
   expect(out).toMatchObject({ missing: false, small: false, big: true, same: true });
   const [head, ...rest] = out.text.split('\n');

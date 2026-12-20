@@ -23,8 +23,8 @@ test('when it may run: at night, on power, the Mac idle, no window open and no t
 });
 
 test('the scheduler\'s file: once an hour in those hours, the installed app, in the background', () => {
-  const p = plistText('/Users/me/.agentic-coder/app/agentic-coder');
-  expect(p).toContain('<string>/Users/me/.agentic-coder/app/agentic-coder</string><string>memory-review</string>');
+  const p = plistText('/Users/me/.hearth-code/app/hearth-code');
+  expect(p).toContain('<string>/Users/me/.hearth-code/app/hearth-code</string><string>memory-review</string>');
   expect(p.match(/<key>Hour<\/key>/g)).toHaveLength(5);
   expect(p).toContain('<key>ProcessType</key><string>Background</string>');
   expect(p).not.toContain('KeepAlive'); // it is never restarted on its own
@@ -33,7 +33,7 @@ test('the scheduler\'s file: once an hour in those hours, the installed app, in 
 
 // In its own process with its own home (the folders are read when the code loads).
 function inChild(body, files = () => {}, { save = 'auto' } = {}) {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-review-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-review-'));
   const repo = join(base, 'repo');
   mkdirSync(join(repo, '.git'), { recursive: true });
   writeFileSync(join(repo, 'legend.js'), 'export const z = 0;\n');
@@ -55,7 +55,7 @@ function inChild(body, files = () => {}, { save = 'auto' } = {}) {
     console.log(JSON.stringify(out));
     process.exit(0);
   `;
-  const r = spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, AGENTIC_HOME: join(base, 'home'), AGENTIC_MEMORY: join(base, 'about-you'), AGENTIC_MEMORY_SAVE: save }, timeout: 30_000 });
+  const r = spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_MEMORY: join(base, 'about-you'), HEARTH_CODE_MEMORY_SAVE: save }, timeout: 30_000 });
   if (r.status !== 0) throw new Error(r.stderr || r.stdout);
   return { ...JSON.parse(r.stdout.trim().split('\n').pop()), base };
 }

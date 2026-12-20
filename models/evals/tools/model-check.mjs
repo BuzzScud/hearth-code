@@ -60,7 +60,7 @@ let stopping = false;
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { if (stopping) process.exit(130); stopping = true; console.log('stopping: keeping the checks done so far…'); });
 
 // The app's own request: its instructions and tools, on a copy of the demo project.
-const cwd = mkdtempSync(join(tmpdir(), 'agentic-model-check-'));
+const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-model-check-'));
 cpSync(join(root, 'terminal', 'demo-project'), cwd, { recursive: true });
 const system = systemPrompt({ cwd, git: 'test' });
 const tools = toolSchemas();

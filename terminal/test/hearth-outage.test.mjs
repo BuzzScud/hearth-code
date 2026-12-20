@@ -8,7 +8,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-hearth-outage-home-'));
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-hearth-outage-home-'));
 
 const { Agent } = await import('../src/agent/agent.mjs');
 const { waitForHearth } = await import('../src/agent/client.mjs');
@@ -18,7 +18,7 @@ const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../..
 const local = MODELS[DEFAULT_MODEL];
 const DOWN = JSON.stringify({ error: "hearth isn't answering right now. Try again in a moment." });
 const saved = {};
-const ENV = { AGENTIC_FIRST_WORD_SECS: '0.6', AGENTIC_QUIET_SECS: '0.6', AGENTIC_WHOLE_QUIET_SECS: '0.6', AGENTIC_HEARTH_LOOK_MS: '50', AGENTIC_BUSY_WAITS: '0.05,0.05,0.05,0.05' };
+const ENV = { HEARTH_CODE_FIRST_WORD_SECS: '0.6', HEARTH_CODE_QUIET_SECS: '0.6', HEARTH_CODE_WHOLE_QUIET_SECS: '0.6', HEARTH_CODE_HEARTH_LOOK_MS: '50', HEARTH_CODE_BUSY_WAITS: '0.05,0.05,0.05,0.05' };
 for (const [k, v] of Object.entries(ENV)) { saved[k] = process.env[k]; process.env[k] = v; }
 process.on('exit', () => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } });
 
@@ -51,7 +51,7 @@ const door = async ({ posts, models = () => 200 }) => {
   return { url, posts: () => n, looks: () => looks, close: () => { for (const r of open) r.destroy(); s.closeAllConnections?.(); s.close(); dropEndpoint(url); } };
 };
 const agentOn = (url) => {
-  const a = new Agent({ url, model: { ...local, remote: { model: 'hearth', source: 'hearth' } }, cwd: mkdtempSync(join(tmpdir(), 'agentic-hearth-outage-')), system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 65536 });
+  const a = new Agent({ url, model: { ...local, remote: { model: 'hearth', source: 'hearth' } }, cwd: mkdtempSync(join(tmpdir(), 'hearth-code-hearth-outage-')), system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 65536 });
   const notes = [];
   a.on('note', (n) => notes.push(n));
   return { a, notes };

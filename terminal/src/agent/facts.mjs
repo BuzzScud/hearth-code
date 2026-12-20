@@ -39,11 +39,11 @@ export const FIRST_FACTS = [
 
 // Where the memory lives for a folder. In the home folder there is no
 // project, only what holds for you.
-// AGENTIC_MEMORY names another folder for what holds for you; with
-// AGENTIC_HOME set (a test's own home for hearth code's files) it is kept in
+// HEARTH_CODE_MEMORY names another folder for what holds for you; with
+// HEARTH_CODE_HOME set (a test's own home for hearth code's files) it is kept in
 // there, so a test never reads or writes the real one.
 export function youDir(home = homedir()) {
-  const other = process.env.AGENTIC_MEMORY || (process.env.AGENTIC_HOME ? join(process.env.AGENTIC_HOME, 'memory-about-you') : null);
+  const other = process.env.HEARTH_CODE_MEMORY || (process.env.HEARTH_CODE_HOME ? join(process.env.HEARTH_CODE_HOME, 'memory-about-you') : null);
   return (home === homedir() && other) || join(home, '.agentic', 'memory');
 }
 export function memoryDirs(cwd, home = homedir()) {
@@ -446,7 +446,7 @@ const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.venv',
 // The names in a project (five folders deep, about 4,000 entries at most),
 // read on the first question: looking through the project for each fact
 // that names a file cost 2 to 14 ms a fact on every request (measured on
-// agentic-coder and MAIN2026, 30 Sep 2026).
+// hearth-code and MAIN2026, 30 Sep 2026).
 export function fileNames(root) {
   let set = null;
   const read = () => {

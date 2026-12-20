@@ -1,7 +1,7 @@
 // The Screen tool in the app: a model that sees asks to look at an app (this time, this
 // session, always, no), the picture goes with the next request, /permissions and /screen say
 // what is allowed; without macOS's Screen Recording it asks nothing and says /screen setup.
-// AGENTIC_SCREEN_FAKE stands in for the screen. The tool itself: screen.test.mjs.
+// HEARTH_CODE_SCREEN_FAKE stands in for the screen. The tool itself: screen.test.mjs.
 import { test, expect } from 'bun:test';
 import { needs } from './needs.mjs';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -13,7 +13,7 @@ import { setup, T, quit, quitTyped } from './app-setup.mjs';
 
 const media = await import('../src/tools/media.mjs');
 function screenFolder(allowed) {
-  const d = mkdtempSync(join(tmpdir(), 'agentic-app-screen-'));
+  const d = mkdtempSync(join(tmpdir(), 'hearth-code-app-screen-'));
   writeFileSync(join(d, 'access.txt'), allowed ? 'yes' : 'no');
   writeFileSync(join(d, 'windows.json'), JSON.stringify({ front: 'Terminal', windows: [{ id: 11, app: 'Terminal', title: '', x: 0, y: 30, w: 900, h: 700 }, { id: 14, app: 'TextEdit', title: 'notes.txt', x: 10, y: 30, w: 500, h: 400 }] }));
   media.textImage(join(d, '14.png'), 'SHIP FRIDAY', { w: 1000, h: 800 });
@@ -24,7 +24,7 @@ const look = { tool: { name: 'Screen', args: { app: 'TextEdit' } } };
 test.skipIf(needs('pictures', media.mediaTool))('a model that sees asks to look at TextEdit once; "for this session" lets it look, the picture goes with the next request; /screen lists it', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([look, { text: 'Your note says SHIP FRIDAY.' }, look, { text: 'Still SHIP FRIDAY.' }], { vision: true });
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_SCREEN_FAKE: screenFolder(true) }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_SCREEN_FAKE: screenFolder(true) }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'what does my TextEdit note say?' }, { key: 'enter' },
     { wait: 'Let the model look at TextEdit?' }, { sleep: 200 }, { snapshot: 'ask' }, { type: '2' },
     { wait: 'Your note says SHIP FRIDAY.' }, { sleep: 300 }, { snapshot: 'done' },
@@ -45,7 +45,7 @@ test.skipIf(needs('pictures', media.mediaTool))('a model that sees asks to look 
 test.skipIf(needs('pictures', media.mediaTool))('without Screen Recording nothing is asked: the model is told it cannot look and the window says /screen setup', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([look, { text: 'I cannot see your screen yet.' }], { vision: true });
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_SCREEN_FAKE: screenFolder(false) }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_SCREEN_FAKE: screenFolder(false) }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'what does my TextEdit note say?' }, { key: 'enter' },
     { wait: 'I cannot see your screen yet.' }, { sleep: 300 }, { snapshot: 'done' },
     ...quit,

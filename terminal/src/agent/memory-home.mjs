@@ -22,7 +22,7 @@ import { noted } from '../quiet.mjs';
 
 const isDir = (d) => { try { return statSync(d).isDirectory(); } catch { return false; } };
 const tilde = (p) => (p && p.startsWith(homedir()) ? `~${p.slice(homedir().length)}` : p);
-const JOBS = () => join(process.env.AGENTIC_HOME ?? HOME, 'memory-jobs');
+const JOBS = () => join(process.env.HEARTH_CODE_HOME ?? HOME, 'memory-jobs');
 const HELD_DAYS = 14;
 
 export function youState(home = homedir()) {
@@ -45,7 +45,7 @@ function foldersIn(dir) {
 
 // Where a moved memory folder is now: the first of the places given that holds a memory (the app's own private
 // folder), else the newest of the same folder under a project of the same name one or two folders down from home
-// (~/Desktop/PROJECTS/agentic-coder/…), or null.
+// (~/Desktop/PROJECTS/hearth-code/…), or null.
 export function memoryFolderNow(target, { home = homedir(), places = [] } = {}) {
   const given = places.filter(Boolean).find(isMemory);
   if (given) return given;

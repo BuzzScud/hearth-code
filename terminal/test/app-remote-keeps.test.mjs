@@ -4,7 +4,7 @@
 // at every step. Their picks: Connect makes the new model Main (every window follows from its next step), the
 // helpers keep their own profiles (one line names them), /model's "Just this window" holds, the footer names
 // the profile, and a restart after "Work in …? → Yes" opens its conversation from the folder it was saved in.
-// The preview these follow: docs/design rounds/agentic-coder-remote-keeps-your-pick-2026-10-09.html.
+// The preview these follow: docs/design rounds/hearth-code-remote-keeps-your-pick-2026-10-09.html.
 // On a pretend Ollama service (coder:30b stands in for Qwen3.6) and a pretend Claude API.
 import { test, expect } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { fakeOllama } from './fake-ollama.mjs';
 import { startFakeAnthropic } from './fake-anthropic.mjs';
 
 const KEY = 'test-anthropic-key-0123456789';
-const ENV = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: KEY, ANTHROPIC_API_KEY: '' };
+const ENV = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: KEY, ANTHROPIC_API_KEY: '' };
 const flat = (t) => t.replace(/\s+/g, ' ');
 const footerOf = (text) => text.trimEnd().split('\n').filter((l) => /⏵⏵/.test(l)).at(-1) ?? '';
 const slug = (cwd) => cwd.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-100) || 'root';
@@ -148,7 +148,7 @@ test('a restart after "Work in …? → Yes": the conversation saved under that 
   const svc = await fakeOllama();
   const claude = await startFakeAnthropic([], { key: KEY });
   theirHome(base, { svcUrl: svc.url, claudeUrl: claude.url, on: 'service' });
-  const other = join(base, 'agentic-coder');
+  const other = join(base, 'hearth-code');
   mkdirSync(other, { recursive: true });
   writeFileSync(join(base, 'home', 'trust.json'), JSON.stringify({ [cwd]: new Date().toISOString(), [other]: new Date().toISOString() }));
   const id = '2026-10-09T14-45-06-958Z';
@@ -166,5 +166,5 @@ test('a restart after "Work in …? → Yes": the conversation saved under that 
   expect(s.start).not.toContain('Could not open that conversation');
   expect(flat(s.start)).toContain(`Opened from ${other}, where it was saved: this window works there again.`);
   expect(s.start).toContain(`resumed: ${said}`);
-  expect(s.pwd).toMatch(new RegExp(`${basename(base)}/agentic-coder\\s*$`, 'm'));
+  expect(s.pwd).toMatch(new RegExp(`${basename(base)}/hearth-code\\s*$`, 'm'));
 }, T);

@@ -37,7 +37,7 @@ beforeAll(() => {
 });
 afterAll(() => server?.stop(true));
 
-const dir = () => mkdtempSync(join(tmpdir(), 'agentic-download-'));
+const dir = () => mkdtempSync(join(tmpdir(), 'hearth-code-download-'));
 const quiet = () => {};
 
 test('a download is written whole, with no .part left', async () => {

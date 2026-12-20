@@ -5,9 +5,9 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, cpSync
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-// A throwaway home BEFORE the models part is first imported (it reads AGENTIC_HOME once).
-const FIRST_HOME = mkdtempSync(join(tmpdir(), 'agentic-remote-rules-home-'));
-process.env.AGENTIC_HOME = FIRST_HOME;
+// A throwaway home BEFORE the models part is first imported (it reads HEARTH_CODE_HOME once).
+const FIRST_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-remote-rules-home-'));
+process.env.HEARTH_CODE_HOME = FIRST_HOME;
 const PF = await import('../src/agent/prompt-files.mjs');
 const { rulesSetOf, savedInstructions, readPromptFile, readGuides, guidesList, readGuidePath, harnessOf, toolUseFor, toolUseText, readSkills, GUIDES, BUILT_IN_REMOTE } = PF;
 const { systemPrompt, promptSetOf, SESSION_MARK } = await import('../src/agent/prompt.mjs');
@@ -23,9 +23,9 @@ const { MODELS, DEFAULT_MODEL, HOME } = await import('../../models/index.mjs');
 
 // The settings.json these tests write and delete is only ever in this file's own throwaway home, or the
 // one the preload made for this process (3 Oct 2026: in one process after a file that had loaded the
-// models part first, HOME was the real ~/.agentic-coder, and the delete after each test took the real
+// models part first, HOME was the real ~/.hearth-code, and the delete after each test took the real
 // settings.json while every test here passed).
-const own = HOME === FIRST_HOME || (Boolean(process.env.AGENTIC_TEST_HOME) && HOME === process.env.AGENTIC_TEST_HOME);
+const own = HOME === FIRST_HOME || (Boolean(process.env.HEARTH_CODE_TEST_HOME) && HOME === process.env.HEARTH_CODE_TEST_HOME);
 const SETTINGS = () => { if (!own) throw new Error(`not this test's own throwaway home: ${HOME}`); return join(HOME, 'settings.json'); };
 test('the settings file these tests change is in their own throwaway home', () => { expect(own).toBe(true); });
 
@@ -35,26 +35,26 @@ const remote = { ...local, remote: { model: 'big-coder' } };
 
 let rules, state, proj, saved;
 beforeEach(() => {
-  saved = { rules: process.env.AGENTIC_RULES_DIR, home: process.env.AGENTIC_HOME, set: process.env.AGENTIC_INSTRUCTIONS };
-  const root = mkdtempSync(join(tmpdir(), 'agentic-remote-rules-'));
+  saved = { rules: process.env.HEARTH_CODE_RULES_DIR, home: process.env.HEARTH_CODE_HOME, set: process.env.HEARTH_CODE_INSTRUCTIONS };
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-remote-rules-'));
   rules = join(root, 'rules'); state = join(root, 'state'); proj = join(root, 'proj');
   cpSync(SOURCE, rules, { recursive: true });
   for (const d of [state, proj]) mkdirSync(d);
-  process.env.AGENTIC_RULES_DIR = rules;
-  process.env.AGENTIC_HOME = state;
-  delete process.env.AGENTIC_INSTRUCTIONS;
+  process.env.HEARTH_CODE_RULES_DIR = rules;
+  process.env.HEARTH_CODE_HOME = state;
+  delete process.env.HEARTH_CODE_INSTRUCTIONS;
 });
 afterEach(() => {
   if (own) try { unlinkSync(join(HOME, 'settings.json')); } catch {}
-  for (const [k, v] of [['AGENTIC_RULES_DIR', saved.rules], ['AGENTIC_HOME', saved.home], ['AGENTIC_INSTRUCTIONS', saved.set]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  for (const [k, v] of [['HEARTH_CODE_RULES_DIR', saved.rules], ['HEARTH_CODE_HOME', saved.home], ['HEARTH_CODE_INSTRUCTIONS', saved.set]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 });
 
-test('which set: auto takes the remote one for a model on another machine; settings.json or AGENTIC_INSTRUCTIONS can force either', () => {
+test('which set: auto takes the remote one for a model on another machine; settings.json or HEARTH_CODE_INSTRUCTIONS can force either', () => {
   expect(savedInstructions()).toBe('auto');
   writeFileSync(SETTINGS(), JSON.stringify({ instructions: 'local' }));
   expect(savedInstructions()).toBe('local');
   expect(rulesSetOf(null, remote, {})).toBe('local'); // the saved choice
-  expect(rulesSetOf(null, remote, { AGENTIC_INSTRUCTIONS: 'auto' })).toBe('remote'); // the env wins over it
+  expect(rulesSetOf(null, remote, { HEARTH_CODE_INSTRUCTIONS: 'auto' })).toBe('remote'); // the env wins over it
   writeFileSync(SETTINGS(), JSON.stringify({ instructions: 'nonsense' }));
   expect(savedInstructions()).toBe('auto');
   writeFileSync(SETTINGS(), '{');
@@ -64,8 +64,8 @@ test('which set: auto takes the remote one for a model on another machine; setti
   expect(rulesSetOf(undefined, remote, {})).toBe('remote'); // no saved choice: auto
   expect(rulesSetOf('local', remote, {})).toBe('local');
   expect(rulesSetOf('remote', local, {})).toBe('remote');
-  expect(rulesSetOf('auto', remote, { AGENTIC_INSTRUCTIONS: 'local' })).toBe('local');
-  expect(rulesSetOf('local', local, { AGENTIC_INSTRUCTIONS: 'remote' })).toBe('remote');
+  expect(rulesSetOf('auto', remote, { HEARTH_CODE_INSTRUCTIONS: 'local' })).toBe('local');
+  expect(rulesSetOf('local', local, { HEARTH_CODE_INSTRUCTIONS: 'remote' })).toBe('remote');
 });
 
 test('Bonsai 2 on a service gets the local set (OWN_REMOTES, 27 Oct 2026), a saved choice still wins; a service on this Mac is told so', async () => {
@@ -77,7 +77,7 @@ test('Bonsai 2 on a service gets the local set (OWN_REMOTES, 27 Oct 2026), a sav
   expect(bonsai.remote.here).toBe(true);
   expect(rulesSetOf('auto', bonsai, {})).toBe('local');
   expect(rulesSetOf('remote', bonsai, {})).toBe('remote');
-  expect(rulesSetOf('auto', bonsai, { AGENTIC_INSTRUCTIONS: 'remote' })).toBe('remote');
+  expect(rulesSetOf('auto', bonsai, { HEARTH_CODE_INSTRUCTIONS: 'remote' })).toBe('remote');
   const steps = LIMITS.find((l) => l.id === 'steps');
   expect(steps.def(bonsai)).toBe(120); // its own default (40 ran out at 11 minutes on the notes page)
   const qwen = remoteModel({ kind: 'openai', source: 'openai', address: 'http://203.0.113.7:60009' }, { model: 'qwen3.6:35b-a3b', ollama: ollama('36.0B') });
@@ -107,9 +107,9 @@ test('the local instructions are the same with the remote set beside them, lette
   expect(plain).not.toContain('\nHow you work\n');
   expect(plain).not.toContain('\nGuides\n');
   expect(promptSetOf(plain)).toBe('local');
-  // the old prompt (AGENTIC_PROMPT=old) is the local one whatever the set says
-  process.env.AGENTIC_PROMPT = 'old';
-  try { expect(systemPrompt({ cwd: proj, notes: 'N', git: 'g', date: d, set: 'remote' })).toBe(systemPrompt({ cwd: proj, notes: 'N', git: 'g', date: d })); } finally { delete process.env.AGENTIC_PROMPT; }
+  // the old prompt (HEARTH_CODE_PROMPT=old) is the local one whatever the set says
+  process.env.HEARTH_CODE_PROMPT = 'old';
+  try { expect(systemPrompt({ cwd: proj, notes: 'N', git: 'g', date: d, set: 'remote' })).toBe(systemPrompt({ cwd: proj, notes: 'N', git: 'g', date: d })); } finally { delete process.env.HEARTH_CODE_PROMPT; }
 });
 
 test('the remote instructions: HARNESS.md\'s parts, the remote Tool use, the guides and skills listed, the stay rule and this session as on this Mac', () => {
@@ -261,7 +261,7 @@ test('the remote skills come with a request whose words they use, from the remot
   } finally { await fake.close(); }
 });
 
-test('the hub saves which set the model gets in settings.json; files.json says it, and when AGENTIC_INSTRUCTIONS decides', async () => {
+test('the hub saves which set the model gets in settings.json; files.json says it, and when HEARTH_CODE_INSTRUCTIONS decides', async () => {
   expect(LIMITS.some((l) => l.id === 'instructions')).toBe(false); // not an /effort row: that panel fits 80×24 as it is
   const call = (path, data) => instructionsRoute(new Request(`http://127.0.0.1:1${path}`, data ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) } : {}), new URL(`http://127.0.0.1:1${path}`), proj, state);
   const read = async (r) => (await r).json();
@@ -270,7 +270,7 @@ test('the hub saves which set the model gets in settings.json; files.json says i
   expect((await read(call('/instructions/set', { set: 'remote' }))).instructions).toEqual({ saved: 'remote', env: null });
   expect(JSON.parse(readFileSync(SETTINGS(), 'utf8')).instructions).toBe('remote');
   expect(savedInstructions()).toBe('remote');
-  process.env.AGENTIC_INSTRUCTIONS = 'local';
+  process.env.HEARTH_CODE_INSTRUCTIONS = 'local';
   expect((await read(call('/instructions/files.json'))).instructions).toEqual({ saved: 'remote', env: 'local' });
 });
 

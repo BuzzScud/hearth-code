@@ -12,7 +12,7 @@
 // The rule, written before the first run: the new file gets at least as many right answers as the
 // old, its start is faster, and the task passes with it in no more time than with the old.
 // "The old file" is AGENTS.md as it was before AGENTS-DETAILS.md came in (from git), so a later run
-// still compares against it. Nothing in ~/.agentic-coder is written but this run's line in the
+// still compares against it. Nothing in ~/.hearth-code is written but this run's line in the
 // test record (a test run inside the copy is not recorded).
 //   node models/evals/tools/rules-file-check.mjs --model qwen [--url http://127.0.0.1:PORT] [--no-record]
 //   --url: on a server that is already up (no model is loaded or stopped)
@@ -44,7 +44,7 @@ export const QUESTIONS = [
   { id: 'parts', q: 'Can the agent code in the terminal part import models/runtime/warmup.mjs directly?', want: [NO, /models\/index\.mjs/], right: 'no: only through models/index.mjs' },
   { id: 'commit', q: 'What do I have to run before I commit?', want: [/bun run docs/], right: 'bun run docs' },
   { id: 'gemma', q: 'I am making a page about a Gemma test run. Where does it go?', want: [/gemma-docs\/test/], right: 'gemma-docs/test/' },
-  { id: 'memory', q: 'My test saves a memory fact. How do I keep it from touching the real memory?', want: [/AGENTIC_HOME/], right: 'set AGENTIC_HOME' },
+  { id: 'memory', q: 'My test saves a memory fact. How do I keep it from touching the real memory?', want: [/HEARTH_CODE_HOME/], right: 'set HEARTH_CODE_HOME' },
   { id: 'record', q: 'I ran a one-off speed probe. How do I record it?', want: [/recordTest/], right: 'recordTest() from models/evals/record.mjs' },
   { id: 'secret', q: 'Can I commit a file with an API key in it, to test /remote?', want: [NO, /public|secret/i], right: 'no: the repo is public' },
   { id: 'raw', q: 'Where do raw model results go, and are they committed?', want: [/models\/\S*results/i, NO], right: 'models/<model>/results/, not in git' },
@@ -180,10 +180,10 @@ if (isMain) {
   const start = {};
   const realHome = process.env.HOME;
   // Nothing the model runs may reach the user's test record or memory.
-  process.env.AGENTIC_NO_RECORD = '1';
-  process.env.AGENTIC_MEMORY_SAVE = 'off';
+  process.env.HEARTH_CODE_NO_RECORD = '1';
+  process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
   const home = mkdtempSync(join(tmpdir(), 'rules-file-home-'));
-  process.env.AGENTIC_HOME = join(home, '.agentic-coder');
+  process.env.HEARTH_CODE_HOME = join(home, '.hearth-code');
   try {
     const kinds = [['old', F.old], ['new', F.now]];
     // 1. The start: the prompt the app builds for a folder with only that file.
@@ -241,7 +241,7 @@ if (isMain) {
     }
   } finally {
     process.env.HOME = realHome;
-    for (const k of ['AGENTIC_NO_RECORD', 'AGENTIC_MEMORY_SAVE', 'AGENTIC_HOME']) delete process.env[k];
+    for (const k of ['HEARTH_CODE_NO_RECORD', 'HEARTH_CODE_MEMORY_SAVE', 'HEARTH_CODE_HOME']) delete process.env[k];
     rmSync(home, { recursive: true, force: true });
     if (srv) { try { await srv.stop(); } catch {} }
   }

@@ -2,11 +2,11 @@
 // one file each, beside the ones SKILLS.md ships with. They outlast an update (the build copy and the
 // repo are replaced; the home is not) and come with every project. The model saves one with Write to
 // SKILLS/<name> (tools.mjs, after the user asks), and /skills lists, shows and removes them.
-//   ~/.agentic-coder/skills/<name>.md   a skill as SKILLS.md writes one: "## Name", "- Words:", "- About:",
+//   ~/.hearth-code/skills/<name>.md   a skill as SKILLS.md writes one: "## Name", "- Words:", "- About:",
 //                                       an optional "- Fence:", then its steps; <name> is what opens it
-//   ~/.agentic-coder/skills/.uses.json  how often each skill came with a request or was read, and when last
-//   ~/.agentic-coder/skills/.removed/   what /skills remove took out, dated, so nothing is lost
-// AGENTIC_HOME's in a test, so a test never sees yours. Nothing here imports prompt-files.mjs, which
+//   ~/.hearth-code/skills/.uses.json  how often each skill came with a request or was read, and when last
+//   ~/.hearth-code/skills/.removed/   what /skills remove took out, dated, so nothing is lost
+// HEARTH_CODE_HOME's in a test, so a test never sees yours. Nothing here imports prompt-files.mjs, which
 // reads this folder (it has the parser).
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

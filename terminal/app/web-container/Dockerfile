@@ -11,7 +11,7 @@ COPY patches ./patches
 COPY terminal ./terminal
 COPY models ./models
 RUN bun install --production --frozen-lockfile --ignore-scripts
-ENV AGENTIC_WEB_HOME=/data AGENTIC_WEB_MODE=server AGENTIC_WEB_TRUST_PROXY=1 AGENTIC_HOME=/data/agentic NODE_ENV=production
+ENV HEARTH_CODE_WEB_HOME=/data HEARTH_CODE_WEB_MODE=server HEARTH_CODE_WEB_TRUST_PROXY=1 HEARTH_CODE_HOME=/data/agentic NODE_ENV=production
 RUN mkdir -p /data && chown bun:bun /data
 VOLUME /data
 USER bun

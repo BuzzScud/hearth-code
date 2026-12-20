@@ -1,6 +1,6 @@
 // Thinking old vs new (the Arena → Thinking old vs new, `/test thinking`): the Practice 28 twice on
 // one model, thinking at High both times: first the way thinking was spent before 30 Sep 2026
-// (AGENTIC_THINK=old: every try thinks, nothing steps down), then today's (think when it pays: the
+// (HEARTH_CODE_THINK=old: every try thinks, nothing steps down), then today's (think when it pays: the
 // first round of tests and drafts is written without thinking, a try after a miss thinks; and past
 // half a task's time it thinks only briefly), each through bench/run.mjs; then one results page and
 // one line in the test record. Low (thinking off) is the same both ways, so it is not run.
@@ -12,7 +12,7 @@
 //   --from <dir>: the page and the record line from two runs already made
 //                 (<dir>/old and <dir>/new, each a bench/run.mjs --out), no model
 //   --dry: print the two commands it would run, and stop
-// From a copy of the repo (a worktree nobody else edits), AGENTIC_REPO=~/Desktop/agentic-coder
+// From a copy of the repo (a worktree nobody else edits), HEARTH_CODE_REPO=~/Desktop/hearth-code
 // sends the raw runs to the main folder's models/ and the page to its docs/.
 // Stop (the Arena's Stop, SIGTERM): the run under way saves what it did, the other way is not
 // started, and the page shows what ran.
@@ -28,8 +28,8 @@ import { buildPromptPage, sideTotals, flips } from './prompt-ab-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..'); // the repo this code runs from
-const home = process.env.AGENTIC_REPO ?? root; // where the results go
-const docsDir = process.env.AGENTIC_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
+const home = process.env.HEARTH_CODE_REPO ?? root; // where the results go
+const docsDir = process.env.HEARTH_CODE_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const model = MODELS[opt('model', DEFAULT_MODEL)];

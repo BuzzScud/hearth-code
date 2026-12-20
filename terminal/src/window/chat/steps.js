@@ -1,5 +1,5 @@
 // The window's timeline (27 Oct 2026, the owner's pick "7 · Smooth" of five rounds of designs, private:
-// docs/private/design rounds/agentic-coder-window-steps-v5-2026-10-27.html). Each part of a reply is a box: the model's
+// docs/private/design rounds/hearth-code-window-steps-v5-2026-10-27.html). Each part of a reply is a box: the model's
 // line (or the to-do it moved on to) over a timeline of every step in it, thinking, tool calls, what it writes and the
 // app's own steps, each its coloured verb (tools blue, thinking violet, writing sand, the app grey, a failure red), when it
 // started, what it was on, how it went and how long it took; a click opens it in place. The part under way says in one
@@ -553,7 +553,7 @@
   const closedOf = (key, older) => shut.has(key) || (older && !unshut.has(key));
   // A finished part rolls up by itself 10 s after the window first drew it finished (16 Dec 2026, the owner: "after each
   // row is built and written, close it after 10 seconds automatically, so it doesnt say open", then their pick "1 · Roll
-  // up" in ~/Desktop/Fixes/agentic-coder step parts close after 10s/). Not one opened or folded by hand, nor one with a
+  // up" in ~/Desktop/Fixes/hearth-code step parts close after 10s/). Not one opened or folded by hand, nor one with a
   // step opened by hand; one under the pointer waits until the pointer leaves it. The part under way stays open.
   const PART_MS = 10000;
   const doneSeen = new Map();

@@ -472,7 +472,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, {'default_generation_settings': {'n_ctx': A.ctx}, 'total_slots': 2, 'model_path': str(PACK), 'modalities': {'vision': False, 'audio': False},
                                         'chat_template': TEMPLATE_TEXT, 'build_info': 'mlx-server (crystal_runtime)'})
         if path in ('/v1/models', '/models'):
-            return self.send_json(200, {'object': 'list', 'data': [{'id': A.alias, 'object': 'model', 'owned_by': 'agentic-coder', 'meta': {'n_ctx_train': A.ctx}}]})
+            return self.send_json(200, {'object': 'list', 'data': [{'id': A.alias, 'object': 'model', 'owned_by': 'hearth-code', 'meta': {'n_ctx_train': A.ctx}}]})
         if path == '/slots':
             return self.send_json(200, [{'id': 0}, {'id': 1}])
         self.err(404, 'File Not Found', 'not_found_error')

@@ -5,10 +5,10 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, symlin
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-// A throwaway home BEFORE the models part is first imported (it reads AGENTIC_HOME once):
-// nothing here may reach the real ~/.agentic-coder.
-const FIRST_HOME = mkdtempSync(join(tmpdir(), 'agentic-prompt-files-home-'));
-process.env.AGENTIC_HOME = FIRST_HOME;
+// A throwaway home BEFORE the models part is first imported (it reads HEARTH_CODE_HOME once):
+// nothing here may reach the real ~/.hearth-code.
+const FIRST_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-prompt-files-home-'));
+process.env.HEARTH_CODE_HOME = FIRST_HOME;
 const { parseSkills, pickSkill, skillProblems, skillNote, toolUseText, readSkillPath, readNearPath, readPromptFile, TOOL_USE_OLD, BUILT_IN } = await import('../src/agent/prompt-files.mjs');
 const { systemPrompt, SESSION_MARK } = await import('../src/agent/prompt.mjs');
 const { wayPrompt, MODEL_TOOL_LINES, ONE_AT_A_TIME } = await import('../src/agent/way.mjs');
@@ -58,18 +58,18 @@ Intro text. A \`## Name\` inside a line is not a skill.
 
 let rules, state, proj, saved;
 beforeEach(() => {
-  saved = { rules: process.env.AGENTIC_RULES_DIR, home: process.env.AGENTIC_HOME };
-  const root = mkdtempSync(join(tmpdir(), 'agentic-prompt-files-'));
+  saved = { rules: process.env.HEARTH_CODE_RULES_DIR, home: process.env.HEARTH_CODE_HOME };
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-prompt-files-'));
   rules = join(root, 'rules'); state = join(root, 'state'); proj = join(root, 'proj');
   for (const d of [rules, state, proj]) mkdirSync(d);
   copyFileSync(join(SOURCE, 'bug-fixing.md'), join(rules, 'bug-fixing.md'));
   copyFileSync(join(SOURCE, 'TOOLS.md'), join(rules, 'TOOLS.md'));
   writeFileSync(join(rules, 'SKILLS.md'), SKILLS);
-  process.env.AGENTIC_RULES_DIR = rules;
-  process.env.AGENTIC_HOME = state;
+  process.env.HEARTH_CODE_RULES_DIR = rules;
+  process.env.HEARTH_CODE_HOME = state;
 });
 afterEach(() => {
-  for (const [k, v] of [['AGENTIC_RULES_DIR', saved.rules], ['AGENTIC_HOME', saved.home]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  for (const [k, v] of [['HEARTH_CODE_RULES_DIR', saved.rules], ['HEARTH_CODE_HOME', saved.home]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 });
 
 test('as shipped: the Tool use lines as before plus four (test file, search first, prove done, open a skill), the one-at-a-time line last, and no skill on (the example is switched off)', () => {
@@ -77,7 +77,7 @@ test('as shipped: the Tool use lines as before plus four (test file, search firs
   expect(BUILT_IN.skills).toContain('<!--\n## Write a test');
   expect(parseSkills(BUILT_IN.skills.replace('<!--\n## Write', '## Write').replace(/\n-->\n$/, '\n')).map((s) => s.name)).toEqual(['Write a test']);
   expect(toolUseText(BUILT_IN.tools)).toBe(SHIPPED);
-  expect(HOME).toBe(FIRST_HOME); // the models part took the throwaway home, not ~/.agentic-coder
+  expect(HOME).toBe(FIRST_HOME); // the models part took the throwaway home, not ~/.hearth-code
 });
 
 test('SKILLS.md: each "## Name" is a skill with its Words, About and steps; a commented one is left out', () => {
@@ -126,25 +126,25 @@ test('the instructions: TOOLS.md is the Tool use part word for word, the skills 
   // a TOOLS.md without the section: the built-in lines
   writeFileSync(join(rules, 'TOOLS.md'), '# Tools\n');
   expect(toolUseText()).toBe(SHIPPED);
-  const old = process.env.AGENTIC_PROMPT;
-  process.env.AGENTIC_PROMPT = 'old';
+  const old = process.env.HEARTH_CODE_PROMPT;
+  process.env.HEARTH_CODE_PROMPT = 'old';
   try {
     writeFileSync(join(rules, 'TOOLS.md'), '# Tools\n\n## Tool use\n- Changed.\n');
     writeFileSync(join(rules, 'SKILLS.md'), SKILLS);
     const o = systemPrompt({ cwd: proj, git: 'none' });
     expect(o).toContain(`Tool use\n${TOOL_USE_OLD}\n\n`);
     expect(o).not.toContain('SKILLS/');
-  } finally { if (old === undefined) delete process.env.AGENTIC_PROMPT; else process.env.AGENTIC_PROMPT = old; }
+  } finally { if (old === undefined) delete process.env.HEARTH_CODE_PROMPT; else process.env.HEARTH_CODE_PROMPT = old; }
 });
 
-test('the skills list shows the folder they live in (~/.agentic-coder/skills), and Read serves that path', async () => {
+test('the skills list shows the folder they live in (~/.hearth-code/skills), and Read serves that path', async () => {
   // 17 Dec 2026, two stuck chats: from the home folder the model guessed ~/Desktop/SKILLS and
   // ~/.agentic/skills and burned steps on "File not found" before opening SKILLS/<name>.
   const { writeSkillFile } = await import('../src/agent/skill-store.mjs');
   const { shownSkillPath } = await import('../src/agent/prompt-files.mjs');
   expect(shownSkillPath(proj)).toBe('SKILLS'); // nothing saved in the home yet: the short path stands
   writeSkillFile('deploy-the-site', '## Deploy the site\n- Words: deploy the site\n\n1. Run bun run build.\n');
-  // the throwaway home is not under ~, so the folder is shown as it is; on this Mac (~/.agentic-coder) it is ~/.agentic-coder/skills
+  // the throwaway home is not under ~, so the folder is shown as it is; on this Mac (~/.hearth-code) it is ~/.hearth-code/skills
   const shown = shownSkillPath(proj);
   expect(shown).toBe(join(HOME, 'skills'));
   const p = systemPrompt({ cwd: proj, git: 'none' });
@@ -168,7 +168,7 @@ test('the skills list shows the folder they live in (~/.agentic-coder/skills), a
 
 test('the file on disk is read at each use; without one, the copy built into the app', () => {
   expect(readPromptFile('skills')).toMatchObject({ from: 'disk', text: SKILLS });
-  process.env.AGENTIC_RULES_DIR = join(rules, 'nowhere');
+  process.env.HEARTH_CODE_RULES_DIR = join(rules, 'nowhere');
   expect(readPromptFile('skills')).toMatchObject({ from: 'built-in', text: BUILT_IN.skills });
   expect(BUILT_IN.tools).toContain('## Tool use');
 });
@@ -305,7 +305,7 @@ test('the hub: files.json, save and undo over HTTP; another site is refused; a f
     expect((await post('instructions/files/save', { ...body, file: '../x' })).status).toBe(400);
     expect((await post('instructions/files/save', { ...body, pad: 'x'.repeat(400_001) })).status).toBe(413);
     // a folder not in the list: the hub's own folder is used, never the one named
-    const elsewhere = mkdtempSync(join(tmpdir(), 'agentic-elsewhere-'));
+    const elsewhere = mkdtempSync(join(tmpdir(), 'hearth-code-elsewhere-'));
     const r = await post('instructions/files/save', { ...body, folder: elsewhere });
     expect(r.status).toBe(200);
     expect(existsSync(join(elsewhere, 'AGENTS.md'))).toBe(false);

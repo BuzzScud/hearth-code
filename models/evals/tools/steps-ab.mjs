@@ -1,5 +1,5 @@
 // Fewer steps: before vs after (the Arena → Fewer steps, `/test steps`): the 10 hard tasks twice on the
-// model /remote uses on a service, first as before 6 Oct 2026 (AGENTIC_STEPS=old: a call under a name the
+// model /remote uses on a service, first as before 6 Oct 2026 (HEARTH_CODE_STEPS=old: a call under a name the
 // app did not know was turned back, a Read of a folder was an error, and nothing said Read takes several
 // files), then with those three (terminal/src/agent/tools.mjs oldSteps, agent.mjs READ_TIP), each through
 // bench/run.mjs --remote; then one results page and one line in the test record.
@@ -13,7 +13,7 @@
 //   --no-record: a look only; no line in the test record and no results page
 //   --from <dir>: the page and the record line from two runs already made (<dir>/old and <dir>/new)
 //   --dry: print the two commands it would run, and stop
-// From a copy of the repo, AGENTIC_REPO=~/Desktop/agentic-coder sends the raw runs to the main
+// From a copy of the repo, HEARTH_CODE_REPO=~/Desktop/hearth-code sends the raw runs to the main
 // folder's models/ and the page to its docs/. Stop (SIGTERM): the run under way saves what it did,
 // the other side is not started, and the page shows what ran.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -27,8 +27,8 @@ import { buildPromptPage, sideTotals, flips } from './prompt-ab-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..'); // the repo this code runs from
-const home = process.env.AGENTIC_REPO ?? root; // where the results go
-const docsDir = process.env.AGENTIC_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
+const home = process.env.HEARTH_CODE_REPO ?? root; // where the results go
+const docsDir = process.env.HEARTH_CODE_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const only = opt('only', null);
@@ -45,7 +45,7 @@ try { saved = JSON.parse(readFileSync(join(HOME, 'settings.json'), 'utf8')).remo
 const address = opt('remote', null) ?? (saved?.address ? directUrl(saved) : null);
 const name = opt('remote-model', null) ?? (opt('remote', null) ? null : saved?.model || null);
 if (!from && (!address || !name)) { console.error('no service: set one up in /remote (Another service), or give --remote <address> --remote-model <name>'); process.exit(2); }
-const key = !opt('remote', null) && saved?.key ? readKey(keyIdOf(saved)) : process.env.AGENTIC_REMOTE_KEY;
+const key = !opt('remote', null) && saved?.key ? readKey(keyIdOf(saved)) : process.env.HEARTH_CODE_REMOTE_KEY;
 
 const pad = (n) => String(n).padStart(2, '0');
 const now = new Date();
@@ -55,8 +55,8 @@ const out = from ?? opt('out') ?? join(home, 'models', 'remote', 'results', `ste
 // One side's run: the hard tasks (or the tasks picked), thinking on as /remote starts a model, recorded by this script.
 const benchArgs = (side) => [join(root, 'models', 'evals', 'bench', 'run.mjs'), '--remote', address, '--remote-model', name, '--think', 'on', '--effort', 'high',
   ...(only ? ['--only', only] : ['--set', 'hard']), ...(reps > 1 ? ['--reps', String(reps)] : []), '--out', join(out, side), '--no-record'];
-const sideEnv = (side) => ({ ...process.env, AGENTIC_STEPS: side === 'old' ? 'old' : 'new', ...(key ? { AGENTIC_REMOTE_KEY: key } : {}) });
-if (args.includes('--dry')) { for (const s of order) console.log(`${s}: AGENTIC_STEPS=${s} ${[process.execPath, ...benchArgs(s)].join(' ')}`); process.exit(0); }
+const sideEnv = (side) => ({ ...process.env, HEARTH_CODE_STEPS: side === 'old' ? 'old' : 'new', ...(key ? { HEARTH_CODE_REMOTE_KEY: key } : {}) });
+if (args.includes('--dry')) { for (const s of order) console.log(`${s}: HEARTH_CODE_STEPS=${s} ${[process.execPath, ...benchArgs(s)].join(' ')}`); process.exit(0); }
 
 let stopping = false;
 let child = null;
@@ -130,7 +130,7 @@ const ctx = sides.new?.ctx ?? sides.old?.ctx ?? null;
 const method = [
   // The service by no address: the repo is public, and its pages with it.
   `Model: ${model} on the service${ctx ? `, ${Math.round(ctx / 1024)}k context` : ''}, thinking on. The ${only ? `practice tasks ${only}` : '10 hard tasks'}${reps > 1 ? `, each ${reps} times,` : ''} both ways, ${order[0]} first, one after the other.`,
-  'Each side is <code>bench/run.mjs --remote … --think on --no-record</code> with <code>AGENTIC_STEPS=old</code> or <code>new</code>: the same code, tasks, checks and context; only the three changes differ.',
+  'Each side is <code>bench/run.mjs --remote … --think on --no-record</code> with <code>HEARTH_CODE_STEPS=old</code> or <code>new</code>: the same code, tasks, checks and context; only the three changes differ.',
   `The rule, written before the first run: after holds when it passes at least as many tasks, takes fewer replies, and takes at least ${Math.round(FASTER * 100)}% less working time in all. Working time is a task’s seconds less the time the service kept its replies waiting (other work on a shared service), as the bench’s timing reads it.`,
   'A task’s seconds run from its first request to its last reply; loading the model is not in them. One run of a task says little on this model: --reps 2 or more for a firmer answer.',
   `Code: <code>${codeLabel(root)}</code>. Run ${now.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}.`,

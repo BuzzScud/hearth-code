@@ -23,7 +23,7 @@ export function speedPage({ summary: s, rows, prev = null, raw = [] }) {
       `Asked at the context the model is loaded at (${(s.ctx ?? 0).toLocaleString('en-US')}; another size would load it again), thinking off, at most 160 tokens written: it measures reading and writing, not how long it chooses to think.`,
       'The figures are Ollama’s own: prompt_eval_count and prompt_eval_duration (reading), eval_count and eval_duration (writing), load_duration. Reads a prompt = the fresh prompt’s tokens over its reading time; Writes = the first answer’s tokens over its writing time.',
       'The rules, written before the first run: both requests answered with words; the fresh prompt read in under 30 s (the relay measured 20–24 s on 27 Oct 2026); the later step read in under 3 s (what was read kept: read again it would take about as long as the fresh one).',
-      `The hub’s Bonsai tab runs the same test (its Test speed button, <code>terminal/src/app/bonsai-speed.mjs</code>), kept in <code>~/.agentic-coder/bonsai/speed.json</code>. Loading took ${sec(s.loadSecs)}; the whole run ${sec(s.secs)}. Code: ${s.code}.`,
+      `The hub’s Bonsai tab runs the same test (its Test speed button, <code>terminal/src/app/bonsai-speed.mjs</code>), kept in <code>~/.hearth-code/bonsai/speed.json</code>. Loading took ${sec(s.loadSecs)}; the whole run ${sec(s.secs)}. Code: ${s.code}.`,
     ],
   });
 }

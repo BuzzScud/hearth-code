@@ -81,7 +81,7 @@ const base = realpathSync(mkdtempSync(join(tmpdir(), 'loop-check-')));
 const home = throwawayHome(join(base, 'home'), { memory: false });
 const cwd = project(base);
 trust(home, cwd);
-const env = { ...process.env, AGENTIC_HOME: home, AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_UPDATE: '1', AGENTIC_SESSIONS: 'off', AGENTIC_OPEN: 'off' };
+const env = { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_SESSIONS: 'off', HEARTH_CODE_OPEN: 'off' };
 // The window: the app's own Loops, its runs `coding -p --loop-events` on this server, in Accept edits.
 const m = new Loops({ home, folder: cwd, name: 'trades-export', status: () => ({ on: true, name: model.name, where: 'this Mac', limit: 1, mode: 'edits', url }), start: (spec) => startRun(spec, { self: [BUN, CLI], env }) });
 const linesOf = (l, n) => { try { return readFileSync(join(home, 'loops', String(process.pid), `run-${l.id}-${n}.jsonl`), 'utf8').trim().split('\n').map((x) => JSON.parse(x)); } catch { return []; } };

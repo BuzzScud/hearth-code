@@ -10,7 +10,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-subagents-switch-home-'));
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-subagents-switch-home-'));
 
 const { Agent } = await import('../src/agent/agent.mjs');
 const { SUBAGENTS_OFF, SUBAGENTS_TIP, HEARTH_HELPERS_NOTE, HEARTH_HELPERS_OFF_NOTE } = await import('../src/agent/agent-notes.mjs');
@@ -19,7 +19,7 @@ const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../..
 const local = MODELS[DEFAULT_MODEL];
 let dir;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'agentic-subagents-switch-'));
+  dir = mkdtempSync(join(tmpdir(), 'hearth-code-subagents-switch-'));
   // Eight files: past the six-file line under which the search goes straight to the model (agent-helpers.mjs smallProject),
   // so the fan-out tests below see helpers as before; the small-project test makes its own smaller folder.
   for (const f of ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', 'f.txt', 'g.txt', 'h.txt']) writeFileSync(join(dir, f), `the file ${f}\n`);
@@ -155,7 +155,7 @@ test('switch on: a question sends two (where it is, what depends on it); small t
 });
 
 test('switch on: a project of six text files or fewer sends no helpers — the model reads it whole; the note says why', async () => {
-  const small = mkdtempSync(join(tmpdir(), 'agentic-subagents-small-'));
+  const small = mkdtempSync(join(tmpdir(), 'hearth-code-subagents-small-'));
   for (const f of ['one.txt', 'two.txt', 'three.txt']) writeFileSync(join(small, f), `the file ${f}\n`);
   const door = await fakeDoor({ main: () => ({ content: 'It is in one.txt.' }) });
   try {
@@ -221,7 +221,7 @@ test('the real window: /subagents off and on, kept in settings.json; the Sub age
   const { setup, quitTyped } = await import('./app-setup.mjs');
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const saved = () => { try { return JSON.parse(readFileSync(join(env.AGENTIC_HOME, 'settings.json'), 'utf8')).subagents; } catch { return undefined; } };
+  const saved = () => { try { return JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'settings.json'), 'utf8')).subagents; } catch { return undefined; } };
   const seen = {};
   const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' },

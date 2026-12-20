@@ -23,7 +23,7 @@ test('a refused key: the start says not answering, the question says the key and
   const { cwd, env, base } = setup();
   const svc = await startFakeServer([{ text: 'Hello on the new key.' }], { key: KEY, props: true });
   startedOn(base, svc.port);
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
     { wait: 'refused its key', ms: 20_000 }, { sleep: 300 }, { snapshot: 'asked' },
     { key: '1' }, { wait: 'a new key' }, { sleep: 200 }, { snapshot: 'field' },
     { key: 'enter' }, { sleep: 200 }, { snapshot: 'empty' }, // nothing typed: nothing sent
@@ -60,7 +60,7 @@ test('/connections opens on the card that needs you; ←→ move, r checks again
   const { cwd, env, base } = setup();
   const svc = await startFakeServer([], { key: KEY, props: true });
   startedOn(base, svc.port);
-  const r = await runInPty({ cwd, env: { ...env, AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
     { wait: 'refused its key', ms: 20_000 }, { sleep: 200 }, { key: '4' }, { wait: 'Who does what' }, { wait: /needs you/, ms: 10_000 }, { sleep: 300 }, { snapshot: 'board' },
     { key: 'right' }, { sleep: 200 }, { snapshot: 'right' },
     { key: 'r' }, { sleep: 200 }, { snapshot: 'again' },

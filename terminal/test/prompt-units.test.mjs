@@ -19,7 +19,7 @@ test('the instructions start the same in every project and on every day (so the 
 });
 
 test('only AGENTS.md or CLAUDE.md is read as rules: a private notes.md beside them is left alone', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-notes-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-notes-'));
   writeFileSync(join(dir, 'AGENTS.md'), 'Run the tests with npm test.');
   for (const d of ['.agentic']) {
     mkdirSync(join(dir, d), { recursive: true });
@@ -51,7 +51,7 @@ test('a whole-file reply is recognised when one function was asked for', () => {
 });
 
 test('a notes file too long for what is left is cut at a heading, never mid-sentence, and says what it left out', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-notes-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-notes-home-'));
   const proj = join(home, 'proj');
   mkdirSync(proj);
   writeFileSync(join(proj, 'AGENTS.md'), `# Working here\n\n${'Keep each change small and test it. '.repeat(154).trim()}`); // leaves ~400 of 6,000
@@ -97,14 +97,14 @@ test('the Work habits are built in, before This session (saved with the warm-up)
   expect(WORK_HABITS).toContain('not cat, grep or ls in Bash');
 });
 
-test('AGENTIC_PROMPT=old gives the prompt from before the Work habits: no habits, no ranking line, unlabelled notes in 6,000 characters', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-old-'));
+test('HEARTH_CODE_PROMPT=old gives the prompt from before the Work habits: no habits, no ranking line, unlabelled notes in 6,000 characters', () => {
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-old-'));
   const proj = join(home, 'proj');
   mkdirSync(proj);
   writeFileSync(join(proj, 'AGENTS.md'), '# Here\n\nUse tabs.');
-  const was = process.env.AGENTIC_PROMPT;
+  const was = process.env.HEARTH_CODE_PROMPT;
   try {
-    process.env.AGENTIC_PROMPT = 'old';
+    process.env.HEARTH_CODE_PROMPT = 'old';
     expect(promptVersion()).toBe('old');
     expect(notesRoom()).toBe(6000);
     const n = projectNotes(proj, notesRoom(), { memory: false, home });
@@ -112,17 +112,17 @@ test('AGENTIC_PROMPT=old gives the prompt from before the Work habits: no habits
     const p = systemPrompt({ cwd: proj, tests: null, notes: n.text });
     expect(p).not.toContain('Work habits');
     expect(p).not.toContain(NOTES_RANK);
-    delete process.env.AGENTIC_PROMPT;
+    delete process.env.HEARTH_CODE_PROMPT;
     expect(promptVersion()).toBe('new');
     expect(notesRoom()).toBe(12000);
     expect(projectNotes(proj, notesRoom(), { memory: false, home }).text).toBe("From ~/proj/AGENTS.md (this project's rules):\n# Here\n\nUse tabs.");
   } finally {
-    if (was === undefined) delete process.env.AGENTIC_PROMPT; else process.env.AGENTIC_PROMPT = was;
+    if (was === undefined) delete process.env.HEARTH_CODE_PROMPT; else process.env.HEARTH_CODE_PROMPT = was;
   }
 });
 
 test('each notes file is named by its kind: this folder, a folder above, the home folder', () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-kinds-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-kinds-'));
   const proj = join(home, 'work', 'proj');
   mkdirSync(join(proj, '.agentic'), { recursive: true });
   writeFileSync(join(proj, 'AGENTS.md'), 'Project rule.');
@@ -147,12 +147,12 @@ test('the folder rule says where the Desktop is: inside from the home folder or 
   const fromProject = stayRule(join(home, 'code', 'shop'), home);
   expect(fromProject).toContain('Files and commands outside it (the home folder, the Desktop, other projects) are blocked');
   expect(fromProject).toContain('One exception: a new file the user wants "on my desktop" is written straight there with Write ~/Desktop/<name> (commands cannot reach it), and you say where it is.');
-  // the prompt carries it; the old prompt (AGENTIC_PROMPT=old) keeps the line it had
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-stay-'));
+  // the prompt carries it; the old prompt (HEARTH_CODE_PROMPT=old) keeps the line it had
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-stay-'));
   expect(systemPrompt({ cwd, git: 'test', tests: null })).toContain(stayRule(cwd));
-  const keep = process.env.AGENTIC_PROMPT;
-  process.env.AGENTIC_PROMPT = 'old';
+  const keep = process.env.HEARTH_CODE_PROMPT;
+  process.env.HEARTH_CODE_PROMPT = 'old';
   try {
     expect(systemPrompt({ cwd, git: 'test', tests: null })).toContain('- Stay inside the project folder. Files and commands outside it (the home folder, the Desktop, other projects) are blocked; a vague request such as "fix the bug" means this folder only.\n- These commands are blocked');
-  } finally { if (keep === undefined) delete process.env.AGENTIC_PROMPT; else process.env.AGENTIC_PROMPT = keep; }
+  } finally { if (keep === undefined) delete process.env.HEARTH_CODE_PROMPT; else process.env.HEARTH_CODE_PROMPT = keep; }
 });

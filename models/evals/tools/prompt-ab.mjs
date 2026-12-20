@@ -1,6 +1,6 @@
 // Prompt old vs new (▶ Run a test → Prompt old vs new, `/test prompt`): the
 // Practice 28 twice on one model, first with the system prompt from before
-// 30 Sep 2026 (AGENTIC_PROMPT=old: no Work habits, the notes files neither
+// 30 Sep 2026 (HEARTH_CODE_PROMPT=old: no Work habits, the notes files neither
 // labelled nor ranked, 6,000 characters of notes), then with today's, each
 // through bench/run.mjs; then one results page and one line in the test record.
 // The practice tasks have no notes files and run without the memory, so what
@@ -12,7 +12,7 @@
 //   --from <dir>: the page and the record line from two runs already made
 //                 (<dir>/old and <dir>/new, each a bench/run.mjs --out), no model
 //   --dry: print the two commands it would run, and stop
-// From a copy of the repo (a worktree nobody else edits), AGENTIC_REPO=~/Desktop/agentic-coder
+// From a copy of the repo (a worktree nobody else edits), HEARTH_CODE_REPO=~/Desktop/hearth-code
 // sends the raw runs to the main folder's models/ and the page to its docs/, as the
 // design test does.
 // Stop (the Tests tab's Stop, SIGTERM): the run under way saves what it did, the
@@ -29,8 +29,8 @@ import { buildPromptPage, sideTotals, flips } from './prompt-ab-page.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..'); // the repo this code runs from
-const home = process.env.AGENTIC_REPO ?? root; // where the results go
-const docsDir = process.env.AGENTIC_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
+const home = process.env.HEARTH_CODE_REPO ?? root; // where the results go
+const docsDir = process.env.HEARTH_CODE_DOCS ?? (home === root ? DOCS_DIR : join(home, 'docs'));
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const model = MODELS[opt('model', DEFAULT_MODEL)];

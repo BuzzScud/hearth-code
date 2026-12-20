@@ -6,7 +6,7 @@
 // Bonsai 2 27B's settings, retired 9 Oct 2026, are this file's starting point (test/fixtures/bonsai-2-27b.mjs).
 export default {
   folder: 'bonsai-2.5-27b',
-  // PQ2_0 runs only on Prism's llama.cpp, so it keeps that engine even when AGENTIC_ENGINE points the
+  // PQ2_0 runs only on Prism's llama.cpp, so it keeps that engine even when HEARTH_CODE_ENGINE points the
   // others at one. prism25: the build of 10 Dec 2026, released as is (registry.mjs ENGINES).
   engine: 'prism25',
   engineOnly: true,
@@ -30,7 +30,7 @@ export default {
   checkpoints: 3, checkpointBytes: 0.157e9,
   // Two slots, as Bonsai 2: the conversation keeps slot 0, side requests use slot 1.
   slots: 2,
-  // The fallback when the helper is off (AGENTIC_HELPER=off): n-grams already in the prompt.
+  // The fallback when the helper is off (HEARTH_CODE_HELPER=off): n-grams already in the prompt.
   spec: { type: 'ngram-simple', n: 12, m: 48 },
   // The helper inside the file (Prism's MTP head): it guesses the next word, the model checks it and keeps
   // what it agrees with, so the words are the model's (the greedy answer was the same, word for word, with

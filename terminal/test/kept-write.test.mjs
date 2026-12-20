@@ -13,7 +13,7 @@ import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
 const model = MODELS[DEFAULT_MODEL];
-const project = () => { const d = mkdtempSync(join(tmpdir(), 'agentic-kept-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
+const project = () => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-kept-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 const PAGE = ['<!doctype html>', '<html lang="en">', '<head><meta charset="utf-8"><title>Notes</title></head>', '<body>', ...Array.from({ length: 60 }, (_, i) => `<p>line ${i + 1}</p>`), '</body>', '</html>', ''].join('\n');
 const REQUEST = 'Create one self-contained HTML file called notes.html with a "+ New note" button.';
 
@@ -151,7 +151,7 @@ test('/clear goes back to the folder it was started in, and forgets what was kep
 // 17 Dec 2026, the owner (this chat): never ask "Work in <folder>?" and never move — hearth code always
 // works in the folder it was started in, even when the request names another project.
 test('a request naming a project stays put: no "Work in?" question, no move', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'agentic-kept-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-kept-home-'));
   const asked = [];
   const fake = await startFakeServer([{ text: 'Looked at it from here.' }]);
   try {

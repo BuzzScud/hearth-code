@@ -3,7 +3,7 @@
 // brings and what it brought to the last request. "/helpers off 3",
 // "/helpers off oracle", "/helpers on rag" (its id), "/helpers off all" switch them, kept in
 // settings.json ("helpers": the ones on) so they last; the next message uses
-// them. AGENTIC_HELPERS, when set, decides instead (practice runs set it), and
+// them. HEARTH_CODE_HELPERS, when set, decides instead (practice runs set it), and
 // /helpers says so rather than change nothing quietly.
 import { HELPER_NAMES, HELPER_OF, CODENAMES, helpersOn } from '../agent/helpers.mjs';
 
@@ -15,9 +15,9 @@ export const HELPER_INFO = [
 ].map((h) => ({ ...h, code: CODENAMES[h.name] }));
 const CODE_W = Math.max(...HELPER_INFO.map((h) => h.code.length));
 
-export const helpersEnv = (env = process.env) => env.AGENTIC_HELPERS;
+export const helpersEnv = (env = process.env) => env.HEARTH_CODE_HELPERS;
 
-// Which are on: AGENTIC_HELPERS when set, else settings.json's "helpers", else all four.
+// Which are on: HEARTH_CODE_HELPERS when set, else settings.json's "helpers", else all four.
 export function helpersFrom(settings = {}, env = process.env) {
   if (helpersEnv(env) !== undefined) return helpersOn(helpersEnv(env));
   if (Array.isArray(settings.helpers)) return helpersOn(settings.helpers);
@@ -27,7 +27,7 @@ export function helpersFrom(settings = {}, env = process.env) {
 // "/helpers <on|off> <number|codename|name|all>" → { on, changed, text, tone }.
 export function changeHelpers(on, what, arg, env = process.env) {
   const set = helpersEnv(env);
-  if (set !== undefined) return { text: `AGENTIC_HELPERS=${set} is set where hearth code started, so it decides which helpers are on. Start it without that (unset AGENTIC_HELPERS) to switch them here.`, tone: 'warn' };
+  if (set !== undefined) return { text: `HEARTH_CODE_HELPERS=${set} is set where hearth code started, so it decides which helpers are on. Start it without that (unset HEARTH_CODE_HELPERS) to switch them here.`, tone: 'warn' };
   if (what !== 'on' && what !== 'off') return { text: 'Say on or off, and which one: /helpers off 3, /helpers on oracle, /helpers off all.', tone: 'warn' };
   const a = String(arg ?? '').trim().toLowerCase();
   if (!a) return { text: `Say which one: /helpers ${what} 3, /helpers ${what} oracle, /helpers ${what} all.`, tone: 'warn' };

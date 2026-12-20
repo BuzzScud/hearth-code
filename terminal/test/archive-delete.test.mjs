@@ -7,8 +7,8 @@ import { mkdtempSync, mkdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const unitHome = mkdtempSync(join(tmpdir(), 'agentic-archive-delete-'));
-process.env.AGENTIC_HOME = join(unitHome, 'home');
+const unitHome = mkdtempSync(join(tmpdir(), 'hearth-code-archive-delete-'));
+process.env.HEARTH_CODE_HOME = join(unitHome, 'home');
 const { saveSession, listSessions, listArchivedSessions, archiveSession, restoreSession, deleteSession, archiveDirOf, sessionsDirOf } = await import('../src/app/store.mjs');
 const { HOME } = await import('../../models/index.mjs');
 

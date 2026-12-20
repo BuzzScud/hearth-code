@@ -4,7 +4,9 @@
 //   hearth web invite <name> [--admin]                       a one-time invite link, from the terminal
 //   hearth web reset <name>                                  a one-time password-reset link
 // The addresses of your AI services and calculator come from the web settings (Admin → Settings),
-// filled the first time from AGENTIC_AI_URLS and AGENTIC_CALC_URL.
+// filled the first time from HEARTH_CODE_AI_URLS and HEARTH_CODE_CALC_URL.
+import '../start-names.mjs';
+import { dropOldItem, stateHome } from '../old-names.mjs';
 import { existsSync, mkdirSync, writeFileSync, rmSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -14,9 +16,9 @@ import { openDb } from './db.mjs';
 import { Auth } from './auth.mjs';
 import { loadSettings } from './config.mjs';
 
-export const LABEL = 'com.agentic-coder.web';
+export const LABEL = 'com.hearth-code.web';
 const plistPath = () => join(homedir(), 'Library', 'LaunchAgents', `${LABEL}.plist`);
-const logFile = () => join(process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder'), 'logs', 'web.log');
+const logFile = () => join(process.env.HEARTH_CODE_HOME ?? stateHome(), 'logs', 'web.log');
 const xml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // The LaunchAgent: the installed app (never a copy on the Desktop: macOS does not let a login item read it).
@@ -35,7 +37,7 @@ export function launchPlist({ program, port }) {
 }
 
 export function parseArgs(argv) {
-  const o = { cmd: 'run', port: Number(process.env.AGENTIC_WEB_PORT ?? WEB_PORT), hosts: [], mode: null, admin: false, name: null, trustProxy: process.env.AGENTIC_WEB_TRUST_PROXY === '1' };
+  const o = { cmd: 'run', port: Number(process.env.HEARTH_CODE_WEB_PORT ?? WEB_PORT), hosts: [], mode: null, admin: false, name: null, trustProxy: process.env.HEARTH_CODE_WEB_TRUST_PROXY === '1' };
   const rest = [...argv];
   if (rest[0] && !rest[0].startsWith('-')) o.cmd = rest.shift();
   if ((o.cmd === 'invite' || o.cmd === 'reset') && rest[0] && !rest[0].startsWith('-')) o.name = rest.shift();
@@ -82,9 +84,10 @@ export async function webCommand(argv, { out = (s) => process.stdout.write(`${s}
       out(r.status === 0 ? `on (starts with this Mac) · log ${logFile()}` : 'off');
       process.exit(0);
     }
+    dropOldItem('web'); // its name until 20 Dec 2026: one item is left, by the new name
     spawnSync('launchctl', ['bootout', `gui/${uid}/${LABEL}`], { stdio: 'ignore' });
     if (o.cmd === 'off') { rmSync(plistPath(), { force: true }); out('hearth code Web will no longer start with this Mac (and is stopped).'); process.exit(0); }
-    const app = join(homedir(), '.agentic-coder', 'app', 'agentic-coder');
+    const app = join(stateHome(), 'app', 'hearth-code');
     if (!existsSync(app)) { process.stderr.write('hearth web on needs the installed app (bun run install-cli first)\n'); process.exit(1); }
     mkdirSync(join(homedir(), 'Library', 'LaunchAgents'), { recursive: true });
     // The log can hold an invite link: yours alone (18 Nov 2026, the audit: it was readable by every account on the Mac).
@@ -100,8 +103,8 @@ export async function webCommand(argv, { out = (s) => process.stdout.write(`${s}
   const w = startWeb({ port: o.port, hosts: o.hosts.length ? o.hosts : null, mode: o.mode, trustProxy: o.trustProxy, log: out });
   const s2 = w.settings();
   out(`hearth code Web (${s2.mode === 'server' ? 'chat + calculator' : 'full, this Mac'}) on ${w.hosts.map((h) => `${h}:${w.port}`).join(', ')}`);
-  if (!s2.services.length) out('No AI service yet: set AGENTIC_AI_URLS, or add one in Admin → Settings.');
-  if (!s2.calc.url) out('No calculator yet: set AGENTIC_CALC_URL, or add it in Admin → Settings.');
+  if (!s2.services.length) out('No AI service yet: set HEARTH_CODE_AI_URLS, or add one in Admin → Settings.');
+  if (!s2.calc.url) out('No calculator yet: set HEARTH_CODE_CALC_URL, or add it in Admin → Settings.');
   const stop = async () => { await w.stop().catch(() => {}); process.exit(0); };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);

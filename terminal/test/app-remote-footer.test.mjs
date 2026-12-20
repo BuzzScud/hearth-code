@@ -10,7 +10,7 @@ import { runInPty } from './pty.mjs';
 import { setup, quit, ON_REMOTE } from './app-setup.mjs';
 import { fakeOllama } from './fake-ollama.mjs';
 
-const NO_ENV_KEYS = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
+const NO_ENV_KEYS = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
 const MAC = /Mac \d+(\.\d)?\/\d+ GB/;
 
 test('on an Ollama service: gauges after the first answer with GPU spilling in amber, no Mac; ctrl+t the model list, ? the remote keys, ctrl+p compacts', async () => {
@@ -18,7 +18,7 @@ test('on an Ollama service: gauges after the first answer with GPU spilling in a
   const svc = await fakeOllama({ gpu: 0.62 });
   const r0 = { source: 'openai', address: svc.url, port: null, connect: 'http', kind: 'openai', model: 'coder:30b', context: 0, key: false, keyEnd: '', keyId: 'openai' };
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { openai: r0 } }));
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, AGENTIC_PS_EVERY: '400' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, HEARTH_CODE_PS_EVERY: '400' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
     { wait: ON_REMOTE, ms: 25_000 }, { wait: '? for shortcuts' }, { sleep: 300 }, { snapshot: 'start' },
     { type: 'say hello' }, { key: 'enter' }, { wait: 'From coder:30b.', ms: 20_000 }, { wait: '↓40 tok/s', ms: 10_000 }, { sleep: 600 }, { snapshot: 'gauges' },
     { key: 'ctrlT' }, { wait: 'Loaded on the service' }, { sleep: 200 }, { snapshot: 'list' }, { key: 'esc' }, { sleep: 300 },

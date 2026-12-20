@@ -277,7 +277,7 @@ svg.line { width: 100%; height: 100%; display: block; overflow: visible; }
 <main class="d" id="app">
   <div id="empty">
     <h2>Pick a model file</h2>
-    <p>Choose a model’s <code>.gguf</code> file from <code>~/.agentic-coder/models</code>. The page reads only the bytes it needs, so the multi-GB file is never copied or loaded whole.</p>
+    <p>Choose a model’s <code>.gguf</code> file from <code>~/.hearth-code/models</code>. The page reads only the bytes it needs, so the multi-GB file is never copied or loaded whole.</p>
     <p><button class="btn primary" id="pick">Open a model file…</button></p>
     <p class="hint">Nothing leaves this Mac. To skip the picking, type <code>/weights</code> in hearth code or run <code>hearth hub weights</code>: it opens this page with every model in <code>/model</code> already loaded.</p>
   </div>
@@ -286,6 +286,8 @@ svg.line { width: 100%; height: 100%; display: block; overflow: visible; }
 <div class="tip" id="tip"></div>
 
 <script id="core">
+// Its saved choices were under agentic-… keys until 20 Dec 2026 (the app was Agentic Coder): carried over once.
+try { const old = []; for (let i = 0; i < localStorage.length; i++) old.push(localStorage.key(i)); for (const k of old) if (k && k.startsWith('agentic-') && localStorage.getItem(`hearth-code-${k.slice(8)}`) === null) localStorage.setItem(`hearth-code-${k.slice(8)}`, localStorage.getItem(k)); } catch { /* no storage */ }
 // The part that understands the file. No page code in here, so the same
 // functions run under Node and Bun against the real model and in the tests.
 // A "file" is anything with .size, .name and .slice(a, b).arrayBuffer().
@@ -782,7 +784,7 @@ const LIST = [], M = {}; let inUse = null;
 // What is kept for the next visit (S, and P per model), and what lasts this visit only (R per model).
 const S = { who: '', tab: 'matrices', part: 'big', colour: 'size', linked: true, word: 'king', word2: '', wmode: 'read', chmat: 'ffn_gate', zo: 8, zb: 6 };
 const P = {}, R = {};
-const UI = 'agentic-weights-ui';
+const UI = 'hearth-code-weights-ui';
 const ready = () => LIST.filter((m) => m.model);
 const pairNow = () => S.who === 'both';
 const shown = () => (pairNow() ? ready() : [M[S.who]].filter((m) => m && m.model));
@@ -884,7 +886,7 @@ function legendHtml() {
 }
 
 // ---------- the map's numbers: a sample of every matrix, read once and kept ----------
-const mapKey = (m) => `agentic-weights-map:${m.fileName}:${m.src.size}`;
+const mapKey = (m) => `hearth-code-weights-map:${m.fileName}:${m.src.size}`;
 function sizeOf(m, t, smp) { const rot = Core.rotationOf(m.model, t); const row = new Float32Array(t.ne0); let sq = 0, amax = 0, n = 0; for (const c of smp.chunks) for (let r = 0; r < c.n; r++) { Core.realRow(t, c.dec, r, rot, row); for (let i = 0; i < t.ne0; i++) { const x = row[i]; sq += x * x; const a = x < 0 ? -x : x; if (a > amax) amax = a; } n += t.ne0; } const rms = Math.sqrt(sq / n) || 1e-12; return { rms, peak: amax / rms }; }
 function ensureScan(m) {
   if (m.scan) return m.scan.done;
@@ -1210,7 +1212,7 @@ function editsBody(m) {
 
 // ---------- editing: waiting in a list, shown as they will be, until saved as a copy ----------
 const canEdit = (t) => Core.canScale(t);
-const editsKey = (m) => `agentic-weights-edits:${m.fileName}`;
+const editsKey = (m) => `hearth-code-weights-edits:${m.fileName}`;
 function loadEdits(m) { try { m.edits = JSON.parse(localStorage.getItem(editsKey(m))) || []; } catch { m.edits = []; } if (!Array.isArray(m.edits)) m.edits = []; m.edits = m.edits.filter((e) => m.byName.has(e.tensor)); if (!m.edits.length && m.saved && m.saved.edits.length) m.edits = m.saved.edits.slice(); m.editMsg = ''; }
 const keepEdits = (m) => { try { localStorage.setItem(editsKey(m), JSON.stringify(m.edits)); } catch {} };
 // One waiting edit per target: changing the same thing again replaces the earlier one.
@@ -1306,7 +1308,7 @@ function drawStrip(c) { const v = c._v; if (!v || !c.clientWidth) return; C = C 
 
 // ---------- channels: which input channels each layer leans on ----------
 const CHMATS = [['ffn_gate', 'ffn_gate'], ['ffn_up', 'ffn_up'], ['attn_in', 'attention input']];
-const chKey = (m) => `agentic-weights-channels:${m.fileName}:${m.src.size}:${S.chmat}`;
+const chKey = (m) => `hearth-code-weights-channels:${m.fileName}:${m.src.size}:${S.chmat}`;
 const chTensor = (m, l) => (S.chmat === 'attn_in' ? m.byName.get(`blk.${l}.attn_qkv.weight`) || m.byName.get(`blk.${l}.attn_q.weight`) : m.byName.get(`blk.${l}.${S.chmat}.weight`));
 function loadChannels(m) {
   if (m.chan[S.chmat]) return m.chan[S.chmat];

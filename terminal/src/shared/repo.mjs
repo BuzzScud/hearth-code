@@ -3,7 +3,7 @@
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 
-// The files a rebuild picks up: the same list the launcher checks (agentic-coder-launcher.sh
+// The files a rebuild picks up: the same list the launcher checks (hearth-code-launcher.sh
 // app_code_between), so the badge and the rebuild agree. The package files; the files under evals/ that
 // are part of the app: the test record, the list of tests the Arena and /test know (a new test is there
 // only once the app is rebuilt), the test prompts (models/index.mjs) and the arena's own files the hub's
@@ -19,9 +19,9 @@ export function isAppCode(path) {
   return /\.(mjs|js|jsx|json|md|html|txt|swift|py)$/.test(path);
 }
 
-// Where hearth code's code lives: the launcher passes AGENTIC_REPO; run from the
+// Where hearth code's code lives: the launcher passes HEARTH_CODE_REPO; run from the
 // source (bun run start), it is the repo this file sits in.
 export function findRepo() {
-  const tries = [process.env.AGENTIC_REPO, join(import.meta.dir, '..', '..', '..')].filter(Boolean);
+  const tries = [process.env.HEARTH_CODE_REPO, join(import.meta.dir, '..', '..', '..')].filter(Boolean);
   return tries.find((d) => { try { return statSync(join(d, 'terminal', 'src', 'cli.jsx')).isFile(); } catch { return false; } }) ?? null;
 }

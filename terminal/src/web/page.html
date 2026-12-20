@@ -859,7 +859,7 @@ const EX = {
   calc: ['Calculator', (b) => `curl ${b}/api/v1/calc \\\n  -H "Authorization: Bearer acw_…" \\\n  -d '{"expression": "P*r/(1-(1+r)^-n)",\n       "variables": {"P": 250000, "r": 0.005, "n": 360}}'`],
   chat: ['Chat', (b) => `curl -N ${b}/api/v1/chat \\\n  -H "Authorization: Bearer acw_…" \\\n  -d '{"model": "${S.defaultModel}",\n       "messages": [{"role": "user", "content": "What is phi^10?"}]}'\n\n→ one JSON line per piece: status, text, tool, done`],
   task: ['Run a task', (b) => `curl ${b}/api/v1/tasks \\\n  -H "Authorization: Bearer acw_…" \\\n  -d '{"prompt": "Add tests for parse.js"}'\n\n→ {"id": "c_…", "run": "r_…", "place": 0}\n\ncurl -N ${b}/api/v1/tasks/c_…/events \\\n  -H "Authorization: Bearer acw_…"`],
-  mcp: ['MCP', (b) => `hearth code (/mcp, or ~/.agentic-coder/mcp.json):\n{ "servers": { "acw": { "url": "${b}/mcp", "auth": "key" } } }\n\nClaude Code:\nclaude mcp add --transport http acw ${b}/mcp \\\n  --header "Authorization: Bearer acw_…"`],
+  mcp: ['MCP', (b) => `hearth code (/mcp, or ~/.hearth-code/mcp.json):\n{ "servers": { "acw": { "url": "${b}/mcp", "auth": "key" } } }\n\nClaude Code:\nclaude mcp add --transport http acw ${b}/mcp \\\n  --header "Authorization: Bearer acw_…"`],
   openai: ['OpenAI-style apps', (b) => `Base URL:  ${b}/v1\nAPI key:   acw_…\nModel:     any of your AI's models, e.g. ${S.defaultModel}\n\nRequests wait their turn and move to the stand-in like the page's.`],
 };
 async function loadKeys() {

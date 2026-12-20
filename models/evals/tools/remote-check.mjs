@@ -1,12 +1,12 @@
 // The remote check (▶ Run a test → Remote check, `/test remote`): /remote and
 // `coding serve` end to end with the real model, both on this Mac. `coding serve
 // --local` starts the model behind a new key in a throwaway home (its engine and
-// model files are the ones in ~/.agentic-coder, linked); hearth code, from a
+// model files are the ones in ~/.hearth-code, linked); hearth code, from a
 // second throwaway home, uses it as a remote the way /remote does: through the
 // key, as llama.cpp and as an OpenAI-compatible server, for a plain answer and
 // for a task that reads a file. A wrong key must be refused; a window on the
 // serving machine must share the served model (no second copy); serve must stop
-// cleanly. Nothing in ~/.agentic-coder is written but this run's line in the
+// cleanly. Nothing in ~/.hearth-code is written but this run's line in the
 // test record. Pass: all 11 checks.
 // The SSH tunnel is not in it: it needs ssh into this Mac (Remote Login), which
 // is usually off; its unit test uses a stand-in ssh (models/test/remote.test.mjs).
@@ -58,7 +58,7 @@ const out = opt('out') ?? join(modelFolder(model), 'results', `remote-check-${st
 mkdirSync(out, { recursive: true });
 
 // The two homes and a small project with a file to read.
-const base = mkdtempSync(join(tmpdir(), 'agentic-remote-check-'));
+const base = mkdtempSync(join(tmpdir(), 'hearth-code-remote-check-'));
 const serveHome = join(base, 'serve-home'), clientHome = join(base, 'client-home'), proj = join(base, 'project');
 for (const d of [serveHome, clientHome, proj]) mkdirSync(d, { recursive: true });
 symlinkSync(join(HOME, 'engine'), join(serveHome, 'engine'));
@@ -66,13 +66,13 @@ symlinkSync(join(HOME, 'models'), join(serveHome, 'models'));
 writeFileSync(join(proj, 'README.md'), '# Notes\n\nThe secret word is pineapple.\n');
 for (const h of [serveHome, clientHome]) writeFileSync(join(h, 'trust.json'), JSON.stringify({ [proj]: new Date().toISOString() }));
 const remoteSettings = (kind) => writeFileSync(join(clientHome, 'settings.json'), JSON.stringify({ thinking: false, memory: false, remote: { use: true, address: '127.0.0.1', port: PORT, connect: 'http', kind, model: '', context: 0, key: true, keyEnd: '' } }));
-const quiet = { AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1', AGENTIC_HELPERS: 'off', AGENTIC_NO_OPEN: '1' };
+const quiet = { HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1', HEARTH_CODE_HELPERS: 'off', HEARTH_CODE_NO_OPEN: '1' };
 
 // `coding -p` as you would run it, in a home; answers { code, out, err, secs }.
 function codingP(home, prompt, env = {}, ms = 240_000) {
   return new Promise((ok) => {
     const t = Date.now();
-    const p = spawn(BUN, [CLI, '-p', prompt, '--no-flows', '--effort', 'low'], { cwd: proj, env: { ...process.env, ...quiet, AGENTIC_HOME: home, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawn(BUN, [CLI, '-p', prompt, '--no-flows', '--effort', 'low'], { cwd: proj, env: { ...process.env, ...quiet, HEARTH_CODE_HOME: home, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
     let o = '', e = '';
     p.stdout.on('data', (d) => { o += d; });
     p.stderr.on('data', (d) => { e += d; });
@@ -103,7 +103,7 @@ console.log(`${model.name} · ${CHECKS} checks of /remote and coding serve on th
 try { spawn('caffeinate', ['-i', '-w', String(process.pid)], { detached: true, stdio: 'ignore' }).unref(); } catch {}
 let serve = null, serveOut = '', key = null, loadSecs = null;
 const up = await check('serve', 'coding serve starts behind a new key', async () => {
-  serve = spawn(BUN, [CLI, 'serve', '--local', '--port', String(PORT), '--ctx', '16k', '--model', model.id], { cwd: proj, env: { ...process.env, ...quiet, AGENTIC_HOME: serveHome }, stdio: ['ignore', 'pipe', 'pipe'] });
+  serve = spawn(BUN, [CLI, 'serve', '--local', '--port', String(PORT), '--ctx', '16k', '--model', model.id], { cwd: proj, env: { ...process.env, ...quiet, HEARTH_CODE_HOME: serveHome }, stdio: ['ignore', 'pipe', 'pipe'] });
   serve.stdout.on('data', (d) => { serveOut += d; });
   serve.stderr.on('data', (d) => { serveOut += d; });
   let exited = null;
@@ -137,7 +137,7 @@ if (up) {
   });
   const ask = async (kind, prompt, want) => {
     remoteSettings(kind);
-    const r = await codingP(clientHome, prompt, { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: key });
+    const r = await codingP(clientHome, prompt, { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: key });
     const via = /On the remote model: /.test(r.err);
     if (r.code === 0 && via) answerSecs.push(r.secs);
     return { ok: r.code === 0 && via && want.test(r.out), detail: `${via ? 'on the remote' : 'NOT on the remote'} · answered ${JSON.stringify(short(r.out, 60))} in ${r.secs.toFixed(1)} s${r.code ? ` · exit ${r.code}: ${short(r.err.split('\n').at(-1))}` : ''}` };
@@ -148,7 +148,7 @@ if (up) {
   await check('read-openai', 'a task that reads a file (OpenAI-compatible)', () => ask('openai', 'What is the secret word in README.md? Reply with just the word.', /pineapple/i));
   await check('wrong-key', 'a wrong key is refused, and it says so', async () => {
     remoteSettings('llama');
-    const r = await codingP(clientHome, 'hi', { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: 'ac-not-the-key-0000000000' }, 60_000);
+    const r = await codingP(clientHome, 'hi', { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: 'ac-not-the-key-0000000000' }, 60_000);
     return { ok: r.code !== 0 && /API key was not accepted/.test(r.err) && !r.out, detail: `exit ${r.code} · ${short(r.err.split('\n').at(-1), 110)}` };
   });
   await check('share', 'a window on the serving Mac shares it (no second copy)', async () => {
@@ -186,7 +186,7 @@ const summary = {
   checks: rows.length, of: CHECKS, passed, pass, stopped: stopping || !full, loadSecs, answerSecs: median(answerSecs), port: PORT,
   load: Math.round(loadavg()[0] * 10) / 10,
   label: 'This run', sub: `${now.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} ${pad(now.getHours())}:${pad(now.getMinutes())} · ${code}`,
-  page: docs ? `tests/agentic-coder-remote-check-${model.id}-${stamp}.html` : '',
+  page: docs ? `tests/hearth-code-remote-check-${model.id}-${stamp}.html` : '',
 };
 writeFileSync(join(out, 'rows.json'), JSON.stringify(rows, null, 2));
 writeFileSync(join(out, 'summary.json'), JSON.stringify(summary, null, 2));

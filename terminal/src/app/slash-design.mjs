@@ -41,7 +41,7 @@ export function slashDesign(self) {
           if (self.agent) self.agent.designSaved = next;
           saveSettings({ design: next });
           const now = designSettings(next);
-          self.push({ type: 'note', text: `Design examples ${now.auto ? 'on' : 'off'} with page requests · layout check ${now.check ? 'on' : 'off'} · ${now.ask ? 'asks you first' : 'checks by itself'} · studio ${now.studio ? 'on' : 'off'} · library ${now.library ? 'on' : 'off'} · look: ${now.look ?? 'your own'} · polish ${now.polish ? 'on' : 'off'} · plan ${now.brief ? 'on' : 'off'} · learn ${now.learn ? 'on' : 'off'} · sets: ${now.sets === 'all' ? 'all' : now.sets.join(', ')} · style: ${styleWords(now.style)}${process.env.AGENTIC_DESIGN || process.env.AGENTIC_DESIGN_LIBRARY || process.env.AGENTIC_DESIGN_LOOK || process.env.AGENTIC_LAYOUT || process.env.AGENTIC_LAYOUT_ASK || process.env.AGENTIC_DESIGN_SETS || process.env.AGENTIC_DESIGN_STYLE || process.env.AGENTIC_DESIGN_POLISH || process.env.AGENTIC_DESIGN_BRIEF || process.env.AGENTIC_DESIGN_LEARN ? ' (an AGENTIC_DESIGN… setting in the environment decides over this)' : ''}.`, tone: 'dim' });
+          self.push({ type: 'note', text: `Design examples ${now.auto ? 'on' : 'off'} with page requests · layout check ${now.check ? 'on' : 'off'} · ${now.ask ? 'asks you first' : 'checks by itself'} · studio ${now.studio ? 'on' : 'off'} · library ${now.library ? 'on' : 'off'} · look: ${now.look ?? 'your own'} · polish ${now.polish ? 'on' : 'off'} · plan ${now.brief ? 'on' : 'off'} · learn ${now.learn ? 'on' : 'off'} · sets: ${now.sets === 'all' ? 'all' : now.sets.join(', ')} · style: ${styleWords(now.style)}${process.env.HEARTH_CODE_DESIGN || process.env.HEARTH_CODE_DESIGN_LIBRARY || process.env.HEARTH_CODE_DESIGN_LOOK || process.env.HEARTH_CODE_LAYOUT || process.env.HEARTH_CODE_LAYOUT_ASK || process.env.HEARTH_CODE_DESIGN_SETS || process.env.HEARTH_CODE_DESIGN_STYLE || process.env.HEARTH_CODE_DESIGN_POLISH || process.env.HEARTH_CODE_DESIGN_BRIEF || process.env.HEARTH_CODE_DESIGN_LEARN ? ' (an HEARTH_CODE_DESIGN… setting in the environment decides over this)' : ''}.`, tone: 'dim' });
         };
         const a = arg.trim();
         if (!a) {
@@ -88,7 +88,7 @@ export function slashDesign(self) {
             if (self.agent) self.agent.designSaved = next;
             saveSettings({ design: next });
             const now = designSettings(next);
-            self.push({ type: 'note', text: `Design studio ${now.studio ? 'on' : 'off'}: ${now.studio ? 'a page request gets the pieces that fit it, and the page its built styles' : 'page requests get the design cards only'}${now.auto ? '' : ' (the design examples are off: /design on)'}${process.env.AGENTIC_STUDIO ? ' (AGENTIC_STUDIO in the environment decides over this)' : ''}.`, tone: 'dim' });
+            self.push({ type: 'note', text: `Design studio ${now.studio ? 'on' : 'off'}: ${now.studio ? 'a page request gets the pieces that fit it, and the page its built styles' : 'page requests get the design cards only'}${now.auto ? '' : ' (the design examples are off: /design on)'}${process.env.HEARTH_CODE_STUDIO ? ' (HEARTH_CODE_STUDIO in the environment decides over this)' : ''}.`, tone: 'dim' });
             break;
           }
           const sum = studioSummary();

@@ -624,9 +624,10 @@ body.compact .term { font-size: 11.5px; line-height: 1.42; }
   // What you picked and set, kept for next time: the ticks, what is shown, who runs it, the panel, the
   // step you were on, One or Group (and the one), the group shown in Run and Results.
   // The sets are not kept: every one starts shut each time the page opens.
-  const KEEP = 'agentic-arena-v1';
+  const KEEP = 'hearth-code-arena-v1';
   let ui = { ticked: [], open: {}, sel: null, who: 'both', effort: 'low', vals: {}, row: 0, step: 1, mode: 'group', one: null, batch: null };
-  try { ui = { ...ui, ...JSON.parse(store.get(KEEP) || '{}'), open: {} }; } catch { /* as it starts */ }
+  // Kept under agentic-arena-v1 until 20 Dec 2026 (the app was Agentic Coder): read from there while the new key is empty.
+  try { ui = { ...ui, ...JSON.parse(store.get(KEEP) || store.get('agentic-arena-v1') || '{}'), open: {} }; } catch { /* as it starts */ }
   const save = () => store.set(KEEP, JSON.stringify(ui));
   const S = { modal: false, st: null, m: {}, runs: {}, jobs: {}, jobLines: {}, view: {}, cmp: {}, tab: {}, openPrompt: false, hl: null, full: null, menu: false, runsOpen: false, rec: false, find: '', err: '', sending: false,
     bat: {}, bats: [], open4: null, rsel: null, hmenu: false, down: '', first: true };
@@ -1443,7 +1444,7 @@ body.compact .term { font-size: 11.5px; line-height: 1.42; }
       <div class="modal newm" role="dialog" aria-modal="true" aria-label="New test">
         <div class="mhead"><b>New test</b><span class="sub">Three steps. Then run it on one model, or battle both with it: each run stops at 10 min.</span><span class="fill"></span><button class="mx" data-act="mclose" aria-label="Close">✕</button></div>
         <div class="mform1">${formSteps()}</div>
-        <div class="mfoot"><span class="help">Saved in <code>~/.agentic-coder/battle/tests/</code>, a folder you can also edit by hand · ⌘S saves · Esc closes</span><span class="fill"></span><button class="btn" data-act="mclose">Cancel</button>${saveBtns()}</div>
+        <div class="mfoot"><span class="help">Saved in <code>~/.hearth-code/battle/tests/</code>, a folder you can also edit by hand · ⌘S saves · Esc closes</span><span class="fill"></span><button class="btn" data-act="mclose">Cancel</button>${saveBtns()}</div>
       </div>`;
   }
   // Edit tests: a window over the page, every test on the left, the one you pick on the right.
@@ -1775,7 +1776,7 @@ body.compact .term { font-size: 11.5px; line-height: 1.42; }
       if (act === 'stop') { if (confirm('Stop what is running? The line of runs waiting is paused too.')) { await api('/api/stop', {}); await poll(true); } }
       if (act === 'resume') { await api('/api/resume', {}); await poll(true); }
       if (act === 'clearline') { S.menu = false; await api('/api/clearline', {}); toast('The line is clear: nothing waits to run.'); await poll(true); }
-      if (act === 'clearresults') { S.menu = false; draw(); if (confirm('Clear all results? Every run of a test and your votes move to the arena\'s trash folder (~/.agentic-coder/battle/trash); the score goes back to 0–0. Your tests and the test record stay.')) { const r = await api('/api/clearresults', {}); S.m = {}; S.view = {}; S.cmp = {}; toast(`Cleared: ${r.moved} result${r.moved === 1 ? '' : 's'} moved to the trash folder.`); await poll(true); } }
+      if (act === 'clearresults') { S.menu = false; draw(); if (confirm('Clear all results? Every run of a test and your votes move to the arena\'s trash folder (~/.hearth-code/battle/trash); the score goes back to 0–0. Your tests and the test record stay.')) { const r = await api('/api/clearresults', {}); S.m = {}; S.view = {}; S.cmp = {}; toast(`Cleared: ${r.moved} result${r.moved === 1 ? '' : 's'} moved to the trash folder.`); await poll(true); } }
       // A vote ends that test's turn: its tick comes off, so the next Run does not take it again.
       if (act === 'vote') { const t = selTest(), det = lanesFor(t)?.det; const r = await api('/api/vote', { id: det.id, v: el.dataset.v }); ui.ticked = ui.ticked.filter((k) => k !== `test:${t.id}`); save(); toast(r.order ? `Model A was ${nameOf(r.order.A)}, Model B was ${nameOf(r.order.B)}.` : 'Saved.'); await poll(true); }
       if (act === 'tab') { S.tab[sel().id] = el.dataset.tab; S.hl = null; drawMain(true); }
@@ -1815,7 +1816,7 @@ body.compact .term { font-size: 11.5px; line-height: 1.42; }
       if (act === 'delete') {
         if (!confirm('Delete this test? It moves to the arena\'s trash folder; its results are kept.')) return;
         const list = listOrder(); const i = list.findIndex((t) => t.id === F.id); const next = list[i + 1] ?? list[i - 1];
-        await api('/api/tests/delete', { id: F.id }); toast('Deleted (kept in ~/.agentic-coder/battle/trash).');
+        await api('/api/tests/delete', { id: F.id }); toast('Deleted (kept in ~/.hearth-code/battle/trash).');
         ui.ticked = ui.ticked.filter((k) => k !== `test:${F.id}`);
         if (sel().kind === 'test' && sel().id === F.id) ui.sel = null;
         save();

@@ -8,8 +8,8 @@ import { mkdtempSync, writeFileSync, readFileSync, chmodSync, existsSync, mkdirS
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-ssh-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-ssh-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { usesSsh, destOf, sshLogin, loginAnswer, sshHint, sshNamed, sshNote, keysReady, forgetKeys, signsWithGit, signingKey, signingReady, forgetSigning, signHint, signFailure, signingStatus, signingKeys, configureSigning, signingAdvice, publicLine, LOGIN_CHECK } = await import('../src/tools/ssh.mjs');
 const { execute } = await import('../src/agent/tools.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
@@ -80,7 +80,7 @@ test('each way ssh fails says what to do, or what to ask', () => {
 });
 
 test('an agent with no key is given the Keychain\'s, once; one that holds a key is left alone', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-ssh-add-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-ssh-add-'));
   const stand = (listExit) => {
     const file = join(dir, `ssh-add-${listExit}`);
     writeFileSync(file, `#!/bin/sh\necho "$@" >> ${JSON.stringify(join(dir, `calls-${listExit}`))}\n[ "$1" = "-l" ] && exit ${listExit}\nexit 0\n`);
@@ -111,7 +111,7 @@ test('which commands sign: a commit and the others that write one, not a look at
 });
 
 test('before a signed commit the agent is given the key git names: once when it lacks it, never when it holds it or commits are not signed', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-sign-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-sign-'));
   const home = join(dir, 'home'), repo = join(dir, 'repo');
   mkdirSync(join(home, '.ssh'), { recursive: true });
   mkdirSync(repo);
@@ -199,7 +199,7 @@ test('a commit that still could not be signed says why and what to ask, and neve
 // Why a commit is not signed, and pointing git at a key the user has (17 Dec 2026). git's global settings are a file
 // of the test's own (GIT_CONFIG_GLOBAL), so the real ~/.gitconfig is never read or written.
 test('signing status: each reason from real git settings, and the agent asked for public halves only', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-signstat-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-signstat-'));
   const home = join(dir, 'home'), repo = join(dir, 'repo');
   mkdirSync(join(home, '.ssh'), { recursive: true });
   mkdirSync(repo);
@@ -243,7 +243,7 @@ test('signing status: each reason from real git settings, and the agent asked fo
 });
 
 test('the keys that could sign, and pointing git at one: an existing key only, nothing written when it is not whole', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-signset-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-signset-'));
   const home = join(dir, 'home'), repo = join(dir, 'repo');
   mkdirSync(join(home, '.ssh'), { recursive: true });
   mkdirSync(repo);
@@ -285,18 +285,18 @@ test('a failed signed commit, read: which failure and which key; the hint carrie
 });
 
 // The Bash tool with a stand-in ssh on PATH: what it was given, and what the model is told.
-const bin = mkdtempSync(join(tmpdir(), 'agentic-ssh-bin-'));
+const bin = mkdtempSync(join(tmpdir(), 'hearth-code-ssh-bin-'));
 writeFileSync(join(bin, 'ssh'), `#!/bin/sh\nfor a in "$@"; do printf '%s\\n' "$a"; done > ${JSON.stringify(join(bin, 'args.txt'))}\ncat ${JSON.stringify(join(bin, 'reply.txt'))}\nexit $(cat ${JSON.stringify(join(bin, 'code.txt'))})\n`);
 chmodSync(join(bin, 'ssh'), 0o755);
 process.env.PATH = `${bin}:${process.env.PATH}`;
 const reply = (text, code = 0) => { writeFileSync(join(bin, 'reply.txt'), text); writeFileSync(join(bin, 'code.txt'), String(code)); };
 const given = () => readFileSync(join(bin, 'args.txt'), 'utf8').trim().split('\n');
-const bash = (command, mode = 'bypass') => execute('Bash', { command }, {}, { cwd: mkdtempSync(join(tmpdir(), 'agentic-ssh-proj-')), permissionsNow: () => ({ mode }), bash: { maxLines: 80 } });
+const bash = (command, mode = 'bypass') => execute('Bash', { command }, {}, { cwd: mkdtempSync(join(tmpdir(), 'hearth-code-ssh-proj-')), permissionsNow: () => ({ mode }), bash: { maxLines: 80 } });
 
 // Case B (17 Dec 2026): a commit the agent could not sign asks the user once, and Done runs it again; Not now leaves it.
 // git here is a shell function in the command that fails as git does the first time, so no real git runs.
 test('Bash: a commit whose key the agent lacks asks once, and Done runs it again; no answer, nothing more', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-signask-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-signask-'));
   const flag = join(dir, 'loaded');
   const command = `git() { if [ -f ${JSON.stringify(flag)} ]; then echo "[main abc1234] x"; else echo 'error: No private key found for "/Users/someone/.ssh/sign"' >&2; echo 'fatal: failed to write commit object' >&2; return 128; fi; }; git commit -m x`;
   const asked = [];
@@ -359,7 +359,7 @@ const ASK = `log in to the server: ssh ${HOST}, just run the command. the mac sh
 
 test('in Bypass the request carries the line, and an answer that never ran ssh goes back once to run it', async () => {
   reply('root\nbox\nLinux 6.8.0\n/root\n');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-ssh-agent-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-ssh-agent-'));
   const fake = await startFakeServer([{ text: SAID_NOT_RUN }, { tool: { name: 'Bash', args: { command: `ssh ${HOST}` } } }, { text: 'Logged in to the server as root.' }]);
   const notes = [];
   const a = agentOn(fake.url, cwd);
@@ -380,7 +380,7 @@ test('in Bypass the request carries the line, and an answer that never ran ssh g
 const ASKED_NOT_RUN = `I can't maintain an interactive SSH session, but I can run commands on that server for you. Just tell me what you'd like to do, and I'll run it like this:\n\n\`\`\`\nssh ${HOST} '<your command>'\n\`\`\`\n\nFor example, if you want to check the server status, I can run:\n\n\`\`\`\nssh ${HOST} 'uptime; df -h; free -m'\n\`\`\`\n\nWhat would you like to do on the server?`;
 test('an answer that asks what to do on the server before running ssh goes back to run it first', async () => {
   reply('root\nbox\nLinux 6.8.0\n/root\n');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-ssh-agent-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-ssh-agent-'));
   const fake = await startFakeServer([{ text: ASKED_NOT_RUN }, { tool: { name: 'Bash', args: { command: `ssh ${HOST}` } } }, { text: 'Logged in to the server as root. What would you like to do there?' }]);
   const notes = [];
   const a = agentOn(fake.url, cwd);
@@ -395,7 +395,7 @@ test('an answer that asks what to do on the server before running ssh goes back 
 
 test('an answer that ran ssh is let through; outside Bypass the line says where it would run, and nothing goes back', async () => {
   reply('root\nbox\nLinux 6.8.0\n/root\n');
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-ssh-agent-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-ssh-agent-'));
   const ran = await startFakeServer([{ tool: { name: 'Bash', args: { command: `ssh ${HOST}` } } }, { text: 'Logged in.' }]);
   await agentOn(ran.url, cwd).send(ASK);
   await ran.close();

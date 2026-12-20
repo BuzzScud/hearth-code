@@ -8,7 +8,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-hearth-see-home-'));
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-hearth-see-home-'));
 
 const { Agent } = await import('../src/agent/agent.mjs');
 const { watched } = await import('../src/agent/client.mjs');
@@ -18,7 +18,7 @@ const { fakeOllama } = await import('./fake-ollama.mjs');
 
 const local = MODELS[DEFAULT_MODEL];
 let dir;
-beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'agentic-hearth-see-')); });
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'hearth-code-hearth-see-')); });
 
 const drain = async (it) => { const out = []; for await (const e of it) out.push(e); return out; };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -31,12 +31,12 @@ const quietReply = (quietMs) => async function* (signal) {
 };
 
 const saved = {};
-beforeEach(() => { for (const k of ['AGENTIC_QUIET_SECS', 'AGENTIC_WHOLE_QUIET_SECS']) saved[k] = process.env[k]; });
+beforeEach(() => { for (const k of ['HEARTH_CODE_QUIET_SECS', 'HEARTH_CODE_WHOLE_QUIET_SECS']) saved[k] = process.env[k]; });
 afterEach(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } });
 
 test('on hearth a quiet stretch after the answer began waits the longer limit; elsewhere it is a stall', async () => {
-  process.env.AGENTIC_QUIET_SECS = '0.2';
-  process.env.AGENTIC_WHOLE_QUIET_SECS = '3';
+  process.env.HEARTH_CODE_QUIET_SECS = '0.2';
+  process.env.HEARTH_CODE_WHOLE_QUIET_SECS = '3';
   // hearth (whole): 600 ms of quiet while the call is written is not a stall.
   const evs = await drain(watched(quietReply(600), null, 'hearth', { whole: true }));
   expect(evs.map((e) => e.type)).toEqual(['text', 'tool', 'done']);
@@ -45,15 +45,15 @@ test('on hearth a quiet stretch after the answer began waits the longer limit; e
   expect(err.stalled).toBe(true);
   expect(err.message).toMatch(/The model server sent nothing for 0 s, so the request was stopped/);
   // hearth past its own limit still stops.
-  process.env.AGENTIC_WHOLE_QUIET_SECS = '0.3';
+  process.env.HEARTH_CODE_WHOLE_QUIET_SECS = '0.3';
   const late = await drain(watched(quietReply(800), null, 'hearth', { whole: true })).catch((e) => e);
   expect(late.stalled).toBe(true);
 });
 
 test('the quiet limit on hearth is 10 minutes by default', async () => {
-  delete process.env.AGENTIC_WHOLE_QUIET_SECS;
+  delete process.env.HEARTH_CODE_WHOLE_QUIET_SECS;
   const src = readFileSync(new URL('../src/agent/client.mjs', import.meta.url), 'utf8');
-  expect(src).toContain("secsEnv('AGENTIC_WHOLE_QUIET_SECS', 600)");
+  expect(src).toContain("secsEnv('HEARTH_CODE_WHOLE_QUIET_SECS', 600)");
   expect(src).toContain('{ whole: Boolean(ep?.hearth) }');
 });
 
@@ -92,7 +92,7 @@ test('on hearth, a reply that thinks past its step\'s cap keeps the thought, act
 // tokens, and never turns thinking off half-way through a request; hearth's door holds each step's thinking. Until then a
 // step cut on a busy server ended hearth's job, and the step asked again read the whole conversation on another server.
 test('on hearth a step that thinks slowly is left to finish (no clock, no step cap) and thinking is never turned off half-way; the model\'s budget still guards a runaway', async () => {
-  const was = process.env.AGENTIC_HEARTH_THINK_SECS;
+  const was = process.env.HEARTH_CODE_HEARTH_THINK_SECS;
   // 4,000 characters of thinking (about 1.1k tokens: past the old 1,024 step cap, under the model's 4,096) written over 30 ms or more.
   const run = async (hearth) => {
     const svc = await fakeOllama({ overthink: 4000 });
@@ -107,12 +107,12 @@ test('on hearth a step that thinks slowly is left to finish (no clock, no step c
   };
   try {
     // The old switch for the clock does nothing now.
-    process.env.AGENTIC_HEARTH_THINK_SECS = '0.004';
+    process.env.HEARTH_CODE_HEARTH_THINK_SECS = '0.004';
     const onHearth = await run(true);
     expect(onHearth.chats.map((b) => Boolean(b.think))).toEqual([true]);
     expect(onHearth.notes.some((t) => /Thought for this step|this step's limit/.test(t))).toBe(false);
     expect((await run(false)).chats.map((b) => Boolean(b.think))).toEqual([true]);
-  } finally { if (was === undefined) delete process.env.AGENTIC_HEARTH_THINK_SECS; else process.env.AGENTIC_HEARTH_THINK_SECS = was; }
+  } finally { if (was === undefined) delete process.env.HEARTH_CODE_HEARTH_THINK_SECS; else process.env.HEARTH_CODE_HEARTH_THINK_SECS = was; }
   // Past half the request's time: thinking stays on on hearth; on another Ollama service it is turned off, as before.
   const svc = await fakeOllama();
   const other = await fakeOllama();
@@ -314,7 +314,7 @@ test('each step says about how long reading what is new takes, at the service\'s
 
 test('"desktop/x.html" written from the Desktop is the Desktop itself, not a folder named desktop in it', async () => {
   const { desktopDefault } = await import('../src/agent/tools.mjs');
-  const home = mkdtempSync(join(tmpdir(), 'agentic-home-'));
+  const home = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
   const desk = join(home, 'Desktop');
   (await import('node:fs')).mkdirSync(desk, { recursive: true });
   const req = 'make a finance dashboard and download it to my desktop';

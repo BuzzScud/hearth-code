@@ -1,6 +1,6 @@
 // What the A/B checks of 30 Sep share (look-check.mjs, habits-check.mjs): the real model through
 // `coding -p --yes` in a throwaway home whose engine and model files are links to the ones in
-// ~/.agentic-coder, a small shop project to work in, the tool lines `coding -p` prints, and the
+// ~/.hearth-code, a small shop project to work in, the tool lines `coding -p` prints, and the
 // run before this one for its results page.
 import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
@@ -34,7 +34,7 @@ export async function refusal(model, ctx) {
 
 const bunPath = () => (process.versions.bun ? process.execPath : [join(process.env.HOME ?? '', '.bun', 'bin', 'bun'), '/opt/homebrew/bin/bun', '/usr/local/bin/bun'].find((p) => existsSync(p)) ?? 'bun');
 
-// A throwaway home: the engine and the models linked from ~/.agentic-coder, and these settings.
+// A throwaway home: the engine and the models linked from ~/.hearth-code, and these settings.
 export function throwawayHome(dir, settings) {
   mkdirSync(dir, { recursive: true });
   symlinkSync(join(HOME, 'engine'), join(dir, 'engine'));
@@ -71,7 +71,7 @@ export function makeShop(dir) {
 export function codingP({ cwd, prompt, home, env = {}, args = [], ms = 480_000 }) {
   return new Promise((ok) => {
     const t = Date.now();
-    const quiet = { AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1', AGENTIC_HELPERS: 'off', AGENTIC_NO_OPEN: '1', AGENTIC_HOME: home };
+    const quiet = { HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1', HEARTH_CODE_HELPERS: 'off', HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_HOME: home };
     const p = spawn(bunPath(), [CLI, '-p', prompt, '--yes', ...args], { cwd, env: { ...process.env, ...quiet, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
     let o = '', e = '';
     p.stdout.on('data', (d) => { o += d; });

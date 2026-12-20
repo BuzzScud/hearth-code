@@ -44,8 +44,8 @@ test('projectNotes: AGENTS.md and CLAUDE.md both, a small import whole, a long o
   expect(n.text.length).toBeLessThanOrEqual(12000);
   expect(n.mapped.map((m) => m.name)).toEqual(['~/proj/DETAILS.md']);
   // the switch back
-  process.env.AGENTIC_RULE_IMPORTS = 'off';
-  try { expect(projectNotes(proj, 12000, { memory: false, home }).sources.map((s) => s.name)).toEqual(['~/proj/AGENTS.md', '~/AGENTS.md']); } finally { delete process.env.AGENTIC_RULE_IMPORTS; }
+  process.env.HEARTH_CODE_RULE_IMPORTS = 'off';
+  try { expect(projectNotes(proj, 12000, { memory: false, home }).sources.map((s) => s.name)).toEqual(['~/proj/AGENTS.md', '~/AGENTS.md']); } finally { delete process.env.HEARTH_CODE_RULE_IMPORTS; }
   // the map's words
   expect(mapOf('~/proj/DETAILS.md', details)).toStartWith('Too long to read whole here');
 });

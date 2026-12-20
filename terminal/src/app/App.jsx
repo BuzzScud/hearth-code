@@ -162,10 +162,10 @@ export function App({ opts, win, onRestart }) {
   const remoteAtStart = !opts.url && !opts.local && Boolean(settings.remote?.use);
   // The model on this Mac loads when you type /start, not as the window opens (the user's pick,
   // 30 Sep 2026), so a window you only look around in takes none of the Mac's memory.
-  // /autostart on (settings.json "modelAtStart"), --start or AGENTIC_MODEL_AT_START=on load it at once.
+  // /autostart on (settings.json "modelAtStart"), --start or HEARTH_CODE_MODEL_AT_START=on load it at once.
   // wantRef: this window wants the model loaded (/start sets it, /stop clears it).
   const wantRef = useRef(null);
-  const envAtStart = process.env.AGENTIC_MODEL_AT_START; // on or off: wins over /autostart (the tests set it)
+  const envAtStart = process.env.HEARTH_CODE_MODEL_AT_START; // on or off: wins over /autostart (the tests set it)
   const loadsAtOpen = () => Boolean(opts.load) || (envAtStart ? /^(on|1|true|yes)$/i.test(envAtStart) : settings.modelAtStart === true);
   wantRef.current ??= !opts.url && !remoteAtStart && loadsAtOpen();
   // The model on this Mac is off: nothing loaded, nothing loading (the start page, the footer and /stats say so).
@@ -290,10 +290,10 @@ export function App({ opts, win, onRestart }) {
   const [meters, setMeters] = useState(Boolean(settings.meters)); // the status bar under the prompt (off, like Claude Code)
   const [subagentsOn, setSubagentsOn] = useState(settings.subagents !== false); // the sub agents switch, for the window's pill
   // /steps (task-rows.jsx): grouped, the model's lines and their steps as task rows, open (every step, the default
-  // since 22 Nov 2026) or words; settings.json "steps", AGENTIC_STEPS for one window (the app tests: open).
+  // since 22 Nov 2026) or words; settings.json "steps", HEARTH_CODE_STEPS for one window (the app tests: open).
   // openGroups: the task rows and rows opened in this conversation (a click or ctrl+o), kept for /resume.
   // liveBoxRef: the live part's box, whose height places a click on the conversation (app-keys.mjs).
-  const [steps, setSteps] = useState(() => stepsOf(process.env.AGENTIC_STEPS || settings.steps));
+  const [steps, setSteps] = useState(() => stepsOf(process.env.HEARTH_CODE_STEPS || settings.steps));
   const [openGroups, setOpenGroups] = useState(() => new Set());
   const stepsView = useMemo(() => ({ steps, open: openGroups }), [steps, openGroups]);
   const liveBoxRef = useRef(null);
@@ -303,8 +303,8 @@ export function App({ opts, win, onRestart }) {
     sessionRef.current.open = [...n];
     return n;
   }), []);
-  // /home: the start page, the Menu or the Launcher (home-looks.jsx), settings.json "homeLook"; AGENTIC_HOME_LOOK for one window.
-  const [homeLook, setHomeLook] = useState(() => lookOf(process.env.AGENTIC_HOME_LOOK || settings.homeLook));
+  // /home: the start page, the Menu or the Launcher (home-looks.jsx), settings.json "homeLook"; HEARTH_CODE_HOME_LOOK for one window.
+  const [homeLook, setHomeLook] = useState(() => lookOf(process.env.HEARTH_CODE_HOME_LOOK || settings.homeLook));
   // The item picked on that page from the keyboard (tab from an empty prompt, then the arrows: app-keys.mjs
   // homeKey), or null while the keys are the prompt's. The ref is read by keys that arrive together.
   const [homeFocus, setHomeFocusState] = useState(null);
@@ -312,7 +312,7 @@ export function App({ opts, win, onRestart }) {
   const setHomeFocus = useCallback((k) => { homeFocusRef.current = k; setHomeFocusState(k); }, []);
   const [mouse, setMouse] = useState(settings.mouse !== false); // /mouse: drag to highlight in the prompt box, on unless turned off (off: the mouse stays Terminal's)
   // /bot: the bot over the prompt box (bot-layer.jsx), shown unless hidden (settings.json "bot": false);
-  // AGENTIC_BOT=off leaves it out of this window. botPointer: where the mouse last moved (app-keys.mjs).
+  // HEARTH_CODE_BOT=off leaves it out of this window. botPointer: where the mouse last moved (app-keys.mjs).
   const [botOn, setBotOn] = useState(settings.bot !== false);
   const botPointer = useRef(null);
   const botHere = useRef(botAllowed()).current;
@@ -419,9 +419,9 @@ export function App({ opts, win, onRestart }) {
   const answerRef = useRef(null); // resolves hearth code's question with what you type next
 
   // /rewind (rewind.mjs): copies of the folder around each message and
-  // command, in AGENTIC_HOME/rewind. AGENTIC_REWIND=off leaves them out.
+  // command, in HEARTH_CODE_HOME/rewind. HEARTH_CODE_REWIND=off leaves them out.
   const rewindRef = useRef(undefined);
-  if (rewindRef.current === undefined) rewindRef.current = process.env.AGENTIC_REWIND === 'off' ? null : new Rewind({ home: HOME, session: sessionRef.current.id });
+  if (rewindRef.current === undefined) rewindRef.current = process.env.HEARTH_CODE_REWIND === 'off' ? null : new Rewind({ home: HOME, session: sessionRef.current.id });
 
   // The agent lives for the whole session, and so does the hub of your MCP servers (/mcp):
   // they start now, in the background, so their tools are there for the first message.
@@ -508,7 +508,7 @@ export function App({ opts, win, onRestart }) {
   remoteFnRef.current.unloadOnQuit = () => {
     const conn = remoteRef.current.conn;
     // hearth's door keeps its own copies (and an unload there would be one more job in its line).
-    if (!conn?.info?.ollama || conn.hearth || process.env.AGENTIC_UNLOAD === 'off') return;
+    if (!conn?.info?.ollama || conn.hearth || process.env.HEARTH_CODE_UNLOAD === 'off') return;
     const names = usedHere(conn);
     if (!names.length) return;
     const head = { ...remoteRef.current.headers, ...authHeaders(conn.url) };
@@ -525,9 +525,9 @@ export function App({ opts, win, onRestart }) {
   // ---- /mcp: your MCP servers (mcp-form.mjs keeps the picker, mcp-store.mjs the files, tools/mcp.mjs runs them) ----
   // The Level 1 rows: sign-in in the browser, and Anthropic's connector on the Claude API.
   const MCP_EXTRAS = true;
-  // Where a sign-in page opens: your browser. AGENTIC_SIGNIN_FOLLOW=1 (the tests) follows the page's
+  // Where a sign-in page opens: your browser. HEARTH_CODE_SIGNIN_FOLLOW=1 (the tests) follows the page's
   // answer itself, as a browser where you said yes would.
-  const signinOpen = process.env.AGENTIC_SIGNIN_FOLLOW === '1' ? (url) => { fetch(url, { redirect: 'manual' }).then((r) => fetch(r.headers.get('location'))).catch(() => {}); } : openInBrowser;
+  const signinOpen = process.env.HEARTH_CODE_SIGNIN_FOLLOW === '1' ? (url) => { fetch(url, { redirect: 'manual' }).then((r) => fetch(r.headers.get('location'))).catch(() => {}); } : openInBrowser;
   const mcpSigning = useRef(null);
   // The servers' resources and prompts, for the @ and / menus: loaded the first time a name is typed
   // (@shop: or /shop:), kept until /mcp changes something. [, bump] draws the menu again once loaded.
@@ -597,7 +597,7 @@ export function App({ opts, win, onRestart }) {
   // Kept for the /remote form and its notes, which name this Mac ("server-1") while it is shown elsewhere.
   sharedRef.current = sharedOn;
   useEffect(() => {
-    const name = process.env.AGENTIC_IN_HOST;
+    const name = process.env.HEARTH_CODE_IN_HOST;
     if (!name) return;
     const read = () => { const on = sessionRecord(name)?.shared?.mac ?? null; setSharedOn((was) => (was === on ? was : on)); };
     read();
@@ -717,9 +717,9 @@ export function App({ opts, win, onRestart }) {
   const startClicks = Boolean(startShown && (recentRef.current?.length || homeLook !== 'launcher')); // the Menu's actions take clicks too
   // The bot on the start page walks like Pac-Man (7 Oct 2026, the owner's ask) while the page is up
   // and waiting: the model ready, nothing typed and nothing open. Four steps a second; it stops where
-  // it is the moment you type or open a menu. AGENTIC_BOT_WALK=off keeps it standing (the tests).
+  // it is the moment you type or open a menu. HEARTH_CODE_BOT_WALK=off keeps it standing (the tests).
   const [walkStep, setWalkStep] = useState(0);
-  const walking = holdRef.current && !/^(off|0|false|no)$/i.test(process.env.AGENTIC_BOT_WALK ?? '') && !starting && !modelOff && !input.value && !menu && !picker && !popup && !perm && !btw && !leaving && !tooSmall;
+  const walking = holdRef.current && !/^(off|0|false|no)$/i.test(process.env.HEARTH_CODE_BOT_WALK ?? '') && !starting && !modelOff && !input.value && !menu && !picker && !popup && !perm && !btw && !leaving && !tooSmall;
   useEffect(() => {
     if (!walking) return undefined;
     const id = setInterval(() => setWalkStep((n) => n + 1), 250);
@@ -881,12 +881,12 @@ export function App({ opts, win, onRestart }) {
     loopsFrame, loopsLine: loopsShown ? null : loopsSegs,
     btw: btwShown ? btw : null, btwWaiting: Boolean(btw && !btwShown), argHint, leaving,
     botOn, botAllowed: botHere, botPointer, stepsView, liveBoxRef,
-    items, live, perm, picker, popup, input, mode, width, pageRef, rows: rows ?? 40, columns: columns ?? 100, tooSmall, redraw, cwd, cwdShort: short(cwd), loaded: opts.loaded ?? '', start, hold: holdRef.current, homeFocus: holdRef.current ? homeFocus : null, walk: holdRef.current && !/^(off|0|false|no)$/i.test(process.env.AGENTIC_BOT_WALK ?? '') && !starting && !modelOff ? walkStep : null, tip: tipOnPage ? null : tip,
+    items, live, perm, picker, popup, input, mode, width, pageRef, rows: rows ?? 40, columns: columns ?? 100, tooSmall, redraw, cwd, cwdShort: short(cwd), loaded: opts.loaded ?? '', start, hold: holdRef.current, homeFocus: holdRef.current ? homeFocus : null, walk: holdRef.current && !/^(off|0|false|no)$/i.test(process.env.HEARTH_CODE_BOT_WALK ?? '') && !starting && !modelOff ? walkStep : null, tip: tipOnPage ? null : tip,
     // The Claude API's usage (usage-bar.mjs): the bar under the footer, and /usage; the shine runs while a reply does.
     usage: claudeModel ? usage : null, usageLive: live.phase === 'working',
     // The account box's hearth rows (hearth-tools.mjs): hearth's saved key, whether this window runs on it, its tools.
     acct: (() => { try { return hearthAccount({ settings, source: model.remote?.source ?? null, hub: mcpHub }); } catch { return null; } })(),
-    modelName: model.name, modelOff, modelState, gauges, gaugeList: settings.footer?.remote, server: model.remote ? server : null, now, spinner: spinStyle(process.env.AGENTIC_SPINNER), stats: { ...stats, ctxUsed: stats.ctxUsed ?? agent.ctxUsed }, ctx, ramGb, mac, meters, starting, startedAt, notice, queued, showShortcuts, placeholder,
+    modelName: model.name, modelOff, modelState, gauges, gaugeList: settings.footer?.remote, server: model.remote ? server : null, now, spinner: spinStyle(process.env.HEARTH_CODE_SPINNER), stats: { ...stats, ctxUsed: stats.ctxUsed ?? agent.ctxUsed }, ctx, ramGb, mac, meters, starting, startedAt, notice, queued, showShortcuts, placeholder,
     inputMode, menu: menu ? { ...menu, index: menuIdx } : null, waitingForYou: !!perm, thinking,
     thinkingLabel: thinkingLevel(model, thinking, effort).label.toLowerCase(), thinkingLevels: model.thinkingLevels ?? [], ctxWin: (() => { try { return ctxWindowNow(); } catch { return null; } })(), board: picker?.kind === 'connections' ? (() => { try { return boardNow(); } catch (e) { return { error: e.message }; } })() : null, ...(picker?.kind === 'model' ? { pickLevels: pickLevels(picker), pickLevelId: pickLevel(picker).id } : {}), ...(picker?.kind === 'service' ? serviceProps(picker) : {}), ...(picker?.kind === 'profiles' || picker?.kind === 'profile-step' || picker?.own?.profile ? { profilesCtx: { models: catalog?.models ?? [], busy: agent.busy, where: model.remote?.label ?? '' } } : {}), ...(picker?.kind === 'subagents' ? { subagents: { models: catalog?.models ?? [], main: model.remote?.model ?? null, where: model.remote?.label ?? '' } } : {}), startPhase, startLeft: startLeftNow, waiting, battle, remoteSource: model.remote?.source ?? null,
     // The weights badge, lower right: edited weights saved and waiting, in

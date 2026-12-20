@@ -3,7 +3,7 @@
 // folder; the model, the commands and the second opinion answer from a small Kepler-solver story:
 // a test that fails first, task 3 missing once (the second opinion says where), task 5's doubt
 // review finding something to fix, and a suggestion or two in Review.
-// AGENTIC_AGENTS_DEMO_MS sets how long one beat is (1000 by default; the tests make it short).
+// HEARTH_CODE_AGENTS_DEMO_MS sets how long one beat is (1000 by default; the tests make it short).
 const TASKS = [
   { title: 'Parse the elements', check: 'rejects e ≥ 1', files: ['kepler.py'] },
   { title: 'Mean anomaly at t', check: 'M wraps to [0, 2π)', files: ['kepler.py'] },
@@ -30,7 +30,7 @@ Standard library only.
 ## Out of scope
 Hyperbolic orbits.`;
 
-export function demoDriver({ beat = Number(process.env.AGENTIC_AGENTS_DEMO_MS) || 1000 } = {}) {
+export function demoDriver({ beat = Number(process.env.HEARTH_CODE_AGENTS_DEMO_MS) || 1000 } = {}) {
   const wait = (n, signal) => new Promise((resolve, reject) => {
     const t = setTimeout(resolve, n * beat);
     signal?.addEventListener('abort', () => { clearTimeout(t); reject(new Error('stopped')); }, { once: true });

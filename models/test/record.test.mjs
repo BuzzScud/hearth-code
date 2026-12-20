@@ -8,7 +8,7 @@ import { recordTest, readRecord, recordData, writeSnapshot, codeLabel, recordFil
 import { RUN_TESTS } from '../evals/run-tests.mjs';
 import { MODELS } from '../registry.mjs';
 
-const scratch = () => { const dir = mkdtempSync(join(tmpdir(), 'agentic-record-')); return { dir, file: join(dir, 'tests', 'record.jsonl') }; };
+const scratch = () => { const dir = mkdtempSync(join(tmpdir(), 'hearth-code-record-')); return { dir, file: join(dir, 'tests', 'record.jsonl') }; };
 const quiet = (file) => ({ file, snapshot: false, quiet: true });
 
 test('a run is written as one line and read back newest first; pass or fail follows from the counts', () => {
@@ -65,9 +65,9 @@ test('the saved copy is the Tests page with the record inside it; with no DOCS f
 
 test('a record that is not the real one never reaches the DOCS folder by itself, and its folder path is not shown', () => {
   const { dir, file } = scratch();
-  const was = { docs: process.env.AGENTIC_DOCS, home: process.env.AGENTIC_HOME, rec: process.env.AGENTIC_TEST_RECORD };
-  delete process.env.AGENTIC_DOCS; delete process.env.AGENTIC_TEST_RECORD;
-  process.env.AGENTIC_HOME = dir; // what a test or a scratch run sets
+  const was = { docs: process.env.HEARTH_CODE_DOCS, home: process.env.HEARTH_CODE_HOME, rec: process.env.HEARTH_CODE_TEST_RECORD };
+  delete process.env.HEARTH_CODE_DOCS; delete process.env.HEARTH_CODE_TEST_RECORD;
+  process.env.HEARTH_CODE_HOME = dir; // what a test or a scratch run sets
   try {
     expect(recordFile()).toBe(file);
     expect(recordFile()).not.toBe(REAL_RECORD);
@@ -77,21 +77,21 @@ test('a record that is not the real one never reaches the DOCS folder by itself,
     expect(writeSnapshot({ file })).toBe(null);
     expect(recordData(file).file).toBe('record.jsonl'); // no folder of a scratch run in a page
   } finally {
-    for (const [k, v] of [['AGENTIC_DOCS', was.docs], ['AGENTIC_HOME', was.home], ['AGENTIC_TEST_RECORD', was.rec]]) { if (v == null) delete process.env[k]; else process.env[k] = v; }
+    for (const [k, v] of [['HEARTH_CODE_DOCS', was.docs], ['HEARTH_CODE_HOME', was.home], ['HEARTH_CODE_TEST_RECORD', was.rec]]) { if (v == null) delete process.env[k]; else process.env[k] = v; }
   }
 });
 
 test('a run no longer writes the record\'s page by itself; asked (bun run docs), it does', () => {
   const { dir, file } = scratch();
   const docsDir = join(dir, 'docs'); mkdirSync(docsDir);
-  const was = process.env.AGENTIC_DOCS;
-  process.env.AGENTIC_DOCS = docsDir;
+  const was = process.env.HEARTH_CODE_DOCS;
+  process.env.HEARTH_CODE_DOCS = docsDir;
   try {
     recordTest({ kind: 'suite', name: 'Unit tests', passed: 3, total: 3 }, { file, quiet: true });
     expect(existsSync(join(docsDir, SNAPSHOT))).toBe(false);
     recordTest({ kind: 'suite', name: 'Unit tests', passed: 3, total: 3 }, { file, quiet: true, snapshot: true });
     expect(existsSync(join(docsDir, SNAPSHOT))).toBe(true);
-  } finally { if (was == null) delete process.env.AGENTIC_DOCS; else process.env.AGENTIC_DOCS = was; }
+  } finally { if (was == null) delete process.env.HEARTH_CODE_DOCS; else process.env.HEARTH_CODE_DOCS = was; }
 });
 
 test('the flaky tests\' ledger: a line for each, read back newest first and from a moment on; a ledger that cannot be written fails nothing', () => {
@@ -110,7 +110,7 @@ test('the flaky tests\' ledger: a line for each, read back newest first and from
 
 test('the code under test is named by its commit, and a frozen copy inside another repo by its folder', () => {
   expect(codeLabel()).toMatch(/^[0-9a-f]{7,}\+?$/);
-  const frozen = join(mkdtempSync(join(tmpdir(), 'agentic-frozen-')), 'main-7595055'); mkdirSync(frozen);
+  const frozen = join(mkdtempSync(join(tmpdir(), 'hearth-code-frozen-')), 'main-7595055'); mkdirSync(frozen);
   expect(codeLabel(frozen)).toBe('main-7595055');
 });
 
@@ -142,7 +142,7 @@ test('a run is filed under its model: the one it names, else its results folder,
   expect(readRecord(file).map((r) => r.model)).toEqual(expect.arrayContaining(['qwen', null]));
   // an older line has none: its results folder, then the model in its words
   expect(modelOf({ kind: 'tasks', at, name: 'x', raw: 'models/qwen3.5-9b/results/run-1' })).toBe('qwen');
-  expect(modelOf({ kind: 'tasks', at, name: 'x', raw: '~/Desktop/agentic-coder/models/gemma-4-12b/results/low-vs-high' })).toBe('gemma');
+  expect(modelOf({ kind: 'tasks', at, name: 'x', raw: '~/Desktop/hearth-code/models/gemma-4-12b/results/low-vs-high' })).toBe('gemma');
   expect(modelOf({ kind: 'bug', at, name: 'x', raw: 'models/bonsai-2-27b/results/step3' })).toBe('bonsai');
   expect(modelOf({ kind: 'other', at, name: 'Gemma speed probe', note: '' })).toBe('gemma');
   expect(modelOf({ kind: 'other', at, name: 'Bonsai 27B probe' })).toBe('bonsai');
@@ -227,14 +227,14 @@ test('the Overview grid has a column for each whole test of one model ▶ Run a 
 
 test('a run from the Run tab keeps the panel rows it changed (settings), from the runner\'s env or given; a run with none has no settings', () => {
   const { file } = scratch();
-  const was = process.env.AGENTIC_TEST_SETTINGS;
+  const was = process.env.HEARTH_CODE_TEST_SETTINGS;
   try {
-    process.env.AGENTIC_TEST_SETTINGS = JSON.stringify({ tries: 4 });
+    process.env.HEARTH_CODE_TEST_SETTINGS = JSON.stringify({ tries: 4 });
     recordTest({ id: 'a', at: '2026-09-30T01:00:00.000Z', kind: 'tasks', name: 'The 28 practice tasks', passed: 20, total: 28 }, quiet(file));
-    delete process.env.AGENTIC_TEST_SETTINGS;
+    delete process.env.HEARTH_CODE_TEST_SETTINGS;
     recordTest({ id: 'b', at: '2026-09-30T02:00:00.000Z', kind: 'tasks', name: 'The 28 practice tasks', passed: 21, total: 28, settings: { steps: 20 } }, quiet(file));
     recordTest({ id: 'c', at: '2026-09-30T03:00:00.000Z', kind: 'suite', name: 'Unit tests', passed: 5, total: 5 }, quiet(file));
-  } finally { if (was == null) delete process.env.AGENTIC_TEST_SETTINGS; else process.env.AGENTIC_TEST_SETTINGS = was; }
+  } finally { if (was == null) delete process.env.HEARTH_CODE_TEST_SETTINGS; else process.env.HEARTH_CODE_TEST_SETTINGS = was; }
   const byId = Object.fromEntries(readRecord(file).map((r) => [r.id, r]));
   expect(byId.a.settings).toEqual({ tries: 4 });
   expect(byId.b.settings).toEqual({ steps: 20 });
@@ -376,7 +376,7 @@ test('tests skipped for want of a tool are counted by their reason, said the mos
   expect(skipsIn('(skipped: no pytest)\n', why)).toEqual({ 'no picture helper': 2, 'no pytest': 2 }); // added up, file after file
   expect(skipWords({ 'no pytest': 9, 'no picture helper': 16, 'no Chrome': 2 })).toBe('16 no picture helper, 9 no pytest, 2 no Chrome');
   expect(skipWords({})).toBe('');
-  const dir = mkdtempSync(join(tmpdir(), 'agentic-record-skips-'));
+  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-record-skips-'));
   const file = join(dir, 'record.jsonl');
   const line = recordTest({ kind: 'suite', name: 'Unit tests, both parts', passed: 10, total: 10, secs: 1, skipped: { 'no pytest': 3 } }, { file, snapshot: false, quiet: true });
   expect(line.skipped).toEqual({ 'no pytest': 3 });

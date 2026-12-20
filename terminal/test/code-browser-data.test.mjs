@@ -11,8 +11,8 @@ import { join } from 'node:path';
 import { startFakeServer } from './fake-server.mjs';
 import { needs } from './needs.mjs';
 
-process.env.AGENTIC_HOME = mkdtempSync(join(tmpdir(), 'agentic-cbd-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-cbd-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { judge, checkRule } = await import('../src/agent/permissions.mjs');
@@ -24,7 +24,7 @@ const D = await import('../src/tools/database.mjs');
 const { findChrome } = await import('../src/flows/layoutcheck.mjs');
 
 const model = MODELS[DEFAULT_MODEL];
-const scratch = (name) => realpathSync(mkdtempSync(join(tmpdir(), `agentic-cbd-${name}-`)));
+const scratch = (name) => realpathSync(mkdtempSync(join(tmpdir(), `hearth-code-cbd-${name}-`)));
 afterAll(() => { L.stopAll(); B.closeBrowser(); });
 
 // ---- the language server ----

@@ -370,8 +370,8 @@ export function flowPage(d, { dated = '' } = {}) {
 
   /* 8 · Where it lives */
   const where = `<div class="cols">
- <div class="card"><h3>In the repo <code>~/Desktop/agentic-coder</code></h3>
-<pre>agentic-coder/
+ <div class="card"><h3>In the repo <code>~/Desktop/hearth-code</code></h3>
+<pre>hearth-code/
 ├─ <b>terminal/</b>            part 1 · the agent you talk to
 │  ├─ src/               cli · app (screen) · agent (loop) · flows · tools · ui · morning
 │  ├─ test/  scripts/   unit tests, keys-in-a-real-terminal tests, report builders
@@ -386,8 +386,8 @@ ${M.map((m) => `│  ├─ ${esc(`${d.folders[m.id]}/`.padEnd(19))}<em>${esc(m.
 └─ hearth code.app     double-click: pick a folder, opens Terminal running coding</pre></div>
  <div class="card"><h3>On this Mac, outside the repo</h3>
 <pre><b>~/.local/bin/coding</b>          the launcher you type
-<b>~/.agentic-coder/</b>
-├─ app/agentic-coder     the built one-file app
+<b>~/.hearth-code/</b>
+├─ app/hearth-code     the built one-file app
 ├─ models/  engine/      model files and the llama.cpp engine
 ├─ sessions/  history    saved conversations
 ├─ tests/record.jsonl    every test run: the numbers on this tab
@@ -415,7 +415,7 @@ ${M.map((m) => `│  ├─ ${esc(`${d.folders[m.id]}/`.padEnd(19))}<em>${esc(m.
     ['paths', 'Focused paths', 'Focused paths: fixed recipes for common jobs', `A recipe leaves the small model less to guess.${P ? ` <b>${many ? sw('Each lane says how every model did on it', 'Each lane says how {name} did on it') : 'Each lane says how the model did on it'}</b>: tasks passed and the time they took.` : ' Anything a recipe can’t finish drops to the loop.'}`,
       fig(f4, `Five focused paths, each a short chain of steps that falls back to the step-by-step loop${P ? ', with how each model did on it' : ''}.`) + legend + cap(`Tries happen in a scratch copy of the project, not in your own files.${P ? ` The numbers: ${runLine}.` : ` ${run ? 'The newest run is from before the paths were kept: run it again to see how each model did on each lane.' : noRun}`}`)],
     ['mem', 'Memory', 'Memory: the model stays the same, what it knows changes', 'Facts about you and each project are saved after tasks, brought back when they fit, and scored by how the next task went.',
-      fig(f5, 'Memory lifecycle: save up to five facts after a task, keep them in two stores, bring back the ones that fit, score them by the result. The same for every model.') + legend + cap('Turn it off with `"memory": false` in settings.json, or stop only the auto-saving with `AGENTIC_MEMORY_SAVE=off`. `/memory` shows both memories; `/memory undo` takes the last save back.')],
+      fig(f5, 'Memory lifecycle: save up to five facts after a task, keep them in two stores, bring back the ones that fit, score them by the result. The same for every model.') + legend + cap('Turn it off with `"memory": false` in settings.json, or stop only the auto-saving with `HEARTH_CODE_MEMORY_SAVE=off`. `/memory` shows both memories; `/memory undo` takes the last save back.')],
     ['bench', 'Test bench', 'The test bench: how a model gets graded', `The same agent, run with no screen, on throwaway copies, then checked.${many ? ' Every model is graded the same way.' : ''}`,
       fig(f6, `Test bench: practice task, throwaway copy, own llama-server, headless agent, check, report page; the newest run ${many ? `${runWho} did` : 'it did'}.`) + legend + cap(`A new model is tested the same way: \`node models/evals/bench/run.mjs --model <id>\`. The numbers on this tab come from the newest test ${many ? 'every model ran with the same settings' : 'the model ran'}.`)],
     ['where', 'Where it lives', 'Where things live', 'The code is in one repo; what the app builds and remembers is in two hidden folders in your home.', where],

@@ -1,7 +1,7 @@
 {
   "productName": "hearth code",
   "version": "0.1.0",
-  "identifier": "dev.agentic-coder.window",
+  "identifier": "dev.hearth-code.window",
   "build": {
     "frontendDist": "stub"
   },

@@ -5,8 +5,9 @@
 // Started here, it runs on its own (a new session, its output in <home>/logs/ollama.log), so it outlives the hub and
 // the window. At login it is a LaunchAgent of ours (LABEL), its settings in the plist; Stop there is launchd's.
 // Every action that changes something is refused inside a test run unless the test points it at a stand-in
-// (AGENTIC_OLLAMA_CONTROL=test plus AGENTIC_OLLAMA_BIN, AGENTIC_LAUNCH_AGENTS), so a test never touches the real one.
+// (HEARTH_CODE_OLLAMA_CONTROL=test plus HEARTH_CODE_OLLAMA_BIN, HEARTH_CODE_LAUNCH_AGENTS), so a test never touches the real one.
 import { spawn, spawnSync } from 'node:child_process';
+import { dropOldItem } from '../old-names.mjs';
 import { existsSync, mkdirSync, openSync, closeSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { join } from 'node:path';
@@ -14,24 +15,24 @@ import { HOME } from '../../../models/index.mjs';
 import { loadSettings, saveSettings } from './store.mjs';
 import { sleep } from '../shared/sleep.mjs';
 
-export const LABEL = 'com.agentic-coder.ollama';
-export const OLLAMA_URL = () => process.env.AGENTIC_OLLAMA_URL || 'http://127.0.0.1:11434';
+export const LABEL = 'com.hearth-code.ollama';
+export const OLLAMA_URL = () => process.env.HEARTH_CODE_OLLAMA_URL || 'http://127.0.0.1:11434';
 const PORT = () => Number(new URL(OLLAMA_URL()).port || 11434);
 export const KV_TYPES = ['f16', 'q8_0', 'q4_0'];
 export const KV_NOTE = { q4_0: 'a memory tool: slower, and less accurate without the calibration step' };
 export const CTX_STEPS = [8192, 16384, 32768, 65536, 131072];
-const agentsDir = () => process.env.AGENTIC_LAUNCH_AGENTS || join(homedir(), 'Library', 'LaunchAgents');
+const agentsDir = () => process.env.HEARTH_CODE_LAUNCH_AGENTS || join(homedir(), 'Library', 'LaunchAgents');
 export const plistPath = () => join(agentsDir(), `${LABEL}.plist`);
 export const logPath = () => join(HOME, 'logs', 'ollama.log');
 
 const run = (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8', timeout: 5000 });
 // What may act: everywhere but a test run, and a test run only on its own stand-in.
 export function canAct(env = process.env) {
-  if (env.NODE_ENV === 'test' || env.AGENTIC_TEST_HOME) return env.AGENTIC_OLLAMA_CONTROL === 'test' ? null : 'not in a test run';
-  return env.AGENTIC_OLLAMA_CONTROL === 'off' ? 'switched off (AGENTIC_OLLAMA_CONTROL=off)' : null;
+  if (env.NODE_ENV === 'test' || env.HEARTH_CODE_TEST_HOME) return env.HEARTH_CODE_OLLAMA_CONTROL === 'test' ? null : 'not in a test run';
+  return env.HEARTH_CODE_OLLAMA_CONTROL === 'off' ? 'switched off (HEARTH_CODE_OLLAMA_CONTROL=off)' : null;
 }
 function ollamaBin(env = process.env) {
-  if (env.AGENTIC_OLLAMA_BIN) return env.AGENTIC_OLLAMA_BIN;
+  if (env.HEARTH_CODE_OLLAMA_BIN) return env.HEARTH_CODE_OLLAMA_BIN;
   for (const p of ['/opt/homebrew/opt/ollama/bin/ollama', '/opt/homebrew/bin/ollama', '/usr/local/bin/ollama', '/Applications/Ollama.app/Contents/Resources/ollama']) if (existsSync(p)) return p;
   const w = run('/usr/bin/which', ['ollama']);
   return w.status === 0 ? w.stdout.trim() : null;
@@ -125,6 +126,7 @@ export async function startOllama(s = keptSettings()) {
   const bin = ollamaBin(); if (!bin) throw new Error('Ollama is not installed here (brew install ollama)');
   keep(s);
   mkdirSync(join(HOME, 'logs'), { recursive: true });
+  dropOldItem('ollama'); // its name until 20 Dec 2026 (com.agentic-coder.ollama): one item is left, by the new name
   if (existsSync(plistPath())) {
     writeFileSync(plistPath(), plist(s, bin));
     run('/bin/launchctl', ['bootout', `gui/${uid()}/${LABEL}`]);
@@ -159,6 +161,7 @@ export async function setLogin(on, s = keptSettings()) {
     if (!(await waitFor(true, 15))) throw new Error(`the login item did not start Ollama: ${(b.stderr || b.stdout).trim().slice(0, 200)}`);
     return { ok: true, said: 'Ollama starts at login now, with these settings' };
   }
+  dropOldItem('ollama');
   if (existsSync(plistPath())) { run('/bin/launchctl', ['bootout', `gui/${uid()}/${LABEL}`]); rmSync(plistPath(), { force: true }); await waitFor(false, 10); }
   await startOllama(s);
   return { ok: true, said: 'Ollama no longer starts at login; it runs on until this Mac restarts' };

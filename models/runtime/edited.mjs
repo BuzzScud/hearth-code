@@ -1,5 +1,5 @@
 // The edited copy of a model: ONE slot per model, next to the original in
-// ~/.agentic-coder/models, described by edited-<model>.json there. Each save
+// ~/.hearth-code/models, described by edited-<model>.json there. Each save
 // rebuilds the copy from a fresh clone of the original plus the full edit
 // list, so the manifest always says exactly what is in the file. The original
 // and `hearth setup`'s fingerprint check are never involved.

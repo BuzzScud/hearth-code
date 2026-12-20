@@ -64,7 +64,7 @@ export class StartPart {
   warmHelper() {
     const call = this.router?.helper?.('helpers', { url: this.url, model: this.modelName() });
     const ep = endpointOf(this.url);
-    if (!call?.model || !abilitiesOf(ep).warmsHelpers || endpointOf(call.url) !== ep || process.env.AGENTIC_WARM_HELPER === 'off') return;
+    if (!call?.model || !abilitiesOf(ep).warmsHelpers || endpointOf(call.url) !== ep || process.env.HEARTH_CODE_WARM_HELPER === 'off') return;
     this.loadMainFirst().then(() => preloadOllama({ url: this.url, key: ep.key, model: call.model, numCtx: OWN_HELPER_CTX, keepAlive: '30m' })).catch(() => {});
   }
 

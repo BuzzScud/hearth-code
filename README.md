@@ -1,8 +1,12 @@
 # hearth code
 
-*Formerly Bonsai Code (renamed 28 Sep 2026, when the brain became swappable).*
+*Formerly Agentic Coder (renamed 20 Dec 2026) and, before that, Bonsai Code (renamed 28 Sep 2026, when the brain
+became swappable).* You type `hearth`; `coding`, its old name, still works. The old names a Mac already has keep
+working too: an `AGENTIC_*` switch is read as its `HEARTH_CODE_*` name, `~/.agentic-coder` moves to
+`~/.hearth-code` at the first start (the old name stays as a link to it), and a project's `.agentic/` folder stays
+as it is.
 
-*Local-Agent-1.* A Claude Code–style coding agent for your terminal, running a local model on
+*hearth-code* (Local-Agent-1 until 20 Dec 2026). A Claude Code–style coding agent for your terminal, running a local model on
 this Mac. Nothing leaves the machine, unless you point it at a model on another machine of
 yours with [`/remote`](#a-model-on-another-machine).
 
@@ -22,7 +26,7 @@ It does five steps and prints a ✓ after each:
 1. **Checks your Mac**: macOS, Apple Silicon, memory, and Apple's command line tools. If the
    tools are missing, a window opens to install them. Finish it, then paste the line again.
 2. **Installs Bun** (what builds and runs the app), if you don't have it. It asks first.
-3. **Downloads hearth code** into `~/agentic-coder`.
+3. **Downloads hearth code** into `~/hearth-code`.
 4. **Builds the app** and adds the `hearth` command (in `~/.local/bin`, added to your PATH).
 5. **Gets the model.** It asks first, then builds the model server (llama.cpp, about 3
    minutes; it offers to install `cmake` with Homebrew if it's missing) and downloads about
@@ -48,8 +52,8 @@ curl -fsSL https://raw.githubusercontent.com/BuzzScud/hearth-code/main/install.s
 Later, `hearth connect` does the same step again, and `/remote` in the app changes it.
 
 You can run the installer again at any time. It updates the code and skips the parts that
-are already done. Options: `AGENTIC_DIR=~/somewhere` picks the folder, and `AGENTIC_YES=1`
-answers yes to every question (`curl … | AGENTIC_YES=1 sh`).
+are already done. Options: `HEARTH_CODE_DIR=~/somewhere` picks the folder, and `HEARTH_CODE_YES=1`
+answers yes to every question (`curl … | HEARTH_CODE_YES=1 sh`).
 
 <details>
 <summary>Install by hand instead (the same steps)</summary>
@@ -58,8 +62,8 @@ answers yes to every question (`curl … | AGENTIC_YES=1 sh`).
 xcode-select --install                     # Apple's command line tools (skip if you have them)
 brew install cmake                         # needed to build the model server
 curl -fsSL https://bun.sh/install | bash   # Bun
-git clone https://github.com/BuzzScud/hearth-code.git ~/agentic-coder
-cd ~/agentic-coder
+git clone https://github.com/BuzzScud/hearth-code.git ~/hearth-code
+cd ~/hearth-code
 bun install
 bun run install-cli                        # builds the app from GitHub's main, puts `hearth` in ~/.local/bin
 export PATH="$HOME/.local/bin:$PATH"       # add this line to ~/.zshrc too
@@ -78,16 +82,16 @@ answer takes a little longer while the model loads.
 | `command not found: coding` | Open a new Terminal window, or run `export PATH="$HOME/.local/bin:$PATH"`. |
 | `cmake is missing` | `brew install cmake` (Homebrew: [brew.sh](https://brew.sh)), then `hearth setup`. |
 | `… is damaged (SHA-256 …)` | A download broke. Delete the file it names, then run `hearth setup` again. |
-| `The first build failed` | Its log is in `~/.agentic-coder/logs/update.log`. |
+| `The first build failed` | Its log is in `~/.hearth-code/logs/update.log`. |
 | The model is slow or won't start | Close other big apps: the model needs most of a 16 GB Mac's memory. |
 </details>
 
 **Update:** just start `hearth`. The app is always GitHub's main (since 18 Oct 2026): each start
 asks GitHub for its main (with no internet, the main this Mac last saw), builds the app from a clean
-copy of it when its code changed (`~/.agentic-coder/build/main`), and the door restarts on the new
+copy of it when its code changed (`~/.hearth-code/build/main`), and the door restarts on the new
 version. A change in the folder is in the app once it is pushed to main; until then, try it with
 `bun run start`. The folder is also fast-forwarded to main for that (only on main, never over files
-you changed). `AGENTIC_NO_PULL=1 coding` skips asking GitHub. A launcher from before this needs one
+you changed). `HEARTH_CODE_NO_PULL=1 coding` skips asking GitHub. A launcher from before this needs one
 last `bun run install-cli`. `hearth status` (or `/status` in the app) shows what runs against
 GitHub's main: this app, the `hearth` command, the window, the door, this folder's own changes and
 your other Macs, and what happens next for any that is not main.
@@ -100,7 +104,7 @@ request on the repo's own host, GitHub or Gitea, with git's own sign-in (no `gh`
 **Its own window:** with Rust installed (`rustup.rs`), `hearth` builds hearth code's Mac window by
 itself, in the background (a few minutes the first time), and opens in it from the next start; it
 builds it again whenever GitHub's main changes it. Without Rust, `hearth` runs in the terminal and
-says how to get the window; `AGENTIC_WINDOW=off` keeps the terminal.
+says how to get the window; `HEARTH_CODE_WINDOW=off` keeps the terminal.
 **The workbench in the window** (26 Nov 2026): the bar at the window's left edge opens Files, Search and Source control;
 a file opens in VS Code's editor part, in tabs and side by side, with the conversation in a column beside it. ⌘P goes to a
 file, ⇧⌘P runs a command, ⌘J shows Problems and a terminal in the folder, ⌘S saves. What you type there is the file's,
@@ -111,8 +115,8 @@ a file with breakpoints (F5, F9), previews a page, and writes your commit messag
 Obsidian-style graph of every file and what it imports, and a card per folder, each fitting the window; a click on
 anything opens its note (what the file says it does, what it links to and what links back). "hearth code" at the top
 maps this app's own code instead, with its flow chart drawn by hand (`terminal/src/app/map-hub.mjs`, `map.html`).
-**Uninstall:** delete `~/.local/bin/coding`, `~/.agentic-coder` (the model files and
-settings) and `~/agentic-coder`.
+**Uninstall:** delete `~/.local/bin/coding`, `~/.hearth-code` (the model files and
+settings) and `~/hearth-code`.
 
 ## Use it
 
@@ -151,7 +155,7 @@ review model from `/subagents`; without one, the main model with a fresh context
 While its tree is open: 1–3 or ↑↓ enter answer, p pauses, esc shows the chat with one live line
 (esc or `/agents` opens the tree again), and a message you type goes with its next step. In
 Terminal or iTerm2 the window grows to 112 × 59 while it runs and goes back after
-(`AGENTIC_AGENTS_RESIZE=off` leaves it); under 38 rows the tree is drawn as lines. `/agents demo`
+(`HEARTH_CODE_AGENTS_RESIZE=off` leaves it); under 38 rows the tree is drawn as lines. `/agents demo`
 shows it on a pretend run, `/agents stop` ends a run, `/agents resume` picks up one that did not
 finish (`.agentic/agents/run.json`). `hearth -p --agents "…"` runs it with no screen. The Arena's
 **Agents check** (`/test agents`) measures it against a plain request. `/morning` gave /agents its
@@ -266,7 +270,7 @@ check in the Arena tests them with the real model.
 
 **Helpers of your own** (on the remote set) are one `.md` file each, a kind the Agent tool offers by
 name. They are read from, first one wins a name: the project's `.agentic/agents/` and `.claude/agents/`,
-yours in `~/.agentic-coder/rules/remote/agents/`, Claude Code's `~/.claude/agents/`, then your plugins.
+yours in `~/.hearth-code/rules/remote/agents/`, Claude Code's `~/.claude/agents/`, then your plugins.
 Ours is `# Title`, a sentence on what it is for, then `- Tools:` (all, look, or a list), `- Model:`,
 `- Mode:` and `- Isolation:` lines and `## Instructions`; Claude Code's front matter (`name`,
 `description`, `tools`, `model`, `permissionMode`, `isolation`) is read as it is, its tool names as ours
@@ -287,11 +291,11 @@ variable its **Key** goes in (the key itself is kept in the Keychain), its **San
 and **Local services**; or the **Address**, how it signs in (no key, a key in a header, or a sign-in in
 your browser) and, for the Claude API, whether Anthropic's connector calls it instead.
 **Test** starts the server once and lists its tools, with what each says about itself, before
-anything is saved; **Save** keeps it in `~/.agentic-coder/mcp.json`, for every folder. In the list,
+anything is saved; **Save** keeps it in `~/.hearth-code/mcp.json`, for every folder. In the list,
 enter opens a server's tools, `e` its form, space switches it on or off, `r` starts it again, `s`
 signs in to it (a browser page opens once; the token is kept in the Keychain and refreshes itself),
 `o` signs out, `d` twice removes it. `/doctor` has a row per server, and each server's own messages go to
-`~/.agentic-coder/logs/mcp-<name>.log`.
+`~/.hearth-code/logs/mcp-<name>.log`.
 
 - **A program runs behind the fence.** A server started as a program runs in the project folder
   with a clean environment (PATH, HOME and the like, plus its key), in the same sandbox as the
@@ -349,7 +353,7 @@ A plugin is one folder that brings skills, helper agents, hooks and MCP servers 
 Code's layout, so a plugin made for it works here: `.claude-plugin/plugin.json` (name, description,
 version), `skills/<name>/SKILL.md`, `agents/<name>.md`, `hooks/hooks.json` and `.mcp.json`;
 `${CLAUDE_PLUGIN_ROOT}` in a command is the plugin's folder. `/plugins add <folder or git address>`
-copies it into `~/.agentic-coder/plugins/<name>` and says what it brings; adding it is your yes to it.
+copies it into `~/.hearth-code/plugins/<name>` and says what it brings; adding it is your yes to it.
 `/plugins` lists them, `/plugins off <name>` and `on` switch all of one at once, `/plugins show` and
 `/plugins remove` (kept dated in `plugins/.removed/`). Its skills come with the rest (`/skills` lists
 them under its name), its helpers join the Agent tool, its hooks run as yours do, and its MCP servers
@@ -422,8 +426,8 @@ machine. The memory's small search models still run on this Mac.
 
 In **Bypass permissions** on the **Claude API** (`/remote` → Claude, `/mode bypass`), hearth code
 may work on itself, settings and code included (the owner's pick, 8 Oct 2026). Its own files
-(`~/.agentic-coder/…`, a project's `.agentic/…`) may change, with a copy of each as it was kept
-first under `~/.agentic-coder/memory-backups/self/<day>/`; a push runs, and a process of its own
+(`~/.hearth-code/…`, a project's `.agentic/…`) may change, with a copy of each as it was kept
+first under `~/.hearth-code/memory-backups/self/<day>/`; a push runs, and a process of its own
 may be stopped. Only `door.key` and `trust.json` (who may reach this Mac) stay locked, with the
 never-list and the destructive commands. The model gets one more tool, **App**: it runs a slash
 command as you would type it (`/mode auto`, `/hooks lean`), reads or sets a key of `settings.json`,
@@ -479,7 +483,7 @@ network dropped), the window says `Connection to <mac> lost, reconnecting…` an
 session again by itself when the link is back; ctrl+b stops the waiting. On the other side, a
 window that has said nothing for 35 seconds, or has fallen 16 MB behind, is let go: the session
 is no longer drawn at its size or counted as open there. Five wrong keys from one address refuse
-it for a minute, however they are sent. `~/.agentic-coder/logs/sessions.log` keeps what each
+it for a minute, however they are sent. `~/.hearth-code/logs/sessions.log` keeps what each
 session did. The Arena's **Door check** measures all of this on one Mac (no model, about 90
 seconds).
 
@@ -521,7 +525,7 @@ test bench goes the other way: it runs the terminal's agent with a model and gra
 the result, so a new model is tested the same way the last one was.
 
 ```
-agentic-coder/
+hearth-code/
 ├─ terminal/            part 1 · the agent terminal
 │  ├─ src/              cli, app (the screen), agent (the loop), flows, tools, ui, morning (the brief)
 │  ├─ test/             unit tests and the app driven by keys in a real terminal
@@ -544,7 +548,7 @@ agentic-coder/
 
 Only on this Mac, not in git: each model's `results/`, `models/evals/dev/experiments/julia-recall/`
 (the memory-matcher experiment and its results), `docs/private/` (the owner's memory, design cards,
-the design studio's UI pieces, morning briefs and Gemma run files; git keeps only docs/'s page groups), and `~/.agentic-coder`
+the design studio's UI pieces, morning briefs and Gemma run files; git keeps only docs/'s page groups), and `~/.hearth-code`
 (the engines, the model files, settings, logs and the test record).
 
 ## Commands
@@ -561,12 +565,12 @@ bun run battle:verify      # prove every Battle test that comes with the arena (
 bun run install-cli        # put the launcher at ~/.local/bin/coding and build the one-file app from GitHub's main
 bun run docs               # rewrite docs/README.md, the index; fails if docs/private/ is tracked or a page holds your home path (run before a commit)
 bun run test:record        # add test runs that are on this Mac but not yet in the test record
-bun run pack               # build the pack of Claude's notes (~/.agentic-coder/claude-pack) from Claude Code's memory; --from <copy> adds a copy from another Mac
+bun run pack               # build the pack of Claude's notes (~/.hearth-code/claude-pack) from Claude Code's memory; --from <copy> adds a copy from another Mac
 bun run codemap [<folder>] # write a project's code map, docs/map/ (a line per folder and main file, by the model on your /remote service)
 bun run check              # is anything here that should not be? secrets, packages, where the code connects, the installed app, the tests
 ```
 
-Every test run adds a line to the test record (`~/.agentic-coder/tests/record.jsonl`); `/tests` in Agentic
+Every test run adds a line to the test record (`~/.hearth-code/tests/record.jsonl`); `/tests` in Agentic
 Coder (or `hearth hub tests`) shows it. Tests are run from the hub's **Arena** tab (`/arena`, or `/test` with a
 test named; it is the Tests tab and the Battle tab as one), in four steps: **1 Model & settings** (who runs it, a
 model alone or any two in a battle with a blind vote, and the panel), **2 Tests** (One test or check, or a Group of
@@ -577,13 +581,13 @@ one line, keeps going if you close hearth code, and Stop is there while it runs.
 The hub's **Test builder** tab (`hearth hub builder`, or + New in the Arena) is where tests of your own are
 made: paste a list of prompts or write one, give each a level (Easy, Medium, Hard: its points and its time limit),
 confirm the checks suggested from the prompt's words, try them on a page with no model, then run them by level from
-the Arena. They are kept on the Mac only, in `~/.agentic-coder/battle/tests/`.
+the Arena. They are kept on the Mac only, in `~/.hearth-code/battle/tests/`.
 
 Every diagram, preview, report and test page lives in [`docs/`](docs/README.md), newest first.
 
 Setup on a new Mac: see [Install](#install) at the top (`install.sh` does it in one line). `hearth setup` builds
 the model server (llama.cpp on the model's engine: Prism's with our Metal patch today, see
-[`models/runtime/engine`](models/runtime/engine/README.md)) and downloads the models into `~/.agentic-coder`.
+[`models/runtime/engine`](models/runtime/engine/README.md)) and downloads the models into `~/.hearth-code`.
 Environment switches are `AGENTIC_*` (since 3 Oct 2026 the old `BONSAI_*` names are no longer read).
 
 ## Shared instructions
@@ -593,7 +597,7 @@ in a shell (no model download needed). Edit **General** behavior and **Planning*
 loaded project context, and preview the main or focused coding prompt. Save applies both sections
 to the next task in an updated app; an in-progress task keeps its current instructions.
 
-Instructions are stored locally in `~/.agentic-coder/instructions.json` (`AGENTIC_HOME` overrides
+Instructions are stored locally in `~/.hearth-code/instructions.json` (`HEARTH_CODE_HOME` overrides
 that folder). The editor detects conflicting saves, keeps up to 20 previous versions for undo,
 and can load recommended defaults into the draft. Project rules stay in `AGENTS.md`, `CLAUDE.md`,
 and the existing notes/memory sources. Tool permissions remain enforced by the app.
@@ -632,11 +636,11 @@ each saved as a real file and read again before your next message:
   would bring. As shipped, the one skill in it is an example switched off (between `<!--` and `-->`).
 
 TOOLS.md and SKILLS.md are in the repo, so they ship with the app and are public after a push
-(the app reads them from its copy of GitHub's main, `AGENTIC_BUILD`, else from the repo named by the
-launcher, `AGENTIC_REPO`, or its built-in copies). The tab saves the folder's copy, which the app
+(the app reads them from its copy of GitHub's main, `HEARTH_CODE_BUILD`, else from the repo named by the
+launcher, `HEARTH_CODE_REPO`, or its built-in copies). The tab saves the folder's copy, which the app
 uses once it is pushed to main; until then the tab says so.
 A save never overwrites a change made elsewhere since the tab read the file, and Undo puts back
-the text before each save (20 a file, kept in `~/.agentic-coder/prompt-files/`). ▶ Run a test →
+the text before each save (20 a file, kept in `~/.hearth-code/prompt-files/`). ▶ Run a test →
 **Skills check** measures a skill on the real model: the example on three test-writing tasks,
 without and with it.
 
@@ -658,7 +662,7 @@ a model on another machine (/remote), which can take more than the 9–12B model
 
 Tab 09's **The model gets** menu picks the set, saved in settings.json as `"instructions"`: Auto
 (the default: remote for a model on /remote, local here), Local or Remote. The app reads it before
-each message and says when the set changes; `AGENTIC_INSTRUCTIONS` wins over it. A file missing from
+each message and says when the set changes; `HEARTH_CODE_INSTRUCTIONS` wins over it. A file missing from
 `remote/` falls back to the local one (TOOLS, SKILLS), the built-in copy (HARNESS) or is left out
 (a guide). Tabs 07–08 get a **Local | Remote** switch, and **09 Remote: HARNESS & guides** edits
 the rest, saved and undone like the other files. ▶ Run a test → **Instructions: local vs remote**
@@ -668,7 +672,7 @@ with its skills off); **Hard practice tasks** plays the hard ones alone (`bench/
 
 Since 30 Sep 2026 the built-in prompt has a **Work habits** block (how Opus and Fable work: act
 once you know enough, pick one way, report failures plainly, Read and Search over cat and grep…),
-names each notes file's kind and says which notes win. `AGENTIC_PROMPT=old` gives the prompt from
+names each notes file's kind and says which notes win. `HEARTH_CODE_PROMPT=old` gives the prompt from
 before, and the Arena's **Prompt old vs new** check (`/test prompt`) runs the Practice 28 with both.
 
 This repo's own `AGENTS.md` is kept short for the same reason (30 Sep 2026): the rules stay there,
@@ -681,11 +685,11 @@ small task with each.
 Also since 30 Sep 2026, **High thinks where it pays**, the local way of Fable's adaptive thinking.
 The first round of tests and drafts (the work before the tries) is written without thinking; a
 try after a miss thinks, with the miss in front of it; the tries that fix or change the code think
-from the first. Past half a request's time for thinking (15 minutes, `AGENTIC_THINK_BUDGET` in
+from the first. Past half a request's time for thinking (15 minutes, `HEARTH_CODE_THINK_BUDGET` in
 seconds, 0 for never) it thinks only briefly, so it finishes: the chat keeps its thinking switch
 but is capped at 64 tokens a reply (Gemma's switch sits at the top of its prompt, so turning it
 off would read the whole conversation again), and the focused paths stop thinking. Low is
-unchanged. `AGENTIC_THINK=old` gives the way before, and the Arena's **Thinking old vs new** check
+unchanged. `HEARTH_CODE_THINK=old` gives the way before, and the Arena's **Thinking old vs new** check
 (`/test thinking`) runs the Practice 28 at High both ways. Two tries at once, one on each of the
 server's two slots, was measured and left out: ×1.02 on Qwen and ×1.07 on Gemma with the speed
 helper on (**Two at once**, `/test twoatonce`).

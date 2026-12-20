@@ -10,9 +10,9 @@ import { join, dirname } from 'node:path';
 import { needs } from './needs.mjs';
 import { findChrome } from '../src/flows/layoutcheck.mjs';
 
-// A throwaway home before the models part is imported (it reads AGENTIC_HOME once).
-const base = mkdtempSync(join(tmpdir(), 'agentic-tests-grid-'));
-process.env.AGENTIC_HOME = join(base, 'home');
+// A throwaway home before the models part is imported (it reads HEARTH_CODE_HOME once).
+const base = mkdtempSync(join(tmpdir(), 'hearth-code-tests-grid-'));
+process.env.HEARTH_CODE_HOME = join(base, 'home');
 const { MODELS, recordTest, recordData, writeSnapshot, modelPath } = await import('../../models/index.mjs');
 
 const src = readFileSync(join(import.meta.dir, '..', 'src', 'app', 'tests.html'), 'utf8');
@@ -47,7 +47,7 @@ test('the page keeps one ▶ for the cell picked, in the hub only, and a never-r
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: every test is a row with its name in full, in two halves of the same height; each model is a column; a never-run cell says so; the cell picked is said under the grid', () => {
   const { out, board, ids, models } = page();
   expect(models.map((m) => m.id).sort()).toEqual([...ids].sort());
-  const prof = mkdtempSync(join(tmpdir(), 'agentic-tests-grid-chrome-'));
+  const prof = mkdtempSync(join(tmpdir(), 'hearth-code-tests-grid-chrome-'));
   const r = spawnSync(findChrome(), ['--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', `--user-data-dir=${prof}`, '--window-size=1803,890', '--virtual-time-budget=3000', '--dump-dom', `file://${out}`], { encoding: 'utf8', timeout: 60_000 });
   const dom = r.stdout;
   const grid = dom.slice(dom.indexOf('<div class="board turn">'), dom.indexOf('<section id="trend">'));

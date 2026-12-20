@@ -7,7 +7,7 @@
 // items (homeNav), enter does what the picked one says (its words are on the page's last row), esc or a
 // typed letter goes back to the prompt, and a click on an item does it too (homeItems has where each one
 // is). The page before it, the Launcher (start.jsx: the bot, the name in block letters), is still there:
-// /home switches between the two (settings.json "homeLook"; AGENTIC_HOME_LOOK for one window), live while
+// /home switches between the two (settings.json "homeLook"; HEARTH_CODE_HOME_LOOK for one window), live while
 // the page is up, which is until your first message. The page is as tall as its room (start.room), no
 // wider than the window, and its items stay in place whatever the model is doing (off, loading, ready).
 import React from 'react';

@@ -6,8 +6,8 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-cases-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-cases-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { prepare } = await import('../src/agent/tools.mjs');
@@ -19,7 +19,7 @@ const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
 const remote = { ...MODELS[DEFAULT_MODEL], remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' } };
 let dir;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'agentic-cases-'));
+  dir = mkdtempSync(join(tmpdir(), 'hearth-code-cases-'));
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'mini', type: 'module', scripts: { test: 'node --test' } }));
   writeFileSync(join(dir, 'lib.mjs'), 'export const f = (x) => x;\n');
 });
@@ -115,7 +115,7 @@ test('no case check on this Mac, or in a project with no tests', async () => {
     await a.send('add g');
     expect(results(a).some((t) => t.includes(CASES_ASK))).toBe(false);
   } finally { await fake.close(); }
-  const bare = mkdtempSync(join(tmpdir(), 'agentic-cases-bare-'));
+  const bare = mkdtempSync(join(tmpdir(), 'hearth-code-cases-bare-'));
   const fake2 = await startFakeServer([{ tool: { name: 'Write', args: { path: 'more.mjs', content: 'export const g = 1;\n' } } }, { text: 'Done.' }]);
   try {
     const b = agentOn(fake2.url, { cwd: bare, system: systemPrompt({ cwd: bare, git: 'none' }) });
@@ -318,7 +318,7 @@ test('case review: all read right, or no answer, and the answer stands; off with
   ]) {
     const fake = await startFakeServer(script(review));
     // a folder of its own each time: the file it writes must be new
-    const cwd = mkdtempSync(join(tmpdir(), 'agentic-cases-r-'));
+    const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-cases-r-'));
     writeFileSync(join(cwd, 'package.json'), JSON.stringify({ name: 'mini', type: 'module', scripts: { test: 'node --test' } }));
     try {
       const a = agentOn(fake.url, { hooks, cwd, system: systemPrompt({ cwd, git: 'none' }) });

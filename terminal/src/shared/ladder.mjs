@@ -3,7 +3,7 @@
 //   MAP.md        level 0: one line per part ("- desks/ — the trading desks … → desks.md")
 //   <part>.md     level 1: one line per folder, file or note in that part, each file under 2,000 tokens
 //   then the file or note itself (level 2), and for a long note its history (level 3)
-// docs/map/ in a project (made by `bun run codemap`, tools/codemap.mjs) and ~/.agentic-coder/claude-pack
+// docs/map/ in a project (made by `bun run codemap`, tools/codemap.mjs) and ~/.hearth-code/claude-pack
 // (made by `bun run pack`, claude-pack.mjs) are both ladders. How much of a MAP.md a model gets is
 // decided by its context (mapRoom): every model reads the same structure, a bigger one more of it.
 import { existsSync, readFileSync } from 'node:fs';

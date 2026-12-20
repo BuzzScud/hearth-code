@@ -1,8 +1,8 @@
 // Where your MCP servers are kept (3 Oct 2026), and what you said about them.
-//   ~/.agentic-coder/mcp.json            your servers, for every folder (the /mcp form saves it)
+//   ~/.hearth-code/mcp.json            your servers, for every folder (the /mcp form saves it)
 //   <project>/.agentic/mcp.json          a project's own servers: never started before you said
 //                                        yes to them, and asked about again when the file changes
-//   ~/.agentic-coder/mcp-state.json      your answers and marks, in the app's own folder so a
+//   ~/.hearth-code/mcp-state.json      your answers and marks, in the app's own folder so a
 //                                        project cannot arrive with them: a project's yes (with
 //                                        the file's fingerprint), your marks on its tools, the
 //                                        fingerprint each "always allow" was given for, and
@@ -17,6 +17,7 @@
 //   "github":   { "url": "https://…/mcp", "auth": "key" }           auth: none · key · oauth
 //   "files":    { "command": "npx", "args": ["-y", "some-server", "."], "env": { "MODE": "ro" } }
 // ("read": ["~/code/my-server"] lets a sandboxed program read a folder outside the project: its own.)
+import { stateHome } from '../old-names.mjs';
 import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -27,7 +28,7 @@ import { SERVER_NAME } from '../agent/mcp.mjs';
 import { activePlugins } from '../agent/plugins.mjs';
 
 // Read when used, not at import, so tests can point it at their own home.
-const home = () => process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder');
+const home = () => process.env.HEARTH_CODE_HOME ?? stateHome();
 export const mcpFile = () => join(home(), 'mcp.json');
 const mcpStateFile = () => join(home(), 'mcp-state.json');
 export const projectMcpFile = (cwd) => join(cwd, '.agentic', 'mcp.json');
@@ -175,7 +176,7 @@ export const rememberEra = (server, era, discover = null) => { changeState((s) =
 
 // ---- the key ------------------------------------------------------------------------------------
 
-export const serverKey = (server) => process.env.AGENTIC_MCP_KEY || readKey(server.keyId);
+export const serverKey = (server) => process.env.HEARTH_CODE_MCP_KEY || readKey(server.keyId);
 export function saveServerKey(server, key) { saveKey(key, server.keyId, `hearth code MCP · ${server.name}`); return keyEnd(key); }
 export const removeServerKey = (server) => removeKey(server.keyId);
 

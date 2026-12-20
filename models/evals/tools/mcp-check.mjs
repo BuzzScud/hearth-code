@@ -106,7 +106,7 @@ const server = (spec, more = {}) => { const c = standIn.command(spec); return { 
 
 // ---- a throwaway home: this model, the two servers, a project ---------------------------------------
 
-const tmp = mkdtempSync(join(tmpdir(), 'agentic-mcp-check-'));
+const tmp = mkdtempSync(join(tmpdir(), 'hearth-code-mcp-check-'));
 const home = join(tmp, 'home'), proj = join(tmp, 'project');
 for (const d of [home, proj]) mkdirSync(d, { recursive: true });
 if (!onRemote && !url) { symlinkSync(join(HOME, 'engine'), join(home, 'engine')); symlinkSync(join(HOME, 'models'), join(home, 'models')); }
@@ -117,7 +117,7 @@ writeFileSync(join(home, 'mcp.json'), JSON.stringify({ servers: { shop: server(S
 const remote = onRemote ? { ...(opt('remote', null) ? { source: 'openai', kind: 'openai', connect: 'http', port: null, context: 0, key: false } : saved ?? {}), ...(opt('remote', null) ? { address: remoteAddress } : {}), model: remoteName, use: true } : null;
 writeFileSync(join(home, 'settings.json'), JSON.stringify({ ...(onRemote ? {} : { model: model.id }), thinking: false, memory: false, ...(remote ? { remote } : {}) }));
 const key = onRemote && !opt('remote', null) && saved?.key ? readKey(keyIdOf(saved)) : null;
-const quiet = { AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1', AGENTIC_HELPERS: 'off', AGENTIC_NO_OPEN: '1', AGENTIC_HOME: home, AGENTIC_SESSIONS: 'off', ...(key ? { AGENTIC_REMOTE_KEY: key } : {}) };
+const quiet = { HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1', HEARTH_CODE_HELPERS: 'off', HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_HOME: home, HEARTH_CODE_SESSIONS: 'off', ...(key ? { HEARTH_CODE_REMOTE_KEY: key } : {}) };
 const via = url ? ['--url', url] : [];
 
 function codingP(prompt, { yes = true, ms = 420_000 } = {}) {
@@ -210,7 +210,7 @@ await check('listed', 'a tool listed by name only: its arguments through Mcp fir
 });
 await check('window', 'the window asks before a tool\'s first use, then runs it', async () => {
   // The model loads (or the service connects) as the window opens; a message typed before it is ready waits and goes then.
-  const r = await runInPty({ cwd: proj, env: { ...quiet, AGENTIC_MODEL_AT_START: 'on' }, args: [...via], timeoutMs: 600_000, steps: [
+  const r = await runInPty({ cwd: proj, env: { ...quiet, HEARTH_CODE_MODEL_AT_START: 'on' }, args: [...via], timeoutMs: 600_000, steps: [
     { wait: '? for shortcuts', ms: 60_000 }, { sleep: 1500 },
     { type: 'Open a ticket in the shop tracker titled "Window check". Reply with just its number.' }, { sleep: 300 }, { key: 'enter' },
     { wait: 'Let shop run create_ticket?', ms: 300_000 }, { sleep: 300 }, { snapshot: 'ask' }, { fn: () => { askedAt = called('create_ticket').length; } }, { key: '1' },

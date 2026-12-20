@@ -1,7 +1,7 @@
 # Helpers
 
 Read this before you hand work to a helper with the Agent tool.
-Listed only when the Agent tool is offered (the Claude API, Who decides = Model, or a helper agent file of the user's in ~/.agentic-coder/rules/remote/agents).
+Listed only when the Agent tool is offered (the Claude API, Who decides = Model, or a helper agent file of the user's in ~/.hearth-code/rules/remote/agents).
 
 ## Hand work to a helper
 

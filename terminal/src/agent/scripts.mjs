@@ -18,8 +18,8 @@ const SCRIPT_LINES = 40;
 const KEEP_DAYS = 7;
 const RUN = `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-${process.pid}`;
 
-// This window's folder of scripts (AGENTIC_SCRIPTS_DIR names another, for the tests).
-export const scriptsDir = () => process.env.AGENTIC_SCRIPTS_DIR || join(HOME, 'scripts', RUN);
+// This window's folder of scripts (HEARTH_CODE_SCRIPTS_DIR names another, for the tests).
+export const scriptsDir = () => process.env.HEARTH_CODE_SCRIPTS_DIR || join(HOME, 'scripts', RUN);
 const within = (base, p) => { const r = relative(base, p); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
 
 // A project with a SCRIPTS folder of its own keeps it: the name then means that folder.
@@ -144,7 +144,7 @@ export function saveOutput(text, cwd) {
 }
 
 // ~ written inside a Python or Node string is not the home folder: only the shell expands it
-// (4 Oct 2026: open('~/Desktop/…') failed, and the model guessed /Users/agentic-coder). The hint, or ''.
+// (4 Oct 2026: open('~/Desktop/…') failed, and the model guessed /Users/hearth-code). The hint, or ''.
 export function tildeHint(output) {
   if (!/No such file or directory: '~\/|ENOENT[^\n]*'~\//.test(String(output ?? ''))) return '';
   return "(~ is not the home folder inside a Python or Node string: only the shell expands it. Use os.path.expanduser('~/…') in Python, path.join(os.homedir(), '…') in Node, or \"$HOME/…\" in the shell.)";

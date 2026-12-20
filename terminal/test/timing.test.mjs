@@ -5,8 +5,8 @@ import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-timing-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-timing-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { replyTiming, toolTiming, timeOf, timeLine, slowReads, timelineFrom, compactTok, reusedWords, keptOf } = await import('../src/agent/timing.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { runHeadless } = await import('../src/headless.mjs');
@@ -18,7 +18,7 @@ const { startFakeAnthropic } = await import('./fake-anthropic.mjs');
 const local = MODELS[DEFAULT_MODEL];
 let dir;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'agentic-timing-'));
+  dir = mkdtempSync(join(tmpdir(), 'hearth-code-timing-'));
   writeFileSync(join(dir, 'notes.txt'), 'Hello wrold\n');
 });
 const onService = async (opts = {}) => {

@@ -14,6 +14,7 @@
 //   3 a step cut at hearth's thinking cap costs at most 100 s at the writing speed the record shows
 //   4 after (only with 20 steps or more of your use since): fewer steps read again whole than before, as a share
 // Usage: bun models/evals/tools/hearth-room-check.mjs [--log <requests.jsonl>] [--pid <n>] [--since <ISO time>] [--look]
+import { stateHome } from '../../registry.mjs';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -103,10 +104,10 @@ if (import.meta.main) {
   const DIR = join(root, 'models', 'evals', 'results');
   rebuildIfAsked(o, (dir, rows, summary) => writeResultsPage(roomPage, dir, rows, summary, previousRun(dir, summary, 'hearth-room-')));
   const { recordTest, codeLabel } = await import('../../index.mjs');
-  const home = process.env.AGENTIC_HOME || join(homedir(), '.agentic-coder');
+  const home = process.env.HEARTH_CODE_HOME || stateHome();
   const log = o.opt('log', join(home, 'activity', 'requests.jsonl'));
   if (!existsSync(log)) { console.log(`no request record at ${log}: use the app on hearth first`); process.exit(2); }
-  const appFile = join(home, 'app', 'agentic-coder');
+  const appFile = join(home, 'app', 'hearth-code');
   const since = new Date(o.opt('since', existsSync(appFile) ? statSync(appFile).mtime.toISOString() : new Date().toISOString()));
   const look = o.has('look');
   const all = readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);

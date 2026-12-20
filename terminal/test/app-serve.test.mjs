@@ -18,10 +18,10 @@ const DGB = `${(D.bytes / 1e9).toFixed(1)} GB`;
 const CLI = join(import.meta.dir, '..', 'src', 'cli.jsx');
 const T = 90_000;
 const freePort = () => new Promise((ok) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
-const quiet = { AGENTIC_NO_UPDATE: '1', AGENTIC_MEMORY_SAVE: 'off', AGENTIC_NO_MEMORY: '1', AGENTIC_HELPERS: 'off', AGENTIC_NO_OPEN: '1' };
+const quiet = { HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1', HEARTH_CODE_HELPERS: 'off', HEARTH_CODE_NO_OPEN: '1' };
 
 function homes() {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-serve-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-serve-'));
   const serveHome = join(base, 'serve-home'), clientHome = join(base, 'client-home'), proj = join(base, 'project');
   for (const d of [join(serveHome, 'engine', ENGINE.tag), join(serveHome, 'models'), clientHome, proj]) mkdirSync(d, { recursive: true });
   symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(serveHome, 'engine', ENGINE.tag, 'llama-server'));
@@ -49,7 +49,7 @@ async function startServe(args, { cwd, env }) {
 test('hearth serve: a new key readable by you only, the form’s values printed, only /health without the key, a remote answer through it, ctrl+c stops it', async () => {
   const { serveHome, clientHome, proj } = homes();
   const port = await freePort();
-  const s = await startServe(['--local', '--port', String(port), '--ctx', '8k'], { cwd: proj, env: { AGENTIC_HOME: serveHome } });
+  const s = await startServe(['--local', '--port', String(port), '--ctx', '8k'], { cwd: proj, env: { HEARTH_CODE_HOME: serveHome } });
   const text = s.out();
   expect(text).toContain('ctrl+c stops it');
   const key = readFileSync(join(serveHome, 'serve.key'), 'utf8').trim();
@@ -66,11 +66,11 @@ test('hearth serve: a new key readable by you only, the form’s values printed,
   expect((await fetch(`${url}/props`, { headers: { authorization: `Bearer ${key}` } })).status).toBe(200);
   // hearth code with /remote on answers through it
   writeFileSync(join(clientHome, 'settings.json'), JSON.stringify({ remote: { use: true, address: '127.0.0.1', port, connect: 'http', kind: 'llama', model: '', context: 0, key: true, keyEnd: key.slice(-4) } }));
-  const r = await run(['-p', 'hello', '--no-flows'], { cwd: proj, env: { AGENTIC_HOME: clientHome, AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_REMOTE_KEY: key } });
+  const r = await run(['-p', 'hello', '--no-flows'], { cwd: proj, env: { HEARTH_CODE_HOME: clientHome, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: key } });
   expect(r.out.trim()).toBe('Hello from the stand-in model.');
   expect(r.err).toContain(`· On the remote model: ${D.name} · 127.0.0.1:${port}`); // hearth serve serves the default model
   // started again, it keeps its key; a port in use is refused
-  const busy = await run(['serve', '--local', '--port', String(port)], { cwd: proj, env: { AGENTIC_HOME: serveHome } });
+  const busy = await run(['serve', '--local', '--port', String(port)], { cwd: proj, env: { HEARTH_CODE_HOME: serveHome } });
   expect(busy.code).toBe(1);
   expect(busy.err).toContain(`hearth serve: port ${port} is in use; pick another with --port`);
   await s.stop();
@@ -83,7 +83,7 @@ test('hearth serve on every network only when asked: it listens on every address
   const { serveHome, proj } = homes();
   const port = await freePort();
   const args = join(serveHome, 'args.jsonl');
-  const first = await startServe(['--port', String(port), '--ctx', '8k'], { cwd: proj, env: { AGENTIC_HOME: serveHome, FAKE_LLAMA_ARGS: args, AGENTIC_SERVE_HOST: '0.0.0.0' } });
+  const first = await startServe(['--port', String(port), '--ctx', '8k'], { cwd: proj, env: { HEARTH_CODE_HOME: serveHome, FAKE_LLAMA_ARGS: args, HEARTH_CODE_SERVE_HOST: '0.0.0.0' } });
   const k1 = readFileSync(join(serveHome, 'serve.key'), 'utf8').trim();
   expect(first.out()).toContain('Reach by  Home network (http)');
   expect(first.out()).toContain('macOS may ask whether llama-server may accept incoming connections');
@@ -93,17 +93,17 @@ test('hearth serve on every network only when asked: it listens on every address
   const started = JSON.parse(readFileSync(args, 'utf8').trim().split('\n')[0]);
   expect(started[started.indexOf('--host') + 1]).toBe('0.0.0.0');
   expect(started[started.indexOf('--api-key-file') + 1]).toBe(join(serveHome, 'serve.key'));
-  const again = await startServe(['--port', String(port), '--new-key', '--local'], { cwd: proj, env: { AGENTIC_HOME: serveHome } });
+  const again = await startServe(['--port', String(port), '--new-key', '--local'], { cwd: proj, env: { HEARTH_CODE_HOME: serveHome } });
   const k2 = readFileSync(join(serveHome, 'serve.key'), 'utf8').trim();
   await again.stop();
   expect(k2).not.toBe(k1);
   expect(again.out()).toContain(`API key   ${k2}`); // a new key is shown once
   // started again with the same key: it is not printed
-  const third = await startServe(['--port', String(port), '--local'], { cwd: proj, env: { AGENTIC_HOME: serveHome } });
+  const third = await startServe(['--port', String(port), '--local'], { cwd: proj, env: { HEARTH_CODE_HOME: serveHome } });
   await third.stop();
   expect(third.out()).not.toContain(k2);
   expect(third.out()).toContain('API key   the first line of');
-  const bad = await run(['serve', '--wat'], { cwd: proj, env: { AGENTIC_HOME: serveHome } });
+  const bad = await run(['serve', '--wat'], { cwd: proj, env: { HEARTH_CODE_HOME: serveHome } });
   expect(bad.code).toBe(2);
   expect(bad.out).toContain('--local           this machine only: reach it with an SSH tunnel');
 }, T);
@@ -112,7 +112,7 @@ test('hearth serve at an address of this Mac: the model listens on this Mac only
   const { serveHome, proj } = homes();
   const port = await freePort();
   const args = join(serveHome, 'args.jsonl');
-  const s = await startServe(['--port', String(port), '--ctx', '8k'], { cwd: proj, env: { AGENTIC_HOME: serveHome, FAKE_LLAMA_ARGS: args, AGENTIC_SERVE_HOST: '::1' } });
+  const s = await startServe(['--port', String(port), '--ctx', '8k'], { cwd: proj, env: { HEARTH_CODE_HOME: serveHome, FAKE_LLAMA_ARGS: args, HEARTH_CODE_SERVE_HOST: '::1' } });
   try {
     const started = JSON.parse(readFileSync(args, 'utf8').trim().split('\n')[0]);
     expect(started[started.indexOf('--host') + 1]).toBe('127.0.0.1');

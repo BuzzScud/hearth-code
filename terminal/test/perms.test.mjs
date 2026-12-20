@@ -4,14 +4,14 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const base = mkdtempSync(join(tmpdir(), 'agentic-perms-'));
-const before = process.env.AGENTIC_HOME;
-process.env.AGENTIC_HOME = join(base, 'home');
+const base = mkdtempSync(join(tmpdir(), 'hearth-code-perms-'));
+const before = process.env.HEARTH_CODE_HOME;
+process.env.HEARTH_CODE_HOME = join(base, 'home');
 const { saveTrust, trustedFolders } = await import('../src/app/trust.mjs');
 const store = await import('../src/app/perm-store.mjs');
 const perms = await import('../src/app/perms.mjs');
 const { loadSettings } = await import('../src/app/store.mjs');
-afterAll(() => { if (before === undefined) delete process.env.AGENTIC_HOME; else process.env.AGENTIC_HOME = before; rmSync(base, { recursive: true, force: true }); });
+afterAll(() => { if (before === undefined) delete process.env.HEARTH_CODE_HOME; else process.env.HEARTH_CODE_HOME = before; rmSync(base, { recursive: true, force: true }); });
 
 const home = join(base, 'home');
 const proj = join(base, 'proj');
@@ -130,7 +130,7 @@ test('the panels number the lists, say where each rule applies, and the picker r
   const folders = perms.section('folders', proj);
   expect(folders.title).toBe('Trusted folders · 2');
   expect(folders.rows.some((r) => r[1]?.includes('← you are in it'))).toBe(true);
-  expect(perms.summary(proj, { session: new Set(['a b']) })).toEqual({ mode: 'manual · not saved', allow: '2 saved · 1 this session', never: '12 fixed · 1 yours', protect: '12 built in · 1 yours', folders: '2 trusted', tests: 'inside the protected space' });
+  expect(perms.summary(proj, { session: new Set(['a b']) })).toEqual({ mode: 'manual · not saved', allow: '2 saved · 1 this session', never: '12 fixed · 1 yours', protect: '13 built in · 1 yours', folders: '2 trusted', tests: 'inside the protected space' });
   expect(perms.settingsValue(proj)).toBe('4 saved · manual');
   expect(perms.settingsValue(other)).toBe('1 saved · manual');
 });

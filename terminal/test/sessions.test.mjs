@@ -16,9 +16,9 @@ import { openTerm } from './term.mjs';
 import { checkScreen } from './screen-checks.mjs';
 import { needs } from './needs.mjs';
 
-// A throwaway home before the models part is imported (it reads AGENTIC_HOME once).
-const unitHome = mkdtempSync(join(tmpdir(), 'agentic-sessions-'));
-process.env.AGENTIC_HOME = join(unitHome, 'home');
+// A throwaway home before the models part is imported (it reads HEARTH_CODE_HOME once).
+const unitHome = mkdtempSync(join(tmpdir(), 'hearth-code-sessions-'));
+process.env.HEARTH_CODE_HOME = join(unitHome, 'home');
 const S = await import('../src/app/sessions.mjs');
 const D = await import('../src/app/door.mjs');
 const { HOME, ENGINE, MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
@@ -30,10 +30,10 @@ test('the tests run in a throwaway home', () => {
   expect(S.BG_DIR().startsWith(unitHome)).toBe(true);
 });
 
-// A session's keeper runs the launcher in AGENTIC_LAUNCHER: run from inside the app, the tests had the real one, and
+// A session's keeper runs the launcher in HEARTH_CODE_LAUNCHER: run from inside the app, the tests had the real one, and
 // a session started here rebuilt the real app with NODE_ENV=test in it (18 Oct 2026, test-env.mjs).
 test('a session the tests start never runs the coding the tests were started from', () => {
-  for (const k of ['AGENTIC_LAUNCHER', 'AGENTIC_REPO', 'AGENTIC_RESTART_FILE']) expect([k, process.env[k]]).toEqual([k, undefined]);
+  for (const k of ['HEARTH_CODE_LAUNCHER', 'HEARTH_CODE_REPO', 'HEARTH_CODE_RESTART_FILE']) expect([k, process.env[k]]).toEqual([k, undefined]);
 });
 
 test('frames come out whole however the bytes are cut, and a giant one is refused', () => {
@@ -120,11 +120,11 @@ test("the door's list says which commit of main its app was built from; an app f
     expect((await askDoor(door.address().port, { key: 'acd-k', op: 'list' })).body.app).toEqual({ commit });
   } finally { door.close(); }
   const dir = mkdtempSync(join(tmpdir(), 'door-version-'));
-  expect(D.appVersion(join(dir, 'agentic-coder.commit'))).toBeNull(); // from before: no stamp
-  writeFileSync(join(dir, 'agentic-coder.commit'), `${commit}\n`);
-  expect(D.appVersion(join(dir, 'agentic-coder.commit'))).toEqual({ commit });
-  writeFileSync(join(dir, 'agentic-coder.commit'), 'not a commit');
-  expect(D.appVersion(join(dir, 'agentic-coder.commit'))).toBeNull();
+  expect(D.appVersion(join(dir, 'hearth-code.commit'))).toBeNull(); // from before: no stamp
+  writeFileSync(join(dir, 'hearth-code.commit'), `${commit}\n`);
+  expect(D.appVersion(join(dir, 'hearth-code.commit'))).toEqual({ commit });
+  writeFileSync(join(dir, 'hearth-code.commit'), 'not a commit');
+  expect(D.appVersion(join(dir, 'hearth-code.commit'))).toBeNull();
 });
 
 test('why the door could not be reached, in plain words', () => {
@@ -178,8 +178,8 @@ test('before its key is taken a socket may send 4 KB at most, and only a few suc
 
 test('hearth door shows its key only when asked (hearth door key) or when it is made, never with the door\'s state', async () => {
   const home = mkdtempSync(join(tmpdir(), 'door-key-'));
-  const was = process.env.AGENTIC_HOME;
-  process.env.AGENTIC_HOME = home;
+  const was = process.env.HEARTH_CODE_HOME;
+  process.env.HEARTH_CODE_HOME = home;
   const said = [];
   const say = (t) => said.push(t);
   // a door that runs: a process whose command says `door run` (door.mjs doorRunning)
@@ -202,7 +202,7 @@ test('hearth door shows its key only when asked (hearth door key) or when it is 
     expect(said).toEqual([`This Mac's door key (keep it to yourself):  ${key}`]);
   } finally {
     fake.kill();
-    if (was == null) delete process.env.AGENTIC_HOME; else process.env.AGENTIC_HOME = was;
+    if (was == null) delete process.env.HEARTH_CODE_HOME; else process.env.HEARTH_CODE_HOME = was;
   }
 });
 
@@ -219,10 +219,10 @@ afterEach(() => {
 });
 function sessionsEnv() {
   const { cwd, env, base } = setup();
-  homes.push(env.AGENTIC_HOME);
+  homes.push(env.HEARTH_CODE_HOME);
   // What runInPty gives the app it starts, for one started here (hearth --bg) too.
-  const quiet = { AGENTIC_NO_OPEN: '1', AGENTIC_FETCH_EVERY: '0', AGENTIC_CLAUDE_NOTES: 'off', AGENTIC_TIPS: 'off', AGENTIC_MEMORY_LINE: 'off', AGENTIC_HOME_LOOK: 'launcher', AGENTIC_BOT: 'off', AGENTIC_STEPS: 'open', TERM: 'xterm-256color' };
-  return { cwd, base, env: { ...env, ...quiet, AGENTIC_SESSIONS: 'on', AGENTIC_MEMORY_SAVE: 'off' } };
+  const quiet = { HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_FETCH_EVERY: '0', HEARTH_CODE_CLAUDE_NOTES: 'off', HEARTH_CODE_TIPS: 'off', HEARTH_CODE_MEMORY_LINE: 'off', HEARTH_CODE_HOME_LOOK: 'launcher', HEARTH_CODE_BOT: 'off', HEARTH_CODE_STEPS: 'open', TERM: 'xterm-256color' };
+  return { cwd, base, env: { ...env, ...quiet, HEARTH_CODE_SESSIONS: 'on', HEARTH_CODE_MEMORY_SAVE: 'off' } };
 }
 const coding = (args, { cwd, env }) => spawnSync('bun', [cli, ...args], { cwd, env: { ...process.env, ...env }, encoding: 'utf8', timeout: 20_000 });
 // The same without stopping this process: the door the test runs must answer meanwhile.
@@ -237,7 +237,7 @@ function codingAsync(args, { cwd, env }) {
     p.on('close', (status) => { clearTimeout(t); resolve({ status, stdout, stderr }); });
   });
 }
-const records = (env) => { try { return readdirSync(join(env.AGENTIC_HOME, 'background')).filter((f) => f.endsWith('.json')); } catch { return []; } };
+const records = (env) => { try { return readdirSync(join(env.HEARTH_CODE_HOME, 'background')).filter((f) => f.endsWith('.json')); } catch { return []; } };
 async function until(fn, ms = 15_000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) { if (fn()) return true; await new Promise((r) => setTimeout(r, 100)); }
@@ -265,7 +265,7 @@ test.skipIf(!S.canHost())('ctrl+b leaves the app running; hearth sessions lists 
     expect(listed.stdout).toContain('demo-project-2 · ');
     expect(listed.stdout).toContain('in the background');
     // A name that is no session here is taken for another Mac's.
-    const other = await codingAsync(['attach', 'demo-project-9'], { cwd, env: { ...env, AGENTIC_REMOTE_KEY: 'acd-x', AGENTIC_REMOTE_KEYSTORE: 'file' } });
+    const other = await codingAsync(['attach', 'demo-project-9'], { cwd, env: { ...env, HEARTH_CODE_REMOTE_KEY: 'acd-x', HEARTH_CODE_REMOTE_KEYSTORE: 'file' } });
     expect(other.status).toBe(1);
     expect(other.stderr).toContain('demo-project-9');
     // In case it was a slip of the name: what does run on this Mac is said too.
@@ -328,7 +328,7 @@ test.skipIf(!S.canHost())('closing the window a session started in ends it, as c
     await runInPty({ cwd, env, args: ['--url', fake.url], steps: [
       { wait: '? for shortcuts', ms: 30_000 },
       { fn: () => {
-        host = JSON.parse(readFileSync(join(env.AGENTIC_HOME, 'background', 'demo-project-1.json'), 'utf8')).pid;
+        host = JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'background', 'demo-project-1.json'), 'utf8')).pid;
         // The window's own program: the one started with these words that the host did not start
         // (from the code or the built app; the shell lines around it quote them, so they do not match).
         const app = spawnSync('pgrep', ['-P', String(host)], { encoding: 'utf8' }).stdout.trim().split('\n');
@@ -349,15 +349,15 @@ test.skipIf(!S.canHost())('through the door: another window lists and opens a se
   const { cwd, env } = sessionsEnv();
   const fake = await startFakeServer([]);
   // The door runs in this test, over the sessions of the app's home.
-  const before = process.env.AGENTIC_HOME;
-  process.env.AGENTIC_HOME = env.AGENTIC_HOME;
+  const before = process.env.HEARTH_CODE_HOME;
+  process.env.HEARTH_CODE_HOME = env.HEARTH_CODE_HOME;
   // This Mac is "server-1" to the other one, which the door knows as "mac-mini"; a window it
   // would open here is noted, not opened.
   const windows = [];
   const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-test-key', mac: 'server-1', peerName: () => 'mac-mini', show: (name, size) => windows.push({ name, ...size }) });
   const port = String(door.address().port);
-  // AGENTIC_REMOTE_KEY stands in for the key the Keychain would keep.
-  const viaDoor = { ...env, AGENTIC_REMOTE_KEY: 'acd-test-key', AGENTIC_REMOTE_KEYSTORE: 'file' };
+  // HEARTH_CODE_REMOTE_KEY stands in for the key the Keychain would keep.
+  const viaDoor = { ...env, HEARTH_CODE_REMOTE_KEY: 'acd-test-key', HEARTH_CODE_REMOTE_KEYSTORE: 'file' };
   try {
     const started = coding(['--bg', '--url', fake.url], { cwd, env });
     expect(started.stdout).toContain('Started in the background: demo-project-1');
@@ -367,10 +367,10 @@ test.skipIf(!S.canHost())('through the door: another window lists and opens a se
     expect(listed.stdout).toContain('demo-project-1 · ');
 
     // By its name, as on a real pair of Macs (the name led to this Mac for the test).
-    const named = await codingAsync(['sessions', 'server-1', '--port', port], { cwd, env: { ...viaDoor, AGENTIC_DOOR_AT: 'server-1=127.0.0.1' } });
+    const named = await codingAsync(['sessions', 'server-1', '--port', port], { cwd, env: { ...viaDoor, HEARTH_CODE_DOOR_AT: 'server-1=127.0.0.1' } });
     expect(named.stdout).toContain('demo-project-1 · ');
 
-    const wrong = await codingAsync(['sessions', '127.0.0.1', '--port', port], { cwd, env: { ...viaDoor, AGENTIC_REMOTE_KEY: 'acd-nope' } });
+    const wrong = await codingAsync(['sessions', '127.0.0.1', '--port', port], { cwd, env: { ...viaDoor, HEARTH_CODE_REMOTE_KEY: 'acd-nope' } });
     expect(wrong.status).not.toBe(0);
     expect(wrong.stderr).toContain('does not open');
 
@@ -389,7 +389,7 @@ test.skipIf(!S.canHost())('through the door: another window lists and opens a se
 
     // The first time, with no key kept: the key typed (not shown), the menu, then typing in the
     // session. Every step reads the keyboard after the one before, so none may leave it deaf.
-    const first = { ...env, AGENTIC_REMOTE_KEY: '', AGENTIC_REMOTE_KEYSTORE: 'file' };
+    const first = { ...env, HEARTH_CODE_REMOTE_KEY: '', HEARTH_CODE_REMOTE_KEYSTORE: 'file' };
     const k = await runInPty({ cwd, env: first, cols: 110, rows: 32, args: ['attach', '127.0.0.1', '--port', port], steps: [
       { wait: "The key for 127.0.0.1's door" }, { type: 'acd-test-key' }, { key: 'enter' },
       { wait: 'New session in… (type a folder)' }, { snapshot: 'menu' }, { key: 'enter' },
@@ -403,20 +403,20 @@ test.skipIf(!S.canHost())('through the door: another window lists and opens a se
     expect(k.snapshots.typed).toContain('typed after the menus');
     expect(k.code).toBe(0);
     // Kept for next time (here in the test home's file; the Keychain on a Mac).
-    expect(JSON.parse(readFileSync(join(env.AGENTIC_HOME, 'remote-keys.json'), 'utf8'))).toEqual({ 'door-127.0.0.1': 'acd-test-key' });
+    expect(JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'remote-keys.json'), 'utf8'))).toEqual({ 'door-127.0.0.1': 'acd-test-key' });
   } finally {
     door.close();
-    process.env.AGENTIC_HOME = before;
+    process.env.HEARTH_CODE_HOME = before;
     await fake.close();
   }
 }, 90_000);
 
 test('the door after a restart: the login item opens Terminal on a script that starts it from there', () => {
-  const text = D.startFileText(['/Users/x/.agentic-coder/app/agentic-coder'], "/tmp/it's home");
+  const text = D.startFileText(['/Users/x/.hearth-code/app/hearth-code'], "/tmp/it's home");
   expect(text.startsWith('#!/bin/sh\n')).toBe(true);
-  expect(text).toContain("'/Users/x/.agentic-coder/app/agentic-coder' door start");
-  expect(text).toContain("export AGENTIC_HOME='/tmp/it'\\''s home'");
-  expect(D.startFileText(['/a/b'], '').includes('AGENTIC_HOME')).toBe(false); // no test home: none set
+  expect(text).toContain("'/Users/x/.hearth-code/app/hearth-code' door start");
+  expect(text).toContain("export HEARTH_CODE_HOME='/tmp/it'\\''s home'");
+  expect(D.startFileText(['/a/b'], '').includes('HEARTH_CODE_HOME')).toBe(false); // no test home: none set
   // No door recorded, or a pid that is not a door: not running.
   expect(D.doorRunning({})).toBe(false);
   expect(D.doorRunning({ pid: process.pid })).toBe(false);
@@ -498,21 +498,21 @@ test('the rows that start a session on the other Mac: its folders, its home, a t
 });
 
 test('the window opened on this Mac for a session another Mac works in: its size, then hearth attach', () => {
-  const text = D.windowFileText(['/Users/x/.agentic-coder/app/agentic-coder'], 'demo-1', { cols: 120, rows: 40 }, '');
+  const text = D.windowFileText(['/Users/x/.hearth-code/app/hearth-code'], 'demo-1', { cols: 120, rows: 40 }, '');
   expect(text.startsWith('#!/bin/sh\n')).toBe(true);
   expect(text).toContain("printf '\\033[8;%d;%dt' 40 120\n");
-  expect(text.trimEnd().endsWith("exec '/Users/x/.agentic-coder/app/agentic-coder' attach 'demo-1'")).toBe(true);
+  expect(text.trimEnd().endsWith("exec '/Users/x/.hearth-code/app/hearth-code' attach 'demo-1'")).toBe(true);
   // It says it was opened by the door: it shows the session, and the size stays the other window's until it is used.
-  expect(text).toContain('export AGENTIC_DOOR_WINDOW=1\n');
+  expect(text).toContain('export HEARTH_CODE_DOOR_WINDOW=1\n');
   // No size known: none set. A test home comes along.
   expect(D.windowFileText(['/a/b'], 'demo-1', {}, "/tmp/it's")).not.toContain('printf');
-  expect(D.windowFileText(['/a/b'], 'demo-1', {}, "/tmp/it's")).toContain("export AGENTIC_HOME='/tmp/it'\\''s'");
+  expect(D.windowFileText(['/a/b'], 'demo-1', {}, "/tmp/it's")).toContain("export HEARTH_CODE_HOME='/tmp/it'\\''s'");
 });
 
 // A session whose program is not the app: `cmd` in a host of its own, in the throwaway home.
 async function plainHost(name, cmd, home) {
   const spec = { name, folder: unitHome, cmd, cols: 100, rows: 30 };
-  const p = spawn('bun', [cli, 'session-host'], { cwd: unitHome, stdio: 'ignore', env: { ...process.env, AGENTIC_HOME: home, AGENTIC_HOST_SPEC: JSON.stringify(spec) } });
+  const p = spawn('bun', [cli, 'session-host'], { cwd: unitHome, stdio: 'ignore', env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_HOST_SPEC: JSON.stringify(spec) } });
   const file = join(home, 'background', `${name}.json`);
   const ok = await until(() => { try { const r = JSON.parse(readFileSync(file, 'utf8')); return r.socket && existsSync(r.socket); } catch { return false; } });
   if (!ok) { p.kill('SIGKILL'); throw new Error('the host did not start'); }
@@ -520,7 +520,7 @@ async function plainHost(name, cmd, home) {
 }
 
 test.skipIf(!S.canHost())('a window through the door that stops checking in is let go: no longer counted, no longer what the session is sized to; an older window (no check-in) is kept', async () => {
-  const home = process.env.AGENTIC_HOME;
+  const home = process.env.HEARTH_CODE_HOME;
   const h = await plainHost('quiet-1', ['/bin/sh', '-c', 'sleep 60'], home);
   const said = [];
   const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-k', mac: 'server-1', peerName: () => 'mac-mini', show: () => {}, staleMs: 700, log: (t) => said.push(t) });
@@ -613,16 +613,16 @@ test('a window whose link goes quiet opens the same session again by itself, and
 test.skipIf(!S.canHost())('through the door, a new session in a folder typed there: it starts in that folder, a window for it opens on that Mac, and a lost link comes back by itself', async () => {
   const { cwd, env } = sessionsEnv();
   const fake = await startFakeServer([]);
-  const before = process.env.AGENTIC_HOME;
-  process.env.AGENTIC_HOME = env.AGENTIC_HOME;
+  const before = process.env.HEARTH_CODE_HOME;
+  process.env.HEARTH_CODE_HOME = env.HEARTH_CODE_HOME;
   const windows = [];
   // A session started through the door gets what the door's Mac has: here a stand-in model, off
   // until /start (as shipped), the test home and its own memory folder, like an app the tests drive.
-  mkdirSync(join(env.AGENTIC_HOME, 'engine', ENGINE.tag), { recursive: true });
-  mkdirSync(join(env.AGENTIC_HOME, 'models'), { recursive: true });
-  symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(env.AGENTIC_HOME, 'engine', ENGINE.tag, 'llama-server'));
-  writeFileSync(join(env.AGENTIC_HOME, 'models', MODELS[DEFAULT_MODEL].file), 'stand-in');
-  const startEnv = { ...process.env, ...env, AGENTIC_MODEL_AT_START: 'off', AGENTIC_MEMORY: join(cwd, '..', 'memory-about-you'), AGENTIC_NO_OPEN: '1', AGENTIC_HUB_PORT: '0', AGENTIC_FETCH_EVERY: '0', AGENTIC_CLAUDE_NOTES: 'off', AGENTIC_TIPS: 'off', AGENTIC_MEMORY_LINE: 'off', AGENTIC_HOME_LOOK: 'launcher', AGENTIC_BOT: 'off', AGENTIC_STEPS: 'open', TERM: 'xterm-256color' };
+  mkdirSync(join(env.HEARTH_CODE_HOME, 'engine', ENGINE.tag), { recursive: true });
+  mkdirSync(join(env.HEARTH_CODE_HOME, 'models'), { recursive: true });
+  symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(env.HEARTH_CODE_HOME, 'engine', ENGINE.tag, 'llama-server'));
+  writeFileSync(join(env.HEARTH_CODE_HOME, 'models', MODELS[DEFAULT_MODEL].file), 'stand-in');
+  const startEnv = { ...process.env, ...env, HEARTH_CODE_MODEL_AT_START: 'off', HEARTH_CODE_MEMORY: join(cwd, '..', 'memory-about-you'), HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_HUB_PORT: '0', HEARTH_CODE_FETCH_EVERY: '0', HEARTH_CODE_CLAUDE_NOTES: 'off', HEARTH_CODE_TIPS: 'off', HEARTH_CODE_MEMORY_LINE: 'off', HEARTH_CODE_HOME_LOOK: 'launcher', HEARTH_CODE_BOT: 'off', HEARTH_CODE_STEPS: 'open', TERM: 'xterm-256color' };
   // The door runs inside this test, so the app it starts is named: the code's own.
   const opts = { host: '127.0.0.1', key: 'acd-test-key', mac: 'server-1', peerName: () => 'mac-mini', show: (name, size) => windows.push({ name, ...size }), startEnv, start: (o) => S.startHost({ ...o, self: ['bun', cli] }) };
   let door = await D.openDoor({ ...opts, port: 0 });
@@ -630,7 +630,7 @@ test.skipIf(!S.canHost())('through the door, a new session in a folder typed the
   const links = new Set();
   const track = (d) => d.on('connection', (s) => { links.add(s); s.on('close', () => links.delete(s)); });
   track(door);
-  const viaDoor = { ...env, AGENTIC_REMOTE_KEY: 'acd-test-key', AGENTIC_REMOTE_KEYSTORE: 'file' };
+  const viaDoor = { ...env, HEARTH_CODE_REMOTE_KEY: 'acd-test-key', HEARTH_CODE_REMOTE_KEYSTORE: 'file' };
   try {
     // A folder that is not there is said, and nothing starts.
     const none = await runInPty({ cwd, env: viaDoor, cols: 110, rows: 32, args: ['attach', '127.0.0.1', '--port', String(port)], steps: [
@@ -664,13 +664,13 @@ test.skipIf(!S.canHost())('through the door, a new session in a folder typed the
     expect(r.code).toBe(0);
     expect(await until(() => records(env).length === 0)).toBe(true);
     // The keeper's log says what happened, where before nothing was kept.
-    const logged = readFileSync(join(env.AGENTIC_HOME, 'logs', 'sessions.log'), 'utf8');
+    const logged = readFileSync(join(env.HEARTH_CODE_HOME, 'logs', 'sessions.log'), 'utf8');
     expect(logged).toContain('demo-project-1 started in');
     expect(logged).toContain('a window joined from mac-mini');
     expect(logged).toContain('demo-project-1 ended (code 0)');
   } finally {
     door.close();
-    process.env.AGENTIC_HOME = before;
+    process.env.HEARTH_CODE_HOME = before;
     await fake.close();
   }
 }, 150_000);
@@ -678,7 +678,7 @@ test.skipIf(!S.canHost())('through the door, a new session in a folder typed the
 // ---- 3 Oct 2026, the first try between two real Macs: the other Mac took connections and said nothing for minutes ----
 
 test('the door never waits on its folders: a list is answered without them when they cannot be read in time; a folder that does not answer is not there', async () => {
-  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-k', mac: 'server-1', folders: () => new Promise(() => {}), foldersMs: 300, startEnv: { ...process.env, AGENTIC_SESSIONS: 'on' } });
+  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-k', mac: 'server-1', folders: () => new Promise(() => {}), foldersMs: 300, startEnv: { ...process.env, HEARTH_CODE_SESSIONS: 'on' } });
   try {
     const t0 = Date.now();
     const list = await askDoor(door.address().port, { key: 'acd-k', op: 'list', v: 2 });
@@ -690,7 +690,7 @@ test('the door never waits on its folders: a list is answered without them when 
     expect(last.body.text).toContain('No conversation was had on server-1 yet');
   } finally { door.close(); }
   // The real list, in the test home: a conversation in a folder that is there, one in a folder that is gone.
-  const sess = join(process.env.AGENTIC_HOME, 'sessions');
+  const sess = join(process.env.HEARTH_CODE_HOME, 'sessions');
   const conv = (slug, cwd, title) => { mkdirSync(join(sess, slug), { recursive: true }); writeFileSync(join(sess, slug, 'a.json'), JSON.stringify({ title, messages: [], cwd, id: 'a', updated: new Date().toISOString() })); };
   conv('door-models', join(import.meta.dir, '..', '..', 'models'), 'there');
   conv('door-gone', join(import.meta.dir, '..', '..', 'no-such-folder'), 'gone');
@@ -724,7 +724,7 @@ test('a Mac that takes the connection and then says nothing: the window says to 
 // ---- /jumptomac (3 Oct 2026): the window goes to another Mac's sessions and comes back ----
 
 test.skipIf(!S.canHost())('/jumptomac: the host sends the window that typed last, and only one that can jump; that window leaves the session running and says where to go', async () => {
-  const home = process.env.AGENTIC_HOME;
+  const home = process.env.HEARTH_CODE_HOME;
   const h = await plainHost('jump-1', ['/bin/sh', '-c', 'stty raw -echo; exec cat'], home);
   const rec = h.record();
   const open = (hello) => new Promise((res) => {
@@ -777,18 +777,18 @@ test.skipIf(!S.canHost())('/jumptomac: the host sends the window that typed last
 test.skipIf(!S.canHost())('/jumptomac in the app: a Mac reached for the first time asks to be saved, the window shows its sessions, opens one, and ctrl+b there comes back to the session it left; alone, a box of the saved Macs opens on it and enter goes there', async () => {
   const { cwd, env, base } = sessionsEnv();
   const fake = await startFakeServer([]);
-  const before = process.env.AGENTIC_HOME;
-  process.env.AGENTIC_HOME = env.AGENTIC_HOME;
+  const before = process.env.HEARTH_CODE_HOME;
+  process.env.HEARTH_CODE_HOME = env.HEARTH_CODE_HOME;
   // "server-1" is this Mac; a session already runs there, in another folder, with no window.
   const other = join(base, 'other');
   mkdirSync(other, { recursive: true });
-  writeFileSync(join(env.AGENTIC_HOME, 'trust.json'), JSON.stringify({ [cwd]: new Date().toISOString(), [other]: new Date().toISOString() }));
+  writeFileSync(join(env.HEARTH_CODE_HOME, 'trust.json'), JSON.stringify({ [cwd]: new Date().toISOString(), [other]: new Date().toISOString() }));
   const windows = [];
   const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-test-key', mac: 'server-1', peerName: () => 'mac-mini', show: (name) => windows.push(name) });
   // What Tailscale says here, standing in for the real one: server-1 online.
   const tsFile = join(base, 'tailscale-status.json');
   writeFileSync(tsFile, JSON.stringify({ Self: { DNSName: 'mac-mini.example.ts.net.', OS: 'macOS' }, Peer: { a: { DNSName: 'server-1.example.ts.net.', HostName: 'Server 1', OS: 'macOS', Online: true } } }));
-  const jumper = { ...env, AGENTIC_REMOTE_KEY: 'acd-test-key', AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_DOOR_AT: `server-1=127.0.0.1:${door.address().port}`, AGENTIC_TAILSCALE_STATUS: tsFile };
+  const jumper = { ...env, HEARTH_CODE_REMOTE_KEY: 'acd-test-key', HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_DOOR_AT: `server-1=127.0.0.1:${door.address().port}`, HEARTH_CODE_TAILSCALE_STATUS: tsFile };
   try {
     expect(coding(['--bg', '--url', fake.url], { cwd: other, env }).stdout).toContain('Started in the background: other-1');
     expect(await until(() => records(env).includes('other-1.json'))).toBe(true);
@@ -833,11 +833,11 @@ test.skipIf(!S.canHost())('/jumptomac in the app: a Mac reached for the first ti
     expect(r.code).toBe(0);
     // The one it jumped to still runs there; the one it came back to and quit is gone; the Mac is remembered.
     expect(await until(() => records(env).join() === 'other-1.json')).toBe(true);
-    expect(JSON.parse(readFileSync(join(env.AGENTIC_HOME, 'settings.json'), 'utf8'))).toMatchObject({ lastMac: 'server-1', macs: ['server-1'] });
+    expect(JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'settings.json'), 'utf8'))).toMatchObject({ lastMac: 'server-1', macs: ['server-1'] });
     expect(windows).toEqual(['other-1']);
   } finally {
     door.close();
-    process.env.AGENTIC_HOME = before;
+    process.env.HEARTH_CODE_HOME = before;
     await fake.close();
   }
 }, 150_000);
@@ -853,7 +853,7 @@ test('keys someone typed, against what a terminal sends by itself', () => {
 });
 
 test.skipIf(!S.canHost())('the app is drawn for the window used last (opened, typed in, resized); the window the door opened by itself only shows until it is used; a resize that ends where it began draws it all again', async () => {
-  const home = process.env.AGENTIC_HOME;
+  const home = process.env.HEARTH_CODE_HOME;
   // A program that prints its terminal's size at the start and at each change.
   const show = "const p = () => process.stdout.write('[' + process.stdout.rows + ' ' + process.stdout.columns + ']'); p(); process.stdout.on('resize', p); setInterval(() => {}, 1000);";
   const h = await plainHost('size-1', [process.execPath, '-e', show], home);
@@ -966,11 +966,11 @@ test('a window narrower than the app is drawn cuts its lines at its edge; on ano
 test.skipIf(!S.canHost() || needs('python3'))('through the door the app is drawn for the window used: growing it and ending a drag where it began each end in one clean screen; the window opened by the door cuts its lines, and takes over once typed in', async () => {
   const { cwd, env } = sessionsEnv();
   const fake = await startFakeServer([{ text: 'The project is a small Node.js script that reads trades.json and prints it as CSV, with two tests in export.test.mjs and no dependencies beyond Node itself.' }], { delayMs: 2 });
-  const before = process.env.AGENTIC_HOME;
-  process.env.AGENTIC_HOME = env.AGENTIC_HOME;
+  const before = process.env.HEARTH_CODE_HOME;
+  process.env.HEARTH_CODE_HOME = env.HEARTH_CODE_HOME;
   const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-test-key', mac: 'server-1', peerName: () => 'mac-mini', show: () => {} });
   const port = String(door.address().port);
-  const viaDoor = { ...env, AGENTIC_REMOTE_KEY: 'acd-test-key', AGENTIC_REMOTE_KEYSTORE: 'file' };
+  const viaDoor = { ...env, HEARTH_CODE_REMOTE_KEY: 'acd-test-key', HEARTH_CODE_REMOTE_KEYSTORE: 'file' };
   // drawn: the width the app is drawn at, when this window is not it (where the start page's middle line falls).
   const clean = async (t, what, { anchored = true, drawn = t.cols } = {}) => {
     const bad = checkScreen(await t.lines(), { cols: drawn, rows: t.rows, anchored, scrollback: await t.lines({ all: true }) }).filter((c) => !c.ok);
@@ -987,7 +987,7 @@ test.skipIf(!S.canHost() || needs('python3'))('through the door the app is drawn
     await a.waitFor('? for shortcuts', 30_000);
     await a.type('hi'); a.key('enter'); await a.waitFor('no dependencies'); await a.idle(500);
     // The window the door opens by itself, smaller. a stays drawn whole (before 4 Oct: shrunk to 90×28).
-    b = openTerm({ cwd, env: { ...env, AGENTIC_DOOR_WINDOW: '1' }, cols: 90, rows: 28, args: ['attach', 'demo-project-1'] });
+    b = openTerm({ cwd, env: { ...env, HEARTH_CODE_DOOR_WINDOW: '1' }, cols: 90, rows: 28, args: ['attach', 'demo-project-1'] });
     await b.waitFor('no dependencies', 30_000); await b.idle(500); await a.idle(500);
     // And a watch-only window through the door (as one Claude Code session opens to follow yours): huge, never typing.
     const watcher = net.connect({ host: '127.0.0.1', port: Number(port) });
@@ -1024,17 +1024,17 @@ test.skipIf(!S.canHost() || needs('python3'))('through the door the app is drawn
     await a?.close();
     await b?.close();
     door.close();
-    process.env.AGENTIC_HOME = before;
+    process.env.HEARTH_CODE_HOME = before;
     await fake.close();
   }
 }, 120_000);
 
 test.skipIf(!S.canHost())('a file dropped into a window on another Mac goes over with the paste: the host saves it and the app gets the saved copy\'s path; a window on this Mac sends the keys as typed', async () => {
-  const home = process.env.AGENTIC_HOME;
+  const home = process.env.HEARTH_CODE_HOME;
   // The app: a program that says back every paste it is given (its brackets, its text).
   const h = await plainHost('drop-1', ['/bin/sh', '-c', 'stty raw -echo; exec cat'], home);
   const rec = h.record();
-  const away = mkdtempSync(join(tmpdir(), 'agentic-other-mac-'));
+  const away = mkdtempSync(join(tmpdir(), 'hearth-code-other-mac-'));
   const shot = join(away, 'Screenshot 2026-10-08 at 2.54.31 PM.png');
   const big = Buffer.alloc(S.DROP_PIECE + 1234, 7); // two pieces
   writeFileSync(shot, big);
@@ -1095,7 +1095,7 @@ test('a window on another Mac sends a dropped file only to a host that takes fil
     sock.on('error', () => {});
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const away = mkdtempSync(join(tmpdir(), 'agentic-other-mac-'));
+  const away = mkdtempSync(join(tmpdir(), 'hearth-code-other-mac-'));
   const notes = join(away, 'my notes.txt');
   writeFileSync(notes, 'remember the milk');
   const paste = `\x1b[200~${notes.replace(/ /g, '\\ ')} \x1b[201~`;

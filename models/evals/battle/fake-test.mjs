@@ -1,4 +1,4 @@
-// A stand-in for a test the hub's ▶ Run a test starts (AGENTIC_BATTLE_FAKE=1): no model, a few
+// A stand-in for a test the hub's ▶ Run a test starts (HEARTH_CODE_BATTLE_FAKE=1): no model, a few
 // seconds, lines in the shape the real one prints (so the page counts them the same way), and no
 // line in the test record. For the tests and previews of the Tests tab and the runner.
 //   node models/evals/battle/fake-test.mjs --test practice28 [--model qwen] [--n 10 | 18b] [--think on]
@@ -16,9 +16,9 @@ const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const test = opt('test'); const model = opt('model', 'qwen'); const n = opt('n', '10');
 const thinking = `thinking ${opt('think', 'off') === 'on' ? 'on (High)' : 'off (Low)'}`;
-const ms = Number(process.env.AGENTIC_BATTLE_FAKE_MS ?? 250);
-// The control panel's settings, as a real run gets them (AGENTIC_TEST_SETTINGS): said first, so a test sees them arrive.
-if (process.env.AGENTIC_TEST_SETTINGS) console.log(`settings: ${process.env.AGENTIC_TEST_SETTINGS}`);
+const ms = Number(process.env.HEARTH_CODE_BATTLE_FAKE_MS ?? 250);
+// The control panel's settings, as a real run gets them (HEARTH_CODE_TEST_SETTINGS): said first, so a test sees them arrive.
+if (process.env.HEARTH_CODE_TEST_SETTINGS) console.log(`settings: ${process.env.HEARTH_CODE_TEST_SETTINGS}`);
 let stopped = false;
 const onStop = () => { if (!stopped) { stopped = true; console.log('\nstopping: what ran is kept (a practice run: nothing is recorded)'); } };
 process.on('SIGTERM', onStop);

@@ -1,4 +1,4 @@
-// Settings, saved sessions and prompt history, all under ~/.agentic-coder.
+// Settings, saved sessions and prompt history, all under ~/.hearth-code.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, appendFileSync, existsSync, statSync, openSync, readSync, fstatSync, closeSync, renameSync, copyFileSync, rmSync, unlinkSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
@@ -150,8 +150,8 @@ export function loadSettings(cwd) {
 // folder's own; else the one the last window was left in (lastMode, kept by the window as it
 // changes; 4 Oct 2026, the owner's ask: "when we close it or exit, can it remember the mode?",
 // Bypass included); else the older settings.json "mode"; else Manual. { mode, from } with from
-// 'flag', 'saved', 'last' or 'default'. AGENTIC_LAST_MODE=off: the last one is not used (the tests).
-export const keepsLastMode = () => !['off', '0', 'false'].includes(String(process.env.AGENTIC_LAST_MODE ?? 'on').toLowerCase());
+// 'flag', 'saved', 'last' or 'default'. HEARTH_CODE_LAST_MODE=off: the last one is not used (the tests).
+export const keepsLastMode = () => !['off', '0', 'false'].includes(String(process.env.HEARTH_CODE_LAST_MODE ?? 'on').toLowerCase());
 export function firstMode(asked, settings = {}) {
   // Don't ask (--mode dontask) is for runs with nobody there (hearth -p, loops): a window starts in Manual instead.
   if (asked && modeOf(asked) && modeOf(asked) !== DONT_ASK) return { mode: modeOf(asked), from: 'flag' };

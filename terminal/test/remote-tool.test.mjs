@@ -1,7 +1,7 @@
 // The Remote tool and your other machines (tools/machines.mjs, tools/remote.mjs, app/door.mjs task, app/machines-panel.mjs; 19 Dec 2026, the
 // owner: "can we also add tools to talk to another machine? like my m4 and m2? over tailscale?"). No test reaches a real
-// machine: Tailscale's status is a file (AGENTIC_TAILSCALE_STATUS), ~/.ssh/config is a file (AGENTIC_SSH_CONFIG), and ssh is
-// a stand-in (AGENTIC_SSH_BIN) that runs the command here, in a session of its own, with a home folder of its own as the
+// machine: Tailscale's status is a file (HEARTH_CODE_TAILSCALE_STATUS), ~/.ssh/config is a file (HEARTH_CODE_SSH_CONFIG), and ssh is
+// a stand-in (HEARTH_CODE_SSH_BIN) that runs the command here, in a session of its own, with a home folder of its own as the
 // other machine's, and ends the command's input when it is stopped, as a dropped connection does.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, chmodSync, realpathSync, rmSync } from 'node:fs';
@@ -9,8 +9,8 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_MEMORY_SAVE = 'off';
-const base = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-remote-')));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
+const base = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-remote-')));
 const there = join(base, 'm2-home'); // the other machine's home folder
 mkdirSync(there, { recursive: true });
 const fakeSsh = join(base, 'fake-ssh.mjs');
@@ -48,7 +48,7 @@ writeFileSync(tsFile, JSON.stringify({
 }));
 const sshConfig = join(base, 'ssh-config');
 writeFileSync(sshConfig, ['Host droplet', '  HostName 203.0.113.10', '  User root', 'Host server-1 100.64.0.2', '  User me', 'Host *', '  UseKeychain yes', 'Host lab-box', '  HostName 10.0.0.38'].join('\n'));
-Object.assign(process.env, { AGENTIC_SSH_BIN: fakeSsh, FAKE_SSH_HOME: there, FAKE_SSH_LOG: sshLog, AGENTIC_TAILSCALE_STATUS: tsFile, AGENTIC_SSH_CONFIG: sshConfig });
+Object.assign(process.env, { HEARTH_CODE_SSH_BIN: fakeSsh, FAKE_SSH_HOME: there, FAKE_SSH_LOG: sshLog, HEARTH_CODE_TAILSCALE_STATUS: tsFile, HEARTH_CODE_SSH_CONFIG: sshConfig });
 
 const M = await import('../src/tools/machines.mjs');
 const R = await import('../src/tools/remote.mjs');
@@ -293,8 +293,8 @@ echo 'a is 1.' >&2
 `);
   chmodSync(launcher, 0o755);
   const folder = realpathSync(mkdtempSync(join(base, 'door-project-')));
-  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'task-k', mac: 'server-1', peerName: () => 'mac-mini', startEnv: { ...process.env, AGENTIC_LAUNCHER: launcher }, taskWaitMs: 500 });
-  process.env.AGENTIC_DOOR_AT = `server-1=127.0.0.1:${door.address().port}`;
+  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'task-k', mac: 'server-1', peerName: () => 'mac-mini', startEnv: { ...process.env, HEARTH_CODE_LAUNCHER: launcher }, taskWaitMs: 500 });
+  process.env.HEARTH_CODE_DOOR_AT = `server-1=127.0.0.1:${door.address().port}`;
   try {
     await expect(D.taskOnMac('server-1', { folder, prompt: 'what is a?' })).rejects.toMatchObject({ nokey: true });
     saveKey('task-k', 'door-server-1', 'test');
@@ -328,7 +328,7 @@ echo 'a is 1.' >&2
     expect(done[0].code).toBe(0);
     saveKey('wrong', 'door-server-1', 'test');
     await expect(D.taskOnMac('server-1', { folder, prompt: 'x' })).rejects.toThrow("server-1's door did not take the key kept here");
-  } finally { door.close(); delete process.env.AGENTIC_DOOR_AT; }
+  } finally { door.close(); delete process.env.HEARTH_CODE_DOOR_AT; }
 });
 
 test('an older door says it cannot take a task, and the Remote tool goes over ssh instead', async () => {
@@ -338,7 +338,7 @@ test('an older door says it cannot take a task, and the Remote tool goes over ss
   const { saveKey } = await import('../../models/index.mjs');
   const old = net.createServer((s) => { s.once('data', () => s.end(frame(F.NOTE, { text: 'the door does not know that' }))); });
   await new Promise((r) => old.listen(0, '127.0.0.1', r));
-  process.env.AGENTIC_DOOR_AT = `server-1=127.0.0.1:${old.address().port}`;
+  process.env.HEARTH_CODE_DOOR_AT = `server-1=127.0.0.1:${old.address().port}`;
   saveKey('old-k', 'door-server-1', 'test');
   try {
     await expect(D.taskOnMac('server-1', { folder: base, prompt: 'x' })).rejects.toMatchObject({ older: true, message: 'server-1 runs an older hearth code, whose door cannot take a task yet (it updates at its next start)' });
@@ -349,5 +349,5 @@ test('an older door says it cannot take a task, and the Remote tool goes over ss
     expect(await until(() => done.length === 1, 15000)).toBe(true);
     expect(done[0].out).toContain('(the door: server-1 runs an older hearth code, whose door cannot take a task yet (it updates at its next start); going over ssh instead)');
     expect(JSON.parse(readFileSync(sshLog, 'utf8').trim().split('\n').at(-1)).command).toContain("coding -p --events --mode auto --folder ~ 'what is a?'");
-  } finally { old.close(); delete process.env.AGENTIC_DOOR_AT; }
+  } finally { old.close(); delete process.env.HEARTH_CODE_DOOR_AT; }
 });

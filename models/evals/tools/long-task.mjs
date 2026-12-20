@@ -51,8 +51,8 @@ for (let i = 0; i < 24 && !contextCheck(model, ctx, { draft: hasDraft(model) }).
 const fit = contextCheck(model, ctx, { draft: hasDraft(model) });
 if (!fit.fits) { console.error(`refused: ${fit.note}`); process.exit(4); }
 
-const base = mkdtempSync(join(tmpdir(), 'agentic-longtask-'));
-const src = join(base, 'agentic-coder');
+const base = mkdtempSync(join(tmpdir(), 'hearth-code-longtask-'));
+const src = join(base, 'hearth-code');
 mkdirSync(src);
 for (const [from, to] of [['terminal/src', 'src'], ['README.md', 'README.md'], ['package.json', 'package.json']]) cpSync(join(root, from), join(src, to), { recursive: true });
 

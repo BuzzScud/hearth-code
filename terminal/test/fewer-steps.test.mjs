@@ -7,8 +7,8 @@ import { mkdtempSync, writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-fewer-steps-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-fewer-steps-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent, READ_TIP } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { parseArgs, toolNameOf } = await import('../src/agent/tools.mjs');
@@ -19,7 +19,7 @@ const local = MODELS[DEFAULT_MODEL];
 const remote = { ...local, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' }, harness: { read: { whole: 400 } } };
 let dir;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'agentic-fewer-steps-'));
+  dir = mkdtempSync(join(tmpdir(), 'hearth-code-fewer-steps-'));
   mkdirSync(join(dir, 'handlers'));
   for (const n of ['user', 'order', 'invoice']) writeFileSync(join(dir, 'handlers', `${n}.mjs`), `export function ${n}(email) {\n  return email.includes('@');\n}\n`);
 });
@@ -112,8 +112,8 @@ test('two one-file Reads in a row bring the tip once a message, when the model d
   } finally { await app.close(); }
 });
 
-test('AGENTIC_STEPS=old turns all of it off, as before 6 Oct 2026 (the Fewer steps check runs both)', async () => {
-  process.env.AGENTIC_STEPS = 'old';
+test('HEARTH_CODE_STEPS=old turns all of it off, as before 6 Oct 2026 (the Fewer steps check runs both)', async () => {
+  process.env.HEARTH_CODE_STEPS = 'old';
   try {
     expect(toolNameOf('RunCommand', 'model')).toBe('RunCommand');
     expect(toolNameOf('bash', 'model')).toBe('bash');
@@ -127,7 +127,7 @@ test('AGENTIC_STEPS=old turns all of it off, as before 6 Oct 2026 (the Fewer ste
       expect(results(a).some((t) => t.includes('Use List to see what is in it'))).toBe(true);
       expect(results(a).some((t) => t.endsWith(READ_TIP))).toBe(false);
     } finally { await fake.close(); }
-  } finally { delete process.env.AGENTIC_STEPS; }
+  } finally { delete process.env.HEARTH_CODE_STEPS; }
 });
 
 // Round two (6 Oct 2026, the first check's runs): the steps the after side still lost.
@@ -149,11 +149,11 @@ test('a new file at a made-up place lands in the project folder its path ends in
   // No folder of the project in it: still outside.
   expect(resolvePath(dir, '/home/logan/notes/new.mjs').inside).toBe(false);
   // A real folder outside the project: left as named.
-  const elsewhere = mkdtempSync(join(tmpdir(), 'agentic-fewer-steps-elsewhere-'));
+  const elsewhere = mkdtempSync(join(tmpdir(), 'hearth-code-fewer-steps-elsewhere-'));
   mkdirSync(join(elsewhere, 'sub'));
   expect(resolvePath(dir, join(elsewhere, 'sub', 'handlers', 'x.mjs')).inside).toBe(false);
-  process.env.AGENTIC_STEPS = 'old';
-  try { expect(resolvePath(dir, '/home/logan/AI_Projects/calculator/handlers/validate.mjs').inside).toBe(false); } finally { delete process.env.AGENTIC_STEPS; }
+  process.env.HEARTH_CODE_STEPS = 'old';
+  try { expect(resolvePath(dir, '/home/logan/AI_Projects/calculator/handlers/validate.mjs').inside).toBe(false); } finally { delete process.env.HEARTH_CODE_STEPS; }
 });
 
 test('a new file by the project folder’s real name (/private/var on a Mac) is inside it', () => {
@@ -162,6 +162,6 @@ test('a new file by the project folder’s real name (/private/var on a Mac) is 
   const r = resolvePath(dir, join(real, 'handlers', 'brand-new.mjs'));
   expect(r).toMatchObject({ inside: true, rel: join('handlers', 'brand-new.mjs') });
   expect(resolvePath(dir, join(real, 'top-new.mjs'))).toMatchObject({ inside: true, rel: 'top-new.mjs' });
-  process.env.AGENTIC_STEPS = 'old';
-  try { expect(resolvePath(dir, join(real, 'handlers', 'brand-new.mjs')).inside).toBe(false); } finally { delete process.env.AGENTIC_STEPS; }
+  process.env.HEARTH_CODE_STEPS = 'old';
+  try { expect(resolvePath(dir, join(real, 'handlers', 'brand-new.mjs')).inside).toBe(false); } finally { delete process.env.HEARTH_CODE_STEPS; }
 });

@@ -47,9 +47,9 @@ const open = [];
 afterAll(async () => { for (const d of open) { await d.close(); dropEndpoint(d.base); } });
 
 test('a wait in the line is no word: the request is still stopped at its first-word limit', async () => {
-  const was = { f: process.env.AGENTIC_FIRST_WORD_SECS, q: process.env.AGENTIC_QUIET_SECS };
-  process.env.AGENTIC_FIRST_WORD_SECS = '0.4';
-  process.env.AGENTIC_QUIET_SECS = '0.15';
+  const was = { f: process.env.HEARTH_CODE_FIRST_WORD_SECS, q: process.env.HEARTH_CODE_QUIET_SECS };
+  process.env.HEARTH_CODE_FIRST_WORD_SECS = '0.4';
+  process.env.HEARTH_CODE_QUIET_SECS = '0.15';
   try {
     // pings every 50 ms, never a word: before, each ping put the quiet limit back and it never ended
     const pings = (sig) => (async function* () { while (!sig.aborted) { await Bun.sleep(50); yield { type: 'queued', why: 'busy', ahead: 1 }; } throw sig.reason; })();
@@ -63,13 +63,13 @@ test('a wait in the line is no word: the request is still stopped at its first-w
     const e2 = await drain(watched(words, null, 'hearth')).catch((e) => e);
     expect(e2?.stalled).toBe(true);
   } finally {
-    for (const [k, v] of [['AGENTIC_FIRST_WORD_SECS', was.f], ['AGENTIC_QUIET_SECS', was.q]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    for (const [k, v] of [['HEARTH_CODE_FIRST_WORD_SECS', was.f], ['HEARTH_CODE_QUIET_SECS', was.q]]) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
   }
 });
 
 test('a check of a turn on a remote has a limit of its own; on this Mac it is as it was', async () => {
-  const was = process.env.AGENTIC_CHECK_SECS;
-  process.env.AGENTIC_CHECK_SECS = '0.1';
+  const was = process.env.HEARTH_CODE_CHECK_SECS;
+  process.env.HEARTH_CODE_CHECK_SECS = '0.1';
   try {
     const url = 'http://127.0.0.1:9/fit-remote';
     setEndpoint(url, { kind: 'openai', ollama: true, model: 'x' });
@@ -82,15 +82,15 @@ test('a check of a turn on a remote has a limit of its own; on this Mac it is as
     const outer = new AbortController();
     const here = checkCall({ url: 'http://127.0.0.1:17600', onHearth: () => ({ model: 'hearth-9b' }) }, 'review', outer.signal);
     expect([here.use, here.signal === outer.signal, here.timedOut()]).toEqual([undefined, true, false]);
-  } finally { if (was === undefined) delete process.env.AGENTIC_CHECK_SECS; else process.env.AGENTIC_CHECK_SECS = was; }
+  } finally { if (was === undefined) delete process.env.HEARTH_CODE_CHECK_SECS; else process.env.HEARTH_CODE_CHECK_SECS = was; }
 });
 
 test('on hearth the checks go to the review size as side jobs, and one that waits in the line is skipped with a line', async () => {
   const d = await door();
   open.push(d);
   const c = await connectRemote({ ...DEFAULT_REMOTE, source: 'hearth', kind: 'openai', connect: 'http', address: `${d.base}/v1`, model: 'hearth', key: true, keyEnd: 'cdef', keyId: 'hearth' }, { key: KEY });
-  const was = process.env.AGENTIC_CHECK_SECS;
-  process.env.AGENTIC_CHECK_SECS = '0.5';
+  const was = process.env.HEARTH_CODE_CHECK_SECS;
+  process.env.HEARTH_CODE_CHECK_SECS = '0.5';
   try {
     expect(endpointOf(c.url)).toMatchObject({ hearth: true, hearthSizes: ['hearth-2b', 'hearth-4b', 'hearth-9b'] });
     const notes = [];
@@ -105,7 +105,7 @@ test('on hearth the checks go to the review size as side jobs, and one that wait
     expect(notes).toEqual(expect.arrayContaining([expect.stringContaining('Checking it did everything: no answer in 0.5 s'), expect.stringContaining('Listing the cases: no answer in 0.5 s')]));
     // Both ask for the 9b, then the conversation's own model (16 Dec 2026: never the 27b alone), still as side jobs.
     expect(d.seen.map((r) => [r.body.model, r.side])).toEqual([['hearth-9b,hearth', 'side'], ['hearth-9b,hearth', 'side']]);
-  } finally { c.stop(); if (was === undefined) delete process.env.AGENTIC_CHECK_SECS; else process.env.AGENTIC_CHECK_SECS = was; }
+  } finally { c.stop(); if (was === undefined) delete process.env.HEARTH_CODE_CHECK_SECS; else process.env.HEARTH_CODE_CHECK_SECS = was; }
 });
 
 test('a run held on one server (hearth@poseidon) keeps every helper job on that model there, each a side job', () => {

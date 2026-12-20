@@ -18,6 +18,7 @@
 //   --url: on a server that is already up (no model is loaded or stopped)
 //   --no-record: a look only; no line in the test record and no results page
 //   --rebuild <a run's folder>: grades that run's saved jobs again and draws its page
+import { stateHome } from '../../registry.mjs';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, appendFileSync, readdirSync, statSync, cpSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -41,7 +42,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const shown = (p) => (p.startsWith(`${root}/`) ? relative(root, p) : p.replace(process.env.HOME, '~'));
 
 // The prompts are the user's own saved tests when they are here (the Test builder's), else these words.
-const TESTS = join(process.env.HOME, '.agentic-coder', 'battle', 'tests');
+const TESTS = join(stateHome(), 'battle', 'tests');
 const own = (id, fallback) => { try { return readFileSync(join(TESTS, id, 'task.txt'), 'utf8').trim(); } catch { return fallback; } };
 const WEATHER = own('m-weather-widget-f633', 'Create a single HTML file that renders a small weather widget for a city. Include the city name, current temperature, a weather condition label, a simple icon made with CSS or SVG, and a four-item hourly forecast row. Use only inline CSS and a little JavaScript so dummy data can swap if needed. The widget should look like a phone home-screen tile and work offline when the file is opened in a browser. Keep everything in one file and ready to reuse.');
 const NOTIFICATION = own('m-notification-card-f634', 'Write a self-contained HTML file for an in-app notification card. Show an app icon or colored badge, a title, two lines of body text, a timestamp, and two small actions such as Dismiss and View. Style it with CSS in the same file and add light JavaScript only if a close button needs to hide the card. It should look like a modern product toast or inbox item and stay readable on a phone. No external libraries or extra files.');

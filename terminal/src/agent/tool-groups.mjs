@@ -14,7 +14,7 @@ import { REMOTE } from '../tools/remote.mjs';
 // Each of the user's MCP servers is a group of its own ("mcp:<server>").
 // "toolsOnDemand" in settings.json: "auto" (the default: on for a model on another machine, but not
 // the Claude API, where Anthropic's tool search already holds back a big list and a changed list
-// costs the whole prompt again), "on" or "off". AGENTIC_TOOLS_ON_DEMAND wins over it.
+// costs the whole prompt again), "on" or "off". HEARTH_CODE_TOOLS_ON_DEMAND wins over it.
 
 export const MORE_TOOLS = 'MoreTools';
 
@@ -48,7 +48,7 @@ export const MCP_GROUP = 'mcp:';
 // Whether tools come on demand: setting "auto" | "on" | "off" (anything else: off, as a test or a
 // practice run builds the agent), ep the endpoint (models/runtime/remote.mjs endpointOf).
 export function onDemandOf(setting, ep, env = process.env) {
-  const v = String(env.AGENTIC_TOOLS_ON_DEMAND ?? setting ?? 'off').toLowerCase();
+  const v = String(env.HEARTH_CODE_TOOLS_ON_DEMAND ?? setting ?? 'off').toLowerCase();
   if (v === 'on') return true;
   if (v !== 'auto') return false;
   // Not on hearth (3 Dec 2026, the owner: "the agentic coder is waiting too long", and to its window that day of the
@@ -63,10 +63,10 @@ export function onDemandOf(setting, ep, env = process.env) {
 
 // Whether the tools added on 19 Dec 2026 wait in their groups (SMALL_GROUPS): a context under 64k, not on hearth (its
 // models write the tools at the top of the prompt, so a group joining reads the whole conversation again: onDemandOf) and
-// not on the Claude API (Anthropic's tool search holds a big list back). "toolsOnDemand": "off" (or AGENTIC_TOOLS_ON_DEMAND=off)
+// not on the Claude API (Anthropic's tool search holds a big list back). "toolsOnDemand": "off" (or HEARTH_CODE_TOOLS_ON_DEMAND=off)
 // offers them all anyway. ctx: the context the agent works in.
 export function smallToolsOf(setting, ep, ctx, env = process.env) {
-  if (String(env.AGENTIC_TOOLS_ON_DEMAND ?? setting ?? 'auto').toLowerCase() === 'off') return false;
+  if (String(env.HEARTH_CODE_TOOLS_ON_DEMAND ?? setting ?? 'auto').toLowerCase() === 'off') return false;
   if (ep?.kind === 'claude' || abilitiesOf(ep).holdsTop) return false;
   return Number(ctx) > 0 && Number(ctx) < SMALL_CTX;
 }

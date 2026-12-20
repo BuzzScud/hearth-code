@@ -65,7 +65,7 @@ export class RoomPart {
 
   // A routine step (ROUTINE_THINK): past the first step of your message, with the last step's tools landed and no
   // question of its own just answered. Only where the service ends thinking at our cap (capsThinking), never with
-  // AGENTIC_THINK=old.
+  // HEARTH_CODE_THINK=old.
   routineStep() {
     const t = this.turn;
     if (!t || !(t.step > 0) || t.errorsInRow > 0 || t.lastAsked || oldThinking() || !this.capsThinking?.()) return false;

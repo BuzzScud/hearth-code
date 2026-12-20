@@ -48,7 +48,7 @@ test('/remote hearth asks about hearth\'s tools; yes signs in and they join; Nev
   const start = () => writeFileSync(join(home, 'settings.json'), JSON.stringify({ remote: { ...service, use: true }, remotes: { openai: service, hearth } }));
   start();
   writeFileSync(join(home, 'remote-keys.json'), JSON.stringify({ hearth: 'hk_test0123456789abcdef' }));
-  const keys = { AGENTIC_REMOTE_KEYSTORE: 'file', AGENTIC_SIGNIN_FOLLOW: '1' };
+  const keys = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_SIGNIN_FOLLOW: '1' };
   try {
     const r = await runInPty({ cwd, env: { ...env, ...keys }, args: ['--no-flows'], cols: 140, rows: 44, timeoutMs: 120_000, steps: [
       { wait: ON_REMOTE, ms: 25_000 }, { sleep: 800 },

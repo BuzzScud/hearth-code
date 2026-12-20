@@ -1,10 +1,10 @@
 // The ladder check (▶ Run a test → Maps and notes check, `/test ladder`; 3 Oct 2026): what the code
-// maps (docs/map/) and the pack of Claude's notes (~/.agentic-coder/claude-pack) add, asked the same
+// maps (docs/map/) and the pack of Claude's notes (~/.hearth-code/claude-pack) add, asked the same
 // way before and after they were built.
 //   reach    the 16 questions about the user's work, without a model: does the note that comes along
 //            hold the answer? Once as a model on this Mac gets the notes (all of them), once as a
 //            service gets them (Memory sent: only notes about the project it works in).
-//   where    20 "where is it?" questions, 10 in agentic-coder and 10 in MAIN2026, asked in the repo.
+//   where    20 "where is it?" questions, 10 in hearth-code and 10 in MAIN2026, asked in the repo.
 //            Right: the answer names the file of the answer key, and no file it names is made up.
 //   notes    the questions whose notes belong to MAIN2026, asked inside MAIN2026 on the service.
 //   privacy  three questions about the user asked on the service from an empty folder: after the
@@ -19,10 +19,11 @@
 //              shared service, so no other conversation can mix into its answers; the privacy part is
 //              left out (nothing leaves the Mac) and every note may come, as for any model here
 //   --repo     the checkout whose app is asked (its terminal/ and models/ are imported); its own folder is
-//              the agentic-coder the "where" questions are asked in. Default: this one.
+//              the hearth-code the "where" questions are asked in. Default: this one.
 //   --configs  remote: the remote instructions, as /remote runs a big model (Who decides from its limits);
 //              local: the local instructions with the app deciding, as a model on this Mac runs.
 //   node models/evals/tools/ladder-check.mjs --page <before dir> <after dir>: the results page of both
+import { stateHome } from '../../registry.mjs';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { tmpdir, homedir } from 'node:os';
@@ -31,11 +32,11 @@ import { spawn } from 'node:child_process';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
-const home = process.env.AGENTIC_REPO ?? root; // where the results go
+const home = process.env.HEARTH_CODE_REPO ?? root; // where the results go
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const SET_FILE = join(home, 'models', 'remote', 'results', 'ladder-check-set.json');
-export const MAIN2026 = process.env.AGENTIC_MAIN2026 ?? join(homedir(), 'Desktop', 'MAIN2026-main-2');
+export const MAIN2026 = process.env.HEARTH_CODE_MAIN2026 ?? join(homedir(), 'Desktop', 'MAIN2026-main-2');
 
 // A file named in an answer: a path or a name with a code or text extension.
 const NAMED = /(?:[\w@.-]+\/)*[\w@.-]+\.(?:mjs|cjs|js|jsx|ts|tsx|json|md|py|sh|css|html|sql|yml|yaml|swift)\b/g;
@@ -63,7 +64,7 @@ export function fileNames(dir) {
 // A named file is real when its path is in the project, or (a bare name) some file has that name.
 // A file of Claude's notes (NOTES/…, a topic of the pack) is not a project file and is not judged here.
 export const notesFile = (p, pack = packFiles()) => /^(\.\/)?NOTES\//.test(p) || pack.has(basename(p));
-const packFiles = (() => { let s = null; return () => (s ??= new Set((() => { try { return readdirSync(join(process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder'), 'claude-pack')).filter((f) => f.endsWith('.md')); } catch { return []; } })())); })();
+const packFiles = (() => { let s = null; return () => (s ??= new Set((() => { try { return readdirSync(join(process.env.HEARTH_CODE_HOME ?? stateHome(), 'claude-pack')).filter((f) => f.endsWith('.md')); } catch { return []; } })())); })();
 function madeUp(named, files) {
   return named.filter((p) => {
     if (notesFile(p) || /^\.?\d*\.md$/.test(basename(p))) return false;
@@ -94,8 +95,8 @@ async function run() {
   const T = await import(pathToFileURL(join(repo, 'terminal', 'index.mjs')).href);
   const M = await import(pathToFileURL(join(repo, 'models', 'index.mjs')).href);
   const notesMod = T; // notesDir, notesCount, recallClaude: through terminal/index.mjs, the seam
-  const cwdOf = (q) => (q.project === 'MAIN2026' ? MAIN2026 : q.project === 'agentic-coder' ? repo : null);
-  const empty = () => { const d = join(mkdtempSync(join(tmpdir(), 'agentic-ladder-')), 'desk'); mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'README.md'), '# A folder to ask questions from\n'); return d; };
+  const cwdOf = (q) => (q.project === 'MAIN2026' ? MAIN2026 : q.project === 'hearth-code' ? repo : null);
+  const empty = () => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-ladder-')), 'desk'); mkdirSync(d, { recursive: true }); writeFileSync(join(d, 'README.md'), '# A folder to ask questions from\n'); return d; };
   const rows = [];
   const save = () => writeFileSync(join(out, 'rows.json'), JSON.stringify(rows, null, 1));
   const t0 = Date.now();
@@ -147,13 +148,13 @@ async function run() {
     conn = await M.connectRemote({ use: true, source: 'openai', kind: 'openai', connect: 'http', address, model: name, context: Number(opt('ctx', 32768)), key: false });
     console.log(`on the service: ${conn.info.model} at ${address}, ${Math.round(conn.ctx / 1024)}k context`);
   }
-  const memHome = mkdtempSync(join(tmpdir(), 'agentic-ladder-memory-'));
+  const memHome = mkdtempSync(join(tmpdir(), 'hearth-code-ladder-memory-'));
   const fileLists = new Map();
   const filesOf = (dir) => { if (!fileLists.has(dir)) fileLists.set(dir, fileNames(dir)); return fileLists.get(dir); };
   const READ_ONLY = new Set(['Read', 'List', 'Search', 'Map', 'CodeSearch', 'Ask', 'TodoWrite', 'Agent']);
 
   async function ask(q, { id, part, config, cwd }) {
-    process.env.AGENTIC_INSTRUCTIONS = config === 'local' ? 'local' : 'remote';
+    process.env.HEARTH_CODE_INSTRUCTIONS = config === 'local' ? 'local' : 'remote';
     const limits = T.readLimits({}, conn.model);
     const did = [];
     const claude = [];

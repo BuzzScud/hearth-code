@@ -1,14 +1,14 @@
 // "Update available" in the lower right, as in Claude Code: while hearth code runs,
 // it looks at its own repo every 20 s. The app is built from GitHub's main only (main, always: the owner's
-// pick, 18 Oct 2026; terminal/app/agentic-coder-launcher.sh): when GitHub's main has code of the app's that
-// this app was not built from (AGENTIC_BUILT_COMMIT), a restart would run something new, and the badge says
+// pick, 18 Oct 2026; terminal/app/hearth-code-launcher.sh): when GitHub's main has code of the app's that
+// this app was not built from (HEARTH_CODE_BUILT_COMMIT), a restart would run something new, and the badge says
 // so. /update restarts hearth code through the launcher (which builds that main first) and picks the
 // conversation back up. A change in the folder is in the app only once it is pushed to main.
 // GitHub is asked too (git fetch, 30 s after the start, then every 5 min, and
 // at each /update), so a push from anywhere else shows up as well.
 // Run from the source (bun run start, no launcher), the folder's own main is looked at, as before.
-//   AGENTIC_NO_UPDATE=1 turns the check off (as it turns off the launcher's rebuild);
-//   AGENTIC_UPDATE_EVERY=<ms> looks more often (the tests); AGENTIC_FETCH_EVERY=<ms>
+//   HEARTH_CODE_NO_UPDATE=1 turns the check off (as it turns off the launcher's rebuild);
+//   HEARTH_CODE_UPDATE_EVERY=<ms> looks more often (the tests); HEARTH_CODE_FETCH_EVERY=<ms>
 //   asks GitHub that often, 0 never.
 import { spawn } from 'node:child_process';
 import { existsSync, statSync, lstatSync, readFileSync, writeFileSync, unlinkSync, renameSync } from 'node:fs';
@@ -64,9 +64,9 @@ function builtAt() {
 export const mainRef = async (repo) => (await rev(repo, 'refs/remotes/origin/main')) ?? rev(repo, 'refs/heads/main');
 
 // One look. `start` = { main } as it was when hearth code started; `built` = when the running code was
-// built; `commit` = the commit of main it was built from (the launcher passes AGENTIC_BUILT_COMMIT).
+// built; `commit` = the commit of main it was built from (the launcher passes HEARTH_CODE_BUILT_COMMIT).
 // Returns the badge's state or null.
-export async function checkUpdate(repo, start, built, commit = process.env.AGENTIC_BUILT_COMMIT) {
+export async function checkUpdate(repo, start, built, commit = process.env.HEARTH_CODE_BUILT_COMMIT) {
   if (commit) {
     // Main, always: the app's code on main moved past the commit this app was built from.
     const main = await mainRef(repo);
@@ -116,7 +116,7 @@ export async function notOnMain(repo, files = null) {
 }
 
 // What a Mac's app is, put against GitHub's main as this Mac last fetched it (hearth status, /jumptomac,
-// hearth sessions <mac>): the commit of main it was built from (agentic-coder.commit, which a door hands
+// hearth sessions <mac>): the commit of main it was built from (hearth-code.commit, which a door hands
 // over). No commit: an app from before 18 Oct 2026, which kept none.
 export async function versionText(commit, repo = findRepo()) {
   if (!commit) return 'an older hearth code (no version)';
@@ -167,24 +167,25 @@ export async function fetchMain(repo, timeout = 20_000) {
 // Git's words, safe to put on the screen: no control characters (a file name
 // in an error cannot move the cursor or recolour the terminal), one line.
 export const plain = (text) => String(text ?? '').split('\n').map((l) => l.replace(/^(fatal|error): /, '').replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim()).find(Boolean)?.slice(0, 200) ?? '';
-export const msEnv = (name, dflt) => { const v = process.env[`AGENTIC_${name}`]; return v === undefined || v === '' ? dflt : Number(v) || 0; };
+export const msEnv = (name, dflt) => { const v = process.env[`HEARTH_CODE_${name}`]; return v === undefined || v === '' ? dflt : Number(v) || 0; };
 
 // The `hearth` command keeps itself current (10 Oct 2026). The launcher only replaced itself when a pull at
 // its own start brought a change to it; one that came in by /update, or a launcher installed before 9 Oct
 // (which never replaced itself), stayed old for ever, and that Mac needed `bun run install-cli` by hand.
 // Now the app, at each start and each /update restart, puts main's launcher in its place when they differ:
-// the one in the copy of main the app was built from (AGENTIC_BUILD; the folder's own when run without
-// it). Only the one that started it (AGENTIC_LAUNCHER), a plain file of yours (not a link) installed for
+// the one in the copy of main the app was built from (HEARTH_CODE_BUILD; the folder's own when run without
+// it). Only the one that started it (HEARTH_CODE_LAUNCHER), a plain file of yours (not a link) installed for
 // this repo, replaced whole (rename), so the shell running the old copy carries on with it.
 // Returns 'updated', 'same' or why it was left alone.
-export function refreshLauncher(repo, launcher = process.env.AGENTIC_LAUNCHER, from = process.env.AGENTIC_BUILD || repo) {
+export function refreshLauncher(repo, launcher = process.env.HEARTH_CODE_LAUNCHER, from = process.env.HEARTH_CODE_BUILD || repo) {
   if (!repo || !launcher) return 'no launcher';
   try {
     const st = lstatSync(launcher);
     if (!st.isFile() || (process.getuid && st.uid !== process.getuid())) return 'not a plain file of yours';
     const have = readFileSync(launcher, 'utf8');
-    if (!have.includes(`REPO="\${AGENTIC_REPO:-${repo}}"`)) return 'installed for another folder';
-    const want = readFileSync(join(from, 'terminal', 'app', 'agentic-coder-launcher.sh'), 'utf8').replace('__REPO__', repo);
+    // A launcher from before 20 Dec 2026 names the folder by the old switch (AGENTIC_REPO): it is still this repo's.
+    if (![`REPO="\${HEARTH_CODE_REPO:-${repo}}"`, `REPO="\${AGENTIC_REPO:-${repo}}"`].some((line) => have.includes(line))) return 'installed for another folder';
+    const want = readFileSync(join(from, 'terminal', 'app', 'hearth-code-launcher.sh'), 'utf8').replace('__REPO__', repo);
     if (have === want) return 'same';
     const tmp = `${launcher}.new`;
     try { unlinkSync(tmp); } catch {}
@@ -199,7 +200,7 @@ export function refreshLauncher(repo, launcher = process.env.AGENTIC_LAUNCHER, f
 // Watches until stopped; calls onChange with the new state when it changes.
 // Returns { stop, check }: check() asks GitHub, then looks (for /update).
 export function watchUpdates(onChange, { repo = findRepo(), every = msEnv('UPDATE_EVERY', EVERY_MS) || EVERY_MS, fetchEvery = msEnv('FETCH_EVERY', FETCH_EVERY_MS) } = {}) {
-  if (!repo || process.env.AGENTIC_NO_UPDATE === '1') return { repo: null, stop: () => {}, check: async () => null };
+  if (!repo || process.env.HEARTH_CODE_NO_UPDATE === '1') return { repo: null, stop: () => {}, check: async () => null };
   refreshLauncher(repo);
   const built = builtAt();
   let start = null;
@@ -242,14 +243,14 @@ export async function bringIn(repo) {
 }
 const short = (p) => (process.env.HOME && p.startsWith(process.env.HOME) ? `~${p.slice(process.env.HOME.length)}` : p);
 
-// Restarting is the launcher's job (terminal/app/agentic-coder-launcher.sh): it runs
+// Restarting is the launcher's job (terminal/app/hearth-code-launcher.sh): it runs
 // the app and waits, so when this app exits with RESTART_CODE it builds GitHub's main
-// (as last fetched) and starts it with the arguments left in AGENTIC_RESTART_FILE (one
+// (as last fetched) and starts it with the arguments left in HEARTH_CODE_RESTART_FILE (one
 // per line). This window has fully let go of the keyboard by then; a restart
 // from inside the app (it waiting on the new one) lost typed keys to the old
 // process and left one more of them behind at each /update.
 export const RESTART_CODE = 75;
-export const canRestart = () => Boolean(process.env.AGENTIC_RESTART_FILE);
+export const canRestart = () => Boolean(process.env.HEARTH_CODE_RESTART_FILE);
 // The folder a restart starts in (9 Oct 2026): the one the window works in now when "Work in …? → Yes" moved
 // it there (its conversation is saved under that folder), else the one picked or given at the start, else
 // where coding was typed (the launcher's own). Before, a moved window came back where it started and its
@@ -260,7 +261,7 @@ export const withStartFolder = (args, opts) => (!args.includes('--folder') && (o
 // followed or reused), readable by you only. If it cannot be written, hearth code
 // ends normally instead (code 0), so the launcher does not restart it.
 export function leaveRestart(args) {
-  const file = process.env.AGENTIC_RESTART_FILE;
+  const file = process.env.HEARTH_CODE_RESTART_FILE;
   try {
     try { unlinkSync(file); } catch {}
     writeFileSync(file, args.map((a) => `${String(a).replace(/[\r\n]/g, ' ')}\n`).join(''), { flag: 'wx', mode: 0o600 });

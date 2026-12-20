@@ -9,8 +9,8 @@ import { mkdtempSync, realpathSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-process.env.AGENTIC_HOME ??= mkdtempSync(join(tmpdir(), 'agentic-steady-home-'));
-process.env.AGENTIC_MEMORY_SAVE = 'off';
+process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-steady-home-'));
+process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { openAIMessages, ollamaMessages, keptImages } = await import('../src/agent/images.mjs');
 const { prepare, execute } = await import('../src/agent/tools.mjs');
@@ -61,11 +61,11 @@ test('on hearth a tool result is small as it comes in; a file you attach and oth
     expect(h.maxResultChars).toBe(30_000); // what a file you attach still keeps
     expect(h.toolResultChars).toBe(RESULT_SMALL);
     expect(h.bashResultChars).toBe(BASH_SMALL);
-    const was = process.env.AGENTIC_SMALL_RESULTS;
-    process.env.AGENTIC_SMALL_RESULTS = 'off';
+    const was = process.env.HEARTH_CODE_SMALL_RESULTS;
+    process.env.HEARTH_CODE_SMALL_RESULTS = 'off';
     expect(h.toolResultChars).toBe(30_000);
     expect(h.bashResultChars).toBe(null);
-    if (was === undefined) delete process.env.AGENTIC_SMALL_RESULTS; else process.env.AGENTIC_SMALL_RESULTS = was;
+    if (was === undefined) delete process.env.HEARTH_CODE_SMALL_RESULTS; else process.env.HEARTH_CODE_SMALL_RESULTS = was;
     const other = make('http://127.0.0.1:8/other');
     expect(other.toolResultChars).toBe(other.maxResultChars);
     expect(other.bashResultChars).toBe(null);
@@ -73,8 +73,8 @@ test('on hearth a tool result is small as it comes in; a file you attach and oth
 });
 
 test("a command's long output keeps its start and its end, and the whole is saved to Read", async () => {
-  process.env.AGENTIC_SCRIPTS_DIR = mkdtempSync(join(tmpdir(), 'agentic-steady-scripts-'));
-  const cwd = mkdtempSync(join(tmpdir(), 'agentic-steady-'));
+  process.env.HEARTH_CODE_SCRIPTS_DIR = mkdtempSync(join(tmpdir(), 'hearth-code-steady-scripts-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-steady-'));
   const env = { cwd, maxResultChars: RESULT_SMALL, bashChars: BASH_SMALL, bash: { maxLines: 400 } };
   const args = { command: `for i in $(seq 1 300); do echo "line $i of the build log, long enough to count"; done; echo "TOTAL: 2 failed, 298 passed"` };
   const r = await execute('Bash', args, prepare('Bash', args, env), env);
@@ -85,14 +85,14 @@ test("a command's long output keeps its start and its end, and the whole is save
   expect(r.text).toMatch(/characters cut here/);
   const saved = /is saved as (SCRIPTS\/out-\d+\.txt)/.exec(r.text)?.[1];
   expect(saved).toBeTruthy();
-  const file = join(process.env.AGENTIC_SCRIPTS_DIR, saved.slice('SCRIPTS/'.length));
+  const file = join(process.env.HEARTH_CODE_SCRIPTS_DIR, saved.slice('SCRIPTS/'.length));
   expect(existsSync(file)).toBe(true);
   expect(readFileSync(file, 'utf8')).toContain('line 150 of the build log');
   // Without the hearth room it is as before: the start kept, up to the old limit.
   const wide = { cwd, maxResultChars: 30_000, bash: { maxLines: 400 } };
   const w = await execute('Bash', args, prepare('Bash', args, wide), wide);
   expect(w.text).not.toMatch(/characters cut here/);
-  delete process.env.AGENTIC_SCRIPTS_DIR;
+  delete process.env.HEARTH_CODE_SCRIPTS_DIR;
 }, 30_000);
 
 test('cutEnds keeps a third at the start and the rest at the end, on whole lines', () => {
@@ -106,7 +106,7 @@ test('cutEnds keeps a third at the start and the rest at the end, on whole lines
 });
 
 let home;
-beforeEach(() => { home = mkdtempSync(join(tmpdir(), 'agentic-long-chats-')); });
+beforeEach(() => { home = mkdtempSync(join(tmpdir(), 'hearth-code-long-chats-')); });
 
 test('long chats on this Mac: each says it is working, the third is counted, and one that ended or whose process is gone is not', () => {
   const file = join(home, 'long-chats.json');
@@ -125,8 +125,8 @@ test('long chats on this Mac: each says it is working, the third is counted, and
 });
 
 test('on hearth the third long chat is told once a request; a short chat, a helper and another service are not', () => {
-  const was = process.env.AGENTIC_HOME;
-  process.env.AGENTIC_HOME = home;
+  const was = process.env.HEARTH_CODE_HOME;
+  process.env.HEARTH_CODE_HOME = home;
   const HEARTH = 'http://127.0.0.1:7/long';
   setEndpoint(HEARTH, { remote: true, kind: 'openai', ollama: true, hearth: true, model: 'hearth' });
   try {
@@ -149,6 +149,6 @@ test('on hearth the third long chat is told once a request; a short chat, a help
     }
   } finally {
     dropEndpoint(HEARTH);
-    if (was === undefined) delete process.env.AGENTIC_HOME; else process.env.AGENTIC_HOME = was;
+    if (was === undefined) delete process.env.HEARTH_CODE_HOME; else process.env.HEARTH_CODE_HOME = was;
   }
 });

@@ -1,4 +1,4 @@
-// The rules you save with /permissions, kept in ~/.agentic-coder/permissions.json:
+// The rules you save with /permissions, kept in ~/.hearth-code/permissions.json:
 // in the app's own folder, not in the project, so a project you download can
 // not arrive with "allow" rules of its own.
 //   { "everywhere": { allow, never, protect, mode }, "folders": { "<real path>": { allow, never, protect, mode } } }
@@ -7,6 +7,7 @@
 // starts in. A folder's rules cover it and everything inside it, like its trust.
 // tests: "outside" or "inside": where the project's tests run in Bypass (5 Dec 2026, tools/outside.mjs); outside, each
 // run asks first.
+import { stateHome } from '../old-names.mjs';
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { homedir } from 'node:os';
@@ -17,7 +18,7 @@ export const MAX_RULES = 40;
 import { MODES } from '../agent/permissions.mjs';
 
 // Read when used, not at import (as trust.json is), so tests can point it at their own home.
-const home = () => process.env.AGENTIC_HOME ?? join(homedir(), '.agentic-coder');
+const home = () => process.env.HEARTH_CODE_HOME ?? stateHome();
 export const permissionsFile = () => join(home(), 'permissions.json');
 
 // { data, broken }: the file's content, or {} and why it could not be read.

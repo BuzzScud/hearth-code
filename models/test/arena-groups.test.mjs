@@ -7,11 +7,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 
-const HOME = mkdtempSync(join(tmpdir(), 'agentic-arena-groups-'));
+const HOME = mkdtempSync(join(tmpdir(), 'hearth-code-arena-groups-'));
 const PORT = 20000 + Math.floor(Math.random() * 20000);
-process.env.AGENTIC_HOME = HOME;
-process.env.AGENTIC_BATTLE_PORT = String(PORT);
-process.env.AGENTIC_TEST_RECORD = join(HOME, 'record.jsonl');
+process.env.HEARTH_CODE_HOME = HOME;
+process.env.HEARTH_CODE_BATTLE_PORT = String(PORT);
+process.env.HEARTH_CODE_TEST_RECORD = join(HOME, 'record.jsonl');
 const REPO = join(import.meta.dir, '..', '..');
 const NODE = process.execPath.endsWith('bun') ? 'node' : process.execPath;
 const RUNNER = join(REPO, 'models', 'evals', 'battle', 'runner.mjs');
@@ -23,7 +23,7 @@ const post = async (p, body) => { const r = await fetch(`${O}${p}`, { method: 'P
 const until = async (fn, ms = 30_000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('timed out'); await new Promise((r) => setTimeout(r, 100)); } };
 const idle = () => until(async () => { const s = (await get('/api/state')).body; return !s.running && (!s.line.length || s.paused) ? s : null; });
 beforeAll(async () => {
-  runner = spawn(NODE, [RUNNER], { env: { ...process.env, AGENTIC_BATTLE_FAKE: '1', AGENTIC_BATTLE_FAKE_MS: '40' }, stdio: 'ignore' });
+  runner = spawn(NODE, [RUNNER], { env: { ...process.env, HEARTH_CODE_BATTLE_FAKE: '1', HEARTH_CODE_BATTLE_FAKE_MS: '40' }, stdio: 'ignore' });
   await until(async () => { try { return (await get('/api/ping')).body.arena; } catch { return false; } });
 });
 afterAll(() => { try { runner?.kill('SIGTERM'); } catch {} });

@@ -29,7 +29,7 @@ test('hearth calc says it was taken out, and ends with 0 so launchd does not sta
   // The real command, as an old login item starts it (`hearth calc run`), with a login item in a folder of its own.
   const dir = mkdtempSync(join(tmpdir(), 'calc-gone-cli-'));
   writeFileSync(join(dir, `${CALC_LABEL}.plist`), '<plist/>');
-  const r = spawnSync(process.execPath, [cli, 'calc', 'run'], { encoding: 'utf8', env: { ...process.env, AGENTIC_LAUNCH_DIR: dir }, timeout: 20_000 });
+  const r = spawnSync(process.execPath, [cli, 'calc', 'run'], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_LAUNCH_DIR: dir }, timeout: 20_000 });
   expect(r.status).toBe(0);
   expect(r.stdout).toContain('The calculator link was taken out of hearth code');
   expect(existsSync(join(dir, `${CALC_LABEL}.plist`))).toBe(false);

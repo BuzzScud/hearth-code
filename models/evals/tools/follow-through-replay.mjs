@@ -6,14 +6,14 @@
 // no plan, and answered "All 24 formulas passed" after a run that printed "22 passed, 2 failed". This plays
 // the same request, the same folder (a copy) and the same settings, once or more on each side: the code
 // before the follow-through checks (--before <a checkout>) and this code. Each run is scored from its whole
-// conversation (coding -p's AGENTIC_TRANSCRIPT) on six slips.
+// conversation (coding -p's HEARTH_CODE_TRANSCRIPT) on six slips.
 // The rule, written before the first run: this code passes when none of slips 1–5 happens in any of its
 // runs (6 is counted, not judged: the outline may come with lines of the file that answer it); time,
 // steps and tokens are reported, not judged.
 //   bun models/evals/tools/follow-through-replay.mjs [--before <repo>] [--sides before,after] [--runs 1]
 //        [--task <task.json>] [--out dir] [--no-record] [--rebuild <dir>]
 // The task is private (the calculator's and the service's addresses, the owner's exports): task.json and
-// data/ in ~/.agentic-coder/evals/follow-through/, on this Mac only. The page names neither address.
+// data/ in ~/.hearth-code/evals/follow-through/, on this Mac only. The page names neither address.
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -58,12 +58,12 @@ const clean = (s, home) => addrs.reduce((t, a) => t.split(a).join(a === task.cal
 const LOGIN = /\b(log ?in|sign ?in|sign ?up|login|token|auth\w*|password|credentials|access)\b/i;
 // One run: the request through `coding -p --loop-events` in a throwaway home, questions answered as the owner would.
 async function play(side, n) {
-  const base = mkdtempSync(join(tmpdir(), 'agentic-replay-'));
+  const base = mkdtempSync(join(tmpdir(), 'hearth-code-replay-'));
   const home = join(base, 'home');
   const docs = join(home, 'Desktop', 'agent docs');
   mkdirSync(docs, { recursive: true });
   cpSync(join(DATA, FOLDER), join(docs, FOLDER), { recursive: true });
-  const ag = join(home, '.agentic-coder');
+  const ag = join(home, '.hearth-code');
   mkdirSync(ag, { recursive: true });
   // The folder is trusted, as the owner's home is on their Mac (coding asks once per folder otherwise).
   writeFileSync(join(ag, 'trust.json'), JSON.stringify({ [realpathSync(home)]: new Date().toISOString(), [home]: new Date().toISOString() }));
@@ -75,7 +75,7 @@ async function play(side, n) {
   const t0 = Date.now();
   const child = spawn(BUN, [join(codeOf(side), 'terminal', 'src', 'cli.jsx'), '-p', '--loop-events', '--mode', 'bypass'], {
     cwd: home,
-    env: { ...process.env, HOME: home, AGENTIC_HOME: ag, AGENTIC_LOOP_SPEC: JSON.stringify({ prompt }), AGENTIC_TRANSCRIPT: transcript, AGENTIC_MEMORY_SAVE: 'off', AGENTIC_UNLOAD: 'off', AGENTIC_TRYOUT: 'off', AGENTIC_NO_UPDATE: '1', AGENTIC_OPEN: 'off', AGENTIC_SESSIONS: 'off' },
+    env: { ...process.env, HOME: home, HEARTH_CODE_HOME: ag, HEARTH_CODE_LOOP_SPEC: JSON.stringify({ prompt }), HEARTH_CODE_TRANSCRIPT: transcript, HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_UNLOAD: 'off', HEARTH_CODE_TRYOUT: 'off', HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_OPEN: 'off', HEARTH_CODE_SESSIONS: 'off' },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   let err = '';

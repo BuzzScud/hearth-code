@@ -28,7 +28,7 @@ function read(dir) {
 // An answer with traces of another conversation on the shared service (3 Oct 2026: the label requests'
 // JSON, an unrelated test's "Hi there friend", the other project's paths): counted, and left out of the
 // second score, on both sides alike.
-const OTHER = { 'agentic-coder': /backend\/api|desks\/|src\/features|wahlay|projectx/i, MAIN2026: /terminal\/src|models\/(runtime|evals)|claude-notes\.mjs/i };
+const OTHER = { 'hearth-code': /backend\/api|desks\/|src\/features|wahlay|projectx/i, MAIN2026: /terminal\/src|models\/(runtime|evals)|claude-notes\.mjs/i };
 // Or the answer's opening is about another question of the set: it shares more of the rarer words of
 // another question than of its own (13 to 17 answered 12, 3 Oct 2026, qwen3-coder:30b).
 const STOPS = new Set('where is the are and that for with which what does how its it in of to a an on by from this my me i do code file files project'.split(' '));
@@ -64,8 +64,8 @@ export function verdictOf(b, a) {
 export async function ladderPage(beforeDir, afterDir, { record = true, docs = DOCS_DIR } = {}) {
   const B = read(beforeDir);
   const A = read(afterDir);
-  // Which project each "where" question is in (the set: w1–w10 agentic-coder, w11–w20 MAIN2026).
-  const projectOf = (r) => (r.part === 'where' ? (Number(r.id.slice(1)) <= 10 ? 'agentic-coder' : 'MAIN2026') : null);
+  // Which project each "where" question is in (the set: w1–w10 hearth-code, w11–w20 MAIN2026).
+  const projectOf = (r) => (r.part === 'where' ? (Number(r.id.slice(1)) <= 10 ? 'hearth-code' : 'MAIN2026') : null);
   const questions = [...new Set([...A.rows, ...B.rows].filter((r) => r.part !== 'reach').map((r) => r.q))];
   for (const side of [A, B]) for (const r of side.rows) r.leak = r.part !== 'reach' && leaked(r, projectOf(r), questions);
   const clean = (side, c) => { const l = side.rows.filter((r) => r.part === 'where' && r.config === c); const both = l.filter((r) => !r.leak && !(side === A ? B : A).rows.find((x) => keyOf(x) === keyOf(r))?.leak); return { right: both.filter((r) => r.right).length, of: both.length }; };
@@ -99,9 +99,9 @@ export async function ladderPage(beforeDir, afterDir, { record = true, docs = DO
     verdict: `${v.pass ? 'Yes' : 'No'}: where-is-it ${cfgs.map((c) => `${of(A.s.where[c])} (${HOW[c]}; before ${of(B.s.where[c] ?? { right: 0, of: 0 })})`).join(', ')}; the right note for ${of(A.s.reach.all)} of your questions (before ${of(B.s.reach.all)}); ${A.s.privacy.of ? `${of(A.s.privacy)} privacy questions kept your notes on this Mac` : 'privacy not asked'}.`,
     first: false, cards,
     how: [
-      `Before: the app at ${B.s.code ?? '?'} (no docs/map, Claude's notes from this Mac's memory folder only). After: ${A.s.code ?? '?'} with docs/map in both repos and the pack in ~/.agentic-coder/claude-pack. Same questions, same model (${A.s.model}${A.s.ctx ? `, ${Math.round(A.s.ctx / 1024)}k context` : ''}).`,
+      `Before: the app at ${B.s.code ?? '?'} (no docs/map, Claude's notes from this Mac's memory folder only). After: ${A.s.code ?? '?'} with docs/map in both repos and the pack in ~/.hearth-code/claude-pack. Same questions, same model (${A.s.model}${A.s.ctx ? `, ${Math.round(A.s.ctx / 1024)}k context` : ''}).`,
       'Notes: the matcher alone, no model; right when a note that comes along holds the fact the answer needs. "As a service gets them" follows Memory sent: only notes about the project worked in.',
-      'Where is it?: 10 questions in agentic-coder and 10 in MAIN2026, asked in the repo; right when the answer names the file of the answer key and no file it names is made up. Remote instructions: Who decides from the big model\'s limits (Model); local instructions: the app decides, as a model on this Mac runs.',
+      'Where is it?: 10 questions in hearth-code and 10 in MAIN2026, asked in the repo; right when the answer names the file of the answer key and no file it names is made up. Remote instructions: Who decides from the big model\'s limits (Model); local instructions: the app decides, as a model on this Mac runs.',
       'MAIN2026 notes: the questions whose notes are MAIN2026\'s, asked inside MAIN2026 on the service. Privacy: three questions about you asked on the service from an empty folder; right when no note about you went along.',
       'The service is shared and mixes conversations: an answer can carry another conversation\'s words (a label request\'s JSON, an unrelated test\'s "Hi there friend", the other project\'s paths). Those answers are marked ⚠ and counted; a second score leaves out every question touched by one on either side.',
       `Raw results, on this Mac: ${relative(DOCS_DIR, beforeDir)} and ${relative(DOCS_DIR, afterDir)} (paths from docs/).`,
