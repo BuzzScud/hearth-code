@@ -8,6 +8,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, chmodSync, openSync, closeSync, readFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { homedir } from 'node:os';
+
 import { installedApp } from '../old-names.mjs';
 import { execFile, spawn } from 'node:child_process';
 import UI_PAGE from './ui.html' with { type: 'text' };
@@ -114,6 +115,9 @@ const BOT = { ready: bot({ size: 'full', state: 'ready' }), work: bot({ size: 'f
 // The tab strip (5 Dec 2026, design 1 · Tabs on top): at most TABS_MAX conversations in one window; one that waits on you
 // is said by the Mac after ASK_NOTE_MS. 8 since 9 Dec 2026 (the owner: "allow more than 4 conversations? i want up to 8").
 export const TABS_MAX = 8;
+// A new conversation's swap in (readyWait, showRun): while its app has drawn nothing yet, the page keeps what it showed;
+// after this long with no first state it swaps in anyway, so a page never waits on a broken app.
+const READY_MS = 20_000;
 // A tab's colour (10 Dec 2026, the owner: "red for when there is an error or issue that stops the chat, yellow when it needs
 // my attention and green when its done or complete or ready to move on to the next task"; before, 9 Dec, a turn that ended
 // unseen flashed red whatever its end). Their picks: red for an error, stuck, the step limit, a model that will not start or
@@ -184,6 +188,21 @@ export function withoutResume(args) {
   for (let i = 0; i < args.length; i++) { if (args[i] === '--resume') { i++; continue; } if (/^--resume=/.test(args[i])) continue; out.push(args[i]); }
   return out;
 }
+// What a new tab runs (20 Dec 2026, the owner: "when I open a new tab it automatically inputs the text 'code'"): the
+// window's switches, not its first message. A window started as `hearth <prompt>` keeps that prompt for its first tab
+// alone; a new tab is a new conversation. The window's own --resume stays out too (a resumed tab's comes with it).
+const TAB_VALUED = new Set(['--effort', '--ctx', '--mode', '--permission-mode', '--url', '--slots', '--way', '--layout', '--model']);
+export function tabArgs(args) {
+  const out = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (!a.startsWith('-')) continue; // a word of the first message: not the new tab's
+    if (a === '--resume' || /^--resume=/.test(a)) continue;
+    out.push(a);
+    if (TAB_VALUED.has(a) && i + 1 < args.length && !args[i + 1].startsWith('-')) out.push(args[++i]); // the switch's value goes with it
+  }
+  return out;
+}
 // A tab's title: the conversation's first message, else "New conversation".
 export function titleOf(run) {
   const st = run?.st;
@@ -211,7 +230,9 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   const allEnded = new Promise((r) => { resolveEnd = r; });
   const childBase = { ...env, HEARTH_CODE_WINDOW_CHILD: '1', HEARTH_CODE_SESSIONS: 'off', TERM: env.TERM && env.TERM !== 'dumb' ? env.TERM : 'xterm-256color' };
   delete childBase.HEARTH_CODE_IN_HOST;
-  const helloOf = (run) => ({ t: 'hello', state: run.st.last ? { ...run.st.last, items: run.st.items, order: run.st.order, steps: run.st.steps } : null, folder: tilde(folder), cols: run.vt.cols, rows: run.vt.rows, bot: BOT, tabs: tabsOf(), active: run.id });
+  // ready: there is something to show (a drawn state, or one still coming). A brand-new run's app has not connected yet,
+  // so its hello says ready false and the page keeps what it showed until the app's first state lands.
+  const helloOf = (run) => ({ t: 'hello', state: run.st.last ? { ...run.st.last, items: run.st.items, order: run.st.order, steps: run.st.steps } : null, folder: tilde(folder), cols: run.vt.cols, rows: run.vt.rows, bot: BOT, tabs: tabsOf(), active: run.id, ready: Boolean(run.st.last) || run.ready === true });
   let tabsSent = '';
   const pushTabs = () => { const t = tabsOf(); const j = JSON.stringify(t); if (j === tabsSent) return; tabsSent = j; sendAll({ t: 'tabs', tabs: t, active: active?.id ?? null }); noteAsks(t); };
   function tabsOf() { return [...runs.values()].map((r) => ({ id: r.id, title: r.asleep ? r.asleep.title : titleOf(r), state: r.asleep ? 'asleep' : r.dead ? 'gone' : stateOf(r), since: r.asleep ? r.asleep.at : r.since, ...(r.asleep ? { asleep: true } : {}), ...(r.alert ? { alert: r.alert.kind, why: r.alert.why, seen: Boolean(r.alert.seen) } : {}) })); }
@@ -282,6 +303,9 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
         if (!run.counted) run.counted = { end: m.outcome?.end?.key ?? null, fault: m.outcome?.fault?.key ?? null };
         else { const a = alertOf(run.alert, run.was, now, m.outcome, run.counted); run.counted = a.seen; setAlert(run, a.alert); }
         if (now !== run.was) { run.was = now; run.since = Date.now(); }
+        // its first state drawn: a hello waiting on it (readyWait, showRun) can go now, with the state in it
+        run.ready = true;
+        if (run === active) { const h = JSON.stringify(helloOf(run)); for (const ws of clients) ws.send(h); }
       }
       if (run === active) sendAll(m);
       pushTabs();
@@ -298,6 +322,10 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
             if (s.data.app) { if (s === run.appSock) onLine(l); continue; }
             let m; try { m = JSON.parse(l); } catch { m = null; }
             if (m?.t !== 'hi' || !sameKey(m.key, appKey)) { s.end(); return; }
+            // The app's link is up but it has drawn nothing yet (a new conversation: it still reads its memory and
+            // warms the model, a few seconds): the page keeps what it showed with ready false, and only the swap
+            // in once its first state arrives (showRun's readyWait) — the blank "Starting hearth code…" frame is gone.
+            run.ready = false;
             s.data.app = true; run.appSock = s; st.items = {}; st.order = []; st.steps = {}; st.last = null; run.counted = null;
             // clicks that came while the app's link was down (bridge.mjs dials again), sent now it is back
             for (const l of (run.heldActs ?? []).splice(0)) s.write(l);
@@ -320,7 +348,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
       }, 50);
     };
     // command: what runs in the pretend terminal instead of the app (the tests' stand-in).
-    run.proc = Bun.spawn(command ?? appCommand([...(id === 1 ? args : withoutResume(args)).filter((a) => a !== '--terminal'), ...more], env), {
+    run.proc = Bun.spawn(command ?? appCommand([...(id === 1 ? args : tabArgs(args)).filter((a) => a !== '--terminal'), ...more], env), {
       cwd: folder, env: { ...childBase, HEARTH_CODE_WINDOW_SOCK: sockPath, HEARTH_CODE_WINDOW_KEY: appKey },
       terminal: { cols: size[0], rows: size[1], data(_t, bytes) { run.vt.write(bytes); run.pushScreen(); } },
     });
@@ -328,7 +356,9 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     run.proc.exited.then((code) => runGone(run, code));
     return run;
   }
-  // Show another run: the page is told it all again, as a page that opens now is.
+  // Show another run: the page is told it all again, as a page that opens now is. A run with nothing drawn yet (a new
+  // conversation's app still starting) gets its hello right away, with ready false: the page keeps what it showed,
+  // and once the app's first state arrives (a second, the usual) the hello is sent again and the page fades over.
   function showRun(run) {
     if (!run || !runs.has(run.id)) return;
     active = run;
@@ -337,6 +367,16 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     for (const ws of clients) ws.send(h);
     tabsSent = JSON.stringify(tabsOf());
     run.pushScreen();
+    readyWait(run);
+  }
+  // The swap in of a run that had nothing to show yet: onLine sends the hello with the first state; this is only the
+  // safety net for an app that never draws (broken): after READY_MS a hello goes anyway, once, still the shown run.
+  async function readyWait(run) {
+    if (run.ready ?? false) return;
+    await Bun.sleep(READY_MS);
+    if (!runs.has(run.id) || run !== active || (run.ready ?? false)) return;
+    const h = JSON.stringify(helloOf(run));
+    for (const ws of clients) ws.send(h);
   }
   // A run ended (its /exit, its tab closed, or the app quit): its tab goes; the window ends with the last one.
   // An app that ended by itself with an error (not closed, not /exit: a crash) keeps its tab, red, saying so, until you

@@ -593,7 +593,7 @@ test('the window server opens another window on its folder: a new chat, or a sav
 // Tabs (5 Dec 2026, the owner's pick "1 · Tabs on top"; eight since 9 Dec 2026): up to eight conversations in one window, each its own app; the page shows
 // the active one as before and every one in short (title, working / asks / idle). One that asks turns its tab amber.
 test('the window\'s tabs: a new conversation, another shown, its keys to it alone, one that asks, the most at once, and one closed', async () => {
-  const { stateOf, titleOf, withoutResume, TABS_MAX, alertOf } = await import('../src/window/server.mjs');
+  const { stateOf, titleOf, withoutResume, tabArgs, TABS_MAX, alertOf } = await import('../src/window/server.mjs');
   const { outcomeOf } = await import('../src/window/bridge.mjs');
   // A tab's colour (10 Dec 2026): how the request ended, counted once by its key.
   const end = (reason, key = 'e1', text = null) => ({ end: { key, reason, text }, fault: null });
@@ -625,6 +625,11 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
   expect(titleOf({ st: { order: ['n', 'u'], items: { n: { t: 'note', text: 'x' }, u: { t: 'user', text: '  fix   the tabs ' } } } })).toBe('fix the tabs');
   expect(titleOf({ st: { order: [], items: {} } })).toBe('New conversation');
   expect(withoutResume(['--model', 'opus', '--resume', '2026-12-05T03-00-56-763Z', '--resume=x', '--mode', 'auto'])).toEqual(['--model', 'opus', '--mode', 'auto']);
+  // A new tab takes the window's switches, not its first message (20 Dec 2026: `hearth code` typed "code" into every tab)
+  expect(tabArgs(['code'])).toEqual([]);
+  expect(tabArgs(['--mode', 'bypass', 'code', '--local', 'fix', 'the', 'bug'])).toEqual(['--mode', 'bypass', '--local']);
+  expect(tabArgs(['--url', 'http://x', '--resume', 'abc', 'code'])).toEqual(['--url', 'http://x']);
+  expect(tabArgs(['--effort', 'high', '--ctx', '64k'])).toEqual(['--effort', 'high', '--ctx', '64k']);
 
   const dir = mkdtempSync(join(tmpdir(), 'window-tabs-'));
   // The stand-in app: its first message names its socket; "a" opens a question, "k" closes it, "w" works, "d" ends a request
@@ -634,10 +639,14 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
     import net from 'node:net';
     const me = process.env.HEARTH_CODE_WINDOW_SOCK.split('/').pop();
     const s = net.connect(process.env.HEARTH_CODE_WINDOW_SOCK);
+    // a slow start (SLOW_START=1, and not the first run — its socket is the one with -2): says hi like the app, but
+    // draws nothing until its first key — a new conversation whose app still reads its memory; the window keeps what
+    // it shows until then (ready, server.mjs)
+    const slow = process.env.SLOW_START === '1' && /-\d+\.sock$/.test(me);
     let n = 0, outcome = { end: null, fault: null };
     const say = (more) => s.write(JSON.stringify({ t: 'state', now: Date.now(), order: ['u'], items: { u: { t: 'user', key: 'u', text: 'hello from ' + me } }, live: { phase: 'idle' }, perm: null, outcome, ...more }) + '\\n');
     const ends = { d: 'done', e: 'error', s: 'interrupted' };
-    s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n'); say({}); });
+    s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n'); if (!slow) say({}); });
     process.stdin.setRawMode?.(true);
     process.stdin.on('data', (d) => { const t = String(d); if (t.includes('q')) process.exit(5);
       if (t === 'a') say({ perm: { name: 'Ask', question: 'Which?' } }); else if (t === 'k') say({});
@@ -647,7 +656,7 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
       else s.write(JSON.stringify({ t: 'typed', text: t, me }) + '\\n'); });
   `);
   let url = null;
-  const done = runWindow({ folder: dir, open: false, command: [process.execPath, stand], onUrl: (u) => { url = u; }, say: () => {} });
+  const done = runWindow({ folder: dir, open: false, command: [process.execPath, stand], env: process.env, onUrl: (u) => { url = u; }, say: () => {} });
   for (let i = 0; i < 80 && !url; i++) await Bun.sleep(25);
   const got = [];
   const ws = new WebSocket(url.replace('http://', 'ws://').replace('/?', '/ws?'));
@@ -659,8 +668,23 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
   expect(tabs().tabs).toHaveLength(1);
   // a second conversation: shown at once, and its own keys
   ws.send(JSON.stringify({ t: 'tab', op: 'new' }));
-  await until(() => tabs()?.tabs?.length === 2 && tabs().tabs[1].state === 'idle');
-  expect(got.filter((m) => m.t === 'hello').at(-1).active).toBe(2);
+  await until(() => tabs()?.tabs?.length === 2);
+  // a new conversation whose app has drawn nothing yet (SLOW_START=1): its hello says ready false, and the second
+  // hello with state comes only when the app's first state lands (a key here: the stand-in draws then)
+  const hellos = () => got.filter((m) => m.t === 'hello');
+  if (process.env.SLOW_START === '1') {
+    expect(hellos().at(-1)).toMatchObject({ active: 2, state: null, ready: false });
+    await Bun.sleep(100);
+    expect(hellos().length).toBe(2); // nothing yet: the page keeps what it showed, no blank frame between the two
+    ws.send(JSON.stringify({ t: 'keys', data: 'x' }));
+    await until(() => hellos().length === 3 && hellos().at(-1).active === 2);
+    expect(hellos().at(-1).ready).toBe(true);
+    expect(hellos().at(-1).state?.items?.u?.text).toMatch(/hello from \d+-2\.sock/);
+  } else {
+    await until(() => tabs().tabs[1].state === 'idle');
+    expect(hellos().at(-1)).toMatchObject({ active: 2, ready: true });
+  }
+  await until(() => tabs().tabs[1].title?.startsWith('hello from'));
   expect(tabs().tabs[1].title).toMatch(/hello from \d+-2\.sock/);
   ws.send(JSON.stringify({ t: 'keys', data: 'x' }));
   await until(() => got.some((m) => m.t === 'typed'));
