@@ -149,7 +149,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(look.rows).toEqual(['• Edited +1 −1', '◦ Thought ', '• Browser {"docWidth":390,"hasHScroll":false}', '• Ran 1 line', '✓ Layout nothing broken1440 px, phone, dark', '✓ Design 4.7/5', '✓ Asked You: Looks good']);
     // one box: the bar, the parts and the checks, the foot; the answer under it, outside the box
     expect(look.box).toEqual(['i*', '[th', 'p', 'p', 'p', 'bf]', 'i*']);
-    expect(look.bar).toMatch(/^5 tool calls·50m 00sOpen all·Close all$/);
+    expect(look.bar).toMatch(/^5 tool calls·50:00Open all·Close all$/); // one time format since 19 Dec 2026 (timeOf)
     expect(look.foot).toMatch(/^MadeAudit\.html|^Madeaudit\.html·done \d+:\d\d (AM|PM)·read again 1× \(4 min\)·1 app note ▸$/);
     // the list keeps its numbers over the blank line between them; the table is a table
     expect(look.lists).toEqual(['1:2']);
@@ -162,7 +162,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(look.purple).toEqual([]);
     // at rest the strip is gone and the line under the box says Ready, the mode and where, each once
     expect(look.status).toBe(true);
-    expect(look.modes).toBe('Ready·bypass permissions ▾·⑂sub agents offStand-in·~/Desktop');
+    // 19 Dec 2026 (the owner's picks "under the box, tidied" and "the button is the switch"): the mode, the sub agents
+    // switch and where; the model's name is the title bar's one button now
+    expect(look.modes).toBe('Ready·Bypass·Sub agentsOff · works alone~/Desktop');
     // the app notes open from the foot
     await p.click('[data-apps7]');
     expect(await p.js(`document.querySelector('.apps7').textContent`)).toContain('Read again: about 40.7k tokens');
@@ -230,7 +232,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
       const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && +s.opacity > 0.05; };
       const marks = new Set(['cv', 'fav', 'car', 'k', 'x', 'd']);
       const tiny = [...document.querySelectorAll('body *')].filter((e) => vis(e) && [...e.childNodes].some((n) => n.nodeType === 3 && /[A-Za-z0-9]/.test(n.textContent)) && parseFloat(getComputedStyle(e).fontSize) < 11 && ![...e.classList].some((c) => marks.has(c))).map((e) => e.className + ':' + getComputedStyle(e).fontSize);
-      const short = [...document.querySelectorAll('.lk8, .modeb, .subb')].filter(vis).filter((e) => e.getBoundingClientRect().height < 24).map((e) => e.className);
+      const short = [...document.querySelectorAll('.lk8, .modeb, .subsw')].filter(vis).filter((e) => e.getBoundingClientRect().height < 24).map((e) => e.className);
       const car = document.querySelector('.modeb .car');
       const para = document.querySelector('.reply p'), table = document.querySelector('.reply table');
       return {
@@ -239,7 +241,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
         short, tiny,
         body: /monospace/.test(getComputedStyle(document.body).fontFamily),
         para: parseFloat(getComputedStyle(para).maxWidth), table: getComputedStyle(table).maxWidth,
-        subOn: (() => { const probe = document.createElement('span'); probe.style.color = 'var(--accent)'; document.body.appendChild(probe); const acc = getComputedStyle(probe).color; probe.remove(); return getComputedStyle(document.querySelector('.subb.on')).color === acc; })(),
+        subOn: (() => { const probe = document.createElement('span'); probe.style.color = 'var(--accent)'; document.body.appendChild(probe); const acc = getComputedStyle(probe).color; probe.remove(); return getComputedStyle(document.querySelector('.subsw .sw.on')).backgroundColor === acc; })(),
       };
     })()`);
     expect(got).toEqual({ mute: '#6d6d74', carDrawn: true, short: [], tiny: [], body: false, para: 760, table: 'none', subOn: true });

@@ -137,7 +137,6 @@
 .status .bx { color: var(--ch-mute2); letter-spacing: 1px; } .status .bx .d { color: var(--ok); }
 .status .mtr { width: 54px; height: 4px; border-radius: 2px; background: var(--ch-meter); overflow: hidden; display: inline-block; } .status .mtr i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
 .status .mtr.rd { width: 90px; }
-.status .spk { display: block; }
 .bar10 { display: inline-flex; gap: 2px; } .bar10 i { width: 9px; height: 5px; border-radius: 1px; background: var(--ch-bar-off); display: block; } .bar10 i.on { background: var(--accent); }
 /* the prompt in a box, as Claude Code draws it (19 Nov 2026, the owner's pick "A · Claude Code": the hint to paste and
    the word Send went; ⌘V still pastes and enter still sends) */

@@ -275,13 +275,12 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(`document.getElementById('side').inert`)).toBe(true);
     await p.press('Tab', 9);
     expect(p.got().filter((m) => m.from === 'keys').map((m) => m.data)).toEqual(['\t']);
-    // Reduce motion: the caret holds still, and the spinner is one still mark (Claude Code's ✻ since 19 Nov 2026).
-    expect(await p.js(`getComputedStyle(document.querySelector('.caret')).animationName`)).toBe('blink');
+    // Reduce motion: the spinner is one still mark (Claude Code's ✻ since 19 Nov 2026). Since 19 Dec 2026 the box is a
+    // text field, its caret the Mac's own; the spinner is the reply box's header's (Design 1).
     await p.on('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await p.say({ ...base, input: { value: 'hi', cursor: 2 }, live: { phase: 'working', turnStart: Date.now(), tokens: 3, text: '' } });
-    expect(await p.js(`getComputedStyle(document.querySelector('.caret')).animationName`)).toBe('none');
     const marks = [];
-    for (let i = 0; i < 4; i++) { marks.push(await p.js(`document.querySelector('.ac')?.textContent.slice(0, 1)`)); await Bun.sleep(300); }
+    for (let i = 0; i < 4; i++) { marks.push(await p.js(`document.querySelector('.gl8')?.textContent.slice(0, 1)`)); await Bun.sleep(300); }
     expect(new Set(marks)).toEqual(new Set(['✻']));
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
@@ -298,12 +297,12 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.say({ ...base, order: [...base.order, 'd2', 'd3'], items: { ...items, d2: stopped, d3: limit } });
     const ends = await p.js(`[...document.querySelectorAll('#items .endline')].map((e) => e.textContent)`);
     expect(ends).toHaveLength(3);
-    expect(ends[0]).toContain('Worked for 41s');
+    expect(ends[0]).toContain('Worked for 41 s'); // one time format since 19 Dec 2026 (timeOf)
     expect(ends[1]).toContain('■Interrupted · What should Agentic Coder do instead?');
     expect(ends[1]).not.toContain(' for ');
-    expect(ends[2]).toContain('Stopped at the step limit · 30s');
+    expect(ends[2]).toContain('Stopped at the step limit · 30 s');
     // no header over a conversation (6 Dec 2026, "1 · Tidy"): the footer's button names the mode
-    expect(await p.js(`[document.getElementById('top').textContent, document.querySelector('.modes .modeb').textContent]`)).toEqual(['', 'manual: asks before each change ▾']);
+    expect(await p.js(`[document.getElementById('top').textContent, document.querySelector('.modes .modeb').textContent, document.querySelector('.modes .modeb').title]`)).toEqual(['', 'Manual', 'Manual: asks before each change · shift+tab cycles']);
     // While it works, a message sent waits for the next step, and the status line says so.
     await p.say({ ...base, live: { phase: 'working', turnStart: Date.now(), tokens: 3 }, queued: 'also check the README' });
     expect(await p.js(`document.getElementById('status').textContent`)).toContain('⏵ Queued: also check the README');
@@ -320,9 +319,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const recent = [{ id: 'conv-tax', title: 'Fix the tax rounding in checkout', updated: new Date(Date.now() - 3 * 3600e3).toISOString(), turns: 4 }];
     await p.say({ ...base, order: [], items: {}, hold: true, start: { model: 'Stand-in', cwd: '~/project', git: 'branch main, 2 changed files', recent, convs: 1, memory: { you: 5, project: 12 } } });
     const home = await p.js(`(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { order: r('.home').bottom <= r('#pframe').top && r('#pframe').bottom <= r('.hstarts').top, centered: Math.abs(r('#pframe').left - r('.hgrid').left) < 2, starts: [...document.querySelectorAll('.hstart')].map((b) => b.textContent), chats: [...document.querySelectorAll('.hses .t')].map((e) => e.textContent), facts: [...document.querySelectorAll('.hfact')].map((e) => e.textContent), sideways: document.documentElement.scrollWidth > innerWidth }; })()`);
-    expect(home).toEqual({ order: true, centered: true, starts: ['Fix a bug', 'Write tests', 'Refactor a file', 'Explain this project', 'Review my changes', 'Make a page'], chats: ['Fix the tax rounding in checkout'], facts: ['Gitmain2 changed files', 'Memory12 facts about this folder5 facts about you', 'Chats1 chat here⌘B lists them all'], sideways: false });
+    expect(home).toEqual({ order: true, centered: true, starts: ['Fix a bug', 'Write tests', 'Refactor a file', 'Explain this project', 'Review my changes', 'Make a page'], chats: ['Fix the tax rounding in checkout'], facts: ['Gitmain2 changed files', 'Memory12 here5 about you', 'Chats1 here'], sideways: false });
     await p.click('.hstart', 1);
-    expect(p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('')).toBe('Write tests for ');
+    // the field holds the words, the caret after them, and the app hears them (act 'input', 19 Dec 2026)
+    expect(await p.js(`[document.getElementById('ptext').value, document.activeElement.id]`)).toEqual(['Write tests for ', 'ptext']);
+    expect(p.got().filter((m) => m.do === 'input').map((m) => [m.value, m.cursor])).toEqual([['Write tests for ', 16]]);
     // the conversation: your message right, the answer left, each a box; the steps in one box, a ✓ a row
     await p.say({ ...base, ...turnState(turnRaw(Date.now() - 60_000), false) });
     const convo = await p.js(`(() => { const you = document.querySelector('.you').getBoundingClientRect(), c = document.getElementById('convo').getBoundingClientRect(); const boxes = [...document.querySelectorAll('#items > .ch7')].map((e) => getComputedStyle(e).backgroundColor); return { right: c.right - you.right < 30, home: document.getElementById('body').classList.contains('homepage'), oneBox: new Set(boxes).size === 1 && boxes.length > 0, marks: [...new Set([...document.querySelectorAll('#items .l7[data-r7] .b7')].map((b) => b.textContent))] }; })()`);
@@ -343,8 +344,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const row = () => p.js(`(() => { const r = document.querySelector('.modes'); return { text: r.textContent, buttons: r.querySelectorAll('button').length, mode: r.querySelector('.modeb').className }; })()`);
     // the sub agents switch beside the mode (4 Dec 2026): on unless the app says off
     // at rest Ready is this row's (14 Dec 2026, the chat redesign), each thing said once; shift+tab is the button's tip
-    expect(await row()).toEqual({ text: 'Ready·bypass permissions ▾·⑂sub agents onStand-in·~/project', buttons: 2, mode: 'modeb bypass' });
-    expect(await p.js(`[document.getElementById('prompt').textContent, document.querySelector('.send').title]`)).toEqual(['❯Ask anything', 'Send ⏎']);
+    expect(await row()).toEqual({ text: 'Ready·Bypass·Sub agentsOn · side by side~/project', buttons: 2, mode: 'chip modeb bypass' });
+    expect(await p.js(`[document.getElementById('ptext').placeholder, document.querySelector('.send').title]`)).toEqual(['Ask anything', 'Send ⏎ · new line ⇧⏎']);
     const modes = () => p.got().filter((m) => m.from === 'socket' && m.do === 'mode').map((m) => m.mode);
     const pop = () => p.js(`(() => { const m = document.getElementById('mpop'); return m ? [...m.querySelectorAll('.it')].map((i) => i.querySelector('.l').textContent + (i.querySelector('.c').textContent ? ' ✓' : '') + (i.classList.contains('cur') ? ' <' : '')) : null; })()`);
     // a click opens it over the button, the mode now ticked and the keys' place on it; a number picks and closes it
@@ -380,7 +381,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('[data-act="subagents"]');
     expect(subs()).toEqual([false]);
     await p.say({ ...base, mode: 'edits', subagents: false });
-    expect(await p.js(`[document.querySelector('.subb').textContent, document.querySelector('.subb').className, document.querySelector('.subb').getAttribute('aria-checked')]`)).toEqual(['⑂sub agents off', 'subb', 'false']);
+    // 19 Dec 2026 (the owner's pick "the button is the switch"): the words say what it means now; only the switch clicks
+    expect(await p.js(`[document.querySelector('.subsw').textContent, document.querySelector('.subsw').className, document.querySelector('.subsw .sw').getAttribute('aria-checked')]`)).toEqual(['Sub agentsOff · works alone', 'subsw', 'false']);
+    await p.click('.subsw .nm');
+    expect(subs()).toEqual([false]); // its words take no click ("only allow the toggle to be clicked")
     await p.click('[data-act="subagents"]');
     expect(subs()).toEqual([false, true]);
     // none of those keys reached the app; with the pop-up shut shift+tab does
@@ -430,7 +434,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   try {
     const usage = { spent: 27.68, cap: null, resetsOn: Date.UTC(2026, 11, 1), month: 'November', today: 15.28, window: 0.55, last14: Array(14).fill(0), modelName: 'Opus 5.5', capped: true };
     await p.say({ ...base, usage });
-    await p.click('[data-act="usage"]');
+    // the card opens from the title bar's one button: its menu's Details (19 Dec 2026, one button, one menu)
+    await p.click('#mbtn');
+    await p.click('#mdrop [data-act="usage"]');
+    expect(await p.js(`Boolean(document.getElementById('mdrop'))`)).toBe(false); // the menu gave way to the card
     expect(await p.js(`[...document.querySelectorAll('#ucard button')].map((b) => b.textContent)`)).toEqual(['Open /usage', 'Change API key']);
     await p.click('#ucard [data-run="/remote key"]');
     expect(p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('')).toContain('/remote key\r');
@@ -447,11 +454,12 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   try {
     const old = { spent: 42.1, cap: null, resetsOn: Date.UTC(2026, 11, 1), month: 'November', today: 29.7, window: 0, last14: Array(14).fill(0), modelName: 'Opus 5.5', account: null };
     await p.say({ ...base, usage: old });
-    expect(await p.js(`document.querySelector('.upill')`)).toBeNull(); // no pill, no dollars, below the cap
+    expect(await p.js(`document.getElementById('mbctx').textContent`)).toBe(''); // nothing beside the model below the cap
     expect(await p.js(`document.querySelector('.tb').textContent`)).not.toMatch(/\$|left of/);
     await p.say({ ...base, usage: { ...old, capped: true } });
-    expect(await p.js(`document.querySelector('.upill').textContent`)).toBe('paused');
-    await p.click('[data-act="usage"]');
+    expect(await p.js(`document.getElementById('mbctx').textContent`)).toBe('paused'); // the one button says it (19 Dec 2026)
+    await p.click('#mbtn');
+    await p.click('#mdrop [data-act="usage"]');
     expect(await p.js(`document.getElementById('ucard').textContent`)).not.toContain('account:');
     await p.say({ ...base, usage: { ...old, capped: true, spent: 0, today: 0, account: { pending: true, orgEnd: null, earlier: 0 } } });
     expect(await p.js(`document.getElementById('ucard').textContent`)).toContain('checking which account the new key belongs to');
@@ -461,7 +469,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(card).toContain('organization …2222');
     expect(card).toContain('$42.10 earlier this month came before keys were told apart: not counted');
     expect(card).not.toMatch(/ left of|balance|your limit/);
-    expect(await p.js(`document.querySelector('.upill').textContent`)).toBe('paused');
+    expect(await p.js(`document.getElementById('mbctx').textContent`)).toBe('paused');
     expect(await p.js(`document.documentElement.scrollWidth <= innerWidth`)).toBe(true);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
@@ -479,32 +487,33 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const usage = { spent: 1.66, cap: null, resetsOn: Date.UTC(2026, 11, 1), month: 'November', today: 1.66, window: 0, last14: Array(14).fill(0), modelName: 'Opus 5.5', account: { pending: false, orgEnd: '284a', earlier: 60.01, name: 'Personal', own: false }, keys };
     const sent = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
     await p.say({ ...base, usage });
-    // the box: left of the middle's pills, the name and the account's end (17 Dec 2026, the model's pill moved into
-    // the model menu: the usage pill is the middle's now)
-    expect(await p.js(`document.querySelector('#aslot .abox').textContent`)).toBe('Personal…284a▾');
-    expect(await p.js(`Boolean(document.getElementById('pill'))`)).toBe(false); // the middle pill moved into the model menu
-    // the box sits left of the middle's model button (18 Dec 2026: the usage pill shows only at the cap, so the middle
-    // is the account box, the model's button and whatever the usage says)
-    const at = await p.js(`(() => { const a = document.querySelector('#aslot .abox').getBoundingClientRect(), m = document.getElementById('mbtn').getBoundingClientRect(); return { boxRight: a.right, pillLeft: m.left, top: Math.abs((a.top + a.bottom) / 2 - (m.top + m.bottom) / 2) }; })()`);
-    expect(at.boxRight).toBeLessThanOrEqual(at.pillLeft);
-    expect(at.top).toBeLessThan(1);
+    // 19 Dec 2026 (the owner: "make a new dropdown and combine it all"): the account box left of the model is a row of the
+    // title bar's one menu: the key's name, its end and its month; its list one step in, with ← Back to the menu
+    const keysOpen = () => p.js(`Boolean(document.getElementById('kpop'))`);
+    const openKeys = async () => { if (await keysOpen()) return; if (!(await p.js(`Boolean(document.getElementById('mdrop'))`))) await p.click('#mbtn'); await p.click('#mdrop [data-kview]'); };
+    await p.click('#mbtn');
+    expect(await p.js(`document.querySelector('#mdrop [data-kview]').textContent`)).toBe('KeyPersonal••••FwAA$1.66 this monthSwitch');
+    expect(await p.js(`[Boolean(document.getElementById('pill')), document.getElementById('aslot').offsetParent]`)).toEqual([false, null]);
     // its list: a row a key, the one in use ticked, never a key, the month of each account
-    await p.click('#aslot .abox');
+    await p.click('#mdrop [data-kview]');
     expect(await p.js(`[...document.querySelectorAll('#kpop [data-kuse]')].map((r) => r.textContent)`)).toEqual(['✓Personal$1.66key ••••FwAAaccount …284aName', 'Work$0.00key ••••9Qk2account …c0deNameRemove']);
     expect(await p.js(`document.getElementById('kpop').textContent`)).toContain('$60.01 from earlier this month came before keys were told apart: not counted.');
-    const pop = await p.js(`(() => { const k = document.getElementById('kpop').getBoundingClientRect(), a = document.querySelector('#aslot .abox').getBoundingClientRect(); return { left: k.left, boxLeft: a.left, top: k.top, boxBottom: a.bottom, right: k.right, w: innerWidth }; })()`);
-    expect(pop.left).toBe(pop.boxLeft);
-    expect(pop.top).toBeGreaterThan(pop.boxBottom);
-    expect(pop.right).toBeLessThanOrEqual(pop.w);
+    const pop = await p.js(`(() => { const k = document.getElementById('kpop').getBoundingClientRect(), b = document.getElementById('mbtn').getBoundingClientRect(); return { left: k.left >= 0, below: k.top > b.bottom, right: k.right <= innerWidth }; })()`);
+    expect(pop).toEqual({ left: true, below: true, right: true });
+    // ← Back: the menu again
+    await p.click('#kpop [data-kback]');
+    expect([await keysOpen(), await p.js(`Boolean(document.getElementById('mdrop'))`)]).toEqual([false, true]);
+    await p.click('#mbtn');
     // a row switches (the app asks which windows); the one in use does nothing
+    await openKeys();
     await p.click('#kpop [data-kuse="claude"]');
     expect(sent()).not.toContain('/key use');
-    await p.click('#aslot .abox');
+    await openKeys();
     await p.click('#kpop [data-kuse="claude-2"]');
     expect(sent()).toContain('/key use claude-2\r');
-    expect(await p.js(`Boolean(document.getElementById('kpop'))`)).toBe(false);
+    expect(await keysOpen()).toBe(false);
     // Name: typed in its row, enter sends it; esc leaves it as it was
-    await p.click('#aslot .abox');
+    await openKeys();
     await p.click('#kpop [data-kname="claude"]');
     expect(await p.js(`document.activeElement.id`)).toBe('krn');
     await p.js(`(() => { const i = document.getElementById('krn'); i.value = 'Home'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
@@ -513,34 +522,35 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.press('Enter', 13);
     expect(sent()).toContain('/key name claude Home\r');
     // Add another key and Remove: the app's own row and question (the page never holds a key)
-    await p.click('#aslot .abox');
+    await openKeys();
     await p.click('#kpop [data-kadd]');
     expect(sent()).toContain('/key add\r');
-    await p.click('#aslot .abox');
+    await openKeys();
     await p.click('#kpop [data-kdel="claude-2"]');
     expect(sent()).toContain('/key remove claude-2\r');
-    // esc closes the list; a click outside too
-    await p.click('#aslot .abox');
+    // esc closes the list
+    await openKeys();
     await p.press('Escape', 27);
-    expect(await p.js(`Boolean(document.getElementById('kpop'))`)).toBe(false);
-    // a new key being checked: amber, "checking…"
+    expect(await keysOpen()).toBe(false);
+    // a new key being checked: amber, "checking…", on its row
     await p.say({ ...base, usage: { ...usage, account: { ...usage.account, pending: true }, keys: [keys[0], { ...keys[1], inUse: true, checking: true }].map((k, i) => (i === 0 ? { ...k, inUse: false } : k)) } });
-    expect(await p.js(`document.querySelector('#aslot .abox').className`)).toContain('checking');
-    expect(await p.js(`document.querySelector('#aslot .abox').textContent`)).toBe('Workchecking…▾');
-    // down to the narrowest window (900 wide, main.rs): nothing overlaps, nothing scrolls sideways (the buttons' words
-    // go first, then the box's account end, then its name gets shorter)
+    if (!(await p.js(`Boolean(document.getElementById('mdrop'))`))) await p.click('#mbtn');
+    expect(await p.js(`[document.querySelector('#mdrop [data-kview]').textContent, document.querySelector('#mdrop [data-kview] .tg').className]`)).toEqual(['KeyWork••••9Qk2checking…Switch', 'tg chk']);
+    await p.click('#mbtn');
+    // down to the narrowest window (900 wide, main.rs): nothing overlaps, nothing scrolls sideways
     await p.say({ ...base, usage });
     for (const width of [1340, 1000, 900]) {
       await p.on('Emulation.setDeviceMetricsOverride', { width, height: 860, deviceScaleFactor: 1, mobile: false });
       await p.js(`fitBar()`);
       await Bun.sleep(150);
-      const fit = await p.js(`(() => { const L = document.querySelector('.tb .l').lastElementChild.getBoundingClientRect(), R = document.querySelector('.tb .r').firstElementChild.getBoundingClientRect(), a = document.querySelector('#aslot .abox').getBoundingClientRect(), u = document.querySelector('#uslot > *')?.getBoundingClientRect(); return { gapLeft: a.left - L.right, gapRight: u ? R.left - u.right : null, sideways: document.documentElement.scrollWidth > innerWidth }; })()`);
+      const fit = await p.js(`(() => { const L = document.querySelector('.tb .l').lastElementChild.getBoundingClientRect(), R = document.querySelector('.tb .r').firstElementChild.getBoundingClientRect(), m = document.getElementById('mbtn').getBoundingClientRect(); return { gapLeft: m.left - L.right, gapRight: R.left - m.right, sideways: document.documentElement.scrollWidth > innerWidth }; })()`);
       expect({ width, ...fit, cls: await p.js(`document.getElementById('tb').className`) }).toEqual({ width, gapLeft: expect.any(Number), gapRight: expect.any(Number), sideways: false, cls: expect.any(String) });
       expect([width, fit.gapLeft >= 8, fit.gapRight >= 8]).toEqual([width, true, true]);
     }
-    // off the Claude API (no keys): no box
+    // off the Claude API (no keys): no Key row
     await p.say({ ...base, usage: null });
-    expect(await p.js(`document.getElementById('aslot').textContent`)).toBe('');
+    await p.click('#mbtn');
+    expect(await p.js(`document.querySelector('#mdrop [data-kview]')`)).toBeNull();
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
@@ -554,23 +564,26 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const keys = [{ n: 1, id: 'claude', name: 'Personal', end: 'FwAA', orgEnd: '284a', month: 1.66, inUse: true, checking: false }];
     const usage = { spent: 1.66, cap: null, resetsOn: Date.UTC(2026, 11, 1), month: 'November', today: 1.66, window: 0, last14: Array(14).fill(0), modelName: 'Opus 5.5', account: { pending: false, orgEnd: '284a', earlier: 0, name: 'Personal', own: false }, keys };
     const sent = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
+    // the key list is one step into the title bar's one menu (19 Dec 2026): its Key row opens it
+    const openKeys = async () => { if (await p.js(`Boolean(document.getElementById('kpop'))`)) return; if (!(await p.js(`Boolean(document.getElementById('mdrop'))`))) await p.click('#mbtn'); await p.click('#mdrop [data-kview]'); };
     // on Claude, no hearth key yet: Add hearth's API, Bring hearth's tools
     await p.say({ ...base, usage, acct: { on: false, hearth: null, tools: null, claude: { name: 'Personal', end: 'FwAA' } } });
-    await p.click('#aslot .abox');
+    await openKeys();
     expect(await p.js(`[...document.querySelectorAll('#kpop .add')].map((b) => b.textContent)`)).toEqual(['＋ Add hearth’s API', '＋ Bring hearth’s tools', '＋ Add a Claude API key']);
     await p.click('#kpop [data-ktools]');
     expect(sent()).toContain('/remote hearth tools\r');
     // its key saved: a row of the list, by its last four, that switches to it
     await p.say({ ...base, usage, acct: { on: false, hearth: { end: 'h9Zq' }, tools: null, claude: { name: 'Personal', end: 'FwAA' } } });
-    await p.click('#aslot .abox');
+    await openKeys();
     expect(await p.js(`document.querySelector('#kpop .it[data-khearth]').textContent`)).toBe('hearthmodelkey ••••h9Zqhearth’s API');
     await p.click('#kpop .it[data-khearth]');
     expect(sent()).toContain('/remote hearth\r');
     // on hearth, with its 57 tools: the box names it; the list ticks it, counts its tools and goes back to Claude
     await p.say({ ...base, usage: null, acct: { on: true, hearth: { end: 'h9Zq' }, tools: { name: 'hearth', state: 'connected', count: 57 }, claude: { name: 'Personal', end: 'FwAA' } } });
-    expect(await p.js(`document.querySelector('#aslot .abox').textContent`)).toBe('hearth••••h9Zq▾');
-    await p.click('#aslot .abox');
-    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('API keys · 2 of 3click one to switch');
+    await p.click('#mbtn');
+    expect(await p.js(`document.querySelector('#mdrop [data-kview]').textContent`)).toBe('Keyhearth••••h9Zq57 toolsSwitch');
+    await p.click('#mdrop [data-kview]');
+    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('← BackAPI keys · 2 of 3click one to switch'); // one step into the menu: ← Back to it
     expect(await p.js(`document.querySelector('#kpop .it[data-khearth]').getAttribute('aria-checked')`)).toBe('true');
     expect(await p.js(`document.querySelector('#kpop .kt').textContent`)).toBe('hearth’s tools · 57 tools here');
     expect(await p.js(`document.querySelector('#kpop [data-ktools]')`)).toBe(null);
@@ -578,12 +591,12 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const before = sent();
     await p.click('#kpop .it[data-khearth]');
     expect(sent()).toBe(before);
-    await p.click('#aslot .abox');
+    await openKeys();
     await p.click('#kpop [data-kclaude]');
     expect(sent()).toContain('/remote claude\r');
     // nothing scrolls sideways, at the narrowest window too
     await p.on('Emulation.setDeviceMetricsOverride', { width: 900, height: 860, deviceScaleFactor: 1, mobile: false });
-    await p.click('#aslot .abox');
+    await openKeys();
     expect(await p.js(`(() => { const k = document.getElementById('kpop').getBoundingClientRect(); return { sideways: document.documentElement.scrollWidth > innerWidth, inside: k.right <= innerWidth }; })()`)).toEqual({ sideways: false, inside: true });
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
@@ -600,7 +613,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
       const app = { modelState: { remote: true, state, name, where, gb: state === 'loading' ? 26.1 : null }, ctx: state === 'on' ? 262144 : 32768, stats: { ctxUsed: 5571 }, ...more };
       return { ...base, order: [], items: {}, hold: true, modelName: `${name} · ${where}`, start: { model: `${name} · ${where}`, effort: effortWords(knownOf({ effort: state === 'connecting' ? 'high' : 'on', svc: app.modelState }).effort), cwd: '~/project', recent: [] }, meter: meterOf(app), model: modelNowOf(app.modelState) };
     };
-    const seen = () => p.js(`({ status: document.getElementById('status').textContent, dot: document.querySelector('#mdrop #pilldot')?.className ?? null, pill: document.getElementById('uslot').textContent, sub: document.querySelector('.home .sub').textContent })`);
+    // the context's size: the title bar's one button (19 Dec 2026), nothing until the service says it
+    const seen = () => p.js(`({ status: document.getElementById('status').textContent, dot: document.querySelector('#mdrop #pilldot')?.className ?? null, pill: document.getElementById('mbctx').textContent, sub: document.querySelector('.home .sub').textContent })`);
+    // its card (the meter and the sizes): the menu's Details, esc closes it
+    const card = async () => { await openMenu(); await p.click('#mdrop [data-act="usage"]'); const t = await p.js(`document.getElementById('ucard').textContent`); await p.press('Escape', 27); return t; };
     // The model's dot lives in the model menu's head now (17 Dec 2026, the owner: the middle pill moved into the menu):
     // the menu is opened to read it.
     const openMenu = async () => { if (!await p.js(`Boolean(document.getElementById('mdrop'))`)) await p.click('[data-act="modelmenu"]'); };
@@ -608,20 +624,18 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // Connecting: no effort yet (the levels are a stand-in's until the service answers)
     await p.say(at('connecting'));
     await openMenu();
-    expect(await seen()).toMatchObject({ status: expect.stringContaining(`Connecting to ${where}…`), dot: 'dot busy', pill: 'ctx once loaded', sub: `in ~/project · ${name} · ${where}` });
+    expect(await seen()).toMatchObject({ status: expect.stringContaining(`Connecting to ${where}…`), dot: 'dot busy', pill: '', sub: `in ~/project · ${name} · ${where}` });
     await closeMenu();
     // Loading on the service: not Ready, what you type waits, no size until the service says it
     await p.say(at('loading'));
     await openMenu();
     let s = await seen();
-    expect(s).toMatchObject({ dot: 'dot busy', pill: 'ctx once loaded', sub: `in ~/project · ${name} · ${where} · thinking on` });
+    expect(s).toMatchObject({ dot: 'dot busy', pill: '', sub: `in ~/project · ${name} · ${where} · thinking on` });
     expect(s.status).toContain(`Loading ${name} on the service · 26.1 GB…`);
     expect(s.status).toContain('You can type now: it sends once the model has loaded');
     expect(s.status).not.toContain('Ready');
     await closeMenu();
-    await p.click('[data-act="usage"]');
-    expect(await p.js(`document.getElementById('ucard').textContent`)).toContain('its size shows once the model has loaded on the service');
-    await p.click('[data-act="usage"]');
+    expect(await card()).toContain('its size shows once the model has loaded on the service');
     // A message typed meanwhile: queued, and says what it waits for
     await p.say({ ...at('loading'), queued: 'fix the tax rounding' });
     expect((await seen()).status).toContain('⏵ Queued: fix the tax rounding · sends once the model has loaded on the service');
@@ -630,15 +644,13 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.say(at('on', { server: { loaded: true, size: 26.1e9, vram: 26.1e9, gpuPct: 100, until: null, ms: 40 } }));
     await openMenu();
     s = await seen();
-    expect(s).toMatchObject({ dot: 'dot', pill: 'ctx 2% of 256kGPU 26.1 GB', sub: `in ~/project · ${name} · ${where} · thinking on`, status: '' });
+    expect(s).toMatchObject({ dot: 'dot', pill: expect.stringMatching(/^2%· [\d.]+k of 256k$/), sub: `in ~/project · ${name} · ${where} · thinking on`, status: '' });
     expect(await p.js(`document.getElementById('status').hidden`)).toBe(true);
     // A service that says neither the size nor the GPU's share (hearth's door, 25 Nov 2026: "GPU null%"): nothing for it
     await p.say(at('on', { server: { loaded: true, size: null, vram: null, gpuPct: null, until: null, ms: 40 } }));
-    expect((await seen()).pill).toBe('ctx 2% of 256k');
+    expect((await seen()).pill).toMatch(/^2%· [\d.]+k of 256k$/);
     await closeMenu();
-    await p.click('[data-act="usage"]');
-    expect(await p.js(`document.getElementById('ucard').textContent`)).not.toContain('null');
-    await p.click('[data-act="usage"]');
+    expect(await card()).not.toContain('null');
     // The service gone: said, not Ready
     await p.say(at('down'));
     await openMenu();
@@ -728,6 +740,13 @@ const LIVE = `(() => { const l = document.querySelector('.ch7.live .l7.live'); r
 // The strip over the chat box, its parts joined by " | " (16 Dec 2026, "One line": the verb, its numbers, the to-do, the clock, esc).
 const STRIP = `[...document.querySelectorAll('#pframe.on #status .ln')].map((l) => [...l.children].map((c) => c.textContent.trim()).filter(Boolean).join(' | '))`;
 const BAR = `[...document.querySelectorAll('.th8')].map((b) => b.textContent)`;
+// The reply box's header while it works (19 Dec 2026, the owner's pick "Design 1 · One line"; ~/Desktop/Fixes/ac chat ui
+// polish 19 Dec): the strip over the box and the step under way's own line became this one line over the reply's steps:
+// the verb, its numbers, the to-do, the calls, the clock and esc, each a part (HEAD). The step under way is a card of what
+// it writes, runs or reads, its time on the right (CARD: its words, its time).
+const HEAD = `(() => { const h = document.querySelector('#items > .th8w.live8 .th8.lv'); return h ? [h.querySelector('.vg8 > span').textContent, ...[...h.querySelectorAll('.cells > *, .tt8, .of8, .cl8, .clk8, .esc8')].map((e) => e.textContent.trim())].filter(Boolean) : null; })()`;
+const CARD = `(() => { const c = document.querySelector('.ch7.live .cd7.bare'); return c ? [c.querySelector('.bb7').textContent, c.querySelector('.tm7')?.textContent ?? ''] : null; })()`;
+const WARN = `Boolean(document.querySelector('#items > .th8w.live8 .th8.lv.warn'))`;
 
 // The reply under way in parts (27 Oct 2026, the owner's pick "7 · Smooth" after five rounds, and "keep everything here,
 // not in the bottom chat box"): each part a box with every step on a line, the part under way says what it does now; a
@@ -749,18 +768,15 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // long each took, always in sight on its right (4 Dec 2026, the owner's pick "times shown, not on hover")
     expect(await p.js(`[...document.querySelectorAll('.ch7')[0].querySelectorAll('.tl7 .l7')].map((l) => l.title)`)).toEqual(['', '0:02 · 0.0 s', '0:03 · 0.0 s', '0:04 · 2.5 s']);
     expect(await p.js(`[...document.querySelectorAll('.ch7')[0].querySelectorAll('.tl7 .l7 .du')].map((d) => [d.textContent, getComputedStyle(d).opacity])`)).toEqual([['0.0 s', '1'], ['0.0 s', '1'], ['2.5 s', '1']]);
-    // the card's line: what it does now and for how long this step; the command under it; the turn's counts on the bar
-    // over the steps and in the strip at the chat box, with how to stop it
-    const live = await p.js(LIVE);
-    expect(live).toEqual(['Testing…', 'bun test', expect.stringMatching(/^\d+\.\d s$/)]);
+    // the header (19 Dec 2026, Design 1): what it does now, the to-do, the turn's calls and clock, how to stop it; the
+    // card under way: the command, its time on the right
+    expect(await p.js(HEAD)).toEqual(['Testing', 'Fix roundCents', '1 of 1', '4 tool calls', expect.stringMatching(/^1:0\d$/), 'esc to interrupt']);
+    expect(await p.js(CARD)).toEqual(['bun test', expect.stringMatching(/^\d+\.\d s$/)]);
     expect(await p.js(`document.querySelector('.ch7.live .cd7 .cmd7').textContent`)).toBe('bun test');
-    expect(await p.js(BAR)).toEqual([expect.stringMatching(/^4 tool calls·1:0\dOpen all·Close all$/)]);
-    const strip = await p.js(STRIP);
-    expect(strip[0]).toMatch(/^. Testing \| running 0:0\d \| 3 tokens \| .*1:0\d \| · \| esc to interrupt$/);
-    // one line: who answers is the row under the box's, never the strip's too
-    expect(strip).toHaveLength(1);
-    expect(strip[0]).not.toContain('Stand-in');
-    expect(await p.js(`document.getElementById('modes').textContent`)).toContain('Stand-in');
+    // one line: nothing over the box while it works; who answers is the title bar's one button, said once
+    expect(await p.js(BAR)).toHaveLength(1);
+    expect(await p.js(`document.getElementById('status').textContent`)).toBe('');
+    expect(await p.js(`[document.getElementById('mbname').textContent, document.getElementById('modes').textContent.includes('Stand-in')]`)).toEqual(['Stand-in', false]);
     // a thought's row opens to the whole of it on a press, and closes again
     await p.click('[data-r7="k1"]');
     expect(await p.js(`document.querySelector('[data-k="k1"] .det7').innerText`)).toBe('It floors. It should round.');
@@ -780,8 +796,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const now = await p.js(PARTS);
     expect(now[0]).toMatchObject({ shut: true, open: 1 });
     expect(now[1].lines).toEqual(['Planned |  | 2 to-dos · 1 done', 'Edited | cart.mjs | +1 −1', 'Ran | bun test | 1 failed']);
-    expect(await p.js(LIVE)).toEqual(['Thinking…', '', expect.stringMatching(/^\d+\.\d s$/)]);
-    expect((await p.js(BAR))[0]).toMatch(/^5 tool calls·/);
+    expect((await p.js(HEAD))[0]).toBe('Thinking');
+    expect(await p.js(CARD)).toEqual(['Two of them fail on the totals.', expect.stringMatching(/^\d+\.\d s$/)]);
+    expect(await p.js(HEAD)).toContain('5 tool calls');
     expect(now[1].open).toBe(1);
     expect(await p.js(`[document.querySelector('[data-k="e1"]').__kept, document.querySelector('[data-k="b1"]').classList.contains('enter7'), document.querySelector('[data-k="e1"]').classList.contains('enter7')]`)).toEqual([1, true, false]);
     // Unfolded again by its title; nothing went to the app: no keys, no actions.
@@ -858,7 +875,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(open.h).toBeGreaterThan(shut.h * 2);
     expect(await p.js(`[...document.querySelectorAll('.cp7')].map((b) => b.parentElement.firstElementChild.tagName)`)).toEqual(['PRE']);
     // the box's bar: the reply's tool calls, not its replies; its foot when it was done (14 Dec 2026: no end line under a box)
-    expect((await p.js(BAR)).at(-1)).toMatch(/^2 tool calls·9s/);
+    expect((await p.js(BAR)).at(-1)).toMatch(/^2 tool calls·9\.0 s/); // one time format since 19 Dec 2026
     const end = await p.js(`[...document.querySelectorAll('#items .bf7')].at(-1).textContent`);
     expect(end).toMatch(/^done \d/);
     expect(end).not.toContain('step');
@@ -877,7 +894,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const turnStart = Date.now();
     const at = async (thinking) => {
       await p.say({ ...base, live: { phase: 'working', turnStart, tokens: 50, thinking } });
-      return p.js(`(() => { const t = document.querySelector('.ch7.live .tail7'), inner = t.firstElementChild; const r = t.getBoundingClientRect(), last = inner.getBoundingClientRect(), lh = parseFloat(getComputedStyle(t).lineHeight); const you = document.querySelector('.you, .user, [data-key="u1"]'); return { h: Math.round(r.height), lines: r.height / lh, hidden: (last.height - r.height) / lh, lastIn: last.bottom <= r.bottom + 1, head: Math.round(document.querySelector('.ch7.live .l7.live').getBoundingClientRect().top), status: !document.getElementById('status').hidden && Boolean(document.querySelector('#pframe.on > #status')), you: you ? Math.round(you.getBoundingClientRect().top) : null }; })()`);
+      return p.js(`(() => { const t = document.querySelector('.ch7.live .tail7'), inner = t.firstElementChild; const r = t.getBoundingClientRect(), last = inner.getBoundingClientRect(), lh = parseFloat(getComputedStyle(t).lineHeight); const you = document.querySelector('.you, .user, [data-key="u1"]'); return { h: Math.round(r.height), lines: r.height / lh, hidden: (last.height - r.height) / lh, lastIn: last.bottom <= r.bottom + 1, head: Math.round(document.querySelector('#items > .th8w.live8').getBoundingClientRect().top), status: Boolean(document.querySelector('#items > .th8w.live8 .th8.lv')), you: you ? Math.round(you.getBoundingClientRect().top) : null }; })()`);
     };
     const short = await at('The user wants the totals.');
     const long = await at(Array.from({ length: 60 }, (_, i) => `Line ${i + 1} of the thinking, about the totals and the rounding in checkout.`).join('\n'));
@@ -890,7 +907,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
       expect(r.head).toBe(short.head);
       expect(r.you).toBe(short.you);
       expect(r.lastIn).toBe(true);
-      expect(r.status).toBe(true); // the details at the chat box, in its frame, while it works
+      expect(r.status).toBe(true); // the details in the reply box's header, while it works (19 Dec 2026, Design 1)
     }
     expect(await p.js(`document.querySelector('.ch7.live .tail7').textContent.includes('Step 220: and more.')`)).toBe(true);
     expect(p.errors).toEqual([]);
@@ -903,16 +920,18 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the thinking, then the answer as it comes, under the line under way, hidden by a press and kept so for the next reply', async () => {
   const p = await openPage();
   try {
-    const box = () => p.js(`(() => { const part = document.querySelector('.ch7.live'); if (!part) return null; const l = part.querySelector('[data-tail7]'), t = part.querySelector('.tail7'); return { tag: l.querySelector('.vb').textContent, said: [...document.querySelectorAll('#status .ln > .g:not(.ac)')].map((g) => g.textContent.trim()).join(' | '), tail: t ? t.textContent : null, mono: Boolean(t?.classList.contains('w')), h: Math.round(part.getBoundingClientRect().height) }; })()`);
+    // 19 Dec 2026 (Design 1): what it does and its numbers are the header's, a press on it shows or hides what streams;
+    // what streams is the card under way's
+    const box = () => p.js(`(() => { const head = document.querySelector('#items > .th8w.live8 .th8.lv'); if (!head) return null; const part = document.querySelector('.ch7.live'), t = part?.querySelector('.tail7'); return { tag: head.querySelector('.vg8 > span').textContent, said: [...head.querySelectorAll('.cells > *')].map((g) => g.textContent.trim()).filter(Boolean).join(' | '), tail: t ? t.textContent : null, mono: Boolean(t?.classList.contains('w')), h: part ? Math.round(part.getBoundingClientRect().height) : 0 }; })()`);
     const lines = (n) => Array.from({ length: n }, (_, i) => `Line ${i + 1} of the thinking.`).join('\n');
     let turnStart = Date.now();
     await p.say({ ...base, live: { phase: 'working', turnStart, stepStart: Date.now() - 4000, firstTokenAt: Date.now() - 3200, tokens: 50, stepTokens: 20, tps: 5, thinking: lines(3), thinkTokens: 20, thinkStart: Date.now() - 4000 } });
     const open = await box();
-    expect(open).toMatchObject({ tag: 'Thinking…', said: '20 this step · 50 tokens | 5 tok/s | first word 0.8 s', mono: false });
+    expect(open).toMatchObject({ tag: 'Thinking', said: '50 tokens | 5 tok/s', mono: false });
     expect(open.tail).toContain('Line 3 of the thinking.');
     await p.click('[data-tail7]');
     const shut = await box();
-    expect(shut).toMatchObject({ tag: 'Thinking…', tail: null });
+    expect(shut).toMatchObject({ tag: 'Thinking', tail: null });
     expect(shut.h).toBeLessThan(open.h);
     // Hidden, the part stays one height as the thinking grows.
     await p.say({ ...base, live: { phase: 'working', turnStart, tokens: 90, thinking: lines(40) } });
@@ -920,17 +939,17 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // The next reply starts hidden too; a press shows it again.
     turnStart += 60_000;
     await p.say({ ...base, live: { phase: 'working', turnStart, tokens: 5, thinking: 'A new thought.' } });
-    expect(await box()).toMatchObject({ tag: 'Thinking…', tail: null });
+    expect(await box()).toMatchObject({ tag: 'Thinking', tail: null });
     await p.click('[data-tail7]');
     expect((await box()).tail).toContain('A new thought.');
     // The answer as it comes, the thought still there until the reply ends: Writing, its words counted, in the same place.
     await p.say({ ...base, live: { phase: 'working', turnStart, tokens: 9, stepTokens: 4, thinking: 'A new thought.', text: 'Here it is.', textStart: Date.now() } });
-    expect(await box()).toMatchObject({ tag: 'Writing…', said: expect.stringMatching(/^4 this step · 9 tokens/), mono: true, tail: 'Here it is.' });
+    expect(await box()).toMatchObject({ tag: 'Writing', said: expect.stringMatching(/^9 tokens/), mono: true, tail: 'Here it is.' });
     const css = Array.from({ length: 60 }, (_, i) => `.part-${i + 1} { padding: ${i}px; }`).join('\n');
     await p.say({ ...base, live: { phase: 'working', turnStart, tokens: 900, text: css } });
     expect(await p.js(`(() => { const t = document.querySelector('.ch7.live .tail7'), last = t.firstElementChild.getBoundingClientRect(); return t.textContent.includes('.part-60 { padding: 59px; }') && last.bottom <= t.getBoundingClientRect().bottom + 1; })()`)).toBe(true);
     await p.click('[data-tail7]');
-    expect(await box()).toMatchObject({ tag: 'Writing…', tail: null });
+    expect(await box()).toMatchObject({ tag: 'Writing', tail: null });
     expect(p.got()).toEqual([]);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
@@ -947,25 +966,26 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // 200 s quiet at 18 tokens a second: about 3.6k written.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 200_000, wholeTps: 18 } });
     const EST = `document.querySelector('.ch7.live .est7')?.textContent ?? null`;
-    const live = await p.js(LIVE);
-    expect(live).toEqual(['Writing its next step…', 'sent in one piece when it is done', expect.stringMatching(/^3m 2\ds$/)]);
+    // 19 Dec 2026 (Design 1): the header says it; the card, what came and the estimate, its time on the right
+    expect((await p.js(HEAD))[0]).toBe('Writing its next step');
+    expect((await p.js(CARD))[1]).toMatch(/^3:2\d$/);
     expect(await p.js(EST)).toBe('hearth sends a call whole once it is written: about 3.6k tokens so far, at its last reply’s 18 a second');
     expect(await p.js(`document.querySelector('.ch7.live .tail7')?.textContent ?? null`)).toBe('Let me write the dashboard file.');
-    expect((await p.js(STRIP))[0]).toMatch(/~3\.6k this step · 30 tokens \| ~18 tok\/s/);
+    expect(await p.js(HEAD)).toContain('30 tokens');
     // Past the most this step may write (its room: 3k on hearth), the time is a slow or busy server's (25 Nov 2026, the
     // owner's screenshot: "6m 38s · about 12.4k tokens so far"); under it, the guess as before.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 398_000, wholeTps: 31, room: 3000 } });
-    expect([(await p.js(LIVE))[2], await p.js(EST)]).toEqual([expect.stringMatching(/^6m 3\ds$/), 'hearth sends a call whole once it is written: slower than its last reply: the server is slow or busy (this step writes 3.0k tokens at most)']);
+    expect([(await p.js(CARD))[1], await p.js(EST)]).toEqual([expect.stringMatching(/^6:3\d$/), 'hearth sends a call whole once it is written: slower than its last reply: the server is slow or busy (this step writes 3.0k tokens at most)']);
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 200_000, wholeTps: 18, room: 6000 } });
     expect(await p.js(EST)).toContain('about 3.6k tokens so far');
     // No speed known yet: the time alone, and its size once it lands.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 40_000, wholeTps: null } });
-    expect([(await p.js(LIVE))[2], await p.js(EST)]).toEqual([expect.stringMatching(/^4\d s$/), 'hearth sends a call whole once it is written: its size shows once it lands']);
+    expect([(await p.js(CARD))[1], await p.js(EST)]).toEqual([expect.stringMatching(/^4\d s$/), 'hearth sends a call whole once it is written: its size shows once it lands']);
     // Under 15 s of quiet, or a service that streams its calls: the answer's own line.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 5_000, wholeTps: 18 } });
-    expect((await p.js(LIVE))[0]).toBe('Writing…');
+    expect((await p.js(HEAD))[0]).toBe('Writing');
     await p.say({ ...base, live: { ...said, whole: false, lastTokenAt: Date.now() - 200_000, wholeTps: 18 } });
-    expect((await p.js(LIVE))[0]).toBe('Writing…');
+    expect((await p.js(HEAD))[0]).toBe('Writing');
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
@@ -980,28 +1000,26 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const step = (more) => ({ ...base, live: { phase: 'working', turnStart, tokens: 30, waiting: true, whole: true, wholeTps: 9, ...more } });
     // Read for about 5 s, then 120 s of nothing: writing, about 1.1k tokens at 9 a second.
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: 5 }));
-    const live = await p.js(LIVE);
-    expect(live).toEqual(['Writing its next step…', 'sent in one piece when it is done', expect.stringMatching(/^2m 0\ds$/)]);
+    expect((await p.js(HEAD))[0]).toBe('Writing its next step');
+    expect((await p.js(CARD))[1]).toMatch(/^2:0\d$/);
     expect(await p.js(`document.querySelector('.ch7.live .est7').textContent`)).toContain('about 1.1k tokens so far');
     // Inside its reading time: reading, how much and about how long, on the line; how far and how long left at the chat box.
     await p.say(step({ stepStart: Date.now() - 2_000, readSecs: 5, readTok: 5100 }));
-    expect((await p.js(LIVE)).slice(0, 2)).toEqual(['Reading…', '5.1k tokens of new text · about 5 s']);
-    expect((await p.js(STRIP))[0]).toMatch(/^. Reading \| 2\.\dk of 5\.1k tokens \| about [34] s left \|/);
+    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Reading', expect.stringMatching(/^[23]\.\dk of 5\.1k tokens$/), expect.stringMatching(/^about [234] s left$/)]);
     // Past it (and 15 s more not yet): still reading, the strip says how long it usually takes; never a bare "Waiting…".
     await p.say(step({ stepStart: Date.now() - 12_000, readSecs: 5, readTok: 5100 }));
-    expect((await p.js(LIVE)).slice(0, 2)).toEqual(['Reading…', '5.1k tokens of new text · about 5 s']);
-    expect((await p.js(STRIP))[0]).toContain('usually 5 s');
-    expect(await p.js(`document.querySelector('#status .ln.warn')`)).toBe(null);
+    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Reading', expect.stringMatching(/k of 5\.1k tokens$/), 'usually 5 s']);
+    expect(await p.js(WARN)).toBe(false);
     expect(await p.js(`document.querySelector('.ch7.live .warn7')`)).toBe(null);
     // Waiting in hearth's line: says so, and why at the chat box; no reading speed known, or a service that streams its
     // calls: as before.
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: 5, queued: 'Poseidon is busy' }));
-    expect((await p.js(LIVE)).slice(0, 2)).toEqual(['Waiting in line…', 'Poseidon is busy']);
-    expect((await p.js(STRIP))[0]).toContain('in line · Poseidon is busy');
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Waiting in line', 'in line · Poseidon is busy']);
+    expect((await p.js(CARD))[0]).toBe('In line›Reading›Writing'); // the steps to its first word, in its card
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: null }));
-    expect((await p.js(LIVE))[0]).toBe('Reading…');
+    expect((await p.js(HEAD))[0]).toBe('Reading');
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: 5, whole: false }));
-    expect((await p.js(LIVE))[0]).toBe('Reading…');
+    expect((await p.js(HEAD))[0]).toBe('Reading');
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
@@ -1017,47 +1035,39 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const card = `(() => { const c = document.querySelector('.ch7.live .cd7'); return c ? { stages: c.querySelector('.stg7')?.textContent ?? null, est: [...c.querySelectorAll('.est7')].map((e) => e.textContent), warn: c.querySelector('.warn7')?.textContent ?? null, button: c.querySelector('[data-else7]')?.textContent ?? null, beat: Boolean(c.querySelector('.hb7')) } : null; })()`;
     // The first step of a session, its time from last session's speed, the whole conversation read.
     await p.say(step({ stepStart: Date.now() - 3_000, readSecs: 13, readTok: 42_000, readSaved: true, readAll: true, wasQueued: true }));
-    expect((await p.js(LIVE)).slice(0, 2)).toEqual(['Reading…', '42.0k tokens of conversation · about 13 s']);
+    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Reading', expect.stringMatching(/^\d+\.\dk of 42\.0k tokens$/), expect.stringMatching(/^about \d+ s left$/)]);
     let c = await p.js(card);
     expect(c.stages).toBe('✓ In line›Reading›Writing');
     expect(c.est).toEqual(['The whole conversation: the first step on this server since it opened.', 'Time from this server’s reading speed last session.']);
     expect(c.warn).toBe(null);
-    expect(c.beat).toBe(true);
+    expect(await p.js(`Boolean(document.querySelector('.th8.lv .clk8'))`)).toBe(true); // the header's clock: not a frozen screen
     // Why it reads again, when the app knows.
     await p.say(step({ stepStart: Date.now() - 3_000, readSecs: 19, readTok: 61_000, readWhy: 'the tool list changed' }));
     expect((await p.js(card)).est).toEqual(['It reads more than the new lines: the tool list changed.']);
     // Past its usual time and 15 s more, on hearth: the warning, Esc, and "Try another server"; pressed, it goes to the app.
     await p.say(step({ stepStart: Date.now() - 45_000, readSecs: 12, readTok: 42_000, elsewhere: 'hearth' }));
-    c = await p.js(card);
-    expect(c.warn).toMatch(/^⚠ Taking longer than usual: 4\d s, usually about 12 s · Esc stops it · Try another server$/);
-    expect(c.button).toBe('Try another server');
+    // said once, by the header (19 Dec 2026, Design 1): amber, slower than usual, the button; esc is the header's last word
+    expect((await p.js(card)).warn).toBe(null);
+    expect((await p.js(HEAD)).slice(0, 4)).toEqual(['Reading', '41.6k of 42.0k tokens', 'slower than usual', 'Try another server']);
+    expect(await p.js(WARN)).toBe(true);
     await p.js(`document.querySelector('[data-else7]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))`);
     await new Promise((r) => setTimeout(r, 300));
     const sent = () => p.got().filter((m) => m.from === 'socket' && m.t === 'act' && m.do === 'elsewhere').length;
     expect(sent()).toBe(1);
-    // The strip over the box says it too (16 Dec 2026, "One line"): amber, how long it usually takes, the same button.
-    expect((await p.js(STRIP))[0]).toMatch(/^. Reading \| 41\.6k of 42\.0k tokens \| slower than usual · usually 12 s \| Try another server \| .*1:0\d \| · \| esc to interrupt$/);
-    expect(await p.js(`Boolean(document.querySelector('#status .ln.warn'))`)).toBe(true);
-    await p.js(`document.querySelector('#status [data-else7]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))`);
-    await new Promise((r) => setTimeout(r, 300));
-    expect(sent()).toBe(2);
     // With a profile's backup it says so; with neither, Esc only.
     await p.say(step({ stepStart: Date.now() - 45_000, readSecs: 12, readTok: 42_000, elsewhere: 'backup' }));
-    expect((await p.js(card)).button).toBe('Send to the backup server');
+    expect(await p.js(`document.querySelector('[data-else7]').textContent`)).toBe('Send to the backup server');
     await p.say(step({ stepStart: Date.now() - 45_000, readSecs: 12, readTok: 42_000 }));
-    c = await p.js(card);
-    expect(c.button).toBe(null);
-    expect(c.warn).toContain('Esc stops it');
-    expect(await p.js(`document.querySelector('#status [data-else7]')`)).toBe(null);
-    expect((await p.js(STRIP))[0]).toContain('slower than usual · usually 12 s');
+    expect(await p.js(`document.querySelector('[data-else7]')`)).toBe(null);
+    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['slower than usual', 'esc to interrupt']));
     // No speed known at all: says so, and warns after a minute.
     await p.say(step({ stepStart: Date.now() - 20_000, readSecs: null, readTok: 9_000 }));
     c = await p.js(card);
     expect(c.est).toEqual(['No reading speed known for this server yet: it shows after this reply.']);
     expect(c.warn).toBe(null);
-    expect((await p.js(STRIP))[0]).toContain('Reading | 9.0k tokens | no usual time yet');
+    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Reading', '9.0k tokens', 'no usual time yet']);
     await p.say(step({ stepStart: Date.now() - 70_000, readSecs: null, readTok: 9_000 }));
-    expect((await p.js(card)).warn).toMatch(/^⚠ Taking longer than usual: 1m 1\ds · Esc stops it$/);
+    expect([await p.js(WARN), (await p.js(HEAD)).includes('slower than usual')]).toEqual([true, true]);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
@@ -1125,33 +1135,30 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const at = (writing, more = {}) => ({ ...base, ...turnState(raw.slice(0, 7), true), served, stats: { ctx: 131072, ctxUsed: 58982 }, todos: [{ text: 'Find the bug', status: 'done' }, { text: 'Fix and test it', status: 'in_progress' }], live: { phase: 'working', turnStart: t0, stepStart: Date.now() - 3000, firstTokenAt: Date.now() - 2300, tokens: 418, stepTokens: 30, tps: 41, writing }, ...more });
     await p.say(at({ name: 'Edit', path: 'cart.mjs', tokens: 30, words: edit }));
     // the card: what it does and on what, its time; the edit's old line, then its new ones as they come
-    expect(await p.js(LIVE)).toEqual(['Editing…', 'cart.mjs', expect.stringMatching(/^\d\.\d s$/)]);
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Editing', 'cart.mjs']);
+    expect((await p.js(CARD))[1]).toMatch(/^\d\.\d s$/);
     const rows = () => p.js(`[...document.querySelectorAll('.ch7.live .code7.diff > div')].map((r) => [r.className, r.querySelector('.n').textContent, r.querySelector('.t').textContent])`);
     expect(await rows()).toEqual([['del', '', '  Math.floor(x * 100) / 100;'], ['add', '', '  // round, not floor'], ['add', '', '  Math.round(x * 100']]);
-    // the strip in the chat box's frame: this step, the request, the speed and the first word; who answers on which
-    // server, how full the context is, the to-do under way
-    const strip = await p.js(STRIP);
-    expect(strip).toEqual([expect.stringMatching(/^. Editing \| 30 this step · 418 tokens \| 41 tok\/s \| first word 0\.7 s \| ☒☐Fix and test it2 of 2 \| 1:0\d \| · \| esc to interrupt$/)]);
-    // who answers is the row under the box's, the context the title bar's pill (16 Dec 2026, "One line")
-    expect(await p.js(`document.getElementById('modes').textContent`)).toMatch(/hearth 3\.0.*on Poseidon/);
-    expect(await p.js(`document.getElementById('uslot').textContent`)).toContain('ctx 45% of 128k');
-    // a narrow column (the editor open beside it): the bar, the speed line and the to-do go first, then the numbers;
-    // the verb, the clock and esc stay, and nothing is cut
-    const kept = (w) => p.js(`(() => { const f = document.getElementById('pframe'); f.style.width = '${w}px'; const l = document.querySelector('#status .ln'); const shown = (e) => getComputedStyle(e).display === 'none' ? '' : [...e.childNodes].map((n) => (n.nodeType === 3 ? n.textContent : shown(n))).join(''); const r = [...l.children].map((c) => shown(c).trim()).filter(Boolean).join(' | '); return { r, cut: l.scrollWidth > l.clientWidth + 1 }; })()`);
-    expect(await kept(640)).toEqual({ r: expect.stringMatching(/^. Editing \| 30 this step · 418 tokens \| 41 tok\/s \| 1:0\d \| · \| esc to interrupt$/), cut: false });
-    expect(await kept(420)).toEqual({ r: expect.stringMatching(/^. Editing \| 1:0\d \| · \| esc$/), cut: false });
-    await p.js(`document.getElementById('pframe').style.width = ''`);
+    // the header (19 Dec 2026, Design 1): what it does and on which file, the request's tokens and speed, the to-do under
+    // way, the calls, the clock and esc; who answers and how full the context is: the title bar's one button
+    expect(await p.js(HEAD)).toEqual(['Editing', 'cart.mjs', '418 tokens', '41 tok/s', 'Fix and test it', '2 of 2', '4 tool calls', expect.stringMatching(/^1:0\d$/), 'esc to interrupt']);
+    expect(await p.js(`[document.getElementById('mbname').textContent, document.getElementById('mbctx').textContent]`)).toEqual(['hearth 3.0', '45%· 59.0k of 128k']);
+    // a narrow column (the editor open beside it): the file and the speed go first, then the to-do and "to interrupt";
+    // the verb, the tokens, the calls, the clock and esc stay, and nothing is cut (19 Dec 2026, the header's fit)
+    const kept = (w) => p.js(`(() => { const el = document.querySelector('#items > .th8w.live8'); el.style.width = '${w}px'; window.fitBar8(el); const h = el.querySelector('.th8.lv'); const vis = (e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; const parts = [h.querySelector('.vg8 > span'), ...h.querySelectorAll('.cells > *, .tt8, .of8, .cl8, .clk8, .esc8 b, .esc8 .e2')].filter((e) => e && vis(e)).map((e) => e.textContent.trim()).filter(Boolean); return { r: parts.join(' | '), cut: [...h.querySelectorAll('*')].some((e) => vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') || h.scrollWidth > h.clientWidth + 1 }; })()`);
+    expect(await kept(640)).toEqual({ r: expect.stringMatching(/^Editing \| 418 tokens \| Fix and test it \| 2 of 2 \| 4 tool calls \| 1:0\d \| esc$/), cut: false });
+    expect(await kept(420)).toEqual({ r: expect.stringMatching(/^Editing \| 418 tokens \| 4 tool calls \| 1:0\d \| esc$/), cut: false });
+    await p.js(`document.querySelector('#items > .th8w.live8').style.width = ''`);
     expect(await p.js(`document.querySelector('#pframe.on > #bottom > #prompt') !== null`)).toBe(true);
     // the model that is connected, where the window names it, and what was asked for in the model menu's head
     // (17 Dec 2026, the owner: the middle pill moved into the model menu)
-    expect(await p.js(`document.querySelector('.modes .mn').textContent`)).toBe('hearth 3.0');
     await p.click('[data-act="modelmenu"]');
-    expect(await p.js(`[document.getElementById('pillname').textContent, document.getElementById('pill').title]`)).toEqual(['hearth 3.0', 'Asked for Stand-in · answered by hearth 3.0 on Poseidon']);
+    expect(await p.js(`[document.getElementById('pillname').textContent, document.querySelector('#mdrop .mtop').title, document.querySelector('#mdrop .mtop .msub').textContent]`)).toEqual(['hearth 3.0', 'Asked for Stand-in · answered by hearth 3.0 on Poseidon', 'Ready · on Poseidon']);
     await p.press('Escape', 27);
     // a new file: its newest lines with their numbers
     const file = Array.from({ length: 14 }, (_, i) => `line ${27 + i}`).join('\n');
     await p.say(at({ name: 'Write', path: 'test/cart.test.mjs', tokens: 300, words: { kind: 'write', name: 'Write', path: 'test/cart.test.mjs', text: { lines: 40, text: file } } }));
-    expect((await p.js(LIVE)).slice(0, 2)).toEqual(['Writing…', 'cart.test.mjs']);
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Writing', 'cart.test.mjs']);
     expect((await rows()).map((r) => r[1])).toEqual(['31', '32', '33', '34', '35', '36', '37', '38', '39', '40']);
     // Open all opens every line of the reply's steps (the group's too); Close all closes them
     await p.say(at(null, { live: { phase: 'idle' } }));
@@ -1163,10 +1170,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect([opened, details]).toEqual([lines, lines]);
     await p.click('[data-all7="close"]');
     expect((await open()).slice(1)).toEqual([0, 0]);
-    // the reply over: no strip at rest (14 Dec 2026), the line under the box says who answered; another model picked: its
-    // own name again
-    expect(await p.js(STRIP)).toEqual([]);
-    expect(await p.js(`document.querySelector('.modes').textContent`)).toContain('hearth 3.0\u00a0on Poseidon·~/project');
+    // the reply over: no header at rest; the title bar's button says who answered; another model picked: its own name again
+    expect(await p.js(HEAD)).toBe(null);
+    expect(await p.js(`document.getElementById('mbname').textContent`)).toBe('hearth 3.0');
     await p.say({ ...base, ...turnState(raw, false), served: null, modelName: 'claude-opus-5-5' });
     await p.click('[data-act="modelmenu"]');
     expect(await p.js(`document.getElementById('pillname').textContent`)).toBe('claude-opus-5-5');
@@ -1188,26 +1194,26 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the screenshot's state: helpers sent before the conversation's first reply, so no step of its own has started
     const at = (raw, live) => ({ ...base, ...turnState(raw, true), live: { phase: 'working', turnStart: t0, stepStart: null, tokens: 0, waiting: true, ...live } });
     await p.say(at(ask, { running, helpers: [helper()] }));
-    let strip = await p.js(STRIP);
-    expect(strip[0]).toMatch(/^. Explore \| helper 9:3\d \| 30 steps \| 12\.4k tokens \| Read\(~\/project\/src\) \| .*9:3\d \| · \| esc to interrupt$/);
-    expect(strip[0]).not.toContain('running');
-    expect(await p.js(BAR)).toEqual([expect.stringMatching(/^0 tool calls·30 helper steps·9:3\dOpen all·Close all$/)]);
-    expect(await p.js(LIVE)).toEqual(['Explore…', running.arg, expect.stringMatching(/^9m 3\ds$/)]);
+    // the header (19 Dec 2026, Design 1): the helper's time, its steps, tokens and last step; the switch under the box says
+    // how many run
+    let head = await p.js(HEAD);
+    expect(head).toEqual(['Explore', expect.stringMatching(/^helper 9:3\d$/), '30 steps', '12.4k tokens', 'Read(~/project/src)', 'Fix roundCents', '1 of 1', '0 tool calls', expect.stringMatching(/^9:3\d$/), 'esc to interrupt']);
+    expect(head.join(' ')).not.toContain('running');
+    expect(await p.js(`document.querySelector('.subsw .sw2').textContent`)).toBe('1 running');
     // three side by side, the first ended: between the others' steps the card and the strip name the step that came last,
     // not "Waiting… for the model"; the ended one is a step of the reply's own
     const ended = { key: 'x1', rail: true, type: 'tool', label: 'Explore', arg: 'where it is, handed to a helper first', view: { kind: 'agent', steps: 12, secs: 300, reason: 'done', content: 'found it' }, at: t0 + 2000, ms: 300_000 };
     await p.say(at([...ask, ended], { running: null, helpers: [helper({ steps: 31, tokens: 13000, lastAt: Date.now() - 9000 }), helper({ steps: 14, tokens: 7100, last: 'Search(cart.test)', lastAt: Date.now() - 2000, started: t0 + 1500 })] }));
-    strip = await p.js(STRIP);
-    expect(strip[0]).toMatch(/^. Explore \| 2 helpers 9:3\d \| 45 steps \| 20\.1k tokens \| Search\(cart\.test\) \| .*9:3\d \| · \| esc to interrupt$/);
-    expect(await p.js(LIVE)).toEqual(['Explore…', 'Search(cart.test)', expect.stringMatching(/^9m 3\ds$/)]);
-    expect(await p.js(BAR)).toEqual([expect.stringMatching(/^1 tool call·45 helper steps·9:3\dOpen all·Close all$/)]);
+    expect(await p.js(HEAD)).toEqual(['Explore', expect.stringMatching(/^2 helpers 9:3\d$/), '45 steps', '20.1k tokens', 'Search(cart.test)', 'Fix roundCents', '1 of 1', '1 tool call', expect.stringMatching(/^9:3\d$/), 'esc to interrupt']);
+    expect(await p.js(`document.querySelector('.subsw .sw2').textContent`)).toBe('2 running');
     // the helpers done (or one in the background, which the conversation does not wait for: bridge.mjs leaves it out): a
     // command of the conversation's own shows as before, its time from when its step began
     await p.say(at([...ask, ended], { running: { label: 'Bash', arg: 'bun test' }, stepStart: Date.now() - 5000, tokens: 420, helpers: null }));
-    strip = await p.js(STRIP);
-    expect(strip[0]).toMatch(/^. Testing \| running 0:0\d \| 420 tokens \| .*9:3\d \| · \| esc to interrupt$/);
-    expect(strip[0]).not.toContain('helper');
-    expect(await p.js(BAR)).toEqual([expect.stringMatching(/^1 tool call·9:3\dOpen all·Close all$/)]);
+    head = await p.js(HEAD);
+    expect(head).toEqual(['Testing', 'Fix roundCents', '1 of 1', '1 tool call', expect.stringMatching(/^9:3\d$/), 'esc to interrupt']);
+    expect(head.join(' ')).not.toContain('helper');
+    expect(await p.js(CARD)).toEqual(['bun test', expect.stringMatching(/^\d\.\d s$/)]);
+    expect(await p.js(`document.querySelector('.subsw .sw2').textContent`)).toBe('On · side by side');
     expect(p.got()).toEqual([]);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
@@ -1274,7 +1280,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     };
     // hearth's default, 128k: every size to it can be picked, 256k is past what hearth takes
     await show(131072, 131072, 40776, 114278);
-    await p.click('[data-act="usage"]');
+    // the card opens from the title bar's one button: its menu's Details (19 Dec 2026, one button, one menu)
+    await p.click('#mbtn');
+    await p.click('#mdrop [data-act="usage"]');
     const card = await p.js(`document.getElementById('ucard').textContent`);
     expect(card).toContain('31%');
     expect(card).toContain('40,776 of 131,072 tokens');
@@ -1456,12 +1464,14 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   const p = await openPage();
   try {
     const sent = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
+    // the key list is one step into the title bar's one menu (19 Dec 2026): its Key row opens it, with ← Back to the menu
+    const openKeys = async () => { if (await p.js(`Boolean(document.getElementById('kpop'))`)) return; if (!(await p.js(`Boolean(document.getElementById('mdrop'))`))) await p.click('#mbtn'); await p.click('#mdrop [data-kview]'); };
     const claudeKeys = [{ id: 'claude', name: 'Personal', end: 'FwAA', saved: true }, { id: 'claude-2', name: 'Work', end: '9Qk2', saved: false }];
     const acct = { on: true, hearth: { end: 'h9Zq' }, tools: { name: 'hearth', state: 'connected', count: 57 }, claude: { name: 'Personal', end: 'FwAA' }, claudeKeys };
     await p.say({ ...base, usage: null, acct });
-    await p.click('#aslot .abox');
+    await openKeys();
     // on hearth: hearth's row, then BOTH Claude keys (before, only the saved one), 3 of 3
-    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('API keys · 3 of 3click one to switch');
+    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('← BackAPI keys · 3 of 3click one to switch');
     expect(await p.js(`[...document.querySelectorAll('#kpop [data-kuse]')].map((r) => r.querySelector('.l').textContent)`)).toEqual(['Personal', 'Work']);
     expect(await p.js(`document.querySelector('#kpop .it[data-khearth]').getAttribute('aria-checked')`)).toBe('true');
     // the saved one can't be removed; the other can
@@ -1470,10 +1480,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('#kpop [data-kuse="claude-2"]');
     expect(sent()).toContain('/key use claude-2\r/remote claude\r');
     // at 3, Add asks which to swap out: only a key not in use and not the saved one
-    await p.click('#aslot .abox');
+    await openKeys();
     expect(await p.js(`document.querySelector('#kpop [data-kadd]')`)).toBe(null);
     await p.click('#kpop [data-kswap]');
-    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('API keys · 3 of 3pick one to swap out');
+    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('← BackAPI keys · 3 of 3pick one to swap out');
     expect(await p.js(`[...document.querySelectorAll('#kpop [data-kswapout]')].map((r) => r.dataset.kswapout)`)).toEqual(['claude-2']);
     // ← Back goes back to the list
     await p.click('#kpop [data-kswapback]');
@@ -1487,8 +1497,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await Bun.sleep(100);
     expect(sent()).toMatch(/\/key remove claude-2\r.*\/remote claude\r\/key add\r$/s);
     // under 3: "+ Add a Claude API key" (from hearth: the Claude API first)
-    await p.click('#aslot .abox');
-    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('API keys · 2 of 3click one to switch');
+    await openKeys();
+    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('← BackAPI keys · 2 of 3click one to switch');
     await p.click('#kpop [data-kadd]');
     expect(sent()).toMatch(/\/remote claude\r\/key add\r$/);
     // on the Claude API with 2 keys and hearth's: one list of 3, the month beside each Claude key
@@ -1498,13 +1508,13 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     ];
     const usage = { spent: 1.66, cap: null, resetsOn: Date.UTC(2026, 11, 1), month: 'November', today: 1.66, window: 0, last14: Array(14).fill(0), modelName: 'Opus 5.5', account: { pending: false, orgEnd: '284a', earlier: 0, name: 'Personal', own: false }, keys };
     await p.say({ ...base, usage, acct: { ...acct, on: false } });
-    await p.click('#aslot .abox');
-    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('API keys · 3 of 3click one to switch');
+    await openKeys();
+    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('← BackAPI keys · 3 of 3click one to switch');
     expect(await p.js(`[...document.querySelectorAll('#kpop [data-kuse]')].map((r) => r.querySelector('.m').textContent)`)).toEqual(['$1.66', '$0.00']);
     expect(await p.js(`Boolean(document.querySelector('#kpop [data-kswap]'))`)).toBe(true);
     await p.press('Escape', 27);
     await p.on('Emulation.setDeviceMetricsOverride', { width: 900, height: 860, deviceScaleFactor: 1, mobile: false });
-    await p.click('#aslot .abox');
+    await openKeys();
     expect(await p.js(`(() => { const k = document.getElementById('kpop').getBoundingClientRect(); return { sideways: document.documentElement.scrollWidth > innerWidth, inside: k.right <= innerWidth }; })()`)).toEqual({ sideways: false, inside: true });
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
@@ -1579,7 +1589,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the menu's head: the model's pill, moved here from the title bar's middle (17 Dec 2026, the owner)
     expect(await p.js(`document.getElementById('pill')`)).toBe(null);
     await p.click('[data-act="modelmenu"]');
-    expect(await p.js(`document.querySelector('#mdrop #pill').textContent.replace(/\\s+/g, ' ').trim()`)).toBe('hearth 4.0· High▾');
+    // 19 Dec 2026 (one button, one menu): the head names the model and says where it is and how it is; the effort is
+    // the button's and the menu's Effort row's
+    expect(await p.js(`[document.getElementById('pillname').textContent, document.querySelector('#mdrop .mtop .msub').textContent, document.getElementById('mbeff').textContent]`)).toEqual(['hearth 4.0', 'Ready · employee.hearth.monster · 420 ms', 'High']);
     // one list: the groups in order, every model, the one in use ticked and the cursor on it
     expect(await p.js(`[...document.querySelectorAll('#mdrop .grp')].map((g) => g.firstChild.textContent)`)).toEqual(['Services', 'This Mac']);
     expect(await rows()).toEqual(['hearth-4.0 ✓', 'claude-opus-5-5', 'Bonsai 2.5 27B', 'Qwen3.5 9B']);
@@ -1615,10 +1627,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.press('Escape', 27);
     expect([await text('#mdrop .mq .qt'), (await rows()).length]).toEqual(['Switch model…', 4]);
     expect(sent()).toBe('');
-    // ←→: the effort, and the menu's head with it
+    // ←→: the effort, and the title bar's button with it at once (19 Dec 2026: the effort is the button's, not the head's)
     await p.press('ArrowLeft', 37);
     expect(sent()).toBe('/effort medium\r');
-    expect(await p.js(`document.querySelector('#mdrop #pilleff').textContent`)).toBe('· Medium');
+    expect(await p.js(`document.getElementById('mbeff').textContent`)).toBe('Medium');
     expect(await p.js(`document.querySelector('#mdrop [data-effort="medium"]').classList.contains('on')`)).toBe(true);
     // Get: /model qwen get, the menu closed
     await p.click('#mdrop [data-local="qwen"] .get');
@@ -1698,24 +1710,34 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 }, 90_000);
 
 // The prompt box as a text field (17 Dec 2026, the owner: "when i type stuff in here i cant go back … let me click
-// anywhere and have it start from there … when i highlight text in the chat field, can you copy to clipboard?"): a click
-// in the box says the place it landed on (act cursor), and a highlight anywhere in the chat copies itself (act copy).
+// anywhere and have it start from there … when i highlight text in the chat field, can you copy to clipboard?"). A real
+// field since 19 Dec 2026 ("allow me to copy and click in the chat field like claude code"): a click puts its caret where
+// it landed; what is typed there goes to the app with where the caret is (act input); a highlight anywhere in the chat
+// copies itself (act copy); one in the field is the field's (⌘C).
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a click in the prompt box puts the cursor there, and a highlight copies itself', async () => {
   const p = await openPage();
   try {
-    await p.say({ ...base, input: { value: 'fix the tax rounding now', cursor: 26 } });
+    await p.say({ ...base, input: { value: 'fix the tax rounding now', cursor: 24 } });
     const acts = () => p.got().filter((m) => m.from === 'socket' && m.t === 'act').map(({ from, t, ...m }) => m);
-    // A click on "tax" (the 5th letter, 0-based 4) says where it landed; the caret span and the Send button are not text.
-    const at = await p.js(`(() => { const t = document.querySelector('.prompt .t'), w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const i = n.textContent.indexOf('tax'); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.collapse(true); const b = r.getBoundingClientRect(); return { x: b.x, y: b.y + b.height / 2 }; } } return null; })()`);
-    expect(at).not.toBeNull();
-    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.on('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
-    await Bun.sleep(200);
-    expect(acts().filter((m) => m.do === 'cursor')).toEqual([{ do: 'cursor', at: 8 }]);
-    // A click past the last letter lands at the end; a click on the hint or the caret is not the text either.
-    const end = await p.js(`(() => { const t = document.querySelector('.prompt .t'), r = t.getBoundingClientRect(); return { x: r.x + r.width - 4, y: r.y + r.height / 2 }; })()`);
-    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.on('Input.dispatchMouseEvent', { type, x: end.x, y: end.y, button: 'left', clickCount: 1 });
-    await Bun.sleep(200);
-    expect(acts().filter((m) => m.do === 'cursor').map((m) => m.at)).toEqual([8, 24]);
+    const clickAt = async (at) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.on('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 }); await Bun.sleep(200); };
+    // where the words before a place end on the screen: the field's font, from its left edge (one line, so its middle)
+    const xOf = (before) => p.js(`(() => { const ta = document.getElementById('ptext'), cs = getComputedStyle(ta), r = ta.getBoundingClientRect(); const c = document.createElement('canvas').getContext('2d'); c.font = cs.font; return { x: r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft) + c.measureText(${JSON.stringify(before)}).width + 1, y: r.top + r.height / 2 }; })()`);
+    expect(await p.js(`document.getElementById('ptext').value`)).toBe('fix the tax rounding now');
+    // A click on "tax" (the 9th letter, 0-based 8) puts the caret before it, in the field; a click alone sends nothing
+    await clickAt(await xOf('fix the '));
+    expect(await p.js(`[document.activeElement.id, document.getElementById('ptext').selectionStart]`)).toEqual(['ptext', 8]);
+    expect(acts()).toEqual([]);
+    // what is typed there goes in there, and the app hears the words and where the caret is
+    await p.type('a ');
+    expect(await p.js(`document.getElementById('ptext').value`)).toBe('fix the a tax rounding now');
+    expect(acts().filter((m) => m.do === 'input').at(-1)).toMatchObject({ value: 'fix the a tax rounding now', cursor: 10 });
+    // A click past the last letter: the caret at the end
+    await clickAt(await p.js(`(() => { const r = document.getElementById('ptext').getBoundingClientRect(); return { x: r.right - 4, y: r.top + r.height / 2 }; })()`));
+    expect(await p.js(`document.getElementById('ptext').selectionStart`)).toBe(26);
+    // A highlight in the field is the field's (⌘C copies it): nothing goes to the app for it
+    await p.js(`document.getElementById('ptext').setSelectionRange(0, 3)`);
+    await Bun.sleep(400);
+    expect(acts().filter((m) => m.do === 'copy')).toEqual([]);
     // A highlight in the conversation copies itself: the words go to the app as act copy, and a note says so.
     const word = await p.js(`(() => { const el = [...document.querySelectorAll('#convo *')].find((e) => e.children.length === 0 && e.textContent.includes('Math.floor')); const r = document.createRange(); const n = [...el.childNodes].find((c) => c.nodeType === 3 && c.textContent.includes('Math.floor')); r.setStart(n, n.textContent.indexOf('Math.floor')); r.setEnd(n, n.textContent.indexOf('Math.floor') + 'Math.floor'.length); const b = r.getBoundingClientRect(); return { x: b.x, y: b.y + b.height / 2, text: r.toString() }; })()`);
     expect(word.text).toBe('Math.floor');

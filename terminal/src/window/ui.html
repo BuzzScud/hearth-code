@@ -428,12 +428,124 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
    anywhere in the chat copies itself. The box's caret and Send never join a highlight, nor the mode row's chips. */
 .prompt .t { user-select: text; -webkit-user-select: text; }
 .prompt .caret, .prompt .send, .modes { user-select: none; -webkit-user-select: none; }
+
+/* ===== 19 Dec 2026, the chat polish (the owner's five pictures) ===== */
+/* 1 · the title bar's middle: one button (the model · its effort · the context) and one menu under it */
+#aslot, #uslot { display: none !important; }
+.mbtn { gap: 7px; padding: 0 10px 0 11px; font: var(--t-meta) var(--sans); white-space: nowrap; max-width: 440px; }
+.mbtn:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+.mbtn .mbn { color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+.mbtn .mbe { color: var(--faint); } .mbtn .mbe::before { content: '·'; margin-right: 7px; color: var(--dot-off); }
+.mbtn .mbx { display: inline-flex; align-items: center; gap: 7px; padding-left: 9px; border-left: 1px solid var(--hair2); color: var(--dim); font-variant-numeric: tabular-nums; height: 14px; }
+.mbtn [hidden] { display: none !important; }
+.mbtn .car { margin-left: 1px; }
+/* the context as the menu's Context row draws it: a bar, the share in use, and how much of how much */
+.mbtn .cb8 { display: block; width: 44px; height: 4px; border-radius: 2px; background: #34343a; overflow: hidden; flex: none; }
+.mbtn .cb8 i { display: block; height: 100%; border-radius: 2px; background: var(--accent); } .mbtn .cb8 i.warn { background: var(--warn); } .mbtn .cb8 i.bad { background: var(--bad); }
+.mbtn .mbx .pc { color: var(--text); font-weight: 500; } .mbtn .cx8 { color: var(--faint); }
+.mbx .pc.warn { color: var(--warn); } .mbx .pc.bad, .mbx b.bad { color: var(--bad); font-weight: 600; }
+.mbtn.bad { border-color: rgba(255,107,107,.45); background: rgba(255,107,107,.08); }
+.tb.f2 .mbtn .cx8 { display: none; } .tb.f3 .mbtn .mbe { display: none; } .tb.f4 .mbtn .mbn { max-width: 96px; } .tb.f4 .mbtn .cb8 { display: none; }
+#mdrop { width: 380px; }
+#mdrop .mtop { display: flex; align-items: center; gap: 11px; padding: 12px var(--in); border-bottom: 1px solid var(--hair); }
+#mdrop .mtop .mic { width: 32px; height: 32px; border-radius: 9px; background: var(--raise2); display: grid; place-items: center; flex: none; }
+#mdrop .mtop .mic svg { width: 16px; height: 16px; fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#mdrop .mtop .mtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#mdrop .mtop .mnm { font: 600 var(--t-say)/20px var(--sans); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mdrop .mtop .msub { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--faint); font-size: var(--t-meta); line-height: 16px; white-space: nowrap; }
+#mdrop .mtop .msub span { overflow: hidden; text-overflow: ellipsis; } #mdrop .mtop .msub .dot { width: 6px; height: 6px; }
+#mdrop .mtop .meff { flex: none; font: 500 var(--t-meta)/20px var(--sans); color: var(--dim); border: 1px solid var(--hair2); border-radius: 6px; padding: 0 8px; }
+#mdrop .ml { max-height: min(232px, 30vh); }
+#mdrop .dock .k, #mdrop .mrow .k { width: 58px; }
+#mdrop .mrow { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 var(--in); border-top: 1px solid var(--hair); font-size: var(--t-meta); color: var(--dim); }
+#mdrop .mrow .k { flex: none; color: var(--dim); }
+#mdrop .mrow .v { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; }
+#mdrop .mrow .v b { color: var(--text); font-weight: 500; } #mdrop .mrow .v b.warn { color: var(--warn); } #mdrop .mrow .v b.bad { color: var(--bad); }
+#mdrop .mrow .mono { font: var(--t-meta) var(--mono); color: var(--faint); }
+#mdrop .mrow .tg { font-size: var(--t-tiny); color: var(--dim); background: rgba(255,255,255,.06); border-radius: 5px; padding: 1px 6px; }
+#mdrop .mrow .tg.chk { color: var(--sand); background: rgba(226,192,141,.12); } /* a new key being checked (the account box's amber before 19 Dec 2026) */
+#mdrop .mrow .cn { font-variant-numeric: tabular-nums; }
+#mdrop .cbar { width: 84px; height: 5px; border-radius: 3px; background: #2e2e33; overflow: hidden; flex: none; }
+#mdrop .cbar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); } #mdrop .cbar i.warn { background: var(--warn); } #mdrop .cbar i.bad { background: var(--bad); }
+#mdrop .mini { flex: none; height: 26px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--hair2); background: none; color: var(--text); font: 500 var(--t-meta) var(--sans); cursor: pointer; }
+#mdrop .mini:hover { background: var(--raise2); }
+#mdrop .mrow.click { cursor: pointer; } #mdrop .mrow.click:hover { background: rgba(255,255,255,.035); }
+#mdrop .mrow .go { flex: none; display: inline-flex; align-items: center; gap: 3px; color: var(--faint); }
+#mdrop .mrow .go svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#mdrop .mrow.click:hover .go { color: var(--text); }
+.kpop .hd .mback { margin-right: 8px; }
+/* 4 · the box: a real text field, Send (Stop while it works) at its right */
+.prompt.pbox { align-items: flex-end; gap: 10px; padding: 8px 8px 8px 14px; }
+.body.homepage .prompt.pbox { padding: 12px 10px 10px 18px; }
+.pbox .m { display: none; align-self: flex-start; margin-top: 5px; color: var(--warn); font-weight: 700; } .pbox.bash .m { display: inline-block; }
+.pbox .pin { position: relative; flex: 1; min-width: 0; padding: 4px 0; }
+.pbox textarea { display: block; width: 100%; box-sizing: border-box; resize: none; border: 0; outline: 0; background: transparent; color: var(--text); font: var(--t-say)/22px var(--sans); padding: 0; margin: 0; height: 22px; caret-color: var(--accent); overflow-y: hidden; scrollbar-width: none; }
+.pbox textarea::-webkit-scrollbar { display: none; }
+.body.homepage .pbox textarea { font-size: var(--t-head); }
+.pbox textarea::placeholder { color: var(--mute); }
+.pbox textarea::selection { background: rgba(95,175,255,.38); }
+.pbox .phint { position: absolute; inset: 4px 0 auto 0; pointer-events: none; color: transparent; white-space: pre-wrap; word-break: break-word; font: var(--t-say)/22px var(--sans); }
+.body.homepage .pbox .phint { font-size: var(--t-head); } .pbox .phint span { color: var(--faint); }
+.pbox .pbar { flex: none; display: flex; align-items: center; user-select: none; -webkit-user-select: none; }
+.pbox .send { margin: 0; width: 30px; height: 30px; border-radius: 9px; }
+.pbox .send.stop { background: var(--text); border-color: var(--text); color: var(--win, #121214); }
+/* 5 · the row under the box, tidied: Ready · the mode · the sub agents switch, the folder at the right */
+.modes { gap: 8px; padding: 8px calc(var(--in, 14px) + 1px) 10px; }
+.modes .chip, .modes .subsw { display: inline-flex; align-items: center; gap: 6px; height: 26px; min-height: 0; margin: -3px 0; padding: 0 8px 0 7px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--dim); font: 500 var(--t-meta) var(--sans); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.modes .chip svg, .modes .subsw svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.modes .chip:hover, .modes .chip.open { background: rgba(255,255,255,.05); border-color: var(--hair2); color: var(--text); }
+.modes .chip .car { margin-left: 1px; }
+.modes .chip.edits, .modes .chip.auto { color: var(--sand); } .modes .chip.plan { color: var(--accent); }
+.modes .chip.bypass { color: var(--bad); } .modes .chip.bypass:hover, .modes .chip.bypass.open { background: rgba(255,107,107,.08); border-color: rgba(255,107,107,.4); color: var(--bad); }
+.modes .subsw { gap: 7px; padding: 0 0 0 7px; border: 0; font-weight: 400; cursor: default; }
+.modes .subsw .sw { border: 0; padding: 0; margin-left: 2px; cursor: pointer; }
+.modes .subsw .sw:hover:not(.on) { background: #4a4a52; } .modes .subsw .sw.on:hover { background: #7cc0ff; }
+.modes .subsw .sw:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+.modes .subsw .nm { font-weight: 500; } .modes .subsw.on .nm { color: var(--text); }
+.modes .subsw .sw2 { display: inline-flex; align-items: center; gap: 5px; color: var(--faint); } .modes .subsw.on .sw2 { color: var(--accent); }
+.modes .subsw .pdot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: apulse 1.2s ease-in-out infinite; }
+.sw { width: 28px; height: 16px; border-radius: 8px; background: #3a3a40; position: relative; flex: none; transition: background .15s ease; }
+.sw i { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #f2f2f4; transition: transform .15s ease; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.sw.on { background: var(--accent); } .sw.on i { transform: translateX(12px); }
+.modes .mf { color: var(--faint); }
+.modes.tight .subsw .sw2 { display: none; }
+/* 2 · home: quieter quick starts, one even list of chats, a folder card that ends with it */
+.hstarts { gap: 6px; margin-top: 12px; }
+.hstart { height: 30px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px 0 10px; border: 1px solid var(--hair); border-radius: 8px; background: transparent; font: var(--t-meta) var(--sans); color: var(--dim); }
+.hstart svg { width: 14px; height: 14px; fill: none; stroke: var(--faint); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.hstart:hover { background: var(--raise2); color: var(--text); border-color: var(--hair2); } .hstart:hover svg { stroke: var(--dim); }
+.hgrid { grid-template-columns: minmax(0, 1fr) 268px; gap: 14px; margin-top: 22px; align-items: stretch; }
+.hcard { display: flex; flex-direction: column; padding: 4px 6px 6px; border-radius: 12px; }
+.hcard .hhd { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; flex: none; }
+.hcard .hl { display: inline; padding: 0; font: 600 var(--t-meta) var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); }
+.hcard .hcols { margin-left: auto; display: grid; grid-template-columns: 118px 40px 34px; gap: 12px; color: var(--faint); font-size: var(--t-tiny); text-align: right; }
+.hcard .hcols span:first-child { text-align: left; }
+.hses { display: grid; grid-template-columns: minmax(0, 1fr) 118px 40px 34px; gap: 12px; align-items: center; height: 40px; padding: 0 10px; border-top: 1px solid var(--hair); border-radius: 8px; }
+.hses .t { font-size: var(--t-step); font-weight: 450; color: var(--text); display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hses .t .pic { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: var(--raise2); vertical-align: -4px; margin-right: 6px; }
+.hses .t .pic svg { width: 12px; height: 12px; fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.hses .wt { font-size: var(--t-meta); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.hses .wt.here { color: var(--faint); }
+.hses .wt.open { color: var(--warn); } .hses .wt.open i { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); flex: none; }
+.hses .n, .hses .a { grid-column: auto; grid-row: auto; font-size: var(--t-meta); color: var(--faint); text-align: right; font-variant-numeric: tabular-nums; }
+.hmore { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border: 0; background: none; color: var(--faint); font: var(--t-meta) var(--sans); cursor: pointer; border-radius: 8px; }
+.hmore:hover { color: var(--text); background: var(--raise2); }
+.hmore svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.hcard .hpath { margin-left: auto; font: var(--t-tiny) var(--mono); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hfold .hfact { flex: 1; display: grid; grid-template-columns: 26px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 11px; row-gap: 1px; align-content: center; min-height: 0; padding: 0 10px; border-top: 1px solid var(--hair); }
+.hfact .hi { grid-row: 1 / span 2; width: 26px; height: 26px; border-radius: 8px; background: var(--raise2); display: grid; place-items: center; }
+.hfact .hi svg { width: 14px; height: 14px; fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.hfold .hfact .k { color: var(--faint); font-size: var(--t-meta); line-height: 16px; }
+.hfold .hfact .v { color: var(--text); font-size: var(--t-step); line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hfold .hfact .v small { display: inline; margin: 0 0 0 6px; color: var(--faint); font-size: var(--t-meta); } .hfold .hfact .v small::before { content: '·'; margin-right: 6px; color: var(--dot-off); }
+@media (max-width: 760px) { .hgrid { grid-template-columns: minmax(0, 1fr); } }
+
 </style>
 </head>
 <body>
 <div class="tb" id="tb" data-tauri-drag-region>
   <div class="l" data-tauri-drag-region><span class="lsp"></span></div>
-  <div class="c" data-tauri-drag-region><span id="aslot"></span><span id="uslot"></span><span id="mslot"><span class="mbtn" id="mbtn" data-act="modelmenu" role="button" aria-haspopup="menu" aria-expanded="false" title="Model, where it runs, effort"><span class="dot" id="mbdot"></span><span class="car"></span></span></span></div>
+  <div class="c" data-tauri-drag-region><span id="aslot"></span><span id="uslot"></span><span id="mslot"><span class="mbtn" id="mbtn" data-act="modelmenu" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" title="Model, effort, context and key"><span class="dot" id="mbdot"></span><span class="mbn" id="mbname"></span><span class="mbe" id="mbeff" hidden></span><span class="mbx" id="mbctx" hidden></span><span class="car"></span></span></span></div>
   <div class="r" data-tauri-drag-region>
     <button class="kbtn" data-act="find" title="Search chats, commands, places and files ⌘K">ICON_SEARCH<span class="tx">Search or run a command</span><kbd>⌘K</kbd></button>
   </div>
@@ -488,7 +600,7 @@ function connect() {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === 'hello' || m.t === 'tabs') gotTabs(m);
-    if (m.t === 'hello') { const was = S.shownTab; S.shownTab = m.active; S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.bot = m.bot; S.folder = m.folder; wantScreen(); if (was !== m.active) S.jumpNext = true; render(); fit(); window.WBHOST?.state?.(m, true); }
+    if (m.t === 'hello') { const was = S.shownTab; S.shownTab = m.active; S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.bot = m.bot; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; PT.sent = 0; PT.force = true; } render(); fit(); window.WBHOST?.state?.(m, true); }
     else if (m.t === 'state') { window.WBHOST?.state?.(m, false); Object.assign(S.items, m.items); if (m.steps) Object.assign(S.steps, m.steps); if (m.order) { S.order = m.order; const keep = new Set(m.order); for (const k of Object.keys(S.items)) if (!keep.has(k)) delete S.items[k]; } S.last = m; S.skew = Date.now() - m.now; if (m.live?.tps) S.tps = [...S.tps.slice(-40), m.live.tps]; wantScreen(); render(); }
     else if (m.t === 'reset') { S.items = {}; S.order = []; S.steps = {}; S.last = null; wantScreen(); render(); }
     else if (m.t === 'tabs') { if (m.why) toast(m.why); }
@@ -497,6 +609,7 @@ function connect() {
     else if (typeof m.t === 'string' && m.t.startsWith('wbx-')) { window.WBHOST?.on(m); if (m.t === 'wbx-fs') window.placesFs?.(); }
     else if (m.t === 'feed') { (S.feed ??= []).push(m.e); if (S.feed.length > 2000) S.feed.shift(); } // the agent's own events (agent/feed.mjs), kept for the page
     else if (m.t === 'error') console.error('bridge:', m.text);
+    else if (m.t === 'said') toast(m.text); // what came of a click the app answers in words (bridge-loops.mjs: a loop's button)
   };
   ws.onopen = () => { S.down = false; S.tries = 0; downBar(); for (const m of S.held.splice(0)) ws.send(JSON.stringify(m)); ws.send(JSON.stringify({ t: 'focus', on: document.hasFocus() })); };
   ws.onclose = () => { if (S.gone) return; S.down = true; redial(); };
@@ -540,35 +653,17 @@ function downBar() {
 let screenWanted = null;
 function wantScreen() { const w = !S.last; if (w !== screenWanted) { screenWanted = w; send({ t: 'screen', on: w }); } }
 const keys = (data) => send({ t: 'keys', data });
-// The prompt box takes a click to put the cursor where it landed (17 Dec 2026, the owner: "when i type stuff in here i
-// cant go back … let me click anywhere and have it start from there"). The box is a picture the app draws, so the click
-// works out the place it landed on — where the browser puts the caret, wrapped rows and all — and says it as an act
-// (bridge.mjs act 'cursor'); the app moves the cursor as the arrow keys do, and the caret comes back with the next state.
-document.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return;
-  const t = e.target.closest?.('.prompt .t');
-  if (!t || e.target.closest('.send') || !S.last) return;
-  let node = null, off = 0;
-  if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(e.clientX, e.clientY); if (r) { node = r.startContainer; off = r.startOffset; } }
-  else if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(e.clientX, e.clientY); if (p) { node = p.offsetNode; off = p.offset; } }
-  if (!node) return;
-  // The box draws its text, then the caret, then the argument's hint; the caret and the hint are not the text.
-  let at = 0, seen = false;
-  for (const n of t.childNodes) {
-    if (n === node) { seen = true; if (n.nodeType === 3) at += off; break; }
-    if (n.nodeType === 3 && !n.parentElement?.closest('.caret, .hint')) at += n.length;
-    else if (n.nodeType === 1 && !n.matches('.caret, .send')) { /* the caret span, the send button: nothing counted */ }
-  }
-  if (!seen) at = t.textContent.length; // past every letter: the end
-  send({ t: 'act', do: 'cursor', at });
-});
 // A highlight anywhere in the chat copies itself (17 Dec 2026, the owner: "when i highlight text in the chat field, can
 // you copy to clipboard?"), as the terminal's box does (app-watch.mjs): a moment after the drag stops, the words go to
 // the Mac clipboard through the app (bridge.mjs act 'copy'), and a note says so. A click that clears the highlight is
 // no copy, and neither is one inside a field or a workbench pane, whose own keys and selections are its own.
-let copyTimer = null, copyAt = '';
+let copyTimer = null, copyAt = '', mouseIsDown = false, pressMoved = false, pressAt = [0, 0];
+document.addEventListener('mousedown', (e) => { mouseIsDown = true; pressMoved = false; pressAt = [e.clientX, e.clientY]; }, true);
+document.addEventListener('mousemove', (e) => { if (mouseIsDown && Math.abs(e.clientX - pressAt[0]) + Math.abs(e.clientY - pressAt[1]) > 3) pressMoved = true; }, true);
+document.addEventListener('mouseup', (e) => { mouseIsDown = false; if (pressMoved || e.detail >= 2) { copyAt = ''; document.dispatchEvent(new Event('selectionchange')); } }, true);
 document.addEventListener('selectionchange', () => {
   clearTimeout(copyTimer);
+  if (mouseIsDown) return;
   copyTimer = setTimeout(() => {
     const sel = getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return;
@@ -611,7 +706,10 @@ function toast(t) { S.toast = t; renderDrops(); clearTimeout(toastTimer); toastT
 /*chat:words{*/
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const money = (n) => '$' + Number(n || 0).toFixed(2);
-const fmtSecs = (s) => (s < 60 ? Math.max(0, Math.round(s)) + 's' : Math.floor(s / 60) + 'm ' + String(Math.round(s % 60)).padStart(2, '0') + 's');
+// One way to say a time (19 Dec 2026, the owner's pick "one time format"): "1.4 s" under 10 s, "35 s" under a minute, "1:04"
+// from a minute, "1:02:03" from an hour. The reply's clock, each step, the box's bar and the end line say it the same way.
+const timeOf = (ms) => { if (ms == null || !(ms >= 0)) return ''; const s = ms / 1000; if (s < 10) return s.toFixed(1) + ' s'; if (s < 60) return Math.floor(s) + ' s'; const t = Math.floor(s), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = String(t % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + x : m + ':' + x; };
+const fmtSecs = (s) => timeOf(Math.max(0, s) * 1000);
 const clock = (ms) => (ms ? new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
 const ago = (iso) => { const m = (Date.now() - Date.parse(iso)) / 60000; return !isFinite(m) ? '' : m < 60 ? Math.max(1, Math.round(m)) + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
 /*}chat:words*/
@@ -823,72 +921,108 @@ function whereHtml(st) {
   return '<span class="g"><span class="v">' + esc(connectedName(st)) + '</span>' + (sv?.door ? ' on <span class="v">' + esc(doorName(sv.door)) + '</span>' : '') + '</span>';
 }
 const kTok = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(Math.round(n ?? 0)));
-const mmssOf = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const mmssOf = (ms) => timeOf(Math.max(0, ms)); // the clocks say it as everything else does (timeOf)
 const nowMs = () => Date.now() - (S.skew || 0);
-// the to-do under way: done ticked, its words, which of how many
-function todoHtml(st) {
-  const items = st?.todos ?? [];
-  if (!items.length) return '';
-  const done = (t) => t.status === 'done' || t.status === 'completed';
-  const i = items.findIndex((t) => !done(t));
-  return '<span class="todo n1"><span class="bx">' + items.slice(0, 12).map((t) => (done(t) ? '<span class="d">☒</span>' : '☐')).join('') + '</span>' + (i < 0 ? '<span class="now">All to-dos done</span>' : '<span class="now">' + esc(items[i].text) + '</span><span>' + (i + 1) + ' of ' + items.length + '</span>') + '</span>';
-}
-// the speed line: the step's speed a quarter second at a time while words stream, a gap while none do
-const speeds = { turn: null, vals: [] };
-function noteSpeed(L, streaming) {
-  if (speeds.turn !== L.turnStart) { speeds.turn = L.turnStart; speeds.vals = []; }
-  speeds.vals.push(streaming && L.tps > 0 ? L.tps : null);
-  if (speeds.vals.length > 40) speeds.vals.shift();
-}
-function speedLine() {
-  const v = speeds.vals, w = 64, h = 14, top = Math.max(1, ...v.filter((x) => x != null)) * 1.15;
-  let d = '', pen = false;
-  v.forEach((x, i) => { if (x == null) { pen = false; return; } d += (pen ? 'L' : 'M') + ((i / 39) * w).toFixed(1) + ' ' + (h - 1 - (x / top) * (h - 2)).toFixed(1); pen = true; });
-  return d ? '<svg class="spk" width="' + w + '" height="' + h + '"><path d="' + d + '" fill="none" stroke="#5fafff" stroke-width="1.4" stroke-linejoin="round"/></svg>' : '';
-}
 const STRIP_GLYPHS = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢'];
+// The reply's header while it works (19 Dec 2026, the owner: "can we move image 11 and 12 components, into where image 13
+// is? … show me 2 new and improved designs"; "its moving back and forth too much and looks fidgety, fix it"; "ensure its
+// all uniform / centered / aligned"): what it does now, a few numbers, the to-do, the request's clock and the way to stop
+// it. One rule for every part: one gap between parts, every number bright and every word faint, every part on the bar's
+// middle line, and each cell a place of its own width, so a number changes its digits and nothing beside it moves.
+// One line (the owner's pick, "we will use design 1"). null at rest.
+const num = (v) => '<b>' + v + '</b>';
+function barParts(L) {
+  const ls = typeof tlLive === 'function' ? tlLive(L) : { k: 'wait', verb: ['Working', ''], since: L.stepStart };
+  const hp = typeof tlHelpers === 'function' ? tlHelpers(L) : null;
+  const t = nowMs(), stream = ls.k === 'think' || ls.k === 'said' || ls.k === 'writing' || ls.k === 'whole';
+  const glyph = STILL.matches ? '✻' : STRIP_GLYPHS[Math.floor(t / 120) % STRIP_GLYPHS.length];
+  const slow = ls.k === 'read' && ls.over;
+  // each cell: its words, its width (ch, or px for a drawing) and when it goes in a narrow bar (0 never, 1 first, 2 next)
+  const c = [];
+  if (ls.k === 'wait' && L.queued) c.push(['in line · ' + esc(L.queued), '', 0]);
+  else if (ls.k === 'read') {
+    const gone = (t - (L.stepStart ?? t)) / 1000, usual = L.readSecs != null ? Math.max(1, Math.round(L.readSecs)) : null;
+    const p = usual != null ? Math.max(0, Math.min(0.99, gone / Math.max(0.001, L.readSecs))) : null, left = usual != null ? Math.ceil(L.readSecs - gone) : 0;
+    c.push([L.readTok ? (p != null ? '<b class="n4">' + kTok(L.readTok * p) + '</b> of ' + num(kTok(L.readTok)) : num(kTok(L.readTok))) + ' tokens' : 'what is new', '', 0]);
+    if (p != null) c.push(['<span class="mtr' + (slow ? ' w' : '') + '"><i style="width:' + Math.round(p * 100) + '%"></i></span>', '90px', 1]);
+    c.push([slow ? '<span class="slow">slower than usual</span>' : usual == null ? 'no usual time yet' : left > 0 ? 'about ' + num(left + ' s') + ' left' : 'usually ' + num(usual + ' s'), '', 2]);
+    if (slow && L.elsewhere) c.push(['<button class="else7" data-else7="1">' + (L.elsewhere === 'backup' ? 'Send to the backup server' : 'Try another server') + '</button>', '', 0]);
+  } else if (ls.k === 'tool' && hp) {
+    c.push([(hp.n === 1 ? 'helper ' : num(hp.n) + ' helpers ') + num(mmssOf(t - hp.since)), '', 0]);
+    c.push([num(hp.steps) + ' steps', '', 2]);
+    c.push([num(kTok(hp.tokens)) + ' tokens', '', 2]);
+    if (hp.last) c.push(['<span class="ln8">' + esc(hp.last) + '</span>', '', 1]);
+  } else if (ls.k === 'tool' && !ls.cmd) {
+    // a step with nothing to show in the box (a file read, a search): its time and what it is on, here
+    c.push(['running ' + num(mmssOf(t - (ls.since ?? t))), '', 0]);
+    if (ls.verb[1]) c.push(['<span class="ln8">' + esc(ls.verb[1]) + '</span>', '', 1]);
+  } else if (ls.k === 'tool') {
+    // a command: the box under the bar shows it and its time, so the bar says only what it does
+  } else if (stream || L.firstTokenAt) {
+    // an edit or a new file as it is written: which file (the card under it shows its lines, not its name)
+    if (ls.k === 'writing' && ls.verb[1]) c.push(['<span class="ln8">' + esc(ls.verb[1]) + '</span>', '', 1]);
+    c.push([num(kTok(L.tokens ?? 0)) + ' tokens', '', 0]);
+    c.push([num(L.tps > 0 ? Math.round(L.tps) : '–') + ' tok/s', '', 2]);
+  } else c.push(['waiting for the first word', '', 0]);
+  const cells = c.map(([h, w, p]) => '<span class="c8 p' + p + '"' + (w ? ' style="--w:' + w + '"' : '') + '>' + h + '</span>').join('');
+  return { glyph, verb: ls.verb[0], kind: ls.k + (hp ? 'h' : ''), slow, t, cells };
+}
+function liveBarHtml(calls) {
+  const L = S.last?.live, st = S.last;
+  if (!L || L.phase !== 'working' || st?.perm) return null;
+  const w = barParts(L), clock = L.turnStart ? '<span class="clk8" title="This request so far">' + num(mmssOf(w.t - L.turnStart)) + '</span>' : '';
+  const callsTx = '<span class="cl8">' + num(calls) + ' tool call' + (calls === 1 ? '' : 's') + '</span>';
+  const items = st?.todos ?? [], done = (x) => x.status === 'done' || x.status === 'completed', at = items.findIndex((x) => !done(x));
+  const verb = '<span class="vg8"><i class="gl8">' + w.glyph + '</i><span>' + esc(w.verb) + '</span></span>';
+  const of = at < 0 ? '' : '<span class="of8">' + num(at + 1) + ' of ' + num(items.length) + '</span>';
+  const title = '<span class="tt8">' + esc(at < 0 ? 'All to-dos done' : items[at].text) + '</span>';
+  const boxes = '<span class="bx8">' + items.slice(0, 12).map((x, i) => '<i class="' + (done(x) ? 'd' : i === at ? 'cur' : '') + '"></i>').join('') + '</span>';
+  return '<div class="th8 lv lv1' + (w.slow ? ' warn' : '') + '" data-kind="' + w.kind + '">' + verb + '<span class="cells">' + w.cells + '</span>'
+    + (items.length ? '<span class="todo8">' + boxes + title + of + '</span>' : '') + callsTx + clock + '<span class="esc8"><b>esc</b><span class="e2"> to interrupt</span></span></div>';
+}
+window.liveBarOn = () => true;
+// Puts html into el changing only what changed when its shape is the same (the same elements in the same order): the
+// digits change in place, nothing moves, and nothing that beats or slides starts again.
+function morph8(el, html) {
+  const t = document.createElement('template'); t.innerHTML = html;
+  const src = t.content;
+  const same = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.tagName === b.tagName && a.childNodes.length === b.childNodes.length && [...a.childNodes].every((x, i) => same(x, b.childNodes[i]))));
+  if (el.childNodes.length !== src.childNodes.length || ![...el.childNodes].every((x, i) => same(x, src.childNodes[i]))) { el.innerHTML = html; return; }
+  const copy = (a, b) => {
+    if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    if (a.nodeType !== 1) return;
+    for (const at of b.attributes) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+    for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+    a.childNodes.forEach((x, i) => copy(x, b.childNodes[i]));
+  };
+  el.childNodes.forEach((x, i) => copy(x, src.childNodes[i]));
+}
+window.morph8 = morph8;
+// The header at any width, decided once for each state, its parts, width and to-do (never four times a second, which made it
+// flicker between widths): the cells that go first (.p1), then the next (.p2), then the to-do. The classes sit on the bar's
+// own element, so the redraws keep them.
+function fitBar8(el) {
+  const b = el?.querySelector('.th8.lv1');
+  if (!b) return;
+  const todos = S.last?.todos ?? [];
+  const key = [b.closest('.th8')?.dataset.kind, b.closest('.th8')?.classList.contains('warn'), [...b.querySelectorAll('.c8, .else7')].length, todos.length, el.clientWidth, todos.findIndex((x) => x.status !== 'done' && x.status !== 'completed')].join('|');
+  if (el.dataset.fit === key) return;
+  el.dataset.fit = key;
+  el.classList.remove('f1', 'f2', 'f3'); el.classList.add('ms');
+  const over = () => b.scrollWidth > b.clientWidth + 1;
+  for (const k of ['f1', 'f2', 'f3']) { if (!over()) break; el.classList.add(k); }
+  el.classList.remove('ms');
+}
+window.fitBar8 = fitBar8;
 function statusHtml(L) {
   // A question open below: the reply waits for you, so no timer runs over "↓ 0 tokens" as if it were stuck.
   if (L.phase === 'working' && S.last?.perm) return '<div class="ln one warn"><span class="g ac">✻ Waiting for your answer</span><span class="sp"></span>' + (L.turnStart ? '<span class="clk">' + mmssOf(nowMs() - L.turnStart) + '</span><span class="dt">·</span>' : '') + '<span class="esc">esc</span></div>';
   const st = S.last;
   if (L.phase === 'working') {
-    // the strip over the chat box, one line: what it does now and its numbers; the to-do, the request's clock and esc on the right
-    const ls = typeof tlLive === 'function' ? tlLive(L) : { k: 'wait', verb: ['Working', ''], since: L.stepStart };
-    const hp = typeof tlHelpers === 'function' ? tlHelpers(L) : null;
-    const t = nowMs(), stream = ls.k === 'think' || ls.k === 'said' || ls.k === 'writing';
-    const glyph = STILL.matches ? '✻' : STRIP_GLYPHS[Math.floor(t / 120) % STRIP_GLYPHS.length];
-    // Past its usual time and 15 s more (steps-page.js liveStepOf "over"): amber, how long it usually takes, and another server
-    const slow = ls.k === 'read' && ls.over;
-    let a = '<span class="g ac">' + glyph + ' ' + esc(ls.verb[0]) + '</span>';
-    if (ls.k === 'wait' && L.queued) a += '<span class="g">in line · ' + esc(L.queued) + '</span>';
-    else if (ls.k === 'read') {
-      const gone = (t - (L.stepStart ?? t)) / 1000, usual = L.readSecs != null ? Math.max(1, Math.round(L.readSecs)) : null;
-      const p = usual != null ? Math.max(0, Math.min(0.99, gone / Math.max(0.001, L.readSecs))) : null, left = usual != null ? Math.ceil(L.readSecs - gone) : 0;
-      a += '<span class="g n2">' + (L.readTok ? (p != null ? '<span class="v">' + kTok(L.readTok * p) + '</span> of ' + kTok(L.readTok) : '<span class="v">' + kTok(L.readTok) + '</span>') + ' tokens' : 'what is new') + '</span>'
-        + (p != null ? '<span class="mtr rd n1' + (slow ? ' w' : '') + '"><i style="width:' + Math.round(p * 100) + '%"></i></span>' : '')
-        + (slow ? '<span class="g slow">slower than usual' + (usual != null ? '<span class="n2"> · usually ' + usual + ' s</span>' : '') + '</span>'
-          : usual == null ? '<span class="g n2">no usual time yet</span>'
-          : '<span class="g n2">' + (left > 0 ? 'about <span class="v">' + left + ' s</span> left' : 'usually <span class="v">' + usual + ' s</span>') + '</span>')
-        + (slow && L.elsewhere ? '<button class="else7" data-else7="1">' + (L.elsewhere === 'backup' ? 'Send to the backup server' : 'Try another server') + '</button>' : '');
-    } else if (ls.k === 'whole') {
-      const { est, slow: behind } = typeof tlEst === 'function' ? tlEst(ls) : { est: null, slow: false };
-      a += '<span class="g n2">' + (est != null ? '<span class="est">~' + kTok(est) + '</span> this step · ' : '') + '<span class="v">' + kTok(L.tokens ?? 0) + '</span> tokens</span>'
-        + (ls.tps > 0 ? '<span class="g n1">' + (behind ? 'slower than its last reply' : '<span class="est">~' + Math.round(ls.tps) + '</span> tok/s') + '</span>' : '');
-    } else if (ls.k === 'tool' && hp) {
-      // helpers at work (8 Dec 2026, the owner, on "running 0:00 · 0 tokens" here while an explore helper took its 30th
-      // step: "i see no progress // or is it working?"): their time, steps and tokens, and the step that came last
-      const last = hp.last.length > 60 ? hp.last.slice(0, 59) + '…' : hp.last;
-      a += '<span class="g">' + (hp.n === 1 ? 'helper' : hp.n + ' helpers') + ' <span class="v">' + mmssOf(t - hp.since) + '</span></span><span class="g n2"><span class="v">' + hp.steps + '</span> step' + (hp.steps === 1 ? '' : 's') + '</span><span class="g n2"><span class="v">' + kTok(hp.tokens) + '</span> tokens</span>'
-        + (last ? '<span class="g n1">' + esc(last) + '</span>' : '');
-    } else if (ls.k === 'tool') a += '<span class="g">running <span class="v">' + mmssOf(t - (ls.since ?? t)) + '</span></span><span class="g n2"><span class="v">' + kTok(L.tokens ?? 0) + '</span> tokens</span>';
-    else if (stream || L.firstTokenAt) {
-      a += '<span class="g n2"><span class="v">' + kTok(L.stepTokens ?? 0) + '</span> this step · <span class="v">' + kTok(L.tokens ?? 0) + '</span> tokens</span>'
-        + '<span class="g n2"><span class="v">' + (L.tps > 0 ? Math.round(L.tps) : '–') + '</span> tok/s <span class="n1">' + speedLine() + '</span></span>'
-        + (L.firstTokenAt && L.stepStart ? '<span class="g n1">first word <span class="v">' + Math.max(0, (L.firstTokenAt - L.stepStart) / 1000).toFixed(1) + ' s</span></span>' : '');
-    } else a += '<span class="g n2">waiting for the first word</span>';
-    a += '<span class="sp"></span>' + todoHtml(st) + (L.turnStart ? '<span class="clk" title="This request so far">' + mmssOf(t - L.turnStart) + '</span><span class="dt">·</span>' : '') + '<span class="esc">esc<span class="n2"> to interrupt</span></span>';
     const queued = st?.queued ? '<div class="ln"><span style="color:var(--sand)">⏵ Queued: ' + esc(st.queued.slice(0, 60)) + '</span></div>' : '';
-    return '<div class="ln one' + (slow ? ' warn' : '') + '">' + a + '</div>' + queued;
+    // the working line is the reply box's header (liveBarHtml, 19 Dec 2026): the strip over the chat box keeps only a
+    // message waiting its turn
+    return queued;
   }
   // At rest (14 Dec 2026, the chat redesign): Ready is the line under the box's, and the last answer's time and tool calls are
   // its box's; the strip shows only what has to be said (a model loading or off, a message queued, a notice).
@@ -918,11 +1052,131 @@ function picFull(file) {
   document.body.append(d);
 }
 function closePicFull() { const d = document.getElementById('picfull'); if (d) { d.remove(); return true; } return false; }
+// The box (19 Dec 2026, the owner: "allow me to copy and click in the chat field like claude code"): a real text field.
+// Before, the box was a picture of the app's prompt: each key went to the app and the box was drawn again, so a click,
+// a highlight, a double click and ⌘A/⌘X/⌘Z went nowhere (every redraw dropped them). Now the field is the page's own:
+// clicks, highlights, double and triple clicks, ⌘A/⌘C/⌘X/⌘V/⌘Z and the right-click menu are the Mac's, and each
+// change goes to the app as act 'input' (its value and cursor). Enter, Tab, shift+tab, esc and ↑↓ (in the / menu, and
+// at the first or last line for history) still go to the app, after it has the field's latest words.
 function promptHtml(st) {
-  const v = st.input.value, c = Math.min(st.input.cursor, v.length);
-  const text = v ? esc(v.slice(0, c)) + '<span class="caret"></span>' + esc(v.slice(c)) + (st.argHint ? ' <span class="hint">' + esc(st.argHint) + '</span>' : '') : '<span class="caret"></span><span class="ph">' + esc(st.placeholder || 'Ask anything') + '</span>';
-  return '<div class="prompt" id="prompt"><span class="m">' + (st.inputMode === 'bash' ? '!' : '❯') + '</span><div class="t">' + text + '</div><button class="send' + (v ? ' ready' : '') + '" data-act="send" title="Send ⏎" aria-label="Send">' + SEND_ICON + '</button></div>';
+  // one shell whatever the field holds: a change of its words or its mode never draws it again (syncPrompt sets the rest)
+  return '<div class="prompt pbox" id="prompt"><span class="m" title="A shell command">!</span>'
+    + '<div class="pin"><textarea id="ptext" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Message Agentic Coder"></textarea><div class="phint" id="phint"></div></div>'
+    + '<div class="pbar" id="pbar"></div></div>';
 }
+const STOP_ICON = '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>';
+const CHIP_IC = {
+  ask: '<svg viewBox="0 0 16 16"><path d="M8 2.5 3.5 4.3v3.4c0 2.7 1.9 4.9 4.5 5.8 2.6-.9 4.5-3.1 4.5-5.8V4.3z"/></svg>',
+  edits: '<svg viewBox="0 0 16 16"><path d="M10.5 3.5l2 2-6.8 6.8-2.7.7.7-2.7z"/></svg>',
+  plan: '<svg viewBox="0 0 16 16"><path d="M5.5 4.5h7M5.5 8h7M5.5 11.5h7M3 4.5h.01M3 8h.01M3 11.5h.01"/></svg>',
+  auto: '<svg viewBox="0 0 16 16"><path d="M9 2.5 4 9h4l-1 4.5L12 7H8z"/></svg>',
+  bypass: '<svg viewBox="0 0 16 16"><path d="M8 2.5 3.5 4.3v3.4c0 2.7 1.9 4.9 4.5 5.8 2.6-.9 4.5-3.1 4.5-5.8V4.3z"/><path d="M8 6v2.6M8 10.6h.01"/></svg>',
+  sub: '<svg viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="12.5" r="1.5"/><path d="M4.5 5v6M4.5 8.5c0 1.6 7 .9 7 2.5"/></svg>',
+};
+const MODE_CHIP = { ask: 'Manual', edits: 'Accept edits', plan: 'Plan', auto: 'Auto', bypass: 'Bypass' };
+function modeChipHtml(st) {
+  const m = st.mode || 'ask';
+  return '<button class="chip modeb ' + esc(m) + (S.modeMenu ? ' open' : '') + '" data-act="modes" aria-haspopup="menu" aria-expanded="' + Boolean(S.modeMenu) + '" title="' + esc((MODE_LINE[m] || m).replace(/^./, (c) => c.toUpperCase())) + ' · shift+tab cycles">' + (CHIP_IC[m] || CHIP_IC.ask) + '<span>' + esc(MODE_CHIP[m] || m) + '</span><span class="car"></span></button>';
+}
+// Sub agents as a switch (19 Dec 2026, the owner's pick "the button is the switch"): one click flips it, the words
+// beside it say what that means now (off: the model works alone; on: helpers side by side; working: how many run).
+function subSwitchHtml(st) {
+  const on = st.subagents !== false, n = (st.live?.helpers ?? []).length, hp = st.helpers;
+  const where = !hp ? '' : hp.same ? ' on the chat’s model' : ' on ' + hp.model + (hp.where ? ' · ' + hp.where : '');
+  const words = !on ? 'Off · works alone' : n ? '<i class="pdot"></i>' + n + ' running' : 'On · side by side';
+  const tip = on ? 'Sub agents on: helpers search and check side by side' + where + '. Click to turn them off.' : 'Sub agents off: the model works alone. Click to turn them on.';
+  // only the toggle takes a click (19 Dec 2026, the owner: "only allow the toggle to be clicked, dont highlight the whole box")
+  return '<span class="subsw' + (on ? ' on' : '') + (n ? ' run' : '') + '" title="' + esc(tip.replace(/ Click to turn them (on|off)\.$/, '')) + '">' + CHIP_IC.sub + '<span class="nm">Sub agents</span><span class="sw2">' + words + '</span>'
+    + '<button class="sw' + (on ? ' on' : '') + '" data-act="subagents" role="switch" aria-checked="' + on + '" aria-label="Sub agents" title="Turn sub agents ' + (on ? 'off' : 'on') + '"><i></i></button></span>';
+}
+// the box's own button: Send, or Stop while it works
+function barHtml(st) {
+  const working = (st.live?.phase ?? 'idle') === 'working';
+  return working ? '<button class="send stop" data-act="stop" title="Stop · esc" aria-label="Stop">' + STOP_ICON + '</button>' : '<button class="send" data-act="send" title="Send ⏎ · new line ⇧⏎" aria-label="Send">' + SEND_ICON + '</button>';
+}
+// The field and the app agree through a count: each change the page sends carries the next number, and the app's state
+// says the last one it took (inputSeq). The app's words go into the field only once it has taken the page's last change
+// (so a letter typed while a state was on its way is never undone), or when the app changed them itself (sent, history,
+// a completion, /clear).
+const PT = { seq: 0, sent: 0, force: false, compEnd: 0 };
+function ptField() { return document.getElementById('ptext'); }
+let ptTwin = null;
+function growPrompt(ta) {
+  if (!ta) return;
+  const home = body.classList.contains('homepage');
+  const line = 22, min = home ? line * 3 : line, max = Math.max(min, Math.round(innerHeight * 0.4));
+  // measured on a hidden twin, so the field itself never shrinks to a row and back (that moved the chat in WebKit)
+  if (!ptTwin) { ptTwin = document.createElement('textarea'); ptTwin.tabIndex = -1; ptTwin.setAttribute('aria-hidden', 'true'); ptTwin.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden;height:0;min-height:0;overflow:hidden;resize:none;border:0;padding:0;margin:0;'; document.body.append(ptTwin); }
+  const cs = getComputedStyle(ta);
+  Object.assign(ptTwin.style, { width: ta.clientWidth + 'px', font: cs.font, lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing, whiteSpace: cs.whiteSpace, wordBreak: cs.wordBreak, overflowWrap: cs.overflowWrap });
+  ptTwin.value = ta.value || ' ';
+  const need = ptTwin.scrollHeight, h = Math.max(min, Math.min(max, need)) + 'px';
+  if (ta.style.height !== h) {
+    const c = document.getElementById('convo'), follow = c ? atEnd(c) : false, top = c?.scrollTop;
+    ta.style.height = h;
+    if (c) { if (follow) c.scrollTop = c.scrollHeight; else if (c.scrollTop !== top) c.scrollTop = top; }
+  }
+  const of = need > max ? 'auto' : 'hidden'; if (ta.style.overflowY !== of) ta.style.overflowY = of;
+}
+function syncPrompt(st) {
+  const ta = ptField(); if (!ta || !st?.input) return;
+  document.getElementById('prompt')?.classList.toggle('bash', st.inputMode === 'bash');
+  const ph = st.placeholder || 'Ask anything';
+  if (ta.placeholder !== ph) ta.placeholder = ph;
+  const v = st.input.value ?? '', took = st.inputSeq ?? 0;
+  if ((PT.force || (ta.value !== v && took >= PT.sent)) && !ta.dataset.composing) {
+    PT.force = false;
+    const mine = document.activeElement === ta;
+    ta.value = v;
+    const c = Math.min(st.input.cursor ?? v.length, v.length);
+    if (mine) ta.setSelectionRange(c, c);
+  }
+  const hint = document.getElementById('phint'), hh = st.argHint && ta.value && !ta.value.includes('\n') ? esc(ta.value) + ' <span>' + esc(st.argHint) + '</span>' : '';
+  if (hint && hint.dataset.h !== hh) { hint.dataset.h = hh; hint.innerHTML = hh; }
+  document.querySelector('#pbar .send:not(.stop)')?.classList.toggle('ready', Boolean(ta.value.trim()));
+  growPrompt(ta);
+}
+// The field's words to the app; with a key, the key goes after them (act 'input' carries it, so the two never cross).
+function sendPrompt(key = null) {
+  const ta = ptField(); if (!ta) return;
+  PT.sent = ++PT.seq;
+  send({ t: 'act', do: 'input', value: ta.value, cursor: ta.selectionEnd ?? ta.value.length, seq: PT.seq, ...(key ? { key } : {}) });
+  document.querySelector('#pbar .send:not(.stop)')?.classList.toggle('ready', Boolean(ta.value.trim()));
+}
+// Typed or pasted words, a cut, an undo: the app hears the field's words at once.
+document.addEventListener('input', (e) => { if (e.target?.id === 'ptext') { sendPrompt(); growPrompt(e.target); } });
+document.addEventListener('compositionstart', (e) => { if (e.target?.id === 'ptext') e.target.dataset.composing = '1'; });
+document.addEventListener('compositionend', (e) => { if (e.target?.id === 'ptext') { delete e.target.dataset.composing; PT.compEnd = Date.now(); sendPrompt(); } });
+// In the box a highlight is the field's own: ⌘C copies it, and ⌘V can replace it (no copy of its own, or ⌘V would paste the
+// highlight over itself). The chat's highlights still copy themselves (below).
+// A click anywhere in the box (its padding, under the words, the bar's empty middle) puts the cursor in the field.
+document.addEventListener('mousedown', (e) => {
+  const box = e.target.closest?.('#prompt'); if (!box || e.button !== 0) return;
+  if (e.target.closest('textarea, button, .chip, a')) return;
+  const ta = ptField(); if (!ta) return;
+  e.preventDefault(); ta.focus();
+  const r = ta.getBoundingClientRect();
+  if (e.clientY > r.bottom || e.clientX > r.right) { const n = ta.value.length; ta.setSelectionRange(n, n); }
+});
+// The keys the field gives the app. Everything else is the field's own (the Mac's text keys).
+function ptKey(e, st) {
+  const ta = e.target, menu = Boolean(st?.menu?.items?.length);
+  const flat = !e.metaKey && !e.ctrlKey && !e.altKey;
+  if (e.key === 'Enter' && (e.keyCode === 229 || Date.now() - PT.compEnd < 80)) return true; // the IME's own Enter
+  if (e.key === 'Enter' && flat && !e.shiftKey) { e.preventDefault(); if (ta.value.trim() || menu) { sendPrompt('\r'); ta.value = ''; growPrompt(ta); syncReady(); } return true; }
+  if (e.key === 'Tab' && flat) { e.preventDefault(); sendPrompt(e.shiftKey ? '\x1b[Z' : '\t'); return true; }
+  if (e.key === 'Escape' && flat) { e.preventDefault(); sendPrompt('\x1b'); return true; }
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && flat && !e.shiftKey) {
+    const at = ta.selectionStart, end = ta.selectionEnd, v = ta.value;
+    const first = !v.slice(0, at).includes('\n'), last = !v.slice(end).includes('\n');
+    if (menu || (at === end && (e.key === 'ArrowUp' ? first : last))) { e.preventDefault(); sendPrompt(e.key === 'ArrowUp' ? '\x1b[A' : '\x1b[B'); return true; }
+    return true; // a line up or down inside the field: its own
+  }
+  // ctrl+c, ctrl+r, ctrl+l, ctrl+o, ctrl+t, ctrl+p (/compact), ctrl+f (Quick Look) and ctrl+v (a picture) are the app's; ctrl+a/e/b/k/n/h/d edit in the field
+  if (e.ctrlKey && !e.metaKey && !e.altKey && /^[crlotvpf]$/i.test(e.key)) { e.preventDefault(); sendPrompt(String.fromCharCode(e.key.toLowerCase().charCodeAt(0) - 96)); return true; }
+  return true;
+}
+function syncReady() { const ta = ptField(); document.querySelector('#pbar .send:not(.stop)')?.classList.toggle('ready', Boolean(ta?.value.trim())); }
 function menuHtml(menu) {
   if (!menu?.items?.length) return '';
   return '<div class="menu" id="menu">' + menu.items.map((x, i) => '<div class="mi' + (i === menu.index ? ' on' : '') + '" data-menu="' + i + '"><span class="l">' + esc(x.label) + '</span><span class="d">' + esc(x.desc) + '</span></div>').join('') + '</div>';
@@ -976,19 +1230,14 @@ const MODE_LINE = { ask: 'manual: asks before each change', edits: 'accept edits
 // The pop-up's words (help.mjs MODE_OPTIONS' notes, shorter). Bypass is picked here or with /mode, never by shift+tab.
 const MODE_MENU = [['ask', 'Manual', 'Asks before every edit and command'], ['edits', 'Accept edits', 'Edits files without asking; still asks before commands'], ['plan', 'Plan', 'Reads and plans; changes nothing'], ['auto', 'Auto', 'Clear steps run, the model checks the rest, risky ones ask'], ['bypass', 'Bypass permissions', 'Never asks; no sandbox, nothing blocked but your never-list']];
 const SEND_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>';
-// The row under the box (19 Nov 2026, the owner's pick "A · Claude Code"): the mode, the row's one button, then the model
-// and the folder on the right.
+// The row under the box (19 Nov 2026, the owner's pick "A · Claude Code"; tidied 19 Dec 2026, the owner's pick "under the
+// box, tidied"): Ready, the mode (its menu), the sub agents switch, the loops; the folder at the right. The model's name
+// left the row: the title bar's one button says it.
 function modesHtml(st) {
-  const m = st.mode || 'ask';
   const rest = (st.live?.phase ?? 'idle') !== 'working' && !st.queued && modelNow(st).words === 'Ready';
-  return '<div class="modes">' + (rest ? '<span class="rdy"><span class="dot"></span>Ready</span><span class="sep">·</span>' : '') + '<button class="modeb ' + esc(m) + (S.modeMenu ? ' open' : '') + '" data-act="modes" aria-haspopup="menu" aria-expanded="' + (S.modeMenu ? 'true' : 'false') + '" title="The permission mode: shift+tab cycles">' + esc(MODE_LINE[m] || m) + ' <span class="car">▾</span></button>' + subagentsHtml(st) + (st.loopsBadge ? '<span class="lb" style="color:var(--accent)">' + esc(st.loopsBadge) + '</span>' : '') + '<span class="sp"></span><span class="mn" title="' + esc(connectedName(st, '')) + '">' + esc(connectedName(st, '')) + '</span>' + (st.served?.door ? '<span class="mw">&nbsp;on ' + esc(doorName(st.served.door)) + '</span>' : '') + '<span class="sep">·</span><span class="mf" title="' + esc(st.cwdShort || S.folder || '') + '">' + esc(st.cwdShort || S.folder || '~') + '</span></div>';
-}
-// The sub agents switch (bridge.mjs: the app's agent reads it at its next step; panels-settings.mjs says what it does).
-function subagentsHtml(st) {
-  const on = st.subagents !== false;
-  return '<span class="sep">·</span><button class="subb' + (on ? ' on' : '') + '" data-act="subagents" role="switch" aria-checked="' + on + '" title="'
-    + (on ? 'Sub agents on: helpers on smaller models search first, side by side. Click to turn them off.' : 'Sub agents off: the model works alone. Click to turn them on.')
-    + '"><span class="k">⑂</span>sub agents ' + (on ? 'on' : 'off') + '</button>';
+  const folder = st.cwdShort || S.folder || '~';
+  return '<div class="modes">' + (rest ? '<span class="rdy"><span class="dot"></span>Ready</span><span class="sep">·</span>' : '') + modeChipHtml(st) + '<span class="sep">·</span>' + subSwitchHtml(st)
+    + (st.loopsBadge ? '<span class="sep">·</span><span class="lb" style="color:var(--accent)">' + esc(st.loopsBadge) + '</span>' : '') + '<span class="sp"></span><span class="mf" title="' + esc(folder) + '">' + esc(folder) + '</span></div>';
 }
 function modeMenuHtml() {
   const m = S.last?.mode;
@@ -998,11 +1247,14 @@ function modeMenuHtml() {
 }
 // The pop-up stands over the mode's button, its left edge with the button's, inside the window.
 function placeModeMenu() {
-  const pop = document.getElementById('mpop'), b = document.querySelector('.modeb');
+  const pop = document.getElementById('mpop'), b = document.querySelector('#pbar .modeb') || document.querySelector('.modeb');
   if (!pop || !b) return;
-  const r = b.getBoundingClientRect();
+  const r = b.getBoundingClientRect(), top = document.getElementById('tb')?.getBoundingClientRect().bottom ?? 44;
   pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + 'px';
-  pop.style.bottom = (innerHeight - r.top + 6) + 'px';
+  // over its button when it fits under the title bar, else under it (19 Dec 2026 audit: on the home page the button sits
+  // mid-window and the menu went 12 px past the window's top)
+  if (r.top - 6 - pop.offsetHeight >= top + 8) { pop.style.top = 'auto'; pop.style.bottom = (innerHeight - r.top + 6) + 'px'; }
+  else { pop.style.bottom = 'auto'; pop.style.top = (r.bottom + 6) + 'px'; }
 }
 // /model and /connections inside the pop-up (16 Dec 2026, the to-do's #3, the owner: "the whole /model and /connections pages
 // inside the top pop-up, with a ← back"): the app's own panel, drawn here instead of in the prompt's place, taller, and ← Back
@@ -1053,8 +1305,8 @@ function modelMenuHtml() {
   const efs = S.last?.efforts ?? [], lv = S.effortNow ?? S.last?.effortLevel ?? null, q = S.modelQ ?? '', rows = menuRows();
   // The model's own pill, moved here from the title bar's middle (17 Dec 2026, the owner): its name, the effort and
   // its state's dot, over the filter row; clicking it again closes the menu.
-  const pn = S.modelName ?? 'Agentic Coder', pe = S.modelEff ? '· ' + S.modelEff : '', pdot = S.modelDot ? ' ' + S.modelDot : '';
-  let h = '<div class="mpop" id="mdrop" role="menu"><div class="mhead"><span class="pill open" id="pill" data-act="modelmenu" role="button" aria-haspopup="menu" aria-expanded="true" title="' + esc(S.modelTip ?? pn) + '"><span class="dot' + pdot + '" id="pilldot"></span><span id="pillname">' + esc(pn) + '</span><span class="eff" id="pilleff">' + esc(pe) + '</span><span class="car">▾</span></span></div><div class="mq"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>'
+  const pn = S.modelName ?? 'Agentic Coder', pdot = S.modelDot ? ' ' + S.modelDot : '';
+  let h = '<div class="mpop" id="mdrop" role="menu">' + menuTopHtml(S.last, pn, pdot) + '<div class="mq"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>'
     + '<span class="qt' + (q ? '' : ' ph') + '">' + (q ? esc(q) + '<i></i>' : 'Switch model…') + '</span><kbd>esc</kbd></div><div class="ml">';
   let i = 0;
   for (const [side, title, note] of [['api', 'Services', 'via /remote'], ['mac', 'This Mac', 'runs here']]) {
@@ -1065,7 +1317,62 @@ function modelMenuHtml() {
   if (!rows.length) h += q ? '<div class="none">No model matches “' + esc(q) + '”</div>' : '<div class="none">No model saved yet · <a data-run="/remote">connect one</a></div>';
   h += '</div>';
   if (efs.length > 1) h += '<div class="dock"><span class="k">Effort</span><span class="seg">' + efs.map((l) => '<button data-effort="' + esc(l.id) + '" class="' + (l.id === lv ? 'on' : '') + '">' + esc(l.label) + '</button>').join('') + '</span></div>';
+  h += ctxRowHtml(S.last) + keyRowHtml(S.last);
   return h + '<div class="ft"><a data-run="/model">All models</a><a data-run="/connections">Connections</a><span class="keys">↵ switch' + (efs.length > 1 ? ' · ←→ effort' : '') + '</span></div></div>';
+}
+// ---- One button, one menu (19 Dec 2026, the owner: "clean this up … make a new dropdown and combine it all"): the
+// title bar's middle was three pills (the key box, the context, a dot ▾), each with its own menu. Now one button says
+// the model, its effort and the context; its menu holds the models, the effort, the context and the key.
+function ctxNow(st) {
+  const m = st?.meter;
+  if (m?.ctx && m.pct != null) return { pct: m.pct, tone: ctxTone(m.pct), used: m.ctxUsed != null ? kTok(m.ctxUsed) : '', of: m.ctxWord || '' };
+  const ctx = st?.stats?.ctx, used = st?.stats?.ctxUsed;
+  if (!ctx || used == null) return null;
+  const pct = Math.max(0, Math.min(100, Math.round((used / ctx) * 100)));
+  return { pct, tone: ctxTone(pct), used: kTok(used), of: Math.round(ctx / 1024) + 'k' };
+}
+function paintButton(st) {
+  const b = document.getElementById('mbtn'), nm = document.getElementById('mbname'), ef = document.getElementById('mbeff'), cx = document.getElementById('mbctx');
+  if (!b || !nm) return;
+  let moved = false;
+  const name = S.modelName || 'Agentic Coder', e = S.modelEff || '', c = ctxNow(st), paused = Boolean(st?.usage?.capped);
+  if (nm.textContent !== name) { nm.textContent = name; moved = true; }
+  if (ef.textContent !== e) { ef.textContent = e; moved = true; } ef.hidden = !e;
+  const h = paused ? '<b class="bad">paused</b>' : c ? '<span class="cb8"><i class="' + (c.tone || '') + '" style="width:' + Math.max(2, c.pct) + '%"></i></span><span class="pc' + (c.tone ? ' ' + c.tone : '') + '">' + c.pct + '%</span>' + (c.used ? '<span class="cx8">· ' + esc(c.used) + ' of ' + esc(c.of) + '</span>' : '') : '';
+  if (cx.dataset.h !== h) { cx.dataset.h = h; cx.innerHTML = h; moved = true; } cx.hidden = !h;
+  b.classList.toggle('bad', paused);
+  b.title = name + (e ? ' · ' + e + ' effort' : '') + (c ? ' · context ' + c.pct + '% of ' + c.of : '') + (paused ? ' · paused at the cap' : '') + ' — the model, effort, context and key';
+  if (moved) fitBar();
+}
+const MM_SPEED = (ms) => (ms == null ? '' : ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1) + ' s');
+function menuTopHtml(st, pn, pdot) {
+  const cur = (st?.models ?? []).find((m) => m.on) ?? null, now = modelNow(st), sv = st?.served;
+  const icon = !cur ? MM_ICON.mac : cur.where === 'Claude API' ? MM_ICON.cloud : MM_ICON.srv;
+  const same = (a, b) => String(a ?? '').toLowerCase().startsWith(String(b ?? '').toLowerCase());
+  const sub = [now.words, cur?.where && !same(pn, cur.where) ? cur.where : '', sv?.door ? 'on ' + doorName(sv.door) : '', MM_SPEED(cur?.ms)].filter(Boolean).join(' · ');
+  return '<div class="mtop" title="' + esc(S.modelTip ?? pn) + '"><span class="mic">' + icon + '</span><span class="mtx"><span class="mnm" id="pillname">' + esc(pn) + '</span><span class="msub"><i class="dot' + pdot + '" id="pilldot"></i><span>' + esc(sub) + '</span></span></span>'
+    + '</div>';
+}
+function ctxRowHtml(st) {
+  const c = ctxNow(st);
+  // Details: the card the title bar's pills opened before 19 Dec 2026 (the Claude API's usage, its limits and your key;
+  // a model's meter and the context's sizes), from here now
+  const card = st?.usage || st?.meter ? '<button class="mini" data-act="usage" title="' + (st?.usage ? 'This month’s usage, the limits and your key' : 'The model’s meter and the context’s sizes') + '">Details</button>' : '';
+  if (st?.usage?.capped) return '<div class="mrow"><span class="k">Usage</span><span class="v"><b class="bad">Paused at the cap</b></span>' + card + '</div>';
+  if (!c && !card) return '';
+  // the button over this menu shows how full it is (19 Dec 2026, the owner's pick "context once in the menu"): the row keeps
+  // only what you can do about it
+  return '<div class="mrow"><span class="k">Context</span><span class="v">' + (c ? 'Sum up the chat so far to make room' : st?.usage ? 'Usage and your key' : 'Its meter and sizes') + '</span>' + card
+    + (c ? '<button class="mini" data-run="/compact" title="Make room: the chat so far, summed up">Compact</button>' : '') + '</div>';
+}
+const keysThere = (st) => Boolean(st?.usage?.keys?.length || st?.acct?.on || st?.acct?.hearth || st?.acct?.claude);
+function keyRowHtml(st) {
+  const acct = st?.acct, u = st?.usage;
+  let name = '', id = '', tag = '';
+  if (acct?.on && acct.hearth) { name = 'hearth'; id = '••••' + acct.hearth.end; if (acct.tools?.state === 'connected') tag = acct.tools.count + ' tools'; }
+  else { const k = (u?.keys || []).find((x) => x.inUse); if (k || acct?.claude?.name) { name = k?.name || acct?.claude?.name || 'Claude key'; id = k ? '••••' + k.end : ''; if (k?.checking) tag = 'checking…'; else if (k?.month != null) tag = money(k.month) + ' this month'; } }
+  if (!name) return '';
+  return '<div class="mrow click" data-kview="1" role="button" tabindex="0" title="Your API keys: switch, name or add one"><span class="k">Key</span><span class="v"><b>' + esc(name) + '</b><span class="mono">' + esc(id) + '</span>' + (tag ? '<span class="tg' + (tag === 'checking…' ? ' chk' : '') + '">' + esc(tag) + '</span>' : '') + '</span><span class="go">Switch<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></span></div>';
 }
 // The effort word the button shows after the model's name ("hearth-4.0 · High"), the menu's pick at once.
 function effortLabel(st) { const efs = st?.efforts ?? [], id = S.effortNow ?? st?.effortLevel, e = efs.find((l) => l.id === id); return efs.length > 1 && e ? e.label : ''; }
@@ -1112,19 +1419,54 @@ function gitFact(git) {
   if (!m) return ['Not a git folder', 'Nothing to show'];
   return [m[1], m[2] === 'no uncommitted changes' ? 'Nothing to commit' : m[2].replace(/^./, (c) => c.toUpperCase())];
 }
+// Home, tidied (19 Dec 2026, the owner: "make this look cleaner and better"): quieter quick starts with an icon each,
+// one list of recent chats in even columns (where it is open, how long, when), and this folder's facts in a card that
+// ends where the list ends. A chat's title is shown as a title: no list dash, a picture as a mark, no shouting.
+const HS_IC = [
+  '<path d="M6 5.5V4a2 2 0 0 1 4 0v1.5M4.5 6.5h7v3a3.5 3.5 0 0 1-7 0zM2.5 8h2M11.5 8h2M3 12l1.8-1M13 12l-1.8-1M8 7.5v5"/>',
+  '<path d="M6.5 2.5h3M7 2.5v4L3.8 12a1 1 0 0 0 .9 1.5h6.6a1 1 0 0 0 .9-1.5L9 6.5v-4M5.3 9.5h5.4"/>',
+  '<path d="M10.5 3.5l2 2-7 7-2.5.5.5-2.5zM9 5l2 2"/>',
+  '<path d="M3 3.5h4a1.5 1.5 0 0 1 1 .5 1.5 1.5 0 0 1 1-.5h4v9H9a1 1 0 0 0-1 .5 1 1 0 0 0-1-.5H3zM8 4v9"/>',
+  '<path d="M1.8 8S4 3.8 8 3.8 14.2 8 14.2 8 12 12.2 8 12.2 1.8 8 1.8 8z"/><circle cx="8" cy="8" r="2"/>',
+  '<path d="M4 2.5h5l3 3v8H4zM9 2.5v3h3"/>',
+];
+const FACT_IC = {
+  git: '<circle cx="5" cy="4" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="11" cy="7" r="1.5"/><path d="M5 5.5v5M11 8.5c0 2-6 1-6 2"/>',
+  mem: '<path d="M4.5 2.5h7v11L8 11l-3.5 2.5z"/>',
+  chats: '<path d="M3 4h10v7H7l-3 2.5V11H3z"/>',
+};
+const ic16 = (d) => '<svg viewBox="0 0 16 16" aria-hidden="true">' + d + '</svg>';
+// A chat's title as a title (shown only: the saved one is untouched)
+function titleHtml(t) {
+  let x = String(t ?? '').replace(/\s+/g, ' ').trim().replace(/^(?:[-–•*>]+\s*)+/, '');
+  const letters = x.replace(/[^A-Za-z]/g, ''), caps = letters.replace(/[^A-Z]/g, '');
+  if (letters.length >= 8 && caps.length / letters.length > 0.7) x = x.toLowerCase().replace(/\bi\b/g, 'I');
+  x = x.replace(/^\s*\d?(?=\[Image #)/, '');
+  x = x.replace(/^./, (c) => c.toUpperCase());
+  if (!x) return 'Untitled chat';
+  return esc(x).replace(/\[Image #\d+\]\s*/g, '<span class="pic" title="a picture">' + ic16('<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M3 12l3.5-3.5 2.5 2.5 1.5-1.5 2.5 2.5"/>') + '</span>');
+}
+function whereTagHtml(r) {
+  if (r.openOn) return '<span class="wt open" title="A window on ' + esc(r.openOn.mac) + ' has it open: you will be asked before taking it over"><i></i>open on ' + esc(r.openOn.mac) + '</span>';
+  if (r.mac) return '<span class="wt" title="Made on ' + esc(r.mac) + ', shared with this Mac">' + esc(r.mac) + '</span>';
+  return '<span class="wt here">this Mac</span>';
+}
 function homeAfterHtml(st) {
   const s = st.start ?? {}, recent = (s.recent ?? []).slice(0, 5), [branch, changes] = gitFact(s.git);
-  const rows = recent.length ? recent.map((r) => '<div class="hses" tabindex="0" role="button" data-resume="' + esc(r.id) + '"' + openAttr(r) + '><span class="t">' + esc(r.title || 'Untitled chat') + '</span><span class="m">' + macTag(r) + plural(r.turns || 0, 'message') + '</span><span class="a">' + (r.updated ? esc(ago(r.updated)) + ' ago' : '—') + '</span></div>').join('')
-    : '<div class="hempty">No chats in this folder yet: type in the box above to start one.</div>';
-  const mem = s.memory ? plural(s.memory.project ?? 0, 'fact') + ' about this folder' : 'Off';
+  const rows = recent.length ? recent.map((r) => '<div class="hses" tabindex="0" role="button" data-resume="' + esc(r.id) + '"' + openAttr(r) + ' title="' + esc(r.title || 'Untitled chat') + '"><span class="t">' + titleHtml(r.title) + '</span>' + whereTagHtml(r) + '<span class="n">' + (r.turns || 0) + '</span><span class="a">' + (r.updated ? esc(ago(r.updated)) : '—') + '</span></div>').join('')
+    : '<div class="hempty">No chats in this folder yet. Type in the box above to start one.</div>';
   const convs = s.convs ?? (s.recent ?? []).length;
   const theirs = (s.recent ?? []).filter((r) => r.mac), from = theirs[0]?.mac, nTheirs = s.theirs ?? theirs.length;
-  return '<div class="hstarts">' + HOME_STARTS.map(([l], i) => '<button class="hstart" data-start="' + i + '">' + esc(l) + '</button>').join('') + '</div>'
-    + '<div class="hgrid"><div class="hcard"><span class="hl">Pick up where you left off</span>' + rows + '</div>'
-    + '<div class="hcard"><span class="hl">This folder</span>'
-    + '<div class="hfact"><span class="k">Git</span><span class="v">' + esc(branch) + '<small>' + esc(changes) + '</small></span></div>'
-    + '<div class="hfact"><span class="k">Memory</span><span class="v">' + esc(mem) + '<small>' + (s.memory ? plural(s.memory.you ?? 0, 'fact') + ' about you' : 'Nothing is remembered') + '</small></span></div>'
-    + '<div class="hfact"><span class="k">Chats</span><span class="v">' + plural(convs, 'chat') + ' here<small>' + (from ? nTheirs + ' from ' + esc(from) + ' · ' : '') + '⌘B lists them all</small></span></div></div></div>';
+  const git = s.git ? esc(branch) + '<small>' + esc(changes.toLowerCase()) + '</small>' : 'Not a git folder';
+  const mem = s.memory ? (s.memory.project ?? 0) + ' here<small>' + (s.memory.you ?? 0) + ' about you</small>' : 'Off';
+  const chats = convs + ' here' + (from ? '<small>' + nTheirs + ' from ' + esc(from) + '</small>' : '');
+  return '<div class="hstarts">' + HOME_STARTS.map(([l], i) => '<button class="hstart" data-start="' + i + '">' + ic16(HS_IC[i] || '') + esc(l) + '</button>').join('') + '</div>'
+    + '<div class="hgrid"><section class="hcard hrec"><div class="hhd"><span class="hl">Recent chats</span><span class="hcols"><span>where</span><span>msgs</span><span>when</span></span></div>' + rows
+    + '<button class="hmore" data-act="side">All ' + convs + ' chats<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button></section>'
+    + '<section class="hcard hfold"><div class="hhd"><span class="hl">This folder</span><span class="hpath">' + esc(st.cwdShort || S.folder || '') + '</span></div>'
+    + '<div class="hfact"><span class="hi">' + ic16(FACT_IC.git) + '</span><span class="k">Git</span><span class="v">' + git + '</span></div>'
+    + '<div class="hfact"><span class="hi">' + ic16(FACT_IC.mem) + '</span><span class="k">Memory</span><span class="v">' + mem + '</span></div>'
+    + '<div class="hfact"><span class="hi">' + ic16(FACT_IC.chats) + '</span><span class="k">Chats</span><span class="v">' + chats + '</span></div></section></div>';
 }
 // ---- the pill beside the model (12 Oct 2026, the owner's pick "2 · Gauge + card") --------------------------------
 // On the Claude API, "paused" at the cap and nothing else (no "$ left" since 19 Nov 2026, usagePill), the numbers
@@ -1267,8 +1609,9 @@ function renderUsage(st) {
   if (aslot.dataset.h !== ah) { aslot.dataset.h = ah; aslot.innerHTML = ah; moved = true; }
   if (slot.dataset.h !== h) { slot.dataset.h = h; slot.innerHTML = h; moved = true; }
   if (moved) fitBar();
+  paintButton(st);
   if (!real && S.usageCard) { S.usageCard = false; renderDrops(); }
-  if (!ah && S.keyMenu) { S.keyMenu = false; S.keyRename = null; renderDrops(); }
+  if (S.keyMenu && !keysThere(st)) { S.keyMenu = false; S.keyRename = null; renderDrops(); }
 }
 // ---- the account box (19 Nov 2026, the owner: "add multiple api keys … a small info box to the left of the api to say
 // what acct name it is"): the key in use's name (yours, /key name) and the end of the account's ID Anthropic gives it;
@@ -1329,7 +1672,7 @@ function claudeRowHtml(k, onHearth) {
 }
 function keyMenuHtml(u, acct) {
   const all = allKeysOf(u, acct), onHearth = Boolean(acct?.on);
-  const head = '<div class="mpop kpop" id="kpop" role="menu"><div class="hd">API keys · ' + all.total + ' of ' + KEY_MAX + '<span>' + (S.keySwap ? 'pick one to swap out' : 'click one to switch') + '</span></div>';
+  const head = '<div class="mpop kpop" id="kpop" role="menu"><div class="hd">' + (S.keyBack ? '<button class="mback" data-kback="1">← Back</button>' : '') + 'API keys · ' + all.total + ' of ' + KEY_MAX + '<span>' + (S.keySwap ? 'pick one to swap out' : 'click one to switch') + '</span></div>';
   // At 3, "+ Add" first asks which to swap out: a Claude key not in use (hearth's one key changes in /remote hearth).
   if (S.keySwap) {
     const out = all.claude.filter((k) => !k.inUse && !k.saved);
@@ -1348,14 +1691,14 @@ function keyMenuHtml(u, acct) {
 }
 // Under the box, its left edge with the box's, inside the window.
 function placeKeyMenu() {
-  const pop = document.getElementById('kpop'), b = document.querySelector('#aslot .abox');
+  const pop = document.getElementById('kpop'), b = document.getElementById('mbtn');
   if (!pop || !b) return;
   const r = b.getBoundingClientRect();
-  pop.style.left = Math.max(14, Math.min(r.left, innerWidth - pop.offsetWidth - 14)) + 'px';
+  pop.style.left = Math.max(14, Math.min(r.left + r.width / 2 - pop.offsetWidth / 2, innerWidth - pop.offsetWidth - 14)) + 'px';
   pop.style.top = (r.bottom + 6) + 'px';
 }
 function openKeyMenu(on) {
-  S.keyMenu = on;
+  S.keyMenu = on; if (!on) S.keyBack = false;
   S.keyRename = null; S.krnValue = null; S.keySwap = false;
   if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; if (S.modeMenu) openModeMenu(false); }
   renderUsage(S.last);
@@ -1379,8 +1722,8 @@ function fitBar() {
     const u = document.querySelector('#uslot > *')?.getBoundingClientRect();
     const a = document.querySelector('#aslot .abox')?.getBoundingClientRect();
     const m = document.getElementById('mbtn')?.getBoundingClientRect();
-    const left = [a, u, m].filter(Boolean).reduce((x, e) => Math.min(x, e.left), innerWidth);
-    const right = [u, m].filter(Boolean).reduce((x, e) => Math.max(x, e.right), 0);
+    const left = [a, u, m].filter((e) => e && e.width).reduce((x, e) => Math.min(x, e.left), innerWidth);
+    const right = [u, m].filter((e) => e && e.width).reduce((x, e) => Math.max(x, e.right), 0);
     return l + 8 <= left && (right ? right + 8 <= r : left <= r);
   };
   tb.classList.remove('f1', 'f2', 'f3', 'f4');
@@ -1396,7 +1739,7 @@ function fitModes() {
 }
 // The card under the usage pill, kept inside the window.
 function placeCard() {
-  const c = document.getElementById('ucard'), p = document.querySelector('#uslot .upill');
+  const c = document.getElementById('ucard'), u = document.querySelector('#uslot .upill'), p = u?.offsetParent ? u : document.getElementById('mbtn');
   if (!c || !p) return;
   const r = p.getBoundingClientRect(), w = c.offsetWidth;
   c.style.left = Math.max(14, Math.min(innerWidth - 14 - w, r.left + r.width / 2 - w / 2)) + 'px';
@@ -1499,7 +1842,9 @@ function render() {
   S.modelEff = effortLabel(st);
   S.modelDot = modelNow(st).dot;
   const md = document.getElementById('mbdot'); if (md) md.className = 'dot' + (S.modelDot ? ' ' + S.modelDot : '');
+  paintButton(st);
   window.railWho?.();
+  window.loopsTick?.();
   renderUsage(st);
   if (S.usageCard || S.find || S.modeMenu || S.modelMenu || S.keyMenu) renderDrops();
   if (S.side) renderSide();
@@ -1536,11 +1881,13 @@ function render() {
   const bottomChanged = put('menuat', boxed ? menuHtml(st.menu) : '');
   // /connections' key field keeps what is typed and its focus when the board is drawn again (a check that came back).
   const ck = document.getElementById('ckey'), ckVal = ck ? ck.value : null, ckFocus = ck && document.activeElement === ck;
-  put('bottom', st.perm ? permHtml(st.perm) : st.panel && !inMenu ? (st.panel.board ? boardHtml(st.panel.board) : panelHtml(st.panel.rows)) : promptHtml(st));
+  if (put('bottom', st.perm ? permHtml(st.perm) : st.panel && !inMenu ? (st.panel.board ? boardHtml(st.panel.board) : panelHtml(st.panel.rows)) : promptHtml(st))) { delete parts.pbar; PT.sent = 0; }
+  if (document.getElementById('pbar')) { put('pbar', barHtml(st)); syncPrompt(st); }
   { const k2 = document.getElementById('ckey'); if (k2) { if (ckVal !== null && k2 !== ck) k2.value = ckVal; if (ckFocus || (k2 !== ck && !k2.value)) k2.focus(); } }
   document.getElementById('pframe').classList.toggle('on', boxed);
   if (put('modes', modesHtml(st))) fitModes();
   put('full', st.full ? '<div class="full ansi">' + runsHtml(st.full.rows) + '</div>' : '');
+  if (st.full && document.activeElement?.id === 'ptext') document.activeElement.blur(); // the board has the keys now
   // pinned to the bottom while following; and once when a new conversation frame was made or another tab was shown
   if (S.jumpNext || follow) { S.jumpNext = false; c.scrollTop = c.scrollHeight; }
   else if (anch) restoreAnchor(c, anch);
@@ -1564,9 +1911,8 @@ function putStatus(html) {
 setInterval(() => {
   const L = S.last?.live;
   if (L?.phase !== 'working' || frame !== 'main') return;
-  const k = typeof tlLive === 'function' ? tlLive(L).k : '';
-  noteSpeed(L, k === 'think' || k === 'said' || k === 'writing');
   putStatus(statusHtml(L));
+  window.tlBarTick?.();
 }, 250);
 // The usage card open while nothing else redraws: its ages ("read 6 s ago") and the limits refilling ("full in
 // 12s") go on each second (19 Nov 2026, the owner: "ensure that everything stays up to date"); only a change is drawn.
@@ -1613,7 +1959,7 @@ function renderDrops() {
   else if (S.usageCard && S.last?.meter) h += meterCardHtml(S.last.meter);
   if (S.modeMenu && S.last) h += modeMenuHtml();
   if (S.modelMenu && S.last) h += modelMenuHtml();
-  if (S.keyMenu && (S.last?.usage?.keys?.length || S.last?.acct?.on || S.last?.acct?.hearth)) h += keyMenuHtml(S.last?.acct?.on ? null : S.last.usage, S.last?.acct);
+  if (S.keyMenu && keysThere(S.last)) h += keyMenuHtml(S.last?.acct?.on ? null : S.last.usage, S.last?.acct);
   if (S.take) h += takeCardHtml(S.take);
   if (S.toast) h += '<div class="toast">' + esc(S.toast) + '</div>';
   if (h !== dropsHtml) {
@@ -1838,13 +2184,16 @@ addEventListener('keydown', (e) => {
   // The keys' list (keyMenuHtml): Enter saves a name being typed, esc drops it, then closes the list; Enter or space on a
   // row switches to it, and on the box opens the list.
   const fo = document.activeElement;
+  // the title bar's one button, from the keyboard: Enter or space opens its menu
+  // (only while it is shut: open, the menu's own keys have them, enter picks the row the cursor is on)
+  if ((e.key === 'Enter' || e.key === ' ') && fo?.id === 'mbtn' && !e.metaKey && !S.modelMenu) { e.preventDefault(); openModelMenu(true); return; }
   if (S.keyMenu && fo?.id === 'krn') {
     if (e.key === 'Enter') { e.preventDefault(); saveKeyName(); }
     else if (e.key === 'Escape') { e.preventDefault(); S.keyRename = null; S.krnValue = null; renderDrops(); }
     return;
   }
   if (S.take && e.key === 'Escape') { e.preventDefault(); S.take = null; renderDrops(); return; }
-  if (S.keyMenu && e.key === 'Escape') { e.preventDefault(); openKeyMenu(false); document.querySelector('#aslot .abox')?.focus(); return; }
+  if (S.keyMenu && e.key === 'Escape') { e.preventDefault(); openKeyMenu(false); document.getElementById('mbtn')?.focus(); return; }
   if ((e.key === 'Enter' || e.key === ' ') && !e.metaKey && (fo?.dataset?.kuse || fo?.dataset?.khearth || fo?.dataset?.kclaude || fo?.dataset?.act === 'keys' || fo?.dataset?.resume)) { e.preventDefault(); fo.click(); return; } // a chat on home, picked by its keys too
   // /connections' key field: Enter checks and saves the key, Escape goes back to the board.
   if (fo?.id === 'ckey') {
@@ -1900,6 +2249,10 @@ addEventListener('keydown', (e) => {
     if (row) { e.preventDefault(); row.click(); return; }
   }
   if (inField || panel) return;
+  // the field's keys while the chat is the app's; while a board (/loop, /agents), a panel or a question has it, keys go as keys
+  if (document.activeElement?.id === 'ptext' && !S.last?.full && !S.last?.panel && !S.last?.perm) { ptKey(e, S.last); return; }
+  // a letter typed with nothing in focus goes into the box (the field takes it once it has the focus)
+  if (!e.metaKey && !e.ctrlKey && e.key.length === 1 && ptField() && (!window.PL || PL.view === 'chat') && !S.last?.perm && !(S.last?.panel) && !S.last?.full) { ptField().focus(); return; }
   // a place other than the chat in front (Agents, Review, Git, a page): the keys are not the conversation's; esc goes back
   if (window.PL && PL.view !== 'chat') { if (e.key === 'Escape' && !e.metaKey) { e.preventDefault(); window.placeGo('chat'); } return; }
   if (e.metaKey) return; // ⌘C copies, ⌘V pastes (the paste event), ⌘Q quits: the Mac's own
@@ -1907,6 +2260,7 @@ addEventListener('keydown', (e) => {
   if (b != null) { e.preventDefault(); keys(b); }
 });
 addEventListener('paste', (e) => {
+  if (document.activeElement?.id === 'ptext') { if (pastedPicture(e.clipboardData)) { e.preventDefault(); sendPrompt('\x16'); } return; }
   if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA' || window.WB?.owns(e)) return;
   if (window.PL && PL.view !== 'chat') return;
   // A picture on the clipboard (a screenshot copied with ctrl+shift+⌘4, a picture copied in Finder or a browser) goes as
@@ -1949,6 +2303,8 @@ document.addEventListener('click', (e) => {
   const t = e.target;
   // Opened on its own (ALONE): every button but Copy says how to start the app; none of them has an app to reach.
   if (S.alone && !t.closest('[data-act="copycmd"]')) { if (t.closest('button, [data-act], [data-run]')) toast('Opened on its own: type coding in Terminal to start Agentic Coder'); return; }
+  { const kv = t.closest('[data-kview]'); if (kv) { openModelMenu(false); openKeyMenu(true); S.keyBack = true; renderDrops(); return; } }
+  if (t.closest('[data-kback]')) { openKeyMenu(false); openModelMenu(true); return; }
   // the mode's pop-up closes on a click anywhere outside it (its own button toggles it)
   if (S.modeMenu && !t.closest('#mpop') && !t.closest('[data-act="modes"]')) openModeMenu(false);
   if (S.modelMenu && !t.closest('#mdrop')) openModelMenu(false);
@@ -1986,13 +2342,14 @@ document.addEventListener('click', (e) => {
   if (act === 'side') { S.side = !S.side; if (S.side) loadSessions().then(renderSide); renderSide(); return; }
   if (act === 'find') { S.folderMenu = false; renderDrops(); window.palToggle?.(); return; }
   if (act === 'folder') { S.folderMenu = !S.folderMenu; S.find = false; S.usageCard = false; renderUsage(S.last); renderDrops(); return; }
-  if (act === 'usage') { S.usageCard = !S.usageCard; S.find = false; S.folderMenu = false; renderUsage(S.last); renderDrops(); return; }
+  if (act === 'usage') { if (S.modelMenu) openModelMenu(false); S.usageCard = !S.usageCard; S.find = false; S.folderMenu = false; renderUsage(S.last); renderDrops(); return; }
   if (act === 'reveal') { fetch('/reveal?t=' + T); S.folderMenu = false; renderDrops(); return; }
   if (act === 'other') { S.folderMenu = false; renderDrops(); fetch('/other-folder?t=' + T).then((r) => r.json()).then((r) => { if (r.ok) toast('Opening ' + r.folder + ' in a new window'); }); return; }
   if (act === 'modes') { openModeMenu(!S.modeMenu); return; }
   if (act === 'modelmenu') { openModelMenu(!S.modelMenu); return; }
   if (act === 'subagents') { send({ t: 'act', do: 'subagents', on: S.last?.subagents === false }); return; }
-  if (act === 'send') { if (S.last?.input?.value) keys('\r'); return; }
+  if (act === 'send') { const ta = ptField(); if (ta?.value.trim()) { sendPrompt('\r'); ta.value = ''; growPrompt(ta); syncReady(); ta.focus(); } else ta?.focus(); return; }
+  if (act === 'stop') { send({ t: 'act', do: 'stop' }); return; }
   if (act === 'copycmd') {
     // no clipboard (a page opened as a file may have none) or a refused write: the word is selected for ⌘C instead
     const b = t.closest('[data-act]');
@@ -2006,7 +2363,7 @@ document.addEventListener('click', (e) => {
   const tg = t.closest('[data-tab]'); if (tg) { if (Date.now() - (S.tabDropped || 0) > 400) { goTab(Number(tg.dataset.tab)); window.placeGo?.('chat'); } return; } // a tab just moved: its release is no click
   const nw = t.closest('[data-newwin]'); if (nw) { newWindow(nw.dataset.newwin); return; }
   // a quick start on the home page: its words typed into the empty chat box, to finish and send
-  const qs = t.closest('[data-start]'); if (qs) { const w = HOME_STARTS[Number(qs.dataset.start)]?.[1]; if (!w) return; if (S.last?.input?.value) { toast('Your prompt has text: send it or clear it first'); return; } keys(w); return; }
+  const qs = t.closest('[data-start]'); if (qs) { const w = HOME_STARTS[Number(qs.dataset.start)]?.[1]; if (!w) return; const ta = ptField(); if (ta?.value.trim()) { toast('Your prompt has text: send it or clear it first'); return; } if (ta) { ta.value = w; ta.focus(); ta.setSelectionRange(w.length, w.length); sendPrompt(); growPrompt(ta); } else keys(w); return; }
   const tk = t.closest('[data-take]'); if (tk) { const k = S.take; S.take = null; if (tk.dataset.take === 'yes' && k) { send({ t: 'act', do: 'resume', id: k.id, takeOver: true }); S.find = false; S.side = false; S.q = ''; renderSide(); } renderDrops(); return; }
   const res = t.closest('[data-resume]'); if (res && res.dataset.openon) { const c = convById(res.dataset.resume); S.take = { id: res.dataset.resume, mac: res.dataset.openon, title: c?.title ?? res.querySelector('.t')?.textContent ?? '', updated: c?.updated ?? null }; renderDrops(); return; }
   if (res) { send({ t: 'act', do: 'resume', id: res.dataset.resume }); S.find = false; S.side = false; S.q = ''; renderDrops(); renderSide(); return; }

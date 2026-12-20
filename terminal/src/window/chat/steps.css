@@ -148,3 +148,43 @@
 .apps7 { border-top: 1px solid var(--hair); padding: 4px 0 8px; } .apps7 > div { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; padding: 2px var(--in); font: var(--t-meta)/1.5 var(--sans); color: var(--faint); } .apps7 .k { text-align: center; color: var(--mute); }
 /* a page's own card (host.js): nothing while it's empty */
 .slot7:empty { display: none; }
+/* The reply's header while it works and the step under way without a head of its own (19 Dec 2026, the window's chat polish;
+   moved here from ui.html so hearth's staff chat, which copies this folder, draws them the same) */
+#items > .th8w.live8 { position: sticky; top: 0; z-index: 3; background: var(--raise, #1f1f22); box-shadow: 0 8px 14px -12px rgba(0,0,0,.7); cursor: pointer; } /* a press shows or hides what streams */
+.convo:has(.th8w.live8) { -webkit-mask-image: none; mask-image: none; }
+/* one rule for every part of the bar (the owner: "ensure its all uniform / centered / aligned"): the same gap between parts,
+   every number bright and every word faint, every part centred on the bar's middle line, the box's own inner edges */
+.th8.lv { --gap8: 18px; overflow: hidden; white-space: nowrap; color: var(--faint, #8b8b93); font: var(--t-meta, 12px)/16px var(--sans, -apple-system, BlinkMacSystemFont, "Inter", sans-serif); font-variant-numeric: tabular-nums; }
+.th8.lv b { color: var(--text, #e6e6ea); font-weight: 500; } .th8.lv b.n4 { display: inline-block; min-width: 4ch; text-align: right; }
+.th8.lv1 > * { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; }
+.th8.lv .vg8 { gap: 10px; color: var(--accent, #5fafff); font-weight: 600; }
+.th8.lv .gl8 { display: inline-flex; justify-content: center; width: 14px; font-style: normal; }
+.th8.lv .cells { flex: 1 1 auto; min-width: 0; overflow: hidden; gap: var(--gap8); }
+.th8.lv .c8 { flex: none; display: inline-flex; align-items: center; gap: 5px; min-width: var(--w, 0); white-space: nowrap; }
+.th8.lv .c8:has(.ln8) { flex: 0 1 auto; min-width: 0; }
+.th8.lv .ln8 { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 46ch; }
+.th8.lv .mtr { display: block; width: 90px; height: 4px; border-radius: 2px; background: #2e2e33; overflow: hidden; }
+.th8.lv .mtr i { display: block; height: 100%; border-radius: 2px; background: var(--accent, #5fafff); } .th8.lv .mtr.w i { background: var(--warn, #ffaf5f); }
+.th8.lv .slow, .th8.lv.warn .vg8 { color: var(--warn, #ffaf5f); }
+.th8.lv .else7 { font: 600 var(--t-meta, 12px) var(--sans, -apple-system, BlinkMacSystemFont, "Inter", sans-serif); color: var(--warn, #ffaf5f); background: rgba(255,175,95,.10); border: 1px solid rgba(255,175,95,.45); border-radius: 6px; padding: 1px 10px; cursor: pointer; }
+.th8.lv .todo8 { flex: 0 1 auto; min-width: 0; gap: 8px; }
+.th8.lv .bx8 { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.th8.lv .bx8 i { width: 9px; height: 9px; box-sizing: border-box; border-radius: 2px; border: 1.5px solid #4a4a52; }
+.th8.lv .bx8 i.d { background: var(--ok, #4fb59a); border-color: var(--ok, #4fb59a); } .th8.lv .bx8 i.cur { border-color: var(--accent, #5fafff); }
+.th8.lv .tt8 { display: block; color: var(--text, #e6e6ea); font-weight: 500; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 34ch; }
+.th8.lv .tt8.mute { color: var(--faint, #8b8b93); font-weight: 400; }
+.th8.lv .of8 { flex: none; }
+/* one line, the owner's pick (19 Dec 2026: "we will use design 1") */
+.th8.lv1 { height: 38px; gap: var(--gap8); padding: 0 var(--in, 14px); }
+/* the fit (the classes on the bar's own element): the drawings first, then the extra numbers, then the to-do */
+.th8w.f1 .c8.p1, .th8w.f2 .c8.p2, .th8w.f2 .esc8 .e2, .th8w.f3 .lv1 .todo8 { display: none; }
+.th8w.ms .th8.lv * { flex-shrink: 0 !important; } .th8w.ms .th8.lv .cells { flex: none; } .th8w.ms .tt8 { max-width: 160px; } .th8w.ms .ln8 { max-width: 30ch; }
+/* the step under way while the header says what it does: what it writes, and its time on the right in the rows' own time
+   column (the same grid as a row: mark 14, name 76, words, result, time 56) */
+.cd7.bare, #items > .bx .cd7.bare { display: grid; grid-template-columns: 14px 76px minmax(0, 1fr) auto 56px; column-gap: 10px; align-items: start; margin: 2px 0 8px; padding: 0 var(--in, 14px); border: 0; border-radius: 0; background: none; overflow: visible; }
+.cd7.bare .bb7 { grid-column: 2 / 5; min-width: 0; }
+.cd7.bare .tm7 { grid-column: 5; justify-self: end; line-height: 18.6px; }
+.cd7.bare.code .tm7 { padding-top: 7px; }
+.cd7.bare .tail7 { margin: 0; }
+.cd7.bare .code7 { border: 1px solid var(--hair, rgba(255,255,255,.07)); border-radius: 10px; background: var(--ch-well, #141416); padding: 6px 0; }
+.cd7.bare .est7 { margin: 4px 0 0; }

@@ -195,3 +195,72 @@ button.li { cursor: pointer; } button.li:hover { background: var(--raise2); }
 .side { transform: translateX(calc(-100% - var(--railw) - 40px)); }
 .side.open { transform: none; }
 .pv[data-view="agents"] { overflow: hidden; }
+
+/* 3 · the rail's foot (19 Dec 2026, the owner: "the buttons / pages look unorganized, re do the layout"): the same rows as the pages
+   over it (30 px, the icon column, the word column, one hover), Settings, Help, then the folder with the fold at its end */
+.rail .rend { gap: 1px; padding-top: 6px; padding-bottom: 8px; }
+.rail .rfoot { display: flex; align-items: center; gap: 2px; }
+.rail .rfoot .who { flex: 1 1 auto; min-width: 0; gap: 10px; padding: 0 8px; } /* a page row's own spacing, not the old folder card's */
+.rail .rend .it > svg { width: 15px; height: 15px; } /* the pages' icon size, so every word starts at the same x */
+.rail .rfoot .ib { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 8px; display: grid; place-items: center; color: var(--faint); }
+.rail .rfoot .ib:hover { background: var(--raise2); color: var(--text); }
+.rail.slim .rfoot { flex-direction: column; gap: 1px; }
+.rail.slim .rfoot .who { flex: none; }
+.rail.slim .rfoot .ib { width: 38px; }
+/* the foot stays over the Code tools when a short window scrolls the rail under it (found 19 Dec 2026: their names drew over
+   it, as the tooltip's z-index 60 still counts on a flex item) */
+.rail .rend { z-index: 2; } .rail > .wbx-act button::after { z-index: auto; }
+/* The Code tools in the rail wear the pages' icons (19 Dec 2026 audit, the owner's picture of the rail): the workbench draws
+   its icons at 18 px and a 1.4 line, the rail's are 15 px and 1.5, so Files … Terminal looked bigger and their words began
+   3 px right of every other row. In the rail only (the workbench's own panes keep theirs). */
+.rail > .wbx-act button svg { width: 15px; height: 15px; stroke-width: 1.5; }
+/* New chat on the rail's columns (19 Dec 2026 audit): its border and 9 px padding put its icon at 18 px and its word at 42;
+   every other row has them at 16 and 41 */
+.rail .new { padding: 0 7px; gap: 10px; }
+/* The folded rail on one rhythm (19 Dec 2026 audit): the Code tools were 34 px where every other icon is 30, and only the Code
+   group had a line over it. Now every icon is 30 px, and every section (its name hidden) is the same thin line. */
+.rail.slim > .wbx-act button { height: 30px; }
+.rail.slim > .wbx-act { border-top: 0; padding-top: 0; margin-top: 0; }
+.rail.slim .sec { display: block; flex: none; height: 1px; min-height: 0; padding: 0; margin: 5px 8px; background: var(--hair); overflow: hidden; font-size: 0; }
+.rail.slim .sec > * { display: none; }
+
+/* Loops, a page of the window (19 Dec 2026): this window's loops as cards, the other windows' loops, the Library */
+.lpwrap { padding: 18px 24px 28px; display: flex; flex-direction: column; gap: 22px; }
+.lpsec { display: flex; flex-direction: column; gap: 10px; } .lpsec[hidden] { display: none; }
+.lphd { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+.lphd h3 { margin: 0; font: 600 var(--t-step) var(--sans); color: var(--text); } .lphd .lpn { color: var(--faint); font-size: var(--t-meta); } .lphd .sp { flex: 1; }
+.lpgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.lpgrid.lib { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.lpcard, .lplib, .lpnewf { background: var(--raise); border: 1px solid var(--hair); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lpcard.needs { border-color: rgba(255,175,95,.45); }
+.lptop { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.lpic { width: 30px; height: 30px; border-radius: 8px; background: var(--raise2); display: grid; place-items: center; flex: none; color: var(--dim); }
+.lpcard.work .lpic { color: var(--accent); background: var(--accent-bg); } .lpcard.needs .lpic { color: var(--warn); background: rgba(255,175,95,.12); }
+.lptx { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.lptx b { font: 600 var(--t-step) var(--sans); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lptx small { font-size: var(--t-meta); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.lpst { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 11px; font: 500 var(--t-meta) var(--sans); background: rgba(255,255,255,.06); color: var(--dim); font-variant-numeric: tabular-nums; }
+.lpst i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.lpst.work { background: var(--accent-bg); color: var(--accent); } .lpst.work i { animation: apulse 1.2s ease-in-out infinite; }
+.lpst.needs { background: rgba(255,175,95,.12); color: var(--warn); } .lpst.paused { color: var(--sand); } .lpst.done { background: rgba(79,181,154,.12); color: var(--ok); } .lpst.stopped { color: var(--faint); }
+.lpmsg, .lpabout { margin: 0; color: var(--dim); font: var(--t-meta)/1.55 var(--sans); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lplast { padding: 8px 10px; border-radius: 8px; background: var(--well, #131315); color: var(--text); font: var(--t-meta)/1.5 var(--sans); }
+.lplast.needs { background: rgba(255,175,95,.08); color: var(--warn); }
+.lpbtns { display: flex; align-items: center; gap: 6px; margin-top: auto; } .lpbtns .sp { flex: 1; }
+.lpsteps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: var(--t-tiny); color: var(--faint); }
+.lpsteps span { white-space: nowrap; } .lpsteps b { color: var(--dim); font-weight: 600; letter-spacing: .04em; } .lpsteps i { font-style: normal; color: var(--mute); }
+.lpblank { font-size: var(--t-tiny); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lpf { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--hair2); border-radius: 8px; }
+.lpf button { height: 22px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--dim); font: var(--t-meta) var(--sans); cursor: pointer; }
+.lpf button:hover { color: var(--text); } .lpf button.on { background: var(--raise2); color: var(--text); font-weight: 600; }
+.lplib.open { border-color: var(--accent-line); }
+.lpfill, .lpnewf { gap: 10px; } .lpfill { display: flex; flex-direction: column; }
+.lpfill label, .lpnewf label { display: flex; flex-direction: column; gap: 5px; font-size: var(--t-meta); color: var(--faint); min-width: 0; flex: 1; }
+.lpfill input, .lpnewf input, .lpnewf textarea, .lpnewf select { height: 30px; border-radius: 8px; border: 1px solid var(--hair2); background: var(--win); color: var(--text); padding: 0 10px; font: var(--t-step) var(--sans); min-width: 0; }
+.lpnewf textarea { height: auto; padding: 8px 10px; resize: vertical; line-height: 1.5; }
+.lpfill input:focus, .lpnewf input:focus, .lpnewf textarea:focus, .lpnewf select:focus { outline: none; border-color: var(--accent-line); }
+.lprow { display: flex; gap: 12px; }
+.lpempty { display: flex; align-items: center; gap: 14px; padding: 18px; border: 1px dashed var(--hair2); border-radius: 12px; color: var(--faint); }
+.lpempty > svg { width: 22px; height: 22px; flex: none; } .lpempty div { display: flex; flex-direction: column; gap: 3px; } .lpempty b { color: var(--text); font: 600 var(--t-step) var(--sans); } .lpempty span { font-size: var(--t-meta); }
+.lpnone { color: var(--faint); font-size: var(--t-meta); padding: 10px 2px; }
+.lpnewf { max-width: 760px; } /* a form as wide as it reads, not the page's width */

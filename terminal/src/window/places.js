@@ -27,7 +27,9 @@
     bonsai: svg('<path d="M8 14V8M8 8c-3 0-4.5-2-4.5-4C6 4 8 5.5 8 8zM8 9.5c2.5 0 4-1.5 4-3.5-2.5 0-4 1.5-4 3.5z"/>'), docs: svg('<path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3M6 9h4M6 11.5h3"/>'),
     cmd: svg('<rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M2.5 8h11M8 2.5v11"/>'),
     map: svg('<circle cx="4" cy="4.5" r="1.5"/><circle cx="12" cy="4" r="1.5"/><circle cx="8" cy="12" r="1.5"/><circle cx="12.5" cy="11" r="1"/><path d="M5.4 5l1.9 5.6M10.5 4.2l-4.9.3M9.4 11.6l2.1-.4M8.8 10.7l2.6-5.3"/>'),
-    gear: I.gear, help: I.help, plus: I.plus, caret: svg('<path d="M5 6.5l3 3 3-3"/>', 12), ext: svg('<path d="M9.5 3H13v3.5M13 3L7.5 8.5M11 9.5V13H3V5h3.5"/>', 13),
+    gear: I.gear, help: I.help, plus: I.plus,
+    folder: svg('<path d="M2.5 4.5a1 1 0 0 1 1-1h3l1.5 1.5h4.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/>'),
+    fold: svg('<rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M6.5 3v10M10.5 6.3 8.8 8l1.7 1.7"/>'), unfold: svg('<rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M6.5 3v10M9 6.3 10.7 8 9 9.7"/>'), caret: svg('<path d="M5 6.5l3 3 3-3"/>', 12), ext: svg('<path d="M9.5 3H13v3.5M13 3L7.5 8.5M11 9.5V13H3V5h3.5"/>', 13),
   };
   const PAGES = {
     memory: ['Memory', 'what Agentic Coder remembers about you and this project'], profiles: ['Profiles', 'which server and model each AI, task type and skill uses'],
@@ -49,7 +51,7 @@
     { sec: 'Code', key: 'code' }, { codeat: true },
     { id: 'p:map', ic: 'map', tx: 'Map' },
     { sec: 'Automate', key: 'auto' },
-    { run: '/loop', ic: 'loop', tx: 'Loops', why: 'The loops of this conversation: the board and the Library', badge: 'loops' },
+    { id: 'loops', ic: 'loop', tx: 'Loops', why: 'Messages sent again by themselves: this window’s, the others on this Mac, and the Library', badge: 'loops' },
     { id: 'p:memory', ic: 'mem', tx: 'Memory' },
     { id: 'p:command', ic: 'cmd', tx: 'Command Center', why: 'Set up and Lab: every service, profile and test page in one place', badge: 'command' },
   ];
@@ -60,7 +62,10 @@
     { id: 'p:profiles', ic: 'prof', tx: 'Profiles' }, { id: 'p:instructions', ic: 'ins', tx: 'Instructions' }, { id: 'p:harness', ic: 'harn', tx: 'Harness' }, { id: 'p:remote', ic: 'remote', tx: 'Remote models' },
     { id: 'p:arena', ic: 'arena', tx: 'Arena' }, { id: 'p:flow', ic: 'flow', tx: 'Flow' }, { id: 'p:builder', ic: 'build', tx: 'Test builder' }, { id: 'p:bonsai', ic: 'bonsai', tx: 'Bonsai' }, { id: 'p:hub', ic: 'docs', tx: 'All docs' },
   ];
-  const END = [{ run: '/settings', ic: 'gear', tx: 'Settings', why: 'The app’s switches' }, { id: 'p:help', ic: 'help', tx: 'Help' }, { act: 'fold', ic: 'side', tx: 'Fold the rail', k: '⌘B', why: 'Icons only (⌘B)' }];
+  // The rail's foot (19 Dec 2026, the owner: "clean this up too"): Settings and Help, then the folder by its name with
+  // the fold beside it as an icon (it took a whole row); the model's name and state left it: the title bar's one
+  // button says them.
+  const END = [{ run: '/settings', ic: 'gear', tx: 'Settings', why: 'The app’s switches' }, { id: 'p:help', ic: 'help', tx: 'Help' }];
   const nameOf = (r) => r.tx;
   const whyOf = (r) => r.why || (r.id?.startsWith('p:') ? PAGES[r.id.slice(2)][0] + ': ' + PAGES[r.id.slice(2)][1] : r.tx);
   function itemHtml(r, sec) {
@@ -75,8 +80,12 @@
       if (r.codeat) { h += '<div class="codeat" data-sec="code"></div>'; continue; }
       h += itemHtml(r, sec);
     }
+    // The rail's foot (19 Dec 2026, the owner: "redesign this … clean this up", then "the buttons / pages look unorganized, re
+    // do the layout"): the same list as the pages over it, one icon column and one word column: Settings, Help, then the
+    // folder by its name (a click: Show in Finder or another folder; its whole path on hover) with the fold at its end.
     h += '<div class="grow"></div><div class="rend">' + END.map((r) => itemHtml(r, null)).join('')
-      + '<button class="who" data-act="folder" title="This window’s folder: show it in Finder, or open another"><span class="dot" id="raildot"></span><span class="wt"><b id="railfolder"></b><small id="railmodel"></small></span></button></div>';
+      + '<div class="rfoot"><button class="it who" data-act="folder">' + IC.folder + '<span class="tx" id="railfolder"></span></button>'
+      + '<button class="ib" data-act="fold" title="Fold the rail · ⌘B" aria-label="Fold the rail">' + IC.fold + '</button></div></div>';
     rail.innerHTML = h;
     for (const k of PL.shut) rail.classList.add('shut-' + k);
     markRail();
@@ -98,15 +107,16 @@
   function railFit() {
     const slim = PL.folded || innerWidth < 1000 || $('wbrow')?.classList.contains('ed');
     if (rail.classList.contains('slim') !== slim) rail.classList.toggle('slim', slim);
-    const f = rail.querySelector('[data-act="fold"] .tx'); if (f) f.textContent = PL.folded ? 'Open the rail' : 'Fold the rail';
+    const f = rail.querySelector('[data-act="fold"]');
+    if (f && f.dataset.folded !== String(PL.folded)) { f.dataset.folded = String(PL.folded); f.innerHTML = PL.folded ? IC.unfold : IC.fold; f.title = (PL.folded ? 'Open the rail' : 'Fold the rail') + ' · ⌘B'; f.setAttribute('aria-label', PL.folded ? 'Open the rail' : 'Fold the rail'); }
   }
   function railFold() { rail.classList.add('anim'); clearTimeout(PL.animT); PL.animT = setTimeout(() => rail.classList.remove('anim'), 260); PL.folded = !PL.folded; try { localStorage.setItem('rail-folded', PL.folded ? '1' : '0'); } catch {} railFit(); setTimeout(() => { fit(); fitBar(); fitModes(); }, 220); }
   function railWho() {
     const f = $('railfolder'), m = $('railmodel'); if (!f) return;
-    const folder = S.folder || '';
-    if (f.textContent !== folder) f.textContent = folder;
-    const words = S.last ? connectedName(S.last) + ' · ' + modelNow(S.last).words : S.gone ? 'quit' : 'starting…';
-    if (m.textContent !== words) m.textContent = words;
+    const folder = S.folder || '', name = folder === '~' ? 'Home' : folder.split('/').filter(Boolean).pop() || folder;
+    if (f.textContent !== name) f.textContent = name;
+    const tip = (folder || 'This window’s folder') + ' · show it in Finder, or open another folder';
+    const who = f.closest('.who'); if (who && who.title !== tip) who.title = tip;
   }
   // The badges: Agents (how many work, amber when one waits on you), Review (files not committed), Git (behind, or a
   // pull request's checks red), Loops (this conversation's).
@@ -153,8 +163,102 @@
     if (id === 'agents') { if (!el.firstChild) el.innerHTML = agentsFrame(); loadAgents(); PL.timer = setInterval(() => { if (!document.hidden) loadAgents(); }, 1000); }
     else if (id === 'review') { if (!el.firstChild) el.innerHTML = '<div class="pane-h"><h2>Review changes</h2><span class="sub" id="rvsub">Reading the repo…</span></div>'; loadReview(); }
     else if (id === 'git') { if (!el.firstChild) el.innerHTML = '<div class="pane-h"><h2>Git</h2><span class="sub">Reading the repo…</span></div>'; loadGit(was === id); }
+    else if (id === 'loops') { if (!el.firstChild) el.innerHTML = loopsFrame(); loadLoops(); PL.timer = setInterval(() => { if (!document.hidden) { drawLoopsHere(); if (++PL.loopsTick % 5 === 0) loadLoops(); } }, 1000); }
     else if (id.startsWith('p:')) openPage(id.slice(2), el);
   }
+
+  // ---- Loops (19 Dec 2026, the owner: "make loops show when you click the page and redesign it"): a page of the window, as
+  // Agents is, instead of /loop's board in the prompt's place. This window's loops as cards (their state, how often, the run,
+  // the last run's words, the buttons the board had for that state), the other windows' loops on this Mac, and the Library:
+  // each loop with what it does, its four steps and Start (its blanks filled in on the card). + New loop makes one here.
+  PL.loopsTick = 0; PL.lpKind = 'all'; PL.lpOpen = null; PL.lpNew = false;
+  const LP_IC = {
+    test: svg('<path d="M6.5 2.5h3M7 2.5v4L3.8 12a1 1 0 0 0 .9 1.5h6.6a1 1 0 0 0 .9-1.5L9 6.5v-4M5.3 9.5h5.4"/>'),
+    debug: svg('<path d="M6 5.5V4a2 2 0 0 1 4 0v1.5M4.5 6.5h7v3a3.5 3.5 0 0 1-7 0zM2.5 8h2M11.5 8h2M3 12l1.8-1M13 12l-1.8-1M8 7.5v5"/>'),
+    web: svg('<circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c1.8 1.8 1.8 9.2 0 11M8 2.5c-1.8 1.8-1.8 9.2 0 11"/>'),
+    task: svg('<path d="M5.5 4.5h7M5.5 8h7M5.5 11.5h7M2.8 4.5l.6.6 1.1-1.2M2.8 8l.6.6 1.1-1.2M2.8 11.5l.6.6 1.1-1.2"/>'),
+  };
+  const KIND_WORD = { test: 'Tests', debug: 'Fixing', web: 'Web', task: 'Tasks' };
+  const MODE_WORD = { ask: 'asks first', edits: 'edits files', auto: 'auto', plan: 'plan only' };
+  const everyWords = (e) => { if (e === 'own') return 'at its own pace'; if (e == null || e === '') return 'until it is done'; if (typeof e === 'number') return e < 60 ? 'every ' + e + ' s' : e < 3600 ? 'every ' + Math.round(e / 60) + ' min' : 'every ' + Math.round(e / 360) / 10 + ' h'; const m = /^(\d+)\s*([smh])$/.exec(String(e).trim()); return m ? 'every ' + m[1] + ' ' + ({ s: 's', m: 'min', h: 'h' })[m[2]] : String(e); };
+  const forWords = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? 'a minute' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); };
+  const clockOf = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function loopsFrame() {
+    return '<div class="pane-h"><h2>Loops</h2><span class="sub">a message sent again by itself: every so often, or until its job is done</span><span class="sp"></span><button class="btn pri sm" data-lpnew="1">' + IC.plus + 'New loop</button></div>'
+      + '<div class="lpwrap"><div id="lpnew"></div><section class="lpsec"><div class="lphd"><h3>This window</h3><span class="lpn" id="lpwinn"></span></div><div id="lpwin"></div></section>'
+      + '<section class="lpsec" id="lpothers" hidden><div class="lphd"><h3>Other windows on this Mac</h3><span class="lpn" id="lpothn"></span></div><div class="lpgrid" id="lpoth"></div></section>'
+      + '<section class="lpsec"><div class="lphd"><h3>Library</h3><span class="lpn" id="lplibn"></span><span class="sp"></span><div class="lpf" id="lpf"></div></div><div class="lpgrid lib" id="lplib"><div class="lpnone">Reading the Library…</div></div></section></div>';
+  }
+  function loadLoops() { getJ('/places/loops').then((r) => { PL.lp = r; drawLoopsLib(); drawLoopsOthers(); }).catch(() => { const l = $('lplib'); if (l) l.innerHTML = '<div class="lpnone">The Library could not be read.</div>'; }); }
+  // a loop's state in words and its colour: running, waiting for its next run, needs you, paused, done, stopped
+  function lpState(l, now) {
+    if (l.state === 'needs') return ['needs', 'Needs you'];
+    if (l.state === 'work') return ['work', 'Running ' + clockOf(now - (l.current?.startedAt ?? now))];
+    if (l.state === 'paused') return ['paused', 'Paused'];
+    if (l.state === 'done') return ['done', 'Done'];
+    if (l.state === 'stopped') return ['stopped', 'Stopped'];
+    return ['wait', l.nextAt ? 'Next in ' + clockOf(l.nextAt - now) : l.note || 'Waiting'];
+  }
+  // the buttons the board had for each state (loops-draw.mjs buttonsOf), as page buttons
+  function lpButtons(l) {
+    // Stop once clicked asks "Stop it?" for 4 s (a second click stops it)
+    const sure = PL.lpSure?.id === String(l.id) && Date.now() < PL.lpSure.until;
+    const b = (op, w, cls = '') => { if (op === 'stop' && sure) { w = 'Stop it?'; cls = ' bad'; } return '<button class="btn sm' + cls + '" data-lpop="' + op + '" data-lpid="' + esc(l.id) + '">' + esc(w) + '</button>'; };
+    if (Array.isArray(l.buttons)) return l.buttons.map(([op, w], i) => b(op, w, i === 0 && (l.state === 'needs' || l.state === 'paused' || l.state === 'done' || l.state === 'stopped') ? ' pri' : '')).join('');
+    if (l.state === 'needs') return b('yes', 'Yes', ' pri') + b('no', 'No');
+    if (l.state === 'work') return b('pause', 'Pause') + b('stop', 'Stop') + b('redo', 'Start over');
+    if (l.state === 'paused') return b('pause', 'Resume', ' pri') + b('stop', 'Stop');
+    if (l.state === 'done' || l.state === 'stopped') return b('again', 'Start again');
+    return b('run', 'Run now') + b('pause', 'Pause') + b('stop', 'Stop');
+  }
+  function lpCard(l, now, here = true) {
+    const [k, words] = lpState(l, now);
+    const meta = [everyWords(l.every), l.runs ? 'run ' + l.runs : 'first run', l.startedAt ? 'for ' + forWords(now - l.startedAt) : '', l.spent ? '$' + Number(l.spent).toFixed(2) : ''].filter(Boolean).join(' · ');
+    const last = l.current?.step && k === 'work' ? 'Now: ' + l.current.step : l.last ? 'Last run: ' + l.last : l.state === 'needs' && l.question ? l.question : '';
+    return '<div class="lpcard ' + k + '"><div class="lptop"><span class="lpic">' + (LP_IC[l.kind] || LP_IC.task) + '</span><div class="lptx"><b>' + esc(l.name) + '</b><small>' + esc(meta) + '</small></div><span class="lpst ' + k + '"><i></i>' + esc(words) + '</span></div>'
+      + (l.message ? '<p class="lpmsg">' + esc(l.message) + '</p>' : '') + (last ? '<div class="lplast' + (k === 'needs' ? ' needs' : '') + '">' + esc(last) + '</div>' : '')
+      + '<div class="lpbtns">' + (here ? lpButtons(l) : '') + '<span class="sp"></span>' + (here ? '<button class="btn sm" data-lpop="open" data-lpid="' + esc(l.id) + '">Open</button>' : '<button class="btn sm" data-aloop="' + esc(String(l.pid ?? '')) + '">Open its board</button>') + '</div></div>';
+  }
+  function drawLoopsHere() {
+    const box = $('lpwin'); if (!box) return;
+    const now = Date.now(), list = S.last?.loops ?? [];
+    const live = list.filter((l) => l.state !== 'done' && l.state !== 'stopped').length;
+    const n = $('lpwinn'); if (n) n.textContent = list.length ? live + ' going' + (list.length > live ? ' · ' + (list.length - live) + ' ended' : '') : '';
+    const h = list.length ? '<div class="lpgrid">' + list.map((l) => lpCard(l, now)).join('') + '</div>'
+      : '<div class="lpempty">' + LP_IC.task + '<div><b>No loops in this window</b><span>Start one from the Library below, or make your own with New loop.</span></div></div>';
+    if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
+  }
+  function drawLoopsOthers() {
+    const o = PL.lp?.others ?? [], sec = $('lpothers'); if (!sec) return;
+    sec.hidden = !o.length; $('lpothn').textContent = o.length ? String(o.length) : '';
+    $('lpoth').innerHTML = o.map((l) => lpCard({ ...l, state: l.state === 'do' ? 'done' : l.state }, Date.now(), false)).join('');
+  }
+  function drawLoopsLib() {
+    const lib = PL.lp?.library ?? [], box = $('lplib'); if (!box) return;
+    const kinds = ['all', ...['test', 'debug', 'web', 'task'].filter((k) => lib.some((l) => l.kind === k))], yours = lib.filter((l) => l.from !== 'ready').length;
+    $('lpf').innerHTML = kinds.map((k) => '<button class="' + (PL.lpKind === k ? 'on' : '') + '" data-lpf="' + k + '">' + (k === 'all' ? 'All' : KIND_WORD[k]) + '</button>').join('') + (yours ? '<button class="' + (PL.lpKind === 'yours' ? 'on' : '') + '" data-lpf="yours">Yours</button>' : '');
+    $('lplibn').textContent = lib.length + ' ready' + (yours ? ' · ' + yours + ' yours' : '');
+    const shown = lib.filter((l) => PL.lpKind === 'all' || (PL.lpKind === 'yours' ? l.from !== 'ready' : l.kind === PL.lpKind));
+    box.innerHTML = shown.map((l) => {
+      const steps = (l.picture ?? []).map(([v, w]) => '<span><b>' + esc(v) + '</b> ' + esc(w) + '</span>').join('<i>›</i>');
+      const open = PL.lpOpen === l.id;
+      const form = open ? '<div class="lpfill">' + l.fills.map((f) => '<label><span>' + esc(f.key) + '</span><input data-lpfill="' + esc(f.key) + '" value="' + esc(f.value) + '" spellcheck="false"></label>').join('') + '<div class="lpbtns"><span class="sp"></span><button class="btn sm" data-lpclose="1">Cancel</button><button class="btn pri sm" data-lpgo="' + esc(l.id) + '">Start loop</button></div></div>' : '';
+      return '<div class="lplib' + (open ? ' open' : '') + '"><div class="lptop"><span class="lpic">' + (LP_IC[l.kind] || LP_IC.task) + '</span><div class="lptx"><b>' + esc(l.name) + '</b><small>' + esc([everyWords(l.every), MODE_WORD[l.mode] || l.mode, l.from === 'yours' ? 'yours' : l.from === 'project' ? 'in ' + (l.project || 'this folder') : ''].filter(Boolean).join(' · ')) + '</small></div></div>'
+        + '<p class="lpabout">' + esc(l.about || l.message) + '</p>' + (steps ? '<div class="lpsteps">' + steps + '</div>' : '')
+        + (open ? form : '<div class="lpbtns"><span class="lpblank">' + (l.fills.length ? 'asks for: ' + l.fills.map((f) => esc(f.key)).join(', ') : '') + '</span><span class="sp"></span><button class="btn sm" data-lpstart="' + esc(l.id) + '">Start</button></div>') + '</div>';
+    }).join('') || '<div class="lpnone">Nothing of this kind.</div>';
+  }
+  function drawLoopsNew() {
+    const box = $('lpnew'); if (!box) return;
+    box.innerHTML = PL.lpNew ? '<div class="lpnewf"><div class="lphd"><h3>New loop</h3><span class="sp"></span></div>'
+      + '<label><span>Name</span><input id="lpname" placeholder="Watch the build" spellcheck="false"></label>'
+      + '<label><span>Each run</span><textarea id="lpmsg" rows="3" placeholder="What each run should do, for example: run the build and say what broke since the last run"></textarea></label>'
+      + '<div class="lprow"><label><span>How often</span><select id="lpevery"><option value="300">every 5 min</option><option value="600" selected>every 10 min</option><option value="1800">every 30 min</option><option value="3600">every hour</option><option value="">at its own pace</option></select></label>'
+      + '<label><span>Mode</span><select id="lpmode"><option value="ask" selected>asks first</option><option value="edits">edits files</option><option value="auto">auto</option><option value="plan">plan only</option></select></label></div>'
+      + '<div class="lpbtns"><span class="sp"></span><button class="btn sm" data-lpclose="1">Cancel</button><button class="btn pri sm" data-lpnewgo="1">Start loop</button></div></div>' : '';
+    if (PL.lpNew) setTimeout(() => $('lpname')?.focus());
+  }
+  window.loopsTick = () => { if (PL.view === 'loops') drawLoopsHere(); };
 
   // ---- a page of the hub, inside the window -------------------------------------------------------------------------
   function openPage(name, el) {
@@ -482,6 +586,23 @@
     const sh = t.closest('[data-shut]');
     if (sh) { const k = sh.dataset.shut; if (PL.shut.has(k)) PL.shut.delete(k); else PL.shut.add(k); rail.classList.toggle('shut-' + k, PL.shut.has(k)); try { localStorage.setItem('rail-shut', JSON.stringify([...PL.shut])); } catch {} markRail(); return; }
     const pl = t.closest('[data-place]'); if (pl) { placeGo(pl.dataset.place); return; }
+    // Loops: a card's buttons go to the app (bridge.mjs act 'loop'); the Library's Start, its blanks and New loop
+    { const op = t.closest('[data-lpop]'); if (op) {
+      const o = op.dataset.lpop, id = op.dataset.lpid;
+      // Stop asks once more, on the button itself (the board asks too): a second click within 4 s stops it
+      if (o === 'stop' && !(PL.lpSure?.id === id && Date.now() < PL.lpSure.until)) { PL.lpSure = { id, until: Date.now() + 4000 }; drawLoopsHere(); setTimeout(() => { if (PL.lpSure?.id === id) { PL.lpSure = null; drawLoopsHere(); } }, 4100); return; }
+      PL.lpSure = null;
+      send({ t: 'act', do: 'loop', op: o, id });
+      // what needs the board itself (one run full size, start over with your words, its rules, putting a run's changes back) opens it in the chat at that loop
+      if (o === 'open' || o === 'redo' || o === 'rules' || o === 'undo') window.placeGo?.('chat');
+      return;
+    } }
+    { const f = t.closest('[data-lpf]'); if (f) { PL.lpKind = f.dataset.lpf; PL.lpOpen = null; drawLoopsLib(); return; } }
+    { const st = t.closest('[data-lpstart]'); if (st) { const l = (PL.lp?.library ?? []).find((x) => x.id === st.dataset.lpstart); if (!l) return; if (l.fills.length) { PL.lpOpen = l.id; drawLoopsLib(); setTimeout(() => $('lplib')?.querySelector('.lplib.open input')?.focus()); return; } send({ t: 'act', do: 'loop-start', from: l.id, name: l.name, fills: {} }); toast('Started: ' + l.name); return; } }
+    { const go = t.closest('[data-lpgo]'); if (go) { const l = (PL.lp?.library ?? []).find((x) => x.id === go.dataset.lpgo); const fills = {}; for (const i of $('lplib').querySelectorAll('.lplib.open [data-lpfill]')) fills[i.dataset.lpfill] = i.value.trim(); PL.lpOpen = null; drawLoopsLib(); if (l) { send({ t: 'act', do: 'loop-start', from: l.id, name: l.name, fills }); toast('Started: ' + l.name); } return; } }
+    if (t.closest('[data-lpnew]')) { PL.lpNew = !PL.lpNew; drawLoopsNew(); return; }
+    if (t.closest('[data-lpclose]')) { PL.lpNew = false; PL.lpOpen = null; drawLoopsNew(); drawLoopsLib(); return; }
+    if (t.closest('[data-lpnewgo]')) { const name = $('lpname')?.value.trim(), message = $('lpmsg')?.value.trim(); if (!name || !message) { toast(!name ? 'Give it a name first' : 'Type what each run should do first'); return; } send({ t: 'act', do: 'loop-start', name, message, every: $('lpevery').value ? Number($('lpevery').value) : null, mode: $('lpmode').value }); PL.lpNew = false; drawLoopsNew(); toast('Started: ' + name); return; }
     if (t.closest('[data-act="fold"]')) { railFold(); return; }
     const pr = t.closest('[data-preload]'); if (pr) { const el = viewEl('p:' + pr.dataset.preload); el.innerHTML = ''; openPage(pr.dataset.preload, el); return; }
     const po = t.closest('[data-popen]'); if (po) { getJ('/places/open', '&name=' + po.dataset.popen).then((r) => toast(r.ok ? 'Opened in the browser' : r.why || 'It could not open')); return; }
