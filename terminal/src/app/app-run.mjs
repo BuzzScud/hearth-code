@@ -7,6 +7,7 @@ import { existsSync, statfsSync, readdirSync, statSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { SESSION_MARK } from '../agent/prompt.mjs';
+import { checkpointFile } from '../agent/checkpoint.mjs';
 import { terminalApp } from '../tools/screen.mjs';
 import { battleHold, runningServer, ModelServer, freeWithHandBack, stopServer, chooseContext, availableBytes, scanServers, contextCheck, hasDraft, searchBytes, LINGER_SECS, warmUp, stopIdleServers, remoteLabel, thinkingLevel, serverBinOf, modelPath, onDiskBytes, engineOf, visionPath, needBytes, DEFAULT_REMOTE, keyStore, remoteRisk, HOME, endpointOf, ollamaLoaded, localAuth } from '../../../models/index.mjs';
 import { shownHelpers, withHelper } from './helpers-panel.mjs';
@@ -149,9 +150,11 @@ export function runPart(self) {
     }
     // A picture, and a model not looking at pictures yet: its vision is turned on first (the
     // message waits for it), or, where it cannot be, the message goes with a line saying so.
-    if (images.length && !self.agent.canSee && !visionAsked && self.remoteFnRef.current.needVision?.(value, shown)) return;
-    // Not seen, unless a Pictures helper describes it (agent.work, /subagents).
-    const blind = images.length && !self.agent.canSee && !self.agent.helperUse?.('pictures');
+    // hearth reads pictures itself (abilities readsPictures), so there the picture goes as it is.
+    const doorReads = endpointOf(self.agent.url)?.hearth === true;
+    if (images.length && !self.agent.canSee && !visionAsked && !doorReads && self.remoteFnRef.current.needVision?.(value, shown)) return;
+    // Not seen, unless a Pictures helper describes it (agent.work, /subagents), or hearth's door reads it.
+    const blind = images.length && !self.agent.canSee && !doorReads && !self.agent.helperUse?.('pictures');
     self.holdRef.current = false; // your first message prints the start page above it
     self.push({ type: 'user', text: shown, attached, ...(cards.length ? { cards } : {}) });
     let content = blind ? `${text}\n\n(The user attached ${images.length === 1 ? 'a picture' : `${images.length} pictures`} (${images.map((i) => i.path).join(', ')}), but this model is not looking at pictures now.)` : text;
@@ -231,7 +234,7 @@ export function runPart(self) {
       const first = l.firstTokenAt ?? t;
       const n = (l.streamTokens ?? 0) + add;
       const secs = (t - first) / 1000;
-      return { ...l, ...patch, waiting: false, queued: null, tokens: (l.tokens ?? 0) + add, lastTokenAt: t, firstTokenAt: first, streamTokens: n, liveTps: secs > 0.7 ? n / secs : l.liveTps };
+      return { ...l, ...patch, waiting: false, queued: null, elsewhere: null, tokens: (l.tokens ?? 0) + add, lastTokenAt: t, firstTokenAt: first, streamTokens: n, liveTps: secs > 0.7 ? n / secs : l.liveTps };
     };
     // Each step keeps when it started and how long it took (27 Oct 2026, the owner's pick "Real time for every step":
     // only commands kept a time, 1,506 of 3,931 steps); the reply's tool calls are counted for its end line.
@@ -243,7 +246,7 @@ export function runPart(self) {
       // A busy service (busy.mjs): the spinner counts down to the next try.
       on('busy', ({ until }) => self.setLive((l) => (l.phase ? { ...l, busyUntil: until } : l))),
       // hearth's door: why this reply still waits in its line (agent-model.mjs); the first word clears it (stream).
-      on('queued', ({ why, ahead }) => self.setLive((l) => (l.phase ? { ...l, queued: `${why}${ahead ? ` (${ahead} ahead)` : ''}` } : l))),
+      on('queued', ({ why, ahead }) => self.setLive((l) => (l.phase ? { ...l, queued: `${why}${ahead ? ` (${ahead} ahead)` : ''}`, wasQueued: true } : l))),
       // The conversation moved to another profile's model between steps (app-profiles.mjs onRoute).
       on('profile-route', (ev) => self.onRoute(ev)),
       on('turn-start', () => { calls = 0; ranAt = ranMark(); try { const u = [...self.agent.messages].reverse().find((x) => x.role === 'user'); updateWindow({ task: String(typeof u?.content === 'string' ? u.content : u?.content?.find?.((c) => c.type === 'text')?.text ?? '').replace(/\s+/g, ' ').slice(0, 80), at: new Date().toISOString() }); } catch {} self.turnSpend.current = windowSpend(); self.railOn.current = true; self.pre.current = null; self.lastCheck.current = null; const [verb, past] = pick(VERBS); self.setLive({ phase: 'working', turnStart: Date.now(), verb, past, tokens: 0, waiting: true, rail: true }); }),
@@ -251,7 +254,9 @@ export function runPart(self) {
       // wholeTps: the last reply's writing speed, for the size of a call an Ollama service is still writing (screen-live.jsx).
       // readSecs: about how long reading what is new takes; past it, a reply with nothing sent yet is writing a call (steps-page.js).
       // readTok: the tokens new since the last reply, which the service reads before its first word (the window's strip).
-      on('waiting', ({ room, thinkCap, whole, tps, readSecs, readTok } = {}) => { stepSave(); self.setLive((l) => ({ ...l, waiting: true, thinking: null, text: null, writing: null, firstTokenAt: null, streamTokens: 0, liveTps: null, stepStart: Date.now(), room, thinkCap, whole, wholeTps: tps ?? l.wholeTps ?? null, readSecs: readSecs ?? null, readTok: readTok ?? null, task: null, queued: null })); }),
+      on('waiting', ({ room, thinkCap, whole, tps, readSecs, readTok, readSaved, all, elsewhere } = {}) => { stepSave(); self.setLive((l) => ({ ...l, waiting: true, thinking: null, text: null, writing: null, firstTokenAt: null, streamTokens: 0, liveTps: null, stepStart: Date.now(), room, thinkCap, whole, wholeTps: tps ?? l.wholeTps ?? null, readSecs: readSecs ?? null, readTok: readTok ?? null, readSaved: Boolean(readSaved), readAll: Boolean(all), readWhy: null, elsewhere: elsewhere ?? null, wasQueued: false, task: null, queued: null })); }),
+      // why this step reads more than its new lines (agent-model.mjs sentChange): the line under the window's "Reading"
+      on('read-why', ({ why }) => self.setLive((l) => (l.waiting ? { ...l, readWhy: why } : l))),
       // Who answers this step, once its reply has begun (client.mjs onServed): the model, and on hearth its server. The
       // window names the model that is connected by it, not only the one asked for (4 Dec 2026, the owner).
       on('served', ({ model, door, moved } = {}) => {
@@ -312,7 +317,7 @@ export function runPart(self) {
       on('flow-step', (st) => self.setLive((l) => ({ ...l, flowStep: st }))),
       on('stats', (st) => self.setStats(st)),
       on('mode', (m) => self.setModeState(m)),
-      on('screen-setup', () => self.push({ type: 'note', text: `The model tried to look at the screen, but macOS has not let ${terminalApp()} take pictures of it yet: type /screen setup (once).`, tone: 'warn' })),
+      on('screen-setup', ({ need } = {}) => self.push({ type: 'note', text: need === 'control' ? `The model tried to click or type in an app, but macOS has not let ${terminalApp()} do that yet (Accessibility): type /screen setup (once).` : `The model tried to look at the screen, but macOS has not let ${terminalApp()} take pictures of it yet: type /screen setup (once).`, tone: 'warn' })),
       on('settled', (lesson) => self.autoRef.current.settled(lesson)),
       // A message typed while it worked went to it with this step (App.jsx steering): said where it landed.
       on('steered', ({ notes }) => { for (const text of notes ?? []) self.push({ type: 'note', text: `You, while it worked: "${text.length > 200 ? `${text.slice(0, 199)}…` : text}" (it reads this now)`, tone: 'dim' }); }),
@@ -645,7 +650,13 @@ export function runPart(self) {
       if (s.mode) self.setMode(s.mode);
       sharedTick(self);
       return true;
-    } catch (e) { self.push({ type: 'note', text: `Could not open that conversation: ${e.message}`, tone: 'error' }); return false; }
+    } catch (e) {
+      // The conversation file could not be opened: the folder's checkpoint (checkpoint.mjs) is what is left of
+      // the last long task worked on here, so it is named instead of a dead end.
+      const cp = checkpointFile(self.cwd);
+      self.push({ type: 'note', text: `Could not open that conversation: ${e.message}.${existsSync(cp) ? ` The checkpoint of this folder's last task is on disk: ${cp}` : ''}`, tone: 'error' });
+      return false;
+    }
   };
 
   // A conversation on another Mac, picked in /resume ("mac:<host>:<id>"): moved here through its door (conv-move.mjs),
@@ -710,6 +721,7 @@ export function runPart(self) {
       self.setLeaving(true);
       quietly(() => self.loopsRef.current?.close());
       quietly(() => self.agent.jobs?.stopAll()); // the background commands end with the window
+      quietly(() => self.agent.monitors?.stopAll('quit')); // and the monitors (tools/watch.mjs)
       quietly(() => self.closeProfiles()); // the router's own connections; this window's meters written
       await Promise.resolve(quietly(() => self.agent.endSession('quit'))).catch(() => {}); // your SessionEnd hooks, 5 s at most
       quietly(() => self.abortRef.current?.abort());

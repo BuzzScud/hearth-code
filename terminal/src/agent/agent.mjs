@@ -4,18 +4,20 @@
 import { EventEmitter } from 'node:events';
 import { endpointOf, HEARTH_CTX, HEARTH_JOBS } from '../../../models/index.mjs';
 import { focusedInstructions, readInstructions, replaceInstructionBlock, withModelNotes } from './instructions.mjs';
+import { clearCheckpoint } from './checkpoint.mjs';
 import { HEARTH_WRITE_DEF, resolvePath, toolSchemas } from './tools.mjs';
 import { DONT_ASK, isOwnOpen, isSelf, protectedBy, testRunOf } from './permissions.mjs';
 import { gitSummary, isHomeFolder, notesRoom, projectNotes, promptSetOf, systemPrompt, testCommand } from './prompt.mjs';
 import { lookSecs } from './look.mjs';
-import { guidePath, guidesList, harnessOf, readGuides, readHelperAgents, readSkills, rulesSetOf, skillPath, skillsList, toolUseFor } from './prompt-files.mjs';
+import { guidePath, guidesList, harnessOf, readGuides, readHelperAgents, readSkills, rulesSetOf, skillPath, shownSkillPath, skillsList, toolUseFor } from './prompt-files.mjs';
 import { homedir } from 'node:os';
 import { isCodeProject } from '../flows/index.mjs';
 import { findChrome } from '../flows/layoutcheck.mjs';
 import { hasDatabase } from '../tools/database.mjs';
 import { LEAN_AUTO, LEAN_AUTO_NOTE, OPT_IN_HOOKS, hooksOn, leanForModel, leanPrompt, wayOf, wayPrompt } from './way.mjs';
 import { SeenFiles } from './seen.mjs';
-import { MCP_GROUP, groupOfTool, groupsOffered, moreToolsAnswer, onDemandOf, onDemandTools } from './tool-groups.mjs';
+import { MCP_GROUP, groupOfTool, groupsOffered, moreToolsAnswer, onDemandOf, onDemandTools, smallToolsOf } from './tool-groups.mjs';
+import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -33,6 +35,7 @@ import { upFrontFor } from './room.mjs';
 import { readResults, testsFailed } from '../flows/results.mjs';
 import { runCommand } from '../tools/run.mjs';
 import { Jobs, took } from '../tools/jobs.mjs';
+import { Monitors } from '../tools/watch.mjs';
 import { complete } from '../flows/llm.mjs';
 import { changedLines } from '../tools/edit.mjs';
 import { helpersOn } from './helpers.mjs';
@@ -203,6 +206,8 @@ export class Agent extends EventEmitter {
     this.readFiles = new SeenFiles(); // files read (or written) in this conversation
     // Background commands (Bash with background: true): each one's end is news for the model (jobEnded).
     this.jobs = new Jobs({ onEnd: (job) => this.jobEnded(job) });
+    // Monitors (the Monitor tool, tools/watch.mjs, 19 Dec 2026): what they see is news, as a job's end is (monitorNews).
+    this.monitors = new Monitors({ onNews: (m, lines, end) => this.monitorNews(m, lines, end) });
     this.jobNews = []; // jobs that ended by themselves, not yet told
     // Your own hooks (user-hooks.mjs UserHooks): commands of yours at seven moments, beside the app's checks.
     this.userHooks = userHooks;
@@ -290,6 +295,8 @@ export class Agent extends EventEmitter {
       const servers = this.toolsJoined.filter((id) => id.startsWith(MCP_GROUP)).map((id) => id.slice(MCP_GROUP.length));
       return onDemandTools(own, this.mcpDefsOf(servers), this.toolsJoined, this.toolGroups(own));
     }
+    // A small context (under 64k, 19 Dec 2026): only the groups of the tools added that day wait; MCP is as always.
+    if (this.smallTools()) return onDemandTools(own, this.mcpDefs(), this.toolsJoined, this.toolGroups(own));
     // The tools of the user's MCP servers go last, in one order, so the list above them never moves.
     const mcp = this.mcpDefs();
     return mcp.length ? [...own, ...mcp] : own;
@@ -298,7 +305,7 @@ export class Agent extends EventEmitter {
   ownTools() {
     const agents = this.agentsOffered();
     // On hearth with its small sizes: the Agent tool names hearth 3.0's three helpers (tools-defs.mjs agentToolDef).
-    const all = toolSchemas(this.way, this.webTools(), { agents, screen: this.screenOn(), helpers: agents ? this.helperAgents() : [], self: this.ownOn() && !this.isHelper, sizes: agents && Boolean(this.hearthUse('lookup')) });
+    const all = toolSchemas(this.way, this.webTools(), { agents, screen: this.screenOn(), computer: this.screenOn(), helpers: agents ? this.helperAgents() : [], self: this.ownOn() && !this.isHelper, sizes: agents && Boolean(this.hearthUse('lookup')), send: this.sendOn() });
     // CodeSearch only when it can run (4 Oct 2026: qwen3-coder-next called it twice, was told twice
     // "the code search is off here", and those two errors helped stop it at five in a row).
     // The same for the four never called in 40 runs on a service (5 Oct 2026): Map not in the home
@@ -340,8 +347,12 @@ export class Agent extends EventEmitter {
     this.mcpResumed = typeof s?.mcpStamp === 'string' ? s.mcpStamp : null;
   }
   onDemand() { return !this.isHelper && !this.toolFilter && onDemandOf(this.toolsOnDemand, endpointOf(this.url)); }
-  // The groups there are: the app's that hold a tool it would offer, then each MCP server on.
-  toolGroups(own) { return groupsOffered((own ?? this.ownTools()).map((t) => t.function.name), this.mcpEntries()); }
+  // A context under 64k (tool-groups.mjs smallToolsOf, the owner's pick of 19 Dec 2026): the tools added that day wait in
+  // their groups (files, git, terminal, debug, watch, machines) until the model asks for one with MoreTools.
+  smallTools() { return !this.isHelper && !this.toolFilter && smallToolsOf(this.toolsOnDemand, endpointOf(this.url), this.ctx); }
+  // The groups there are: the app's that hold a tool it would offer, then each MCP server on (tools on demand); in a small
+  // context, the groups of the tools added on 19 Dec 2026 too.
+  toolGroups(own) { return groupsOffered((own ?? this.ownTools()).map((t) => t.function.name), this.mcpEntries(), { full: this.onDemand(), small: this.smallTools() }); }
   joinTools(id) {
     if (!id || this.toolsJoined.includes(id)) return false;
     this.toolsJoined = [...this.toolsJoined, id];
@@ -412,9 +423,30 @@ export class Agent extends EventEmitter {
   // The App tool (permissions.mjs isOwnOpen; the owner's pick, 25 Nov 2026): as Self, and in Bypass permissions on hearth
   // too. Since 7 Dec 2026 every Bypass opens everything else (permissions.mjs judge).
   ownOn() { return this.selfOn() || isOwnOpen(this.mode, endpointOf(this.url)); }
+  // Send (tools/send.mjs, 17 Dec 2026): in a folder of a git repo with an origin, for the main agent only (a helper
+  // never pushes). Looked at once a folder, so the list of tools does not move under a conversation.
+  // AGENTIC_SEND=off: never offered.
+  sendOn() {
+    if (this.isHelper || process.env.AGENTIC_SEND === 'off') return false;
+    if (this.sendPlace?.cwd !== this.cwd) {
+      const r = spawnSync('git', ['-C', this.cwd ?? '.', 'remote', 'get-url', 'origin'], { encoding: 'utf8', timeout: 3000 });
+      this.sendPlace = { cwd: this.cwd, on: r.status === 0 && Boolean(r.stdout.trim()) };
+    }
+    return this.sendPlace.on;
+  }
   // Working alone (agent-checks.mjs answerAlone): in Bypass permissions on hearth the model answers its own Ask.
   // "alone": false in settings.json, or AGENTIC_ALONE=off, puts every question to you again; a helper never asks.
   aloneOn() { return this.mode === 'bypass' && canOf(this).aloneInBypass && this.alone !== false && process.env.AGENTIC_ALONE !== 'off'; }
+  // The chat's connectors (the owner's pick "A · Like Claude", 19 Dec 2026: the window's + menu, /browser): what this
+  // conversation may use, off again in every new one as Claude's connectors are. browser: the Computer tool in the
+  // preferred browser (browserApp, settings.json "browser"), with no question; screen: the Screen and Computer tools on
+  // other apps; web: the web tools. permissions.mjs connectorsSay and computer.mjs hold them.
+  connectorsNow() {
+    if (this.conn?.id !== this.conversation) this.conn = { id: this.conversation, browser: false, screen: true, web: true };
+    const { id, ...on } = this.conn;
+    return { ...on, browserApp: this.browserApp || 'Safari' };
+  }
+  setConnector(key, on) { this.connectorsNow(); this.conn[key] = Boolean(on); }
   // The Screen tool (tools/screen.mjs): on a Mac, for a model that can look at pictures now or
   // once its vision is turned on (visionOn); "screen": false in settings.json leaves it out.
   // mayLook: the app says whether this model can turn its vision on (App.jsx).
@@ -572,7 +604,7 @@ export class Agent extends EventEmitter {
       const agents = this.agentsOffered();
       const mcp = this.mcpInPrompt ?? '';
       const remote = set === 'remote' ? `${JSON.stringify(harnessOf())}\u0000${guidesList(readGuides(set, { agents, mcp: Boolean(mcp) }), { path: guidePath(this.cwd) })}` : '';
-      return `${set}\u0000${set === 'remote' ? `${agents}${this.model?.remote?.here ? ' here' : ''}` : ''}\u0000${projectNotes(this.cwd, Infinity, { memory: false }).text}\u0000${toolUseFor(set, undefined, { mcp, web: Boolean(this.webTools()?.fetch) })}\u0000${skillsList(readSkills(undefined, set), { path: skillPath(this.cwd) })}\u0000${remote}`;
+      return `${set}\u0000${set === 'remote' ? `${agents}${this.model?.remote?.here ? ' here' : ''}` : ''}\u0000${projectNotes(this.cwd, Infinity, { memory: false }).text}\u0000${toolUseFor(set, undefined, { mcp, web: Boolean(this.webTools()?.fetch) })}\u0000${skillsList(readSkills(undefined, set), { path: shownSkillPath(this.cwd) })}\u0000${remote}`;
     } catch { return null; }
   }
   promptFilesChanged() {
@@ -606,7 +638,7 @@ export class Agent extends EventEmitter {
   // and `coding -p` give one), so a move to another project switches the lists;
   // read at every call, so a rule saved in another window counts at once.
   savedRules() { return (typeof this.permissions === 'function' ? this.permissions(this.cwd) : this.permissions) ?? null; }
-  reset(system) { if (system == null) this.settleSystem(); this.systemNext = null; this.systemKnown = null; this.topBefore = null; for (const j of this.jobs.all) j.orphan = true; this.jobNews = []; this.conversation = newConversation(); this.messages = [{ role: 'system', content: system ?? this.messages[0].content }]; this.todos = null; this.readFiles = new SeenFiles(); this.mapGiven = false; this.keptWrite = null; this.desktopAsked = false; this.desktopMade = null; this.mcpFrozen = null; this.mcpResumed = null; this.mcpPlans = null; this.toolPlace = null; this.toolsJoined = []; this.timedTo = 0; this.cardsGiven = new Set(); this.rulesNested = null; this.task = null; this.ledger.used = 0; this.ledger.add(this.messages[0].content, 1200); }
+  reset(system) { if (system == null) this.settleSystem(); this.systemNext = null; this.systemKnown = null; this.topBefore = null; for (const j of this.jobs.all) j.orphan = true; this.monitors?.stopAll('cleared'); this.jobNews = []; this.conversation = newConversation(); this.messages = [{ role: 'system', content: system ?? this.messages[0].content }]; this.todos = null; clearCheckpoint(this.cwd); this.readFiles = new SeenFiles(); this.mapGiven = false; this.keptWrite = null; this.desktopAsked = false; this.desktopMade = null; this.mcpFrozen = null; this.mcpResumed = null; this.mcpPlans = null; this.toolPlace = null; this.toolsJoined = []; this.timedTo = 0; this.cardsGiven = new Set(); this.rulesNested = null; this.task = null; this.ledger.used = 0; this.ledger.add(this.messages[0].content, 1200); }
   // A new conversation (/clear) starts in the folder Agentic Coder was started
   // in: a yes to "Work in <project>?" lasts for its conversation only, and each
   // project can be offered again. True when it moved back.
@@ -782,13 +814,31 @@ export class Agent extends EventEmitter {
     if (this.idle()) this.emit('jobs-waiting', { count: this.jobNews.length });
   }
 
+  // What a monitor saw (tools/watch.mjs): a batch of the lines that matched, or its end (end: why it stopped by itself).
+  // News as a job's end is: with the next step while a reply runs, as a message of its own once nothing runs. A
+  // monitor of a conversation that was cleared, or one stopped, says nothing more.
+  monitorNews(m, lines, end) {
+    if (m.stoppedBy) return;
+    const first = lines.find((l) => l.trim()) ?? '';
+    this.emit('note', { text: end ? `${m.id} ended (${end}): ${m.label}` : `${m.id} saw ${lines.length} line${lines.length === 1 ? '' : 's'}: ${first.slice(0, 120)}`, tone: 'dim' });
+    this.jobNews.push({ monitor: true, id: m.id, label: m.label, lines, end, matches: m.matches });
+    if (this.idle()) this.emit('jobs-waiting', { count: this.jobNews.length });
+  }
+
   // The ended jobs not told yet, as one note (and from now on told); null when there are none.
   takeJobNews(lines = 10) {
     if (!this.jobNews.length) return null;
     return this.jobNews.splice(0).map((j) => {
-      const last = this.jobs.tail(j, lines);
+      // A monitor's news is what it saw (tools/watch.mjs), and why it ended when it did.
+      if (j.monitor) return `monitor ${j.id} (${j.label}) ${j.lines.length ? `saw:\n${j.lines.join('\n')}` : 'saw nothing new'}${j.end ? `\nIt ended by itself: ${j.end} (${j.matches} match${j.matches === 1 ? '' : 'es'} in all).` : ''}`;
       // A background agent's news is its report (tools/jobs.mjs startAgent).
       if (j.agent) return `background agent ${j.agent} (${j.id}) ended after ${took(j.ended - j.started)}. ${j.report}`;
+      // A task handed to another Mac's Agentic Coder (tools/remote.mjs): its answer, and its last steps.
+      if (j.kind === 'task') {
+        const steps = this.jobs.tail(j, 8);
+        return `the task you handed to ${j.machine} (${j.id}) ended after ${took(j.ended - j.started)}, exit code ${j.code ?? '?'}.${steps.length ? ` Its last steps there:\n${steps.join('\n')}\n` : ' '}${j.report}`;
+      }
+      const last = this.jobs.tail(j, lines);
       return `background job ${j.id} (${j.command}) ended by itself: exit code ${j.code ?? '?'} after ${took(j.ended - j.started)}.${last.length ? ` Its last lines:\n${last.join('\n')}` : ''}`;
     }).join('\n\n');
   }
@@ -797,13 +847,19 @@ export class Agent extends EventEmitter {
   jobWake() {
     const ids = this.jobNews.map((j) => j.id);
     const agents = this.jobNews.some((j) => j.agent);
+    const tasks = this.jobNews.some((j) => j.kind === 'task');
+    const onlyMonitors = this.jobNews.every((j) => j.monitor);
     const news = this.takeJobNews(20);
     if (!news) return null;
     return {
       text: agents
         ? `(From Agentic Coder, not the user: ${news})\nA background agent you started finished after your last reply. Check what it says it found before you act on it, then carry on with what it was for; send it back with the Agent tool's agent: <its name> if it needs to do more; if nothing is left to do, say so in one line.`
-        : `(From Agentic Coder, not the user: ${news})\nA background job you started ended after your last reply. Carry on with what it was for; if nothing is left to do, say so in one line.`,
-      shown: `${ids.join(', ')} ended`,
+        : tasks
+          ? `(From Agentic Coder, not the user: ${news})\nA task you handed to another machine ended after your last reply. Check what it says it did before you act on it (Remote can read its files there), then carry on with what it was for; if nothing is left to do, say so in one line.`
+          : onlyMonitors
+            ? `(From Agentic Coder, not the user: ${news})\nSomething you are monitoring happened after your last reply. Act on it if it needs you (Monitor with action stop ends a watch you no longer need); if nothing needs doing, say so in one line.`
+            : `(From Agentic Coder, not the user: ${news})\nA background job you started ended after your last reply. Carry on with what it was for; if nothing is left to do, say so in one line.`,
+      shown: onlyMonitors ? `${[...new Set(ids)].join(', ')} saw something` : `${ids.join(', ')} ended`,
     };
   }
 

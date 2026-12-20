@@ -48,7 +48,8 @@ test('the / menu holds 18 commands and /settings the other 20; every one is stil
   expect(COMMANDS.some((c) => c.name === 'subagents')).toBe(true);
   // /agents took /morning's row (2 Oct 2026): /morning is typed only, and still a command on /help
   // /subagents too (8 Oct 2026): typed, it opens /profiles on its AIs group; and /home (8 Oct 2026), the start page's look
-  expect([...TYPED_ONLY]).toEqual(['morning', 'home', 'archive', 'delete', 'archived']); // /subagents went to /settings (4 Dec 2026): the Sub agents row
+  // /browser (19 Dec 2026): the chat's Browser connector, which the window's + menu shows; typed in the terminal
+  expect([...TYPED_ONLY]).toEqual(['morning', 'home', 'archive', 'delete', 'archived', 'browser']); // /subagents went to /settings (4 Dec 2026): the Sub agents row
   // /jumptomac (3 Oct 2026): in the whole menu where a 19th row fits (a window taller than 80 × 24),
   // and in any window once its name is typed; typed only, nobody saw it.
   // /loop (3 Oct 2026; /loops had a row after it until 9 Oct 2026, when /loop became the one command) follows it, then /mcp
@@ -58,8 +59,8 @@ test('the / menu holds 18 commands and /settings the other 20; every one is stil
   // /tune (27 Oct 2026) after /jumptomac, on an Ollama service only (tune.test.mjs).
   // /skills (28 Oct 2026) after /status.
   // /plugins (19 Nov 2026) after /steps; /key (19 Nov 2026), on the Claude API only (claude-keys.test.mjs).
-  // /context and /connections (7 Dec 2026) last, the first to go.
-  expect([...WHEN_ROOM]).toEqual(['jumptomac', 'tune', 'bonsai', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'key', 'context', 'connections']);
+  // /context and /connections (7 Dec 2026), then /powers (17 Dec 2026), then /machines (19 Dec 2026) last, the first to go.
+  expect([...WHEN_ROOM]).toEqual(['jumptomac', 'tune', 'bonsai', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'key', 'context', 'connections', 'powers', 'machines']);
   expect(matchCommands('/pl').map((c) => c.name)).toEqual(['plugins']);
   expect(matchCommands('/', { room: 20 }).map((c) => c.name)).toEqual(['help', 'clear', 'compact', 'agents', 'effort', 'mode', 'math', 'design', 'rewind', 'resume', 'model', 'start', 'stop', 'remote', 'jumptomac', 'loop', 'mcp', 'test', 'settings', 'exit']);
   expect(matchCommands('/', { room: 19 }).map((c) => c.name)).not.toContain('mcp');
@@ -68,7 +69,7 @@ test('the / menu holds 18 commands and /settings the other 20; every one is stil
   expect(matchCommands('/mc').map((c) => c.name)).toEqual(['mcp']);
   expect(menu).not.toContain('jumptomac');
   const tall = matchCommands('/', { room: 49, side: true }).map((c) => c.name);
-  expect(tall).toEqual(['help', 'status', 'clear', 'compact', 'btw', 'agents', 'effort', 'mode', 'math', 'design', 'skills', 'plugins', 'rewind', 'resume', 'model', 'start', 'stop', 'remote', 'jumptomac', 'loop', 'mcp', 'jobs', 'steps', 'bot', 'test', 'settings', 'context', 'connections', 'exit']);
+  expect(tall).toEqual(['help', 'status', 'clear', 'compact', 'btw', 'agents', 'effort', 'mode', 'math', 'design', 'skills', 'plugins', 'rewind', 'resume', 'model', 'start', 'stop', 'remote', 'jumptomac', 'loop', 'mcp', 'jobs', 'steps', 'bot', 'test', 'settings', 'context', 'connections', 'powers', 'machines', 'exit']);
   expect(COMMANDS.some((c) => c.name === 'calc')).toBe(false); // taken out with the calculator link (18 Oct 2026)
   expect(matchCommands('/', { room: 21 }).map((c) => c.name)).not.toContain('status'); // the fifth free row is /status's
   expect(matchCommands('/', { room: 22 }).map((c) => c.name)).toContain('status');

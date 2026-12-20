@@ -29,7 +29,7 @@ const call = (name, args) => ({ tool: { name, args } });
 const names = (r) => (r.tools ?? []).map((t) => t.function.name);
 
 // One conversation on a service (an OpenAI-compatible model on another machine), tools on demand as set.
-async function run(replies, { setting = 'auto', kind = 'openai', requests = ['do the thing'], shop = false } = {}) {
+async function run(replies, { setting = 'auto', kind = 'openai', requests = ['do the thing'], shop = false, ctx = null } = {}) {
   const cwd = project();
   let hub = null;
   if (shop) {
@@ -40,7 +40,7 @@ async function run(replies, { setting = 'auto', kind = 'openai', requests = ['do
   }
   const fake = await startFakeServer(replies);
   setEndpoint(fake.url, { remote: true, kind, model: 'some-model', label: 'svc' });
-  const agent = new Agent({ url: fake.url, model, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, flows: false, verify: false, confirmPlan: false, way: 'model', web: { search: 'off', fetch: true }, mcp: hub, ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, flows: false, verify: false, confirmPlan: false, way: 'model', web: { search: 'off', fetch: true }, mcp: hub, ask: async () => ({ choice: 'yes' }), ...(ctx ? { ctx } : {}) });
   agent.toolsOnDemand = setting;
   const tools = [];
   agent.on('tool', (e) => tools.push(e));
@@ -117,11 +117,36 @@ test('an MCP server is a group: left out at first, there once the request points
   expect(asked.agent.toolsJoined).toEqual([]);
 });
 
-test('off ("off", or no setting as in a test or a practice run): every tool as before and no MoreTools', async () => {
-  for (const opts of [{ setting: 'off' }, { setting: null }]) {
+test('off ("off", or no setting as in a test or a practice run): every tool as before and no MoreTools, but in a context under 64k', async () => {
+  for (const opts of [{ setting: 'off' }, { setting: null, ctx: 65536 }]) {
     const { sent } = await run([{ text: 'Hello.' }], opts);
     expect(names(sent[0])).toContain('WebFetch');
     expect(names(sent[0])).toContain('Map');
+    expect(names(sent[0])).toContain('GitStatus');
+    expect(names(sent[0])).toContain('Remote');
     expect(names(sent[0])).not.toContain('MoreTools');
   }
+  // The owner's pick of 19 Dec 2026, "On demand under 64k": with no setting, a 32k context keeps the app's other groups
+  // (WebFetch, Map) as before, and only the tools added that day wait behind MoreTools.
+  const { sent } = await run([{ text: 'Hello.' }], { setting: null, ctx: 32768 });
+  expect(names(sent[0])).toContain('WebFetch');
+  expect(names(sent[0])).toContain('Map');
+  for (const held of ['CopyFile', 'GitStatus', 'ShellSession', 'Debugger', 'WaitFor', 'Monitor', 'Remote']) expect(names(sent[0])).not.toContain(held);
+  const more = sent[0].tools.find((t) => t.function.name === 'MoreTools').function;
+  expect(more.parameters.properties.group.enum).toEqual(['files', 'git', 'terminal', 'debug', 'watch', 'machines']);
+});
+
+test('a context under 64k: MoreTools adds a group of the tools added on 19 Dec 2026, and one of them called by name runs and brings its group', async () => {
+  const { sent, tools } = await run([
+    { tool: { name: 'MoreTools', args: { group: 'git' } } },
+    { tool: { name: 'Which', args: { name: 'git' } } },
+    { text: 'Done.' },
+  ], { setting: null, ctx: 32768 });
+  expect(names(sent[0])).not.toContain('GitStatus');
+  expect(names(sent[1])).toContain('GitStatus'); // added with MoreTools
+  expect(names(sent[1])).not.toContain('Which');
+  expect(tools.find((t) => t.name === 'Which' && !t.error)).toBeTruthy(); // it ran, though not offered yet
+  expect(names(sent[2])).toContain('Which'); // and the terminal group joined with it
+  expect(names(sent[2]).indexOf('GitStatus')).toBeLessThan(names(sent[2]).indexOf('Which')); // each group at the end, in the order it joined
+  expect(names(sent[2]).at(-1)).not.toBe('MoreTools');
 });

@@ -20,6 +20,8 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { HOME, lanAddresses, readKey, saveKey, removeKey } from '../../../models/index.mjs';
 import { F, PROTO, BG_DIR, DETACH_LABEL, HELLO_MAX, frame, frameReader, json, listBackground, readRecord, startHost, selfCommand, validName, describe, viewSession, sessionsOn, canHost, OLD_BUN } from './sessions.mjs';
+import { runTask } from './door-task.mjs';
+import { lendTask } from '../shared/doors.mjs';
 import { recentFolders, saveSettings, loadSettings } from './store.mjs';
 import { convsHere, takeHere, keepHere } from './conv-move.mjs';
 import { SYNC_MS, BATCH, throwaway, ownIndex, openHere, sessionsFor, wanted, keepCopy, noteTheirOpen, noteStatus, markLetGo, letGoFile } from './conv-sync.mjs';
@@ -146,7 +148,7 @@ export function appVersion(file = join(homedir(), '.agentic-coder', 'app', 'agen
 // Connections that have not given the key yet, at once: past this, a new one is let go at once (18 Nov 2026: each
 // could hold 8 MB for 10 s, and there was no limit to how many).
 const UNKNOWN_MAX = 16;
-export function openDoor({ host, port = DOOR_PORT, key = null, startEnv = process.env, log = () => {}, mac = '', peerName = tailscalePeer, show = showHere, start = startHost, folders = doorFolders, staleMs = 35_000, foldersMs = 4000, version = appVersion, unknownMax = UNKNOWN_MAX, share: shareOpt = {} }) {
+export function openDoor({ host, port = DOOR_PORT, key = null, startEnv = process.env, log = () => {}, mac = '', peerName = tailscalePeer, show = showHere, start = startHost, folders = doorFolders, staleMs = 35_000, foldersMs = 4000, version = appVersion, unknownMax = UNKNOWN_MAX, share: shareOpt = {}, taskWaitMs = 10_000 }) {
   // Sharing (conv-sync.mjs): whose home is read, which folders are left out, what a poke starts.
   const share = { home: home(), skip: throwaway, onPoke: () => {}, ...shareOpt };
   const recentHere = () => limited(Promise.resolve().then(() => folders()), foldersMs, []);
@@ -169,7 +171,10 @@ export function openDoor({ host, port = DOOR_PORT, key = null, startEnv = proces
     // A window that says nothing within 10 s is let go.
     const quiet = setTimeout(() => sock.destroy(), 10_000);
     const say = (text, more = {}) => { sock.end(frame(F.NOTE, { text, ...more })); };
+    // A task's own frames (its prompt, after the hello: runTask below).
+    let onTaskFrame = null;
     const read = frameReader((kind, body) => {
+      if (state === 'task') { onTaskFrame?.(kind, body); return; }
       // The check-in is answered here, so it works on a session whose host is from before it.
       if (kind === F.PING && (state === 'piped' || state === 'busy')) { sock.write(frame(F.PONG)); return; }
       if (state === 'piped') { piped.write(frame(kind, body)); return; }
@@ -239,6 +244,22 @@ export function openDoor({ host, port = DOOR_PORT, key = null, startEnv = proces
         });
         return;
       }
+      // A task handed over from another Mac (the Remote tool's task, tools/remote.mjs, 19 Dec 2026): Agentic Coder runs it
+      // here as `coding -p --events` in the folder named, in the mode named, and its events go back as they come, then
+      // how it ended. The prompt comes in a frame of its own after the hello (a hello is 4 KB at most). The Mac that asked
+      // closing the connection (its job stopped, it quit) stops the run here.
+      if (h.op === 'task') {
+        state = 'task';
+        onTaskFrame = (k, b) => {
+          if (k !== F.PASTE || onTaskFrame === null) return;
+          onTaskFrame = () => {};
+          clearTimeout(noPrompt);
+          Promise.resolve(peerName(from)).catch(() => from).then((who) => runTask({ h, prompt: String(json(b).prompt ?? ''), sock, who, mac, startEnv, log, there, untilde, tilde }));
+        };
+        const noPrompt = setTimeout(() => say('the task came with no prompt'), taskWaitMs);
+        sock.on('close', () => clearTimeout(noPrompt));
+        return;
+      }
       // A window that checks in (PROTO 2) and then says nothing for staleMs has lost its link (its
       // Mac sleeps, the network dropped): it is let go, so the session is no longer drawn at its
       // size or counted as open there. It opens the session again by itself when it is back.
@@ -305,6 +326,49 @@ export function openDoor({ host, port = DOOR_PORT, key = null, startEnv = proces
     server.listen(port, host, () => res(server));
   });
 }
+
+// ── Tasks (the Remote tool's task, tools/remote.mjs, 19 Dec 2026): the run here is door-task.mjs's runTask ──────────
+// A task handed to another Mac's Agentic Coder: it runs there in folder, in mode, and onEvent(ev) hears each of its events
+// as they come (taskEvent's shape). → { code, err } once it ended there. Throws an Error with words for you; .older: its door
+// does not know tasks yet (an Agentic Coder from before 19 Dec 2026); .nokey: no key for its door is kept here. signal: the
+// connection closes, and the run there stops with it.
+export async function taskOnMac(host, { folder, prompt, mode = 'auto' }, { signal = null, onEvent = () => {}, port = DOOR_PORT, startMs = 15_000 } = {}) {
+  const key = readKey(keyIdFor(host));
+  if (!key) throw Object.assign(new Error(`no key for ${host}'s door is kept here (coding sessions ${host} asks for it once)`), { nokey: true });
+  let at;
+  try { at = await doorAddress(host); } catch (e) { throw new Error(reachProblem(e, host)); }
+  return new Promise((resolve, reject) => {
+    const sock = net.connect({ host: at, port: portOf(host, port) });
+    let done = false;
+    let started = false;
+    const finish = (fn, v) => { if (done) return; done = true; clearTimeout(t); signal?.removeEventListener('abort', stop); sock.destroy(); fn(v); };
+    const t = setTimeout(() => finish(reject, new Error(started ? SILENT(host) : `${host}'s door did not start the task within ${Math.round(startMs / 1000)} s`)), startMs);
+    const stop = () => finish(reject, Object.assign(new Error('stopped'), { stopped: true }));
+    if (signal?.aborted) { stop(); return; }
+    signal?.addEventListener('abort', stop, { once: true });
+    try { sock.setNoDelay(true); sock.setKeepAlive(true, 15_000); } catch {}
+    sock.on('connect', () => {
+      sock.write(frame(F.HELLO, { key, op: 'task', v: PROTO, folder, mode }));
+      sock.write(frame(F.PASTE, { prompt }));
+    });
+    const read = frameReader((kind, body) => {
+      const b = json(body);
+      if (kind === F.NAMED && b.task) { started = true; clearTimeout(t); return; }
+      if (kind === F.OUTPUT) { try { onEvent(b); } catch {} return; }
+      if (kind === F.ENDED) { finish(resolve, { code: Number.isInteger(b.code) ? b.code : 1, err: String(b.err ?? '') }); return; }
+      if (kind === F.NOTE) {
+        const text = String(b.text ?? '');
+        finish(reject, Object.assign(new Error(text === 'wrong key' ? `${host}'s door did not take the key kept here (coding sessions ${host} asks again)` : text === 'the door does not know that' ? `${host} runs an older Agentic Coder, whose door cannot take a task yet (it updates at its next start)` : text), { older: text === 'the door does not know that' }));
+      }
+    });
+    sock.on('data', (c) => { try { read(c); } catch (e) { finish(reject, e); } });
+    sock.on('error', (e) => finish(reject, new Error(reachProblem(e, host))));
+    sock.on('close', () => finish(reject, new Error(started ? `${host}'s door closed the connection before the task ended` : reachProblem(new Error('closed'), host))));
+  });
+}
+
+// The Remote tool's task finds it through shared/doors.mjs: the tools do not import the screen.
+lendTask(taskOnMac);
 
 // The door process: started from Terminal by `coding door on` (or `coding door start`), never by
 // launchd itself. macOS lets a program reach your Desktop, Documents and Downloads only as the app
@@ -605,7 +669,7 @@ export async function pullFrom(host, { port = DOOR_PORT, home: h = home(), timeo
     return { host, copied, both };
   } catch (e) { const why = e.said ? e.message : reachProblem(e, host); noteStatus(host, { ok: false, why }, { home: h }); return { host, why }; }
 }
-export const pullAll = async ({ macs = savedMacs(), ...o } = {}) => { const out = []; for (const host of macs) out.push(await pullFrom(host, o)); return out; };
+const pullAll = async ({ macs = savedMacs(), ...o } = {}) => { const out = []; for (const host of macs) out.push(await pullFrom(host, o)); return out; };
 
 // The door's sharing: every SYNC_MS, and 1.5 s after a poke, each saved Mac's new conversations are kept here. One
 // line in the door's log for what was kept, and one when a Mac's answer changes (not reached, back).

@@ -36,6 +36,7 @@ export const COMMANDS = [
   // The model is off when a window opens (the user's pick, 30 Sep 2026): /start loads it, /stop gives its memory back.
   { name: 'start', desc: "Load the model (ctrl+t too): it takes the Mac's memory until /stop or you quit" },
   { name: 'stop', desc: 'Unload the model and give its memory back to the Mac (ctrl+t too); /start loads it again' },
+  { name: 'browser', desc: 'The Browser connector of this chat, as the + in the window’s chat box: /browser on | off lets the model click, type and read pages in your browser (off again in every new chat); /browser safari | chrome picks the browser', arg: '[on|off|browser]' },
   { name: 'subagents', desc: 'Sub agents on or off: /subagents on | off flips the switch (the pill beside the mode); alone it opens /profiles on its AIs group, the helper models one per job; /subagents <model> runs the helpers the Agent tool starts on that model', arg: '[on|off|model]' },
   { name: 'alone', desc: 'Working alone on hearth in Bypass: the model answers its own questions and goes on (fast, no waiting). Off: every question comes to you, even in Bypass. /alone on | off flips it', arg: '[on|off]', picker: true },
   // On the Claude API only (8 Oct 2026): the month's dollars, today, and the limits each minute (no "left" since 19 Nov 2026).
@@ -69,6 +70,10 @@ export const COMMANDS = [
   // /connections (7 Dec 2026, the owner's pick "B · Like phone widgets"): everything Agentic Coder connects to as one board of
   // cards (panels-connections.mjs). Before /exit (which stays last), and only when there is room, so the rows before it keep their places.
   { name: 'connections', desc: 'Everything Agentic Coder connects to, on one board: each model service and its key, This Mac, your MCP servers, web search and your other Macs; what needs you says why, with its fix' },
+  // /powers (17 Dec 2026): what it can do from this folder, each checked; before /exit, and only when there is room.
+  { name: 'powers', desc: 'What it can do from this folder, each checked: signed commits, the ssh agent and servers, git push, the sign-in, pull requests and Send', arg: '[signing <key> [here]]' },
+  // /machines (19 Dec 2026): your other machines for the Remote tool; after /powers, and only when there is room.
+  { name: 'machines', desc: 'Your other machines for the Remote tool: online or not, ssh, their door and Agentic Coder, nicknames · /machines name m2 server-1', arg: '[name <nickname> [machine]]' },
   { name: 'exit', desc: 'Quit Agentic Coder' },
 ];
 
@@ -115,7 +120,7 @@ const SERVICE_ONLY = new Set([]);
 // /subagents went to /settings (4 Dec 2026): its row there is the sub agents switch; typed alone it still opens /profiles
 // on its AIs group (8 Oct 2026), /subagents on | off flips the switch.
 // /home too (8 Oct 2026): the Menu or the Launcher as the start page.
-export const TYPED_ONLY = new Set(['morning', 'home', 'archive', 'delete', 'archived']);
+export const TYPED_ONLY = new Set(['morning', 'home', 'archive', 'delete', 'archived', 'browser']);
 // On a remote only (8 Oct 2026): profiles are servers and models on /remote, so on this Mac's own model
 // /profiles is not in the menu (typed in full it says so).
 const REMOTE_MENU = new Set(['profiles']);
@@ -142,7 +147,9 @@ const SERVICE_MENU = new Set(['tune', 'bonsai']);
 // /plugins (19 Nov 2026): after /steps, so every row before it keeps its place; /pl finds it in any window.
 // /key (19 Nov 2026): on the Claude API, last, so it is the first to go; /ke finds it in any window there.
 // /context and /connections (7 Dec 2026): after /key, the first of all to go; /cont and /conn find them in any window.
-export const WHEN_ROOM = new Set(['jumptomac', 'tune', 'bonsai', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'key', 'context', 'connections']);
+// /powers (17 Dec 2026): after them, the first to go; /pow finds it in any window.
+// /machines (19 Dec 2026): after /powers, so it goes before it; /ma finds it in any window.
+export const WHEN_ROOM = new Set(['jumptomac', 'tune', 'bonsai', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'key', 'context', 'connections', 'powers', 'machines']);
 const MAC_ONLY = new Set(['start', 'stop']);
 // /btw works only where another model, or a second lane, can take the question while the main one
 // works: on a remote (3 Oct 2026, the owner's pick), or a server given with --url --slots 2. On

@@ -7,7 +7,7 @@
 // Every part, line and message keeps its element: only what changed is written, and what is new slides in.
 // server.mjs puts this file into ui.html; it uses the page's own esc, md, itemHtml, plural, SPIN, STILL, S and render.
 (() => {
-  const FAM = { tools: '#7fb2e5', think: '#8a8a91', write: '#e2c08d', app: '#7d8794', fail: 'var(--bad)' };
+  const FAM = { tools: 'var(--ch-fam-tools)', think: 'var(--ch-fam-think)', write: 'var(--ch-fam-write)', app: 'var(--ch-fam-app)', fail: 'var(--bad)' };
   const fam = (d) => (d.err || d.k === 'error' ? FAM.fail : d.k === 'think' ? FAM.think : d.k === 'said' || d.k === 'writing' || d.k === 'whole' ? FAM.write : d.k === 'note' || d.k === 'machine' ? FAM.app : FAM.tools);
   const TESTY = /\b(test|tests|pytest|vitest|jest|lake build|check)\b/;
   const base = (p) => String(p ?? '').split('/').pop();
@@ -43,6 +43,7 @@
       case 'answer': return ['Asking you', d.question];
       case 'websearch': return ['Web search', d.query ? '“' + d.query + '”' : 'the query was not saved'];
       case 'fetched': return ['Fetched', d.url];
+      case 'computer': return [d.verb || 'Computer', [d.what, d.detail].filter(Boolean).join(' · ')];
       default: return [d.label || d.k, d.arg ?? d.text ?? ''];
     }
   }
@@ -86,8 +87,16 @@
     if (hp) return { key: 'live', k: 'tool', since, verb: [hp.kind, hp.last || 'starting'] };
     // waiting in hearth's line, the service reading what is new (its time known), or only waiting
     if (L.waiting && L.queued) return { key: 'live', k: 'wait', since, verb: ['Waiting in line', L.queued] };
-    if (L.waiting && L.readSecs != null && L.stepStart && now() - L.stepStart < L.readSecs * 1000) return { key: 'live', k: 'read', since, verb: ['Reading what is new', ''] };
-    return { key: 'live', k: 'wait', since, verb: ['Waiting', L.waiting ? 'for the model to read what is new' : ''] };
+    // Reading what is new (16 Dec 2026, the owner: "can we change the ui to include what its actually doing? instead of it
+    // looking like its frozen?"): how much it reads and about how long that takes, the whole time, never a bare "Waiting…".
+    // Past its usual time and 15 s more ("over"), the card says so and offers Esc or another server (readCardHtml).
+    if (L.waiting) {
+      const secs = L.stepStart ? (now() - L.stepStart) / 1000 : 0, est = L.readSecs != null && L.readSecs >= 0 ? L.readSecs : null;
+      const what = L.readTok > 0 ? ktok(L.readTok) + ' tokens' + (L.readAll ? ' of conversation' : ' of new text') : 'what is new';
+      const over = est != null ? secs > est + 15 : secs > 60;
+      return { key: 'live', k: 'read', since, est, saved: Boolean(L.readSaved), over, verb: ['Reading', what + (est != null ? ' · about ' + Math.max(1, Math.round(est)) + ' s' : '')] };
+    }
+    return { key: 'live', k: 'wait', since, verb: ['Waiting', ''] };
   }
 
   // what opens under a step: the change with its line numbers, the command and what it printed (the failing lines red),
@@ -106,6 +115,8 @@
     }
     if (d.k === 'todos') return '<div class="dt">' + (d.items ?? []).map((t) => '<div class="todo' + (t.done ? ' done' : t.now ? ' now' : '') + '">' + (t.done ? '✓' : t.now ? '▸' : '○') + ' ' + esc(t.text) + '</div>').join('') + '</div>';
     if (d.k === 'answer') return '<div class="dt"><div class="prose">' + esc(d.question) + '</div><div class="ans">→ ' + esc(d.answer || '(no answer kept)') + '</div></div>';
+    // a Computer step opens on the picture it came back with (the page's picUrl; a host without it shows the words)
+    if (d.k === 'computer' && d.pic && typeof picUrl === 'function') return '<div class="dt"><img class="cshot" src="' + esc(picUrl(d.pic)) + '" alt="' + esc((d.what || '') + ' after: ' + (d.verb || '')) + '"></div>';
     if (d.content?.length) return '<div class="dt"><div class="out">' + d.content.map((l) => '<div>' + esc(l) + '</div>').join('') + '</div></div>';
     if (d.message) return '<div class="dt"><div class="cmd bad">' + esc(d.message) + '</div></div>';
     return '<div class="dt"><div class="cmd">' + esc(d.arg || d.url || '') + '</div></div>';
@@ -136,6 +147,7 @@
       case 'answer': return asked(d) ? ['Asked', d.question] : [d.label, String(d.question ?? '').replace(d.label, '').trim() || d.arg || ''];
       case 'websearch': return ['Web search', d.query ? '“' + d.query + '”' : ''];
       case 'fetched': return ['Fetched', d.url];
+      case 'computer': return [d.verb || 'Computer', [d.what, d.detail].filter(Boolean).join(' · ')];
       case 'check': return [CHECK_NAME[d.title] ?? d.title, d.page];
       case 'think': return ['Thought', firstSentence(d.text)];
       case 'note': return ['Note', d.text];
@@ -217,7 +229,9 @@
   }
   function cardHtml(ls) {
     const [vb, tg] = ls.verb;
-    const line = '<div class="l7 live" data-tail7="1" style="--c:' + fam(ls) + '"><span class="b7 ac">' + (STILL.matches ? '✻' : GLYPHS[Math.floor(now() / 120) % GLYPHS.length]) + '</span><span class="nm vb">' + esc(vb) + '…</span>' + (tg ? '<span class="ar">' + esc(cut(tg, 160)) + '</span>' : '') + '<span class="mt">' + dur(now() - ls.since) + '</span></div>';
+    // the request is open while nothing has come: a dot that beats beside the time, so a long read is not a frozen screen
+    const beat = ls.k === 'read' || ls.k === 'wait' ? '<span class="hb7' + (ls.over ? ' slow' : '') + '" title="The request is open: the server has it"></span>' : '';
+    const line = '<div class="l7 live" data-tail7="1" style="--c:' + fam(ls) + '"><span class="b7 ac">' + (STILL.matches ? '✻' : GLYPHS[Math.floor(now() / 120) % GLYPHS.length]) + '</span><span class="nm vb">' + esc(vb) + '…</span>' + (tg ? '<span class="ar">' + esc(cut(tg, 160)) + '</span>' : '') + '<span class="mt">' + beat + dur(now() - ls.since) + '</span></div>';
     const body = tailOpen ? bodyHtml(ls) : '';
     return '<div class="cd7">' + line + (body ? '<div class="bd7">' + body + '</div>' : '') + '</div>';
   }
@@ -253,8 +267,25 @@
       return (ls.text ? tailHtml(ls) : '') + '<div class="est7">hearth sends a call <b>whole</b> once it is written: ' + esc(said) + '</div>';
     }
     if (ls.k === 'writing') return wordsHtml(ls.words);
+    if (ls.k === 'read' || (ls.k === 'wait' && ls.verb[0] === 'Waiting in line')) return readBodyHtml(ls);
     if (ls.k === 'tool' && ls.cmd) return '<div class="code7"><div class="cmd7">' + esc(ls.cmd) + '</div></div>';
     return '';
+  }
+  // Under "Reading" and "Waiting in line": the steps to its first word (In line › Reading › Writing), why it reads more
+  // than the step's new lines, where the time comes from, and past its usual time what you can do: Esc stops it, and on
+  // hearth or a profile with a backup, "try another server" (bridge.mjs 'elsewhere', agent-model.mjs sendElsewhere).
+  let liveL = null;
+  function readBodyHtml(ls) {
+    const L = liveL ?? {}, inLine = ls.k === 'wait';
+    const stages = [(inLine || L.wasQueued) ? ['In line', inLine ? 'now' : 'done'] : null, ['Reading', inLine ? '' : 'now'], ['Writing', '']].filter(Boolean);
+    const strip = '<div class="stg7">' + stages.map(([n, c]) => '<span class="' + c + '">' + (c === 'done' ? '✓ ' : '') + n + '</span>').join('<span class="sep">›</span>') + '</div>';
+    const why = L.readWhy ? 'It reads more than the new lines: ' + L.readWhy + '.' : !inLine && L.readAll && L.readTok > 8000 ? 'The whole conversation: the first step on this server since it opened.' : '';
+    const from = !inLine && ls.est != null && ls.saved ? 'Time from this server’s reading speed last session.' : !inLine && ls.est == null ? 'No reading speed known for this server yet: it shows after this reply.' : '';
+    const lines = [why, from].filter(Boolean).map((t) => '<div class="est7">' + esc(t) + '</div>').join('');
+    const usual = ls.est != null ? ', usually about ' + Math.max(1, Math.round(ls.est)) + ' s' : '';
+    const warn = ls.over ? '<div class="warn7">⚠ Taking longer than usual: ' + esc(dur(now() - ls.since)) + esc(usual) + ' <span class="sep">·</span> <kbd>Esc</kbd> stops it'
+      + (L.elsewhere ? ' <span class="sep">·</span> <button class="else7" data-else7="1">' + (L.elsewhere === 'backup' ? 'Send to the backup server' : 'Try another server') + '</button>' : '') + '</div>' : '';
+    return strip + lines + warn;
   }
   window.tlLive = (L) => liveStepOf(L);
   window.tlEst = estOf;
@@ -388,6 +419,36 @@
   }
   // a part folded: by a press, else the reply's parts before its last three are, until opened
   const closedOf = (key, older) => shut.has(key) || (older && !unshut.has(key));
+  // A finished part rolls up by itself 10 s after the window first drew it finished (16 Dec 2026, the owner: "after each
+  // row is built and written, close it after 10 seconds automatically, so it doesnt say open", then their pick "1 · Roll
+  // up" in ~/Desktop/Fixes/agentic-coder step parts close after 10s/). Not one opened or folded by hand, nor one with a
+  // step opened by hand; one under the pointer waits until the pointer leaves it. The part under way stays open.
+  const PART_MS = 10000;
+  const doneSeen = new Map();
+  let partTimer = null, partAt = Infinity, hoverPart = null, heldByHover = null;
+  function wakeIn(ms) {
+    const at = now() + ms;
+    if (partTimer && partAt <= at) return;
+    clearTimeout(partTimer);
+    partAt = at;
+    partTimer = setTimeout(() => { partTimer = null; partAt = Infinity; render(); }, ms + 20);
+  }
+  const keptByHand = (p) => unshut.has(p.key) || byHand.has(p.key) || p.keys.some((k) => opened.has(k) || [...byHand].some((h) => h === k || h.startsWith(k + '#')));
+  function dueOf(p) {
+    if (keptByHand(p)) return false;
+    if (!doneSeen.has(p.key)) doneSeen.set(p.key, now());
+    const left = PART_MS - (now() - doneSeen.get(p.key));
+    if (left > 0) { wakeIn(left); return false; }
+    if (hoverPart === p.key) { heldByHover = p.key; return false; }
+    return true;
+  }
+  document.addEventListener('pointerover', (e) => {
+    const k = e.target.closest?.('#items > .ch7')?.dataset.k ?? null;
+    if (k === hoverPart) return;
+    hoverPart = k;
+    if (heldByHover && heldByHover !== k) { heldByHover = null; render(); }
+  });
+  document.documentElement.addEventListener('pointerleave', () => { hoverPart = null; if (heldByHover) { heldByHover = null; render(); } });
   const footSecs = (s) => (typeof fmtSecs === 'function' ? fmtSecs(s) : dur(s * 1000));
   function footHtml(t) {
     const d = t.done, bits = [];
@@ -421,6 +482,7 @@
     let ls = null, hp = null;
     if (working) {
       ls = liveStepOf(st.live);
+      liveL = st.live;
       hp = helpersOf(st.live);
       if (held?.t === 'live' && held.parts) { let live = false; for (const p of held.parts) { blocks.push({ part: p, live: Boolean(p.now) }); live ||= Boolean(p.now); } if (!live) blocks.push({ part: { key: 'p:live', title: held.line ?? '', said: Boolean(held.line), keys: [] }, live: true }); }
       else if (held) blocks.push({ old: true });
@@ -457,6 +519,8 @@
         const v = b.item;
         if (!v) { inBox.push(b); continue; }
         if (v.t === 'user') { ordered.push(b); continue; }
+        // a page's own card (host.js: hearth's Changes, Retry, an OK to give…) goes after the answer, never in the box
+        if (v.t === 'slot') { after.push(b); continue; }
         if (!t.boxed) { after.push(b); continue; }
         if (v.t === 'done') { t.done = v; t.calls = v.calls; continue; }
         if (v.t === 'made') { t.made = v; continue; }
@@ -487,7 +551,7 @@
         el ??= made('', key, fresh);
         have.delete(el.dataset.k);
         el.dataset.k = key;
-        partInto(el, b.part, b.n, b.turn.start, b.live ? ls : null, b.turn, fresh, !b.live && closedOf(key, b.older));
+        partInto(el, b.part, b.n, b.turn.start, b.live ? ls : null, b.turn, fresh, !b.live && (closedOf(key, b.older) || dueOf(b.part)));
       } else if (b.bar) {
         const key = 'th:' + b.bar.i, t = b.bar, calls = t.calls ?? t.steps.filter(isCall).length;
         const secs = t.secs != null ? t.secs : t.start ? (now() - t.start) / 1000 : null;
@@ -524,15 +588,20 @@
   // While it works the times move: the conversation is drawn again five times a second (only what changed is written).
   setInterval(() => {
     if (S.last?.live?.phase !== 'working' || typeof frame === 'undefined' || frame !== 'main') return;
-    const c = document.getElementById('convo'), follow = atEnd(c);
+    const c = document.getElementById('convo');
+    // the same anchoring as render (ui.html): a part rolling up here must not move what the reader is looking at
+    const follow = atEnd(c);
+    const anch = follow || S.jumpNext ? null : anchorOf(c);
     draw(S.order.map((k) => S.items[k]).filter(Boolean), S.last, document.getElementById('items'));
-    if (follow) c.scrollTop = c.scrollHeight;
+    if (S.jumpNext || follow) { S.jumpNext = false; c.scrollTop = c.scrollHeight; }
+    else if (anch) restoreAnchor(c, anch);
   }, 200);
 
   // A press opens a step, folds a part, opens a long answer, shows or hides what streams (on the press: the part under
   // way is drawn again five times a second); a click copies.
   document.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
+    if (e.target.closest('[data-else7]')) { e.preventDefault(); if (typeof send === 'function') send({ t: 'act', do: 'elsewhere' }); return; }
     const el = e.target.closest('[data-r7],[data-o7],[data-fold7],[data-tail7],[data-apps7],[data-all7]');
     if (!el) return;
     if (el.dataset.all7) {

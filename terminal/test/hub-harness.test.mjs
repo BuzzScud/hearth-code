@@ -9,6 +9,10 @@ import { startWeightsServer } from '../src/app/weights.mjs';
 import { harnessData, harnessPage } from '../src/app/harness-hub.mjs';
 import { sortLine } from '../src/flows/words.mjs';
 import { toolDefs } from '../src/agent/tools.mjs';
+// The tools added 19 Dec 2026 (file ops, git, terminal, debugging; then waiting and watching, and your other machines),
+// after Jobs: the tab lists every tool the app offers.
+import { FILE_TOOL_DEFS, GIT_TOOL_DEFS, SHELL_TOOL_DEFS, DEBUG_TOOL_DEFS, WATCH_TOOL_DEFS, REMOTE_TOOL_DEF } from '../src/agent/tools-defs.mjs';
+const EXTRA_TOOL_NAMES = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF].map((d) => d.name);
 
 // Two made-up settings cards and a run they share: nothing here depends on the models on this Mac.
 const card = (id, name, more = {}) => ({ folder: id, id, name, file: `${id}.gguf`, bytes: 6.7e9, attnLayers: 8, kvHeads: 1, headDim: 512, maxCtx: 262144, slots: 2, thinkingLevels: [{ id: 'low', label: 'Low', effort: null }, { id: 'high', label: 'High', effort: 'high' }], thinkingBudget: 4096,
@@ -45,7 +49,7 @@ test('the hub has a built-in Harness tab: the page is served with its five tabs,
     expect(data.models.length).toBeGreaterThan(1);
     for (const m of data.models) { expect(page).toContain(`data-model="${m.id}"`); expect(m).toMatchObject({ by: expect.any(String), read: expect.any(Number), kbPerToken: expect.any(Number), needGB: expect.any(Number) }); }
     expect(data.models.filter((m) => m.tags.includes('default'))).toHaveLength(1);
-    expect(data.tools).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs']);
+    expect(data.tools).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', ...EXTRA_TOOL_NAMES]);
     const help = await (await fetch(base + '/help')).text();
     expect(help).toContain("['Harness', 'how a request travels through Agentic Coder, and every model in /model");
   } finally { s.stop(); }

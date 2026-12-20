@@ -1,4 +1,10 @@
 import { abilitiesOf } from './abilities.mjs';
+import { FILEOPS } from '../tools/fileops.mjs';
+import { GIT } from '../tools/git.mjs';
+import { SHELL } from '../tools/shell.mjs';
+import { DEBUG } from '../tools/debug.mjs';
+import { WATCH } from '../tools/watch.mjs';
+import { REMOTE } from '../tools/remote.mjs';
 // Tools on demand (the owner's pick, 19 Nov 2026: "Tools on demand, like hearth"): a model on another
 // machine starts with a small set of tools, and a group of the others joins the conversation when it
 // asks with MoreTools, as hearth's more_tools does (hearth docs/agent-loop.md, "hearth starts smaller").
@@ -18,12 +24,25 @@ export const MORE_TOOLS = 'MoreTools';
 const TOOL_GROUPS = [
   { id: 'code', about: 'a map of the project, the code search by meaning, the language server (definitions, uses, type errors), renaming a name everywhere, and the test-first worker', tools: ['Map', 'CodeSearch', 'LSP', 'Rename', 'TestFirst'] },
   { id: 'web', about: 'searching the web and reading a web page', tools: ['WebSearch', 'WebFetch'] },
-  { id: 'screen', about: "a picture of the user's screen or of one app's window", tools: ['Screen'] },
+  { id: 'screen', about: "a picture of the user's screen or of one app's window, and working in an app: click, type, keys", tools: ['Screen', 'Computer'] },
   { id: 'browser', about: 'a real browser: open a page, click, type, take a picture, read its console', tools: ['Browser'] },
   { id: 'data', about: 'looking into a database, read only (SQLite, PostgreSQL)', tools: ['Database'] },
   { id: 'app', about: 'driving Agentic Coder itself: its slash commands, its settings, a restart', tools: ['App'] },
 ];
-const GROUP_OF = new Map(TOOL_GROUPS.flatMap((g) => g.tools.map((t) => [t, g.id])));
+// While the context is small (the owner's pick of 19 Dec 2026, "On demand under 64k"): the tools added that day wait in
+// these groups, in every way of running but hearth and the Claude API, and join with MoreTools as the groups above do. All
+// 56 of the app's tools as one list cost about 9.9k tokens, over the fifth of a 32k context the app's own tools may take
+// (mcp-agent.test.mjs); the nine it starts with cost 2.2k. From 64k up every one is offered from the first step.
+const SMALL_CTX = 65536;
+const SMALL_GROUPS = [
+  { id: 'files', about: 'copying, moving, deleting and making files and folders, a file\'s details, finding, comparing, a patch, a file\'s last lines, a tree', tools: [...FILEOPS] },
+  { id: 'git', about: 'git status, diff, log, blame, commit, branches, stash, revert, worktrees', tools: [...GIT] },
+  { id: 'terminal', about: 'a shell that keeps its place, scripts, processes, ports, the environment, where a command is, a command watched or retried, the shell history', tools: [...SHELL] },
+  { id: 'debug', about: 'logs, tracing, a REPL, network, coverage, profiling, stack traces, crash reports, a saved failing case, bisect, a real debugger with breakpoints', tools: [...DEBUG] },
+  { id: 'watch', about: 'waiting until a job prints a line or ends, a port opens, an address or a WebSocket answers, a file changes; and watching one in the background', tools: [...WATCH] },
+  { id: 'machines', about: "the user's other machines over Tailscale and ssh: a command, a file read, written or copied, a job there, or a task handed to that Mac's Agentic Coder", tools: [...REMOTE] },
+];
+const GROUP_OF = new Map([...TOOL_GROUPS, ...SMALL_GROUPS].flatMap((g) => g.tools.map((t) => [t, g.id])));
 export const MCP_GROUP = 'mcp:';
 
 // Whether tools come on demand: setting "auto" | "on" | "off" (anything else: off, as a test or a
@@ -42,6 +61,16 @@ export function onDemandOf(setting, ep, env = process.env) {
   return Boolean(ep?.remote) && ep.kind !== 'claude' && !abilitiesOf(ep).holdsTop;
 }
 
+// Whether the tools added on 19 Dec 2026 wait in their groups (SMALL_GROUPS): a context under 64k, not on hearth (its
+// models write the tools at the top of the prompt, so a group joining reads the whole conversation again: onDemandOf) and
+// not on the Claude API (Anthropic's tool search holds a big list back). "toolsOnDemand": "off" (or AGENTIC_TOOLS_ON_DEMAND=off)
+// offers them all anyway. ctx: the context the agent works in.
+export function smallToolsOf(setting, ep, ctx, env = process.env) {
+  if (String(env.AGENTIC_TOOLS_ON_DEMAND ?? setting ?? 'auto').toLowerCase() === 'off') return false;
+  if (ep?.kind === 'claude' || abilitiesOf(ep).holdsTop) return false;
+  return Number(ctx) > 0 && Number(ctx) < SMALL_CTX;
+}
+
 // The group a tool is in: one of the app's, mcp:<server> for an MCP tool, or null (always offered).
 export const groupOfTool = (name, entries = []) => {
   if (GROUP_OF.has(name)) return GROUP_OF.get(name);
@@ -50,10 +79,12 @@ export const groupOfTool = (name, entries = []) => {
 };
 
 // The groups there are to add: the app's that hold a tool on offer (names: every tool it would
-// offer), then each MCP server. → [{ id, about, tools: [names] }]
-export function groupsOffered(names, entries = []) {
+// offer), then each MCP server. → [{ id, about, tools: [names] }]. full: tools on demand (the app's groups and each MCP
+// server); small: a small context (the groups of the tools added on 19 Dec 2026, smallToolsOf). Only small: MCP is as always.
+export function groupsOffered(names, entries = [], { full = true, small = false } = {}) {
   const have = new Set(names);
-  const own = TOOL_GROUPS.map((g) => ({ ...g, tools: g.tools.filter((t) => have.has(t)) })).filter((g) => g.tools.length);
+  const own = [...(full ? TOOL_GROUPS : []), ...(small ? SMALL_GROUPS : [])].map((g) => ({ ...g, tools: g.tools.filter((t) => have.has(t)) })).filter((g) => g.tools.length);
+  if (!full) return own;
   const servers = [...new Set(entries.map((e) => e.server))];
   return [...own, ...servers.map((s) => {
     const tools = entries.filter((e) => e.server === s).map((e) => e.name);
@@ -68,7 +99,7 @@ export function moreToolsDef(groups) {
   const lines = groups.map((g) => `- ${g.id}: ${g.about}${g.id.startsWith(MCP_GROUP) ? '' : ` (${g.tools.join(', ')})`}`);
   return { type: 'function', function: {
     name: MORE_TOOLS,
-    description: `Add a group of tools to this conversation; they stay for the rest of it. You start with the tools for files, commands, plans and questions; call this when the task needs one of these:\n${lines.join('\n')}\nThe tools are yours from your next step.`,
+    description: `Add a group of tools to this conversation; they stay for the rest of it. You start with the tools to read, search and edit files, run commands, plan and ask; call this when the task needs one of these:\n${lines.join('\n')}\nThe tools are yours from your next step.`,
     parameters: { type: 'object', properties: { group: { type: 'string', enum: groups.map((g) => g.id), description: 'The group to add, by its name in the list' } }, required: ['group'] },
   } };
 }
@@ -77,10 +108,12 @@ export function moreToolsDef(groups) {
 // tools of the joined servers, already worked out), joined (group ids, in the order they joined).
 // → the start set, MoreTools, then each joined group's tools in join order; MCP tools last.
 export function onDemandTools(own, mcp, joined, groups) {
+  // The app's tools that wait: those of the groups offered (the MCP servers' are in mcp already).
+  const held = new Map(groups.filter((g) => !g.id.startsWith(MCP_GROUP)).flatMap((g) => g.tools.map((t) => [t, g.id])));
   const order = new Map(joined.map((id, i) => [id, i]));
-  const start = own.filter((t) => !GROUP_OF.has(t.function.name));
-  const added = own.filter((t) => order.has(GROUP_OF.get(t.function.name)))
-    .sort((a, b) => order.get(GROUP_OF.get(a.function.name)) - order.get(GROUP_OF.get(b.function.name)));
+  const start = own.filter((t) => !held.has(t.function.name));
+  const added = own.filter((t) => order.has(held.get(t.function.name)))
+    .sort((a, b) => order.get(held.get(a.function.name)) - order.get(held.get(b.function.name)));
   return [...start, ...(groups.length ? [moreToolsDef(groups)] : []), ...added, ...mcp];
 }
 

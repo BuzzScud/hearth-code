@@ -93,6 +93,8 @@ export function stepView(x) {
   // a step on the to-do list: the app says "done", the model may say "completed"
   if (v.kind === 'todos') return { ...d, items: (v.items ?? []).map((t) => ({ text: short(t.text ?? t.content, 200), done: t.status === 'done' || t.status === 'completed', now: t.status === 'in_progress' })) };
   if (v.kind === 'answer') return { ...d, question: short(v.question ?? x.arg, 400), answer: short(v.text, 200) };
+  // the Computer tool: what it did, in which app, and the picture it came back with (server.mjs /pic serves it)
+  if (v.kind === 'computer') return { ...d, verb: short(v.verb, 40), what: short(v.what, 80), detail: short(v.detail, 140), pic: typeof v.pic === 'string' ? v.pic : null };
   if (v.kind === 'error') return { ...d, err: true, message: short(v.message, 400) };
   if (v.kind === 'websearch') return { ...d, query: tilde(v.query ?? (x.arg && x.arg !== '""' ? String(x.arg).replace(/^"|"$/g, '') : '')), count: v.count ?? 0, service: v.service ?? '', sources: (v.sources ?? []).slice(0, 20).map((r) => ({ title: short(r.title, 160), url: String(r.url ?? ''), age: r.age ?? null })) };
   if (v.kind === 'fetched') return { ...d, url: v.url ?? x.arg ?? '', status: v.status ?? null };

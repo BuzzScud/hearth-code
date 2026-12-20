@@ -4,8 +4,15 @@ import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { isLocalAddress } from '../flows/layoutcheck.mjs';
 import { bareSite } from '../tools/browser.mjs';
+import { browserOf, isLook } from '../tools/computer.mjs';
 import { pushDir, pushGate } from '../tools/outside.mjs';
 import { isMcpCall, mcpRule, parseMcpRule } from './mcp.mjs';
+import { FILEOPS, FILEOPS_CHANGERS } from '../tools/fileops.mjs';
+import { GIT, GIT_READS } from '../tools/git.mjs';
+import { SHELL, SHELL_READS, SHELL_RUNS } from '../tools/shell.mjs';
+import { DEBUG, DEBUG_LOOKS, DEBUG_RUNS, DEBUG_SESSION } from '../tools/debug.mjs';
+import { WATCH, watchNeeds } from '../tools/watch.mjs';
+import { REMOTE, remoteNeeds } from '../tools/remote.mjs';
 import { BLOCKED, CMD, at, blockedReason, isReadOnly, outsidePaths, readerPart, shellText, shellWords, splitCommand } from './command-words.mjs';
 import { abilitiesOf } from './abilities.mjs';
 export { BLOCKED, blockedReason, isReadOnly, outsidePath, runsTests, splitCommand, testRunOf } from './command-words.mjs';
@@ -264,6 +271,9 @@ export function checkRule(kind, text, { protect = [] } = {}) {
   // A screen rule: Screen(TextEdit), or Screen(whole screen).
   const scr = SCREEN_RULE.exec(t);
   if (scr) return { rule: `Screen(${scr[1].trim()})` };
+  // An app the Computer tool may work in: Computer(Safari).
+  const cmp = COMPUTER_RULE.exec(t);
+  if (cmp) return { rule: `Computer(${cmp[1].trim()})` };
   // A browser rule, Browser(site), and a database rule, Database(host/name).
   const br = BROWSER_RULE.exec(t);
   if (br) return { rule: `Browser(${br[1].toLowerCase().replace(/^www\./, '')})` };
@@ -315,6 +325,26 @@ const WEB_RULE = /^(WebSearch|WebFetch\((?:www\.)?([a-z0-9.-]+\.[a-z0-9-]+)\))$/
 const screenTarget = (args) => String(args?.app ?? '').trim().replace(/\s+/g, ' ').slice(0, 60) || 'whole screen';
 const screenRule = (args) => `Screen(${screenTarget(args)})`;
 const SCREEN_RULE = /^Screen\(([^()]{1,60})\)$/i;
+// The Computer tool (tools/computer.mjs): the app it may work in, "Computer(Safari)". A click or a key can do
+// anything that app does, so each app asks once in every mode but Bypass, and plan mode may only look.
+const computerRule = (args) => `Computer(${String(args?.app ?? '').trim().replace(/\s+/g, ' ').slice(0, 60)})`;
+const COMPUTER_RULE = /^Computer\(([^()]{1,60})\)$/i;
+// The chat's connectors (agent.mjs connectorsNow: the window's + menu, /browser; the owner's pick "A · Like Claude",
+// 19 Dec 2026), or null where there are none (a helper, a test). Browser on lets the Computer tool work in the chat's
+// own browser without a question; off, browsers are refused. Your screen and Web search off refuse their tools.
+// Your never-list and plan mode still hold.
+function connectorsSay(name, args, c, { mode, rules }) {
+  if (!c) return null;
+  if (name === 'WebSearch' || name === 'WebFetch') return c.web === false ? { decision: 'deny', reason: 'Web search is off in this chat (the + menu in the chat box)' } : null;
+  if (name !== 'Computer' && name !== 'Screen') return null;
+  const browser = name === 'Computer' ? browserOf(args?.app) : null;
+  if (!browser) return c.screen === false ? { decision: 'deny', reason: 'Your screen is off in this chat (the + menu in the chat box)' } : null;
+  if (!c.browser) return { decision: 'deny', reason: 'the Browser connector is off in this chat: the user turns it on with + in the chat box (or /browser on)' };
+  if (browser !== browserOf(c.browserApp)) return { decision: 'deny', reason: `this chat's browser is ${c.browserApp}` };
+  if (hasRule(rules?.never, computerRule(args))) return { decision: 'deny', reason: `blocked by your rule "${computerRule(args)}" (/permissions)` };
+  if (mode === 'plan' && !isLook(args?.action)) return { decision: 'deny', reason: 'plan mode is on: it may look at the browser, not click or type' };
+  return { decision: 'allow', why: `the Browser connector is on in this chat (${c.browserApp})` };
+}
 // The Browser tool (tools/browser.mjs): a page on the internet is asked about by its site, as WebFetch's
 // are, "Browser(site)"; a file in the project and a page on this Mac or your own network never ask. The
 // Database tool (tools/database.mjs): a PostgreSQL database is asked about by host and name,
@@ -365,7 +395,7 @@ const hasRule = (list, rule) => [...(list ?? [])].some((r) => String(r).toLowerC
 //   mcp: for a tool of an MCP server, what the app knows of it: { server, tool, reads, changed }.
 //   self: Bypass with the Claude API (isSelf): the app's own files, git push and its own processes are open.
 //   own: the app's own files and the App tool are open (isOwnOpen: Bypass on hearth); self has it too.
-export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, rules, rel, mcp } = {}) {
+export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, rules, rel, mcp, connectors = null } = {}) {
   // Don't ask: judged as Accept edits, then whatever would ask is refused (dontAsk below).
   if (mode === DONT_ASK) return dontAsk(judge(name, args, { mode: 'edits', allowedPrefixes, inside, cwd, rules, rel, mcp }), name, mcp);
   const bypass = mode === 'bypass';
@@ -393,6 +423,14 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
   if (name === 'TodoWrite' || name === 'Ask') return { decision: 'allow', why: 'it changes nothing' };
   // The app itself (tools.mjs APP_TOOL_DEF): in Bypass (the tool is offered on the Claude API and on hearth).
   if (name === 'App') return bypass ? { decision: 'allow', why: 'Bypass permissions is on: the app may drive itself', self: true } : { decision: 'deny', reason: 'the App tool runs only in Bypass permissions' };
+  // Send (tools/send.mjs, 17 Dec 2026): a push and a pull request, judged as a push is: Bypass runs it, plan refuses
+  // it, every other mode asks each time (no "don't ask again"); it waits for the repo's full check as a push does.
+  if (name === 'Send') {
+    if (mode === 'plan') return { decision: 'deny', reason: 'plan mode is on, so nothing may be sent' };
+    if (cwd) { const held = pushGate(cwd, { bypass }); if (held) return { decision: 'deny', reason: held }; }
+    if (bypass) return { decision: 'allow', why: 'Bypass permissions is on: it pushes and opens the pull request' };
+    return { decision: 'ask', once: true, why: 'it pushes your branch and opens a pull request, so it always asks' };
+  }
   // A background command's output, or a stop of it: the command itself was asked about when it started.
   if (name === 'Jobs') return { decision: 'allow', why: 'it reads or stops a command you already let run' };
   // The model's own tools when it decides (agent/way.mjs): two read, one writes to the memory,
@@ -444,6 +482,8 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
   if (name === 'Agent') return { decision: 'allow', why: args?.kind === 'general' ? 'each change the helper makes asks as your mode says' : 'the helper only reads' };
   if (name === 'Remember') return { decision: 'allow', why: 'it writes to the memory, not to the project' };
   if (name === 'Rename' || name === 'TestFirst') return mode === 'plan' ? { decision: 'deny', reason: 'plan mode is on, so nothing may be changed yet' } : { decision: 'allow', why: 'each change it makes asks as your mode says' };
+  const said = connectorsSay(name, args, connectors, { mode, rules });
+  if (said) return said;
   // The screen: a picture of one app's window, or of all of it. It changes nothing, but it can
   // show anything that is open, so each app asks once (this time, this session, always, no),
   // in every mode but Bypass; your never-list holds even there.
@@ -454,6 +494,16 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     if (saved || hasRule(allowedPrefixes, rule)) return { decision: 'allow', why: `"${rule}" is allowed (${saved ? 'saved' : 'this session'})` };
     if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
     return { decision: 'ask', rule, why: `the model has not been allowed to look at ${screenTarget(args) === 'whole screen' ? 'the whole screen' : screenTarget(args)} yet` };
+  }
+  if (name === 'Computer') {
+    if (!String(args?.app ?? '').trim()) return { decision: 'deny', reason: 'no app was named to work in' };
+    const rule = computerRule(args);
+    if (hasRule(rules?.never, rule)) return { decision: 'deny', reason: `blocked by your rule "${rule}" (/permissions)` };
+    if (mode === 'plan' && !isLook(args?.action)) return { decision: 'deny', reason: 'plan mode is on: it may look at the app, not click or type' };
+    const saved = hasRule(rules?.allow, rule);
+    if (saved || hasRule(allowedPrefixes, rule)) return { decision: 'allow', why: `"${rule}" is allowed (${saved ? 'saved' : 'this session'})` };
+    if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
+    return { decision: 'ask', rule, why: `the model has not been allowed to work in ${String(args.app).trim()} yet` };
   }
   // The web: a search sends its words to the search service, a page is read from a site. Each asks
   // first (it changes nothing here, so plan mode asks too), until a rule allows it: "don't ask
@@ -535,6 +585,75 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     if (mode === 'auto') return { decision: 'check', why: 'Auto: no rule covers it, so the model checks it first' };
     return { decision: 'ask', why: !c.plain ? 'its words cannot be trusted for a rule ($(…), a file written with >, or a job left running), so it asks' : c.parts.length > 1 ? `"${open.part}" is not covered by any rule` : 'it can change things and no rule covers it' };
   }
+  // Waiting and watching (tools/watch.mjs, 19 Dec 2026): they only look and change nothing, so a job, a process, a port
+  // or an address on this Mac, your own network or your machines runs in every mode, plan mode too. A file is judged as
+  // Read is (inside the project; anywhere in Bypass). An address on the internet asks as WebFetch does, by its site.
+  if (WATCH.has(name)) {
+    const need = watchNeeds(name, args);
+    if (need.bad) return { decision: 'deny', reason: 'that is not an address (http(s):// or ws(s)://)' };
+    if (need.local) return { decision: 'allow', why: 'it only looks, at something on this Mac, your own network or your machines' };
+    if (need.file) {
+      if (inside) return { decision: 'allow', why: 'it only reads a file in the project' };
+      if (bypass) return { decision: 'allow', why: 'Bypass permissions is on: any file may be read' };
+      return { decision: 'deny', reason: 'that file is outside the project folder; only files inside it may be watched' };
+    }
+    const rule = need.site.includes('.') ? `WebFetch(${need.site.replace(/^www\./, '')})` : null;
+    if (rule && hasRule(rules?.never, rule)) return { decision: 'deny', reason: `blocked by your rule "${rule}" (/permissions)` };
+    const saved = rule && hasRule(rules?.allow, rule);
+    if (rule && (saved || hasRule(allowedPrefixes, rule))) return { decision: 'allow', why: `"${rule}" is allowed (${saved ? 'saved' : 'this session'})` };
+    if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
+    if (mode === 'auto') return { decision: 'check', ...(rule ? { rule } : {}), why: 'Auto: the model checks that it fits your request' };
+    return { decision: 'ask', ...(rule ? { rule } : {}), why: `it reaches ${need.site} on the internet` };
+  }
+  // Your other machines (tools/remote.mjs, 19 Dec 2026, the owner's pick "Read freely, ask to change"): what only reads
+  // there (the list, a file read, a command that only reads or runs tests, a task in plan mode) runs in every mode; a
+  // change there (a write, a copy, any other command, a task) asks every time, with no "don't ask again", and plan mode
+  // refuses it; anything naming a place secrets live (.ssh, .env, .aws…) always asks. Bypass runs everything.
+  if (REMOTE.has(name)) {
+    const need = remoteNeeds(args);
+    // The hard stops of Bash (rm -rf ~, a pipe into a shell from the internet…) hold there as here, but in Bypass.
+    const hard = /^(run|job)$/i.test(String(args?.action ?? 'run')) && !bypass ? blockedReason(String(args?.command ?? '')) : null;
+    if (hard) return { decision: 'deny', reason: `on another machine too: ${hard}` };
+    if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
+    if (need === 'secret') return { decision: 'ask', once: true, why: 'it names a place secrets live on that machine, so it always asks' };
+    if (need === 'read') return { decision: 'allow', why: 'on the other machine it only reads (or runs tests)' };
+    if (mode === 'plan') return { decision: 'deny', reason: 'plan mode is on: on another machine only what reads may run' };
+    return { decision: 'ask', once: true, why: 'it changes something on another machine, so it asks each time' };
+  }
+  // The 44 added tools (tools/fileops.mjs, git.mjs, shell.mjs, debug.mjs), all on by default:
+  // the ones that only read run as Read runs inside the project; the file and git changes ask as
+  // an Edit does in your mode; a deletion, a commit, a revert, a process kill and the shell
+  // history always ask; the ones that run a command ask as Bash does. Bypass runs them all.
+  if (FILEOPS.has(name) || GIT.has(name) || SHELL.has(name) || DEBUG.has(name)) {
+    const reads = (FILEOPS.has(name) && !FILEOPS_CHANGERS.has(name)) || GIT_READS.has(name) || SHELL_READS.has(name) || DEBUG_LOOKS.has(name) || DEBUG_SESSION.has(name);
+    const runs = SHELL_RUNS.has(name) || DEBUG_RUNS.has(name);
+    if (mode === 'plan') return reads ? { decision: 'allow', why: 'it only reads' } : { decision: 'deny', reason: 'plan mode is on, so nothing may be changed or run yet' };
+    if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
+    // Always ask, every time, in every mode but Bypass, with no "don't ask again": a deletion,
+    // a commit (as git commit does in Bash), a revert (it commits), a stopped process, and the
+    // user's own shell history (privacy, as the screen's is).
+    if (name === 'DeleteFile') return { decision: 'ask', once: true, why: 'a deletion always asks' };
+    if (name === 'GitCommit' || name === 'GitRevert') return { decision: 'ask', once: true, why: 'a commit always asks' };
+    if (name === 'CmdHistory') return { decision: 'ask', once: true, why: 'it reads your shell history, so it always asks' };
+    if (name === 'KillProcess') return { decision: 'ask', once: true, why: 'it stops a process, so it always asks' };
+    if (reads) {
+      if (inside) return { decision: 'allow', why: 'it only reads' };
+      return { decision: 'deny', reason: 'that is outside the project folder; only files inside it may be read' };
+    }
+    if (runs) {
+      // As Bash: Auto has the model check it against your request; every other mode here asks.
+      if (mode === 'auto') return { decision: 'check', why: 'Auto: the model checks that it fits your request' };
+      return { decision: 'ask', why: 'it runs a command' };
+    }
+    // The file and git changes (CopyFile, MoveFile, MakeDir, ApplyPatch, GitBranch, GitStash,
+    // GitWorktree): as an Edit, in your mode. A protected file always asks, whatever the mode.
+    const named = [...(rel ? [].concat(rel) : []), args?.path, args?.from, args?.to].filter((x) => typeof x === 'string' && x.trim());
+    const guard = protectedBy(named, rules?.protect);
+    if (guard) return { decision: 'ask', once: true, protectedBy: guard, why: `it names a protected file (${guard}); protected files always ask` };
+    if (mode === 'edits') return { decision: 'allow', why: 'Accept edits is on' };
+    if (mode === 'auto') return { decision: 'allow', why: 'Auto: edits inside the project go through' };
+    return { decision: 'ask', why: 'Manual is on' };
+  }
   return { decision: 'deny', reason: 'unknown tool' };
 }
 
@@ -593,6 +712,11 @@ export function permissionsTable({ mode = 'ask', rules = null, session = [], sel
     ['Database a SQLite file in the project (when offered)', 'runs (read only)'],
     ['Database a PostgreSQL server (when offered)', `${STEPS.web[m]}${m !== 'bypass' ? ', unless a rule allows the host' : ''}`],
     ['A tool of the user\'s MCP servers (mcp__server__tool, when offered)', `${STEPS.mcp[m]}${ruled ? ', or a rule allows it' : ''}`],
+    ['WaitFor and Monitor on a job, a process, a file in the project, or a port or address on this Mac, your network or your machines', 'runs (they only look)'],
+    ['WaitFor and Monitor on an address on the internet', `${STEPS.web[m]}${m !== 'bypass' ? ', unless a rule allows the site' : ''}`],
+    ['Remote on another machine, what only reads: machines, read, a command that only reads or runs tests, a task in plan mode', 'runs'],
+    ['Remote on another machine, a change: write, copy, any other command, a job of one, a task', m === 'bypass' ? 'runs' : m === 'plan' || m === DONT_ASK ? 'refused' : 'asks first, every time'],
+    ['Remote naming a place secrets live there (.ssh, .env, .aws, shell history…)', m === 'bypass' ? 'runs' : m === DONT_ASK ? 'refused' : 'always asks'],
     ['A new file on the Desktop the user asked for there (Write ~/Desktop/<name>)', STEPS.edit[m]],
     ['Other files or commands outside the project, the internet from a command', m === 'bypass' ? 'runs, as in the user\'s own Terminal: no sandbox, so every file, the system log (log show), apps (open -a, osascript), launchctl and stopping processes; ssh, scp and rsync log in with this Mac\'s saved keys' : 'refused (the sandbox)'],
     ['Agentic Coder\'s own settings and rules (~/.agentic-coder, .agentic/)', m === 'bypass' ? 'runs (a copy of each own file is kept first)' : 'refused'],
