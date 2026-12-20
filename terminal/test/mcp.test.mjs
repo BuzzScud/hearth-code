@@ -579,12 +579,32 @@ test('a server you sign in to: not connected until you do; the browser round tri
   h.configure([s]);
   await h.ready();
   expect(h.status()[0]).toMatchObject({ state: 'signin', error: 'it needs you to sign in: /mcp, then s on it' });
-  // The browser: follows the sign-in page's redirect back to this Mac, as a user saying yes would.
+  // The browser: follows the sign-in page's redirect back to this Mac, as a user saying yes would, and reads the whole tab
+  // it lands on (20 Dec 2026: the tab is held until the sign-in ends, so it never says connected before the tokens are kept).
   const opened = [];
-  const browser = async (url) => { opened.push(url); const r = await fetch(url, { redirect: 'manual' }); await fetch(r.headers.get('location')); };
+  const tabs = [];
+  const browser = (url) => {
+    opened.push(url);
+    tabs.push((async () => {
+      const r = await fetch(url, { redirect: 'manual' });
+      const back = await fetch(r.headers.get('location'));
+      const text = await back.text();
+      return { text, status: back.status, csp: back.headers.get('content-security-policy'), kept: Boolean(readSignin(s).tokens?.access_token) };
+    })());
+  };
   const steps = [];
   const r = await signIn(s, { open: browser, onStep: (t) => steps.push(t) });
   expect(r).toEqual({ ok: true });
+  const tab = await tabs[0];
+  expect(tab.status).toBe(200);
+  expect(tab.kept).toBe(true);
+  expect(tab.text.indexOf('Finishing…')).toBeGreaterThan(0);
+  expect(tab.text.indexOf('Agentic Coder is connected')).toBeGreaterThan(tab.text.indexOf('Finishing…'));
+  expect(tab.text).toContain('#wait{display:none}');
+  expect(tab.text).toContain('It can use tracker now, as you.');
+  expect(tab.text).toMatch(/on this Mac until \d{1,2} [A-Z][a-z]{2,3} \d{4}/);
+  expect(tab.text).not.toContain('<script');
+  expect(tab.csp).toContain("default-src 'none'");
   expect(opened.length).toBe(1);
   expect(new URL(opened[0]).searchParams.get('code_challenge_method')).toBe('S256');
   expect(new URL(opened[0]).searchParams.get('redirect_uri')).toMatch(/^http:\/\/127\.0\.0\.1:1769\d\/callback$/);
@@ -708,15 +728,36 @@ test('a sign-in the service refuses, or one nobody finishes, says why and keeps 
   const deny = await startFakeMcp({ oauth: true, oauthDeny: true });
   fakes.push(deny);
   const s = store.serverOf('nope', { url: deny.url, auth: 'oauth' });
-  const browser = async (url) => { const r = await fetch(url, { redirect: 'manual' }); await fetch(r.headers.get('location')); };
+  const tabs = [];
+  const browser = (url) => { tabs.push((async () => { const r = await fetch(url, { redirect: 'manual' }); const back = await fetch(r.headers.get('location')); return { text: await back.text(), status: back.status }; })()); };
   const r = await signIn(s, { open: browser });
   expect(r.ok).toBe(false);
   expect(r.error).toContain('access_denied');
   expect(readSignin(s).tokens).toBeUndefined();
+  // The tab says so, with the service's own words, and how to try again.
+  const tab = await tabs[0];
+  expect(tab.status).toBe(400);
+  expect(tab.text).toContain('Not connected');
+  expect(tab.text).toContain('access_denied');
+  expect(tab.text).toContain('then <kbd>s</kbd> on nope');
+  expect(tab.text).not.toContain('Agentic Coder is connected');
   const ac = new AbortController();
   const slow = signIn(store.serverOf('slow', { url: deny.url, auth: 'oauth' }), { open: () => { setTimeout(() => ac.abort(), 50); }, signal: ac.signal });
   expect(await slow).toEqual({ ok: false, error: 'stopped' });
 }, 30_000);
+
+test('the sign-in tab escapes every word it is given, and says each state', async () => {
+  const { signinTab } = await import('../src/app/mcp-auth.mjs');
+  const server = { name: 'x<b>y</b>', url: 'https://h.example/mcp' };
+  const bad = signinTab(server, { state: 'bad', reason: 'the service said: <script>alert(1)</script> & "more"' });
+  expect(bad).not.toContain('<script>');
+  expect(bad).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;more&quot;');
+  expect(bad).toContain('x&lt;b&gt;y&lt;/b&gt; · h.example');
+  expect(bad).toContain('The service said:');
+  expect(signinTab(server, { state: 'ok', now: Date.UTC(2026, 11, 20, 12) })).toContain('on this Mac until 19 Jan 2027');
+  expect(signinTab(server, { state: 'still' })).toContain('Still finishing');
+  expect(signinTab(server, { state: 'wait' })).toContain('id="wait"');
+});
 
 // ---- resources and prompts ------------------------------------------------------------------------
 
