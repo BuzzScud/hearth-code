@@ -155,7 +155,7 @@ export class StepPart {
       const came = arrivedNote(call.name, call.args, this.way);
       if (came) parsed = { ...parsed, error: `${parsed.error} ${came.text}`, shown: `${call.name} needs "${parsed.missing}" · ${came.shown}` };
     }
-    if (parsed.error && reread && !reread.call) parsed = { ...parsed, error: `${parsed.error} (Agentic Coder asked for this call once more and read it itself: ${reread.found.length ? `it came with ${reread.found.join(', ')} again` : 'nothing came'}.)` };
+    if (parsed.error && reread && !reread.call) parsed = { ...parsed, error: `${parsed.error} (hearth code asked for this call once more and read it itself: ${reread.found.length ? `it came with ${reread.found.join(', ')} again` : 'nothing came'}.)` };
     const shown = display(call.name, parsed.args ?? {});
     const id = call.id;
     if (parsed.error) {
@@ -257,7 +257,7 @@ export class StepPart {
       return { text: 'This skill only reads. Edit and Write are turned off for it. Answer from what you have read.', error: true };
     }
     // A picture, or a scanned PDF, the model reads by itself while it is not looking at pictures:
-    // its vision is turned on first where it can be (visionOn: the window's reload, or coding -p's),
+    // its vision is turned on first where it can be (visionOn: the window's reload, or hearth -p's),
     // as when you attach one. Without it, Read says to ask you to attach it.
     if (call.name === 'Read' && !this.canSee && this.visionOn && needsSight(this.cwd, args)) { try { await this.visionOn(); } catch { /* Read says why it cannot see */ } }
     if ((call.name === 'Screen' || call.name === 'Computer' || (call.name === 'Browser' && args.action === 'shot')) && !this.canSee && this.visionOn) { try { await this.visionOn(); } catch { /* the picture goes with a line saying it cannot be seen */ } }
@@ -429,7 +429,7 @@ export class StepPart {
     }
     if (d.decision === 'ask') {
       this.emit('tool-ask', { id, name: call.name, ...shown });
-      this.userHooks?.fire('Notification', { message: `Agentic Coder needs your permission to use ${call.name}`, notification_type: 'permission_prompt' });
+      this.userHooks?.fire('Notification', { message: `hearth code needs your permission to use ${call.name}`, notification_type: 'permission_prompt' });
       const answer = await this.ask({ id, name: call.name, args, prepared, ...shown, ...(d.once ? { once: true } : {}), ...(d.protectedBy ? { protectedBy: d.protectedBy } : {}), ...(d.rule ? { rule: d.rule } : {}), ...(d.autoReason ? { autoReason: d.autoReason } : {}), ...(d.outside ? { outside: d.outside } : {}), ...(call.name === 'WebSearch' ? { service: PROVIDER_NAMES[this.web?.search] } : {}) });
       if (signal?.aborted) return { text: 'Interrupted.', stop: 'interrupted' };
       if (answer.choice === 'no') {

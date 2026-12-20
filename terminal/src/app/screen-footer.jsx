@@ -15,7 +15,7 @@ export const MENU_ROWS = 18;
 const SHORTCUTS = [
   ['/ for commands', 'shift+tab to switch mode'],
   ['@ to attach a file', 'ctrl+o to expand the last output'],
-  ['! to run a shell command', 'esc to interrupt Agentic Coder'],
+  ['! to run a shell command', 'esc to interrupt hearth code'],
   ['\\ + enter for a new line', 'ctrl+c twice to quit'],
   ['↑ ↓ for earlier prompts', '⌥a to select all · delete clears it'],
   ['click or drag to move or select', 'ctrl+z to undo · ctrl+y to redo'],

@@ -1,4 +1,4 @@
-// The models Agentic Coder can run (one folder each), and where their files
+// The models hearth code can run (one folder each), and where their files
 // live on this Mac (~/.agentic-coder).
 import { homedir, tmpdir } from 'node:os';
 import { statSync, mkdtempSync } from 'node:fs';
@@ -16,7 +16,7 @@ export const HOME = process.env.NODE_ENV === 'test' && resolve(CHOSEN) === NEW_H
 // worktree's try-out) is not you, and keeps its keys to itself (runtime/remote.mjs keyStore, 12 Oct 2026).
 export const REAL_HOME = NEW_HOME;
 export const isRealHome = (home = HOME) => resolve(home) === NEW_HOME;
-// The model servers (engines) Agentic Coder builds from source, one folder
+// The model servers (engines) hearth code builds from source, one folder
 // each under ~/.agentic-coder/engine/<tag>, so a new build never replaces the
 // one in use (models/runtime/engine). A model names the one it runs on
 // (`engine` in its model.mjs); one that names none runs on DEFAULT_ENGINE.
@@ -28,7 +28,7 @@ export const isRealHome = (home = HOME) => resolve(home) === NEW_HOME;
 //   mlx:      not llama.cpp: Apple's MLX in a Python of its own (python: true; a venv in
 //             its folder, mlx 0.32.0 and the model's runtime, crystal_runtime 2.0.0), with
 //             models/runtime/mlx/mlx-server.py in llama-server's place. Bonsai 2 27B
-//             ConstantKV runs only there. `coding setup --model constantkv` makes it.
+//             ConstantKV runs only there. `hearth setup --model constantkv` makes it.
 // AGENTIC_ENGINE=official|prism runs everything on one (a comparison, or a way
 // back), except a model only one engine runs (engineOnly in its model.mjs).
 export const ENGINES = {
@@ -70,7 +70,7 @@ export const MODELS = Object.fromEntries(ALL.map((m) => [m.id, m]));
 // tasks in 1 h 53 m where Gemma passed 22 in 3 h 49 m, and it reads 190 tokens/s
 // to Gemma's 127 (the prompt test and the speed probe).
 export const DEFAULT_MODEL = 'qwen';
-// The default model's engine and its server: what `coding setup`, the version
+// The default model's engine and its server: what `hearth setup`, the version
 // check and the dev tools use.
 export const ENGINE = engineOf(MODELS[DEFAULT_MODEL]);
 export const SERVER_BIN = serverBinOf(MODELS[DEFAULT_MODEL]);
@@ -96,7 +96,7 @@ export function thinkingLevel(model, thinking, effort) {
   const levels = model?.thinkingLevels ?? [];
   if (!thinking) return levels.find((l) => !l.effort) ?? { id: 'low', label: 'Low', effort: null };
   // A model that cannot think has only Off/None/Low (no effort). Keep that level even when
-  // thinking was asked for, so coding -p and streamChat do not invent an On. hearth's own
+  // thinking was asked for, so hearth -p and streamChat do not invent an On. hearth's own
   // Medium is set on the model (remoteModel), so this path is not how hearth turns thinking on.
   return levels.find((l) => l.id === (effort ?? model?.thinkingEffort) && l.effort)
     ?? levels.find((l) => l.id === model?.thinkingEffort)

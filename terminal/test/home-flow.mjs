@@ -43,7 +43,7 @@ const ok = (label, cond) => results.push([label, Boolean(cond)]);
   await fake.close();
 }
 // 2 · A named project from home (17 Dec 2026, the owner's pick): no "Work in …?" question and no move —
-// Agentic Coder always works in the folder it was started in, however the request names another project.
+// hearth code always works in the folder it was started in, however the request names another project.
 {
   const fake = await startFakeServer([{ text: 'Raised the strip above the legend. Checked by reading the page.' }]);
   const events = [], asks = [];

@@ -19,7 +19,7 @@ function inChild(body) {
     const repo = ${JSON.stringify(repo)};
     const dirs = memoryDirs(repo);
     openMemory(repo);
-    const [a, b] = applyChanges(dirs.project, { add: [{ kind: 'project', text: 'Run the tests with bun run test.' }, { kind: 'recipe', text: 'Add a page about Agentic Coder.', steps: ['build it', 'save it in DOCS'] }] }, { batch: 'earlier' }).added;
+    const [a, b] = applyChanges(dirs.project, { add: [{ kind: 'project', text: 'Run the tests with bun run test.' }, { kind: 'recipe', text: 'Add a page about hearth code.', steps: ['build it', 'save it in DOCS'] }] }, { batch: 'earlier' }).added;
     changeTrust(dirs.project, [a.id], +1, 'the task passed its check');
     const s = startWeightsServer({ path: null, docsDir: null, port: 0, cwd: repo });
     const get = async (p) => (await fetch(s.url.replace(/\\/$/, '') + p)).json();
@@ -40,7 +40,7 @@ test('the page and what it reads: both memories, with trust, steps and where eac
     out.page = await (await fetch(s.url.replace(/\\/$/, '') + '/memory')).text();
     out.hub = await (await fetch(s.url)).text();
   `);
-  expect(o.page).toContain('<title>Agentic Coder memory</title>');
+  expect(o.page).toContain('<title>hearth code memory</title>');
   expect(o.hub).toContain('<button data-tab="memory">Memory</button>');
   expect(o.data.parts.map((p) => [p.where, p.facts.length, p.retired.length])).toEqual([['you', 2, 0], ['project', 2, 0]]);
   expect(o.data.parts[0].facts.every((f) => f.always)).toBe(true);

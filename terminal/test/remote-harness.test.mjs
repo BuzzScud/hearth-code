@@ -200,10 +200,10 @@ test('a tool call the service could not read is written again, twice at most, in
 
 test('on an Ollama service each conversation starts with a line of its own, new with /clear; elsewhere the instructions go as they are', async () => {
   const { ownStart } = await import('../src/agent/client.mjs');
-  const msgs = [{ role: 'system', content: 'You are Agentic Coder.' }, { role: 'user', content: 'hi' }];
-  expect(ownStart(msgs, 'ab12cd34')[0].content).toBe('Conversation ab12cd34.\nYou are Agentic Coder.');
+  const msgs = [{ role: 'system', content: 'You are hearth code.' }, { role: 'user', content: 'hi' }];
+  expect(ownStart(msgs, 'ab12cd34')[0].content).toBe('Conversation ab12cd34.\nYou are hearth code.');
   expect(ownStart(msgs, 'ab12cd34')[1]).toBe(msgs[1]);
-  expect(msgs[0].content).toBe('You are Agentic Coder.'); // the conversation itself is not changed
+  expect(msgs[0].content).toBe('You are hearth code.'); // the conversation itself is not changed
   expect(ownStart(msgs, undefined)).toBe(msgs);
   const a = new Agent({ url: 'http://127.0.0.1:1', model: remote, cwd: proj, system: 'x', memory: false });
   const b = new Agent({ url: 'http://127.0.0.1:1', model: remote, cwd: proj, system: 'x', memory: false });
@@ -231,17 +231,17 @@ test('AGENTIC_OWN_START: on for every model of an Ollama service unless set; off
     const { streamChat } = await import('../src/agent/client.mjs');
     const first = async (model) => {
       const g = await connectRemote({ source: 'openai', kind: 'openai', connect: 'http', address: svc.url, model, context: 0, key: false });
-      for await (const ev of streamChat({ url: g.url, conversation: 'ab12cd34', messages: [{ role: 'system', content: 'You are Agentic Coder.' }, { role: 'user', content: 'hi' }], model: g.model })) void ev;
+      for await (const ev of streamChat({ url: g.url, conversation: 'ab12cd34', messages: [{ role: 'system', content: 'You are hearth code.' }, { role: 'user', content: 'hi' }], model: g.model })) void ev;
       g.stop();
       return svc.chats().at(-1).messages[0].content;
     };
     delete process.env.AGENTIC_OWN_START;
-    expect(await first('coder:30b')).toBe('Conversation ab12cd34.\nYou are Agentic Coder.');
+    expect(await first('coder:30b')).toBe('Conversation ab12cd34.\nYou are hearth code.');
     process.env.AGENTIC_OWN_START = 'off';
-    expect(await first('coder:30b')).toBe('You are Agentic Coder.');
+    expect(await first('coder:30b')).toBe('You are hearth code.');
     process.env.AGENTIC_OWN_START = 'auto'; // coder:30b's kind (qwen3moe) is not on the list; thinker:35b's (qwen35moe) is
-    expect(await first('coder:30b')).toBe('You are Agentic Coder.');
-    expect(await first('thinker:35b')).toBe('Conversation ab12cd34.\nYou are Agentic Coder.');
+    expect(await first('coder:30b')).toBe('You are hearth code.');
+    expect(await first('thinker:35b')).toBe('Conversation ab12cd34.\nYou are hearth code.');
   } finally { if (keep === undefined) delete process.env.AGENTIC_OWN_START; else process.env.AGENTIC_OWN_START = keep; await svc.close(); }
 });
 

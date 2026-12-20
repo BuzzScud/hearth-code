@@ -1,7 +1,7 @@
 // A Write with its content but no path (Gemma, 28 Sep, twice in a row): the
 // content is kept, the error says how to send the call again, and a Write that
 // names only the file writes the kept content. Also: /clear goes back to the
-// folder Agentic Coder was started in, and a request naming one project stays there.
+// folder hearth code was started in, and a request naming one project stays there.
 import { test, expect } from 'bun:test';
 import { cpSync, mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -50,7 +50,7 @@ test('Write without a path keeps the content; a Write with only the path writes 
   // The long call in the conversation shrank to one line, so the model does not
   // carry the page twice; the next request to the model already had it shrunk.
   const call = agent.messages.find((m) => m.tool_calls?.[0]?.function.name === 'Write').tool_calls[0];
-  expect(JSON.parse(call.function.arguments)).toEqual({ content: `[${PAGE.split('\n').length} lines, kept by Agentic Coder]` });
+  expect(JSON.parse(call.function.arguments)).toEqual({ content: `[${PAGE.split('\n').length} lines, kept by hearth code]` });
   const second = fake.requests[1].messages.find((m) => m.tool_calls?.[0]?.function?.name === 'Write');
   expect(second.tool_calls[0].function.arguments).not.toContain('line 60');
   // What you see: the short error line, then the Write of notes.html and a note.
@@ -65,7 +65,7 @@ test('Write without a path keeps the content; a Write with only the path writes 
 // 23 Nov 2026, hearth's 27b: told to send only "path", it sent the path with its own call's kept line as the
 // content, and that line replaced the whole page. The line is no content: the kept page is written.
 test('the kept line sent back as the content writes the kept content, not the line', async () => {
-  const mark = `[${PAGE.split('\n').length} lines, kept by Agentic Coder]`;
+  const mark = `[${PAGE.split('\n').length} lines, kept by hearth code]`;
   const replies = [
     { tool: { name: 'Write', args: { content: PAGE } } },
     { tool: { name: 'Write', args: { path: 'notes.html', content: mark } } },
@@ -87,26 +87,26 @@ test('a kept part sent with append is added to the end of the file', async () =>
   const replies = [
     { tool: { name: 'Write', args: { path: 'notes.html', content: first } } },
     { tool: { name: 'Write', args: { content: second, append: true } } },
-    { tool: { name: 'Write', args: { path: 'notes.html', content: `[${lines} lines, kept by Agentic Coder]` } } },
+    { tool: { name: 'Write', args: { path: 'notes.html', content: `[${lines} lines, kept by hearth code]` } } },
     { text: 'Created notes.html.' },
   ];
   const { reason, agent, cwd } = await run(replies);
   expect(reason).toBe('done');
   expect(readFileSync(join(cwd, 'notes.html'), 'utf8')).toBe(`${first}${second}`);
   const kept = agent.messages.filter((m) => m.tool_calls?.[0]?.function.name === 'Write')[1].tool_calls[0];
-  expect(JSON.parse(kept.function.arguments)).toEqual({ content: `[${lines} lines, kept by Agentic Coder]`, append: true });
+  expect(JSON.parse(kept.function.arguments)).toEqual({ content: `[${lines} lines, kept by hearth code]`, append: true });
   expect(agent.messages.filter((m) => m.role === 'tool')[1].content).toContain(`Your content (${lines} lines, to add to the end of the file) is kept`);
 });
 
 test('the kept line with nothing kept is refused, and the file is left as it was', async () => {
   const replies = [
     { tool: { name: 'Write', args: { path: 'notes.html', content: PAGE } } },
-    { tool: { name: 'Write', args: { path: 'notes.html', content: '[51 lines, kept by Agentic Coder]' } } },
+    { tool: { name: 'Write', args: { path: 'notes.html', content: '[51 lines, kept by hearth code]' } } },
     { text: 'Stopping here.' },
   ];
   const { agent, cwd, events } = await run(replies);
   expect(readFileSync(join(cwd, 'notes.html'), 'utf8')).toBe(PAGE);
-  expect(agent.messages.filter((m) => m.role === 'tool')[1].content).toContain('is the line Agentic Coder put in place of a Write it kept');
+  expect(agent.messages.filter((m) => m.role === 'tool')[1].content).toContain('is the line hearth code put in place of a Write it kept');
   expect(events.some((e) => e.type === 'tool' && e.view?.message === 'Write sent the kept-content line as its content; nothing was written')).toBe(true);
 });
 
@@ -122,7 +122,7 @@ test('the kept content is named in the notes when the memory fills', async () =>
   const { agent } = await run(replies);
   expect(agent.keptWrite?.content).toBe(PAGE);
   // restartFrom puts seenSoFar() after the notes: the kept content survives the restart.
-  expect(agent.seenSoFar()).toContain(`Agentic Coder still keeps the content of my Write call that had no path (${PAGE.split('\n').length} lines)`);
+  expect(agent.seenSoFar()).toContain(`hearth code still keeps the content of my Write call that had no path (${PAGE.split('\n').length} lines)`);
   expect(agent.restartFrom('I wrote the page but forgot the path.')).toBe(true);
   expect(agent.messages.some((m) => m.role === 'assistant' && String(m.content).includes('I send Write with only "path" to save it'))).toBe(true);
   expect(agent.keptWrite?.content).toBe(PAGE);
@@ -148,7 +148,7 @@ test('/clear goes back to the folder it was started in, and forgets what was kep
   expect(moved).toEqual([repo, home]);
 });
 
-// 17 Dec 2026, the owner (this chat): never ask "Work in <folder>?" and never move — Agentic Coder always
+// 17 Dec 2026, the owner (this chat): never ask "Work in <folder>?" and never move — hearth code always
 // works in the folder it was started in, even when the request names another project.
 test('a request naming a project stays put: no "Work in?" question, no move', async () => {
   const home = mkdtempSync(join(tmpdir(), 'agentic-kept-home-'));

@@ -129,7 +129,7 @@ test('a background agent: the reply goes on, Jobs shows it, and its report wakes
   expect(job.report).toContain('a.mjs exports a (a.mjs:1).');
   const w = agent.jobWake();
   expect(w.shown).toBe('job1 ended');
-  expect(w.text).toMatch(/^\(From Agentic Coder, not the user: background agent agent1 \(job1\) ended after \d+ s\. agent1's report \(explore, \d+ steps?, \d+ s\):\n/);
+  expect(w.text).toMatch(/^\(From hearth code, not the user: background agent agent1 \(job1\) ended after \d+ s\. agent1's report \(explore, \d+ steps?, \d+ s\):\n/);
   expect(w.text).toContain('A background agent you started finished after your last reply. Check what it says it found before you act on it');
   await agent.send(w.text, { shown: w.shown, wake: true });
   expect(chats(fake).at(-1).messages.at(-1).content).toContain('background agent agent1 (job1) ended');

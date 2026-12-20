@@ -62,7 +62,7 @@ test('attachFeed takes every type and lets go of each', () => {
   expect(FEED_TYPES.every((t) => e.listenerCount(t) === 0)).toBe(true);
 });
 
-test('coding -p --events: the feed on stdout, one line an event, the answer on stderr', async () => {
+test('hearth -p --events: the feed on stdout, one line an event, the answer on stderr', async () => {
   const { spawn } = await import('node:child_process');
   const { realpathSync, mkdirSync } = await import('node:fs');
   const { seedTrust } = await import('./app-setup.mjs');

@@ -43,6 +43,6 @@ export async function wbAct(self, m, send) {
       const text = String(r?.text ?? '').replace(/^```\w*\n?|```$/g, '').trim();
       return reply(text ? { text } : { why: 'The model gave no message.' });
     }
-    reply({ why: 'Agentic Coder cannot do that here.' });
+    reply({ why: 'hearth code cannot do that here.' });
   } catch (e) { reply({ why: String(e?.message ?? e).slice(0, 300) }); }
 }

@@ -71,7 +71,7 @@ export function panelsEffort(self, own) {
     const levels = pk.model.thinkingLevels ?? [];
     const lv = levels[pk.level] ?? null;
     if (inUse) { self.setPicker(null); saveEffortLimits(lv?.id ?? null, reset ? sharedValues(pk) : pk.values, { reset }); return; }
-    if (self.busyNow()) { self.push({ type: 'note', text: `Agentic Coder is busy (a reply, or a model loading). Press enter again when it is done; nothing was saved and ${self.model.remote?.model ?? self.model.name} is still in use.`, tone: 'warn' }); return; }
+    if (self.busyNow()) { self.push({ type: 'note', text: `hearth code is busy (a reply, or a model loading). Press enter again when it is done; nothing was saved and ${self.model.remote?.model ?? self.model.name} is still in use.`, tone: 'warn' }); return; }
     self.setPicker(null);
     keepOwnSettings(pk, { reset });
     // Its Effort goes in use once the switch has worked (relimit's ownLevel): one that fails leaves the model in use as it was.
@@ -113,13 +113,13 @@ export function panelsEffort(self, own) {
     const changes = limitChanges(self.limitsRef.current, next);
     const prevOwn = svc ? ownOf(self.settings, self.model.remote.model) : null;
     if (!effortChanged && !changes.length && !ctxChanged && !(reset && prevOwn)) { self.push({ type: 'note', text: 'Effort and limits unchanged.', tone: 'dim' }); return; }
-    if (ctxChanged && self.busyNow()) { self.push({ type: 'note', text: 'Agentic Coder is busy (a reply, or a model loading). Save the Context again in /effort when it is done. Nothing was changed.', tone: 'warn' }); return; }
+    if (ctxChanged && self.busyNow()) { self.push({ type: 'note', text: 'hearth code is busy (a reply, or a model loading). Save the Context again in /effort when it is done. Nothing was changed.', tone: 'warn' }); return; }
     const restart = changes.some((c) => c.restart);
     if (restart && !self.opts.url && !self.model.remote) {
       // A restart needs a quiet model: no reply running, and no start still going
       // (a prompt queued meanwhile would be sent to the server just stopped).
       const why = self.S.current.starting ? 'still starting. Wait until it is ready' : self.S.current.live !== IDLE || self.agent.busy ? 'in the middle of a reply. Let it finish (or press esc)' : null;
-      if (why) { self.push({ type: 'note', text: `Agentic Coder is ${why}, then save again in /effort. Nothing was changed.`, tone: 'warn' }); return; }
+      if (why) { self.push({ type: 'note', text: `hearth code is ${why}, then save again in /effort. Nothing was changed.`, tone: 'warn' }); return; }
     }
     if (effortChanged) { self.setThinking(!!lv.effort, lv.effort ? lv.id : undefined); sayEffort(lv, next.thinking); }
     // The model's own set on the service: the rows moved here (with the ones it had), and its
@@ -164,7 +164,7 @@ export function panelsEffort(self, own) {
     const forIt = svc && ownMoved.length ? (reset ? ` ${self.model.remote.model} follows the shared settings again.` : ` Kept for ${self.model.remote.model} alone${touched.size ? ' (Who decides and the search for every model)' : ''}.`) : '';
     if (!restart) { self.push({ type: 'note', text: `Saved: ${list}. In use from the next step; kept for next time.${forIt}${way}`, tone: 'dim' }); return; }
     if (self.opts.url) { self.agent.model = modelWithLimits(self.model, next); self.push({ type: 'note', text: `Saved: ${list}. The model server was given with --url, so restart it yourself for the context or thinking cap to take effect.`, tone: 'warn' }); return; }
-    if (self.model.remote) { self.agent.model = modelWithLimits(self.model, next); self.push({ type: 'note', text: `Saved: ${list}. The model runs on the remote: its context is set there (coding serve --ctx, or /remote's Context row), and the new cap is asked for with each reply.`, tone: 'dim' }); return; }
+    if (self.model.remote) { self.agent.model = modelWithLimits(self.model, next); self.push({ type: 'note', text: `Saved: ${list}. The model runs on the remote: its context is set there (hearth serve --ctx, or /remote's Context row), and the new cap is asked for with each reply.`, tone: 'dim' }); return; }
     if (self.modelOffNow()) { self.agent.model = modelWithLimits(self.model, next); self.push({ type: 'note', text: `Saved: ${list}. The model is off, so it applies when you type /start; kept for next time.${way}`, tone: 'dim' }); return; }
     self.push({ type: 'note', text: `Saved: ${list}. Restarting ${self.model.name} for it (about a minute); the conversation stays.`, tone: 'dim' });
     self.switchModel(self.model, (ctx) => `${self.model.name} restarted: context ${Math.round(ctx / 1024)}k · thinking cap ${showLimit('thinking', next.thinking)}.`);

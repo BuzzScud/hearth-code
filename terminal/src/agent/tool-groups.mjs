@@ -27,7 +27,7 @@ const TOOL_GROUPS = [
   { id: 'screen', about: "a picture of the user's screen or of one app's window, and working in an app: click, type, keys", tools: ['Screen', 'Computer'] },
   { id: 'browser', about: 'a real browser: open a page, click, type, take a picture, read its console', tools: ['Browser'] },
   { id: 'data', about: 'looking into a database, read only (SQLite, PostgreSQL)', tools: ['Database'] },
-  { id: 'app', about: 'driving Agentic Coder itself: its slash commands, its settings, a restart', tools: ['App'] },
+  { id: 'app', about: 'driving hearth code itself: its slash commands, its settings, a restart', tools: ['App'] },
 ];
 // While the context is small (the owner's pick of 19 Dec 2026, "On demand under 64k"): the tools added that day wait in
 // these groups, in every way of running but hearth and the Claude API, and join with MoreTools as the groups above do. All
@@ -40,7 +40,7 @@ const SMALL_GROUPS = [
   { id: 'terminal', about: 'a shell that keeps its place, scripts, processes, ports, the environment, where a command is, a command watched or retried, the shell history', tools: [...SHELL] },
   { id: 'debug', about: 'logs, tracing, a REPL, network, coverage, profiling, stack traces, crash reports, a saved failing case, bisect, a real debugger with breakpoints', tools: [...DEBUG] },
   { id: 'watch', about: 'waiting until a job prints a line or ends, a port opens, an address or a WebSocket answers, a file changes; and watching one in the background', tools: [...WATCH] },
-  { id: 'machines', about: "the user's other machines over Tailscale and ssh: a command, a file read, written or copied, a job there, or a task handed to that Mac's Agentic Coder", tools: [...REMOTE] },
+  { id: 'machines', about: "the user's other machines over Tailscale and ssh: a command, a file read, written or copied, a job there, or a task handed to that Mac's hearth code", tools: [...REMOTE] },
 ];
 const GROUP_OF = new Map([...TOOL_GROUPS, ...SMALL_GROUPS].flatMap((g) => g.tools.map((t) => [t, g.id])));
 export const MCP_GROUP = 'mcp:';

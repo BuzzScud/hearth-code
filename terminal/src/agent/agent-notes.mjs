@@ -44,7 +44,7 @@ export const SUBAGENTS_OFF = 'Sub agents are off (the switch beside the mode, th
 export const SUBAGENTS_TIP = '\n\n(Sub agents are on: that is several looks of your own in a row. Hand the rest of this search to helpers: Agent with kind explore, one call for each thing to find; several calls in one reply run side by side. Then go on from their reports.)';
 // Whether a message asks for a pull request ("open a PR", "make a pull request for this", "send a merge request").
 export const asksForPr = (text) => /\b(pull[- ]requests?|merge[- ]requests?|prs?)\b/i.test(String(text ?? ''));
-// A command that opens, changes or merges a pull request: GitHub's and GitLab's own tools, and Agentic Coder's.
+// A command that opens, changes or merges a pull request: GitHub's and GitLab's own tools, and hearth code's.
 export const opensPr = (command) => /(?:^|[\s;&|(])(?:gh\s+pr\s+(?:create|edit|merge|ready|reopen)|glab\s+mr\s+(?:create|update|merge)|hub\s+pull-request|coding\s+pr)\b/.test(String(command ?? ''));
 // What such a command is told on hearth when the request did not ask for one (agent-step.mjs).
 export const PR_NOT_ASKED = 'Nothing ran: a pull request is opened or changed only when the user asks for one, and this request did not. Say that the work is ready on its branch (name it), and what a pull request would hold; the user asks for it when they want it.';

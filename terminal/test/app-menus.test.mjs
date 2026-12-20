@@ -72,9 +72,9 @@ test('/mode and /meters alone open the same kind of menu: the one in use marked,
   const fake = await startFakeServer([]);
   const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/mode' }, { key: 'enter' }, // the start page is drawn before the app takes keys
-    { wait: 'How Agentic Coder asks before it changes things' }, { sleep: 200 }, { snapshot: 'mode' },
+    { wait: 'How hearth code asks before it changes things' }, { sleep: 200 }, { snapshot: 'mode' },
     { key: 'down', until: rowChanged }, { key: 'enter' }, { wait: 'Mode is accept edits' }, { wait: '⏵⏵ accept edits │' },
-    { type: '/mo' }, { key: 'enter' }, { wait: 'How Agentic Coder asks before it changes things' }, { sleep: 200 }, { snapshot: 'mode2' }, { key: 'esc' }, { wait: 'Kept mode as accept edits' },
+    { type: '/mo' }, { key: 'enter' }, { wait: 'How hearth code asks before it changes things' }, { sleep: 200 }, { snapshot: 'mode2' }, { key: 'esc' }, { wait: 'Kept mode as accept edits' },
     { type: '/meters' }, { key: 'enter' }, { wait: 'on one line under the prompt' }, { sleep: 200 }, { snapshot: 'meters' },
     { type: '1' }, { wait: 'Status bar on' },
     { type: '/meters' }, { key: 'enter' }, { wait: 'on one line under the prompt' }, { key: 'esc' }, { wait: 'Kept the status bar as on' },
@@ -86,7 +86,7 @@ test('/mode and /meters alone open the same kind of menu: the one in use marked,
   const lines = r.snapshots.mode.split('\n');
   const row = (name) => lines.findIndex((l) => l.includes(` ${name} `) || l.includes(` ${name}  `));
   expect(lines[row("Auto")]).toMatch(/ {3}Auto {3}Recommended\s+1 │$/); // the tag is " Recommended " on grey
-  expect(lines[row('Auto') + 1]).toContain('Agentic Coder decides: clear steps run, the model checks the rest, risky ones ask');
+  expect(lines[row('Auto') + 1]).toContain('hearth code decides: clear steps run, the model checks the rest, risky ones ask');
   expect(lines[row('Manual')]).toMatch(/❯ Manual\s+✓ 2 │$/); // it opens on the one in use
   expect(lines[row('Manual') + 1]).toContain('Always asks before making changes');
   expect(lines[row('Accept edits')]).toMatch(/ {3}Accept edits\s+3 │$/);
@@ -169,7 +169,7 @@ test('/model: the Effort row is the highlighted model\'s own (K2 Horizon has Med
   // …and back on K2 Horizon the pick is still Medium: moving the cursor changes nothing.
   expect(note(r.snapshots.back)).toMatch(/^Medium: /);
   // Enter: the effort is saved (K2 Horizon's model server is not in this test's home, so it says how to get it and keeps Qwen).
-  expect(r.text).toContain('K2 Horizon 7B is not ready on this Mac yet: coding setup --model k2');
+  expect(r.text).toContain('K2 Horizon 7B is not ready on this Mac yet: hearth setup --model k2');
   const saved = JSON.parse(readFileSync(join(base, 'home', 'settings.json'), 'utf8'));
   expect([saved.thinking, saved.effort]).toEqual([true, 'medium']);
 }, T);
@@ -211,7 +211,7 @@ test('"/" menu like Claude Code: the 18 commands of a window on this Mac (no /bt
   expect(wide.slice(-5)).toEqual(['/context', '/connections', '/powers', '/machines', '/exit']); // just before /exit, so every other row kept its place
   expect(wide).toContain('/skills');
   expect(all).not.toContain('/skills'); // 80 × 24 has no row for it: typed, it is found
-  expect(wide.slice(0, 2)).toEqual(['/help', '/status']); // which Agentic Coder runs, the row under /help (/calc's until 18 Oct 2026)
+  expect(wide.slice(0, 2)).toEqual(['/help', '/status']); // which hearth code runs, the row under /help (/calc's until 18 Oct 2026)
   expect(wide).not.toContain('/calc'); // went with the calculator link (18 Oct 2026)
   expect(all).not.toContain('/status'); // 80 × 24 has no row for it: typed, it is found
   expect(wide.slice(wide.indexOf('/remote'), wide.indexOf('/remote') + 4)).toEqual(['/remote', '/jumptomac', '/loop', '/mcp']);

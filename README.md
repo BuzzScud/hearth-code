@@ -1,4 +1,4 @@
-# Agentic Coder
+# hearth code
 
 *Formerly Bonsai Code (renamed 28 Sep 2026, when the brain became swappable).*
 
@@ -14,7 +14,7 @@ disk, and an internet connection for the first install.
 **Paste this into Terminal:**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/BuzzScud/Local-Agent-1/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/BuzzScud/hearth-code/main/install.sh | sh
 ```
 
 It does five steps and prints a ✓ after each:
@@ -22,11 +22,11 @@ It does five steps and prints a ✓ after each:
 1. **Checks your Mac**: macOS, Apple Silicon, memory, and Apple's command line tools. If the
    tools are missing, a window opens to install them. Finish it, then paste the line again.
 2. **Installs Bun** (what builds and runs the app), if you don't have it. It asks first.
-3. **Downloads Agentic Coder** into `~/agentic-coder`.
-4. **Builds the app** and adds the `coding` command (in `~/.local/bin`, added to your PATH).
+3. **Downloads hearth code** into `~/agentic-coder`.
+4. **Builds the app** and adds the `hearth` command (in `~/.local/bin`, added to your PATH).
 5. **Gets the model.** It asks first, then builds the model server (llama.cpp, about 3
    minutes; it offers to install `cmake` with Homebrew if it's missing) and downloads about
-   8.2 GB: Qwen3.5 9B plus two small helper models. If you say no, run `coding setup`
+   8.2 GB: Qwen3.5 9B plus two small helper models. If you say no, run `hearth setup`
    later.
 
 When it says **Done**, open a new Terminal window and start it in any project:
@@ -42,10 +42,10 @@ yours, Ollama, LM Studio, or an API), the installer asks "Where will the model r
 the API key, if there is one), checks them, and saves them. To skip the question:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/BuzzScud/Local-Agent-1/main/install.sh | sh -s -- --terminal-only
+curl -fsSL https://raw.githubusercontent.com/BuzzScud/hearth-code/main/install.sh | sh -s -- --terminal-only
 ```
 
-Later, `coding connect` does the same step again, and `/remote` in the app changes it.
+Later, `hearth connect` does the same step again, and `/remote` in the app changes it.
 
 You can run the installer again at any time. It updates the code and skips the parts that
 are already done. Options: `AGENTIC_DIR=~/somewhere` picks the folder, and `AGENTIC_YES=1`
@@ -58,16 +58,16 @@ answers yes to every question (`curl … | AGENTIC_YES=1 sh`).
 xcode-select --install                     # Apple's command line tools (skip if you have them)
 brew install cmake                         # needed to build the model server
 curl -fsSL https://bun.sh/install | bash   # Bun
-git clone https://github.com/BuzzScud/Local-Agent-1.git ~/agentic-coder
+git clone https://github.com/BuzzScud/hearth-code.git ~/agentic-coder
 cd ~/agentic-coder
 bun install
-bun run install-cli                        # builds the app from GitHub's main, puts `coding` in ~/.local/bin
+bun run install-cli                        # builds the app from GitHub's main, puts `hearth` in ~/.local/bin
 export PATH="$HOME/.local/bin:$PATH"       # add this line to ~/.zshrc too
-coding setup                               # model server + models, about 8.5 GB
+hearth setup                               # model server + models, about 8.5 GB
 ```
 </details>
 
-**Check that it works:** `coding -p "what is 6 times 7"` should answer 42. The first
+**Check that it works:** `hearth -p "what is 6 times 7"` should answer 42. The first
 answer takes a little longer while the model loads.
 
 <details>
@@ -76,40 +76,40 @@ answer takes a little longer while the model loads.
 | You see | Do this |
 |---|---|
 | `command not found: coding` | Open a new Terminal window, or run `export PATH="$HOME/.local/bin:$PATH"`. |
-| `cmake is missing` | `brew install cmake` (Homebrew: [brew.sh](https://brew.sh)), then `coding setup`. |
-| `… is damaged (SHA-256 …)` | A download broke. Delete the file it names, then run `coding setup` again. |
+| `cmake is missing` | `brew install cmake` (Homebrew: [brew.sh](https://brew.sh)), then `hearth setup`. |
+| `… is damaged (SHA-256 …)` | A download broke. Delete the file it names, then run `hearth setup` again. |
 | `The first build failed` | Its log is in `~/.agentic-coder/logs/update.log`. |
 | The model is slow or won't start | Close other big apps: the model needs most of a 16 GB Mac's memory. |
 </details>
 
-**Update:** just start `coding`. The app is always GitHub's main (since 18 Oct 2026): each start
+**Update:** just start `hearth`. The app is always GitHub's main (since 18 Oct 2026): each start
 asks GitHub for its main (with no internet, the main this Mac last saw), builds the app from a clean
 copy of it when its code changed (`~/.agentic-coder/build/main`), and the door restarts on the new
 version. A change in the folder is in the app once it is pushed to main; until then, try it with
 `bun run start`. The folder is also fast-forwarded to main for that (only on main, never over files
 you changed). `AGENTIC_NO_PULL=1 coding` skips asking GitHub. A launcher from before this needs one
-last `bun run install-cli`. `coding status` (or `/status` in the app) shows what runs against
-GitHub's main: this app, the `coding` command, the window, the door, this folder's own changes and
+last `bun run install-cli`. `hearth status` (or `/status` in the app) shows what runs against
+GitHub's main: this app, the `hearth` command, the window, the door, this folder's own changes and
 your other Macs, and what happens next for any that is not main.
-**Commit, push and send:** `coding powers` (or `/powers`) checks what it can do from the folder: signed
+**Commit, push and send:** `hearth powers` (or `/powers`) checks what it can do from the folder: signed
 commits, the ssh agent and servers, git push, git's sign-in, pull requests and Send, with the fix for
-any that is missing. `coding powers signing <key>` points git at a signing key you have (it never makes
-one or asks for a passphrase). The Send tool, and `coding send`, push the branch and open its pull
+any that is missing. `hearth powers signing <key>` points git at a signing key you have (it never makes
+one or asks for a passphrase). The Send tool, and `hearth send`, push the branch and open its pull
 request on the repo's own host, GitHub or Gitea, with git's own sign-in (no `gh`), labelled as
 `git config agentic.send.labels` says. A push asks first, but in Bypass.
-**Its own window:** with Rust installed (`rustup.rs`), `coding` builds Agentic Coder's Mac window by
+**Its own window:** with Rust installed (`rustup.rs`), `hearth` builds hearth code's Mac window by
 itself, in the background (a few minutes the first time), and opens in it from the next start; it
-builds it again whenever GitHub's main changes it. Without Rust, `coding` runs in the terminal and
+builds it again whenever GitHub's main changes it. Without Rust, `hearth` runs in the terminal and
 says how to get the window; `AGENTIC_WINDOW=off` keeps the terminal.
 **The workbench in the window** (26 Nov 2026): the bar at the window's left edge opens Files, Search and Source control;
 a file opens in VS Code's editor part, in tabs and side by side, with the conversation in a column beside it. ⌘P goes to a
 file, ⇧⌘P runs a command, ⌘J shows Problems and a terminal in the folder, ⌘S saves. What you type there is the file's,
-never the app's. Since 27 Nov 2026 it also follows Agentic Coder as it works and puts each reply's changes up for review
+never the app's. Since 27 Nov 2026 it also follows hearth code as it works and puts each reply's changes up for review
 (Keep or Undo, file by file), goes to definitions and renames across files (F12, F2), runs and marks your tests, debugs
 a file with breakpoints (F5, F9), previews a page, and writes your commit message.
 **Map** (14 Dec 2026): under Code in the window's rail, the folder you work in as a flow chart of its folders, an
 Obsidian-style graph of every file and what it imports, and a card per folder, each fitting the window; a click on
-anything opens its note (what the file says it does, what it links to and what links back). "Agentic Coder" at the top
+anything opens its note (what the file says it does, what it links to and what links back). "hearth code" at the top
 maps this app's own code instead, with its flow chart drawn by hand (`terminal/src/app/map-hub.mjs`, `map.html`).
 **Uninstall:** delete `~/.local/bin/coding`, `~/.agentic-coder` (the model files and
 settings) and `~/agentic-coder`.
@@ -120,10 +120,10 @@ settings) and `~/agentic-coder`.
 cd any/project
 coding                     # start here
 coding "fix the tests"     # start with a first prompt
-coding -c                  # continue the last conversation in this folder
-coding -p "what does x do" # answer once and exit
-coding -p "fix the tests" --mode dontask  # for scripts and CI: edits go through, whatever would ask is refused
-coding --way model         # the model decides, like Claude Code (/effort shows it as Who decides)
+hearth -c                  # continue the last conversation in this folder
+hearth -p "what does x do" # answer once and exit
+hearth -p "fix the tests" --mode dontask  # for scripts and CI: edits go through, whatever would ask is refused
+hearth --way model         # the model decides, like Claude Code (/effort shows it as Who decides)
 ```
 
 ### /agents: spec, plan, test-first build, verify, review, ship
@@ -153,7 +153,7 @@ While its tree is open: 1–3 or ↑↓ enter answer, p pauses, esc shows the ch
 Terminal or iTerm2 the window grows to 112 × 59 while it runs and goes back after
 (`AGENTIC_AGENTS_RESIZE=off` leaves it); under 38 rows the tree is drawn as lines. `/agents demo`
 shows it on a pretend run, `/agents stop` ends a run, `/agents resume` picks up one that did not
-finish (`.agentic/agents/run.json`). `coding -p --agents "…"` runs it with no screen. The Arena's
+finish (`.agentic/agents/run.json`). `hearth -p --agents "…"` runs it with no screen. The Arena's
 **Agents check** (`/test agents`) measures it against a plain request. `/morning` gave /agents its
 row in the `/` menu and is typed in full now.
 
@@ -188,7 +188,7 @@ ends only if they pass (else the next run is told which still fail). Each run is
 turns it on; a loop's runs wait while the model loads or the window itself is answering. On
 this Mac's model one run goes at a time; on a service, three.
 
-The board (`coding loops` shows it in any terminal) has a card per loop: what it is doing now,
+The board (`hearth loops` shows it in any terminal) has a card per loop: what it is doing now,
 how its last run ended, when it runs next and what became of your last note, with its buttons
 under them (Run now, Pause, Stop, Undo, Open; Yes, Always, No when a run asks; Go and Skip when it
 waits for your go). `←→` picks a button and `enter` presses it; `↑↓` picks a loop. Typing always
@@ -221,7 +221,7 @@ or PDF into a chip, so pasting a stack trace attaches nothing. Your sent message
 naming what went with it, and /resume shows it again. Dropped into a window on another Mac (the
 door), the file itself goes over to the Mac running the session. The model looks at a picture
 once its vision add-on is loaded: the first picture you attach loads it (the model reloads once,
-about 20 s; it is downloaded then if `coding setup` has not got it yet: Qwen's is 0.92 GB, Gemma's
+about 20 s; it is downloaded then if `hearth setup` has not got it yet: Qwen's is 0.92 GB, Gemma's
 0.18 GB). The model can also look at a picture it finds by itself with Read: its vision is
 turned on then, the same way. A PDF goes as its text, page by page; a page with no text (a scan)
 goes as a picture, and the model can look at any page as one (a figure). Pictures are made
@@ -245,7 +245,7 @@ links, without scripts, styling or menus; a PDF as its text, a picture as a pict
 another site is not followed: the model is told where it goes and asks for it. What a page or a
 search brings back is marked as data from the web, not instructions. On the Claude API, Claude uses
 Anthropic's own web search and fetch instead: they run on Anthropic's side, billed to that key,
-without asking here (the Claude API row turns them off). `coding -p` uses the same settings; with
+without asking here (the Claude API row turns them off). `hearth -p` uses the same settings; with
 `--yes` it does not ask.
 
 ### Helpers (subagents)
@@ -279,7 +279,7 @@ where and the diff.
 
 ### MCP servers (tools from outside the app)
 
-MCP (the Model Context Protocol) lets the model use tools that live outside Agentic Coder: a program
+MCP (the Model Context Protocol) lets the model use tools that live outside hearth code: a program
 on this Mac, or a service at an address (GitHub, a database, a docs server, a script of your own).
 Type `/mcp`: the list of your servers, and **+ Add a server** opens one form. **Name**, **Runs**
 (a command here, or an address), then that kind's rows: the **Command** as you would type it, the
@@ -309,7 +309,7 @@ signs in to it (a browser page opens once; the token is kept in the Keychain and
   and turns it away in Verify, Review and Ship. `Mcp(server:*)` on the never-list blocks a server.
 - **A project's own servers wait for your yes.** A `.agentic/mcp.json` in a project is shown
   (each server's command) before anything in it starts, in every mode, and asked about again
-  whenever the file changes. `coding -p --yes` never says yes to it, and the model cannot change
+  whenever the file changes. `hearth -p --yes` never says yes to it, and the model cannot change
   that file without asking (in Bypass it is refused).
 - **What a tool returns is data.** Text comes back marked as data from an MCP server, not
   instructions, and cut at the size a web page is; a picture as a picture; a tool's error as its
@@ -337,7 +337,7 @@ signs in to it (a browser page opens once; the token is kept in the Keychain and
   its calls show as finished steps. Every other model still reaches it through this Mac.
 
 Both MCP versions are spoken (2026-07-28, and 2025-11-25 for older servers) through the official
-client, `@modelcontextprotocol/client`. `coding -p` uses the same servers; with `--yes` a tool does
+client, `@modelcontextprotocol/client`. `hearth -p` uses the same servers; with `--yes` a tool does
 not ask. Models on another machine get a guide, `RULES/MCP.md`, and the MCP lines of their
 `TOOLS.md`, only while a server is on. The **MCP check** in the Arena (`/test mcp`, and
 `/test mcp-remote` for the model on your service) runs nine checks on two stand-in servers with
@@ -360,25 +360,25 @@ permission, mode or never-list, and the model cannot change its files. Not read 
 ### A model on another machine
 
 The model can run on another computer: a bigger Mac, a PC with a GPU, a rented GPU server, a
-hosted API, or Claude. Type `/remote` in Agentic Coder: the first row, **Run on**, picks where,
+hosted API, or Claude. Type `/remote` in hearth code: the first row, **Run on**, picks where,
 and only that choice's rows show (the ones seldom changed behind **More**, ←→ or enter):
 
 | Run on | Its rows | Behind More |
 |---|---|---|
 | This Mac | none: Switch comes back here | |
 | Claude API | API key (from console.anthropic.com, or blank with `ANTHROPIC_API_KEY` set), Model (◀ Opus 5.5 · Sonnet 5.5 · Fable 5.1 · Haiku 4.5 ▶) | Address (blank: Anthropic's), Context (at most 200k unless you pick more) |
-| My other computer | Address (an IP or a name, or for SSH `user@host` or a name from `~/.ssh/config`), Reach by (Home network (http) · Internet (https) · SSH tunnel, which Agentic Coder opens itself with your ssh keys), API key (the one `coding serve` printed) | Port (8080 for `coding serve` and llama-server), Server (llama.cpp, or OpenAI-compatible for Ollama, LM Studio, vLLM), Model, Context |
+| My other computer | Address (an IP or a name, or for SSH `user@host` or a name from `~/.ssh/config`), Reach by (Home network (http) · Internet (https) · SSH tunnel, which hearth code opens itself with your ssh keys), API key (the one `hearth serve` printed) | Port (8080 for `hearth serve` and llama-server), Server (llama.cpp, or OpenAI-compatible for Ollama, LM Studio, vLLM), Model, Context |
 | Another service | Address (the whole `https://…` address, path included), API key, Model (the name it wants; ←→ through its list after a Connect) | Reach by, Port, Context |
 
 Each one keeps its own rows and its own API key (in the macOS Keychain, never in a file of the
 repo or in settings.json), so flipping Run on loses nothing. **Connect** checks the rows as they
 are (reached, key accepted, what it runs, one word back) and only when that works saves them and
 switches; when it does not, nothing changes and what it found shows under the row. **Save only**
-keeps them for later. When a remote stops answering, Agentic Coder says why and asks: try again,
+keeps them for later. When a remote stops answering, hearth code says why and asks: try again,
 use the model on this Mac for now, or open the form. `/remote claude`, `/remote computer` and
 `/remote service` switch straight to one (the form asks for its first row when it is not set up),
 `/remote here` comes back to this Mac, and `/model` lists each one set up as a row of its own;
-`coding -p` follows the one in use (`--local` runs on this Mac instead).
+`hearth -p` follows the one in use (`--local` runs on this Mac instead).
 
 **Ollama:** on an Ollama service, `/model` is the service's own list, read from Ollama's API: the
 loaded models first, then the ones that can run the agent (they call tools), each with its size,
@@ -410,17 +410,17 @@ conversation again and is billed to the key.
 On the other machine, if it is a Mac or a Linux box with this repo installed:
 
 ```
-coding serve              # the model for other machines, behind a new API key; prints what to type into /remote
-coding serve --local      # this machine only: reach it with Reach by = SSH tunnel
-coding serve --https cert.pem key.pem   # https with your certificate (tailscale cert makes one)
+hearth serve              # the model for other machines, behind a new API key; prints what to type into /remote
+hearth serve --local      # this machine only: reach it with Reach by = SSH tunnel
+hearth serve --https cert.pem key.pem   # https with your certificate (tailscale cert makes one)
 ```
 
-With a remote in use, your prompts, your code and the files Agentic Coder reads go to that
+With a remote in use, your prompts, your code and the files hearth code reads go to that
 machine. The memory's small search models still run on this Mac.
 
-### Agentic Coder working on itself
+### hearth code working on itself
 
-In **Bypass permissions** on the **Claude API** (`/remote` → Claude, `/mode bypass`), Agentic Coder
+In **Bypass permissions** on the **Claude API** (`/remote` → Claude, `/mode bypass`), hearth code
 may work on itself, settings and code included (the owner's pick, 8 Oct 2026). Its own files
 (`~/.agentic-coder/…`, a project's `.agentic/…`) may change, with a copy of each as it was kept
 first under `~/.agentic-coder/memory-backups/self/<day>/`; a push runs, and a process of its own
@@ -435,15 +435,15 @@ other mode, works as before.
 
 ## Background sessions, and opening them from another Mac
 
-Like Claude Code's `claude --bg` and `claude attach`. Each `coding` window runs its app in a
+Like Claude Code's `claude --bg` and `claude attach`. Each `hearth` window runs its app in a
 keeper with no window, so the session can outlive the window (Bun 1.3.5 or later; with an older
 Bun the app runs in the window as before):
 
 ```
 ctrl+b                    # in a coding window: it closes, the session keeps running
-coding --bg "fix the tests"   # start one with no window
-coding sessions           # what runs in the background here
-coding attach [name]      # open one in this window (ctrl+b leaves it again; quitting there ends it)
+hearth --bg "fix the tests"   # start one with no window
+hearth sessions           # what runs in the background here
+hearth attach [name]      # open one in this window (ctrl+b leaves it again; quitting there ends it)
 ```
 
 Closing the window a session started in ends it, as before; closing one that attached only
@@ -452,25 +452,25 @@ is drawn at the size of the one used last (typed in, resized or opened). A small
 lines at its edge; the window the door opens by itself only shows the session until it is used.
 
 From another Mac, over [Tailscale](https://tailscale.com): on the Mac with the sessions run
-`coding door on` once, in Terminal. It listens on that Mac's Tailscale address only and asks for a
+`hearth door on` once, in Terminal. It listens on that Mac's Tailscale address only and asks for a
 key it prints. It runs as started from Terminal, so a session it starts may use your Desktop and
 Documents as Terminal does (a login item's own program may not). After a restart a login item opens
-a Terminal window that starts it again; `coding door off` removes both. Then, on the other Mac:
+a Terminal window that starts it again; `hearth door off` removes both. Then, on the other Mac:
 
 ```
-coding sessions <mac>     # its sessions (the Tailscale name, e.g. coding sessions studio)
-coding attach <mac>       # pick one, or start a new one there
-coding attach <mac> <name>
+hearth sessions <mac>     # its sessions (the Tailscale name, e.g. hearth sessions studio)
+hearth attach <mac>       # pick one, or start a new one there
+hearth attach <mac> <name>
 ```
 
 The key is asked once and kept in the Keychain. A window from another Mac never ends a session by
 closing; quit inside it, or ctrl+b to leave it running.
 
-`coding attach <mac>` lists what runs there, then what can be started there: a new session in a
+`hearth attach <mac>` lists what runs there, then what can be started there: a new session in a
 folder you worked in on that Mac, in its home, or in a folder you type (`~` is its home), or its
-last conversation carried on. Its title, and the first line of `coding sessions <mac>`, say which
-Agentic Coder that Mac runs against GitHub's main: `GitHub's main (abc1234)`, or behind it (it
-updates at its next start), or an older Agentic Coder that keeps no version. The Mac the session runs on shows it too: a Terminal window opens
+last conversation carried on. Its title, and the first line of `hearth sessions <mac>`, say which
+hearth code that Mac runs against GitHub's main: `GitHub's main (abc1234)`, or behind it (it
+updates at its next start), or an older hearth code that keeps no version. The Mac the session runs on shows it too: a Terminal window opens
 there, at your window's size, so both screens show the same session and either can type. The
 footer says `⇄ on <that Mac>` while another Mac has a window on a session.
 
@@ -490,7 +490,7 @@ everything the app does happens on the Mac it runs on: a model service picked wi
 reached from that Mac, not from the one you sit at.
 
 If the other Mac takes the connection and then says nothing, the window says so and gives the
-terminal back: look at that Mac's screen, where macOS may be asking whether Agentic Coder may
+terminal back: look at that Mac's screen, where macOS may be asking whether hearth code may
 accept incoming connections (Allow), or about a folder. The door itself never waits on a folder:
 its list of folders is read with a time limit, and a list is answered without it when it cannot
 be read in time.
@@ -506,14 +506,14 @@ The model today is **Qwen3.5 9B** (Alibaba, 6.9 GB, its speed-up layer inside th
 [`models/qwen3.5-9b/`](models/qwen3.5-9b/model.mjs) holds its settings. It became the default on
 30 Sep 2026: with thinking on it passed 24 of 24 practice tasks in about half the time Gemma
 took for 22. **Gemma 4 12B QAT** (Google, 6.7 GB) is still one pick away in `/model`
-([`models/gemma-4-12b/`](models/gemma-4-12b/model.mjs); `coding setup` downloads only the
+([`models/gemma-4-12b/`](models/gemma-4-12b/model.mjs); `hearth setup` downloads only the
 default, so run it with Gemma picked to get Gemma's file). The previous
 brain, **Bonsai 2 27B** (Prism ML's ternary Qwen3.8 27B, 7.2 GB), is back in `/model` since
-1 Oct 2026 ([`models/bonsai-2-27b/`](models/bonsai-2-27b/README.md); `coding setup --model bonsai`
+1 Oct 2026 ([`models/bonsai-2-27b/`](models/bonsai-2-27b/README.md); `hearth setup --model bonsai`
 downloads it). **Bonsai 2 27B ConstantKV** sits beside it from the same day: the same weights on
 Apple's MLX with a memory that stays 1.27 GB at any length, so it starts at 64k
 ([`models/bonsai-2-27b-constantkv/`](models/bonsai-2-27b-constantkv/model.mjs)). Its runtime is
-closed and research-licensed (no commercial use): `coding setup --model constantkv` shows the
+closed and research-licensed (no commercial use): `hearth setup --model constantkv` shows the
 license and asks before it downloads 8.7 GB and makes its Python.
 
 The terminal talks to the models part through one file, `models/index.mjs`. The
@@ -526,12 +526,12 @@ agentic-coder/
 │  ├─ src/              cli, app (the screen), agent (the loop), flows, tools, ui, morning (the brief)
 │  ├─ test/             unit tests and the app driven by keys in a real terminal
 │  ├─ scripts/          captures, report builders, design previews (demo/), the devtools shim
-│  ├─ app/              the Agentic Coder.app launcher, the `coding` launcher script, the icon
+│  ├─ app/              the hearth code.app launcher, the `hearth` launcher script, the icon
 │  └─ demo-project/     a small project the tests and demos work on
 ├─ models/              part 2 · the models we use and test
 │  ├─ index.mjs         the one entry the terminal imports
 │  ├─ registry.mjs      the list of models and where their files live
-│  ├─ runtime/          llama-server, memory, warm-up, coding setup; engine/ = how llama.cpp is built (Prism's, or the official); mlx/ = the MLX engine's server
+│  ├─ runtime/          llama-server, memory, warm-up, hearth setup; engine/ = how llama.cpp is built (Prism's, or the official); mlx/ = the MLX engine's server
 │  ├─ qwen3.5-9b/       the default model: settings (results/ stays local)
 │  ├─ gemma-4-12b/      the other model in /model: settings (results/ stays local)
 │  ├─ bge-m3/           the small model that compares meanings, for the memory and the code search
@@ -567,28 +567,28 @@ bun run check              # is anything here that should not be? secrets, packa
 ```
 
 Every test run adds a line to the test record (`~/.agentic-coder/tests/record.jsonl`); `/tests` in Agentic
-Coder (or `coding hub tests`) shows it. Tests are run from the hub's **Arena** tab (`/arena`, or `/test` with a
+Coder (or `hearth hub tests`) shows it. Tests are run from the hub's **Arena** tab (`/arena`, or `/test` with a
 test named; it is the Tests tab and the Battle tab as one), in four steps: **1 Model & settings** (who runs it, a
 model alone or any two in a battle with a blind vote, and the panel), **2 Tests** (One test or check, or a Group of
 tests, sets and checks), **3 Run** (the group's timeline on top and a terminal of every step, command and answer as it
 happens) and **4 Results** (that group's, with every step, and every earlier group). Everything runs one at a time in
-one line, keeps going if you close Agentic Coder, and Stop is there while it runs.
+one line, keeps going if you close hearth code, and Stop is there while it runs.
 
-The hub's **Test builder** tab (`coding hub builder`, or + New in the Arena) is where tests of your own are
+The hub's **Test builder** tab (`hearth hub builder`, or + New in the Arena) is where tests of your own are
 made: paste a list of prompts or write one, give each a level (Easy, Medium, Hard: its points and its time limit),
 confirm the checks suggested from the prompt's words, try them on a page with no model, then run them by level from
 the Arena. They are kept on the Mac only, in `~/.agentic-coder/battle/tests/`.
 
 Every diagram, preview, report and test page lives in [`docs/`](docs/README.md), newest first.
 
-Setup on a new Mac: see [Install](#install) at the top (`install.sh` does it in one line). `coding setup` builds
+Setup on a new Mac: see [Install](#install) at the top (`install.sh` does it in one line). `hearth setup` builds
 the model server (llama.cpp on the model's engine: Prism's with our Metal patch today, see
 [`models/runtime/engine`](models/runtime/engine/README.md)) and downloads the models into `~/.agentic-coder`.
 Environment switches are `AGENTIC_*` (since 3 Oct 2026 the old `BONSAI_*` names are no longer read).
 
 ## Shared instructions
 
-Open the hub’s **Instructions** tab with `/instructions` in the app (also in `/settings`) or `coding hub instructions`
+Open the hub’s **Instructions** tab with `/instructions` in the app (also in `/settings`) or `hearth hub instructions`
 in a shell (no model download needed). Edit **General** behavior and **Planning** rules, inspect
 loaded project context, and preview the main or focused coding prompt. Save applies both sections
 to the next task in an updated app; an in-progress task keeps its current instructions.
@@ -673,7 +673,7 @@ before, and the Arena's **Prompt old vs new** check (`/test prompt`) runs the Pr
 
 This repo's own `AGENTS.md` is kept short for the same reason (30 Sep 2026): the rules stay there,
 and the background went word for word into `AGENTS-DETAILS.md`, which Claude Code reads through
-`CLAUDE.md` and Agentic Coder never does. `terminal/test/agents-md.test.mjs` keeps it under 4,000
+`CLAUDE.md` and hearth code never does. `terminal/test/agents-md.test.mjs` keeps it under 4,000
 characters. The Arena's **Rules file old vs new** check (`/test rules file`) asks the model 10
 questions about working here with the old file and with the new one, times the start, and runs one
 small task with each.
@@ -691,7 +691,7 @@ server's two slots, was measured and left out: ×1.02 on Qwen and ×1.07 on Gemm
 helper on (**Two at once**, `/test twoatonce`).
 
 Also since 30 Sep 2026, **Who decides** (the row under Effort in `/effort`; `--way` for one
-window, or for one `coding -p` run): **App**, the default, works as before: word rules sort the request, a focused path runs for a
+window, or for one `hearth -p` run): **App**, the default, works as before: word rules sort the request, a focused path runs for a
 fix, a change or a rename, the files it is about are read before the model's first word, a question
 cannot change files, and the app's checks send work back. **Model** works the way Claude Code does:
 the model reads your message and decides. Nothing is sorted and nothing is read ahead; what the app

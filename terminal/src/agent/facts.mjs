@@ -1,4 +1,4 @@
-// Agentic Coder's memory, as facts: one small file per fact, a short index that is
+// hearth code's memory, as facts: one small file per fact, a short index that is
 // read at every start, a folder for retired facts and a log of every change.
 //   <project>/.agentic/memory/  what holds for this project
 //   ~/.agentic/memory/          what holds for you, in every project
@@ -18,7 +18,7 @@ import { looksSecret } from '../shared/secrets.mjs';
 export { looksSecret };
 
 // you: how the user likes to work · project: where things are, commands that
-// work · worked / failed: what a check proved · mistake: what Agentic Coder did
+// work · worked / failed: what a check proved · mistake: what hearth code did
 // wrong and what to do instead · recipe: the steps of a job done before.
 export const KINDS = ['you', 'project', 'worked', 'failed', 'mistake', 'recipe'];
 const ABOUT_YOU = new Set(['you']);
@@ -40,7 +40,7 @@ export const FIRST_FACTS = [
 // Where the memory lives for a folder. In the home folder there is no
 // project, only what holds for you.
 // AGENTIC_MEMORY names another folder for what holds for you; with
-// AGENTIC_HOME set (a test's own home for Agentic Coder's files) it is kept in
+// AGENTIC_HOME set (a test's own home for hearth code's files) it is kept in
 // there, so a test never reads or writes the real one.
 export function youDir(home = homedir()) {
   const other = process.env.AGENTIC_MEMORY || (process.env.AGENTIC_HOME ? join(process.env.AGENTIC_HOME, 'memory-about-you') : null);
@@ -120,7 +120,7 @@ export function formatFact(f) {
   return `${head.join('\n')}\n\n${f.text.trim()}${steps}\n`;
 }
 
-// One change at a time in a memory folder. Two Agentic Coder windows in one project,
+// One change at a time in a memory folder. Two hearth code windows in one project,
 // or a window and the save handed over when another one quit, can reach the
 // same folder in the same moment; each reads the facts, then writes. Without
 // this, a fact of one was written over by the other's (both picked the same
@@ -222,7 +222,7 @@ function keepOutOfGit(dir) {
     const cur = existsSync(ex) ? readFileSync(ex, 'utf8') : '';
     if (/^\/?\.agentic\/?\s*$/m.test(cur)) return;
     mkdirSync(dirname(ex), { recursive: true });
-    appendFileSync(ex, `${cur && !cur.endsWith('\n') ? '\n' : ''}# Agentic Coder's private memory\n.agentic/\n`);
+    appendFileSync(ex, `${cur && !cur.endsWith('\n') ? '\n' : ''}# hearth code's private memory\n.agentic/\n`);
   } catch (e) { noted('facts mkdirSync', e); /* a repo we cannot write to keeps its memory untracked by hand */ }
 }
 
@@ -234,7 +234,7 @@ function rebuildIndexNow(dir) {
   const facts = readFacts(dir).sort(byWorth);
   if (!existsSync(dir) && !facts.length) return '';
   const shown = facts.slice(0, INDEX_LINES);
-  const text = `# Agentic Coder memory\nOne line per fact; the facts are in facts/. Kept by Agentic Coder, edit freely.\n\n${shown.map((f) => `- ${short(f)}`).join('\n')}${facts.length > shown.length ? `\n- (and ${facts.length - shown.length} more, brought back when a request fits them)` : ''}\n`;
+  const text = `# hearth code memory\nOne line per fact; the facts are in facts/. Kept by hearth code, edit freely.\n\n${shown.map((f) => `- ${short(f)}`).join('\n')}${facts.length > shown.length ? `\n- (and ${facts.length - shown.length} more, brought back when a request fits them)` : ''}\n`;
   mkdirSync(dir, { recursive: true });
   writeWhole(join(dir, 'index.md'), text);
   return text;
@@ -371,8 +371,8 @@ function markUsedNow(dir, ids, today = day()) {
 }
 
 // What happened after a fact was used changes its trust: +1 when the task
-// passed its check, -1 when it failed or Agentic Coder got stuck, -2 when the user
-// corrected Agentic Coder or stopped it. A fact the user pinned, or one that is
+// passed its check, -1 when it failed or hearth code got stuck, -2 when the user
+// corrected hearth code or stopped it. A fact the user pinned, or one that is
 // always read, never goes out of use this way.
 function changeTrustNow(dir, ids, delta, reason, { batch = `trust-${Date.now()}` } = {}) {
   const out = { changed: [], retired: [] };

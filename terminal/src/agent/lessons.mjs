@@ -36,7 +36,7 @@ const one = (s, n = 200) => String(s ?? '').replace(/\n\n\(From your memory,[\s\
 
 // One turn, as the model reads it.
 export function lessonText(l, i) {
-  const how = { passed: 'the check passed', failed: 'the check FAILED', stuck: 'Agentic Coder got STUCK', stopped: 'the user STOPPED Agentic Coder', declined: 'the user said no', done: 'finished, nothing to check' }[l.outcome] ?? l.outcome;
+  const how = { passed: 'the check passed', failed: 'the check FAILED', stuck: 'hearth code got STUCK', stopped: 'the user STOPPED hearth code', declined: 'the user said no', done: 'finished, nothing to check' }[l.outcome] ?? l.outcome;
   const lines = [`Turn ${i + 1} (${l.kind ?? 'other'}): "${one(l.request, 300)}" → ${how}`];
   if (l.files?.length) lines.push(`  changed: ${l.files.join(', ')}`);
   if (l.check) lines.push(`  check: ${l.check.cmd} → ${l.check.ok ? 'passed' : 'failed'}`);
@@ -56,14 +56,14 @@ export function savePrompt({ lessons, conversation, saved, today, seeding = fals
   const jobs = saved.filter((f) => f.kind === 'worked' || f.kind === 'recipe');
   return {
     system: [
-      'You keep Agentic Coder\'s memory: short facts that will help in later conversations. Agentic Coder is a coding assistant; "the user" is the person it works for.',
+      'You keep hearth code\'s memory: short facts that will help in later conversations. hearth code is a coding assistant; "the user" is the person it works for.',
       `Save at most ${MAX_FACTS} facts, and only what will still be true and useful next week. Most turns teach nothing new: then answer with empty lists.`,
       'The kinds:',
-      '- you: how the user likes to work, what they asked Agentic Coder to do or not to do, corrections they gave. Only from what the user said.',
+      '- you: how the user likes to work, what they asked hearth code to do or not to do, corrections they gave. Only from what the user said.',
       '- project: where things are in this project, commands that work, how it is built and tested. Only what a turn showed to be so.',
       '- worked: what made a check pass, in one sentence, with the file. Only from a turn whose check passed.',
       '- failed: an approach that did not work, so it is not tried again. Only from a failed check or failed tries.',
-      '- mistake: what Agentic Coder did wrong (got stuck, repeated itself, was stopped or corrected) and what to do instead next time.',
+      '- mistake: what hearth code did wrong (got stuck, repeated itself, was stopped or corrected) and what to do instead next time.',
       '- recipe: the steps of a job, in order, in "steps". Only when this kind of job passed now AND is in "Jobs done before": it was done twice.',
       'Rules: one fact is one plain sentence of at most 30 words, with the file or the command it is about. No code, no secrets, no passwords, nothing only true today. Never save what is already in "Saved already", in the same or in other words. "turn" is the number of the turn the fact comes from.',
       'A saved fact that a turn showed to be wrong or out of date: put a better one in "add" with "replaces" set to its id, or put its id in "drop" with why.',
@@ -72,7 +72,7 @@ export function savePrompt({ lessons, conversation, saved, today, seeding = fals
     user: [
       `Saved already:\n${saved.length ? saved.map((f) => `- [${f.id}] (${f.kind}) ${one(f.text, 160)}`).join('\n') : '(nothing yet)'}`,
       `Jobs done before:\n${jobs.length ? jobs.map((f) => `- ${one(f.text, 160)}`).join('\n') : '(none)'}`,
-      `${seeding ? 'What was done here before Agentic Coder had a memory' : review ? 'A conversation of today, read again; the quick saves after each task may have missed something' : 'What happened'}:\n${lessons.length ? lessons.map(lessonText).join('\n') : '(no task, only talk)'}`,
+      `${seeding ? 'What was done here before hearth code had a memory' : review ? 'A conversation of today, read again; the quick saves after each task may have missed something' : 'What happened'}:\n${lessons.length ? lessons.map(lessonText).join('\n') : '(no task, only talk)'}`,
       `The conversation:\n${conversation || '(none)'}`,
       ...(declined.length ? [`The user said no to saving these; never offer them again, in any words:\n${declined.slice(-15).map((t) => `- ${one(t, 160)}`).join('\n')}`] : []),
       ...(request ? [`The user now says: ${one(request, 400)}\nIf they say what to remember, save exactly that (kind "you" when it is about how they like to work, "project" when it is about this project).`] : []),
@@ -359,7 +359,7 @@ export function saveLine(out) {
 
 // First use in a project: what is already written becomes the first facts.
 // The notes file is carried over by openMemory (facts.mjs); here, the
-// conversations Agentic Coder had in this folder before it had a memory, and the
+// conversations hearth code had in this folder before it had a memory, and the
 // test record's runs on this project, are read once and put to the model
 // like turns that just happened. AGENTS.md is read whole at every start
 // already, so only what it holds beyond that limit is read here.

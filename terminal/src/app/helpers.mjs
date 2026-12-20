@@ -27,7 +27,7 @@ export function helpersFrom(settings = {}, env = process.env) {
 // "/helpers <on|off> <number|codename|name|all>" → { on, changed, text, tone }.
 export function changeHelpers(on, what, arg, env = process.env) {
   const set = helpersEnv(env);
-  if (set !== undefined) return { text: `AGENTIC_HELPERS=${set} is set where Agentic Coder started, so it decides which helpers are on. Start it without that (unset AGENTIC_HELPERS) to switch them here.`, tone: 'warn' };
+  if (set !== undefined) return { text: `AGENTIC_HELPERS=${set} is set where hearth code started, so it decides which helpers are on. Start it without that (unset AGENTIC_HELPERS) to switch them here.`, tone: 'warn' };
   if (what !== 'on' && what !== 'off') return { text: 'Say on or off, and which one: /helpers off 3, /helpers on oracle, /helpers off all.', tone: 'warn' };
   const a = String(arg ?? '').trim().toLowerCase();
   if (!a) return { text: `Say which one: /helpers ${what} 3, /helpers ${what} oracle, /helpers ${what} all.`, tone: 'warn' };

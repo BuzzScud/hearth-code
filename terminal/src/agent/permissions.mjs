@@ -33,7 +33,7 @@ export const MODES = ['auto', 'ask', 'edits', 'plan', 'bypass'];
 // bypass), never by cycling into it; from Bypass, shift+tab goes back to Manual.
 export const CYCLE = ['ask', 'edits', 'plan', 'auto'];
 export const nextMode = (mode) => CYCLE[(CYCLE.indexOf(mode) + 1) % CYCLE.length];
-// Don't ask (19 Nov 2026, Claude Code's dontAsk): for coding -p, loops and scripts, where nobody is there to
+// Don't ask (19 Nov 2026, Claude Code's dontAsk): for hearth -p, loops and scripts, where nobody is there to
 // answer. File changes inside the project go through, as in Accept edits; every step that would ask is refused
 // instead, and the run goes on. So what runs is what only reads, what /permissions allows, and the MCP tools you
 // marked as reading. Picked with --mode dontask only: it is not one of the five, nor in /mode or shift+tab.
@@ -534,7 +534,7 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     if (bypass) {
       const ownFile = ownBy(rel ?? args?.path);
       if (ownFile && protectedBy(rel ?? args?.path, [], CHECKS_RECORD)) return { decision: 'deny', reason: `checks.json is ${CHECKS_WHY}` };
-      return ownFile ? { decision: 'allow', why: `Bypass permissions is on: Agentic Coder's own file (${ownFile}) may change; a copy is kept first`, self: true } : { decision: 'allow', why: 'Bypass permissions is on' };
+      return ownFile ? { decision: 'allow', why: `Bypass permissions is on: hearth code's own file (${ownFile}) may change; a copy is kept first`, self: true } : { decision: 'allow', why: 'Bypass permissions is on' };
     }
     if (guard) return { decision: 'ask', once: true, protectedBy: guard, why: `it is a protected file (${guard}); protected files always ask` };
     if (mode === 'edits') return { decision: 'allow', why: 'Accept edits is on' };
@@ -561,7 +561,7 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     if (bypass) {
       const ownFile = ownChanged(command);
       if (ownFile && ownChanged(command, CHECKS_RECORD)) return { decision: 'deny', reason: `it names checks.json, ${CHECKS_WHY}` };
-      return ownFile ? { decision: 'allow', why: `Bypass permissions is on: it may change Agentic Coder's own file (${ownFile})`, self: true } : { decision: 'allow', why: 'Bypass permissions is on: it runs as your own Terminal would (no sandbox, nothing blocked but your never-list)' };
+      return ownFile ? { decision: 'allow', why: `Bypass permissions is on: it may change hearth code's own file (${ownFile})`, self: true } : { decision: 'allow', why: 'Bypass permissions is on: it runs as your own Terminal would (no sandbox, nothing blocked but your never-list)' };
     }
     // once: no "don't ask again" for it.
     if (runsGitCommit(command)) return { decision: 'ask', once: true, why: 'a commit always asks' };
@@ -719,7 +719,7 @@ export function permissionsTable({ mode = 'ask', rules = null, session = [], sel
     ['Remote naming a place secrets live there (.ssh, .env, .aws, shell history…)', m === 'bypass' ? 'runs' : m === DONT_ASK ? 'refused' : 'always asks'],
     ['A new file on the Desktop the user asked for there (Write ~/Desktop/<name>)', STEPS.edit[m]],
     ['Other files or commands outside the project, the internet from a command', m === 'bypass' ? 'runs, as in the user\'s own Terminal: no sandbox, so every file, the system log (log show), apps (open -a, osascript), launchctl and stopping processes; ssh, scp and rsync log in with this Mac\'s saved keys' : 'refused (the sandbox)'],
-    ['Agentic Coder\'s own settings and rules (~/.agentic-coder, .agentic/)', m === 'bypass' ? 'runs (a copy of each own file is kept first)' : 'refused'],
+    ['hearth code\'s own settings and rules (~/.agentic-coder, .agentic/)', m === 'bypass' ? 'runs (a copy of each own file is kept first)' : 'refused'],
     ...(own ? [['The App tool: a slash command, a setting, a restart on new code', 'runs']] : []),
   ];
   return `## Right now (from the app, as you read this)

@@ -1,6 +1,6 @@
 // End-to-end, the real app in a pseudo-terminal (see app.test.mjs).
 // Here: the start, where to start (typed in the home folder), the safety check of a new folder,
-// and coding -p.
+// and hearth -p.
 import { test, expect } from 'bun:test';
 import { cpSync, mkdtempSync, readFileSync, existsSync, mkdirSync, symlinkSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -131,7 +131,7 @@ test('typed in the home folder: no question; it starts in the last folder worked
   ] });
   await fake.close();
   expect(r.text).not.toContain('Where should it work?');
-  expect(r.text.replace(/\s+/g, ' ')).toContain('Working in ~/agentic-coder (the folder you last worked in). coding --folder <path> starts somewhere else.');
+  expect(r.text.replace(/\s+/g, ' ')).toContain('Working in ~/agentic-coder (the folder you last worked in). hearth --folder <path> starts somewhere else.');
   expect(r.text).not.toContain('Quick safety check'); // the home folder's yes covers the folder inside it
   expect(r.snapshots.start).toMatch(/● ready[^\n]*~\/agentic-coder/); // the start page: working in the folder picked
   expect(readFileSync(join(a.base, 'home', 'last-folder'), 'utf8')).toBe(a.repo);
@@ -170,7 +170,7 @@ test('typed in the home folder, enter through the safety check: typing reaches t
   expect(Object.keys(JSON.parse(readFileSync(join(base, 'home', 'trust.json'), 'utf8')))).toHaveLength(1);
 }, T);
 
-test('coding -p: a question with choices is an arrow menu, "Type an answer" takes a line, a bare question takes a line, and a menu after a typed line still takes keys', async () => {
+test('hearth -p: a question with choices is an arrow menu, "Type an answer" takes a line, a bare question takes a line, and a menu after a typed line still takes keys', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([
     { tool: { name: 'Ask', args: { question: 'Which file should change?', options: ['export.mjs', 'trades.json'] } } },

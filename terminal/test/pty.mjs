@@ -1,4 +1,4 @@
-// Runs the real Agentic Coder app in a pseudo-terminal, types keys into it, and
+// Runs the real hearth code app in a pseudo-terminal, types keys into it, and
 // reads the screen back through a headless terminal emulator — the way you
 // would see it in Terminal.
 import { spawn } from 'node:child_process';
@@ -27,11 +27,11 @@ export const KEYS = { tab: '\t', enter: '\r', esc: '\x1b', up: '\x1b[A', down: '
 // AGENTIC_HOME_LOOK=launcher: the start page the app tests were written against (the Launcher, start.jsx);
 // the Menu, the start page since 8 Oct 2026, is driven by home-looks.test.mjs, which sets it back.
 // No CI, CONTINUOUS_INTEGRATION: Ink draws nothing but the last frame when it thinks it runs on a CI
-// server, and Agentic Coder's own commands run with CI set; so every screen test run from inside the app
+// server, and hearth code's own commands run with CI set; so every screen test run from inside the app
 // saw the start page and never the prompt box ("timed out waiting for ? for shortcuts", 9 Oct 2026).
 // Taken out, not set to 0: Ink reads CI=0 as no CI, but the colour library reads any CI as a CI server
 // and draws 16 colours, and the tests that look for the selection's blue (24) then fail (9 Oct 2026).
-// No NO_COLOR, FORCE_COLOR: Agentic Coder's own commands also set NO_COLOR=1 and FORCE_COLOR=0, so the
+// No NO_COLOR, FORCE_COLOR: hearth code's own commands also set NO_COLOR=1 and FORCE_COLOR=0, so the
 // driven app drew no colour at all and the dragged picture's card came out grey (app-vision, 9 Oct 2026);
 // the user's Terminal sets neither.
 export const withoutCi = (env) => { const e = { ...env }; delete e.CI; delete e.CONTINUOUS_INTEGRATION; delete e.NO_COLOR; delete e.FORCE_COLOR; return e; };
@@ -50,7 +50,7 @@ export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = 
   const out = join(cwd, '..', `pty-${Date.now()}.log`);
   const exe = bin ? `'${bin}'` : `bun ${join(root, 'src/cli.jsx')}`;
   // The shell inside script(1) writes the name of its terminal (the app's) to a file first, so the
-  // harness can read the terminal's mode without ps, which Agentic Coder's own sandbox refuses.
+  // harness can read the terminal's mode without ps, which hearth code's own sandbox refuses.
   const ttyFile = `${out}.tty`;
   // The shell's own pid too: it execs the app, so that pid is the app's (a test may send it a signal).
   const pidFile = `${out}.pid`;
@@ -105,7 +105,7 @@ export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = 
   // ("load: 3.32 cmd: bun … running") and the key was gone (3 Oct 2026). So the first control key waits
   // until the app's terminal is in the mode where keys go to the app (5 s at most, then it is sent anyway).
   // The terminal's name comes from the file the shell wrote (above). Until 7 Oct 2026 it came from ps,
-  // which the sandbox around Agentic Coder's commands refuses: every control key then waited the whole
+  // which the sandbox around hearth code's commands refuses: every control key then waited the whole
   // 5 s, and a test with a few of them ran out of time (app.test.mjs took 143 s inside the app, 26 s here).
   // When the mode cannot be read at all, the one 5 s wait is enough: the app reads keys by then.
   let reads = false;

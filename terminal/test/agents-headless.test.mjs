@@ -1,4 +1,4 @@
-// coding -p --agents (headless.mjs): /agents' engine on the real agent (agents-driver.mjs) against a
+// hearth -p --agents (headless.mjs): /agents' engine on the real agent (agents-driver.mjs) against a
 // stand-in model server: the interview, SPEC.md and the plan from focused calls, then the task in the
 // agent's own loop (a real Write, the real test command run by the app), the reviews, GO.
 import { test, expect } from 'bun:test';
@@ -25,7 +25,7 @@ function route(json) {
   return { text: 'Done.' };
 }
 
-test('coding -p --agents: the six stages on the real agent, a real failing test then the code, the files written, GO, nothing committed', async () => {
+test('hearth -p --agents: the six stages on the real agent, a real failing test then the code, the files written, GO, nothing committed', async () => {
   const base = mkdtempSync(join(tmpdir(), 'agentic-agents-'));
   const cwd = join(base, 'adder');
   mkdirSync(join(cwd, 'test'), { recursive: true });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agentic Coder Hub</title>
+<title>hearth code Hub</title>
 <style>
 :root {
   --page: #f9f9f7; --surface: #fcfcfb; --panel: #f3f3f0; --line: #e3e2dc;
@@ -81,7 +81,7 @@ a.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 </head>
 <body>
 <header>
-  <h1>Agentic Coder hub</h1>
+  <h1>hearth code hub</h1>
   <div class="tabs" id="tabs" role="tablist" aria-label="Hub pages">
   <button data-tab="weights">Weights</button>
   <button data-tab="harness">Harness</button>
@@ -99,7 +99,7 @@ a.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   <span class="now" id="now"></span>
   <a id="own" href="/weights" target="_blank" rel="noopener">open in its own tab ↗</a>
 </header>
-<div class="menu" id="menu" role="menu" aria-label="Page of the Structure tab" hidden><button type="button" role="menuitemradio" data-view="structure" aria-checked="true"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3" width="6" height="4" rx="1.2"/><rect x="11.5" y="8" width="6" height="4" rx="1.2"/><rect x="11.5" y="14" width="6" height="4" rx="1.2"/><path d="M5.5 7v9h6M5.5 10h6"/></svg><span><b>Structure</b><small>where every part of Agentic Coder lives</small></span><i class="tick">✓</i></button><button type="button" role="menuitemradio" data-view="flow" aria-checked="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3.5" width="6" height="4.5" rx="1.2"/><rect x="12" y="3.5" width="6" height="4.5" rx="1.2"/><rect x="7" y="12.5" width="6" height="4.5" rx="1.2"/><path d="M8 5.75h4M15 8v2.5h-5v2M5 8v2.5h5"/></svg><span><b>Flow</b><small>how a request moves through it, both models</small></span><i class="tick">✓</i></button><p class="hint">The tab opens on Structure · 1 or 2 picks · Esc closes</p></div>
+<div class="menu" id="menu" role="menu" aria-label="Page of the Structure tab" hidden><button type="button" role="menuitemradio" data-view="structure" aria-checked="true"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3" width="6" height="4" rx="1.2"/><rect x="11.5" y="8" width="6" height="4" rx="1.2"/><rect x="11.5" y="14" width="6" height="4" rx="1.2"/><path d="M5.5 7v9h6M5.5 10h6"/></svg><span><b>Structure</b><small>where every part of hearth code lives</small></span><i class="tick">✓</i></button><button type="button" role="menuitemradio" data-view="flow" aria-checked="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3.5" width="6" height="4.5" rx="1.2"/><rect x="12" y="3.5" width="6" height="4.5" rx="1.2"/><rect x="7" y="12.5" width="6" height="4.5" rx="1.2"/><path d="M8 5.75h4M15 8v2.5h-5v2M5 8v2.5h5"/></svg><span><b>Flow</b><small>how a request moves through it, both models</small></span><i class="tick">✓</i></button><p class="hint">The tab opens on Structure · 1 or 2 picks · Esc closes</p></div>
 <main>
   <iframe id="frame" title="page"></iframe>
   <div id="list"></div>
@@ -120,7 +120,7 @@ a.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   // The Arena is the Tests tab and the Battle tab as one (30 Sep 2026): an address that names either opens it.
   // The Test builder was a tab until 30 Sep 2026 and is a window over the Arena now: ?tab=builder opens that.
   const ALIAS = { tests: 'arena', battle: 'arena', builder: 'arena' };
-  // ?tab=builder (coding hub builder; &new=1 on a new test), ?new=1 on the Arena (+ New), or ?builder=… (the
+  // ?tab=builder (hearth hub builder; &new=1 on a new test), ?new=1 on the Arena (+ New), or ?builder=… (the
   // window was open when the page reloaded): the Arena with the Test builder over it. Taken once, and read
   // before runAsk below, which would take new=1 for the Arena's own New test window.
   let builderAsk = (() => {
@@ -130,7 +130,7 @@ a.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     q.searchParams.delete('new'); q.searchParams.delete('builder'); if (tab === 'builder') q.searchParams.set('tab', 'arena'); history.replaceState(null, '', q);
     return r;
   })();
-  // /test in Agentic Coder opens ?tab=arena&run=1&model=…&test=…&n=…(&think=on): the Arena with those picked;
+  // /test in hearth code opens ?tab=arena&run=1&model=…&test=…&n=…(&think=on): the Arena with those picked;
   // /tests adds record=1 (the test record, over it); ?new=1 opens its New test window. Taken once, then
   // dropped from the address (the Arena button opens it as you left it).
   let runAsk = (() => {
@@ -263,11 +263,11 @@ a.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     frame.classList.add('off'); list.classList.add('on'); now.textContent = ''; own.style.display = 'none'; subAsk = null;
     const q = new URL(location.href); q.searchParams.delete('page'); q.searchParams.delete('sub'); history.replaceState(null, '', q);
     if (!docs) { list.innerHTML = '<p class="note">Reading the DOCS folder…</p>'; return; }
-    if (docs.missing) { list.innerHTML = `<p class="note">The DOCS folder was not found. Agentic Coder looks for <code>${esc(docs.dir || 'docs')}</code> in the repo. Set <code>AGENTIC_DOCS</code> to point somewhere else.</p>`; return; }
+    if (docs.missing) { list.innerHTML = `<p class="note">The DOCS folder was not found. hearth code looks for <code>${esc(docs.dir || 'docs')}</code> in the repo. Set <code>AGENTIC_DOCS</code> to point somewhere else.</p>`; return; }
     // Each page a real link (Tab reaches it, ⌘-click opens it in a tab of its own); names and titles escaped.
     const row = (p, kind) => `<a class="row" href="?${esc(new URLSearchParams({ tab: 'docs', page: p.file }))}" data-file="${esc(p.file)}"><span><span class="t">${esc(p.title || p.name)}</span>${p.title ? `<span class="f">${esc(p.name)}</span>` : ''}</span><span class="k">${esc(kind || p.kind)}</span><span class="m">${esc(p.saved)} · ${kb(p.size)}</span></a>`;
     const pinned = [docs.pinned.harness, docs.pinned.structure].filter(Boolean);
-    const BLURB = { unsorted: 'at the top level, not filed yet', diagrams: 'how Agentic Coder is built and how a request moves through it', reports: 'what got built, day by day', tests: 'measured runs, checks and the chart-bug rounds', 'design rounds': 'looks that were tried and picked', other: 'kept here, not about Agentic Coder itself', 'older versions': 'replaced by a newer page, kept as the record' };
+    const BLURB = { unsorted: 'at the top level, not filed yet', diagrams: 'how hearth code is built and how a request moves through it', reports: 'what got built, day by day', tests: 'measured runs, checks and the chart-bug rounds', 'design rounds': 'looks that were tried and picked', other: 'kept here, not about hearth code itself', 'older versions': 'replaced by a newer page, kept as the record' };
     list.innerHTML = (pinned.length ? '<h2>Pinned</h2>' + pinned.map((p) => row(p, p === docs.pinned.harness ? 'harness' : 'structure')).join('') : '')
       + docs.groups.map((g) => { const ps = docs.pages.filter((p) => p.group === g); return `<h2>${esc(g)} · ${ps.length}${BLURB[g] ? ` <span style="text-transform:none;letter-spacing:0;font-weight:400">— ${BLURB[g]}</span>` : ''}</h2>` + ps.map((p) => row(p)).join(''); }).join('')
       + `<p class="note" style="margin-top:18px;font-size:12px">Read live from <code>${esc(docs.dir)}</code>: each group is a subfolder there. Save a page into one and it shows here on the next visit; a file at the top level shows as unsorted.</p>`;
@@ -277,7 +277,7 @@ a.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   function closeMenu() { menu.hidden = true; stab.setAttribute('aria-expanded', 'false'); }
   function open(tab, page, view) {
     tab = ALIAS[tab] ?? tab;
-    // Flow was a tab of its own until 30 Sep 2026: an old address or `coding hub flow` opens it in Structure.
+    // Flow was a tab of its own until 30 Sep 2026: an old address or `hearth hub flow` opens it in Structure.
     if (tab === 'flow') { tab = 'structure'; view = 'flow'; }
     if (framePath() === '/instructions' && tab !== 'instructions' && frame.contentWindow?.instructionsDirty?.()) {
       if (!confirm('Discard unsaved instruction edits and leave this tab?')) return;
@@ -290,18 +290,18 @@ a.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     if (tab === 'help') return show('/help', 'every command, key and setting');
     if (tab === 'instructions') return show('/instructions', 'general behavior and planning');
     if (tab === 'harness' && !page) return show('/harness', 'one harness, every model beside the others');
-    if (tab === 'structure' && view === 'flow') return show('/flow', 'how Agentic Coder works, as a flow diagram');
+    if (tab === 'structure' && view === 'flow') return show('/flow', 'how hearth code works, as a flow diagram');
     // The Arena runs on its own address (its runner's): /arena starts it when it is not up and sends the frame there.
     if (tab === 'arena') { const a = runAsk ? runAsk.toString() : ''; runAsk = null; return show(`/arena${a ? `?${a}` : ''}`, 'run a test on one model, or battle two'); }
     if (tab === 'remote' && !page) return show('/remote', 'the models on the services you connect to with /remote');
     if (tab === 'bonsai' && !page) return show('/bonsai', 'Bonsai 2 9B on this Mac: what it is made of, live');
     if (tab === 'profiles' && !page) return show('/profiles', 'which server and model each AI, task type and skill uses');
-    if (tab === 'memory' && !page) return show('/memory', 'what Agentic Coder remembers');
+    if (tab === 'memory' && !page) return show('/memory', 'what hearth code remembers');
     if (tab === 'docs' && !page) return showList();
     if (!docs) { list.classList.add('on'); frame.classList.add('off'); list.innerHTML = '<p class="note">Reading the DOCS folder…</p>'; return; }
     const p = page ? docs.pages.find((x) => x.file === page) : docs.pinned[tab];
     // No folder map in the DOCS folder: the Structure tab says so and keeps its switch, so Flow is still one click away.
-    if (!p && tab === 'structure') { frame.classList.add('off'); list.classList.add('on'); now.textContent = ''; own.style.display = 'none'; subAsk = null; list.innerHTML = docs.missing ? `<p class="note">The DOCS folder was not found, so the folder map cannot be shown. Agentic Coder looks for <code>${esc(docs.dir || 'docs')}</code> in the repo. Flow, beside it, needs no folder.</p>` : '<p class="note">No structure page in the DOCS folder. Flow, beside it, needs no page.</p>'; return; }
+    if (!p && tab === 'structure') { frame.classList.add('off'); list.classList.add('on'); now.textContent = ''; own.style.display = 'none'; subAsk = null; list.innerHTML = docs.missing ? `<p class="note">The DOCS folder was not found, so the folder map cannot be shown. hearth code looks for <code>${esc(docs.dir || 'docs')}</code> in the repo. Flow, beside it, needs no folder.</p>` : '<p class="note">No structure page in the DOCS folder. Flow, beside it, needs no page.</p>'; return; }
     if (!p) { setTab('docs'); showList(); if (!docs.missing) list.insertAdjacentHTML('afterbegin', `<p class="note">No ${page ? `page called <code>${esc(page)}</code>` : `${esc(tab)} page`} in the DOCS folder.</p>`); return; }
     show('/docs/' + p.file.split('/').map(encodeURIComponent).join('/'), p.title || p.name);
   }

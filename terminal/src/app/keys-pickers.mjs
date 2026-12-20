@@ -23,7 +23,7 @@ export function pickerKeysPart(self) {
     if (r.done) {
       self.setPerm(null);
       p.resolve(r.done);
-      if (r.done.choice === 'no' || r.done.stopped) self.setPlaceholder('Tell Agentic Coder what to do instead');
+      if (r.done.choice === 'no' || r.done.stopped) self.setPlaceholder('Tell hearth code what to do instead');
     } else if (r.box !== box) self.setPerm({ ...p, ask: r.box });
   };
   // The window's click on a question (bridge.mjs act 'pick'), against the question open now: { id } names the request it
@@ -45,7 +45,7 @@ export function pickerKeysPart(self) {
   };
   const permKeys = (cur, ch, key) => {
     const p = cur.perm;
-    // Agentic Coder's question: the box's own keys (app-ask.mjs): tabs, ticks, the row you type into.
+    // hearth code's question: the box's own keys (app-ask.mjs): tabs, ticks, the row you type into.
     if (p.req.name === 'Ask') {
       if (key.ctrl && ch === 'c') { self.interrupt(); return; }
       const box = p.ask ?? askState(p.req);
@@ -68,7 +68,7 @@ export function pickerKeysPart(self) {
         return;
       }
       p.resolve({ choice });
-      if (choice === 'no' && p.req.name !== 'McpProject' && p.req.name !== 'HooksProject' && p.req.name !== 'McpSignIn') self.setPlaceholder('Tell Agentic Coder what to do instead');
+      if (choice === 'no' && p.req.name !== 'McpProject' && p.req.name !== 'HooksProject' && p.req.name !== 'McpSignIn') self.setPlaceholder('Tell hearth code what to do instead');
     };
     const always = p.options.findIndex((o) => o.choice === 'always');
     const no = p.options.findIndex((o) => o.choice === 'no');
@@ -98,7 +98,7 @@ export function pickerKeysPart(self) {
     if (ch === 'f' && b.phase === 'done') {
       self.pendingContext.current.push(sendToMain(b.question, b.text));
       self.closeBtw();
-      self.push({ type: 'note', text: 'The side question and its answer go to Agentic Coder with your next message.', tone: 'dim' });
+      self.push({ type: 'note', text: 'The side question and its answer go to hearth code with your next message.', tone: 'dim' });
       return;
     }
     return;
@@ -158,7 +158,7 @@ export function pickerKeysPart(self) {
       self.switchBackRef.current = null; // your pick wins over a model coming back after a picture
       // A model whose file (or its own model server) is not here yet: say how to get it, keep the one in use.
       const missing = changed && !picked.edited ? [!existsSync(modelPath(picked)) && `downloads it (${(picked.bytes / 1e9).toFixed(1)} GB)`, picked.engine && !existsSync(serverBinOf(picked)) && (engineOf(picked).python ? 'sets up its Python (a few minutes)' : 'builds its model server (about 3 minutes)')].filter(Boolean) : [];
-      if (missing.length) { self.push({ type: 'note', text: `${picked.name} is not ready on this Mac yet: coding setup --model ${picked.id} ${missing.join(' and ')}. Then pick it again.`, tone: 'warn' }); return; }
+      if (missing.length) { self.push({ type: 'note', text: `${picked.name} is not ready on this Mac yet: hearth setup --model ${picked.id} ${missing.join(' and ')}. Then pick it again.`, tone: 'warn' }); return; }
       if (changed) { saveSettings({ model: picked.id }); self.switchModel(picked); }
       else self.push({ type: 'note', text: `${picked.name} · effort ${lv?.label.toLowerCase() ?? 'low'}.`, tone: 'dim' });
     }

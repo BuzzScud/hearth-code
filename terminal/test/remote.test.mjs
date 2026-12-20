@@ -595,7 +595,7 @@ test('Memory sent (3 Oct 2026): one row behind More saves settings.json "memoryT
   f = moveRow(f, 'more', 1);
   expect(labels(f)).toContain('Memory sent');
   expect(showValue(f, 'memory')).toBe('only to my own Macs');
-  expect(rowNote(f, 'memory')).toBe('facts about you go whole only to coding serve on your own computer; any other service gets the project’s');
+  expect(rowNote(f, 'memory')).toBe('facts about you go whole only to hearth serve on your own computer; any other service gets the project’s');
   expect(rowChanged(f, 'memory')).toBe(false);
   expect(savePlan(f, {}).memoryToRemote).toBeUndefined(); // nothing changed: nothing written
   f = moveRow(f, 'memory', 1);

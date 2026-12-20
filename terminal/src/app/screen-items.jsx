@@ -211,7 +211,7 @@ function MemoryPanel({ it, width }) {
   const counted = (text) => String(text).split(/(\d+)/).map((x, i) => (i % 2 ? <Text key={i} bold>{x}</Text> : x));
   return (
     <Box flexDirection="column">
-      <Row mark="⏺" markColor={C.accent}><Text><Text bold>Memory</Text><Text color={C.dim}> · {it.how === 'meaning' ? 'facts are found by meaning' : 'facts are found by their words (coding setup adds the small model)'}</Text></Text></Row>
+      <Row mark="⏺" markColor={C.accent}><Text><Text bold>Memory</Text><Text color={C.dim}> · {it.how === 'meaning' ? 'facts are found by meaning' : 'facts are found by their words (hearth setup adds the small model)'}</Text></Text></Row>
       {it.status ? <Box paddingLeft={2}><Text color={it.warn ? C.warn : C.dim}>{it.status.replace(/^Memory · /, '')}</Text></Box> : null}
       {it.sections.map((sec) => (
         <Box key={sec.title} flexDirection="column">

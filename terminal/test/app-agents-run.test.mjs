@@ -27,7 +27,7 @@ test('/agents demo: the agent tree takes the window, asks its questions, builds 
   ], timeoutMs: 120_000 });
   await fake.close();
   // the interview: its question over the log, the answers, "type it" last
-  expect(r.snapshots.question).toContain('AGENTIC CODER · /agents');
+  expect(r.snapshots.question).toContain('HEARTH CODE · /agents');
   expect(r.snapshots.question).toContain('? Question 1 of 3');
   expect(r.snapshots.question).toContain('What does it take in?');
   expect(r.snapshots.question).toContain('› 1. a, e, i, Ω, ω, M0 and a time t');

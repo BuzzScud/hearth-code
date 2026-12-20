@@ -1,7 +1,7 @@
 # Skills
 
-Agentic Coder follows this file. It is the only copy: change it here, or in the hub
-(Instructions → 08 SKILLS.md), and Agentic Coder changes on your next message (the `coding` command's app once
+hearth code follows this file. It is the only copy: change it here, or in the hub
+(Instructions → 08 SKILLS.md), and hearth code changes on your next message (the `hearth` command's app once
 the change is on GitHub's main, after /update).
 
 - Each skill is a `## Name` section: a `- Words:` line (the words or phrases that bring it,

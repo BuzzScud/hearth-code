@@ -24,7 +24,7 @@ const LONGEST_WAIT = 120;
 const HEARTH_DOWN = /hearth isn.t answering right now/i;
 export const isHearthDown = (e) => e?.status === 503 && HEARTH_DOWN.test(e?.message ?? '');
 
-// In Agentic Coder's home (AGENTIC_HOME, read at each use, so a test's own home holds it).
+// In hearth code's home (AGENTIC_HOME, read at each use, so a test's own home holds it).
 const busyFile = () => join(process.env.AGENTIC_HOME ?? HOME, 'remote-busy.json');
 
 // The service said it is busy: a 429 (too many requests), 503 or 529 (overloaded), or those

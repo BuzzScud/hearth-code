@@ -1,9 +1,9 @@
 // The workbench and the chat as one (27 Nov 2026, the owner: "can you make it better? add more tools? more integration?";
 // their picks: follow it live, a review bar with keep or undo, fix and explain buttons, source control helpers). A part
-// of workbench.js (window.WorkbenchParts): it knows nothing of Agentic Coder or hearth either. The page that holds the
+// of workbench.js (window.WorkbenchParts): it knows nothing of hearth code or hearth either. The page that holds the
 // workbench tells it what the agent does (WB.part('ai').follow(…) while it works, .done(…) when a reply ends) and hands
 // it these calls on the host, each one optional:
-//   host.agentName                       who works beside you ("Agentic Coder", "hearth")
+//   host.agentName                       who works beside you ("hearth code", "hearth")
 //   host.live                            true when the page calls follow() and done() as the agent works
 //   host.toChat(text)                    text into the chat's prompt, for you to send
 //   host.review.before(path, ref)        → { text } | { gone } | { why }: a file as it was before the reply

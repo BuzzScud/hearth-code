@@ -100,7 +100,7 @@ test('a remote saved as on is used from the start: nothing loads on this Mac, th
   ] });
   await remote.close();
   expect(r.snapshots.on).not.toContain('Could not start the model');
-  expect(r.snapshots.on).not.toContain('coding setup');
+  expect(r.snapshots.on).not.toContain('hearth setup');
   expect(r.snapshots.model).toMatch(/My other computer · 127\.0\.0\.1:\d+\s+llama\.cpp · another computer\s+✔ in use/);
   expect(remote.seen.some((x) => x.path === '/v1/chat/completions' && x.auth === `Bearer ${KEY}`)).toBe(true);
 }, T);
@@ -150,7 +150,7 @@ test('the remote goes away in the middle: it tries to connect again once, then t
   await remote.close();
 }, T);
 
-test('coding -p follows /remote: the answer comes from the remote; --local would run here instead', async () => {
+test('hearth -p follows /remote: the answer comes from the remote; --local would run here instead', async () => {
   const { cwd, env, base } = setup();
   const remote = await startFakeServer([{ text: 'Printed from the remote.' }], { key: KEY, props: true });
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { use: true, address: '127.0.0.1', port: remote.port, connect: 'http', kind: 'llama', model: '', context: 0, key: true, keyEnd: '6789' } }));
@@ -162,11 +162,11 @@ test('coding -p follows /remote: the answer comes from the remote; --local would
   expect(r.err).toContain(`· On the remote model: Qwen3.5 9B · 127.0.0.1:${remote.port}`);
   expect(remote.seen.some((x) => x.path === '/v1/chat/completions' && x.auth === `Bearer ${KEY}`)).toBe(true);
   const local = await run(['-p', 'hello', '--no-flows', '--local']);
-  expect(local.err).toContain('coding setup'); // no model here: it tried this Mac, not the remote
+  expect(local.err).toContain('hearth setup'); // no model here: it tried this Mac, not the remote
   await remote.close();
 }, T);
 
-test('coding -p on an Ollama service: a model that can think thinks unless you say otherwise; one that cannot is not asked; its own Effort, or --no-think, wins', async () => {
+test('hearth -p on an Ollama service: a model that can think thinks unless you say otherwise; one that cannot is not asked; its own Effort, or --no-think, wins', async () => {
   const { fakeOllama } = await import('./fake-ollama.mjs');
   const { cwd, env, base } = setup();
   const srv = await fakeOllama();
@@ -219,7 +219,7 @@ test('/remote with Run on: Claude API: a key, a model from the list, its address
   expect(claude.seen.every((s) => s.key === claude.key)).toBe(true);
   const chat = posts.at(-1).body;
   expect(chat).toMatchObject({ model: 'claude-sonnet-5-5', stream: true });
-  expect(chat.system).toContain('Agentic Coder');
+  expect(chat.system).toContain('hearth code');
   expect(chat.tools.length).toBeGreaterThan(3);
   expect(settingsOf(base).remote).toMatchObject({ use: true, source: 'claude', kind: 'claude', model: 'claude-sonnet-5-5', key: true, keyId: 'claude' });
   expect(JSON.parse(readFileSync(join(base, 'home', 'remote-keys.json'), 'utf8'))).toEqual({ claude: claude.key });

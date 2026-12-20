@@ -129,7 +129,7 @@ test('the reply limit and thinking switch on the page are what a real request ca
 
 test('Try a request shows which saved facts would be attached, with closeness, and never counts as using them', async () => {
  const dirs = memoryDirs(home);
- applyChanges(dirs.project, { add: [{ kind: 'project', text: 'Run the tests with `node --test`.' }, { kind: 'project', text: 'Every page about Agentic Coder is saved in the DOCS folder.' }] }, { today: '2026-09-26' });
+ applyChanges(dirs.project, { add: [{ kind: 'project', text: 'Run the tests with `node --test`.' }, { kind: 'project', text: 'Every page about hearth code is saved in the DOCS folder.' }] }, { today: '2026-09-26' });
  const before = JSON.stringify(readFacts(dirs.project)), original = recallHooks.embedder, originalSearch = recallHooks.search;
  recallHooks.embedder = () => new FakeEmbedder();
  // /effort's Search rows as saved: the defaults here, whatever this Mac's settings.json holds
@@ -174,7 +174,7 @@ test('the parts of the prompt cover it exactly, in order, each with where it com
  expect(parts.some((p) => p.id === 'habits')).toBe(false);
 });
 
-test('the preview can be shown for another folder Agentic Coder was used in, never for one it was not', async () => {
+test('the preview can be shown for another folder hearth code was used in, never for one it was not', async () => {
  const other = join(home, 'other'); mkdirSync(other);
  writeFileSync(join(other, 'AGENTS.md'), 'Other rule.');
  writeFileSync(join(home, 'history.jsonl'), `${JSON.stringify({ cwd: other, text: 'hi' })}\n${JSON.stringify({ cwd: '/nowhere/gone', text: 'x' })}\n`);

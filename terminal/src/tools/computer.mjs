@@ -34,7 +34,7 @@ export const isLook = (action) => LOOKS.includes(String(action ?? ''));
 
 // Apps the model never works in, in any mode: the terminal it runs in (typing there would go round every
 // question this app asks) and the places macOS asks for a password.
-const NEVER = ['Terminal', 'iTerm2', 'Agentic Coder', 'SecurityAgent', 'loginwindow', 'Keychain Access', 'Passwords'];
+const NEVER = ['Terminal', 'iTerm2', 'hearth code', 'SecurityAgent', 'loginwindow', 'Keychain Access', 'Passwords'];
 export const neverApp = (app) => [...NEVER, terminalApp()].some((n) => n.toLowerCase() === String(app ?? '').toLowerCase());
 
 // The browsers, by the name macOS gives their windows; browserOf answers the one a name means ("chrome"), or null.

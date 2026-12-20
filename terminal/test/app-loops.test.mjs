@@ -160,7 +160,7 @@ test('a loop\'s run keeps a half-fix when fewer tests fail and none fails newly;
       expect(r.seen.some((e) => e.t === 'note' && /^Kept:/.test(e.text))).toBe(false);
     } finally { await fake.close(); }
   }
-  // The same half-fix in a plain coding -p (no loop): put back, as before.
+  // The same half-fix in a plain hearth -p (no loop): put back, as before.
   {
     const { cwd, env } = sumProject();
     const fake = await startFakeServer(script(fixAdd));
@@ -221,7 +221,7 @@ test('/loop in the app: the Library with no loop yet, + New loop is the wizard, 
       { type: '/loop stop' }, { key: 'enter' }, { wait: 'Stopped: make a file called made.txt' }, { sleep: 400 }, { snapshot: 'stopped' },
       ...quit,
     ] });
-    // `coding loops` in another terminal still shows the same board, and esc closes it.
+    // `hearth loops` in another terminal still shows the same board, and esc closes it.
     for (let i = 0; i < 300 && !(L.listBoards(env.AGENTIC_HOME)[0]?.loops ?? []).some((l) => l.current?.needs); i++) await new Promise((r) => setTimeout(r, 100));
     const board = await runInPty({ cwd, env: E, args: ['loops'], cols: 124, rows: 38, timeoutMs: 30_000, steps: [
       { wait: 'TASK  make a file called made.txt', ms: 10_000 }, { sleep: 300 }, { snapshot: 'cards' }, { key: 'esc' },
@@ -272,7 +272,7 @@ test('/loop in the app: the Library with no loop yet, + New loop is the wizard, 
   } finally { await fake.close(); }
 }, 160_000);
 
-test('coding loops with no loop anywhere says how to make one', async () => {
+test('hearth loops with no loop anywhere says how to make one', async () => {
   const { cwd, env } = setup();
   const r = await runInPty({ cwd, env, args: ['loops'], cols: 100, rows: 30, timeoutMs: 20_000, steps: [{ sleep: 1500 }] });
   expect(r.text).toMatch(/No coding window has a loop now\. In a coding window, type \/loop to load a ready-made loop or make/);
@@ -281,7 +281,7 @@ test('coding loops with no loop anywhere says how to make one', async () => {
 
 // The audit of 18 Nov 2026: the board drew with nothing around it, so a throw while drawing left the terminal in raw
 // mode, on the board's own screen, with no cursor. Now the board ends, gives the terminal back and says why.
-test('coding loops: a board that cannot be drawn ends with the terminal given back and says why', async () => {
+test('hearth loops: a board that cannot be drawn ends with the terminal given back and says why', async () => {
   const { cwd, env } = setup();
   const dir = join(env.AGENTIC_HOME, 'loops', String(process.pid)); // this test's own process stands in for the window
   mkdirSync(dir, { recursive: true });

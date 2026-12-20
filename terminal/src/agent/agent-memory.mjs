@@ -102,7 +102,7 @@ export class MemoryPart {
   // user's work, read where it is. Up to four notes that fit the request
   // go along with it, as the saved facts do (two in a memory of 16k or less,
   // where the request's start must leave room to work: 1 Oct). They are never
-  // counted for or against (no trust): Agentic Coder does not change them.
+  // counted for or against (no trust): hearth code does not change them.
   async rememberClaude(text, goesAlong, signal) {
     const c = this.memory.claude;
     if (!c) return;
@@ -127,14 +127,14 @@ export class MemoryPart {
     return r;
   }
 
-  // A message that corrects Agentic Coder ("no, that is wrong", "undo that") counts
+  // A message that corrects hearth code ("no, that is wrong", "undo that") counts
   // against the facts the turn before it used, once.
   corrected(text) {
     const last = this.lessons.at(-1);
     if (!last || last.corrected || !CORRECTS.test(String(text).trim())) return;
     last.corrected = String(text).slice(0, 200);
     last.known = false; // a turn that had to be corrected taught something
-    this.trust(last.used ?? last.recalled, -2, 'you corrected Agentic Coder');
+    this.trust(last.used ?? last.recalled, -2, 'you corrected hearth code');
   }
 
   // Of the facts that came with the request, the ones the turn really used:
@@ -162,7 +162,7 @@ export class MemoryPart {
 
   // The turn is over: what happened is written down. The facts it used gain
   // trust when the work passed its check, and lose it when the work failed,
-  // when Agentic Coder got stuck, or when you stopped it.
+  // when hearth code got stuck, or when you stopped it.
   settle(reason) {
     const h = this.happened;
     this.happened = null;
@@ -184,7 +184,7 @@ export class MemoryPart {
     this.lessons.push(lesson);
     this.lessons = this.lessons.slice(-20);
     const delta = { stopped: -2, stuck: -1, failed: -1, passed: +1 }[outcome] ?? 0;
-    this.trust(lesson.used, delta, { stopped: 'you stopped Agentic Coder', stuck: 'Agentic Coder got stuck', failed: 'the task failed its check', passed: 'the task passed its check' }[outcome]);
+    this.trust(lesson.used, delta, { stopped: 'you stopped hearth code', stuck: 'hearth code got stuck', failed: 'the task failed its check', passed: 'the task passed its check' }[outcome]);
     this.emit('settled', lesson);
     return lesson;
   }
@@ -295,7 +295,7 @@ export class MemoryPart {
     let maps = null;
     try { maps = mapsRead(this.cwd, { ctx: this.ctx, request: text, notes: this.notesView() }); } catch { return; }
     if (!maps) return;
-    const body = `Agentic Coder read these for you before your first step; do not read them again.\n\n${maps.parts.join('\n\n')}`;
+    const body = `hearth code read these for you before your first step; do not read them again.\n\n${maps.parts.join('\n\n')}`;
     const id = `maps_${Date.now()}`;
     this.messages.push({ role: 'assistant', content: '', tool_calls: [{ id, type: 'function', function: { name: 'List', arguments: JSON.stringify({ path: MAP_DIR }) } }] });
     this.messages.push({ role: 'tool', tool_call_id: id, content: body, maps: true });
@@ -335,7 +335,7 @@ export class MemoryPart {
   // saved; before 30 Sep 2026 it went to a notes file of its own instead.
   async updateMemory(request, started, signal) {
     if (this.memory) return this.updateFacts(request, started, signal);
-    const text = 'The memory is off here ("memory": false in settings.json), so nothing was saved. Take that line out to have Agentic Coder remember.';
+    const text = 'The memory is off here ("memory": false in settings.json), so nothing was saved. Take that line out to have hearth code remember.';
     this.messages.push({ role: 'assistant', content: text });
     this.emit('assistant', { text, reasoning: '', secs: 0, thinkSecs: 0, tokens: 0, final: true });
     this.busy = false;

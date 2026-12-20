@@ -105,7 +105,7 @@ test('a request about what a server holds carries a note naming its tools; an an
     mode: 'bypass', requests: ['What is the title of ticket 142 in the shop?', 'Fix the failing test in cart.mjs'], before: ({ agent }) => agent.on('assistant', (e) => shown.push(e.text)) });
   const asked = (r) => r.messages.filter((m) => m.role === 'user').map((m) => m.content);
   expect(asked(sent[0]).at(-1)).toContain(`(${note})`);
-  expect(asked(sent[1]).at(-1)).toBe(`[Automatic note from Agentic Coder, not from the user] You answered without calling an MCP tool, so your answer did not come from the user's server. ${note}`);
+  expect(asked(sent[1]).at(-1)).toBe(`[Automatic note from hearth code, not from the user] You answered without calling an MCP tool, so your answer did not come from the user's server. ${note}`);
   // That one step: only the tools the note names, and thinking on; the next has everything again, as before.
   expect(names(sent[1])).toEqual(['mcp__shop__create_ticket', 'mcp__shop__get_ticket']);
   expect([sent[0], sent[1], sent[2]].map((r) => r.chat_template_kwargs?.enable_thinking)).toEqual([false, true, false]);
@@ -437,9 +437,9 @@ test('on the Claude API many MCP tools are deferred behind Anthropic\'s tool sea
   expect(JSON.stringify(r.sent[1].tools)).toBe(JSON.stringify(list));
 });
 
-// ---- coding -p (headless.mjs): nobody is there unless --yes says yes ------------------------------
+// ---- hearth -p (headless.mjs): nobody is there unless --yes says yes ------------------------------
 
-test('coding -p: with --yes a tool runs; without it nothing does; a server\'s own question is declined, never guessed', async () => {
+test('hearth -p: with --yes a tool runs; without it nothing does; a server\'s own question is declined, never guessed', async () => {
   const { runHeadless } = await import('../src/headless.mjs');
   const askTool = { name: 'file_ticket', description: 'File a ticket; it asks which project.', inputSchema: { type: 'object', properties: {} }, does: 'ask' };
   const once = async (replies, autoApprove) => {

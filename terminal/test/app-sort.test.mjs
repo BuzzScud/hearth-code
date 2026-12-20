@@ -23,14 +23,14 @@ test('a question with answers to pick, the line that says where the request went
   ] });
   await fake.close();
   if (process.env.AGENTIC_SNAPSHOTS) (await import('node:fs')).writeFileSync(process.env.AGENTIC_SNAPSHOTS, JSON.stringify(r.snapshots, null, 1));
-  expect(r.snapshots.asking).toContain('Agentic Coder asks');
+  expect(r.snapshots.asking).toContain('hearth code asks');
   expect(r.snapshots.asking).toMatch(/1\. Explain how the API works[\s│]+2\. Fix a broken API endpoint[\s│]+3\. Add a new API endpoint[\s│]+4\. Type something…/);
   // The pick is shown as your answer, then sorted: explaining is a question.
   expect(r.text).toContain('You: Explain how the API works');
   expect(r.snapshots.sorted).toMatch(/┊ question, step by step/);
   // The short line after it is not asked about and not sorted on its own.
   expect(r.snapshots.followed).toMatch(/› can you add it to my desktop\?\s+┊ follow-up, continues the conversation/);
-  expect(r.snapshots.followed).not.toMatch(/Agentic Coder asks/);
+  expect(r.snapshots.followed).not.toMatch(/hearth code asks/);
   // Three calls wrote text: the question, the answer, the follow-up's answer.
   expect(fake.remaining()).toBe(0);
 }, T);
@@ -46,5 +46,5 @@ test('thanks get the quick reply and no line', async () => {
   expect(r.snapshots.thanks).toContain('› its perfect , thank you');
   expect(r.snapshots.thanks).not.toContain('Sorted as');
   expect(r.snapshots.thanks).not.toContain('┊');
-  expect(r.snapshots.thanks).not.toContain('Agentic Coder asks');
+  expect(r.snapshots.thanks).not.toContain('hearth code asks');
 }, T);

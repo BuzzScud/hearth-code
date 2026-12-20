@@ -174,7 +174,7 @@ function locked(state, fn) {
 export function saveFile(which, folder, text, revision, { state = instructionHome(), undo = false } = {}) {
   if (!FILES.includes(which)) throw failure('Pick AGENTS.md, TOOLS.md, SKILLS.md or one of the remote files.');
   const path = filePath(which, folder);
-  if (!path) throw failure(`${FILE_NAMES[which]} is built into this copy of Agentic Coder: the repo (terminal/rules/) is not on this Mac, so there is nowhere to save it.`, 409);
+  if (!path) throw failure(`${FILE_NAMES[which]} is built into this copy of hearth code: the repo (terminal/rules/) is not on this Mac, so there is nowhere to save it.`, 409);
   const clean = undo ? null : validateFile(which, text);
   return locked(state, () => {
     const now = readText(path);

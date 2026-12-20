@@ -1,6 +1,7 @@
 node_modules/
 dist/
 backups/
+hearth code.app/
 Agentic Coder.app/
 # the app's and the DOCS folder's names before the rename: still ignored if one is left over
 Bonsai Code.app/

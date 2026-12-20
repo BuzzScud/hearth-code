@@ -39,8 +39,8 @@ export { permissionOptions };
 function TooSmall({ app }) {
   return (
     <Box flexDirection="column">
-      <Text color={C.warn} wrap="wrap">Make the window at least {MIN_COLS}×{MIN_ROWS} to see Agentic Coder</Text>
-      <Text color={C.dim} wrap="wrap">It is {app.columns}×{app.rows} now. {app.perm ? 'Agentic Coder is waiting for your answer.' : app.live.phase === 'working' ? 'Agentic Coder keeps working meanwhile.' : ''}</Text>
+      <Text color={C.warn} wrap="wrap">Make the window at least {MIN_COLS}×{MIN_ROWS} to see hearth code</Text>
+      <Text color={C.dim} wrap="wrap">It is {app.columns}×{app.rows} now. {app.perm ? 'hearth code is waiting for your answer.' : app.live.phase === 'working' ? 'hearth code keeps working meanwhile.' : ''}</Text>
     </Box>
   );
 }

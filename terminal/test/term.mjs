@@ -14,7 +14,7 @@ export const KEYS = { tab: '\t', enter: '\r', esc: '\x1b', up: '\x1b[A', down: '
 const MARK = /\x00\x01RESIZE (\d+) (\d+)\x01\x00/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// No CI: with CI set (Agentic Coder's own commands set it) Ink draws only the last frame, and the colour
+// No CI: with CI set (hearth code's own commands set it) Ink draws only the last frame, and the colour
 // library draws 16 colours (see pty.mjs withoutCi).
 export function openTerm({ cwd, cols = 155, rows = 43, args = [], env = {}, bin = process.env.AGENTIC_BIN }) {
   const argv = bin ? [bin, ...args] : ['bun', join(root, 'src/cli.jsx'), ...args];

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agentic Coder memory</title>
+<title>hearth code memory</title>
 <style>
 /* The Memory page (19 Dec 2026 redesign, the owner: "clean up the memory page … keep all functions and saved info intact").
-   The look of Agentic Coder's window: its colours and its type sizes, a plain list of the memories on the left as its rail,
+   The look of hearth code's window: its colours and its type sizes, a plain list of the memories on the left as its rail,
    one soft highlight for the one picked (no stripe), small filled chips, the window's buttons, and one column of labels.
    Inside the window (a frame) the page's own title goes: the window's header says Memory. Every id and class the script
    uses is the same as before; nothing is saved differently. */
@@ -110,7 +110,7 @@ code{font:12px ui-monospace,Menlo,monospace;color:var(--mute);overflow-wrap:anyw
 </head>
 <body>
 <div class="app">
-  <div class="top"><div class="t"><h1>Agentic Coder memory</h1><p class="lede" id="lede">Reading the memory…</p></div>
+  <div class="top"><div class="t"><h1>hearth code memory</h1><p class="lede" id="lede">Reading the memory…</p></div>
     <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Find a fact or a change" spellcheck="false" aria-label="Find"><kbd>/</kbd></label>
     <button type="button" class="newmem" id="new" title="Write a rule or a fact yourself (n)">+ New memory</button></div>
   <div class="body">
@@ -146,7 +146,7 @@ try { if (window.top !== window) document.documentElement.classList.add('embed')
   try { const h = decodeURIComponent(location.hash.slice(1)); if (h) view = h === 'all' ? 'you' : h; } catch { /* the first view */ }
 
   async function load() {
-    try { data = await (await fetch('/memory.json', { cache: 'no-store' })).json(); } catch { $('lede').textContent = 'The memory could not be read. Open this page from Agentic Coder with /memory open.'; return; }
+    try { data = await (await fetch('/memory.json', { cache: 'no-store' })).json(); } catch { $('lede').textContent = 'The memory could not be read. Open this page from hearth code with /memory open.'; return; }
     draw();
   }
   async function send(path, body, good = '') {
@@ -156,7 +156,7 @@ try { if (window.top !== window) document.documentElement.classList.add('embed')
       const j = await r.json();
       if (!r.ok) { said = j.error || 'that did not work'; saidGood = false; draw(); return null; }
       data = j.data; editing = null; said = good; saidGood = Boolean(good); draw(); return j;
-    } catch { said = 'Agentic Coder is not answering. Is its window still open?'; saidGood = false; draw(); return null; }
+    } catch { said = 'hearth code is not answering. Is its window still open?'; saidGood = false; draw(); return null; }
   }
 
   const part = (w) => data.parts.find((p) => p.where === w);
@@ -232,7 +232,7 @@ try { if (window.top !== window) document.documentElement.classList.add('embed')
     r.className = 'box reader compose';
     const c = composing;
     const parts = data.parts.map((p) => p.where);
-    r.innerHTML = `<h2>New memory</h2><p class="k">Agentic Coder reads it from its next task on.</p>
+    r.innerHTML = `<h2>New memory</h2><p class="k">hearth code reads it from its next task on.</p>
       <textarea id="ctext" aria-label="What to remember" placeholder="${c.always ? 'e.g. Always run the tests before you say a change is done.' : 'e.g. The desk server runs on port 8811.'}">${esc(c.text)}</textarea>
       <div class="row"><span>When it is read</span><span class="tog" id="cas"><button type="button" data-v="1" aria-pressed="${c.always}">A rule · every start</button><button type="button" data-v="0" aria-pressed="${!c.always}">A fact · when a request fits</button></span></div>
       <p class="what">${c.always ? 'Read in full before every task. Keep rules few and short.' : 'Brought back when a request is about it; trust moves with how tasks go.'}</p>
@@ -247,8 +247,8 @@ try { if (window.top !== window) document.documentElement.classList.add('embed')
     if ($('ckind')) $('ckind').onchange = (e) => { c.kind = e.target.value; };
   }
   function startNew() {
-    // Opened without Agentic Coder (no /memory.json), there is nowhere to save it: say so instead of failing.
-    if (!data) { $('lede').textContent = '+ New memory saves through Agentic Coder: open this page with /memory open in the app.'; return; }
+    // Opened without hearth code (no /memory.json), there is nowhere to save it: say so instead of failing.
+    if (!data) { $('lede').textContent = '+ New memory saves through hearth code: open this page with /memory open in the app.'; return; }
     // Where it goes: the memory you are looking at, else about you; from Rules it starts as a rule.
     composing = { text: '', where: data.parts.some((p) => p.where === view) ? view : 'you', always: view === 'rules', kind: 'project' };
     said = ''; editing = null; draw();
@@ -272,7 +272,7 @@ try { if (window.top !== window) document.documentElement.classList.add('embed')
     const r = $('reader');
     if (view === 'about') {
       r.className = 'box about';
-      r.innerHTML = `<h3>How the memory is kept</h3><ul><li>Trust goes up by 1 when a task passes its check after a fact was used, down by 1 when it fails or Agentic Coder got stuck, down by 2 when you correct or stop it. At ${data.retireAt} a fact is taken out of use, unless it is pinned.</li><li>A fact about this project not used on ${data.unusedDays} of the days you worked here, or about a file that is gone, is taken out when the memory is tidied. When a tidy would take out more than a few at once, it asks first: /memory tidy or /memory keep.</li><li>Every change here goes through the same store as Agentic Coder's own saves: it shows under Changes, and "Take back the last save" undoes it.</li><li>+ New memory writes one yourself: a rule (read in full at every start) or a fact (brought back when a request fits). Make it a rule / Not a rule moves one between the two.</li><li>The facts are plain files in ${data.parts.map((p) => `<code>${esc(p.dir || '')}</code>`).join(' and ')}.</li></ul>`;
+      r.innerHTML = `<h3>How the memory is kept</h3><ul><li>Trust goes up by 1 when a task passes its check after a fact was used, down by 1 when it fails or hearth code got stuck, down by 2 when you correct or stop it. At ${data.retireAt} a fact is taken out of use, unless it is pinned.</li><li>A fact about this project not used on ${data.unusedDays} of the days you worked here, or about a file that is gone, is taken out when the memory is tidied. When a tidy would take out more than a few at once, it asks first: /memory tidy or /memory keep.</li><li>Every change here goes through the same store as hearth code's own saves: it shows under Changes, and "Take back the last save" undoes it.</li><li>+ New memory writes one yourself: a rule (read in full at every start) or a fact (brought back when a request fits). Make it a rule / Not a rule moves one between the two.</li><li>The facts are plain files in ${data.parts.map((p) => `<code>${esc(p.dir || '')}</code>`).join(' and ')}.</li></ul>`;
       return;
     }
     r.className = 'box reader';

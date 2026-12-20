@@ -1,4 +1,4 @@
-// The chat on a page that isn't Agentic Coder's window (17 Dec 2026, the owner's pick "A · One shared chat": hearth's staff
+// The chat on a page that isn't hearth code's window (17 Dec 2026, the owner's pick "A · One shared chat": hearth's staff
 // portal shows this same chat, only in its own colours). The window draws its chat from the terminal app's state and sends
 // your keys back to it; a page without that app gives the chat what to draw and hears what you did:
 //

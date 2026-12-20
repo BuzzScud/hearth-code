@@ -128,7 +128,7 @@ test('the real window: the bot over the Menu’s title, onto the box as you type
     ...quit,
   ] });
   const shown = lines(r.snapshots.shown);
-  const title = shown.findIndex((l) => l.includes('Agentic Coder'));
+  const title = shown.findIndex((l) => l.includes('hearth code'));
   expect(title).toBeGreaterThan(8);
   expect(shown.slice(title - 7, title).some((l) => halves.test(l))).toBe(true); // over the title
   expect(r.raw.includes(MOTION_ON)).toBe(true); // its eyes may follow the pointer

@@ -31,7 +31,7 @@ export function panelsContext(self) {
     if (n === v.ctx) { self.setPicker((p) => (p?.kind === 'context' ? null : p)); return null; }
     // A model that must load again at the new size waits for a quiet window (as /effort's Context row does); hearth does not load anything.
     const reload = !v.hearth && Boolean(conn.info?.ollama);
-    if (reload && self.busyNow()) { self.push({ type: 'note', text: 'Agentic Coder is busy (a reply, or a model loading): change the window when it is done. Nothing was changed.', tone: 'warn' }); return null; }
+    if (reload && self.busyNow()) { self.push({ type: 'note', text: 'hearth code is busy (a reply, or a model loading): change the window when it is done. Nothing was changed.', tone: 'warn' }); return null; }
     const name = self.model.remote.model;
     const from = v.ctx;
     self.setServiceCtx(name, n);

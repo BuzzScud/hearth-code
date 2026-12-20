@@ -3,7 +3,7 @@
 // not arrive with "allow" rules of its own.
 //   { "everywhere": { allow, never, protect, mode }, "folders": { "<real path>": { allow, never, protect, mode } } }
 // allow: commands that run without asking · never: commands that never run ·
-// protect: files that always ask before a change · mode: what Agentic Coder
+// protect: files that always ask before a change · mode: what hearth code
 // starts in. A folder's rules cover it and everything inside it, like its trust.
 // tests: "outside" or "inside": where the project's tests run in Bypass (5 Dec 2026, tools/outside.mjs); outside, each
 // run asks first.
@@ -143,7 +143,7 @@ export function promoteRule(cwd, kind, n) {
   });
 }
 
-// The mode Agentic Coder starts in (null takes the saved one away).
+// The mode hearth code starts in (null takes the saved one away).
 export function setStartMode(cwd, mode, { where = 'folder' } = {}) {
   return change((data) => { target(data, cwd, where).mode = mode; return { ok: true }; });
 }

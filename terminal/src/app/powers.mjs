@@ -1,6 +1,6 @@
-// What Agentic Coder can do from this folder, each power checked (17 Dec 2026, the owner: "i want to give it
+// What hearth code can do from this folder, each power checked (17 Dec 2026, the owner: "i want to give it
 // everything i can, so it can commit and push and send stuff to the factory and anything else i tell it to do").
-// `coding powers` prints it; /powers shows it in the window; /powers signing <key> points git at a key you have.
+// `hearth powers` prints it; /powers shows it in the window; /powers signing <key> points git at a key you have.
 // Each row says what is so and, when it is not, the one thing that fixes it. Nothing here prints a key, a passphrase
 // or a sign-in: it says whether git has one, and what the host lets it do.
 import { spawnSync } from 'node:child_process';
@@ -45,19 +45,19 @@ export async function powersRows({ cwd = process.cwd(), mode = 'ask', home = hom
   row(servers.length ? '✓' : '·', 'ssh servers', servers.length ? `${servers.length} named in ~/.ssh/config: ${servers.slice(0, 8).join(', ')}${servers.length > 8 ? ', …' : ''}` : 'none named in ~/.ssh/config; ssh user@address still works in Bypass');
   // this folder's repo
   const root = git(cwd, ['rev-parse', '--show-toplevel']);
-  // mode 'terminal': coding powers, in your own Terminal, where a push is yours
+  // mode 'terminal': hearth powers, in your own Terminal, where a push is yours
   const push = mode === 'terminal' ? 'yours to run here; in the app it asks each time, and Bypass runs it with no question' : mode === 'bypass' ? 'runs with no question, once the repo\'s full check passed (if it has one)' : 'asks each time in this mode; in Bypass it runs with no question';
   if (!root) {
     row('·', 'This repo', `${tilde(cwd)} is not in a git repo: Send, push and pull requests work from a folder that is`);
     row(mode === 'bypass' || mode === 'terminal' ? '✓' : '·', 'git push', push);
-    return { head: `What Agentic Coder can do from ${tilde(cwd)}:`, rows };
+    return { head: `What hearth code can do from ${tilde(cwd)}:`, rows };
   }
   const branch = git(root, ['rev-parse', '--abbrev-ref', 'HEAD']);
   const url = git(root, ['remote', 'get-url', 'origin']);
   const forge = forgeOf(url);
   row(forge ? '✓' : '!', 'This repo', forge ? `${tilde(root)} on ${branch} · ${forge.owner}/${forge.repo} on ${forge.host}` : `${tilde(root)} has ${url ? `an origin that is not GitHub or Gitea (${url})` : 'no origin'}: Send needs one`);
   row(mode === 'bypass' || mode === 'terminal' ? '✓' : '·', 'git push', push);
-  if (!forge) return { head: `What Agentic Coder can do from ${tilde(cwd)}:`, rows };
+  if (!forge) return { head: `What hearth code can do from ${tilde(cwd)}:`, rows };
   const key = token === undefined ? signInFor(root, forge) : token;
   row(key ? '✓' : '!', 'Sign-in', key ? `git has a sign-in for ${forge.host} (its credential helper${process.platform === 'darwin' ? ', the Keychain' : ''}); it is never shown` : `git has none for ${forge.host}: push once yourself in Terminal (git asks and keeps it), then look again`);
   const set = sendSettings(root);
@@ -73,7 +73,7 @@ export async function powersRows({ cwd = process.cwd(), mode = 'ask', home = hom
   }
   const into = set.base ?? (set.def ? `${set.def} (the repo's default)` : "the repo's default branch");
   row('✓', 'Send', `pull requests go into ${into}${set.labels.length ? ` · labelled ${set.labels.join(', ')}` : ' · no labels'} · set with git config agentic.send.base / agentic.send.labels`);
-  return { head: `What Agentic Coder can do from ${tilde(cwd)}:`, rows };
+  return { head: `What hearth code can do from ${tilde(cwd)}:`, rows };
 }
 
 // As /status prints its rows (status.mjs statusText): the names in one column.

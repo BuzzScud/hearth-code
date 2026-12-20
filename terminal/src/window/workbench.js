@@ -1,6 +1,6 @@
 // The workbench (26 Nov 2026, the owner: "i want to make them both like vs code, it does everything"; their picks: our own
 // workbench with VS Code's editor part inside, editor tabs with colours and split, search and source control, the
-// command palette and its keys, one page used by Agentic Coder's window and by hearth). This file is that page's
+// command palette and its keys, one page used by hearth code's window and by hearth). This file is that page's
 // script and knows nothing of either: the page that holds it hands `Workbench.mount` a host, an object of calls
 // (tree, read, save, search, git, …), and draws the chat itself. Parts: the activity bar, a side pane (Files, Search,
 // Source control), editor tabs in up to three groups, a bottom panel (Problems, Terminal), a status line and the

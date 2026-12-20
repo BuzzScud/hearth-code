@@ -1,5 +1,5 @@
 // Runs one prompt start to finish without the terminal UI: used by the
-// practice-task runner and by `coding -p "…"`.
+// practice-task runner and by `hearth -p "…"`.
 import { Agent } from './agent/agent.mjs';
 import { UserHooks } from './agent/user-hooks.mjs';
 import { DONT_ASK } from './agent/permissions.mjs';
@@ -40,7 +40,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   const own = !mem?.embedder && !embedder && (rank || on.has('rag')) && embedderReady() ? new Embedder() : null;
   const ranker = rank && !mem?.embedder ? embedder ?? own : null;
   const system = systemPrompt({ cwd, notes: projectNotes(cwd, notesRoom(), { memory: Boolean(mem), home: mem?.home }).text, git: gitSummary(cwd) });
-  // Your own hooks (user-hooks.mjs): coding -p passes userHooks: true; the benches pass none, so their runs measure the same every time.
+  // Your own hooks (user-hooks.mjs): hearth -p passes userHooks: true; the benches pass none, so their runs measure the same every time.
   let hooksNote = () => {};
   const ownHooks = userHooks && process.env.AGENTIC_USER_HOOKS !== 'off' ? new UserHooks({ cwd, onNote: (text, tone) => hooksNote(text, tone) }) : null;
   const agent = new Agent({
@@ -51,10 +51,10 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
     steering, rewind,
     // Its time for thinking (agent.mjs): the practice runs give their time limit; else as the app.
     ...(thinkBudgetSecs != null ? { thinkBudgetSecs } : {}),
-    // What you saved with /permissions (coding -p passes it; the practice bench does not, so its runs measure the same every time).
+    // What you saved with /permissions (hearth -p passes it; the practice bench does not, so its runs measure the same every time).
     permissions,
     // The design examples and the layout check (agent/design.mjs): as saved
-    // (coding -p passes them). The benches pass none, so their runs measure
+    // (hearth -p passes them). The benches pass none, so their runs measure
     // the same every time: off, unless AGENTIC_DESIGN / AGENTIC_LAYOUT say on.
     design: design ?? { auto: false, check: false },
     helpers: on, embedder: mem?.embedder ?? embedder ?? own,
@@ -62,15 +62,15 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
     // The lean harness (way.mjs): --lean or settings.json, AGENTIC_LEAN over both; LEAN_AUTO (nothing chosen):
     // on for a Claude model only.
     lean: leanEnv() !== undefined ? leanFrom() : lean === LEAN_AUTO ? LEAN_AUTO : Boolean(lean),
-    // The web tools (/web) and helpers (the Agent tool): coding -p passes them; the benches pass
+    // The web tools (/web) and helpers (the Agent tool): hearth -p passes them; the benches pass
     // none, so their runs measure the same every time. mcp: the hub of the user's MCP servers
-    // (coding -p passes it; a tool asks, or --yes allows; a project's own servers are never
+    // (hearth -p passes it; a tool asks, or --yes allows; a project's own servers are never
     // started by a run with nobody there to be asked).
     web, subagents, mcp,
     // Starting over from its notes: the instructions come back from their saved reading.
     rewarm: warm && slots ? (sig) => warmUp({ sessionMark: SESSION_MARK, url, model, system: agent.messages[0].content, tools: agent.tools(), thinking, effort: agent.effort, slot: slots.main, signal: sig }) : undefined,
     // approve(req) → false says no to one request even when auto-approving.
-    // answers(question, req) → the reply to one of Agentic Coder's questions (null = no answer);
+    // answers(question, req) → the reply to one of hearth code's questions (null = no answer);
     // set answers.steers = true to also answer its plans (req.kind 'plan') and check-ins ('checkin').
     // askUser(req) → the answer to anything that asks, from whoever watches the run (a loop's
     // board, app/loop-run.mjs); null leaves it to the rules below.
@@ -99,7 +99,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   });
   // /remote's Clean up at (settings.json remoteCleanAt): only for a model on another machine (agent.mjs cleanCap).
   agent.workRoom = workRoom;
-  // The limits /effort saved (coding -p passes them; the practice bench does
+  // The limits /effort saved (hearth -p passes them; the practice bench does
   // not), with its Search rows: the embedder, the retriever and the reranker.
   // A run from the Tests page's control panel brings its settings (AGENTIC_TEST_SETTINGS) when none are passed.
   limits ??= testLimits(model);
@@ -110,9 +110,9 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   agent.noWarmNext = !more;
   // A loop's own steps a run (its rules) over /effort's Steps per request.
   if (maxSteps) agent.maxSteps = maxSteps;
-  // A way given to the run (bench --way, coding -p --way, AGENTIC_WAY) wins over the limits' row.
+  // A way given to the run (bench --way, hearth -p --way, AGENTIC_WAY) wins over the limits' row.
   if (way ?? wayEnv()) agent.setWay(way ?? wayEnv());
-  // coding -p started the server itself: restore (or read) the instructions first (the prompt and tools of its way).
+  // hearth -p started the server itself: restore (or read) the instructions first (the prompt and tools of its way).
   // The MCP tools are taken before the instructions are read ahead, so that reading holds them.
   await agent.mcpTake().catch(() => {});
   if (warm && slots) await warmUp({ sessionMark: SESSION_MARK, url, model, system: agent.messages[0].content, tools: agent.tools(), thinking, effort: agent.effort, slot: slots.main, signal }).catch(() => {});
@@ -125,12 +125,12 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
       onEvent(type, ev);
     });
   }
-  // The event feed (agent/feed.mjs): every event of the agent as a versioned JSON line, for coding -p --events.
+  // The event feed (agent/feed.mjs): every event of the agent as a versioned JSON line, for hearth -p --events.
   if (feed) attachFeed(agent, feed);
   hooksNote = (text, tone) => agent.emit('note', { text, tone });
   // A step under way (a helper's progress): to onEvent only, not the log.
   agent.on('tool-running', (ev) => onEvent('tool-running', ev));
-  // A wait in hearth's line and the app's own checks (21 Nov 2026, the hearth fit audit: coding -p said nothing for 15
+  // A wait in hearth's line and the app's own checks (21 Nov 2026, the hearth fit audit: hearth -p said nothing for 15
   // minutes while a check waited in the door's line): to onEvent only, so a script can say why it waits.
   agent.on('queued', (ev) => onEvent('queued', ev));
   agent.on('busy', (ev) => onEvent('busy', ev));
@@ -152,7 +152,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   timers.add(timer);
   const t0 = Date.now();
   agent.canSee = canSee;
-  // A picture the model reads by itself: its vision turned on then (coding -p reloads the model).
+  // A picture the model reads by itself: its vision turned on then (hearth -p reloads the model).
   // It can look at the screen then too (the Screen tool, offered to a model that can see).
   if (visionOn) { agent.visionOn = () => visionOn(agent); agent.mayLook = () => true; }
   let reason;
@@ -160,7 +160,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   // resume: the messages of an earlier run to carry on from (its own instructions are this run's).
   if (resume?.length) { agent.messages = [agent.messages[0], ...resume.filter((m) => m && m.role !== 'system')]; onEvent('note', { text: `Carrying on the conversation (${resume.filter((m) => m?.role === 'user').length} earlier messages).`, tone: 'dim' }); }
   if (agents) {
-    // coding -p --agents: the /agents run (agents-run.mjs) with nobody to ask. The interview and the plan
+    // hearth -p --agents: the /agents run (agents-run.mjs) with nobody to ask. The interview and the plan
     // take the first answer, a NO-GO is fixed, a task that will not pass is left open; a step on the stop
     // list is allowed with --yes (autoApprove) and refused without it. Its log comes out as notes.
     const run = new AgentsRun({ request: prompt, driver: agentDriver(agent) });
@@ -199,7 +199,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
     try { return await saveLessons({ url, model, slot: slots?.side, cwd, home: mem.home, lessons: agent.lessons, messages: agent.messages, embedder: mem.embedder }); } catch { return null; /* a save that fails never fails the run */ }
   };
   // (When the model decides it saved what it chose with Remember as it worked: no save at the end.)
-  // The answer is out before the save, which is a model call of its own (18 Nov 2026, the audit: coding -p printed
+  // The answer is out before the save, which is a model call of its own (18 Nov 2026, the audit: hearth -p printed
   // nothing until it ended).
   onEvent('answer', { text: finalText, reason });
   if (mem?.save === true && !signal?.aborted && agent.way !== 'model') { saved = await save(); if (saved) onEvent('saved', saved); }
@@ -217,7 +217,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
     steps: log.filter((e) => e.type === 'tool').length,
     // The model's own work: its steps (a helper's step is not one), and every
     // call it answered (the steps, the focused paths' drafts, the checks).
-    // (Agentic Coder's own steps: a focused path's, the plan question, "Work in …?", the check it runs at the end.)
+    // (hearth code's own steps: a focused path's, the plan question, "Work in …?", the check it runs at the end.)
     ownSteps: log.filter((e) => e.type === 'tool' && !e.given && !/^(flow|plan|project|check)_/.test(String(e.id ?? ''))).length,
     modelCalls: agent.stats.requests + (llmCalls.n - calls0),
     // Who decided, and the hooks that were on (they run only while the model decides).

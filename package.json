@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Agentic Coder: a Claude Code-style coding agent for your terminal (terminal/) running swappable local models (models/).",
+  "description": "hearth code: a Claude Code-style coding agent for your terminal (terminal/) running swappable local models (models/).",
   "scripts": {
     "demo": "bun terminal/scripts/demo/live.jsx --design",
     "spin": "bun terminal/scripts/demo/spin.jsx",
@@ -50,6 +50,7 @@
     "ws": "8.23.1"
   },
   "bin": {
+    "hearth": "terminal/src/cli.jsx",
     "coding": "terminal/src/cli.jsx"
   },
   "devDependencies": {

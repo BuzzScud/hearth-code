@@ -77,7 +77,7 @@ function place() {
   applyChanges(dirs.project, { add: [
     { kind: 'project', text: 'Run the tests with `node --test`.' },
     { kind: 'project', text: 'The test fixtures live in test/fixtures.' },
-    { kind: 'project', text: 'Every page about Agentic Coder is saved in the DOCS folder.' },
+    { kind: 'project', text: 'Every page about hearth code is saved in the DOCS folder.' },
   ] }, { today: '2026-09-29' });
   return { home, repo };
 }

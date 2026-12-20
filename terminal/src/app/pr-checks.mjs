@@ -1,19 +1,19 @@
-// coding pr: a Gitea (or Forgejo) pull request's checks, read the way a person who has to make it ready reads them
+// hearth pr: a Gitea (or Forgejo) pull request's checks, read the way a person who has to make it ready reads them
 // (the owner's pick, 19 Nov 2026: "A · Full", after a pull request sat Not ready all evening while its card said
 // "phone failure" and phone had passed on every one of ~20 runs).
 //
-//   coding pr <n>                    every run on the pull request's newest commits, a line a part: how it is on the
+//   hearth pr <n>                    every run on the pull request's newest commits, a line a part: how it is on the
 //                                    newest commit, how many runs it passed, and the failed tests by name, each said
 //                                    as real (fails on the newest commit), fixed (failed on several runs, gone
 //                                    from newer ones) or once (failed one run, gone since: random, or fixed)
-//   coding pr guard <n> [--hold p]   before a push, in the same command (coding pr guard 12 && git push …): the
+//   hearth pr guard <n> [--hold p]   before a push, in the same command (hearth pr guard 12 && git push …): the
 //                                    branch fetched, this copy has everything on it (so the push needs no force), and
 //                                    no open pull request whose branch starts with p (a release train at its checks)
-//   coding pr clash <n>              when it does not merge cleanly: each clash with its three sides (the base, the pull request's,
+//   hearth pr clash <n>              when it does not merge cleanly: each clash with its three sides (the base, the pull request's,
 //                                    the base branch's) and why each side changed that file (its commits since they parted), from
 //                                    git merge-tree, so no folder's files or branch change (19 Nov 2026: #1461's clash with #1456,
 //                                    where the base branch's change belonged where the pull request had moved the lines)
-//   coding pr watch <n> [--need a,b] [--every s] [--for m]
+//   hearth pr watch <n> [--need a,b] [--every s] [--for m]
 //                                    looks every 60 s or more (a forge's task list is heavy; a tighter loop helped one
 //                                    run out of memory) and ends when the needed parts pass (0), one fails (1, with
 //                                    why), the newest commit moves (2) or time runs out (3)
@@ -43,7 +43,7 @@ export const remoteOf = (url) => {
 const forgeOf = (cwd) => {
   const url = git(cwd, ['remote', 'get-url', 'origin']).out;
   const where = remoteOf(url);
-  if (!where) return { error: `This folder's origin (${url || 'none'}) is not a forge address coding pr can read.` };
+  if (!where) return { error: `This folder's origin (${url || 'none'}) is not a forge address hearth pr can read.` };
   const host = where.base.replace(/^https?:\/\//, '');
   const cred = git(cwd, ['credential', 'fill'], `protocol=${where.base.split(':')[0]}\nhost=${host}\n\n`);
   const token = cred.out.match(/^password=(.*)$/m)?.[1];
@@ -179,8 +179,8 @@ export const prText = (read) => {
   const { pr, runs } = read;
   const v = verdicts(read);
   const lines = [`#${pr.number} ${pr.title}`, `${pr.state} · ${pr.branch} · newest ${String(pr.head).slice(0, 8)}${pr.labels.length ? ` · ${pr.labels.join(', ')}` : ''}${pr.mergeable === false ? ' · does not merge cleanly' : ''}`];
-  if (!runs.length) return [...lines, ...(pr.mergeable === false ? [`It does not merge cleanly with ${pr.base ?? 'its base'}: coding pr clash ${pr.number} shows each clash.`] : []), 'No checks have run on its newest commits.'].join('\n');
-  if (pr.mergeable === false) lines.push(`It does not merge cleanly with ${pr.base ?? 'its base'}: coding pr clash ${pr.number} shows each clash and why each side changed it.`);
+  if (!runs.length) return [...lines, ...(pr.mergeable === false ? [`It does not merge cleanly with ${pr.base ?? 'its base'}: hearth pr clash ${pr.number} shows each clash.`] : []), 'No checks have run on its newest commits.'].join('\n');
+  if (pr.mergeable === false) lines.push(`It does not merge cleanly with ${pr.base ?? 'its base'}: hearth pr clash ${pr.number} shows each clash and why each side changed it.`);
   if (runs[0].sha !== pr.head) lines.push(`The newest commit has no checks yet; below is ${runs[0].sha.slice(0, 8)}.`);
   lines.push(`${runs.length} commit${runs.length === 1 ? '' : 's'} with checks read, newest first.`, '');
   for (const p of v) {
@@ -194,7 +194,7 @@ export const prText = (read) => {
   const real = v.filter((p) => p.tests.some((t) => t.verdict === 'real'));
   const red = v.filter((p) => p.now === 'failure' || p.now === 'error');
   lines.push('', red.length ? `To fix: ${real.length ? real.map((p) => p.part).join(', ') : red.map((p) => p.part).join(', ')}. A part that passed on every run is not what blocks it, whatever a summary says.`
-    : v.some((p) => p.now === 'pending') ? 'Nothing has failed on the newest commit; some parts are still running (coding pr watch waits for them).'
+    : v.some((p) => p.now === 'pending') ? 'Nothing has failed on the newest commit; some parts are still running (hearth pr watch waits for them).'
       : 'Every part passed on the newest commit.');
   return lines.join('\n');
 };
@@ -272,7 +272,7 @@ export const clashText = ({ pr, clean, files }) => {
     if (f.whole) out.push('  The whole file clashes (deleted, renamed or not text on one side).');
     for (const c of f.clashes) out.push('', `  At line ${c.line}:`, ...block('before both (the base)', c.base), ...block('the pull request', c.pr), ...block(pr.base, c.branch));
   }
-  out.push('', `To join: in the pull request's own folder, git merge origin/${pr.base}, and keep what each side meant. When the pull request moved or took out lines that ${pr.base} changed, ${pr.base}'s change goes where the pull request put that code (git diff origin/${pr.base}...HEAD -- <file> shows where). Run every test that reads those files, then coding pr guard ${pr.number} && git push origin HEAD:${pr.branch}.`);
+  out.push('', `To join: in the pull request's own folder, git merge origin/${pr.base}, and keep what each side meant. When the pull request moved or took out lines that ${pr.base} changed, ${pr.base}'s change goes where the pull request put that code (git diff origin/${pr.base}...HEAD -- <file> shows where). Run every test that reads those files, then hearth pr guard ${pr.number} && git push origin HEAD:${pr.branch}.`);
   return out.join('\n');
 };
 
@@ -307,7 +307,7 @@ export const watch = async ({ api, n, need = [], every = MIN_EVERY, minutes = 60
 };
 
 const flag = (args, name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-const HELP = 'coding pr <number> · coding pr clash <number> · coding pr guard <number> [--hold <branch start>] · coding pr watch <number> [--need a,b] [--every 60] [--for 60]';
+const HELP = 'hearth pr <number> · hearth pr clash <number> · hearth pr guard <number> [--hold <branch start>] · hearth pr watch <number> [--need a,b] [--every 60] [--for 60]';
 
 export async function prCommand(args, { cwd = process.cwd(), out = (t) => process.stdout.write(`${t}\n`) } = {}) {
   const sub = /^\d+$/.test(args[0] ?? '') ? 'show' : args[0];
@@ -327,7 +327,7 @@ export async function prCommand(args, { cwd = process.cwd(), out = (t) => proces
     out(w.why);
     return w.code;
   } catch (e) {
-    out(`coding pr: ${e.message}`);
+    out(`hearth pr: ${e.message}`);
     return 1;
   }
 }

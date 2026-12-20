@@ -29,7 +29,7 @@ export function remotePart(self) {
   // scope: 'all' makes the model Main (every window follows), 'window' runs only this window there
   // (app-profiles.mjs windowToRemote). Left out, a connect that would move Main asks first ('remote-scope').
   const useRemote = async (r, { atStart = false, scope = null } = {}) => {
-    if (!atStart && (self.S.current.live !== IDLE || self.agent.busy)) { self.push({ type: 'note', text: 'Agentic Coder is in the middle of a reply. Let it finish (or press esc), then switch.', tone: 'warn' }); return false; }
+    if (!atStart && (self.S.current.live !== IDLE || self.agent.busy)) { self.push({ type: 'note', text: 'hearth code is in the middle of a reply. Let it finish (or press esc), then switch.', tone: 'warn' }); return false; }
     if (!scope && !atStart && self.mainMoves(r)) { self.remoteRef.current.pendingScope = r; self.openChoice('remote-scope'); return false; }
     self.remoteRef.current.pendingScope = null;
     // The service this window tries now (windowRemote): "Try again" and a reconnect come back here.
@@ -129,7 +129,7 @@ export function remotePart(self) {
   // Back to the model on this Mac: the tunnel closes. The model loads here only when you ask for
   // it (load: "Use … on this Mac for now", or /autostart on); otherwise it is off until /start.
   const useLocal = async ({ note, load = false } = {}) => {
-    if (self.S.current.live !== IDLE || self.agent.busy) { self.push({ type: 'note', text: 'Agentic Coder is in the middle of a reply. Let it finish (or press esc), then switch.', tone: 'warn' }); return; }
+    if (self.S.current.live !== IDLE || self.agent.busy) { self.push({ type: 'note', text: 'hearth code is in the middle of a reply. Let it finish (or press esc), then switch.', tone: 'warn' }); return; }
     self.remoteRef.current.on = false;
     const was = self.remoteRef.current.conn;
     self.remoteRef.current.conn = null;
@@ -259,7 +259,7 @@ export function remotePart(self) {
     const plan = savePlan(pk, loadSettings(), { connect });
     if (formWarning(pk)?.tone === 'error' && pk.source !== 'here') { self.setPicker({ ...pk, tried: true, error: 'Nothing was saved: fix the line above first.' }); return null; }
     try {
-      for (const k of plan.keys) { if (k.op === 'save') saveKey(k.key, k.id, `Agentic Coder · ${sourceWord(k.source)}`); else removeKey(k.id); }
+      for (const k of plan.keys) { if (k.op === 'save') saveKey(k.key, k.id, `hearth code · ${sourceWord(k.source)}`); else removeKey(k.id); }
     } catch (e) { self.setPicker({ ...pk, error: `Nothing was saved: the key could not be kept (${e.message}).` }); return null; }
     // Worked out again on the file as it is under the save's lock (the keys are the form's, whatever the file).
     let kept = plan;
@@ -277,7 +277,7 @@ export function remotePart(self) {
   // picks one and the check runs again. This Mac: back to the model here.
   const connectForm = (pk) => {
     if (pk.source === 'here') {
-      if (self.remoteRef.current.on && busyNow()) { self.setPicker({ ...pk, error: 'Agentic Coder is busy (a reply, or a model starting): switch when it is done.' }); return; }
+      if (self.remoteRef.current.on && busyNow()) { self.setPicker({ ...pk, error: 'hearth code is busy (a reply, or a model starting): switch when it is done.' }); return; }
       if (!keepForm(pk, { connect: true })) return;
       self.setPicker(null);
       if (self.remoteRef.current.on) useLocal();
@@ -285,7 +285,7 @@ export function remotePart(self) {
       return;
     }
     if (formWarning({ ...pk, tried: true })?.tone === 'error') { self.setPicker({ ...pk, tried: true, error: null }); return; }
-    if (busyNow()) { self.setPicker({ ...pk, error: 'Agentic Coder is busy (a reply, or a model starting). Nothing was saved: connect again when it is done.' }); return; }
+    if (busyNow()) { self.setPicker({ ...pk, error: 'hearth code is busy (a reply, or a model starting). Nothing was saved: connect again when it is done.' }); return; }
     const id = (self.remoteRef.current.tests = (self.remoteRef.current.tests ?? 0) + 1);
     self.setPicker({ ...pk, tried: true, test: { running: true, id }, error: null, pick: null });
     // The check's line says what it waits for and counts the seconds; closing the form (or a
@@ -305,7 +305,7 @@ export function remotePart(self) {
       const done = withTest(p, res, id);
       if (res.needModel && res.models?.length > 1) { self.setPicker(openModelPick(done, res.models)); return; }
       if (!res.ok) { self.setPicker(done); return; }
-      if (busyNow()) { self.setPicker({ ...done, error: 'It works, but Agentic Coder got busy meanwhile. Nothing was saved: connect again when it is done.' }); return; }
+      if (busyNow()) { self.setPicker({ ...done, error: 'It works, but hearth code got busy meanwhile. Nothing was saved: connect again when it is done.' }); return; }
       const before = self.settings.remote;
       const plan = keepForm(done, { connect: true });
       if (!plan) return;
@@ -395,7 +395,7 @@ export function remotePart(self) {
     }).catch(() => {});
   };
   // An Ollama model's own context (/effort's Context row; 0: the service's own), kept by model in
-  // the service's set-up ("contexts"), so `coding -p` and the next start ask for it too.
+  // the service's set-up ("contexts"), so `hearth -p` and the next start ask for it too.
   const serviceCtx = (name = self.model.remote?.model) => Number(self.settings.remote?.contexts?.[name]) || 0;
   // On an Ollama service now (connected): its models' context is theirs, not this Mac's.
   const onService = () => Boolean(self.model.remote?.ollama && self.remoteRef.current.conn?.info?.ollama);
@@ -595,7 +595,7 @@ export function remotePart(self) {
   // the new model's context is summed up before the next reply, as when a chat fills). One that does
   // not answer changes nothing; one that does not load goes back to this one (preloadRemote).
   const switchService = async (entry) => {
-    if (busyNow()) { self.push({ type: 'note', text: 'Agentic Coder is in the middle of a reply. Let it finish (or press esc), then switch.', tone: 'warn' }); return; }
+    if (busyNow()) { self.push({ type: 'note', text: 'hearth code is in the middle of a reply. Let it finish (or press esc), then switch.', tone: 'warn' }); return; }
     const back = self.model.remote?.model ?? null;
     self.setRemoteState('connecting');
     let conn;
@@ -621,7 +621,7 @@ export function remotePart(self) {
   // (openOwnSettings). Elsewhere its Effort starts from the one you chose, whatever the model in use allows.
   // A model whose file is not on this Mac is left out of both lists (3 Oct 2026, the owner's pick: the
   // models were removed to free the disk); its settings stay in its model.mjs, and once
-  // coding setup --model <id> brings the file back it is listed again. The one in use always is.
+  // hearth setup --model <id> brings the file back it is listed again. The one in use always is.
   const onThisMac = (m) => existsSync(modelPath(m));
   const openModelPicker = () => {
     const conn = self.remoteRef.current.conn;

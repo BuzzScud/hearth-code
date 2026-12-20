@@ -76,7 +76,7 @@ test('nothing saved with /remote: the page says how to connect one, and the hub 
     out.hub = await (await fetch(base + '/')).text();
   `);
   expect(o.data).toEqual({ services: [], service: null, state: 'none' });
-  expect(o.page).toContain('<title>Agentic Coder Remote</title>');
+  expect(o.page).toContain('<title>hearth code Remote</title>');
   expect(o.hub).toContain('<button data-tab="remote">Remote</button>');
 });
 

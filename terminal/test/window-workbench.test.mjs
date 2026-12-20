@@ -347,8 +347,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 }, 60_000);
 
 // 4 Dec 2026, the owner opened the window's page in Safari on its own and saw an empty frame: with no window server
-// behind it, the page says how to start Agentic Coder, and its buttons say the same instead of doing nothing.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the window page opened on its own says how to start Agentic Coder, and its buttons say so too', async () => {
+// behind it, the page says how to start hearth code, and its buttons say the same instead of doing nothing.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the window page opened on its own says how to start hearth code, and its buttons say so too', async () => {
   const p = await openWorkbench();
   try {
     // served by the window server, as the app opens it: no start card
@@ -359,7 +359,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const plain = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8' } }) });
     p.later = () => plain.stop(true);
     await p.js(`location.href = 'http://127.0.0.1:${plain.port}/ui.html'`).catch(() => {});
-    expect(await p.until(`document.querySelector('.alone h1')?.textContent === 'Start Agentic Coder to use this window'`)).toBe(true);
+    expect(await p.until(`document.querySelector('.alone h1')?.textContent === 'Start hearth code to use this window'`)).toBe(true);
     expect(await p.js(`document.querySelector('.alone .cmd').textContent.includes('coding')`)).toBe(true);
     await p.click('[data-act="modelmenu"]'); // the model menu's way open: the pill moved into the menu's head (17 Dec 2026)
     expect(await p.until(`document.getElementById('drops').textContent.includes('type coding in Terminal')`)).toBe(true);

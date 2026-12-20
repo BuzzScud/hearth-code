@@ -74,7 +74,7 @@ test('what you type instead goes to the model; after its change the end of the t
   expect(opened.length).toBe(2); // opened again: the page changed since you looked
 });
 
-test('without someone at the screen (coding -p, the benches) or with /design ask off, nothing stops or asks', async () => {
+test('without someone at the screen (hearth -p, the benches) or with /design ask off, nothing stops or asks', async () => {
   for (const opts of [{ pageAsk: false }, { design: { ask: false } }]) {
     const cwd = folder();
     const fake = await startFakeServer([

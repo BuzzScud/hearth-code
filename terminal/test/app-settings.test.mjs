@@ -1,5 +1,5 @@
 // /settings: the commands kept out of the / menu, in one grouped menu (the
-// real app in a pseudo-terminal, see app.test.mjs), and `coding hub [tab]`.
+// real app in a pseudo-terminal, see app.test.mjs), and `hearth hub [tab]`.
 import { test, expect } from 'bun:test';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -14,14 +14,14 @@ const CLI = join(import.meta.dir, '..', 'src', 'cli.jsx');
 // together reached the app as one, and the menu stopped a row short of Stats (18 Nov 2026).
 const down = (n) => Array.from({ length: n }, () => ({ key: 'down', until: rowChanged }));
 
-test('coding setup --model names every other model in /model, from the model list: none is left out when one is added', () => {
+test('hearth setup --model names every other model in /model, from the model list: none is left out when one is added', () => {
   const all = { a: { id: 'a', name: 'Alpha 9B' }, q: { id: 'q', name: 'Qwen 9B' }, k: { id: 'k', name: 'K 7B' }, b: { id: 'b', name: 'B 27B' } };
   const models = setupModels(all, 'q');
-  expect(models.map((m) => m.id)).toEqual(['q', 'a', 'k', 'b']); // the default first: it is plain `coding setup`
-  const row = helpData({ models }).cli.usage.find(([c]) => c.startsWith('coding setup --model'));
-  expect(row).toEqual(['coding setup --model a', 'the same for another model in /model (a: Alpha 9B, k: K 7B, b: B 27B)']);
+  expect(models.map((m) => m.id)).toEqual(['q', 'a', 'k', 'b']); // the default first: it is plain `hearth setup`
+  const row = helpData({ models }).cli.usage.find(([c]) => c.startsWith('hearth setup --model'));
+  expect(row).toEqual(['hearth setup --model a', 'the same for another model in /model (a: Alpha 9B, k: K 7B, b: B 27B)']);
   expect(cliHelpText({ version: '0', modelName: 'Qwen 9B', lingerMins: 30, models })).toContain('a: Alpha 9B, k: K 7B, b: B 27B');
-  expect(helpData().cli.usage.find(([c]) => c.startsWith('coding setup --model'))).toEqual(['coding setup --model <id>', 'the same for another model in /model']);
+  expect(helpData().cli.usage.find(([c]) => c.startsWith('hearth setup --model'))).toEqual(['hearth setup --model <id>', 'the same for another model in /model']);
 });
 
 test('the / menu holds 18 commands and /settings the other 20; every one is still a command, and the Help page lists both parts', () => {
@@ -161,7 +161,7 @@ test('/settings in the smallest window (80 × 24): the whole menu shows, its rul
   expect(bar).toMatch(/ctx .* of 32k/); // the status bar under it
 }, T);
 
-// `coding hub <tab>` prints the hub's address with its tab, then waits for ctrl+c.
+// `hearth hub <tab>` prints the hub's address with its tab, then waits for ctrl+c.
 function hubLine(args, env) {
   return new Promise((resolve, reject) => {
     const p = spawn('bun', [CLI, ...args], { env: { ...process.env, ...env, AGENTIC_NO_OPEN: '1', AGENTIC_HUB_PORT: '0', AGENTIC_NO_UPDATE: '1' } });
@@ -173,10 +173,10 @@ function hubLine(args, env) {
   });
 }
 
-test('coding hub [tab]: --help lists it once instead of six words; each tab opens, the old words still work, an unknown tab says which exist', async () => {
+test('hearth hub [tab]: --help lists it once instead of six words; each tab opens, the old words still work, an unknown tab says which exist', async () => {
   const { env } = setup();
   const help = spawnSync('bun', [CLI, '--help'], { encoding: 'utf8', env: { ...process.env, ...env } }).stdout;
-  expect(help).toContain('coding hub [tab]');
+  expect(help).toContain('hearth hub [tab]');
   for (const w of ['weights', 'docs', 'arena', 'tests', 'instructions', 'battle', 'memory']) expect(help).not.toMatch(new RegExp(`^  coding ${w}\\s`, 'm'));
   expect(await hubLine(['hub', 'arena'], env)).toBe('arena');
   expect(await hubLine(['hub', 'tests'], env)).toBe('arena'); // the Tests tab is the Arena now (with the record up)
@@ -187,12 +187,12 @@ test('coding hub [tab]: --help lists it once instead of six words; each tab open
   expect(await hubLine(['memory'], env)).toBe('memory');
   const bad = spawnSync('bun', [CLI, 'hub', 'notes'], { encoding: 'utf8', env: { ...process.env, ...env } });
   expect(bad.status).toBe(1);
-  expect(bad.stderr).toContain('coding hub: no tab called notes. Tabs: weights, docs, harness, structure, flow, arena, tests, builder, battle, remote, bonsai, profiles, memory, instructions, help.');
+  expect(bad.stderr).toContain('hearth hub: no tab called notes. Tabs: weights, docs, harness, structure, flow, arena, tests, builder, battle, remote, bonsai, profiles, memory, instructions, help.');
   // The Calculator tab went with the calculator link (18 Oct 2026).
-  expect(spawnSync('bun', [CLI, 'hub', 'calc'], { encoding: 'utf8', env: { ...process.env, ...env } }).stderr).toContain('coding hub: no tab called calc.');
+  expect(spawnSync('bun', [CLI, 'hub', 'calc'], { encoding: 'utf8', env: { ...process.env, ...env } }).stderr).toContain('hearth hub: no tab called calc.');
   const noModel = spawnSync('bun', [CLI, 'hub'], { encoding: 'utf8', env: { ...process.env, ...env } }); // weights is the default, and this home has no model file
   expect(noModel.status).toBe(1);
-  expect(noModel.stderr).toContain('open another tab (coding hub docs)');
+  expect(noModel.stderr).toContain('open another tab (hearth hub docs)');
 }, T);
 
 // The audit of 18 Nov 2026: a settings.json that did not parse was read as the defaults, and the window's first save (the

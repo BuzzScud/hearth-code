@@ -347,7 +347,7 @@ test('applySearch: Embedder Off takes it from every search, back on makes one; t
   expect(agent.ranker).toBe(agent.embedder);
   expect(agent.memory.embedder).toBe(agent.embedder);
   // the reranker: not on this Mac → it stays off and says how to get it
-  expect(applySearch(agent, { ...d, reranker: 'qwen3-reranker-0.6b' }, opts(false))).toContain('coding setup');
+  expect(applySearch(agent, { ...d, reranker: 'qwen3-reranker-0.6b' }, opts(false))).toContain('hearth setup');
   expect(agent.reranker).toBe(null);
   expect(applySearch(agent, { ...d, reranker: 'qwen3-reranker-0.6b' }, opts(true))).toBe(null);
   expect(agent.reranker.kind).toBe('reranker');
@@ -377,6 +377,6 @@ test('the Context row on a remote: no memory sum of this Mac (it said NaN GB); o
   expect(note(ollama, 65536)).toBe('64k on the service · coder:30b loads again at this size; the chat stays');
   expect(note(ollama, 0, { ctxNow: 262144 })).toBe('the service\'s own · 256k now');
   const other = { ...plain, remote: { kind: 'openai', label: 'api.example.com', model: 'x' } };
-  expect(note(other, 32768)).toBe('set where it runs: /remote’s Context row, or coding serve --ctx there');
+  expect(note(other, 32768)).toBe('set where it runs: /remote’s Context row, or hearth serve --ctx there');
   for (const v of ctx.steps(ollama)) expect(note(ollama, v)).not.toContain('NaN');
 });

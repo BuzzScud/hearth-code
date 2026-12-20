@@ -1,4 +1,4 @@
-// Folder trust, like Claude Code's first-visit safety check. Before Agentic Coder
+// Folder trust, like Claude Code's first-visit safety check. Before hearth code
 // reads a folder's notes into the model or runs anything there, the user
 // says once that they trust it. A yes covers the folder and everything
 // inside it, and is kept in ~/.agentic-coder/trust.json. Saying yes to
@@ -71,7 +71,7 @@ export function saveTrust(cwd) {
 export const trustedFolders = () => Object.entries(load()).map(([path, at]) => ({ path, at })).sort((a, b) => a.path.localeCompare(b.path));
 
 // Take a folder back out (/permissions forget): the safety check asks again the
-// next time Agentic Coder starts there. True when the folder was in the list.
+// next time hearth code starts there. True when the folder was in the list.
 export function forgetTrust(path) {
   return change((t) => {
     const key = Object.keys(t).find((k) => k === path || real(k) === real(path));

@@ -7,13 +7,13 @@ import { askOptions } from './app-ask.mjs';
 // for this folder (/permissions), when the app can save one.
 export function permissionOptions(req, prefix, saveRule = null) {
   const yes = { label: 'Yes', choice: 'yes' };
-  const no = { label: 'No, and tell Agentic Coder what to do differently (esc)', choice: 'no' };
+  const no = { label: 'No, and tell hearth code what to do differently (esc)', choice: 'no' };
   // A question: its choices, each with what it means (about), then the row you type into (app-ask.mjs);
   // esc stops (the hint line says so). The model's questions after the first are the box's tabs.
   if (req.name === 'Ask') return askOptions(req.args);
   // A git commit asks every time (permissions.mjs), so it has no "don't ask again".
   if (req.name === 'Bash') return req.once || !prefix ? [yes, no] : [yes, { label: `Yes, and don't ask again for ${prefix} this session`, choice: 'always' }, ...(saveRule ? [{ label: `Yes, and always allow ${saveRule} in this folder`, choice: 'save' }] : []), no];
-  if (req.name === 'Test') return [{ label: 'Yes, use this test', choice: 'yes' }, { label: 'No, and tell Agentic Coder what the test should check (esc)', choice: 'no' }];
+  if (req.name === 'Test') return [{ label: 'Yes, use this test', choice: 'yes' }, { label: 'No, and tell hearth code what the test should check (esc)', choice: 'no' }];
   // The web: "don't ask again" for this site (or for searches) this session; "always" saves the rule for this folder.
   if (req.name === 'WebSearch' || req.name === 'WebFetch') {
     const what = req.name === 'WebSearch' ? 'web searches' : String(req.rule ?? '').replace(/^WebFetch\((.*)\)$/, '$1');

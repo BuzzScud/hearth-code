@@ -57,7 +57,7 @@ export class WorkPart {
       this.emit('turn-end', { reason, secs: (Date.now() - started) / 1000 });
       return reason;
     };
-    // No "Work in <folder>?" offer (the owner's pick, 17 Dec 2026, this chat): Agentic Coder always works in
+    // No "Work in <folder>?" offer (the owner's pick, 17 Dec 2026, this chat): hearth code always works in
     // the folder it was started in — it never asks to move there and never moves on its own.
     // A short line that continues the last turn ("can you add it to my
     // desktop?", "why") is clear with the conversation in view and means
@@ -128,7 +128,7 @@ export class WorkPart {
     this.turn = { changed: false, testedAfterChange: false, created: [], asked: [], diffs: '', looked: [], since: Date.now(), planOk: false,
       // What the follow-through checks keep (4 Oct 2026): walls met, files seen only as an outline, the check runs.
       walls: [], outlined: new Set(), checks: [],
-      // Always the folder Agentic Coder was started in (no "Work in <folder>?" move, 17 Dec 2026): the
+      // Always the folder hearth code was started in (no "Work in <folder>?" move, 17 Dec 2026): the
       // home-folder checks (look-first, real-files, did-you-mean) use this.cwd.
       workFolder: null,
       // The request's words steer which lines of a long file a Read shows first.
@@ -280,7 +280,7 @@ export class WorkPart {
           continue;
         }
         // A reply that puts a question to you ends the turn, even with a tool
-        // call in it: the call is dropped and Agentic Coder waits for your answer.
+        // call in it: the call is dropped and hearth code waits for your answer.
         // Not an Ask: its question is the one put to you, with its choices (4 Oct 2026: an outline that ends
         // "which do you prefer?" with an Ask call would have lost the Ask).
         if (calls.length && text.trim() && asksTheUserDirectly(text) && !calls.some((c) => c.name === 'Ask')) calls = [];
@@ -493,7 +493,7 @@ export class WorkPart {
         // Stuck: the same step a third time (a look: a fourth), or three errors in a row, and it asks you,
         // with ways out as choices. An answer starts the counts over; a step asked about once is not asked
         // about again in this message (Read of one file six times asked three times in a minute, 2 Oct).
-        // With no one to answer (coding -p, the practice bench) it carries on and the limits above stop it.
+        // With no one to answer (hearth -p, the practice bench) it carries on and the limits above stop it.
         const repeatAsk = repeats === askAt && !this.turn.stuckSteps.has(key);
         if ((repeatAsk || errorsInRow === 3) && this.checkIns && !checkedIn && this.hook('stuck')) {
           const s2 = await this.stuckAsk(repeatAsk ? 'repeat' : 'errors', call, out, signal, { tries: repeats + 1 });

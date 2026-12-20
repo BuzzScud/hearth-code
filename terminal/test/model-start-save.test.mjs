@@ -72,7 +72,7 @@ test('a save handed over at quit never loads the model itself: if it has gone, t
   expect(out.servers).toBe(0); // nothing was started
 });
 
-// The audit of 18 Nov 2026: a copy registered but not answering (or an https `coding serve`, or one ending as it was
+// The audit of 18 Nov 2026: a copy registered but not answering (or an https `hearth serve`, or one ending as it was
 // found) made ModelServer.start load a copy of its own for the save. Only a copy that answers is joined.
 test('a save handed over at quit joins only a copy that answers: one that does not leaves the save waiting, nothing loaded', async () => {
   const out = run(`

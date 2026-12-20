@@ -20,7 +20,7 @@ test('while a reply works, /resume, ! and /update memory wait; two messages type
   const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], timeoutMs: 75_000, steps: [
     { wait: '? for shortcuts' },
     { type: 'start the slow one' }, { key: 'enter' }, { wait: 'Slow answer begins.' },
-    { type: '/resume' }, { key: 'enter' }, { wait: 'Wait for Agentic Coder to finish' }, { snapshot: 'resume' }, { sleep: 300 },
+    { type: '/resume' }, { key: 'enter' }, { wait: 'Wait for hearth code to finish' }, { snapshot: 'resume' }, { sleep: 300 },
     { type: '!echo $((40+2))xyz' }, { key: 'enter' }, { sleep: 400 },
     { type: '/update memory' }, { key: 'enter' }, { sleep: 400 },
     { type: 'second message' }, { key: 'enter' }, { sleep: 200 },

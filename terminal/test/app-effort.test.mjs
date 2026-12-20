@@ -177,7 +177,7 @@ test('the stand-in server notes a start only once it has its port: a try that fo
   } finally { child.kill(); }
 }, 40_000);
 
-test('/effort on a server Agentic Coder started: a new context and thinking cap restart it with both, and the window stays', async () => {
+test('/effort on a server hearth code started: a new context and thinking cap restart it with both, and the window stays', async () => {
   const { cwd, env, base } = setup();
   const home = join(base, 'home');
   mkdirSync(join(home, 'engine', ENGINE.tag), { recursive: true });
@@ -232,7 +232,7 @@ test('/effort while a reply is running: a change that needs a restart is refused
   const starts = readFileSync(argsFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   const refused = r.text.indexOf('Nothing was changed');
   expect(refused).toBeGreaterThan(-1);
-  expect(r.text).toContain('Agentic Coder is in the middle of a reply. Let it finish (or press esc), then save again in /effort. Nothing was changed.');
+  expect(r.text).toContain('hearth code is in the middle of a reply. Let it finish (or press esc), then save again in /effort. Nothing was changed.');
   // nothing was said as saved before the refusal, and the server was not restarted for it
   expect(r.text.slice(0, refused)).not.toContain('Effort is high');
   expect(r.text.slice(0, refused)).not.toContain('Saved:');
@@ -266,7 +266,7 @@ test('/effort while the model is still starting: a Context change is refused and
     ...quit,
   ] });
   const starts = readFileSync(argsFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-  expect(r.text).toContain('Agentic Coder is still starting. Wait until it is ready, then save again in /effort. Nothing was changed.');
+  expect(r.text).toContain('hearth code is still starting. Wait until it is ready, then save again in /effort. Nothing was changed.');
   expect(r.text).not.toContain('Unable to connect');
   expect(r.text).not.toContain('Effort is high'); // Effort was part of the refused save
   expect(r.text).not.toContain('Saved:');
@@ -296,7 +296,7 @@ test('/effort Search rows: Retriever and Reranker save with one enter, no restar
   expect(r.snapshots.moved).toMatch(/❯ Reranker\s+◀ Qwen3 0\.6B\s+▶ •/);
   expect(r.text).toContain('Saved: Retriever Meaning → Hybrid · Reranker Off → Qwen3 0.6B. In use from the next step; kept for next time.');
   expect(r.text).not.toContain('Restarting'); // the search needs no restart
-  expect(r.text).toContain('Qwen3-Reranker 0.6B is not on this Mac yet, so the reranker stays off: run coding setup (639 MB), then save it again in /effort.');
+  expect(r.text).toContain('Qwen3-Reranker 0.6B is not on this Mac yet, so the reranker stays off: run hearth setup (639 MB), then save it again in /effort.');
   expect(r.text).toMatch(/embedder (BGE-M3|Off) · retriever hybrid · reranker Qwen3 0\.6B/);
   expect(settingsOf(base).limits).toEqual({ retriever: 'hybrid', reranker: 'qwen3-reranker-0.6b' });
   // the panel fits a 24-row window with room to spare (at the window's height the screen redraws whole on every key)

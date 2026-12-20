@@ -1,5 +1,5 @@
 // "Update available" in the lower right: a commit on main that changes
-// Agentic Coder's code while it runs lights the badge; docs-only commits, code that
+// hearth code's code while it runs lights the badge; docs-only commits, code that
 // was already built in, and pushes not yet in this folder are told apart.
 // /update restarts the app on the new code with the conversation kept.
 import { test, expect } from 'bun:test';
@@ -160,7 +160,7 @@ test("another Mac's version, put against GitHub's main as this Mac knows it", as
   git(repo, 'checkout', '-q', '-b', 'side', first);
   const side = commit(repo, { 'models/index.mjs': 'export {};\n' }, 'not on main');
   expect(await versionText(side, repo)).toBe(`${s(side)}, not on GitHub's main`);
-  expect(await versionText(null, repo)).toBe('an older Agentic Coder (no version)');
+  expect(await versionText(null, repo)).toBe('an older hearth code (no version)');
 });
 
 test.skipIf(needs('python3'))('the real app shows the badge in the lower right when a code commit lands while it runs', async () => {
@@ -226,7 +226,7 @@ test.skipIf(needs('python3'))('/update without the launcher (run from the source
   try {
     await t.waitFor('? for shortcuts');
     await t.type('/update'); t.key('enter');
-    await t.waitFor('Agentic Coder is up to date');
+    await t.waitFor('hearth code is up to date');
     commit(repo, { 'terminal/src/app/a.mjs': 'export const a = 6;\n' }, 'an update');
     await t.waitFor('Update available · /update to use it', 10_000);
     await t.type('/update'); t.key('enter');
@@ -234,7 +234,7 @@ test.skipIf(needs('python3'))('/update without the launcher (run from the source
   } finally { await t.close(); await fake.close(); }
 }, 60_000);
 
-// Main, always (18 Oct 2026): run by the coding command, the app knows the commit of main it was built from.
+// Main, always (18 Oct 2026): run by the hearth command, the app knows the commit of main it was built from.
 test.skipIf(needs('python3'))("/update in an app built from main: up to date names that main and what the folder has that main does not; a push lights the badge", async () => {
   const repo = makeRepo();
   const built = git(repo, 'rev-parse', 'main');
@@ -295,7 +295,7 @@ async function updateThroughLauncher({ keeper = false } = {}) {
     await t.waitFor('resumed: hi', 60_000);
     await t.idle(600, 10_000);
     const after = t.raw().subarray(before).toString();
-    expect(after).toContain('Agentic Coder updated to main ('); // the launcher built the new main
+    expect(after).toContain('hearth code updated to main ('); // the launcher built the new main
     const screen = await t.screen();
     expect(screen).toContain('Hello from before the update.');
     expect(screen).not.toContain('Update available');
@@ -306,7 +306,7 @@ async function updateThroughLauncher({ keeper = false } = {}) {
     for (let i = 0; i < 16; i++) t.key('backspace');
     await t.type('again'); t.key('enter');
     await t.waitFor('Hello from after.');
-    // pgrep, not ps: /bin/ps is setuid, which macOS never starts from a sandbox, so inside Agentic Coder's fence
+    // pgrep, not ps: /bin/ps is setuid, which macOS never starts from a sandbox, so inside hearth code's fence
     // (Bypass) this line failed with EPERM after everything above had passed (18 Oct 2026).
     const ps = execFileSync('pgrep', ['-lf', '.'], { encoding: 'utf8' }).split('\n').map((l) => l.replace(/^\d+ /, '')).filter((l) => l.startsWith(join(env.HOME, '.agentic-coder/app/agentic-coder')));
     if (!keeper) expect(ps.length).toBe(1); // one app, not a chain of them
@@ -321,7 +321,7 @@ const { canHost } = await import('../src/app/sessions.mjs');
 test.skipIf(needs('python3') || !canHost())('/update through the keeper: the app restarts inside it, the window keeps showing it, conversation back, every key arrives', () => updateThroughLauncher({ keeper: true }), 150_000);
 
 // 18 Oct 2026: bun build writes the NODE_ENV it runs with into the app. The real app, rebuilt by a launcher that a test
-// had started (NODE_ENV=test), made a throwaway home at every start, so `coding` never found its window and opened in
+// had started (NODE_ENV=test), made a throwaway home at every start, so `hearth` never found its window and opened in
 // the terminal. This launcher is started from the tests too, so with NODE_ENV=test.
 test('built by a launcher started from the tests, the app still keeps its home in HOME: coding window finds the window there', () => {
   expect(process.env.NODE_ENV).toBe('test');
@@ -332,7 +332,7 @@ test('built by a launcher started from the tests, the app still keeps its home i
   writeFileSync(launcher, readFileSync(join(src, 'terminal/app/agentic-coder-launcher.sh'), 'utf8').replace('__REPO__', repo));
   chmodSync(launcher, 0o755);
   const built = Bun.spawnSync(['/bin/sh', launcher, '--version'], { env: { ...process.env, HOME: user, AGENTIC_REPO: '', AGENTIC_NO_PULL: '1' } });
-  expect(`${built.stderr}`).toContain('Agentic Coder updated to main (');
+  expect(`${built.stderr}`).toContain('hearth code updated to main (');
   // A stand-in for the window `bun run window` builds, in the home the app should use: it notes how it was opened.
   const win = join(user, '.agentic-coder', 'build', 'window-target', 'release', 'agentic-coder-window');
   const said = join(base, 'window-said');
@@ -349,7 +349,7 @@ test('built by a launcher started from the tests, the app still keeps its home i
 
 // ── The GitHub check (git fetch) and what keeps it safe ─────────────────────
 
-// A stand-in GitHub: a bare repo; `local` is Agentic Coder's folder (a clone of it),
+// A stand-in GitHub: a bare repo; `local` is hearth code's folder (a clone of it),
 // `other` is another machine pushing to it.
 function github() {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'agentic-gh-')));
@@ -419,7 +419,7 @@ console.log('direct=' + direct + ' runGit=' + r.out);`);
     await t.waitFor(/runGit=\w/, 15_000);
     const line = (await t.screen()).split('\n').find((l) => l.includes('runGit='));
     expect(line).toContain('direct=HAS-TTY'); // the probe works: a plain child can reach the terminal
-    expect(line).toContain('runGit=NO-TTY'); // Agentic Coder's git calls cannot
+    expect(line).toContain('runGit=NO-TTY'); // hearth code's git calls cannot
   } finally { await t.close(); }
 }, 30_000);
 
@@ -445,7 +445,7 @@ test('the restart file is written fresh for you only; a link planted in its plac
   expect(readFileSync(file, 'utf8')).toBe('--resume\nabc\n--url\nhttp://127.0.0.1:1 evil\n');
 });
 
-test("commands Agentic Coder runs do not see where the restart file goes", async () => {
+test("commands hearth code runs do not see where the restart file goes", async () => {
   const keep = process.env.AGENTIC_RESTART_FILE;
   process.env.AGENTIC_RESTART_FILE = '/tmp/x';
   try {
@@ -552,7 +552,7 @@ test("coding builds the app from GitHub's main only: the folder's own changes an
   put(local, 'terminal/src/app/a.mjs', 'export const a = "edited here";\n');
   const r = c.run();
   expect(r.out).toContain('both have new commits'); // the folder is left as it is
-  expect(r.out).toContain(`Agentic Coder updated to main (${pushed.slice(0, 7)})`);
+  expect(r.out).toContain(`hearth code updated to main (${pushed.slice(0, 7)})`);
   expect(r.out).toContain('APP RAN x');
   expect(c.builtFrom()).toBe('export const a = "main";'); // GitHub's a.mjs, and no b.mjs
   expect(readFileSync(`${c.app}.commit`, 'utf8')).toBe(pushed);
@@ -565,7 +565,7 @@ test("coding builds the app from GitHub's main only: the folder's own changes an
   const before = c.bunDid();
   const again = c.run();
   expect(again.out).toContain('APP RAN x');
-  expect(again.out).not.toContain('Agentic Coder updated');
+  expect(again.out).not.toContain('hearth code updated');
   expect(c.bunDid()).toBe(before);
 });
 
@@ -639,7 +639,7 @@ test('a main that does not build leaves the last good app and its stamp; an app 
   const fresh = github();
   const d = launcherOn(fresh.local);
   rmSync(`${d.app}.commit`);
-  expect(d.run().out).toContain(`Agentic Coder updated to main (${git(fresh.local, 'rev-parse', 'main').slice(0, 7)})`);
+  expect(d.run().out).toContain(`hearth code updated to main (${git(fresh.local, 'rev-parse', 'main').slice(0, 7)})`);
   expect(d.bunDid()).toContain('build in');
   expect(readFileSync(`${d.app}.commit`, 'utf8')).toBe(git(fresh.local, 'rev-parse', 'main'));
 });
@@ -649,7 +649,7 @@ test('bun run install-cli builds and installs from main, and starts nothing (AGE
   const c = launcherOn(local, { built: false });
   const r = c.run({ AGENTIC_BUILD_ONLY: '1' });
   expect(r.code).toBe(0);
-  expect(r.out).toContain('Agentic Coder updated to main');
+  expect(r.out).toContain('hearth code updated to main');
   expect(r.out).not.toContain('APP RAN');
   expect(c.builtFrom()).toBe('export const a = 1;');
   expect(readFileSync(`${c.app}.commit`, 'utf8')).toBe(git(local, 'rev-parse', 'main'));
@@ -672,19 +672,63 @@ test('bun run install-cli: the launcher installs itself for the folder, forgets 
   const coding = join(c.user, '.local', 'bin', 'coding');
   const r = install(local);
   expect(r.code).toBe(0);
-  expect(r.out).toContain(`Agentic Coder updated to main (${git(local, 'rev-parse', 'main').slice(0, 7)})`); // its stamp was forgotten: built again
-  expect(r.out).toContain("installed ~/.local/bin/coding: it runs GitHub's main");
+  expect(r.out).toContain(`hearth code updated to main (${git(local, 'rev-parse', 'main').slice(0, 7)})`); // its stamp was forgotten: built again
+  expect(r.out).toContain("installed ~/.local/bin/hearth (and coding, its old name): it runs GitHub's main");
   expect(r.out).not.toContain('APP RAN');
   expect(readFileSync(coding, 'utf8')).toBe(LAUNCHER.replace('__REPO__', local));
   expect(statSync(coding).mode & 0o111).toBeTruthy();
+  // The hearth command (20 Dec 2026): two lines beside coding that run it, so coding stays the one that updates itself.
+  const hearth = join(c.user, '.local', 'bin', 'hearth');
+  expect(readFileSync(hearth, 'utf8')).toBe('#!/bin/sh\n# hearth code: the hearth command runs coding\nexec "$HOME/.local/bin/coding" "$@"\n');
+  expect(statSync(hearth).mode & 0o111).toBeTruthy();
   expect(statSync(join(c.user, '.agentic-coder')).mode & 0o777).toBe(0o700);
   for (const bad of [`${local}"; touch /tmp/x; "`, `${local}$(id)`, `${local}\`id\``, `${local}'s`, `${local}}x`]) {
     rmSync(coding, { force: true });
     const no = install(bad);
     expect([bad, no.code]).toEqual([bad, 1]);
-    expect(no.out).toContain('which the coding command cannot hold');
+    expect(no.out).toContain('which the hearth command cannot hold');
     expect(existsSync(coding)).toBe(false);
   }
+});
+
+// hearth code was Agentic Coder until 20 Dec 2026 (the owner's rename). A Mac from before keeps working: its window, built
+// under the old name, is moved to the new one at the next start (not built again from nothing); a Terminal that has the
+// old lines gets none more (they run coding, which stays); and hearth is put beside coding unless another program has it.
+test('the rename: the old window moved to its new name, the old Terminal lines left as they are, hearth beside coding unless taken', async () => {
+  const { local, other } = github();
+  const c = launcherOn(local);
+  const w = windowOn(c);
+  commit(other, w.shell(1), 'the window'); git(other, 'push', '-q', 'origin', 'main');
+  c.run(w.noRust);
+  const tree = git(local, 'rev-parse', `${readFileSync(`${c.app}.commit`, 'utf8').trim()}:terminal/app/window`);
+  const old = join(c.user, '.agentic-coder', 'app', 'Agentic Coder Window.app');
+  mkdirSync(join(old, 'Contents', 'MacOS'), { recursive: true });
+  writeFileSync(join(old, 'Contents', 'MacOS', 'agentic-coder-window'), 'the window from before');
+  writeFileSync(`${old}.tree`, tree);
+  const r = c.run(w.withRust);
+  expect(r.out).toContain('APP RAN x');
+  expect(r.out).not.toContain('Building'); // the same main's window: moved, not built again
+  expect(existsSync(old)).toBe(false);
+  expect(readFileSync(join(w.win, 'Contents', 'MacOS', 'agentic-coder-window'), 'utf8')).toBe('the window from before');
+  expect(readFileSync(`${w.win}.tree`, 'utf8')).toBe(tree);
+
+  const rc = join(c.user, '.zshrc');
+  const before = 'export PATH="/opt/x:$PATH"\n\n# >>> Agentic Coder: update when a Terminal opens (coding put these lines here; delete them to stop it) >>>\nif [ -x "$HOME/.local/bin/coding" ]; then :; fi\n# <<< Agentic Coder <<<\n';
+  writeFileSync(rc, before);
+  const zsh = { AGENTIC_ON_OPEN_HOOK: 'on', SHELL: '/bin/zsh', ZDOTDIR: '' };
+  expect(c.run(zsh).out).not.toContain('now updates itself');
+  expect(readFileSync(rc, 'utf8')).toBe(before);
+
+  const bin = join(c.user, '.local', 'bin');
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(join(bin, 'coding'), '#!/bin/sh\necho coding\n');
+  chmodSync(join(bin, 'coding'), 0o755);
+  c.run();
+  expect(readFileSync(join(bin, 'hearth'), 'utf8')).toContain('# hearth code: the hearth command runs coding');
+  // Someone else's hearth (hearth's own terminal app has one): left as it is.
+  writeFileSync(join(bin, 'hearth'), '#!/bin/sh\necho the other hearth\n');
+  c.run();
+  expect(readFileSync(join(bin, 'hearth'), 'utf8')).toBe('#!/bin/sh\necho the other hearth\n');
 });
 
 test("the build uses the folder's packages when main's package files are the folder's, else installs its own", () => {
@@ -730,7 +774,7 @@ test('a new launcher on main is installed, used from the next start', () => {
 // with Rust (18 Oct 2026, the owner: "make coding build the window by itself"), and again when main changes its code.
 // In the background, so the start does not wait. A stand-in cargo here, which fails on a main.rs that says BREAK.
 function windowOn(c) {
-  const win = join(c.user, '.agentic-coder', 'app', 'Agentic Coder Window.app');
+  const win = join(c.user, '.agentic-coder', 'app', 'hearth code Window.app');
   const exe = join(win, 'Contents', 'MacOS', 'agentic-coder-window');
   const build = join(c.user, '.agentic-coder', 'build');
   const cargo = join(dirname(c.bin), 'cargo-bin');
@@ -751,13 +795,13 @@ test('coding builds the window by itself on a Mac with Rust, the first time too;
   const w = windowOn(c);
   commit(other, w.shell(1), 'the window'); git(other, 'push', '-q', 'origin', 'main');
   const none = c.run(w.noRust);
-  expect(none.out).toContain('Agentic Coder opens in its own window once Rust is installed (rustup.rs): the next coding builds it.');
+  expect(none.out).toContain('hearth code opens in its own window once Rust is installed (rustup.rs): the next start builds it.');
   expect(none.out).toContain('APP RAN x');
   expect(c.run({ ...w.withRust, AGENTIC_WINDOW: 'off' }).out.trim()).toBe('APP RAN x'); // turned off: nothing at all
   expect(c.run({ ...w.withRust, AGENTIC_IN_HOST: 'quiet-otter' }).out.trim()).toBe('APP RAN x'); // the session coding opens
   expect(existsSync(w.win)).toBe(false);
   const r = c.run(w.withRust);
-  expect(r.out).toContain("Building Agentic Coder's window for the first time, in the background");
+  expect(r.out).toContain("Building hearth code's window for the first time, in the background");
   expect(r.out).toContain('APP RAN x'); // the start did not wait for it
   await w.ended(`${w.win}.tree`);
   expect(readFileSync(w.exe, 'utf8')).toBe('// window 1\n');
@@ -802,7 +846,7 @@ test('a first build that failed is said at each start, and not run again until m
   const c = launcherOn(local);
   const w = windowOn(c);
   commit(other, { ...w.shell(1), 'terminal/app/window/src/main.rs': '// BREAK\n' }, 'a broken window'); git(other, 'push', '-q', 'origin', 'main');
-  expect(c.run(w.withRust).out).toContain("Building Agentic Coder's window for the first time");
+  expect(c.run(w.withRust).out).toContain("Building hearth code's window for the first time");
   await w.ended(join(w.build, 'window.failed'));
   expect(existsSync(w.win)).toBe(false);
   const again = c.run(w.withRust);
@@ -859,7 +903,7 @@ test('the app puts the repo\'s launcher in place of an old one; a link, another 
   expect(refreshLauncher(repo, null)).toBe('no launcher');
 });
 
-// ── a Terminal that opens updates Agentic Coder (18 Oct 2026, the owner: "update it so if a terminal opens, it updates
+// ── a Terminal that opens updates hearth code (18 Oct 2026, the owner: "update it so if a terminal opens, it updates
 // from git"; their picks: in the background, every Mac with coding) ─────────────────────────────────────────────
 
 test('a Terminal opening builds GitHub\'s main without starting the app, at most once every 10 minutes and one at a time, and leaves the line to say', () => {
@@ -872,7 +916,7 @@ test('a Terminal opening builds GitHub\'s main without starting the app, at most
   expect(r.code).toBe(0);
   expect(r.out).not.toContain('APP RAN');
   expect(c.builtFrom()).toBe('export const a = "on open";');
-  expect(readFileSync(said, 'utf8')).toBe(`↻ Agentic Coder updated to GitHub's main (${first.slice(0, 7)})\n`);
+  expect(readFileSync(said, 'utf8')).toBe(`↻ hearth code updated to GitHub's main (${first.slice(0, 7)})\n`);
   // Another Terminal within 10 minutes: GitHub is not asked again.
   rmSync(said);
   commit(other, { 'terminal/src/app/a.mjs': 'export const a = "later";\n' }, 'pushed again');
@@ -897,7 +941,7 @@ test('a Terminal opening builds GitHub\'s main without starting the app, at most
   expect(existsSync(said)).toBe(false);
 });
 
-// 18 Oct 2026: programs earlier test runs left (a run cut off, or one inside Agentic Coder's sandbox) waited for the
+// 18 Oct 2026: programs earlier test runs left (a run cut off, or one inside hearth code's sandbox) waited for the
 // next test run in a Terminal; a Terminal opening now runs the tests' sweep too, from the folder.
 test('a Terminal opening also sweeps what earlier test runs left running, with the folder\'s own sweep', () => {
   const { local, other } = github();
@@ -934,7 +978,7 @@ test('a main that was rewritten or force-pushed is not built: the app stays and 
   git(other, 'checkout', '-q', '-B', 'main', was);
   const next = commit(other, { 'terminal/src/app/a.mjs': 'export const a = 2;\n' }, 'carries on');
   git(other, 'push', '-q', 'origin', 'main');
-  expect(c.run().out).toContain(`Agentic Coder updated to main (${next.slice(0, 7)})`);
+  expect(c.run().out).toContain(`hearth code updated to main (${next.slice(0, 7)})`);
   expect(c.builtFrom()).toBe('export const a = 2;');
 });
 
@@ -979,12 +1023,12 @@ test('a start puts the lines in ~/.zshrc once and says so; lines taken out stay 
   writeFileSync(rc, 'export PATH="/opt/x:$PATH"\n');
   const zsh = { AGENTIC_ON_OPEN_HOOK: 'on', SHELL: '/bin/zsh', ZDOTDIR: '' };
   const r = c.run(zsh);
-  expect(r.out).toContain('Agentic Coder now updates itself from GitHub when a Terminal opens (lines added to ~/.zshrc; delete them to stop it).');
+  expect(r.out).toContain('hearth code now updates itself from GitHub when a Terminal opens (lines added to ~/.zshrc; delete them to stop it).');
   expect(r.out).toContain('APP RAN x');
   const text = readFileSync(rc, 'utf8');
   expect(text.startsWith('export PATH="/opt/x:$PATH"\n')).toBe(true);
   expect(text).toContain('( AGENTIC_ON_OPEN=1 nohup "$HOME/.local/bin/coding" >/dev/null 2>&1 </dev/null & )');
-  expect(text.match(/>>> Agentic Coder: update when a Terminal opens/g)).toHaveLength(1);
+  expect(text.match(/>>> hearth code: update when a Terminal opens/g)).toHaveLength(1);
   // Started again: nothing more.
   expect(c.run(zsh).out).not.toContain('now updates itself');
   expect(readFileSync(rc, 'utf8')).toBe(text);
@@ -1018,7 +1062,7 @@ test.skipIf(!Bun.which('zsh'))('the lines in a real zsh: opening it updates the 
   for (let i = 0; i < 100 && !existsSync(said); i++) await Bun.sleep(100);
   expect(c.builtFrom()).toBe('export const a = "from zsh";');
   const next = Bun.spawnSync(['zsh', '-i', '-c', '_agentic_said'], { env });
-  expect(String(next.stdout)).toBe(`\x1b[2m↻ Agentic Coder updated to GitHub's main (${pushed.slice(0, 7)})\x1b[0m\n`);
+  expect(String(next.stdout)).toBe(`\x1b[2m↻ hearth code updated to GitHub's main (${pushed.slice(0, 7)})\x1b[0m\n`);
   expect(existsSync(said)).toBe(false);
   expect(String(Bun.spawnSync(['zsh', '-i', '-c', '_agentic_said'], { env }).stdout)).toBe('');
 });

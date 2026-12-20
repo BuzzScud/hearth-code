@@ -1,4 +1,4 @@
-// The hub's Memory tab: what Agentic Coder remembers, read live from the two
+// The hub's Memory tab: what hearth code remembers, read live from the two
 // memory folders (src/agent/facts.mjs), and the few changes you can make
 // there by hand. Every change goes through the store, so it is in the log
 // and can be undone.

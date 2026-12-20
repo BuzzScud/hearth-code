@@ -82,7 +82,7 @@ test('its own question is answered by the app: nobody is asked, the recommended 
 });
 
 test('the note with a request says what is open on hearth, and that it works alone only while it does; the App tool is offered there', async () => {
-  expect(OWN_OPEN).toContain("Agentic Coder's own settings, rules, skills, hooks and memory may change too");
+  expect(OWN_OPEN).toContain("hearth code's own settings, rules, skills, hooks and memory may change too");
   expect(OWN_OPEN).toContain('the App tool runs its slash commands');
   // since 7 Dec 2026 (the owner: "make it so agentic coder has everything claude does") every Bypass says it is the
   // user's own Terminal, with how to act on that, as Claude Code's own rules say

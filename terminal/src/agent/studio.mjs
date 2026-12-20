@@ -2,7 +2,7 @@
 // tables, pop-ups) written with Tailwind classes in the user's own look, the way
 // Preline or Float UI keep theirs. A request to make a page brings the pieces
 // that fit it, as real code, so a small model puts proven parts together instead
-// of inventing a design; after each change Agentic Coder builds the CSS for the
+// of inventing a design; after each change hearth code builds the CSS for the
 // page's classes into the page itself, so it still opens with a double-click and
 // no internet (30 Sep 2026: "a design studio folder that contains designs and
 // styles and ui components like preline.co").
@@ -224,7 +224,7 @@ export function pickPieces(text, { dir = studioDir(), pieces, ctx, react = false
 const SHELL = '<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>…</title></head>\n<body class="min-h-screen bg-paper text-ink font-sans antialiased">…</body>\n</html>';
 
 function head(colours) {
-  return `The design studio (UI pieces read-only under STUDIO/: the user's own, and pieces from free libraries already in the user's colours): build this page from the pieces below. Copy their HTML and their Tailwind classes, put this request's own words and numbers in them, and join them into one page, starting from this shell:\n${SHELL}\nStyle with Tailwind classes only. The colours are the user's theme and there are no others: ${colours.map((c) => c).join(', ')} (as bg-…, text-…, border-…; paper is the page, surface a card, subtle a hover or table head; good, wait and bad only for a state, with their -soft for a tag's background). Stock Tailwind colours (blue-500, gray-600, white, black) do not exist here and draw nothing. Light and dark mode switch by themselves: no dark: classes. Do not add Tailwind's <script> or a <link> to it: Agentic Coder builds the CSS for your classes into the page after every change. A <style> of your own is fine for what classes cannot do.`;
+  return `The design studio (UI pieces read-only under STUDIO/: the user's own, and pieces from free libraries already in the user's colours): build this page from the pieces below. Copy their HTML and their Tailwind classes, put this request's own words and numbers in them, and join them into one page, starting from this shell:\n${SHELL}\nStyle with Tailwind classes only. The colours are the user's theme and there are no others: ${colours.map((c) => c).join(', ')} (as bg-…, text-…, border-…; paper is the page, surface a card, subtle a hover or table head; good, wait and bad only for a state, with their -soft for a tag's background). Stock Tailwind colours (blue-500, gray-600, white, black) do not exist here and draw nothing. Light and dark mode switch by themselves: no dark: classes. Do not add Tailwind's <script> or a <link> to it: hearth code builds the CSS for your classes into the page after every change. A <style> of your own is fine for what classes cannot do.`;
 }
 
 const REACT_HEAD = 'The design studio has React pieces for this React project (shadcn/ui, MIT, read-only under STUDIO/): build from the pieces below. Use the project\'s own components where it has them (components/ui) and its own colour names (bg-background, text-foreground, bg-primary, text-muted-foreground, border); import from where this project keeps them, not from "@/registry/…". Put this request\'s own words and numbers in them.';
@@ -232,7 +232,7 @@ const REACT_HEAD = 'The design studio has React pieces for this React project (s
 // What goes with a request when the page takes a look (asked for, or /design look): its card, and how
 // the build uses it. The colour names stay the same; the page's <meta name="studio-look"> says which.
 export function lookNote(look) {
-  return `This page takes the ${look.name} look (asked for). Put <meta name="studio-look" content="${look.id}"> in <head>: Agentic Coder then builds the same colour names (paper, surface, ink, accent…) in ${look.name}'s colours, type and corners. Never the brand's name, logo or words on the page.\n${lookCard(look)}`;
+  return `This page takes the ${look.name} look (asked for). Put <meta name="studio-look" content="${look.id}"> in <head>: hearth code then builds the same colour names (paper, surface, ink, accent…) in ${look.name}'s colours, type and corners. Never the brand's name, logo or words on the page.\n${lookCard(look)}`;
 }
 
 // The text that goes with the request, and the pieces in it.
@@ -329,7 +329,9 @@ export async function checkPiece(text, { dir = studioDir(), theme = readTheme(di
 // ── The build ──────────────────────────────────────────────────────────────
 
 const BUILT_RE = /<style id="studio-css">[\s\S]*?<\/style>\s?/;
-export const BUILT_NOTE = '/* built by Agentic Coder from the Tailwind classes: rebuilt after every change, so change the classes, never this line */';
+export const BUILT_NOTE = '/* built by hearth code from the Tailwind classes: rebuilt after every change, so change the classes, never this line */';
+// The same line in the app's old name (Agentic Coder, until 20 Dec 2026), in a chat from before then.
+const OLD_BUILT_NOTE = '/* built by Agentic Coder from the Tailwind classes: rebuilt after every change, so change the classes, never this line */';
 export const isBuilt = (html) => /<style id="studio-css">/.test(html ?? '');
 
 // The page as the model reads it: the built line folded to a note (one line
@@ -342,9 +344,10 @@ export function hideBuilt(text) {
 // An Edit's old text with the folded line in it: the real line back, so it
 // matches the file.
 export function realBuilt(oldText, before) {
-  if (typeof oldText !== 'string' || !oldText.includes(BUILT_NOTE)) return oldText;
+  const note = typeof oldText === 'string' ? [BUILT_NOTE, OLD_BUILT_NOTE].find((n) => oldText.includes(n)) : null;
+  if (!note) return oldText;
   const real = /<style id="studio-css">[^\n]*?<\/style>/.exec(before ?? '')?.[0];
-  return real ? oldText.replace(`<style id="studio-css">${BUILT_NOTE}</style>`, () => real) : oldText;
+  return real ? oldText.replace(`<style id="studio-css">${note}</style>`, () => real) : oldText;
 }
 
 // Where the tailwindcss package is: beside this source, or in the copy of GitHub's main the app was
@@ -432,7 +435,7 @@ export async function buildStyles(html, { theme = readTheme(), force = false } =
 
 // What the model hears after a build.
 export function buildNote(rel, r) {
-  const parts = [`Agentic Coder built the styles for its ${r.classes} Tailwind classes into ${rel} (one <style id="studio-css"> line, ${(r.bytes / 1024).toFixed(1)} KB): it is rebuilt after every change, so change the classes, never that line.`];
+  const parts = [`hearth code built the styles for its ${r.classes} Tailwind classes into ${rel} (one <style id="studio-css"> line, ${(r.bytes / 1024).toFixed(1)} KB): it is rebuilt after every change, so change the classes, never that line.`];
   if (r.cdn) parts.push('It took out the Tailwind <script>/<link>, which needs the internet: the built line replaces it.');
   if (r.stock.length) parts.push(`These classes use colours that are not in the user's theme, so they draw nothing: ${r.stock.join(', ')}. Swap them for the theme's (paper, surface, subtle, ink, muted, line, accent, accent-ink, accent-soft, good, wait, bad and their -soft).`);
   return parts.join(' ');

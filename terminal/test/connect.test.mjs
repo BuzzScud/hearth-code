@@ -1,4 +1,4 @@
-// `coding connect`: the terminal-only way to use a model on another machine. The address (and
+// `hearth connect`: the terminal-only way to use a model on another machine. The address (and
 // key) are checked like /remote's Connect, and only a good answer is saved: settings.json says the
 // remote is on, the key goes to the key file, and nothing is downloaded. The installer's step 5
 // runs this command. All in a throwaway home (a stand-in server, never the real ~/.agentic-coder).
@@ -27,7 +27,7 @@ const typed = (...answers) => ({ line: async () => answers.shift() ?? '', secret
 
 test('runs in a throwaway home', () => { expect(HOME).toBe(process.env.AGENTIC_HOME); expect(HOME).not.toContain('.agentic-coder'); });
 
-test('the words after "coding connect"', () => {
+test('the words after "hearth connect"', () => {
   expect(parseConnectArgs(['10.0.0.5:60009', '--key', 'k'])).toMatchObject({ address: '10.0.0.5:60009', key: 'k', server: 'llama' });
   expect(parseConnectArgs(['--no-key', '--server', 'openai', '--model', 'm'])).toMatchObject({ key: '', server: 'openai', model: 'm' });
   expect(parseConnectArgs(['--wat']).bad).toEqual(['--wat']);

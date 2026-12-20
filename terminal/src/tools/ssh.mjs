@@ -138,7 +138,7 @@ export function loginAnswer(login, r) {
   if (r.code !== 0 || r.timedOut || lines.length < 4) return null;
   const [user, host, system, home] = lines.slice(-4);
   const said = `Logged in to ${login.dest}: ${user} on ${host} (${system}), home folder ${home}.`;
-  const note = `(ssh with no command logs in and straight out again here, because commands get no keyboard, so Agentic Coder checked the login instead. Nothing stays open between commands: every Bash call starts on this Mac again. To work on this server, run each command through ssh, quoted: ssh ${login.dest} 'cd <folder> && ls'. Read, Edit and Write reach only this Mac's files; for the server's, use cat, sed or scp through ssh.)`;
+  const note = `(ssh with no command logs in and straight out again here, because commands get no keyboard, so hearth code checked the login instead. Nothing stays open between commands: every Bash call starts on this Mac again. To work on this server, run each command through ssh, quoted: ssh ${login.dest} 'cd <folder> && ls'. Read, Edit and Write reach only this Mac's files; for the server's, use cat, sed or scp through ssh.)`;
   return { said, text: `${said}\n${note}` };
 }
 
@@ -271,7 +271,7 @@ export function signHint(output, { home = homedir() } = {}) {
   const short = (p) => (p.startsWith(`${home}/`) ? `~${p.slice(home.length)}` : p);
   const off = 'do not turn signing off (no --no-gpg-sign, no -c commit.gpgsign=false)';
   const key = /No private key found for (?:public key )?"([^"\n]+)"/.exec(out);
-  if (key) return `\n[signing:not-in-agent] (The commit was not made: it is signed with an ssh key, this Mac's ssh agent does not hold that key, and commands here may not open key files. Agentic Coder gives the agent the key itself when it can; this one it could not, so it likely needs its passphrase. Never ask for the passphrase or the key, and ${off}. Ask the user to run this once in their own Terminal, then run the commit again: ssh-add --apple-use-keychain ${short(key[1].replace(/\.pub$/, ''))})`;
+  if (key) return `\n[signing:not-in-agent] (The commit was not made: it is signed with an ssh key, this Mac's ssh agent does not hold that key, and commands here may not open key files. hearth code gives the agent the key itself when it can; this one it could not, so it likely needs its passphrase. Never ask for the passphrase or the key, and ${off}. Ask the user to run this once in their own Terminal, then run the commit again: ssh-add --apple-use-keychain ${short(key[1].replace(/\.pub$/, ''))})`;
   const pub = /Couldn't load public key ([^\n]+?)(?:: [^\n:]*)?\??\s*$/m.exec(out);
   if (pub && /failed to write (?:commit|tag) object/.test(out)) return `\n[signing:no-pubkey] (The commit was not made: it is signed with an ssh key, and git could not read that key's public half, ${short(pub[1].trim())}. Commands here read only the public halves kept in ~/.ssh (a name ending in .pub). Tell the user exactly this, and ${off}: the file git's user.signingkey names is missing or kept somewhere else.)`;
   return '';
@@ -367,7 +367,7 @@ export async function configureSigning({ keyPath, cwd, global = true, git = 'git
   return { ok: true, scope: global ? 'global' : 'repo', pub, line };
 }
 
-// What the user is told to do, by reason, in words (the Ask card, /powers, coding powers). Never a passphrase.
+// What the user is told to do, by reason, in words (the Ask card, /powers, hearth powers). Never a passphrase.
 export function signingAdvice(status, { home = homedir() } = {}) {
   const short = (p) => (p && p.startsWith(`${home}/`) ? `~${p.slice(home.length)}` : p);
   if (status.ok) return status.inline ? 'signs with a key written out in git\'s settings' : `signs with ${short(status.key)}${status.agent ? ', held by the ssh agent' : ''}`;

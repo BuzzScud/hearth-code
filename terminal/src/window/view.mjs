@@ -1,4 +1,4 @@
-// What the window draws, as plain data (12 Oct 2026: Agentic Coder in its own window, design 2). The app's
+// What the window draws, as plain data (12 Oct 2026: hearth code in its own window, design 2). The app's
 // printed conversation (screen.jsx printedOf: rail.jsx's grouping, task-rows.jsx's task rows) becomes view items
 // the window's page draws with HTML; anything it has no view of its own for is sent as the app's own drawing
 // (ANSI lines, `ansiRows`), so nothing the terminal shows is missing from the window. No React, no Ink here.

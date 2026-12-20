@@ -129,7 +129,7 @@ export function hooksFrom(settings = {}, env = process.env) {
 // "/hooks <on|off> <number|id|label|all>" → { on, changed, text, tone }.
 export function changeHooks(on, what, arg, env = process.env) {
   const set = hooksEnv(env);
-  if (set !== undefined) return { text: `AGENTIC_HOOKS=${set} is set where Agentic Coder started, so it decides which hooks are on. Start it without that (unset AGENTIC_HOOKS) to switch them here.`, tone: 'warn' };
+  if (set !== undefined) return { text: `AGENTIC_HOOKS=${set} is set where hearth code started, so it decides which hooks are on. Start it without that (unset AGENTIC_HOOKS) to switch them here.`, tone: 'warn' };
   if (what !== 'on' && what !== 'off') return { text: 'Say on or off, and which one: /hooks on 1, /hooks on tests, /hooks off all.', tone: 'warn' };
   const a = String(arg ?? '').trim().toLowerCase();
   if (!a) return { text: `Say which one: /hooks ${what} 1, /hooks ${what} tests, /hooks ${what} all.`, tone: 'warn' };

@@ -34,7 +34,7 @@ export function keysPart(self) {
     self.histIdx.current = null;
     if (!value.trim()) return;
     if (self.answerRef.current) {
-      // The answer to Agentic Coder's question, shown like a message of yours.
+      // The answer to hearth code's question, shown like a message of yours.
       const resolve = self.answerRef.current;
       self.answerRef.current = null;
       self.setAnswerWait(false);
@@ -132,7 +132,7 @@ export function keysPart(self) {
       if (rp.editing) self.setPicker({ ...rp, editing: pasteField(rp.editing, text) });
       return;
     }
-    // Agentic Coder's question: a paste goes into the row you type into.
+    // hearth code's question: a paste goes into the row you type into.
     const pp = self.S.current.perm;
     if (pp?.req.name === 'Ask') { self.setPerm({ ...pp, ask: askPaste(pp.ask ?? askState(pp.req), text) }); return; }
     if (self.S.current.perm || self.S.current.picker || (self.S.current.btw && !self.S.current.answerWait)) return;
@@ -316,7 +316,7 @@ export function keysPart(self) {
   // service (/subagents) reads the last message's request and change, as it does after a change.
   // What it finds goes into an empty prompt, for enter to send to the model.
   const secondOpinionNow = async () => {
-    if (self.agent.busy || self.S.current.live.phase === 'working') { self.flash('Wait for Agentic Coder to finish, or press esc first'); return; }
+    if (self.agent.busy || self.S.current.live.phase === 'working') { self.flash('Wait for hearth code to finish, or press esc first'); return; }
     if (!self.agent.helperUse?.('review')) { self.flash(self.model.remote ? 'No second opinion here: /profiles gives Second opinion a profile of its own' : 'A second opinion needs a review model on an Ollama service (/remote service, then /subagents)', 3000); return; }
     if (!self.agent.turn?.changed || !self.agent.turn.diffs?.trim()) { self.flash('Nothing changed in the last message, so there is nothing to review', 2500); return; }
     const ac = new AbortController();
@@ -499,7 +499,7 @@ export function keysPart(self) {
     if (key.ctrl && ch === 'd' && !cur.input.value) { self.quit(); return; }
     if (homeKey(ch, key)) return;
     if (key.escape) {
-      // An open menu or shortcut list closes first; the next esc stops Agentic Coder.
+      // An open menu or shortcut list closes first; the next esc stops hearth code.
       if (self.menu) { self.setMenuClosedFor(cur.input.value); return; }
       if (self.showShortcuts) { self.setShowShortcuts(false); return; }
       if (selectedText(cur.input)) { self.setInput((s) => withUndo(s, { value: s.value, cursor: s.cursor })); return; } // drops the selection only

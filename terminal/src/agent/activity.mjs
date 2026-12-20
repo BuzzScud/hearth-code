@@ -1,6 +1,6 @@
 // What a model on an Ollama service is doing, for the hub's Bonsai tab to show live (27 Oct 2026, the owner: "allow
 // me to have it open, have agentic coder open and working, and the bonsai page updating live"). Every request to an
-// Ollama service, from any window, `coding -p` run or side job, is recorded here, in the app's home, so the hub reads
+// Ollama service, from any window, `hearth -p` run or side job, is recorded here, in the app's home, so the hub reads
 // it whichever process runs the hub:
 //   activity/now/<pid>-<n>.json   a request under way: its model, what asked (your conversation, a side job), when it
 //                                 started, its phase (reading → thinking → writing) and the tokens so far, rewritten at
@@ -91,7 +91,7 @@ export const topOf = (tools, messages) => ({ tools: short(tools ?? []), sys: sho
 // The stream of one request, passed through unchanged, its progress written as it goes.
 // who: 'conversation' (your conversation's own steps) or a side job's name (flows/llm.mjs `what`).
 // why: () => the words for a request that did not run to its end (13 Dec 2026: hearth's door said "the client left" for
-// 82 of the Agentic Coder's jobs in two days, 281 GPU minutes, and this record said only "The operation was aborted."):
+// 82 of the hearth code's jobs in two days, 281 GPU minutes, and this record said only "The operation was aborted."):
 // a stall, the app's own cut, your stop. A request the reader left early (the app cut it) is a line too, end 'cut'.
 export async function* recorded(stream, { model, url, who, messages, tools = 0, think, top = null, why = null }) {
   const st = { id: `${process.pid}-${++seq}`, pid: process.pid, model, url, who: who ?? 'a side job', ask: who === 'conversation' ? askOf(messages) : '', tools, think: think ?? null,

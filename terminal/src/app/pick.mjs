@@ -1,5 +1,5 @@
 // A small menu for the plain terminal, before the Ink screen is up (the
-// safety check at start, questions under coding -p). It looks like the
+// safety check at start, questions under hearth -p). It looks like the
 // dialogs inside the app: ❯ marks the row, up/down move it, enter picks
 // it. Typing a number picks that row at once, as in the app. Esc or
 // ctrl+c gives null. Answers the index of the row picked.
@@ -18,7 +18,7 @@ const OFF = '\x1b[0m';
 
 // page(i), when given, draws the whole block with row i marked (the safety check's two columns,
 // start.jsx) in place of the plain list; it is redrawn whole when the mark moves.
-// rule: a row's index; a dim line is drawn above it (what runs, then what can be started: coding attach <mac>).
+// rule: a row's index; a dim line is drawn above it (what runs, then what can be started: hearth attach <mac>).
 export function pickOnTerminal(options, { input = process.stdin, output = process.stderr, index = 0, hint = 'Enter to confirm · Esc to exit', page = null, rule = -1 } = {}) {
   const n = options.length;
   const text = (i) => (page ? page(i) : options.map((o, k) => `${k === rule ? `\x1b[2m  ${'─'.repeat(44)}\x1b[0m\n` : ''}${k === i ? `${MARK}❯` : ' '} ${k + 1}. ${o}${k === i ? OFF : ''}\n`).join('') + (hint ? `\n\x1b[2m${hint}\x1b[0m\n` : ''));

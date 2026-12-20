@@ -238,6 +238,6 @@ test('a reply that ends: a Stop hook sends it back once with what it says; a que
   expect(existsSync(join(w.cwd, 'CHANGELOG.md'))).toBe(true);
   expect(w.asked).toEqual(['Write']);
   await new Promise((r) => setTimeout(r, 300));
-  expect(JSON.parse(readFileSync(join(w.cwd, 'pinged.json'), 'utf8'))).toMatchObject({ hook_event_name: 'Notification', message: 'Agentic Coder needs your permission to use Write' });
+  expect(JSON.parse(readFileSync(join(w.cwd, 'pinged.json'), 'utf8'))).toMatchObject({ hook_event_name: 'Notification', message: 'hearth code needs your permission to use Write' });
   w.done();
 });

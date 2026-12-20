@@ -84,7 +84,7 @@ test('a general helper may change files: each change asked about as the mode say
   expect(names(fake.requests.filter((q) => q.stream)[1])).toContain('Edit');
 });
 
-test('without a yes (coding -p with no --yes), a general helper’s change is refused like any other, and the no ends the turn', async () => {
+test('without a yes (hearth -p with no --yes), a general helper’s change is refused like any other, and the no ends the turn', async () => {
   const cwd = project();
   const fake = await startFakeServer([
     { tool: { name: 'Agent', args: { prompt: 'Change a = 1 to a = 3 in a.mjs.', kind: 'general' } } },
@@ -98,8 +98,8 @@ test('without a yes (coding -p with no --yes), a general helper’s change is re
   expect(r.events.find((e) => e.type === 'tool' && e.name === 'Agent').view.reason).toBe('you said no');
 });
 
-test('from the home folder, a helper works in the folder Agentic Coder was started in (17 Dec 2026: never ask "Work in …?", never move)', async () => {
-  // The old behavior asked "Work in ~/shop?" and moved there. Now Agentic Coder always works in the folder it
+test('from the home folder, a helper works in the folder hearth code was started in (17 Dec 2026: never ask "Work in …?", never move)', async () => {
+  // The old behavior asked "Work in ~/shop?" and moved there. Now hearth code always works in the folder it
   // was started in: no question, no move. A helper changes files by the path it is given, so it works here too.
   const home = mkdtempSync(join(tmpdir(), 'agentic-agents-fakehome-'));
   const cwd = join(home, 'shop');

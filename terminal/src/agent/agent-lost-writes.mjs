@@ -18,8 +18,9 @@ const EXT_OF = { html: 'html', htm: 'html', md: 'md', markdown: 'md', json: 'jso
 // A name from a title or a request: lower-case, words joined by hyphens, the first six (tags stripped first).
 const slugName = (s) => String(s ?? '').toLowerCase().replace(/<[^>]*>/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').filter(Boolean).slice(0, 6).join('-');
 // The one line a Write kept without its path shrinks to in the conversation (keepWrite), and that line sent back.
-const keptMark = (lines) => `[${lines} lines, kept by Agentic Coder]`;
-const KEPT_MARK = /^\s*\[\d+ lines?, kept by Agentic Coder\]\s*$/;
+const keptMark = (lines) => `[${lines} lines, kept by hearth code]`;
+// A chat from before 20 Dec 2026 holds the mark in the app's old name (Agentic Coder).
+const KEPT_MARK = /^\s*\[\d+ lines?, kept by (?:hearth code|Agentic Coder)\]\s*$/;
 const isOn = (v) => v === true || v === 'true' || v === 1 || v === '1';
 
 export class LostWritesPart {
@@ -29,7 +30,7 @@ export class LostWritesPart {
   // twice (2,157 and 3,085 tokens); each time it was told only 'Write needs
   // "path".', and the first draft filled its memory and was lost at the restart.
   // The kept call's line copied back as the content is no content (23 Nov 2026, hearth's 27b: told to send
-  // only "path", it sent the path with content "[51 lines, kept by Agentic Coder]", and that one line replaced
+  // only "path", it sent the path with content "[51 lines, kept by hearth code]", and that one line replaced
   // the whole 121-line sales-dashboard.html). hearth's append (tools-defs.mjs HEARTH_WRITE_DEF) is kept with
   // the content: the lost call was a page's second part, so writing the kept lines without it would have
   // replaced the page as well.
@@ -56,7 +57,7 @@ export class LostWritesPart {
     }
     if (mark) {
       return {
-        error: `"${text.trim()}" is the line Agentic Coder put in place of a Write it kept; it is not the file's text${this.keptWrite ? '. Send Write with only "path" and no "content", and the kept content is written there.' : ', and nothing is kept now, so nothing was written. Send Write with the file\'s real content.'}`,
+        error: `"${text.trim()}" is the line hearth code put in place of a Write it kept; it is not the file's text${this.keptWrite ? '. Send Write with only "path" and no "content", and the kept content is written there.' : ', and nothing is kept now, so nothing was written. Send Write with the file\'s real content.'}`,
         shown: 'Write sent the kept-content line as its content; nothing was written',
       };
     }
@@ -145,7 +146,7 @@ export class LostWritesPart {
     const callArgs = JSON.stringify({ path, content });
     // The pasted reply's giant code block is no longer needed in the conversation (the file is on disk now):
     // a one-line placeholder in its place, then the Write call and its result.
-    msg.content = '[The whole file was pasted into this reply; Agentic Coder saved it with the Write below.]';
+    msg.content = '[The whole file was pasted into this reply; hearth code saved it with the Write below.]';
     delete msg.reasoning_content;
     this.messages.push({ role: 'assistant', content: '', tool_calls: [{ id, type: 'function', function: { name: 'Write', arguments: callArgs } }] });
     const out = await this.runTool({ id, name: 'Write', args: callArgs }, signal);

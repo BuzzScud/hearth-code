@@ -182,7 +182,7 @@ test('the lean note is said once a session, not every turn; again only after it 
   } finally { await fake.close(); }
 });
 
-test('coding -p and the benches: lean runs say so', async () => {
+test('hearth -p and the benches: lean runs say so', async () => {
   const fake = await startFakeServer([{ text: 'Hello.' }, { text: 'Hello.' }]);
   try {
     const r = await runHeadless({ prompt: 'say hello', cwd: dir, url: fake.url, model: remote, thinking: false, flows: false, autoApprove: true, way: 'app', hooks: MODEL_HOOKS, lean: true });

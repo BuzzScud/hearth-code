@@ -96,7 +96,7 @@ export function setupPick(row, su, state = {}, now = Date.now()) {
   return cs.findIndex(([v]) => v === f[key]);
 }
 // What each run is told: the box's words, each chip ([Image #1]: loops-board.mjs handlePaste) as its
-// copy's path, which the run's `coding -p` sends as a picture (cli.jsx); in quotes when it has a space.
+// copy's path, which the run's `hearth -p` sends as a picture (cli.jsx); in quotes when it has a space.
 export function messageOf(su) {
   const files = su.pasted?.files;
   const text = String(su.text ?? '').replace(ATTACH_TOKEN, (chip, kind, n) => {

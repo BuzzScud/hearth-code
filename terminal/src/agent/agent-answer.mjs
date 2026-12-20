@@ -205,7 +205,7 @@ export class AnswerPart {
         this.messages.push({ role: 'user', content: auto(`You created ${files} in this turn; it did not exist before. Answer again in 1-3 sentences: say that you created it, what it does, and how you checked it. Do not say it was already there.`) });
         return 'continue';
       }
-      this.emit('note', { text: `Note: ${files} did not exist before; Agentic Coder created it just now.`, tone: 'warn' });
+      this.emit('note', { text: `Note: ${files} did not exist before; hearth code created it just now.`, tone: 'warn' });
     }
     // Answer matches results: it says all passed or it works, but its last run of the checks failed
     // (4 Oct 2026: "All 24 formulas passed" after "Results: 22 passed, 2 failed", exit code 1). Back

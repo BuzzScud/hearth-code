@@ -102,7 +102,7 @@ export function lookSaid(name, args = {}) {
   }
 }
 
-// A search command by what it looks for (26 Nov 2026, the Agentic Coder vs hearth page): in one measured run on hearth it ran
+// A search command by what it looks for (26 Nov 2026, the hearth code vs hearth page): in one measured run on hearth it ran
 // grep -rn "FORGE_STEPS" about ten times with other flags, other folders or an echo of the exit code after it, each found nothing,
 // and none counted as the same step again because the words differed. A Bash command that searches (grep, rg, ag, strings | grep,
 // git grep) is keyed by the words it looks for, lower-cased and sorted, so the same search the same way round is the same step; the

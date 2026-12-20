@@ -221,7 +221,7 @@ test('a reviewer that always finds something critical: Ship runs 3 times ("Fix i
   const { d } = standIn({ findings: (system) => (/You are the code-reviewer/.test(system) ? (ships++, '{"findings":[{"level":"critical","at":"src/add.mjs:2","text":"it adds strings","fix":"check the types"}]}') : null) });
   const run = new AgentsRun({ request: 'add two numbers', driver: d });
   const offered = [];
-  answering(run, (gate) => { if (gate.title === 'NO-GO') offered.push(gate.opts); if (ships > 6) run.stop(); return [0]; }); // [0] = "Fix it" whenever it is offered, as coding -p answers
+  answering(run, (gate) => { if (gate.title === 'NO-GO') offered.push(gate.opts); if (ships > 6) run.stop(); return [0]; }); // [0] = "Fix it" whenever it is offered, as hearth -p answers
   const s = await run.start();
   expect(ships).toBe(3);
   expect(offered).toEqual([['Fix it, then run Ship again', 'Stop here: NO-GO'], ['Fix it, then run Ship again', 'Stop here: NO-GO'], ['Stop here: NO-GO']]);
@@ -384,7 +384,7 @@ test('"Allow it this once" is once; Verify, Review and Ship ask before a command
   expect(p.calls).toHaveLength(0);
 });
 
-test('the run numbers its log, so a reader of the last 200 lines knows what is new (coding -p --agents)', async () => {
+test('the run numbers its log, so a reader of the last 200 lines knows what is new (hearth -p --agents)', async () => {
   const { AgentsRun } = await import('../src/agent/agents-run.mjs');
   const run = Object.create(AgentsRun.prototype);
   run.s = { log: [], stage: 0 };

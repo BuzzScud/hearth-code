@@ -14,11 +14,11 @@ test('when it may run: at night, on power, the Mac idle, no window open and no t
   expect(whyNot({ ...ok, hour: 6 })).toBe('it is not between 1 and 6 in the morning');
   expect(whyNot({ ...ok, onPower: false })).toBe('the Mac runs on its battery');
   expect(whyNot({ ...ok, idleMins: 4.4 })).toBe('the Mac was used 4 minutes ago');
-  expect(whyNot({ ...ok, windows: 1 })).toBe('an Agentic Coder window is open');
+  expect(whyNot({ ...ok, windows: 1 })).toBe('a hearth code window is open');
   expect(whyNot({ ...ok, bench: true })).toBe('a test run has the model');
   // --now skips the clock, the power and the idle check, never the other two
   expect(whyNot({ hour: 14, onPower: false, idleMins: 0, windows: 0, bench: false }, { now: true })).toBe(null);
-  expect(whyNot({ ...ok, windows: 2 }, { now: true })).toBe('an Agentic Coder window is open');
+  expect(whyNot({ ...ok, windows: 2 }, { now: true })).toBe('a hearth code window is open');
   expect([HOURS, IDLE_MINS]).toEqual([[1, 2, 3, 4, 5], 30]);
 });
 
@@ -89,7 +89,7 @@ test('it reads the day\'s conversations once, saves what they teach, and leaves 
   expect(done.line).toContain('Memory: reviewed last night, 2 saved');
 });
 
-test('an Agentic Coder window opens while it reads: it stops at once, and picks the rest up the next night', () => {
+test('a hearth code window opens while it reads: it stops at once, and picks the rest up the next night', () => {
   const o = inChild(`
     const fake = await startFakeServer([], { route: () => ({ text: '{"add":[{"kind":"you","text":"Explain things simply, in plain words."}],"drop":[]}' }) });
     let calls = 0;

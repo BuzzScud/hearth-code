@@ -1,5 +1,5 @@
 // A model on another machine (/remote, models/runtime/remote.mjs) and
-// `coding serve` (models/runtime/serve.mjs): the address, the key, the SSH
+// `hearth serve` (models/runtime/serve.mjs): the address, the key, the SSH
 // tunnel, the check, and what the served model is started with. Fake servers
 // and a fake ssh; the real Keychain is never touched (a key file in a temp home).
 import { test, expect } from 'bun:test';
@@ -306,7 +306,7 @@ test('the warm-up on a remote llama.cpp reads the instructions into its memory a
   await fake.close();
 });
 
-test('coding serve: this Mac and its Tailscale address behind its key (every address only when asked), https with a certificate; the addresses others use', () => {
+test('hearth serve: this Mac and its Tailscale address behind its key (every address only when asked), https with a certificate; the addresses others use', () => {
   // llama-server itself listens on this Mac only; another address passes its connections on (serveHosts, relayTo)
   expect(serveArgs({ keyFile: '/k' })).toEqual({ host: '127.0.0.1', keyFile: '/k', https: false, args: ['--api-key-file', '/k'] });
   expect(serveArgs({ keyFile: '/k', host: '0.0.0.0' }).host).toBe('0.0.0.0');
@@ -324,7 +324,7 @@ test('coding serve: this Mac and its Tailscale address behind its key (every add
   expect(serveHosts({ ifaces, host: '192.168.1.40' })).toEqual({ llama: '127.0.0.1', relays: ['192.168.1.40'], wide: false });
 });
 
-test('coding serve passes another address\'s connections on to the model on this Mac, byte for byte', async () => {
+test('hearth serve passes another address\'s connections on to the model on this Mac, byte for byte', async () => {
   const { createServer } = await import('node:http');
   const inner = createServer((q, s) => s.end(`seen ${q.url}`));
   await new Promise((r) => inner.listen(0, '127.0.0.1', r));
@@ -335,7 +335,7 @@ test('coding serve passes another address\'s connections on to the model on this
   } finally { relay.close(); inner.close(); }
 });
 
-test('coding serve’s key: made once, readable by you only, kept across starts; --new-key replaces it', () => {
+test('hearth serve’s key: made once, readable by you only, kept across starts; --new-key replaces it', () => {
   const home = mkdtempSync(join(tmpdir(), 'agentic-serve-'));
   const run = (fresh) => JSON.parse(spawnSync('bun', ['-e', `const m = await import(${JSON.stringify(join(import.meta.dir, '..', 'runtime', 'serve.mjs'))}); console.log(JSON.stringify(m.serveKey({ fresh: ${fresh} })));`], { encoding: 'utf8', env: { ...process.env, AGENTIC_HOME: home } }).stdout);
   const first = run(false);

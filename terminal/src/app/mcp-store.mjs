@@ -176,7 +176,7 @@ export const rememberEra = (server, era, discover = null) => { changeState((s) =
 // ---- the key ------------------------------------------------------------------------------------
 
 export const serverKey = (server) => process.env.AGENTIC_MCP_KEY || readKey(server.keyId);
-export function saveServerKey(server, key) { saveKey(key, server.keyId, `Agentic Coder MCP · ${server.name}`); return keyEnd(key); }
+export function saveServerKey(server, key) { saveKey(key, server.keyId, `hearth code MCP · ${server.name}`); return keyEnd(key); }
 export const removeServerKey = (server) => removeKey(server.keyId);
 
 // Every server for a folder: yours, then the project's when you said yes to its file (yours win a

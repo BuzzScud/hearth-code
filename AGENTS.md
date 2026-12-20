@@ -1,6 +1,6 @@
 # Working in this repo
 
-Agentic Coder: a coding agent for the terminal (`terminal/`) that runs local models
+hearth code: a coding agent for the terminal (`terminal/`) that runs local models
 (`models/`). JavaScript modules (`.mjs`, Ink `.jsx`), run with Bun. README.md has the
 folder map; AGENTS-DETAILS.md has the background to every rule here.
 
@@ -10,7 +10,7 @@ folder map; AGENTS-DETAILS.md has the background to every rule here.
 - Do not edit AGENTS.md or AGENTS-DETAILS.md unless the task is those files.
 
 ## Commands
-- Run the app from here: `bun run start`. Installed, it is the `coding` command.
+- Run the app from here: `bun run start`. Installed, it is the `hearth` command.
 - One test file: `bun run test ./terminal/test/<name>.test.mjs` (or `./models/test/…`;
   keep the `./`). Use it while you work: seconds, not recorded.
 - All tests: `bun run test`, about 3 minutes; it adds a line to the test record. Run it
@@ -35,7 +35,7 @@ folder map; AGENTS-DETAILS.md has the background to every rule here.
 - The Arena's scoring changes only when the task is the Arena.
 
 ## Where things go
-- A page about Agentic Coder (report, diagram, test results, preview): one
+- A page about hearth code (report, diagram, test results, preview): one
   self-contained HTML file in `docs/<group>/`: `diagrams`, `reports`, `tests`,
   `design rounds` or `other`. Builders use `docsPath('tests/…')`, which is the main
   folder's `docs/` even from a worktree; pages are committed from the main folder, by path.
@@ -55,7 +55,7 @@ folder map; AGENTS-DETAILS.md has the background to every rule here.
 ## Done
 A change is done when all of these hold:
 - A test that covers it was run and passes (the nearest file, with `./`). Claude Code and
-  Codex also run `bun run test` once at the end; it outlasts Agentic Coder's 2-minute limit.
+  Codex also run `bun run test` once at the end; it outlasts hearth code's 2-minute limit.
 - Pages changed: `bun run docs` passed.
 - Before a push: `bun run check` passed. A failure blocks the push; `--fast` is no waiver.
 - No secret, home path, real memory path or cross-seam import was added. A test that

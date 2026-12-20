@@ -2,7 +2,7 @@
 // of your messages.
 //
 // Before each message and when its work ends, the project is copied into a
-// private store: a bare git folder in Agentic Coder's home, never the
+// private store: a bare git folder in hearth code's home, never the
 // project's own git, so its staging, stashes and branches are not touched.
 // Comparing the two copies says which files the message changed. Which of
 // those were the model's comes from two more sources: the files its edits

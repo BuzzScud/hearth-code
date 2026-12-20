@@ -139,7 +139,7 @@ test('the process table reads a program as ps does: its parent, name, arguments 
   } finally { kid.kill('SIGKILL'); }
 });
 
-// 18 Oct 2026: the suite run inside Agentic Coder's fence (Bypass). ps could not start there (/bin/ps is setuid), so
+// 18 Oct 2026: the suite run inside hearth code's fence (Bypass). ps could not start there (/bin/ps is setuid), so
 // nothing was found; and the sweep removed the folders of the run before (cut off at 2 minutes) while its apps and
 // stand-in model servers, another sandbox's to the fence, ran on with nothing left to find them by.
 test.skipIf(needs('sandbox', sandboxAvailable))('inside the fence a run\'s own programs are found and stopped; another sandbox\'s keep the folder, and a run outside stops them', async () => {
@@ -184,7 +184,7 @@ test('a run whose programs cannot be listed keeps its folder, and the sweep says
     const r = await sweepRuns({ base, ps: () => null });
     expect(r).toEqual({ folders: 0, stopped: 0, kept: 0, left: 1, held: 0 });
     expect(existsSync(dead)).toBe(true);
-    const held = 'Some programs of earlier test runs could not be stopped from inside a sandbox (Agentic Coder\'s fence); the next test run in a Terminal stops them.\n';
+    const held = 'Some programs of earlier test runs could not be stopped from inside a sandbox (hearth code\'s fence); the next test run in a Terminal stops them.\n';
     expect(sweepWords(r)).toBe(held);
     expect(sweepWords({ folders: 2, stopped: 0, left: 3 })).toBe(`Cleaned up after an earlier test run: 2 folders.\n${held}`);
     expect(sweepWords({ folders: 0, stopped: 4, held: 1 })).toBe(`Cleaned up after an earlier test run: 4 programs stopped.\n${held}`);

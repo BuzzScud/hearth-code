@@ -35,7 +35,7 @@ export function slashPanels(self) {
       // Not in the / menu (it holds what fits 80 × 24): the question a copy asks after a request,
       // again; outside a copy, the copy question for this folder.
       case 'copy': {
-        if (busy) { self.flash('Wait for Agentic Coder to finish, or press esc first'); break; }
+        if (busy) { self.flash('Wait for hearth code to finish, or press esc first'); break; }
         if (self.copyRef.current) { if (!self.askCopyBack({ force: true })) self.push({ type: 'note', text: 'Nothing in your copy waits to be put back.', tone: 'dim' }); break; }
         self.othersRef.current = (() => { try { return othersIn(projectOf(self.agent.cwd).root); } catch { return []; } })();
         self.openChoice('same-folder');

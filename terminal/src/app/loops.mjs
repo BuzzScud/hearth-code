@@ -1,4 +1,4 @@
-// Loops (/loop, 3 Oct 2026, the owner's ask): a message Agentic Coder sends again by itself, every
+// Loops (/loop, 3 Oct 2026, the owner's ask): a message hearth code sends again by itself, every
 // so often or until its job is done. Their picks:
 //   - a loop belongs to the window it was made in and stops when that window closes;
 //   - each run is a fresh conversation, told how the last run ended;
@@ -7,9 +7,9 @@
 //   - a loop ends when a run says its job is done, or after 24 hours ($5 on a paid service);
 //   - a fixing loop's "done" is checked: the app runs the tests itself and ends it only if they pass (9 Oct);
 //   - a debugging run keeps a half-fix when fewer tests fail and none fails newly (agent.mjs).
-// The window keeps the loops (Loops below) and starts `coding -p --loop-events` for each run
+// The window keeps the loops (Loops below) and starts `hearth -p --loop-events` for each run
 // (startRun, loop-run.mjs). What it knows is written to <home>/loops/<pid>/ for the board
-// (`coding loops`, loops-board.mjs), which sends its keys back as small files in cmd/.
+// (`hearth loops`, loops-board.mjs), which sends its keys back as small files in cmd/.
 import { mkdirSync, writeFileSync, renameSync, readFileSync, readdirSync, rmSync, appendFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { homedir } from 'node:os';

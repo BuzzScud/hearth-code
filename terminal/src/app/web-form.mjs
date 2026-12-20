@@ -103,7 +103,7 @@ export async function testWebForm(form, { signal, timeoutMs = 10_000 } = {}) {
   if (!key) return { ok: false, steps: [{ ok: false, text: v.keys[v.search] && form.key === null ? 'the saved key is not in the Keychain: enter it again' : 'no API key yet' }] };
   try {
     const t0 = Date.now();
-    const found = await searchWeb('Agentic Coder terminal coding agent', { provider: v.search, key, count: 3, signal, timeoutMs });
+    const found = await searchWeb('hearth code terminal coding agent', { provider: v.search, key, count: 3, signal, timeoutMs });
     return { ok: true, steps: [{ ok: true, text: `the key works` }, { ok: true, text: `${found.length} result${found.length === 1 ? '' : 's'} in ${((Date.now() - t0) / 1000).toFixed(1)} s${found[0] ? `, first: ${found[0].title.slice(0, 50)}` : ''}` }] };
   } catch (e) {
     return { ok: false, steps: [{ ok: false, text: e.message }] };

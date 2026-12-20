@@ -59,7 +59,7 @@ test('permissionsTable in Bypass says nothing is fenced; the App tool only where
     expect(t).toContain("you may do what the user's own Terminal can, with no sandbox; nothing is refused but the user's never-list");
     expect(t).toContain('| git push (only when the user asks) | runs, once the repo\'s full check has passed on that commit (when it has one) |');
     expect(t).toContain('no sandbox, so every file, the system log (log show)');
-    expect(t).toContain("| Agentic Coder's own settings and rules (~/.agentic-coder, .agentic/) | runs (a copy of each own file is kept first) |");
+    expect(t).toContain("| hearth code's own settings and rules (~/.agentic-coder, .agentic/) | runs (a copy of each own file is kept first) |");
     expect(t).toContain('Refused in every other mode, and run here only when the user asked for it');
     expect(t.includes('The App tool')).toBe(Boolean(m.self || m.own));
   }

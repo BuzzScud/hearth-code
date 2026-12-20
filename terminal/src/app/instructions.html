@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Instructions · Agentic Coder</title>
+<title>Instructions · hearth code</title>
 <style>
 :root{color-scheme:light dark;--bg:#f6f7f9;--surface:#fff;--soft:#f0f3f6;--ink:#17232f;--muted:#627080;--line:#dce3e9;--blue:#2566ba;--tint:#eaf2fd;--green:#217157;--red:#ad3737;--amber:#8a5a00;--shadow:0 10px 30px #17232f07;--g-built:#2a78d6;--g-yours:#eb6834;--g-session:#1baf7a;--g-notes:#eda100;--g-memory:#e87ba4;--g-tools:#008300}
 @media(prefers-color-scheme:dark){:root{--bg:#111619;--surface:#192126;--soft:#202b32;--ink:#e8eff4;--muted:#a0b0bc;--line:#32414b;--blue:#8dbbff;--tint:#223b55;--green:#8ad5b6;--red:#ffaaaa;--amber:#f0c36b;--shadow:none;--g-built:#3987e5;--g-yours:#d95926;--g-session:#199e70;--g-notes:#c98500;--g-memory:#d55181;--g-tools:#008300}}
@@ -99,7 +99,7 @@ const dirty = () => sectionsDirty() || Object.keys(fileDraft).some(fileDirty);
 window.instructionsDirty = dirty;
 const titles = {general:'General instructions',planning:'Planning instructions',context:'Project context',preview:'Effective prompt preview',howto:'How to',agents:'AGENTS.md',tools:'TOOLS.md',skills:'SKILLS.md',remote:'Remote: HARNESS & guides'};
 const descriptions = {general:'Ground changes in evidence, preserve scope, and report what was actually verified.',planning:'Use a short plan for complex work. Define success, update the plan, and check the result.',context:'The notes files and the memory the model reads in the chosen folder: what kind each is, how much of it arrives, and which wins. Edit the original files to change them.',preview:'The real prompt with your draft inserted, what each part costs, and the other things the model receives: its tools, what is added to each request, and each model’s settings.',howto:'How it works · Hover or select a step to see what powers it and how to improve it.',
- agents:'The rules file of the folder you pick. Agentic Coder reads it when it works in that folder or one below it, and Codex and Claude Code read it there too.',
+ agents:'The rules file of the folder you pick. hearth code reads it when it works in that folder or one below it, and Codex and Claude Code read it there too.',
  tools:'The Tool use lines in every conversation. The tools themselves are built into the app; these lines say how to use them.',
  skills:'Steps for kinds of task. A request that uses a skill’s Words brings its steps, and every skill is listed so the model can open one the words missed.',
  remote:'For a model on another machine (/remote). HARNESS.md is its opening, how it works and its rules, in every conversation. Each guide is one line in its list, and the model reads the guide when the task fits.'};
@@ -225,10 +225,10 @@ function controls() {
 }
 function fileStatus(f) {
  if (!f) return 'Loading…';
- if (!f.path) return `${f.name} is built into this copy of Agentic Coder: the repo is not on this Mac, so there is nowhere to save it.`;
- if (fileDirty(fk())) return `Unsaved changes · Save writes ${f.shown}; Agentic Coder reads it on your next message.`;
+ if (!f.path) return `${f.name} is built into this copy of hearth code: the repo is not on this Mac, so there is nowhere to save it.`;
+ if (fileDirty(fk())) return `Unsaved changes · Save writes ${f.shown}; hearth code reads it on your next message.`;
  if (!f.exists) return section === 'agents' ? `No AGENTS.md in this folder yet · Save creates ${f.shown}.` : `No ${f.name} on disk: this is the copy built into the app · Save writes ${f.shown}.`;
- return 'Saved on disk · Agentic Coder reads it on your next message.';
+ return 'Saved on disk · hearth code reads it on your next message.';
 }
 function show(id, on) { $(id).hidden = !on; }
 function render() {
@@ -337,7 +337,7 @@ function renderCostTable() {
 function renderSources() {
  const list = $('srclist');
  if (!state.notes.length) { list.replaceChildren(Object.assign(document.createElement('p'), {className: 'preview-note', textContent: 'No notes files or memory were found for this folder. General and Planning still apply.'})); return; }
- const kinds = {project: 'This project’s rules', parent: 'Rules for a folder above', home: 'Your rules for every folder under ~', memory: 'What Agentic Coder saved about you and this project'};
+ const kinds = {project: 'This project’s rules', parent: 'Rules for a folder above', home: 'Your rules for every folder under ~', memory: 'What hearth code saved about you and this project'};
  const status = {whole: ['whole', 'Whole'], part: ['part', 'Part of it'], map: ['part', 'Its map, parts with each request'], left: ['left', 'Left out']};
  list.replaceChildren(...state.notes.map(n => {
   const d = document.createElement('details'); d.className = 'src';
@@ -387,15 +387,15 @@ function renderFile() {
   if (!f.fromDisk && f.path) warn.push(`Showing the copy built into the app: there is no ${f.name} on disk.`);
   if (f.inUse === false) warn.push(`The app uses ${f.name} as it is on GitHub's main, which is not this copy yet: it uses this one once it is pushed to main.`);
  } else if (section === 'agents') {
-  const gets = !f.exists ? 'Not on disk yet: Save creates it, and Agentic Coder reads it on your next message here.'
-   : !f.gets ? 'Agentic Coder does not read it from here.'
+  const gets = !f.exists ? 'Not on disk yet: Save creates it, and hearth code reads it on your next message here.'
+   : !f.gets ? 'hearth code does not read it from here.'
    : f.gets.status === 'whole' ? `Qwen gets it whole, in the ${num(f.room)}-character rules room it shares with the files around it.`
    : f.gets.status === 'part' ? `Qwen gets part of it: the rules room (${num(f.room)} characters) left out ${f.gets.left.join(', ') || 'the rest'}.`
    : `Left out: the rules room (${num(f.room)} characters) is full before it.`;
   const others = f.others.length ? ` Also read here: ${f.others.map(o => o.name).join(', ')}.` : '';
   put($('file-note'), [['b', f.shown], ' · ', gets, others]);
   if (f.home) warn.push('This is your AGENTS.md for every folder under ~: every project gets it, and Codex and Claude Code (through ~/CLAUDE.md) read it too.');
-  if (f.claude?.read) warn.push('This folder’s rules are in CLAUDE.md today, and Agentic Coder reads that. Once AGENTS.md is saved here, it reads AGENTS.md and skips CLAUDE.md.');
+  if (f.claude?.read) warn.push('This folder’s rules are in CLAUDE.md today, and hearth code reads that. Once AGENTS.md is saved here, it reads AGENTS.md and skips CLAUDE.md.');
   if (text.length > f.room) warn.push(`Longer than the rules room (${num(f.room)} characters): Qwen gets the sections that fit, and is told which it did not get.`);
  } else {
   const where = [['b', f.shown ?? 'built into the app'], ' · in the repo: it ships with the app and is public on GitHub after a push.', f.set === 'remote' ? ' Remote set: for a model on another machine; with no file here, the local one stands in.' : ''];

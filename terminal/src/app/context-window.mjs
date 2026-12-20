@@ -26,7 +26,7 @@ export function parseSize(s) {
   const n = Math.round(Number(m[1]) * (m[2] ? 1024 : 1));
   return Number.isFinite(n) && n > 0 ? n : null;
 }
-export const sizeProblem = (n, limit, name = 'this service') => (!n ? 'say a size: /context 32k' : n < FLOOR ? `${ctxWord(FLOOR)} is the least Agentic Coder works in` : limit && n > limit ? `${name} takes ${ctxWord(limit)} at most` : null);
+export const sizeProblem = (n, limit, name = 'this service') => (!n ? 'say a size: /context 32k' : n < FLOOR ? `${ctxWord(FLOOR)} is the least hearth code works in` : limit && n > limit ? `${name} takes ${ctxWord(limit)} at most` : null);
 
 // What the meter and the picker show. used: tokens in the conversation now; cleanAt: where the cleanup starts (the
 // agent's cleanCap × trimAt). → { ctx, used, pct, cleanAt, left, limit, service, sizes: [{ n, word, ok, note, on }] }

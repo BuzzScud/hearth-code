@@ -185,7 +185,7 @@ async function* spilling(args, sp) {
 }
 
 // A server that keeps the connection open and sends nothing (18 Nov 2026, the audit: requests had no time limit,
-// so coding -p, a helper or a side call waited for ever on a stalled server). Reading a long conversation again
+// so hearth -p, a helper or a side call waited for ever on a stalled server). Reading a long conversation again
 // can take minutes before the first word, so the first wait is long; after it, a quiet stretch is a stall.
 // AGENTIC_FIRST_WORD_SECS and AGENTIC_QUIET_SECS change them.
 // whole: hearth's door, which sends a tool call whole once it is written. Once its answer has begun, a long quiet

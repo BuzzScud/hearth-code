@@ -108,9 +108,9 @@ export class Agent extends EventEmitter {
   // 'notes' (the default): it writes down where it is and carries on from
   // its notes. 'trim': old tool output is emptied first (the way before
   // 2026-09-27; AGENTIC_WHEN_FULL=trim).
-  // memory: what Agentic Coder remembers from one day to the next (facts.mjs).
+  // memory: what hearth code remembers from one day to the next (facts.mjs).
   // rewarm: puts the saved reading of the instructions back in the model's
-  // memory (the app and `coding -p` pass it), so a conversation that starts
+  // memory (the app and `hearth -p` pass it), so a conversation that starts
   // over from its notes does not read the instructions again.
   constructor({ url, model, cwd, system, thinking = true, effort, ctx = 32768, mode = 'ask', ask, waitForServer, verify = true, flows = true, maxTries = 8, testTimeoutMs = 120_000, checkIns = CHECK_INS, confirmPlan = true, slots, trimAt = TRIM_AT, fullAt = FULL, maxSteps = MAX_STEPS, bash = null, whenFull = process.env.AGENTIC_WHEN_FULL === 'trim' ? 'trim' : 'notes', rewarm, memory = null, ranker = null, helpers = null, embedder = null, indexDir, search = null, reranker = null, permissions = null, rewind = null, design, thinkBudgetSecs = budgetFromEnv(), way = 'app', hooks = null, web = null, subagents = true, home = homedir(), openPage = null, pageAsk = false, instructions = null, keepProgress = false, testsFirst = true, mcp = null, userHooks = null, steering = null, waiting = null, lean = false }) {
     super();
@@ -141,7 +141,7 @@ export class Agent extends EventEmitter {
     // nothing is brought back and nothing is learned (tests, practice runs).
     this.memory = memory || null;
     // The context helpers (helpers.mjs): none unless given; the app and
-    // `coding -p` pass them (/helpers, AGENTIC_HELPERS). Given, they also
+    // `hearth -p` pass them (/helpers, AGENTIC_HELPERS). Given, they also
     // switch Read first (prefetchRanked): 1 the files a request names, 3 the
     // files closest by meaning. Not given (tests, other callers), Read first
     // works as it always has.
@@ -161,7 +161,7 @@ export class Agent extends EventEmitter {
     this.rewind = rewind;
     // The home folder its Desktop is in (a test gives a folder of its own),
     // and the screen's way to open a finished page in the browser: given by
-    // the app only, so coding -p and the tests never open or offer anything
+    // the app only, so hearth -p and the tests never open or offer anything
     // (deliverDesktop).
     this.home = home;
     this.openPage = openPage;
@@ -178,14 +178,14 @@ export class Agent extends EventEmitter {
     // three of six Esc presses that week were only to ask how much longer).
     this.waiting = waiting;
     this.heardCtl = null;
-    // Someone is at the screen to look at a saved page (askPage): the app says so; coding -p,
+    // Someone is at the screen to look at a saved page (askPage): the app says so; hearth -p,
     // the benches and the tests check pages by themselves, as before.
     this.pageAsk = pageAsk;
     // The design examples and the layout check (design.mjs): settings.json's
     // "design" as saved; AGENTIC_DESIGN, AGENTIC_DESIGN_SETS and AGENTIC_LAYOUT win over it.
     this.designSaved = design ?? {};
     this.lessons = []; // what happened in each turn, for the next save (lessons.mjs)
-    // When Agentic Coder started the server itself it has two slots: the
+    // When hearth code started the server itself it has two slots: the
     // conversation stays in 0, side requests (sorting, tries) use 1.
     this.slots = slots ?? null;
     // How this project runs its tests; used to check a change before calling it done.
@@ -196,7 +196,7 @@ export class Agent extends EventEmitter {
     // A model with its own instructions (/tune) has them in the prompt it starts on, not as news at its first message.
     if (model?.ownNotes) this.messages[0].content = replaceInstructionBlock(this.messages[0].content, this.workingInstructions);
     // The instructions set (prompt-files.mjs): a prompt built for the other set than this
-    // model's (the app and coding -p build the local one) is built again here, once. A helper
+    // model's (the app and hearth -p build the local one) is built again here, once. A helper
     // gets its parent's row, so the prompt it was given (the parent's set) is kept.
     this.instructionsSet = instructions ?? null;
     this.rulesSetUsed = promptSetOf(system);
@@ -541,7 +541,7 @@ export class Agent extends EventEmitter {
 
   // /effort's Rules room and Up-front reading: 0 = auto, a share of the context (room.mjs).
   // /effort's Look first (look.mjs): 'auto' follows Effort, 'off', or a number of seconds. The app
-  // and coding -p set it from /effort (auto by default); a bare Agent (tests, the practice runs) does not look first.
+  // and hearth -p set it from /effort (auto by default); a bare Agent (tests, the practice runs) does not look first.
   look = 'off';
   // /remote's Clean up at (settings.json "remoteCleanAt", 4 Oct 2026): on a model on another machine the
   // memory is cleaned up (notes, then a fresh start from them) as if it held only this many tokens. The
@@ -614,7 +614,7 @@ export class Agent extends EventEmitter {
     return true;
   }
   // Work in another folder from now on: its tests, its AGENTS.md, and the fence
-  // around commands, which is always the folder Agentic Coder works in.
+  // around commands, which is always the folder hearth code works in.
   moveTo(dir) {
     const before = this.messages[0].content;
     this.cwd = dir;
@@ -633,13 +633,13 @@ export class Agent extends EventEmitter {
     this.emit('cwd', { cwd: dir });
   }
   setMode(mode) { this.mode = mode; this.emit('mode', mode); }
-  // What you saved with /permissions for the folder Agentic Coder works in now:
+  // What you saved with /permissions for the folder hearth code works in now:
   // { allow, never, protect }. `permissions` is a function of the folder (the app
-  // and `coding -p` give one), so a move to another project switches the lists;
+  // and `hearth -p` give one), so a move to another project switches the lists;
   // read at every call, so a rule saved in another window counts at once.
   savedRules() { return (typeof this.permissions === 'function' ? this.permissions(this.cwd) : this.permissions) ?? null; }
   reset(system) { if (system == null) this.settleSystem(); this.systemNext = null; this.systemKnown = null; this.topBefore = null; for (const j of this.jobs.all) j.orphan = true; this.monitors?.stopAll('cleared'); this.jobNews = []; this.conversation = newConversation(); this.messages = [{ role: 'system', content: system ?? this.messages[0].content }]; this.todos = null; clearCheckpoint(this.cwd); this.readFiles = new SeenFiles(); this.mapGiven = false; this.keptWrite = null; this.desktopAsked = false; this.desktopMade = null; this.mcpFrozen = null; this.mcpResumed = null; this.mcpPlans = null; this.toolPlace = null; this.toolsJoined = []; this.timedTo = 0; this.cardsGiven = new Set(); this.rulesNested = null; this.task = null; this.ledger.used = 0; this.ledger.add(this.messages[0].content, 1200); }
-  // A new conversation (/clear) starts in the folder Agentic Coder was started
+  // A new conversation (/clear) starts in the folder hearth code was started
   // in: a yes to "Work in <project>?" lasts for its conversation only, and each
   // project can be offered again. True when it moved back.
   startOver(home) {
@@ -734,7 +734,7 @@ export class Agent extends EventEmitter {
   }
 
   // One user message → as many model turns and tools as it takes. Around the
-  // work itself, the memory: a message that corrects Agentic Coder counts against
+  // work itself, the memory: a message that corrects hearth code counts against
   // the facts the last turn used, and when the turn ends what happened is
   // written down, for the facts' trust and for the next save.
   // shown: the message as you typed it (what /rewind lists and puts back).
@@ -838,7 +838,7 @@ export class Agent extends EventEmitter {
       if (j.monitor) return `monitor ${j.id} (${j.label}) ${j.lines.length ? `saw:\n${j.lines.join('\n')}` : 'saw nothing new'}${j.end ? `\nIt ended by itself: ${j.end} (${j.matches} match${j.matches === 1 ? '' : 'es'} in all).` : ''}`;
       // A background agent's news is its report (tools/jobs.mjs startAgent).
       if (j.agent) return `background agent ${j.agent} (${j.id}) ended after ${took(j.ended - j.started)}. ${j.report}`;
-      // A task handed to another Mac's Agentic Coder (tools/remote.mjs): its answer, and its last steps.
+      // A task handed to another Mac's hearth code (tools/remote.mjs): its answer, and its last steps.
       if (j.kind === 'task') {
         const steps = this.jobs.tail(j, 8);
         return `the task you handed to ${j.machine} (${j.id}) ended after ${took(j.ended - j.started)}, exit code ${j.code ?? '?'}.${steps.length ? ` Its last steps there:\n${steps.join('\n')}\n` : ' '}${j.report}`;
@@ -858,12 +858,12 @@ export class Agent extends EventEmitter {
     if (!news) return null;
     return {
       text: agents
-        ? `(From Agentic Coder, not the user: ${news})\nA background agent you started finished after your last reply. Check what it says it found before you act on it, then carry on with what it was for; send it back with the Agent tool's agent: <its name> if it needs to do more; if nothing is left to do, say so in one line.`
+        ? `(From hearth code, not the user: ${news})\nA background agent you started finished after your last reply. Check what it says it found before you act on it, then carry on with what it was for; send it back with the Agent tool's agent: <its name> if it needs to do more; if nothing is left to do, say so in one line.`
         : tasks
-          ? `(From Agentic Coder, not the user: ${news})\nA task you handed to another machine ended after your last reply. Check what it says it did before you act on it (Remote can read its files there), then carry on with what it was for; if nothing is left to do, say so in one line.`
+          ? `(From hearth code, not the user: ${news})\nA task you handed to another machine ended after your last reply. Check what it says it did before you act on it (Remote can read its files there), then carry on with what it was for; if nothing is left to do, say so in one line.`
           : onlyMonitors
-            ? `(From Agentic Coder, not the user: ${news})\nSomething you are monitoring happened after your last reply. Act on it if it needs you (Monitor with action stop ends a watch you no longer need); if nothing needs doing, say so in one line.`
-            : `(From Agentic Coder, not the user: ${news})\nA background job you started ended after your last reply. Carry on with what it was for; if nothing is left to do, say so in one line.`,
+            ? `(From hearth code, not the user: ${news})\nSomething you are monitoring happened after your last reply. Act on it if it needs you (Monitor with action stop ends a watch you no longer need); if nothing needs doing, say so in one line.`
+            : `(From hearth code, not the user: ${news})\nA background job you started ended after your last reply. Carry on with what it was for; if nothing is left to do, say so in one line.`,
       shown: onlyMonitors ? `${[...new Set(ids)].join(', ')} saw something` : `${ids.join(', ')} ended`,
     };
   }

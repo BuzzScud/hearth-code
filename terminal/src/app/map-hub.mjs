@@ -2,9 +2,9 @@
 // map it like obsidian notes", then "make it all fit on the page" and "add that as a page … name the page Map and add it
 // in the code category"). The window's rail has it under Code; the hub serves it:
 //   /map                         the page (map.html): Flow chart · Graph · Folders, and a note for every file
-//   /map.json?of=folder|agentic  what it draws: every text file of the window's folder (or of Agentic Coder's own code),
+//   /map.json?of=folder|agentic  what it draws: every text file of the window's folder (or of hearth code's own code),
 //                                its size, the comment at its top, and which file imports which
-// Nothing on it is typed in by hand but the Flow chart of Agentic Coder itself (in map.html): the files, the links and
+// Nothing on it is typed in by hand but the Flow chart of hearth code itself (in map.html): the files, the links and
 // the counts are read each time the page opens. Any other folder gets a Flow chart drawn from its folders' imports.
 // It only reads: git ls-files (else a walk of the folder, capped), and the first 256 KB of each text file.
 import shell from './map.html' with { type: 'text' };
@@ -22,7 +22,7 @@ const JS = /\.(mjs|cjs|js|jsx|ts|tsx|mts|cts)$/i;
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'target', '__pycache__', 'venv', '.venv', 'vendor', 'coverage', 'out']);
 export const LIMITS = { files: 3000, walk: 6000, bytes: 256 * 1024 };
 
-// Agentic Coder's own code: the launcher passes AGENTIC_REPO; run from the source, the folder three up from this one.
+// hearth code's own code: the launcher passes AGENTIC_REPO; run from the source, the folder three up from this one.
 export function agenticRoot() {
   const here = dirname(fileURLToPath(import.meta.url));
   for (const d of [process.env.AGENTIC_REPO, join(here, '..', '..', '..')]) if (d && existsSync(join(d, 'terminal', 'index.mjs')) && existsSync(join(d, 'models', 'index.mjs'))) return d;
@@ -132,7 +132,7 @@ function bulkFolders(files) {
 }
 
 const memo = new Map();
-// What the page draws, for one folder. `of`: 'folder' (the window's) or 'agentic' (Agentic Coder's own code).
+// What the page draws, for one folder. `of`: 'folder' (the window's) or 'agentic' (hearth code's own code).
 export function mapData(cwd, { of = 'folder' } = {}) {
   const agentic = agenticRoot();
   const root = of === 'agentic' && agentic ? agentic : cwd;

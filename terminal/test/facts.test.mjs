@@ -28,9 +28,9 @@ test('where the memory lives: the project\'s at the repo\'s top, yours in the ho
 });
 
 test('a fact is a plain file: written, read back the same, and still read after you edit it by hand', () => {
-  const f = { kind: 'recipe', text: 'Add a page about Agentic Coder.', saved: '2026-09-26', from: 'the task "make a results page"', used: 3, last: '2026-09-28', trust: 4, passed: 4, failed: 0, always: false, pinned: true, steps: ['build it', 'save it in the DOCS folder', 'run bun run docs'] };
+  const f = { kind: 'recipe', text: 'Add a page about hearth code.', saved: '2026-09-26', from: 'the task "make a results page"', used: 3, last: '2026-09-28', trust: 4, passed: 4, failed: 0, always: false, pinned: true, steps: ['build it', 'save it in the DOCS folder', 'run bun run docs'] };
   const text = formatFact(f);
-  expect(text).toBe('kind: recipe\nsaved: 2026-09-26\nfrom: the task "make a results page"\nused: 3 times, last 2026-09-28\ntrust: 4 (4 passed, 0 failed)\npinned: yes\n\nAdd a page about Agentic Coder.\n1. build it\n2. save it in the DOCS folder\n3. run bun run docs\n');
+  expect(text).toBe('kind: recipe\nsaved: 2026-09-26\nfrom: the task "make a results page"\nused: 3 times, last 2026-09-28\ntrust: 4 (4 passed, 0 failed)\npinned: yes\n\nAdd a page about hearth code.\n1. build it\n2. save it in the DOCS folder\n3. run bun run docs\n');
   expect(parseFact(text, 'x')).toEqual({ id: 'x', ...f });
   // no header at all: the whole file is the fact
   expect(parseFact('Run the tests with `bun run test`.\n', 'y')).toMatchObject({ kind: 'project', text: 'Run the tests with `bun run test`.', trust: 0, used: 0 });
@@ -73,13 +73,13 @@ test('a newer fact takes an older one\'s place; the older one is kept in retired
 
 test('undo takes back the last save, whole: what it added goes, what it retired or replaced comes back', () => {
   const { project } = place();
-  const first = applyChanges(project, { add: [{ text: 'Pages about Agentic Coder go in the DOCS folder.' }, { text: 'The tests run with npm test.' }] }, { batch: 'one' }).added;
+  const first = applyChanges(project, { add: [{ text: 'Pages about hearth code go in the DOCS folder.' }, { text: 'The tests run with npm test.' }] }, { batch: 'one' }).added;
   applyChanges(project, { add: [{ text: 'The night run starts with start.sh in the night folder.' }], replace: [{ id: first[1].id, by: { text: 'The tests run with bun run test.' } }], retire: [{ id: first[0].id, reason: 'no longer true' }] }, { batch: 'two' });
   expect(readFacts(project).map((f) => f.text).sort()).toEqual(['The night run starts with start.sh in the night folder.', 'The tests run with bun run test.']);
   const u = undoLast(project);
   expect(u.of).toBe('two');
   expect(u.did.map((d) => d.what).sort()).toEqual(['brought back', 'brought back', 'removed', 'removed']);
-  expect(readFacts(project).map((f) => f.text).sort()).toEqual(['Pages about Agentic Coder go in the DOCS folder.', 'The tests run with npm test.']);
+  expect(readFacts(project).map((f) => f.text).sort()).toEqual(['Pages about hearth code go in the DOCS folder.', 'The tests run with npm test.']);
   expect(readFacts(project, { retired: true }).map((f) => f.retired).every((r) => r.includes('undone'))).toBe(true);
   // the next undo takes back the save before it; then there is nothing left
   expect(undoLast(project).of).toBe('one');
@@ -88,13 +88,13 @@ test('undo takes back the last save, whole: what it added goes, what it retired 
   expect(readLog(project).filter((l) => l.what === 'undo').map((l) => l.of)).toEqual(['two', 'one']);
 });
 
-test('trust: up when the task passed, down when it failed or you corrected Agentic Coder; too low retires, unless pinned or always', () => {
+test('trust: up when the task passed, down when it failed or you corrected hearth code; too low retires, unless pinned or always', () => {
   const { project } = place();
   const [a, b, c] = applyChanges(project, { add: [{ text: 'The legend is drawn in legend.js, under the chart.' }, { text: 'Raise the z-index of the symbol menu to fix it.' }, { text: 'Pinned by the user: deploys go through ssh.' }] }).added;
   pinFact(project, c.id);
   changeTrust(project, [a.id], +1, 'the task passed its check');
   changeTrust(project, [a.id], +1, 'the task passed its check');
-  changeTrust(project, [b.id, c.id], -2, 'you corrected Agentic Coder');
+  changeTrust(project, [b.id, c.id], -2, 'you corrected hearth code');
   let r = changeTrust(project, [b.id, c.id], -1, 'the task failed its check');
   expect(r.retired.map((f) => f.id)).toEqual([b.id]); // -3 = RETIRE_AT; the pinned one stays
   expect(RETIRE_AT).toBe(-3);
@@ -155,7 +155,7 @@ test('dated news fades fast: 7 days after it was saved it retires, used or not; 
 test('first use: your two rules are saved once, and an older notes file is carried over line by line', () => {
   const { home, repo, you, project } = place();
   mkdirSync(join(repo, '.agentic'), { recursive: true });
-  writeFileSync(join(repo, '.agentic', 'notes.md'), '# Agentic Coder memory\nKept by Agentic Coder.\n\n- Tests run with bun run test\n- Deploys go through ssh orbit\n');
+  writeFileSync(join(repo, '.agentic', 'notes.md'), '# hearth code memory\nKept by hearth code.\n\n- Tests run with bun run test\n- Deploys go through ssh orbit\n');
   const o = openMemory(join(repo, 'src'), { home, today: '2026-09-26' });
   expect(o.first.map((f) => f.text)).toEqual(FIRST_FACTS.map((f) => f.text));
   expect(o.notes.map((f) => f.text)).toEqual(['Tests run with bun run test', 'Deploys go through ssh orbit']);

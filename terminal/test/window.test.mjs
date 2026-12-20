@@ -1,5 +1,5 @@
-// Agentic Coder in its own window (terminal/src/window/, 12 Oct 2026): the pretend terminal's screen (vt.mjs), the
-// conversation as the window draws it (view.mjs), when `coding` opens the window, the app's side of the line
+// hearth code in its own window (terminal/src/window/, 12 Oct 2026): the pretend terminal's screen (vt.mjs), the
+// conversation as the window draws it (view.mjs), when `hearth` opens the window, the app's side of the line
 // (bridge.mjs) and the window server end to end with a stand-in app (server.mjs): its key, the state passed on,
 // keys passed back, the app's end; and the pill beside the model (bridge.mjs usageOf, meterOf).
 import { test, expect } from 'bun:test';
@@ -251,7 +251,7 @@ test('the window\'s clicks do what the same thing typed does: a mode chip as /mo
   await act({ do: 'mode', mode: 'bypass' }, 1);
   expect(did[0]).toEqual(['choice', 'mode', 'bypass']); // the note and Bypass's warning come with it
   await act({ do: 'resume', id: 'conv-1' }, 2);
-  expect(did[1]).toEqual(['flash', 'Wait for Agentic Coder to finish, or press esc first']);
+  expect(did[1]).toEqual(['flash', 'Wait for hearth code to finish, or press esc first']);
   expect(self.holdRef.current).toBe(true);
   self.agent.busy = false;
   await act({ do: 'resume', id: 'conv-1' }, 3);
@@ -515,12 +515,12 @@ test('the window server: its page only with its key, the state passed on, keys p
 test('the window\'s keys are compared in the same time whatever they hold, and its address goes by the environment to a window that reads it there', () => {
   expect(sameKey('abc', 'abc')).toBe(true);
   expect([sameKey('abc', 'abd'), sameKey('abc', 'abcd'), sameKey(null, 'abc'), sameKey(undefined, undefined)]).toEqual([false, false, false, false]);
-  const app = join(mkdtempSync(join(tmpdir(), 'window-app-')), 'Agentic Coder Window.app');
+  const app = join(mkdtempSync(join(tmpdir(), 'window-app-')), 'hearth code Window.app');
   mkdirSync(join(app, 'Contents', 'MacOS'), { recursive: true });
   const exe = join(app, 'Contents', 'MacOS', 'agentic-coder-window');
   writeFileSync(exe, '');
   expect(urlFromEnv(exe)).toBe(false); // no Info.plist: an older window, which takes --url
-  writeFileSync(join(app, 'Contents', 'Info.plist'), '<plist><dict><key>CFBundleName</key><string>Agentic Coder</string></dict></plist>');
+  writeFileSync(join(app, 'Contents', 'Info.plist'), '<plist><dict><key>CFBundleName</key><string>hearth code</string></dict></plist>');
   expect(urlFromEnv(exe)).toBe(false);
   writeFileSync(join(app, 'Contents', 'Info.plist'), '<plist><dict><key>AgenticURLFromEnv</key>\n\t<true/></dict></plist>');
   expect(urlFromEnv(exe)).toBe(true);

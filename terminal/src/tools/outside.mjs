@@ -101,12 +101,12 @@ const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|spec)\/|[._-](?:test|spec)\.[cm]?
 // The line the question shows (permissions.mjs): the test files changed since the last commit, and how many other files.
 export function changesLine(cwd) {
   const r = git(cwd, 'status', '--porcelain', '--untracked-files=all');
-  if (r.status !== 0) return 'It runs outside Agentic Coder\'s protected space, as your Terminal would.';
+  if (r.status !== 0) return 'It runs outside hearth code\'s protected space, as your Terminal would.';
   const files = r.stdout.split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^.* -> /, ''));
   const tests = files.filter((f) => TEST_FILE.test(f));
   const others = files.length - tests.length;
   const shown = tests.slice(0, 6).join(', ') + (tests.length > 6 ? ` and ${tests.length - 6} more` : '');
-  return `It runs outside Agentic Coder's protected space, as your Terminal would. ${tests.length ? `Test files changed since the last commit: ${shown}.` : 'No test file changed since the last commit.'}${others ? ` ${others} other file${others === 1 ? '' : 's'} changed too.` : ''}`;
+  return `It runs outside hearth code's protected space, as your Terminal would. ${tests.length ? `Test files changed since the last commit: ${shown}.` : 'No test file changed since the last commit.'}${others ? ` ${others} other file${others === 1 ? '' : 's'} changed too.` : ''}`;
 }
 
 // The folder's repo, its commit, and whether its tracked files match it. null outside a repo.

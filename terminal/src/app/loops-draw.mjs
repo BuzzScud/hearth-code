@@ -1,4 +1,4 @@
-// The loop board's screen (/loop in the coding window, `coding loops` in another terminal): the
+// The loop board's screen (/loop in the coding window, `hearth loops` in another terminal): the
 // Cards, the owner's pick of 4 Oct 2026 (design round: docs/design rounds/
 // agentic-coder-loops-4-designs-2026-10-04.html). A card per loop says in four plain lines what it
 // is doing now, how its last run ended, when it runs next and what became of your last note, with

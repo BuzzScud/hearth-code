@@ -289,7 +289,7 @@ export const SAVE_SKILL = Object.freeze({
   fenceBad: [],
   from: 'built-in',
   hidden: true,
-  body: `Only when the user asks to keep steps for Agentic Coder as a skill, or to change one they saved. A skill in their project's own code is ordinary work: leave these steps.
+  body: `Only when the user asks to keep steps for hearth code as a skill, or to change one they saved. A skill in their project's own code is ordinary work: leave these steps.
 1. Pick a short name for the kind of task, and the words or phrases a request for it would use.
 2. Write SKILLS/<name> (Rules/SKILLS/<name> when the project has a SKILLS folder of its own). It is kept outside the project, for every project. Its content:
 ## <Name>
@@ -323,7 +323,7 @@ function pluginSkills(plugins = activePlugins()) {
 }
 const listed = (skills) => skills.filter((s) => !s.hidden);
 // Where a skill comes from, in the words the screen and the model see.
-export const skillWhere = (s) => (s?.from === 'saved' ? 'your saved skills' : s?.from === 'library' ? 'your skill library' : s?.from === 'built-in' ? 'Agentic Coder' : s?.from === 'plugin' ? `the ${s.plugin} plugin` : 'SKILLS.md');
+export const skillWhere = (s) => (s?.from === 'saved' ? 'your saved skills' : s?.from === 'library' ? 'your skill library' : s?.from === 'built-in' ? 'hearth code' : s?.from === 'plugin' ? `the ${s.plugin} plugin` : 'SKILLS.md');
 
 // A long skill comes in parts (25 Nov 2026: a library skill's steps run to 200,000 characters, more than a request or a
 // Read may carry): the lines from `offset` (1 is its first) that fit SKILL_PART, and where the next part starts. A

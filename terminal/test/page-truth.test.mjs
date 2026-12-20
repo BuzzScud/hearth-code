@@ -188,7 +188,7 @@ test('a request that asks how many steps it took gets the app\'s own count with 
   expect(asksForCount('At the end, tell me how many steps you took.')).toBe(true);
   expect(asksForCount('what is the tool call count?')).toBe(true);
   expect(asksForCount('add steps to the wizard')).toBe(false);
-  expect(stepCountLine(3, 5, 1)).toBe("(Agentic Coder's own count so far: 3 steps (each reply of yours is one: your next reply, the answer too, is step 4) and 5 tool calls (1 of them TodoWrite). When you say how many steps you took, give both numbers from this count, never a count of your own.)");
+  expect(stepCountLine(3, 5, 1)).toBe("(hearth code's own count so far: 3 steps (each reply of yours is one: your next reply, the answer too, is step 4) and 5 tool calls (1 of them TodoWrite). When you say how many steps you took, give both numbers from this count, never a count of your own.)");
   const cwd = mkdtempSync(join(tmpdir(), 'agentic-truth-count-'));
   writeFileSync(join(cwd, 'a.txt'), 'hello\n');
   const run = async (request) => {
@@ -203,6 +203,6 @@ test('a request that asks how many steps it took gets the app\'s own count with 
     return agent.messages.filter((m) => m.role === 'tool').map((m) => String(m.content));
   };
   const counted = await run('Read a.txt, list the folder, and tell me how many steps you took.');
-  expect(counted.at(-1)).toContain("(Agentic Coder's own count so far: 2 steps (each reply of yours is one: your next reply, the answer too, is step 3) and 3 tool calls (1 of them TodoWrite).");
-  expect((await run('Read a.txt and list the folder.')).some((t) => t.includes("Agentic Coder's own count"))).toBe(false);
+  expect(counted.at(-1)).toContain("(hearth code's own count so far: 2 steps (each reply of yours is one: your next reply, the answer too, is step 3) and 3 tool calls (1 of them TodoWrite).");
+  expect((await run('Read a.txt and list the folder.')).some((t) => t.includes("hearth code's own count"))).toBe(false);
 });

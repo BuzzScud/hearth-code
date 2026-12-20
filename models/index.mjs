@@ -1,13 +1,13 @@
-// Part 2 of Agentic Coder: the models it runs and tests. The terminal (part 1)
+// Part 2 of hearth code: the models it runs and tests. The terminal (part 1)
 // imports only this file. What it gets:
 //   - the registry: every model's settings (one folder each), where the files
 //     live on this Mac, and how to ask a model to think;
 //   - the runtime: starting and sharing llama-server, choosing a context size
-//     that fits the Mac's memory, the saved warm-up, and coding setup;
+//     that fits the Mac's memory, the saved warm-up, and hearth setup;
 //   - the embedder: the small model that compares meanings, for the memory;
 //   - the reranker: the small model that orders what the search found (/effort);
 //   - a remote: a model on another machine (/remote), its key, its SSH tunnel,
-//     an Ollama service's list of models, and `coding serve`, which opens this
+//     an Ollama service's list of models, and `hearth serve`, which opens this
 //     Mac's model to another one;
 //   - the Arena: starting its runner, and whether a run there holds the memory;
 //   - the Test builder: making tests of your own (the hub's Test builder, over the Arena).

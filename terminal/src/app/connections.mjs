@@ -1,4 +1,4 @@
-// /connections (7 Dec 2026, the owner's pick of two designs, "B · Like phone widgets"): everything Agentic Coder connects
+// /connections (7 Dec 2026, the owner's pick of two designs, "B · Like phone widgets"): everything hearth code connects
 // to on one board of cards, the same in Terminal and in the window. Each model service saved with /remote, This Mac,
 // each MCP server, web search and the door to your other Macs: one card each, saying in a word how it is, with the
 // jobs that use it; the one that needs you says why and holds its fix (a refused key opens a key field in place).
@@ -10,7 +10,7 @@ import { GROUPS, profileFor, sameServer } from './profiles.mjs';
 
 export const HEARTH_KEYS_AT = 'hearth → Tools → API → Keys';
 const NAMES = { claude: 'Claude API', hearth: 'hearth', openai: 'Service', machine: 'Your computer' };
-const KEY_AT = { claude: 'console.anthropic.com → API keys', hearth: HEARTH_KEYS_AT, openai: 'the service’s own key page', machine: 'the one coding serve printed' };
+const KEY_AT = { claude: 'console.anthropic.com → API keys', hearth: HEARTH_KEYS_AT, openai: 'the service’s own key page', machine: 'the one hearth serve printed' };
 
 // What a failed check or connect said, sorted: the key (refused, missing, needed), or anything else (the address,
 // the network, the service). Words from models/runtime/remote.mjs probe and app-remote.mjs.
@@ -111,7 +111,7 @@ export function cardsOf({ settings, saved, profiles = null, live = {}, win = nul
     cards.push({
       id: 'door', group: 'door', title: 'Other Macs', tag: 'door', state: door.on && door.running ? 'ok' : 'off',
       big: door.on ? (door.running ? 'Door on' : 'Door set, not running') : 'Door off', line: door.macs?.length ? `saved: ${door.macs.join(', ')}` : 'no other Mac saved yet',
-      says: door.on ? 'your other Macs can open the sessions here' : 'coding door on lets your other Macs open the sessions here', fix: null, jobs: [], inUse: false,
+      says: door.on ? 'your other Macs can open the sessions here' : 'hearth door on lets your other Macs open the sessions here', fix: null, jobs: [], inUse: false,
     });
   }
   cards.push({ id: 'add', group: 'add', title: '+ Add', tag: '', state: 'off', big: 'A new connection', line: 'a model service, or a tool server in /mcp', says: 'enter opens /remote’s form', fix: null, jobs: [], inUse: false });

@@ -1,4 +1,4 @@
-// /btw: a quick side question while Agentic Coder works, like Claude Code's.
+// /btw: a quick side question while hearth code works, like Claude Code's.
 // One question, one answer, no tools, and nothing added to the conversation.
 // The model gets a copy of the whole conversation with long tool output cut
 // (the side lane cannot reuse the main lane's reading: measured 28 Sep, a
@@ -20,10 +20,10 @@ const MARGIN = 256;
 export const MIN_ROOM = 600;
 
 export const BTW_SYSTEM = [
-  'This is a side question from the user, asked with /btw while Agentic Coder (a coding assistant on their Mac) keeps working on the conversation below.',
+  'This is a side question from the user, asked with /btw while hearth code (a coding assistant on their Mac) keeps working on the conversation below.',
   'Answer it directly, in one short reply: a few plain sentences or a short list.',
   // 3 Oct 2026, on a remote: asked "what are you doing right now?", a model began "I am not doing anything; I am a text-based AI".
-  'In the question, "you" means Agentic Coder, and you answer as Agentic Coder, in the first person ("I am running the tests"): never speak about yourself as a separate assistant.',
+  'In the question, "you" means hearth code, and you answer as hearth code, in the first person ("I am running the tests"): never speak about yourself as a separate assistant.',
   'You have NO tools: you cannot read files, run commands or change anything, and this is a one-off reply with no follow-up.',
   'Answer only from the conversation below, and be specific: name the files, commands, steps and numbers it shows. Never say you will do something or "let me check".',
   'If the conversation does not tell you, say so plainly. If you have to guess (how long something takes, especially), say it is a guess.',
@@ -48,15 +48,15 @@ export function conversationParts(messages, { maxOut = 400, maxText = 1500, maxA
     if (m.role === 'user') {
       // An attached file (@path) is kept as its name only.
       const t = text(m).replace(/<file path="([^"]+)">[\s\S]*?<\/file>/g, '[attached file $1]');
-      if (t.startsWith('[Automatic note from Agentic Coder')) parts.push(`(Agentic Coder's own note to itself: ${cut(oneLine(t.replace(/^\[Automatic note[^\]]*\]\s*/, '')), 300)})`);
+      if (/^\[Automatic note from (?:hearth code|Agentic Coder)/.test(t)) parts.push(`(hearth code's own note to itself: ${cut(oneLine(t.replace(/^\[Automatic note[^\]]*\]\s*/, '')), 300)})`);
       else if (/^\[The user (?:interrupted|ran)/.test(t)) parts.push(cut(t, maxOut));
       else parts.push(`User: ${cut(t.trim(), maxText)}`);
     } else if (m.role === 'assistant') {
-      if (text(m).trim()) parts.push(`Agentic Coder: ${cut(text(m).trim(), maxText)}`);
+      if (text(m).trim()) parts.push(`hearth code: ${cut(text(m).trim(), maxText)}`);
       for (const c of m.tool_calls ?? []) {
         let args = c.function?.arguments ?? '';
         try { const a = JSON.parse(args); args = a.path ?? a.command ?? a.pattern ?? a.query ?? JSON.stringify(a); } catch {}
-        parts.push(`Agentic Coder used ${c.function?.name ?? 'a tool'}(${cut(oneLine(String(args)), maxArgs)})`);
+        parts.push(`hearth code used ${c.function?.name ?? 'a tool'}(${cut(oneLine(String(args)), maxArgs)})`);
       }
     } else if (m.role === 'tool') parts.push(`  Result: ${cut(text(m).trim(), maxOut)}`);
   }
@@ -77,7 +77,7 @@ function stepsSoFar(messages = []) {
   return { request: cut(oneLine(text(messages[at]).replace(/<file path="([^"]+)">[\s\S]*?<\/file>/g, '[attached file $1]')), 300), calls };
 }
 
-// What Agentic Coder is doing right now, from the screen's live state.
+// What hearth code is doing right now, from the screen's live state.
 export function rightNow({ busy, live, todos, messages, now = Date.now() } = {}) {
   const lines = [];
   const steps = busy ? stepsSoFar(messages) : null;
@@ -88,14 +88,14 @@ export function rightNow({ busy, live, todos, messages, now = Date.now() } = {})
   if (busy && live?.phase === 'working') {
     const secs = Math.max(0, Math.round((now - (live.turnStart ?? now)) / 1000));
     const took = secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`;
-    let s = `Right now Agentic Coder is still working on the last request (${took} so far)`;
+    let s = `Right now hearth code is still working on the last request (${took} so far)`;
     if (live.flowStep) s += `, on step ${live.flowStep.index + 1} of ${live.flowStep.count}: ${live.flowStep.text}`;
     if (live.running) s += `, running ${live.running.label}(${cut(oneLine(String(live.running.arg ?? '')), 120)})`;
     else if (live.tries) s += `, on try ${live.tries.n} of up to ${live.tries.max}`;
     else if (live.text) s += ', writing its reply';
     else if (live.thinking) s += ', thinking';
     lines.push(`${s}.`);
-  } else lines.push('Right now Agentic Coder is idle, waiting for the user.');
+  } else lines.push('Right now hearth code is idle, waiting for the user.');
   if (todos?.length) {
     lines.push('Its to-do list:');
     for (const t of todos) lines.push(`  ${t.status === 'done' ? '[done]' : t.status === 'in_progress' ? '[doing now]' : '[to do]'} ${oneLine(t.text ?? t.content ?? '')}`);
@@ -104,7 +104,7 @@ export function rightNow({ busy, live, todos, messages, now = Date.now() } = {})
 }
 
 // What the /btw panel shows the moment the question is asked, before any model answers (13 Dec 2026, the owner's pick
-// "Status now, answer later"): what Agentic Coder is doing, from the window's own state, a short line each. The model's
+// "Status now, answer later"): what hearth code is doing, from the window's own state, a short line each. The model's
 // answer takes its place when it comes. No model is asked for it, so it shows even while every seat is busy.
 export function statusNow({ busy, live, todos, messages, now = Date.now() } = {}) {
   const lines = [];
@@ -318,4 +318,4 @@ export async function askAside({ agent, question, live, signal, onText, onNote, 
 }
 
 // What "f" hands to the main job with your next message.
-export const sendToMain = (question, answer) => `[While Agentic Coder worked, the user asked a side question with /btw and got this quick answer (it could not use tools, so check it before relying on it).\nQuestion: ${question}\nAnswer: ${answer}]`;
+export const sendToMain = (question, answer) => `[While hearth code worked, the user asked a side question with /btw and got this quick answer (it could not use tools, so check it before relying on it).\nQuestion: ${question}\nAnswer: ${answer}]`;

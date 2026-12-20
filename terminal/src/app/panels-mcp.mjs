@@ -258,7 +258,7 @@ export function panelsMcp(self, own) {
     if (self.mcpSigning.current) { note('A sign-in is already waiting in your browser: finish it there (or esc in /mcp stops it).'); return; }
     const ac = new AbortController();
     self.mcpSigning.current = ac;
-    note('Opening hearth’s sign-in page in your browser: choose what Agentic Coder may do there (Read or Change for each job), then Allow.');
+    note('Opening hearth’s sign-in page in your browser: choose what hearth code may do there (Read or Change for each job), then Allow.');
     mcpSignIn(server, { open: self.signinOpen, signal: ac.signal }).then(async (r) => {
       self.mcpSigning.current = null;
       if (!r.ok) { note(`Not signed in to hearth: ${r.error}. /remote hearth tools tries again.`, 'warn'); return; }

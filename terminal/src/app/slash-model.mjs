@@ -21,7 +21,7 @@ export function useLocalModel(self, word) {
   const picked = localByWord(word);
   if (!picked) { self.push({ type: 'note', text: `/model: no model "${word}" on this Mac's list. The models: ${Object.values(MODELS).map((m) => `${m.id} (${m.name})`).join(', ')}.`, tone: 'warn' }); return false; }
   const missing = [!existsSync(modelPath(picked)) && `downloads it (${(picked.bytes / 1e9).toFixed(1)} GB)`, picked.engine && !existsSync(serverBinOf(picked)) && (engineOf(picked).python ? 'sets up its Python (a few minutes)' : 'builds its model server (about 3 minutes)')].filter(Boolean);
-  if (missing.length) { self.push({ type: 'note', text: `${picked.name} is not ready on this Mac yet: coding setup --model ${picked.id} ${missing.join(' and ')}. Then pick it again.`, tone: 'warn' }); return false; }
+  if (missing.length) { self.push({ type: 'note', text: `${picked.name} is not ready on this Mac yet: hearth setup --model ${picked.id} ${missing.join(' and ')}. Then pick it again.`, tone: 'warn' }); return false; }
   if (self.model.remote) { self.pickHere(picked); return true; }
   if (picked.id === self.model.id) { self.push({ type: 'note', text: `Already on ${picked.name}, on this Mac.`, tone: 'dim' }); return true; }
   saveSettings({ model: picked.id });
@@ -30,7 +30,7 @@ export function useLocalModel(self, word) {
 }
 
 // /model <name> get: the menu's Get (16 Dec 2026, the owner's pick "Dimmed, with a Get button"). It runs
-// `coding setup --model <id>` behind the conversation (a download of gigabytes outlasts a typed !command's 2 minutes),
+// `hearth setup --model <id>` behind the conversation (a download of gigabytes outlasts a typed !command's 2 minutes),
 // its output in ~/.agentic-coder/logs/setup-<id>.log, and says when it is done. The menu's row says "getting…" while it
 // runs (model-menu.mjs GETTING). It stops with the app, as every program the app starts does.
 export function getLocalModel(self, word, { run = spawn, command = selfCommand(), here = existsSync } = {}) {
@@ -47,7 +47,7 @@ export function getLocalModel(self, word, { run = spawn, command = selfCommand()
   catch (e) { closeSync(out); self.push({ type: 'note', text: `Could not start the setup of ${picked.name}: ${e?.message ?? e}`, tone: 'warn' }); return false; }
   closeSync(out);
   GETTING.set(picked.id, log);
-  self.push({ type: 'note', text: `Getting ${picked.name} (${(picked.bytes / 1e9).toFixed(1)} GB) in the background: coding setup --model ${picked.id}. Its log: ${log.replace(homedir(), '~')}.`, tone: 'dim' });
+  self.push({ type: 'note', text: `Getting ${picked.name} (${(picked.bytes / 1e9).toFixed(1)} GB) in the background: hearth setup --model ${picked.id}. Its log: ${log.replace(homedir(), '~')}.`, tone: 'dim' });
   child.on('exit', (code) => {
     GETTING.delete(picked.id);
     self.push(code === 0 ? { type: 'note', text: `${picked.name} is ready on this Mac: pick it in the model menu, or /model ${picked.id}.`, tone: 'ok' }
@@ -116,7 +116,7 @@ export function slashModel(self) {
         // /usage spent 112.40 (off takes it out) · /usage key opens the card to paste an Admin key. (/usage balance and
         // /usage limit went on 19 Nov 2026, the owner: "remove the balance overall": no "left" is shown.)
         const [what, ...rest] = arg.trim().split(/\s+/);
-        if (/^(balance|limit)$/i.test(what ?? '')) { self.push({ type: 'note', text: '/usage no longer keeps a balance or a limit: Agentic Coder shows only what was spent. The Console’s Billing page has your balance.', tone: 'dim' }); break; }
+        if (/^(balance|limit)$/i.test(what ?? '')) { self.push({ type: 'note', text: '/usage no longer keeps a balance or a limit: hearth code shows only what was spent. The Console’s Billing page has your balance.', tone: 'dim' }); break; }
         if (/^spent$/i.test(what ?? '') && rest.length) { self.saveUsageEdit({ id: what.toLowerCase(), value: rest.join(' ') }); break; }
         if (/^(spent|key)$/i.test(what ?? '')) { self.setPicker({ kind: 'usage', asking: false, editing: { id: what.toLowerCase(), value: '', cursor: 0 } }); break; }
         self.setPicker({ kind: 'usage', asking: false });
@@ -137,7 +137,7 @@ export function slashModel(self) {
           ['pictures', self.agent.canSee ? 'on: it can look at pictures' : self.model.vision ? 'off: turns on when you attach one (ctrl+v, a dragged file, @file.png)' : 'this model cannot look at pictures'],
           ['search', `embedder ${showLimit('embedder', self.limitsRef.current.embedder)} · retriever ${showLimit('retriever', self.limitsRef.current.retriever).toLowerCase()} · reranker ${showLimit('reranker', self.limitsRef.current.reranker)}${self.agent.reranker?.last ? ` (last ${(self.agent.reranker.last.ms / 1000).toFixed(1)} s for ${self.agent.reranker.last.pieces})` : ''} · /effort moves them`],
           ['limits', `context ${showLimit('context', self.limitsRef.current.context)} · thinking cap ${showLimit('thinking', self.limitsRef.current.thinking)} · ${self.limitsRef.current.tries} tries · ${self.limitsRef.current.steps} steps · /effort moves them`],
-          ['loaded', self.modelOffNow() ? 'no: the model is off · /start loads it' : self.model.remote || self.opts.url ? 'not by Agentic Coder' : `yes · until /stop or you quit${self.settings.modelAtStart ? ' · loads as a window opens (/autostart)' : ''}`],
+          ['loaded', self.modelOffNow() ? 'no: the model is off · /start loads it' : self.model.remote || self.opts.url ? 'not by hearth code' : `yes · until /stop or you quit${self.settings.modelAtStart ? ' · loads as a window opens (/autostart)' : ''}`],
           ['server', self.model.remote ? `remote ${remoteLabel(self.settings.remote)} · ${kindWord(self.settings.remote?.kind)}${self.remoteRef.current.conn ? '' : ' · not connected'}` : self.serverRef.current?.port ? `port ${self.serverRef.current.port} · restarts ${self.serverRef.current.restarts}` : self.opts.url ?? (self.modelOffNow() ? 'off' : '—')],
         ] });
         break;

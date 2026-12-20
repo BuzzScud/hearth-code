@@ -1,5 +1,5 @@
 // The loop board: the loops of one coding window, drawn as the Cards (loops-draw.mjs). /loop shows
-// it in the coding window itself (App.jsx, loops-view.jsx); `coding loops` shows it in another
+// it in the coding window itself (App.jsx, loops-view.jsx); `hearth loops` shows it in another
 // terminal, where it reads what that window wrote (loops.mjs: <home>/loops/<pid>/) five times a second
 // and sends its keys back as small files, so closing it changes nothing: the loops belong to their
 // window and go on. The keys are the same in both (handleKey): typing always goes in the box (4 Oct
@@ -116,7 +116,7 @@ export function openSetup(ui, { mode = 'ask', text = null, unclear = null, sente
 // its path or put on the clipboard (ctrl+v) is copied at once to <home>/attachments (macOS's floating
 // screenshot goes away) and shows as [Image #n] in the box, as in the prompt box (attach.mjs). The
 // loop's message carries the copy's path in its place (loops-draw.mjs messageOf), and each run's
-// `coding -p` sends a picture its prompt names along with it (cli.jsx).
+// `hearth -p` sends a picture its prompt names along with it (cli.jsx).
 const attachDir = () => join(HOME, 'attachments');
 const pastedOf = (su) => (su.pasted ??= { n: 0, files: new Map(), info: new Map() });
 // A loop's message, its copies made chips again, for its rules to change.
@@ -578,10 +578,10 @@ export function runReader(home, pid) {
   };
 }
 
-// `coding loops [pid]`: the board in a terminal of its own, until esc or ctrl+c. Answers the exit code.
+// `hearth loops [pid]`: the board in a terminal of its own, until esc or ctrl+c. Answers the exit code.
 export async function runBoard({ home = HOME, pid = null, input = process.stdin, output = process.stderr, env = process.env } = {}) {
   const out = process.stdout;
-  if (!input.isTTY || !out.isTTY) { output.write('coding loops needs a terminal.\n'); return 2; }
+  if (!input.isTTY || !out.isTTY) { output.write('hearth loops needs a terminal.\n'); return 2; }
   if (!pid) {
     const boards = listBoards(home);
     if (!boards.length) { output.write('No coding window has a loop now. In a coding window, type /loop to load a ready-made loop or make one, or say it in a sentence: /loop run the tests every 10 min until 6pm\n'); return 0; }

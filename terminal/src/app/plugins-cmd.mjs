@@ -42,7 +42,7 @@ export function pluginsCommand(self, arg, busy) {
     case '': self.push(pluginsPanel()); return;
     case 'add':
     case 'install': {
-      if (busy) { self.flash('Wait for Agentic Coder to finish first'); return; }
+      if (busy) { self.flash('Wait for hearth code to finish first'); return; }
       const replace = rest.at(-1)?.toLowerCase() === 'replace';
       const source = (replace ? rest.slice(0, -1) : rest).join(' ').trim();
       const r = addPlugin(source, { cwd: self.agent.cwd, replace });
@@ -55,7 +55,7 @@ export function pluginsCommand(self, arg, busy) {
     case 'off':
     case 'enable':
     case 'disable': {
-      if (busy) { self.flash('Wait for Agentic Coder to finish first'); return; }
+      if (busy) { self.flash('Wait for hearth code to finish first'); return; }
       const on = what === 'on' || what === 'enable';
       if (!name) { say(`Which one? /plugins ${what} <name>; /plugins lists them.`, 'warn'); return; }
       const r = setPlugin(name, on);
@@ -72,7 +72,7 @@ export function pluginsCommand(self, arg, busy) {
     }
     case 'remove':
     case 'uninstall': {
-      if (busy) { self.flash('Wait for Agentic Coder to finish first'); return; }
+      if (busy) { self.flash('Wait for hearth code to finish first'); return; }
       const r = removePlugin(name);
       if (!r.ok) { say(r.error, 'warn'); return; }
       retake(self);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// coding — a Claude Code-style coding agent that runs a local Agentic Coder model.
+// coding — a Claude Code-style coding agent that runs a local hearth code model.
 import React from 'react';
 import { render, renderToString } from 'ink';
 import { App } from './app/App.jsx';
@@ -14,7 +14,7 @@ import { pickOnTerminal } from './app/pick.mjs';
 import { TrustPage, TRUST_OPTIONS } from './app/start.jsx';
 import { startFolders, startFolderOf, autoStartFolder, readLastFolder, saveLastFolder } from './app/start-folder.mjs';
 
-// coding -p: a question from Agentic Coder is printed and answered on the same
+// hearth -p: a question from hearth code is printed and answered on the same
 // terminal. Its choices are a menu like the app's (arrows, enter, or the
 // number), with "Type an answer" as the last row; esc skips the question.
 // A question with no choices takes a typed line.
@@ -65,7 +65,7 @@ async function ensureTrusted(cwd) {
   // A menu like the ones inside the app: arrows move ❯, enter picks, 1 or 2 pick at once.
   const pick = await pickOnTerminal(TRUST_OPTIONS, { page });
   if (pick === 0) { if (saveTrust(cwd) === false) process.stderr.write('\x1b[2mtrust.json cannot be read, so this yes holds for this start only.\x1b[0m\n'); return true; }
-  process.stderr.write('\x1b[2mNothing was read here. Start coding in a folder you trust.\x1b[0m\n');
+  process.stderr.write('\x1b[2mNothing was read here. Start hearth in a folder you trust.\x1b[0m\n');
   return false;
 }
 
@@ -106,20 +106,20 @@ function parse(argv) {
     else if (a === '--start') o.load = true;
     // --folder <path>: work there, not where coding was typed (a restart after /update passes it).
     else if (a === '--folder') { o.folder = true; o.cwd = resolve(val() ?? '.'); }
-    // --bg: start in the background, with no window (app/sessions.mjs); coding attach opens it.
+    // --bg: start in the background, with no window (app/sessions.mjs); hearth attach opens it.
     else if (a === '--bg') o.bg = true;
     // --terminal: this window shows the app in the terminal, not in its own window (terminal/src/window/).
     else if (a === '--terminal') o.terminal = true;
     // --loop-events: one run of a loop (/loop). Its window starts it, reads what happens as JSON lines and
     // answers its questions (app/loop-run.mjs); the message comes in AGENTIC_LOOP_SPEC.
     else if (a === '--loop-events') { o.loopEvents = true; o.print = true; }
-    // --events: coding -p with the agent's event feed on stdout, one versioned JSON line per event (agent/feed.mjs);
-    // the answer and the app's lines go to stderr. Its questions follow --mode, as coding -p's do.
+    // --events: hearth -p with the agent's event feed on stdout, one versioned JSON line per event (agent/feed.mjs);
+    // the answer and the app's lines go to stderr. Its questions follow --mode, as hearth -p's do.
     else if (a === '--events') { o.events = true; o.print = true; }
     else rest.push(a);
   }
   // settings.json "startFolder" (~/Desktop), else here; --folder wins. Only where a start picks its folder:
-  // never coding -p or a loop's run (they work where they were started), nor the copy a window or a background
+  // never hearth -p or a loop's run (they work where they were started), nor the copy a window or a background
   // session runs (its folder was picked already, and a restart inside it comes back there).
   if (!o.folder && !o.print && !process.env.AGENTIC_WINDOW_CHILD && !process.env.AGENTIC_IN_HOST) o.cwd = startFolderOf(loadSettings());
   if (rest.length) o.prompt = rest.join(' ');
@@ -130,7 +130,7 @@ if (process.argv[2] === 'stop') {
   const r = stopIdleServers();
   const gb = (e) => `the model on port ${e.port}`;
   if (r.stopped.length) process.stdout.write(`Stopped ${r.stopped.map(gb).join(', ')}; its memory is free.\n`);
-  if (r.inUse.length) process.stdout.write(`Still in use by an open Agentic Coder window: ${r.inUse.map(gb).join(', ')}. Quit that window first.\n`);
+  if (r.inUse.length) process.stdout.write(`Still in use by an open hearth code window: ${r.inUse.map(gb).join(', ')}. Quit that window first.\n`);
   if (!r.stopped.length && !r.inUse.length) process.stdout.write('No model is loaded.\n');
   process.exit(0);
 }
@@ -146,34 +146,34 @@ if (process.argv[2] === 'memory-review') {
   try {
     if (flag('--install')) { process.stdout.write(`The review is scheduled: once an hour between ${HOURS[0]} and ${HOURS.at(-1) + 1} in the morning, when the Mac is on power and was not used for ${IDLE_MINS} minutes.\n${install()}\ncoding memory-review --uninstall removes it.\n`); process.exit(0); }
     if (flag('--uninstall')) { process.stdout.write(uninstall() ? 'The review is no longer scheduled.\n' : 'The review was not scheduled.\n'); process.exit(0); }
-    if (flag('--status')) { const no = whyNot(look()); process.stdout.write(`${installed() ? 'Scheduled' : 'Not scheduled (coding memory-review --install)'}. Right now it would ${no ? `not run: ${no}` : 'run'}.\n`); process.exit(0); }
+    if (flag('--status')) { const no = whyNot(look()); process.stdout.write(`${installed() ? 'Scheduled' : 'Not scheduled (hearth memory-review --install)'}. Right now it would ${no ? `not run: ${no}` : 'run'}.\n`); process.exit(0); }
     const r = await review({ now: flag('--now') });
-    if (process.stdout.isTTY) process.stdout.write(r.ran ? `Read ${r.read} conversation${r.read === 1 ? '' : 's'}: ${r.added} saved${r.stopped ? '; stopped, an Agentic Coder window opened' : ''}.\n` : `Not now: ${r.why}. (--now skips the clock, the power and the idle check.)\n`);
+    if (process.stdout.isTTY) process.stdout.write(r.ran ? `Read ${r.read} conversation${r.read === 1 ? '' : 's'}: ${r.added} saved${r.stopped ? '; stopped, a hearth code window opened' : ''}.\n` : `Not now: ${r.why}. (--now skips the clock, the power and the idle check.)\n`);
     process.exit(0);
-  } catch (e) { process.stderr.write(`coding memory-review: ${e.message}\n`); process.exit(1); }
+  } catch (e) { process.stderr.write(`hearth memory-review: ${e.message}\n`); process.exit(1); }
 }
-// coding hub [tab]: the hub in the browser, on one of its tabs (weights when
+// hearth hub [tab]: the hub in the browser, on one of its tabs (weights when
 // none is named). The old one-word forms (coding docs, coding tests…) still work. The Arena is
 // the Tests tab and the Battle tab as one (30 Sep 2026): either name opens it, tests with the record up.
 const HUB_TABS = { weights: 'weights', docs: 'harness', harness: 'harness', structure: 'structure', flow: 'flow', arena: 'arena', tests: 'arena&record=1', builder: 'builder', battle: 'arena', remote: 'remote', bonsai: 'bonsai', profiles: 'profiles', memory: 'memory', instructions: 'instructions', help: 'help' };
 const OLD_HUB = ['weights', 'docs', 'arena', 'tests', 'battle', 'memory', 'instructions'];
 if (process.argv[2] === 'hub' || OLD_HUB.includes(process.argv[2])) {
   const name = process.argv[2] === 'hub' ? (process.argv[3] ?? 'weights').toLowerCase() : process.argv[2];
-  if (!HUB_TABS[name]) { process.stderr.write(`coding hub: no tab called ${name}. Tabs: ${Object.keys(HUB_TABS).join(', ')}.\n`); process.exit(1); }
+  if (!HUB_TABS[name]) { process.stderr.write(`hearth hub: no tab called ${name}. Tabs: ${Object.keys(HUB_TABS).join(', ')}.\n`); process.exit(1); }
   const { existsSync } = await import('node:fs');
   const path = modelPath(MODELS[DEFAULT_MODEL]);
   // The Weights tab shows every model in /model whose file is on this Mac.
   const here = Object.values(MODELS).filter((m) => m.format !== 'mlx' && existsSync(modelPath(m)));
-  if (name === 'weights' && !here.length) { process.stderr.write(`coding hub: no model file is here yet (${path}). Run coding setup first, or open another tab (coding hub docs).\n`); process.exit(1); }
+  if (name === 'weights' && !here.length) { process.stderr.write(`hearth hub: no model file is here yet (${path}). Run hearth setup first, or open another tab (hearth hub docs).\n`); process.exit(1); }
   const { startWeightsServer } = await import('./app/weights.mjs');
   const s = startWeightsServer({ path, cwd: process.cwd() });
   const url = `${s.url}?tab=${HUB_TABS[name]}`;
-  process.stdout.write(`Agentic Coder hub: ${here.length ? `the weights of ${here.map((m) => m.name).join(' and ')}` : 'no model file yet'}, and the pages in ${s.docsDir ? s.docsDir.replace(process.env.HOME, '~') : 'no DOCS folder (not found)'} at ${url}\nThe page reads the files through this window. Press ctrl+c to close it.\n`);
+  process.stdout.write(`hearth code hub: ${here.length ? `the weights of ${here.map((m) => m.name).join(' and ')}` : 'no model file yet'}, and the pages in ${s.docsDir ? s.docsDir.replace(process.env.HOME, '~') : 'no DOCS folder (not found)'} at ${url}\nThe page reads the files through this window. Press ctrl+c to close it.\n`);
   if (!process.env.AGENTIC_NO_OPEN) Bun.spawn(['open', url], { stdout: 'ignore', stderr: 'ignore' });
   process.on('SIGINT', () => { s.stop(); process.exit(0); });
   await new Promise(() => {});
 }
-// coding morning [today|yesterday|YYYY-MM-DD] [--plain]: the morning brief from
+// hearth morning [today|yesterday|YYYY-MM-DD] [--plain]: the morning brief from
 // any shell. It joins a loaded model (on its side slot) or starts one just for
 // this and stops it after; --plain skips the model and writes plain words.
 if (process.argv[2] === 'morning') {
@@ -188,7 +188,7 @@ if (process.argv[2] === 'morning') {
     try {
       // Only one copy of the 27B fits the GPU (two made a Compute error on 26 Sep):
       // a copy another window is still loading is waited for and then shared, and
-      // a copy running outside Agentic Coder's list means plain words, not a second copy.
+      // a copy running outside hearth code's list means plain words, not a second copy.
       const loading = scanServers().find((e) => e.model === model.file);
       if (loading) {
         const t0 = Date.now();
@@ -199,7 +199,7 @@ if (process.argv[2] === 'morning') {
           await Bun.sleep(1000);
         }
       } else if (Bun.spawnSync(['pgrep', '-f', `llama-server.*${model.file}`]).stdout.toString().trim()) {
-        throw new Error('another copy of the model is running outside Agentic Coder, and two do not fit');
+        throw new Error('another copy of the model is running outside hearth code, and two do not fit');
       }
       server = new ModelServer(model);
       const st = await server.start({ ctx: chooseContext(model, { want: 16_384 }).ctx, helper: false });
@@ -215,21 +215,21 @@ if (process.argv[2] === 'morning') {
     await stop();
     process.exit(0);
   } catch (e) {
-    say(`coding morning: ${e.message}`);
+    say(`hearth morning: ${e.message}`);
     await stop();
     process.exit(1);
   }
 }
-// coding serve: this machine's model for another machine's /remote (models/runtime/serve.mjs).
+// hearth serve: this machine's model for another machine's /remote (models/runtime/serve.mjs).
 // --port N (8080) · --local (this machine only, for an SSH tunnel) · --ctx 32k ·
 // --model gemma|qwen · --https cert.pem key.pem · --new-key
-// coding web …: Agentic Coder Web, the page, the backend and the tools server (terminal/src/web/main.mjs).
+// hearth web …: hearth code Web, the page, the backend and the tools server (terminal/src/web/main.mjs).
 if (process.argv[2] === 'web') {
   const { webCommand } = await import('./web/main.mjs');
   await webCommand(process.argv.slice(3));
 }
-// coding calc …: the calculator link was taken out (18 Oct 2026). A Mac that ran it as its own background service
-// still has a login item that starts `coding calc run`: this takes that item away and ends cleanly (web/calc-gone.mjs).
+// hearth calc …: the calculator link was taken out (18 Oct 2026). A Mac that ran it as its own background service
+// still has a login item that starts `hearth calc run`: this takes that item away and ends cleanly (web/calc-gone.mjs).
 if (process.argv[2] === 'calc') {
   const { calcGone } = await import('./web/calc-gone.mjs');
   process.exit(calcGone());
@@ -243,13 +243,13 @@ if (process.argv[2] === 'serve') {
   const odd = [];
   for (let i = 0; i < a.length; i++) { if (a[i] in TAKES) i += TAKES[a[i]]; else if (a[i] !== '-h' && a[i] !== '--help') odd.push(a[i]); }
   if (odd.length || a.includes('-h') || a.includes('--help')) {
-    process.stdout.write(`coding serve: this machine's model for /remote on another machine.\n  --port N          where it listens (${SERVE_PORT})\n  --local           this machine only: reach it with an SSH tunnel\n  --ctx 32k         the context (else what fits in memory)\n  --model ${Object.keys(MODELS).join('|')}\n  --https cert.pem key.pem   https with your certificate (tailscale cert makes one)\n  --new-key         make a new API key (the old one stops working)\n\n  --host ADDR       where it listens: this Mac and its Tailscale address by default; 0.0.0.0 opens it to every network (plain http: only on a network you trust)\n  --key             show the API key again`);
+    process.stdout.write(`hearth serve: this machine's model for /remote on another machine.\n  --port N          where it listens (${SERVE_PORT})\n  --local           this machine only: reach it with an SSH tunnel\n  --ctx 32k         the context (else what fits in memory)\n  --model ${Object.keys(MODELS).join('|')}\n  --https cert.pem key.pem   https with your certificate (tailscale cert makes one)\n  --new-key         make a new API key (the old one stops working)\n\n  --host ADDR       where it listens: this Mac and its Tailscale address by default; 0.0.0.0 opens it to every network (plain http: only on a network you trust)\n  --key             show the API key again`);
     process.exit(odd.length ? 2 : 0);
   }
   const ctxText = val('--ctx');
   const ctx = ctxText ? (/^\d+k$/i.test(ctxText) ? Number.parseInt(ctxText, 10) * 1024 : Number(ctxText)) : null;
   const port = Number(val('--port') ?? SERVE_PORT);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) { process.stderr.write('coding serve: --port takes a number from 1 to 65535\n'); process.exit(2); }
+  if (!Number.isInteger(port) || port < 1 || port > 65535) { process.stderr.write('hearth serve: --port takes a number from 1 to 65535\n'); process.exit(2); }
   let s = null;
   const stop = async () => { await s?.stop().catch(() => {}); process.exit(0); };
   process.on('SIGINT', stop);
@@ -257,35 +257,35 @@ if (process.argv[2] === 'serve') {
   process.on('SIGHUP', stop);
   try {
     s = await serve({ modelId: val('--model') ?? modelById(loadSettings(process.cwd()).model)?.base ?? modelById(loadSettings(process.cwd()).model)?.id ?? DEFAULT_MODEL, port, local: a.includes('--local'), ctx, cert: val('--https'), certKey: at('--https') >= 0 ? a[at('--https') + 2] : undefined, newKey: a.includes('--new-key') , ...(val('--host') ? { host: val('--host') } : {}), showKey: a.includes('--key') });
-    s.server.on('crash', ({ code, signal }) => { process.stderr.write(`coding serve: the model stopped (code ${code ?? signal}); see ~/.agentic-coder/logs/server.log\n`); process.exit(1); });
-  } catch (e) { process.stderr.write(`coding serve: ${e.message}\n`); await s?.stop().catch(() => {}); process.exit(1); }
+    s.server.on('crash', ({ code, signal }) => { process.stderr.write(`hearth serve: the model stopped (code ${code ?? signal}); see ~/.agentic-coder/logs/server.log\n`); process.exit(1); });
+  } catch (e) { process.stderr.write(`hearth serve: ${e.message}\n`); await s?.stop().catch(() => {}); process.exit(1); }
   await new Promise(() => {});
 }
 // coding window [--folder <path>] [app arguments]: the app in its own window, with no terminal needed (the window's
-// "Open another folder…" and the Agentic Coder app start it this way; `coding` in a terminal does the same itself).
+// "Open another folder…" and the hearth code app start it this way; `hearth` in a terminal does the same itself).
 if (process.argv[2] === 'window') {
   const { runWindow, windowApp } = await import('./window/server.mjs');
-  if (!windowApp()) { process.stderr.write('coding window: the window is not built yet. coding builds it by itself once Rust is installed (rustup.rs), or build it now with: bun run window\n'); process.exit(1); }
+  if (!windowApp()) { process.stderr.write('hearth window: the window is not built yet. hearth builds it by itself once Rust is installed (rustup.rs), or build it now with: bun run window\n'); process.exit(1); }
   const a = process.argv.slice(3);
   const at = a.indexOf('--folder');
   const folder = at >= 0 ? resolve(a[at + 1] ?? '.') : startFolderOf(loadSettings());
   const rest = at >= 0 ? [...a.slice(0, at), ...a.slice(at + 2)] : a;
   process.exit(await runWindow({ folder, args: rest, say: () => {} }));
 }
-// coding session-host: the keeper of one background session (app/sessions.mjs). coding starts it, not you.
+// hearth session-host: the keeper of one background session (app/sessions.mjs). coding starts it, not you.
 if (process.argv[2] === 'session-host') {
   const { runHost } = await import('./app/sessions.mjs');
   let spec = null;
   try { spec = JSON.parse(process.env.AGENTIC_HOST_SPEC ?? ''); } catch {}
-  if (!spec?.name) { process.stderr.write('coding session-host is started by coding itself.\n'); process.exit(2); }
+  if (!spec?.name) { process.stderr.write('hearth session-host is started by hearth itself.\n'); process.exit(2); }
   const env = { ...process.env };
   delete env.AGENTIC_HOST_SPEC;
-  try { process.exit((await runHost(spec, env)) ?? 0); } catch (e) { process.stderr.write(`coding session-host: ${e.message}\n`); process.exit(1); }
+  try { process.exit((await runHost(spec, env)) ?? 0); } catch (e) { process.stderr.write(`hearth session-host: ${e.message}\n`); process.exit(1); }
 }
-// The menu of sessions (coding attach, and a window sent to another Mac with /jumptomac).
+// The menu of sessions (hearth attach, and a window sent to another Mac with /jumptomac).
 const pickSession = async (rows, title, more = {}) => { process.stderr.write(`${title}\n`); return pickOnTerminal(rows, { hint: 'Enter to open · Esc to leave', ...more }); };
-// coding sessions [mac]: what runs in the background here, or on another Mac (through its door).
-// coding attach [name] · coding attach <mac> [name]: open one in this window; ctrl+b leaves it again.
+// hearth sessions [mac]: what runs in the background here, or on another Mac (through its door).
+// hearth attach [name] · hearth attach <mac> [name]: open one in this window; ctrl+b leaves it again.
 if (process.argv[2] === 'sessions' || process.argv[2] === 'attach') {
   const { listBackground, describe, viewSession, localConnect, DETACH_LABEL } = await import('./app/sessions.mjs');
   const a = process.argv.slice(3);
@@ -299,15 +299,15 @@ if (process.argv[2] === 'sessions' || process.argv[2] === 'attach') {
     const { attachRemote, DOOR_PORT } = await import('./app/door.mjs');
     try { return await attachRemote({ host, name, port: port || DOOR_PORT, pick, listOnly }); } catch (e) {
       process.stderr.write(`${e.message}\n`);
-      // coding attach <name>: a name that is no session here was taken for another Mac's. In case it was a
+      // hearth attach <name>: a name that is no session here was taken for another Mac's. In case it was a
       // slip of a session's name, say what does run here.
-      if (!listOnly) process.stderr.write(`${list.length ? `If you meant a session on this Mac, these run here: ${list.map((s) => s.name).join(', ')}.` : 'No session runs in the background on this Mac either.'} coding sessions lists them.\n`);
+      if (!listOnly) process.stderr.write(`${list.length ? `If you meant a session on this Mac, these run here: ${list.map((s) => s.name).join(', ')}.` : 'No session runs in the background on this Mac either.'} hearth sessions lists them.\n`);
       return 1;
     }
   };
   if (process.argv[2] === 'sessions') {
     if (first) process.exit(await remote(first, null, true));
-    if (!list.length) say(`Nothing runs in the background here. ${DETACH_LABEL} in a coding window sends it there; coding --bg starts one.`);
+    if (!list.length) say(`Nothing runs in the background here. ${DETACH_LABEL} in a coding window sends it there; hearth --bg starts one.`);
     for (const s of list) say(`  ${describe(s)}`);
     process.exit(0);
   }
@@ -315,7 +315,7 @@ if (process.argv[2] === 'sessions' || process.argv[2] === 'attach') {
   if (first && !here) process.exit(await remote(first, second, false));
   let target = here;
   if (!target) {
-    if (!list.length) { say(`Nothing runs in the background here. ${DETACH_LABEL} in a coding window sends it there; coding --bg starts one. Another Mac's: coding attach <its name>`); process.exit(0); }
+    if (!list.length) { say(`Nothing runs in the background here. ${DETACH_LABEL} in a coding window sends it there; hearth --bg starts one. Another Mac's: hearth attach <its name>`); process.exit(0); }
     const i = list.length === 1 ? 0 : await pick(list.map((s) => describe(s)), 'Background sessions on this Mac');
     if (i === null) process.exit(0);
     target = list[i];
@@ -325,26 +325,26 @@ if (process.argv[2] === 'sessions' || process.argv[2] === 'attach') {
   const hello = process.env.AGENTIC_DOOR_WINDOW === '1' ? { mirror: true } : {};
   process.exit(await viewJumping({ connect: localConnect(target), name: target.name, hello }, { pick }));
 }
-// coding loops [pid]: the loop board of a coding window, from another terminal (/loop makes the loops and shows this board in that window).
+// hearth loops [pid]: the loop board of a coding window, from another terminal (/loop makes the loops and shows this board in that window).
 if (process.argv[2] === 'loops') {
   const { runBoard } = await import('./app/loops-board.mjs');
   const pid = Number(process.argv[3]);
   process.exit(await runBoard({ pid: Number.isInteger(pid) && pid > 0 ? pid : null }));
 }
-// coding pr <n> | guard <n> | watch <n>: a Gitea pull request's checks run by run, the check before a push, and a wait
+// hearth pr <n> | guard <n> | watch <n>: a Gitea pull request's checks run by run, the check before a push, and a wait
 // for its checks that looks every minute at most (app/pr-checks.mjs).
 if (process.argv[2] === 'pr') {
   const { prCommand } = await import('./app/pr-checks.mjs');
   process.exit(await prCommand(process.argv.slice(3)));
 }
-// coding status: which Agentic Coder runs here and on your other Macs, against GitHub's main (app/status.mjs).
+// hearth status: which hearth code runs here and on your other Macs, against GitHub's main (app/status.mjs).
 if (process.argv[2] === 'status') {
   const { statusRows, statusText } = await import('./app/status.mjs');
   const s = await statusRows();
   process.stdout.write(`${statusText(s)}\n`);
   process.exit(0);
 }
-// coding machines [name <nickname> [machine]]: your other machines for the Remote tool, each checked (app/machines-panel.mjs,
+// hearth machines [name <nickname> [machine]]: your other machines for the Remote tool, each checked (app/machines-panel.mjs,
 // 19 Dec 2026); name gives one a nickname the tools know it by.
 if (process.argv[2] === 'machines') {
   const a = process.argv.slice(3);
@@ -358,14 +358,14 @@ if (process.argv[2] === 'machines') {
   process.stdout.write(`${machinesText(p)}\ncoding machines name <nickname> <machine> gives one a nickname the Remote tool knows it by.\n`);
   process.exit(0);
 }
-// coding powers [signing <key> [here]]: what it can do from this folder, each checked; signing points git at a key you
+// hearth powers [signing <key> [here]]: what it can do from this folder, each checked; signing points git at a key you
 // have (app/powers.mjs, tools/ssh.mjs configureSigning, 17 Dec 2026). The command line is your own Terminal: a push
 // there is yours (mode 'terminal').
 if (process.argv[2] === 'powers') {
   const a = process.argv.slice(3);
   if (/^sign(?:ing)?$/.test(a[0] ?? '')) {
     const { configureSigning, signingKeys } = await import('./tools/ssh.mjs');
-    if (!a[1]) { const keys = signingKeys(); process.stdout.write(keys.length ? `Keys you have:\n${keys.map((k) => `  ${k.key}  ${k.kind} ${k.comment}`).join('\n')}\ncoding powers signing <key> signs every repo's commits with one; add "here" for this repo only.\n` : 'No key in ~/.ssh with its .pub beside it. Make one (ssh-keygen -t ed25519), then coding powers signing <key>.\n'); process.exit(0); }
+    if (!a[1]) { const keys = signingKeys(); process.stdout.write(keys.length ? `Keys you have:\n${keys.map((k) => `  ${k.key}  ${k.kind} ${k.comment}`).join('\n')}\ncoding powers signing <key> signs every repo's commits with one; add "here" for this repo only.\n` : 'No key in ~/.ssh with its .pub beside it. Make one (ssh-keygen -t ed25519), then hearth powers signing <key>.\n'); process.exit(0); }
     const r = await configureSigning({ keyPath: a[1], cwd: process.cwd(), global: !/^(here|repo)$/.test(a[2] ?? '') });
     process.stdout.write(r.ok ? `Signing is on for ${r.scope === 'global' ? 'every repo' : 'this repo'}. Its public key, for GitHub → Settings → SSH and GPG keys → New SSH key → Signing key:\n${r.line}\n` : `${r.why}\n`);
     process.exit(r.ok ? 0 : 1);
@@ -375,7 +375,7 @@ if (process.argv[2] === 'powers') {
   process.stdout.write(`${powersText(p)}\n`);
   process.exit(p.rows.some((r) => r.mark === '!') ? 1 : 0);
 }
-// coding send [--title t] [--body b] [--base branch] [--label l]…: push this branch, open its pull request on the repo's
+// hearth send [--title t] [--body b] [--base branch] [--label l]…: push this branch, open its pull request on the repo's
 // own host and add its labels (tools/send.mjs), as the Send tool does. Commits nothing.
 if (process.argv[2] === 'send') {
   const a = process.argv.slice(3);
@@ -386,23 +386,23 @@ if (process.argv[2] === 'send') {
   process.stdout.write(`${r.ok ? r.said : `Not sent: ${r.why}`}\n`);
   process.exit(r.ok ? 0 : 1);
 }
-// coding door [on|off|new-key]: let your other Macs open the sessions here, over Tailscale, with a key (app/door.mjs).
+// hearth door [on|off|new-key]: let your other Macs open the sessions here, over Tailscale, with a key (app/door.mjs).
 if (process.argv[2] === 'door') {
   const { doorCli, runDoor } = await import('./app/door.mjs');
   if (process.argv[3] === 'run') { await runDoor(); process.exit(0); }
   process.exit(await doorCli(process.argv.slice(3)));
 }
-// coding connect [address]: use a model on another machine, with no model downloaded here (terminal/src/app/connect-cli.mjs).
+// hearth connect [address]: use a model on another machine, with no model downloaded here (terminal/src/app/connect-cli.mjs).
 if (process.argv[2] === 'connect') {
   const { connectCli } = await import('./app/connect-cli.mjs');
   process.exit(await connectCli(process.argv.slice(3), { settings: loadSettings(process.cwd()) }));
 }
-// coding setup [--model <id>]: the default model, or the one named (its file and its engine).
+// hearth setup [--model <id>]: the default model, or the one named (its file and its engine).
 if (process.argv[2] === 'setup') {
   const a = process.argv.slice(3);
   const at = a.indexOf('--model');
   const want = at >= 0 ? a[at + 1] : undefined;
-  if (at >= 0 && !MODELS[want]) { process.stderr.write(`coding setup: no model "${want ?? ''}". The models: ${Object.keys(MODELS).join(', ')}\n`); process.exit(1); }
+  if (at >= 0 && !MODELS[want]) { process.stderr.write(`hearth setup: no model "${want ?? ''}". The models: ${Object.keys(MODELS).join(', ')}\n`); process.exit(1); }
   // --accept-license: a model whose runtime has a license of its own (Bonsai 2 27B ConstantKV) is set up without asking.
   try { await setup({ ...(want ? { modelId: want } : {}), accept: a.includes('--accept-license') }); process.exit(0); } catch (e) { process.stderr.write(`\ncoding setup: ${e.message}\n`); process.exit(1); }
 }
@@ -410,24 +410,24 @@ if (process.argv[2] === 'setup') {
 const opts = parse(process.argv.slice(2));
 if (opts.help) { process.stdout.write(HELP); process.exit(0); }
 if (opts.version) { process.stdout.write(`${VERSION}\n`); process.exit(0); }
-// coding --bg: the app starts in a session with no window (app/sessions.mjs); a first
+// hearth --bg: the app starts in a session with no window (app/sessions.mjs); a first
 // prompt is worked on at once, so the model loads with it.
 if (opts.bg) {
   if (opts.print) { process.stderr.write('coding: --bg starts a window-less session; -p answers once here. Use one.\n'); process.exit(2); }
   const { canHost, startHost, OLD_BUN } = await import('./app/sessions.mjs');
-  if (!canHost()) { process.stderr.write(`coding --bg: ${OLD_BUN()}\n`); process.exit(1); }
+  if (!canHost()) { process.stderr.write(`hearth --bg: ${OLD_BUN()}\n`); process.exit(1); }
   const args = process.argv.slice(2).filter((a) => a !== '--bg');
   if (opts.prompt && !opts.load) args.push('--start');
   try {
     const rec = await startHost({ folder: opts.cwd, args, cols: process.stdout.columns || 120, rows: process.stdout.rows || 40 });
-    process.stdout.write(`Started in the background: ${rec.name}. Open it with: coding attach ${rec.name}\n`);
+    process.stdout.write(`Started in the background: ${rec.name}. Open it with: hearth attach ${rec.name}\n`);
     process.exit(0);
-  } catch (e) { process.stderr.write(`coding --bg: ${e.message}\n`); process.exit(1); }
+  } catch (e) { process.stderr.write(`hearth --bg: ${e.message}\n`); process.exit(1); }
 }
 // Commands run where the agent works, as if coding had been typed there (--folder, or settings.json "startFolder").
 if (opts.folder || opts.cwd !== process.cwd()) { try { process.chdir(opts.cwd); } catch { process.stderr.write(`coding: no folder ${opts.cwd}\n`); process.exit(2); } }
 // A copy of the app with a home of its own (a preview, a worktree's try-out) starts with your services
-// (saved-services.mjs seedCopy); a run of coding -p keeps the home it was given as it is.
+// (saved-services.mjs seedCopy); a run of hearth -p keeps the home it was given as it is.
 if (!opts.print) {
   const { seedCopy } = await import('./app/saved-services.mjs');
   if (seedCopy()) process.env.AGENTIC_SEEDED = '1';
@@ -472,7 +472,7 @@ if (opts.print) {
     if (mode === 'plan' && opts.prompt) opts.prompt += '\n\n[Plan mode is on: only read and search. Do not change files or run commands that change anything. Reply with a short numbered plan, then stop.]';
     process.on('SIGTERM', () => process.exit(143));
   }
-  if (!opts.prompt) { process.stderr.write('coding -p needs a prompt\n'); process.exit(2); }
+  if (!opts.prompt) { process.stderr.write('hearth -p needs a prompt\n'); process.exit(2); }
   if (!(await ensureTrusted(opts.cwd))) process.exit(2);
   const settings = loadSettings(opts.cwd);
   // The limits /effort saved: the context and thinking cap for the server, the rest for the agent.
@@ -495,7 +495,7 @@ if (opts.print) {
   let canSee = false;
   let helperJobs = null;
   if (!url && !opts.local && settings.remote?.use) {
-    try { remote = await connectRemote(settings.remote); } catch (e) { process.stderr.write(`coding: the remote model at ${remoteLabel(settings.remote)} did not answer: ${e.message}. coding -p --local runs on this Mac.\n`); process.exit(1); }
+    try { remote = await connectRemote(settings.remote); } catch (e) { process.stderr.write(`coding: the remote model at ${remoteLabel(settings.remote)} did not answer: ${e.message}. hearth -p --local runs on this Mac.\n`); process.exit(1); }
     const risk = remoteRisk(settings.remote);
     process.stderr.write(`· On the remote model: ${remote.model.name}${risk ? ` · ⚠ ${risk}` : ''}\n`);
     url = remote.url;
@@ -510,14 +510,14 @@ if (opts.print) {
     const lv = (levels.length > 1 ? levels.find((l) => l.id === ownOf(settings, remote.model.remote?.model)?.level) : null)
       ?? thinkingLevel(remote.model, remote.model.thinkingDefault ?? true, remote.model.thinkingEffort);
     // lv.effort is what turns thinking on (a level with no effort is Off). A fallback On with effort
-    // null used to make coding -p send think: false on hearth (20 Nov 2026).
+    // null used to make hearth -p send think: false on hearth (20 Nov 2026).
     if (opts.thinking === undefined) { opts.thinking = Boolean(lv.effort); if (lv.effort && lv.effort !== true) opts.effort ??= lv.id; }
     runModel = modelWithLimits(remote.model, limits);
     canSee = Boolean(remote.vision);
     if (remote.slots > 1) slots = { main: 0, side: 1 };
     // A web run (terminal/src/web/runner.mjs): its side jobs (summaries, the second look, Stays on task) go to
     // the admin's Helper model through the same gateway. A window sets its helpers from /subagents instead
-    // (app-panels.mjs); other runs of coding -p keep doing them on the main model.
+    // (app-panels.mjs); other runs of hearth -p keep doing them on the main model.
     if (process.env.AGENTIC_WEB_RUN === '1' && settings.webHelper?.model && remote.model.remote?.ollama) {
       const { ollamaModel } = await import('../../models/index.mjs');
       const entry = await ollamaModel({ url: remote.url, model: settings.webHelper.model }).catch(() => null);
@@ -541,7 +541,7 @@ if (opts.print) {
       if (!chk.fits) process.stderr.write(`· ${chk.note}\n`);
     }
     const seeing = images.length && model.vision && existsSync(visionPath(model));
-    if (images.length && !seeing) process.stderr.write(`· ${model.vision ? `${model.name}'s vision add-on is not here (coding setup gets it)` : `${model.name} cannot look at pictures`}: the prompt goes without them\n`);
+    if (images.length && !seeing) process.stderr.write(`· ${model.vision ? `${model.name}'s vision add-on is not here (hearth setup gets it)` : `${model.name} cannot look at pictures`}: the prompt goes without them\n`);
     server = new ModelServer(seeing ? withVision(model) : model);
     const st = await server.start({ ctx, helper: ctx === c.ctx ? c.helper : undefined });
     canSee = Boolean(server.vision);
@@ -568,7 +568,7 @@ if (opts.print) {
       if (st.slots > 1) agent.slots = { main: 0, side: 1 };
       return agent.canSee;
     } : null;
-    // --mode for a plain run too (18 Oct 2026): it was read and then left out, so `coding -p … --mode bypass` ran in
+    // --mode for a plain run too (18 Oct 2026): it was read and then left out, so `hearth -p … --mode bypass` ran in
     // Manual, its commands offline, with no word of it. A loop's run gets its mode with the loop's own parts below.
     const { modeOf } = await import('./agent/permissions.mjs');
     const asked = !loop && opts.mode ? modeOf(opts.mode) : null;
@@ -598,9 +598,9 @@ if (opts.print) {
       design: settings.design ?? {},
       // The memory: facts brought back, and what the run taught saved before it ends.
       // Saved only when Memory save is auto (or AGENTIC_MEMORY_SAVE=on): with "ask" nobody is here to be asked, and
-      // "off" is off (18 Nov 2026, the audit: coding -p saved whatever the setting said).
+      // "off" is off (18 Nov 2026, the audit: hearth -p saved whatever the setting said).
       memory: memoryOn(settings) ? { save: saveModeOf(settings) === 'auto', claude: claudeOn(settings) ? settings.claudeNotes ?? true : false } : false,
-      // Agentic Coder's questions: asked on the terminal when there is one; otherwise unanswered.
+      // hearth code's questions: asked on the terminal when there is one; otherwise unanswered.
       answers: process.stdin.isTTY && !loop ? askOnTerminal : null,
       // A loop's run: its window's mode, its questions answered on the loop board, a note typed there sent
       // when the turn ends, and a half-fix kept when fewer tests fail (agent.mjs madeProgress).
@@ -643,7 +643,7 @@ if (opts.print) {
     process.exit(1);
   }
 } else {
-  if (!process.stdin.isTTY) { process.stderr.write('coding needs a terminal. For scripts use: coding -p "…"\n'); process.exit(2); }
+  if (!process.stdin.isTTY) { process.stderr.write('hearth needs a terminal. For scripts use: hearth -p "…"\n'); process.exit(2); }
   // Its own window (12 Oct 2026, the owner's pick: a Mac window in the terminal's place, Tauri): the window server
   // runs this app in a pretend terminal and the window draws it (terminal/src/window/). Not with --terminal, over
   // SSH, inside a session or the window's own copy, or where the window is not built.
@@ -653,7 +653,7 @@ if (opts.print) {
     if (windowWanted(opts)) {
       const { homedir } = await import('node:os');
       openWindowFree({ folder: opts.cwd, args: process.argv.slice(2) });
-      process.stdout.write(`Agentic Coder is opening in its own window (${opts.cwd.replace(homedir(), '~')}). You can close this Terminal; closing the window quits. \`coding --terminal\` runs it here instead.\n`);
+      process.stdout.write(`hearth code is opening in its own window (${opts.cwd.replace(homedir(), '~')}). You can close this Terminal; closing the window quits. \`hearth --terminal\` runs it here instead.\n`);
       process.exit(0);
     }
   }
@@ -675,7 +675,7 @@ if (opts.print) {
     const { path: at, why } = autoStartFolder(folders, { last: readLastFolder(HOME) });
     const { homedir } = await import('node:os');
     const shown = at === homedir() ? '~' : at.startsWith(`${homedir()}/`) ? `~${at.slice(homedir().length)}` : at;
-    process.stderr.write(`\x1b[2mWorking in ${shown} (${why === 'last' ? 'the folder you last worked in' : 'your home folder'}). coding --folder <path> starts somewhere else.\x1b[0m\n`);
+    process.stderr.write(`\x1b[2mWorking in ${shown} (${why === 'last' ? 'the folder you last worked in' : 'your home folder'}). hearth --folder <path> starts somewhere else.\x1b[0m\n`);
     opts.cwd = at;
     opts.picked = true;
     process.chdir(at);
@@ -789,6 +789,6 @@ if (opts.print) {
   }
   // "Saved." only when the last save worked (store.mjs lastSessionSave); else why it did not.
   const notSaved = (await import('./app/store.mjs')).lastSessionSave();
-  process.stdout.write(notSaved ? `\x1b[33m  Not saved: ${notSaved}. coding -c opens the conversation as it was last saved.\x1b[0m\n` : '\x1b[2m  Saved. Continue this conversation with: coding -c\x1b[0m\n');
+  process.stdout.write(notSaved ? `\x1b[33m  Not saved: ${notSaved}. hearth -c opens the conversation as it was last saved.\x1b[0m\n` : '\x1b[2m  Saved. Continue this conversation with: hearth -c\x1b[0m\n');
   process.exit(0);
 }

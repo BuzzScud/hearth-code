@@ -1,14 +1,14 @@
-// The memory's review at night: `coding memory-review`. While the Mac is
+// The memory's review at night: `hearth memory-review`. While the Mac is
 // idle it reads the day's conversations again, saves what the quick saves
 // after each task missed, and tidies both memories. It is careful about
 // when it runs:
 //   - only between 1 and 6 in the morning, on power, after 30 minutes with
 //     no key or mouse (it never wakes the Mac: a sleeping Mac runs nothing);
-//   - not while an Agentic Coder window is open or a test run has the model;
-//   - it stops the moment an Agentic Coder window starts.
+//   - not while a hearth code window is open or a test run has the model;
+//   - it stops the moment a hearth code window starts.
 // --now skips the clock, the power and the idle check (not the others).
 // It is started by the Mac's own scheduler (launchd), once an hour in those
-// hours; `coding memory-review --install` sets that up and --uninstall
+// hours; `hearth memory-review --install` sets that up and --uninstall
 // removes it. Nothing is installed unless you run that.
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, appendFileSync, rmSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -45,7 +45,7 @@ export function look() {
 
 // Why not now, or null when it may run.
 export function whyNot(s, { now = false } = {}) {
-  if (s.windows) return 'an Agentic Coder window is open';
+  if (s.windows) return 'a hearth code window is open';
   if (s.bench) return 'a test run has the model';
   if (now) return null;
   if (!HOURS.includes(s.hour)) return `it is not between ${HOURS[0]} and ${HOURS.at(-1) + 1} in the morning`;
@@ -103,7 +103,7 @@ export async function review({ now = false, url = null, model = null, state = lo
   const out = { ran: true, read: 0, added: 0, replaced: 0, retired: 0, stopped: false, lines: [] };
   try {
     for (const s of sessions) {
-      if (!alone()) { out.stopped = true; say('an Agentic Coder window opened; stopping'); break; }
+      if (!alone()) { out.stopped = true; say('a hearth code window opened; stopping'); break; }
       // Asking first (the default): what it would save is kept and asked
       // about at the next start in that folder, as the review at quit does.
       if (saveModeOf(loadSettings(s.cwd)) === 'ask') {
@@ -137,14 +137,14 @@ export async function review({ now = false, url = null, model = null, state = lo
 }
 
 // The scheduler's file: once an hour in the review's hours. It runs the
-// installed `coding` app and does nothing when the review says "not now".
+// installed `hearth` app and does nothing when the review says "not now".
 export function plistText(bin) {
   const times = HOURS.map((h) => `    <dict><key>Hour</key><integer>${h}</integer><key>Minute</key><integer>10</integer></dict>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n  <key>Label</key><string>${LABEL}</string>\n  <key>ProgramArguments</key>\n  <array><string>${bin}</string><string>memory-review</string></array>\n  <key>StartCalendarInterval</key>\n  <array>\n${times}\n  </array>\n  <key>EnvironmentVariables</key>\n  <dict><key>AGENTIC_NO_UPDATE</key><string>1</string></dict>\n  <key>ProcessType</key><string>Background</string>\n  <key>LowPriorityIO</key><true/>\n  <key>StandardOutPath</key><string>/dev/null</string>\n  <key>StandardErrorPath</key><string>/dev/null</string>\n</dict>\n</plist>\n`;
 }
 
 export function install({ bin = join(homedir(), '.agentic-coder', 'app', 'agentic-coder') } = {}) {
-  if (!existsSync(bin)) throw new Error(`the Agentic Coder app is not installed at ${bin} (bun run install-cli)`);
+  if (!existsSync(bin)) throw new Error(`the hearth code app is not installed at ${bin} (bun run install-cli)`);
   mkdirSync(join(plist(), '..'), { recursive: true });
   writeFileSync(plist(), plistText(bin));
   const uid = String(process.getuid());

@@ -896,7 +896,7 @@ test('undo puts back what one run changed, from the app\'s own rewind store; a f
   writeFileSync(join(cwd, 'b.txt'), 'one\n');
   const rhome = join(base, 'home');
   const session = L.sessionOf(process.pid, 1);
-  // Two runs, as `coding -p --loop-events` keeps them: run 1 changes a.txt and b.txt, run 2 changes b.txt again.
+  // Two runs, as `hearth -p --loop-events` keeps them: run 1 changes a.txt and b.txt, run 2 changes b.txt again.
   const runOne = async (changes) => {
     const rw = new Rewind({ home: rhome, session });
     const p = await rw.begin({ cwd, text: 'a run' });
@@ -1209,7 +1209,7 @@ test('a paste on the board goes in as typed, its line breaks as spaces: it never
   B.handlePaste(bd, 'a note\n');
   expect(bd.ui.chat.text).toBe('a note ');
   expect(sent).toEqual([]);
-  // `coding loops` in its own terminal: a marked paste is one paste, across chunks too, line breaks and all.
+  // `hearth loops` in its own terminal: a marked paste is one paste, across chunks too, line breaks and all.
   const st = { pasting: null };
   expect(B.inputParts('x\x1b[200~two\nlines\x1b[201~\r', st)).toEqual([{ keys: 'x' }, { paste: 'two\nlines' }, { keys: '\r' }]);
   expect(B.inputParts('\x1b[200~first\n', st)).toEqual([]);

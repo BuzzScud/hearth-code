@@ -187,7 +187,7 @@ export function styleProblems(html, { base = '' } = {}) {
   const baseClasses = base ? styledClasses(base) : new Set();
   const missingBase = [...marked].filter((c) => baseClasses.has(c) && !styled.has(c));
   if (missingBase.length) {
-    out.push(`The page uses ${names(missingBase.slice(0, 6))}${missingBase.length > 6 ? ` and ${missingBase.length - 6} more` : ''} from the base styles but has no styles for ${missingBase.length === 1 ? 'it' : 'them'}, so ${missingBase.length === 1 ? 'it draws' : 'they draw'} bare. Put the line /* base: DESIGN/bank/base.css */ /* end base */ first in the page's <style> and Agentic Coder fills in the whole of base.css there; do not type it out.`);
+    out.push(`The page uses ${names(missingBase.slice(0, 6))}${missingBase.length > 6 ? ` and ${missingBase.length - 6} more` : ''} from the base styles but has no styles for ${missingBase.length === 1 ? 'it' : 'them'}, so ${missingBase.length === 1 ? 'it draws' : 'they draw'} bare. Put the line /* base: DESIGN/bank/base.css */ /* end base */ first in the page's <style> and hearth code fills in the whole of base.css there; do not type it out.`);
   }
   const unstyled = [...added].filter((c) => !styled.has(c) && !missingBase.includes(c));
   if (unstyled.length) out.push(`The script puts the class ${names(unstyled)} on the page, but no style names ${unstyled.length === 1 ? 'it' : 'them'}, so that change shows nothing. Add the style it is for.`);

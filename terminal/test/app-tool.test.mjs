@@ -1,4 +1,4 @@
-// The App tool (agent/tools.mjs appTool): Agentic Coder drives itself while it works on itself
+// The App tool (agent/tools.mjs appTool): hearth code drives itself while it works on itself
 // (permissions.mjs isSelf). A slash command runs as typed and its notes come back; a setting is read
 // or set through the window's bridge; restart hands over to the bridge and says the turn restarted.
 // Outside self, or with no window (a helper, headless), it refuses and says so.
@@ -43,9 +43,9 @@ test('restart hands the reason to the bridge, says the conversation is picked ba
   expect(r.restarted).toBe(true);
   expect(r.text).toContain('picked back up');
   expect(calls).toEqual([['restart', 'the new permissions row, tests pass']]);
-  const no = await run({ action: 'restart' }, env({ app: { ...bridge, restart: async () => ({ error: 'This window was not started by the coding command' }) } }));
+  const no = await run({ action: 'restart' }, env({ app: { ...bridge, restart: async () => ({ error: 'This window was not started by the hearth command' }) } }));
   expect(no.error).toBe(true);
-  expect(no.text).toContain('not started by the coding command');
+  expect(no.text).toContain('not started by the hearth command');
   expect((await run({ action: 'dance' })).text).toContain('action must be command, setting or restart');
 });
 

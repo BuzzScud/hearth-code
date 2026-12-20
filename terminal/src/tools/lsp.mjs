@@ -27,7 +27,7 @@ const DIAG_MS = 15_000; // the first diagnostics of a cold server
 const LSP_DIR = () => process.env.AGENTIC_LSP_DIR || join(HOME, 'tools', 'lsp');
 const INSTALL_TS_PY = 'mkdir -p ~/.agentic-coder/tools/lsp && cd ~/.agentic-coder/tools/lsp && bun add typescript typescript-language-server pyright';
 
-// bun: the one that runs Agentic Coder, or the usual place (as tools-edit.mjs bunBin).
+// bun: the one that runs hearth code, or the usual place (as tools-edit.mjs bunBin).
 function bunBin() {
   if (/(^|\/)bun$/.test(process.execPath)) return process.execPath;
   const home = join(homedir(), '.bun', 'bin', 'bun');

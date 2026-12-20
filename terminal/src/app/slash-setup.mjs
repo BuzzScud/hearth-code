@@ -50,12 +50,12 @@ export function slashSetup(self) {
         if (!arg.trim()) { self.openChoice('mode'); break; }
         const m = modeOf(arg) ?? (/^[1-5]$/.test(arg.trim()) ? MODE_OPTIONS[Number(arg) - 1].id : null);
         if (!m) { self.push({ type: 'note', text: `There is no mode "${arg.trim()}": auto, manual, edits, plan or bypass (or 1–5, as /mode lists them).`, tone: 'warn' }); break; }
-        if (m === DONT_ASK) { self.push({ type: 'note', text: "Don't ask is for runs with nobody there: coding -p \"…\" --mode dontask. In a window, Accept edits or Auto is the nearest.", tone: 'warn' }); break; }
+        if (m === DONT_ASK) { self.push({ type: 'note', text: "Don't ask is for runs with nobody there: hearth -p \"…\" --mode dontask. In a window, Accept edits or Auto is the nearest.", tone: 'warn' }); break; }
         self.applyChoice('mode', m);
         break;
       }
       case 'memory': {
-        // What Agentic Coder remembers: your own memory and this project's.
+        // What hearth code remembers: your own memory and this project's.
         if (!self.agent.memory) { self.push({ type: 'note', text: 'The memory is off here ("memory": false in settings.json).', tone: 'dim' }); break; }
         // Its folder found again if it moved since the start (memory-home.mjs, 18 Oct 2026), then the memory in one line.
         const fixed = repairWords(repairYou({ places: memoryPlaces() }));
@@ -99,7 +99,7 @@ export function slashSetup(self) {
           if (!facts.length) continue;
           sections.push({ title, where: short(dir), facts: facts.slice(0, 8).map((f) => ({ id: f.id, kind: f.kind, always: f.always, pinned: f.pinned, trust: f.trust, used: f.used, text: f.text.replace(/\s+/g, ' ') })), more: Math.max(0, facts.length - 8) });
         }
-        // Claude's notes are not Agentic Coder's to change: only how many there are, and where.
+        // Claude's notes are not hearth code's to change: only how many there are, and where.
         let claude = null;
         if (self.agent.memory.claude) {
           const c = notesCount(self.agent.memory.claude === true ? notesDir() : notesDir({ setting: self.agent.memory.claude }));
@@ -107,7 +107,7 @@ export function slashSetup(self) {
           if (c.dir) claude = { used: c.used, where: tilde(c.dir), leftOut: c.leftOut.length, pack: packState(dirname(c.dir)) };
         }
         if (status.state === 'broken') sections.unshift({ title: 'About you', where: tilde(status.dir), missing: `its folder is gone: ${tilde(status.dir)} points at ${tilde(status.target)}. Facts about you are kept and saved once it is back.`, facts: [], more: 0 });
-        if (!sections.length && !claude) { self.push({ type: 'note', text: 'Nothing saved yet. After a task Agentic Coder shows what it would remember and asks; "/update memory" or "remember that …" saves at once.', tone: 'dim' }); break; }
+        if (!sections.length && !claude) { self.push({ type: 'note', text: 'Nothing saved yet. After a task hearth code shows what it would remember and asks; "/update memory" or "remember that …" saves at once.', tone: 'dim' }); break; }
         const last = [dirs.you, dirs.project].filter(Boolean).flatMap((d) => readLog(d)).filter((l) => l.what !== 'trust').sort((x, y) => String(y.at).localeCompare(String(x.at)))[0];
         const at = last ? new Date(last.at) : null;
         const when = at ? `${at.getDate()} ${at.toLocaleString('en-US', { month: 'short' })}, ${at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : null;
@@ -129,7 +129,7 @@ export function slashSetup(self) {
           break;
         }
         if (what) {
-          if (busy) { self.flash('Wait for Agentic Coder to finish first'); break; }
+          if (busy) { self.flash('Wait for hearth code to finish first'); break; }
           const r = changeRules(dirs, what.toLowerCase(), rest.join(' '));
           if (r.changed) self.agent.refreshNotes();
           self.push({ type: 'note', text: r.text, tone: r.tone ?? 'dim' });
@@ -149,7 +149,7 @@ export function slashSetup(self) {
         // The context helpers, numbered, on or off; "/helpers off 3" switches one.
         const [what = '', ...rest] = arg.trim().split(/\s+/);
         if (what) {
-          if (busy) { self.flash('Wait for Agentic Coder to finish first'); break; }
+          if (busy) { self.flash('Wait for hearth code to finish first'); break; }
           const r = changeHelpers(self.agent.helpers, what.toLowerCase(), rest.join(' '));
           if (r.changed) {
             self.agent.helpers = r.on;
@@ -169,10 +169,10 @@ export function slashSetup(self) {
         // off; "/hooks on 1" switches one. On App they all run, as they always have.
         const [what = '', ...rest] = arg.trim().split(/\s+/);
         if (what) {
-          if (busy) { self.flash('Wait for Agentic Coder to finish first'); break; }
+          if (busy) { self.flash('Wait for hearth code to finish first'); break; }
           // /hooks lean · /hooks full: the lean harness (way.mjs), like Claude Code's: no app checks at all.
           if (/^(lean|full)$/i.test(what)) {
-            if (leanEnv() !== undefined) { self.push({ type: 'note', text: `AGENTIC_LEAN=${leanEnv()} is set where Agentic Coder started, so it decides. Start it without that (unset AGENTIC_LEAN) to switch here.`, tone: 'warn' }); break; }
+            if (leanEnv() !== undefined) { self.push({ type: 'note', text: `AGENTIC_LEAN=${leanEnv()} is set where hearth code started, so it decides. Start it without that (unset AGENTIC_LEAN) to switch here.`, tone: 'warn' }); break; }
             const on = what.toLowerCase() === 'lean';
             self.agent.leanAuto = false; // your choice from now on, for every model (way.mjs LEAN_AUTO)
             const changed = self.agent.setLean(on);
@@ -193,7 +193,7 @@ export function slashSetup(self) {
         break;
       }
       case 'init':
-        if (busy) { self.flash('Wait for Agentic Coder to finish first'); break; }
+        if (busy) { self.flash('Wait for hearth code to finish first'); break; }
         self.sendPrompt(INIT_PROMPT, '/init');
         break;
     }

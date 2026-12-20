@@ -1,4 +1,4 @@
-// Agentic Coder working on itself (agent-work.mjs, the owner's pick 8 Oct 2026): a turn on the Claude
+// hearth code working on itself (agent-work.mjs, the owner's pick 8 Oct 2026): a turn on the Claude
 // API in Bypass that changed the app's own code and ran its tests, which passed, restarts the window on
 // that code once the answer is in. Not when the tests failed, not when only a doc or test changed, not
 // when the model already asked the App tool for the restart, and never on a local model.
@@ -69,8 +69,8 @@ test('the model asked for the restart itself with the App tool: the end of the t
 }, 30_000);
 
 test('restarted in the home folder: the app\'s own note goes to the model; a request that names the repo stays in the home folder (17 Dec 2026: never ask "Work in …?", never move)', async () => {
-  // The window looked frozen after a restart: the note's words "Agentic Coder" named the app's repo.
-  // Now Agentic Coder never asks to move and never moves — it always works in the folder it was started in.
+  // The window looked frozen after a restart: the note's words "hearth code" named the app's repo.
+  // Now hearth code never asks to move and never moves — it always works in the folder it was started in.
   const { RESTARTED_PROMPT } = await import('../src/agent/self.mjs');
   const home = mkdtempSync(join(tmpdir(), 'self-restart-fakehome-'));
   mkdirSync(join(home, 'Desktop', 'PROJECTS', 'agentic-coder'), { recursive: true });
@@ -84,7 +84,7 @@ test('restarted in the home folder: the app\'s own note goes to the model; a req
     expect(await agent.send(RESTARTED_PROMPT)).toBe('done');
     expect(asked).toEqual([]);
     // A request naming the repo no longer asks "Work in …?": it stays in the home folder.
-    expect(await agent.send('run the Agentic Coder tests')).toBe('done');
+    expect(await agent.send('run the hearth code tests')).toBe('done');
     expect(asked.filter((q) => /^Work in /.test(q))).toEqual([]);
     expect(agent.cwd).toBe(home);
   } finally { dropEndpoint(fake.url); await fake.close(); }
@@ -96,7 +96,7 @@ test('outside self (Auto on the Claude API) nothing restarts, even with the same
   expect(r.restarts).toEqual([]);
 }, 30_000);
 
-// Main, always (18 Oct 2026): the coding command builds the app from GitHub's main only, so a change still only in
+// Main, always (18 Oct 2026): the hearth command builds the app from GitHub's main only, so a change still only in
 // the folder is not restarted on: the restart says to push it first, and the window stays as it is.
 test("a change not on GitHub's main yet: the restart says to push it first, and the window stays", async () => {
   const { appBridge } = await import('../src/app/app-self.mjs');
@@ -112,7 +112,7 @@ test("a change not on GitHub's main yet: the restart says to push it first, and 
   process.env.AGENTIC_BUILD = join(repo, 'build');
   try {
     const r = await appBridge(self).restart('new.mjs changed and the tests pass', { files: ['terminal/src/agent/new.mjs'] });
-    expect(r.error).toBe("terminal/src/agent/new.mjs is not on GitHub's main yet, and the coding command runs main only: commit and push to main, then restart (/update). To try it before that: bun run start in the repo.");
+    expect(r.error).toBe("terminal/src/agent/new.mjs is not on GitHub's main yet, and the hearth command runs main only: commit and push to main, then restart (/update). To try it before that: bun run start in the repo.");
     expect(shown).toEqual([]); // no "Restarting…": nothing left
   } finally {
     for (const [k, v] of [['AGENTIC_RESTART_FILE', keep.file], ['AGENTIC_BUILD', keep.build]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;

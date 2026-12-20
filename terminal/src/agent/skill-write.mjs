@@ -15,7 +15,7 @@ export function prepareSkill(name, args, env, { dir = skillsDir() } = {}) {
   if (!t) return null;
   if (t.list) return { error: `${args.path} is the list of skills. Write one skill to ${t.path}/<name>: ${SHAPE}.` };
   const shipped = readSkills(undefined, env.rulesSet, { saved: null }).find((s) => s.slug === t.slug);
-  if (shipped) return { error: `${t.path}/${t.slug} is one of the user's skills (${shipped.from === 'built-in' ? 'Agentic Coder' : 'SKILLS.md'}), which are read-only here. Read them; never change them. To keep your own version, Write it under another name.` };
+  if (shipped) return { error: `${t.path}/${t.slug} is one of the user's skills (${shipped.from === 'built-in' ? 'hearth code' : 'SKILLS.md'}), which are read-only here. Read them; never change them. To keep your own version, Write it under another name.` };
   const abs = skillFile(t.slug, dir);
   const rel = `${t.path}/${t.slug}`;
   const exists = existsSync(abs);
