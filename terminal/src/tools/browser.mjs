@@ -12,6 +12,7 @@ import { tmpdir, homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { devtools, findChrome } from '../flows/layoutcheck.mjs';
+import { sleep } from '../shared/sleep.mjs';
 
 const BROWSER_ACTIONS = ['open', 'read', 'click', 'type', 'press', 'shot', 'console', 'run', 'close'];
 export const IDLE_MS = 10 * 60_000;
@@ -19,7 +20,6 @@ const STEP_MS = 20_000;
 const LOAD_MS = 15_000;
 const TEXT_MAX = 6000;
 const SIZES = { desktop: { width: 1280, height: 800, mobile: false }, mobile: { width: 390, height: 844, mobile: true } };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // A site written without https:// (example.com/docs), not a file name (index.html, notes.md).
 export const bareSite = (t) => /^[\w.-]+\.[a-z]{2,}(?::\d+)?(?:\/|$)/i.test(t) && !/^[^/]+\.(?:html?|svg|xml|json|md|txt|pdf|m?js|css|png|jpe?g|gif|webp)$/i.test(t);

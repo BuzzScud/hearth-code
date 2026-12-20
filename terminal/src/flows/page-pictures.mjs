@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { devtools, findChrome } from './layoutcheck.mjs';
+import { sleep } from '../shared/sleep.mjs';
 
 export const VIEWS = [
   { name: 'Desktop · light', width: 1440, height: 900 },
@@ -15,7 +16,6 @@ export const VIEWS = [
   { name: 'Desktop · dark', width: 1440, height: 900, dark: true },
   { name: 'Phone · dark', width: 390, height: 844, mobile: true, dark: true },
 ];
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // One view in a tab of its own: the page as it opens at that size and colour scheme, base64 PNG or null.
 async function shoot(dt, url, v) {

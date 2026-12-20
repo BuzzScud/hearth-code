@@ -15,9 +15,10 @@
 // What the model sees of the tools, and what you allow, is in agent/mcp.mjs and permissions.mjs.
 import { EventEmitter } from 'node:events';
 import { appendFileSync, mkdirSync, statSync, renameSync, writeFileSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { homedir, tmpdir } from 'node:os';
+import { dirname } from 'node:path';
+import { homedir } from 'node:os';
 import { catalogOf, fingerprint, saysOf } from '../shared/mcp-names.mjs';
+import { tmpFile } from '../shared/tmp-file.mjs';
 import { SANDBOX_EXEC, sandboxProfile, sandboxAvailable } from './sandbox.mjs';
 import { preparedImage } from './media.mjs';
 import { discoveryFetch } from './mcp-discovery.mjs';
@@ -344,7 +345,7 @@ const PICTURE_MAX = 4 * 1024 * 1024; // of base64, as it came
 export function pictureFor(pic, label = 'a picture from an MCP tool') {
   const ext = PICTURE_KINDS[String(pic?.mime ?? '').toLowerCase()];
   if (!ext || typeof pic.data !== 'string' || !pic.data) return null;
-  const file = join(tmpdir(), `agentic-mcp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`);
+  const file = tmpFile('mcp', `.${ext}`);
   try {
     writeFileSync(file, Buffer.from(pic.data, 'base64'));
     return { ...preparedImage(file), path: label };

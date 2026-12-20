@@ -38,6 +38,7 @@ import { canResize, growTo, resizeSeq } from './agents-window.mjs';
 import { expandMentions, pick, PLACEHOLDERS, VERBS, IDLE, END_WORDS, exited, letGo, short, home } from './app-common.mjs';
 import { compactText, shortName, trayItems } from './attach.mjs';
 import { notedAs } from '../quiet.mjs';
+import { sleep } from '../shared/sleep.mjs';
 
 // What a saved conversation shows again: not an earlier window's own lines (its resume line, the
 // mode it started in, the remote it connected to: this window says its own), and a note only the
@@ -564,7 +565,7 @@ export function runPart(self) {
     // A reply under way stops first (as esc does), and the memory's save in the background too.
     if (self.S.current.live !== IDLE || self.agent.busy) {
       self.interrupt();
-      for (const t0 = Date.now(); (self.S.current.live !== IDLE || self.agent.busy) && Date.now() - t0 < 10_000;) await new Promise((r) => setTimeout(r, 100));
+      for (const t0 = Date.now(); (self.S.current.live !== IDLE || self.agent.busy) && Date.now() - t0 < 10_000;) await sleep(100);
     }
     self.autoRef.current.cancel();
     self.loadRef.current++; // a load still under way ends quietly

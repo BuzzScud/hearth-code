@@ -20,6 +20,7 @@ import { codeFiles, pruneMapsOnce, touchMap } from './repomap.mjs';
 import { HOME } from '../../../models/index.mjs';
 import { Words, terms, WORD_TOP } from '../shared/search.mjs';
 import { noted } from '../quiet.mjs';
+import { sleep } from '../shared/sleep.mjs';
 
 // How close a part must be to come along: the best one at least CUT, the
 // others no further than MARGIN behind it. Set on the practice tasks with
@@ -199,7 +200,7 @@ export class CodeIndex {
       } catch (e) { noted('codeindex mkdirSync', e); /* a read-only home: worked out again next time */ }
     };
     for (let i = 0; i < todo.length; i += BATCH) {
-      while (this.paused?.() && !signal?.aborted) await new Promise((r) => setTimeout(r, 400));
+      while (this.paused?.() && !signal?.aborted) await sleep(400);
       if (signal?.aborted) break;
       const batch = todo.slice(i, i + BATCH);
       const vecs = await this.embedder.embed(batch.map((p) => p.w), { signal });
