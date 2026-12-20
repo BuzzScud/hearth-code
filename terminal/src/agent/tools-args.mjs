@@ -293,6 +293,7 @@ export function display(name, args = {}) {
     case 'WebSearch': return { label: 'Web Search', arg: `"${String(args.query ?? '').replace(/\s+/g, ' ').trim()}"` };
     case 'WebFetch': return { label: 'Fetch', arg: String(args.url ?? '') };
     case 'Screen': return { label: 'Screen', arg: String(args.app ?? '').trim() || 'whole screen' };
+    case 'Computer': return { label: 'Computer', arg: [String(args.app ?? '').trim(), args.action].filter(Boolean).join(' · ') };
     case 'LSP': return { label: 'LSP', arg: `${args.operation ?? ''} ${args.name ?? args.query ?? ''}${args.path ? ` (${args.path}${args.line ? `:${args.line}` : ''})` : ''}`.replace(/\s+/g, ' ').trim() };
     case 'Browser': return { label: 'Browser', arg: `${args.action ?? ''} ${args.url ?? (args.ref != null ? `[${args.ref}]` : args.selector ?? args.text ?? args.key ?? '')}`.trim() };
     case 'Database': return { label: 'Database', arg: `${args.action ?? ''} ${args.action === 'query' ? String(args.sql ?? '').replace(/\s+/g, ' ').slice(0, 60) : args.table ?? ''}`.trim() };

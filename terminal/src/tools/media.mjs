@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { basename, dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { HOME } from '../../../models/index.mjs';
+import { tmpFile } from '../shared/tmp-file.mjs';
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|heic|heif|bmp|tiff?)$/i;
 export const isImage = (p) => IMAGE_EXT.test(String(p ?? ''));
@@ -81,7 +82,7 @@ function run(args, { timeout = 60_000 } = {}) {
   const r = spawnSync(mediaTool(), args, { encoding: 'utf8', timeout, maxBuffer: 256 * 1024 * 1024 });
   return { code: r.status, out: r.stdout ?? '', err: String(r.stderr || r.error?.message || '').trim() };
 }
-const scratch = (ext) => join(tmpdir(), `agentic-media-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`);
+const scratch = (ext) => tmpFile('media', `.${ext}`);
 
 // A picture ready for the model: a JPEG no larger than MAX_SIDE, as base64.
 // crop: { x, y, w, h } in the picture's own pixels, taken first, then scaled to max.

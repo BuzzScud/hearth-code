@@ -27,6 +27,7 @@ import { basename, join } from 'node:path';
 import { HOME } from '../../../models/index.mjs';
 import { droppedFiles, pathsOnly } from '../agent/images.mjs';
 import { noted } from '../quiet.mjs';
+import { sleep } from '../shared/sleep.mjs';
 
 const home = () => process.env.AGENTIC_HOME ?? HOME;
 export const BG_DIR = () => join(home(), 'background');
@@ -455,7 +456,7 @@ export async function runHost(spec, env = process.env) {
   gone = true;
   forget(rec);
   // A moment for the last frames to leave.
-  await new Promise((r) => setTimeout(r, 100));
+  await sleep(100);
   return code;
 }
 
@@ -480,7 +481,7 @@ export async function startHost({ folder, args = [], cols, rows, env = process.e
       const rec = readRecord(name);
       if (rec?.pid === child.pid && rec.socket && existsSync(rec.socket)) return rec;
       if (child.exitCode !== null) break;
-      await new Promise((r) => setTimeout(r, 30));
+      await sleep(30);
     }
   } catch {}
   // Not started: the name is given back, and a host that hangs is stopped.

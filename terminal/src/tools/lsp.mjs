@@ -19,6 +19,7 @@ import { homedir } from 'node:os';
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { HOME, REAL_HOME } from '../../../models/index.mjs';
+import { sleep } from '../shared/sleep.mjs';
 
 export const IDLE_MS = 10 * 60_000;
 const REQUEST_MS = 30_000; // one question; a big project's first load can take a while
@@ -235,7 +236,7 @@ class LspClient {
     const until = Date.now() + ms;
     while (!fresh() && !this.dead && Date.now() < until) await new Promise((r) => { const t = setTimeout(r, Math.max(50, until - Date.now())); this.diagWaiters.push(() => { clearTimeout(t); r(); }); });
     if (!fresh()) return null;
-    for (;;) { const at = fresh().at; await new Promise((r) => setTimeout(r, 600)); if (fresh()?.at === at) break; }
+    for (;;) { const at = fresh().at; await sleep(600); if (fresh()?.at === at) break; }
     return fresh()?.items ?? [];
   }
   // JavaScript and TypeScript without a tsconfig.json or jsconfig.json: the server knows only the files

@@ -1,8 +1,9 @@
 // Edit matching and the syntax checks after a change (tools.mjs). Moved from tools.mjs word for word.
 import { extname, join } from 'node:path';
-import { tmpdir, homedir } from 'node:os';
+import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpFile } from '../shared/tmp-file.mjs';
 
 // Edit matching: exact first; then line by line ignoring trailing spaces;
 // then ignoring indentation (re-indenting the new text to match). Each
@@ -209,7 +210,7 @@ export function syntaxError(path, text, { more = false } = {}) {
 // One checker run on a copy of the text. null when it parses, or when the
 // checker is not on this Mac.
 function checkWith(bin, args, ext, text, { bun = false } = {}) {
-  const tmp = join(tmpdir(), `agentic-check-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`);
+  const tmp = tmpFile('check', ext);
   writeFileSync(tmp, text);
   const r = spawnSync(bin, [...args, tmp], { encoding: 'utf8', timeout: 10_000, env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } });
   rmSync(tmp, { force: true });

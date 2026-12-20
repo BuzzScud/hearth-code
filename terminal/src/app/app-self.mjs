@@ -7,6 +7,7 @@ import { thinkingLevel } from '../../../models/index.mjs';
 import { saveSettings, readSettingsFile } from './store.mjs';
 import { canRestart, folderArgs, notOnMain } from './update.mjs';
 import { RESTARTED_PROMPT } from '../agent/self.mjs';
+import { sleep } from '../shared/sleep.mjs';
 // Keys the model does not set here: the mode has /mode (and the permission checks around it).
 const NOT_SET = new Set(['mode', 'lastMode']);
 
@@ -23,7 +24,7 @@ export function appBridge(self) {
     async command(line) {
       const notes = [];
       self.tapRef.current = notes;
-      try { await self.runSlash(line); await new Promise((r) => setTimeout(r, 50)); } finally { self.tapRef.current = null; }
+      try { await self.runSlash(line); await sleep(50); } finally { self.tapRef.current = null; }
       return { notes };
     },
     // settings.json as it is on disk (the file, not this window's copy): one key, or all of it.

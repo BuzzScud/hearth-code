@@ -479,6 +479,25 @@ export const SEND_TOOL_DEF = {
   parameters: { type: 'object', properties: { title: str("Optional: the pull request's title (else the last commit's)"), body: str('Optional: what it changes and how it was tested (else the commits, one a line)'), base: str('Optional: the branch it goes into (else the repo\'s agentic.send.base, else its default branch)'), labels: { type: 'array', items: { type: 'string' }, description: "Optional: labels to add instead of the repo's own" } }, required: [] },
 };
 
+// Working in an app (tools/computer.mjs): Anthropic's computer use actions, in one app's front window. Offered with
+// the Screen tool; each app asks once (permissions.mjs Computer(App)), plan mode only looks.
+export const COMPUTER_TOOL_DEF = {
+  name: 'Computer',
+  description: "Work in one app on the user's Mac as a person would: look at its window, click, type, press keys, scroll and drag. Every call names the app (Safari, TextEdit, Simulator…): it is brought to the front, and the picture you get back is of its front window. Start with action screenshot; coordinates are [x, y] in the pixels of the last picture of that app, which comes back after every action. Use it for what only the app's own window can do (try a Mac app you built, a form, a simulator); for files, commands and web pages use the other tools. The terminal and password prompts are never worked in. The user is asked before you work in an app the first time.",
+  parameters: { type: 'object', properties: {
+    app: str('The app to work in, by name (its front window is used)'),
+    // The same list as computer.mjs COMPUTER_ACTIONS (computer.test.mjs keeps them in step).
+    action: { type: 'string', enum: ['screenshot', 'zoom', 'cursor_position', 'wait', 'left_click', 'right_click', 'middle_click', 'double_click', 'triple_click', 'mouse_move', 'left_click_drag', 'scroll', 'type', 'key'], description: 'screenshot first; zoom shows a part at full detail' },
+    coordinate: { type: 'array', items: { type: 'number' }, description: '[x, y] in the last picture, for clicks, mouse_move, scroll and the end of a drag' },
+    start_coordinate: { type: 'array', items: { type: 'number' }, description: 'For left_click_drag: [x, y] where the drag starts' },
+    text: str('For type: the text. For key: a key or combination ("Return", "cmd+s", "ctrl+shift+Tab"). For a click or scroll: modifier keys to hold ("shift", "cmd+shift")'),
+    scroll_direction: { type: 'string', enum: ['up', 'down', 'left', 'right'], description: 'For scroll' },
+    scroll_amount: { type: 'number', description: 'For scroll: how many wheel clicks (default 3)' },
+    repeat: { type: 'number', description: 'For key: how many times to press it (default 1)' },
+    region: { type: 'array', items: { type: 'number' }, description: 'For zoom: [x0, y0, x1, y1] in the last picture' },
+    duration: { type: 'number', description: 'For wait: seconds, up to 10' },
+  }, required: ['app', 'action'] },
+};
 // Agentic Coder itself (self.mjs; the owner's pick, 8 Oct 2026): offered only when the app works on
 // itself (Bypass permissions on the Claude API, permissions.mjs isSelf). command runs a slash command
 // as the user would type it; setting reads or changes one key of settings.json; restart starts the
@@ -520,7 +539,7 @@ const SEARCH_MANY = {
 // The tools of a way: 'app' (the default, as before) or 'model' (the tools above join them).
 // web: { search, fetch } (/web): the web tools join them.
 // agents: the Agent tool joins them (a helper's own list never has it); helpers: your own helper agents in it.
-// screen: the Screen tool joins them (a model that can look at pictures, on a Mac).
+// screen: the Screen tool joins them (a model that can look at pictures, on a Mac); computer: the Computer tool.
 // self: the App tool joins them (the app works on itself, permissions.mjs isSelf).
 // sizes: on hearth, the Agent tool with its three helpers (agentToolDef).
 // Waiting and watching (the owner's ask, 19 Dec 2026: "can we add monitoring tools to agentic coder? if it needs to wait
@@ -592,7 +611,7 @@ export const REMOTE_TOOL_DEF = {
     check: { type: 'boolean', description: 'machines: try ssh on each' },
   }, required: ['action'] },
 };
-export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, helpers = [], self = false, sizes = false, send = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : [])];
+export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : [])];
 export const toolSchemas = (way = 'app', web = null, opts = {}) => toolDefs(way, web, opts).map((d) => ({ type: 'function', function: d }));
 
 // Other agents' names for a tool here that takes the same arguments (Claude Code's Glob, Grep and
@@ -640,4 +659,4 @@ export const HEARTH_WRITE_DEF = {
 };
 
 // A tool's definition, on either way (Read's own takes paths only on Model).
-export const defOf = (name, way = 'app') => [...toolDefs(way), ...WEB_TOOL_DEFS, SCREEN_TOOL_DEF, AGENT_TOOL_DEF, APP_TOOL_DEF, SEND_TOOL_DEF].find((d) => d.name === name);
+export const defOf = (name, way = 'app') => [...toolDefs(way), ...WEB_TOOL_DEFS, SCREEN_TOOL_DEF, COMPUTER_TOOL_DEF, AGENT_TOOL_DEF, APP_TOOL_DEF, SEND_TOOL_DEF].find((d) => d.name === name);

@@ -53,7 +53,7 @@ export function screenWindows() {
   const f = fake();
   const raw = f ? readFileSync(join(f, 'windows.json'), 'utf8') : helper(['windows']);
   const j = JSON.parse(raw);
-  return { front: j.front ?? '', windows: (j.windows ?? []).filter((w) => w.x + w.w > 0 && w.y + w.h > 0) };
+  return { front: j.front ?? '', frontPid: j.frontPid ?? 0, windows: (j.windows ?? []).filter((w) => w.x + w.w > 0 && w.y + w.h > 0) };
 }
 
 // The app's open window the model means: its name in any case, or a part of it ("chrome").

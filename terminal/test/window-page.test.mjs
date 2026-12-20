@@ -333,6 +333,40 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// The + menu in the text-field box (20 Dec 2026, main's + for this chat's connectors met the box that became a real text
+// field): the + and the Browser chip have a slot of their own, so the field is never drawn again for them. On Home the
+// words run across the box with the + and Send on a row under them; in a chat the +, the words and Send share one line.
+// The title-bar button says the model only ("hearth-4.0 · employee.hearth.monster" → "hearth 4.0"); its tip keeps the server.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the box keeps its field with the + beside it, Home puts the + and Send under the words, and the button says the model only', async () => {
+  const p = await openPage();
+  try {
+    const conn = { browser: false, screen: false, web: false, browserApp: 'Safari', browsers: ['Safari'], sees: true };
+    await p.say({ ...base, order: [], items: {}, hold: true, conn, modelName: 'hearth-4.0 · employee.hearth.monster', start: { model: 'Stand-in', cwd: '~/project', recent: [], convs: 0, memory: { you: 0, project: 0 } } });
+    const at = () => p.js(`(() => { const r = (s) => { const e = document.querySelector(s); if (!e || !e.offsetParent) return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), b: Math.round(b.bottom), r: Math.round(b.right) }; }; return { home: document.getElementById('body').classList.contains('homepage'), text: r('#ptext'), plus: r('#pconn .plus'), send: r('#pbar .send') }; })()`);
+    const home = await at();
+    expect(home.home).toBe(true);
+    expect(home.plus.l).toBe(home.text.l); // the words start where the + does: nothing pushes them in
+    expect(home.plus.t).toBeGreaterThanOrEqual(home.text.b); // the + and Send under the words
+    expect(Math.abs((home.plus.t + home.plus.b) - (home.send.t + home.send.b))).toBeLessThanOrEqual(2);
+    expect(await p.js(`[document.getElementById('mbname').textContent, document.getElementById('mbtn').title.startsWith('hearth-4.0 · employee.hearth.monster')]`)).toEqual(['hearth 4.0', true]);
+    // the field keeps what is typed while a state with the + comes and goes (the slot is drawn, never the field)
+    await p.click('#ptext');
+    await p.type('hello');
+    await p.say({ ...base, conn: { ...conn, browser: true }, input: { value: 'hello', cursor: 5 }, inputSeq: 99 });
+    expect(await p.js(`[document.getElementById('ptext').value, document.activeElement.id, document.querySelector('#pconn .bchip')?.textContent.replace('✕', '')]`)).toEqual(['hello', 'ptext', 'Safari']);
+    const chat = await at();
+    expect(chat.home).toBe(false);
+    expect(chat.plus.r).toBeLessThan(chat.text.l); // the +, then the words, then Send, on one line
+    expect(chat.send.l).toBeGreaterThan(chat.text.r - 1);
+    // the + opens this chat's connectors; esc closes them
+    await p.click('#pconn .plus');
+    expect(await p.js(`Boolean(document.getElementById('cpop'))`)).toBe(true);
+    await p.press('Escape', 27);
+    expect(await p.js(`Boolean(document.getElementById('cpop'))`)).toBe(false);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // The bottom of the window (19 Nov 2026, the owner: "clean up the bottom area … hide all of the buttons in the bypass button
 // and if we want to change the mode, its a pop up menu"; their pick "A · Claude Code"): the prompt in a box with no paste
 // hint and an arrow for Send, one row under it with the mode as its only button, and a pop-up that picks a mode by a

@@ -26,6 +26,18 @@ import { attachFeed, readFeedLine } from '../agent/feed.mjs';
 import { copyToClipboard } from '../app/clipboard.mjs';
 import { withUndo } from '../app/edit-input.mjs';
 import { loopsForWindow, loopAct, loopStart } from './bridge-loops.mjs';
+import { installedBrowsers } from '../tools/computer.mjs';
+
+// The chat box's + menu: its switches as the app's choices (panels-settings.mjs applyChoice), and what it shows: the
+// chat's connectors (agent.mjs connectorsNow), the browsers on this Mac, and whether the model can use them (the
+// Computer tool comes with a model that sees, on a Mac).
+const CONN_CHOICE = { browser: 'browser', screen: 'screen-conn', web: 'web-conn' };
+function connOf(self) {
+  try {
+    const c = self?.agent?.connectorsNow?.();
+    return c ? { ...c, browsers: installedBrowsers(), sees: Boolean(self.agent.screenOn?.()) } : null;
+  } catch { return null; }
+}
 
 // The question box as it stands (app-ask.mjs): every tab, the row you are on, the ticks, what you typed and the answers
 // so far (19 Nov 2026, the owner: "i also cant select the answer correctly"). Before, the window drew the request's
@@ -152,6 +164,9 @@ export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process
     else if (m.do === 'mode' && m.mode) { if (self.applyChoice) self.applyChoice('mode', m.mode); else self.setMode?.(m.mode); }
     // The sub agents pill beside the mode (4 Dec 2026): flips the switch as /subagents on | off does, with its note.
     else if (m.do === 'subagents') self.applyChoice?.('subagents', m.on === true ? 'on' : m.on === false ? 'off' : 'toggle');
+    // The chat box's + menu (19 Dec 2026): a connector's switch, as /browser on | off does, and the browser it works in.
+    else if (m.do === 'conn' && CONN_CHOICE[m.key]) self.applyChoice?.(CONN_CHOICE[m.key], m.on === true ? 'on' : m.on === false ? 'off' : 'toggle');
+    else if (m.do === 'browser-app' && m.app) self.applyChoice?.('browser-app', String(m.app));
     else if (m.do === 'resume' && m.id) {
       // the app's one gate (app-run.mjs canStartTurn: a reply, a ! command, /agents), which says why itself
       if (self.canStartTurn ? !self.canStartTurn() : self.agent?.busy) { if (!self.canStartTurn) self.flash?.('Wait for Agentic Coder to finish, or press esc first'); return; }
@@ -317,7 +332,7 @@ export function makeBridge(path = process.env.AGENTIC_WINDOW_SOCK, key = process
       perm, panel, full,
       // the model button's menu (model-menu.mjs) and the Chats list's "Shared with M2" line (app-shared.mjs)
       models: menuHealth(menuModels(self?.settings, self?.model), { state: app.modelState?.state, ctx: app.ctx, firstWordMs: live.firstTokenAt && live.stepStart ? live.firstTokenAt - live.stepStart : null }), local: menuLocal(self?.model), ...menuEfforts(self?.model, self?.agent?.thinking, self?.agent?.effort), shared: sharedLine(self?.settings),
-      mode: app.mode, subagents: app.subagents !== false, modelName: app.modelName, modelOff: Boolean(app.modelOff), starting: Boolean(app.starting), cwd: app.cwd, cwdShort: app.cwdShort,
+      mode: app.mode, subagents: app.subagents !== false, conn: connOf(self), modelName: app.modelName, modelOff: Boolean(app.modelOff), starting: Boolean(app.starting), cwd: app.cwd, cwdShort: app.cwdShort,
       model: modelNowOf(app.modelState),
       hold: Boolean(app.hold), start: app.hold ? { model: app.start?.model, effort: effortWords(knownOf(app.start).effort), cwd: app.start?.cwd, git: app.start?.git ?? null, recent: (app.start?.recent ?? []).slice(0, 12).map((r) => ({ id: r.id, title: String(r.title ?? '').replace(/\s+/g, ' ').slice(0, 140), updated: r.updated ?? null, turns: r.turns ?? 0, ...(r.mac ? { mac: r.mac } : {}), ...(r.openOn ? { openOn: r.openOn } : {}) })), convs: (app.start?.recent ?? []).length, theirs: (app.start?.recent ?? []).filter((r) => r.mac).length, memory: app.start?.memory ?? null } : null,
       queued: app.queued?.length ? app.queued.join(' · ') : null, notice: app.notice ?? null, tip: app.tip ?? null, usageText, usage, meter, acct: app.acct ?? null, files, todos, spend: app.spend ?? '', loopsBadge: app.loopsBadge ?? null,

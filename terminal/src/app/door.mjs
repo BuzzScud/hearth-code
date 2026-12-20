@@ -16,18 +16,18 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync, unlinkSync, statSync, openSync, closeSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { homedir, hostname } from 'node:os';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { HOME, lanAddresses, readKey, saveKey, removeKey } from '../../../models/index.mjs';
 import { F, PROTO, BG_DIR, DETACH_LABEL, HELLO_MAX, frame, frameReader, json, listBackground, readRecord, startHost, selfCommand, validName, describe, viewSession, sessionsOn, canHost, OLD_BUN } from './sessions.mjs';
 import { runTask } from './door-task.mjs';
 import { lendTask } from '../shared/doors.mjs';
 import { recentFolders, saveSettings, loadSettings } from './store.mjs';
-import { MAC_NAME } from './jump-box.mjs';
 import { convsHere, takeHere, keepHere } from './conv-move.mjs';
 import { SYNC_MS, BATCH, throwaway, ownIndex, openHere, sessionsFor, wanted, keepCopy, noteTheirOpen, noteStatus, markLetGo, letGoFile } from './conv-sync.mjs';
 import { versionText } from './update.mjs';
 import { noted } from '../quiet.mjs';
+import { sleep } from '../shared/sleep.mjs';
 
 const home = () => process.env.AGENTIC_HOME ?? HOME;
 export const DOOR_PORT = 7790;
@@ -59,70 +59,10 @@ const same = (a, b) => {
 export const readState = () => { try { return JSON.parse(readFileSync(STATE_FILE(), 'utf8')); } catch { return {}; } };
 const saveState = (s) => { mkdirSync(home(), { recursive: true }); writeFileSync(STATE_FILE(), `${JSON.stringify(s, null, 2)}\n`, { mode: 0o600 }); };
 const tailscaleAddress = (ifaces) => lanAddresses(ifaces).find((a) => a.where === 'Tailscale')?.address ?? null;
-// The name the other Mac reaches this one by: Tailscale's name for it (which is
-// often not the Mac's own name), else the Mac's own.
-function tailscaleName() {
-  for (const bin of ['/Applications/Tailscale.app/Contents/MacOS/Tailscale', 'tailscale']) {
-    const r = spawnSync(bin, ['status', '--json'], { encoding: 'utf8', timeout: 5000 });
-    if (r.status !== 0) continue;
-    try { const n = JSON.parse(r.stdout)?.Self?.DNSName?.split('.')[0]; if (n) return n; } catch {}
-  }
-  return hostname().split('.')[0].toLowerCase();
-}
-const TAILSCALE = ['/Applications/Tailscale.app/Contents/MacOS/Tailscale', 'tailscale'];
-// The Tailscale name of the Mac at an address (what coding attach takes), else the address.
-// Asked without stopping the door: other windows are served meanwhile.
-function tailscalePeer(addr, { bins = TAILSCALE } = {}) {
-  const tryBin = (bin) => new Promise((done) => {
-    let out = '';
-    let p;
-    try { p = spawn(bin, ['status', '--json'], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { done(null); return; }
-    const t = setTimeout(() => { try { p.kill('SIGKILL'); } catch {} }, 4000);
-    p.stdout.on('data', (c) => { out += c; });
-    p.on('error', () => { clearTimeout(t); done(null); });
-    p.on('close', () => {
-      clearTimeout(t);
-      try {
-        const st = JSON.parse(out);
-        const peer = [st.Self, ...Object.values(st.Peer ?? {})].find((x) => (x?.TailscaleIPs ?? []).includes(addr));
-        done(peer?.DNSName?.split('.')[0] || null);
-      } catch { done(null); }
-    });
-  });
-  return (async () => { for (const b of bins) { const n = await tryBin(b); if (n) return n; } return addr; })();
-}
-// Tailscale's own status (`tailscale status --json`), read without stopping anything; null when it does
-// not answer. AGENTIC_TAILSCALE_STATUS names a file that stands in for it (the tests).
-function tailscaleStatus({ bins = TAILSCALE } = {}) {
-  if (process.env.AGENTIC_TAILSCALE_STATUS) { try { return Promise.resolve(JSON.parse(readFileSync(process.env.AGENTIC_TAILSCALE_STATUS, 'utf8'))); } catch { return Promise.resolve(null); } }
-  const tryBin = (bin) => new Promise((done) => {
-    let out = '';
-    let p;
-    try { p = spawn(bin, ['status', '--json'], { stdio: ['ignore', 'pipe', 'ignore'] }); } catch { done(null); return; }
-    const t = setTimeout(() => { try { p.kill('SIGKILL'); } catch {} }, 4000);
-    p.stdout.on('data', (c) => { out += c; });
-    p.on('error', () => { clearTimeout(t); done(null); });
-    p.on('close', () => { clearTimeout(t); try { done(JSON.parse(out)); } catch { done(null); } });
-  });
-  return (async () => { for (const b of bins) { const st = await tryBin(b); if (st) return st; } return null; })();
-}
-// The other Macs on this Tailscale network, for /jumptomac's box: { self, macs: [{ name, online, lastSeen }] },
-// each by the name coding attach takes (its Tailscale name); null when Tailscale does not answer.
-export async function tailscaleMacs(opts) {
-  const st = await tailscaleStatus(opts);
-  if (!st) return null;
-  const nameOf = (x) => x?.DNSName?.split('.')[0] || String(x?.HostName ?? '').toLowerCase().replace(/[^a-z0-9.-]+/g, '-');
-  const macs = Object.values(st.Peer ?? {}).filter((x) => /^macos$/i.test(x?.OS ?? '')).map((x) => ({ name: nameOf(x), online: Boolean(x.Online), lastSeen: x.LastSeen && !String(x.LastSeen).startsWith('0001') ? x.LastSeen : null })).filter((m) => MAC_NAME.test(m.name));
-  return { self: nameOf(st.Self), macs };
-}
-// The Macs /jumptomac's box lists as saved (settings.json "macs"), the one gone to last first. A Mac gone to
-// before the list existed (lastMac) counts as saved.
-export function savedMacs(s = loadSettings()) {
-  const list = Array.isArray(s.macs) ? s.macs.filter((m) => typeof m === 'string' && MAC_NAME.test(m)) : s.lastMac ? [s.lastMac] : [];
-  return s.lastMac && list.includes(s.lastMac) ? [s.lastMac, ...list.filter((m) => m !== s.lastMac)] : list;
-}
-const saveMac = (host) => saveSettings({ macs: [...new Set([host, ...savedMacs()])] });
-export const forgetMac = (host) => saveSettings({ macs: savedMacs().filter((m) => m !== host) });
+// The Tailscale side moved to door-tailscale.mjs on 19 Dec 2026; the public names are
+// re-exported here so importers keep taking them from this file.
+import { forgetMac, savedMacs, tailscaleMacs, tailscaleName, tailscalePeer, saveMac } from './door-tailscale.mjs';
+export { tailscaleMacs, savedMacs, forgetMac } from './door-tailscale.mjs';
 
 // What the other Mac is shown of a session (not its socket, process or prompt).
 const shown = (s) => ({ name: s.name, folder: s.folder, started: s.started, viewers: s.viewers });
@@ -296,7 +236,7 @@ export function openDoor({ host, port = DOOR_PORT, key = null, startEnv = proces
           // The window that has it open stops saving it first (app-shared.mjs takes the mark), so its last save is the one sent.
           if (openHere(share).includes(id)) {
             markLetGo(id, who, share);
-            for (let i = 0; i < 25 && existsSync(letGoFile(id, share.home)); i++) await new Promise((r) => setTimeout(r, 100));
+            for (let i = 0; i < 25 && existsSync(letGoFile(id, share.home)); i++) await sleep(100);
             log(`${who} took over the conversation ${id}`);
           }
           const [got] = sessionsFor([id], share);
@@ -462,7 +402,7 @@ export async function runDoor({ port = readState().port ?? DOOR_PORT } = {}) {
   const log = (t) => process.stdout.write(`${new Date().toISOString()} ${t}\n`);
   const built = () => { try { return statSync(process.execPath).mtimeMs; } catch { return 0; } };
   const at0 = built();
-  const wait = () => new Promise((r) => setTimeout(r, 15_000));
+  const wait = () => sleep(15_000);
   const again = () => { log('the app was updated; starting the new one'); spawnDoor(); process.exit(0); };
   process.on('SIGTERM', () => process.exit(0));
   for (;;) {
@@ -515,13 +455,12 @@ exit
 }
 const launchctl = (...a) => spawnSync('/bin/launchctl', a, { encoding: 'utf8', timeout: 15_000 });
 const loaded = () => launchctl('print', `gui/${process.getuid()}/${DOOR_LABEL}`).status === 0;
-const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 // Taken out, and waited for: a bootstrap right after a bootout fails ("5: Input/output error")
 // while the old one is still going away (measured 3 Oct 2026).
 async function unloadItem() {
   if (!loaded()) return;
   launchctl('bootout', `gui/${process.getuid()}/${DOOR_LABEL}`);
-  for (let i = 0; i < 30 && loaded(); i++) await pause(100);
+  for (let i = 0; i < 30 && loaded(); i++) await sleep(100);
 }
 // Put in, a few tries apart. Answers null, or why it did not load.
 async function loadItem() {
@@ -529,7 +468,7 @@ async function loadItem() {
   for (let i = 0; i < 5; i++) {
     r = launchctl('bootstrap', `gui/${process.getuid()}`, PLIST());
     if (r.status === 0 || loaded()) return null;
-    await pause(500);
+    await sleep(500);
   }
   return (r.stderr || r.stdout || '').trim().split('\n')[0];
 }
@@ -938,7 +877,7 @@ export async function viewJumping(view, { pick, say = (t) => process.stderr.writ
     if (!r || typeof r !== 'object') return r;
     // A clear window for the other Mac's menu (what the app drew is drawn again on the way back).
     say(`\x1b[H\x1b[2J\x1b[2m  Jumping to ${r.jump}. ${r.name} keeps running; ${DETACH_LABEL} there comes back to it.\x1b[0m\n`);
-    try { await attachRemote({ host: r.jump, pick, askSave: true }); } catch (e) { say(e.message); await new Promise((res) => setTimeout(res, 2500)); }
+    try { await attachRemote({ host: r.jump, pick, askSave: true }); } catch (e) { say(e.message); await sleep(2500); }
     // Back: the same session, which draws itself again; on another Mac, with no second window opened there.
     now = { ...now, name: r.name, fresh: false, hello: now.again ? now.again(r.name) : now.hello };
   }

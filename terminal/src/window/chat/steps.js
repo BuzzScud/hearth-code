@@ -44,6 +44,7 @@
       case 'answer': return ['Asking you', d.question];
       case 'websearch': return ['Web search', d.query ? '“' + d.query + '”' : 'the query was not saved'];
       case 'fetched': return ['Fetched', d.url];
+      case 'computer': return [d.verb || 'Computer', [d.what, d.detail].filter(Boolean).join(' · ')];
       default: return [d.label || d.k, d.arg ?? d.text ?? ''];
     }
   }
@@ -115,6 +116,8 @@
     }
     if (d.k === 'todos') return '<div class="dt">' + (d.items ?? []).map((t) => '<div class="todo' + (t.done ? ' done' : t.now ? ' now' : '') + '">' + (t.done ? '✓' : t.now ? '▸' : '○') + ' ' + esc(t.text) + '</div>').join('') + '</div>';
     if (d.k === 'answer') return '<div class="dt"><div class="prose">' + esc(d.question) + '</div><div class="ans">→ ' + esc(d.answer || '(no answer kept)') + '</div></div>';
+    // a Computer step opens on the picture it came back with (the page's picUrl; a host without it shows the words)
+    if (d.k === 'computer' && d.pic && typeof picUrl === 'function') return '<div class="dt"><img class="cshot" src="' + esc(picUrl(d.pic)) + '" alt="' + esc((d.what || '') + ' after: ' + (d.verb || '')) + '"></div>';
     if (d.content?.length) return '<div class="dt"><div class="out">' + d.content.map((l) => '<div>' + esc(l) + '</div>').join('') + '</div></div>';
     if (d.message) return '<div class="dt"><div class="cmd bad">' + esc(d.message) + '</div></div>';
     return '<div class="dt"><div class="cmd">' + esc(d.arg || d.url || '') + '</div></div>';
@@ -145,6 +148,7 @@
       case 'answer': return asked(d) ? ['Asked', d.question] : [d.label, String(d.question ?? '').replace(d.label, '').trim() || d.arg || ''];
       case 'websearch': return ['Web search', d.query ? '“' + d.query + '”' : ''];
       case 'fetched': return ['Fetched', d.url];
+      case 'computer': return [d.verb || 'Computer', [d.what, d.detail].filter(Boolean).join(' · ')];
       case 'check': return [CHECK_NAME[d.title] ?? d.title, d.page];
       case 'think': return ['Thought', firstSentence(d.text)];
       case 'note': return ['Note', d.text];

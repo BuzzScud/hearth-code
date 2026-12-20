@@ -12,6 +12,7 @@ import { homedir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { HOME } from '../../../models/index.mjs';
 import { loadSettings, saveSettings } from './store.mjs';
+import { sleep } from '../shared/sleep.mjs';
 
 export const LABEL = 'com.agentic-coder.ollama';
 export const OLLAMA_URL = () => process.env.AGENTIC_OLLAMA_URL || 'http://127.0.0.1:11434';
@@ -74,7 +75,6 @@ export function logTail(lines = 12) {
   try { return readFileSync(logPath(), 'utf8').trim().split('\n').slice(-lines); } catch { return []; }
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitFor(up, secs = 15) {
   for (let i = 0; i < secs * 5; i++) {
     let ok = false;
