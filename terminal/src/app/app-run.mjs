@@ -316,7 +316,7 @@ export function runPart(self) {
       on('flow-step', (st) => self.setLive((l) => ({ ...l, flowStep: st }))),
       on('stats', (st) => self.setStats(st)),
       on('mode', (m) => self.setModeState(m)),
-      on('screen-setup', () => self.push({ type: 'note', text: `The model tried to look at the screen, but macOS has not let ${terminalApp()} take pictures of it yet: type /screen setup (once).`, tone: 'warn' })),
+      on('screen-setup', ({ need } = {}) => self.push({ type: 'note', text: need === 'control' ? `The model tried to click or type in an app, but macOS has not let ${terminalApp()} do that yet (Accessibility): type /screen setup (once).` : `The model tried to look at the screen, but macOS has not let ${terminalApp()} take pictures of it yet: type /screen setup (once).`, tone: 'warn' })),
       on('settled', (lesson) => self.autoRef.current.settled(lesson)),
       // A message typed while it worked went to it with this step (App.jsx steering): said where it landed.
       on('steered', ({ notes }) => { for (const text of notes ?? []) self.push({ type: 'note', text: `You, while it worked: "${text.length > 200 ? `${text.slice(0, 199)}…` : text}" (it reads this now)`, tone: 'dim' }); }),

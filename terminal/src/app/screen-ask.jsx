@@ -8,7 +8,7 @@ import { wrap, Diff, diffParts } from '../ui/parts.jsx';
 import { MENU_ROWS } from './screen-footer.jsx';
 import { diffW, fitPath } from './screen-items.jsx';
 
-const PERM_TITLE = { Edit: 'Edit file', Write: 'Create file', Bash: 'Bash command', Rename: 'Rename', Test: 'Approve this test', Ask: 'Agentic Coder asks', WebSearch: 'Web search', WebFetch: 'Read a web page', Screen: 'Look at the screen', Browser: 'Open a page in the browser', Database: 'Look into a database', Mcp: 'MCP tool', McpProject: 'A project brings its own MCP servers', McpSignIn: 'An MCP server needs a sign-in', HooksProject: 'A project brings its own hooks' };
+const PERM_TITLE = { Edit: 'Edit file', Write: 'Create file', Bash: 'Bash command', Rename: 'Rename', Test: 'Approve this test', Ask: 'Agentic Coder asks', WebSearch: 'Web search', WebFetch: 'Read a web page', Screen: 'Look at the screen', Computer: 'Work in an app', Browser: 'Open a page in the browser', Database: 'Look into a database', Mcp: 'MCP tool', McpProject: 'A project brings its own MCP servers', McpSignIn: 'An MCP server needs a sign-in', HooksProject: 'A project brings its own hooks' };
 
 // What each permission question offers: permission-options.mjs (plain, so the app's logic needs no screen).
 
@@ -83,6 +83,11 @@ export function PermissionPrompt({ app }) {
           <Text wrap="truncate-end">{screenWhat(req.args)}</Text>
           <Text color={C.dim} wrap="truncate-end">a picture, sent to {app.modelState?.remote ? `${app.modelState.name} on ${app.modelState.where}` : 'the model on this Mac'} · it only looks: nothing is clicked or typed</Text>
         </Box>
+      ) : req.name === 'Computer' ? (
+        <Box flexDirection="column" paddingX={2} marginY={1}>
+          <Text wrap="truncate-end">{String(req.args?.app ?? '').trim()}’s front window: {req.args?.action}</Text>
+          <Text color={C.dim} wrap="truncate-end">it is brought to the front; the model may click, type and press keys in it, and sees a picture after each</Text>
+        </Box>
       ) : req.name === 'Browser' || req.name === 'Database' ? (
         <Box flexDirection="column" paddingX={2} marginY={1}>
           <Text wrap="truncate-end">{req.name === 'Browser' ? req.args.url : String(req.rule ?? '').replace(/^Database\((.*)\)$/, '$1')}</Text>
@@ -132,6 +137,7 @@ export function PermissionPrompt({ app }) {
         : req.name === 'Browser' ? <Text>Open this page from <Text bold>{String(req.rule ?? '').replace(/^Browser\((.*)\)$/, '$1')}</Text>?</Text>
         : req.name === 'Database' ? <Text>Let the model query this database?</Text>
         : req.name === 'Screen' ? <Text>Let the model look at <Text bold>{String(req.args?.app ?? '').trim() || 'the whole screen'}</Text>?</Text>
+        : req.name === 'Computer' ? <Text>Let the model work in <Text bold>{String(req.args?.app ?? '').trim()}</Text>?</Text>
         : req.name === 'Mcp' ? <Text>Let <Text bold>{req.mcp.server}</Text> run <Text bold>{req.mcp.tool}</Text>?</Text>
         : req.name === 'McpProject' ? <Text>Start this project’s server{req.servers.length === 1 ? '' : 's'}?</Text>
         : req.name === 'McpSignIn' ? <Text>Sign in to <Text bold>{req.server.name}</Text> ({String(req.server.where ?? '').split(' · ')[0]}) so its tools connect?</Text>

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { isLocalAddress } from '../flows/layoutcheck.mjs';
 import { bareSite } from '../tools/browser.mjs';
+import { isLook } from '../tools/computer.mjs';
 import { pushDir, pushGate } from '../tools/outside.mjs';
 import { isMcpCall, mcpRule, parseMcpRule } from './mcp.mjs';
 import { FILEOPS, FILEOPS_CHANGERS } from '../tools/fileops.mjs';
@@ -270,6 +271,9 @@ export function checkRule(kind, text, { protect = [] } = {}) {
   // A screen rule: Screen(TextEdit), or Screen(whole screen).
   const scr = SCREEN_RULE.exec(t);
   if (scr) return { rule: `Screen(${scr[1].trim()})` };
+  // An app the Computer tool may work in: Computer(Safari).
+  const cmp = COMPUTER_RULE.exec(t);
+  if (cmp) return { rule: `Computer(${cmp[1].trim()})` };
   // A browser rule, Browser(site), and a database rule, Database(host/name).
   const br = BROWSER_RULE.exec(t);
   if (br) return { rule: `Browser(${br[1].toLowerCase().replace(/^www\./, '')})` };
@@ -321,6 +325,10 @@ const WEB_RULE = /^(WebSearch|WebFetch\((?:www\.)?([a-z0-9.-]+\.[a-z0-9-]+)\))$/
 const screenTarget = (args) => String(args?.app ?? '').trim().replace(/\s+/g, ' ').slice(0, 60) || 'whole screen';
 const screenRule = (args) => `Screen(${screenTarget(args)})`;
 const SCREEN_RULE = /^Screen\(([^()]{1,60})\)$/i;
+// The Computer tool (tools/computer.mjs): the app it may work in, "Computer(Safari)". A click or a key can do
+// anything that app does, so each app asks once in every mode but Bypass, and plan mode may only look.
+const computerRule = (args) => `Computer(${String(args?.app ?? '').trim().replace(/\s+/g, ' ').slice(0, 60)})`;
+const COMPUTER_RULE = /^Computer\(([^()]{1,60})\)$/i;
 // The Browser tool (tools/browser.mjs): a page on the internet is asked about by its site, as WebFetch's
 // are, "Browser(site)"; a file in the project and a page on this Mac or your own network never ask. The
 // Database tool (tools/database.mjs): a PostgreSQL database is asked about by host and name,
@@ -468,6 +476,16 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     if (saved || hasRule(allowedPrefixes, rule)) return { decision: 'allow', why: `"${rule}" is allowed (${saved ? 'saved' : 'this session'})` };
     if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
     return { decision: 'ask', rule, why: `the model has not been allowed to look at ${screenTarget(args) === 'whole screen' ? 'the whole screen' : screenTarget(args)} yet` };
+  }
+  if (name === 'Computer') {
+    if (!String(args?.app ?? '').trim()) return { decision: 'deny', reason: 'no app was named to work in' };
+    const rule = computerRule(args);
+    if (hasRule(rules?.never, rule)) return { decision: 'deny', reason: `blocked by your rule "${rule}" (/permissions)` };
+    if (mode === 'plan' && !isLook(args?.action)) return { decision: 'deny', reason: 'plan mode is on: it may look at the app, not click or type' };
+    const saved = hasRule(rules?.allow, rule);
+    if (saved || hasRule(allowedPrefixes, rule)) return { decision: 'allow', why: `"${rule}" is allowed (${saved ? 'saved' : 'this session'})` };
+    if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
+    return { decision: 'ask', rule, why: `the model has not been allowed to work in ${String(args.app).trim()} yet` };
   }
   // The web: a search sends its words to the search service, a page is read from a site. Each asks
   // first (it changes nothing here, so plan mode asks too), until a rule allows it: "don't ask

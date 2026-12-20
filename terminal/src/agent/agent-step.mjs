@@ -24,6 +24,7 @@ import { tallies } from '../flows/llm.mjs';
 import { toolTiming } from './timing.mjs';
 import { autoCheck, checkerUse } from './auto-check.mjs';
 import { screenAccess } from '../tools/screen.mjs';
+import { computerReady } from '../tools/computer.mjs';
 import { nearParts, openPart, partFor, partsOf, readLadder } from './ladder.mjs';
 import { MAP_DIR } from '../tools/codemap.mjs';
 import { CUT } from '../tools/codeindex.mjs';
@@ -259,9 +260,9 @@ export class StepPart {
     // its vision is turned on first where it can be (visionOn: the window's reload, or coding -p's),
     // as when you attach one. Without it, Read says to ask you to attach it.
     if (call.name === 'Read' && !this.canSee && this.visionOn && needsSight(this.cwd, args)) { try { await this.visionOn(); } catch { /* Read says why it cannot see */ } }
-    if ((call.name === 'Screen' || (call.name === 'Browser' && args.action === 'shot')) && !this.canSee && this.visionOn) { try { await this.visionOn(); } catch { /* the picture goes with a line saying it cannot be seen */ } }
+    if ((call.name === 'Screen' || call.name === 'Computer' || (call.name === 'Browser' && args.action === 'shot')) && !this.canSee && this.visionOn) { try { await this.visionOn(); } catch { /* the picture goes with a line saying it cannot be seen */ } }
     // checks: the lsp helper also checks JSX, TypeScript and a page's scripts before an edit lands.
-    const env = { cwd: this.cwd, home: this.home, jobs: this.jobs, monitors: this.monitors ?? null, app: this.isHelper ? null : this.app ?? null, rulesSet: this.rulesSetUsed ?? 'local', notes: () => this.notesView(), rewrite: (abs) => this.readFiles.has(abs), agents: this.agentsOffered(), mcp: this.mcpOn(), permissionsNow: () => ({ mode: this.mode, rules: this.savedRules(), session: this.allowedPrefixes, self: this.selfOn(), own: this.ownOn() }), signal, maxResultChars: this.maxResultChars, bash: this.bash, read: this.model?.harness?.read, canSee: Boolean(this.canSee), onScreenSetup: () => this.emit('screen-setup', {}), web: { search: this.web?.search, key: () => searchKey(this.web?.search) }, request: this.turn?.request ?? '', searches: this.turn?.searches ?? [], blocked: this.hook('blocked'), workFolder: this.turn?.workFolder ?? null, checks: this.helpers.has('lsp'), setTodos: (t) => { this.todos = t; this.emit('todos', t); saveCheckpoint({ cwd: this.cwd, conversation: this.conversation, request: this.turn?.request ?? '', todos: t, steps: this.turn?.steps ?? 0 }); }, todos: () => this.todos, outsideOk: (name, abs) => this.mode === 'bypass' || this.desktopOpen(name, abs), askOutside: this.outsideAsker(signal), askSigning: this.signingAsker(signal) };
+    const env = { cwd: this.cwd, home: this.home, jobs: this.jobs, monitors: this.monitors ?? null, app: this.isHelper ? null : this.app ?? null, rulesSet: this.rulesSetUsed ?? 'local', notes: () => this.notesView(), rewrite: (abs) => this.readFiles.has(abs), agents: this.agentsOffered(), mcp: this.mcpOn(), permissionsNow: () => ({ mode: this.mode, rules: this.savedRules(), session: this.allowedPrefixes, self: this.selfOn(), own: this.ownOn() }), signal, maxResultChars: this.maxResultChars, bash: this.bash, read: this.model?.harness?.read, canSee: Boolean(this.canSee), onScreenSetup: (need) => this.emit('screen-setup', { need }), web: { search: this.web?.search, key: () => searchKey(this.web?.search) }, request: this.turn?.request ?? '', searches: this.turn?.searches ?? [], blocked: this.hook('blocked'), workFolder: this.turn?.workFolder ?? null, checks: this.helpers.has('lsp'), setTodos: (t) => { this.todos = t; this.emit('todos', t); saveCheckpoint({ cwd: this.cwd, conversation: this.conversation, request: this.turn?.request ?? '', todos: t, steps: this.turn?.steps ?? 0 }); }, todos: () => this.todos, outsideOk: (name, abs) => this.mode === 'bypass' || this.desktopOpen(name, abs), askOutside: this.outsideAsker(signal), askSigning: this.signingAsker(signal) };
     // A new file goes to the Desktop unless the request says where (tools.mjs desktopDefault); a new code
     // file at the top of a code project is asked about once a message. AGENTIC_DESKTOP_DEFAULT=off: as before (the tests).
     // The page the request names, not read yet (Look before answering; 5 Oct 2026: asked to scrape a link, Qwen3.6
@@ -410,6 +411,7 @@ export class StepPart {
     // The screen while macOS does not allow pictures yet: no question first, straight to the
     // tool, which takes nothing and says how to set it up (/screen setup).
     if (call.name === 'Screen' && d.decision === 'ask' && !screenAccess()) d = { decision: 'allow' };
+    if (call.name === 'Computer' && d.decision === 'ask' && !computerReady(args.action)) d = { decision: 'allow' };
     if (d.decision === 'deny') {
       this.emit('tool', { id, name: call.name, ...shown, view: { kind: 'denied', message: d.reason }, error: true });
       const where = args.path ?? /^(.+?) is outside the project folder/.exec(String(d.reason))?.[1];

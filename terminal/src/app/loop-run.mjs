@@ -51,6 +51,7 @@ export function signatureOf(req) {
   if (req.name === 'WebFetch') return String(req.rule ?? `WebFetch:${req.args?.url ?? ''}`);
   if (req.name === 'WebSearch') return 'WebSearch';
   if (req.name === 'Screen') return `Screen:${String(req.args?.app ?? '').trim().toLowerCase()}`;
+  if (req.name === 'Computer') return `Computer:${String(req.args?.app ?? '').trim().toLowerCase()}`;
   return null; // a question, a test to confirm, a commit: asked every time
 }
 
@@ -65,6 +66,7 @@ export function askText(req) {
   if (req.name === 'WebFetch') { const site = String(req.rule ?? '').replace(/^WebFetch\((.*)\)$/, '$1') || one(req.args?.url, 80); return { kind: 'permission', text: `May it read ${site}?`, always: req.rule ? site : null }; }
   if (req.name === 'WebSearch') return { kind: 'permission', text: `May it search the web for “${one(req.args?.query, 80)}”?`, always: 'web searches' };
   if (req.name === 'Screen') return { kind: 'permission', text: `May it look at ${String(req.args?.app ?? '').trim() ? `${String(req.args.app).trim()}'s window` : 'the whole screen'}?`, always: 'this app' };
+  if (req.name === 'Computer') return { kind: 'permission', text: `May it work in ${one(req.args?.app, 60)} (click, type, press keys)?`, always: 'this app' };
   if (req.name === 'Test') return { kind: 'permission', text: 'May it use the test it wrote to decide?', always: null };
   return { kind: 'permission', text: `May it use ${req.name}?`, always: null };
 }

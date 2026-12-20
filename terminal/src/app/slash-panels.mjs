@@ -2,6 +2,7 @@
 // Moved word for word out of runSlashFn's switch: the same cases, in the same order.
 import { recentOf } from './home-nav.mjs';
 import { screenAccess, terminalApp, askScreenAccess } from '../tools/screen.mjs';
+import { askControlAccess, controlAccess } from '../tools/computer.mjs';
 import { remoteLabel, DEFAULT_REMOTE, sourceOf } from '../../../models/index.mjs';
 import { othersIn, projectOf } from './copies.mjs';
 import { readyRemote, remotesOf } from './remote-form.mjs';
@@ -95,21 +96,29 @@ export function slashPanels(self) {
       case 'context': self.contextCommand(arg); break;
       case 'screen': {
         // /screen: whether the model can look (macOS's Screen Recording, a model that sees
-        // pictures) and the apps it may; /screen setup asks macOS, then opens its Settings page.
+        // pictures) and work in apps (Accessibility), and the apps it may; /screen setup asks macOS
+        // for what is missing, then opens its Settings page.
         if (process.platform !== 'darwin') { self.push({ type: 'note', text: 'Looking at the screen works on a Mac only.', tone: 'dim' }); break; }
         const sees = self.agent.canSee || self.agent.mayLook?.();
         if (arg.trim().toLowerCase() === 'setup') {
-          if (screenAccess()) { self.push({ type: 'note', text: `${terminalApp()} may already take pictures of the screen: nothing to set up.`, tone: 'dim' }); break; }
-          const ok = askScreenAccess();
-          self.push({ type: 'note', text: ok ? `${terminalApp()} may take pictures of the screen now.` : `macOS keeps Screen Recording for itself to switch on: in System Settings (open now) → Privacy & Security → Screen & System Audio Recording, turn on ${terminalApp()}, then quit ${terminalApp()} and open it again (macOS asks that once). /screen says when it is allowed.`, tone: ok ? 'dim' : 'warn' });
+          const had = { screen: screenAccess(), control: controlAccess() };
+          if (had.screen && had.control) { self.push({ type: 'note', text: `${terminalApp()} may already take pictures of the screen, and click and type in apps: nothing to set up.`, tone: 'dim' }); break; }
+          if (!had.screen) {
+            const ok = askScreenAccess();
+            self.push({ type: 'note', text: ok ? `${terminalApp()} may take pictures of the screen now.` : `macOS keeps Screen Recording for itself to switch on: in System Settings (open now) → Privacy & Security → Screen & System Audio Recording, turn on ${terminalApp()}, then quit ${terminalApp()} and open it again (macOS asks that once). /screen says when it is allowed.`, tone: ok ? 'dim' : 'warn' });
+          }
+          if (!had.control) {
+            const ok = askControlAccess();
+            self.push({ type: 'note', text: ok ? `${terminalApp()} may click and type in apps now (the Computer tool).` : `For the Computer tool to click and type: in System Settings (open now) → Privacy & Security → Accessibility, turn on ${terminalApp()}. /screen says when it is allowed.`, tone: ok ? 'dim' : 'warn' });
+          }
           break;
         }
-        const saved = self.agent.savedRules?.()?.allow?.filter((r) => /^Screen\(/i.test(r)) ?? [];
-        const now = [...(self.agent.allowedPrefixes ?? [])].filter((r) => /^Screen\(/i.test(r));
+        const saved = self.agent.savedRules?.()?.allow?.filter((r) => /^(Screen|Computer)\(/i.test(r)) ?? [];
+        const now = [...(self.agent.allowedPrefixes ?? [])].filter((r) => /^(Screen|Computer)\(/i.test(r));
         self.push({ type: 'note', text: [
           `Screen: ${screenAccess() ? `${terminalApp()} may take pictures of the screen` : `${terminalApp()} may not take pictures of the screen yet: /screen setup`}.`,
           `${self.model.name} ${sees ? 'can look at pictures, so it has the Screen tool: it asks before it looks at an app the first time (this time, for this session, or always).' : 'cannot look at pictures, so it has no Screen tool. A model that sees: on this Mac Qwen3.5 9B or Gemma, on Ollama one marked "vision" in /model.'}`,
-          `It only looks: nothing is clicked or typed.${saved.length || now.length ? ` Allowed: ${[...saved.map((r) => `${r} (saved)`), ...now.map((r) => `${r} (this session)`)].join(', ')}.` : ''}`,
+          `It only looks: nothing is clicked or typed. The Computer tool also clicks and types in one app's window, asked once per app: ${controlAccess() ? `${terminalApp()} may do that` : `${terminalApp()} may not click and type yet (Accessibility): /screen setup`}.${saved.length || now.length ? ` Allowed: ${[...saved.map((r) => `${r} (saved)`), ...now.map((r) => `${r} (this session)`)].join(', ')}.` : ''}`,
         ].join('\n'), tone: 'dim' });
         break;
       }
