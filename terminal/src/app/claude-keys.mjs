@@ -100,6 +100,26 @@ export function dropKey(id, { inUse = null } = {}) {
   return res;
 }
 
+// /logout (20 Dec 2026): the key in use goes too — out of the Keychain and the list, and the saved Claude API
+// set-up (remotes.claude and its copy in remote) with it, so nothing points at a key that is gone. A window that
+// is on the Claude API keeps the connection it loaded until it restarts or picks another model. The entry it took,
+// or null when no key was saved.
+export function dropSavedKey() {
+  let removed = null;
+  changeKeys((list, now) => {
+    const id = savedKeyId(now);
+    if (!id) return { patch: {} };
+    removed = list.find((x) => x.id === id) ?? { id, name: '', end: now.remotes?.claude?.keyEnd ?? '', tag: null };
+    const put = (r) => ({ ...r, key: false, keyEnd: '' });
+    const patch = { claudeKeys: list.filter((x) => x.id !== id) };
+    if (now.remotes?.claude) patch.remotes = { ...now.remotes, claude: put(now.remotes.claude) };
+    if (now.remote && sourceOf(now.remote) === 'claude') patch.remote = put(now.remote);
+    return { patch };
+  });
+  if (removed) { try { removeKey(removed.id); } catch { /* it was not in the Keychain any more */ } }
+  return removed;
+}
+
 // The saved key for every window (the next connect, and every open window within 2 s: app-claude-keys.mjs followKey).
 export function saveKeyForAll(entry) {
   return saveSettings((now) => {

@@ -43,6 +43,8 @@ export const COMMANDS = [
   { name: 'usage', desc: 'What the Claude API has cost: this month, today’s dollars, the prompt cache, and the limits each minute (s types the Console’s figure, k an Admin key)' },
   // /key (19 Nov 2026): several Claude API keys by name; the window's account box runs it too.
   { name: 'key', desc: 'Your Claude API keys by name: list them, switch (this window or every window), add one, name or remove one', arg: '[use|add|name|remove] [name]' },
+  // /logout (20 Dec 2026): every account at once — the signed-in MCP servers (hearth's tools and any other), the hearth key and the Claude API key in use.
+  { name: 'logout', desc: 'Sign out of every account: the signed-in MCP servers, the hearth key and the Claude API key in use; a window on one of them falls back to a model on this Mac' },
   { name: 'remote', desc: 'Where the model runs: this Mac, the Claude API, your other computer or another service; Connect checks it first', arg: '[claude|computer|service|here]', picker: true },
   { name: 'jumptomac', desc: 'Jump this window to your other Mac: its sessions open here, shown on both screens, and ctrl+b there comes back here (that Mac needs hearth door on; alone: a box of your saved Macs, online or not)', arg: '[mac]', picker: true },
   { name: 'loop', desc: 'A message sent again by itself, every so often or until its job is done. Alone: your loops, or a page to set one up; with words: /loop run the tests every 10 min until 6pm', arg: '[what it should do, how often, when it stops]' },
@@ -149,7 +151,8 @@ const SERVICE_MENU = new Set(['tune', 'bonsai']);
 // /context and /connections (7 Dec 2026): after /key, the first of all to go; /cont and /conn find them in any window.
 // /powers (17 Dec 2026): after them, the first to go; /pow finds it in any window.
 // /machines (19 Dec 2026): after /powers, so it goes before it; /ma finds it in any window.
-export const WHEN_ROOM = new Set(['jumptomac', 'tune', 'bonsai', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'key', 'context', 'connections', 'powers', 'machines']);
+// /logout (20 Dec 2026): last, so it goes first; /log finds it in any window.
+export const WHEN_ROOM = new Set(['jumptomac', 'tune', 'bonsai', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'key', 'context', 'connections', 'powers', 'machines', 'logout']);
 const MAC_ONLY = new Set(['start', 'stop']);
 // /btw works only where another model, or a second lane, can take the question while the main one
 // works: on a remote (3 Oct 2026, the owner's pick), or a server given with --url --slots 2. On

@@ -3,10 +3,11 @@
 // (HEARTH_ADDRESS, an hk_ key) is the model only: hearth's own tools are its MCP server at /mcp on the same site, which
 // takes a sign-in (hearth's docs/mcp.md, "Apps that sign in"), not the hk_ key. So the first switch to hearth offers to
 // add that server here as an MCP server you sign in to (mcp-auth.mjs), saved like one added with /mcp; "Never" is kept.
-import { HEARTH_ADDRESS } from '../../../models/index.mjs';
+import { HEARTH_ADDRESS, sourceOf, keyIdOf, removeKey } from '../../../models/index.mjs';
 import { serverOf } from './mcp-store.mjs';
 import { readyRemote, remotesOf } from './remote-form.mjs';
 import { keysOf, savedKeyId } from './claude-keys.mjs';
+import { saveSettings } from './store.mjs';
 
 const HEARTH_TOOLS_NAME = 'hearth';
 // The hearth your key is for: its saved address (/remote hearth's More), else hearth's own.
@@ -45,3 +46,22 @@ export function hearthAccount({ settings = {}, source = null, hub = null } = {})
 }
 // Whether a switch to hearth asks about its tools: not when they are here already, nor after "Never".
 export const offerHearthTools = ({ servers = [], settings = {}, address = hearthAddressOf(settings) } = {}) => settings?.hearthTools !== 'never' && !hearthServerIn(servers, address);
+// /logout (20 Dec 2026): hearth's key goes too — out of the Keychain, and the saved set-up's key with it
+// (remotes.hearth and its copy in remote), so nothing points at a key that is gone. A window that is on hearth
+// keeps the connection it loaded until it restarts or picks another model. true when a key was saved.
+export function dropHearthKey() {
+  let had = false;
+  saveSettings((now) => {
+    const h = now.remotes?.hearth;
+    const r = now.remote && sourceOf(now.remote) === 'hearth' ? now.remote : null;
+    if (!h?.key && !r?.key) return {};
+    had = true;
+    try { removeKey(keyIdOf(h?.key ? h : r)); } catch { /* it was not in the Keychain any more */ }
+    const put = (x) => ({ ...x, key: false, keyEnd: '' });
+    return {
+      ...(h ? { remotes: { ...now.remotes, hearth: put(h) } } : {}),
+      ...(r ? { remote: put(r) } : {}),
+    };
+  });
+  return had;
+}

@@ -1,4 +1,4 @@
-// The slash commands of the model: /start, /stop, /autostart, /model, /tune, /profiles, /subagents, /usage, /stats, /doctor (app-slash.mjs sends each its own).
+// The slash commands of the model: /start, /stop, /autostart, /model, /tune, /profiles, /subagents, /usage, /key, /logout, /stats, /doctor (app-slash.mjs sends each its own).
 // Moved word for word out of runSlashFn's switch: the same cases, in the same order.
 import { stateHome } from '../old-names.mjs';
 import { remoteLabel } from '../../../models/index.mjs';
@@ -10,10 +10,14 @@ import { existsSync, mkdirSync, openSync, closeSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { modelPath, serverBinOf, engineOf, MODELS } from '../../../models/index.mjs';
+import { modelPath, serverBinOf, engineOf, MODELS, DEFAULT_MODEL, sourceOf } from '../../../models/index.mjs';
 import { saveSettings } from './store.mjs';
 import { localByWord, GETTING } from './model-menu.mjs';
 import { selfCommand } from './sessions.mjs';
+import { readServers } from './mcp-store.mjs';
+import { signedIn, signOut } from './mcp-auth.mjs';
+import { dropSavedKey } from './claude-keys.mjs';
+import { dropHearthKey } from './hearth-tools.mjs';
 
 // /model <name>: straight to a model on this Mac (the window's model menu sends it; 14 Dec 2026). From a remote it
 // comes back to this Mac with that model (pickHere: the remote stays saved, off); here a different model restarts
@@ -58,7 +62,7 @@ export function getLocalModel(self, word, { run = spawn, command = selfCommand()
   return true;
 }
 
-export const MODEL_COMMANDS = ['start', 'stop', 'autostart', 'model', 'tune', 'profiles', 'subagents', 'alone', 'usage', 'key', 'stats', 'doctor'];
+export const MODEL_COMMANDS = ['start', 'stop', 'autostart', 'model', 'tune', 'profiles', 'subagents', 'alone', 'usage', 'key', 'logout', 'stats', 'doctor'];
 
 export function slashModel(self) {
   return async (cmd, arg, busy, line) => {
@@ -127,6 +131,37 @@ export function slashModel(self) {
       case 'key':
         self.keyCommand(arg);
         break;
+      // /logout (20 Dec 2026): sign out of every account at once — the MCP servers signed in at an address
+      // (hearth's tools and any other; mcp-auth.mjs, the same as /mcp's o), hearth's key and the Claude API
+      // key in use (dropHearthKey, dropSavedKey). A window running on one of them comes back to a model on
+      // this Mac when one is ready here.
+      case 'logout': {
+        if (busy) { self.flash('Wait for hearth code to finish, or press esc first'); break; }
+        const done = [];
+        let servers = [];
+        try { servers = readServers().servers; } catch {}
+        for (const s of servers) {
+          if (s.runs !== 'address' || s.auth !== 'oauth' || !signedIn(s)) continue;
+          try { signOut(s); } catch {}
+          try { self.mcpHub?.start(s.name); } catch {}
+          self.agent.mcpStale = true;
+          done.push(s.name);
+        }
+        if (dropHearthKey()) done.push('hearth');
+        const k = dropSavedKey();
+        if (k) done.push(k.name ? `the Claude API key “${k.name}”` : `the Claude API key ••••${k.end || '????'}`);
+        if (!done.length) { self.push({ type: 'note', text: 'You are signed in nowhere: no signed-in MCP server, no hearth key and no Claude API key.', tone: 'dim' }); break; }
+        // A window on hearth or the Claude API comes back to this Mac with a model that is ready here
+        // (pickHere says so itself); without one, it keeps the connection it loaded until it restarts.
+        const src = sourceOf(self.settings.remote);
+        if (src === 'claude' || src === 'hearth') {
+          const back = [self.localModelRef?.current, MODELS[self.settings.model], MODELS[DEFAULT_MODEL]].find((m) => m && existsSync(modelPath(m)));
+          if (back) self.pickHere(back);
+          else self.push({ type: 'note', text: 'No model is ready on this Mac yet: this window keeps the connection it loaded until it restarts. /model picks one once it is here.', tone: 'warn' });
+        }
+        self.push({ type: 'note', text: `Signed out of ${done.join(', ')}. Sign in again: /mcp for a server's sign-in, /remote for an API key.`, tone: 'ok' });
+        break;
+      }
       case 'stats':
         self.push({ type: 'panel', title: 'Stats', pad: 20, rows: [
           ['model', `${self.model.name}${self.model.edited ? ` · ${self.model.edited.edits.length} edit${self.model.edited.edits.length === 1 ? '' : 's'} · saved ${new Date(self.model.edited.saved).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}`],
