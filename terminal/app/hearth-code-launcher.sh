@@ -414,7 +414,8 @@ hearth_link() {
   [ -x "$hb/coding" ] || return 0
   if [ -e "$hb/hearth" ] || [ -L "$hb/hearth" ]; then
     grep -qF "$HEARTH_MARK" "$hb/hearth" 2>/dev/null || return 2
-  elif [ -n "$(command -v hearth 2>/dev/null)" ]; then
+  elif other_h="$(command -v hearth 2>/dev/null)" && [ -n "$other_h" ] && ! grep -qF "$HEARTH_MARK" "$other_h" 2>/dev/null; then
+    # one on PATH with the mark is this app's own two lines from another home folder (a test's, or a moved one): ours
     return 2
   fi
   want_h="$(printf '#!/bin/sh\n%s\nexec "$HOME/.local/bin/coding" "$@"' "$HEARTH_MARK")"

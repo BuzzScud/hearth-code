@@ -725,6 +725,19 @@ test('the rename: the old window moved to its new name, the old Terminal lines l
   chmodSync(join(bin, 'coding'), 0o755);
   c.run();
   expect(readFileSync(join(bin, 'hearth'), 'utf8')).toContain('# hearth code: the hearth command runs coding');
+  // A hearth elsewhere on PATH: this app's own two lines (another home folder's, as the owner's real one is to a
+  // test) are no other program, so ours is put back; anything else there is, so it is not.
+  const elsewhere = join(c.user, 'elsewhere');
+  mkdirSync(elsewhere);
+  writeFileSync(join(elsewhere, 'hearth'), readFileSync(join(bin, 'hearth')), { mode: 0o755 });
+  rmSync(join(bin, 'hearth'));
+  c.run({ PATH: `${c.bin}:${elsewhere}:${process.env.PATH}` });
+  expect(readFileSync(join(bin, 'hearth'), 'utf8')).toContain('# hearth code: the hearth command runs coding');
+  writeFileSync(join(elsewhere, 'hearth'), '#!/bin/sh\necho the other hearth\n', { mode: 0o755 });
+  rmSync(join(bin, 'hearth'));
+  c.run({ PATH: `${c.bin}:${elsewhere}:${process.env.PATH}` });
+  expect(existsSync(join(bin, 'hearth'))).toBe(false);
+  c.run();
   // Someone else's hearth (hearth's own terminal app has one): left as it is.
   writeFileSync(join(bin, 'hearth'), '#!/bin/sh\necho the other hearth\n');
   c.run();
