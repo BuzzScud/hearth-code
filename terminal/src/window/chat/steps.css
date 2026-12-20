@@ -189,3 +189,7 @@
 .cd7.bare .tail7 { margin: 0; }
 .cd7.bare .code7 { border: 1px solid var(--hair, rgba(255,255,255,.07)); border-radius: 10px; background: var(--ch-well, #141416); padding: 6px 0; }
 .cd7.bare .est7 { margin: 4px 0 0; }
+/* Thinking / Planning (20 Dec 2026): no usual time known, the bar runs without a fill (steps.js quietOf, ui.html barParts) */
+.th8.lv .mtr.run { position: relative; } .th8.lv .mtr.run i { position: absolute; top: 0; left: 0; animation: mtr8 1.8s ease-in-out infinite; }
+@keyframes mtr8 { 0% { left: -30%; } 100% { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .th8.lv .mtr.run i { animation: none; left: 35%; } }

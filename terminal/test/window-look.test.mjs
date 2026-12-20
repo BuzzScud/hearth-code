@@ -164,7 +164,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(look.status).toBe(true);
     // 19 Dec 2026 (the owner's picks "under the box, tidied" and "the button is the switch"): the mode, the sub agents
     // switch and where; the model's name is the title bar's one button now
-    expect(look.modes).toBe('Ready·Bypass·Sub agentsOff · works alone~/Desktop');
+    expect(look.modes).toBe('Ready·Bypass·Sub agentsOff · works aloneThis Mac·~/Desktop');
     // the app notes open from the foot
     await p.click('[data-apps7]');
     expect(await p.js(`document.querySelector('.apps7').textContent`)).toContain('Read again: about 40.7k tokens');
