@@ -471,6 +471,31 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 .mbx .pc.warn { color: var(--warn); } .mbx .pc.bad, .mbx b.bad { color: var(--bad); font-weight: 600; }
 .mbtn.bad { border-color: rgba(255,107,107,.45); background: rgba(255,107,107,.08); }
 .tb.f2 .mbtn .cx8 { display: none; } .tb.f3 .mbtn .mbe { display: none; } .tb.f4 .mbtn .mbn { max-width: 96px; } .tb.f4 .mbtn .cb8 { display: none; }
+/* This Mac's memory, right of the model's button (20 Dec 2026, the owner: "a machine memory monitoring tool… design a
+   memory metric box and add it to the right of the menu"): the button's shell, five rising bars filled to the share in
+   use, the share, and a word when something is up; its card has Activity Monitor's rows. The colour is macOS's memory
+   pressure, as Activity Monitor draws it: a Mac at 75% in use with pressure fine is a Mac at ease. */
+#memslot { display: flex; align-items: center; }
+.memb { height: 28px; border-radius: 14px; border: 1px solid var(--hair2); background: var(--raise); color: var(--dim); padding: 0 11px 0 10px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font: var(--t-meta) var(--sans); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.memb[hidden] { display: none; }
+.memb:hover, .memb.open { border-color: rgba(255,255,255,.24); color: var(--text); }
+.memb:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+.memb .mg { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 11px; }
+.memb .mg i { display: block; width: 3px; border-radius: 1px; background: #46464d; }
+.memb .mg i.on { background: var(--mtone, var(--ok)); }
+.memb .mp { color: var(--text); font-weight: 500; }
+.memb .mw { color: var(--faint); } .memb .mw::before { content: '·'; margin-right: 6px; color: var(--dot-off); }
+.memb.warn { --mtone: var(--warn); } .memb.warn .mp { color: var(--warn); }
+.memb.bad { --mtone: var(--bad); border-color: rgba(255,107,107,.45); } .memb.bad .mp { color: var(--bad); }
+.memb.stale .mp { color: var(--faint); font-weight: 400; } .memb.stale .mg i.on { background: #46464d; }
+.tb.f2 .memb .mw { display: none; } .tb.f4 .memb .mg { display: none; }
+.memcard { width: 300px; }
+.memcard .hd b { font-weight: 500; color: var(--ok); } .memcard .hd b.warn { color: var(--warn); } .memcard .hd b.bad { color: var(--bad); }
+.memcard .mbar { height: 6px; border-radius: 3px; background: #2e2e33; overflow: hidden; margin: 8px 0 2px; }
+.memcard .mbar i { display: block; height: 100%; border-radius: 3px; background: var(--ok); } .memcard .mbar i.warn { background: var(--warn); } .memcard .mbar i.bad { background: var(--bad); }
+.memcard .mhist { display: flex; align-items: flex-end; gap: 1px; height: 34px; margin-top: 6px; padding: 3px; border-radius: 6px; background: #232327; }
+.memcard .mhist i { flex: 1; min-width: 1px; border-radius: 1px; background: var(--ok); opacity: .85; } .memcard .mhist i.warn { background: var(--warn); } .memcard .mhist i.bad { background: var(--bad); } .memcard .mhist i.none { background: transparent; }
+.memcard .mft { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--hair); color: var(--faint); }
 #mdrop { width: 380px; }
 #mdrop .mtop { display: flex; align-items: center; gap: 11px; padding: 12px var(--in); border-bottom: 1px solid var(--hair); }
 #mdrop .mtop .mic { width: 32px; height: 32px; border-radius: 9px; background: var(--raise2); display: grid; place-items: center; flex: none; }
@@ -579,7 +604,7 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 <body>
 <div class="tb" id="tb" data-tauri-drag-region>
   <div class="l" data-tauri-drag-region><span class="lsp"></span></div>
-  <div class="c" data-tauri-drag-region><span id="aslot"></span><span id="uslot"></span><span id="mslot"><span class="mbtn" id="mbtn" data-act="modelmenu" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" title="Model, effort, context and key"><span class="dot" id="mbdot"></span><span class="mbn" id="mbname"></span><span class="mbe" id="mbeff" hidden></span><span class="mbx" id="mbctx" hidden></span><span class="car"></span></span></span></div>
+  <div class="c" data-tauri-drag-region><span id="aslot"></span><span id="uslot"></span><span id="mslot"><span class="mbtn" id="mbtn" data-act="modelmenu" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" title="Model, effort, context and key"><span class="dot" id="mbdot"></span><span class="mbn" id="mbname"></span><span class="mbe" id="mbeff" hidden></span><span class="mbx" id="mbctx" hidden></span><span class="car"></span></span></span><span id="memslot"><span class="memb" id="memb" data-act="mem" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false" hidden><span class="mg" id="memg"></span><span class="mp" id="memp"></span><span class="mw" id="memw" hidden></span></span></span></div>
   <div class="r" data-tauri-drag-region>
     <button class="kbtn" data-act="find" title="Search chats, commands, places and files ⌘K">ICON_SEARCH<span class="tx">Search or run a command</span><kbd>⌘K</kbd></button>
   </div>
@@ -596,7 +621,7 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 <div id="drops"></div>
 <script>
 const T = new URLSearchParams(location.search).get('t');
-const S = { items: {}, order: [], steps: {}, last: null, screen: null, bot: null, folder: '', side: false, find: false, folderMenu: false, usageCard: false, modeMenu: false, modeCur: 0, q: '', toast: null, follow: true, sessions: null, gone: false, tps: [], skew: 0 };
+const S = { items: {}, order: [], steps: {}, last: null, screen: null, bot: null, folder: '', side: false, find: false, folderMenu: false, usageCard: false, memCard: false, mem: null, memAt: 0, memHist: [], modeMenu: false, modeCur: 0, q: '', toast: null, follow: true, sessions: null, gone: false, tps: [], skew: 0 };
 /*chat:esc{*/
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /*}chat:esc*/
@@ -640,10 +665,11 @@ function connect() {
     // With nothing shown yet (the window's first tab) it draws as before.
     if (m.t === 'hello') {
       if (!m.state && m.ready === false && S.last) { S.pending = m.active; pendingLook(); }
-      else { const was = S.shownTab; S.shownTab = m.active; S.pending = null; pendingLook(); S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.bot = m.bot; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; S.swap = was != null; PT.sent = 0; PT.force = true; } render(); fit(); }
+      else { const was = S.shownTab; S.shownTab = m.active; S.pending = null; pendingLook(); if (m.state?.mem) gotMem(m.state.mem, false); S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.bot = m.bot; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; S.swap = was != null; PT.sent = 0; PT.force = true; } render(); fit(); }
       window.WBHOST?.state?.(m, true);
     }
-    else if (m.t === 'state') { window.WBHOST?.state?.(m, false); Object.assign(S.items, m.items); if (m.steps) Object.assign(S.steps, m.steps); if (m.order) { S.order = m.order; const keep = new Set(m.order); for (const k of Object.keys(S.items)) if (!keep.has(k)) delete S.items[k]; } S.last = m; S.skew = Date.now() - m.now; if (m.live?.tps) S.tps = [...S.tps.slice(-40), m.live.tps]; wantScreen(); render(); }
+    else if (m.t === 'mem') gotMem(m.mem, true);
+    else if (m.t === 'state') { window.WBHOST?.state?.(m, false); if (m.mem) gotMem(m.mem, false); Object.assign(S.items, m.items); if (m.steps) Object.assign(S.steps, m.steps); if (m.order) { S.order = m.order; const keep = new Set(m.order); for (const k of Object.keys(S.items)) if (!keep.has(k)) delete S.items[k]; } S.last = m; S.skew = Date.now() - m.now; if (m.live?.tps) S.tps = [...S.tps.slice(-40), m.live.tps]; wantScreen(); render(); }
     // server.mjs resets when an app dials: a new conversation's app has nothing drawn to clear, and the chat held while
     // it starts is another tab's, so it stays (S.pending); an app started again (/update) clears as before
     else if (m.t === 'reset') { if (S.pending == null) { S.items = {}; S.order = []; S.steps = {}; S.last = null; wantScreen(); render(); } }
@@ -1531,7 +1557,7 @@ function openModelMenu(on) {
   S.modelMenu = on; S.effortNow = null;
   const b = document.getElementById('mbtn'); b?.classList.toggle('open', on); b?.setAttribute('aria-expanded', String(on));
   if (!on && S.menuPanel) { if (menuPanelOn()) keys('\x1b'); S.menuPanel = null; S.menuPanelSeen = false; }
-  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; if (S.modeMenu) openModeMenu(false); S.modelQ = ''; S.modelCur = Math.max(0, menuRows().findIndex((m) => m.on)); renderUsage(S.last); }
+  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; S.memCard = false; if (S.modeMenu) openModeMenu(false); S.modelQ = ''; S.modelCur = Math.max(0, menuRows().findIndex((m) => m.on)); renderUsage(S.last); }
   renderDrops();
 }
 function pickModel(id) { const m = (S.last?.models ?? []).find((x) => x.id === id); openModelMenu(false); if (m && !m.on) run('/remote ' + m.word); }
@@ -1541,7 +1567,7 @@ function pickRow(m) { if (m) (m.side === 'mac' ? pickLocal : pickModel)(m.id); }
 function pickEffort(l) { if (l !== (S.effortNow ?? S.last?.effortLevel) && run('/effort ' + l)) { S.effortNow = l; render(); renderDrops(); } }
 function openModeMenu(on) {
   S.modeMenu = on;
-  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; S.modeCur = Math.max(0, MODE_MENU.findIndex(([k]) => k === S.last?.mode)); renderUsage(S.last); }
+  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; S.memCard = false; S.modeCur = Math.max(0, MODE_MENU.findIndex(([k]) => k === S.last?.mode)); renderUsage(S.last); }
   renderDrops();
   if (S.last && put('modes', modesHtml(S.last))) fitModes();
 }
@@ -1840,7 +1866,7 @@ function placeKeyMenu() {
 function openKeyMenu(on) {
   S.keyMenu = on; if (!on) S.keyBack = false;
   S.keyRename = null; S.krnValue = null; S.keySwap = false;
-  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; if (S.modeMenu) openModeMenu(false); }
+  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; S.memCard = false; if (S.modeMenu) openModeMenu(false); }
   renderUsage(S.last);
   renderDrops();
 }
@@ -1852,6 +1878,65 @@ function saveKeyName() {
   if (!k || v === (k.name || '')) return;
   run('/key name ' + id + ' ' + (v || '-'));
 }
+// This Mac's memory (20 Dec 2026): each reading the app takes (bridge.mjs 'mem', every 5 s) is kept for the card's last
+// 5 minutes; a state's copy only refreshes the box. Quiet ("—", grey) once no reading came for 30 s.
+const MEM_STALE_MS = 30_000, MEM_KEEP = 60;
+function gotMem(m, reading) {
+  if (!m?.total) return;
+  S.mem = m; S.memAt = Date.now();
+  if (reading || !S.memHist.length) { S.memHist.push({ pct: m.pct, pressure: m.pressure }); if (S.memHist.length > MEM_KEEP) S.memHist.shift(); }
+  paintMem();
+}
+const memStale = () => !S.mem || Date.now() - S.memAt > MEM_STALE_MS;
+function paintMem() {
+  const b = document.getElementById('memb'); if (!b) return;
+  const m = S.mem, stale = memStale();
+  if (!m) { if (!b.hidden) { b.hidden = true; fitBar(); } return; }
+  const tone = stale ? null : macTone(m), on = stale ? 0 : m.pct > 0 ? Math.max(1, Math.ceil(m.pct / 20)) : 0;
+  const g = Array.from({ length: 5 }, (_, i) => '<i class="' + (i < on ? 'on' : '') + '" style="height:' + (4 + i * 1.75) + 'px"></i>').join('');
+  const word = stale ? 'no reading' : m.swap >= 1 ? 'swap' : '';
+  const gEl = document.getElementById('memg'), pEl = document.getElementById('memp'), wEl = document.getElementById('memw');
+  let moved = b.hidden;
+  b.hidden = false;
+  if (gEl.dataset.h !== g) { gEl.dataset.h = g; gEl.innerHTML = g; }
+  const pct = stale ? '—' : m.pct + '%'; if (pEl.textContent !== pct) { pEl.textContent = pct; moved = true; }
+  if (wEl.textContent !== word) { wEl.textContent = word; moved = true; } wEl.hidden = !word;
+  // drawn with every state (30 a second while a reply streams): the class and the tip are set only when they change
+  const cls = 'memb' + (tone ? ' ' + tone : '') + (stale ? ' stale' : '') + (S.memCard ? ' open' : '');
+  if (b.className !== cls) b.className = cls;
+  const tip = stale ? 'This Mac’s memory: no new reading for ' + Math.round((Date.now() - S.memAt) / 1000) + ' s' : 'This Mac’s memory: ' + m.used.toFixed(1) + ' of ' + Math.round(m.total) + ' GB in use (' + m.pct + '%) · pressure ' + m.pressure + (m.swap ? ' · swap ' + m.swap.toFixed(1) + ' GB' : '');
+  if (b.title !== tip) b.title = tip;
+  if (moved) fitBar();
+  if (S.memCard) renderDrops();
+}
+function memCardHtml(m) {
+  const stale = memStale(), t = stale ? null : macTone(m), gb = (v) => (v ? v.toFixed(1) : '0') + ' GB';
+  const rows = [['App memory', m.app], ['Wired memory', m.wired], ['Compressed', m.compressed], ['Cached files', m.cached], ['Swap used', m.swap]].filter(([, v]) => v != null);
+  const h = S.memHist.slice(-MEM_KEEP), pad = MEM_KEEP - h.length;
+  const bars = Array.from({ length: MEM_KEEP }, (_, i) => { const x = h[i - pad]; return x ? '<i class="' + (macTone(x) ?? '') + '" style="height:' + Math.max(3, x.pct) + '%"></i>' : '<i class="none"></i>'; }).join('');
+  return '<div class="ucard memcard" id="memcard" role="dialog" aria-label="This Mac’s memory">'
+    + '<div class="hd">This Mac’s memory<span class="r">pressure <b class="' + (t ?? '') + '">' + esc(m.pressure) + '</b></span></div>'
+    + '<div class="ln"><span class="big' + (t ? ' ' + t : '') + '">' + gb(m.used) + '</span><span>of ' + Math.round(m.total) + ' GB in use · ' + m.pct + '%</span></div>'
+    + '<div class="mbar"><i class="' + (t ?? '') + '" style="width:' + m.pct + '%"></i></div>'
+    + '<div class="sec">' + rows.map(([k, v]) => '<div class="ln"><span class="lbl">' + k + '</span><span class="r v">' + gb(v) + '</span></div>').join('') + '</div>'
+    + '<div class="sec"><div class="ln"><span class="lbl">Last 5 minutes</span></div><div class="mhist" aria-hidden="true">' + bars + '</div></div>'
+    + '<div class="mft">' + (stale ? 'No new reading for ' + Math.round((Date.now() - S.memAt) / 1000) + ' s' : 'Read every 5 s, as Activity Monitor counts it') + '</div></div>';
+}
+function placeMemCard() {
+  const c = document.getElementById('memcard'), b = document.getElementById('memb');
+  // another menu opening closes the card (S.memCard false): the box says so too
+  if (b && b.classList.contains('open') !== Boolean(S.memCard)) { b.classList.toggle('open', Boolean(S.memCard)); b.setAttribute('aria-expanded', String(Boolean(S.memCard))); }
+  if (!c || !b) return;
+  const r = b.getBoundingClientRect(), w = c.offsetWidth;
+  c.style.left = Math.max(14, Math.min(innerWidth - 14 - w, r.left + r.width / 2 - w / 2)) + 'px';
+}
+function openMemCard(on) {
+  S.memCard = on;
+  if (on) { if (S.modelMenu) openModelMenu(false); if (S.modeMenu) openModeMenu(false); S.find = false; S.folderMenu = false; S.usageCard = false; renderUsage(S.last); }
+  const b = document.getElementById('memb'); b?.classList.toggle('open', on); b?.setAttribute('aria-expanded', String(on));
+  renderDrops();
+}
+setInterval(paintMem, 10_000); // a reading that stopped coming goes quiet
 // The title bar at any width: the fewest steps (f1 … f4) that keep the left buttons and the right buttons 8px apart
 // from the middle's pills (17 Dec 2026, the model's pill moved into the model menu; the usage pill sits left of the
 // middle, the account box left of it).
@@ -1862,8 +1947,9 @@ function fitBar() {
     const u = document.querySelector('#uslot > *')?.getBoundingClientRect();
     const a = document.querySelector('#aslot .abox')?.getBoundingClientRect();
     const m = document.getElementById('mbtn')?.getBoundingClientRect();
+    const k = document.getElementById('memb')?.getBoundingClientRect();
     const left = [a, u, m].filter((e) => e && e.width).reduce((x, e) => Math.min(x, e.left), innerWidth);
-    const right = [u, m].filter((e) => e && e.width).reduce((x, e) => Math.max(x, e.right), 0);
+    const right = [u, m, k].filter((e) => e && e.width).reduce((x, e) => Math.max(x, e.right), 0);
     return l + 8 <= left && (right ? right + 8 <= r : left <= r);
   };
   tb.classList.remove('f1', 'f2', 'f3', 'f4');
@@ -2103,6 +2189,7 @@ function renderDrops() {
   if (S.modeMenu && S.last) h += modeMenuHtml();
   if (S.connMenu && S.last?.conn) h += connMenuHtml(S.last.conn);
   if (S.modelMenu && S.last) h += modelMenuHtml();
+  if (S.memCard && S.mem) h += memCardHtml(S.mem);
   if (S.keyMenu && keysThere(S.last)) h += keyMenuHtml(S.last?.acct?.on ? null : S.last.usage, S.last?.acct);
   if (S.take) h += takeCardHtml(S.take);
   if (S.toast) h += '<div class="toast">' + esc(S.toast) + '</div>';
@@ -2119,6 +2206,7 @@ function renderDrops() {
   placeConnMenu();
   placeModelMenu();
   placeKeyMenu();
+  placeMemCard();
 }
 // Your other Mac's mark on a conversation it has too: its name, or "● open on M2" while a window there has it open.
 function macTag(c) { return c.openOn ? '<span class="mtag open">● open on ' + esc(c.openOn.mac) + '</span>' : c.mac ? '<span class="mtag">' + esc(c.mac) + '</span>' : ''; }
@@ -2332,6 +2420,8 @@ addEventListener('keydown', (e) => {
   // the title bar's one button, from the keyboard: Enter or space opens its menu
   // (only while it is shut: open, the menu's own keys have them, enter picks the row the cursor is on)
   if ((e.key === 'Enter' || e.key === ' ') && fo?.id === 'mbtn' && !e.metaKey && !S.modelMenu) { e.preventDefault(); openModelMenu(true); return; }
+  // the memory box beside it: Enter or space opens and closes its card
+  if ((e.key === 'Enter' || e.key === ' ') && fo?.id === 'memb' && !e.metaKey) { e.preventDefault(); openMemCard(!S.memCard); return; }
   if (S.keyMenu && fo?.id === 'krn') {
     if (e.key === 'Enter') { e.preventDefault(); saveKeyName(); }
     else if (e.key === 'Escape') { e.preventDefault(); S.keyRename = null; S.krnValue = null; renderDrops(); }
@@ -2380,6 +2470,7 @@ addEventListener('keydown', (e) => {
     if (/^[1-5]$/.test(e.key) && !e.ctrlKey && !e.altKey) { e.preventDefault(); pickMode(MODE_MENU[Number(e.key) - 1][0]); return; }
     openModeMenu(false); // any other key closes it and goes on to the app (shift+tab cycles there)
   }
+  if (e.key === 'Escape' && S.memCard) { e.preventDefault(); openMemCard(false); return; }
   if (e.key === 'Escape' && (S.find || S.folderMenu || S.side || S.usageCard)) { e.preventDefault(); S.find = false; S.folderMenu = false; S.side = false; S.usageCard = false; S.q = ''; renderUsage(S.last); renderDrops(); renderSide(); return; }
   // In the search drop-down and the side bar, keys work the page's own way: Tab moves between the rows, Enter (or
   // space) opens the one you are on, and Enter in the box opens the first match. Everywhere else Tab still goes to the
@@ -2489,8 +2580,9 @@ document.addEventListener('click', (e) => {
   const act = t.closest('[data-act]')?.dataset.act;
   if (act === 'side') { S.side = !S.side; if (S.side) loadSessions().then(renderSide); renderSide(); return; }
   if (act === 'find') { S.folderMenu = false; renderDrops(); window.palToggle?.(); return; }
-  if (act === 'folder') { S.folderMenu = !S.folderMenu; S.find = false; S.usageCard = false; renderUsage(S.last); renderDrops(); return; }
-  if (act === 'usage') { if (S.modelMenu) openModelMenu(false); S.usageCard = !S.usageCard; S.find = false; S.folderMenu = false; renderUsage(S.last); renderDrops(); return; }
+  if (act === 'folder') { S.folderMenu = !S.folderMenu; S.find = false; S.usageCard = false; S.memCard = false; renderUsage(S.last); renderDrops(); return; }
+  if (act === 'mem') { openMemCard(!S.memCard); return; }
+  if (act === 'usage') { if (S.modelMenu) openModelMenu(false); S.memCard = false; S.usageCard = !S.usageCard; S.find = false; S.folderMenu = false; renderUsage(S.last); renderDrops(); return; }
   if (act === 'reveal') { fetch('/reveal?t=' + T); S.folderMenu = false; renderDrops(); return; }
   if (act === 'other') { S.folderMenu = false; renderDrops(); fetch('/other-folder?t=' + T).then((r) => r.json()).then((r) => { if (r.ok) toast('Opening ' + r.folder + ' in a new window'); }); return; }
   if (act === 'modes') { openModeMenu(!S.modeMenu); return; }
@@ -2532,7 +2624,7 @@ document.addEventListener('click', (e) => {
   const opt = t.closest('[data-opt]'); if (opt && S.last?.perm) { send({ t: 'act', do: 'pick', id: pid, row: Number(opt.dataset.opt) }); return; }
   const pr = t.closest('[data-prow]'); if (pr && S.last?.panel) { const ch = panelChoices(S.last.panel.rows), to = ch ? ch.rows.indexOf(Number(pr.dataset.prow)) : -1; if (to < 0) return; const d = to - ch.rows.indexOf(ch.at); if (d === 0) keys('\r'); else moveThen(d, ''); return; }
   const mi = t.closest('[data-menu]'); if (mi && S.last?.menu) { moveThen(Number(mi.dataset.menu) - S.last.menu.index, '\t'); return; }
-  if ((S.find || S.folderMenu || S.usageCard) && !t.closest('.drop') && !t.closest('.ucard') && !t.closest('[data-act="folder"]')) { S.find = false; S.folderMenu = false; S.usageCard = false; renderUsage(S.last); renderDrops(); }
+  if ((S.find || S.folderMenu || S.usageCard || S.memCard) && !t.closest('.drop') && !t.closest('.ucard') && !t.closest('[data-act="folder"]')) { S.find = false; S.folderMenu = false; S.usageCard = false; if (S.memCard) openMemCard(false); renderUsage(S.last); renderDrops(); }
   // The Chats side bar too, on a click outside it (the conversation, the prompt): as Search and the folder menu.
   if (S.side && !t.closest('#side')) { S.side = false; S.q = ''; renderSide(); }
 });
@@ -2542,7 +2634,7 @@ document.addEventListener('scroll', (e) => { const c = e.target; if (c?.id !== '
 // The pretend terminal is as wide as the conversation, so what the app draws itself fits the window.
 let fitTimer = null;
 function fit() { clearTimeout(fitTimer); fitTimer = setTimeout(() => { const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;visibility:hidden;font:13px var(--mono)'; probe.textContent = 'M'.repeat(100); document.body.append(probe); const cw = probe.getBoundingClientRect().width / 100; probe.remove(); send({ t: 'resize', cols: Math.floor(((document.getElementById('body')?.clientWidth || innerWidth) - 60) / cw), rows: Math.floor((innerHeight - 52) / 18) }); }, 150); }
-addEventListener('resize', () => { fit(); fitBar(); fitModes(); placeCard(); placeModeMenu(); placeConnMenu(); placeRail(); });
+addEventListener('resize', () => { fit(); fitBar(); fitModes(); placeCard(); placeModeMenu(); placeConnMenu(); placeMemCard(); placeRail(); });
 placeRail();
 // The footer is fitted again whenever the conversation's column changes width, not only the window (6 Dec 2026: a file
 // opening beside the chat narrowed it, and the footer kept its wide fit, cut at the right: "claud… · Deskt").

@@ -3,17 +3,20 @@
 import { preloadOllama, endpointOf, macMemory, ollamaPs, OPEN_KEEP, OPEN_KEEP_MS } from '../../../models/index.mjs';
 import { saveSession, lastSessionSave, noteSessionSave } from './store.mjs';
 import { shouldSave } from './app-shared.mjs';
+import { windowBridge } from '../window/bridge.mjs';
 
 export function panelsMachine(self, own) {
   const readMacMemory = () => {
     if (!self.opts.macMem) return;
     const id = setInterval(() => {
-      // On a remote the footer shows the service instead (remote-footer.mjs): nothing to read here.
-      if (self.remoteRef.current.on) return;
+      // Read on a remote too (20 Dec 2026, the owner: "a machine memory monitoring tool… that measures the machine's
+      // memory"): the window's memory box and the remote footer's chip show this Mac's own memory wherever the model runs.
       const m = macMemory();
       if (!m) return;
       const prev = self.macRef.current;
       self.macRef.current = m;
+      // the window's box takes every reading as it comes; the terminal is drawn again only for a new pressure, as before
+      windowBridge?.mem?.(m);
       if (!prev || prev.level !== m.level) self.redrawMac((n) => n + 1);
     }, Number(process.env.HEARTH_CODE_MAC_EVERY) || 5000); // ms; the tests read it faster
     return () => clearInterval(id);

@@ -5,8 +5,8 @@ import { Box, Text, useCursor } from 'ink';
 import { cursorCell, rowText, selection, promptTextWidth } from './edit-input.mjs';
 import { C } from '../ui/theme.mjs';
 import { modeLabel, MODE_SHORT } from '../ui/parts.jsx';
-import { pressureWord, footerLabel } from './mac-memory.mjs';
-import { gaugesOf, gaugeLine, fitRemote } from './remote-footer.mjs';
+import { pressureWord, footerLabel, macChip } from './mac-memory.mjs';
+import { gaugesOf, gaugeLine, fitRemote, widthOf } from './remote-footer.mjs';
 import { usagePanel, usageChip, textOf as segsText } from './usage-bar.mjs';
 import { PRESSURE_COLOR } from './screen-items.jsx';
 
@@ -99,9 +99,9 @@ function wholeTip(app, left, right) {
   return left.length + 2 + right.length <= app.width - 4 ? left : '? for shortcuts';
 }
 
-// On a remote (remote-footer.mjs): no Mac's memory, which holds no model then, and no cost meter
-// (/meters has it). Once the first answer has a speed, gauges take the left side, unless a note,
-// a tip or shell mode is there; the right is the model, where it runs and the mode. On the Claude
+// On a remote (remote-footer.mjs): this Mac's own memory as a chip ("● Mac 73% · 11.7/16 GB") in the room
+// left over, and no cost meter (/meters has it). Once the first answer has a speed, gauges take the left side,
+// unless a note, a tip or shell mode is there; the right is the model, where it runs and the mode. On the Claude
 // API the model's name goes alone, then the key's name or "paused" (usageChip; no dollars since 19 Nov 2026).
 function remoteParts(app, left, badges) {
   const { width, mode } = app;
@@ -111,22 +111,31 @@ function remoteParts(app, left, badges) {
   const near = app.usage && ms.state === 'on' ? labels[1] : labels[0];
   // On the Claude API, the key's name or "paused" after the model's name (usage-bar.mjs usageChip).
   const chip = app.usage ? segsText(usageChip(app.usage)) : '';
-  const rightOf = (label) => [label, chip, badges, modeText].filter(Boolean).join(' · ');
+  // The memory chip (this Mac's own memory, 20 Dec 2026) rides the right side while it fits; when room is
+  // tight it is the first to go, ahead of the gauges' bars and the model's name. Counted as drawn, its dot
+  // in front (FooterRows), so the label's cells for a click stay right.
+  const full = app.mac ? macChip(app.mac) : '';
+  const rightOf = (label, mac) => [label, chip, mac && `● ${mac}`, badges, modeText].filter(Boolean).join(' · ');
   const list = gaugesOf(app.gaugeList);
   const quiet = !app.notice && app.inputMode !== 'bash' && !app.tip;
   const g = ms.state === 'on' && quiet && app.gauges && gaugeLine(app.gauges, list).length ? app.gauges : null;
-  let label, gauges = null;
+  let label, gauges = null, mac = full;
   if (g) {
-    const f = fitRemote({ avail: width - 4, g, list, right: ({ where, bare }) => rightOf(bare ? labels[2] : where ? near : labels[1]) });
+    // The gauges keep their space: fitRemote sees the right side without the chip, and the chip stays
+    // only when two cells would still be clear between the gauges and the right side.
+    const f = fitRemote({ avail: width - 4, g, list, right: ({ where, bare }) => rightOf(bare ? labels[2] : where ? near : labels[1], '') });
     label = f.bare ? labels[2] : f.where ? near : labels[1];
     gauges = f.gauges.length ? f.gauges : null;
+    const used = gauges ? widthOf(gauges) : Math.min(left.length, 15);
+    if (mac && used + 4 + rightOf(label, mac).length >= width - 2) mac = '';
   } else {
     const room = width - 4 - Math.min(left.length, 15) - 2;
     const tries = [near, ...labels.slice(1)];
-    label = tries.find((l) => rightOf(l).length <= room) ?? tries.at(-1);
+    label = tries.find((l) => rightOf(l, '').length <= room) ?? tries.at(-1);
+    if (mac && rightOf(label, mac).length > room) mac = '';
   }
-  const from = width - 2 - rightOf(label).length + 1;
-  return { left: wholeTip(app, left, rightOf(label)), gauges, spend: '', label, mac: '', badges, labelAt: { from, to: from + label.length - 1 } };
+  const from = width - 2 - rightOf(label, mac).length + 1;
+  return { left: wholeTip(app, left, rightOf(label, mac)), gauges, spend: '', label, mac, badges, labelAt: { from, to: from + label.length - 1 } };
 }
 
 const WHITE = 'ansi256(255)'; // the start page's white (start.jsx)

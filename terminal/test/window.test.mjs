@@ -230,6 +230,16 @@ test("the app's side: each redraw as data, only what changed, and the window's c
   expect(lines[4].live.helpers).toEqual([{ kind: 'Explore', task: 'its tests, handed to a helper first', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9 }]);
   expect(helpersOf(helpers.slice(1))).toBeNull();
   expect(helpersOf([{ id: 'b', started: 3 }])).toEqual([{ kind: 'Helper', task: '', started: 3, steps: 0, tokens: 0, last: '', lastAt: 3 }]);
+  // this Mac's memory for the window's box (20 Dec 2026): with each state, and each reading at once as 'mem', with no
+  // redraw (the app reads it every 5 s, on hearth too)
+  const GB = 2 ** 30, mac = { total: 16 * GB, avail: 6 * GB, compressed: 1 * GB, swapUsed: 0, level: 2, free: 1 * GB, cached: 4 * GB, app: 7 * GB, wired: 2 * GB };
+  expect(lines[4].mem).toBeNull(); // no reading in this app
+  bridge.publish({ ...app, mac }, self);
+  for (let i = 0; i < 40 && lines.length < 6; i++) await Bun.sleep(25);
+  expect(lines[5].mem).toEqual({ total: 16, used: 11, pct: 69, app: 7, wired: 2, compressed: 1, cached: 4, swap: 0, pressure: 'tight' });
+  bridge.mem({ ...mac, free: 2 * GB, level: 1 });
+  for (let i = 0; i < 40 && lines.length < 7; i++) await Bun.sleep(25);
+  expect(lines[6]).toEqual({ t: 'mem', mem: { total: 16, used: 10, pct: 63, app: 7, wired: 2, compressed: 1, cached: 4, swap: 0, pressure: 'fine' } });
   bridge.close();
   srv.close();
 });
