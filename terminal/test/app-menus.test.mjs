@@ -207,8 +207,9 @@ test('"/" menu like Claude Code: the 18 commands of a window on this Mac (no /bt
   expect(names(small.snapshots.j)).toEqual(['/jumptomac', '/jobs']); // /jumptomac, then /jobs (3 Oct 2026), found by their first letter
   expect(small.snapshots.j).toContain('Jump this window to your other');
   const wide = names(r.snapshots.all);
-  expect(wide).toHaveLength(30); // with /loop, /mcp and /jobs where they fit, /status (18 Oct 2026), /skills (28 Oct 2026), /bot and /steps (9 Oct 2026), /plugins (19 Nov 2026), /context and /connections (7 Dec 2026), /powers (17 Dec 2026), /machines (19 Dec 2026)
+  expect(wide).toHaveLength(31); // with /loop, /mcp and /jobs where they fit, /status (18 Oct 2026), /skills (28 Oct 2026), /bot and /steps (9 Oct 2026), /plugins (19 Nov 2026), /context and /connections (7 Dec 2026), /powers (17 Dec 2026), /machines (19 Dec 2026), /logout (20 Dec 2026, after /key)
   expect(wide.slice(-5)).toEqual(['/context', '/connections', '/powers', '/machines', '/exit']); // just before /exit, so every other row kept its place
+  expect(wide.indexOf('/logout')).toBe(wide.indexOf('/stop') + 1); // after /stop, where /key sits in the commands
   expect(wide).toContain('/skills');
   expect(all).not.toContain('/skills'); // 80 × 24 has no row for it: typed, it is found
   expect(wide.slice(0, 2)).toEqual(['/help', '/status']); // which hearth code runs, the row under /help (/calc's until 18 Oct 2026)
