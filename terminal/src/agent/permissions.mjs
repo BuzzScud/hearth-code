@@ -10,6 +10,8 @@ import { FILEOPS, FILEOPS_CHANGERS } from '../tools/fileops.mjs';
 import { GIT, GIT_READS } from '../tools/git.mjs';
 import { SHELL, SHELL_READS, SHELL_RUNS } from '../tools/shell.mjs';
 import { DEBUG, DEBUG_LOOKS, DEBUG_RUNS, DEBUG_SESSION } from '../tools/debug.mjs';
+import { WATCH, watchNeeds } from '../tools/watch.mjs';
+import { REMOTE, remoteNeeds } from '../tools/remote.mjs';
 import { BLOCKED, CMD, at, blockedReason, isReadOnly, outsidePaths, readerPart, shellText, shellWords, splitCommand } from './command-words.mjs';
 import { abilitiesOf } from './abilities.mjs';
 export { BLOCKED, blockedReason, isReadOnly, outsidePath, runsTests, splitCommand, testRunOf } from './command-words.mjs';
@@ -547,6 +549,41 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     if (mode === 'auto') return { decision: 'check', why: 'Auto: no rule covers it, so the model checks it first' };
     return { decision: 'ask', why: !c.plain ? 'its words cannot be trusted for a rule ($(…), a file written with >, or a job left running), so it asks' : c.parts.length > 1 ? `"${open.part}" is not covered by any rule` : 'it can change things and no rule covers it' };
   }
+  // Waiting and watching (tools/watch.mjs, 19 Dec 2026): they only look and change nothing, so a job, a process, a port
+  // or an address on this Mac, your own network or your machines runs in every mode, plan mode too. A file is judged as
+  // Read is (inside the project; anywhere in Bypass). An address on the internet asks as WebFetch does, by its site.
+  if (WATCH.has(name)) {
+    const need = watchNeeds(name, args);
+    if (need.bad) return { decision: 'deny', reason: 'that is not an address (http(s):// or ws(s)://)' };
+    if (need.local) return { decision: 'allow', why: 'it only looks, at something on this Mac, your own network or your machines' };
+    if (need.file) {
+      if (inside) return { decision: 'allow', why: 'it only reads a file in the project' };
+      if (bypass) return { decision: 'allow', why: 'Bypass permissions is on: any file may be read' };
+      return { decision: 'deny', reason: 'that file is outside the project folder; only files inside it may be watched' };
+    }
+    const rule = need.site.includes('.') ? `WebFetch(${need.site.replace(/^www\./, '')})` : null;
+    if (rule && hasRule(rules?.never, rule)) return { decision: 'deny', reason: `blocked by your rule "${rule}" (/permissions)` };
+    const saved = rule && hasRule(rules?.allow, rule);
+    if (rule && (saved || hasRule(allowedPrefixes, rule))) return { decision: 'allow', why: `"${rule}" is allowed (${saved ? 'saved' : 'this session'})` };
+    if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
+    if (mode === 'auto') return { decision: 'check', ...(rule ? { rule } : {}), why: 'Auto: the model checks that it fits your request' };
+    return { decision: 'ask', ...(rule ? { rule } : {}), why: `it reaches ${need.site} on the internet` };
+  }
+  // Your other machines (tools/remote.mjs, 19 Dec 2026, the owner's pick "Read freely, ask to change"): what only reads
+  // there (the list, a file read, a command that only reads or runs tests, a task in plan mode) runs in every mode; a
+  // change there (a write, a copy, any other command, a task) asks every time, with no "don't ask again", and plan mode
+  // refuses it; anything naming a place secrets live (.ssh, .env, .aws…) always asks. Bypass runs everything.
+  if (REMOTE.has(name)) {
+    const need = remoteNeeds(args);
+    // The hard stops of Bash (rm -rf ~, a pipe into a shell from the internet…) hold there as here, but in Bypass.
+    const hard = /^(run|job)$/i.test(String(args?.action ?? 'run')) && !bypass ? blockedReason(String(args?.command ?? '')) : null;
+    if (hard) return { decision: 'deny', reason: `on another machine too: ${hard}` };
+    if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
+    if (need === 'secret') return { decision: 'ask', once: true, why: 'it names a place secrets live on that machine, so it always asks' };
+    if (need === 'read') return { decision: 'allow', why: 'on the other machine it only reads (or runs tests)' };
+    if (mode === 'plan') return { decision: 'deny', reason: 'plan mode is on: on another machine only what reads may run' };
+    return { decision: 'ask', once: true, why: 'it changes something on another machine, so it asks each time' };
+  }
   // The 44 added tools (tools/fileops.mjs, git.mjs, shell.mjs, debug.mjs), all on by default:
   // the ones that only read run as Read runs inside the project; the file and git changes ask as
   // an Edit does in your mode; a deletion, a commit, a revert, a process kill and the shell
@@ -639,6 +676,11 @@ export function permissionsTable({ mode = 'ask', rules = null, session = [], sel
     ['Database a SQLite file in the project (when offered)', 'runs (read only)'],
     ['Database a PostgreSQL server (when offered)', `${STEPS.web[m]}${m !== 'bypass' ? ', unless a rule allows the host' : ''}`],
     ['A tool of the user\'s MCP servers (mcp__server__tool, when offered)', `${STEPS.mcp[m]}${ruled ? ', or a rule allows it' : ''}`],
+    ['WaitFor and Monitor on a job, a process, a file in the project, or a port or address on this Mac, your network or your machines', 'runs (they only look)'],
+    ['WaitFor and Monitor on an address on the internet', `${STEPS.web[m]}${m !== 'bypass' ? ', unless a rule allows the site' : ''}`],
+    ['Remote on another machine, what only reads: machines, read, a command that only reads or runs tests, a task in plan mode', 'runs'],
+    ['Remote on another machine, a change: write, copy, any other command, a job of one, a task', m === 'bypass' ? 'runs' : m === 'plan' || m === DONT_ASK ? 'refused' : 'asks first, every time'],
+    ['Remote naming a place secrets live there (.ssh, .env, .aws, shell history…)', m === 'bypass' ? 'runs' : m === DONT_ASK ? 'refused' : 'always asks'],
     ['A new file on the Desktop the user asked for there (Write ~/Desktop/<name>)', STEPS.edit[m]],
     ['Other files or commands outside the project, the internet from a command', m === 'bypass' ? 'runs, as in the user\'s own Terminal: no sandbox, so every file, the system log (log show), apps (open -a, osascript), launchctl and stopping processes; ssh, scp and rsync log in with this Mac\'s saved keys' : 'refused (the sandbox)'],
     ['Agentic Coder\'s own settings and rules (~/.agentic-coder, .agentic/)', m === 'bypass' ? 'runs (a copy of each own file is kept first)' : 'refused'],

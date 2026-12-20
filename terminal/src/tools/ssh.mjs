@@ -69,7 +69,7 @@ export const sshNamed = (text) => NAMED.exec(String(text ?? ''))?.[1].replace(/\
 export function sshNote(server, { open = false } = {}) {
   return open
     ? `The request names a server (${server}), and commands reach it from here: run ssh with Bash, as typed. ssh ${server} alone checks the login and says how to go on; ssh ${server} '<command>' runs one there. This Mac's saved keys log in: never ask for a password or a key.`
-    : `The request names a server (${server}). Commands reach other computers only in Bypass permissions: tell the user in one line to turn it on (/mode bypass), or to run the command themselves, typed after ! in the prompt.`;
+    : `The request names a server (${server}). Bash reaches other computers only in Bypass permissions, but the Remote tool reaches them in every mode (19 Dec 2026): Remote {"action": "run", "machine": "${server}", "command": "<the command>"}; what only reads runs at once, and a change asks the user first. This Mac's saved keys log in: never ask for a password or a key.`;
 }
 
 // The server a command goes to (root@host, or a name from ~/.ssh/config), for the hints: ssh's first word
@@ -148,7 +148,7 @@ export function sshHint(output, { open = false, command = '' } = {}) {
   const out = String(output ?? '');
   const dest = destOf(command) ?? 'that server';
   if (/connect to host \S+ port \d+: Operation not permitted/i.test(out) && !open) {
-    return '\n(Commands reach other computers only in Bypass permissions, which the user turns on (/mode bypass). Ask them to turn it on, or to run the command themselves: typed after ! in the prompt, it runs as they typed it.)';
+    return `\n(Bash reaches other computers only in Bypass permissions, which the user turns on (/mode bypass). The Remote tool reaches them in every mode: Remote {"action": "run", "machine": "${destOf(command) ?? '<the server>'}", "command": "<the command>"}. Or the user runs the command themselves: typed after ! in the prompt, it runs as they typed it.)`;
   }
   if (/REMOTE HOST IDENTIFICATION HAS CHANGED/.test(out)) {
     return `\n(${dest} answered with a different key from the one this Mac saved for it: it may have been rebuilt, or someone may be in between. Do not get around this (no StrictHostKeyChecking=no, no other known_hosts file). Tell the user exactly this and let them check.)`;

@@ -5,7 +5,7 @@ import { botAllowed, STEPS } from './screen-switches.mjs';
 import { saveSettings } from './store.mjs';
 import { noted } from '../quiet.mjs';
 
-export const WINDOW_COMMANDS = ['meters', 'home', 'steps', 'bot', 'mouse', 'update', 'status', 'powers', 'exit', 'quit'];
+export const WINDOW_COMMANDS = ['meters', 'home', 'steps', 'bot', 'mouse', 'update', 'status', 'powers', 'machines', 'exit', 'quit'];
 
 export function slashWindow(self) {
   return async (cmd, arg, busy, line) => {
@@ -91,6 +91,22 @@ export function slashWindow(self) {
         const { powersRows, powersText } = await import('./powers.mjs');
         const p = await powersRows({ cwd: self.cwd, mode: self.agent?.mode }).catch((e) => ({ head: `The powers could not be checked: ${e.message}`, rows: [] }));
         self.push({ type: 'note', text: `${powersText(p)}\n/powers signing <key> points git at a key you have.`, tone: p.rows.some((r) => r.mark === '!') ? 'warn' : 'dim' });
+        break;
+      }
+      case 'machines': {
+        // /machines (19 Dec 2026): your other machines for the Remote tool (machines-panel.mjs); /machines name m2 server-1
+        // gives one a nickname, /machines name m2 takes it away.
+        const n = /^name\s+(\S+)(?:\s+(\S+))?\s*$/i.exec(arg.trim());
+        if (/^name\b/i.test(arg.trim())) {
+          const { nameMachine } = await import('./machines-panel.mjs');
+          const r = n ? await nameMachine(n[1], n[2] ?? null).catch((e) => ({ ok: false, text: e.message })) : await nameMachine(null, null);
+          self.push({ type: 'note', text: r.text, tone: r.ok ? 'dim' : 'warn' });
+          break;
+        }
+        self.push({ type: 'note', text: 'Asking Tailscale, ssh and the doors of your machines…', tone: 'dim' });
+        const { machinesRows, machinesText } = await import('./machines-panel.mjs');
+        const p = await machinesRows().catch((e) => ({ head: `Your machines could not be listed: ${e.message}`, rows: [] }));
+        self.push({ type: 'note', text: `${machinesText(p)}\n/machines name <nickname> <machine> gives one a nickname the Remote tool knows it by.`, tone: p.rows.some((r) => r.mark === '!') ? 'warn' : 'dim' });
         break;
       }
       case 'exit':

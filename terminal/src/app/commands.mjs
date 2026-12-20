@@ -71,6 +71,8 @@ export const COMMANDS = [
   { name: 'connections', desc: 'Everything Agentic Coder connects to, on one board: each model service and its key, This Mac, your MCP servers, web search and your other Macs; what needs you says why, with its fix' },
   // /powers (17 Dec 2026): what it can do from this folder, each checked; before /exit, and only when there is room.
   { name: 'powers', desc: 'What it can do from this folder, each checked: signed commits, the ssh agent and servers, git push, the sign-in, pull requests and Send', arg: '[signing <key> [here]]' },
+  // /machines (19 Dec 2026): your other machines for the Remote tool; after /powers, and only when there is room.
+  { name: 'machines', desc: 'Your other machines for the Remote tool: online or not, ssh, their door and Agentic Coder, nicknames · /machines name m2 server-1', arg: '[name <nickname> [machine]]' },
   { name: 'exit', desc: 'Quit Agentic Coder' },
 ];
 
@@ -145,7 +147,8 @@ const SERVICE_MENU = new Set(['tune', 'bonsai']);
 // /key (19 Nov 2026): on the Claude API, last, so it is the first to go; /ke finds it in any window there.
 // /context and /connections (7 Dec 2026): after /key, the first of all to go; /cont and /conn find them in any window.
 // /powers (17 Dec 2026): after them, the first to go; /pow finds it in any window.
-export const WHEN_ROOM = new Set(['jumptomac', 'tune', 'bonsai', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'key', 'context', 'connections', 'powers']);
+// /machines (19 Dec 2026): after /powers, so it goes before it; /ma finds it in any window.
+export const WHEN_ROOM = new Set(['jumptomac', 'tune', 'bonsai', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'key', 'context', 'connections', 'powers', 'machines']);
 const MAC_ONLY = new Set(['start', 'stop']);
 // /btw works only where another model, or a second lane, can take the question while the main one
 // works: on a remote (3 Oct 2026, the owner's pick), or a server given with --url --slots 2. On

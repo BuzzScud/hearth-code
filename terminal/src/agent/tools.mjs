@@ -21,6 +21,9 @@ import { fileopsTool } from '../tools/fileops.mjs';
 import { gitTool } from '../tools/git.mjs';
 import { shellTool } from '../tools/shell.mjs';
 import { debugTool } from '../tools/debug.mjs';
+import { waitFor, monitorTool } from '../tools/watch.mjs';
+import { remoteTool } from '../tools/remote.mjs';
+import { machineAddress } from '../tools/machines.mjs';
 import { hideBuilt as studioHidden, realBuilt as studioReal } from './studio.mjs';
 import { hideBase, realBase } from './design-system.mjs';
 // What a page shows the model folded: the studio's built line and the filled-in base styles (13 Dec 2026).
@@ -589,6 +592,15 @@ export async function execute(name, args, prepared, env) {
     case 'Profiler': case 'HeapProfile': case 'StackTrace': case 'CrashReport': case 'Reproduce':
     case 'BisectBug': case 'Debugger': case 'Breakpoint': case 'InspectVar': case 'WatchExpr':
       return extraAnswer(await debugTool(name, args, { cwd: env.cwd, home: env.home, signal: env.signal, bypass: env.permissionsNow?.().mode === 'bypass' }), name, max);
+    // Waiting and watching (tools/watch.mjs) and your other machines (tools/remote.mjs), 19 Dec 2026: a wait ends early
+    // when you write (env.heard) or press esc; a monitor's matches are news (agent.mjs monitorNews); a remote job or task
+    // is a job here (env.jobs).
+    case 'WaitFor':
+      return extraAnswer(await waitFor(args, { cwd: env.cwd, jobs: env.jobs, signal: env.signal, heard: env.heard, bypass: env.permissionsNow?.().mode === 'bypass', resolveHost: machineAddress }), name, max);
+    case 'Monitor':
+      return extraAnswer(await monitorTool(args, { cwd: env.cwd, jobs: env.jobs, monitors: env.monitors, bypass: env.permissionsNow?.().mode === 'bypass' }), name, max);
+    case 'Remote':
+      return extraAnswer(await remoteTool(args, { cwd: env.cwd, signal: env.signal, jobs: env.jobs, bypass: env.permissionsNow?.().mode === 'bypass' }), name, max);
     default:
       return { text: `Unknown tool ${name}.`, error: true, view: { kind: 'error', message: 'Unknown tool' } };
   }

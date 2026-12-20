@@ -344,6 +344,20 @@ if (process.argv[2] === 'status') {
   process.stdout.write(`${statusText(s)}\n`);
   process.exit(0);
 }
+// coding machines [name <nickname> [machine]]: your other machines for the Remote tool, each checked (app/machines-panel.mjs,
+// 19 Dec 2026); name gives one a nickname the tools know it by.
+if (process.argv[2] === 'machines') {
+  const a = process.argv.slice(3);
+  const { machinesRows, machinesText, nameMachine } = await import('./app/machines-panel.mjs');
+  if (a[0] === 'name') {
+    const r = await nameMachine(a[1] ?? null, a[2] ?? null).catch((e) => ({ ok: false, text: e.message }));
+    process.stdout.write(`${r.text}\n`);
+    process.exit(r.ok ? 0 : 1);
+  }
+  const p = await machinesRows();
+  process.stdout.write(`${machinesText(p)}\ncoding machines name <nickname> <machine> gives one a nickname the Remote tool knows it by.\n`);
+  process.exit(0);
+}
 // coding powers [signing <key> [here]]: what it can do from this folder, each checked; signing points git at a key you
 // have (app/powers.mjs, tools/ssh.mjs configureSigning, 17 Dec 2026). The command line is your own Terminal: a push
 // there is yours (mode 'terminal').

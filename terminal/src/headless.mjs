@@ -189,6 +189,8 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   // Background jobs end with the run (nothing is left to wake for them).
   const left = agent.jobs.running();
   if (left.length) { agent.jobs.stopAll(); agent.emit('note', { text: `Stopped ${left.length === 1 ? 'a background job' : `${left.length} background jobs`} as the run ended: ${left.map((j) => `${j.id} (${j.command})`).join(', ')}`, tone: 'dim' }); }
+  // Monitors too (tools/watch.mjs, 19 Dec 2026).
+  if (agent.monitors?.running().length) agent.monitors.stopAll('quit');
   const secs = (Date.now() - t0) / 1000;
   // What the run taught goes into the memory before it ends.
   let saved = null;

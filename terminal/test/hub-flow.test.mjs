@@ -9,6 +9,7 @@ import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { startWeightsServer } from '../src/app/weights.mjs';
 import { flowData, flowPage, PATHS } from '../src/app/flow-hub.mjs';
+import { toolDefs } from '../src/agent/tools-defs.mjs';
 import { harnessData, harnessPage } from '../src/app/harness-hub.mjs';
 import { STEPS, STAGES, stepsOf } from '../src/app/steps.mjs';
 
@@ -119,7 +120,9 @@ test('every model gets the same parts: its own box, the same rows in the same pl
   expect(page).toContain('both went down the same path on all 5 tasks');
   expect(page).toContain('Fix<tspan class="cn"> · 1 of the 5 tasks</tspan>');
   // The limits and the tools are the app's own.
-  expect(page).toContain('up to 40 steps a request'); expect(page).toContain('up to 8, in a scratch copy'); expect(page).toContain('>9 tools<');
+  expect(page).toContain('up to 40 steps a request'); expect(page).toContain('up to 8, in a scratch copy'); expect(page).toContain(`>${toolDefs('app').length} tools<`);
+  // Past what fits the box (nine fitted until 19 Dec 2026), the first five by name and how many more.
+  expect(page).toContain(`>+ ${toolDefs('app').length - 5} more: files, git, the terminal, debugging, waiting, other machines<`);
   // The names at the top are buttons: all of them first, then one a model, as on the Harness tab.
   expect(page).toMatch(/<button type="button" class="chip" data-pick="" aria-pressed="true">Both<\/button><button type="button" class="chip" data-pick="alpha" data-name="Alpha 12B" data-short="Alpha" aria-pressed="false">/);
   expect(page).toContain('data-name="Beta 9B &lt;b&gt;" data-short="Beta"');

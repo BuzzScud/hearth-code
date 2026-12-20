@@ -523,7 +523,76 @@ const SEARCH_MANY = {
 // screen: the Screen tool joins them (a model that can look at pictures, on a Mac).
 // self: the App tool joins them (the app works on itself, permissions.mjs isSelf).
 // sizes: on hearth, the Agent tool with its three helpers (agentToolDef).
-export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, helpers = [], self = false, sizes = false, send = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : [])];
+// Waiting and watching (the owner's ask, 19 Dec 2026: "can we add monitoring tools to agentic coder? if it needs to wait
+// for tests, or websockets, etc"; their pick "Both, model picks"): tools/watch.mjs. WaitFor holds a step until something
+// is so; Monitor watches in the background and its matches are news, as a job's end is.
+export const WATCH_TOOL_DEFS = [
+  {
+    name: 'WaitFor',
+    description: 'Wait until something is so, instead of a sleep. for "job": a background job (Bash background, or Remote job) prints a line matching pattern, or ends (with its test counts); "port": something listens on port (host: localhost by default, an address or a machine by name; closed: true waits for it to close); "url": the address answers (status: the one wanted, else any below 400; pattern: its page holds it); "websocket": a ws:// address takes the connection, or sends a message matching pattern (send: a first message to it); "file": it appears, changes (changed: true), is gone (gone: true) or holds a line matching pattern; "process": a pid or every process named ends. It ends at timeout (seconds, default 120, at most 600), on esc, or when the user writes. To keep watching while you work, use Monitor.',
+    parameters: { type: 'object', properties: {
+      for: { type: 'string', enum: ['job', 'port', 'url', 'websocket', 'file', 'process'], description: 'What to wait for' },
+      job: str('job: the background job, such as job1'),
+      pattern: str('job, url, websocket, file: the line or message to wait for: words, or a /regular expression/'),
+      fresh: { type: 'boolean', description: 'job, file: only what is printed or written from now on counts' },
+      port: { type: 'integer', description: 'port: the port' },
+      host: str('port: where (localhost when left out; an address, or one of your machines by name)'),
+      closed: { type: 'boolean', description: 'port: wait until nothing listens there' },
+      url: str('url, websocket: the address (http(s):// or ws(s)://)'),
+      status: { type: 'integer', description: 'url: the status wanted, such as 200' },
+      send: str('websocket: a message to send once connected'),
+      path: str('file: the file'),
+      changed: { type: 'boolean', description: 'file: wait until it changes' },
+      gone: { type: 'boolean', description: 'file: wait until it is gone' },
+      pid: { type: 'integer', description: 'process: its pid' },
+      name: str('process: every process whose command holds this'),
+      timeout: { type: 'integer', description: 'Seconds to wait at most (default 120, at most 600)' },
+    }, required: ['for'] },
+  },
+  {
+    name: 'Monitor',
+    description: 'Watch something in the background while you work and after your reply. action start with source "job" (the new lines of a background job: Bash background or Remote job), "file" (lines added to a log), "url" (an address looked at every `every` seconds: its first answer and each change are news) or "websocket" (its messages). The lines that match pattern (every line without one) come to you as news, a batch every 2 s at most, and wake you after your reply. It ends after minutes (default 30) or max matches (default 100); action stop with its id ends it sooner, list shows them, read shows one\'s last matches. To wait once until something is so, use WaitFor.',
+    parameters: { type: 'object', properties: {
+      action: { type: 'string', enum: ['start', 'list', 'read', 'stop'] },
+      source: { type: 'string', enum: ['job', 'file', 'url', 'websocket'], description: 'start: what to watch' },
+      id: str('read, stop: the monitor, such as mon1 (stop: "all" stops every one)'),
+      job: str('source job: the job, such as job2'),
+      path: str('source file: the file'),
+      url: str('source url or websocket: the address'),
+      pattern: str('Only lines or messages that match: words, or a /regular expression/'),
+      every: { type: 'integer', description: 'source url: seconds between looks (default 15)' },
+      send: str('source websocket: a message to send once connected'),
+      from: { type: 'string', enum: ['now', 'start'], description: 'source job or file: lines from now on (default), or from its start' },
+      minutes: { type: 'integer', description: 'How long it watches (default 30, at most 240)' },
+      max: { type: 'integer', description: 'It ends after this many matches (default 100)' },
+    }, required: ['action'] },
+  },
+];
+// Your other machines (the owner's ask, 19 Dec 2026: "tools to talk to another machine? like my m4 and m2? over
+// tailscale?"; picks "1 · Full", "Both" ssh and the door, "Read freely, ask to change"): tools/remote.mjs.
+export const REMOTE_TOOL_DEF = {
+  name: 'Remote',
+  description: "Your other machines, over Tailscale and ssh with this Mac's saved keys. action machines: who they are (nicknames such as m2, online or not; check: true tries ssh on each). run: a command there (cwd: the folder there; at most timeout seconds, 600 at most, and stopping it here stops it there). read / write: a file there (~/… is its home; read numbers its lines, offset and limit page it). copy: a file or a folder between here and there, from → to, the far side written machine:path (\"m2:~/notes.txt\"). job: a command there in the background, a job here that Jobs, WaitFor and Monitor work on, and whose end you are told. task: hand a whole task to that Mac's Agentic Coder (prompt, folder there, mode plan, auto, edits or bypass): it works there on its own, a job here, and its answer comes to you when it ends. What only reads (machines, read, a command that only reads or runs tests, a task in plan mode) goes through; anything that changes something there asks the user each time. Not for this machine: use Bash and the other tools here.",
+  parameters: { type: 'object', properties: {
+    action: { type: 'string', enum: ['machines', 'run', 'read', 'write', 'copy', 'job', 'task'] },
+    machine: str('The machine: its nickname (m2), its name, or an address'),
+    command: str('run, job: the command to run there'),
+    cwd: str('run, job, read, write: the folder there to work in (~/… is its home)'),
+    path: str('read, write: the file there'),
+    offset: { type: 'integer', description: 'read: the first line, from 1' },
+    limit: { type: 'integer', description: 'read: how many lines (default 400)' },
+    content: str('write: the whole text of the file'),
+    append: { type: 'boolean', description: 'write: add to the end instead of replacing it' },
+    from: str('copy: what to copy: a path here, or machine:path'),
+    to: str('copy: where it goes: machine:path, or a path here'),
+    prompt: str('task: the task, as the user would write it to Agentic Coder there'),
+    folder: str('task: the project folder on that machine where it works'),
+    mode: { type: 'string', enum: ['plan', 'auto', 'edits', 'bypass'], description: 'task: its permission mode there (default auto; plan only reads)' },
+    timeout: { type: 'integer', description: 'run: seconds it may take (default 120, at most 600)' },
+    check: { type: 'boolean', description: 'machines: try ssh on each' },
+  }, required: ['action'] },
+};
+export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, helpers = [], self = false, sizes = false, send = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : [])];
 export const toolSchemas = (way = 'app', web = null, opts = {}) => toolDefs(way, web, opts).map((d) => ({ type: 'function', function: d }));
 
 // Other agents' names for a tool here that takes the same arguments (Claude Code's Glob, Grep and
