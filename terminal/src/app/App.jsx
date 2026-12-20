@@ -548,6 +548,7 @@ export function App({ opts, win, onRestart }) {
   // Whether this model on this Mac can turn its vision on (the Screen tool is offered then too).
   agent.mayLook = () => !model.remote && !opts.url && Boolean(model.vision) && existsSync(visionPath(model));
   agent.screen = settings.screen !== false;
+  agent.browserApp = settings.browser || 'Safari'; // the Browser connector's browser (+ menu, /browser chrome)
   agent.alone = settings.alone === true; // Working alone is opt-in (17 Dec 2026): "alone": true (or /alone on) lets it answer its own questions in Bypass on hearth; by default every question comes to you (agent.mjs aloneOn)
   // Tools on demand (agent/tool-groups.mjs): "auto" unless settings.json's "toolsOnDemand" says "on" or "off".
   agent.toolsOnDemand = settings.toolsOnDemand ?? 'auto';

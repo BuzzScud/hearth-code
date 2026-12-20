@@ -99,6 +99,7 @@
 /* what opens under a step */
 .det7 { margin: 2px var(--in) 6px calc(var(--in) + 24px); max-height: 320px; overflow: auto; font-size: var(--t-meta); }
 .dt { font: var(--t-meta)/1.5 var(--mono); color: var(--ch-body); }
+.dt .cshot { display: block; width: 100%; max-width: 520px; border-radius: 8px; border: 1px solid var(--hair2); margin: 2px 0 6px; } /* a Computer step's picture */
 .dt .cmd { color: var(--text); background: var(--ch-code-bg); border: 1px solid var(--hair); border-radius: 8px; padding: 5px 10px; white-space: pre-wrap; word-break: break-word; margin-bottom: 5px; }
 .dt .cmd::before { content: '$ '; color: var(--faint); } .dt .cmd.bad { color: var(--ch-bad-cmd); } .dt .cmd.bad::before { content: ''; }
 .dt .out, .dt .diff { background: var(--ch-code-bg); border: 1px solid var(--hair); border-radius: 8px; padding: 4px 0; overflow: auto; }

@@ -410,6 +410,23 @@ test('the screen question: this time, for this session, always (saved), no', asy
   expect(permissionOptions({ name: 'Screen', rule: 'Screen(Mail)' }, 'Screen(Mail)').map((o) => [o.label, o.choice])).toEqual([['This time', 'yes'], ['For this session', 'always'], ['Always (saved for this folder)', 'save'], ['No (esc)', 'no']]);
 });
 
+test('the chat\'s connectors: Browser on works in its own browser with no question, off refuses browsers; Your screen and Web search off refuse their tools', () => {
+  const conn = (more = {}) => ({ browser: false, screen: true, web: true, browserApp: 'Safari', ...more });
+  const dc = (name, args, mode, c, extra) => decide(name, args, ctx5(mode, { connectors: c, ...extra }));
+  expect(dc('Computer', { app: 'Safari', action: 'left_click' }, 'bypass', conn())).toEqual({ decision: 'deny', reason: 'the Browser connector is off in this chat: the user turns it on with + in the chat box (or /browser on)' });
+  for (const m of ['ask', 'edits', 'auto']) expect(dc('Computer', { app: 'safari', action: 'type' }, m, conn({ browser: true })).decision).toBe('allow');
+  expect(dc('Computer', { app: 'Google Chrome', action: 'screenshot' }, 'ask', conn({ browser: true }))).toEqual({ decision: 'deny', reason: "this chat's browser is Safari" });
+  expect(dc('Computer', { app: 'Safari', action: 'type' }, 'plan', conn({ browser: true })).decision).toBe('deny');
+  expect(dc('Computer', { app: 'Safari', action: 'screenshot' }, 'plan', conn({ browser: true })).decision).toBe('allow');
+  expect(dc('Computer', { app: 'Safari', action: 'key' }, 'bypass', conn({ browser: true }), { rules: { never: ['Computer(Safari)'] } }).decision).toBe('deny');
+  expect(dc('Computer', { app: 'TextEdit', action: 'left_click' }, 'ask', conn())).toEqual({ decision: 'ask', rule: 'Computer(TextEdit)' }); // other apps as before
+  expect(dc('Computer', { app: 'TextEdit', action: 'left_click' }, 'bypass', conn({ screen: false })).decision).toBe('deny');
+  expect(dc('Screen', { app: 'TextEdit' }, 'bypass', conn({ screen: false })).decision).toBe('deny');
+  expect(dc('WebSearch', { query: 'x' }, 'bypass', conn({ web: false }))).toEqual({ decision: 'deny', reason: 'Web search is off in this chat (the + menu in the chat box)' });
+  expect(dc('WebSearch', { query: 'x' }, 'bypass', conn()).decision).toBe('allow');
+  expect(d5('Computer', { app: 'Safari', action: 'left_click' }, 'ask')).toBe('ask'); // no connectors (a helper, a test): as before
+});
+
 test('Computer: each app asks once in every mode but Bypass; plan mode only looks; never holds everywhere', async () => {
   for (const m of ['auto', 'ask', 'edits']) expect(decide('Computer', { app: 'TextEdit', action: 'left_click' }, ctx5(m))).toEqual({ decision: 'ask', rule: 'Computer(TextEdit)' });
   expect(decide('Computer', { app: 'TextEdit', action: 'screenshot' }, ctx5('plan'))).toEqual({ decision: 'ask', rule: 'Computer(TextEdit)' });
