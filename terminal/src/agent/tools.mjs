@@ -35,6 +35,7 @@ import { cut, webFetch, webSearch } from './tools-web.mjs';
 // The biggest file Read and List read into memory (18 Nov 2026, the audit).
 const READ_WHOLE_MAX = 50_000_000;
 import { writeWhole } from './write-whole.mjs';
+import { sleep } from '../shared/sleep.mjs';
 export { arrivedNote, display, needsText, normalizeArgs, parseArgs, patchOps, sentArgs } from './tools-args.mjs';
 export { AGENT_TOOL_DEF, agentToolDef, APP_NOT, APP_TOOL_DEF, EXPLORE_TOOLS, HEARTH_WRITE_DEF, MODEL_TOOL_DEFS, oldSteps, TOOL_DEFS, toolDefs, toolNameOf, toolSchemas, WHOLE_MAX } from './tools-defs.mjs';
 export { findEdit, pageScriptError, stripLineNumbers, syntaxError } from './tools-edit.mjs';
@@ -642,7 +643,7 @@ async function jobsTool(args, env, max) {
     if (job.ended) return { text: `${jobs.line(job)}: it is not running.`, view: { kind: 'job', what: jobs.line(job), lines: [] } };
     jobs.stop(job, 'model');
     const t0 = Date.now();
-    while (!job.ended && Date.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 50));
+    while (!job.ended && Date.now() - t0 < 3000) await sleep(50);
     const last = jobs.tail(job, 10);
     return { text: `Stopped ${job.id} (${job.command}) after ${took(Date.now() - job.started)}.${last.length ? ` Its last lines:\n${cut(last.join('\n'), max)}` : ''}`, view: { kind: 'job', what: `Stopped ${job.id}`, lines: last } };
   }
@@ -651,7 +652,7 @@ async function jobsTool(args, env, max) {
   let waited = '';
   if (waitSecs && !job.ended) {
     const t0 = Date.now();
-    while (!job.ended && !env.heard?.aborted && !env.signal?.aborted && Date.now() - t0 < waitSecs * 1000) await new Promise((r) => setTimeout(r, 100));
+    while (!job.ended && !env.heard?.aborted && !env.signal?.aborted && Date.now() - t0 < waitSecs * 1000) await sleep(100);
     const s = took(Date.now() - t0);
     waited = job.ended ? `(Waited ${s}: it ended.)\n` : env.heard?.aborted ? `(Waited ${s}: the user sent a message, which comes with this result; answer it first.)\n` : env.signal?.aborted ? '' : `(Waited ${s}: it is still running.)\n`;
   }

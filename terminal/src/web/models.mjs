@@ -30,8 +30,6 @@ export function roleOf(s, role) {
   if (role === 'lastResort') return { service: null, model: (s.models?.lastResort ?? LAST_RESORT)[0] };
   return null;
 }
-export const sameModel = (a, b) => Boolean(a && b && a.model === b.model && (a.service == null || b.service == null || a.service === b.service));
-
 // The last resort: the role's model (and the old list's), wherever it is.
 export function isLastResort(s, model, service = null) {
   const r = roleOf(s, 'lastResort');
