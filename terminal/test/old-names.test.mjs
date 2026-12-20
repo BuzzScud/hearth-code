@@ -4,11 +4,11 @@
 // the program found by its old path, and an old login item taken out (never this Mac's real ones in a test). Every
 // folder here is a throwaway: HOME is one of its own wherever a process is started.
 import { test, expect } from 'bun:test';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, lstatSync, readlinkSync, existsSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, lstatSync, readlinkSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { oldSwitches, moveOldHome, stateHome, installedApp, dropOldItem } from '../src/old-names.mjs';
+import { oldSwitches, moveOldHome, stateHome, onlyLeftovers, installedApp, dropOldItem } from '../src/old-names.mjs';
 import { stateHome as modelsStateHome } from '../../models/index.mjs';
 
 const home = () => realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-old-names-')));
@@ -36,14 +36,107 @@ test('a switch by its old name works as its new one, which wins when both are gi
     expect(readlinkSync(join(h, '.agentic-coder'))).toBe('.hearth-code');
     expect(readFileSync(join(h, '.agentic-coder', 'settings.json'), 'utf8')).toBe('{"model":"kept"}\n'); // by the old path too
     expect(move(h)).toBe('there');
-    // A new Mac: nothing to move. Both there (the new one made first): the new one is used, the old left alone.
+    // A new Mac: nothing to move. Both there, the new one a home of its own (its settings): the new one is used, the old
+    // left alone.
     expect(move(home())).toBe('none');
     const both = before();
     mkdirSync(join(both, '.hearth-code'));
+    writeFileSync(join(both, '.hearth-code', 'settings.json'), '{"model":"new"}\n');
     expect(move(both)).toBe('there');
     expect(lstatSync(join(both, '.agentic-coder')).isDirectory()).toBe(true);
   });
 }
+
+// What the M2 had on 20 Dec 2026: the hourly update ran the new code's window build before the move, and the door made a
+// new key, so ~/.hearth-code held only those. That is not a home yet: put aside, the move goes on, the old files win.
+const leftovers = (h) => {
+  writeFileSync(join(h, '.agentic-coder', 'door.key'), 'old-key\n');
+  mkdirSync(join(h, '.hearth-code', 'build', 'window-target'), { recursive: true });
+  mkdirSync(join(h, '.hearth-code', 'logs'), { recursive: true });
+  writeFileSync(join(h, '.hearth-code', 'logs', 'window-build.log'), 'built\n');
+  writeFileSync(join(h, '.hearth-code', 'door.key'), 'new-key\n');
+  writeFileSync(join(h, '.hearth-code', 'door.json'), '{}\n');
+  writeFileSync(join(h, '.hearth-code', 'restart.123'), '');
+  return h;
+};
+
+test('a ~/.hearth-code of leftovers only (a window build, logs, the door\'s key) is put aside and the move goes on', () => {
+  const h = leftovers(before());
+  expect(onlyLeftovers(join(h, '.hearth-code'))).toBe(true);
+  expect(moveOldHome(h)).toBe('moved');
+  expect(readFileSync(join(h, '.hearth-code', 'settings.json'), 'utf8')).toBe('{"model":"kept"}\n');
+  expect(readFileSync(join(h, '.hearth-code', 'door.key'), 'utf8')).toBe('old-key\n'); // the key the other Macs know
+  expect(readlinkSync(join(h, '.agentic-coder'))).toBe('.hearth-code');
+  // The leftovers are kept in the moved folder, nothing beside it.
+  const kept = readdirSync(join(h, '.hearth-code', 'backups')).filter((f) => f.startsWith('before-move-'));
+  expect(kept.length).toBe(1);
+  expect(readFileSync(join(h, '.hearth-code', 'backups', kept[0], 'door.key'), 'utf8')).toBe('new-key\n');
+  expect(existsSync(join(h, '.hearth-code', 'backups', kept[0], 'build', 'window-target'))).toBe(true);
+  expect(readdirSync(h).filter((f) => f.startsWith('.hearth-code.'))).toEqual([]);
+  // One thing of a real home in it (here, MCP servers) and it is the home: nothing moves.
+  const real = leftovers(before());
+  writeFileSync(join(real, '.hearth-code', 'mcp.json'), '{"servers":{}}\n');
+  expect(onlyLeftovers(join(real, '.hearth-code'))).toBe(false);
+  expect(moveOldHome(real)).toBe('there');
+  expect(lstatSync(join(real, '.agentic-coder')).isDirectory()).toBe(true);
+  expect(readFileSync(join(real, '.hearth-code', 'door.key'), 'utf8')).toBe('new-key\n');
+});
+
+for (const [who, inUse] of [['the app', stateHome], ['the models part', modelsStateHome]]) {
+  test(`${who}: a ~/.hearth-code of leftovers only is not the folder in use yet; ~/.agentic-coder still is`, () => {
+    const h = leftovers(before());
+    expect(inUse(h)).toBe(join(h, '.agentic-coder'));
+    writeFileSync(join(h, '.hearth-code', 'settings.json'), '{}\n');
+    expect(inUse(h)).toBe(join(h, '.hearth-code'));
+    // Leftovers with no old folder (a new Mac): the new one.
+    const fresh = home();
+    mkdirSync(join(fresh, '.hearth-code', 'build'), { recursive: true });
+    expect(inUse(fresh)).toBe(join(fresh, '.hearth-code'));
+  });
+}
+
+// The launcher's own move (hearth-code-launcher.sh, before anything else it does), run alone with a throwaway HOME.
+const LAUNCHER_MOVE = (() => {
+  const text = readFileSync(join(import.meta.dir, '..', 'app', 'hearth-code-launcher.sh'), 'utf8');
+  return text.slice(0, text.indexOf('\nREPO='));
+})();
+const launcherMove = (h) => spawnSync('/bin/sh', ['-c', LAUNCHER_MOVE], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: h }, timeout: 20_000 });
+
+test('the launcher: moves the old folder, puts a ~/.hearth-code of leftovers aside first, leaves a real one alone', () => {
+  const plain = before();
+  expect(launcherMove(plain).status).toBe(0);
+  expect(readlinkSync(join(plain, '.agentic-coder'))).toBe('.hearth-code');
+  expect(readFileSync(join(plain, '.hearth-code', 'settings.json'), 'utf8')).toBe('{"model":"kept"}\n');
+  const h = leftovers(before());
+  writeFileSync(join(h, '.hearth-code', '.DS_Store'), '');
+  expect(launcherMove(h).status).toBe(0);
+  expect(readlinkSync(join(h, '.agentic-coder'))).toBe('.hearth-code');
+  expect(readFileSync(join(h, '.hearth-code', 'door.key'), 'utf8')).toBe('old-key\n');
+  const kept = readdirSync(join(h, '.hearth-code', 'backups')).filter((f) => f.startsWith('before-move-'));
+  expect(kept.length).toBe(1);
+  expect(readFileSync(join(h, '.hearth-code', 'backups', kept[0], 'door.key'), 'utf8')).toBe('new-key\n');
+  expect(readdirSync(h).filter((f) => f.startsWith('.hearth-code.'))).toEqual([]);
+  const real = leftovers(before());
+  writeFileSync(join(real, '.hearth-code', 'history.jsonl'), '{}\n');
+  expect(launcherMove(real).status).toBe(0);
+  expect(lstatSync(join(real, '.agentic-coder')).isDirectory()).toBe(true);
+  expect(readFileSync(join(real, '.hearth-code', 'door.key'), 'utf8')).toBe('new-key\n');
+  // Run again after a move: nothing to do.
+  expect(launcherMove(plain).status).toBe(0);
+  expect(readlinkSync(join(plain, '.agentic-coder'))).toBe('.hearth-code');
+});
+
+test('the window build makes no second ~/.hearth-code while ~/.agentic-coder is still the real folder', () => {
+  const build = readFileSync(join(import.meta.dir, '..', 'app', 'window', 'build.sh'), 'utf8');
+  const pick = build.slice(build.indexOf('home="'), build.indexOf('target="'));
+  const homeOf = (h, env = {}) => spawnSync('/bin/sh', ['-c', `${pick}\necho "$home"`], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: h, ...env } }).stdout.trim();
+  const h = before();
+  expect(homeOf(h)).toBe(join(h, '.agentic-coder'));
+  expect(homeOf(h, { HEARTH_CODE_HOME: join(h, 'own') })).toBe(join(h, 'own'));
+  moveOldHome(h);
+  expect(homeOf(h)).toBe(join(h, '.hearth-code'));
+  expect(homeOf(home())).toMatch(/\.hearth-code$/);
+});
 
 for (const [who, inUse] of [['the app', stateHome], ['the models part', modelsStateHome]]) {
   test(`${who}: the folder in use is ~/.hearth-code, or ~/.agentic-coder while that is still the real one`, () => {

@@ -9,7 +9,7 @@
 //   - a login item by its old name (com.agentic-coder.<what>) goes when the item is put in again (dropOldItem).
 // start-names.mjs runs the first two as the app starts (imported first by cli.jsx, the web server and the morning
 // brief); this file only defines them, so importing it changes nothing. It imports nothing of the app.
-import { existsSync, lstatSync, renameSync, symlinkSync, unlinkSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, renameSync, symlinkSync, unlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -34,53 +34,89 @@ export function oldSwitches(env = process.env) {
   return set;
 }
 
+// What a build or the door makes in ~/.hearth-code by itself, before the app has moved its folder there: the window's
+// build (terminal/app/window/build.sh), the program, logs, the door's key and state, a window's sockets. A ~/.hearth-code
+// that holds nothing else is not a home yet (20 Dec 2026, the M2: the hourly update ran the new code's window build
+// first, which made ~/.hearth-code/build, the door then made a new key there, and the move saw the new folder and never
+// ran, so the app started on an empty home: no MCP servers, rules, settings or history, and the other Mac's door key
+// refused). The launcher (hearth-code-launcher.sh only_leftovers) and models/registry.mjs keep the same list.
+const LEFTOVERS = ['app', 'build', 'logs', 'window', 'windows', 'door.json', 'door.key', '.DS_Store'];
+export function onlyLeftovers(dir) {
+  try {
+    return readdirSync(dir).every((f) => LEFTOVERS.includes(f) || f.startsWith('restart.'));
+  } catch {
+    return false;
+  }
+}
+const realDir = (p) => {
+  try {
+    return lstatSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+};
+const there = (p) => {
+  try {
+    lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 // ~/.agentic-coder → ~/.hearth-code, once, with a link left at the old name. Answers what it found: 'moved', 'there'
 // (the new folder is there already), 'none' (no old folder, or it is a link already) or 'left: why' (it could not be
-// moved; the app then starts on the new name, as on a new Mac).
+// moved; the app then starts on the new name, as on a new Mac). A ~/.hearth-code of leftovers only (onlyLeftovers) is
+// put aside first and kept in the moved folder's backups/before-move-<time>: the old folder's files win (its door key
+// is the one the other Macs know).
 export function moveOldHome(home = homedir()) {
   const now = join(home, STATE);
   const was = join(home, OLD_STATE);
-  try {
-    lstatSync(now);
-    return 'there';
-  } catch {}
-  let st;
-  try {
-    st = lstatSync(was);
-  } catch {
-    return 'none';
-  }
-  if (!st.isDirectory()) return 'none';
+  const oldReal = realDir(was);
+  let aside = null;
+  if (there(now)) {
+    if (!oldReal || !realDir(now) || !onlyLeftovers(now)) return 'there';
+    aside = join(home, `${STATE}.before-move-${process.pid}`);
+    try {
+      renameSync(now, aside);
+    } catch {
+      return 'there';
+    }
+  } else if (!oldReal) return 'none';
   try {
     renameSync(was, now);
   } catch (e) {
+    if (aside) {
+      try {
+        renameSync(aside, now); // as it was
+      } catch {}
+    }
     return existsSync(now) ? 'there' : `left: ${e.code ?? e.message}`;
   }
   try {
     symlinkSync(STATE, was);
   } catch {}
+  if (aside) {
+    try {
+      mkdirSync(join(now, 'backups'), { recursive: true });
+      renameSync(aside, join(now, 'backups', `before-move-${new Date().toISOString().replace(/[:.]/g, '-')}`));
+    } catch {}
+  }
   return 'moved';
 }
 
 // The state folder in use, for whatever reads or writes it: ~/.hearth-code, or ~/.agentic-coder while that is still
 // the real folder (the app moves it as it starts, start-names.mjs; nothing else ever does, so a test run, a bench or a
 // check started from a copy of the code before then writes where the app's files really are, never to a second,
-// empty ~/.hearth-code). models/registry.mjs stateHome is the same for the models part.
+// empty ~/.hearth-code). A ~/.hearth-code of leftovers only (onlyLeftovers) is not it yet. models/registry.mjs
+// stateHome is the same for the models part.
 export function stateHome(home = homedir()) {
   const now = join(home, STATE);
-  try {
-    lstatSync(now);
-    return now;
-  } catch {}
-  try {
-    if (lstatSync(join(home, OLD_STATE)).isDirectory()) return join(home, OLD_STATE);
-  } catch {}
-  return now;
+  const was = join(home, OLD_STATE);
+  if (there(now)) return realDir(now) && realDir(was) && onlyLeftovers(now) ? was : now;
+  return realDir(was) ? was : now;
 }
 
-// The installed program, by every path it has had: app/hearth-code, and app/agentic-coder (the old name, a link once
-// the launcher has moved it) in the folder by either of its names. A copy started by an older launcher runs by the old
-// path until that launcher has put in the new one (it does at the same start).
 export function installedApp(path, home = homedir()) {
   return [join(home, STATE, 'app', 'hearth-code'), join(home, STATE, 'app', 'agentic-coder'), join(home, OLD_STATE, 'app', 'agentic-coder'), join(home, OLD_STATE, 'app', 'hearth-code')].includes(path);
 }

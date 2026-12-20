@@ -1,7 +1,7 @@
 // The models hearth code can run (one folder each), and where their files
 // live on this Mac (~/.hearth-code).
 import { homedir, tmpdir } from 'node:os';
-import { statSync, mkdtempSync, lstatSync } from 'node:fs';
+import { statSync, mkdtempSync, lstatSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 // The state folder: ~/.hearth-code. HEARTH_CODE_HOME overrides (AGENTIC_HOME, its name until 20 Dec 2026, too).
@@ -9,16 +9,34 @@ import { join, resolve } from 'node:path';
 // as a link (terminal/src/start-names.mjs); this part never moves it (a test run, a bench or a check is not the app
 // starting), and until the app has, it uses ~/.agentic-coder where that is still the real folder, so nothing is written
 // to a second, empty ~/.hearth-code. terminal/src/old-names.mjs stateHome is the same for the app.
+// A ~/.hearth-code that holds only what a build or the door makes by itself before the move (the same list as
+// terminal/src/old-names.mjs LEFTOVERS) is not the home yet: ~/.agentic-coder still is.
+const LEFTOVERS = ['app', 'build', 'logs', 'window', 'windows', 'door.json', 'door.key', '.DS_Store'];
+const onlyLeftovers = (dir) => {
+  try {
+    return readdirSync(dir).every((f) => LEFTOVERS.includes(f) || f.startsWith('restart.'));
+  } catch {
+    return false;
+  }
+};
+const realDir = (p) => {
+  try {
+    return lstatSync(p).isDirectory();
+  } catch {
+    return false;
+  }
+};
 export function stateHome(home = homedir()) {
   const now = join(home, '.hearth-code');
+  const was = join(home, '.agentic-coder');
+  let there = true;
   try {
     lstatSync(now);
-    return now;
-  } catch {}
-  try {
-    if (lstatSync(join(home, '.agentic-coder')).isDirectory()) return join(home, '.agentic-coder');
-  } catch {}
-  return now;
+  } catch {
+    there = false;
+  }
+  if (there) return realDir(now) && realDir(was) && onlyLeftovers(now) ? was : now;
+  return realDir(was) ? was : now;
 }
 const NEW_HOME = stateHome();
 const CHOSEN = process.env.HEARTH_CODE_HOME ?? process.env.AGENTIC_HOME ?? NEW_HOME;

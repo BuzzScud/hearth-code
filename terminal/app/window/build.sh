@@ -5,6 +5,11 @@
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
 home="${HEARTH_CODE_HOME:-$HOME/.hearth-code}"
+# Until the app has moved ~/.agentic-coder (its folder until 20 Dec 2026) to ~/.hearth-code, that is the real one: an older
+# launcher running this from the new code must not make a second ~/.hearth-code, which stopped the move (20 Dec 2026).
+if [ -z "${HEARTH_CODE_HOME:-}" ] && [ ! -e "$home" ] && [ ! -L "$home" ] && [ -d "$HOME/.agentic-coder" ] && [ ! -L "$HOME/.agentic-coder" ]; then
+  home="$HOME/.agentic-coder"
+fi
 target="$home/build/window-target"
 cargo="$(command -v cargo || echo "$HOME/.cargo/bin/cargo")"
 if [ ! -x "$cargo" ]; then
