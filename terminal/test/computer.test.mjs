@@ -80,7 +80,7 @@ test('look, click, type, press, scroll, drag: the app comes to the front and eac
   const click = await run({ app: 'TextEdit', action: 'double_click', coordinate: [500, 400], text: 'shift' });
   expect(click.text.startsWith('Double-clicked at (500, 400) in TextEdit.')).toBe(true);
   expect(click.images).toHaveLength(1);
-  expect(click.view).toEqual({ kind: 'computer', verb: 'Double-clicked', what: 'TextEdit', detail: 'at (500, 400) · 1000×800 picture after' });
+  expect(click.view).toEqual({ kind: 'computer', verb: 'Double-clicked', what: 'TextEdit', detail: 'at (500, 400) · 1000×800 picture after', pic: expect.stringContaining('/shots/computer-') });
   await run({ app: 'TextEdit', action: 'type', text: 'Ship it\nFriday' });
   await run({ app: 'TextEdit', action: 'key', text: 'cmd+s' });
   await run({ app: 'TextEdit', action: 'scroll', coordinate: [0, 0], scroll_direction: 'down', scroll_amount: 2 });
@@ -142,4 +142,45 @@ test('hands off while someone uses the Mac: input that is not the tool\'s own st
   expect((await run({ app: 'TextEdit', action: 'type', text: 'x' })).error).toBeUndefined();
   expect(events()).toEqual([{ do: 'type', text: 'x' }]);
   rmSync(join(fake, 'idle.txt'));
+});
+
+test('the chat\'s connectors on the window the call resolves to: a browser only while Browser is on, and only its own', async () => {
+  control(true);
+  windows({ ...WINDOWS, windows: [...WINDOWS.windows, { id: 16, app: 'Safari', title: 'Sign up', x: 0, y: 30, w: 640, h: 400 }] });
+  media.textImage(join(fake, '16.png'), 'SIGN UP', { w: 1280, h: 800 });
+  const conn = (more = {}) => ({ browser: false, screen: true, web: true, browserApp: 'Safari', ...more });
+  const tool = (args, c) => computer.computerTool(args, { connectors: c });
+  expect((await tool({ app: 'saf', action: 'screenshot' }, conn())).error).toContain('The Browser connector is off in this chat, so Safari is not worked in.');
+  expect((await tool({ app: 'Safari', action: 'screenshot' }, conn({ browser: true }))).text).toContain('in Safari.');
+  expect((await tool({ app: 'TextEdit', action: 'screenshot' }, conn({ browser: true, screen: false }))).error).toContain('Your screen is off in this chat');
+  expect((await tool({ app: 'Safari', action: 'screenshot' }, conn({ browser: true, browserApp: 'Google Chrome' }))).error).toBe('This chat\'s browser is Google Chrome: use app "Google Chrome".');
+  // Browser on and its browser with no window: it is opened (here the stand-in only says so), then looked for again
+  windows();
+  const none = await tool({ app: 'Safari', action: 'screenshot' }, conn({ browser: true }));
+  expect(none.error).toBe('No window of "Safari" is open. Apps with a window open now: Terminal, TextEdit, Notes.');
+  expect(events()).toEqual([{ do: 'launch', app: 'Safari' }]);
+  expect([computer.browserOf('chrome'), computer.browserOf('Safari'), computer.browserOf('TextEdit'), computer.browserOf('')]).toEqual(['Google Chrome', 'Safari', null, null]);
+});
+
+test('the connectors are the conversation\'s: a new one starts with Browser off, Your screen and Web search on', async () => {
+  const { Agent } = await import('../src/agent/agent.mjs');
+  const a = Object.assign(Object.create(Agent.prototype), { conversation: 'one', browserApp: 'Firefox' }); // no model, no server
+  const now = () => a.connectorsNow();
+  const set = (k, on) => a.setConnector(k, on);
+  expect(now()).toEqual({ browser: false, screen: true, web: true, browserApp: 'Firefox' });
+  set('browser', true); set('web', false);
+  expect(now()).toEqual({ browser: true, screen: true, web: false, browserApp: 'Firefox' });
+  a.conversation = 'two'; // /clear, a new chat
+  expect(now()).toEqual({ browser: false, screen: true, web: true, browserApp: 'Firefox' });
+});
+
+test('a step keeps the picture it came back with: on disk a week, its path in the window\'s step (server.mjs /pic serves it)', async () => {
+  control(true);
+  windows();
+  const r = await computer.computerTool({ app: 'TextEdit', action: 'screenshot' });
+  expect(existsSync(r.pic)).toBe(true);
+  expect(r.pic.startsWith(join(process.env.AGENTIC_HOME, 'shots'))).toBe(true);
+  const { stepView } = await import('../src/window/view.mjs');
+  const step = stepView({ type: 'tool', label: 'Computer', arg: 'TextEdit · screenshot', view: { kind: 'computer', verb: 'Looked at', what: 'TextEdit', detail: '"notes.txt" · 1000×800 picture after', pic: r.pic } });
+  expect([step.k, step.verb, step.what, step.pic]).toEqual(['computer', 'Looked at', 'TextEdit', r.pic]);
 });

@@ -2,7 +2,7 @@
 // Moved word for word out of runSlashFn's switch: the same cases, in the same order.
 import { recentOf } from './home-nav.mjs';
 import { screenAccess, terminalApp, askScreenAccess } from '../tools/screen.mjs';
-import { askControlAccess, controlAccess } from '../tools/computer.mjs';
+import { askControlAccess, controlAccess, installedBrowsers } from '../tools/computer.mjs';
 import { remoteLabel, DEFAULT_REMOTE, sourceOf } from '../../../models/index.mjs';
 import { othersIn, projectOf } from './copies.mjs';
 import { readyRemote, remotesOf } from './remote-form.mjs';
@@ -14,7 +14,7 @@ import { changePermissions } from './perms.mjs';
 // A conversation's "when" and "how many prompts", the way the /resume picker shows them (conv-move.mjs).
 const convWhen = (u) => { const d = new Date(u); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(); };
 const convCount = (t) => `${t} prompt${t === 1 ? '' : 's'}`;
-export const PANELS_COMMANDS = ['settings', 'permissions', 'copy', 'rewind', 'resume', 'archive', 'delete', 'archived', 'web', 'mcp', 'screen', 'remote', 'connections', 'context'];
+export const PANELS_COMMANDS = ['settings', 'permissions', 'copy', 'rewind', 'resume', 'archive', 'delete', 'archived', 'web', 'mcp', 'screen', 'browser', 'remote', 'connections', 'context'];
 
 export function slashPanels(self) {
   return async (cmd, arg, busy, line) => {
@@ -120,6 +120,15 @@ export function slashPanels(self) {
           `${self.model.name} ${sees ? 'can look at pictures, so it has the Screen tool: it asks before it looks at an app the first time (this time, for this session, or always).' : 'cannot look at pictures, so it has no Screen tool. A model that sees: on this Mac Qwen3.5 9B or Gemma, on Ollama one marked "vision" in /model.'}`,
           `It only looks: nothing is clicked or typed. The Computer tool also clicks and types in one app's window, asked once per app: ${controlAccess() ? `${terminalApp()} may do that` : `${terminalApp()} may not click and type yet (Accessibility): /screen setup`}.${saved.length || now.length ? ` Allowed: ${[...saved.map((r) => `${r} (saved)`), ...now.map((r) => `${r} (this session)`)].join(', ')}.` : ''}`,
         ].join('\n'), tone: 'dim' });
+        break;
+      }
+      case 'browser': {
+        // /browser: the chat's Browser connector, as the window's + menu (panels-settings.mjs applyChoice 'browser').
+        const w = arg.trim().toLowerCase();
+        if (/^(on|off|toggle)$/.test(w)) { self.applyChoice('browser', w); break; }
+        if (w) { self.applyChoice('browser-app', arg.trim()); break; }
+        const c = self.agent.connectorsNow();
+        self.push({ type: 'note', text: `Browser ${c.browser ? 'on' : 'off'} for this chat, in ${c.browserApp} (on this Mac: ${installedBrowsers().join(', ')}). /browser on | off, or /browser chrome to change the browser.`, tone: 'dim' });
         break;
       }
       case 'remote': {

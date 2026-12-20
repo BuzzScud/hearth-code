@@ -225,6 +225,23 @@ button { font: inherit; color: inherit; }
 .mpop .it .n { color: #5d5d64; font: var(--t-tiny) var(--mono); } .mpop .it .l { color: var(--text); font-size: var(--t-step); } .mpop .it .d { grid-column: 2; color: var(--faint); font-size: var(--t-meta); line-height: 1.4; }
 .mpop .it .c { grid-row: 1; grid-column: 3; color: var(--accent); font-size: var(--t-meta); } .mpop .it.bypass .l, .mpop .it.bypass .c { color: var(--bad); }
 .mpop .sep { height: 1px; background: var(--hair); margin: 4px 8px; } .mpop .ft { color: var(--mute); font-size: var(--t-tiny); padding: 6px 10px 4px; }
+/* The chat box's + menu (19 Dec 2026, the owner's pick "A · Like Claude" of two designs): this chat's connectors, as
+   Claude's Connectors menu, each with its switch, then the browser Browser works in; while Browser is on, a chip in
+   the box (its ✕ turns it off). Off again in every new chat (agent.mjs connectorsNow). */
+.prompt .plus { flex: none; width: 28px; height: 28px; margin: -2px 0 -2px -6px; padding: 0; border: 1px solid var(--hair2); background: var(--raise2); color: var(--dim); border-radius: 8px; display: grid; place-items: center; cursor: pointer; }
+.prompt .plus:hover, .prompt .plus.open { color: var(--text); border-color: rgba(255,255,255,.28); }
+.bchip { display: inline-flex; align-items: center; gap: 6px; height: 22px; margin: -2px 4px -2px 0; padding: 0 4px 0 7px; border-radius: 7px; border: 1px solid var(--accent-line); background: var(--accent-bg); color: var(--accent); font: 500 var(--t-meta) var(--sans); vertical-align: 1px; }
+.bchip svg { flex: none; } .bchip .x { border: 0; background: none; color: var(--faint); padding: 0 3px; cursor: pointer; font: var(--t-meta) var(--sans); } .bchip .x:hover { color: var(--text); }
+.mpop.conn { width: 360px; }
+.mpop.conn .row { display: grid; grid-template-columns: 20px 1fr auto; gap: 2px 10px; align-items: center; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+.mpop.conn .row:hover { background: rgba(255,255,255,.06); } .mpop.conn .row.dis { cursor: default; } .mpop.conn .row.dis .l { color: var(--faint); }
+.mpop.conn .row .ic { color: var(--dim); display: grid; place-items: center; } .mpop.conn .row .l { color: var(--text); font-size: var(--t-step); }
+.mpop.conn .row .d { grid-column: 2; color: var(--faint); font-size: var(--t-meta); line-height: 1.4; }
+.mpop.conn .sw { grid-row: 1 / span 2; grid-column: 3; width: 30px; height: 18px; border-radius: 9px; background: var(--ch-bar-off, #38383e); position: relative; }
+.mpop.conn .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #cfcfd4; transition: left .12s; }
+.mpop.conn .sw.on { background: var(--accent); } .mpop.conn .sw.on::after { left: 14px; background: #fff; }
+.mpop.conn .pref { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 4px; color: var(--dim); font-size: var(--t-meta); }
+.mpop.conn .pref button { color: var(--text); border: 1px solid var(--hair2); border-radius: 7px; padding: 2px 9px; background: var(--raise2); font: var(--t-meta) var(--sans); cursor: pointer; }
 /* The model button's menu (12 Dec 2026, the owner: "when i click on the middle button, i want it to bring up a dropdown
    menu too"): the models saved on this Mac with where each runs, the effort, and /model and /connections a row away. */
 .pill .car { margin-left: 2px; } .pill.open { background: rgba(95,175,255,.2); border-color: var(--accent); }
@@ -921,7 +938,36 @@ function closePicFull() { const d = document.getElementById('picfull'); if (d) {
 function promptHtml(st) {
   const v = st.input.value, c = Math.min(st.input.cursor, v.length);
   const text = v ? esc(v.slice(0, c)) + '<span class="caret"></span>' + esc(v.slice(c)) + (st.argHint ? ' <span class="hint">' + esc(st.argHint) + '</span>' : '') : '<span class="caret"></span><span class="ph">' + esc(st.placeholder || 'Ask anything') + '</span>';
-  return '<div class="prompt" id="prompt"><span class="m">' + (st.inputMode === 'bash' ? '!' : '❯') + '</span><div class="t">' + text + '</div><button class="send' + (v ? ' ready' : '') + '" data-act="send" title="Send ⏎" aria-label="Send">' + SEND_ICON + '</button></div>';
+  const chip = st.conn?.browser ? '<span class="bchip" title="Browser is on for this chat: the model may click, type and read pages in ' + esc(st.conn.browserApp) + '">' + GLOBE_ICON + esc(st.conn.browserApp) + '<button class="x" data-act="browser-off" title="Turn Browser off for this chat" aria-label="Turn Browser off">✕</button></span>' : '';
+  const plus = st.conn ? '<button class="plus' + (S.connMenu ? ' open' : '') + '" data-act="conn" title="This chat’s connectors: Browser, Your screen, Web search" aria-label="Connectors" aria-haspopup="menu" aria-expanded="' + (S.connMenu ? 'true' : 'false') + '">' + PLUS_ICON + '</button>' : '';
+  return '<div class="prompt" id="prompt">' + plus + '<span class="m">' + (st.inputMode === 'bash' ? '!' : '❯') + '</span><div class="t">' + chip + text + '</div><button class="send' + (v ? ' ready' : '') + '" data-act="send" title="Send ⏎" aria-label="Send">' + SEND_ICON + '</button></div>';
+}
+const GLOBE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M1.8 8h12.4M8 1.7c1.9 2 2.7 4.1 2.7 6.3S9.9 12.3 8 14.3M8 1.7C6.1 3.7 5.3 5.8 5.3 8s.8 4.3 2.7 6.3"/></svg>';
+const PLUS_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>';
+// The + menu: this chat's connectors (bridge.mjs connOf). A row's click flips its switch (bridge.mjs act conn); the
+// browser's button goes to the next one on this Mac. Browser needs a model that sees pictures (the Computer tool).
+function connMenuHtml(c) {
+  const row = (k, ic, l, d, dis) => '<div class="row' + (dis ? ' dis' : '') + '" role="menuitemcheckbox" aria-checked="' + Boolean(c[k]) + '"' + (dis ? '' : ' data-conn="' + k + '"') + '><span class="ic">' + ic + '</span><span class="l">' + l + '</span><span class="sw' + (c[k] ? ' on' : '') + '"></span><span class="d">' + esc(d) + '</span></div>';
+  return '<div class="mpop conn" id="cpop" role="menu"><div class="hd">This chat<span>connectors</span></div>'
+    + row('browser', GLOBE_ICON, 'Browser', c.sees ? 'Click, type and read pages in ' + c.browserApp : 'Needs a model that sees pictures (/model)', !c.sees)
+    + row('screen', '▢', 'Your screen', 'Look at any app’s window; asks once per app')
+    + row('web', '⌕', 'Web search', 'Search the web and read pages, no browser')
+    + '<div class="sep"></div><div class="pref">Preferred browser <button data-act="browser-app" title="' + (c.browsers?.length > 1 ? 'Switch to the next browser on this Mac' : 'The only browser on this Mac') + '">' + esc(c.browserApp) + (c.browsers?.length > 1 ? ' ▾' : '') + '</button></div>'
+    + '<div class="ft">Off again in every new chat · esc closes</div></div>';
+}
+function openConnMenu(on) {
+  S.connMenu = on;
+  if (on && S.modeMenu) openModeMenu(false);
+  renderDrops();
+  if (S.last) render();
+}
+// The menu stands over the + button, its left edge with the button's, inside the window.
+function placeConnMenu() {
+  const pop = document.getElementById('cpop'), b = document.querySelector('.prompt .plus');
+  if (!pop || !b) return;
+  const r = b.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + 'px';
+  pop.style.bottom = (innerHeight - r.top + 8) + 'px';
 }
 function menuHtml(menu) {
   if (!menu?.items?.length) return '';
@@ -1612,6 +1658,7 @@ function renderDrops() {
   if (S.usageCard && S.last?.usage) h += usageCardHtml(S.last.usage, S.last.live?.phase === 'working');
   else if (S.usageCard && S.last?.meter) h += meterCardHtml(S.last.meter);
   if (S.modeMenu && S.last) h += modeMenuHtml();
+  if (S.connMenu && S.last?.conn) h += connMenuHtml(S.last.conn);
   if (S.modelMenu && S.last) h += modelMenuHtml();
   if (S.keyMenu && (S.last?.usage?.keys?.length || S.last?.acct?.on || S.last?.acct?.hearth)) h += keyMenuHtml(S.last?.acct?.on ? null : S.last.usage, S.last?.acct);
   if (S.take) h += takeCardHtml(S.take);
@@ -1626,6 +1673,7 @@ function renderDrops() {
   }
   placeCard();
   placeModeMenu();
+  placeConnMenu();
   placeModelMenu();
   placeKeyMenu();
 }
@@ -1877,6 +1925,7 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Tab' || e.key === 'Shift') { e.preventDefault(); return; }
     openModelMenu(false);
   }
+  if (S.connMenu && e.key === 'Escape') { e.preventDefault(); openConnMenu(false); return; }
   if (S.modeMenu && !e.metaKey) {
     const n = MODE_MENU.length;
     if (e.key === 'Escape') { e.preventDefault(); openModeMenu(false); return; }
@@ -1951,6 +2000,8 @@ document.addEventListener('click', (e) => {
   if (S.alone && !t.closest('[data-act="copycmd"]')) { if (t.closest('button, [data-act], [data-run]')) toast('Opened on its own: type coding in Terminal to start Agentic Coder'); return; }
   // the mode's pop-up closes on a click anywhere outside it (its own button toggles it)
   if (S.modeMenu && !t.closest('#mpop') && !t.closest('[data-act="modes"]')) openModeMenu(false);
+  if (S.connMenu && !t.closest('#cpop') && !t.closest('[data-act="conn"]')) openConnMenu(false);
+  { const cn = t.closest('#cpop [data-conn]'); if (cn) { const k = cn.dataset.conn; send({ t: 'act', do: 'conn', key: k, on: !S.last?.conn?.[k] }); return; } }
   if (S.modelMenu && !t.closest('#mdrop')) openModelMenu(false);
   const mget = t.closest('#mdrop [data-get]'); if (mget) { openModelMenu(false); run('/model ' + mget.dataset.get + ' get'); return; }
   const loc = t.closest('#mdrop [data-local]'); if (loc) { pickLocal(loc.dataset.local); return; }
@@ -1992,6 +2043,9 @@ document.addEventListener('click', (e) => {
   if (act === 'modes') { openModeMenu(!S.modeMenu); return; }
   if (act === 'modelmenu') { openModelMenu(!S.modelMenu); return; }
   if (act === 'subagents') { send({ t: 'act', do: 'subagents', on: S.last?.subagents === false }); return; }
+  if (act === 'conn') { openConnMenu(!S.connMenu); return; }
+  if (act === 'browser-off') { send({ t: 'act', do: 'conn', key: 'browser', on: false }); return; }
+  if (act === 'browser-app') { const c = S.last?.conn, i = c?.browsers?.indexOf(c.browserApp) ?? -1; if (c?.browsers?.length > 1) send({ t: 'act', do: 'browser-app', app: c.browsers[(i + 1) % c.browsers.length] }); return; }
   if (act === 'send') { if (S.last?.input?.value) keys('\r'); return; }
   if (act === 'copycmd') {
     // no clipboard (a page opened as a file may have none) or a refused write: the word is selected for ⌘C instead
@@ -2034,7 +2088,7 @@ document.addEventListener('scroll', (e) => { const c = e.target; if (c?.id !== '
 // The pretend terminal is as wide as the conversation, so what the app draws itself fits the window.
 let fitTimer = null;
 function fit() { clearTimeout(fitTimer); fitTimer = setTimeout(() => { const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;visibility:hidden;font:13px var(--mono)'; probe.textContent = 'M'.repeat(100); document.body.append(probe); const cw = probe.getBoundingClientRect().width / 100; probe.remove(); send({ t: 'resize', cols: Math.floor(((document.getElementById('body')?.clientWidth || innerWidth) - 60) / cw), rows: Math.floor((innerHeight - 52) / 18) }); }, 150); }
-addEventListener('resize', () => { fit(); fitBar(); fitModes(); placeCard(); placeModeMenu(); placeRail(); });
+addEventListener('resize', () => { fit(); fitBar(); fitModes(); placeCard(); placeModeMenu(); placeConnMenu(); placeRail(); });
 placeRail();
 // The footer is fitted again whenever the conversation's column changes width, not only the window (6 Dec 2026: a file
 // opening beside the chat narrowed it, and the footer kept its wide fit, cut at the right: "claud… · Deskt").

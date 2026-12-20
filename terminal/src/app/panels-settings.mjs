@@ -7,6 +7,7 @@ import { MODELS, modelPath, withVision, readRecord, battleCounts, battleHold, av
 import { copyDiff } from './copies.mjs';
 import { webSettings } from './web-form.mjs';
 import { PROVIDER_NAMES } from '../tools/web.mjs';
+import { browserOf, installedBrowsers } from '../tools/computer.mjs';
 import { SETTINGS } from './commands.mjs';
 import { listDocs, findDocsDir } from './weights.mjs';
 import { VERSION, MODE_OPTIONS } from './help.mjs';
@@ -211,6 +212,28 @@ export function panelsSettings(self, own) {
         : (on ? 'Sub agents on: the model may hand work to helpers (the Agent tool). A conversation that started with them off gets the tool at its next start (/clear).'
           : 'Sub agents off: a call to a helper is refused from now on, and a new conversation starts without the Agent tool.');
       self.push({ type: 'note', text, tone: 'dim' });
+    } else if (id === 'browser' || id === 'screen-conn' || id === 'web-conn') {
+      // The chat's connectors (19 Dec 2026, the owner's pick "A · Like Claude"): the window's + menu and /browser come
+      // here; on or off for this conversation only (agent.mjs connectorsNow), so a new chat starts as Claude's do.
+      const key = { browser: 'browser', 'screen-conn': 'screen', 'web-conn': 'web' }[id];
+      const on = value === 'toggle' ? !self.agent.connectorsNow()[key] : value === 'on';
+      self.agent.setConnector(key, on);
+      const app = self.agent.connectorsNow().browserApp;
+      const sees = self.agent.screenOn?.();
+      const text = {
+        browser: on ? `Browser on for this chat: the model may click, type and read pages in ${app} with the Computer tool, without asking each step. It stops if you touch the mouse or keys; esc stops it.${sees ? '' : ` ${self.model.name} cannot look at pictures, so it has no Computer tool: pick a model that sees in /model.`}` : `Browser off for this chat: ${app} is not worked in.`,
+        screen: on ? 'Your screen on for this chat: the model may look at an app’s window and work in it, asking once per app.' : 'Your screen off for this chat: no app but the browser is looked at or worked in.',
+        web: on ? 'Web search on for this chat.' : 'Web search off for this chat: no searches and no pages read from the web.',
+      }[key];
+      self.push({ type: 'note', text, tone: 'dim' });
+    } else if (id === 'browser-app') {
+      // The preferred browser (settings.json "browser"), kept for every chat; the + menu cycles through the installed ones.
+      const app = browserOf(value) && installedBrowsers().includes(browserOf(value)) ? browserOf(value) : null;
+      if (!app) { self.push({ type: 'note', text: `"${value}" is not a browser on this Mac. Installed: ${installedBrowsers().join(', ')}.`, tone: 'warn' }); return; }
+      self.agent.browserApp = app;
+      self.settings.browser = app;
+      saveSettings({ browser: app });
+      self.push({ type: 'note', text: `The Browser connector works in ${app} now.`, tone: 'dim' });
     } else if (id === 'alone') {
       // Working alone (25 Nov 2026): on hearth in Bypass, the model answers its own questions (agent-checks.mjs answerAlone).
       // "alone": false in settings.json puts every question to you again (agent.mjs aloneOn). /alone on | off or the

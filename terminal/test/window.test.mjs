@@ -244,6 +244,12 @@ test('the window\'s clicks do what the same thing typed does: a mode chip as /mo
   await act({ do: 'resume', id: 'conv-1' }, 3);
   expect(did[2]).toEqual(['resume', 'conv-1']);
   expect(self.holdRef.current).toBe(false); // the start page goes, as /resume <n> does
+  // the chat box's + menu (19 Dec 2026): a switch as /browser on | off does, the browser as /browser chrome does
+  await act({ do: 'conn', key: 'browser', on: true }, 4);
+  await act({ do: 'conn', key: 'web', on: false }, 5);
+  await act({ do: 'browser-app', app: 'Google Chrome' }, 6);
+  await act({ do: 'conn', key: 'nonsense', on: true }, 7);
+  expect(did.slice(3)).toEqual([['choice', 'browser', 'on'], ['choice', 'web-conn', 'off'], ['choice', 'browser-app', 'Google Chrome']]);
   bridge.close();
   srv.close();
 });

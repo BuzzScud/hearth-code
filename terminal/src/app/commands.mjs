@@ -36,6 +36,7 @@ export const COMMANDS = [
   // The model is off when a window opens (the user's pick, 30 Sep 2026): /start loads it, /stop gives its memory back.
   { name: 'start', desc: "Load the model (ctrl+t too): it takes the Mac's memory until /stop or you quit" },
   { name: 'stop', desc: 'Unload the model and give its memory back to the Mac (ctrl+t too); /start loads it again' },
+  { name: 'browser', desc: 'The Browser connector of this chat, as the + in the window’s chat box: /browser on | off lets the model click, type and read pages in your browser (off again in every new chat); /browser safari | chrome picks the browser', arg: '[on|off|browser]' },
   { name: 'subagents', desc: 'Sub agents on or off: /subagents on | off flips the switch (the pill beside the mode); alone it opens /profiles on its AIs group, the helper models one per job; /subagents <model> runs the helpers the Agent tool starts on that model', arg: '[on|off|model]' },
   { name: 'alone', desc: 'Working alone on hearth in Bypass: the model answers its own questions and goes on (fast, no waiting). Off: every question comes to you, even in Bypass. /alone on | off flips it', arg: '[on|off]', picker: true },
   // On the Claude API only (8 Oct 2026): the month's dollars, today, and the limits each minute (no "left" since 19 Nov 2026).
@@ -119,7 +120,7 @@ const SERVICE_ONLY = new Set([]);
 // /subagents went to /settings (4 Dec 2026): its row there is the sub agents switch; typed alone it still opens /profiles
 // on its AIs group (8 Oct 2026), /subagents on | off flips the switch.
 // /home too (8 Oct 2026): the Menu or the Launcher as the start page.
-export const TYPED_ONLY = new Set(['morning', 'home', 'archive', 'delete', 'archived']);
+export const TYPED_ONLY = new Set(['morning', 'home', 'archive', 'delete', 'archived', 'browser']);
 // On a remote only (8 Oct 2026): profiles are servers and models on /remote, so on this Mac's own model
 // /profiles is not in the menu (typed in full it says so).
 const REMOTE_MENU = new Set(['profiles']);
