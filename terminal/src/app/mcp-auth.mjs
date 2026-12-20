@@ -82,23 +82,96 @@ export function oauthProvider(server, { redirectUrl = null, onRedirect = null } 
   };
 }
 
-const page = (title, text) => `<!doctype html><meta charset="utf-8"><title>${title}</title><body style="font:16px -apple-system,sans-serif;padding:40px;max-width:560px"><h2>${title}</h2><p>${text}</p></body>`;
+// The tab the browser lands on (20 Dec 2026, the owner's picks "B · hearth's look" and "wait for the key"). Before, it said
+// "Signed in" on a bare white page the moment the browser came back, before the state was checked and the code swapped for
+// tokens, so it could say Signed in to a sign-in that then failed. Now, with a code, the tab is sent at once with a
+// Finishing… card and the request is held; when signIn ends, the rest is sent: Signed in (the tokens are kept by then) or
+// the real reason, and a style that hides the Finishing card. No script on the page, and every word from the service is
+// escaped. Without a code (the service said no) the answer goes at once. Held at most HOLD_MS: then "look in Agentic Coder".
+const HOLD_MS = 20_000;
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const hostOf = (url) => { try { return new URL(url).host; } catch { return ''; } };
+const dayOf = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const sentence = (t) => { const x = String(t ?? '').trim().replace(/\s+/g, ' '); return x ? `${x[0].toUpperCase()}${x.slice(1)}${/[.!?]$/.test(x) ? '' : '.'}` : ''; };
+// hearth's colours: dark as its staff portal, light as its paper look, as the Mac is set.
+const TAB_CSS = `:root{--bg:#222221;--side:#1d1c1b;--card:#2a2a29;--raise:#353532;--line:#3b3a37;--text:#f3f1ea;--text-2:#b8b5aa;--text-3:#aaa79c;--ok:#6ccb8e;--bad:#f2877a;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f4f0e6;--side:#ece7db;--card:#fcfaf4;--raise:#e3ddcf;--line:#ded8ca;--text:#211e19;--text-2:#504b41;--text-3:#655f53;--ok:#2f7d4f;--bad:#b54a3c;color-scheme:light}}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+main{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.card{width:100%;max-width:480px;display:flex;flex-direction:column;gap:12px;padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.steps span{font-size:12px;color:var(--text-3);padding-top:8px;border-top:3px solid var(--line)}.steps span.d{color:var(--text-2);border-top-color:var(--ok)}
+.res{display:flex;align-items:center;gap:12px}.res h1{margin:0;font-size:19px;line-height:1.3}.res p{margin:2px 0 0;color:var(--text-2);overflow-wrap:anywhere}
+.ring{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--ok);color:var(--ok)}.ring.bad{border-color:var(--bad);color:var(--bad)}
+.ring.wait{border-color:var(--line);border-top-color:var(--text-2);animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ring.wait{animation:none}}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;padding:10px 12px;border-radius:10px;background:var(--side);font-size:13px}dt{color:var(--text-3)}dd{margin:0;overflow-wrap:anywhere}
+kbd{font:11.5px ui-monospace,"SF Mono",Menlo,monospace;padding:1px 6px;border-radius:6px;border:1px solid var(--line);background:var(--raise)}
+.foot{margin:0;font-size:12.5px;color:var(--text-3)}`;
+const TICK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const steps = (n) => `<div class="steps">${['1 · Signed in', '2 · Allowed it', '3 · Back in the app'].map((w, i) => `<span${i < n ? ' class="d"' : ''}>${w}</span>`).join('')}</div>`;
+// One card. state: wait (the key is being fetched) · ok · bad (reason) · still (nothing ended it in HOLD_MS).
+function tabCard(server, { state, reason = '', said = false, now = Date.now() } = {}) {
+  const name = esc(server?.name || 'the server');
+  const host = esc(hostOf(server?.url));
+  const where = `<dt>Server</dt><dd>${name}${host ? ` · ${host}` : ''}</dd>`;
+  if (state === 'ok') {
+    return `<section class="card">${steps(3)}<div class="res"><span class="ring">${TICK}</span><div><h1>Agentic Coder is connected</h1><p>It can use ${name} now, as you.</p></div></div>`
+      + `<dl>${where}<dt>Kept</dt><dd>on this Mac until ${esc(dayOf(now + keepMs()))}</dd></dl><p class="foot">You can close this tab (<kbd>⌘W</kbd>).</p></section>`;
+  }
+  if (state === 'bad') {
+    return `<section class="card">${steps(said ? 1 : 2)}<div class="res"><span class="ring bad">${CROSS}</span><div><h1>Not connected</h1><p>${esc(sentence(reason) || 'The sign-in did not finish.')}</p></div></div>`
+      + `<dl>${where}<dt>Try again</dt><dd>In Agentic Coder: <kbd>/mcp</kbd>, then <kbd>s</kbd> on ${name}</dd></dl><p class="foot">You can close this tab (<kbd>⌘W</kbd>).</p></section>`;
+  }
+  if (state === 'still') {
+    return `<section class="card">${steps(2)}<div class="res"><span class="ring wait"></span><div><h1>Still finishing</h1><p>Look in Agentic Coder: it says there when it's done.</p></div></div><dl>${where}</dl><p class="foot">You can close this tab (<kbd>⌘W</kbd>).</p></section>`;
+  }
+  return `<section class="card" id="wait">${steps(2)}<div class="res"><span class="ring wait"></span><div><h1>Finishing…</h1><p>Agentic Coder is getting its key from ${name}.</p></div></div><p class="foot">Leave this tab open for a moment.</p></section>`;
+}
+const tabHead = () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark light"><title>Sign-in · Agentic Coder</title><style>${TAB_CSS}</style></head><body><main>`;
+// The whole tab at one state (a refused sign-in, a second visit, and tests).
+export const signinTab = (server, at) => `${tabHead()}${tabCard(server, at)}</main></body></html>`;
+// The result for a signIn's return: { ok } · { ok: false, error }.
+const resultOf = (r) => (r?.ok ? { state: 'ok' } : { state: 'bad', reason: r?.error || 'the sign-in was stopped' });
+const TAB_HEADERS = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" };
 
-// The way back for the browser: the first free port of SIGNIN_PORTS. → { url, port, code: Promise, close }
-async function callbackPage() {
+// The way back for the browser: the first free port of SIGNIN_PORTS.
+// → { url, port, code: Promise, finish(result), close }. finish sends the held tab the rest (once).
+async function callbackPage(who = {}) {
   for (let port = SIGNIN_PORTS[0]; port <= SIGNIN_PORTS[1]; port++) {
     let done;
     const code = new Promise((resolve) => { done = resolve; });
+    let held = null;
+    let holdTimer = null;
+    let last = null;
+    const finish = (r) => {
+      if (r) last = resultOf(r);
+      if (!held) return;
+      clearTimeout(holdTimer);
+      held.end(`<style>#wait{display:none}</style>${tabCard(who, last ?? { state: 'still' })}</main></body></html>`);
+      held = null;
+    };
     const server = createServer((req, res) => {
       const u = new URL(req.url, `http://127.0.0.1:${port}`);
       if (u.pathname !== '/callback') { res.writeHead(404); res.end(); return; }
-      const ok = Boolean(u.searchParams.get('code'));
-      res.writeHead(ok ? 200 : 400, { 'content-type': 'text/html; charset=utf-8' });
-      res.end(ok ? page('Signed in', 'You can close this tab and go back to Agentic Coder.') : page('Not signed in', `The service said: ${(u.searchParams.get('error_description') ?? u.searchParams.get('error') ?? 'no code came back').replace(/[<>&]/g, '')}. Go back to Agentic Coder to try again.`));
-      done(u.searchParams);
+      const p = u.searchParams;
+      // A second visit (a reload): what is known now, never held.
+      if (held || last) { res.writeHead(200, TAB_HEADERS); res.end(signinTab(who, last ?? { state: 'still' })); return; }
+      if (!p.get('code')) {
+        last = { state: 'bad', said: true, reason: `${hostOf(who.url) || 'The service'} said: ${p.get('error_description') ?? p.get('error') ?? 'no code came back'}` };
+        res.writeHead(400, TAB_HEADERS);
+        res.end(signinTab(who, last));
+        done(p);
+        return;
+      }
+      res.writeHead(200, TAB_HEADERS);
+      res.write(`${tabHead()}${tabCard(who, { state: 'wait' })}`);
+      held = res;
+      holdTimer = setTimeout(() => finish(), HOLD_MS);
+      done(p);
     });
     const up = await new Promise((resolve) => { server.once('error', () => resolve(false)); server.listen(port, '127.0.0.1', () => resolve(true)); });
-    if (up) return { port, url: `http://127.0.0.1:${port}/callback`, code, close: () => new Promise((r) => { server.closeAllConnections?.(); server.close(() => r()); }) };
+    if (up) return { port, url: `http://127.0.0.1:${port}/callback`, code, finish, close: () => new Promise((r) => { finish(); server.closeAllConnections?.(); server.close(() => r()); }) };
   }
   throw new Error(`no free port for the way back (${SIGNIN_PORTS.join('–')})`);
 }
@@ -128,32 +201,37 @@ async function resourceMetadataOf(serverUrl, { fetchFn = (...a) => globalThis.fe
 // issuer's own path (mcp-discovery.mjs).
 export async function signIn(server, { open = openInBrowser, signal, timeoutMs = SIGNIN_MS, onStep = () => {}, fetchFn = discoveryFetch() } = {}) {
   const { auth, extractWWWAuthenticateParams } = await import('@modelcontextprotocol/client');
-  const back = await callbackPage();
+  const back = await callbackPage(server);
   let timer;
+  let result;
   try {
     let opened = false;
-    const provider = oauthProvider(server, { redirectUrl: back.url, onRedirect: (url) => { opened = true; onStep('Opened the sign-in page in your browser · waiting for you there (esc stops)'); open(String(url)); } });
+    // The browser is opened and not waited on: the tab it lands on is held until this sign-in ends, so waiting on whatever
+    // opens it (a test's stand-in reads the whole tab) would wait on itself. The real opener (`open`) never waited anyway.
+    const provider = oauthProvider(server, { redirectUrl: back.url, onRedirect: (url) => { opened = true; onStep('Opened the sign-in page in your browser · waiting for you there (esc stops)'); Promise.resolve().then(() => open(String(url))).catch(() => {}); } });
     const serverUrl = new URL(server.url);
     const resourceMetadataUrl = await resourceMetadataOf(serverUrl, { fetchFn, extract: extractWWWAuthenticateParams });
     const first = await auth(provider, { serverUrl, fetchFn, resourceMetadataUrl });
-    if (first === 'AUTHORIZED') return { ok: true, already: !opened };
+    if (first === 'AUTHORIZED') return (result = { ok: true, already: !opened });
     const stop = new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error(`no answer from the browser in ${Math.round(timeoutMs / 60_000)} minutes`)), timeoutMs);
       signal?.addEventListener('abort', () => reject(new Error('stopped')), { once: true });
     });
     const params = await Promise.race([back.code, stop]);
     const code = params.get('code');
-    if (!code) return { ok: false, error: `the service did not sign you in: ${params.get('error_description') ?? params.get('error') ?? 'no code came back'}` };
-    if (params.get('state') !== provider.expectedState()) return { ok: false, error: 'the page that came back was not the one this sign-in opened (its state did not match)' };
+    if (!code) return (result = { ok: false, error: `the service did not sign you in: ${params.get('error_description') ?? params.get('error') ?? 'no code came back'}` });
+    if (params.get('state') !== provider.expectedState()) return (result = { ok: false, error: 'the page that came back was not the one this sign-in opened (its state did not match)' });
     onStep('Signed in in the browser · getting the tokens…');
     const r = await auth(provider, { serverUrl, fetchFn, resourceMetadataUrl, authorizationCode: code, iss: params.get('iss') ?? undefined });
-    if (r !== 'AUTHORIZED') return { ok: false, error: 'the service asked for another sign-in' };
+    if (r !== 'AUTHORIZED') return (result = { ok: false, error: 'the service asked for another sign-in' });
     writeSignin(server, { ...readSignin(server), at: Date.now() });
-    return { ok: true };
+    return (result = { ok: true });
   } catch (e) {
-    return { ok: false, error: String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 240) };
+    return (result = { ok: false, error: String(e?.message ?? e).replace(/\s+/g, ' ').slice(0, 240) });
   } finally {
     clearTimeout(timer);
+    // The held tab hears how it ended (a refusal was answered already), then the way back closes.
+    if (!result?.already) back.finish(result ?? { ok: false, error: 'the sign-in was stopped' });
     await back.close();
   }
 }
