@@ -378,7 +378,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const row = () => p.js(`(() => { const r = document.querySelector('.modes'); return { text: r.textContent, buttons: r.querySelectorAll('button').length, mode: r.querySelector('.modeb').className }; })()`);
     // the sub agents switch beside the mode (4 Dec 2026): on unless the app says off
     // at rest Ready is this row's (14 Dec 2026, the chat redesign), each thing said once; shift+tab is the button's tip
-    expect(await row()).toEqual({ text: 'Ready·Bypass·Sub agentsOn · side by side~/project', buttons: 2, mode: 'chip modeb bypass' });
+    // the server in use left of the folder (20 Dec 2026, 9d99d6c): This Mac for a model here
+    expect(await row()).toEqual({ text: 'Ready·Bypass·Sub agentsOn · side by sideThis Mac·~/project', buttons: 2, mode: 'chip modeb bypass' });
     expect(await p.js(`[document.getElementById('ptext').placeholder, document.querySelector('.send').title]`)).toEqual(['Ask anything', 'Send ⏎ · new line ⇧⏎']);
     const modes = () => p.got().filter((m) => m.from === 'socket' && m.do === 'mode').map((m) => m.mode);
     const pop = () => p.js(`(() => { const m = document.getElementById('mpop'); return m ? [...m.querySelectorAll('.it')].map((i) => i.querySelector('.l').textContent + (i.querySelector('.c').textContent ? ' ✓' : '') + (i.classList.contains('cur') ? ' <' : '')) : null; })()`);
@@ -658,21 +659,28 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // Connecting: no effort yet (the levels are a stand-in's until the service answers)
     await p.say(at('connecting'));
     await openMenu();
-    expect(await seen()).toMatchObject({ status: expect.stringContaining(`Connecting to ${where}…`), dot: 'dot busy', pill: '', sub: `in ~/project · ${name} · ${where}` });
+    // 20 Dec 2026 (the owner: no "waiting for a server" words): the strip says Getting ready…, what it does on its hover and
+    // in the model menu's head
+    const real = () => p.js(`({ tip: document.querySelector('#status .ln span[title]')?.title ?? null, menu: document.querySelector('#mdrop .msub')?.textContent ?? null })`);
+    expect(await seen()).toMatchObject({ status: expect.stringContaining('Getting ready…'), dot: 'dot busy', pill: '', sub: `in ~/project · ${name} · ${where}` });
+    expect((await seen()).status).not.toContain('Connecting');
+    expect(await real()).toMatchObject({ tip: `Connecting to ${where}…`, menu: expect.stringContaining(`Connecting to ${where}…`) });
     await closeMenu();
     // Loading on the service: not Ready, what you type waits, no size until the service says it
     await p.say(at('loading'));
     await openMenu();
     let s = await seen();
     expect(s).toMatchObject({ dot: 'dot busy', pill: '', sub: `in ~/project · ${name} · ${where} · thinking on` });
-    expect(s.status).toContain(`Loading ${name} on the service · 26.1 GB…`);
-    expect(s.status).toContain('You can type now: it sends once the model has loaded');
+    expect(s.status).toContain('Getting ready…');
+    expect(s.status).not.toContain('on the service');
+    expect((await real()).tip).toBe(`Loading ${name} on the service · 26.1 GB…`);
+    expect(s.status).toContain('You can type now: it sends when it is ready');
     expect(s.status).not.toContain('Ready');
     await closeMenu();
     expect(await card()).toContain('its size shows once the model has loaded on the service');
     // A message typed meanwhile: queued, and says what it waits for
     await p.say({ ...at('loading'), queued: 'fix the tax rounding' });
-    expect((await seen()).status).toContain('⏵ Queued: fix the tax rounding · sends once the model has loaded on the service');
+    expect((await seen()).status).toContain('⏵ Queued: fix the tax rounding · sends when it is ready');
     // Loaded: the size the service runs it at with its GPU, the pill's dot plain; home has no "Ready" row over the box
     // (6 Dec 2026, "1 · Tidy": the greeting names the model), so nothing says it is still loading
     await p.say(at('on', { server: { loaded: true, size: 26.1e9, vram: 26.1e9, gpuPct: 100, until: null, ms: 40 } }));
@@ -990,31 +998,33 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 }, 60_000);
 
 // hearth sends a tool call in one piece once it is written (21 Nov 2026: a dashboard file written for 5 minutes read
-// "Writing… 16 words" the whole time). After 15 s of quiet the line says it is writing its next step, with about how
-// much is written at the last reply's speed; before that, and on a service that streams its calls, it is as it was.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a call hearth is still writing says so, with about how much is written', async () => {
+// "Writing… 16 words" the whole time). After 15 s of quiet the header says Planning the next step (20 Dec 2026, the owner:
+// "show 'thinking' or 'planning' instead of it saying its waiting in line, or for a server"; picked "2 · Planning"), with
+// about how much is written at the last reply's speed and what came before it in the card; the real reason on its hover.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a call hearth is still writing says Planning the next step, with about how much is written', async () => {
   const p = await openPage();
   try {
     const turnStart = Date.now() - 300_000;
     const said = { phase: 'working', turnStart, tokens: 30, text: 'Let me write the dashboard file.', textStart: Date.now() - 201_000 };
+    const TIP = `document.querySelector('#items > .th8w.live8 .vg8')?.title ?? null`;
     // 200 s quiet at 18 tokens a second: about 3.6k written.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 200_000, wholeTps: 18 } });
-    const EST = `document.querySelector('.ch7.live .est7')?.textContent ?? null`;
-    // 19 Dec 2026 (Design 1): the header says it; the card, what came and the estimate, its time on the right
-    expect((await p.js(HEAD))[0]).toBe('Writing its next step');
-    expect((await p.js(CARD))[1]).toMatch(/^3:2\d$/);
-    expect(await p.js(EST)).toBe('hearth sends a call whole once it is written: about 3.6k tokens so far, at its last reply’s 18 a second');
-    expect(await p.js(`document.querySelector('.ch7.live .tail7')?.textContent ?? null`)).toBe('Let me write the dashboard file.');
-    expect(await p.js(HEAD)).toContain('30 tokens');
-    // Past the most this step may write (its room: 3k on hearth), the time is a slow or busy server's (25 Nov 2026, the
-    // owner's screenshot: "6m 38s · about 12.4k tokens so far"); under it, the guess as before.
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning the next step', 'about 3.6k tokens written']);
+    expect(await p.js(TIP)).toBe('hearth sends this step whole, once it is written');
+    // the card: what came before it, its time on the right; no server words
+    expect(await p.js(CARD)).toEqual(['Let me write the dashboard file.', expect.stringMatching(/^3:2\d$/)]);
+    expect(await p.js(`document.querySelector('.ch7.live .est7')`)).toBe(null);
+    // Past the most this step may write (its room: 3k on hearth; 25 Nov 2026, the owner's screenshot: "6m 38s · about 12.4k
+    // tokens so far"): still thinking, taking longer than usual, amber.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 398_000, wholeTps: 31, room: 3000 } });
-    expect([(await p.js(CARD))[1], await p.js(EST)]).toEqual([expect.stringMatching(/^6:3\d$/), 'hearth sends a call whole once it is written: slower than its last reply: the server is slow or busy (this step writes 3.0k tokens at most)']);
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Still thinking', 'taking longer than usual']);
+    expect(await p.js(WARN)).toBe(true);
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 200_000, wholeTps: 18, room: 6000 } });
-    expect(await p.js(EST)).toContain('about 3.6k tokens so far');
-    // No speed known yet: the time alone, and its size once it lands.
+    expect(await p.js(HEAD)).toContain('about 3.6k tokens written');
+    // No speed known yet: the word alone.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 40_000, wholeTps: null } });
-    expect([(await p.js(CARD))[1], await p.js(EST)]).toEqual([expect.stringMatching(/^4\d s$/), 'hearth sends a call whole once it is written: its size shows once it lands']);
+    expect((await p.js(HEAD))[0]).toBe('Planning the next step');
+    expect((await p.js(HEAD)).join(' ')).not.toMatch(/tokens written/);
     // Under 15 s of quiet, or a service that streams its calls: the answer's own line.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 5_000, wholeTps: 18 } });
     expect((await p.js(HEAD))[0]).toBe('Writing');
@@ -1026,82 +1036,95 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 
 // A reply with no words before its call (thinking off) sends nothing at all until the call is whole (21 Nov 2026: a
 // dashboard written for 11 minutes read "Waiting… for the model to read what is new" the whole time). Once reading what is
-// new should be done, and 15 s more, the line says it is writing; not before, and not while it waits in hearth's line.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a step that has sent nothing past its reading time says it is writing its next step', async () => {
+// new should be done, and 15 s more, it is planning its next step; before, Planning; in hearth's line, Planning too, the
+// line only on the word's hover (20 Dec 2026, "2 · Planning").
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a step that has sent nothing past its reading time says Planning the next step', async () => {
   const p = await openPage();
   try {
     const turnStart = Date.now() - 600_000;
     const step = (more) => ({ ...base, live: { phase: 'working', turnStart, tokens: 30, waiting: true, whole: true, wholeTps: 9, ...more } });
-    // Read for about 5 s, then 120 s of nothing: writing, about 1.1k tokens at 9 a second.
+    const TIP = `document.querySelector('#items > .th8w.live8 .vg8')?.title ?? null`;
+    const TEXT = `document.querySelector('#items > .th8w.live8 .th8.lv').textContent`;
+    // Read for about 5 s, then 120 s of nothing: planning the next step, about 1.1k tokens at 9 a second.
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: 5 }));
-    expect((await p.js(HEAD))[0]).toBe('Writing its next step');
-    expect((await p.js(CARD))[1]).toMatch(/^2:0\d$/);
-    expect(await p.js(`document.querySelector('.ch7.live .est7').textContent`)).toContain('about 1.1k tokens so far');
-    // Inside its reading time: reading, how much and about how long, on the line; how far and how long left at the chat box.
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning the next step', 'about 1.1k tokens written']);
+    // Inside its reading time: Planning (the reply's first step), a bar over its usual time and about how long is left.
     await p.say(step({ stepStart: Date.now() - 2_000, readSecs: 5, readTok: 5100 }));
-    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Reading', expect.stringMatching(/^[23]\.\dk of 5\.1k tokens$/), expect.stringMatching(/^about [234] s left$/)]);
-    // Past it (and 15 s more not yet): still reading, the strip says how long it usually takes; never a bare "Waiting…".
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning', expect.stringMatching(/^about [234] s left$/)]);
+    expect(await p.js(`Boolean(document.querySelector('#items > .th8w.live8 .mtr:not(.run) i'))`)).toBe(true);
+    expect(await p.js(TIP)).toBe('Reading 5.1k tokens of new text before its first word, usually about 5 s');
+    expect(await p.js(TEXT)).not.toMatch(/Reading|tokens of|server|in line/);
+    // Past it (and 15 s more not yet): still Planning, not amber.
     await p.say(step({ stepStart: Date.now() - 12_000, readSecs: 5, readTok: 5100 }));
-    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Reading', expect.stringMatching(/k of 5\.1k tokens$/), 'usually 5 s']);
+    expect((await p.js(HEAD))[0]).toBe('Planning');
     expect(await p.js(WARN)).toBe(false);
-    expect(await p.js(`document.querySelector('.ch7.live .warn7')`)).toBe(null);
-    // Waiting in hearth's line: says so, and why at the chat box; no reading speed known, or a service that streams its
-    // calls: as before.
+    // In hearth's line: Planning, its bar runs without filling (no time known), the line only on the hover, and no
+    // In line › Reading › Writing card.
+    await p.say(step({ stepStart: Date.now() - 5_000, readSecs: 5, queued: 'Poseidon is busy (2 ahead)', wasQueued: true }));
+    expect((await p.js(HEAD))[0]).toBe('Planning');
+    expect(await p.js(`Boolean(document.querySelector('#items > .th8w.live8 .mtr.run'))`)).toBe(true);
+    expect(await p.js(TIP)).toBe('In hearth’s line: Poseidon is busy (2 ahead)');
+    expect(await p.js(TEXT)).not.toMatch(/line|Poseidon|server/);
+    expect(await p.js(CARD)).toBe(null);
+    expect(await p.js(`document.querySelector('.stg7')`)).toBe(null);
+    // A minute and more in the line: still thinking, amber.
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: 5, queued: 'Poseidon is busy' }));
-    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Waiting in line', 'in line · Poseidon is busy']);
-    expect((await p.js(CARD))[0]).toBe('In line›Reading›Writing'); // the steps to its first word, in its card
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Still thinking', 'taking longer than usual']);
+    // No reading speed known, or a service that streams its calls: not planning its next step, but long: still thinking.
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: null }));
-    expect((await p.js(HEAD))[0]).toBe('Reading');
+    expect((await p.js(HEAD))[0]).toBe('Still thinking');
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: 5, whole: false }));
-    expect((await p.js(HEAD))[0]).toBe('Reading');
+    expect((await p.js(HEAD))[0]).toBe('Still thinking');
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
 
 // What it does while nothing has come (16 Dec 2026, the owner: "can we change the ui to include what its actually doing?
-// instead of it looking like its frozen?"): the steps to its first word, why it reads so much, where its time comes from,
-// a beat while the request is open, and past its usual time a warning with Esc and another server, which goes to the app.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a long read says what it reads, why, and offers another server past its usual time', async () => {
+// instead of it looking like its frozen?"; 20 Dec 2026: "show 'thinking' or 'planning' instead of it saying its waiting in
+// line, or for a server", picked "2 · Planning"): Planning before the reply's first tool call, Thinking about what the last
+// step gave it after one, a bar over its usual time, the real reason on the word's hover, and past its usual time amber
+// with Try again, which goes to the app.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a long read says Planning or Thinking about what came back, and offers Try again past its usual time', async () => {
   const p = await openPage();
   try {
     const turnStart = Date.now() - 60_000;
-    const step = (more) => ({ ...base, live: { phase: 'working', turnStart, tokens: 30, waiting: true, whole: false, ...more } });
-    const card = `(() => { const c = document.querySelector('.ch7.live .cd7'); return c ? { stages: c.querySelector('.stg7')?.textContent ?? null, est: [...c.querySelectorAll('.est7')].map((e) => e.textContent), warn: c.querySelector('.warn7')?.textContent ?? null, button: c.querySelector('[data-else7]')?.textContent ?? null, beat: Boolean(c.querySelector('.hb7')) } : null; })()`;
-    // The first step of a session, its time from last session's speed, the whole conversation read.
+    const step = (more, chat = {}) => ({ ...base, ...chat, live: { phase: 'working', turnStart, tokens: 30, waiting: true, whole: false, ...more } });
+    const TIP = `document.querySelector('#items > .th8w.live8 .vg8')?.title ?? null`;
+    const TEXT = `document.querySelector('#items > .th8w.live8 .th8.lv').textContent`;
+    // The first step of a session: the whole conversation read; Planning, about how long is left, no server words.
     await p.say(step({ stepStart: Date.now() - 3_000, readSecs: 13, readTok: 42_000, readSaved: true, readAll: true, wasQueued: true }));
-    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Reading', expect.stringMatching(/^\d+\.\dk of 42\.0k tokens$/), expect.stringMatching(/^about \d+ s left$/)]);
-    let c = await p.js(card);
-    expect(c.stages).toBe('✓ In line›Reading›Writing');
-    expect(c.est).toEqual(['The whole conversation: the first step on this server since it opened.', 'Time from this server’s reading speed last session.']);
-    expect(c.warn).toBe(null);
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning', expect.stringMatching(/^about \d+ s left$/)]);
+    expect(await p.js(TIP)).toBe('Reading 42.0k tokens of conversation before its first word, usually about 13 s');
+    expect(await p.js(TEXT)).not.toMatch(/Reading|tokens|server|in line|first step/);
+    expect(await p.js(CARD)).toBe(null);
     expect(await p.js(`Boolean(document.querySelector('.th8.lv .clk8'))`)).toBe(true); // the header's clock: not a frozen screen
-    // Why it reads again, when the app knows.
-    await p.say(step({ stepStart: Date.now() - 3_000, readSecs: 19, readTok: 61_000, readWhy: 'the tool list changed' }));
-    expect((await p.js(card)).est).toEqual(['It reads more than the new lines: the tool list changed.']);
-    // Past its usual time and 15 s more, on hearth: the warning, Esc, and "Try another server"; pressed, it goes to the app.
+    // After a step: Thinking about what it gave it, a file read, then the tests.
+    const t0 = Date.now() - 20_000;
+    await p.say(step({ stepStart: Date.now() - 2_000, readSecs: 6, readTok: 12_000 }, turnState(turnRaw(t0).slice(0, 4), true)));
+    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Thinking', 'about cart.mjs', expect.stringMatching(/^about \d s left$/)]);
+    await p.say(step({ stepStart: Date.now() - 2_000, readSecs: 6, readTok: 12_000 }, turnState(turnRaw(t0), true)));
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Thinking', 'about the test results']);
+    // Past its usual time and 15 s more, on hearth: still thinking, amber, Try again; pressed, it goes to the app.
     await p.say(step({ stepStart: Date.now() - 45_000, readSecs: 12, readTok: 42_000, elsewhere: 'hearth' }));
-    // said once, by the header (19 Dec 2026, Design 1): amber, slower than usual, the button; esc is the header's last word
-    expect((await p.js(card)).warn).toBe(null);
-    expect((await p.js(HEAD)).slice(0, 4)).toEqual(['Reading', '41.6k of 42.0k tokens', 'slower than usual', 'Try another server']);
+    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Still thinking', 'taking longer than usual', 'Try again']);
     expect(await p.js(WARN)).toBe(true);
+    expect(await p.js(`document.querySelector('[data-else7]').title`)).toBe('Sends this step to another server');
     await p.js(`document.querySelector('[data-else7]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))`);
     await new Promise((r) => setTimeout(r, 300));
     const sent = () => p.got().filter((m) => m.from === 'socket' && m.t === 'act' && m.do === 'elsewhere').length;
     expect(sent()).toBe(1);
-    // With a profile's backup it says so; with neither, Esc only.
+    // With a profile's backup, its hover says so; with neither, Esc only.
     await p.say(step({ stepStart: Date.now() - 45_000, readSecs: 12, readTok: 42_000, elsewhere: 'backup' }));
-    expect(await p.js(`document.querySelector('[data-else7]').textContent`)).toBe('Send to the backup server');
+    expect(await p.js(`[document.querySelector('[data-else7]').textContent, document.querySelector('[data-else7]').title]`)).toEqual(['Try again', 'Sends this step to the backup server']);
     await p.say(step({ stepStart: Date.now() - 45_000, readSecs: 12, readTok: 42_000 }));
     expect(await p.js(`document.querySelector('[data-else7]')`)).toBe(null);
-    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['slower than usual', 'esc to interrupt']));
-    // No speed known at all: says so, and warns after a minute.
+    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['taking longer than usual', 'esc to interrupt']));
+    // No speed known at all: its bar runs without filling, and it says so after a minute.
     await p.say(step({ stepStart: Date.now() - 20_000, readSecs: null, readTok: 9_000 }));
-    c = await p.js(card);
-    expect(c.est).toEqual(['No reading speed known for this server yet: it shows after this reply.']);
-    expect(c.warn).toBe(null);
-    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Reading', '9.0k tokens', 'no usual time yet']);
+    expect([(await p.js(HEAD))[0], await p.js(WARN), await p.js(`Boolean(document.querySelector('#items > .th8w.live8 .mtr.run'))`)]).toEqual(['Planning', false, true]);
+    expect(await p.js(TIP)).toBe('Reading 9.0k tokens of new text before its first word');
     await p.say(step({ stepStart: Date.now() - 70_000, readSecs: null, readTok: 9_000 }));
-    expect([await p.js(WARN), (await p.js(HEAD)).includes('slower than usual')]).toEqual([true, true]);
+    expect([await p.js(WARN), (await p.js(HEAD)).includes('taking longer than usual')]).toEqual([true, true]);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);

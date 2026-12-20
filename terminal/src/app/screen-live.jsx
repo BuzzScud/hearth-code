@@ -8,6 +8,7 @@ import { Markdown } from './markdown.jsx';
 import { meterWords } from './remote-footer.mjs';
 import { RAIL, Node, Pipe, MachineLine, ThinkingLive, ReplyNode, ToolNode, LooksNode, RunningNode, WritingNode, doingWords } from './rail.jsx';
 import { LiveRun } from './task-rows.jsx';
+import { thinkWords } from './think-words.mjs';
 import { btwLayout } from './screen-btw.jsx';
 import { Marks, plural, stepsDrawn } from './screen-items.jsx';
 
@@ -79,25 +80,11 @@ export function Spinner({ app }) {
   // On the rail the step above already says what it does (writing a file, thinking): the
   // line says this step's time and speed instead; between replies, what the app does itself.
   const step = live.rail && live.stepStart ? Math.max(0, (now - live.stepStart) / 1000) : null;
-  // A busy service (busy.mjs): the seconds to its next try.
-  const busy = live.busyUntil > now ? ` · waiting for the service, trying again in ${Math.ceil((live.busyUntil - now) / 1000)} s` : '';
-  // On an Ollama service a tool call comes whole once written: words stop while a long one is
-  // written, and the line says so instead of a speed that stood still (4 Oct 2026: 4 minutes at "34.5 tok/s").
-  // A reply with no words before its call sends nothing at all: once reading what is new should be done (readSecs), it is writing.
-  const readEnd = live.whole && live.waiting && !live.queued && live.readSecs != null && live.stepStart ? live.stepStart + live.readSecs * 1000 : null;
-  const quiet = live.whole && live.lastTokenAt && !live.waiting ? (now - live.lastTokenAt) / 1000 : readEnd && now > readEnd ? (now - readEnd) / 1000 : 0;
-  // hearth's door: the request waits in its line, and why (app-run.mjs 'queued').
-  // About how much of it is written: the quiet time at the last reply's speed (21 Nov 2026, the owner's pick).
-  // Never past the most this reply may write (live.room): then the time is a slow or busy server's (25 Nov 2026: "about 12.4k
-  // tokens so far" on hearth, whose steps write 3k at most).
-  const guess = quiet >= 15 && live.wholeTps > 0 ? Math.round(quiet * live.wholeTps) : 0;
-  const sofar = !guess ? '' : live.room > 0 && guess > live.room ? `, slower than its last reply: the server is slow or busy (${fmtTok(live.room)} tokens at most)` : `, about ${fmtTok(guess)} tokens so far`;
-  // Reading what is new (16 Dec 2026, the window's strip "One line"): how much, and past its usual time and 15 s more,
-  // slower than usual (the window's steps-page.js liveStepOf "over"; there a button sends it to another server).
-  const reading = live.waiting && live.stepStart ? (now - live.stepStart) / 1000 : 0;
-  const slowRead = live.waiting && !live.queued && !live.whole && (live.readSecs != null ? reading > live.readSecs + 15 : reading > 60);
-  const readWords = slowRead ? ` · reading, slower than usual${live.readSecs != null ? ` (usually ${Math.max(1, Math.round(live.readSecs))} s)` : ''}` : ` · reading${live.readTok > 0 ? ` ${fmtTok(live.readTok)} tokens` : ''}`;
-  const pace = busy ? busy : live.waiting && live.queued ? ` · in hearth's line: ${live.queued}` : !live.rail ? '' : live.task ? ` · ${live.task}` : slowRead || (live.waiting && quiet < 15) ? readWords : quiet >= 15 ? ` · writing its next step, sent whole when done (${fmtSecs(quiet)}${sofar})` : live.liveTps ? ` · ↓ ${live.liveTps.toFixed(1)} tok/s` : '';
+  // While it has no word yet (hearth's line, a busy service asked again, the read before its first word, a call a service
+  // sends whole): planning, thinking about what the last step gave it, or planning the next step, the window's words
+  // (think-words.mjs, 20 Dec 2026, the owner's pick "2 · Planning"); never the line, a server or a reading count.
+  const quiet = thinkWords(live, app.items, now);
+  const pace = quiet ?? (!live.rail ? '' : live.task ? ` · ${live.task}` : live.liveTps ? ` · ↓ ${live.liveTps.toFixed(1)} tok/s` : '');
   const doing = live.rail ? '' : doingWords(live);
   // The tokens: every one written since the window opened, this request's as they stream. In a
   // narrow window " this session" goes first, then the count, so "esc to interrupt" stays whole.

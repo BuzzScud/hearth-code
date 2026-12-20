@@ -100,6 +100,52 @@
     return { key: 'live', k: 'wait', since, verb: ['Waiting', ''] };
   }
 
+  // ---- the words while it waits for its first word (20 Dec 2026, the owner: "can we design the agentic coder, to show
+  // 'thinking' or 'planning' instead of it saying its waiting in line, or for a server"; picked "2 · Planning") ----
+  // A wait in hearth's line, the read before the first word, nothing back yet, a step hearth sends whole: the header says
+  // Planning (before the reply's first tool call), Thinking about what the last step gave it, or Planning the next step;
+  // the real reason is on the word, one hover away (their rule: nothing on a page acts out work). Past its usual time it
+  // says so, amber, with Try again. Only where the page draws the working header (ui.html liveBarOn): hearth's page, which
+  // draws the card's own line, keeps its words.
+  let turnCalls = 0, lastCall = null;
+  const QUIET = new Set(['wait', 'read', 'whole']);
+  // what the step before gave it, in a few words: the file it read or changed, the tests, a search, the plan
+  function aboutOf(d) {
+    if (!d) return '';
+    if (d.k === 'diff') return base(d.path);
+    if (d.k === 'bash' || d.k === 'job') return d.tests || TESTY.test(d.arg ?? '') ? 'the test results' : 'what the command printed';
+    if (d.k === 'websearch') return 'the search results';
+    if (d.k === 'fetched') return host(d.url) || 'the page';
+    if (d.k === 'todos') return 'the plan';
+    if ((d.k === 'read' || d.k === 'same') && d.arg) return base(d.arg);
+    if (d.k === 'search' || d.k === 'list') return 'what the search found';
+    if (d.k === 'answer' && asked(d)) return 'your answer';
+    if (d.k === 'answer' && d.arg && /^(Read|View)/.test(d.label ?? '')) return base(d.arg);
+    if (d.k === 'answer' && /^(Search|Grep|Glob|List)/.test(d.label ?? '')) return 'what the search found';
+    return 'what came back';
+  }
+  // the real reason, said on hover
+  function realWhy(ls, L) {
+    if (ls.k === 'wait' && L.queued) return 'In hearth’s line: ' + L.queued;
+    if (ls.k === 'read') return 'Reading ' + (L.readTok > 0 ? ktok(L.readTok) + ' tokens' + (L.readAll ? ' of conversation' : ' of new text') : 'what is new') + ' before its first word' + (ls.est != null ? ', usually about ' + Math.max(1, Math.round(ls.est)) + ' s' : '');
+    if (ls.k === 'whole') return 'hearth sends this step whole, once it is written';
+    return 'Sent: no word back yet';
+  }
+  function quietOf(ls, L = liveL ?? {}) {
+    if (!ls || !QUIET.has(ls.k) || typeof window.liveBarOn !== 'function' || !window.liveBarOn()) return null;
+    const secs = Math.max(0, (now() - (ls.since ?? now())) / 1000);
+    const usual = ls.k === 'read' && ls.est != null ? ls.est : null;
+    // slow: a read past its usual time and 15 s (liveStepOf's over), a step sent whole past the most it may write, else a minute
+    const slow = ls.k === 'read' ? Boolean(ls.over) : ls.k === 'whole' ? estOf(ls).slow : secs > 60;
+    const first = turnCalls === 0;
+    const verb = slow ? 'Still thinking' : ls.k === 'whole' ? 'Planning the next step' : first ? 'Planning' : 'Thinking';
+    const about = !first && ls.k !== 'whole' ? aboutOf(lastCall) : '';
+    const p = usual != null ? Math.max(0, Math.min(0.99, secs / Math.max(0.001, usual))) : null;
+    const left = usual != null ? Math.ceil(usual - secs) : null;
+    return { verb, about, slow, p, left, est: ls.k === 'whole' ? estOf(ls).est : null, tip: realWhy(ls, L), elsewhere: L.elsewhere ?? null };
+  }
+  window.tlQuiet = (ls) => quietOf(ls);
+
   // what opens under a step: the change with its line numbers, the command and what it printed (the failing lines red),
   // the thought as written, what the app gave the model
   const HOT = (l) => /\b(fail(ed|ures?|ing)?|errors?|✗|not ok|Traceback|exception)\b/i.test(l) && !/\b(fail(ed|ures?)?|errors?)\W{0,3}0\b|\b0\s+(fail(ed|ures?)?|errors?)\b/i.test(l);
@@ -236,7 +282,9 @@
       // A read or a wait in line keeps its steps to the first word and why it reads so much (16 Dec 2026, the owner: the
       // waiting line says what it does); its warning and "Try another server" are the header's own.
       const reading = ls.k === 'read' || (ls.k === 'wait' && ls.verb[0] === 'Waiting in line');
-      const body = !tailOpen ? '' : reading ? readBodyHtml(ls, false) : ls.k === 'wait' ? '' : bodyHtml(ls);
+      // Thinking / Planning (quietOf): no steps to the first word, no server words; a step sent whole shows only its words
+      const q = quietOf(ls);
+      const body = !tailOpen ? '' : q ? (ls.k === 'whole' && ls.text ? tailHtml(ls) : '') : reading ? readBodyHtml(ls, false) : ls.k === 'wait' ? '' : bodyHtml(ls);
       if (!body) return '';
       // its time on the right, in the rows' own time column (19 Dec 2026, the owner: "ensure the text box always shows the
       // time in the row too, on the right side")
@@ -563,6 +611,8 @@
     }
     // the box's ends: the first and last of each run of members
     ordered.forEach((b, i) => { b.top = b.inBox && !ordered[i - 1]?.inBox; b.end = b.inBox && !ordered[i + 1]?.inBox; });
+    // the reply under way: its tool calls so far and the last one, for the words while it waits (quietOf)
+    { const tw = working ? turns.at(-1) : null, cs = tw ? tw.steps.filter(isCall) : []; turnCalls = cs.length; lastCall = cs.at(-1) ?? null; }
     const have = new Map([...box.children].map((el) => [el.dataset.k, el]));
     const fresh = !drawnOnce || ordered.filter((b) => !have.has(b.part ? b.part.key : b.item ? 'i:' + b.item.key : 'old')).length > 6;
     drawnOnce = true;

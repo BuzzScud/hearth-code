@@ -921,10 +921,13 @@ const STILL = matchMedia('(prefers-reduced-motion: reduce)');
 function modelNow(st) {
   const m = st?.model;
   if (st?.modelOff) return { dot: 'off', words: 'Model off · /start loads it', wait: 'sends once /start has loaded the model' };
-  if (st?.starting) return { dot: 'busy', words: 'Starting ' + shownModel(st.modelName) + '…', wait: 'sends as soon as the model is ready' };
-  if (m?.remote && m.state === 'loading') return { dot: 'busy', words: 'Loading ' + m.name + ' on the service' + (m.gb ? ' · ' + m.gb.toFixed(1) + ' GB' : '') + '…', wait: 'sends once the model has loaded on the service', hint: 'You can type now: it sends once the model has loaded' };
-  if (m?.remote && m.state === 'connecting') return { dot: 'busy', words: 'Connecting to ' + (m.where || 'the service') + '…' };
-  if (m?.remote && m.state === 'reconnecting') return { dot: 'busy', words: 'Reconnecting to ' + (m.where || 'the service') + '…' };
+  // Getting ready (20 Dec 2026, the owner: no "waiting for a server" words): a model starting, loading on the service or
+  // connecting says one thing; real is what it does (the strip's hover, the model menu's line)
+  const ready = (real, more) => ({ dot: 'busy', words: 'Getting ready…', real, wait: 'sends when it is ready', ...more });
+  if (st?.starting) return ready('Starting ' + shownModel(st.modelName) + '…');
+  if (m?.remote && m.state === 'loading') return ready('Loading ' + m.name + ' on the service' + (m.gb ? ' · ' + m.gb.toFixed(1) + ' GB' : '') + '…', { hint: 'You can type now: it sends when it is ready' });
+  if (m?.remote && m.state === 'connecting') return ready('Connecting to ' + (m.where || 'the service') + '…');
+  if (m?.remote && m.state === 'reconnecting') return ready('Reconnecting to ' + (m.where || 'the service') + '…');
   if (m?.remote && m.state === 'down') return { dot: 'off', words: (m.where || 'The service') + ' is not answering · /connections' };
   return { dot: '', words: 'Ready' };
 }
@@ -989,17 +992,19 @@ function barParts(L) {
   const hp = typeof tlHelpers === 'function' ? tlHelpers(L) : null;
   const t = nowMs(), stream = ls.k === 'think' || ls.k === 'said' || ls.k === 'writing' || ls.k === 'whole';
   const glyph = STILL.matches ? '✻' : STRIP_GLYPHS[Math.floor(t / 120) % STRIP_GLYPHS.length];
-  const slow = ls.k === 'read' && ls.over;
-  // each cell: its words, its width (ch, or px for a drawing) and when it goes in a narrow bar (0 never, 1 first, 2 next)
+  // Planning / Thinking while it waits for its first word (20 Dec 2026, the owner's pick "2 · Planning", steps.js quietOf):
+  // no line, no server, no reading count; what the last step gave it, a bar over its usual time (it runs without filling
+  // when no time is known, as in hearth's line), and the real reason on the word's hover. Past its usual time: amber,
+  // "taking longer than usual", and Try again where the app can send it elsewhere (bridge.mjs 'elsewhere').
+  const q = typeof tlQuiet === 'function' ? tlQuiet(ls) : null;
   const c = [];
-  if (ls.k === 'wait' && L.queued) c.push(['in line · ' + esc(L.queued), '', 0]);
-  else if (ls.k === 'read') {
-    const gone = (t - (L.stepStart ?? t)) / 1000, usual = L.readSecs != null ? Math.max(1, Math.round(L.readSecs)) : null;
-    const p = usual != null ? Math.max(0, Math.min(0.99, gone / Math.max(0.001, L.readSecs))) : null, left = usual != null ? Math.ceil(L.readSecs - gone) : 0;
-    c.push([L.readTok ? (p != null ? '<b class="n4">' + kTok(L.readTok * p) + '</b> of ' + num(kTok(L.readTok)) : num(kTok(L.readTok))) + ' tokens' : 'what is new', '', 0]);
-    if (p != null) c.push(['<span class="mtr' + (slow ? ' w' : '') + '"><i style="width:' + Math.round(p * 100) + '%"></i></span>', '90px', 1]);
-    c.push([slow ? '<span class="slow">slower than usual</span>' : usual == null ? 'no usual time yet' : left > 0 ? 'about ' + num(left + ' s') + ' left' : 'usually ' + num(usual + ' s'), '', 2]);
-    if (slow && L.elsewhere) c.push(['<button class="else7" data-else7="1">' + (L.elsewhere === 'backup' ? 'Send to the backup server' : 'Try another server') + '</button>', '', 0]);
+  if (q) {
+    if (q.about) c.push(['about <span class="ln8"><b>' + esc(q.about) + '</b></span>', '', 1]);
+    if (ls.k === 'whole') { if (q.est != null && !q.slow) c.push(['about ' + num(kTok(q.est)) + ' tokens written', '', 2]); }
+    else c.push(['<span class="mtr' + (q.p == null ? ' run' : '') + (q.slow ? ' w' : '') + '"><i style="width:' + (q.p == null ? 30 : Math.round(q.p * 100)) + '%"></i></span>', '90px', 1]);
+    if (!q.slow && q.left > 0) c.push(['about ' + num(q.left + ' s') + ' left', '', 2]);
+    if (q.slow) c.push(['<span class="slow">taking longer than usual</span>', '', 0]);
+    if (q.slow && q.elsewhere) c.push(['<button class="else7" data-else7="1" title="' + (q.elsewhere === 'backup' ? 'Sends this step to the backup server' : 'Sends this step to another server') + '">Try again</button>', '', 0]);
   } else if (ls.k === 'tool' && hp) {
     c.push([(hp.n === 1 ? 'helper ' : num(hp.n) + ' helpers ') + num(mmssOf(t - hp.since)), '', 0]);
     c.push([num(hp.steps) + ' steps', '', 2]);
@@ -1016,9 +1021,10 @@ function barParts(L) {
     if (ls.k === 'writing' && ls.verb[1]) c.push(['<span class="ln8">' + esc(ls.verb[1]) + '</span>', '', 1]);
     c.push([num(kTok(L.tokens ?? 0)) + ' tokens', '', 0]);
     c.push([num(L.tps > 0 ? Math.round(L.tps) : '–') + ' tok/s', '', 2]);
-  } else c.push(['waiting for the first word', '', 0]);
+  }
   const cells = c.map(([h, w, p]) => '<span class="c8 p' + p + '"' + (w ? ' style="--w:' + w + '"' : '') + '>' + h + '</span>').join('');
-  return { glyph, verb: ls.verb[0], kind: ls.k + (hp ? 'h' : ''), slow, t, cells };
+  if (q) return { glyph, verb: q.verb, kind: 'q' + ls.k + (q.about ? 'a' : '') + (q.slow ? 's' : ''), slow: q.slow, t, cells, tip: q.tip };
+  return { glyph, verb: ls.verb[0], kind: ls.k + (hp ? 'h' : ''), slow: false, t, cells };
 }
 function liveBarHtml(calls) {
   const L = S.last?.live, st = S.last;
@@ -1026,7 +1032,7 @@ function liveBarHtml(calls) {
   const w = barParts(L), clock = L.turnStart ? '<span class="clk8" title="This request so far">' + num(mmssOf(w.t - L.turnStart)) + '</span>' : '';
   const callsTx = '<span class="cl8">' + num(calls) + ' tool call' + (calls === 1 ? '' : 's') + '</span>';
   const items = st?.todos ?? [], done = (x) => x.status === 'done' || x.status === 'completed', at = items.findIndex((x) => !done(x));
-  const verb = '<span class="vg8"><i class="gl8">' + w.glyph + '</i><span>' + esc(w.verb) + '</span></span>';
+  const verb = '<span class="vg8"' + (w.tip ? ' title="' + esc(w.tip) + '"' : '') + '><i class="gl8">' + w.glyph + '</i><span>' + esc(w.verb) + '</span></span>';
   const of = at < 0 ? '' : '<span class="of8">' + num(at + 1) + ' of ' + num(items.length) + '</span>';
   const title = '<span class="tt8">' + esc(at < 0 ? 'All to-dos done' : items[at].text) + '</span>';
   const boxes = '<span class="bx8">' + items.slice(0, 12).map((x, i) => '<i class="' + (done(x) ? 'd' : i === at ? 'cur' : '') + '"></i>').join('') + '</span>';
@@ -1081,8 +1087,8 @@ function statusHtml(L) {
   // its box's; the strip shows only what has to be said (a model loading or off, a message queued, a notice).
   const now = modelNow(st), note = st.notice || (!st.queued && now.hint) || '';
   if (now.words === 'Ready' && !st.queued && !note) return '';
-  return '<div class="ln"><span class="dot' + (now.dot ? ' ' + now.dot : '') + '"></span><span>' + esc(now.words) + '</span>'
-    + (st.served ? '<span>· ' + whereHtml(st) + '</span>' : '')
+  return '<div class="ln"><span class="dot' + (now.dot ? ' ' + now.dot : '') + '"></span><span' + (now.real ? ' title="' + esc(now.real) + '"' : '') + '>' + esc(now.words) + '</span>'
+    + (st.served && !now.real ? '<span>· ' + whereHtml(st) + '</span>' : '') // getting ready: the server is the row under the box's
     + (st.queued ? '<span style="color:var(--sand)">⏵ Queued: ' + esc(st.queued.slice(0, 60)) + (now.wait ? ' · ' + now.wait : '') + '</span>' : '')
     + '<span class="r">' + esc(note) + '</span></div>';
 }
@@ -1437,7 +1443,7 @@ function menuTopHtml(st, pn, pdot) {
   const cur = (st?.models ?? []).find((m) => m.on) ?? null, now = modelNow(st), sv = st?.served;
   const icon = !cur ? MM_ICON.mac : cur.where === 'Claude API' ? MM_ICON.cloud : MM_ICON.srv;
   const same = (a, b) => String(a ?? '').toLowerCase().startsWith(String(b ?? '').toLowerCase());
-  const sub = [now.words, cur?.where && !same(pn, cur.where) ? cur.where : '', sv?.door ? 'on ' + doorName(sv.door) : '', MM_SPEED(cur?.ms)].filter(Boolean).join(' · ');
+  const sub = [now.real ?? now.words, cur?.where && !same(pn, cur.where) ? cur.where : '', sv?.door ? 'on ' + doorName(sv.door) : '', MM_SPEED(cur?.ms)].filter(Boolean).join(' · ');
   return '<div class="mtop" title="' + esc(S.modelTip ?? pn) + '"><span class="mic">' + icon + '</span><span class="mtx"><span class="mnm" id="pillname">' + esc(pn) + '</span><span class="msub"><i class="dot' + pdot + '" id="pilldot"></i><span>' + esc(sub) + '</span></span></span>'
     + '</div>';
 }
