@@ -115,9 +115,10 @@ const BOT = { ready: bot({ size: 'full', state: 'ready' }), work: bot({ size: 'f
 // The tab strip (5 Dec 2026, design 1 · Tabs on top): at most TABS_MAX conversations in one window; one that waits on you
 // is said by the Mac after ASK_NOTE_MS. 8 since 9 Dec 2026 (the owner: "allow more than 4 conversations? i want up to 8").
 export const TABS_MAX = 8;
-// A new conversation's swap in (readyWait, showRun): while its app has drawn nothing yet, the page keeps what it showed;
-// after this long with no first state it swaps in anyway, so a page never waits on a broken app.
-const READY_MS = 20_000;
+// A new conversation's swap in (readyWait, showRun): while its app has drawn nothing yet, the page keeps what it showed,
+// dimmed; after this long with no first state it shows the new tab anyway (its own screen: "Starting…", or a question the
+// app asks before it draws), so a page never waits long on a slow or broken app. HEARTH_CODE_READY_MS for the tests.
+const readyMs = () => Number(process.env.HEARTH_CODE_READY_MS) || 5_000;
 // A tab's colour (10 Dec 2026, the owner: "red for when there is an error or issue that stops the chat, yellow when it needs
 // my attention and green when its done or complete or ready to move on to the next task"; before, 9 Dec, a turn that ended
 // unseen flashed red whatever its end). Their picks: red for an error, stuck, the step limit, a model that will not start or
@@ -303,9 +304,12 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
         if (!run.counted) run.counted = { end: m.outcome?.end?.key ?? null, fault: m.outcome?.fault?.key ?? null };
         else { const a = alertOf(run.alert, run.was, now, m.outcome, run.counted); run.counted = a.seen; setAlert(run, a.alert); }
         if (now !== run.was) { run.was = now; run.since = Date.now(); }
-        // its first state drawn: a hello waiting on it (readyWait, showRun) can go now, with the state in it
+        // its first state drawn: a hello waiting on it (readyWait, showRun) can go now, with the state in it. Only the first:
+        // every state after it goes as itself (sendAll below), never as the whole conversation again (a hello at each
+        // redraw sent it all, up to 30 a second while a reply streams).
+        const first = run.ready !== true;
         run.ready = true;
-        if (run === active) { const h = JSON.stringify(helloOf(run)); for (const ws of clients) ws.send(h); }
+        if (first && run === active) { const h = JSON.stringify(helloOf(run)); for (const ws of clients) ws.send(h); }
       }
       if (run === active) sendAll(m);
       pushTabs();
@@ -370,12 +374,13 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     readyWait(run);
   }
   // The swap in of a run that had nothing to show yet: onLine sends the hello with the first state; this is only the
-  // safety net for an app that never draws (broken): after READY_MS a hello goes anyway, once, still the shown run.
+  // safety net for an app that is slow to draw, or never does: after readyMs a hello goes anyway, once, still the shown
+  // run, saying ready so the page shows that tab's own screen instead of holding the one before.
   async function readyWait(run) {
     if (run.ready ?? false) return;
-    await Bun.sleep(READY_MS);
+    await Bun.sleep(readyMs());
     if (!runs.has(run.id) || run !== active || (run.ready ?? false)) return;
-    const h = JSON.stringify(helloOf(run));
+    const h = JSON.stringify({ ...helloOf(run), ready: true });
     for (const ws of clients) ws.send(h);
   }
   // A run ended (its /exit, its tab closed, or the app quit): its tab goes; the window ends with the last one.

@@ -195,6 +195,14 @@ button { font: inherit; color: inherit; }
 .convo:hover::-webkit-scrollbar-thumb, .convo.scrolling::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,.14); }
 .convo:hover::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.26); }
 @supports not selector(::-webkit-scrollbar) { .convo { scrollbar-width: thin; scrollbar-color: transparent transparent; } .convo:hover, .convo.scrolling { scrollbar-color: rgba(255,255,255,.14) transparent; } }
+/* A new conversation (20 Dec 2026, the owner: "transition cleanly and naturally when you open a new conversation… looks
+   laggy"): while its app starts, the chat shown stays, dimmed and still (.pending, the click is seen at once), never a
+   blank "Starting…" frame between two chats; its first draw then comes in as a fade and a small rise (.swapped). */
+@keyframes convoin { from { opacity: 0; transform: translateY(6px); } }
+.body { transition: opacity .12s ease-out; }
+.body.pending { opacity: .45; }
+.body.swapped { animation: convoin .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .body { transition: none; } .body.swapped { animation: none; } }
 .bot { image-rendering: pixelated; flex-shrink: 0; }
 /* The rail (places.css, 11 Dec 2026) stands in for the side bar of 5-6 Dec 2026; with a file open beside the chat the
    chat keeps its column, the editor at least 420 px (the rail's width is counted in the window's). */
@@ -626,9 +634,19 @@ function connect() {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === 'hello' || m.t === 'tabs') gotTabs(m);
-    if (m.t === 'hello') { const was = S.shownTab; S.shownTab = m.active; S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.bot = m.bot; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; PT.sent = 0; PT.force = true; } render(); fit(); window.WBHOST?.state?.(m, true); }
+    // A hello with no drawn state and ready false is a new conversation whose app is still starting (20 Dec 2026): the
+    // chat shown stays, dimmed and out of reach (pendingLook), and its tab id stays the one shown, so the hello that
+    // comes with the app's first state is a change of tab: the fade (S.swap), the latest at the bottom, the box's words.
+    // With nothing shown yet (the window's first tab) it draws as before.
+    if (m.t === 'hello') {
+      if (!m.state && m.ready === false && S.last) { S.pending = m.active; pendingLook(); }
+      else { const was = S.shownTab; S.shownTab = m.active; S.pending = null; pendingLook(); S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.bot = m.bot; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; S.swap = was != null; PT.sent = 0; PT.force = true; } render(); fit(); }
+      window.WBHOST?.state?.(m, true);
+    }
     else if (m.t === 'state') { window.WBHOST?.state?.(m, false); Object.assign(S.items, m.items); if (m.steps) Object.assign(S.steps, m.steps); if (m.order) { S.order = m.order; const keep = new Set(m.order); for (const k of Object.keys(S.items)) if (!keep.has(k)) delete S.items[k]; } S.last = m; S.skew = Date.now() - m.now; if (m.live?.tps) S.tps = [...S.tps.slice(-40), m.live.tps]; wantScreen(); render(); }
-    else if (m.t === 'reset') { S.items = {}; S.order = []; S.steps = {}; S.last = null; wantScreen(); render(); }
+    // server.mjs resets when an app dials: a new conversation's app has nothing drawn to clear, and the chat held while
+    // it starts is another tab's, so it stays (S.pending); an app started again (/update) clears as before
+    else if (m.t === 'reset') { if (S.pending == null) { S.items = {}; S.order = []; S.steps = {}; S.last = null; wantScreen(); render(); } }
     else if (m.t === 'tabs') { if (m.why) toast(m.why); }
     else if (m.t === 'screen') { S.screen = m; if (!S.last) render(); }
     else if (m.t === 'exit') { S.gone = true; render(); }
@@ -677,6 +695,9 @@ function downBar() {
   el.textContent = (S.held.length ? 'Reconnecting… your ' + (S.held.some((m) => m.t === 'act') ? 'answer goes' : 'typing goes') + ' the moment it is back' : 'Reconnecting to hearth code…') + (S.tries > 1 && left > 0 ? ' · trying again in ' + left + ' s' : '');
 }
 let screenWanted = null;
+// The chat held while a new conversation starts: dimmed, and out of reach (inert: its box takes no words, which would go
+// to the new tab's app); the tab strip is outside it, so another tab can still be picked.
+function pendingLook() { const on = S.pending != null; body.classList.toggle('pending', on); body.inert = on; }
 function wantScreen() { const w = !S.last; if (w !== screenWanted) { screenWanted = w; send({ t: 'screen', on: w }); } }
 const keys = (data) => send({ t: 'keys', data });
 // A highlight anywhere in the chat copies itself (17 Dec 2026, the owner: "when i highlight text in the chat field, can
@@ -1950,6 +1971,9 @@ function render() {
     if (n < S.afterSwap.from) { const was = S.afterSwap; S.afterSwap = null; if (was.hearth) run('/remote claude'); run('/key add'); }
     else if (Date.now() - S.afterSwap.at > 120000) S.afterSwap = null;
   }
+  // another conversation just came in (a new one, or another tab): the fade runs once, from its start even when one ran a
+  // moment ago, then the class goes so the next draw is still
+  if (S.swap) { S.swap = false; clearTimeout(S.swapT); body.classList.remove('swapped'); void body.offsetWidth; body.classList.add('swapped'); S.swapT = setTimeout(() => body.classList.remove('swapped'), 260); }
   if (S.gone) return frameOf('gone', '<div class="gone">hearth code has quit. Close this window, or run coding again.</div>');
   if (S.alone) return frameOf('alone', '<div class="alone"><div class="card"><h1>Start hearth code to use this window</h1><p>This is the page of hearth code’s own window. It fills in when the app runs behind it, so opened on its own it stays empty.</p><div class="cmd"><span class="gt">$</span><span>coding</span><button type="button" data-act="copycmd">Copy</button></div><p class="small">Type it in Terminal in any project folder: the window opens with your conversation.</p></div></div>');
   const st = S.last;
