@@ -410,6 +410,22 @@ test('the screen question: this time, for this session, always (saved), no', asy
   expect(permissionOptions({ name: 'Screen', rule: 'Screen(Mail)' }, 'Screen(Mail)').map((o) => [o.label, o.choice])).toEqual([['This time', 'yes'], ['For this session', 'always'], ['Always (saved for this folder)', 'save'], ['No (esc)', 'no']]);
 });
 
+test('Computer: each app asks once in every mode but Bypass; plan mode only looks; never holds everywhere', async () => {
+  for (const m of ['auto', 'ask', 'edits']) expect(decide('Computer', { app: 'TextEdit', action: 'left_click' }, ctx5(m))).toEqual({ decision: 'ask', rule: 'Computer(TextEdit)' });
+  expect(decide('Computer', { app: 'TextEdit', action: 'screenshot' }, ctx5('plan'))).toEqual({ decision: 'ask', rule: 'Computer(TextEdit)' });
+  expect(d5('Computer', { app: 'TextEdit', action: 'type' }, 'plan')).toBe('deny');
+  expect(d5('Computer', { app: 'TextEdit', action: 'type' }, 'plan', { allowedPrefixes: new Set(['Computer(TextEdit)']) })).toBe('deny');
+  expect(d5('Computer', { app: 'TextEdit', action: 'key' }, 'bypass')).toBe('allow');
+  expect(d5('Computer', { app: 'textedit', action: 'left_click' }, 'ask', { allowedPrefixes: new Set(['Computer(TextEdit)']) })).toBe('allow');
+  expect(d5('Computer', { app: 'TextEdit', action: 'left_click' }, 'ask', { allowedPrefixes: new Set(['Screen(TextEdit)']) })).toBe('ask'); // looking is not working in it
+  expect(d5('Computer', { app: 'Mail', action: 'left_click' }, 'auto', { rules: { allow: ['Computer(Mail)'] } })).toBe('allow');
+  expect(d5('Computer', { app: 'Mail', action: 'screenshot' }, 'bypass', { rules: { never: ['Computer(Mail)'] } })).toBe('deny');
+  expect(d5('Computer', { action: 'left_click' }, 'bypass')).toBe('deny');
+  expect(checkRule('allow', 'computer(Safari)')).toEqual({ rule: 'Computer(Safari)' });
+  const { permissionOptions } = await import('../src/app/screen.jsx');
+  expect(permissionOptions({ name: 'Computer', rule: 'Computer(Mail)' }, 'Computer(Mail)').map((o) => o.choice)).toEqual(['yes', 'always', 'save', 'no']);
+});
+
 // ---- MCP tools (agent/mcp.mjs): asked before first use; "reads" is the user's mark, never the server's ----
 
 const mcpTool = (more = {}) => ({ server: 'github', tool: 'create_issue', reads: false, changed: false, ...more });
