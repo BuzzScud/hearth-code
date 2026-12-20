@@ -15,6 +15,7 @@ import { DRIFT_EVERY, DRIFT_NUDGES, driftCheck, nudgeText, recentSteps } from '.
 import { lookFacts, lookOn, lookText, ownSteps, secondLook } from './second-look.mjs';
 import { chasedQuestion } from './claude-notes.mjs';
 import { reviewChange } from './helper-models.mjs';
+import { refutedMissing } from './helper-proof.mjs';
 import { MODEL_TOOL_LINES, offeredToolLines, GUIDES_FIRST, GUIDES_WHEN_STUCK } from './way.mjs';
 import { BIG_MEMORY, CASE_ITEM, CHANGES, CUT_MARK, LOOKS, PLAN_EVERY, REQUEST_EVERY, asksForCount, claimsFound, namesAFix, planList, planReminder, requestReminder, severalAsks, stepCountLine } from './agent-said.mjs';
 import { canOf } from './abilities.mjs';
@@ -346,8 +347,16 @@ export class ChecksPart {
       const r = await reviewChange({ url: this.url, use, request: this.turn.request, diff: this.turn.diffs, signal });
       if (r.ok) { this.emit('note', { text: `Second opinion: ${use.model} found nothing wrong (${r.secs.toFixed(0)} s).`, tone: 'dim' }); return null; }
       if (r.empty) { this.emit('note', { text: `Second opinion: ${use.model} gave no answer (${r.secs.toFixed(0)} s), so the change was not read by a second model.`, tone: 'warn' }); return null; }
-      this.emit('note', { text: `Second opinion: ${use.model} found ${r.findings.length} thing${r.findings.length === 1 ? '' : 's'} (${r.secs.toFixed(0)} s): ${r.findings.join(' · ')}`, tone: 'warn' });
-      return `Another model read your change and thinks ${r.findings.length === 1 ? 'this is' : 'these are'} wrong (it can be wrong itself):\n${r.findings.map((f) => `- ${f}`).join('\n')}\nCheck each one with the tools. Fix what is real; for what is not, say why in one sentence. Then report.`;
+      // The findings that say something is missing, checked against the files before they go back (20 Dec 2026):
+      // the review reads the diff, not the files, and a "missing" it never read the file for is false as often as not.
+      const kept = r.findings.filter((f) => !refutedMissing(f, this.cwd));
+      const dropped = r.findings.length - kept.length;
+      if (!kept.length) {
+        this.emit('note', { text: `Second opinion: ${use.model} found ${r.findings.length} thing${r.findings.length === 1 ? '' : 's'} (${r.secs.toFixed(0)} s), but the files hold what each says is missing; nothing sent back.`, tone: 'dim' });
+        return null;
+      }
+      this.emit('note', { text: `Second opinion: ${use.model} found ${kept.length} thing${kept.length === 1 ? '' : 's'} (${r.secs.toFixed(0)} s)${dropped ? `, ${dropped} more said something the files have` : ''}: ${kept.join(' · ')}`, tone: 'warn' });
+      return `Another model read your change and thinks ${kept.length === 1 ? 'this is' : 'these are'} wrong (it can be wrong itself):\n${kept.map((f) => `- ${f}`).join('\n')}\nCheck each one with the tools. Fix what is real; for what is not, say why in one sentence. Then report.`;
     } catch (e) {
       if (signal?.aborted) throw e;
       this.emit('note', { text: `Second opinion skipped: ${use.model} did not answer (${e.message}).`, tone: 'dim' });

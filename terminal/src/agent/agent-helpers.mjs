@@ -10,7 +10,7 @@ import { closeWorktree, openWorktree, worktreeNote } from './helper-worktree.mjs
 import { claudeModelOf } from './auto-check.mjs';
 import { homedir } from 'node:os';
 import { HELPER_STEPS, LOOKUP_STEPS, LIMIT_REPORT, OWN_HELPER_CTX, aboutTheCode, asksForWork, helperPrompt, helperToolFilter, smallHelperPrompt } from './agent-said.mjs';
-import { checkReport, proofBlock, recheckNote } from './helper-proof.mjs';
+import { checkReport, filesOf, proofBlock, recheckNote } from './helper-proof.mjs';
 import { SUBAGENTS_OFF } from './agent-notes.mjs';
 import { Agent } from './agent.mjs';
 import { canOf } from './abilities.mjs';
@@ -43,6 +43,13 @@ export class HelpersPart {
     return r.stop === 'interrupted' ? 'interrupted' : true;
   }
 
+  // A project the conversation can read whole itself (20 Dec 2026, measured on a three-file project: the helpers' search
+  // ran before the first step, and the model read the same files again after — about 100 s for the question): at SIX text
+  // files or fewer, Read takes a list of paths, so the search costs more than it saves and none are sent.
+  smallProject() {
+    try { return filesOf(this.cwd).files.length <= 6; } catch { return false; }
+  }
+
   // Sub agents on, on hearth (4 Dec 2026, the owner's picks "A · App hands work out" and "As many as are free"): from 22 Nov
   // to 4 Dec the 27b was offered its helpers and told to use them in about 620 requests, and called none; handFirst runs
   // only for a question while the app decides, and hearth starts on Model. So before the first step of a request for work
@@ -56,6 +63,10 @@ export class HelpersPart {
     const t = String(text ?? '').trim();
     if (this.isHelper || this.subagents === false || !this.agentsOn() || !this.hearthUse('helpers') || String(endpointOf(this.url)?.model ?? '').includes('@')) return false;
     if (t.length < 12 || t.startsWith('[Automatic note') || !(kind === 'question' || aboutTheCode(t))) return false;
+    if (this.smallProject()) {
+      this.emit('note', { text: 'Sub agents on: the project is small enough to read whole, so the search goes straight to the model (no helpers sent).', tone: 'dim', fold: true });
+      return false;
+    }
     const work = kind !== 'question' && asksForWork(t);
     // What was said just before (a request like "fix it and send it" names nothing by itself).
     const before = this.messages.slice(0, -1).findLast((m) => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim().length > 40)?.content.trim() ?? '';

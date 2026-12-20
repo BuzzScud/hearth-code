@@ -20,7 +20,9 @@ const local = MODELS[DEFAULT_MODEL];
 let dir;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'agentic-subagents-switch-'));
-  for (const f of ['a.txt', 'b.txt', 'c.txt', 'd.txt']) writeFileSync(join(dir, f), `the file ${f}\n`);
+  // Eight files: past the six-file line under which the search goes straight to the model (agent-helpers.mjs smallProject),
+  // so the fan-out tests below see helpers as before; the small-project test makes its own smaller folder.
+  for (const f of ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', 'f.txt', 'g.txt', 'h.txt']) writeFileSync(join(dir, f), `the file ${f}\n`);
 });
 
 // main(body, n): the 27b's answer to its n-th request ({ content, tool_calls }); helpers answer after `helperMs`.
@@ -65,9 +67,9 @@ async function fakeDoor({ main, helperMs = 250 } = {}) {
 }
 
 // An agent on that door, as Agentic Coder talks to hearth: an Ollama door with its sizes, the model decides.
-const onDoor = (url, { hearth = true, sizes = true, model = 'hearth', subagents = true } = {}) => {
+const onDoor = (url, { hearth = true, sizes = true, model = 'hearth', subagents = true, cwd = dir } = {}) => {
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, hearth, ...(hearth ? { hearthSizes: sizes ? ['hearth-2b', 'hearth-4b', 'hearth-9b'] : [] } : {}), thinks: true, tools: true, model, numCtx: 131072, free: true });
-  return new Agent({ url, model: { ...local, remote: { model } }, cwd: dir, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 131072, subagents });
+  return new Agent({ url, model: { ...local, remote: { model } }, cwd, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 131072, subagents });
 };
 const names = (a) => a.ownTools().map((t) => t.function?.name ?? t.name);
 
@@ -150,6 +152,22 @@ test('switch on: a question sends two (where it is, what depends on it); small t
     const a = new Agent({ url: held.url, model: { ...local, remote: { model: 'hearth@poseidon' } }, cwd: dir, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 131072 });
     expect(await a.sendHelpersFirst('fix the size check in shared/agent.mjs', null)).toBe(false);
   } finally { dropEndpoint?.(held.url); await held.close(); }
+});
+
+test('switch on: a project of six text files or fewer sends no helpers — the model reads it whole; the note says why', async () => {
+  const small = mkdtempSync(join(tmpdir(), 'agentic-subagents-small-'));
+  for (const f of ['one.txt', 'two.txt', 'three.txt']) writeFileSync(join(small, f), `the file ${f}\n`);
+  const door = await fakeDoor({ main: () => ({ content: 'It is in one.txt.' }) });
+  try {
+    const a = onDoor(door.url, { cwd: small });
+    const notes = [];
+    a.on('note', (e) => notes.push(e.text));
+    await a.send('where is the size check defined in the code?');
+    expect(door.seen.filter((x) => !x.main && x.tools.length)).toHaveLength(0);
+    const first = door.seen.find((x) => x.main);
+    expect(first.messages.some((m) => m.role === 'assistant' && m.tool_calls?.some((c) => c.function?.name === 'Agent'))).toBe(false); // no Agent calls handed
+    expect(notes.some((t) => /small enough to read whole/.test(t))).toBe(true);
+  } finally { dropEndpoint?.(door.url); await door.close(); }
 });
 
 test('switch off: no helpers are sent, an Agent call is refused with SUBAGENTS_OFF, the note says so, the header says off, the tools stay the same', async () => {

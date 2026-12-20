@@ -59,7 +59,8 @@ export function namesOf(report) {
 }
 
 // The project's text files, at most MAX_FILES, the folder's own first.
-function filesOf(cwd) {
+// (Exported 20 Dec 2026: agent-helpers.mjs weighs a project with it before handing a search to helpers.)
+export function filesOf(cwd) {
   const out = [];
   const walk = (dir, depth) => {
     if (out.length >= MAX_FILES || depth > 12) return;
@@ -147,3 +148,28 @@ export function proofBlock({ proof, problems }) {
 
 // Sent to the helper once when its report names what the files do not have.
 export const recheckNote = (problems) => `Agentic Coder checked your report against the files: ${problems.join('; ')}. Look again with your tools and send the report again, with file:line for each thing you name.`;
+
+// A review finding that says something is missing, checked against the file it names (20 Dec 2026: the second
+// opinion on a change reported three "missing import/export" findings, all false — it reads the diff, not the
+// files, and did not read a "+" line as "now in the file"). true only when the file plainly holds what the
+// finding says is missing; anything else (no missing-word, no file it can find, no name given, or the file does
+// not have it) is not refuted, and the finding goes through as the review wrote it.
+const MISSING = /\bmissing\b|\bnot exported\b|\bno import\b|\bdoes not (?:have|contain|import|export)\b|\b(?:was|were) (?:removed|deleted)\b/i;
+export function refutedMissing(finding, cwd) {
+  const t = String(finding ?? '');
+  if (!MISSING.test(t)) return false;
+  const named = [...new Set([...t.matchAll(/`([^`\n]+)`/g)].flatMap((m) => m[1].match(/[A-Za-z_$][\w$]{3,}/g) ?? []))];
+  if (!named.length) return false;
+  const root = resolve(cwd);
+  // The file the finding names: a path as written (relative to the folder or absolute), else the one file of that name.
+  const cands = [...t.matchAll(new RegExp(FILE, 'gi'))].map((m) => m[1]);
+  let abs = cands.map((c) => resolve(root, c)).find((a) => existsSync(a) && statSync(a).isFile()) ?? null;
+  if (!abs && cands.length) {
+    const same = filesOf(root).files.filter((f) => cands.some((c) => basename(f) === basename(c)));
+    if (same.length === 1) abs = same[0];
+  }
+  const text = abs ? textOf(abs) : null;
+  if (!text) return false;
+  const lines = text.split('\n');
+  return named.every((n) => lines.some((l) => l.includes(n) && (/\b(?:import|export|function|class|const|let|var|def|fn|func|from)\b|require\(/).test(l)));
+}
