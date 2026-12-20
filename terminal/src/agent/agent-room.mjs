@@ -34,7 +34,11 @@ export class RoomPart {
   // tidies between messages again once the conversation is within TIDY_EARLY of the request's line, so the next request
   // starts with room: older copies, then old output, never notes; agent-work.mjs reads it ahead while you read.
   lateTidy() { return canOf(this).tidiesLate; }
+  // On hearth nothing is changed between messages any more (20 Dec 2026, the owner's pick "No trims in the middle of a chat",
+  // from the prompt-size report): a tidy there changed old messages, and the next message read the whole chat again (60-220 s
+  // on hearth that morning). When the room runs out, the next request writes its notes on the chat as the server holds it.
   async tidyBetween() {
+    if (this.lateTidy()) return false;
     const before = this.estNow();
     const at = this.lateTidy() ? this.roomAt - TIDY_EARLY : Math.max(TRIM_TO + 0.05, this.trimAt - TIDY_EARLY);
     await this.fitContext(null, { at, between: true });
@@ -141,6 +145,13 @@ export class RoomPart {
     // come, or none came. Between messages on hearth nothing else is worth a whole read: the next request's notes
     // cost none.
     const notesFit = () => !between && this.whenFull === 'notes' && restartFits && est + NOTES_ROOM + NOTES_THINK < this.ctx * 0.97;
+    const onHearth = this.lateTidy();
+    // Notes first on hearth (20 Dec 2026, the owner's pick "No trims in the middle of a chat"): every old message changed is
+    // read again from there on, and in 46 minutes of the M2's coder that morning the trims at about 113k each cost a whole read
+    // of the chat (60-220 s, every few minutes in long work). The notes are written on the chat as the server holds it, and only
+    // the new start (about 20k) is read once. The copies and the trim below stay for when no notes can come (no room for a
+    // restart, or the notes came out empty). (From 7 Dec 2026, "Keep 64k, smarter cleanup", hearth trimmed first.)
+    if (onHearth && notesFit() && await this.notesInPlace(signal)) return;
     let copies = false; // older copies found and left where they are, for now
     const dropCopies = () => {
       copies = false;
@@ -159,7 +170,6 @@ export class RoomPart {
     // On hearth since 7 Dec 2026 night (the owner's pick "Keep 64k, smarter cleanup"; tidyBetween): older copies, then old
     // output, and the notes only when those free too little. At 64k a read of the whole conversation is under a minute and
     // a half on the faster servers, where the notes cost a step, a read of the new start, and the files it had read.
-    const onHearth = this.lateTidy();
     if (this.model?.remote) {
       const would = this.dropSuperseded({ dry: true }).freed;
       if (would && est - would + room < cap * (at - 0.08)) { dropCopies(); return; }

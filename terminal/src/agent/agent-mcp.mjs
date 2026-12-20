@@ -236,7 +236,7 @@ export class McpPart {
     // A tool that may have changed something counts as a command run (the "nothing changed" checks).
     if (this.turn && !reads) this.turn.ranCommand = true;
     this.emit('tool', { id, name: call.name, ...shown, view: { kind: 'mcp', lines: parts.body ? parts.body.split('\n').length : 0, pictures: parts.pictures.length, shown: images.length, content: parts.body, ms: Date.now() - t0 }, error: parts.error });
-    return { text: resultText(entry, parts, { max: this.maxResultChars, seen: images.length > 0 }), error: parts.error, ...(images.length ? { images } : {}) };
+    return { text: resultText(entry, parts, { max: this.toolResultChars ?? this.maxResultChars, seen: images.length > 0 }), error: parts.error, ...(images.length ? { images } : {}) };
   }
 
   // A question of an MCP server's own while one of its tools runs (elicitation): it is the

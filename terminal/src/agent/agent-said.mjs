@@ -87,6 +87,11 @@ export const DOOR_PER = 3;
 export const DOOR_PER_MIN = 1.5;
 export const DOOR_MARGIN = 1024;
 export const RESULT_MAX = 30_000; // the most characters one tool result keeps (Claude Code's own for a command)
+// On hearth each tool result is kept small as it comes in (20 Dec 2026, the owner's pick "Keep each tool result small when it
+// comes in"): about 1,500 tokens, a command's about 1,000 (its start and its end), the whole in a file it can Read. Old results
+// then never need trimming, and every read of the chat is shorter. AGENTIC_SMALL_RESULTS=off keeps RESULT_MAX there too.
+export const RESULT_SMALL = 4_800;
+export const BASH_SMALL = 3_200;
 // Room kept free for one reply: thinking (up to the server's reasoning budget)
 // plus the answer. At 16k, a trim at 78% left too little, and a High reply
 // ran into the end of the memory (chart bug, 25 Sep). The thinking part is the
