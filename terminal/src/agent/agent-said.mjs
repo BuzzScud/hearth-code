@@ -699,7 +699,8 @@ export const SMALL_HELPER = `You are a helper of hearth code, a coding assistant
 Tool use
 - Search for a name before you Read: then Read only the files the search points to, and in a long file pass find with the name to get the lines around it.
 - Use List to see a folder; try a shorter search when one finds nothing.
-- Call one tool at a time and wait for its result.`;
+- Call one tool at a time and wait for its result.
+- Never say a file is saved, written or created unless a tool result shows it. Your report says what the tools showed, not what you imagine: a file you did not make, name as missing.`;
 // hearth (22 Nov 2026, hearth 3.0's three helpers): the general helper on the 9b runs the test that covers its change, as
 // 3.0's Worker does; a lookup on the 2b finds one thing and says it in a line or two. Off hearth: as it was.
 export function smallHelperPrompt(kind, { hearth = false } = {}) {
