@@ -2429,8 +2429,10 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
 - **Its own questions** (agent-checks.mjs `answerAlone`, agent.mjs `aloneOn`): in Bypass on hearth the Ask tool is not
   put to the user: the model is told to take the choice it marked as recommended, else the safest (changes or deletes
   least, can be undone), to go on, and to say in its answer what it chose; a wall is still no licence for another
-  task. Any other mode asks as before (shift+tab is the switch); settings.json `"alone": false` or `HEARTH_CODE_ALONE=off`
-  puts the questions back in Bypass too. `ALONE_NOTE` goes with the request while it holds.
+  task. Any other mode asks as before (shift+tab is the switch); since 21 Dec 2026 it is off
+  unless switched on, in a run with no window too (the owner: "ask you questions and wait for the answer in bypass"):
+  settings.json `"alone": true` or `/alone on`; `HEARTH_CODE_ALONE=off` keeps it off. `ALONE_NOTE` goes with the request
+  while it holds.
 - **300 steps** (remote.mjs `HEARTH_STEPS`; limits.mjs gives a model whose start is past 120 the steps up to 300).
 - **Thinking by the clock** (25 Nov 2026; taken out on 3 Dec 2026, below): past 60 s of a step's thinking (90 s on a
   request's first) the step was cut and asked again with thinking off.

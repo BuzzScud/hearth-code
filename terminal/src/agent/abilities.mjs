@@ -37,7 +37,8 @@ export function abilitiesOf(ep) {
     keepsCutThought: hearth,
     // The short-steps note goes with each request (agent-notes.mjs HEARTH_STEPS_NOTE).
     shortSteps: hearth,
-    // In Bypass the model answers its own Ask (aloneOn) and gets the App tool (permissions.mjs isOwnOpen).
+    // In Bypass the model may answer its own Ask when working alone is switched on (aloneOn, opt-in), and gets the
+    // App tool (permissions.mjs isOwnOpen).
     aloneInBypass: hearth,
     appInBypass: hearth,
     // Smaller model sizes for side jobs and helpers (HEARTH_JOBS: 2b, 4b, 9b), listed by the door.

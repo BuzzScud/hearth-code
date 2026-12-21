@@ -434,9 +434,11 @@ export class Agent extends EventEmitter {
     }
     return this.sendPlace.on;
   }
-  // Working alone (agent-checks.mjs answerAlone): in Bypass permissions on hearth the model answers its own Ask.
-  // "alone": false in settings.json, or HEARTH_CODE_ALONE=off, puts every question to you again; a helper never asks.
-  aloneOn() { return this.mode === 'bypass' && canOf(this).aloneInBypass && this.alone !== false && process.env.HEARTH_CODE_ALONE !== 'off'; }
+  // Working alone (agent-checks.mjs answerAlone): OFF by default — in Bypass permissions on hearth every question
+  // comes to you and waits for your answer (21 Dec 2026, the owner: "to ask you questions and wait for the answer in
+  // bypass. its answering for me right now and thats wrong"). Opt-in only: "alone": true in settings.json, or
+  // /alone on, lets the model answer its own questions; HEARTH_CODE_ALONE=off keeps them off everywhere; a helper never asks.
+  aloneOn() { return this.mode === 'bypass' && canOf(this).aloneInBypass && this.alone === true && process.env.HEARTH_CODE_ALONE !== 'off'; }
   // The chat's connectors (the owner's pick "A · Like Claude", 19 Dec 2026: the window's + menu, /browser): what this
   // conversation may use, off again in every new one as Claude's connectors are. browser: the Computer tool in the
   // preferred browser (browserApp, settings.json "browser"), with no question; screen: the Screen and Computer tools on

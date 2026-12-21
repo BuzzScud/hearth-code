@@ -70,7 +70,7 @@ const PANES = {
       head('Who does what', 'the model each kind of helper uses'), kv(jobs.map(([j, l]) => [l, use(j) || `${self.model.name}, the chat’s own`])),
       { t: 'btn', place: 'p:profiles', label: 'Change them in Profiles' }); },
   alone: (self) => page(
-    main('alone', 'Working alone', 'The model answers its own questions and goes on, without waiting for you.', self.agent.alone !== false),
+    main('alone', 'Working alone', 'The model answers its own questions and goes on, without waiting for you. Off unless you switch it on.', self.agent.alone === true),
     head('When it counts'),
     kv([['Mode', `Bypass only · this chat is in ${modeWord(self.agent.mode)}`], ['Model', 'hearth only'], ['This chat', self.agent.aloneOn?.() ? 'answers its own questions now' : 'every question comes to you']]),
     head('Always yours'), kv([['Never-list', 'what never runs still never runs'], ['Stopping it', 'esc, at any time']])),

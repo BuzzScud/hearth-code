@@ -2,6 +2,9 @@
 // it to be able to do everything alone"). Their picks: its own settings and the App tool open in Bypass there, its own
 // questions answered by itself, 300 steps, thinking held by the clock (hearth-see.test.mjs), Claude's notes readable
 // (the facts about them still stay on this Mac). The push and stopping processes stay as they were.
+// Since 21 Dec 2026 (the owner: "to ask you questions and wait for the answer in bypass. its answering for me right
+// now and thats wrong") answering its own questions is OPT-IN: "alone": true or /alone on; by default every question
+// comes to the user and waits, in Bypass as in every mode.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,19 +28,21 @@ const on = (url, { hearth = true, mode = 'bypass', ask } = {}) => {
   return new Agent({ url, model, cwd: dir, system: 'x', memory: false, flows: false, mode, way: 'model', hooks: [], thinking: false, ctx: 65536, ask });
 };
 
-test('alone is Bypass on hearth: another mode, another service, "alone": false or HEARTH_CODE_ALONE=off ask you as before', () => {
+test('alone is opt-in on hearth in Bypass: another mode, another service, "alone": true answers its own, HEARTH_CODE_ALONE=off never does', () => {
   const url = 'http://127.0.0.1:9/alone-a';
   const other = 'http://127.0.0.1:9/alone-b';
   try {
     const a = on(url);
-    expect(a.aloneOn()).toBe(true);
+    expect(a.aloneOn()).toBe(false); // 21 Dec 2026: by default every question comes to the user and waits
     expect(a.ownOn()).toBe(true);
     expect(a.selfOn()).toBe(false);
     a.mode = 'auto';
     expect([a.aloneOn(), a.ownOn()]).toEqual([false, false]);
     a.mode = 'bypass';
+    a.alone = true;
+    expect([a.aloneOn(), a.ownOn()]).toEqual([true, true]); // the setting turns the questions back to it, only the questions
     a.alone = false;
-    expect([a.aloneOn(), a.ownOn()]).toEqual([false, true]); // the setting turns only the questions back on
+    expect(a.aloneOn()).toBe(false);
     a.alone = true;
     process.env.HEARTH_CODE_ALONE = 'off';
     expect(a.aloneOn()).toBe(false);
@@ -52,6 +57,7 @@ test('its own question is answered by the app: nobody is asked, the recommended 
   let asked = 0;
   try {
     const a = on(url, { ask: async () => { asked++; return { choice: 'yes', text: 'Red' }; } });
+    a.alone = true; // working alone is opt-in (21 Dec 2026): this test switches it on
     a.turn = { asked: [] };
     const seen = [];
     a.on('tool', (e) => seen.push(e));
@@ -105,10 +111,11 @@ test('the note with a request says what is open on hearth, and that it works alo
       return { said: body.messages.map((m) => String(m.content)).join('\n'), tools: (body.tools ?? []).map((t) => t.function.name) };
     } finally { dropEndpoint?.(svc.url); await svc.close?.(); }
   };
-  const here = await sent();
+  const here = await sent({ alone: true }); // the note goes with a request only while working alone is on
   expect(here.said).toContain(OWN_OPEN);
   expect(here.said).toContain(ALONE_NOTE);
   expect(here.tools).toContain('App');
+  expect((await sent()).said).not.toContain(ALONE_NOTE); // nothing chosen: off
   const asking = await sent({ alone: false });
   expect(asking.said).toContain(OWN_OPEN);
   expect(asking.said).not.toContain(ALONE_NOTE);
@@ -134,4 +141,19 @@ test("Claude's notes: all of them may be seen on hearth, the project's own on an
     const here = new Agent({ url: 'http://127.0.0.1:9', model: local, cwd: dir, system: 'x', memory: false, flows: false, hooks: [] });
     expect(here.notesSent()).toBe('all');
   } finally { dropEndpoint?.(url); dropEndpoint?.(other); }
+});
+
+test('a run with no window (hearth -p, a loop) follows the same switch: off unless it was switched on', async () => {
+  const { runHeadless } = await import('../src/headless.mjs');
+  const said = async (more) => {
+    const svc = await fakeOllama({});
+    try {
+      on(svc.url); // the stand-in is hearth
+      await runHeadless({ prompt: 'hello', cwd: dir, url: svc.url, model: on(svc.url).model, thinking: false, ctx: 65536, mode: 'bypass', way: 'model', flows: false, rank: false, helpers: [], ...more });
+      return svc.seen.filter((x) => x.path === '/api/chat').map((x) => JSON.stringify(x.body.messages)).join('\n');
+    } finally { dropEndpoint?.(svc.url); await svc.close?.(); }
+  };
+  const note = JSON.stringify(ALONE_NOTE).slice(1, -1);
+  expect(await said({})).not.toContain(note);
+  expect(await said({ alone: true })).toContain(note);
 });

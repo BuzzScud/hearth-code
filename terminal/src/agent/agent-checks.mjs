@@ -547,11 +547,13 @@ export class ChecksPart {
   }
 
   // Working alone (25 Nov 2026, the owner: "i need it to be able to do everything alone", their pick "Answers its own
-  // questions"; it had asked them 19 questions in 10 days, each one a stop until they came back). In Bypass
-  // permissions on hearth (agent.mjs aloneOn) the Ask tool is not put to the user: the model is told to choose
-  // itself, the choice it marked as recommended or else the safest one, to go on, and to say in its answer what it
-  // chose. A wall (a login, something only the user has) is still no licence for a different task. Any other mode
-  // asks as before, so shift+tab brings the questions back.
+  // questions"; it had asked them 19 questions in 10 days, each one a stop until they came back). OFF by default
+  // (21 Dec 2026, the owner: "to ask you questions and wait for the answer in bypass. its answering for me right now
+  // and thats wrong"): in Bypass permissions on hearth every question goes to the user and waits (agent.mjs aloneOn).
+  // Opt-in only — "alone": true in settings.json or /alone on — the Ask tool is not put to the user: the model is
+  // told to choose itself, the choice it marked as recommended or else the safest one, to go on, and to say in its
+  // answer what it chose. A wall (a login, something only the user has) is still no licence for a different task.
+  // Any other mode asks as before, so shift+tab brings the questions back.
   answerAlone(id, args, shown) {
     const questions = askedQuestions(args);
     if (!questions.length) questions.push({ question: String(args.question ?? ''), options: [], about: [], recommended: -1, several: false });
