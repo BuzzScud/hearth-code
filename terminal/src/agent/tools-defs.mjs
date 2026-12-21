@@ -533,6 +533,20 @@ export const SKILL_TOOL_DEF = {
   description: 'Open one of the skills (write-a-test, review-code, fix-a-failing-check…): the whole file of steps comes back, ready to follow. Fewer steps than Read of the skill\'s own path, which does the same. Before a step you are not sure of, check whether a skill fits and open it here.',
   parameters: { type: 'object', properties: { name: str('The skill, as SKILLS.md writes it (write-a-test)') }, required: ['name'] },
 };
+// The Loop tool (tools/loop.mjs, 21 Dec 2026): offered in a window that lends its loops (agent.mjs loopsOn), never to a helper.
+// names: the Library's loops with the blanks each asks for, so the model picks one by its name.
+export const loopToolDef = (names = []) => ({
+  name: 'Loop',
+  description: `Offer the user a loop: a message this app sends again by itself, every few minutes or until its job is done, after your reply has ended. Use it when they ask you to watch, monitor or keep checking something, or to do something again and again. You cannot do that yourself: your reply ends. Call it at once, before any other tool: do not look yourself first, the loop's first run starts right after their click and looks then. The user sees the loop as a card and starts it; nothing runs before that. Give loop (one of the ready ones) with its values, or message for a new one.${names.length ? ` The ready ones: ${names.map((n) => `${n.name}${n.blanks?.length ? ` (values: ${n.blanks.join(', ')})` : ''}`).join('; ')}.` : ''} To watch hearth's code factory, use "Watch the factory": numbers is "all open" or the pull requests' numbers, goal is "ready" or "shipped".`,
+  parameters: { type: 'object', properties: {
+    loop: str('The ready loop to use, by its name'),
+    values: { type: 'object', description: 'What that loop asks for, by name, like {"numbers": "2562, 2563", "goal": "shipped"}', additionalProperties: { type: 'string' } },
+    message: str('For a new loop, without loop: what each run should do, in full. Each run is a fresh conversation that sees only this and how the last run ended'),
+    name: str('For a new loop: a short name'),
+    every: str('How often: 5m, 30m, 1h, or set days: weekdays at 9:00, Mon, Thu at 14:00 (left out: the ready loop\'s own, or 10m)'),
+    until: str('Optional: when it stops at the latest: 2h, 18:30, 5 runs, or a last day: 2027-01-05'),
+  }, required: [] },
+});
 // The tools an explore helper is given (the others are left out of its list and refused).
 export const EXPLORE_TOOLS = new Set(['Read', 'List', 'Search', 'Map', 'CodeSearch', 'LSP', 'Database', 'WebFetch', 'WebSearch', 'TodoWrite']);
 
@@ -627,7 +641,7 @@ export const REMOTE_TOOL_DEF = {
     check: { type: 'boolean', description: 'machines: try ssh on each' },
   }, required: ['action'] },
 };
-export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : [])];
+export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false, loops = null } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : []), ...(loops ? [loopToolDef(loops)] : [])];
 export const toolSchemas = (way = 'app', web = null, opts = {}) => toolDefs(way, web, opts).map((d) => ({ type: 'function', function: d }));
 
 // Other agents' names for a tool here that takes the same arguments (Claude Code's Glob, Grep and

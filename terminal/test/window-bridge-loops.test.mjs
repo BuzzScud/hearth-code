@@ -15,7 +15,7 @@ const home = join(mkdtempSync(join(tmpdir(), 'hearth-code-wbl-')), 'home');
 process.env.HEARTH_CODE_HOME = home;
 process.env.HEARTH_CODE_LOOP_MIN_SECS = '60';
 const { makeBridge } = await import('../src/window/bridge.mjs');
-const { loopsForWindow, loopAct, loopStart, everyText } = await import('../src/window/bridge-loops.mjs');
+const { loopsForWindow, loopAct, loopStart, loopLibrary, everyText, cardsOf } = await import('../src/window/bridge-loops.mjs');
 const L = await import('../src/app/loops.mjs');
 const { newUi } = await import('../src/app/loops-board.mjs');
 
@@ -79,7 +79,7 @@ test('this window\'s loops as the page\'s cards read them, with the board\'s but
   m.loop(l.id).runs.push({ n: 1, startedAt: 1, endedAt: 2, ok: true, summary: 'all pass' });
   m.loop(l.id).state = 'done';
   expect(card()).toMatchObject({ state: 'done', runs: 1, last: 'all pass' });
-  expect(card().buttons.map(([id]) => id)).toEqual(['again', 'undo']);
+  expect(card().buttons.map(([id]) => id)).toEqual(['again', 'undo', 'clear']);
   // paused: resume, stop, undo
   const l2 = m.add(L.parseLoop('10m tidy the notes'), { folder: m.folder });
   m.pause(l2.id);
@@ -184,7 +184,7 @@ test('go and skip on the page answer a run waiting for your go, as y and n on th
   expect(p.said.at(-1)[0]).toContain('left out');
 });
 
-test("the Loops page's board buttons open the board in the chat at that loop: open, redo, rules, undo", () => {
+test("the Loops page's board buttons open the board in the chat at that loop: open, redo, rules", () => {
   const { m } = window();
   const l = m.add(L.parseLoop('5m run the tests and say what fails'), { folder: m.folder });
   const opened = [];
@@ -201,8 +201,6 @@ test("the Loops page's board buttons open the board in the chat at that loop: op
   p.act('rules', l.id);
   expect(ui.view).toBe('setup');
   expect(ui.setup?.id).toBe(l.id);
-  p.act('undo', l.id);
-  expect(ui.toast?.text).toMatch(/has no run to put back/); // no run kept a copy yet
 });
 
 test("a loop started from the page goes as the board's Start does: act 'loop-start'", () => {
@@ -271,4 +269,72 @@ test("the state carries this window's loops and the box's count for the Loops pa
   expect(lines[2].loops).toEqual([]);
   expect(lines[2].inputSeq).toBe(0);
   bridge.close(); srv.close();
+});
+// ---- the bento board's page (21 Dec 2026): words, the form, the Library, set days -------------------------------------------
+test('a loop from one line of words: its days and time read out of them, a choice of yours over them, the factory\'s own loop', () => {
+  const { m } = window();
+  const p = page({ loopsOf: () => m, loopsBadgeOf: () => null, setLoopsBadge: () => {}, setLoopsTick: () => {} }, m);
+  p.start({ text: 'run the tests every weekday at 9 and tell me what broke' });
+  expect(m.loops.at(-1)).toMatchObject({ name: 'Run the tests', message: 'run the tests and tell me what broke', kind: 'test', sched: { days: [0, 1, 2, 3, 4], time: '09:00' }, every: null, mode: 'ask' });
+  p.start({ text: 'check the build every 10 minutes', every: '3600s' });
+  expect(m.loops.at(-1)).toMatchObject({ name: 'Check the build', every: 3600, sched: null });
+  p.start({ text: 'tidy the notes' }); // no time at all: every 10 minutes, as the page's first choice says
+  expect(m.loops.at(-1)).toMatchObject({ every: 600 });
+  // until it is done, with only tests to run: a task that says when it is done, 20 runs at most
+  p.start({ text: 'run the tests until they all pass', every: 'until done' });
+  expect(m.loops.at(-1)).toMatchObject({ kind: 'task', until: true, maxRuns: 20 });
+  // the factory, asked for in words: the Library's loop, with its look at the factory
+  p.start({ text: 'watch the factory until 2562 ships' });
+  expect(m.loops.at(-1)).toMatchObject({ name: 'Watch the factory', check: { factory: '2562 · shipped' } });
+  expect(p.said.filter(([, warn]) => warn)).toEqual([]);
+  p.start({ text: 'web every 10 min' });
+  expect(p.said.at(-1)).toEqual([expect.stringMatching(/^Say what to read/), true]);
+});
+
+test('the page\'s form: a Library loop changed before it starts, a loop of this window or another changed, and kept or taken out of the Library', () => {
+  const { m } = window();
+  const self = { loopsOf: () => m, loopsRef: { current: m }, loopsBadgeOf: () => null, setLoopsBadge: () => {}, setLoopsTick: () => {} };
+  const p = page(self, m);
+  // from the Library: its blanks answered, its message as changed on the form, days instead of its 5 minutes
+  p.start({ from: 'ready:dev-server-check', fills: { url: 'http://localhost:4000' }, form: { name: 'My server', message: 'Open {url} and say what broke since the last run', every: 'weekdays at 09:00', mode: 'plan', runs: '3', cap: 'none', stopAt: 'none', askFirst: true } });
+  const l = m.loops.at(-1);
+  expect(l).toMatchObject({ name: 'My server', message: 'Open http://localhost:4000 and say what broke since the last run', sched: { days: [0, 1, 2, 3, 4], time: '09:00' }, mode: 'plan', maxRuns: 3, askFirst: true, kind: 'web' });
+  // changed: only what the form says; what it does not say stays (its check, its card); a time it cannot take says why
+  const said = [];
+  const act = (fields) => loopAct(self, { op: 'edit', id: l.id, fields }, (t, w) => said.push([t, Boolean(w)]));
+  act({ every: 'Mon, Thu at 14:30', name: 'Server, twice a week' });
+  expect(l).toMatchObject({ name: 'Server, twice a week', sched: { days: [0, 3], time: '14:30' }, mode: 'plan', maxRuns: 3, message: expect.stringContaining('localhost:4000') });
+  act({ every: '10s' });
+  expect(l.every).toBe(60);
+  act({ every: 'someday' });
+  expect(said.at(-1)).toEqual([expect.stringMatching(/^How often/), true]);
+  expect(l.every).toBe(60);
+  // one that ended starts again with its new rules
+  m.stop(l.id); act({ every: '30m' });
+  expect(l).toMatchObject({ state: 'waiting', every: 1800, sched: null });
+  // kept in your Library, and taken out of it
+  loopLibrary(self, { do: 'loop-keep', form: { name: 'Kept one', message: 'say hello', every: 'weekdays at 09:00', mode: 'ask' } }, (t, w) => said.push([t, Boolean(w)]));
+  const kept = m.libraryNow().find((e) => e.name === 'Kept one');
+  expect(kept).toMatchObject({ from: 'yours', fields: { every: 'weekdays at 09:00' } });
+  loopLibrary(self, { do: 'loop-forget', id: 'ready:watch-ci' }, (t, w) => said.push([t, Boolean(w)]));
+  expect(said.at(-1)).toEqual(['Only a loop you kept is removed', true]);
+  loopLibrary(self, { do: 'loop-forget', id: kept.id }, (t, w) => said.push([t, Boolean(w)]));
+  expect(m.libraryNow().some((e) => e.name === 'Kept one')).toBe(false);
+});
+
+test('what the page gets of a loop: its days, its steps, what waits for you by kind, and every run with what it said', () => {
+  const { m, pass } = window();
+  const l = m.add(L.rulesOf({ message: 'run the tests', every: 'weekdays at 9:00' }).rules, { folder: m.folder });
+  m.loop(l.id).runs.push({ n: 1, startedAt: 1, endedAt: 5001, ok: false, summary: '2 fail', said: 'Two fail:\n- a\n- b', tested: true, failing: 2, reason: 'done', usd: 0, files: [] });
+  const [c] = cardsOf(m.loops, { on: true }, { full: true });
+  expect(c).toMatchObject({ sched: { days: [0, 1, 2, 3, 4], time: '09:00' }, every: null, steps: [['RUN', 'the tests'], ['READ', 'what fails'], ['FIND', 'why'], ['TELL', 'you']], asks: null, history: [{ n: 1, ms: 5000, failing: 2, said: 'Two fail:\n- a\n- b', reason: 'done' }] });
+  expect(cardsOf(m.loops, { on: true })[0].history[0].said).toBeUndefined(); // the window's state stays light
+  const asks = (patch) => { Object.assign(m.loop(l.id), patch); return cardsOf(m.loops, {})[0].asks; };
+  expect(asks({ current: { n: 2, startedAt: 1, needs: { kind: 'question', text: 'Which?', options: ['a'] } } })).toEqual({ kind: 'question', always: null });
+  expect(asks({ current: { n: 2, startedAt: 1, needs: { kind: 'permission', text: 'May it run: x', always: 'this command' } } })).toEqual({ kind: 'permission', always: 'this command' });
+  expect(asks({ current: null, ready: { n: 2 } })).toEqual({ kind: 'ready', always: null });
+  expect(asks({ ready: null, stuck: 'not getting closer', state: 'paused' })).toEqual({ kind: 'stuck', always: null });
+  expect(asks({ stuck: null, state: 'off', offWhy: 'this window is answering' })).toBeNull();
+  expect(cardsOf(m.loops, {})[0].note).toBe('Waits: this window is answering');
+  pass(1);
 });

@@ -8,7 +8,9 @@
 // drawBoard(state, ui, { cols, rows, now, linesOf }) → rows of [text, style] pieces, each row exactly
 // `cols` wide. state: what the window wrote (loops.mjs snapshot). linesOf(loop, n) → that run's lines.
 // Plain data in, rows out: tested on its own (loops.test.mjs).
-import { everyWord as secsWord, limitWords, modeName } from './loops.mjs';
+import { countsLine } from './factory-look.mjs';
+import { everyWord as secsWord, limitWords, modeName, whenShort } from './loops.mjs';
+import { schedWords } from './loop-when.mjs';
 import { HUE } from '../ui/theme.mjs';
 import { drawShelf, drawEditor, shelfTabs } from './loops-library.mjs';
 
@@ -56,7 +58,7 @@ const spin = (now) => SPIN[Math.floor(now / 120) % SPIN.length];
 export const chip = (kind) => [` ${(KIND[kind] ?? KIND.task)[0]} `, `white b on ${(KIND[kind] ?? KIND.task)[1]}`];
 const chipW = (kind) => (KIND[kind] ?? KIND.task)[0].length + 2;
 const over = (l) => Boolean(l) && (l.state === 'done' || l.state === 'stopped');
-const paceWord = (l) => (l.until ? 'until done' : l.every ? `every ${secsWord(l.every)}` : 'its own pace');
+const paceWord = (l) => (l.until ? 'until done' : l.sched ? schedWords(l.sched) : l.every ? `every ${secsWord(l.every)}` : 'its own pace');
 // Words wrapped to w cells; a word longer than w is cut where it must.
 export function wrapWords(text, w) {
   const out = [];
@@ -168,6 +170,8 @@ function lastWords(l) {
   if (!r) return ['no run yet', 'faint'];
   if (r.undone) return [`↶ run ${r.n} put back${r.undone.put?.length ? `: ${r.undone.put.join(', ')}` : ''}`, 'dim'];
   if (r.redo) return [`↺ run ${r.n}: ${r.summary}`, 'dim'];
+  // A loop on the Code Factory: its counts, as the app read them (factory-look.mjs).
+  if (r.counts) return [`${r.counts.failed ? '✗' : '✓'} run ${r.n}: ${countsLine(r.counts)}`, r.counts.failed ? 'bad' : 'ok'];
   return [`${r.ok ? '✓' : '✗'} run ${r.n}: ${r.summary}`, r.ok ? 'ok' : 'bad'];
 }
 // When it runs next, or what it waits for.
@@ -180,7 +184,8 @@ export function nextWords(l, now) {
   if (l.state === 'paused') return ['nothing until ^P', 'faint'];
   if (l.state === 'off') return ['when the model is on again', 'faint'];
   if (l.queued) return ['when the run before it ends', 'dim'];
-  return [`run ${(l.runs.at(-1)?.n ?? 0) + 1} at ${clock(l.nextAt)} · in ${countdown(l.nextAt - now)}`, 'text'];
+  const n = (l.runs.at(-1)?.n ?? 0) + 1;
+  return [l.sched && l.nextAt - now > 3_600_000 ? `run ${n}, ${whenShort(l.nextAt, now)}` : `run ${n} at ${clock(l.nextAt)} · in ${countdown(l.nextAt - now)}`, 'text'];
 }
 // Your last note, and what became of it: [the note, what became of it, its colour].
 export function youWords(l) {
@@ -292,7 +297,7 @@ function needRows(state, ui, cols) {
     return [row([...head, p(cut(q.text, Math.max(10, cols - rowWidth(head) - rowWidth(how) - 4)), 'white b'), p(' '.repeat(Math.max(2, cols - rowWidth(head) - [...cut(q.text, Math.max(10, cols - rowWidth(head) - rowWidth(how) - 4))].length - rowWidth(how) - 1))), ...how])];
   }
   if (l?.ready && !l.current) {
-    const how = [p('type ', 'dim'), ...keys([['y', 'go'], ['n', l.every ? 'skip this one' : 'not now (pause)'], ['^O', 'edit first']])];
+    const how = [p('type ', 'dim'), ...keys([['y', 'go'], ['n', l.every || l.sched ? 'skip this one' : 'not now (pause)'], ['^O', 'edit first']])];
     const head = [p(' ! ', 'warn b'), chip(l.kind), p(` ${cut(l.name, 26)} · run ${l.ready.n} is ready and waits for your go`, 'white b')];
     return [row([...head, p(' '.repeat(Math.max(2, cols - rowWidth(head) - rowWidth(how) - 1))), ...how])];
   }
@@ -425,7 +430,7 @@ export function loopsLine(state, now) {
     if (i) segs.push(p('  ·  ', 'faint'));
     const needs = waitsForYou(l);
     const [g, gs] = needs ? ['!', 'warn b'] : l.current ? [spin(now), 'accent'] : l.state === 'paused' ? ['‖', 'dim'] : ['○', 'dim'];
-    const what = l.current?.needs ? 'asks you' : l.stuck && !l.current ? 'is stuck' : l.ready && !l.current ? 'waits for your go' : l.current ? dur(now - l.current.startedAt) : l.state === 'paused' ? 'paused' : l.state === 'off' ? 'waits' : l.queued ? 'next in line' : `at ${hm(l.nextAt)}`;
+    const what = l.current?.needs ? 'asks you' : l.stuck && !l.current ? 'is stuck' : l.ready && !l.current ? 'waits for your go' : l.current ? dur(now - l.current.startedAt) : l.state === 'paused' ? 'paused' : l.state === 'off' ? 'waits' : l.queued ? 'next in line' : l.sched ? whenShort(l.nextAt, now) : `at ${hm(l.nextAt)}`;
     segs.push(p(g, gs), p(` ${cut(l.name, open.length > 2 ? 20 : 30)} `, 'text'), p(what, needs ? 'warn' : 'dim'));
   });
   segs.push(p('   /loop opens them', 'faint'));

@@ -4,3 +4,8 @@
 let task = null;
 export const lendTask = (fn) => { task = typeof fn === 'function' ? fn : null; };
 export const doorTask = () => task;
+// The same way for the Loop tool (21 Dec 2026, tools/loop.mjs): the window lends its loops (app/loop-door.mjs) when it opens.
+// None here (hearth -p, a helper's process): the tool is not offered.
+let loops = null;
+export const lendLoops = (d) => { loops = d && typeof d.propose === 'function' ? d : null; };
+export const doorLoops = () => loops;

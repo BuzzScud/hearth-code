@@ -333,6 +333,13 @@ if (process.argv[2] === 'loops') {
   const pid = Number(process.argv[3]);
   process.exit(await runBoard({ pid: Number.isInteger(pid) && pid > 0 ? pid : null }));
 }
+// hearth loops-keep <folder>: the loops of a window that closed, going on without it (app/loops-keeper.mjs). The window starts it.
+// hearth loops-keep --back: the ones on set days whose process has gone, started again (a Terminal that opens runs it: the launcher).
+if (process.argv[2] === 'loops-keep') {
+  const { runKeeper, bringBack } = await import('./app/loops-keeper.mjs');
+  if (process.argv[3] === '--back') { bringBack(); process.exit(0); }
+  process.exit(await runKeeper(String(process.argv[3] ?? '')));
+}
 // hearth pr <n> | guard <n> | watch <n>: a Gitea pull request's checks run by run, the check before a push, and a wait
 // for its checks that looks every minute at most (app/pr-checks.mjs).
 if (process.argv[2] === 'pr') {
@@ -462,6 +469,8 @@ if (opts.print) {
     }
     // A loop with a page check (rules/loops "- Page check: {page}"): the page is opened in a hidden browser
     // first, and what it found goes above the message, so the model starts from the real page, not a guess.
+    // A loop that watches the Code Factory ("- Factory check: …"): read once its MCP servers are up, below.
+    if (spec.check?.factory && opts.prompt) loop.factory = spec.check;
     if (spec.check?.page && opts.prompt) {
       const { checkPage, pageCheckNote } = await import('./flows/layoutcheck.mjs');
       loop.check = { ...spec.check, run: () => checkPage(spec.check.page, { cwd: opts.cwd, access: Boolean(spec.check.access) }) };
@@ -556,6 +565,22 @@ if (opts.print) {
   if (mcp?.broken) process.stderr.write(`· MCP: ${mcp.broken}\n`);
   if (mcp?.project?.servers.length && mcp.project.answer !== 'yes') process.stderr.write(`· MCP: this project's own servers (.agentic/mcp.json) are not started: say yes to them in the app first\n`);
   mcp?.hub.on('state', ({ name, state, error }) => { if (state === 'failed' || state === 'signin') process.stderr.write(`· MCP: ${name} is not running: ${error}\n`); });
+  // The Code Factory, read by the app (app/factory-look.mjs): what you pressed on the card is done first, exactly as pressed,
+  // then the look goes above the message, with what changed since the last one.
+  if (loop?.factory) {
+    const { readFactory, directFactory, sinceLook, factoryNote, FACTORY_READS } = await import('./app/factory-look.mjs');
+    const { factory: watch, prev = null, direct = null } = loop.factory;
+    loop.io.factory('start');
+    const hub = mcp?.hub ?? null;
+    const did = direct ? await directFactory(hub, direct, { signal: loop.io.signal }) : null;
+    const look = hub ? await readFactory(hub, watch, { prev, signal: loop.io.signal }) : { error: 'MCP is turned off here' };
+    const since = look.error ? [] : sinceLook(prev, look);
+    loop.io.factory('look', { ...(look.error ? { error: look.error } : { look, since }), ...(did ? { did: { ok: did.ok, card: did.card, n: direct.n, what: direct.what } } : {}) });
+    if (!look.error) loop.io.readsFrom(look.server, FACTORY_READS);
+    opts.prompt = `${factoryNote(look, { since, first: !prev, did })}\n\n${opts.prompt}`;
+    // Nothing to do but say what changed: one plain answer (agent/plain.mjs). With words of yours to carry out, a full run.
+    loop.plain = !loop.factory.told;
+  }
   const stop = async () => { remote?.stop(); await mcp?.hub.stopAll().catch(() => {}); return server?.stop(); };
   process.on('SIGINT', async () => { await stop(); process.exit(130); });
   try {
@@ -577,7 +602,16 @@ if (opts.print) {
     if (!loop && opts.mode && !asked) process.stderr.write(`· --mode ${opts.mode} is not a mode (auto, manual, edits, plan, bypass, dontask): the run goes on as if it were not given\n`);
     if (asked === 'dontask') process.stderr.write("· Don't ask: file changes in the project go through; anything that would ask is refused (/permissions allow lets a command run)\n");
     let printed = false;
-    const r = await runHeadless({
+    let plain = null;
+    if (loop?.plain) {
+      const { plainAnswer } = await import('./agent/plain.mjs');
+      plain = await plainAnswer({ url, model: runModel, prompt: opts.prompt, signal: loop.io.signal, onNote: (text) => loop.io.event('note', { text }) });
+      loop.io.event('assistant', { text: plain.finalText, final: true });
+      // A note typed meanwhile is work after all: the full run takes it.
+      const told = loop.io.steering();
+      if (told.length) { opts.prompt = `${opts.prompt}\n\n(A note from the user for this run: ${told.join('\n')})`; plain = null; }
+    }
+    const r = plain ?? await runHeadless({
       images, canSee, visionOn, userHooks: true,
       prompt: opts.prompt, cwd: opts.cwd, url, model: runModel, ctx: ctx ?? 32768,
       thinking: opts.thinking ?? settings.thinking ?? model.thinkingDefault ?? true, effort: opts.effort ?? settings.effort, autoApprove: !!opts.yes, flows: opts.flows, slots, warm: !!slots, limits,

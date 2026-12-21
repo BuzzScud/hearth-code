@@ -1,5 +1,5 @@
 // Loops kept to load again (loop-files.mjs) and the board's Library (loops-library.mjs), without a model:
-// the fifteen ready-made loops, a loop written and read back, kept for you or in a project, the Library's cards,
+// the ready-made loops, a loop written and read back, kept for you or in a project, the Library's cards,
 // loading one at the wizard's last step with its blanks, Save as, the one-page form, a project's loop
 // asking once, and /loop <name>. The real window: app-loops.test.mjs.
 import { test, expect } from 'bun:test';
@@ -42,9 +42,9 @@ function windowIn({ projectLoop = true } = {}) {
   return { m, home, project, ui, bd, press, frame, sent, clock, toRow };
 }
 
-test('the nineteen ready-made loops: files that read back, each a loop the rules take, with four steps of its own', () => {
+test('the ready-made loops: files that read back, each a loop the rules take, with four steps of its own', () => {
   const ready = F.libraryOf({ home: join(root, 'nobody') });
-  expect(ready.map((l) => l.name)).toEqual(['Watch the tests', 'Fix until green', 'Build and lint guard', 'Flaky test hunter', 'Watch CI', 'Release watch', 'Dev server check', 'Log watcher', 'Work digest', 'Docs keeper', 'Layout watch', 'Polish until clean', 'Theme guard', 'Accessibility pass', 'Design review', 'Watch a pull request', 'Audit test loop', 'Audit checks loop', 'Audit scan loop']);
+  expect(ready.map((l) => l.name)).toEqual(['Watch the tests', 'Fix until green', 'Build and lint guard', 'Flaky test hunter', 'Watch CI', 'Release watch', 'Dev server check', 'Log watcher', 'Work digest', 'Docs keeper', 'Layout watch', 'Polish until clean', 'Theme guard', 'Accessibility pass', 'Design review', 'Watch a pull request', 'Audit test loop', 'Audit checks loop', 'Audit scan loop', 'Watch the factory']);
   for (const l of ready) {
     expect(l.from).toBe('ready');
     expect(l.about.length).toBeGreaterThan(20);
@@ -110,7 +110,7 @@ test('the Library: /loop with no loop opens it, cards in sections at every size,
   expect(B.openFromChat(ui, '', m.snapshot())).toBe(true);
   expect(ui.view).toBe('shelf');
   let f = frame();
-  expect(f).toMatch(/Running 0 {3}Library 20/); // the 19 ready-made (Loops 11–15 came 9 Oct 2026, Watch a pull request 19 Nov, the three audit loops 21 Dec) and the project's one
+  expect(f).toMatch(/Running 0 {3}Library 21/); // the 20 ready-made (Loops 11–15 came 9 Oct 2026, Watch a pull request 19 Nov, the three audit loops and Watch the factory 21 Dec) and the project's one
   expect(f).toMatch(/Yours {2}kept for you, in every project[\s\S]*\+ New loop/);
   expect(f).toMatch(/Projects {2}kept in a project, shared through git[\s\S]*TASK {2}Check the export[\s\S]*trades-export · asks once/);
   expect(f).toMatch(/Ready-made {2}come with the app[\s\S]*TEST {2}Watch the tests[\s\S]*RUN › READ › FIND › TELL/);
@@ -151,7 +151,7 @@ test('the Library: /loop with no loop opens it, cards in sections at every size,
   expect(ui.view).toBe('main');
   press('tab');
   expect(ui.view).toBe('shelf');
-  expect(frame()).toMatch(/Running 1 {3}Library 21[\s\S]*Yours[\s\S]*WEB {2}News watch/); // the 19 ready-made, the project's one and News watch kept above
+  expect(frame()).toMatch(/Running 1 {3}Library 22[\s\S]*Yours[\s\S]*WEB {2}News watch/); // the 20 ready-made, the project's one and News watch kept above
   press('tab');
   expect(ui.view).toBe('main');
   m.close();

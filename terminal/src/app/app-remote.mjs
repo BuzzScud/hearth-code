@@ -19,6 +19,11 @@ import { askJump, DETACH_LABEL } from './sessions.mjs';
 import { openJumpBox as jumpBox, jumpKey } from './jump-box.mjs';
 import { Loops } from './loops.mjs';
 import { loopsLine } from './loops-draw.mjs';
+import { handOffLoops, backgroundNow, bringBack } from './loops-keeper.mjs';
+import { noted } from '../quiet.mjs';
+import { lendLoops } from '../shared/doors.mjs';
+import { loopDoor } from './loop-door.mjs';
+import { redsOf } from './factory-look.mjs';
 import { modelWithLimits } from './limits.mjs';
 import { IDLE, remoteConfOf, windowRemote } from './app-common.mjs';
 import { remoteNote } from './start-notes.jsx';
@@ -184,7 +189,7 @@ export function remotePart(self) {
   };
   const busyNow = () => self.S.current.live !== IDLE || self.agent.busy || self.S.current.starting;
   // The footer's count: the loops still open, and whether one waits for you.
-  const loopsBadgeOf = (m) => { const open = m.open.length, need = m.needsYou.length + m.stuck.length + m.ready.length; return open ? `↻ ${open} loop${open === 1 ? '' : 's'}${need ? ` · ${need} needs you` : ''}` : null; };
+  const loopsBadgeOf = (m) => { const open = m.open.length, need = m.needsYou.length + m.stuck.length + m.ready.length + m.reds.length; return open ? `↻ ${open} loop${open === 1 ? '' : 's'}${need ? ` · ${need} needs you` : ''}` : null; };
   const loopsOf = () => {
     if (self.loopsRef.current) return self.loopsRef.current;
     self.loopsRef.current = new Loops({
@@ -207,11 +212,28 @@ export function remotePart(self) {
       places: () => recentFolders().map((r) => r.folder).filter((f) => f !== homedir()),
       // Start turns the model on (the owner's pick, 9 Oct 2026): this Mac's copy, as /start; --url has nothing to load.
       wake: self.opts.url ? null : () => { self.startFnRef.current?.(); },
+      // The window closes and its loops go on (loops-keeper.mjs), where a run reaches the model without it: a service, or --url.
+      reach: () => {
+        const a = self.agentRef.current;
+        const url = self.opts.url ?? null;
+        const reach = self.remoteRef.current?.on ? { where: 'its service', limit: 3 } : url ? { url, slots: self.opts.slots, where: 'its server', limit: 1 } : null;
+        return reach && { ...reach, name: a?.model?.name ?? 'the model', mode: a?.mode ?? 'ask', flows: self.opts.flows };
+      },
+      handOff: (m) => handOffLoops(m, m.reach()),
     });
     return self.loopsRef.current;
   };
   const tickLoops = () => {
+    // The model's Loop tool (tools/loop.mjs) reaches this window's loops through here; it starts nothing without your click.
+    lendLoops(loopDoor(loopsOf));
+    // Loops on set days whose process has gone (the Mac restarted) go on again; and the ones that went on after a window closed are
+    // said once as this one opens, since nothing else here shows them.
+    const back = () => { try { const n = bringBack(); if (n) self.push({ type: 'note', text: `↻ ${n} loop${n === 1 ? '' : 's'} on set days ${n === 1 ? 'goes' : 'go'} on in the background again: the Mac restarted, or what ran ${n === 1 ? 'it' : 'them'} ended.`, tone: 'dim' }); } catch (e) { noted('loops bringBack', e); } };
+    back();
+    let looked = Date.now(); // and looked at again each minute, for a process that went while this window is open
+    try { const b = backgroundNow(); if (b.open) self.push({ type: 'note', text: `↻ ${b.open} loop${b.open === 1 ? ' is' : 's are'} going on in the background${b.needs ? `, ${b.needs} waiting for you` : ''}: Loops shows ${b.open === 1 ? 'it' : 'them'}.`, tone: b.needs ? 'warn' : 'dim' }); } catch { /* the page still shows them */ }
     const t = setInterval(() => {
+      if (Date.now() - looked >= 60_000) { looked = Date.now(); back(); }
       const m = self.loopsRef.current;
       if (!m) return;
       m.tick();
@@ -242,14 +264,21 @@ export function remotePart(self) {
         seen.asked.add(key);
         self.push({ type: 'note', text: `↻ Loop ${l.id} (${l.name}): run ${l.ready.n} is ready and waits for your go. In /loop, press Go or Skip; or /loop ${l.id} go · /loop ${l.id} skip.`, tone: 'warn' });
       }
+      // A check failed in the factory a loop watches: it changes nothing itself, so it says so and waits for your word.
+      for (const l of m.reds) for (const p of redsOf(l.factory.look, l.handled)) {
+        const key = `${l.id}-red-${p.n}-${p.head}`;
+        if (seen.asked.has(key)) continue;
+        seen.asked.add(key);
+        self.push({ type: 'note', text: `↻ Loop ${l.id} (${l.name}) needs you: #${p.n} ${p.why}${p.fail?.test ? `: ${p.fail.test}` : ''}. The Loops page has Fix it, Rerun once, Leave it, or your own words.`, tone: 'warn' });
+      }
       for (const l of m.loops) {
         if (l.state !== 'done' || seen.ended.has(l.id)) continue;
         seen.ended.add(l.id);
         self.push({ type: 'note', text: `↻ Loop ${l.id} (${l.name}) ended: ${l.doneWhy}.`, tone: 'dim' });
       }
     }, 500);
-    // The window closes: its loops end with it, and a run under way is stopped.
-    const end = () => self.loopsRef.current?.close();
+    // The window closes: its loops go on in the background where they can, else they end with it (loops.mjs leave).
+    const end = () => self.loopsRef.current?.leave();
     process.once('exit', end);
     return () => { clearInterval(t); process.off('exit', end); end(); };
   };

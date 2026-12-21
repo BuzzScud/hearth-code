@@ -387,6 +387,12 @@ on_open() {
     "$BUN" "$SRC/terminal/test/test-tmp.mjs" --sweep >"$WHOME/logs/on-open.sweep" 2>&1
   fi
   window_shell
+  # Loops on set days whose process went with it (the Mac restarted) go on again (app/loops-keeper.mjs). Not from the hourly login
+  # item: macOS lets what launchd starts read no Desktop folder, so they wait for a Terminal or a window to open.
+  case "${XPC_SERVICE_NAME:-}" in
+    com.hearth-code.* | com.agentic-coder.*) ;;
+    *) if [ -x "$APP" ] && [ -n "$(ls "$WHOME/loops" 2>/dev/null)" ]; then HEARTH_CODE_NO_UPDATE=1 "$APP" loops-keep --back >/dev/null 2>&1 </dev/null; fi ;;
+  esac
   now="$(cat "$APP.commit" 2>/dev/null)"
   if [ -n "$now" ] && [ "$now" != "$was" ]; then
     printf "↻ hearth code updated to GitHub's main (%s)\n" "$(printf '%s' "$now" | cut -c1-7)" > "$WHOME/logs/on-open.said"

@@ -144,7 +144,7 @@ skill is also in the list, so the model can open one the words missed.
 - Words: code factory, the factory, factory status, what can ship, shipping queue, ready list
 - About: see what the Code Factory can ship, get the rest ready, and say what is left for a person
 
-1. factory_status: the pull requests ready to ship, the ones not ready with why, and how the last Get ready went.
+1. Asked to watch, monitor or wait for it: the Loop tool with "Watch the factory", as your first call, and stop there (no look first). Else factory_status: the pull requests ready to ship, the ones not ready with why, and how the last Get ready went.
 2. Those Get ready can fix (a label, an update, a rerun): get_ready with their numbers, then factory_status once more after a minute or so, not in a tight loop.
 3. A failed check it cannot fix: fix_pull_request with what is wrong in a sentence (someone else's), or the Get a pull request ready skill (one in this folder). A clash with graphite-ui: start_coding_job with pr.
 4. Never merge or ship yourself: shipping is the operator's own button, unless the user says to.

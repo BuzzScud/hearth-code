@@ -22,7 +22,7 @@
 // permissions hold (places.js sends them as a message).
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { COMMANDS } from '../app/commands.mjs';
@@ -324,10 +324,23 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
       // loops running in the other windows on this Mac; this window's own come with its state (bridge.mjs loops)
       if (p === '/places/loops') {
         const { libraryOf } = await import('../app/loop-files.mjs');
+        const { cardOf, readCheck } = await import('../app/loops-words.mjs');
+        const { CYCLE } = await import('../app/loops-draw.mjs');
         const library = libraryOf({ home: HOME, folders: [{ path: folder, shown: folder.split('/').filter(Boolean).pop() || folder }] }).map((l) => ({
-          id: l.id, from: l.from, name: l.name, about: l.about ?? '', kind: l.fields?.kind ?? 'task', every: l.fields?.every ?? '', mode: l.fields?.mode ?? 'ask', askFirst: Boolean(l.fields?.askFirst),
-          picture: (l.picture ?? []).slice(0, 4), fills: (l.fills ?? []).map((f) => ({ key: f.key, value: f.value ?? '' })), message: String(l.message ?? '').slice(0, 400), project: l.project ?? null, trusted: l.trusted !== false }));
-        return json({ library, others: loopsNow() });
+          id: l.id, from: l.from, name: l.name, about: l.about ?? '', kind: l.fields?.kind ?? 'task', every: l.fields?.every ?? '', runs: l.fields?.runs ?? 'no limit', stopAt: l.fields?.stopAt ?? 'none', cap: l.fields?.cap ?? 'none', mode: l.fields?.mode ?? 'ask', card: cardOf({ kind: l.fields?.kind, card: l.fields?.card, check: readCheck(l.fields?.check) }), askFirst: Boolean(l.fields?.askFirst),
+          picture: (l.picture ?? CYCLE[l.fields?.kind] ?? CYCLE.task).slice(0, 4), fills: (l.fills ?? []).map((f) => ({ key: f.key, value: f.value ?? '' })), message: String(l.message ?? '').slice(0, 20_000), project: l.project ?? null, trusted: l.trusted !== false }));
+        // Every other loop on this Mac, a card each (bridge-loops.mjs): the other windows' and tabs', and the ones going on with
+        // no window (loops-keeper.mjs). A POST is a button on one of them.
+        if (req.method === 'POST' && body?.open) {
+          // a pull request's own page, only one a loop's card shows now
+          const known = (await loopsElsewhere()).some((l) => (l.factory?.prs ?? []).some((x) => x.url === body.open)) && /^https?:\/\//.test(body.open);
+          if (known && !env.HEARTH_CODE_NO_OPEN) open(body.open);
+          return json({ ok: known, said: known ? 'Opened in the browser' : 'That page is not on a card any more' });
+        }
+        if (req.method === 'POST') return json(await actElsewhere(body ?? {}));
+        const others = await loopsElsewhere();
+        if (u.searchParams.get('count') === '1') return json({ others: others.map((l) => ({ pid: l.pid, state: l.state })) });
+        return json({ library, others });
       }
       if (p === '/places/review' && u.searchParams.get('count') === '1') { const root = await repoRoot(folder); return json({ files: root ? statusCount((await git(root, ['status', '--porcelain=v1', '-z'])).out) : null }); }
       if (p === '/places/open-url') { const url = u.searchParams.get('u'); if (!shownUrls.has(url)) return json({ ok: false, why: 'Only a page the Git place showed opens from here.' }, 400); if (!env.HEARTH_CODE_NO_OPEN) open(url); return json({ ok: true }); }
@@ -347,16 +360,66 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
   return { route, stop() { try { hub?.stop(); } catch {} hub = null; } };
 }
 
+// Every loop on this Mac as the Loops page's cards read it (21 Dec 2026, "one list, full control"), from each window's loop file.
+// One whose window closed is there while its process runs it (from: 'background'), and after that process ended, over, until you
+// clear it. The page leaves out its own window's (they come with its state).
+export async function loopsElsewhere(home = HOME) {
+  const { cardsOf } = await import('./bridge-loops.mjs');
+  const { readState, alive, toBringBack } = await import('../app/loops.mjs');
+  let names = [];
+  try { names = readdirSync(join(home, 'loops')); } catch { return []; }
+  const out = [];
+  for (const name of names) {
+    const pid = Number(name);
+    if (!Number.isInteger(pid) || pid <= 0) continue;
+    const s = readState(home, pid);
+    const here = alive(pid, s?.beat), back = here ? [] : toBringBack(s);
+    if (!s || (!here && !s.background && !back.length)) continue;
+    // Its process went with loops still open (the Mac restarted, say): one on set days goes on again (loops-keeper.mjs bringBack), the
+    // others are over, and say so.
+    const loops = here ? s.loops ?? [] : (s.background ? s.loops ?? [] : back).map((l) => (l.state === 'done' || l.state === 'stopped' ? l : back.includes(l) ? { ...l, current: null, ready: null, stuck: null, queued: false, ...(l.state === 'paused' ? {} : { state: 'off', offWhy: 'what ran it ended, it goes on again in a minute' }) } : { ...l, current: null, state: 'stopped', doneWhy: 'its process ended, a restart of this Mac for example' }));
+    for (const c of cardsOf(loops, s.model ?? {}, { full: true })) out.push({ ...c, pid, folder: loops.find((l) => l.id === c.id)?.folder ?? s.folder ?? null, window: s.name ?? null, background: Boolean(s.background), gone: !here });
+  }
+  return out;
+}
+// A button on one of them: the same command its own board would send, as a file its window reads within half a second. What it
+// answers, when it answers within 3 s. Only a loop that is in that window's list, and only what a card's button does.
+export async function actElsewhere(m, home = HOME) {
+  const { commandOf } = await import('./bridge-loops.mjs');
+  const { readState, sendCommand, dirOf, alive } = await import('../app/loops.mjs');
+  const pid = Number(m.pid);
+  const s = Number.isInteger(pid) && pid > 0 ? readState(home, pid) : null;
+  const l = s?.loops?.find((x) => x.id === Number(m.id));
+  if (!l) return { ok: false, said: 'That loop is gone', warn: true };
+  if (!alive(pid, s.beat)) {
+    if (m.op !== 'clear' || !s.background) return { ok: false, said: 'Its process has ended: Start again starts it in this window', warn: true };
+    const left = s.loops.filter((x) => x !== l);
+    if (left.length) writeFileSync(join(dirOf(home, pid), 'state.json'), JSON.stringify({ ...s, loops: left }), { mode: 0o600 });
+    else rmSync(dirOf(home, pid), { recursive: true, force: true });
+    return { ok: true, said: 'Cleared' };
+  }
+  const c = commandOf(l, m, s.model ?? {});
+  if (c.no) return { ok: false, said: c.no, warn: Boolean(c.warn) };
+  const stamp = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+  if (!sendCommand(home, pid, { ...c.cmd, stamp })) return { ok: false, said: 'It could not be sent', warn: true };
+  if (['typed', 'undo', 'direct', 'card', 'clear', 'wake', 'edit'].includes(c.cmd.op)) for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 150));
+    const got = readState(home, pid)?.reply;
+    if (got?.stamp === stamp) return { ok: !got.warn, said: got.text ?? c.said, warn: Boolean(got.warn) };
+  }
+  return { ok: true, said: c.said };
+}
+
 // Every loop on this Mac, from each window's loop file (loops.mjs writes <home>/loops/<pid>/state.json), the newest
 // first; a file whose window is gone is left for the loops' own clean-up.
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+const there = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 export function loopsNow(home = HOME) {
   let names = [];
   try { names = readdirSync(join(home, 'loops')); } catch { return []; }
   const out = [];
   for (const name of names) {
     const pid = Number(name);
-    if (!Number.isInteger(pid) || pid <= 0 || !alive(pid)) continue;
+    if (!Number.isInteger(pid) || pid <= 0 || !there(pid)) continue;
     let s = null; try { s = JSON.parse(readFileSync(join(home, 'loops', name, 'state.json'), 'utf8')); } catch { continue; }
     for (const l of s?.loops ?? []) {
       const runs = l.runs ?? [];

@@ -46,3 +46,8 @@
 .aacts kbd { font: var(--t-tiny)/1.4 var(--sans); color: var(--dim); border: 1px solid var(--hair2); border-radius: 4px; padding: 0 5px; margin: 0 1px; }
 .abtn { height: 26px; border: 1px solid var(--hair2); background: transparent; color: var(--dim); border-radius: 8px; padding: 0 12px; font: 500 var(--t-meta) var(--sans); cursor: pointer; }
 .abtn:hover { color: var(--text); border-color: rgba(255,255,255,.22); } .abtn.go { background: var(--accent); border-color: var(--accent); color: var(--ch-on-accent); }
+/* The Loop tool's offer (21 Dec 2026): the loop as a card over Start, Not now and Change it (ui.html loopOffer) */
+.aloop { display: flex; flex-direction: column; gap: 8px; padding: 11px 13px; margin-bottom: 8px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--raise); font: var(--t-meta)/1.5 var(--sans); color: var(--dim); }
+.aloop > b { font: 600 var(--t-step) var(--sans); color: var(--text); } .aloop .lm { display: flex; flex-wrap: wrap; gap: 6px; } .aloop .lm span { padding: 2px 9px; border-radius: 11px; background: rgba(255,255,255,.06); }
+.aloop .ls { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: var(--t-tiny); color: var(--faint); } .aloop .ls b { color: var(--dim); letter-spacing: .04em; } .aloop .ls i { font-style: normal; color: var(--mute); }
+.aloop .lw { color: var(--text); overflow-wrap: anywhere; } .aloop .lc { color: var(--faint); }

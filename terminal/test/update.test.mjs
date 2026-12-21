@@ -986,6 +986,23 @@ test('a Terminal opening builds GitHub\'s main without starting the app, at most
   expect(existsSync(said)).toBe(false);
 });
 
+// 21 Dec 2026: a loop on set days goes on after the Mac restarted. What ran it went with the Mac; a Terminal opening brings it
+// back (the app's loops-keep --back), but never the hourly login item, whose programs macOS keeps out of the Desktop folder.
+test('a Terminal opening brings back loops whose process went with the Mac, and the login item never does', () => {
+  const { local } = github();
+  const c = launcherOn(local);
+  const did = join(c.user, 'app-did');
+  writeFileSync(c.app, `#!/bin/sh\necho "$*" >> '${did}'\n`);
+  const open = (more) => c.run({ HEARTH_CODE_ON_OPEN: '1', HEARTH_CODE_ON_OPEN_EVERY: '0', XPC_SERVICE_NAME: '0', ...more });
+  open();
+  expect(existsSync(did)).toBe(false); // no loops at all: nothing to ask
+  mkdirSync(join(c.user, '.hearth-code', 'loops', '123'), { recursive: true });
+  open({ XPC_SERVICE_NAME: 'com.hearth-code.update' });
+  expect(existsSync(did)).toBe(false);
+  open();
+  expect(readFileSync(did, 'utf8')).toBe('loops-keep --back\n');
+});
+
 // 18 Oct 2026: programs earlier test runs left (a run cut off, or one inside hearth code's sandbox) waited for the
 // next test run in a Terminal; a Terminal opening now runs the tests' sweep too, from the folder.
 test('a Terminal opening also sweeps what earlier test runs left running, with the folder\'s own sweep', () => {

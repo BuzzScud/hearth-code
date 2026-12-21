@@ -22,6 +22,8 @@ import { takeFromMac } from './door.mjs';
 import { askTakeOver, sharedTick, letGoBlocks } from './app-shared.mjs';
 import { macKey } from './conv-move.mjs';
 import { pruneRewind } from './rewind.mjs';
+import { loopDoor, factoryAsk, factoryChange } from './loop-door.mjs';
+import { factoryServer } from './factory-look.mjs';
 import { newUi as newLoopsUi, openFromChat as openLoopsFrom, showReply as loopsReply, handleKey as loopsHandleKey, handlePaste as loopsHandlePaste } from './loops-board.mjs';
 import { saveTrust } from './trust.mjs';
 import { reloadMcp } from './mcp-start.mjs';
@@ -161,11 +163,39 @@ export function runPart(self) {
     if (self.pendingContext.current.length) { content = `${self.pendingContext.current.join('\n\n')}\n\n${content}`; self.pendingContext.current = []; }
     if (self.agent.mode === 'plan') content += '\n\n[Plan mode is on: only read and search. Do not change files or run commands that change anything. Reply with a short numbered plan, then stop.]';
     if (!self.sessionRef.current.title) self.sessionRef.current.title = shown.slice(0, 80);
+    // "watch the factory until 2562 ships": the app offers the loop at once, no model asked (loop-door.mjs factoryAsk).
+    const watch = !fromServer && !images.length && !cards.length && !attached.length ? factoryAsk(shown) : null;
+    if (watch && factoryServer(self.mcpHub)) { offerFactory(watch, shown, content).catch((e) => sendFailed(e)); return; }
+    sendToAgent(content, { shown, images: blind ? undefined : images, fromServer });
+  };
+  const sendToAgent = (content, { shown, images, fromServer = null }) => {
     const ac = new AbortController();
     self.abortRef.current = ac;
     self.setPlaceholder(pick(PLACEHOLDERS));
     self.autoRef.current.stepAside(); // on a service the save after the last answer goes on beside this one
-    self.agent.send(content, { signal: ac.signal, shown, images: blind ? undefined : images, fromServer }).catch((e) => sendFailed(e, ac));
+    self.agent.send(content, { signal: ac.signal, shown, images, fromServer }).catch((e) => sendFailed(e, ac));
+  };
+  // The factory loop offered as a card: Start starts it, Not now leaves it, your own words change it (the model gets what the app
+  // cannot read). What came of it goes with your next message, so the model knows.
+  const offerFactory = async (args, shown, content) => {
+    const door = loopDoor(self.loopsOf);
+    for (;;) {
+      const p = door.propose(args);
+      if (p.error) { sendToAgent(content, { shown }); return; }
+      const a = await self.agent.askLoop(p.card, null, { quiet: true });
+      if (a.change) {
+        self.push({ type: 'user', text: a.change, attached: [] });
+        const next = factoryChange(args, a.change);
+        if (!next) { sendToAgent(`${content}\n\n(The app offered the loop “${p.card.name}”: ${p.card.every} · ${p.card.ends}. I answered: ${a.change})`, { shown }); return; }
+        args = next;
+        continue;
+      }
+      const r = a.yes ? door.start(p) : null;
+      const text = r ? (r.warn ? `The loop did not start: ${r.text}` : `${r.text}. The Loops page shows it.`) : 'No loop was started.';
+      self.push({ type: 'note', text: `↻ ${text}`, tone: r?.warn ? 'warn' : 'dim' });
+      self.pendingContext.current.push(`(I asked: “${shown}”. The app offered the loop “${p.card.name}” itself. ${text})`);
+      return;
+    }
   };
 
   // Agent events → screen.
@@ -736,7 +766,7 @@ export function runPart(self) {
     const quietly = (fn) => { try { return fn(); } catch { return undefined; } };
     try {
       self.setLeaving(true);
-      quietly(() => self.loopsRef.current?.close());
+      quietly(() => self.loopsRef.current?.leave()); // its loops go on in the background (loops-keeper.mjs)
       quietly(() => self.agent.jobs?.stopAll()); // the background commands end with the window
       quietly(() => self.agent.monitors?.stopAll('quit')); // and the monitors (tools/watch.mjs)
       quietly(() => self.closeProfiles()); // the router's own connections; this window's meters written

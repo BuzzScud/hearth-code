@@ -427,6 +427,8 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
   // PlanMode (tools.mjs PLAN_TOOL_DEF): enter only tightens the mode; exit asks you before anything
   // goes back, so it never widens on its own and runs in every mode, plan included.
   if (name === 'PlanMode') return { decision: 'allow', why: 'it only tightens the mode, or asks you before it goes back' };
+  // Loop (tools/loop.mjs): it puts a loop to you, and only your click starts it, in every mode.
+  if (name === 'Loop') return { decision: 'allow', why: 'it asks you before a loop starts' };
   // The app itself (tools.mjs APP_TOOL_DEF): in Bypass (the tool is offered on the Claude API and on hearth).
   if (name === 'App') return bypass ? { decision: 'allow', why: 'Bypass permissions is on: the app may drive itself', self: true } : { decision: 'deny', reason: 'the App tool runs only in Bypass permissions' };
   // Send (tools/send.mjs, 17 Dec 2026): a push and a pull request, judged as a push is: Bypass runs it, plan refuses

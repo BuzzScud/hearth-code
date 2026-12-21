@@ -886,7 +886,7 @@ function connect() {
     else if (m.t === 'feed') { (S.feed ??= []).push(m.e); if (S.feed.length > 2000) S.feed.shift(); } // the agent's own events (agent/feed.mjs), kept for the page
     else if (m.t === 'error') console.error('bridge:', m.text);
     else if (m.t === 'set' || m.t === 'set-ask') window.setxGot?.(m); // the Settings pop-up (settings.js)
-    else if (m.t === 'said') toast(m.text); // what came of a click the app answers in words (bridge-loops.mjs: a loop's button)
+    else if (m.t === 'said') { if (!window.LP?.said(m.text, m.warn)) toast(m.text); } // what came of a click the app answers in words (bridge-loops.mjs: a loop's button)
   };
   ws.onopen = () => { S.down = false; S.tries = 0; downBar(); for (const m of S.held.splice(0)) ws.send(JSON.stringify(m)); ws.send(JSON.stringify({ t: 'focus', on: document.hasFocus() })); };
   ws.onclose = () => { if (S.gone) return; S.down = true; redial(); };
@@ -1574,6 +1574,12 @@ function askHead(title, more) {
 }
 const askBy = (p) => (p.helper ? '<span class="ax">· asked by the ' + esc(p.helper) + ' helper</span>' : '');
 const ASK_KEYS = '<kbd>↑</kbd><kbd>↓</kbd> to choose · <kbd>Enter</kbd> to answer · <kbd>Esc</kbd>';
+// The Loop tool's offer (21 Dec 2026): the loop itself, over Start, Not now and Change it. Nothing runs before Start.
+function loopOffer(l) {
+  return '<div class="aloop"><b>' + esc(l.name) + '</b><div class="lm"><span>' + esc(l.every) + '</span><span>' + esc(l.ends) + '</span></div>'
+    + (l.steps?.length ? '<div class="ls">' + l.steps.map(([v, w]) => '<span><b>' + esc(v) + '</b> ' + esc(w) + '</span>').join('<i>›</i>') + '</div>' : '<div class="lw">' + esc(l.message) + '</div>')
+    + '<div class="lc">' + esc(l.changes) + '. It shows on the Loops page' + (l.stays ? ', and goes on if this window closes' : '') + '.</div></div>';
+}
 function askHtml(p) {
   const B = p.box, n = B.tabs.length, multi = n > 1, t = B.tabs[B.at];
   const head = askHead(p.title || 'hearth code asks', askBy(p) + (multi ? '<span class="ax">· ' + Math.min(B.at + 1, n) + ' of ' + n + '</span>' : ''));
@@ -1591,7 +1597,7 @@ function askHtml(p) {
     return '<div class="aopt' + (on ? ' on' : '') + (o.type ? ' type' : '') + '" data-aopt="' + i + '"><span class="mk' + (ticked ? ' tk' : '') + '">' + mk + '</span>' + label + (o.about ? '<div class="ab">' + esc(o.about) + '</div>' : '') + '</div>';
   }).join('');
   const hint = t.several ? 'Click to tick as many as you like · ' : '';
-  return '<div class="perm ask">' + head + '<div class="abd">' + tabs + '<div class="q">' + esc(t.question) + '</div><div class="arows">' + rows + '</div>'
+  return '<div class="perm ask">' + head + '<div class="abd">' + tabs + (p.loop ? loopOffer(p.loop) : '<div class="q">' + esc(t.question) + '</div>') + '<div class="arows">' + rows + '</div>'
     + '<div class="aacts"><span class="keys">' + hint + ASK_KEYS + ' to stop</span><span class="sp"></span><button class="abtn" data-akey="stop">Stop</button>' + (t.several || t.options[t.selected]?.type ? '<button class="abtn go" data-akey="next">' + (multi ? 'Next' : 'Done') + '</button>' : '') + '</div></div></div>';
 }
 function permHtml(p) {
@@ -2566,7 +2572,7 @@ function render() {
   paintButton(st);
   window.setxTick?.(st);
   window.railWho?.();
-  window.loopsTick?.();
+  window.LP?.fresh();
   renderUsage(st);
   if (S.usageCard || S.find || S.modeMenu || S.modelMenu || S.keyMenu) renderDrops();
   if (S.side) renderSide();
@@ -2980,7 +2986,8 @@ addEventListener('keydown', (e) => {
   // a letter typed with nothing in focus goes into the box (the field takes it once it has the focus)
   if (!e.metaKey && !e.ctrlKey && e.key.length === 1 && ptField() && (!window.PL || PL.view === 'chat') && !S.last?.perm && !(S.last?.panel) && !S.last?.full) { ptField().focus(); return; }
   // a place other than the chat in front (Agents, Review, Git, a page): the keys are not the conversation's; esc goes back
-  if (window.PL && PL.view !== 'chat') { if (e.key === 'Escape' && !e.metaKey) { e.preventDefault(); window.placeGo('chat'); } return; }
+  // (on the Loops page first one step back on the page itself, loops.js)
+  if (window.PL && PL.view !== 'chat') { if (e.key === 'Escape' && !e.metaKey) { e.preventDefault(); if (!(PL.view === 'loops' && window.LP.back())) window.placeGo('chat'); } return; }
   if (e.metaKey) return; // ⌘C copies, ⌘V pastes (the paste event), ⌘Q quits: the Mac's own
   const b = keyBytes(e);
   if (b != null) { e.preventDefault(); keys(b); }
