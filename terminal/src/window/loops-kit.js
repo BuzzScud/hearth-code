@@ -41,10 +41,12 @@ window.LK = (() => {
   const STEPS = { ask: ['Asks first', 'Looks around, and asks before any change'], plan: ['Only reports', 'Never changes a file'], edits: ['Edits files', 'Edits code, asks before anything else'], auto: ['Works on its own', 'Edits and runs commands without asking'], bypass: ['Never asks', 'Runs anything without asking'] };
   const cardIcon = (card, kind) => ({ factory: 'factory', pr: 'pr', page: 'web', tests: 'test', fixing: 'debug' })[card] ?? ({ test: 'test', debug: 'debug', web: 'web' })[kind] ?? 'task';
   const tidy = (s) => String(s ?? '').replace(/\*\*|`/g, '').replace(/ ?\/? ?"?\[\d+\.\d+ms\]"?/g, '').replace(/##\[error\]/g, '').replace(/\(pass\) /g, '').replace(/\s+\./g, '.');
+  // a run's words in a line: without the dash or number a list starts with, nor a heading's marks
+  const line = (s) => tidy(s).replace(/^\s*(?:[-*•]|\d+[.)]|#+)\s+/, '');
   // A run: what it came to (ok, bad, or off: you stopped it), its number (tests failing, problems left) and the factory's four counts.
   function runOf(r) {
     const c = r.counts ? [r.counts.ready, r.counts.not, r.counts.ship, r.counts.failed] : null, num = r.failing ?? r.left ?? null, cut = r.reason === 'interrupted';
-    return { n: r.n, t: r.at, secs: Math.max(1, Math.round(r.ms / 1000)), c, num, out: cut ? 'off' : (c ? c[3] > 0 : num != null ? num > 0 : !r.ok) ? 'bad' : 'ok', words: tidy(r.words) || 'Nothing said', said: tidy(r.said ?? r.words), files: r.files, undone: r.undone, usd: r.usd || 0, reads: Boolean(c || num != null || r.tested), left: r.left != null, ended: !r.reason || r.reason === 'done' };
+    return { n: r.n, t: r.at, secs: Math.max(1, Math.round(r.ms / 1000)), c, num, out: cut ? 'off' : (c ? c[3] > 0 : num != null ? num > 0 : !r.ok) ? 'bad' : 'ok', words: line(r.words) || 'Nothing said', said: tidy(r.said ?? r.words), files: r.files, undone: r.undone, usd: r.usd || 0, reads: Boolean(c || num != null || r.tested), left: r.left != null, ended: !r.reason || r.reason === 'done' };
   }
   const res = (r) => (r.out === 'off' ? 'Stopped' : r.c ? (r.c[3] ? `${r.c[3]} failed` : 'All clear') : r.num ? (r.left ? many(r.num, 'problem') : `${r.num} failing`) : r.out === 'bad' ? (r.ended ? 'Found something' : 'Did not finish') : r.reads ? 'All clear' : 'Done');
   function loopOf(l, { mine, key }) {
