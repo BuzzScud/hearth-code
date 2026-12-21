@@ -75,11 +75,17 @@ async function openPage({ env: more = {} } = {}) {
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await on('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
     await Bun.sleep(250);
   };
+  // the wheel over the conversation, dy < 0 up, in steps a hand makes
+  const wheel = async (dy) => {
+    const at = await js(`(() => { const r = document.getElementById('convo').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    for (let left = Math.abs(dy); left > 0; left -= 2000) await on('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY: Math.sign(dy) * Math.min(2000, left) });
+    await Bun.sleep(300);
+  };
   const type = async (text) => { for (const ch of text) { await on('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch }); await on('Input.dispatchKeyEvent', { type: 'keyUp', key: ch }); } await Bun.sleep(200); };
   const press = async (key, code, shift = false) => { for (const t of ['rawKeyDown', 'keyUp']) await on('Input.dispatchKeyEvent', { type: t, key, windowsVirtualKeyCode: code, modifiers: shift ? 8 : 0 }); await Bun.sleep(150); };
   const got = () => readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
   const close = async () => { ws.close(); chrome.kill(); writeFileSync(stateFile, '{}'); process.emit('SIGTERM'); await done; };
-  return { say, js, click, type, press, on, got, errors, close, folder, opened };
+  return { say, js, click, wheel, type, press, on, got, errors, close, folder, opened };
 }
 
 const items = {
@@ -156,21 +162,18 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // Opened at its latest: no Jump button.
     await atLatest('the window opens');
     // Scrolled up to read an earlier answer: the button comes, as before.
-    await p.js(`document.getElementById('convo').scrollTop = 0`);
-    await Bun.sleep(200);
+    await p.wheel(-20_000);
     expect((await pos()).back).toBe(true);
     // Another tab, its conversation loaded: shown, it opens at its latest — not where the scroll was left.
     await p.click('[data-act="newtab"]');
     for (let i = 0; i < 80 && (await p.js(`document.querySelectorAll('.ctab').length`)) < 2; i++) await Bun.sleep(50);
     for (let i = 0; i < 80 && (await p.js(`document.querySelectorAll('#items .reply').length`)) < 2; i++) await Bun.sleep(50);
-    await p.js(`document.getElementById('convo').scrollTop = 0`);
-    await Bun.sleep(200);
+    await p.wheel(-20_000);
     expect((await pos()).back).toBe(true);
     await p.click('.ctab[data-tab="1"]');
     await atLatest('tab 1 shown again');
     // And the other way: scrolled up here, the tab shown next opens at its latest too.
-    await p.js(`document.getElementById('convo').scrollTop = 0`);
-    await Bun.sleep(200);
+    await p.wheel(-20_000);
     expect((await pos()).back).toBe(true);
     await p.click('.ctab[data-tab="2"]');
     await atLatest('tab 2 shown');
@@ -271,7 +274,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 }, 60_000);
 
 // The reader's place holds while a part rolls up above them (17 Dec 2026, the owner: "it keeps jumping up and down").
-// The page's own anchorOf/restoreAnchor are used: the element under the top edge is remembered, the fold happens (a
+// The page's own anchor (chat/steps.js chatStay) is used: the element under the top edge is remembered, the fold happens (a
 // part closing on its own 10 s after it ended), and the scroll is put back so the reader looks at the same row.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: what the reader is looking at does not move when a part above rolls up', async () => {
   const p = await openPage();
@@ -285,10 +288,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     }
     await p.say({ ...base, order, items: many });
     await Bun.sleep(300);
-    await p.js(`(() => { const c = document.getElementById('convo'); c.scrollTop = Math.round(c.scrollHeight / 2); })()`);
-    await Bun.sleep(300);
+    await p.wheel(-(await p.js(`Math.round(document.getElementById('convo').scrollHeight / 2)`)));
     // the page's own anchor: the row under the top edge and where it sits
-    const probe = () => p.js(`(() => { const c = document.getElementById('convo'); const a = anchorOf(c); return a ? { key: a.el.dataset.k ?? '', y: Math.round(a.y), top: Math.round(c.scrollTop) } : null; })()`);
+    const probe = () => p.js(`(() => { const c = document.getElementById('convo'); const a = chatStay.anchorOf(c); return a ? { key: a.el.dataset.k ?? '', y: Math.round(a.y), top: Math.round(c.scrollTop) } : null; })()`);
     const before = await probe();
     expect(before).not.toBeNull();
     // a redraw that takes height out above the reader: the conversation is drawn again with the top items gone from
@@ -333,8 +335,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // pinned to the bottom: still at the bottom after each write
     for (let n = 1; n <= 3; n++) expect((await write(n)).gap).toBe(0);
     // scrolled up to read: the place holds
-    const at = await p.js(`(() => { const c = document.getElementById('convo'); c.scrollTop = 200; return Math.round(c.scrollTop); })()`);
-    expect((await write(9)).top).toBe(at);
+    await p.wheel(-400);
+    const at = await p.js(`Math.round(document.getElementById('convo').scrollTop)`);
+    await Bun.sleep(800); // the hand off the wheel: WebKit's pull comes with no hand in it
+    expect(Math.abs((await write(9)).top - at)).toBeLessThanOrEqual(1);
+    expect(await p.js(`document.getElementById('back').hidden`)).toBe(false);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
@@ -909,10 +914,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     ]);
     // under a row, what came back: the file's first words, the change's first line (21 Dec 2026, "add more info to the rows")
     expect(await p.js(INFO)).toEqual(['Read | export const total = (x) =>', 'Edited | line 2 · + Math.round(x * 100) / 100;']);
-    // when each step started from the turn's start and how long it took, in its tip (the model's line has neither); how
-    // long each took, always in sight on its right (4 Dec 2026, the owner's pick "times shown, not on hover")
+    // nothing shows on a row's hover (21 Dec 2026, the owner: "remove the hover over the row"); how long each took is always
+    // in sight on its right (4 Dec 2026, the owner's pick "times shown, not on hover")
     // a step under a tenth of a second says so, never "0.0 s" (20 Dec 2026)
-    expect(await p.js(`[...document.querySelectorAll('.ch7')[0].querySelectorAll('.tl7 .l7')].map((l) => l.title)`)).toEqual(['', '0:02 · <0.1 s', '0:03 · <0.1 s', '0:04 · 2.5 s']);
+    expect(await p.js(`[...document.querySelectorAll('.ch7')[0].querySelectorAll('.tl7 .l7')].map((l) => l.title)`)).toEqual(['', '', '', '']);
     expect(await p.js(`[...document.querySelectorAll('.ch7')[0].querySelectorAll('.tl7 .l7 .du')].map((d) => [d.textContent, getComputedStyle(d).opacity])`)).toEqual([['<0.1 s', '1'], ['<0.1 s', '1'], ['2.5 s', '1']]);
     // the header (19 Dec 2026, Design 1): what it does now, the to-do, the turn's calls and clock, how to stop it; the
     // card under way: the command, its time on the right
@@ -985,6 +990,128 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// Always at the newest, and rows by click alone (21 Dec 2026, the owner: "how do we fix hearth code, so its always snapped
+// to the bottom? i keep having to scroll down and adjust the whole window when it moves" and "remove the hover over the row
+// to open it? allow click to open the row and click to close it / every row"). A long reply under way: look-ups the model
+// said nothing for (a part with no line of its own), then a part it named.
+const lookups = (n, t0) => [
+  { key: 'u1', type: 'user', text: 'what failed this week?', cards: [] },
+  ...Array.from({ length: 3 }, (_, i) => ({ key: 'm' + i, rail: true, type: 'tool', label: 'hearth · search_chats', arg: 'query: word ' + i, view: { kind: 'answer', question: 'hearth · search_chats query: word ' + i, text: i + ' chats' }, at: t0 + i * 1000, ms: 400 })),
+  { key: 'k0', rail: true, type: 'thinking', text: 'The room is filling up. '.repeat(30), secs: 4, tokens: 120, at: t0 + 4000 },
+  { key: 's0', rail: true, type: 'text', text: 'Now the machines themselves.' },
+  ...Array.from({ length: n }, (_, i) => ({ key: 'b' + i, rail: true, type: 'tool', label: 'Bash', arg: 'check machine ' + i, view: { kind: 'bash', code: 0, lines: ['one', 'machine ' + i + ' answers'] }, at: t0 + 5000 + i * 100, ms: 300 })),
+];
+const lookupsAt = (n, t0, live = {}) => ({ ...base, ...turnState(lookups(n, t0), true), live: { phase: 'working', turnStart: t0, stepStart: Date.now() - 1000, tokens: 3, running: { label: 'Bash', arg: 'check one more' }, ...live } });
+const PLACE = `(() => { const c = document.getElementById('convo'); return { gap: Math.round(c.scrollHeight - c.clientHeight - c.scrollTop), jump: !document.getElementById('back').hidden }; })()`;
+
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the conversation keeps to its newest through a resized window and a long reply; only scrolling up lets go, and coming back near the end, Jump or a message sent follows again', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000, size = (width, height) => p.on('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await p.say(lookupsAt(24, t0));
+    await Bun.sleep(400);
+    expect(await p.js(`(() => { const c = document.getElementById('convo'); return c.scrollHeight - c.clientHeight; })()`)).toBeGreaterThan(200);
+    expect(await p.js(PLACE)).toEqual({ gap: 0, jump: false });
+    // the window shorter, narrower, taller again, and more written after each
+    for (const [i, [w, h]] of [[1340, 520], [900, 520], [900, 860], [1340, 560]].entries()) {
+      await size(w, h);
+      await Bun.sleep(250);
+      expect(await p.js(PLACE), w + ' x ' + h).toEqual({ gap: 0, jump: false });
+      await p.say(lookupsAt(25 + i, t0));
+      expect(await p.js(PLACE), w + ' x ' + h + ', one more step').toEqual({ gap: 0, jump: false });
+    }
+    // moved with no hand in it (the engine, 50 px, as WebKit does when the lines under the chat are written): put back
+    await p.js(`document.getElementById('convo').scrollTop -= 50`);
+    await Bun.sleep(400);
+    expect(await p.js(PLACE)).toEqual({ gap: 0, jump: false });
+    // a nudge of the wheel does not stop it
+    await p.wheel(-20);
+    await Bun.sleep(400);
+    expect(await p.js(PLACE)).toEqual({ gap: 0, jump: false });
+    // scrolled up to read: it stays there, to the pixel, while steps are added and the parts above come due to fold
+    await p.wheel(-260);
+    const mark = `(() => { const c = document.getElementById('convo'), a = chatStay.anchorOf(c); window.__a ??= a.el; return Math.round(window.__a.getBoundingClientRect().top); })()`;
+    const y = await p.js(mark);
+    expect((await p.js(PLACE)).jump).toBe(true);
+    for (const n of [30, 34]) { await p.say(lookupsAt(n, t0)); await Bun.sleep(200); }
+    await p.js(`(() => { const n = Date.now.bind(Date); Date.now = () => n() + 11_000; })()`);
+    await Bun.sleep(700);
+    expect(await p.js(mark)).toBe(y);
+    expect(await p.js(`document.querySelector('#items > .ch7').classList.contains('shut')`)).toBe(false);
+    // Jump to the latest: at the end again, following, and what was due to fold folds
+    await p.click('#back');
+    await Bun.sleep(1200);
+    expect(await p.js(PLACE)).toEqual({ gap: 0, jump: false });
+    expect(await p.js(`document.querySelector('#items > .ch7').classList.contains('shut')`)).toBe(true);
+    // up again, and a message sent: back at the newest
+    await p.wheel(-260);
+    expect((await p.js(PLACE)).jump).toBe(true);
+    await p.click('#ptext');
+    await p.type('go on');
+    await p.press('Enter', 13);
+    expect(await p.js(PLACE)).toEqual({ gap: 0, jump: false });
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a row opens on a click and closes on the next one in the same place; the pointer over it does nothing, a highlight opens nothing, and a folded part always has a line to click', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000;
+    const mouse = (type, x, y, more = {}) => p.on('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !more.buttons ? 'none' : 'left', clickCount: 1, ...more });
+    const press = async (x, y) => { for (const t of ['mouseMoved', 'mousePressed', 'mouseReleased']) await mouse(t, x, y); await Bun.sleep(200); };
+    const row = (key) => p.js(`(() => { const e = document.querySelector('[data-r7="${key}"]'), r = e.getBoundingClientRect(); return { open: e.classList.contains('op'), y: Math.round(r.top), x: Math.round(r.left + 200), mid: r.top + r.height / 2, sub: (() => { const s = e.nextElementSibling?.matches('.sub7') ? e.nextElementSibling.getBoundingClientRect() : null; return s && s.top + 8; })() }; })()`);
+    await p.say(lookupsAt(24, t0));
+    await Bun.sleep(300);
+    // a click: open, the row where it was; more steps come and it is still there; the same place again: closed, and at the newest
+    const was = await row('b20');
+    await press(was.x, was.mid);
+    expect(await row('b20')).toMatchObject({ open: true, y: was.y });
+    await p.say(lookupsAt(27, t0));
+    await p.say(lookupsAt(27, t0, { running: null, waiting: true })); // the step under way shows less: no pull either
+    expect(await row('b20')).toMatchObject({ open: true, y: was.y });
+    await press(was.x, was.mid);
+    expect((await row('b20')).open).toBe(false);
+    expect(await p.js(PLACE)).toEqual({ gap: 0, jump: false });
+    expect(await p.js(`Boolean(document.querySelector('.room7'))`)).toBe(false);
+    // the line under a row is the row's too
+    const two = await row('b22');
+    await press(two.x, two.sub);
+    expect(await row('b22')).toMatchObject({ open: true, y: two.y });
+    await press(two.x, two.sub - 20);
+    expect((await row('b22')).open).toBe(false);
+    // a drag over a row's words highlights them and opens nothing
+    const three = await row('b21');
+    await mouse('mouseMoved', three.x - 60, three.mid);
+    await mouse('mousePressed', three.x - 60, three.mid);
+    for (let i = 1; i <= 5; i++) await mouse('mouseMoved', three.x - 60 + i * 14, three.mid, { buttons: 1 });
+    await mouse('mouseReleased', three.x + 10, three.mid);
+    await Bun.sleep(200);
+    expect([(await row('b21')).open, await p.js(`String(getSelection()).length > 0`)]).toEqual([false, true]);
+    // the first look-ups, with no line of the model's: due to fold, they fold under the pointer too, and say what they were
+    await p.js(`getSelection().removeAllRanges()`);
+    const first = () => p.js(`(() => { const e = document.querySelector('#items > .ch7'), h = e.querySelector('.hd7:not(.none)'); return { shut: e.classList.contains('shut'), head: h ? h.querySelector('.ti').textContent : null }; })()`);
+    expect(await first()).toEqual({ shut: false, head: null });
+    await p.on('Emulation.setDeviceMetricsOverride', { width: 1340, height: 1700, deviceScaleFactor: 1, mobile: false });
+    await Bun.sleep(200);
+    const over = await row('m1');
+    await mouse('mouseMoved', over.x, over.mid);
+    await p.js(`(() => { const n = Date.now.bind(Date); Date.now = () => n() + 11_000; })()`);
+    for (let i = 0; i < 30 && !(await first()).shut; i++) await Bun.sleep(100);
+    expect(await first()).toEqual({ shut: true, head: 'hearth · search_chats ×3 · 1 thought' });
+    await mouse('mouseMoved', over.x, over.mid + 4);
+    await Bun.sleep(900);
+    expect((await first()).shut).toBe(true);
+    // its line opens it, and closes it
+    await p.click('#items > .ch7 .hd7');
+    expect((await first()).shut).toBe(false);
+    await p.click('#items > .ch7 .hd7');
+    expect((await first()).shut).toBe(true);
+    expect(p.got()).toEqual([]);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // A reply done (27 Oct 2026, the owner's picks): a web search shows its query and its sources ("show lines during web
 // search, sources"), an answer that pastes a whole file folds to its first lines, Copy is only inside a box ("ONLY KEEP
 // IT INSIDE OF THE CODE BOX"), and the end line counts tool calls, not the model's replies.
@@ -1004,8 +1131,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     ];
     await p.say({ ...base, ...turnState(raw, false) });
     expect((await p.js(PARTS))[0].lines).toEqual(['Web search | “bun 1.3” | 6 sources', 'Read | index.html | 2 lines']);
-    // the times from the turn's start, as its end line gives it (as they read while it worked)
-    expect(await p.js(`[...document.querySelectorAll('.l7')].map((e) => e.title)`)).toEqual(['0:01 · 1.2 s', '0:03 · <0.1 s']);
+    // how long each took, on its right
+    expect(await p.js(`[...document.querySelectorAll('.l7')].map((e) => [e.title, e.querySelector('.du').textContent])`)).toEqual([['', '1.2 s'], ['', '<0.1 s']]);
     const srcs = () => p.js(`[...document.querySelectorAll('.src7')].map((a) => a.querySelector('.host').textContent + ' ' + a.getAttribute('href'))`);
     expect(await srcs()).toEqual([1, 2, 3, 4].map((i) => `site${i}.example https://www.site${i}.example/bun`));
     expect(await p.js(`document.querySelector('.src7 .age').textContent`)).toBe('2 days ago');

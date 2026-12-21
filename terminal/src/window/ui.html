@@ -1456,9 +1456,9 @@ function growPrompt(ta) {
   ptTwin.value = ta.value || ' ';
   const need = ptTwin.scrollHeight, h = Math.max(min, Math.min(max, need)) + 'px';
   if (ta.style.height !== h) {
-    const c = document.getElementById('convo'), follow = c ? atEnd(c) : false, top = c?.scrollTop;
+    chatStay.look();
     ta.style.height = h;
-    if (c) { if (follow) c.scrollTop = c.scrollHeight; else if (c.scrollTop !== top) c.scrollTop = top; }
+    chatStay.keep();
   }
   const of = need > max ? 'auto' : 'hidden'; if (ta.style.overflowY !== of) ta.style.overflowY = of;
 }
@@ -1483,6 +1483,7 @@ function syncPrompt(st) {
 // The field's words to the app; with a key, the key goes after them (act 'input' carries it, so the two never cross).
 function sendPrompt(key = null) {
   const ta = ptField(); if (!ta) return;
+  if (key === '\r' && ta.value.trim()) chatStay.latest(); // a message sent: back to the newest, where it goes
   PT.sent = ++PT.seq;
   send({ t: 'act', do: 'input', value: ta.value, cursor: ta.selectionEnd ?? ta.value.length, seq: PT.seq, ...(key ? { key } : {}) });
   document.querySelector('#pbar .send:not(.stop)')?.classList.toggle('ready', Boolean(ta.value.trim()));
@@ -2336,7 +2337,7 @@ function frameOf(kind, html) {
   body.innerHTML = '<div class="convo-wrap"><div class="convo" id="convo"><div id="top"></div><div id="items"></div><div id="live"></div></div>'
     + '<button class="back" id="back" data-act="latest" hidden>Jump to the latest</button></div>'
     + '<div id="trayat"></div><div id="menuat"></div><div class="pframe" id="pframe"><div class="status" id="status"></div><div id="bottom"></div></div><div id="modes"></div><div id="homeafter"></div><div id="full"></div>';
-  document.getElementById('convo').addEventListener('scroll', backButton, { passive: true });
+  chatStay.watch(document.getElementById('convo')); // it keeps to its newest until you scroll up or open a row (chat/steps.js)
   // A made-new conversation frame opens at its latest (17 Dec 2026, the owner: coming back from a place or another tab
   // landed mid-conversation with "Jump to the latest" to press): the first draw scrolls to the bottom, once.
   S.jumpNext = true;
@@ -2370,26 +2371,8 @@ function itemsInto(list, box) {
   for (const k of drawn.keys()) if (!seen.has(k)) drawn.delete(k);
 }
 const atEnd = (c) => !c || c.scrollHeight - c.scrollTop - c.clientHeight < 40;
-// The element under the conversation's top edge, walked down to the row the reader is actually looking at (see render):
-// a fold happens inside a reply's box, so the container alone would not move and nothing would be held.
-function anchorOf(c) {
-  const ct = () => c.getBoundingClientRect().top;
-  let el = c;
-  for (;;) {
-    let next = null;
-    for (const kid of el.children) { const r = kid.getBoundingClientRect(); if (r.bottom > ct() + 1) { next = kid; break; } }
-    if (!next || next === el) break;
-    el = next;
-  }
-  return { el, y: el.getBoundingClientRect().top - ct() };
-}
-function restoreAnchor(c, a) {
-  if (!a.el.isConnected) return; // the anchor was rewritten away: nothing to hold
-  const dy = (a.el.getBoundingClientRect().top - c.getBoundingClientRect().top) - a.y;
-  if (dy) c.scrollTop += dy;
-}
-// Scrolled up from the newest: a button back to it (the conversation stops following then).
-function backButton() { const b = document.getElementById('back'); if (b) b.hidden = atEnd(document.getElementById('convo')); }
+// Scrolled up from the newest: a button back to it (the conversation stops following then, chat/steps.js chatStay).
+function backButton() { const b = document.getElementById('back'); if (b) b.hidden = chatStay.on || atEnd(document.getElementById('convo')); }
 function render() {
   // A key swapped out at 3 (keyMenuHtml): once the app removed it, the new key's row opens (on hearth, on the Claude API first).
   if (S.afterSwap && S.last) {
@@ -2420,14 +2403,10 @@ function render() {
   // Before the app draws as data (the folder question, the safety check): its own screen, as drawn.
   if (!st) return frameOf('screen', '<div class="screen">' + (S.screen ? runsHtml(S.screen.rows) : '<span style="color:var(--faint)">Starting hearth code…</span>') + '</div>');
   if (frame !== 'main') frameOf('main');
-  const c = document.getElementById('convo');
-  // Scroll anchoring (17 Dec 2026, the owner: "it keeps jumping up and down"): a part rolling up or a box folding takes
-  // height out of what is already read, and the whole conversation moved. The element under the top edge is the anchor:
-  // after the draw the scroll is put back so it sits where it sat, unless the conversation was pinned to its bottom
-  // (then it stays pinned) or a new conversation was shown (jumpNext). Measured before the draw: the status strip and
-  // the box under it can resize the conversation itself, and that shift is part of what the anchor holds.
-  const follow = atEnd(c);
-  const anch = follow || S.jumpNext ? null : anchorOf(c);
+  // Its place is held across the draw (chat/steps.js chatStay: 17 Dec 2026, "it keeps jumping up and down", and 21 Dec 2026,
+  // "always snapped to the bottom"): at its newest while it follows, else what you were looking at stays where it was.
+  // Looked at before the draw: the status strip and the box under it can resize the conversation itself.
+  chatStay.look();
   const all = S.order.map((k) => S.items[k]).filter(Boolean);
   const home = st.hold && !all.some((v) => v.t === 'user');
   const top = document.getElementById('top');
@@ -2457,10 +2436,7 @@ function render() {
   if (put('modes', modesHtml(st))) fitModes();
   put('full', st.full ? '<div class="full ansi">' + runsHtml(st.full.rows) + '</div>' : '');
   if (st.full && document.activeElement?.id === 'ptext') document.activeElement.blur(); // the board has the keys now
-  // pinned to the bottom while following; and once when a new conversation frame was made or another tab was shown
-  if (S.jumpNext || follow) { S.jumpNext = false; c.scrollTop = c.scrollHeight; }
-  else if (anch) restoreAnchor(c, anch);
-  backButton();
+  chatStay.keep();
   if (bottomChanged) document.getElementById('menu')?.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
 }
 // the status line, not there at all while it is empty (the part under way says the rest)
@@ -2469,13 +2445,10 @@ function render() {
 // conversation up 18 px with nothing changed in its size, four times a second while it worked, until the next draw
 // pinned it back. Pinned to the bottom it stays pinned; scrolled up, it stays where the reader left it.
 function putStatus(html) {
-  const c = document.getElementById('convo');
-  const follow = c ? atEnd(c) : false, top = c?.scrollTop;
+  chatStay.look();
   put('status', html);
   const el = document.getElementById('status'); if (el) el.hidden = !html;
-  if (!c) return;
-  if (follow) c.scrollTop = c.scrollHeight;
-  else if (c.scrollTop !== top) c.scrollTop = top;
+  chatStay.keep();
 }
 setInterval(() => {
   const L = S.last?.live;
@@ -2980,7 +2953,7 @@ document.addEventListener('click', (e) => {
   if (t.closest(LIVE_TOGGLES)) return; // done on the press (liveToggle)
   const task = t.closest('[data-task]'); if (task) { send({ t: 'act', do: 'toggle', id: task.dataset.task }); return; }
   const row = t.closest('[data-row]'); if (row) { const k = row.dataset.row; openRows.has(k) ? openRows.delete(k) : openRows.add(k); rowsVer++; render(); return; }
-  if (act === 'latest') { const c = document.getElementById('convo'); if (c) c.scrollTop = c.scrollHeight; backButton(); return; }
+  if (act === 'latest') { chatStay.latest(); return; }
   const box = S.last?.perm?.box, at = box?.tabs[box.at];
   // A click names the question and the row (keys-pickers.mjs permPick), never ↑/↓ counted from this window's last screen.
   const pid = S.last?.perm?.id ?? null;

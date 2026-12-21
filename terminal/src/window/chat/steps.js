@@ -31,6 +31,140 @@
   let tailOpen = true;
   try { tailOpen = localStorage.getItem('think-open') !== '0'; } catch {}
 
+  // ---- the conversation's place ----
+  // Always at the newest (21 Dec 2026, the owner: "how do we fix hearth code, so its always snapped to the bottom? i keep
+  // having to scroll down and adjust the whole window when it moves"). Each draw used to ask "is it within 40 px of its
+  // end?", so a height that changed between two draws (the window resized, a file opened beside the chat, a part rolling
+  // up) let go of the bottom, and it stayed let go. Now following is a fact that is kept: on from the start; off only when
+  // you scroll up, or open something to read; on again when you come back near the end, close what you opened, send a
+  // message or press Jump to the latest. Any change of size puts the conversation back before it is painted: at its end
+  // while it follows, else with what you were looking at where it was.
+  // SNAP: let go this close to the end and it goes back to it, so a nudge of the trackpad does not stop it.
+  const SNAP = 48;
+  const stay = { c: null, on: true, by: null, rows: new Set(), anchor: null, top: 0, hand: 0, touch: 0, moved: 0, gap: 0, room: 0, deep: 0, down: false, timer: null };
+  const gapOf = (c) => c.scrollHeight - stay.room - c.clientHeight - c.scrollTop;
+  const topIn = (el) => el.getBoundingClientRect().top - stay.c.getBoundingClientRect().top;
+  // The row under the conversation's top edge, walked down to the one the reader is looking at: a fold happens inside a
+  // reply's box, so the box alone would not move and nothing would be held (17 Dec 2026).
+  function anchorOf(c) {
+    const ct = c.getBoundingClientRect().top;
+    let el = c;
+    for (;;) {
+      let next = null;
+      for (const kid of el.children) if (kid.getBoundingClientRect().bottom > ct + 1) { next = kid; break; }
+      if (!next) break;
+      el = next;
+    }
+    return { el, y: el.getBoundingClientRect().top - ct };
+  }
+  // follow again: what waited to fold while you read folds now (the draw asked for)
+  function back() {
+    const was = stay.on;
+    clearTimeout(stay.timer);
+    Object.assign(stay, { on: true, by: null, anchor: null });
+    stay.rows.clear();
+    if (!was) setTimeout(() => window.render?.(), 0);
+  }
+  function leave(by) { stay.on = false; stay.by = by; }
+  // Did the conversation move by your hand (the wheel, a finger, its scroll bar, a key) since it was last put in its place?
+  // A move with no hand in it is the engine's own (WebKit pulls it up to 50 px when the lines under it are written again,
+  // 17 and 21 Dec 2026) and is put back.
+  function notice() {
+    const c = stay.c;
+    stay.deep = 0;
+    if (!c?.isConnected || !c.clientHeight) return;
+    const dy = c.scrollTop - stay.top;
+    if (Math.abs(dy) < 1 || !(stay.down || Date.now() - stay.hand < 700)) return;
+    const gap = stay.gap = gapOf(c);
+    if (gap <= 1 || (dy > 0 && gap < SNAP)) back();
+    else if (dy < 0 && stay.on) leave('hand');
+    if (!stay.on) stay.anchor = anchorOf(c);
+    stay.top = c.scrollTop;
+  }
+  // Around a change to the page: look() before it, keep() after. One inside another (the status line in a draw) looks once,
+  // at the start: what moved since then is the change itself.
+  function look() {
+    if (stay.deep++) return;
+    if (S.jumpNext) back(); // another conversation is about to be drawn: at its latest
+    else { notice(); stay.deep = 1; }
+  }
+  // room under the end while a row you opened is held: without it a shorter line under way (a thought done, now three
+  // lines) pulled the row down from under the pointer, and the next click hit another one
+  function roomTo(px) {
+    const c = stay.c, want = Math.max(0, Math.ceil(px));
+    if (want === stay.room) return;
+    let el = c.querySelector(':scope > .room7');
+    if (!want) el?.remove();
+    else { if (!el) { el = document.createElement('div'); el.className = 'room7'; c.append(el); } el.style.height = want + 'px'; }
+    stay.room = want;
+  }
+  // at the end while it follows; else what you were looking at goes back to where it was
+  function keep() {
+    const c = stay.c;
+    stay.deep = Math.max(0, stay.deep - 1);
+    if (!c?.isConnected || !c.clientHeight) return;
+    if (S.jumpNext) { S.jumpNext = false; back(); }
+    if (!stay.on) {
+      if (!stay.anchor?.el.isConnected) stay.anchor = anchorOf(c);
+      const dy = topIn(stay.anchor.el) - stay.anchor.y, to = c.scrollTop + dy;
+      if (stay.by === 'row') roomTo(to - (c.scrollHeight - stay.room - c.clientHeight));
+      if (Math.abs(dy) >= 0.5) c.scrollTop = to;
+      if (stay.by === 'hand' && gapOf(c) <= 1) back();
+    }
+    if (stay.on) { roomTo(0); if (gapOf(c) > 0) c.scrollTop = c.scrollHeight; }
+    stay.top = c.scrollTop;
+    if (typeof backButton === 'function') backButton();
+  }
+  // let go near the end: back to it (how far your hand took it, not what was written since)
+  function settle() { clearTimeout(stay.timer); stay.timer = setTimeout(() => { if (!stay.on && stay.by === 'hand' && !stay.down && stay.gap < SNAP) { back(); keep(); } }, 200); }
+  const sizes = new ResizeObserver(() => { stay.deep = 0; keep(); });
+  function watch(c) {
+    if (stay.c === c) return;
+    sizes.disconnect();
+    clearTimeout(stay.timer);
+    Object.assign(stay, { c, on: true, by: null, anchor: null, down: false, room: 0, deep: 0 });
+    stay.rows.clear();
+    if (!c) return;
+    for (const el of [c, ...c.children]) sizes.observe(el);
+    stay.top = c.scrollTop;
+    c.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || (stay.on && e.deltaY > 0)) return;
+      notice();
+      stay.hand = Date.now();
+      if (stay.on && c.scrollTop > 0) { leave('hand'); stay.anchor = anchorOf(c); stay.gap = 0; }
+      if (!stay.on) settle();
+    }, { passive: true });
+    c.addEventListener('touchmove', () => { stay.hand = stay.touch = Date.now(); }, { passive: true });
+    c.addEventListener('pointerdown', () => { stay.down = true; });
+    c.addEventListener('scroll', () => {
+      // a flick on a phone goes on by itself after the finger is up: still your hand
+      const t = Date.now();
+      if (t - stay.touch < 3000 && t - stay.moved < 200) stay.hand = t;
+      stay.moved = t;
+      notice();
+      if (!stay.on) settle();
+      if (typeof backButton === 'function') backButton();
+    }, { passive: true });
+  }
+  const letGo = () => { if (stay.down) { stay.down = false; if (!stay.on) settle(); } };
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, letGo, true);
+  document.addEventListener('pointermove', (e) => { if (!e.buttons) letGo(); }, { passive: true, capture: true });
+  document.addEventListener('keydown', (e) => { if (/^(PageUp|PageDown|Home|End|ArrowUp|ArrowDown)$/.test(e.key) && !e.target.closest?.('input, textarea')) stay.hand = Date.now(); }, true);
+  // Something opened or closed by a click (its key, the element that stays when it is drawn again): it stays under the
+  // pointer, so the next click closes it. Opened, the conversation waits there for you to read; the last one closed, it
+  // follows again.
+  function turned(key, el, opening, change) {
+    look();
+    const y = stay.c && el ? topIn(el) : null;
+    if (opening) { stay.rows.add(key); if (stay.on) leave('row'); }
+    if (!stay.on && y != null) stay.anchor = { el, y: opening ? y : Math.max(0, y) };
+    change();
+    if (!opening) { stay.rows.delete(key); if (stay.by === 'row' && !stay.rows.size) back(); }
+    render();
+    keep();
+  }
+  window.chatStay = { watch, look, keep, anchorOf, latest: () => { back(); keep(); }, get on() { return stay.on; } };
+
   // ---- a step in words ----
   function verbOf(d) {
     if (d.err || d.k === 'error') return ['Failed', (d.label ? d.label + ' · ' : '') + (d.message || d.arg || '')];
@@ -312,11 +446,11 @@
     return ls.length ? ls.slice(0, 3).map((l) => '✗ ' + esc(cut(l, 120))).join('<br>') + (ls.length > 3 ? '<br>… ' + (ls.length - 3) + ' more' : '') : '';
   }
   const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
-  // a row; when it started, in its tip; a press opens what it holds
-  function ccHtml(key, d, t0, name, arg, n) {
-    const tip = [d.at && t0 ? mmss(d.at - t0) : '', d.ms != null ? dur(d.ms) : ''].filter(Boolean).join(' · ');
+  // a row; a click opens what it holds, the next one closes it, and the pointer over it does nothing (21 Dec 2026, the
+  // owner: "remove the hover over the row to open it? allow click to open the row and click to close it / every row")
+  function ccHtml(key, d, name, arg, n) {
     const tone = toneOf(d), sub = under(d), right = rightOf(d) + (n > 1 && d.k === 'diff' ? ' <small>' + n + ' edits</small>' : n > 1 && failed(d) ? ' <small>×' + n + '</small>' : '');
-    return '<div class="l7' + (tone ? ' ' + tone : '') + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span class="b7">' + MARK[tone] + '</span><span class="nm">' + esc(name) + '</span><span class="ar' + (d.k === 'bash' || d.k === 'job' || d.k === 'diff' || LOOK.has(d.k) || d.found != null ? ' mono' : '') + '">' + esc(cut(arg, d.k === 'think' ? 600 : 220)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (d.ms != null ? dur(d.ms) : '') + '</span></div>'
+    return '<div class="l7' + (tone ? ' ' + tone : '') + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">' + MARK[tone] + '</span><span class="nm">' + esc(name) + '</span><span class="ar' + (d.k === 'bash' || d.k === 'job' || d.k === 'diff' || LOOK.has(d.k) || d.found != null ? ' mono' : '') + '">' + esc(cut(arg, d.k === 'think' ? 600 : 220)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (d.ms != null ? dur(d.ms) : '') + '</span></div>'
       + (sub ? '<div class="sub7"><span class="k">⎿</span><span class="v">' + sub + '</span></div>' : infoHtml(infoOf(d)))
       + (opened.has(key) ? '<div class="det7">' + detailHtml(d) + '</div>' : '');
   }
@@ -326,9 +460,9 @@
     return '<div class="l7 say"' + (long ? ' data-r7="' + esc(key) + '"' : '') + '><span class="b7"></span><span class="sy">' + esc(long && !opened.has(key) ? cut(plain(t), 300) : t) + '</span></div>';
   }
   // reads, searches and lists in a row: "Read · 2 files, 1 pattern"; one alone names what it read
-  function lookHtml(group, t0) {
+  function lookHtml(group) {
     const [k0, d0] = group[0];
-    if (group.length === 1) { const [nm, ar] = ccOf(d0); return [k0, ccHtml(k0, d0, t0, nm, ar, 1)]; }
+    if (group.length === 1) { const [nm, ar] = ccOf(d0); return [k0, ccHtml(k0, d0, nm, ar, 1)]; }
     const n = (ks) => group.filter(([, d]) => ks.includes(d.k)).length, r = n(['read', 'same']), s = n(['search']), l = n(['list']);
     const name = r ? 'Read' : s ? 'Searched' : 'Listed';
     const words = [r ? plural(r, 'file') : '', s ? (r ? 'searched ' : '') + plural(s, 'pattern') : '', l ? (r || s ? 'listed ' : '') + plural(l, 'folder') : ''].filter(Boolean).join(', ');
@@ -464,21 +598,21 @@
   window.tlHelpers = helpersOf;
   // the rows of a part: the model's line when the plan renamed it, each step (opened, what it holds under it), a web
   // search's sources, the step under way
-  function linesOf(p, t0, ls, turn) {
+  function linesOf(p, ls) {
     const out = [];
     if (p.line) out.push([p.key + '#said', sayHtml(p.key + '#said', p.line)]);
     const ds = p.keys.map((k) => [k, S.steps[k]]).filter(([, d]) => d && !appLine(d));
     for (let i = 0; i < ds.length;) {
       const [k, d] = ds[i];
       if (d.k === 'said') { out.push([k, sayHtml(k, d.text)]); i++; continue; }
-      if (looks(d)) { let j = i; while (j < ds.length && looks(ds[j][1])) j++; out.push(lookHtml(ds.slice(i, j), t0)); i = j; continue; }
+      if (looks(d)) { let j = i; while (j < ds.length && looks(ds[j][1])) j++; out.push(lookHtml(ds.slice(i, j))); i = j; continue; }
       // the same file changed again and again, or the same failure: one row
       let j = i + 1;
       const same = (x) => (d.k === 'diff' && !failed(d) ? x.k === 'diff' && !failed(x) && !x.created && !d.created && x.path === d.path : failed(d) && failed(x) && x.label === d.label && (x.message || x.arg) === (d.message || d.arg));
       while (j < ds.length && same(ds[j][1])) j++;
       const run = ds.slice(i, j).map(([, x]) => x), [nm, ar] = ccOf(d);
       const sum = run.length > 1 && d.k === 'diff' ? { ...d, add: run.reduce((s, x) => s + x.add, 0), del: run.reduce((s, x) => s + x.del, 0), ms: run.reduce((s, x) => s + (x.ms ?? 0), 0), hunk: run.flatMap((x) => x.hunk ?? []) } : d;
-      out.push([k, ccHtml(k, sum, t0, nm, ar, run.length)]);
+      out.push([k, ccHtml(k, sum, nm, ar, run.length)]);
       if (d.k === 'websearch') {
         const all = opened.has(k + '#src'), n = (d.sources ?? []).length, show = all ? n : Math.min(n, 4);
         for (const [x, s] of (d.sources ?? []).slice(0, show).entries()) out.push([k + '#' + x, '<a class="src7" href="' + esc(s.url) + '" target="_blank" rel="noopener"><span class="fav">' + esc((host(s.url)[0] ?? '?').toUpperCase()) + '</span><span class="host">' + esc(host(s.url)) + '</span><span class="st">' + esc(s.title || s.url) + '</span><span class="age">' + esc(s.age ?? '') + '</span></a>']);
@@ -493,13 +627,23 @@
   // ---- a part ----
   // Its head is the model's line for it or the to-do the plan moved on to, two lines at most while it is folded, whole
   // when open; on the right what the part came to (files changed, tests, failures) and its steps. A press folds or opens
-  // it. A reply's last three parts are open at first, the ones before folded (closedOf).
+  // it. A reply's last three parts are open at first, the ones before folded (foldsOf).
   const inlineCode = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
+  // A part the model said nothing for has no head while it is open, as before. Folded, it shut to nothing: its rows were
+  // there only while the pointer held it open (21 Dec 2026). Now its steps name it: "hearth · search_chats ×5 · 2 thoughts".
+  function stepsLine(ds) {
+    const by = new Map();
+    for (const d of ds) { const nm = d.k === 'think' ? 'thought' : ccOf(d)[0]; by.set(nm, (by.get(nm) ?? 0) + 1); }
+    const th = by.get('thought');
+    by.delete('thought');
+    return [...[...by].map(([nm, c]) => nm + (c > 1 ? ' ×' + c : '')), th ? plural(th, 'thought') : ''].filter(Boolean).join(' · ');
+  }
   function partHead(p, n, live, turn, closed) {
     const ds = p.keys.map((k) => S.steps[k]).filter((d) => d && !appLine(d)), acts = ds.filter(isCall);
-    if (!p.title || (!p.said && !p.plan)) return '<div class="hd7 none"></div>';
-    const text = closed ? p.title : p.full ?? p.title;
-    const title = '<span class="cv">▶</span><span class="ti' + (p.plan ? ' plan' : '') + '">' + inlineCode(text) + '</span>';
+    const own = !p.title || (!p.said && !p.plan);
+    if (own && (live || !ds.length || !(closed || unshut.has(p.key)))) return '<div class="hd7 none"></div>';
+    const text = own ? stepsLine(ds) : closed ? p.title : p.full ?? p.title;
+    const title = '<span class="cv">▶</span><span class="ti' + (own || p.plan ? ' plan' : '') + '">' + inlineCode(text) + '</span>';
     if (live) return '<div class="hd7" data-o7="' + esc(p.key) + '">' + title + '</div>';
     const files = {}; for (const d of acts) if (d.k === 'diff') { const f = files[base(d.path)] ??= { a: 0, r: 0 }; f.a += d.add; f.r += d.del; }
     const names = Object.keys(files), test = acts.filter((d) => d.tests).pop(), fails = acts.filter(failed).length;
@@ -547,7 +691,7 @@
     if (live) write(el.querySelector('.li7'), ''); // the to-do under way is the strip's, at the chat box (ui.html)
     const tl = el.querySelector('.tl7'), have = new Map([...tl.children].map((x) => [x.dataset.k, x]));
     let prev = null;
-    for (const [k, html] of linesOf(p, t0, live, turn)) {
+    for (const [k, html] of linesOf(p, live)) {
       const x = have.get(k) ?? made('s7', k, quiet);
       write(x, html);
       prev = place(tl, x, prev);
@@ -579,29 +723,35 @@
   // with a part or a step opened by hand while it worked; a chat opened again shows its replies folded at once (they
   // ended long ago). Open all opens it for good; Close all folds it again.
   const FOLD_MS = 3000;
-  const boxShut = new Set(), boxKept = new Set(), byHand = new Set();
+  const boxShut = new Set(), boxKept = new Set(), boxOpen = new Set(), byHand = new Set();
   let foldTimer = null;
-  const touchedBy = (t) => t.blocks.some((b) => b.part && (byHand.has(b.part.key) || [...byHand].some((h) => b.part.keys.some((k) => h === k || h.startsWith(k + '#')))));
+  // a step of the part, or a row of several of them (its key 'g:' and the first one's), or a line under it ('#')
+  const partHas = (p, h) => { const x = h.replace(/^g:/, ''); return p.keys.some((k) => x === k || x.startsWith(k + '#')); };
+  const touchedBy = (t) => t.blocks.some((b) => b.part && (byHand.has(b.part.key) || [...byHand].some((h) => partHas(b.part, h))));
   function foldOf(t) {
     const key = t.done?.key;
     if (!key || boxKept.has(key)) return false;
     if (boxShut.has(key)) return true;
     if ((t.done.reason && t.done.reason !== 'done') || touchedBy(t)) { boxKept.add(key); return false; }
     const left = FOLD_MS - (now() - (t.done.at || 0));
-    if (left <= 0) { boxShut.add(key); return true; }
+    // while you read further up, or a row you opened, it waits: it folds when you are back at the newest (21 Dec 2026)
+    if (left <= 0) { if (!stay.on && boxOpen.has(key)) return false; boxShut.add(key); return true; }
+    boxOpen.add(key);
     clearTimeout(foldTimer);
     foldTimer = setTimeout(() => render(), left + 20);
     return false;
   }
-  // a part folded: by a press, else the reply's parts before its last three are, until opened
-  const closedOf = (key, older) => shut.has(key) || (older && !unshut.has(key));
+  // a part folded: by a click; else the reply's parts before its last three are, until opened, and not with a row open in it
+  const foldsOf = (p, older) => (older && !unshut.has(p.key) && !rowOpen(p)) || dueOf(p);
   // A finished part rolls up by itself 10 s after the window first drew it finished (16 Dec 2026, the owner: "after each
   // row is built and written, close it after 10 seconds automatically, so it doesnt say open", then their pick "1 · Roll
   // up" in ~/Desktop/Fixes/hearth-code step parts close after 10s/). Not one opened or folded by hand, nor one with a
-  // step opened by hand; one under the pointer waits until the pointer leaves it. The part under way stays open.
+  // step opened by hand. The part under way stays open. The pointer has no say (21 Dec 2026, the owner: "remove the hover
+  // over the row to open it"): one under it used to stay open and shut as it left. Nothing folds by itself while you read
+  // further up, or a row you opened (draw).
   const PART_MS = 10000;
   const doneSeen = new Map();
-  let partTimer = null, partAt = Infinity, hoverPart = null, heldByHover = null;
+  let partTimer = null, partAt = Infinity;
   function wakeIn(ms) {
     const at = now() + ms;
     if (partTimer && partAt <= at) return;
@@ -609,22 +759,15 @@
     partAt = at;
     partTimer = setTimeout(() => { partTimer = null; partAt = Infinity; render(); }, ms + 20);
   }
-  const keptByHand = (p) => unshut.has(p.key) || byHand.has(p.key) || p.keys.some((k) => opened.has(k) || [...byHand].some((h) => h === k || h.startsWith(k + '#')));
+  const rowOpen = (p) => [...opened].some((h) => partHas(p, h));
+  const keptByHand = (p) => unshut.has(p.key) || byHand.has(p.key) || rowOpen(p) || [...byHand].some((h) => partHas(p, h));
   function dueOf(p) {
     if (keptByHand(p)) return false;
     if (!doneSeen.has(p.key)) doneSeen.set(p.key, now());
     const left = PART_MS - (now() - doneSeen.get(p.key));
     if (left > 0) { wakeIn(left); return false; }
-    if (hoverPart === p.key) { heldByHover = p.key; return false; }
     return true;
   }
-  document.addEventListener('pointerover', (e) => {
-    const k = e.target.closest?.('#items > .ch7')?.dataset.k ?? null;
-    if (k === hoverPart) return;
-    hoverPart = k;
-    if (heldByHover && heldByHover !== k) { heldByHover = null; render(); }
-  });
-  document.documentElement.addEventListener('pointerleave', () => { hoverPart = null; if (heldByHover) { heldByHover = null; render(); } });
   const footSecs = (s) => (typeof fmtSecs === 'function' ? fmtSecs(s) : dur(s * 1000));
   function footHtml(t) {
     const d = t.done, bits = [];
@@ -731,7 +874,9 @@
         el ??= made('', key, fresh);
         have.delete(el.dataset.k);
         el.dataset.k = key;
-        partInto(el, b.part, b.n, b.turn.start, b.live ? ls : null, b.turn, fresh, !b.live && (closedOf(key, b.older) || dueOf(b.part)));
+        // by itself it folds only while the conversation follows; one folded already stays so
+        const closed = !b.live && (shut.has(key) || (foldsOf(b.part, b.older) && (stay.on || !el.firstChild || el.classList.contains('shut'))));
+        partInto(el, b.part, b.n, b.turn.start, b.live ? ls : null, b.turn, fresh, closed);
       } else if (b.bar) {
         const key = 'th:' + b.bar.i, t = b.bar, calls = t.calls ?? t.steps.filter(isCall).length;
         const secs = t.secs != null ? t.secs : t.start ? (now() - t.start) / 1000 : null;
@@ -779,37 +924,50 @@
   // While it works the times move: the conversation is drawn again five times a second (only what changed is written).
   setInterval(() => {
     if (S.last?.live?.phase !== 'working' || typeof frame === 'undefined' || frame !== 'main') return;
-    const c = document.getElementById('convo');
-    // the same anchoring as render (ui.html): a part rolling up here must not move what the reader is looking at
-    const follow = atEnd(c);
-    const anch = follow || S.jumpNext ? null : anchorOf(c);
+    look();
     draw(S.order.map((k) => S.items[k]).filter(Boolean), S.last, document.getElementById('items'));
-    if (S.jumpNext || follow) { S.jumpNext = false; c.scrollTop = c.scrollHeight; }
-    else if (anch) restoreAnchor(c, anch);
+    keep();
   }, 200);
 
-  // A press opens a step, folds a part, opens a long answer, shows or hides what streams (on the press: the part under
-  // way is drawn again five times a second); a click copies.
+  // A click opens a step, a part, a long answer or the app's notes, and the next one closes it; one on the working header
+  // shows or hides what streams. What was pressed is kept from the press to the release, since the part under way is drawn
+  // again five times a second in between; a drag, to highlight a row's words, opens nothing (21 Dec 2026: it did).
+  const PRESS = '[data-r7],[data-o7],[data-fold7],[data-tail7],[data-apps7],[data-all7]';
+  let press = null;
   document.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
+    press = null;
+    if (e.button !== 0 || e.ctrlKey) return;
     if (e.target.closest('[data-else7]')) { e.preventDefault(); if (typeof send === 'function') send({ t: 'act', do: 'elsewhere' }); return; }
-    const el = e.target.closest('[data-r7],[data-o7],[data-fold7],[data-tail7],[data-apps7],[data-all7]');
-    if (!el) return;
-    if (el.dataset.all7) {
-      const turn = el.closest('[data-turn]')?.dataset.turn, open = el.dataset.all7 === 'open';
-      if (turn) { if (open) { boxShut.delete(turn); boxKept.add(turn); } else { boxKept.delete(turn); boxShut.add(turn); } }
-      if (turn && !open) { render(); return; }
-      if (turn) render();
-      allRows(el.isConnected ? el : document.querySelector('[data-turn="' + CSS.escape(turn) + '"] [data-all7="open"]') ?? el, open);
-      return;
-    }
-    if (el.dataset.r7 || el.dataset.o7) byHand.add(el.dataset.r7 || el.dataset.o7);
-    if (el.dataset.r7) { const k = el.dataset.r7; opened.has(k) ? opened.delete(k) : opened.add(k); }
-    else if (el.dataset.o7) { const k = el.dataset.o7; if (el.closest('.ch7')?.classList.contains('shut')) { shut.delete(k); unshut.add(k); } else { shut.add(k); unshut.delete(k); } }
-    else if (el.dataset.fold7) { const k = el.dataset.fold7; unfolded.has(k) ? unfolded.delete(k) : unfolded.add(k); }
-    else if (el.dataset.apps7) { const i = Number(el.dataset.apps7); appsOpen.has(i) ? appsOpen.delete(i) : appsOpen.add(i); }
-    else if (el.dataset.tail7) { tailOpen = !tailOpen; try { localStorage.setItem('think-open', tailOpen ? '1' : '0'); } catch {} }
-    render();
+    // the line under a row (⎿) is the row's too
+    const el = e.target.closest(PRESS) ?? e.target.closest('.s7 > .sub7')?.parentElement.querySelector('[data-r7]');
+    if (el) press = { el, x: e.clientX, y: e.clientY, data: { ...el.dataset }, box: el.closest('.s7, .hd7w, [data-k]'), part: el.closest('.ch7'), bar: el.closest('[data-turn]') };
+  });
+  document.addEventListener('pointercancel', () => { press = null; });
+  document.addEventListener('pointerup', (e) => {
+    const p = press;
+    press = null;
+    if (!p || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4) return;
+    const flip = (set, k) => (set.has(k) ? set.delete(k) : set.add(k));
+    const { r7, o7, fold7, apps7, all7, tail7 } = p.data;
+    if (all7) {
+      const turn = p.bar?.dataset.turn, open = all7 === 'open';
+      turned('all:' + (p.bar?.dataset.k ?? ''), p.bar ?? p.box, open, () => {
+        if (turn) { if (open) { boxShut.delete(turn); boxKept.add(turn); } else { boxKept.delete(turn); boxShut.add(turn); } }
+        if (!open) stay.rows.clear();
+        if (turn && !open) return;
+        if (turn) render();
+        allRows(p.bar ?? p.el, open);
+      });
+    } else if (r7) { byHand.add(r7); turned(r7, p.box, !opened.has(r7), () => flip(opened, r7)); }
+    else if (o7) {
+      const opening = Boolean(p.part?.classList.contains('shut'));
+      byHand.add(o7);
+      // the rows opened inside it go out of sight with it
+      if (!opening) for (const r of p.part?.querySelectorAll('[data-r7]') ?? []) stay.rows.delete(r.dataset.r7);
+      turned(o7, p.box, opening, () => { if (opening) { shut.delete(o7); unshut.add(o7); } else { shut.add(o7); unshut.delete(o7); } });
+    } else if (fold7) turned('fold:' + fold7, p.box, !unfolded.has(fold7), () => flip(unfolded, fold7));
+    else if (apps7) { const i = Number(apps7); turned('apps:' + i, p.box, !appsOpen.has(i), () => flip(appsOpen, i)); }
+    else if (tail7) { tailOpen = !tailOpen; try { localStorage.setItem('think-open', tailOpen ? '1' : '0'); } catch {} render(); }
   });
   // Open all or Close all: every line of that reply's steps (its parts, up to the next reply), groups and their lines too:
   // a group opened shows lines of its own, so it is gone over again until nothing new opens.
@@ -821,11 +979,8 @@
       const before = opened.size;
       for (const k of ks) open ? opened.add(k) : opened.delete(k);
       for (const k of parts) if (open) { shut.delete(k); unshut.add(k); } else { shut.add(k); unshut.delete(k); }
-      // the bar stays where it was pressed (14 Dec 2026): a conversation at its end followed the new rows down, and the
-      // Open all just pressed went out of sight with Close all beside it
-      const c = document.getElementById('convo'), y0 = bar?.getBoundingClientRect().top;
+      // the bar stays where it was pressed (turned; 14 Dec 2026)
       render();
-      if (c && bar?.isConnected && y0 != null) c.scrollTop += bar.getBoundingClientRect().top - y0;
       if (!open || opened.size === before) break;
     }
   }
