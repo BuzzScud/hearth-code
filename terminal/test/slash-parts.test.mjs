@@ -48,7 +48,8 @@ test('the panels put together give the App every name it had, each a function', 
   // 35: connectHearthTools (20 Nov 2026, hearth's tools with hearth's key: hearth-tools.mjs)
   // 41: /connections' six (7 Dec 2026: openConnections, connectionsKeys, connectionsPaste, connectionsAct, boardNow, checkConnections)
   // 45: /context's four (7 Dec 2026: ctxWindowNow, setContextWindow, contextCommand, contextKeys)
-  expect(Object.keys(p).length).toBe(45);
+  // 46: settingsNow (21 Dec 2026: what /settings' rows hold now, for the window's Settings pop-up too)
+  expect(Object.keys(p).length).toBe(46);
   expect(Object.entries(p).filter(([, v]) => typeof v !== 'function').map(([k]) => k)).toEqual([]);
 });
 
