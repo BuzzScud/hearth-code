@@ -517,6 +517,22 @@ export const APP_TOOL_DEF = {
 // Slash commands the App tool never runs: they end, replace or rewind the conversation it runs in,
 // or wait for a key of the user's. restart is the App tool's own action.
 export const APP_NOT = new Set(['clear', 'exit', 'quit', 'compact', 'resume', 'rewind', 'update', 'agents', 'loop', 'loops', 'jumptomac', 'btw', 'math', 'design', 'init', 'morning', 'test', 'start', 'stop']);
+// Claude Code's EnterPlanMode/ExitPlanMode (the owner's ask, 20 Dec 2026): the mode is the user's
+// (shift+tab, /mode); this lets the model ask for it. enter only ever tightens (to plan); exit puts
+// the plan to the user with the same yes-or-steer question a change gets (agent-checks.mjs confirm),
+// and the mode goes back to what it was only on a yes.
+export const PLAN_TOOL_DEF = {
+  name: 'PlanMode',
+  description: 'Switch the conversation between plan mode and the mode it was in. action enter: plan mode is on — read and search only, change nothing; work out the change, end your reply with a short numbered plan and stop, and the user decides. action exit: the change is planned — give the plan (plan: what you would carry out) and the user is asked yes or no; on a yes the mode goes back to what it was and you carry the plan out, on a no you stay in plan mode and say what to change. The user can switch modes themselves at any time (shift+tab).',
+  parameters: { type: 'object', properties: { action: { type: 'string', enum: ['enter', 'exit'], description: 'enter: go to plan mode; exit: put the plan to the user' }, plan: str('exit: the plan as you would carry it out, a short numbered list') }, required: ['action'] },
+};
+// Claude Code's Skill (the owner's ask, 20 Dec 2026): the skills SKILLS.md lists open by their own
+// path (Read "SKILLS/<name>", tools.mjs); this is that in one step, and notes the use as Read does.
+export const SKILL_TOOL_DEF = {
+  name: 'Skill',
+  description: 'Open one of the skills (write-a-test, review-code, fix-a-failing-check…): the whole file of steps comes back, ready to follow. Fewer steps than Read of the skill\'s own path, which does the same. Before a step you are not sure of, check whether a skill fits and open it here.',
+  parameters: { type: 'object', properties: { name: str('The skill, as SKILLS.md writes it (write-a-test)') }, required: ['name'] },
+};
 // The tools an explore helper is given (the others are left out of its list and refused).
 export const EXPLORE_TOOLS = new Set(['Read', 'List', 'Search', 'Map', 'CodeSearch', 'LSP', 'Database', 'WebFetch', 'WebSearch', 'TodoWrite']);
 
@@ -611,7 +627,7 @@ export const REMOTE_TOOL_DEF = {
     check: { type: 'boolean', description: 'machines: try ssh on each' },
   }, required: ['action'] },
 };
-export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : [])];
+export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : [])];
 export const toolSchemas = (way = 'app', web = null, opts = {}) => toolDefs(way, web, opts).map((d) => ({ type: 'function', function: d }));
 
 // Other agents' names for a tool here that takes the same arguments (Claude Code's Glob, Grep and

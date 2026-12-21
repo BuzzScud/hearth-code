@@ -633,6 +633,24 @@ export class Agent extends EventEmitter {
     this.emit('cwd', { cwd: dir });
   }
   setMode(mode) { this.mode = mode; this.emit('mode', mode); }
+  // The PlanMode tool (tools.mjs planModeTool): enter tightens to plan and remembers the mode it
+  // was; exit puts the plan to the user with the yes-or-steer question a change gets (confirm), and
+  // the mode goes back only on a yes. Only reads and tightens here: it never widens on its own.
+  planModeEnter() {
+    if (this.mode === 'plan') return { text: 'Plan mode is already on: read and search only, change nothing. End your reply with the short numbered plan and stop; PlanMode exit puts it to the user.', view: { kind: 'answer', question: 'PlanMode enter', text: 'already in plan mode' } };
+    this.modeBeforePlan = this.mode;
+    this.setMode('plan');
+    return { text: `Plan mode is on (the mode was "${this.modeBeforePlan}"): read and search only, change nothing. Work out the change, end your reply with a short numbered plan and stop; the user decides what happens. PlanMode exit with the plan asks them yes or no.`, view: { kind: 'answer', question: 'PlanMode enter', text: `mode: ${this.modeBeforePlan} → plan` } };
+  }
+  async planModeExit(plan, signal) {
+    if (this.mode !== 'plan') return { text: `The conversation is not in plan mode (it is "${this.mode}"): nothing to exit. PlanMode enter goes to plan mode.`, error: true, view: { kind: 'error', message: 'Not in plan mode' } };
+    const r = await this.confirm(plan, signal);
+    if (signal?.aborted) return { text: 'Stopped before the user answered.', error: true };
+    const back = this.modeBeforePlan && this.modeBeforePlan !== 'plan' ? this.modeBeforePlan : 'ask';
+    if (r.ok) { this.modeBeforePlan = null; this.setMode(back); return { text: `The user said yes to the plan. The mode is back to "${back}": carry the plan out.`, view: { kind: 'answer', question: 'PlanMode exit', text: 'approved' } }; }
+    if (r.stop === 'declined') return { text: 'The user said no to the plan. You stay in plan mode: ask what to change, or plan again.', error: true, view: { kind: 'error', message: 'declined' } };
+    return { text: `The user steered the plan: ${r.feedback ?? '(no words)'}. You stay in plan mode: change the plan and put it again with PlanMode exit.`, error: true, view: { kind: 'error', message: r.feedback ?? 'steered' } };
+  }
   // What you saved with /permissions for the folder hearth code works in now:
   // { allow, never, protect }. `permissions` is a function of the folder (the app
   // and `hearth -p` give one), so a move to another project switches the lists;

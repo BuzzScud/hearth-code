@@ -541,6 +541,8 @@ export async function execute(name, args, prepared, env) {
     }
     case 'Jobs': return jobsTool(args, env, max);
     case 'App': return appTool(args, env, max);
+    case 'Skill': return skillTool(args, env, max);
+    case 'PlanMode': return planModeTool(args, env);
     case 'Send': {
       // tools/send.mjs: push, the pull request, its labels. The key stays in git's credential helper and the call.
       const { send } = await import('../tools/send.mjs');
@@ -766,6 +768,40 @@ async function appTool(args, env, max) {
     return { restarted: true, text: "hearth code restarts now on GitHub's main (built first). This conversation is saved and picked back up by the new version, which tells you it restarted; then say what changed and check it works.", view: { kind: 'app', what: 'restart on the new code', lines: [] } };
   }
   return err('action must be command, setting or restart');
+}
+
+// ---- the skills (SKILL_TOOL_DEF) ------------------------------------------------------------------
+
+// The skills SKILLS.md lists and the ones saved in the app's home (prompt-files.mjs readSkills,
+// readNearPath): the same files Read "SKILLS/<name>" opens, in one step, noting the use as Read does.
+async function skillTool(args, env, max) {
+  const name = String(args.name ?? '').trim().replace(/\.(md|markdown)$/i, '');
+  if (!name || /[/\\]/.test(name)) return { text: 'Skill needs name: the skill as SKILLS.md writes it (write-a-test, review-code…).', error: true, view: { kind: 'error', message: 'No skill named' } };
+  const guides = readGuides(env.rulesSet, { agents: env.agents, mcp: env.mcp });
+  const skills = readSkills(undefined, env.rulesSet);
+  const near = readNearPath(env.cwd, `SKILLS/${name}`, { skills, guides });
+  if (!near) return { text: 'No skills here: this project and the app list none. The skills open by their own paths when there are some.', error: true, view: { kind: 'error', message: 'No skills' } };
+  if (near.error) return { text: near.error, error: true, view: { kind: 'error', message: 'No such skill' } };
+  if (near.skill) noteSkillUse(near.skill.slug);
+  const lines = near.text.split('\n').length;
+  return { text: cut(near.text, max), view: { kind: 'read', lines, total: lines, content: near.text } };
+}
+
+// ---- plan mode (PLAN_TOOL_DEF) -------------------------------------------------------------------
+
+// env.planMode (agent-step.mjs): the conversation's agent behind it (setMode, confirm). enter only
+// ever tightens the mode; exit asks the user yes-or-steer and goes back only on a yes. Helpers and
+// runs without a conversation refuse.
+async function planModeTool(args, env) {
+  const pm = env.planMode;
+  const err = (message) => ({ text: message, error: true, view: { kind: 'error', message } });
+  if (!pm) return err('PlanMode has no conversation to switch here (a helper, or a run without one). Tell the user to switch the mode with shift+tab.');
+  const action = String(args.action ?? 'enter').trim();
+  if (action === 'enter') return pm.enter();
+  if (action !== 'exit') return err(`PlanMode takes action enter or exit (got "${action}").`);
+  const plan = String(args.plan ?? '').trim();
+  if (!plan) return err('PlanMode exit needs plan: the plan as you would carry it out, a short numbered list.');
+  return pm.exit(plan);
 }
 
 // ---- the web ------------------------------------------------------------------------------------
