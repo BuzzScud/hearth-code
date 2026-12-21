@@ -108,7 +108,11 @@ export function stepView(x) {
   // lines; the helper's task, steps, time and what it did (20 Dec 2026, "make sure i can see it all": before, the window
   // had only the command the read stands for and the helper's label)
   if (v.kind === 'opening') return { ...d, title: short(v.title ?? x.label, 120), lines: (v.lines ?? []).slice(0, 8).map((l) => tilde(short(l, 200))) };
-  if (v.kind === 'agent') return { ...d, task: tilde(short(x.arg ?? '', 200)), steps: v.steps ?? 0, reason: v.reason ?? null, ms: d.ms ?? (v.secs != null ? Math.round(v.secs * 1000) : null), content: lines(v.content, 40) };
+  // tokens: what the helper wrote, for the finished row (20 Dec 2026, "add more details on what the helpers / sub
+  // agents are doing"); log: its steps as lines for the row to open on, from the agent's finished event (its content
+  // already stands steps then report; a report with no citation carries them as the log instead)
+  const logLines = Array.isArray(v.log) ? v.log.map((s) => String(s)).slice(-40) : [];
+  if (v.kind === 'agent') return { ...d, task: tilde(short(x.arg ?? '', 200)), steps: v.steps ?? 0, reason: v.reason ?? null, tokens: v.tokens ?? null, ms: d.ms ?? (v.secs != null ? Math.round(v.secs * 1000) : null), content: lines(v.content, 40), ...(logLines.length ? { log: logLines } : {}) };
   return d;
 }
 const todoNow = (x) => (x?.type === 'tool' && x.view?.kind === 'todos' ? (x.view.items ?? []).find((t) => t.status !== 'done' && t.status !== 'completed')?.text ?? null : null);

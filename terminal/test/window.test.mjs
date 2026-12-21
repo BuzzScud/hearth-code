@@ -233,16 +233,17 @@ test("the app's side: each redraw as data, only what changed, and the window's c
   // in the background, which the conversation does not wait for. Its task too (20 Dec 2026: the window draws a row for each
   // helper at work, "Explore · its tests")
   const helpers = [
-    { id: 'a1', kind: 'Explore', task: 'its tests, handed to a helper first', model: 'hearth-4b', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9 },
+    { id: 'a1', kind: 'Explore', task: 'its tests, handed to a helper first', model: 'hearth-4b', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9, log: ['⏺ Read(src/cart.mjs)', '⏺ Search(total)'] },
     { id: 'a2', kind: 'Explore', model: 'hearth-4b', started: 6, steps: 12, tokens: 3000, last: 'Search(total)', done: true, secs: 40, reason: 'done' },
     { id: 'memory-note', kind: 'Side job', what: 'memory note', model: 'hearth-2b', started: 7 },
     { id: 'a3', kind: 'Agent', model: 'hearth-9b', started: 8, steps: 2, tokens: 900, last: 'Bash(ls)', background: true },
   ];
   bridge.publish({ ...app, live: { phase: 'working', turnStart: 1, running: { label: 'Explore', arg: 'its tests · 30 steps' }, helpers } }, self);
   for (let i = 0; i < 40 && lines.length < 5; i++) await Bun.sleep(25);
-  expect(lines[4].live.helpers).toEqual([{ kind: 'Explore', task: 'its tests, handed to a helper first', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9 }]);
+  // its steps too, in order (20 Dec 2026: "add more details on what the helpers / sub agents are doing"): the row opens on them
+  expect(lines[4].live.helpers).toEqual([{ kind: 'Explore', task: 'its tests, handed to a helper first', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9, log: ['⏺ Read(src/cart.mjs)', '⏺ Search(total)'] }]);
   expect(helpersOf(helpers.slice(1))).toBeNull();
-  expect(helpersOf([{ id: 'b', started: 3 }])).toEqual([{ kind: 'Helper', task: '', started: 3, steps: 0, tokens: 0, last: '', lastAt: 3 }]);
+  expect(helpersOf([{ id: 'b', started: 3 }])).toEqual([{ kind: 'Helper', task: '', started: 3, steps: 0, tokens: 0, last: '', lastAt: 3, log: [] }]);
   // this Mac's memory for the window's box (20 Dec 2026): with each state, and each reading at once as 'mem', with no
   // redraw (the app reads it every 5 s, on hearth too)
   const GB = 2 ** 30, mac = { total: 16 * GB, avail: 6 * GB, compressed: 1 * GB, swapUsed: 0, level: 2, free: 1 * GB, cached: 4 * GB, app: 7 * GB, wired: 2 * GB };
