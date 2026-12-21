@@ -2,14 +2,16 @@
 // hearth code's chat, only in its own colours). A page with the chat's files and nothing of the window's: the same
 // conversation draws the same box as the window does, and a question is answered there, with the mouse and with the keys.
 import { test, expect } from 'bun:test';
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, realpathSync } from 'node:fs';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { chatStandalone, withChat } from '../src/window/chat/index.mjs';
 import { viewItem, heldView, stepView } from '../src/window/view.mjs';
 import { printedOf } from '../src/app/screen.jsx';
 import { findChrome } from '../src/flows/layoutcheck.mjs';
 import { needs } from './needs.mjs';
+import { execute } from '../src/agent/tools.mjs';
+import { display } from '../src/agent/tools-args.mjs';
 
 const UI = readFileSync(join(import.meta.dir, '../src/window/ui.html'), 'utf8');
 // the window's colour names, as its page sets them
@@ -153,4 +155,66 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally {
     p.close();
   }
+}, 60_000);
+
+// 21 Dec 2026, the owner, with a screenshot of the steps box ("Read … File not found", "FindFile" and a blank, "Listed ."):
+// "keep the current style and look and design, just add more info to the rows". The same moment, made by the real tools: each
+// row says what it was on and what came back, with one line under it; beside an open file the result goes under its step.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: each row says what it was on, where it looked and what came back, wide and narrow', async () => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'row-info-')));
+  mkdirSync(join(cwd, 'oct docs'));
+  writeFileSync(join(cwd, 'oct docs/reaudit.md'), '\n# Chainkeeper re-audit\n\nA loop checks it again.\n');
+  writeFileSync(join(cwd, 'cart.mjs'), '#!/usr/bin/env node\nexport const total = 1;\n');
+  mkdirSync(join(cwd, 'oct docs/long'));
+  writeFileSync(join(cwd, 'oct docs/long/notes.md'), Array.from({ length: 900 }, (_, i) => (i % 300 ? `A line about the audit, number ${i}, long enough to fill the page.` : `## Part ${i / 300 + 1}`)).join('\n'));
+  const at = Date.now() - 60_000;
+  let n = 0;
+  const step = async (name, args, ms) => { const out = await execute(name, args, {}, { cwd }); return { key: 's' + ++n, rail: true, type: 'tool', name, ...display(name, args), view: out.view, error: out.error, at: at + n * 1000, ms }; };
+  const steps = [
+    await step('Read', { path: 'docs/hearth/loop-notes.md' }, 200),
+    { key: 'k1', rail: true, type: 'thinking', text: 'The search found nothing. The folder name has a space. '.repeat(12), secs: 2.9, tokens: 146, at },
+    await step('Search', { pattern: 'audit loop|auditing loop|self-audit' }, 16000),
+    { key: 'k2', rail: true, type: 'thinking', text: 'Look by name.', secs: 1.1, tokens: 21, at },
+    await step('FindFile', { pattern: 'chainkeeper*' }, 10),
+    await step('FindFile', { pattern: 'chainkeeper', path: 'docs' }, 10),
+    await step('List', { path: '.' }, 10),
+    { key: 'k3', rail: true, type: 'thinking', text: 'There it is.', secs: 1, tokens: 9, at },
+    await step('Search', { pattern: 'loop' }, 400),
+    { key: 'k5', rail: true, type: 'thinking', text: 'And the long one.', secs: 1, tokens: 9, at },
+    await step('Read', { path: 'oct docs/long/notes.md' }, 10),
+    { key: 'k4', rail: true, type: 'thinking', text: 'Now the code.', secs: 1, tokens: 9, at },
+    await step('Read', { path: 'cart.mjs' }, 10),
+    { key: 'b1', rail: true, type: 'tool', label: 'Bash', arg: 'bun test loops', view: { kind: 'bash', code: 0, lines: ['loops.test.mjs:', '', ' 18 pass', ' 0 fail', 'Ran 18 tests across 4 files.'] }, at, ms: 2100 },
+  ];
+  const p = await openPage();
+  try {
+    await p.update(turnState([raw[0], raw[1], ...steps, { key: 'd9', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 41, at: Date.now(), steps: 9, calls: 9 }], false));
+    await p.js(`document.querySelector('[data-all7="open"]')?.click(), document.querySelector('[data-all7="close"]')?.click(), true`);
+    const rows = () => p.js(`[...document.querySelectorAll('#items .l7:not(.say)')].map((l) => { const s = l.nextElementSibling; return [l.querySelector('.nm').textContent, l.querySelector('.ar').textContent, l.querySelector('.rs7').textContent, s?.matches('.sub7') ? s.querySelector('.v').textContent : ''].join(' | '); })`);
+    const got = await rows(), home = (t) => t.replace(homedir(), '~');
+    expect(got.filter((r) => !r.startsWith('Thought'))).toEqual([
+      `Read | docs/hearth/loop-notes.md |  | File not found · there is no “docs” folder in ${home(cwd)}`,
+      `Searched | audit loop|auditing loop|self-audit | 0 matches | 3 phrases · looked in ${home(cwd)}`,
+      `FindFile | chainkeeper* | 0 files | Nothing matches · looked in ${home(cwd)}`,
+      `FindFile | chainkeeper in docs |  | There is no docs · looked in ${home(cwd)}`,
+      `Listed | . | 2 entries | cart.mjs · oct docs/`.replace(' . ', ` ${home(cwd)} `),
+      'Searched | loop | 1 match1 file | reaudit.md:4 · A loop checks it again.',
+      // a long file says its parts, not its own path again
+      expect.stringMatching(/^Read \| oct docs\/long\/notes\.md \| 900 linesits outline\d+ KB \| its parts: Part 1 · Part 2 · Part 3/),
+      'Read | cart.mjs | 2 lines44 bytes | export const total = 1;',
+      'Ran | bun test loops | 18 passedexit 0 | Ran 18 tests across 4 files.',
+    ]);
+    expect(got[1]).toEndWith(' | 146 tokens | ');
+    // a long thought shows three lines, the rest a press away; a line under a row stays one line; nothing hangs out sideways
+    const size = () => p.js(`({ thought: Math.round(document.querySelector('.l7.faint .ar').getBoundingClientRect().height / 20), info: Math.max(...[...document.querySelectorAll('.i7')].map((e) => e.getBoundingClientRect().height)), out: [...document.querySelectorAll('#items .l7 > *, #items .sub7')].filter((e) => e.getBoundingClientRect().right > document.querySelector('#items > .bx').getBoundingClientRect().right).length, under: [...document.querySelectorAll('#items .l7:not(.faint)')].filter((l) => l.querySelector('.rs7').textContent && l.querySelector('.rs7').getBoundingClientRect().top >= l.querySelector('.ar').getBoundingClientRect().bottom - 1).length, cut: [...document.querySelectorAll('#items .rs7')].filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).length })`);
+    const wide = await size();
+    expect(wide).toMatchObject({ thought: 3, out: 0, under: 0, cut: 0 });
+    expect(wide.info).toBeLessThan(22);
+    // the same rows in the column beside an open file
+    await p.js(`document.getElementById('root').style.width = '400px', true`);
+    await Bun.sleep(120);
+    expect(await rows()).toEqual(got);
+    expect(await size()).toMatchObject({ thought: 3, out: 0, under: 7, cut: 0 });
+    expect(p.errors).toEqual([]);
+  } finally { p.close(); }
 }, 60_000);

@@ -4,7 +4,7 @@
 // keys passed back, the app's end; and the pill beside the model (bridge.mjs usageOf, meterOf).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import net from 'node:net';
 import { VtScreen } from '../src/window/vt.mjs';
@@ -25,6 +25,19 @@ test('the window gets what the memory read read, and a helper report with its ta
   const a = stepView({ key: 'a', type: 'tool', label: 'Explore', arg: 'where it is, handed to a helper first', given: true, view: { kind: 'agent', steps: 21, secs: 12.5, reason: 'done', content: '⏺ Search(run)\n⏺ Read(src/a.mjs)\n\nIt is in a.mjs:1.' } });
   expect(a).toMatchObject({ k: 'agent', label: 'Explore', task: 'where it is, handed to a helper first', steps: 21, reason: 'done', ms: 12500 });
   expect(a.content).toEqual(['⏺ Search(run)', '⏺ Read(src/a.mjs)', 'It is in a.mjs:1.']);
+});
+
+// 21 Dec 2026, the owner, on the steps box: "keep the current style and look and design, just add more info to the rows": what a
+// row says beside its name is in the step the window gets, the home folder as ~
+test('the window gets where a step looked, how many files its matches are in, a file\'s size and why a path is not there', () => {
+  const tool = (label, arg, view) => stepView({ key: 'x', type: 'tool', label, arg, view });
+  expect(tool('Search', 'loop', { kind: 'search', count: 3, where: `${homedir()}/Desktop`, content: 'a.md:4:one\na.md:9:two\nb.md:1:three' })).toMatchObject({ where: '~/Desktop', files: 2, count: 3 });
+  // not every match came: how many files is not known, so it is not said
+  expect(tool('Search', 'loop', { kind: 'search', count: 90, content: 'a.md:4:one' })).not.toHaveProperty('files');
+  expect(tool('List', '.', { kind: 'list', count: 47, where: `${homedir()}/Desktop`, content: 'AUDIT/\nArchive/' })).toMatchObject({ where: '~/Desktop', content: ['AUDIT/', 'Archive/'] });
+  expect(tool('Read', 'a.md', { kind: 'read', lines: 5, total: 5, bytes: 47080, content: 'x' }).bytes).toBe(47080);
+  expect(tool('FindFile', 'cart*', { kind: 'answer', question: 'FindFile', text: 'Nothing matches', found: { count: 0, where: homedir() } })).toMatchObject({ k: 'answer', found: 0, where: '~', content: [] });
+  expect(tool('Read', 'docs/a.md', { kind: 'error', message: 'File not found', why: `there is no “docs” folder in ${homedir()}/Desktop` }).why).toBe('there is no “docs” folder in ~/Desktop');
 });
 
 test('the pretend screen keeps text, moves, erasing, wide letters, the other screen, and answers where the cursor is', () => {

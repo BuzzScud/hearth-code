@@ -94,6 +94,11 @@ test('the file tools do what they say: copy, move, delete, make, stat, find, dif
   expect(r.text).toContain('a.txt');
   r = await call('FindFile', { pattern: '*.txt' });
   expect(r.text).toContain('a.txt');
+  // what its row in the window says: how many, where, their names; where it looked when there are none (21 Dec 2026)
+  expect(r.view.found).toMatchObject({ count: 2, where: cwd });
+  expect(r.view.found.names.sort()).toEqual(['a.txt', 'c.txt']);
+  expect((await call('FindFile', { pattern: 'nope*' })).view.found).toEqual({ count: 0, where: cwd });
+  expect((await call('FindFile', { pattern: 'a', path: 'docs' })).view).toEqual({ kind: 'error', message: 'There is no docs.', why: `looked in ${cwd}` });
   r = await call('DiffFiles', { a: 'a.txt', b: 'c.txt' });
   expect(r.error).toBeUndefined();
   expect(r.text).toContain('identical');

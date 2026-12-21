@@ -242,3 +242,18 @@
 #items > .ch7.live:has(.hd7.none):not(:has(.s7:not(:empty))) .fold7 { display: none; }
 /* a narrow header: what the verb is on goes first, as the file's cell did (ui.html fitBar8) */
 .th8w.f1 .th8.lv .wt8 { display: none; }
+/* More in each row (21 Dec 2026, the owner: "keep the current style and look and design, just add more info to the rows"): the
+   line under a row says what it looked through and what came back, in the rows' faint 12 px, cut at the row's edge; a
+   thought shows three lines, not one; a failure says why beside its words */
+.sub7.inf7 { padding-bottom: 5px; } .inf7 .v { flex: 1; } .inf7 .i7 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l7.bad + .sub7 .why7 { color: var(--faint); }
+.l7.faint { align-items: start; line-height: 22px; } .l7.faint .rs7, .l7.faint .du, .l7.faint .b7 { line-height: 22px; }
+.l7.faint .ar { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; line-height: 20px; padding: 1px 0; overflow-wrap: anywhere; }
+.tl7 > .s7:last-child > .inf7:last-child { padding-bottom: 8px; }
+@container (max-width: 620px) { .hd7 .oc .tk7, .hd7 .oc .sep:has(+ .tk7) { display: none; } }
+/* beside an open file: what a step came to goes under what it was on, so neither is squeezed out */
+@container (max-width: 560px) {
+  .l7:not(.live):not(.say) { grid-template-columns: 14px 68px minmax(0, 1fr) auto; row-gap: 0; }
+  .l7:not(.live):not(.say) .rs7 { grid-column: 3; grid-row: 2; padding-bottom: 2px; } .l7:not(.live):not(.say) .rs7:empty, .l7.faint .rs7 { display: none; }
+  .l7:not(.live):not(.say) .du { grid-column: 4; grid-row: 1; }
+}

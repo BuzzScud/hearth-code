@@ -62,10 +62,19 @@ export const asksToMake = (typed, request) => {
   }
   return false;
 };
+// Where a path stops being there, for its row in the window (21 Dec 2026, the owner: "add more info to the rows"): the first
+// folder of it that is missing and where that was looked for, or, when only the last name is missing, the folder it is not in.
+export function whyMissing(cwd, typed) {
+  const p = typed ? resolvePath(cwd, typed) : null;
+  if (!p?.abs) return null;
+  let gone = p.abs;
+  while (dirname(gone) !== gone && !existsSync(dirname(gone))) gone = dirname(gone);
+  return gone === p.abs ? `not in ${dirname(gone)}` : `there is no “${basename(gone)}” folder in ${dirname(gone)}`;
+}
 // Not there: when the request names that path, a wall too (asking beats guessing another file), unless it asks to make it.
 export function missing(text, typed, env, message) {
   const wall = env.blocked !== false && named(typed, env.request) && !asksToMake(typed, env.request) ? { kind: 'missing', url: String(typed), why: `${typed}, which the user named, is not there` } : null;
-  return { text: `${text}${wall ? wallLine(wall) : ''}`, error: true, view: { kind: 'error', message }, ...(wall ? { wall } : {}) };
+  return { text: `${text}${wall ? wallLine(wall) : ''}`, error: true, view: { kind: 'error', message, why: whyMissing(env.cwd, typed) }, ...(wall ? { wall } : {}) };
 }
 export const notThere = (typed, picks, what = 'File') => `${what} not found: ${typed}.${picks.length ? ` Did you mean one of: ${picks.join(', ')}?` : ' Use List or Search to find the right path.'}`;
 

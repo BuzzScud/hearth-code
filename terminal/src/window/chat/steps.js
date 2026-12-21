@@ -185,7 +185,7 @@
     }
     if (d.k === 'opening') return '<div class="dt"><div class="out">' + (d.lines ?? []).map((l) => '<div>' + esc(l) + '</div>').join('') + '</div></div>';
     if (d.k === 'todos') return '<div class="dt">' + (d.items ?? []).map((t) => '<div class="todo' + (t.done ? ' done' : t.now ? ' now' : '') + '">' + (t.done ? '✓' : t.now ? '▸' : '○') + ' ' + esc(t.text) + '</div>').join('') + '</div>';
-    if (d.k === 'answer') return '<div class="dt"><div class="prose">' + esc(d.question) + '</div><div class="ans">→ ' + esc(d.answer || '(no answer kept)') + '</div></div>';
+    if (d.k === 'answer' && d.found == null) return '<div class="dt"><div class="prose">' + esc(d.question) + '</div><div class="ans">→ ' + esc(d.answer || '(no answer kept)') + '</div></div>';
     // a Computer step opens on the picture it came back with (the page's picUrl; a host without it shows the words)
     if (d.k === 'computer' && d.pic && typeof picUrl === 'function') return '<div class="dt"><img class="cshot" src="' + esc(picUrl(d.pic)) + '" alt="' + esc((d.what || '') + ' after: ' + (d.verb || '')) + '"></div>';
     if (d.content?.length) return '<div class="dt"><div class="out">' + d.content.map((l) => '<div>' + esc(l) + '</div>').join('') + '</div></div>';
@@ -229,7 +229,9 @@
       case 'fetched': return ['Fetched', d.url];
       case 'computer': return [d.verb || 'Computer', [d.what, d.detail].filter(Boolean).join(' · ')];
       case 'check': return [CHECK_NAME[d.title] ?? d.title, d.page];
-      case 'think': return ['Thought', firstSentence(d.text)];
+      case 'think': return ['Thought', plain(d.text)];
+      // "." is the folder it works in: its name says which (21 Dec 2026)
+      case 'list': return ['Listed', (!d.arg || d.arg === '.') && d.where ? d.where : d.arg];
       case 'note': return ['Note', d.text];
       default: { const [v, t] = verbOf(d); return [NAME[v] ?? v, t]; }
     }
@@ -246,23 +248,59 @@
     return '';
   }
   const MARK = { ok: '✓', bad: '✗', warn: '!', faint: '◦', '': '•' };
+  // The line under a row (⎿) that did not fail: what it looked through and what came back (21 Dec 2026, the owner: "keep the
+  // current style and look and design, just add more info to the rows"): the first words of a file read, the first hits of a
+  // search or where it found nothing, the first names of a folder, the first line a change adds, the last line a command said.
+  // Lines of plain text, two at most, each cut at the row's edge; an old chat, saved without these, has none.
+  const more = (t) => '<small>' + esc(t) + '</small>';
+  const sizeOf = (b) => (b < 1000 ? b + ' bytes' : b < 1e6 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1) + ' MB');
+  const SAYS = /[\p{L}\p{N}]{2}/u, HEADER = /^(?:<!doctype\b|<html\b|#!|['"]use (?:strict|client|server)['"])/i;
+  // a file as read carries its line numbers ("   12\t…")
+  const firstWords = (ls) => (ls ?? []).map((l) => String(l).replace(/^\s*\d+\t/, '').trim()).find((l) => SAYS.test(l) && !HEADER.test(l)) ?? '';
+  // names in a line, as many as fit in about 110 letters, so how many more there are is not what the row's edge cuts
+  const namesOf = (ls, count) => {
+    const show = [];
+    for (let len = 0, i = 0; i < (ls ?? []).length && show.length < 7 && (len += ls[i].length + 3) <= 110; i++) show.push(ls[i]);
+    if (!show.length && ls?.length) show.push(cut(ls[0], 90));
+    const rest = count - show.length;
+    return show.length ? show.join(' · ') + (rest > 0 ? ' · … ' + rest + ' more' : count == null && show.length < ls.length ? ' · …' : '') : '';
+  };
+  // a long file comes back as its parts ("  23-88    ## At a glance"): their names
+  const partsIn = (ls) => (ls ?? []).map((l) => /^\s*\d+-\d+\s+(.*)$/.exec(l)?.[1].replace(/^#+\s*/, '').trim()).filter(Boolean);
+  // how many phrases a plain "a|b|c" is; a pattern with groups or escapes is not counted
+  const phrases = (p) => { const n = /[()[\]\\]/.test(p) ? 1 : String(p ?? '').split('|').filter(Boolean).length; return n > 1 ? n + ' phrases' : ''; };
+  const lookedIn = (d) => (d.where ? 'looked in ' + d.where : '');
+  function infoOf(d) {
+    if (failed(d) || d.tests?.failed) return [];
+    if (d.outline) { const ps = partsIn(d.content); return [ps.length ? 'its parts: ' + namesOf(ps) : '']; }
+    if (d.k === 'read' || d.k === 'same') return [firstWords(d.content)];
+    if (d.k === 'search') return d.count ? (d.content ?? []).slice(0, 2).map((l) => { const m = /^(.*?:\d+):\s*(.*)$/.exec(l); return m ? base(m[1]) + ' · ' + plain(m[2]).replace(/^\|\s*/, '') : l; }) : [[phrases(d.arg), lookedIn(d)].filter(Boolean).join(' · ')];
+    if (d.k === 'list') return [namesOf(d.content, d.count ?? 0)];
+    if (d.found != null) return [d.found ? namesOf(d.content, d.found) : ['Nothing matches', lookedIn(d)].filter(Boolean).join(' · ')];
+    if (d.k === 'diff') { const h = d.hunk ?? [], x = h.find((l) => l[0] === '+' && SAYS.test(l[3]) && !HEADER.test(l[3].trim())) ?? h.find((l) => l[0] === '-' && SAYS.test(l[3])); return x ? [{ line: x[0] === '-' ? x[1] : x[2], add: x[0] === '+', text: x[3].trim() }] : []; }
+    if (d.k === 'bash') return [[...(d.head ?? []), ...(d.tail ?? [])].filter((l) => SAYS.test(l)).pop()?.trim() ?? ''];
+    return [];
+  }
+  const infoHtml = (ls) => { const on = ls.filter(Boolean); return on.length ? '<div class="sub7 inf7"><span class="k">⎿</span><span class="v">' + on.map((l) => '<span class="i7">' + (typeof l === 'string' ? esc(cut(l, 240)) : (l.line ? 'line ' + l.line + ' · ' : '') + '<span class="' + (l.add ? 'add' : 'del') + '">' + (l.add ? '+ ' : '− ') + esc(cut(l.text, 200)) + '</span>') + '</span>').join('') + '</span></div>' : ''; };
   // what it came to, on the right; a failure's words go under the row (⎿), being long
   const many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
   function rightOf(d) {
     if (failed(d)) return '';
     if (d.k === 'diff') return '<span class="add">+' + d.add + '</span> <span class="del">−' + d.del + '</span>';
-    if (d.tests) return d.tests.failed ? d.tests.failed + ' failed' : d.tests.passed + ' passed';
+    if (d.tests) return d.tests.failed ? d.tests.failed + ' failed' : d.tests.passed + ' passed' + more('exit ' + (d.code ?? 0));
     if ((d.k === 'bash' || d.k === 'job') && d.code) return 'exit ' + d.code;
     if (d.k === 'job') return 'in the background';
-    if (d.k === 'bash') return d.n ? plural(d.n, 'line') : 'no output';
+    if (d.k === 'bash') return (d.n ? plural(d.n, 'line') : 'no output') + more('exit 0');
+    if (d.k === 'think') return d.tokens ? plural(d.tokens, 'token') : '';
     if (d.k === 'todos') { const items = d.items ?? [], done = items.filter((t) => t.done).length; return todoPrev.get(d) ? done + ' of ' + items.length + ' done' : plural(items.length, 'to-do'); }
     if (d.k === 'opening') return esc((d.lines ?? []).join(' · '));
     if (d.k === 'agent') return plural(d.steps ?? 0, 'step') + (d.reason && !['done', 'answered'].includes(d.reason) ? ' · ' + esc(d.reason) : '');
     if (d.k === 'websearch') return plural(d.sources?.length || d.count || 0, 'source');
+    if (d.found != null) return many(d.found, 'file', 'files');
     if (toolSays(d)) return '<span class="mono">' + esc(cut(plain(d.answer), 64)) + '</span>';
     if (d.k === 'answer') return d.answer ? 'You: ' + esc(cut(d.answer, 80)) : 'no answer kept';
-    if (d.k === 'read' || d.k === 'same') return d.lines ? plural(d.lines, 'line') : '';
-    if (d.k === 'search') return d.count ? many(d.count, 'match', 'matches') : 'none found';
+    if (d.k === 'read' || d.k === 'same') return (d.outline && d.total ? plural(d.total, 'line') + more('its outline') : d.lines ? (d.total > d.lines ? d.lines + ' of ' : '') + plural(d.total > d.lines ? d.total : d.lines, 'line') : '') + (d.bytes ? more(sizeOf(d.bytes)) : '');
+    if (d.k === 'search') return many(d.count ?? 0, 'match', 'matches') + (d.files ? more(plural(d.files, 'file')) : '');
     if (d.k === 'list') return d.count ? many(d.count, 'entry', 'entries') : '';
     if (d.k === 'check') return d.problems?.length ? esc(d.bad ?? plural(d.problems.length, 'problem') + (d.again ? ' left' : '')) + (d.sent ? '<small>sent back to fix</small>' : '') : esc(cut((d.ok ?? 'nothing broken').split(' · ')[0], 60)) + (d.where ? '<small>' + esc(d.where) + '</small>' : d.title === 'Layout check' ? '<small>1440 px, phone, dark</small>' : '');
     return '';
@@ -273,13 +311,13 @@
     const ls = [...(d.head ?? []), ...(d.tail ?? [])].filter((l, i, a) => FAIL_LINE.test(l) && a.indexOf(l) === i).map((l) => l.replace(FAIL_LINE, '').replace(/\s*\[[\d.]+\s*m?s\]\s*$/, '').trim());
     return ls.length ? ls.slice(0, 3).map((l) => '✗ ' + esc(cut(l, 120))).join('<br>') + (ls.length > 3 ? '<br>… ' + (ls.length - 3) + ' more' : '') : '';
   }
-  const under = (d) => failed(d) ? esc(cut(d.message || d.arg || 'failed', 260)) : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
+  const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
   // a row; when it started, in its tip; a press opens what it holds
   function ccHtml(key, d, t0, name, arg, n) {
     const tip = [d.at && t0 ? mmss(d.at - t0) : '', d.ms != null ? dur(d.ms) : ''].filter(Boolean).join(' · ');
     const tone = toneOf(d), sub = under(d), right = rightOf(d) + (n > 1 && d.k === 'diff' ? ' <small>' + n + ' edits</small>' : n > 1 && failed(d) ? ' <small>×' + n + '</small>' : '');
-    return '<div class="l7' + (tone ? ' ' + tone : '') + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span class="b7">' + MARK[tone] + '</span><span class="nm">' + esc(name) + '</span><span class="ar' + (d.k === 'bash' || d.k === 'job' || d.k === 'diff' || LOOK.has(d.k) ? ' mono' : '') + '">' + esc(cut(arg, 220)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (d.ms != null ? dur(d.ms) : '') + '</span></div>'
-      + (sub ? '<div class="sub7"><span class="k">⎿</span><span class="v">' + sub + '</span></div>' : '')
+    return '<div class="l7' + (tone ? ' ' + tone : '') + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '><span class="b7">' + MARK[tone] + '</span><span class="nm">' + esc(name) + '</span><span class="ar' + (d.k === 'bash' || d.k === 'job' || d.k === 'diff' || LOOK.has(d.k) || d.found != null ? ' mono' : '') + '">' + esc(cut(arg, d.k === 'think' ? 600 : 220)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (d.ms != null ? dur(d.ms) : '') + '</span></div>'
+      + (sub ? '<div class="sub7"><span class="k">⎿</span><span class="v">' + sub + '</span></div>' : infoHtml(infoOf(d)))
       + (opened.has(key) ? '<div class="det7">' + detailHtml(d) + '</div>' : '');
   }
   // what the model said inside a part (a line the plan moved past): its words, plain
@@ -298,7 +336,10 @@
     const inner = opened.has(key) ? '<div class="grp7">' + group.map(([k, d]) => { const [nm, ar] = ccOf(d); return '<div class="gl7" data-r7="' + esc(k) + '"><span class="nm">' + esc(nm) + '</span> <span class="ar">' + esc(cut(ar, 200)) + '</span></div>' + (opened.has(k) ? '<div class="det7">' + detailHtml(d) + '</div>' : ''); }).join('') + '</div>' : '';
     const hits = group.reduce((x, [, d]) => x + (d.k === 'search' ? d.count ?? 0 : 0), 0), read = group.reduce((x, [, d]) => x + (d.k === 'read' || d.k === 'same' ? d.lines ?? 0 : 0), 0);
     const came = [s ? many(hits, 'match', 'matches') : '', read ? plural(read, 'line') : ''].filter(Boolean).join(' · ');
-    return [key, '<div class="l7 grp' + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">•</span><span class="nm">' + name + '</span><span class="ar">' + esc(words) + '</span><span class="rs7">' + came + '</span><span class="du">' + (ms ? dur(ms) : '') + '</span></div>' + inner];
+    // each of them, and what it came to, on the line under
+    const each = group.slice(0, 4).map(([, d]) => { const [, ar] = ccOf(d); return cut(LOOK.has(d.k) && d.k !== 'search' ? ar : '“' + ar + '”', 60) + ' ' + (d.k === 'search' ? many(d.count ?? 0, 'match', 'matches') : d.k === 'list' ? many(d.count ?? 0, 'entry', 'entries') : d.lines ? plural(d.lines, 'line') : ''); }).map((t) => t.trim());
+    const said = infoHtml([each.join(' · ') + (group.length > 4 ? ' · … ' + (group.length - 4) + ' more' : '')]);
+    return [key, '<div class="l7 grp' + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">•</span><span class="nm">' + name + '</span><span class="ar">' + esc(words) + '</span><span class="rs7">' + came + '</span><span class="du">' + (ms ? dur(ms) : '') + '</span></div>' + said + inner];
   }
   // the app's own lines for the model (dim notes, what it read for it) are not rows: the reply's box counts them
   const appLine = (d) => d.k === 'machine' || (d.k === 'note' && (d.tone ?? 'dim') === 'dim');
@@ -462,7 +503,9 @@
     if (live) return '<div class="hd7" data-o7="' + esc(p.key) + '">' + title + '</div>';
     const files = {}; for (const d of acts) if (d.k === 'diff') { const f = files[base(d.path)] ??= { a: 0, r: 0 }; f.a += d.add; f.r += d.del; }
     const names = Object.keys(files), test = acts.filter((d) => d.tests).pop(), fails = acts.filter(failed).length;
-    const sum = [names.length ? '<span class="ed"><span class="fn">' + esc(names.length === 1 ? names[0] : names.length + ' files') + '</span> <span class="add">+' + names.reduce((s, x) => s + files[x].a, 0) + '</span> <span class="del">−' + names.reduce((s, x) => s + files[x].r, 0) + '</span></span>' : '', test ? (test.tests.failed ? '<span class="bad">✗ ' + test.tests.failed + ' failed</span>' : '<span class="ok">✓ ' + test.tests.passed + ' passed</span>') : '', fails ? '<span class="bad">✗ ' + fails + '</span>' : '', acts.length ? '<span>' + plural(acts.length, 'step') + '</span>' : ''].filter(Boolean).join('<span class="sep">·</span>');
+    // how long its steps took, and how many looked and found nothing (21 Dec 2026)
+    const took = ds.reduce((s, d) => s + (d.ms ?? 0), 0), none = acts.filter((d) => !failed(d) && ((d.k === 'search' && !d.count) || d.found === 0)).length;
+    const sum = [names.length ? '<span class="ed"><span class="fn">' + esc(names.length === 1 ? names[0] : names.length + ' files') + '</span> <span class="add">+' + names.reduce((s, x) => s + files[x].a, 0) + '</span> <span class="del">−' + names.reduce((s, x) => s + files[x].r, 0) + '</span></span>' : '', test ? (test.tests.failed ? '<span class="bad">✗ ' + test.tests.failed + ' failed</span>' : '<span class="ok">✓ ' + test.tests.passed + ' passed</span>') : '', fails ? '<span class="bad">✗ ' + fails + '</span>' : '', acts.length ? '<span>' + plural(acts.length, 'step') + '</span>' : '', took >= 100 ? '<span class="tk7">' + dur(took) + '</span>' : '', none ? '<span class="tk7">' + none + ' found nothing</span>' : ''].filter(Boolean).join('<span class="sep">·</span>');
     return '<div class="hd7" data-o7="' + esc(p.key) + '">' + title + '<span class="oc">' + sum + '</span></div>';
   }
   // the to-dos under the spinner line, in two rows: what is done as a count, the one under way, the next two and how

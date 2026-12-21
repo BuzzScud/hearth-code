@@ -156,6 +156,12 @@ test('Bash runs in the project folder and reports the exit code', async () => {
 test('display names match Claude Code', () => {
   expect(display('Edit', { path: 'a.js' })).toEqual({ label: 'Update', arg: 'a.js' });
   expect(display('TodoWrite', {})).toEqual({ label: 'Update Todos', arg: '' });
+  // the added tools say what they are on (21 Dec 2026: they were a name and a blank), never a value or code
+  expect(display('FindFile', { pattern: 'cart*', path: 'docs' })).toEqual({ label: 'FindFile', arg: 'cart* in docs' });
+  expect(display('MoveFile', { from: 'a.txt', to: 'b.txt' }).arg).toBe('a.txt → b.txt');
+  expect(display('GitDiff', { staged: true, path: 'src' }).arg).toBe('staged src');
+  expect(display('EnvTool', { action: 'set', name: 'API_KEY', value: 'sk-secret' }).arg).toBe('set API_KEY');
+  expect(display('EvalRepl', { code: 'const k = "sk-secret"' }).arg).toBe('');
 });
 
 test('line numbers copied from Read are taken off, tabs or spaces', async () => {

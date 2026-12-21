@@ -240,8 +240,8 @@ const NOTES_PATH = /^(?:\.\/)?NOTES(?:\/|$)/;
 // One of the added tools' answer ({ text, error? }, as tools/fileops.mjs, git.mjs, shell.mjs and
 // debug.mjs answer) in the shape execute answers with, as the Database and LSP tools' are.
 const extraAnswer = (r, name, max) => (r.error
-  ? { text: cut(r.text, max), error: true, view: { kind: 'error', message: r.text.split('\n')[0].slice(0, 160) } }
-  : { text: cut(r.text, max), view: { kind: 'answer', question: name, text: r.text } });
+  ? { text: cut(r.text, max), error: true, view: { kind: 'error', message: r.text.split('\n')[0].slice(0, 160), ...(r.why ? { why: r.why } : {}) } }
+  : { text: cut(r.text, max), view: { kind: 'answer', question: name, text: r.text, ...(r.found ? { found: r.found } : {}) } });
 
 export async function execute(name, args, prepared, env) {
   const max = env.maxResultChars ?? 12000;
@@ -340,7 +340,7 @@ export async function execute(name, args, prepared, env) {
           const where = hits.slice(0, 12).map((h) => h + 1).join(', ');
           const defLine = defs.spans.length ? ` Its definition is whole below${defs.spans.length > 1 ? ' (each one)' : ''}, with its comment lines.${defs.notes.length ? ` ${defs.notes.join(' ')}` : ''}` : '';
           const head = `"${want}" is on ${hits.length} line${hits.length === 1 ? '' : 's'} of ${args.path} (${total} lines): ${where}${hits.length > 12 ? ', …' : ''}.${defLine} The lines around ${hits.length > 12 ? 'the first of them' : 'them'}:`;
-          return { text: `${note}${head}\n\n${cut(shown, max)}`, view: { kind: 'read', lines: count, total, content: `${head}\n\n${shown}` } };
+          return { text: `${note}${head}\n\n${cut(shown, max)}`, view: { kind: 'read', lines: count, total, bytes, content: `${head}\n\n${shown}` } };
         }
         note += `"${want}" does not appear in ${args.path}. `;
       }
@@ -370,7 +370,7 @@ export async function execute(name, args, prepared, env) {
         // The parts it lists (0 for a file with none: "-1 parts" was shown, 4 Oct 2026).
         const parts = (o.match(/^ {2}\d+-\d+ /gm) ?? []).length + Number(/… and (\d+) more parts/.exec(o)?.[1] ?? 0);
         // matched: lines of the file came with the outline (the request's words, its searches), so it saw some text.
-        return { text: `${note}${o}${hits}`, view: { kind: 'read', outline: true, parts, matched: hits ? 1 : 0, lines: 0, total, content: `${o}${hits}` } };
+        return { text: `${note}${o}${hits}`, view: { kind: 'read', outline: true, parts, matched: hits ? 1 : 0, lines: 0, total, bytes, content: `${o}${hits}` } };
       }
       const limit = whole ? wholeMax : Math.min(Math.max(args.limit ?? lim.part ?? PART_DEFAULT, 20), lim.max ?? PART_MAX);
       const r = readFile(p.abs, { offset: whole ? 1 : args.offset ?? 1, limit });
@@ -389,7 +389,7 @@ export async function execute(name, args, prepared, env) {
       for (let used = 0; fit < lines.length && used + lines[fit].length + 1 <= max; fit++) used += lines[fit].length + 1;
       const shown = r.shown ? Math.max(1, Math.min(fit, r.shown)) : 0;
       const head = whole || shown >= r.lineCount ? `${args.path} (${r.lineCount} lines):` : `${args.path} (lines ${from}-${from + shown - 1} of ${r.lineCount}; pass offset to read more):`;
-      return { text: `${note}${head}\n${cut(lines.slice(0, shown).join('\n'), max)}`, view: { kind: 'read', lines: shown, total: r.lineCount, content: hideBuilt(r.numbered).split('\n').slice(0, shown).join('\n') } };
+      return { text: `${note}${head}\n${cut(lines.slice(0, shown).join('\n'), max)}`, view: { kind: 'read', lines: shown, total: r.lineCount, bytes, content: hideBuilt(r.numbered).split('\n').slice(0, shown).join('\n') } };
     }
     case 'List': {
       // Bypass: a parent of the project named in full is that folder (tools-paths.mjs open).
@@ -413,7 +413,7 @@ export async function execute(name, args, prepared, env) {
       // Entries in the math notes (or the design examples) keep their MATH/ prefix so Read can use them as they are.
       const lines = lp.shelf ? r.lines.map((l) => `${lp.rel}/${l}`) : r.lines;
       const more = (r.total > lines.length ? `\n… and ${r.total - lines.length} more` : '') + (r.cut ? `\n(${r.cut})` : '');
-      return { text: fixed + (lines.join('\n') || `(nothing found)${lp.shelf ? '' : projectFiles(env.cwd)}`) + more, view: { kind: 'list', count: r.total, content: lines.join('\n') } };
+      return { text: fixed + (lines.join('\n') || `(nothing found)${lp.shelf ? '' : projectFiles(env.cwd)}`) + more, view: { kind: 'list', count: r.total, where: lp.abs, content: lines.join('\n') } };
     }
     case 'Search': {
       let sp = resolvePath(env.cwd, args.path ?? '.', { open: env.permissionsNow?.().mode === 'bypass' });
@@ -430,7 +430,7 @@ export async function execute(name, args, prepared, env) {
       // Matches in the math notes (or the design examples) keep their MATH/ prefix so Read can use them as they are.
       const lines = sp.shelf ? r.lines.map((l) => `${sp.shelf.name}/${l}`) : r.lines;
       const more = (r.total > lines.length ? `\n… and ${r.total - lines.length} more matches` : '') + (r.cut ? `\n(${r.cut})` : '');
-      return { text: fixed + cut((lines.join('\n') || `No matches. Try one plain word, or Read a likely file.${sp.shelf ? '' : projectFiles(env.cwd)}`) + more, max), view: { kind: 'search', count: r.total, content: lines.join('\n') } };
+      return { text: fixed + cut((lines.join('\n') || `No matches. Try one plain word, or Read a likely file.${sp.shelf ? '' : projectFiles(env.cwd)}`) + more, max), view: { kind: 'search', count: r.total, where: sp.abs, content: lines.join('\n') } };
     }
     case 'Edit':
     case 'Write': {
