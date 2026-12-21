@@ -4,7 +4,7 @@ import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkReport, citesOf, namesOf, proofBlock, refutedMissing, recheckNote } from '../src/agent/helper-proof.mjs';
+import { checkReport, citesOf, claimedArtifacts, namesOf, proofBlock, refutedMissing, recheckNote } from '../src/agent/helper-proof.mjs';
 
 const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-proof-'));
 mkdirSync(join(cwd, 'src', 'app'), { recursive: true });
@@ -55,4 +55,21 @@ test('what the files do not have: a made-up function, a file not there, a line p
   expect(proofBlock(c)).toBe('Not confirmed by the files: app-panels.mjs is not in the project; src/app/panel.mjs:40 is past the end (it has 6 lines); `saveProfileWithModel` is not in the project.');
   expect(recheckNote(c.problems)).toContain('Look again with your tools and send the report again');
   expect(proofBlock(checkReport('Nothing named here.', cwd))).toBe('');
+});
+
+test('a claim that it saved a file the disk does not have is a problem; one it does have is not', () => {
+  // 20 Dec 2026: an explore helper closed with "This document has been saved to …pdf" for a file it never wrote.
+  expect(claimedArtifacts('The audit is done. This document has been saved to hearth-security-architecture.pdf for you.', cwd))
+    .toEqual(['the report says it saved `hearth-security-architecture.pdf`, but no such file is there']);
+  expect(claimedArtifacts('I wrote src/app/profiles.mjs and stopped.', cwd)).toEqual([]);
+  // A claim under an absolute path that is really there is not a problem (the leading slash is kept).
+  expect(claimedArtifacts('It saved the page to /etc/hosts.', '/')).toEqual([]);
+  expect(checkReport('Done. The document has been saved to made-up-thing.md.', cwd).problems)
+    .toEqual(['the report says it saved `made-up-thing.md`, but no such file is there']);
+});
+
+test('negations and plain prose are not claims of a made file', () => {
+  expect(claimedArtifacts('It never wrote any file; nothing was saved to disk and no report was created.', cwd)).toEqual([]);
+  expect(claimedArtifacts('The change was not saved; the tool said so itself.', cwd)).toEqual([]);
+  expect(claimedArtifacts('It read the files and changed nothing.', cwd)).toEqual([]);
 });
