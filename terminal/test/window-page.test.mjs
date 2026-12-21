@@ -868,9 +868,12 @@ const turnState = (raw, working) => {
   return { order: views.map((v) => v.key), items: Object.fromEntries(views.map((v) => [v.key, v])), held: live, steps: Object.fromEntries([...ctx.raws].map(([k, x]) => [k, stepView(x)])) };
 };
 // Each part as drawn (14 Dec 2026, "1 · Steps box, answer under it"): its head (▸ a to-do, ⏺ the model's line), under way or
-// folded, its rows (the step's name or the model's words | what it was on | what it came to, or after ⎿), what is open. The step under way
+// folded, its rows (the step's name or the model's words | what it was on | what it came to, or a failure's words after ⎿; the
+// line that only adds to a row, .inf7, is INFO's), what is open. The step under way
 // is the spinner line, read on its own (LIVE).
-const PARTS = `[...document.querySelectorAll('#items .ch7')].map((el) => { const h = el.querySelector('.hd7:not(.none)'); return { title: h ? (h.querySelector('.ti.plan') ? '▸ ' : '⏺ ') + h.querySelector('.ti').textContent.trim() : '', live: el.classList.contains('live'), shut: el.classList.contains('shut'), lines: [...el.querySelectorAll('.tl7 > .s7 > .l7:not(.live)')].map((l) => { const sub = l.nextElementSibling?.classList.contains('sub7') ? l.nextElementSibling.querySelector('.v').textContent : l.querySelector('.rs7')?.textContent ?? ''; return [l.querySelector('.nm, .sy').textContent, l.querySelector('.ar')?.textContent ?? '', sub].join(' | '); }), open: el.querySelectorAll('.det7').length }; })`;
+const PARTS = `[...document.querySelectorAll('#items .ch7')].map((el) => { const h = el.querySelector('.hd7:not(.none)'); return { title: h ? (h.querySelector('.ti.plan') ? '▸ ' : '⏺ ') + h.querySelector('.ti').textContent.trim() : '', live: el.classList.contains('live'), shut: el.classList.contains('shut'), lines: [...el.querySelectorAll('.tl7 > .s7 > .l7:not(.live)')].map((l) => { const sub = l.nextElementSibling?.matches('.sub7:not(.inf7)') ? l.nextElementSibling.querySelector('.v').textContent : l.querySelector('.rs7')?.textContent ?? ''; return [l.querySelector('.nm, .sy').textContent, l.querySelector('.ar')?.textContent ?? '', sub].join(' | '); }), open: el.querySelectorAll('.det7').length }; })`;
+// what the line under each row adds (21 Dec 2026): the row's name | its line
+const INFO = `[...document.querySelectorAll('#items .inf7')].map((e) => e.previousElementSibling.querySelector('.nm').textContent + ' | ' + [...e.querySelectorAll('.i7')].map((x) => x.textContent).join(' / '))`;
 const LIVE = `(() => { const l = document.querySelector('.ch7.live .l7.live'); return l ? [l.querySelector('.vb').textContent, l.querySelector('.ar')?.textContent ?? '', l.querySelector('.mt').textContent] : null; })()`;
 // The strip at the chat box (4 Dec 2026, the owner: "combine it at the chat box"): its rows, and the bar over the reply's steps.
 // The strip over the chat box, its parts joined by " | " (16 Dec 2026, "One line": the verb, its numbers, the to-do, the clock, esc).
@@ -901,9 +904,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the plan named each part; the model's line stays as its first line; a thought is a faint row of its own (14 Dec
     // 2026); the part under way ends with the step under way
     expect(await p.js(PARTS)).toEqual([
-      { title: '▸ Find the bug', live: false, shut: false, open: 0, lines: ['Looking at the cart first. |  | ', 'Planned | Find the bug · Fix and test it | 2 to-dos', 'Read | cart.mjs | 2 lines', 'Thought | It floors. | '] },
+      { title: '▸ Find the bug', live: false, shut: false, open: 0, lines: ['Looking at the cart first. |  | ', 'Planned | Find the bug · Fix and test it | 2 to-dos', 'Read | cart.mjs | 2 lines', 'Thought | It floors. It should round. | 12 tokens'] },
       { title: '▸ Fix and test it', live: true, shut: false, open: 0, lines: ['To-do | ✓ Find the bug | 1 of 2 done', 'Edited | cart.mjs | +1 −1'] },
     ]);
+    // under a row, what came back: the file's first words, the change's first line (21 Dec 2026, "add more info to the rows")
+    expect(await p.js(INFO)).toEqual(['Read | export const total = (x) =>', 'Edited | line 2 · + Math.round(x * 100) / 100;']);
     // when each step started from the turn's start and how long it took, in its tip (the model's line has neither); how
     // long each took, always in sight on its right (4 Dec 2026, the owner's pick "times shown, not on hover")
     // a step under a tenth of a second says so, never "0.0 s" (20 Dec 2026)

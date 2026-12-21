@@ -93,7 +93,7 @@ const gitGuard = (rel) => rel.split('/')[0] === '.git' || rel.includes('/.git/')
 const globTo = (g) => new RegExp(`^${g.split(/(\*\*|\*|\?)/g).map((s) => (s === '**' ? '.*' : s === '*' ? '[^/]*' : s === '?' ? '[^/]' : s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('')}$`);
 function findFile(args, cwd) {
   const from = projectPath(cwd, args.path ?? '.'); if (from.error) return { text: from.error, error: true };
-  if (!existsSync(from.abs)) return { text: `There is no ${args.path ?? '.'}.`, error: true };
+  if (!existsSync(from.abs)) return { text: `There is no ${args.path ?? '.'}.`, error: true, why: `looked in ${dirname(from.abs)}` };
   const pattern = String(args.pattern ?? '').trim();
   if (!pattern) return { text: 'FindFile needs "pattern": a name, a part of a name, or a glob such as "**/*.test.mjs".', error: true };
   const re = /[*?]/.test(pattern) ? globTo(pattern) : null;
@@ -118,9 +118,9 @@ function findFile(args, cwd) {
     }
   };
   walk(from.abs, 0);
-  if (!found.length) return { text: `Nothing matches "${pattern}"${args.path ? ` in ${args.path}` : ''}. Try a part of the name, or a glob such as "**/*.test.mjs".` };
+  if (!found.length) return { text: `Nothing matches "${pattern}"${args.path ? ` in ${args.path}` : ''}. Try a part of the name, or a glob such as "**/*.test.mjs".`, found: { count: 0, where: from.abs } };
   const more = found.length >= MAX_ENTRIES ? `\n(at most ${MAX_ENTRIES} are shown; narrow the pattern)` : '';
-  return { text: `${found.length} match${found.length === 1 ? '' : 'es'} for "${pattern}":\n${found.join('\n')}${more}` };
+  return { text: `${found.length} match${found.length === 1 ? '' : 'es'} for "${pattern}":\n${found.join('\n')}${more}`, found: { count: found.length, where: from.abs, names: found.slice(0, 16) } };
 }
 
 function diffFiles(args, cwd) {

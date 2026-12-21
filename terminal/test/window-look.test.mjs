@@ -146,7 +146,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     })()`);
     // nothing is the terminal's text; a row each: a mark that says how it went, its name, what it came to
     expect(look.ansi).toBe(0);
-    expect(look.rows).toEqual(['• Edited +1 −1', '◦ Thought ', '• Browser {"docWidth":390,"hasHScroll":false}', '• Ran 1 line', '✓ Layout nothing broken1440 px, phone, dark', '✓ Design 4.7/5', '✓ Asked You: Looks good']);
+    expect(look.rows).toEqual(['• Edited +1 −1', '◦ Thought 20 tokens', '• Browser {"docWidth":390,"hasHScroll":false}', '• Ran 1 lineexit 0', '✓ Layout nothing broken1440 px, phone, dark', '✓ Design 4.7/5', '✓ Asked You: Looks good']);
     // one box: the bar, the parts and the checks, the foot; the answer under it, outside the box
     expect(look.box).toEqual(['i*', '[th', 'p', 'p', 'p', 'bf]', 'i*']);
     expect(look.bar).toMatch(/^5 steps·50:00Open all·Close all$/); // one time format since 19 Dec 2026 (timeOf); "steps" since 20 Dec

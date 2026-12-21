@@ -273,6 +273,18 @@ function listOfPaths(s) {
   return s.replace(/^\s*\[|\]\s*$/g, '').split(/[\s,]+/).map((x) => x.replace(/^["']|["']$/g, '')).filter(Boolean);
 }
 
+// What a call of the added tools (files, git, shell, debug) is on, from the arguments that name it (21 Dec 2026, the owner:
+// "add more info to the rows": FindFile, GitDiff and the rest were a name and a blank). Only these are shown: a value
+// (EnvTool's) or code may hold a secret and is left out.
+const SAID_ARGS = ['action', 'staged', 'pattern', 'command', 'script', 'expression', 'query', 'path', 'file', 'name', 'ref', 'pid', 'port', 'message', 'process', 'test', 'filter', 'for'];
+function saidArg(args) {
+  const one = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim() : '');
+  const a = args ?? {}, from = one(a.from ?? a.a), to = one(a.to ?? a.b);
+  if (from && to) return `${from} → ${to}`;
+  const said = SAID_ARGS.map((k) => (k === 'path' && one(a.pattern) && one(a.path) ? `in ${one(a.path)}` : k === 'staged' ? (a.staged === true ? 'staged' : '') : one(a[k]))).filter(Boolean).join(' ');
+  return said.length > 160 ? `${said.slice(0, 159)}…` : said;
+}
+
 // What the terminal shows for a call: Read(export.mjs), Update(x), Bash(npm test)…
 export function display(name, args = {}) {
   switch (name) {
@@ -299,6 +311,6 @@ export function display(name, args = {}) {
     case 'Database': return { label: 'Database', arg: `${args.action ?? ''} ${args.action === 'query' ? String(args.sql ?? '').replace(/\s+/g, ' ').slice(0, 60) : args.table ?? ''}`.trim() };
     case 'App': return { label: 'App', arg: args.action === 'command' ? String(args.command ?? '').trim() : args.action === 'setting' ? `setting ${args.key ?? '(all)'}${args.value !== undefined ? ' = ' + JSON.stringify(args.value) : ''}` : 'restart on the new code' };
     case 'Agent': { const d = String(args.description || args.prompt || '').replace(/\s+/g, ' ').trim(); const k = String(args.kind ?? '').toLowerCase(); return { label: k === 'general' ? 'Agent' : !k || k === 'explore' ? 'Explore' : k === 'lookup' ? 'Lookup' : k, arg: d.length > 70 ? `${d.slice(0, 69)}…` : d }; }
-    default: return { label: name, arg: '' };
+    default: return { label: name, arg: saidArg(args) };
   }
 }

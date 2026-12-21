@@ -88,14 +88,20 @@ export function stepView(x) {
     const r = readResults(all.join('\n'), v.code ?? 0);
     return { ...d, code: v.code ?? 0, n: all.length, head: all.slice(0, 6), tail: all.length > 6 ? all.slice(-18) : [], tests: r && (r.passed != null || r.failed != null) ? { passed: r.passed ?? 0, failed: r.failed ?? 0 } : null };
   }
-  if (v.kind === 'read' || v.kind === 'same') return { ...d, lines: v.lines ?? 0, total: v.total ?? null, outline: Boolean(v.outline), content: lines(v.content, 30) };
-  if (v.kind === 'search' || v.kind === 'list') return { ...d, count: v.count ?? 0, content: lines(v.content, 16) };
+  if (v.kind === 'read' || v.kind === 'same') return { ...d, lines: v.lines ?? 0, total: v.total ?? null, outline: Boolean(v.outline), ...(v.bytes ? { bytes: v.bytes } : {}), content: lines(v.content, 30) };
+  // where: the folder it looked in; files: how many files the matches are in, when every match came (21 Dec 2026, "add
+  // more info to the rows")
+  if (v.kind === 'search' || v.kind === 'list') {
+    const all = v.kind === 'search' ? String(v.content ?? '').split('\n').filter(Boolean) : [];
+    const files = all.length && all.length === v.count ? new Set(all.map((l) => /^(.*?):\d+:/.exec(l)?.[1] ?? l)).size : 0;
+    return { ...d, count: v.count ?? 0, ...(v.where ? { where: tilde(v.where) } : {}), ...(files ? { files } : {}), content: lines(v.content, 16) };
+  }
   // a step on the to-do list: the app says "done", the model may say "completed"
   if (v.kind === 'todos') return { ...d, items: (v.items ?? []).map((t) => ({ text: short(t.text ?? t.content, 200), done: t.status === 'done' || t.status === 'completed', now: t.status === 'in_progress' })) };
-  if (v.kind === 'answer') return { ...d, question: short(v.question ?? x.arg, 400), answer: short(v.text, 200) };
+  if (v.kind === 'answer') return { ...d, question: short(v.question ?? x.arg, 400), answer: short(v.text, 200), ...(v.found ? { found: v.found.count ?? 0, where: tilde(v.found.where), content: (v.found.names ?? []).map((n) => tilde(n).slice(0, 200)) } : {}) };
   // the Computer tool: what it did, in which app, and the picture it came back with (server.mjs /pic serves it)
   if (v.kind === 'computer') return { ...d, verb: short(v.verb, 40), what: short(v.what, 80), detail: short(v.detail, 140), pic: typeof v.pic === 'string' ? v.pic : null };
-  if (v.kind === 'error') return { ...d, err: true, message: short(v.message, 400) };
+  if (v.kind === 'error') return { ...d, err: true, message: short(v.message, 400), ...(v.why ? { why: short(v.why, 200) } : {}) };
   if (v.kind === 'websearch') return { ...d, query: tilde(v.query ?? (x.arg && x.arg !== '""' ? String(x.arg).replace(/^"|"$/g, '') : '')), count: v.count ?? 0, service: v.service ?? '', sources: (v.sources ?? []).slice(0, 20).map((r) => ({ title: short(r.title, 160), url: String(r.url ?? ''), age: r.age ?? null })) };
   if (v.kind === 'fetched') return { ...d, url: v.url ?? x.arg ?? '', status: v.status ?? null };
   // the app's read before the first step (opening.mjs) and a helper's report (agent-helpers.mjs): what it read, in its own
