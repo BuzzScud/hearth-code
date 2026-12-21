@@ -124,7 +124,7 @@ test('long chats on this Mac: each says it is working, the third is counted, and
   expect(longChatsWords(2)).toMatch(/^2 other long chats are working on hearth from this Mac\. Its fast servers have 2 seats each/);
 });
 
-test('on hearth the third long chat is told once a request; a short chat, a helper and another service are not', () => {
+test('on hearth the third long chat is told once a conversation; a short chat, a helper and another service are not', () => {
   const was = process.env.HEARTH_CODE_HOME;
   process.env.HEARTH_CODE_HOME = home;
   const HEARTH = 'http://127.0.0.1:7/long';
@@ -141,6 +141,16 @@ test('on hearth the third long chat is told once a request; a short chat, a help
     long.longChatCheck();
     long.longChatCheck();
     expect(notes.filter((t) => /other long chats are working on hearth/.test(t)).length).toBe(1);
+    long.longChatDone();
+    // your next message in the same chat: not said again; a new conversation in the window: said once more
+    long.turn = {};
+    long.longChatCheck();
+    expect(notes.length).toBe(1);
+    long.longChatDone();
+    long.conversation = 'another';
+    long.turn = {};
+    long.longChatCheck();
+    expect(notes.length).toBe(2);
     long.longChatDone();
     for (const a of [make(HEARTH, { turn: {}, ctxUsed: 20_000 }), make(HEARTH, { turn: {}, ctxUsed: LONG_CHAT + 5_000, isHelper: true }), make('http://127.0.0.1:8/else', { turn: {}, ctxUsed: LONG_CHAT + 5_000 })]) {
       const n = said(a);

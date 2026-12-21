@@ -195,6 +195,32 @@ export function isDesignRequest(text) {
   return looks || ((MAKE.test(t) || DRAW.test(t)) && (THING.test(t) || MADE_THING.test(t) || MADE_MORE.test(t) || MADE_DESIGN.test(t))) || CHART_ASK.test(t);
 }
 
+// Does the request ask for a page to be WRITTEN? Only the "You have not written the page yet" send-back asks this
+// (agent-answer.mjs). isDesignRequest is wider on purpose: it picks who gets the design examples, where a wrong yes costs
+// little. Here a wrong yes makes a page nobody asked for: "its perfect , save the design to your memory too" was sent
+// back to write one (21 Dec 2026), as "design" is a make-word and a page-word at once; so were "can you see this file?"
+// (the names in its folder list: build-plan….html) and a request with a link ending in .html. So: a make-word, then the
+// page, in one sentence, with attachments, addresses and paths left out.
+const PAGE_MAKE = /\b(?:create|make|(?<!\b(?:the|this|that|a|your|my|our) )build|write|generate|draw|sketch|add|give|show me|redesign|re design|restyle|rework|revamp|modernize|(?<!\b(?:the|this|that|a|your|my|our|ui|live|new|of) )design)\b/gi;
+const PAGE_MADE = /\b(?:html|(?:web ?|landing |home ?|notes? |training )?pages?|(?:web ?)?sites?|dash\w*|widgets?|(?:login |contact |sign-?up )?forms?|wizard|portfolio|gallery|slides?|mock-?ups?|mermaid|pdf|reports?|plans?|maps?|screens?|designs?|dark mode)\b/i;
+const SHOWN = /\b(?:html|flow ?charts?|diagrams?|dash\w*|mock-?ups?|pdf|reports?|designs?)\b/i;
+const ownWords = (text) => String(text ?? '')
+  .replace(/<(folder|file)\b[^>]*>[\s\S]*?(?:<\/\1>|$)/gi, ' ')
+  .replace(/\b(?:https?|file):\/\/\S+/gi, ' ')
+  .replace(/(?:~|\B)\/[\w.~%+-]+(?:\/[\w.~%+-]+)+/g, ' ');
+export function wantsPageWritten(text) {
+  if (!isDesignRequest(text)) return false;
+  const own = ownWords(text);
+  if (CHART_ASK.test(own) || /\b(?:redesign|re design|restyle) (?:it|this)\b/i.test(own)) return true;
+  for (const part of own.split(/[.?!](?=\s|$)|\s\/{1,2}\s|\n+/)) {
+    for (const m of part.matchAll(PAGE_MAKE)) {
+      const after = part.slice(m.index + m[0].length, m.index + m[0].length + 90);
+      if (/^show me$/i.test(m[0]) ? SHOWN.test(after) : PAGE_MADE.test(after) || MADE_THING.test(after) || MADE_MORE.test(after) || MADE_DESIGN.test(after)) return true;
+    }
+  }
+  return false;
+}
+
 const clean = (s) => ` ${String(s).toLowerCase().replace(/[‘’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
 // Words that say nothing about the kind of page ("a chat window", "a simple dashboard"): a card's

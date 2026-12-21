@@ -73,6 +73,23 @@ test('a request to make or restyle a page is a design request; questions, fixes 
   expect(NOT.filter((t) => D.isDesignRequest(t))).toEqual([]);
 });
 
+// The owner's own messages (21 Dec 2026): the first list was sent back to write a page nobody asked for.
+const NO_PAGE = ['its perfect , save the design to your memory too', 'can you look at what the Agentic Coder already has for design?', 'i added it , can you open the design in the broswer?',
+  'OPEN THE FOLDER YOU USE TO DESIGN UI?', 'the design looks great , check it again and ensure evrythign is uniform and aligned correctly // then save this and update memory',
+  'ANALYZZE THE BUILD PLANE DEEPLY  / http://127.0.0.1:47311/build-plan-sub-agent-tree-2026-12-17.html#lef',
+  'can we move the control center page, into the home page? i want it to the right of the "live" tab and have the control center page live here instead / make sense?',
+  'can we make a loop that audits code ? loops and loops and loops ? contstanlty looping to look, find and fix itself? how do we do that ?',
+  'can you see this file? [Folder #1]\n\n<folder path="~/Desktop/plans">\n  build-plan-control-center-2026-12-16.html (79 KB)\n  README.md (9 KB)\n</folder>'];
+const YES_PAGE = ['show me the page in  flow chart?', 'show me a live design', 'can you show me a design ?', 'Draw a flowchart as one HTML file of how an online order is paid', 'GIVE ME A DARK MODE FOR THE HTML FILE',
+  'deeply analyze the link please , then generate a detailed html report on what its about', 'save this entire conversation and generate a self contained html file and add it to my desktop',
+  'can you create a self contained html file and design a simple and modern finance dashbaord?'];
+test('only a page asked to be written is sent back for one: not saving, opening or approving a design, nor a name in a link or a folder', () => {
+  expect(NO_PAGE.filter((t) => D.wantsPageWritten(t))).toEqual([]);
+  expect(YES_PAGE.filter((t) => !D.wantsPageWritten(t))).toEqual([]);
+  expect(NOT.filter((t) => D.wantsPageWritten(t))).toEqual([]);
+  expect(PAGES.filter((t) => !D.wantsPageWritten(t))).toEqual([]);
+});
+
 test('the rules always come, then the ONE best example; the others that fit are named by path', () => {
   const p = D.pickCards('make a dashboard for my miner', { dir: FIX });
   expect(p.always.map((c) => c.file)).toEqual(['your rules/rules.md']);

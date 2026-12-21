@@ -542,8 +542,8 @@ export class WorkPart {
   }
 
   // A long chat on hearth says so while it works (long-chats.mjs, 20 Dec 2026, the owner's pick "Long chats no more than
-  // seats"), and the third at once is told, once a request, that it may push another off a fast seat. Not a helper (its
-  // chat is short and its own), not off hearth.
+  // seats"), and the third at once is told, once a conversation (21 Dec 2026; it was every request), that it may push
+  // another off a fast seat. Not a helper (its chat is short and its own), not off hearth.
   longChatId() { return `${process.pid}:${this.conversation ?? 'chat'}`; }
   longChatCheck() {
     if (this.isHelper || !canOf(this).tidiesLate) return;
@@ -551,8 +551,8 @@ export class WorkPart {
     if (!(est >= LONG_CHAT)) { if (this.longMarked) { clearLong(this.longChatId()); this.longMarked = false; } return; }
     const others = markLong(this.longChatId(), { tokens: est });
     this.longMarked = true;
-    if (others >= 2 && this.turn && !this.turn.toldLong) {
-      this.turn.toldLong = true;
+    if (others >= 2 && this.turn && this.toldLong !== this.longChatId()) {
+      this.toldLong = this.longChatId();
       this.emit('note', { text: longChatsWords(others), tone: 'warn' });
     }
   }
