@@ -21,6 +21,8 @@ import { shortName, sizeLine } from '../app/attach.mjs';
 import { wbTurn, wbAct } from './bridge-wb.mjs';
 import { callWords } from './call-words.mjs';
 import { menuModels, menuEfforts, menuLocal, menuHealth } from '../app/model-menu.mjs';
+import { ctxParts, ctxHistory } from '../app/ctx-parts.mjs';
+import { forgetService } from '../app/saved-services.mjs';
 import { sharedLine, takeOverId } from '../app/app-shared.mjs';
 import { attachFeed, readFeedLine } from '../agent/feed.mjs';
 import { copyToClipboard } from '../app/clipboard.mjs';
@@ -160,6 +162,23 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   // A mode chip goes as /mode does (applyChoice): its note too, Bypass's warning among them (15 Oct 2026, the window
   // audit: a chip switched to Bypass without a word). A conversation opens as /resume opens one: not while a reply is
   // under way (its messages would be swapped under it), and the start page goes (holdRef).
+  // What fills the context (20 Dec 2026): worked out from the conversation's messages again only when they or the count
+  // changed (a long chat is a few thousand messages: counted by their lengths, no tokenizer), scaled to the count the
+  // window shows; cleans up where the agent's cleanup starts (its cleanCap × trimAt, as /context says it).
+  let ctxSeen = null;
+  function ctxDetailOf(who, app) {
+    const a = who?.agent, ms = a?.messages;
+    if (!Array.isArray(ms) || !ms.length) return { ctxParts: null, ctxHistory: null };
+    const used = Number(app.stats?.ctxUsed) || null, last = ms[ms.length - 1];
+    const key = ms.length + ':' + String(last?.content ?? '').length + ':' + (last?.tool_calls?.length ?? 0) + ':' + used;
+    if (ctxSeen?.key !== key) {
+      const per = a.ledger?.per;
+      const cleanAt = a.ctx ? Math.round((a.cleanCap ?? a.ctx) * (a.trimAt ?? 0.9)) : null;
+      try { ctxSeen = { key, ctxParts: ctxParts(ms, { used, per }), ctxHistory: { ...ctxHistory(ms, { used, per }), cleanAt } }; } catch { ctxSeen = { key, ctxParts: null, ctxHistory: null }; }
+    }
+    return { ctxParts: ctxSeen.ctxParts, ctxHistory: ctxSeen.ctxHistory };
+  }
+
   function act(m) {
     if (!self || m?.t !== 'act') return;
     if (m.do === 'toggle' && m.id) self.toggleGroup?.(m.id);
@@ -206,6 +225,13 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     // A click on a question's row or tab (9 Dec 2026): what was clicked, worked out against the question as it is now
     // (keys-pickers.mjs permPick), never ↑/↓ counted from the window's last screen.
     else if (m.do === 'pick') self.permPick?.(m);
+    // The model menu's × after its question (20 Dec 2026): a saved service forgotten on this Mac (saved-services.mjs
+    // forgetService); the app's footer says it too, and the redraw sends the menu without it
+    else if (m.do === 'model-forget' && typeof m.id === 'string') {
+      const r = forgetService(self, m.id);
+      const words = r.ok ? `Removed ${r.name}` + (r.keyRemoved ? ' and its key' : '') + ': /remote connects it again' : r.why;
+      said(words, !r.ok); self.flash?.(words);
+    }
     // "try another server" on a step that has sent nothing past its usual time (16 Dec 2026): to its profile's backup,
     // or on hearth sent again, where hearth's door picks the server (agent-model.mjs sendElsewhere). Once a step.
     else if (m.do === 'elsewhere') {
@@ -341,6 +367,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       // this window's loops, for the Loops page (bridge-loops.mjs)
       loops: loopsForWindow(self?.loopsRef?.current),
       stats: { ctxUsed: app.stats?.ctxUsed ?? null, ctx: app.ctx ?? null },
+      // what fills the context and how it grew, for the model menu's Context view (ctx-parts.mjs)
+      ...ctxDetailOf(self, app),
       // this Mac's memory for the window's box (mac-memory.mjs memOf); between redraws each reading comes as 'mem'
       mem: memOf(app.mac),
       // the last reply's changed files, for the workbench's review (bridge-wb.mjs)

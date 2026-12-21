@@ -134,7 +134,7 @@ export async function connectCli(argv, { settings, ask = terminalAsker(), out = 
 function keepPlan(form, settings) {
   for (const k of savePlan(form, settings, { connect: true }).keys) { if (k.op === 'save') saveKey(k.key, k.id, `hearth code · ${sourceWord(k.source)}`); else removeKey(k.id); }
   let plan;
-  const next = saveSettings((now) => { plan = savePlan(form, now, { connect: true }); return { remotes: plan.remotes, ...(plan.remote ? { remote: plan.remote } : {}) }; });
+  const next = saveSettings((now) => { plan = savePlan(form, now, { connect: true }); return { remotes: plan.remotes, ...(plan.removedServices ? { removedServices: plan.removedServices } : {}), ...(plan.remote ? { remote: plan.remote } : {}) }; });
   settings.remotes = next.remotes;
   if (plan.remote) settings.remote = next.remote;
 }

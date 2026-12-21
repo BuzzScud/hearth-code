@@ -13,7 +13,9 @@ const local = (h) => /^(localhost|127\.\d+\.\d+\.\d+|::1)$/.test(h);
 export function menuModels(settings, model) {
   const inUse = model?.remote ? sourceOf(model.remote) : null;
   return Object.entries(settings?.remotes ?? {})
-    .filter(([k, r]) => WORD[k] && r && (r.kind === 'claude' || r.address))
+    // Only what this person has connected (20 Dec 2026, the owner: "only show what the user has connected"): the Claude API
+    // and hearth answer only with a key kept (key: true), any other service needs its address; the one in use always shows.
+    .filter(([k, r]) => WORD[k] && r && (k === inUse || ((r.kind === 'claude' || k === 'hearth') ? r.key === true : Boolean(r.address))))
     .map(([k, r]) => {
       const h = r.kind === 'claude' ? '' : hostOf(r.address);
       const where = r.kind === 'claude' ? 'Claude API' : local(h) ? `this Mac · ${h}` : h;

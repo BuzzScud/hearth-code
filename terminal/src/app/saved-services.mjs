@@ -8,17 +8,54 @@
 //   repairServices  at a window's start, a service that settings.json lost but profiles.json still uses, or whose
 //                   key is still kept, comes back from the newest backup (store.mjs keepCopy), else from the profile
 //   seedCopy        a copy with a home of its own starts with your services (its keys are read from yours)
+//   forgetService   a service removed on purpose (20 Dec 2026, the model menu's ×): gone from settings.json, marked in
+//                   removedServices so neither the watch nor the repair brings it back, its key dropped when nothing
+//                   else uses it; saving the service again (/remote) clears the mark (remote-form.mjs savePlan)
 import { existsSync, readFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { HOME, REAL_HOME, isRealHome, REMOTE_SOURCES, DEFAULT_CLAUDE_MODEL, sourceOf, keyIdOf, keyEnd, readKey } from '../../../models/index.mjs';
+import { HOME, REAL_HOME, isRealHome, REMOTE_SOURCES, DEFAULT_CLAUDE_MODEL, sourceOf, keyIdOf, keyEnd, readKey, removeKey } from '../../../models/index.mjs';
 import { loadSettings, saveSettings, readCopies, SETTINGS_FILE, writeWhole } from './store.mjs';
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const WORD = { claude: 'Claude API', openai: 'other service', machine: 'other computer', hearth: 'hearth' };
 
+// A service removed on purpose: marked in settings.json's removedServices (source → when) while settings.json has no
+// set-up for it. A set-up saved again makes the mark meaningless, and savePlan clears it.
+export const removedOnPurpose = (settings, source) => Boolean(settings?.removedServices?.[source]) && !settings?.remotes?.[source];
+// The marks without these sources (saved again): what savePlan saves, or null when there is nothing to clear.
+export function clearRemoved(settings, sources = []) {
+  const was = settings?.removedServices;
+  if (!was || !sources.some((s) => was[s])) return null;
+  return Object.fromEntries(Object.entries(was).filter(([s]) => !sources.includes(s)));
+}
+
+// The model menu's × (20 Dec 2026, the owner: "add a small x … so i can delete if i want, with a confirm message"): a
+// saved service forgotten on this Mac. Never the one in use. Its key goes from the Keychain (or the key file) only when
+// no other set-up and no Claude key of the list uses it; profiles that named it are left as they are. Answers
+// { ok, name } or { ok: false, why }.
+const NAME = { claude: 'the Claude API', openai: 'the other service', machine: 'the service on this computer', hearth: 'hearth' };
+export function forgetService(self, source, { save = saveSettings, dropKey = removeKey } = {}) {
+  if (!REMOTE_SOURCES.includes(source)) return { ok: false, why: 'Not a saved service' };
+  const inUse = self?.model?.remote ? sourceOf(self.model.remote) : null;
+  if (source === inUse) return { ok: false, why: 'It is the model in use: switch to another one first' };
+  const was = self?.settings?.remotes?.[source] ?? loadSettings().remotes?.[source];
+  if (!was) return { ok: false, why: 'Already removed' };
+  let keyFree = false;
+  const next = save((now) => {
+    const remotes = { ...(now.remotes ?? {}) };
+    delete remotes[source];
+    const id = keyIdOf(was);
+    keyFree = Boolean(was.key) && !Object.values(remotes).some((r) => r?.key && keyIdOf(r) === id) && !(now.claudeKeys ?? []).some((k) => k?.id === id);
+    return { remotes, removedServices: { ...(now.removedServices ?? {}), [source]: new Date().toISOString() } };
+  });
+  if (keyFree) { try { dropKey(keyIdOf(was)); } catch {} }
+  if (self?.settings) { self.settings.remotes = next.remotes; self.settings.removedServices = next.removedServices; }
+  return { ok: true, name: String(was.model || NAME[source] || source), keyRemoved: keyFree };
+}
+
 // What a window follows of the file, and what it keeps of the service it uses: the model it runs and whether it is on.
 // claudeKeys (19 Nov 2026): the Claude API keys' list, names and all (claude-keys.mjs).
-const FOLLOWED = ['remotes', 'memoryToRemote', 'remoteCleanAt', 'claudeKeys'];
+const FOLLOWED = ['remotes', 'memoryToRemote', 'remoteCleanAt', 'claudeKeys', 'removedServices'];
 export function followSaved(mine, file = loadSettings()) {
   let changed = false;
   for (const k of FOLLOWED) {
@@ -46,7 +83,8 @@ export function savedWatch(mine, { file = SETTINGS_FILE } = {}) {
     if (text === seen) return [];
     seen = text;
     const said = [];
-    const lost = REMOTE_SOURCES.filter((s) => mine.remotes?.[s] && !loadSettings().remotes?.[s]);
+    const now = loadSettings();
+    const lost = REMOTE_SOURCES.filter((s) => mine.remotes?.[s] && !now.remotes?.[s] && !removedOnPurpose(now, s));
     if (lost.length) {
       saveSettings((now) => ({ remotes: { ...Object.fromEntries(lost.map((s) => [s, mine.remotes[s]])), ...(now.remotes ?? {}) } }));
       seen = read();
@@ -66,7 +104,7 @@ export function repairServices({ settings = {}, profiles = null, copies = [], ke
   let changed = false;
   const used = Object.values(profiles?.profiles ?? {}).filter((p) => p?.server?.source);
   for (const s of REMOTE_SOURCES) {
-    if (remotes[s]) continue;
+    if (remotes[s] || removedOnPurpose(settings, s)) continue;
     const profile = used.find((p) => p.server.source === s);
     const key = keyOf(s);
     // Still used by a profile, or its key still kept: lost, not removed. (A Claude key alone is enough to use it.)

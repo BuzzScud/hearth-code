@@ -263,7 +263,7 @@ export function remotePart(self) {
     } catch (e) { self.setPicker({ ...pk, error: `Nothing was saved: the key could not be kept (${e.message}).` }); return null; }
     // Worked out again on the file as it is under the save's lock (the keys are the form's, whatever the file).
     let kept = plan;
-    const next = saveSettings((now) => { kept = savePlan(pk, now, { connect }); return { remotes: kept.remotes, ...(kept.remote ? { remote: kept.remote } : {}), ...(kept.memoryToRemote ? { memoryToRemote: kept.memoryToRemote } : {}), ...('remoteCleanAt' in kept ? { remoteCleanAt: kept.remoteCleanAt } : {}) }; });
+    const next = saveSettings((now) => { kept = savePlan(pk, now, { connect }); return { remotes: kept.remotes, ...(kept.removedServices ? { removedServices: kept.removedServices } : {}), ...(kept.remote ? { remote: kept.remote } : {}), ...(kept.memoryToRemote ? { memoryToRemote: kept.memoryToRemote } : {}), ...('remoteCleanAt' in kept ? { remoteCleanAt: kept.remoteCleanAt } : {}) }; });
     self.settings.remotes = next.remotes;
     if (plan.remote) self.settings.remote = next.remote;
     if (plan.memoryToRemote) self.settings.memoryToRemote = next.memoryToRemote;
