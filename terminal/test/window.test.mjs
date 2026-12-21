@@ -387,6 +387,44 @@ test("the box's words reach the app with their count, and the key after them: ac
   srv.close();
 });
 
+// The model menu (20 Dec 2026): what fills the context goes with each state (ctx-parts.mjs, scaled to the count shown);
+// act 'model-forget' forgets a saved service (saved-services.mjs forgetService) and says so, in the window and the app.
+test("the model menu's side of the bridge: what fills the context with each state; act 'model-forget' removes a saved service and says so", async () => {
+  const { saveSettings, loadSettings } = await import('../src/app/store.mjs');
+  const svc = (source, model, address) => ({ source, address, port: null, connect: 'http', kind: 'openai', model, context: 0, key: false, keyEnd: '', keyId: source });
+  saveSettings({ remotes: { openai: svc('openai', 'Qwen3.6:35B-A3B', 'http://10.0.0.20:60009'), machine: svc('machine', 'bonsai-2:9b', 'http://localhost:11434') }, removedServices: undefined });
+  const dir = mkdtempSync(join(tmpdir(), 'window-menu-'));
+  const path = join(dir, 'b.sock');
+  const lines = [];
+  let conn = null;
+  const srv = net.createServer((s) => { conn = s; let buf = ''; s.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { lines.push(JSON.parse(buf.slice(0, i))); buf = buf.slice(i + 1); } }); });
+  await new Promise((r) => srv.listen(path, r));
+  const bridge = makeBridge(path, 'k');
+  const flashed = [];
+  const messages = [{ role: 'system', content: 'x'.repeat(3600) }, { role: 'user', content: 'x'.repeat(360) }, { role: 'assistant', content: 'x'.repeat(360) }];
+  const self = { settings: loadSettings(), model: { remote: { source: 'machine' } }, flash: (w) => flashed.push(w), agent: { messages, ctx: 131072, trimAt: 0.9 } };
+  const app = { items: [], live: { phase: 'idle' }, input: { value: '', cursor: 0 }, mode: 'ask', modelName: 'bonsai-2:9b', width: 100, columns: 100, rows: 30, stats: { ctxUsed: 4000 }, ctx: 131072, stepsView: { steps: 'grouped', open: new Set() } };
+  bridge.publish(app, self);
+  const state = async () => { for (let i = 0; i < 40 && !lines.some((l) => l.t === 'state'); i++) await Bun.sleep(25); return lines.filter((l) => l.t === 'state').at(-1); };
+  const st = await state();
+  expect(st.ctxParts.total).toBe(4000);
+  expect(st.ctxParts.parts.reduce((a, q) => a + q.tokens, 0)).toBeGreaterThanOrEqual(3995);
+  expect(st.ctxHistory).toMatchObject({ points: [4000], asks: [0], cleanAt: Math.round(131072 * 0.9) });
+  expect(st.models.map((m) => m.id)).toEqual(['openai', 'machine']);
+  // the × after its question: the service goes, the window and the app say so; the one in use is refused
+  conn.write(`${JSON.stringify({ t: 'act', do: 'model-forget', id: 'openai' })}\n`);
+  conn.write(`${JSON.stringify({ t: 'act', do: 'model-forget', id: 'machine' })}\n`);
+  for (let i = 0; i < 40 && lines.filter((l) => l.t === 'said').length < 2; i++) await Bun.sleep(25);
+  expect(lines.filter((l) => l.t === 'said').map((l) => [l.text, l.warn])).toEqual([['Removed Qwen3.6:35B-A3B: /remote connects it again', false], ['It is the model in use: switch to another one first', true]]);
+  expect(flashed).toEqual(['Removed Qwen3.6:35B-A3B: /remote connects it again', 'It is the model in use: switch to another one first']);
+  expect(Object.keys(loadSettings().remotes)).toEqual(['machine']);
+  bridge.publish({ ...app, input: { value: 'a', cursor: 1 } }, self);
+  for (let i = 0; i < 40 && lines.filter((l) => l.t === 'state').length < 2; i++) await Bun.sleep(25);
+  expect(lines.filter((l) => l.t === 'state').at(-1).models.map((m) => m.id)).toEqual(['machine']);
+  bridge.close();
+  srv.close();
+});
+
 test("the pill beside the model: on the Claude API only \"paused\" at the cap, a free model's context and memory", () => {
   const GB = 2 ** 30;
   const month = { model: 'claude-opus-5-5', modelName: 'Opus 5.5', cap: null, tierCap: 500, ownLimit: null, tier: 'Start', spent: 156.84, left: null, low: false, monthName: 'October', last14: [0, 9.85, 66.81], today: { usd: 1.2 }, window: 0.4, pace: { perDay: 26, runsOut: Date.UTC(2026, 9, 14), beforeReset: true }, limits: null, resetsOn: Date.UTC(2026, 10, 1), capped: null, source: { kind: 'typed', usd: 102.35, at: 1, since: 54.49, days: 1, stale: false } };

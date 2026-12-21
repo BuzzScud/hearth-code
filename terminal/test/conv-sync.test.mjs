@@ -149,7 +149,7 @@ test("the window's line and the model button's list", () => {
   expect(sharedLine({ macs: ['server-1'] }, { now: 20_000 })).toMatchObject({ with: 'server-1', ok: false, why: 'server-1 did not answer' });
   const settings = { remotes: {
     hearth: { kind: 'openai', source: 'hearth', address: 'https://employee.hearth.monster/door/v1', model: 'hearth' },
-    claude: { kind: 'claude', source: 'claude', model: 'claude-opus-5-5' },
+    claude: { kind: 'claude', source: 'claude', model: 'claude-opus-5-5', key: true },
     machine: { kind: 'openai', source: 'machine', address: 'http://localhost:11434', model: 'bonsai-2:9b' },
     openai: { kind: 'openai', source: 'openai', address: '' },
   } };
@@ -159,6 +159,11 @@ test("the window's line and the model button's list", () => {
     { id: 'machine', word: 'computer', name: 'bonsai-2:9b', where: 'this Mac · localhost', on: false },
   ]);
   expect(menuModels(settings, { name: 'Qwen' }).every((m) => !m.on)).toBe(true);
+  // only what is connected (20 Dec 2026, the owner: "only show what the user has connected"): the Claude API and hearth
+  // with a key kept, any other service with its address; the one in use always
+  const keyless = { remotes: { ...settings.remotes, claude: { ...settings.remotes.claude, key: false }, hearth: { ...settings.remotes.hearth, key: false } } };
+  expect(menuModels(keyless, { name: 'Qwen' }).map((m) => m.id)).toEqual(['machine']);
+  expect(menuModels(keyless, { remote: { source: 'hearth', kind: 'openai' } }).map((m) => m.id)).toEqual(['hearth', 'machine']);
 });
 
 test('through a real door: the other Mac\'s new ones kept here, its open windows noted, a poke heard, a take-over lets its window go', async () => {

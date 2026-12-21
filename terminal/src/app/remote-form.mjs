@@ -15,6 +15,7 @@
 import { DEFAULT_REMOTE, REMOTE_SOURCES, HEARTH_ADDRESS, HEARTH_MODEL, sourceOf, keyIdOf, SERVE_PORT, CLAUDE_HOST, DEFAULT_CLAUDE_MODEL, CLAUDE_CTX, CLAUDE_MODELS, claudeName, claudeKeyProblem, parseAddress, remoteProblem, remoteRisk, remoteLabel, directUrl, openTunnel, probe, pickRemoteModel, pickHearthModel, readKey, keyEnd, validKey, keyStore, ollamaCtxOf, ollamaCatalog } from '../../../models/index.mjs';
 import { groupsOf, suggestModel } from './remote-models.mjs';
 import { readTryouts } from './tryouts.mjs';
+import { clearRemoved } from './saved-services.mjs';
 import { MEMORY_TO } from '../agent/opening.mjs';
 
 const SOURCES = ['here', ...REMOTE_SOURCES];
@@ -400,8 +401,10 @@ export function savePlan(form, settings, { connect = false } = {}) {
   if (connect) remote = form.source === 'here' ? (before ? { ...before, ...(remotes[was] ?? {}), use: false } : null) : { ...remotes[form.source], use: true };
   else if (!before?.use && form.source !== 'here') remote = { ...remotes[form.source], use: false };
   else remote = before && remotes[was] ? { ...remotes[was], use: Boolean(before.use) } : before;
+  // a service saved again is no longer one removed on purpose (saved-services.mjs forgetService)
+  const removedServices = clearRemoved(settings, Object.keys(remotes));
   // memoryToRemote and remoteCleanAt: only when their rows changed them.
-  return { remotes, remote, keys, ...((form.memory ?? 'mine') !== (form.savedMemory ?? 'mine') ? { memoryToRemote: form.memory } : {}), ...((form.cleanAt ?? 0) !== (form.savedCleanAt ?? 0) ? { remoteCleanAt: form.cleanAt } : {}) };
+  return { remotes, remote, keys, ...(removedServices ? { removedServices } : {}), ...((form.memory ?? 'mine') !== (form.savedMemory ?? 'mine') ? { memoryToRemote: form.memory } : {}), ...((form.cleanAt ?? 0) !== (form.savedCleanAt ?? 0) ? { remoteCleanAt: form.cleanAt } : {}) };
 }
 
 // ---- editing a text row in place ----------------------------------------------------------------

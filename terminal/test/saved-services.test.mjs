@@ -17,7 +17,7 @@ import { fakeOllama } from './fake-ollama.mjs';
 const { HOME } = await import('../../models/index.mjs');
 const { loadSettings, saveSettings, saveService, saveUse, readCopies, backupsDir, KEEP_COPIES } = await import('../src/app/store.mjs');
 const { openForm, savePlan } = await import('../src/app/remote-form.mjs');
-const { followSaved, savedWatch, repairServices, repairNow, seedCopy } = await import('../src/app/saved-services.mjs');
+const { followSaved, savedWatch, repairServices, repairNow, seedCopy, forgetService, removedOnPurpose, clearRemoved } = await import('../src/app/saved-services.mjs');
 const { writeProfiles } = await import('../src/app/profiles.mjs');
 
 const FILE = join(HOME, 'settings.json');
@@ -153,6 +153,43 @@ test('at a window\'s start: a service lost from settings.json but used by a prof
   try { expect(repairNow()).toContain('Brought back the other service set-up (http://10.0.0.20:60009): settings.json had lost it; taken from your profiles.'); }
   finally { process.env.HEARTH_CODE_SERVICES_REPAIR = 'off'; }
   expect(file().remotes.openai).toMatchObject({ address: SVC.address, model: 'llama3.2:3b' });
+});
+
+// The model menu's × (20 Dec 2026, the owner: "add a small x … so i can delete if i want, with a confirm message"): a
+// service removed on purpose stays removed, where the 12 Oct safety net would have put it back.
+test('a service removed on purpose (the model menu\'s ×) stays removed: never the one in use; no window writes it back, the start does not repair it; its key goes only when nothing else uses it; saved again, the mark goes', () => {
+  write({ remote: { ...SVC, use: true }, remotes: { openai: SVC, claude: CLAUDE }, claudeKeys: [] });
+  const self = { settings: loadSettings(), model: { remote: { ...SVC, use: true } } };
+  const other = loadSettings(); // another window, opened before
+  const watch = savedWatch(other);
+  const dropped = [];
+  const dropKey = (id) => dropped.push(id);
+  // the one in use: refused, nothing changed
+  expect(forgetService(self, 'openai', { dropKey })).toMatchObject({ ok: false });
+  expect(Object.keys(file().remotes).sort()).toEqual(['claude', 'openai']);
+  expect(forgetService(self, 'nonsense', { dropKey }).ok).toBe(false);
+  // the Claude API: gone from the file and this window, marked, its key dropped (nothing else uses it)
+  expect(forgetService(self, 'claude', { dropKey })).toEqual({ ok: true, name: 'claude-opus-5-5', keyRemoved: true });
+  expect([Object.keys(file().remotes), typeof file().removedServices.claude, dropped, Object.keys(self.settings.remotes)]).toEqual([['openai'], 'string', ['claude'], ['openai']]);
+  expect(forgetService(self, 'claude', { dropKey })).toMatchObject({ ok: false, why: 'Already removed' });
+  // the other window does not write it back (it did for a service lost by mistake), and follows the removal
+  expect(watch()).toEqual([]);
+  expect([Object.keys(file().remotes), Object.keys(other.remotes)]).toEqual([['openai'], ['openai']]);
+  // the repair at a window's start leaves it out; without the mark the same files bring it back (what the mark stops)
+  const lost = { profiles: { profiles: { p: { server: { source: 'claude', kind: 'claude' }, model: 'claude-opus-5-5' } } }, copies: [{ data: { remotes: { claude: CLAUDE } } }], keyOf: () => 'sk-ant-api03-' + 'x'.repeat(40) };
+  expect(repairServices({ settings: file(), ...lost }).patch?.remotes?.claude).toBeUndefined();
+  const { removedServices, ...unmarked } = file();
+  expect(repairServices({ settings: unmarked, ...lost }).patch.remotes.claude).toMatchObject({ model: 'claude-opus-5-5' });
+  // saved again: the mark means nothing, and the save clears it
+  expect([removedOnPurpose(file(), 'claude'), removedOnPurpose({ ...file(), remotes: { claude: CLAUDE } }, 'claude')]).toEqual([true, false]);
+  expect([clearRemoved(file(), ['claude']), clearRemoved(file(), ['openai']), clearRemoved({}, ['claude'])]).toEqual([{}, null, null]);
+  // a key another set-up or a Claude key of the list uses stays
+  write({ remote: { ...SVC, use: true }, remotes: { openai: SVC, claude: CLAUDE, hearth: { ...SVC, source: 'hearth', key: true, keyId: 'claude' } } });
+  dropped.length = 0;
+  expect(forgetService({ settings: loadSettings(), model: self.model }, 'claude', { dropKey })).toMatchObject({ ok: true, keyRemoved: false });
+  write({ remote: { ...SVC, use: true }, remotes: { openai: SVC, claude: CLAUDE }, claudeKeys: [{ id: 'claude', name: 'Personal' }] });
+  expect(forgetService({ settings: loadSettings(), model: self.model }, 'claude', { dropKey })).toMatchObject({ ok: true, keyRemoved: false });
+  expect(dropped).toEqual([]);
 });
 
 test('a copy of the app with a home of its own keeps its keys to itself and reads yours; your own home keeps the Keychain', () => {
