@@ -17,8 +17,8 @@
 //   when you send. Esc or Stop calls onStop.
 //
 // It uses the window's own drawing (esc.js, words.js, md.js, draw.js, steps.js), so it needs those on the page first. They
-// read a few names the window's page has; this file gives them to a page that has none: S, render, askWaited, atEnd,
-// SEND_ICON and T. One chat a page: the drawing finds its places by id (#convo, #items, #status, #bottom).
+// read a few names the window's page has; this file gives them to a page that has none: S, render, askWaited, SEND_ICON
+// and T. One chat a page: the drawing finds its places by id (#convo, #items, #status, #bottom).
 (() => {
   if (typeof window.tlDraw !== 'function' || typeof window.askHtml !== 'function') throw new Error('chat/host.js comes after esc.js, words.js, md.js, draw.js and steps.js');
   const W = window;
@@ -26,7 +26,6 @@
   W.S ??= { items: {}, order: [], steps: {}, last: null };
   W.T ??= '';
   W.SEND_ICON ??= '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4 7l4-4 4 4"/></svg>';
-  W.atEnd ??= (c) => !c || c.scrollHeight - c.scrollTop - c.clientHeight < 48;
   let askSince = null;
   W.askWaited ??= () => {
     if (askSince == null) return '';
@@ -49,20 +48,21 @@
   W.createChat = function createChat(root, { onAnswer = () => {}, onStop = () => {} } = {}) {
     root.classList.add('acchat');
     root.innerHTML = '<div class="convo" id="convo"><div id="items"></div></div><div class="pframe on" id="pframe"><div class="status" id="status" hidden></div><div id="bottom"></div></div>';
-    const convo = root.querySelector('#convo');
+    // at its newest until you scroll up or open a row (steps.js, the conversation's place)
+    chatStay.watch(root.querySelector('#convo'));
     let ask = null, box = null, sent = false;
     const put = (id, html) => { const el = root.querySelector('#' + id); if (el && el.innerHTML !== html) { el.innerHTML = html; return true; } return false; };
     const permOf = () => ({ title: ask.title || box.tabs[box.at]?.question || 'hearth asks', helper: ask.by || null, box });
 
     W.render = function render() {
       const st = S.last;
-      const follow = atEnd(convo);
+      chatStay.look();
       tlDraw(S.order.map((k) => S.items[k]).filter(Boolean), st, root.querySelector('#items'));
       const html = st?.live ? statusHtml(st.live) : '';
       put('status', html); root.querySelector('#status').hidden = !html;
       put('bottom', box && !sent ? askHtml(permOf()) : '');
       root.classList.toggle('asking', Boolean(box && !sent));
-      if (follow) convo.scrollTop = convo.scrollHeight;
+      chatStay.keep();
     };
     const tick = setInterval(() => { if (S.last?.live?.phase === 'working' || (box && !sent)) render(); }, 250);
 
@@ -131,7 +131,7 @@
       },
       // the page's own places, by key (items { t: 'slot' }), as drawn now
       slots() { return new Map([...root.querySelectorAll('[data-slot]')].map((el) => [el.dataset.slot, el])); },
-      destroy() { clearInterval(tick); document.removeEventListener('keydown', onKey); root.innerHTML = ''; root.classList.remove('acchat', 'asking'); },
+      destroy() { clearInterval(tick); chatStay.watch(null); document.removeEventListener('keydown', onKey); root.innerHTML = ''; root.classList.remove('acchat', 'asking'); },
     };
   };
 })();

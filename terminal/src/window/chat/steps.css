@@ -41,7 +41,8 @@
 .tl7 { padding-bottom: 2px; } .tl7:empty { display: none; }
 /* a row: mark · name · what · what it came to · time, the same columns in every row */
 .l7 { display: grid; grid-template-columns: 14px 76px minmax(0, 1fr) auto 56px; gap: 10px; align-items: center; min-height: 22px; padding: 0 var(--in); cursor: pointer; font-size: var(--t-step); }
-.l7:hover, .l7.op { background: rgba(255, 255, 255, .03); }
+.l7:hover, .l7.op, .s7:has(> .sub7:hover) > .l7[data-r7] { background: rgba(255, 255, 255, .03); }
+.s7:has(> [data-r7]) > .sub7 { cursor: pointer; } /* the line under a row opens and closes it too */
 .l7 .b7 { text-align: center; color: var(--mute); font-size: var(--t-tiny); }
 .l7.ok .b7, .l7.ok .rs7 { color: var(--ok); } .l7.bad .b7, .l7.bad .rs7 { color: var(--bad); } .l7.warn .b7, .l7.warn .rs7 { color: var(--warn); }
 .l7 .nm { color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
