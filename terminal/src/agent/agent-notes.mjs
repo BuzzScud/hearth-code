@@ -9,7 +9,7 @@ import { LOOK_NOTE, LOOK_NOTE_DATA } from './look.mjs';
 import { skillNote, shownSkillPath, skillWhere } from './prompt-files.mjs';
 import { noteSkillUse } from './skill-store.mjs';
 import { mathNotes } from './expertise.mjs';
-import { briefNote, designNotes, designSettings, isDesignRequest, mixTurn, pickCards } from './design.mjs';
+import { briefNote, designNotes, designSettings, isDesignRequest, mixTurn, pickCards, wantsPageWritten } from './design.mjs';
 import { systemNotes } from './design-system.mjs';
 import { pickPieces, studioNotes, usesReact, pickLookFor } from './studio.mjs';
 import { lookCard } from './library.mjs';
@@ -153,6 +153,7 @@ export class NotesPart {
     // UI design · writes (/subagents): a page request runs on that helper, when it is not the main model.
     if (this.turn && (forced || (!['question', 'fix', 'rename'].includes(kind) && isDesignRequest(text)))) {
       this.turn.type = 'page';
+      this.turn.wantsPage = forced || wantsPageWritten(text); // only then is it sent back for a page not written
       const writer = this.helperUse('designWrite');
       if (writer) { this.turn.use = { ...writer, keepAlive: undefined }; this.emit('note', { text: `UI design: ${writer.model} writes this page.`, tone: 'dim' }); }
     }

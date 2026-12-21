@@ -256,6 +256,24 @@ test('a page asked for and none written: sent back once to write it, not to sear
   } finally { fake.close(); }
 });
 
+test('"save the design to your memory": answered and done, never sent back to write a page', async () => {
+  const proj = mkdtempSync(join(tmpdir(), 'hearth-code-library-nopage-'));
+  const remote = { ...MODELS[DEFAULT_MODEL], remote: { model: 'big-coder' } };
+  const fake = await startFakeServer([
+    { text: 'Saved: the design is in my memory.' },
+    { tool: { name: 'Write', args: { path: 'design.html', content: '<!doctype html><title>d</title><p>a page nobody asked for</p>' } } },
+    { text: 'Made design.html.' },
+  ], { delayMs: 0 });
+  try {
+    const a = new Agent({ url: fake.url, model: remote, cwd: proj, system: systemPrompt({ cwd: proj, git: 'none' }), memory: false, flows: false, verify: false, mode: 'bypass', confirmPlan: false, way: 'model', hooks: [] });
+    const notes = [];
+    a.on('note', (n) => notes.push(n.text));
+    await a.send('its perfect , save the design to your memory too');
+    expect(notes.filter((n) => /without writing the page/.test(n))).toEqual([]);
+    expect(existsSync(join(proj, 'design.html'))).toBe(false);
+  } finally { fake.close(); }
+});
+
 const { needs } = await import('./needs.mjs');
 const { layoutCheck, findChrome } = await import('../src/flows/layoutcheck.mjs');
 test.skipIf(needs('chrome', findChrome))('the layout check: a closed <details> hides all but its summary (no "text on top of text" for an FAQ)', async () => {

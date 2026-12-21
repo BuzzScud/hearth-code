@@ -119,7 +119,8 @@ export class AnswerPart {
     // A page asked for and none written: back once to write it (8 Oct 2026: Qwen3.6 on the service
     // answered page requests with the six-line plan, and Look before answering below sent it to
     // search an empty folder; no page came in 9 of 10 runs). The search nudge is for code that is there.
-    if (this.turn.type === 'page' && !this.isHelper && !this.turn.pageBack && !this.turn.changed && !this.turn.startTexts?.size && !this.madePages().length && !(!text.trim() && turn.finish === 'length')) {
+    // Only when a page was asked to be written (wantsPageWritten, 21 Dec 2026), not for any talk of a design.
+    if (this.turn.wantsPage && !this.isHelper && !this.turn.pageBack && !this.turn.changed && !this.turn.startTexts?.size && !this.madePages().length && !(!text.trim() && turn.finish === 'length')) {
       this.turn.pageBack = true;
       const planOnly = /^\s*Main thing:/i.test(text) && /^\s*Phone:/im.test(text);
       this.emit('note', { text: `It answered without writing the page${planOnly ? ' (only its plan)' : ''}; asked it to write it.`, tone: 'warn' });
