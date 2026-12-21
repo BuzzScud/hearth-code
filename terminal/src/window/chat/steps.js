@@ -428,7 +428,7 @@
     if (d.k === 'think') return d.tokens ? plural(d.tokens, 'token') : '';
     if (d.k === 'todos') { const items = d.items ?? [], done = items.filter((t) => t.done).length; return todoPrev.get(d) ? done + ' of ' + items.length + ' done' : plural(items.length, 'to-do'); }
     if (d.k === 'opening') return esc((d.lines ?? []).join(' · '));
-    if (d.k === 'agent') return plural(d.steps ?? 0, 'step') + (d.reason && !['done', 'answered'].includes(d.reason) ? ' · ' + esc(d.reason) : '');
+    if (d.k === 'agent') return plural(d.steps ?? 0, 'step') + (d.tokens ? ' · ' + esc(d.tokens) + ' tokens' : '') + (d.reason && !['done', 'answered'].includes(d.reason) ? ' · ' + esc(d.reason) : '');
     if (d.k === 'websearch') return plural(d.sources?.length || d.count || 0, 'source');
     if (d.found != null) return many(d.found, 'file', 'files');
     if (toolSays(d)) return '<span class="mono">' + esc(cut(plain(d.answer), 64)) + '</span>';
@@ -445,7 +445,7 @@
     const ls = [...(d.head ?? []), ...(d.tail ?? [])].filter((l, i, a) => FAIL_LINE.test(l) && a.indexOf(l) === i).map((l) => l.replace(FAIL_LINE, '').replace(/\s*\[[\d.]+\s*m?s\]\s*$/, '').trim());
     return ls.length ? ls.slice(0, 3).map((l) => '✗ ' + esc(cut(l, 120))).join('<br>') + (ls.length > 3 ? '<br>… ' + (ls.length - 3) + ' more' : '') : '';
   }
-  const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
+  const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'agent' && d.log?.length ? 'did: ' + d.log.map((s) => { const [v, a] = stepWords(s); return v + (a ? ' “' + a + '”' : ''); }).join(' · ') : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
   // a row; a click opens what it holds, the next one closes it, and the pointer over it does nothing (21 Dec 2026, the
   // owner: "remove the hover over the row to open it? allow click to open the row and click to close it / every row")
   function ccHtml(key, d, name, arg, n) {
@@ -522,8 +522,12 @@
     const g = STILL.matches ? '✻' : GLYPHS[Math.floor(now() / 120) % GLYPHS.length];
     return hp.list.map((h) => {
       const [v, a] = stepWords(h.last);
-      return '<div class="l7 hp7 run" title="' + esc((h.kind ?? 'Helper') + ': ' + taskOf(h.task)) + '"><span class="b7">' + g + '</span><span class="nm">' + esc(h.kind ?? 'Helper') + '</span><span class="ar">' + esc(cut(taskOf(h.task) || 'its task', 160)) + '</span><span class="rs7">' + plural(h.steps ?? 0, 'step') + '</span><span class="du" data-since="' + (h.started ?? '') + '">' + dur(now() - (h.started ?? now())) + '</span></div>'
-        + '<div class="sub7 hs7"><span class="k">⎿</span><span class="v">' + (h.last ? esc(v) + (a ? ' <span class="mono">' + esc(cut(a, 110)) + '</span>' : '') : 'starting') + '</span></div>';
+      // the steps it took (bridge.mjs log), a line each under the row when it is opened (a press on the row)
+      const key = 'hlp:' + esc(h.id ?? h.task ?? ''), open = opened.has(key);
+      const log = (h.log ?? []).map((s) => '<div class="hs8">' + esc(s) + '</div>').join('');
+      return '<div class="l7 hp7 run' + (log ? ' op' : '') + '" data-r7="' + key + '" title="' + esc((h.kind ?? 'Helper') + ': ' + taskOf(h.task)) + '"><span class="b7">' + g + '</span><span class="nm">' + esc(h.kind ?? 'Helper') + '</span><span class="ar">' + esc(cut(taskOf(h.task) || 'its task', 160)) + '</span><span class="rs7">' + plural(h.steps ?? 0, 'step') + '</span><span class="du" data-since="' + (h.started ?? '') + '">' + dur(now() - (h.started ?? now())) + '</span></div>'
+        + '<div class="sub7 hs7"><span class="k">⎿</span><span class="v">' + (h.last ? esc(v) + (a ? ' <span class="mono">' + esc(cut(a, 110)) + '</span>' : '') : 'starting') + '</span></div>'
+        + (open && log ? '<div class="dt"><div class="out hslog">' + log + '</div></div>' : '');
     }).join('');
   }
   // what streams: its newest words, TAIL_LINES whole lines at most, starting at a whole word

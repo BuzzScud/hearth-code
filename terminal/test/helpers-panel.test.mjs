@@ -115,7 +115,7 @@ test('a helper says how it goes: its model, each step, and how it ended', async 
     // what it was sent to do, on every event (20 Dec 2026: the window draws a row for each helper at work, its task in it)
     expect(seen.every((e) => e.task === 'find parse')).toBe(true);
     expect(seen.some((e) => e.steps === 1 && e.last === 'Read(a.mjs)')).toBe(true);
-    expect(seen.at(-1)).toMatchObject({ done: true, reason: 'done', steps: 1 });
+    expect(seen.at(-1)).toMatchObject({ done: true, reason: 'done', steps: 1, tokens: 7 });
     expect(new Set(seen.map((e) => e.id)).size).toBe(1);
     expect(typeof seen[0].model).toBe('string');
     // its tokens as it goes, and when its last step came (8 Dec 2026: the window's strip shows them while the conversation
@@ -128,6 +128,13 @@ test('a helper says how it goes: its model, each step, and how it ended', async 
     const read = seen.find((e) => e.steps === 1);
     expect(read.lastAt).toBeGreaterThanOrEqual(seen[0].started);
     expect(seen.some((e) => 'background' in e)).toBe(false);
+    // its steps in order, on every event (20 Dec 2026: "add more details on what the helpers / sub agents are doing";
+    // the window's row opens on them while it works and after): the steps so far, in order (the stand-in's Read lands
+    // before its first event, so the first event may already carry it: never more in the log than steps say)
+    expect(seen.every((e) => e.log.length <= Math.max(1, e.steps))).toBe(true);
+    const done = seen.find((e) => e.done);
+    expect(done.log).toEqual(['⏺ Read(a.mjs)']);
+    expect(seen.some((e) => e.steps === 1 && e.log)).toBe(true);
   } finally { await fake.close(); }
 });
 

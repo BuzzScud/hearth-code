@@ -224,10 +224,12 @@
 .cd7.bare .tm7 { color: var(--faint); font-size: var(--t-meta); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* the helpers at work: a row each, in the rows' grid; its mark turns while it works; its last step under it */
 .cd7.bare.hps, #items > .bx .cd7.bare.hps { display: block; padding: 0; margin: 0 0 6px; }
-.l7.hp7 { cursor: default; } .l7.hp7:hover { background: none; }
+.l7.hp7 { cursor: default; } .l7.hp7[data-r7] { cursor: pointer; } .l7.hp7:hover { background: none; }
 .l7.hp7.run .b7 { color: var(--accent); font-size: var(--t-step); }
 .l7.hp7 .ar { color: var(--ch-body); }
 .sub7.hs7 { padding-bottom: 3px; } .sub7.hs7 .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the steps a helper took, in the row that opens on them (20 Dec 2026): a line each, in the code font */
+.out.hslog { max-height: 220px; overflow: auto; } .hs8 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sub7 .mono { font: var(--t-meta) var(--mono); }
 /* a test run that failed: its failing tests under it, in the failure's soft red */
 .l7.bad + .sub7 { padding-top: 1px; }
