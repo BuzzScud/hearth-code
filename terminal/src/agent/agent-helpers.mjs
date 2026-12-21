@@ -10,7 +10,7 @@ import { closeWorktree, openWorktree, worktreeNote } from './helper-worktree.mjs
 import { claudeModelOf } from './auto-check.mjs';
 import { homedir } from 'node:os';
 import { HELPER_STEPS, LOOKUP_STEPS, LIMIT_REPORT, OWN_HELPER_CTX, aboutTheCode, asksForWork, helperPrompt, helperToolFilter, smallHelperPrompt } from './agent-said.mjs';
-import { checkReport, filesOf, proofBlock, recheckNote } from './helper-proof.mjs';
+import { checkReport, claimedArtifacts, filesOf, proofBlock, recheckNote } from './helper-proof.mjs';
 import { SUBAGENTS_OFF } from './agent-notes.mjs';
 import { Agent } from './agent.mjs';
 import { canOf } from './abilities.mjs';
@@ -197,7 +197,9 @@ export class HelpersPart {
     // The helpers panel (app/helpers-panel.mjs, 28 Oct 2026): which model it runs on, its steps and its last one, as it goes.
     // background: one sent with background: true, which the conversation does not wait for (the window's strip leaves it out).
     // task: what it was sent to do (its description), for the window's row of it
-    const panel = (more = {}) => this.emit('helper', { id, kind: own ? own.kind : kind === 'general' ? 'Agent' : kind === 'lookup' ? 'Lookup' : 'Explore', task: String(args.description ?? shown.arg ?? '').slice(0, 200), model: ownUse?.model ?? helper.modelName() ?? this.helpersAway?.model ?? this.modelName(), steps: steps.length, last: steps.at(-1)?.slice(2) ?? '', lastAt: stepAt, started: t0, tokens: tokens(), ...(bg ? { background: true } : {}), ...more });
+    // steps (20 Dec 2026, the owner: "add more details on what the helpers / sub agents are doing"): the steps it took,
+    // in order, so the window's row opens on them while it works and after (the finished row's content is the report).
+    const panel = (more = {}) => this.emit('helper', { id, kind: own ? own.kind : kind === 'general' ? 'Agent' : kind === 'lookup' ? 'Lookup' : 'Explore', task: String(args.description ?? shown.arg ?? '').slice(0, 200), model: ownUse?.model ?? helper.modelName() ?? this.helpersAway?.model ?? this.modelName(), steps: steps.length, last: steps.at(-1)?.slice(2) ?? '', lastAt: stepAt, started: t0, tokens: tokens(), ...(bg ? { background: true } : {}), ...more, log: steps });
     const piece = (n) => { streamed += n; if (Date.now() - saidAt >= 500) { saidAt = Date.now(); panel(); } };
     helper.on('reasoning', () => piece(1));
     helper.on('text', () => piece(1));
@@ -225,6 +227,7 @@ export class HelpersPart {
     // A report from a helper on a model of its own that only read: the lines it cites, read from the files, go under
     // it, so the conversation need not read them again; what the files do not have sends it back once to look again.
     let checked = null;
+    const claims = () => (report.trim() && !signal?.aborted ? claimedArtifacts(report, this.cwd) : []);
     if (ownUse && (own ? own.tools === 'look' : kind === 'explore' || kind === 'lookup') && report.trim() && !signal?.aborted) {
       checked = checkReport(report, this.cwd);
       if (checked.problems.length && (reason === 'done' || reason === 'answered')) {
@@ -233,9 +236,19 @@ export class HelpersPart {
         try { reason = await helper.send(recheckNote(checked.problems), { signal }); } catch (e) { reason = 'error'; }
         if (!signal?.aborted) checked = checkReport(report, this.cwd);
       }
+    } else if (claims().length && (reason === 'done' || reason === 'answered')) {
+      // A helper the cite check does not cover (the conversation's own model, or one that writes): what it claims
+      // to have made is still checked, cheaply (20 Dec 2026: an explore helper said it had saved a PDF it never
+      // wrote). A report that says a file is saved when it is not, goes back once to look again.
+      checked = { proof: [], problems: claims() };
+      steps.push(`✗ checked: ${checked.problems.join('; ').slice(0, 120)}`);
+      say('its report checked against the files');
+      try { reason = await helper.send(recheckNote(checked.problems), { signal }); } catch (e) { reason = 'error'; }
+      if (!signal?.aborted) checked = { proof: [], problems: claims() };
     }
     const secs = (Date.now() - t0) / 1000;
-    panel({ done: true, secs, reason });
+    // tokens on the finished event too (20 Dec 2026: the window's row of a helper says its steps and tokens together)
+    panel({ done: true, secs, reason, tokens: tokens() });
     this.stats.requests += helper.stats.requests;
     // Its own copy: taken away when it changed nothing, else kept, with where and the diff under its report.
     const isolated = wt ? worktreeNote(closeWorktree(wt), (p) => (p.startsWith(`${homedir()}/`) ? `~${p.slice(homedir().length)}` : p)) : '';
@@ -252,7 +265,10 @@ export class HelpersPart {
     const proof = checked ? proofBlock(checked) : '';
     const again = wt ? '' : `\n\n(It is ${name}: send it back with the Agent tool's agent: "${name}" and a new prompt; it goes on from everything it already read and did.)`;
     const body = `${report.trim() || '(it ended without a report)'}${proof ? `\n\n${proof}` : ''}${isolated ? `\n\n${isolated}` : ''}${again}`;
-    const view = { kind: 'agent', steps: steps.length, secs, reason, content: `${steps.join('\n')}${steps.length ? '\n\n' : ''}${body}` };
+    // tokens and log (20 Dec 2026: the window's finished row says its tokens; a report with nothing cited carries its
+    // steps as the log, so the row can open on them without them standing twice, steps then report)
+    const cited = steps.some((s) => /file:line|:[0-9]+\b/.test(body));
+    const view = { kind: 'agent', steps: steps.length, secs, reason, tokens: tokens(), content: `${steps.join('\n')}${steps.length ? '\n\n' : ''}${body}`, ...(cited ? {} : { log: steps }) };
     // A background one ends on its own: it stops nothing but itself, and says so in its report.
     if (bg) return { text: `${name}'s report (${kind}, ${steps.length} step${steps.length === 1 ? '' : 's'}, ${Math.round(secs)} s${signal?.aborted ? ', stopped' : done ? '' : `, it stopped: ${reason}`}):\n${body}`, error: !done && !report.trim() };
     if (signal?.aborted) { this.emit('tool', { id, name: 'Agent', ...shown, view: { ...view, reason: 'interrupted' }, error: true }); return { text: 'Interrupted.', stop: 'interrupted' }; }

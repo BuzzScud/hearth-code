@@ -135,7 +135,35 @@ export function checkReport(report, cwd) {
     const found = hit ?? first;
     if (found) { placed.add(n); proof.push(`${relative(root, found.f)}:${found.i + 1}  ${show(readFileSync(found.f, 'utf8').split('\n')[found.i].trim())}`); } else if (whole) problems.push(`\`${n}\` is not in the project`);
   }
+  problems.push(...claimedArtifacts(report, root));
   return { proof, problems };
+}
+
+// A claim that it made a file: "saved to X", "written X", "created `Y`" — checked to be really there (20 Dec 2026:
+// an explore helper closed its report with "This document has been saved to …pdf" for a file it never wrote; the
+// cite check above covers lines a report gives, not claims of what it made). A claim the disk does not have is a
+// problem, and the report goes back once (recheckNote). Negations ("never written", "did not save") are not claims.
+const CLAIM_PATH = String.raw`(\/?(?:[\w@.+-]+\/)*[\w@+-][\w@.+-]*\.[A-Za-z0-9]{1,10})`;
+const CLAIM = new RegExp(String.raw`\b(?:saved|wrote|written|created|generated|exported|dropped)\s+(?:to\s+|at\s+|in\s+|as\s+)?\x60?${CLAIM_PATH}`, 'gi');
+const DENIED = /\b(?:not|never|didn'?t|did not|cannot|can'?t|won'?t|without|rather than|instead of)\b[^.]*$/i;
+export function claimedArtifacts(report, cwd) {
+  const t = String(report ?? '');
+  const root = resolve(cwd);
+  const { files } = filesOf(root);
+  const problems = [];
+  const seen = new Set();
+  for (const m of t.matchAll(CLAIM)) {
+    const path = m[1];
+    if (seen.has(path)) continue;
+    seen.add(path);
+    const before = t.slice(Math.max(0, m.index - 60), m.index);
+    if (DENIED.test(before)) continue;
+    if (existsSync(resolve(root, path))) continue;
+    // The file there under another path of the project: the claim holds (one file of that name, else it is not clear).
+    if (files.filter((f) => basename(f) === basename(path)).length === 1) continue;
+    problems.push(`the report says it saved \`${path}\`, but no such file is there`);
+  }
+  return problems;
 }
 
 // What goes under the report for the conversation: the lines, read just now, and what could not be confirmed.
