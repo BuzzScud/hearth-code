@@ -77,7 +77,7 @@ export function stepView(x) {
   }
   if (x.type !== 'tool') return { ...s, k: x.type, text: short(x.text ?? x.label ?? '') };
   const v = x.view ?? {};
-  const d = { ...s, k: v.kind ?? 'tool', label: x.label, arg: tilde(x.arg ?? ''), err: Boolean(x.error), ms: x.ms ?? v.ms ?? null };
+  const d = { ...s, k: v.kind ?? 'tool', label: x.label, arg: tilde(x.arg ?? ''), ...(x.say ? { say: short(x.say, 120) } : {}), err: Boolean(x.error), ms: x.ms ?? v.ms ?? null };
   if (v.kind === 'diff') {
     let add = 0, del = 0;
     for (const h of v.hunk ?? []) { if (h.type === '+') add++; else if (h.type === '-') del++; }

@@ -282,11 +282,11 @@ export function runPart(self) {
         if (add.length) self.push(...add);
         self.setLive((l) => ({ ...l, thinking: null, text: null, writing: null }));
       }),
-      on('tool-running', ({ label, arg }) => { toolAt = Date.now(); self.setLive((l) => ({ ...l, running: { label, arg }, writing: null })); }),
+      on('tool-running', ({ label, arg, say }) => { toolAt = Date.now(); self.setLive((l) => ({ ...l, running: { label, arg, ...(say ? { say } : {}) }, writing: null })); }),
       on('tool', (ev) => {
         const end = Date.now();
         calls++;
-        self.push({ type: 'tool', label: ev.label, arg: ev.arg, view: ev.view, error: ev.error, at: toolAt ?? end, ms: toolAt ? end - toolAt : null });
+        self.push({ type: 'tool', label: ev.label, arg: ev.arg, ...(ev.say ? { say: ev.say } : {}), view: ev.view, error: ev.error, at: toolAt ?? end, ms: toolAt ? end - toolAt : null });
         toolAt = null;
         const v = ev.view ?? {};
         if (v.kind === 'bash' || v.kind === 'job') self.fold({ title: `${v.kind === 'job' && ev.label === 'Jobs' ? 'Jobs' : 'Bash'}(${ev.arg})`, text: v.lines.join('\n') });

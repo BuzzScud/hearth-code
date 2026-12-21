@@ -28,6 +28,7 @@ import { sharedLine, takeOverId } from '../app/app-shared.mjs';
 import { attachFeed, readFeedLine } from '../agent/feed.mjs';
 import { copyToClipboard } from '../app/clipboard.mjs';
 import { withUndo } from '../app/edit-input.mjs';
+import { isQuit } from '../flows/words.mjs';
 import { loopsForWindow, loopAct, loopStart } from './bridge-loops.mjs';
 import { installedBrowsers } from '../tools/computer.mjs';
 
@@ -221,6 +222,15 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     // The box's Stop while it works (19 Dec 2026): the reply stops, as esc does then. Never esc itself: an open / menu
     // or a highlight takes an esc first.
     else if (m.do === 'stop') { if (self.agent?.busy || self.S?.current?.live?.phase === 'working') self.interrupt?.(); }
+    // A message from the Agents page (21 Dec 2026): sent as one typed here and entered, so it waits its turn while a reply is
+    // under way; what is half typed in this chat's own box stays there. A command (/ or !) belongs in the chat itself.
+    else if (m.do === 'say' && typeof m.text === 'string' && m.text.trim()) {
+      const text = m.text.trim();
+      if (self.S?.current?.perm) said('It is asking you something: answer that first', true);
+      else if (/^[/!]/.test(text) || isQuit(text)) said('Commands go in the chat itself: open it', true);
+      else if (self.S?.current?.picker || self.agentsRef?.current?.running) said('That chat has a menu or a run open: open it first', true);
+      else { const box = self.S?.current?.input; self.submit?.(text); if (box?.value) self.setInput?.(box); }
+    }
     // The Loops page (bridge-loops.mjs): a loop's button, and a loop started from the Library or the New loop form.
     else if (m.do === 'loop') loopAct(self, m, said);
     else if (m.do === 'loop-start') loopStart(self, m, said);
@@ -346,7 +356,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       order: order.join('\n') === sentOrder ? undefined : order, items: changed,
       held: working ? heldView(held, pc) : null,
       steps: stepsOf(pc.raws),
-      live: { phase: live.phase ?? 'idle', verb: live.verb ?? null, turnStart: live.turnStart ?? null, stepStart: live.stepStart ?? null, tokens: live.tokens ?? 0, tps: live.liveTps ?? null, thinking: live.thinking ? String(live.thinking.text ?? live.thinking).slice(-1200) : null, text: live.text ? String(live.text).slice(-6000) : null, writing: w ? { path: wordsOf.out?.path ?? w.path ?? w.rel ?? null, pathDone: wordsOf.out?.path != null ? Boolean(wordsOf.out.pathDone) : true, name: w.name ?? null, tokens: w.tokens ?? 0, words: wordsOf.out } : null, running: live.running ? { label: live.running.label ?? null, arg: String(live.running.arg ?? '').slice(0, 300) } : null, waiting: Boolean(live.waiting),
+      live: { phase: live.phase ?? 'idle', verb: live.verb ?? null, turnStart: live.turnStart ?? null, stepStart: live.stepStart ?? null, tokens: live.tokens ?? 0, tps: live.liveTps ?? null, thinking: live.thinking ? String(live.thinking.text ?? live.thinking).slice(-1200) : null, text: live.text ? String(live.text).slice(-6000) : null, writing: w ? { path: wordsOf.out?.path ?? w.path ?? w.rel ?? null, pathDone: wordsOf.out?.path != null ? Boolean(wordsOf.out.pathDone) : true, name: w.name ?? null, tokens: w.tokens ?? 0, words: wordsOf.out } : null, running: live.running ? { label: live.running.label ?? null, arg: String(live.running.arg ?? '').slice(0, 300), ...(live.running.say ? { say: String(live.running.say).slice(0, 160) } : {}) } : null, waiting: Boolean(live.waiting),
         // for the timeline's line under way (7 · Smooth): the thought's tokens (its pieces, or its length where it came in a
         // few, as the saved thought counts them) and start, the answer's start, what the app does between replies
         thinkTokens: live.thinking ? Math.max(live.thinking.tokens ?? 0, Math.ceil(String(live.thinking.text ?? '').length / 3.6)) : null, thinkStart: live.thinking?.startedAt ?? null, textStart: live.text ? live.textAt ?? null : null, task: live.task ? String(live.task).slice(0, 200) : null,
