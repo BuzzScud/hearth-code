@@ -12,6 +12,13 @@ export const HUE = {
   light: 117,   // #87d7ff  the bot's eyes
   lighter: 153, // #afd7ff  a glint
 };
+// The flame in the logo (21 Dec 2026, the owner's pick "1 · Prompt house"): hearth's own green, #5BD08A, and the only green
+// the app draws by number (theme.test.mjs). Nothing else takes it: the app's hue is Ocean.
+export const FLAME = {
+  body: 78,   // #5fd787  the flame
+  light: 158, // #afffd7  its heart while it burns high
+  dim: 72,    // #5faf87  catching, and the safety check's
+};
 export const C = {
   accent: `ansi256(${HUE.accent})`,   // ocean sky blue #5fafff
   accentDim: `ansi256(${HUE.dim})`,   // #5f87d7

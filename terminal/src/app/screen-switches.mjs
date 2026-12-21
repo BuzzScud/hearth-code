@@ -7,5 +7,5 @@
 // of one line, and on hearth, where a step thinks for up to a minute, the row under way mostly read THINKING.
 export const STEPS = ['grouped', 'open', 'words'];
 export const stepsOf = (v) => (STEPS.includes(v) ? v : 'open');
-// The Visor bot (bot-layer.jsx): HEARTH_CODE_BOT=off leaves it out (the app tests).
+// The bot, the logo's little house (bot-layer.jsx): HEARTH_CODE_BOT=off leaves it out (the app tests).
 export const botAllowed = (env = process.env) => !/^(off|0|false|no)$/i.test(env.HEARTH_CODE_BOT ?? '');

@@ -37,10 +37,11 @@ import { makeDebugger } from './workbench-debug.mjs';
 const UI = withChat(UI_PAGE).replace('<!--places-->', () => `<style>\n${PLACES_CSS}</style>\n<script>\n${PLACES_JS}</script>`)
   .replace('<!--workbench-->', () => `<style>\n${WB_CSS}</style>\n<script>\n${WB_ICONS_JS}</script>\n<script>\n${WB_KIT_JS}</script>\n<script>\n${WB_JS}</script>\n${[WB_AI_JS, WB_LANG_JS, WB_TESTS_JS, WB_DEBUG_JS, WB_WEB_JS].map((js) => `<script>\n${js}</script>`).join('\n')}\n<script>\n${WB_HOST_JS}</script>`);
 import { VtScreen } from './vt.mjs';
-import { cellRows, xterm } from './view.mjs';
+import { cellRows } from './view.mjs';
 import { selfCommand } from '../app/sessions.mjs';
 import { listSessions } from '../app/store.mjs';
-import { rigPixels, trimmed } from '../ui/bot-rig.mjs';
+import { TAB_ICON } from '../ui/logo-png.mjs';
+import { sayNotice } from './notices.mjs';
 import { HOME } from '../../../models/index.mjs';
 import { noted } from '../quiet.mjs';
 
@@ -109,8 +110,6 @@ function openAnother(at, args, env) {
 const chatId = (id) => typeof id === 'string' && /^[A-Za-z0-9._][A-Za-z0-9._-]{0,159}$/.test(id);
 const tilde = (p) => String(p ?? '').replace(homedir(), '~');
 const clamp = (n, a, b) => Math.max(a, Math.min(b, Math.round(Number(n) || a)));
-const bot = (pose) => trimmed(rigPixels(pose)).px.map((row) => row.map((c) => (c == null ? null : xterm(c))));
-const BOT = { ready: bot({ size: 'full', state: 'ready' }), work: bot({ size: 'full', state: 'ready', arms: 'type', armPhase: 0.5, eyes: 'half', look: { x: 0, y: 1 } }), happy: bot({ size: 'full', state: 'ready', arms: 'up', eyes: 'happy' }) };
 
 // The tab strip (5 Dec 2026, design 1 · Tabs on top): at most TABS_MAX conversations in one window; one that waits on you
 // is said by the Mac after ASK_NOTE_MS. 8 since 9 Dec 2026 (the owner: "allow more than 4 conversations? i want up to 8").
@@ -233,7 +232,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   delete childBase.HEARTH_CODE_IN_HOST;
   // ready: there is something to show (a drawn state, or one still coming). A brand-new run's app has not connected yet,
   // so its hello says ready false and the page keeps what it showed until the app's first state lands.
-  const helloOf = (run) => ({ t: 'hello', state: run.st.last ? { ...run.st.last, items: run.st.items, order: run.st.order, steps: run.st.steps } : null, folder: tilde(folder), cols: run.vt.cols, rows: run.vt.rows, bot: BOT, tabs: tabsOf(), active: run.id, ready: Boolean(run.st.last) || run.ready === true });
+  const helloOf = (run) => ({ t: 'hello', state: run.st.last ? { ...run.st.last, items: run.st.items, order: run.st.order, steps: run.st.steps } : null, folder: tilde(folder), cols: run.vt.cols, rows: run.vt.rows, tabs: tabsOf(), active: run.id, ready: Boolean(run.st.last) || run.ready === true });
   let tabsSent = '';
   const pushTabs = () => { const t = tabsOf(); const j = JSON.stringify(t); if (j === tabsSent) return; tabsSent = j; sendAll({ t: 'tabs', tabs: t, active: active?.id ?? null }); noteAsks(t); };
   function tabsOf() { return [...runs.values()].map((r) => ({ id: r.id, title: r.asleep ? r.asleep.title : titleOf(r), state: r.asleep ? 'asleep' : r.dead ? 'gone' : stateOf(r), since: r.asleep ? r.asleep.at : r.since, ...(r.asleep ? { asleep: true } : {}), ...(r.alert ? { alert: r.alert.kind, why: r.alert.why, seen: Boolean(r.alert.seen) } : {}) })); }
@@ -468,7 +467,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   // A conversation that stopped (red) while you were not looking at it: the Mac says so at once, with why (10 Dec 2026).
   function noteStop(run) {
     if (command || env.HEARTH_CODE_WINDOW_NOTIFY === 'off') return;
-    execFile('osascript', ['-e', `display notification ${JSON.stringify(`${titleOf(run)}: ${run.alert?.why ?? 'it stopped'}`)} with title "hearth code stopped" sound name "Basso"`], () => {});
+    sayNotice({ title: 'hearth code stopped', text: `${titleOf(run)}: ${run.alert?.why ?? 'it stopped'}`, sound: 'Basso' });
   }
   function noteAsks(tabs) {
     for (const t of tabs) {
@@ -476,7 +475,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
         if (command || env.HEARTH_CODE_WINDOW_NOTIFY === 'off') { asked.set(t.id, null); continue; }
         asked.set(t.id, setTimeout(() => {
           const r = runs.get(t.id);
-          if (r && stateOf(r) === 'asks') execFile('osascript', ['-e', `display notification ${JSON.stringify(`${titleOf(r)} is waiting for your answer`)} with title "hearth code needs you" sound name "Glass"`], () => {});
+          if (r && stateOf(r) === 'asks') sayNotice({ title: 'hearth code needs you', text: `${titleOf(r)} is waiting for your answer`, sound: 'Glass' });
         }, ASK_NOTE_MS));
       } else if (t.state !== 'asks' && asked.has(t.id)) { clearTimeout(asked.get(t.id)); asked.delete(t.id); }
     }
@@ -513,6 +512,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
         const [, , , k, ...rest] = u.pathname.split('/');
         return sameKey(k, siteKey) ? siteFile(folder, rest.join('/')) : new Response('Not here.', { status: 403 });
       }
+      if (u.pathname === '/favicon.ico') return new Response(TAB_ICON, { headers: { 'content-type': 'image/png', 'cache-control': 'max-age=86400' } }); // a browser's tab asks without the key
       if (!sameKey(u.searchParams.get('t'), key)) return new Response('Not here.', { status: 403 });
       if (u.pathname.startsWith('/places/')) return places.route(req, u);
       if (u.pathname === '/wb/sources') return Response.json(sourcesOf(folder, u.searchParams.getAll('near').filter((p) => p && p.length < 500).slice(0, 20)), { headers: { 'cache-control': 'no-store' } });

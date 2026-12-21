@@ -6,11 +6,11 @@ import { test, expect } from 'bun:test';
 import React from 'react';
 import { renderToString } from 'ink';
 const h = React.createElement;
-import { StartPage, knownOf, TrustPage, botPixels, botRows, botCells, botGlyph, greyOf, nameOf, BOT_STRIP_ROW, ago, titleOf, recentOf, gitWords, notesWords, startTip, tipsOn, TIPS, INIT_TIP, subjectOf, headline, recentRows, tidySubject, walkCells, blockWord, launcherPad } from '../src/app/start.jsx';
+import { StartPage, knownOf, TrustPage, botPixels, botRows, botCells, botGlyph, greyOf, nameOf, PROMPT_PX, ago, titleOf, recentOf, gitWords, notesWords, startTip, tipsOn, TIPS, INIT_TIP, subjectOf, headline, recentRows, tidySubject, walkCells, blockWord, launcherPad } from '../src/app/start.jsx';
 import { startFakeServer } from './fake-server.mjs';
 import { runInPty } from './pty.mjs';
 import { setup, T, quit, quitTyped as quitTypedSteps } from './app-setup.mjs';
-import { HUE } from '../src/ui/theme.mjs';
+import { HUE, FLAME } from '../src/ui/theme.mjs';
 import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -34,7 +34,7 @@ const START = {
 test('the Launcher: the greeting, the name in block letters, the model, this folder in a line; the conversations to pick up, the keys to start something new', () => {
   const lines = draw(h(StartPage, { start: START, width: 107 }), 107);
   const text = lines.join('\n');
-  for (const s of ['Welcome back!', blockWord('AGENTIC')[0], blockWord('CODER')[1], 'Qwen3.5 9B', '● ready · effort high · 64k context', 'no git here  ·  reads AGENTS.md + memory',
+  for (const s of ['Welcome back!', blockWord('HEARTH')[0], blockWord('CODE')[1], 'Qwen3.5 9B', '● ready · effort high · 64k context', 'no git here  ·  reads AGENTS.md + memory',
     'Pick up where you left off', ' 1  1h ago', ' 2  6h ago', ' 3  1d ago', '1 prompt', 'click one, or /resume 2', 'Or start something new', '↵  type in the box below and press enter',
     '@ a file   ! a command   / every command   shift+tab switch mode   esc esc rewind']) expect(text).toContain(s);
   const turns = draw(h(StartPage, { start: { ...START, recent: [{ ...START.recent[0], turns: 4 }] }, width: 107 }), 107).join('\n');
@@ -51,11 +51,12 @@ test('the Launcher: the greeting, the name in block letters, the model, this fol
   for (const l of lines) expect(l.length).toBeLessThanOrEqual(107);
   // the bot in the middle above it all when the window has the rows; in a short one the name says it in words
   const tall = draw(h(StartPage, { start: { ...START, room: 40 }, width: 107 }), 107);
-  expect(tall.findIndex((l) => l.includes('▄▄            ▄▄'))).toBeLessThan(tall.findIndex((l) => l.includes('Welcome back!')));
-  expect(text).not.toContain('▄▄            ▄▄');
+  expect(tall.findIndex((l) => l.includes('▄▄  ▄▄  ▄▄  ▄▄'))).toBeGreaterThanOrEqual(0); // the logo's roof
+  expect(tall.findIndex((l) => l.includes('▄▄  ▄▄  ▄▄  ▄▄'))).toBeLessThan(tall.findIndex((l) => l.includes('Welcome back!')));
+  expect(text).not.toContain('▄▄  ▄▄  ▄▄  ▄▄');
   const narrow = draw(h(StartPage, { start: { ...START, room: 12 }, width: 80 }), 80).join('\n');
   expect(narrow).toContain('hearth code v');
-  expect(narrow).not.toContain(blockWord('AGENTIC')[0]);
+  expect(narrow).not.toContain(blockWord('HEARTH')[0]);
 });
 
 // 18 Oct 2026: a model still loading on the service said "● ready · 32k context" here too (only the footer said loading),
@@ -136,21 +137,21 @@ test('a first prompt in capitals reads in sentence case; one that is a shell com
   for (const t of ['notes.html that works', 'Fix the API', 'Small weather widget for a city']) expect(tidySubject(t)).toBe(t);
 });
 
-test('the bot sleeps while the model is off, looks about while it loads, and is happy when ready', () => {
-  // Its eyes: the light (the app's blue, ui/theme.mjs HUE) on the glass in its face (rows 4–9); the chest strip is row 15.
-  const { deep, dim, bright, light, lighter, accent } = HUE;
-  const eyes = (state, k) => botPixels(state, k).flatMap((row, y) => row.map((c, x) => (y >= 4 && y <= 9 && x >= 4 && x <= 17 && [deep, dim, bright, light, lighter].includes(c) ? `${x},${y}:${c}` : null))).filter(Boolean);
-  const strip = (state, k) => botPixels(state, k)[BOT_STRIP_ROW].slice(7, 15);
-  expect(eyes('off')).toEqual([6, 7, 8, 13, 14, 15].map((x) => `${x},7:${deep}`)); // – –
-  expect(botPixels('off')[0][18]).toBe(243); // and a Z
-  expect(eyes('trust')).toContain(`13,6:${dim}`); // one eye open at the safety check
-  expect(eyes('ready')).toEqual(['7,6', '8,6', '13,6', '14,6', '6,7', '9,7', '12,7', '15,7'].map((p) => `${p}:${light}`)); // ^ ^
-  expect(strip('off', 0).every((c) => c === 236)).toBe(true);
-  expect(strip('ready', 0).every((c) => c === accent)).toBe(true);
-  expect(strip('loading', 3).filter((c) => c === bright)).toHaveLength(3); // it fills while it loads
-  expect(eyes('loading', 2)).not.toEqual(eyes('loading', 0)); // it looks about
-  expect(eyes('loading', 9).every((e) => e.includes(',7:'))).toBe(true); // and blinks
-  expect(botPixels('loading', 0)[0][10]).not.toBe(botPixels('loading', 2)[0][10]); // the antenna's light pulses
+test('the logo on the page: its flame out while the model is off, catching while it loads, burning when ready', () => {
+  const { accent } = HUE;
+  const has = (state, k, c) => botPixels(state, k).flat().filter((x) => x === c).length;
+  const lit = (state, k) => [FLAME.body, FLAME.dim].reduce((n, c) => n + has(state, k, c), 0);
+  // the ❯ and the house: blue and white awake, greys asleep
+  for (const [x, y] of PROMPT_PX) { expect(botPixels('ready')[y][x]).toBe(accent); expect(botPixels('off')[y][x]).toBe(240); }
+  expect(has('ready', 0, 255)).toBe(has('off', 0, 243) - 7); // the same house; off has a Z too
+  expect(lit('off', 0)).toBe(0);
+  expect(botPixels('off')[0].slice(19)).toEqual([243, 243, 243]); // and a Z
+  expect(has('off', 0, 255) + has('off', 0, accent)).toBe(0);
+  expect(lit('trust', 0)).toBeGreaterThan(0); // a low flame at the safety check
+  expect(lit('trust', 0)).toBeLessThan(lit('ready', 0));
+  for (let k = 1; k < 8; k++) expect(lit('loading', k)).toBeGreaterThan(lit('loading', k - 1)); // it catches as it loads
+  expect(lit('loading', 7)).toBe(lit('ready', 0));
+  expect(lit('loading', 8)).toBe(lit('loading', 0)); // and again
   // 22 columns × 10 rows, every row as wide
   const rows = botRows('ready');
   expect(rows).toHaveLength(10);
@@ -183,12 +184,14 @@ test('the bot leaves no line through it in Terminal: each cell takes the glyph w
   }
 });
 
-test('while you type, the awake bot looks down at the prompt box, left or right with the cursor', () => {
-  const eyes = (state, look) => botPixels(state, 0, look).flatMap((row, y) => row.map((c, x) => (y >= 4 && y <= 9 && x >= 4 && x <= 17 && [HUE.bright, HUE.light, HUE.lighter].includes(c) ? `${x},${y}` : null))).filter(Boolean);
-  expect(eyes('ready', 0.1)).toEqual(['6,8', '7,8', '12,8', '13,8', '6,9', '7,9', '12,9', '13,9']); // down and to the left
-  expect(eyes('ready', 0.9)).toEqual(['8,8', '9,8', '14,8', '15,8', '8,9', '9,9', '14,9', '15,9']); // down and to the right
-  expect(eyes('loading', 0.5)).toEqual(eyes('ready', 0.5).map((e) => e)); // loading too
-  expect(botPixels('off', 0, 0.5)).toEqual(botPixels('off', 0)); // asleep, it does not look
+test('while you type, the awake logo’s flame leans left or right with the cursor', () => {
+  const tip = (state, look, k = 7) => botPixels(state, k, look)[7].findIndex((c) => c === FLAME.body);
+  expect(tip('ready', null)).toBe(13);
+  expect(tip('ready', 0.1)).toBe(12);
+  expect(tip('ready', 0.5)).toBe(13);
+  expect(tip('ready', 0.9)).toBe(14);
+  expect(tip('loading', 0.9)).toBe(14); // loading too
+  expect(botPixels('off', 0, 0.9)).toEqual(botPixels('off', 0)); // out, it does not lean
   const page = (typing) => renderToString(h(StartPage, { start: { ...START, room: 40 }, width: 107, typing }), { columns: 107 }); // a page with room for the bot
   expect(page(0.1)).not.toBe(page(null));
 });
@@ -477,7 +480,7 @@ test('the page keeps to the rows it is given: never more, nothing past the edge,
   const shown = (room) => page(room).filter((l) => / ago {2,3}Fix bug number/.test(l)).length;
   for (const room of [19, 25, 33]) expect(shown(room)).toBeGreaterThanOrEqual(4);
   expect(shown(49)).toBe(8);
-  expect(page(49).join('\n')).toContain('▄▄            ▄▄');
+  expect(page(49).join('\n')).toContain('▄▄  ▄▄  ▄▄  ▄▄');
   expect(page(19).join('\n')).not.toContain('Running in the background');
   expect(page(25).join('\n')).toContain('Running in the background');
 });

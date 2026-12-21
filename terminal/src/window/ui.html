@@ -203,7 +203,7 @@ button { font: inherit; color: inherit; }
 .body.pending { opacity: .45; }
 .body.swapped { animation: convoin .18s ease-out; }
 @media (prefers-reduced-motion: reduce) { .body { transition: none; } .body.swapped { animation: none; } }
-.bot { image-rendering: pixelated; flex-shrink: 0; }
+.logo { display: block; flex-shrink: 0; }
 /* The rail (places.css, 11 Dec 2026) stands in for the side bar of 5-6 Dec 2026; with a file open beside the chat the
    chat keeps its column, the editor at least 420 px (the rail's width is counted in the window's). */
 /*chat:talk*/
@@ -799,7 +799,7 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 <div id="drops"></div>
 <script>
 const T = new URLSearchParams(location.search).get('t');
-const S = { items: {}, order: [], steps: {}, last: null, screen: null, bot: null, folder: '', side: false, find: false, folderMenu: false, usageCard: false, memCard: false, mem: null, memAt: 0, memHist: [], modeMenu: false, modeCur: 0, q: '', toast: null, follow: true, sessions: null, gone: false, tps: [], skew: 0 };
+const S = { items: {}, order: [], steps: {}, last: null, screen: null, folder: '', side: false, find: false, folderMenu: false, usageCard: false, memCard: false, mem: null, memAt: 0, memHist: [], modeMenu: false, modeCur: 0, q: '', toast: null, follow: true, sessions: null, gone: false, tps: [], skew: 0 };
 /*chat:esc{*/
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /*}chat:esc*/
@@ -843,7 +843,7 @@ function connect() {
     // With nothing shown yet (the window's first tab) it draws as before.
     if (m.t === 'hello') {
       if (!m.state && m.ready === false && S.last) { S.pending = m.active; pendingLook(); }
-      else { const was = S.shownTab; S.shownTab = m.active; S.pending = null; pendingLook(); if (m.state?.mem) gotMem(m.state.mem, false); S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.bot = m.bot; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; S.swap = was != null; PT.sent = 0; PT.force = true; } render(); fit(); }
+      else { const was = S.shownTab; S.shownTab = m.active; S.pending = null; pendingLook(); if (m.state?.mem) gotMem(m.state.mem, false); S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; S.swap = was != null; PT.sent = 0; PT.force = true; } render(); fit(); }
       window.WBHOST?.state?.(m, true);
     }
     else if (m.t === 'mem') gotMem(m.mem, true);
@@ -964,12 +964,9 @@ const fmtSecs = (s) => timeOf(Math.max(0, s) * 1000);
 const clock = (ms) => (ms ? new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
 const ago = (iso) => { const m = (Date.now() - Date.parse(iso)) / 60000; return !isFinite(m) ? '' : m < 60 ? Math.max(1, Math.round(m)) + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
 /*}chat:words*/
-function bot(pose, h) {
-  const px = S.bot?.[pose] || S.bot?.ready; if (!px) return '';
-  const H = px.length, W = px[0].length; let r = '';
-  px.forEach((row, y) => row.forEach((c, x) => { if (c) r += '<rect x="' + x + '" y="' + y + '" width="1.02" height="1.02" fill="' + c + '"/>'; }));
-  return '<svg class="bot" viewBox="0 0 ' + W + ' ' + H + '" height="' + h + '" width="' + Math.round((h * W) / H) + '" shape-rendering="crispEdges">' + r + '</svg>';
-}
+// The logo (21 Dec 2026, the owner's pick "1 · Prompt house"; a pixel robot until then): the drawing in terminal/app/icon.svg,
+// without its tile (logo.test.mjs keeps the two the same).
+const LOGO = '<svg class="logo" viewBox="1.6 1.9 16.8 16.1" width="58" height="56" aria-hidden="true"><path d="M2.6 9.2 10 3l7.4 6.2V16a1 1 0 0 1-1 1H3.6a1 1 0 0 1-1-1Z" fill="none" stroke="#ededef" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.7 9.5 8.2 11.85 5.7 14.2" fill="none" stroke="#5fafff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path transform="translate(1.554 -0.586) scale(1.08)" d="M10 14.2c-1.3 0-2-.8-2-1.9 0-1.2 1.2-1.8 1.5-3 1.1.6 2.6 1.8 2.6 3.1 0 1-.8 1.8-2.1 1.8Z" fill="#5bd08a"/></svg>';
 /*chat:md{*/
 // Markdown, drawn whole (14 Dec 2026, the chat redesign: an answer's "1." and "2." read "1." twice, because the blank line
 // between them closed the list; tables came out as their pipes). A list stays open over blank lines when the next line
@@ -1917,7 +1914,7 @@ function pickMode(k) { openModeMenu(false); if (k && k !== S.last?.mode) send({ 
 // under the box (homeAfterHtml) quick starts that type their words into it, the chats to pick up, and this folder.
 function homeHtml(st) {
   const h = new Date().getHours();
-  return '<div class="home">' + bot('happy', 56) + '<div><div class="ttl">' + (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + '</div><div class="sub">in ' + esc(st.start?.cwd || st.cwdShort) + ' · ' + esc(shownModel(st.start?.model || st.modelName)) + (st.start?.effort ? ' · ' + esc(st.start.effort) : '') + '</div></div></div>';
+  return '<div class="home">' + LOGO + '<div><div class="ttl">' + (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + '</div><div class="sub">in ' + esc(st.start?.cwd || st.cwdShort) + ' · ' + esc(shownModel(st.start?.model || st.modelName)) + (st.start?.effort ? ' · ' + esc(st.start.effort) : '') + '</div></div></div>';
 }
 const HOME_STARTS = [['Fix a bug', 'Find and fix the bug where '], ['Write tests', 'Write tests for '], ['Refactor a file', 'Tidy up '], ['Explain this project', 'Give me a short tour of this project: what it does, how it runs, where things are.'], ['Review my changes', 'Review my uncommitted changes and list real problems, most serious first.'], ['Make a page', 'Make one page that shows ']];
 // gitSummary (prompt.mjs): "branch main, no uncommitted changes" or "branch main, 3 changed files"
