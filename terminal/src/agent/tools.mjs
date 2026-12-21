@@ -773,18 +773,19 @@ async function appTool(args, env, max) {
 // ---- the skills (SKILL_TOOL_DEF) ------------------------------------------------------------------
 
 // The skills SKILLS.md lists and the ones saved in the app's home (prompt-files.mjs readSkills,
-// readNearPath): the same files Read "SKILLS/<name>" opens, in one step, noting the use as Read does.
+// readSkillPath): the same file Read "SKILLS/<name>" opens (the Read case's own call), in one step,
+// noting the use as Read does. Rules/SKILLS/<name> when the project keeps them there.
 async function skillTool(args, env, max) {
   const name = String(args.name ?? '').trim().replace(/\.(md|markdown)$/i, '');
   if (!name || /[/\\]/.test(name)) return { text: 'Skill needs name: the skill as SKILLS.md writes it (write-a-test, review-code…).', error: true, view: { kind: 'error', message: 'No skill named' } };
-  const guides = readGuides(env.rulesSet, { agents: env.agents, mcp: env.mcp });
   const skills = readSkills(undefined, env.rulesSet);
-  const near = readNearPath(env.cwd, `SKILLS/${name}`, { skills, guides });
-  if (!near) return { text: 'No skills here: this project and the app list none. The skills open by their own paths when there are some.', error: true, view: { kind: 'error', message: 'No skills' } };
-  if (near.error) return { text: near.error, error: true, view: { kind: 'error', message: 'No such skill' } };
-  if (near.skill) noteSkillUse(near.skill.slug);
-  const lines = near.text.split('\n').length;
-  return { text: cut(near.text, max), view: { kind: 'read', lines, total: lines, content: near.text } };
+  let skill = readSkillPath(env.cwd, `SKILLS/${name}`, skills);
+  if (!skill) skill = readSkillPath(env.cwd, `Rules/SKILLS/${name}`, skills);
+  if (!skill) return { text: `No skill ${name} here. Skill takes the skill's name as SKILLS.md writes it.`, error: true, view: { kind: 'error', message: 'No such skill' } };
+  if (skill.error) return { text: skill.error, error: true, view: { kind: 'error', message: 'No such skill' } };
+  if (skill.skill) noteSkillUse(skill.skill.slug);
+  const lines = skill.text.split('\n').length;
+  return { text: cut(skill.text, max), view: { kind: 'read', lines, total: lines, content: skill.text } };
 }
 
 // ---- plan mode (PLAN_TOOL_DEF) -------------------------------------------------------------------
