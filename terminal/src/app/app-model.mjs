@@ -231,6 +231,8 @@ export function modelPart(self) {
     // A Claude API key switched to (/key use, the window's account box): this window only, or every window; a key
     // to remove, yes or no (app-claude-keys.mjs).
     if (id === 'key-scope' || id === 'key-remove') return self.keyChoice(id);
+    // A reply that ended because your hearth account has no tokens left (app-usage.mjs): a plan, or wait?
+    if (id === 'hearth-tokens') return self.tokensChoice();
     // On hearth's API now, without hearth's own tools (hearth-tools.mjs): bring them too?
     if (id === 'hearth-tools') {
       // (A question asked this way shows its title and each choice's note, not a blurb: what it means goes in those.)

@@ -128,7 +128,7 @@ const readyMs = () => Number(process.env.HEARTH_CODE_READY_MS) || 5_000;
 // until you have looked at it (its tab shown, the window in front), then stays, steady, until your next message.
 // The request's end line says how it ended (bridge.mjs outcomeOf: its reason and words); a red note with no end (the model
 // could not start) is a fault. Each counts once, by its key: seen holds the keys already counted.
-export const STOPS = { error: 'Stopped by an error', stuck: 'Stopped: it was stuck', limit: 'Stopped at the step limit' };
+export const STOPS = { error: 'Stopped by an error', stuck: 'Stopped: it was stuck', limit: 'Stopped at the step limit', tokens: 'No hearth tokens left' };
 // → { alert, seen }: alert { kind: error | needs | done, why } or null; prev: the alert so far; was, now: stateOf before and now.
 export function alertOf(prev, was, now, outcome, seen = {}) {
   const end = outcome?.end ?? null;

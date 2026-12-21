@@ -8,6 +8,7 @@ import { modeLabel, MODE_SHORT } from '../ui/parts.jsx';
 import { pressureWord, footerLabel, macChip } from './mac-memory.mjs';
 import { gaugesOf, gaugeLine, fitRemote, widthOf } from './remote-footer.mjs';
 import { usagePanel, usageChip, textOf as segsText } from './usage-bar.mjs';
+import { cornerChip, hearthCard } from './hearth-usage-card.mjs';
 import { PRESSURE_COLOR } from './screen-items.jsx';
 
 // The / menu's rows at most (the whole menu; the rest is in /settings): 18 still fits an 80 × 24 window.
@@ -103,14 +104,16 @@ function wholeTip(app, left, right) {
 // left over, and no cost meter (/meters has it). Once the first answer has a speed, gauges take the left side,
 // unless a note, a tip or shell mode is there; the right is the model, where it runs and the mode. On the Claude
 // API the model's name goes alone, then the key's name or "paused" (usageChip; no dollars since 19 Nov 2026).
+// The words after the model's name: on the Claude API the key's name or "paused" (usage-bar.mjs usageChip); on hearth what is left
+// on your account (hearth-usage-card.mjs), shorter in a narrow window; nothing on any other model.
+const chipOf = (app) => (app.usage ? usageChip(app.usage) : app.month ? cornerChip(app.month, app.width >= 100 ? Infinity : app.width >= 80 ? 24 : 0) : []);
 function remoteParts(app, left, badges) {
   const { width, mode } = app;
   const ms = app.modelState;
   const modeText = MODE_SHORT[mode] ?? '';
   const labels = modelLabels(ms);
-  const near = app.usage && ms.state === 'on' ? labels[1] : labels[0];
-  // On the Claude API, the key's name or "paused" after the model's name (usage-bar.mjs usageChip).
-  const chip = app.usage ? segsText(usageChip(app.usage)) : '';
+  const chip = segsText(chipOf(app));
+  const near = (app.usage || chip) && ms.state === 'on' ? labels[1] : labels[0];
   // The memory chip (this Mac's own memory, 20 Dec 2026) rides the right side while it fits; when room is
   // tight it is the first to go, ahead of the gauges' bars and the model's name. Counted as drawn, its dot
   // in front (FooterRows), so the label's cells for a click stay right.
@@ -145,6 +148,7 @@ function Segs({ segs }) {
 }
 // /usage (app-slash.mjs): the card over the prompt, live while it is open; esc closes it.
 export function UsagePanel({ app }) {
+  if (app.picker?.hearth) return <Box flexDirection="column" width={app.width}>{hearthCard(app.month, app.width, { asking: app.picker.asking }).map((r, i) => <Segs key={i} segs={r} />)}</Box>;
   if (!app.usage) return null;
   return <Box flexDirection="column" width={app.width}>{usagePanel(app.usage, app.width, { now: app.now, live: app.usageLive, asking: app.picker?.asking, edit: app.picker?.editing }).map((r, i) => <Segs key={i} segs={r} />)}</Box>;
 }
@@ -174,7 +178,7 @@ function FooterRows({ app, border }) {
   const pieces = [
     p.spend ? <Text color={C.dim}>{p.spend}</Text> : null,
     p.label ? <Text color={down ? C.bad : C.dim}><Text color={dot}>{p.label[0]}</Text>{named ? <><Text> </Text><Text color={WHITE}>{ms.name}</Text>{p.label.slice(2 + ms.name.length)}</> : p.label.slice(1)}</Text> : null,
-    app.usage && usageChip(app.usage).length ? <Text>{usageChip(app.usage).map((x, i) => <Text key={i} color={`ansi256(${x.fg})`} bold={x.b}>{x.t}</Text>)}</Text> : null,
+    ms?.remote && chipOf(app).length ? <Text>{chipOf(app).map((x, i) => <Text key={i} color={`ansi256(${x.fg})`} bold={x.b}>{x.t}</Text>)}</Text> : null,
     p.mac ? <Text color={C.dim}><Text color={PRESSURE_COLOR[pressureWord(app.mac)]}>●</Text> {p.mac}</Text> : null,
     p.badges ? <Text color={C.accent}>{p.badges}</Text> : null,
     modeLabel(mode, { short: true }),

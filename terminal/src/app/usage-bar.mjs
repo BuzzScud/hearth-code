@@ -45,6 +45,9 @@ const rampOf = (f) => (f > 0.5 ? BLUE : f > 0.2 ? AMBER : RED);
 const SHINE = new Map([[BLUE, 195], [AMBER, 230], [RED, 224]]);
 const C = { diamond: 173, value: 255, text: 252, dim: 245, sep: 240, faint: 237, today: 94, warn: 215, bad: 203, ok: HUE.accent, label: 244, border: 240 };
 
+// Shared with hearth's own card (hearth-usage-card.mjs), so both read as one.
+export { S as piece, exact, C as TONES };
+
 // The limits as of now: each part's room (a bucket past its reset is full again), and the tightest.
 function rateOf(limits, now = Date.now()) {
   if (!limits) return null;

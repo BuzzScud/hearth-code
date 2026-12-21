@@ -87,7 +87,7 @@ export function App({ opts, win, onRestart }) {
     openConnections: () => openConnections, connectionsKeys: () => connectionsKeys, connectionsPaste: () => connectionsPaste, connectionsAct: () => connectionsAct, boardNow: () => boardNow, checkConnections: () => checkConnections, connRef: () => connRef,
     openMcpPicker: () => openMcpPicker, connectHearthTools: () => connectHearthTools, openModelPicker: () => openModelPicker, openOwnSettings: () => openOwnSettings,
     openPermissions: () => openPermissions, openRemoteForm: () => openRemoteForm, openRewind: () => openRewind,
-    openSettings: () => openSettings, askUsage: () => askUsage, saveUsageEdit: () => saveUsageEdit, keyCommand: () => keyCommand, keyChoice: () => keyChoice, applyKeyChoice: () => applyKeyChoice, addPasted: () => addPasted, followKey: () => followKey, keysNow: () => keysNow, openProfilesPanel: () => openProfilesPanel, profilesKey: () => profilesKey, openProfileStep: () => openProfileStep, profileStepKey: () => profileStepKey, saveProfileStep: () => saveProfileStep, applyProfiles: () => applyProfiles, onRoute: () => onRoute, lendConn: () => lendConn, closeProfiles: () => closeProfiles, mainToRemote: () => mainToRemote, rolesToRemote: () => rolesToRemote, windowToRemote: () => windowToRemote, mainMoves: () => mainMoves, mainNow: () => mainNow, ownLevel: () => ownLevel, openWebPicker: () => openWebPicker,
+    openSettings: () => openSettings, askUsage: () => askUsage, saveUsageEdit: () => saveUsageEdit, hearthUrl: () => hearthUrl, setMonth: () => setMonth, monthRef: () => monthRef, askMonth: () => askMonth, openMonth: () => openMonth, openPlans: () => openPlans, tokensChoice: () => tokensChoice, keyCommand: () => keyCommand, keyChoice: () => keyChoice, applyKeyChoice: () => applyKeyChoice, addPasted: () => addPasted, followKey: () => followKey, keysNow: () => keysNow, openProfilesPanel: () => openProfilesPanel, profilesKey: () => profilesKey, openProfileStep: () => openProfileStep, profileStepKey: () => profileStepKey, saveProfileStep: () => saveProfileStep, applyProfiles: () => applyProfiles, onRoute: () => onRoute, lendConn: () => lendConn, closeProfiles: () => closeProfiles, mainToRemote: () => mainToRemote, rolesToRemote: () => rolesToRemote, windowToRemote: () => windowToRemote, mainMoves: () => mainMoves, mainNow: () => mainNow, ownLevel: () => ownLevel, openWebPicker: () => openWebPicker,
     opts: () => opts, othersRef: () => othersRef, pageRef: () => pageRef, pastedRef: () => pastedRef,
     pendingContext: () => pendingContext, pendingSaveRef: () => pendingSaveRef, pickHere: () => pickHere,
     pickLevel: () => pickLevel, pickLevels: () => pickLevels, pre: () => pre, preloadRemote: () => preloadRemote,
@@ -343,7 +343,7 @@ export function App({ opts, win, onRestart }) {
   const [spend, setSpend] = useState('');
   // The cost meter, "$ left" and /usage (app-usage.mjs): the footer's words after each answer and every 15 s, and the
   // Claude API's usage worked out again whenever anything spends; read at once, for the first frame.
-  const { spendWatch, usageWatch, askUsage, saveUsageEdit } = usagePart(self);
+  const { spendWatch, usageWatch, askUsage, saveUsageEdit, hearthUrl, monthWatch, askMonth, openMonth, openPlans, tokensChoice } = usagePart(self);
   // Several Claude API keys by name (app-claude-keys.mjs): /key, the window's account box, every window following.
   const { keyCommand, keyChoice, applyKeyChoice, addPasted, followKey, keysNow } = claudeKeysPart(self);
   useEffect(spendWatch, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -390,6 +390,14 @@ export function App({ opts, win, onRestart }) {
   // reconnecting · down), and an Ollama service's list of models for /model (ollama.mjs), read
   // after it connects and again as /model opens. chatOnlyRef: a model without tools waiting for a yes.
   const [remoteState, setRemoteState] = useState(remoteAtStart ? 'connecting' : null);
+  // What is left on your hearth account (agent/hearth-usage.mjs), null off hearth: looked at while this window is on it.
+  // monthRef: { now (the newest, for what an earlier render set up: the agent's events), missing (a hearth that does not say),
+  // soon() (look a moment from now), out (the reply that ran out) }.
+  const [month, setMonth] = useState(null);
+  const monthRef = useRef({ now: null, missing: null, soon: null, out: null });
+  const monthAt = remoteState === 'on' ? hearthUrl() : null;
+  monthRef.current.now = monthAt ? month : null;
+  useEffect(monthWatch, [monthAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const [catalog, setCatalog] = useState(null);
   const chatOnlyRef = useRef(null);
   // Pictures pasted with ctrl+v and files dropped in ([Image #n], [PDF #n] → its copy, and what the
@@ -884,6 +892,8 @@ export function App({ opts, win, onRestart }) {
     items, live, perm, picker, popup, input, mode, width, pageRef, rows: rows ?? 40, columns: columns ?? 100, tooSmall, redraw, cwd, cwdShort: short(cwd), loaded: opts.loaded ?? '', start, hold: holdRef.current, homeFocus: holdRef.current ? homeFocus : null, walk: holdRef.current && !/^(off|0|false|no)$/i.test(process.env.HEARTH_CODE_BOT_WALK ?? '') && !starting && !modelOff ? walkStep : null, tip: tipOnPage ? null : tip,
     // The Claude API's usage (usage-bar.mjs): the bar under the footer, and /usage; the shine runs while a reply does.
     usage: claudeModel ? usage : null, usageLive: live.phase === 'working',
+    // On hearth, what is left on your account (hearth-usage-card.mjs): the footer's corner, the window's, and /usage.
+    month: monthAt ? month : null,
     // The account box's hearth rows (hearth-tools.mjs): hearth's saved key, whether this window runs on it, its tools.
     acct: (() => { try { return hearthAccount({ settings, source: model.remote?.source ?? null, hub: mcpHub }); } catch { return null; } })(),
     modelName: model.name, modelOff, modelState, gauges, gaugeList: settings.footer?.remote, server: model.remote ? server : null, now, spinner: spinStyle(process.env.HEARTH_CODE_SPINNER), stats: { ...stats, ctxUsed: stats.ctxUsed ?? agent.ctxUsed }, ctx, ramGb, mac, meters, starting, startedAt, notice, queued, showShortcuts, placeholder,

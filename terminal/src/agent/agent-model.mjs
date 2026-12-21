@@ -284,7 +284,7 @@ export class ModelPart {
       }
     } catch (e) {
       if (signal?.aborted || e.name === 'AbortError') reason = 'interrupted';
-      else { reason = 'error'; this.emit('note', { text: e.message, tone: 'error' }); }
+      else { reason = e.outOf ? 'tokens' : 'error'; this.emit('note', { text: e.message, tone: 'error' }); if (e.outOf) this.emit('out-of-tokens', { code: e.outOf, words: e.message }); }
     } finally {
       this.busy = false;
     }
@@ -469,6 +469,8 @@ export class ModelPart {
         turn.thinkSecs = thinkTime();
         return { ...turn, aborted: true };
       }
+      // No tokens left on your hearth account (hearth-usage.mjs outOfTokens): nothing here gets round it, so it ends at once.
+      else if (e.outOf) throw e;
       // hearth's door ended the step because its server went quiet mid-answer (STEP_STALLED): the connection to hearth is
       // fine, and hearth sends the step again to another server, so it is sent again once, with a line, and no reconnect.
       // Before (13 Dec 2026), the step ended in an error and you had to ask again yourself.

@@ -116,8 +116,10 @@ export function slashModel(self) {
         break;
       }
       case 'usage': {
+        // On hearth: what is left on your account this month, and where it went (app-usage.mjs openMonth).
+        if (self.hearthUrl()) { await self.openMonth(); break; }
         // The Claude API's usage (claude-usage.mjs, usage-bar.mjs): a card over the prompt, esc closes it.
-        if (self.model.remote?.kind !== 'claude') { self.push({ type: 'note', text: `/usage shows what the Claude API has cost; this window runs on ${self.model.remote ? self.model.remote.label : 'this Mac'}. /remote claude connects it.`, tone: 'dim' }); break; }
+        if (self.model.remote?.kind !== 'claude') { self.push({ type: 'note', text: `/usage shows what the Claude API has cost; this window runs on ${self.model.remote ? self.model.remote.label : 'this Mac'}. On hearth it shows what is left on your account. /remote claude connects it.`, tone: 'dim' }); break; }
         // /usage spent 112.40 (off takes it out) · /usage key opens the card to paste an Admin key. (/usage balance and
         // /usage limit went on 19 Nov 2026, the owner: "remove the balance overall": no "left" is shown.)
         const [what, ...rest] = arg.trim().split(/\s+/);
