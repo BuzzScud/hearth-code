@@ -400,8 +400,15 @@ export function keysPart(self) {
     // /usage: r asks Anthropic for the limits now (one tiny request) and its bill; s the month's spend as the
     // Console shows it, k an Admin key, each typed in the card's last row (enter saves, esc goes back); esc, enter
     // or q closes it. (b your balance and l your limit went on 19 Nov 2026: no "left" is shown.)
+    // On hearth (pk.hearth): r asks hearth again, p opens Usage and plan in your browser.
     if (cur.picker?.kind === 'usage') {
       const pk = cur.picker;
+      if (pk.hearth) {
+        if (ch === 'r' && !pk.asking) self.openMonth();
+        else if (ch === 'p') { self.setPicker(null); self.openPlans(); }
+        else if (key.escape || key.return || ch === 'q' || (key.ctrl && ch === 'c')) self.setPicker(null);
+        return;
+      }
       if (pk.editing) {
         if (key.return) self.saveUsageEdit(pk.editing);
         else if (key.escape || (key.ctrl && ch === 'c')) self.setPicker({ ...pk, editing: null });

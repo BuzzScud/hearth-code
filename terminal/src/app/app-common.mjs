@@ -15,7 +15,7 @@ import { sleep } from '../shared/sleep.mjs';
 // when the turn ends ("⠿ Baked for 41s · done 12:58 PM"), as Claude Code does.
 export const VERBS = [['Whittling', 'Whittled'], ['Untangling', 'Untangled'], ['Kneading', 'Kneaded'], ['Sifting', 'Sifted'], ['Scheming', 'Schemed'], ['Distilling', 'Distilled'], ['Spelunking', 'Spelunked'], ['Fermenting', 'Fermented'], ['Doodling', 'Doodled'], ['Juggling', 'Juggled']];
 // A turn's end line when it did not finish its job (rail.jsx); the note before it says why.
-export const END_WORDS = { stuck: 'Stopped: it was stuck', limit: 'Stopped at the step limit', error: 'Stopped by an error', declined: 'Stopped: you said no' };
+export const END_WORDS = { stuck: 'Stopped: it was stuck', limit: 'Stopped at the step limit', error: 'Stopped by an error', declined: 'Stopped: you said no', tokens: 'Stopped: no hearth tokens left' };
 export const PLACEHOLDERS = ['Try "explain what this project does"', 'Try "add a test for …"', 'Try "fix the failing tests"', 'Try "find where … is set"'];
 export const IDLE = { phase: 'idle' };
 // Big-model mode's note in few words: a row's new value as "12 tries", "the model decides" (limits.mjs show).

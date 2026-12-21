@@ -506,7 +506,8 @@ export class WorkPart {
       }
     } catch (e) {
       if (signal?.aborted || e.name === 'AbortError') reason = 'interrupted';
-      else { reason = 'error'; this.emit('note', { text: e.message, tone: 'error' }); }
+      // Out of hearth tokens (hearth-usage.mjs): a reason of its own, so what was changed stays (putBackWhy) and the app can say what next.
+      else { reason = e.outOf ? 'tokens' : 'error'; this.emit('note', { text: e.message, tone: 'error' }); if (e.outOf) this.emit('out-of-tokens', { code: e.outOf, words: e.message }); }
     } finally {
       this.busy = false;
       try {

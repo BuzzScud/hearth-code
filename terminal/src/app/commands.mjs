@@ -39,8 +39,9 @@ export const COMMANDS = [
   { name: 'browser', desc: 'The Browser connector of this chat, as the + in the window’s chat box: /browser on | off lets the model click, type and read pages in your browser (off again in every new chat); /browser safari | chrome picks the browser', arg: '[on|off|browser]' },
   { name: 'subagents', desc: 'Sub agents on or off: /subagents on | off flips the switch (the pill beside the mode); alone it opens /profiles on its AIs group, the helper models one per job; /subagents <model> runs the helpers the Agent tool starts on that model', arg: '[on|off|model]' },
   { name: 'alone', desc: 'Working alone on hearth in Bypass: the model answers its own questions and goes on (fast, no waiting). Off: every question comes to you, even in Bypass. /alone on | off flips it', arg: '[on|off]', picker: true },
-  // On the Claude API only (8 Oct 2026): the month's dollars, today, and the limits each minute (no "left" since 19 Nov 2026).
-  { name: 'usage', desc: 'What the Claude API has cost: this month, today’s dollars, the prompt cache, and the limits each minute (s types the Console’s figure, k an Admin key)' },
+  // On the Claude API (8 Oct 2026): the month's dollars, today, and the limits each minute (no "left" since 19 Nov 2026); on
+  // hearth (21 Dec 2026): what is left on your account this month and where it went.
+  { name: 'usage', desc: 'Your usage. On hearth: what is left this month and where it went. On the Claude API: what it has cost, this month, today’s dollars, the prompt cache, and the limits each minute (s types the Console’s figure, k an Admin key)' },
   // /key (19 Nov 2026): several Claude API keys by name; the window's account box runs it too.
   { name: 'key', desc: 'Your Claude API keys by name: list them, switch (this window or every window), add one, name or remove one', arg: '[use|add|name|remove] [name]' },
   // /logout (20 Dec 2026): every account at once — the signed-in MCP servers (hearth's tools and any other), the hearth key and the Claude API key in use.
@@ -127,8 +128,9 @@ export const TYPED_ONLY = new Set(['morning', 'home', 'archive', 'delete', 'arch
 // /profiles is not in the menu (typed in full it says so).
 const REMOTE_MENU = new Set(['profiles']);
 // On the Claude API only (8 Oct 2026): /usage reads what Anthropic sends with its replies; typed in full
-// on another model it says so.
+// on another model it says so. On hearth too (21 Dec 2026): there it reads your hearth account.
 const CLAUDE_MENU = new Set(['usage', 'key']);
+const HEARTH_MENU = new Set(['usage']);
 // On an Ollama service only (27 Oct 2026): /tune's own rows are a service model's; anywhere else, typed in full,
 // it opens /effort and says so.
 const SERVICE_MENU = new Set(['tune', 'bonsai']);
@@ -161,12 +163,12 @@ export const REMOTE_ONLY = new Set(['btw']);
 
 // The / menu: every command but the ones /settings holds. service: on an Ollama service now.
 // room: the rows the menu may take in this window (19 at 80 × 24). side: a side question can be
-// taken here (a remote, or a server with a second lane). claude: on the Claude API now (/usage).
-export function matchCommands(value, { service = false, room = 18, side = false, remote = false, claude = false } = {}) {
+// taken here (a remote, or a server with a second lane). claude: on the Claude API now (/usage); hearth: on hearth now.
+export function matchCommands(value, { service = false, room = 18, side = false, remote = false, claude = false, hearth = false } = {}) {
   const m = /^\/(\S*)$/.exec(value);
   if (!m) return [];
   const q = m[1].toLowerCase();
-  const all = COMMANDS.filter((c) => !IN_SETTINGS.has(c.name) && !TYPED_ONLY.has(c.name) && !(service ? MAC_ONLY : SERVICE_ONLY).has(c.name) && (side || !REMOTE_ONLY.has(c.name)) && (remote || !REMOTE_MENU.has(c.name)) && (claude || !CLAUDE_MENU.has(c.name)) && (service || !SERVICE_MENU.has(c.name)));
+  const all = COMMANDS.filter((c) => !IN_SETTINGS.has(c.name) && !TYPED_ONLY.has(c.name) && !(service ? MAC_ONLY : SERVICE_ONLY).has(c.name) && (side || !REMOTE_ONLY.has(c.name)) && (remote || !REMOTE_MENU.has(c.name)) && (claude || !CLAUDE_MENU.has(c.name) || (hearth && HEARTH_MENU.has(c.name))) && (service || !SERVICE_MENU.has(c.name)));
   // Too many for the window: the when-there-is-room ones go, the last of them first.
   const free = room - all.filter((c) => !WHEN_ROOM.has(c.name)).length;
   // (Only the ones listed here: /tune off a service takes no row from the ones after it.)

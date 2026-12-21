@@ -772,6 +772,8 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 .modes .msv { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 20ch; flex-shrink: 2; color: var(--faint); }
 .modes .msv svg { flex: none; opacity: .8; } .modes.tight .msv svg { display: none; } .modes .msv .msn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .modes.tight .subsw .sw2 { display: none; }
+.modes .mus { border: 0; background: none; padding: 0; font: inherit; color: var(--dim); white-space: nowrap; cursor: pointer; flex: none; } .modes .mus:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.modes .mus.warn { color: var(--warn); } .modes .mus.bad { color: var(--bad); font-weight: 600; }
 /* 2 · home: quieter quick starts, one even list of chats, a folder card that ends with it */
 .hstarts { gap: 6px; margin-top: 12px; }
 .hstart { height: 30px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px 0 10px; border: 1px solid var(--hair); border-radius: 8px; background: transparent; font: var(--t-meta) var(--sans); color: var(--dim); }
@@ -1220,6 +1222,14 @@ function serverNow(st) {
   return null;
 }
 const SERVER_ICON = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="4.5" rx="1.3"/><rect x="2.5" y="9" width="11" height="4.5" rx="1.3"/><path d="M5 4.75h.01M5 11.25h.01"/></svg>';
+// What is left on your hearth account, in the corner of the row (21 Dec 2026, the owner: "display the customer usage somewhere on
+// hearth code when they use it"; bridge.mjs month, hearth's own numbers): amber under a fifth, red at none. A click is /usage.
+function monthHtml(st) {
+  const m = st?.month;
+  if (!m) return '';
+  const tip = m.used + ' of ' + m.tokens + ' tokens used' + (m.when ? ' · ' + m.when : '') + ' · /usage says where they went';
+  return '<span class="sep">·</span><button class="mus' + (m.tone ? ' ' + m.tone : '') + '" data-run="/usage" title="' + esc(tip) + '">' + esc(m.text) + '</button>';
+}
 function serverHtml(st) {
   const sv = serverNow(st);
   return sv ? '<span class="msv" title="' + esc(sv.tip) + '">' + SERVER_ICON + '<span class="msn">' + esc(sv.name) + '</span></span><span class="sep">·</span>' : '';
@@ -1605,7 +1615,7 @@ function modesHtml(st) {
   const rest = (st.live?.phase ?? 'idle') !== 'working' && !st.queued && modelNow(st).words === 'Ready';
   const folder = st.cwdShort || S.folder || '~';
   return '<div class="modes">' + (rest ? '<span class="rdy"><span class="dot"></span>Ready</span><span class="sep">·</span>' : '') + modeChipHtml(st) + '<span class="sep">·</span>' + subSwitchHtml(st)
-    + (st.loopsBadge ? '<span class="sep">·</span><span class="lb" style="color:var(--accent)">' + esc(st.loopsBadge) + '</span>' : '') + '<span class="sp"></span>' + serverHtml(st) + '<span class="mf" title="' + esc(folder) + '">' + esc(folder) + '</span></div>';
+    + (st.loopsBadge ? '<span class="sep">·</span><span class="lb" style="color:var(--accent)">' + esc(st.loopsBadge) + '</span>' : '') + '<span class="sp"></span>' + serverHtml(st) + '<span class="mf" title="' + esc(folder) + '">' + esc(folder) + '</span>' + monthHtml(st) + '</div>';
 }
 function modeMenuHtml() {
   const m = S.last?.mode;
@@ -1873,7 +1883,7 @@ function panesHtml(efs, lv, q, rows) {
     if (sel.on) {
       const c = ctxNow(st), used = st?.ctxParts?.total ?? st?.stats?.ctxUsed ?? 0;
       pane = { head, body: mmFactsHtml([...mmFacts(sel, st), ['In this chat', kTok(used), c ? c.pct + '% of ' + c.of : 'tokens so far']])
-        + '<div class="ctl">' + (efs.length > 1 ? '<div class="nrow"><span class="k">Effort</span>' + mmEffortHtml(efs, lv) + '</div>' : '') + sizeRowHtml(st) + ctxRowParts(st) + '</div>', foot: keyRowHtml(st) };
+        + '<div class="ctl">' + (efs.length > 1 ? '<div class="nrow"><span class="k">Effort</span>' + mmEffortHtml(efs, lv) + '</div>' : '') + sizeRowHtml(st) + ctxRowParts(st) + monthRowHtml(st) + '</div>', foot: keyRowHtml(st) };
     } else {
       pane = { head, body: cmpHtml(sel, rows.find((m) => m.on && m.side !== 'mac') ?? rows.find((m) => m.on) ?? null, st),
         foot: '<span class="fnote">Your next message goes to it. This chat stays as it is.</span><button class="btn go" ' + mmPick(sel) + '>Use ' + esc(mmName(sel)) + '<kbd>↵</kbd></button>' };
@@ -1886,6 +1896,12 @@ function panesHtml(efs, lv, q, rows) {
 const MM_GO = '<svg class="gt" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
 // The context as the button shows it, with what you can do about it: the meter opens Details (the Claude API's usage and
 // key, or the model's meter and the context's sizes), Compact makes room.
+// The month on hearth, beside the context in the menu: how much is used and what is left; a click is /usage.
+function monthRowHtml(st) {
+  const m = st?.month;
+  if (!m) return '';
+  return '<div class="nrow"><span class="k">Usage</span><button class="cm" data-run="/usage" title="Where this month’s tokens went"><span class="cbar"><i class="' + (m.tone || '') + '" style="width:' + Math.max(m.pct ? 2 : 0, m.pct) + '%"></i></span><span class="cn"><b class="' + (m.tone || '') + '">' + esc(m.left) + ' left</b> of ' + esc(m.tokens) + '</span>' + MM_GO + '</button></div>';
+}
 function ctxRowHtml(st) {
   const c = ctxNow(st), card = Boolean(st?.usage || st?.meter);
   const why = st?.usage ? 'This month’s usage, the limits and your key' : 'The model’s meter and the context’s sizes';

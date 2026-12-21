@@ -18,6 +18,7 @@ import { withBusyRetry, retryAfterHeader, isBusy, isHearthDown, pause } from './
 import { noteServed, noteSpill } from './profile-meters.mjs';
 import { recordSpend } from './spend.mjs';
 import { recorded, topOf } from './activity.mjs';
+import { HEARTH_AGENT, hearthUsed, isHearthSite, outOfTokens } from './hearth-usage.mjs';
 import { qwenRawFits, renderQwen35, callOpening } from './qwen-raw.mjs';
 
 // What only llama.cpp's server reads: the slot, its prompt cache, the
@@ -238,6 +239,7 @@ async function* streamOne(args) {
   if (!ep?.remote) { yield* once(); return; }
   // Each answer's cost goes on the meter (spend.mjs), whoever asked: the conversation, a flow, a side job.
   for await (const ev of withBusyRetry(once, { key: ep.label ?? args.url, signal: args.signal, outage: ep.hearth ? isHearthDown : null })) {
+    if (ev.type === 'done' && (ep.hearth || isHearthSite(args.url))) hearthUsed.emit('used');
     if (ev.type === 'done' && ev.usage) { const usd = recordSpend(ep, ev.usage); yield usd == null ? ev : { ...ev, usd }; continue; }
     yield ev;
   }
@@ -345,10 +347,13 @@ async function* streamRaw({ url, messages, tools, toolChoice = 'auto', thinking,
   let res;
   for (let tries = 0; ; tries++) {
     res = await fetch(`${url}/v1/chat/completions`, {
-      method: 'POST', signal, timeout: false, headers: { 'content-type': 'application/json', ...authHeaders(url) }, body: JSON.stringify(body),
+      method: 'POST', signal, timeout: false, headers: { 'content-type': 'application/json', ...authHeaders(url), ...(ep?.hearth || isHearthSite(url) ? { 'user-agent': HEARTH_AGENT } : {}) }, body: JSON.stringify(body),
     });
     if (res.ok) break;
     const text = await res.text().catch(() => '');
+    // Your hearth account has no tokens for this: said as it is, never waited out as a busy service (hearth-usage.mjs).
+    const out = outOfTokens(res.status, text);
+    if (out) throw out;
     const field = ep?.kind === 'openai' && tries < 4 ? refusedField(res.status, text, body) : null;
     if (field) {
       const k = refusedKey(url, ep.model);

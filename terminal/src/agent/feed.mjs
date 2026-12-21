@@ -12,7 +12,7 @@ export const FEED_TYPES = [
   'turn-start', 'sorted', 'route', 'context', 'memory', 'waiting', 'read-why', 'queued', 'busy', 'served', 'profile-route',
   'reasoning', 'text', 'tool-writing', 'reply-dropped', 'assistant', 'tool-ask', 'auto-check', 'tool-running', 'tool',
   'todos', 'flow-step', 'tries-done', 'steered', 'helper', 'note', 'timing', 'stats', 'compacted', 'jobs-waiting',
-  'turn-end', 'settled', 'mode', 'way', 'lean', 'cwd', 'state', 'screen-setup', 'end',
+  'out-of-tokens', 'turn-end', 'settled', 'mode', 'way', 'lean', 'cwd', 'state', 'screen-setup', 'end',
 ];
 
 // An event as data: functions and circular parts left out, a picture's bytes as their size, a Set or Map as a list.

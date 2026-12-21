@@ -33,10 +33,11 @@ export class UndoPart {
   // Why this message's changes go back, or null: a skill's check fence ran no command,
   // or the last check ran and failed. A check that never ran holds nothing back (the
   // tests hook off, or nothing to run). A stop or a no keeps the rest, as before: a no
-  // refuses that one change, and /rewind undoes the message.
+  // refuses that one change, and /rewind undoes the message. Out of hearth tokens part-way (21 Dec
+  // 2026) is a stop too: a check that was failing then had no chance to be fixed, and the work stays.
   putBackWhy(reason) {
     const t = this.turn;
-    if (this.isHelper || this.lean || !t?.originals?.size || reason === 'interrupted' || reason === 'declined') return null;
+    if (this.isHelper || this.lean || !t?.originals?.size || ['interrupted', 'declined', 'tokens'].includes(reason)) return null;
     if (t.fence?.has('check') && !t.ranCommand) return "The skill's check never ran";
     if (t.checkFailed && this.keepProgress && this.madeProgress()) return null;
     if (t.checkFailed) return 'The check failed';

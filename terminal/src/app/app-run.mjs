@@ -311,6 +311,8 @@ export function runPart(self) {
         // Its MCP servers are that folder's from now on (yours stay; a project's own wait for your yes).
         if (self.mcpHub) { try { const r = reloadMcp(self.mcpHub, dir); self.agent.mcpStale = true; if (r.project?.servers.length && r.project.answer === null) self.push({ type: 'note', text: `This project brings its own MCP server${r.project.servers.length === 1 ? '' : 's'} (${r.project.servers.map((s) => s.name).join(', ')}): not started. /mcp to look at ${r.project.servers.length === 1 ? 'it' : 'them'}.`, tone: 'dim' }); } catch { /* the servers stay as they were */ } }
       }),
+      // No tokens left on your hearth account (agent/hearth-usage.mjs): kept for the question the reply ends on (turn-end).
+      on('out-of-tokens', (x) => { self.monthRef.current.out = x; }),
       // Focused paths: the live try counter, its finished line, the current step.
       on('tries', (t) => self.setLive((l) => countTries(l, t))),
       on('tries-done', (t) => { self.push({ type: 'tries', ...t }); self.setLive((l) => ({ ...l, tries: null })); }),
@@ -327,6 +329,8 @@ export function runPart(self) {
       on('turn-end', ({ reason, secs, steps, reads, thinkTokens, tokens, made, rereads, rereadSecs }) => {
         // A task from hearth's Orchestrate this reply was on (hearth-tasks.mjs): hearth hears how it ended.
         self.tasksRef?.current?.turnEnded?.({ reason, secs, steps })?.catch?.(() => {});
+        // hearth has counted it by now: the corner says what is left (app-usage.mjs monthWatch).
+        self.monthRef.current.soon?.();
         // What it made or changed, under the answer (rail.jsx MadeNode).
         if (made?.length && reason !== 'interrupted') self.push({ type: 'made', files: made });
         const past = self.S.current.live?.past ?? 'Worked';
@@ -368,8 +372,21 @@ export function runPart(self) {
         self.saveNow();
         const q = self.queuedRef.current;
         if (q) { self.queuedRef.current = null; self.setQueued(null); }
+        // Out of hearth tokens: a message typed meanwhile would be turned away too, so it comes back to the prompt box; then
+        // the app asks what next, but not over something you are typing or reading, nor for a day's limit (no plan changes it).
+        if (reason === 'tokens') {
+          const quiet = !self.S.current.picker && !self.S.current.input?.value;
+          if (q) {
+            const all = [q, ...self.queuedRef.list].join('\n\n');
+            while (self.queuedRef.current) self.queuedRef.current = null;
+            self.setQueued(null);
+            self.setInput((s) => (s.value ? s : { value: all, cursor: all.length }));
+          }
+          const out = self.monthRef.current.out;
+          if (quiet && out?.code !== 'budget') { self.monthRef.current.out = { ...out, made: Boolean(made?.length) }; setTimeout(() => { if (!self.S.current.picker) self.openChoice('hearth-tokens'); }, 60); }
+        }
         // A model that took one message with a picture hands back to yours first.
-        if (self.switchBackRef.current) setTimeout(async () => { await self.remoteFnRef.current.switchBack?.(); if (q) self.sendPrompt(q); }, 50);
+        else if (self.switchBackRef.current) setTimeout(async () => { await self.remoteFnRef.current.switchBack?.(); if (q) self.sendPrompt(q); }, 50);
         else if (q) setTimeout(() => self.sendPrompt(q), 50);
       }),
     ];

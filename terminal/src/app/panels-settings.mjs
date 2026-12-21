@@ -137,6 +137,7 @@ export function panelsSettings(self, own) {
       return;
     }
     if (id === 'key-scope' || id === 'key-remove') { self.applyKeyChoice(id, value); return; }
+    if (id === 'hearth-tokens') { if (value === 'plan') self.openPlans(); return; }
     if (id === 'hearth-tools') {
       if (value === 'connect') { own.connectHearthTools(); return; }
       if (value === 'never') {
