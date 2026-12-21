@@ -38,7 +38,7 @@ export const COMMANDS = [
   { name: 'stop', desc: 'Unload the model and give its memory back to the Mac (ctrl+t too); /start loads it again' },
   { name: 'browser', desc: 'The Browser connector of this chat, as the + in the window’s chat box: /browser on | off lets the model click, type and read pages in your browser (off again in every new chat); /browser safari | chrome picks the browser', arg: '[on|off|browser]' },
   { name: 'subagents', desc: 'Sub agents on or off: /subagents on | off flips the switch (the pill beside the mode); alone it opens /profiles on its AIs group, the helper models one per job; /subagents <model> runs the helpers the Agent tool starts on that model', arg: '[on|off|model]' },
-  { name: 'alone', desc: 'Working alone on hearth in Bypass: the model answers its own questions and goes on (fast, no waiting). Off: every question comes to you, even in Bypass. /alone on | off flips it', arg: '[on|off]', picker: true },
+  { name: 'alone', desc: 'Working alone on hearth in Bypass: off by default — every question comes to you, even in Bypass, and waits for your answer. /alone on lets the model answer its own questions and goes on; /alone off puts them back with you', arg: '[on|off]', picker: true },
   // On the Claude API (8 Oct 2026): the month's dollars, today, and the limits each minute (no "left" since 19 Nov 2026); on
   // hearth (21 Dec 2026): what is left on your account this month and where it went.
   { name: 'usage', desc: 'Your usage. On hearth: what is left this month and where it went. On the Claude API: what it has cost, this month, today’s dollars, the prompt cache, and the limits each minute (s types the Console’s figure, k an Admin key)' },
@@ -92,7 +92,7 @@ export const SETTINGS = [
     { name: 'helpers', label: 'Helpers', note: 'what comes along with each request' },
     // The sub agents switch (4 Dec 2026): enter flips it (run), as the pill beside the mode in the window does.
     { name: 'subagents', label: 'Sub agents', note: 'searches handed to helpers on smaller models', run: '/subagents toggle' },
-    { name: 'alone', label: 'Working alone', note: 'in Bypass on hearth, answers its own questions; off: every question comes to you', run: '/alone toggle' },
+    { name: 'alone', label: 'Working alone', note: 'off by default: every question comes to you, even in Bypass; on: it answers its own questions', run: '/alone toggle' },
     { name: 'hooks', label: 'Hooks', note: "the app's checks, while the model decides" },
     { name: 'rules', label: 'Rules', note: 'what the model reads at every start' },
     { name: 'instructions', label: 'Instructions', note: 'instructions and prompt files, in the browser' },

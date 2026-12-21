@@ -29,7 +29,7 @@ import { attachFeed } from './agent/feed.mjs';
 // images: pictures to send with the prompt; canSee: the server can look at them (its vision add-on).
 // way: who decides ('app' or 'model', agent/way.mjs); given (or HEARTH_CODE_WAY), it wins over the
 // limits' Who decides row. hooks: the app's checks on while the model decides (HEARTH_CODE_HOOKS wins).
-export async function runHeadless({ images = [], canSee = false, visionOn = null, prompt, cwd, url, model, thinking, effort, ctx, autoApprove = false, approve, answers, signal, onEvent = () => {}, flows = true, slots, warm = false, memory = false, limits = null, rank = true, helpers, embedder = null, prewarm = false, permissions = null, design, thinkBudgetSecs, way, hooks, web = null, subagents = false, agents = false, mode = null, askUser = null, more = null, keepProgress = false, testsFirst = true, mcp = null, userHooks = false, workRoom = 0, steering = null, maxSteps = null, rewind = null, lean = false, resume = null, helperJobs = null, feed = null }) {
+export async function runHeadless({ images = [], canSee = false, visionOn = null, prompt, cwd, url, model, thinking, effort, ctx, autoApprove = false, approve, answers, signal, onEvent = () => {}, flows = true, slots, warm = false, memory = false, limits = null, rank = true, helpers, embedder = null, prewarm = false, permissions = null, design, thinkBudgetSecs, way, hooks, web = null, subagents = false, alone = false, agents = false, mode = null, askUser = null, more = null, keepProgress = false, testsFirst = true, mcp = null, userHooks = false, workRoom = 0, steering = null, maxSteps = null, rewind = null, lean = false, resume = null, helperJobs = null, feed = null }) {
   // memory.claude: true (or a folder) also brings Claude's notes that fit a request.
   const mem = memory ? { embedder: embedder ?? (embedderReady() ? new Embedder() : null), save: true, ...(memory === true ? {} : memory) } : null;
   if (mem) { try { if (!mem.home) repairMemory(); openMemory(cwd, { home: mem.home }); } catch { /* the run goes on without it */ } }
@@ -97,6 +97,8 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
       return { choice: autoApprove && (!approve || approve(req)) ? 'yes' : 'no' };
     },
   });
+  // Working alone (/alone, settings.json "alone"): answers its own questions in Bypass on hearth, as in a window; off, `ask` above does.
+  agent.alone = alone === true;
   // /remote's Clean up at (settings.json remoteCleanAt): only for a model on another machine (agent.mjs cleanCap).
   agent.workRoom = workRoom;
   // The limits /effort saved (hearth -p passes them; the practice bench does

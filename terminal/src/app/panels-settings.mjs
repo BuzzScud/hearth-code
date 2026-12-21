@@ -52,7 +52,7 @@ export function panelsSettings(self, own) {
       autostart: self.settings.modelAtStart ? 'on · loads at once' : 'off · /start loads it',
       helpers: `${self.agent.helpers.size} of 4 on`,
       subagents: self.agent.subagents !== false ? 'on' : 'off',
-      alone: self.agent.alone !== false ? 'on' : 'off',
+      alone: self.agent.alone === true ? 'on' : 'off',
       hooks: self.agent.way === 'app' ? 'all run: App decides' : `${self.agent.hooks.size} of ${HOOKS.length} on`,
       permissions: settingsValue(self.agent.cwd),
       web: (() => { const w = webSettings(self.settings.web); return `${w.search === 'off' ? 'no search' : PROVIDER_NAMES[w.search]} · pages ${w.fetch ? 'on' : 'off'}`; })(),
@@ -239,10 +239,12 @@ export function panelsSettings(self, own) {
       saveSettings({ browser: app });
       self.push({ type: 'note', text: `The Browser connector works in ${app} now.`, tone: 'dim' });
     } else if (id === 'alone') {
-      // Working alone (25 Nov 2026): on hearth in Bypass, the model answers its own questions (agent-checks.mjs answerAlone).
-      // "alone": false in settings.json puts every question to you again (agent.mjs aloneOn). /alone on | off or the
-      // Working alone row of /settings both come here; saved, so it holds in every window and after a restart.
-      const on = value === 'toggle' ? self.agent.alone === false : value === 'on';
+      // Working alone (25 Nov 2026; off by default since 21 Dec 2026, the owner: "ask you questions and wait for the
+      // answer in bypass"): on hearth in Bypass the model answers its own questions (agent-checks.mjs answerAlone)
+      // only when switched on ("alone": true in settings.json, agent.mjs aloneOn); by default every question comes to
+      // you. /alone on | off or the Working alone row of /settings both come here; saved, so it holds in every window
+      // and after a restart.
+      const on = value === 'toggle' ? self.agent.alone !== true : value === 'on';
       self.agent.alone = on;
       self.settings.alone = on;
       saveSettings({ alone: on });

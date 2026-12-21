@@ -592,7 +592,7 @@ if (opts.print) {
       // --agents: the request goes through /agents' six stages (agents-run.mjs) instead of one message.
       agents: !!opts.agents,
       // The web as /web left it: a search service and reading pages (each asks, or --yes allows).
-      web: webSettings(settings.web), subagents: settings.subagents !== false,
+      web: webSettings(settings.web), subagents: settings.subagents !== false, alone: settings.alone === true,
       // Your MCP servers (/mcp): each tool asks, or --yes allows. A project's own servers run only
       // if you said yes to them in the app before: nobody is here to be asked.
       mcp: mcp?.hub ?? null,

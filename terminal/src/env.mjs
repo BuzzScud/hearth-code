@@ -11,7 +11,7 @@ export const SWITCHES = {
   HEARTH_CODE_AGENTS_DEMO_MS: { for: 'tests', about: 'How long one beat of the /agents demo lasts.' },
   HEARTH_CODE_AGENTS_RESIZE: { for: 'you', about: 'off: /agents never resizes the terminal window.' },
   HEARTH_CODE_AI_URLS: { for: 'process', about: 'The web server\'s first AI addresses.' },
-  HEARTH_CODE_ALONE: { for: 'you', about: 'off: on hearth in Bypass, every question still comes to you.' },
+  HEARTH_CODE_ALONE: { for: 'you', about: 'off: on hearth in Bypass, every question comes to you, even with /alone on.' },
   HEARTH_CODE_BIN: { for: 'process', about: 'The app\'s own program, for a save handed to a process of its own.' },
   HEARTH_CODE_BOT: { for: 'you', about: 'off: no bot over the prompt box (the app tests).' },
   HEARTH_CODE_BOT_WALK: { for: 'tests', about: 'off: the bot stands still.' },
