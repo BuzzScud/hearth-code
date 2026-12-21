@@ -97,7 +97,7 @@ test('on the Claude API (this Mac\'s set-up): ←→ on Main in /profiles picks 
   // the footer, inside the prompt box: the model, and no dollars after it (19 Nov 2026: no "$ left", usageChip)
   const tail = r.snapshots.after.trimEnd().split('\n');
   expect(tail.at(-1)).toMatch(/^╰─+╯$/);
-  expect(tail.at(-2)).toMatch(/(Sonnet 5\.5|claude-sonnet-5-5) │$/);
+  expect(tail.at(-2)).toMatch(/(Sonnet 5\.5|claude-sonnet-5-5)( · ● Mac \d+% · [\d.]+\/\d+ GB)? │$/);
   expect(tail.at(-2)).not.toContain('$');
   await claude.close();
 }, T * 2);

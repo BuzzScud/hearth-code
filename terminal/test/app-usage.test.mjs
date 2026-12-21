@@ -49,7 +49,7 @@ test('on the Claude API: no dollars in the footer, /usage in the menu, its card 
   const after = lines(r.snapshots.after);
   const [rule, footer] = after.slice(-3, -1);
   expect(rule).toBe(`├${'╌'.repeat(150)}┤`);
-  expect(footer).toMatch(/^│ \? for shortcuts {2,}● (Opus 5\.5|claude-opus-5-5) │$/);
+  expect(footer).toMatch(/^│ \? for shortcuts {2,}● (Opus 5\.5|claude-opus-5-5)( · ● Mac \d+% · [\d.]+\/\d+ GB)? │$/);
   for (const l of [rule, footer, after.at(-1)]) expect(l.length).toBe(152);
   expect(after.at(-1)).toBe(`╰${'─'.repeat(150)}╯`);
   expect(r.snapshots.after).not.toContain('◆');
@@ -77,7 +77,7 @@ test('on the Claude API: no dollars in the footer, /usage in the menu, its card 
   expect(tiny[0].body.messages).toEqual([{ role: 'user', content: 'Reply with the single word: ok' }]);
   // esc: the card goes, the footer comes back
   expect(r.snapshots.closed).not.toContain('THIS MONTH');
-  expect(lines(r.snapshots.closed).at(-2)).toMatch(/● (Opus 5\.5|claude-opus-5-5) │$/);
+  expect(lines(r.snapshots.closed).at(-2)).toMatch(/● (Opus 5\.5|claude-opus-5-5)( · ● Mac \d+% · [\d.]+\/\d+ GB)? │$/);
   // /usage limit 200 and /usage balance 201: said to be gone, nothing kept, still no dollars in the footer
   for (const s of [r.snapshots.limit, r.snapshots.balance]) {
     expect(s.replace(/\s+/g, ' ')).toContain('/usage no longer keeps a balance or a limit');
