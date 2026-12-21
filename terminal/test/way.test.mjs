@@ -16,9 +16,9 @@ import { startFakeServer } from './fake-server.mjs';
 import { findChrome } from '../src/flows/layoutcheck.mjs';
 // The 44 tools added 19 Dec 2026 (file ops, git, terminal, debugging), after Jobs on every way; then WaitFor, Monitor and
 // Remote (waiting and watching, your other machines), the same day.
-import { FILE_TOOL_DEFS, GIT_TOOL_DEFS, SHELL_TOOL_DEFS, DEBUG_TOOL_DEFS, WATCH_TOOL_DEFS, REMOTE_TOOL_DEF } from '../src/agent/tools-defs.mjs';
+import { FILE_TOOL_DEFS, GIT_TOOL_DEFS, SHELL_TOOL_DEFS, DEBUG_TOOL_DEFS, WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF } from '../src/agent/tools-defs.mjs';
 
-const EXTRA_TOOL_NAMES = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF].map((d) => d.name);
+const EXTRA_TOOL_NAMES = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF].map((d) => d.name);
 
 const model = MODELS[DEFAULT_MODEL];
 const Q = "Which function computes tax in this project, and what is its default rate? Don't change any files.";
@@ -379,10 +379,10 @@ test('switching the way mid-conversation changes the prompt and the tools for th
   await fake.close();
   const [a, b] = chats(fake).slice(-2);
   // In a context under 64k (this test's 32k) the tools added on 19 Dec 2026 wait behind MoreTools (tool-groups.mjs).
-  expect(a.tools.length).toBe(9 + 1);
-  // the app's eight, the model's own four (no CodeSearch: the code search is off here; no Remember: no memory; MultiEdit; no NotebookEdit: no notebook),
+  expect(a.tools.length).toBe(11 + 1);
+  // the app's eight, PlanMode and Skill (always offered, 20 Dec 2026), the model's own four (no CodeSearch: the code search is off here; no Remember: no memory; MultiEdit; no NotebookEdit: no notebook),
   // LSP and Database (a folder of code), Browser where there is a Chrome, Jobs, MoreTools, and Agent (a helper)
-  expect(b.tools.length).toBe(16 + 1 + (findChrome() ? 1 : 0));
+  expect(b.tools.length).toBe(18 + 1 + (findChrome() ? 1 : 0));
   expect(b.tools.map((t) => t.function.name)).toContain('MoreTools');
   expect(b.tools.map((t) => t.function.name)).toContain('MultiEdit');
   expect(b.tools.at(-2).function.name).toBe('Agent');
