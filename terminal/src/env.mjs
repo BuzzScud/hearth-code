@@ -101,6 +101,7 @@ export const SWITCHES = {
   HEARTH_CODE_PS_EVERY: { for: 'tests', about: 'How often (ms) the process list is read for the panel.' },
   HEARTH_CODE_PUT_BACK: { for: 'tests', about: 'off: a failed message\'s changes stay (benches that score part of the work).' },
   HEARTH_CODE_QUIET_SECS: { for: 'you', about: 'How long a model may go quiet mid-answer.' },
+  HEARTH_CODE_READY_MS: { for: 'tests', about: 'How long the window waits for a new tab that draws nothing before showing it anyway.' },
   HEARTH_CODE_REDUCED_MOTION: { for: 'you', about: '1: /agents draws no motion.' },
   HEARTH_CODE_REMOTE_KEY: { for: 'process', about: 'A one-time key for a remote model (never the Admin or MCP keys).' },
   HEARTH_CODE_REPO: { for: 'process', about: 'Where hearth code\'s code lives (the launcher sets it).' },
