@@ -1809,10 +1809,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.say(base);
     // the slim title bar: the model, and ⌘K on the right; its old buttons are gone
     expect(await p.js(`[document.getElementById('tb').getBoundingClientRect().height, document.querySelectorAll('#tb .bb').length, Boolean(document.querySelector('#tb .kbtn'))]`)).toEqual([44, 0, true]);
-    // Agents: a card for the one tab, shown
+    // Agents: a card for the one tab, shown on the left
     await p.click('[data-place="agents"]');
-    expect(await until(`document.querySelectorAll('#agboard .agc').length === 1`)).toBe(true);
-    expect(await p.js(`[document.getElementById('pview').hidden, document.querySelector('#agboard .agc .s').textContent.split(' · ')[0], document.querySelector('[data-place="agents"]').classList.contains('on')]`)).toEqual([false, 'shown', true]);
+    expect(await until(`document.querySelectorAll('#agcards .agc').length === 1`)).toBe(true);
+    expect(await p.js(`[document.getElementById('pview').hidden, document.querySelector('#agcards .agc.on .top em').textContent, document.querySelector('[data-place="agents"]').classList.contains('on')]`)).toEqual([false, 'Shown', true]);
     // the keys are not the conversation's while a place is in front; esc is the chat again
     await p.type('zz');
     expect(p.got().filter((m) => m.from === 'keys')).toEqual([]);
@@ -1859,6 +1859,76 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(path.at(-1)).toBe(188);
     expect(path.every((w, i) => i === 0 || w >= path[i - 1])).toBe(true);
     expect(new Set(path.filter((w) => w > 52 && w < 188)).size).toBeGreaterThanOrEqual(4);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 90_000);
+
+// The Agents page (21 Dec 2026, the owner's pick "3 · Bento board", then "ensure i can differentiate what cards are clicks or
+// not / show me sections"): cards in named sections on the right, each a click; the left side is the one picked and today's
+// numbers, with no card in it. A question is answered there, a message sent, Stop asks first; what is typed stays.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the Agents page has sections of cards you click, a side that only shows, and answers, messages and Stop go to the chat', async () => {
+  const p = await openPage();
+  const until = async (expr) => { for (let i = 0; i < 80; i++) { if (await p.js(expr)) return true; await Bun.sleep(60); } return false; };
+  const acts = () => p.got().filter((m) => m.from === 'socket' && ['say', 'pick', 'stop'].includes(m.do)).map(({ from, t, ...m }) => m);
+  const now = Date.now(), day0 = new Date(now).setHours(0, 0, 0, 0), at = Math.max(day0 + 1, now - 60_000);
+  saveSession(p.folder, 'closed-one', { title: 'Name the export <b>file</b>', messages: [], items: [{ key: 'u', type: 'user', text: 'Name it' }, { key: 'r', type: 'tool', label: 'Read', arg: 'a.mjs', view: { kind: 'read', lines: 3 }, at, ms: 2 }, { key: 'd', type: 'done', reason: 'interrupted', secs: 5, at: at + 1 }] });
+  const box = { at: 0, tabs: [{ header: 'Page', question: 'Which page should I fix?', several: false, ticks: false, options: [{ label: 'The old one', about: 'It is a leftover', type: false, recommended: true }, { label: 'Another', about: '', type: false, recommended: false }, { label: 'Type something…', about: '', type: true, recommended: false }], selected: 0, ticked: [], typed: '', answer: null }] };
+  try {
+    await p.say({ ...base, perm: { id: 'q7', name: 'Ask', title: 'Ask', options: [], box } });
+    await p.click('[data-place="agents"]');
+    const sections = `[...document.querySelectorAll('#agcards section')].map((s) => s.querySelector('h3').textContent + ' ' + s.querySelectorAll('.agc').length)`;
+    expect(await until(`document.querySelectorAll('#agcards .agc').length === 2`)).toBe(true);
+    expect(await p.js(sections)).toEqual(['Needs you 1', 'Closed today 1']);
+    // what is a click: every card, with a hand and an arrow or "Shown"; nothing on the left side but its buttons
+    expect(await p.js(`[...document.querySelectorAll('.agc')].map((c) => [getComputedStyle(c).cursor, c.getAttribute('role'), Boolean(c.querySelector('.top em').textContent || c.querySelector('.top em svg'))])`)).toEqual([['pointer', 'button', true], ['pointer', 'button', true]]);
+    expect(await p.js(`[document.querySelectorAll('.agleft .agc').length, getComputedStyle(document.getElementById('agday')).cursor, getComputedStyle(document.getElementById('agday')).borderTopWidth, document.querySelectorAll('#agday button, #agday [role="button"]').length]`)).toEqual([0, 'auto', '0px', 0]);
+    // the question whole, its answers but not the row you type into; one click answers, and it cannot go twice
+    expect(await p.js(`[document.querySelector('.agq p').textContent, [...document.querySelectorAll('[data-agrow] span')].map((e) => e.textContent)]`)).toEqual(['Which page should I fix?', ['The old oneSuggested', 'Another']]);
+    for (const [w, h] of [[1000, 720], [1340, 860]]) { await p.on('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await Bun.sleep(80); expect([w, await p.js(`[...document.querySelectorAll('[data-agrow]')].every((b) => b.getBoundingClientRect().bottom <= document.getElementById('agpt').getBoundingClientRect().top)`)]).toEqual([w, true]); }
+    await p.click('[data-agrow="1"]');
+    expect(acts()).toEqual([{ do: 'pick', id: 'q7', at: 0, row: 1 }]);
+    expect(await p.js(`[...document.querySelectorAll('[data-agrow]')].every((b) => b.disabled)`)).toBe(true);
+    // another question: your own words
+    await p.say({ ...base, perm: { id: 'q8', name: 'Ask', title: 'Ask', options: [], box } });
+    expect(await until(`document.querySelector('[data-agrow]')?.disabled === false`)).toBe(true);
+    await p.click('#agin'); await p.type('the one in docs'); await Bun.sleep(1300);
+    expect(await p.js(`[document.getElementById('agin').value, document.activeElement.id]`)).toEqual(['the one in docs', 'agin']); // the page redrew; the words and the cursor stayed
+    await p.press('Enter', 13);
+    expect(acts().at(-1)).toEqual({ do: 'pick', id: 'q8', text: 'the one in docs' });
+    // at work: a message, then Stop, which asks first
+    await p.say({ ...base, perm: null, live: { phase: 'working', turnStart: now, tokens: 0, running: { label: 'Bash', arg: 'bun test', say: 'Run the tests' } } });
+    expect(await until(`document.querySelector('#agcards h3').textContent === 'Working now'`)).toBe(true);
+    expect(await p.js(`document.querySelector('#agpb p').textContent`)).toBe('Run the tests');
+    await p.click('#agin'); await p.type('and the tax'); await p.click('[data-agact="send"]');
+    expect(acts().at(-1)).toEqual({ do: 'say', text: 'and the tax' });
+    await p.click('[data-agact="stop"]');
+    expect([acts().at(-1).do, await p.js(`document.querySelector('[data-agact="stop"]').textContent`)]).toEqual(['say', 'Stop it?']);
+    await p.click('[data-agact="stop"]');
+    expect(acts().at(-1)).toEqual({ do: 'stop' });
+    // a closed chat: a click shows it (its title as words, never as markup); no message to it, but Reopen
+    await p.click('.agc', 1);
+    expect(await p.js(`[document.querySelector('#agph h4').textContent, document.querySelector('.agc.on h5').textContent, document.getElementById('agin').disabled, [...document.querySelectorAll('.agacts button')].map((b) => b.textContent)]`)).toEqual(['Name the export <b>file</b>', 'Name the export <b>file</b>', true, ['Reopen']]);
+    expect(await p.js(`document.querySelector('.agc.on .agd').className`)).toBe('agd stopped');
+    // a block of its timeline is that request; the pick is kept when the page is left and opened again
+    await p.click('[data-agturn]');
+    expect(await p.js(`[document.querySelector('#agpb p').textContent, Boolean(document.querySelector('[data-agact="whole"]'))]`)).toEqual(['Name it', true]);
+    await p.click('[data-place="chat"]'); await p.click('[data-place="agents"]');
+    expect(await p.js(`document.querySelector('.agc.on h5').textContent`)).toBe('Name the export <b>file</b>');
+    // a press held while the page would draw again: the click still lands; a card with nothing new stays the same element
+    const spot = await p.js(`(() => { const c = document.querySelector('.agc:not(.on)'), r = c.getBoundingClientRect(); window.__card = document.querySelector('.agc.on'); return { x: r.x + 60, y: r.y + 30 }; })()`);
+    await Bun.sleep(1300);
+    expect(await p.js(`window.__card === document.querySelector('.agc.on')`)).toBe(true);
+    await p.on('Input.dispatchMouseEvent', { type: 'mousePressed', ...spot, button: 'left', clickCount: 1 });
+    await p.say({ ...base, perm: null, live: { phase: 'working', turnStart: now, tokens: 0, running: { label: 'Bash', arg: 'bun test', say: 'Something new' } } }); await Bun.sleep(1300);
+    await p.on('Input.dispatchMouseEvent', { type: 'mouseReleased', ...spot, button: 'left', clickCount: 1 });
+    expect(await until(`document.querySelector('.agc.on')?.classList.contains('tall') && document.querySelector('.agc.on p').textContent === 'Something new'`)).toBe(true);
+    // find: a chat by its name, and none
+    await p.click('#agfind'); await p.type('export');
+    expect(await p.js(sections)).toEqual(['Closed today 1']);
+    await p.type('zzz');
+    expect(await p.js(`document.getElementById('agcards').textContent`)).toBe('No chat matches “exportzzz”.');
+    // nothing cut off at the window's usual sizes
+    for (const [w, h] of [[1340, 860], [1803, 844], [1000, 720]]) { await p.on('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await Bun.sleep(80); expect([w, await p.js(`(() => { const v = document.querySelector('.pv[data-view="agents"]'), i = document.getElementById('agin').getBoundingClientRect(); return [v.scrollWidth <= v.clientWidth, i.bottom < innerHeight, document.getElementById('agday').getBoundingClientRect().bottom <= innerHeight + 1]; })()`)]).toEqual([w, [true, true, true]]); }
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 90_000);

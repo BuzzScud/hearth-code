@@ -157,6 +157,8 @@ export class StepPart {
     }
     if (parsed.error && reread && !reread.call) parsed = { ...parsed, error: `${parsed.error} (hearth code asked for this call once more and read it itself: ${reread.found.length ? `it came with ${reread.found.join(', ')} again` : 'nothing came'}.)` };
     const shown = display(call.name, parsed.args ?? {});
+    // what the model says the command is for: the Agents page names the step with it (window/agents-data.mjs)
+    if (call.name === 'Bash' && typeof parsed.args?.description === 'string' && parsed.args.description.trim()) shown.say = parsed.args.description.trim().slice(0, 160);
     const id = call.id;
     if (parsed.error) {
       this.emit('tool', { id, name: call.name, ...shown, view: { kind: 'error', message: parsed.shown ?? parsed.error }, error: true });

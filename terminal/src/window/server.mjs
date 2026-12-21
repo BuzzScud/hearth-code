@@ -24,8 +24,11 @@ import WB_TESTS_JS from './workbench-tests.js' with { type: 'text' };
 import WB_DEBUG_JS from './workbench-debug.js' with { type: 'text' };
 import WB_WEB_JS from './workbench-web.js' with { type: 'text' };
 import PLACES_JS from './places.js' with { type: 'text' };
+import AGENTS_CSS from './agents.css' with { type: 'text' };
+import AGENTS_JS from './agents.js' with { type: 'text' };
 import PLACES_CSS from './places.css' with { type: 'text' };
 import { makePlaces } from './places.mjs';
+import { ofRun, savedReader } from './agents-data.mjs';
 import { staticFile, workbenchRoute, makeShells, watchFolder } from './workbench.mjs';
 import { sourcesOf, siteFile, listPorts, testsOf, makeTestRuns } from './workbench-run.mjs';
 import { makeDebugger } from './workbench-debug.mjs';
@@ -33,8 +36,8 @@ import { makeDebugger } from './workbench-debug.mjs';
 // The page with its chat (chat/: the timeline of 27 Oct 2026, the chat box, the question's card; one folder since 17 Dec 2026, so
 // hearth's staff chat can be the same) put in where it says, so each file stays small.
 // The workbench the same way (workbench.js and .css, 26 Nov 2026), then the window's own side of it (workbench-host.js).
-// The rail, the Agents board, Review, Git, the hub's pages and ⌘K (places.js and .css, 11 Dec 2026) the same way.
-const UI = withChat(UI_PAGE).replace('<!--places-->', () => `<style>\n${PLACES_CSS}</style>\n<script>\n${PLACES_JS}</script>`)
+// The rail, Review, Git, the hub's pages and ⌘K (places.js and .css, 11 Dec 2026) and the Agents page (agents.js and .css) the same way.
+const UI = withChat(UI_PAGE).replace('<!--places-->', () => `<style>\n${PLACES_CSS}</style>\n<style>\n${AGENTS_CSS}</style>\n<script>\n${AGENTS_JS}</script>\n<script>\n${PLACES_JS}</script>`)
   .replace('<!--workbench-->', () => `<style>\n${WB_CSS}</style>\n<script>\n${WB_ICONS_JS}</script>\n<script>\n${WB_KIT_JS}</script>\n<script>\n${WB_JS}</script>\n${[WB_AI_JS, WB_LANG_JS, WB_TESTS_JS, WB_DEBUG_JS, WB_WEB_JS].map((js) => `<script>\n${js}</script>`).join('\n')}\n<script>\n${WB_HOST_JS}</script>`);
 import { VtScreen } from './vt.mjs';
 import { cellRows } from './view.mjs';
@@ -176,12 +179,6 @@ export function canSleep(run, now = Date.now(), ms = sleepMs()) {
   if (titleOf(run) !== 'New conversation' && !l.session) return false;
   return now - (run.since ?? now) >= ms;
 }
-// The last words the model said in a conversation, for the Agents board's card.
-export function lastWords(run) {
-  const st = run?.st;
-  for (const k of [...(st?.order ?? [])].reverse()) { const v = st.items[k]; if (v?.t === 'text' && v.text) return String(v.text).replace(/[*`#>_]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160); }
-  return null;
-}
 // The window's own arguments for another tab: the same, without the conversation the first tab resumed.
 export function withoutResume(args) {
   const out = [];
@@ -236,34 +233,32 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   let tabsSent = '';
   const pushTabs = () => { const t = tabsOf(); const j = JSON.stringify(t); if (j === tabsSent) return; tabsSent = j; sendAll({ t: 'tabs', tabs: t, active: active?.id ?? null }); noteAsks(t); };
   function tabsOf() { return [...runs.values()].map((r) => ({ id: r.id, title: r.asleep ? r.asleep.title : titleOf(r), state: r.asleep ? 'asleep' : r.dead ? 'gone' : stateOf(r), since: r.asleep ? r.asleep.at : r.since, ...(r.asleep ? { asleep: true } : {}), ...(r.alert ? { alert: r.alert.kind, why: r.alert.why, seen: Boolean(r.alert.seen) } : {}) })); }
-  // The Agents board's look at every tab (places.mjs /places/agents): asked for each second while the board shows, so the
-  // tab strip's message stays small and sent only when a tab changes.
+  // The Agents page's look at every tab (places.mjs /places/agents): asked for each second while the page shows, so the tab
+  // strip's message stays small and sent only when a tab changes. What each holds is agents-data.mjs's: a tab awake from
+  // what the window has of it, one asleep from its saved file; closed: today's chats no window has open.
+  const saved = savedReader({ folder });
   function agentsOf() {
-    return { now: Date.now(), active: active?.id ?? null, sleepMin: SLEEP_MS / 60_000, tabs: [...runs.values()].map((r) => {
-      const l = r.st?.last, live = l?.live ?? {};
-      return { id: r.id, title: r.asleep ? r.asleep.title : titleOf(r), state: r.asleep ? 'asleep' : r.dead ? 'gone' : stateOf(r), since: r.asleep ? r.asleep.at : r.since, alert: r.alert?.kind ?? null, why: r.alert?.why ?? null,
-        model: l?.modelName ?? null, served: l?.served ?? null, mode: l?.mode ?? null, phase: live.phase ?? null, verb: live.verb ?? null, turnStart: live.turnStart ?? null, tokens: live.tokens ?? 0, tps: live.tps ?? null, task: live.task ?? null,
-        running: live.running?.label ? `${live.running.label}${live.running.arg ? ` ${live.running.arg}` : ''}`.slice(0, 160) : null, writing: live.writing?.path ?? null, waiting: Boolean(live.waiting),
-        asks: l?.perm ? String(l.perm.question || l.perm.title || l.perm.command || l.perm.name || 'a question').slice(0, 160) : null,
-        helpers: live.helpers ?? null, loops: l?.loopsBadge ?? null, spend: l?.spend ?? '', ctx: l?.stats ?? null, pid: r.proc?.pid ?? null, last: r.asleep ? null : lastWords(r), canSleep: !r.asleep && r !== active && canSleep(r, Infinity, 1),
-        ...workOf(r) };
-    }) };
+    const now = Date.now(), mine = new Set();
+    const tabs = [...runs.values()].map((r) => {
+      const l = r.st?.last, state = r.asleep ? 'asleep' : r.dead ? 'gone' : stateOf(r);
+      const had = r.asleep?.session ? saved.one(r.asleep.session, now) : null;
+      const a = r.asleep ? { ...(had ?? ofRun(r, { state, now })), session: r.asleep.session, kind: 'asleep', since: r.asleep.at } : ofRun(r, { state, now });
+      if (a.session) mine.add(a.session);
+      return { ...a, id: r.id, title: r.asleep ? r.asleep.title : titleOf(r), state, pid: r.proc?.pid ?? null, helpers: l?.live?.helpers?.length ?? 0, canSleep: !r.asleep && r !== active && canSleep(r, Infinity, 1) };
+    });
+    const { list, elsewhere } = saved.today(mine, now);
+    return { now, active: active?.id ?? null, max: TABS_MAX, tabs, closed: list, elsewhere };
   }
-  // The Agents board's lanes (15 Dec 2026, the owner's pick "Design 3 · Lanes+"): what each tab has done so far, from what
-  // the window holds already: its to-dos, the files it changed, its tool steps (the newest 6 with their time) and the
-  // speeds of its last replies.
-  function workOf(r) {
-    const l = r.st?.last;
-    const todos = l?.todos ?? [], done = (t) => t.status === 'done' || t.status === 'completed';
-    const files = (l?.files ?? []).map((f) => ({ name: tilde(f.name ?? ''), add: f.add ?? 0, del: f.del ?? 0 }));
-    const tools = Object.values(r.st?.steps ?? {}).filter((s) => s && !['think', 'said', 'note', 'machine'].includes(s.k));
-    return {
-      todo: todos.length ? { done: todos.filter(done).length, total: todos.length, now: String(todos.find((t) => !done(t))?.text ?? todos.find((t) => !done(t))?.content ?? '').slice(0, 120) || null } : null,
-      files: { n: files.length, add: files.reduce((s, f) => s + f.add, 0), del: files.reduce((s, f) => s + f.del, 0), list: files.slice(0, 6) },
-      tools: tools.length,
-      steps: tools.slice(-6).map((s) => ({ label: String(s.label ?? s.k ?? ''), arg: String(s.path ?? s.arg ?? '').slice(0, 80), ms: s.ms ?? null, err: Boolean(s.err) })),
-      speeds: (l?.meter?.speeds ?? []).map((x) => (typeof x === 'number' ? x : x?.tps ?? null)).filter((x) => x != null).slice(-12),
-    };
+  // What the Agents page sends one tab, shown or not: an answer to the question it drew, a message, or Stop. The app takes
+  // each as its own window's click does (bridge.mjs act); a tab with no app behind it says so.
+  const TO_TAB = { pick: ['id', 'at', 'row', 'text'], say: ['text'], stop: [] };
+  function toTab(ws, m) {
+    const r = runs.get(Number(m.id)), keys = Object.hasOwn(TO_TAB, m.act?.do) ? TO_TAB[m.act.do] : null;
+    if (!r || !keys) return;
+    if (r.asleep || r.dead || !r.appSock) { ws.send(JSON.stringify({ t: 'said', text: r.asleep ? 'That chat sleeps: Wake it first' : 'That chat is not running: open it to see why', warn: true })); return; }
+    const act = { t: 'act', do: m.act.do };
+    for (const k of keys) if (['string', 'number'].includes(typeof m.act[k])) act[k] = typeof m.act[k] === 'string' ? m.act[k].slice(0, 20_000) : m.act[k];
+    r.appSock.write(`${JSON.stringify(act)}\n`);
   }
   // Whether any page of this window is in front (each says so: { t: 'focus', on }); a colour that comes while its tab is not
   // the one shown, or while the window is not in front, flashes until it is (alertOf).
@@ -310,7 +305,8 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
         run.ready = true;
         if (first && run === active) { const h = JSON.stringify(helloOf(run)); for (const ws of clients) ws.send(h); }
       }
-      if (run === active) sendAll(m);
+      // a word from a tab not shown (what came of a click on the Agents page) is said all the same
+      if (run === active || m.t === 'said') sendAll(m);
       pushTabs();
     };
     run.bridge = Bun.listen({
@@ -581,6 +577,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
           else if (m.op === 'close') endRun(runs.get(Number(m.id)));
           // from the Agents board: a tab's reply stopped (esc, as typed in it), a tab put to sleep now
           else if (m.op === 'stop') { const r = runs.get(Number(m.id)); if (r && !r.asleep && !r.dead && stateOf(r) === 'work') { try { r.proc.terminal.write('\x1b'); } catch {} } }
+          else if (m.op === 'act') toTab(ws, m);
           else if (m.op === 'sleep') { const r = runs.get(Number(m.id)); if (r && canSleep(r, Infinity, 1)) sleepRun(r); }
           // moved: every page is told the new order, the page that moved it too (it drew it already; the same order)
           else if (m.op === 'move') { if (moveRun(Number(m.id), Number(m.to))) pushTabs(); }

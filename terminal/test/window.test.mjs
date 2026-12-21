@@ -351,6 +351,28 @@ test('the box\'s keys go to the app as Ink gives them: enter, tab, shift+tab, es
   expect(k(42)).toBeNull();
 });
 
+// 21 Dec 2026: a message sent from the Agents page, to a chat that may not be the one shown.
+test("a message from the Agents page is sent as typed here (act 'say'); what is half typed in the box stays, and a command, a quit or a chat that asks something is told no", async () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'window-say-')), 'b.sock');
+  let conn = null, got = '';
+  const srv = net.createServer((s) => { conn = s; s.on('data', (d) => { got += d; }); });
+  await new Promise((r) => srv.listen(path, r));
+  const bridge = makeBridge(path, 'k');
+  const sent = [], cur = { live: { phase: 'idle' }, input: { value: 'half typed', cursor: 4 } };
+  const self = { setInput: (next) => { cur.input = typeof next === 'function' ? next(cur.input) : next; }, submit: (t) => { sent.push(t); self.setInput({ value: '', cursor: 0 }); }, agent: { busy: false }, S: { current: cur } };
+  bridge.publish({ items: [], live: { phase: 'idle' }, input: cur.input, mode: 'ask', width: 100, columns: 100, rows: 30, stepsView: { steps: 'grouped', open: new Set() } }, self);
+  for (let i = 0; i < 40 && !conn; i++) await Bun.sleep(25);
+  const say = async (text) => { conn.write(`${JSON.stringify({ t: 'act', do: 'say', text })}\n`); await Bun.sleep(80); };
+  await say('  and the tax?  ');
+  expect([sent, cur.input]).toEqual([['and the tax?'], { value: 'half typed', cursor: 4 }]);
+  for (const no of ['/clear', '!rm x', 'quit', '   ']) await say(no);
+  cur.perm = { req: { id: 1 } }; await say('hello');
+  expect(sent).toEqual(['and the tax?']);
+  const words = got.split('\n').filter((l) => l.includes('"said"')).map((l) => JSON.parse(l).text);
+  expect([words.length, words.at(-1)]).toEqual([4, 'It is asking you something: answer that first']);
+  bridge.close(); srv.close();
+});
+
 test("the box's words reach the app with their count, and the key after them: act 'input'; its Stop: act 'stop'", async () => {
   const dir = mkdtempSync(join(tmpdir(), 'window-box-'));
   const path = join(dir, 'b.sock');

@@ -15,7 +15,7 @@ import { sendToMain } from '../agent/btw.mjs';
 import { shownLimits, moveLimit, defaultLevelId, defaultLimits } from './limits.mjs';
 import { startTuneTest } from './tune-cmd.mjs';
 import { pick } from './app-common.mjs';
-import { askClick, askKey, askState } from './app-ask.mjs';
+import { askClick, askKey, askPaste, askState } from './app-ask.mjs';
 
 export function pickerKeysPart(self) {
   const askDone = (p, box, r) => {
@@ -34,6 +34,8 @@ export function pickerKeysPart(self) {
     if (!p || (m.id != null && String(m.id) !== String(p.req.id ?? ''))) return false;
     if (p.req.name === 'Ask') {
       const box = p.ask ?? askState(p.req);
+      // your own words, typed on the Agents page (21 Dec 2026): the one question's answer, as typed on its last row
+      if (typeof m.text === 'string') { const words = m.text.trim(), t = box.tabs[0]; if (!words || box.tabs.length > 1 || t.q?.several) return false; const clean = { ...box, at: 0, tabs: [{ ...t, ticked: [], typed: { value: '', cursor: 0 } }] }; askDone(p, clean, askKey(p.req, askPaste(clean, words), '', { return: true })); return true; }
       if (m.tab != null) { const at = Math.max(0, Math.min(box.tabs.length > 1 ? box.tabs.length : 0, Number(m.tab))); if (at !== box.at) self.setPerm({ ...p, ask: { ...box, at } }); return true; }
       askDone(p, box, askClick(p.req, box, { at: Number(m.at ?? box.at), row: Number(m.row) }));
       return true;
