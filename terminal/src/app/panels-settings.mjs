@@ -34,7 +34,7 @@ export function panelsSettings(self, own) {
   const openOwnSettings = (...a) => own.openOwnSettings(...a);
   // /settings: the commands kept out of the / menu, each row with what it
   // holds right now (none reads blank); enter runs the row's command.
-  const openSettings = () => {
+  const settingsNow = () => {
     const n = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
     const tokK = (t) => `${(t / 1024).toFixed(t < 10240 ? 1 : 0)}k`;
     const dirs = self.agent.memory ? memoryDirs(self.cwd) : null;
@@ -68,7 +68,10 @@ export function panelsSettings(self, own) {
       init: existsSync(join(self.cwd, 'AGENTS.md')) ? 'AGENTS.md is here' : 'no AGENTS.md yet',
       update: self.update ? (self.update.kind === 'pull' ? 'new code on GitHub' : 'new code waiting') : `${VERSION}${process.env.HEARTH_CODE_BUILT_COMMIT ? ` · main ${process.env.HEARTH_CODE_BUILT_COMMIT.slice(0, 7)}` : ''} · nothing new`,
     };
-    const groups = SETTINGS.map((g) => ({ group: g.group, rows: g.rows.map((r) => ({ ...r, value: value[r.name] })) }));
+    return SETTINGS.map((g) => ({ group: g.group, rows: g.rows.map((r) => ({ ...r, value: value[r.name] })) }));
+  };
+  const openSettings = () => {
+    const groups = settingsNow();
     self.setPicker({ kind: 'settings', groups, rows: groups.flatMap((g) => g.rows), index: 0 });
   };
   const applyChoice = (id, value) => {
@@ -273,5 +276,5 @@ export function panelsSettings(self, own) {
       return;
     }
   };
-  return { openSettings, applyChoice };
+  return { openSettings, settingsNow, applyChoice };
 }

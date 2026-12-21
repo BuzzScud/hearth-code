@@ -22,6 +22,7 @@ import { askState } from '../app/app-ask.mjs';
 import { shortName, sizeLine } from '../app/attach.mjs';
 import { wbTurn, wbAct } from './bridge-wb.mjs';
 import { callWords } from './call-words.mjs';
+import { setAct } from './bridge-settings.mjs';
 import { menuModels, menuEfforts, menuLocal, menuHealth } from '../app/model-menu.mjs';
 import { ctxParts, ctxHistory } from '../app/ctx-parts.mjs';
 import { forgetService } from '../app/saved-services.mjs';
@@ -253,6 +254,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     }
     // the memory menu: opened, an app quit, a conversation closed, Activity Monitor (mac-watch.mjs)
     else if (typeof m.do === 'string' && m.do.startsWith('mem-')) watch.act(m).catch(() => {});
+    // the Settings pop-up (bridge-settings.mjs)
+    else if (typeof m.do === 'string' && m.do.startsWith('set-')) setAct(self, m, send);
     // the workbench's review, undo and commit message (bridge-wb.mjs), answered as { t: 'wbx-ai', id }
     else if (typeof m.do === 'string' && m.do.startsWith('wb-')) wbAct(self, m, send);
   }
@@ -323,7 +326,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       box: app.perm.req?.name === 'Ask' ? askBoxOf(app.perm.ask ?? askState(app.perm.req)) : null,
     } : null;
     // A panel in the prompt box's place: the app's own drawing of it (the window draws a permission question itself).
-    const panel = panelOpen(app) ? { kind: app.picker?.kind ?? (app.perm ? 'perm' : app.btw ? 'btw' : 'picker'), rows: ansiRows(renderToString(React.createElement(PanelArea, { app }), { columns: width })) } : null;
+    // Typed /settings opens the window's pop-up (publish), never the list in the chat.
+    const panel = app.picker?.kind === 'settings' && !app.picker.title ? null : panelOpen(app) ? { kind: app.picker?.kind ?? (app.perm ? 'perm' : app.btw ? 'btw' : 'picker'), rows: ansiRows(renderToString(React.createElement(PanelArea, { app }), { columns: width })) } : null;
     // /connections (7 Dec 2026): the board as data too, so the page draws real cards; of a key being typed, only its length.
     if (panel && app.picker?.kind === 'connections' && app.board && !app.board.error) {
       const pk = app.picker;
@@ -408,6 +412,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   function publish(app, own) {
     self = own;
     last = app;
+    // /settings typed: the pop-up opens in its place (/permissions' own list, the same kind, has a title)
+    if (app.picker?.kind === 'settings' && !app.picker.title) { own.setPicker?.(null); send({ t: 'set-ask' }); }
     if (timer) return;
     timer = setTimeout(() => {
       timer = null;

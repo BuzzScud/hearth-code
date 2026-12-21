@@ -2,6 +2,7 @@
 // project's files and putting it back, the limits a model runs with and its own Effort.
 // The functions are the App's own, moved here word for word: the App's names (and App.jsx's) are read through
 // self, which App makes at each render, so a function sees the values of the render that made it.
+import { pane } from './settings-pane.mjs';
 import { homedir } from 'node:os';
 import { primeRows } from './screen.jsx';
 import { saveTime, loadTimes } from './start-times.mjs';
@@ -119,6 +120,7 @@ export function modelPart(self) {
     return () => { clearTimeout(t); process.off('exit', tidy); tidy(); };
   };
   const pushFn = (...its) => {
+    if (pane.take) { pane.take(its); return; } // the window's Settings pop-up shows it instead (settings-pane.mjs)
     // The App tool's command (app-self.mjs) listens for the notes it causes.
     if (self.tapRef?.current) for (const it of its) if (typeof it.text === 'string') self.tapRef.current.push(it.text);
     const fold = its.filter((it) => it.type === 'note' && it.fold);

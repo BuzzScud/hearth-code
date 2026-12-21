@@ -885,6 +885,7 @@ function connect() {
     else if (typeof m.t === 'string' && m.t.startsWith('wbx-')) { window.WBHOST?.on(m); if (m.t === 'wbx-fs') window.placesFs?.(); }
     else if (m.t === 'feed') { (S.feed ??= []).push(m.e); if (S.feed.length > 2000) S.feed.shift(); } // the agent's own events (agent/feed.mjs), kept for the page
     else if (m.t === 'error') console.error('bridge:', m.text);
+    else if (m.t === 'set' || m.t === 'set-ask') window.setxGot?.(m); // the Settings pop-up (settings.js)
     else if (m.t === 'said') toast(m.text); // what came of a click the app answers in words (bridge-loops.mjs: a loop's button)
   };
   ws.onopen = () => { S.down = false; S.tries = 0; downBar(); for (const m of S.held.splice(0)) ws.send(JSON.stringify(m)); ws.send(JSON.stringify({ t: 'focus', on: document.hasFocus() })); };
@@ -969,6 +970,7 @@ function pressAll(seq) { moving = moving.then(async () => { for (const k of seq)
 // Nor over a question, a list the app drew (/model, /settings…), the / menu or a full-screen view: the keys would go to
 // it (18 Nov 2026, the UI audit: New over a permission question sent /clear and enter to the question).
 function run(cmd) {
+  if (cmd === '/settings' && window.setxOpen) return window.setxOpen(); // its own pop-up, over whatever is there
   if (S.alone) return toast('Opened on its own: type coding in Terminal to start hearth code');
   if (!S.last) return toast('hearth code is still starting');
   if (S.last.perm) return toast('Answer the question first');
@@ -2562,6 +2564,7 @@ function render() {
   S.modelDot = modelNow(st).dot;
   const md = document.getElementById('mbdot'); if (md) md.className = 'dot' + (S.modelDot ? ' ' + S.modelDot : '');
   paintButton(st);
+  window.setxTick?.(st);
   window.railWho?.();
   window.loopsTick?.();
   renderUsage(st);
