@@ -59,6 +59,21 @@ test('the meter on hearth at 128k, its default: every size to 128k can be picked
   expect(stepSize(v, 3, 1)).toBe(3); // 256k is past hearth's limit: the cursor stops at 128k
 });
 
+// 20 Dec 2026 (the owner: "the servers also allow 256k context, double check"): hearth 4.0's seats hold 262,144 and the door's
+// /api/show says so for a key set to 256k (that evening, for the owner's own key); every size to 256k can be picked, and a
+// service's most that is no round size (a model that holds 200,000) is one of the sizes, in its place.
+test('the sizes go as far as the server says: 256k on a 256k key, and a most that is no round size', () => {
+  const v = windowView({ ctx: 131072, used: 79100, cleanAt: 117965, limit: 262144, service: 'employee.hearth.monster', hearth: true });
+  expect(v.sizes.map((s) => [s.word, s.ok, s.on])).toEqual([['16k', true, false], ['32k', true, false], ['64k', true, false], ['128k', true, true], ['256k', true, false]]);
+  expect(v.sizes.at(-1).note).toBe('hearth’s most');
+  expect(sizeProblem(262144, 262144, 'hearth')).toBe(null);
+  const odd = windowView({ ctx: 131072, used: 0, limit: 200000, service: 'my server' });
+  expect(odd.sizes.map((s) => [s.word, s.ok, s.note])).toEqual([['16k', true, 'fastest'], ['32k', true, 'faster'], ['64k', true, 'faster'], ['128k', true, 'faster'], ['195k', true, 'its most'], ['256k', false, 'past its most']]);
+  // picked at its most: shown once, picked
+  expect(windowView({ ctx: 200000, used: 0, limit: 200000 }).sizes.filter((s) => s.n === 200000)).toEqual([{ n: 200000, word: '195k', ok: true, note: 'its most', on: true }]);
+  expect(stepSize(odd, 3, 1)).toBe(4);
+});
+
 test('the cursor steps over the sizes that can be picked, and stops at the ends', () => {
   const v = windowView({ ctx: 65536, used: 0, limit: 65536, hearth: true });
   expect(stepSize(v, 2, 1)).toBe(2); // 128k and 256k are past hearth's limit

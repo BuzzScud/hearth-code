@@ -41,7 +41,9 @@ export function panelsContext(self) {
     self.agent.ctx = n;
     self.setCtx(n);
     self.agent.syncRules?.();
-    const text = `Context window ${ctxWord(from)} → ${ctxWord(n)} for ${name}${v.hearth ? ' on hearth' : ''}: kept for it, and the next request uses it${reload ? ' (it loads again on the service at that size)' : ''}.`;
+    // Under what this chat holds (20 Dec 2026, the owner's pick: summed up on the next message, not at once): said here.
+    const over = v.used > Math.round(n * (self.agent?.trimAt ?? 0.9)) ? ` This chat holds ${(v.used / 1000).toFixed(1)}k: your next message sums it up to fit first.` : '';
+    const text = `Context window ${ctxWord(from)} → ${ctxWord(n)} for ${name}${v.hearth ? ' on hearth' : ''}: kept for it, and the next request uses it${reload ? ' (it loads again on the service at that size)' : ''}.${over}`;
     self.push({ type: 'note', text, tone: 'dim' });
     if (reload) { conn.info.ollama = { ...conn.info.ollama, loaded: false }; self.preloadRemote?.(conn); }
     self.setPicker((p) => (p?.kind === 'context' ? null : p));

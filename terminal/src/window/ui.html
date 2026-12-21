@@ -580,7 +580,7 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 #mdrop.panes .cfa .yes:hover { background: rgba(255,107,107,.26); }
 #mdrop.panes .cfa span { margin-left: auto; color: var(--mute); font-size: var(--t-tiny); }
 /* the Context view: the menu widens so the parts and the growth sit side by side */
-#mdrop.m2.panes, #mdrop.m2.panes.ctxv { width: 880px; height: 410px; grid-template-columns: 236px minmax(0, 1fr); }
+#mdrop.m2.panes, #mdrop.m2.panes.ctxv { width: 880px; height: 458px; grid-template-columns: 236px minmax(0, 1fr); }
 #mdrop.ctxv .cvh { display: flex; align-items: center; gap: 10px; }
 #mdrop.ctxv .cvh .mback { margin: 0; } #mdrop.ctxv .cvt { font: 600 var(--t-say) var(--sans); color: var(--text); }
 #mdrop.ctxv .cvn { color: var(--faint); font-size: var(--t-meta); font-variant-numeric: tabular-nums; } #mdrop.ctxv .cvn b { color: var(--text); font-weight: 600; }
@@ -673,6 +673,15 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 #mdrop.ctxv .cvb { height: 22px; grid-template-columns: 40px minmax(0, 1fr) 52px; }
 
 #mdrop.m2 .facts { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+/* the context's size (20 Dec 2026): the Effort row's look; a size under this chat's use is marked, and asks first */
+#mdrop.panes .seg.sz button.under:not(.on) { color: var(--faint); }
+#mdrop.panes .seg.sz button.under:not(.on)::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--warn); opacity: .75; }
+#mdrop.panes .seg.sz button.ask { background: rgba(255,255,255,.10); color: var(--text); box-shadow: inset 0 0 0 1px var(--warn); }
+#mdrop.panes .seg.sz button:disabled { color: #4a4a50; cursor: not-allowed; text-decoration: line-through; text-decoration-color: rgba(255,255,255,.18); }
+#mdrop.panes .szn { display: flex; align-items: center; gap: 8px; min-height: 22px; margin: -4px 0 2px calc(var(--kw) + 10px); color: var(--faint); font-size: var(--t-tiny); line-height: 14px; }
+#mdrop.panes .szn .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mdrop.panes .szn.ask .t { color: var(--dim); } #mdrop.panes .szn.warn .t { color: var(--warn); } #mdrop.panes .szn b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+#mdrop.panes .btn.sm { height: 22px; padding: 0 9px; border-radius: 6px; font-size: var(--t-tiny); }
 #mdrop.panes .ctop { margin: 2px 0 0 calc(var(--kw) + 10px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 16px; font-size: var(--t-tiny); color: var(--faint); white-space: nowrap; }
 #mdrop.panes .ctop .cpart { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 6px; align-items: center; height: 18px; }
 #mdrop.panes .ctop .cpart .nm { overflow: hidden; text-overflow: ellipsis; }
@@ -1682,8 +1691,8 @@ function mmFacts(m, st) {
   const sv = st?.served, here = m.side === 'mac' || mmHere(m);
   const runs = m.where === 'Claude API' ? 'Anthropic' : m.id === 'hearth' ? (m.on && sv?.door ? serverName(sv.door) : 'hearth') : here ? 'This Mac' : 'Your server';
   const how = m.where === 'Claude API' ? 'via the Claude API' : m.id === 'hearth' ? 'via hearth' : here ? (m.side === 'mac' ? 'its own engine' : 'a service here') : m.where;
-  const ctx = m.on ? ctxNow(st)?.of ?? m.ctx : m.ctx;
-  return [['Runs on', runs, how], ['Context', ctx || '—', ctx ? 'what it can hold' : 'known once used'], ['First word', m.ms != null ? MM_SPEED(m.ms) : '—', m.ms != null ? (m.on ? 'last reply' : 'when last used') : 'not used yet']];
+  const ctx = m.on ? ctxNow(st)?.of ?? m.ctx : m.ctx, z = m.on ? ctxSizesOf(st) : null;
+  return [['Runs on', runs, how], ['Context', ctx || '—', z && z.sizes.length > 1 ? 'your size · up to ' + Math.round(z.limit / 1024) + 'k' : ctx ? 'what it can hold' : 'known once used'], ['First word', m.ms != null ? MM_SPEED(m.ms) : '—', m.ms != null ? (m.on ? 'last reply' : 'when last used') : 'not used yet']];
 }
 const mmFactsHtml = (f) => '<div class="facts">' + f.map(([k, v, n]) => '<div><span class="fk">' + esc(k) + '</span><span class="fv">' + esc(v) + '</span><span class="fn">' + esc(n) + '</span></div>').join('') + '</div>';
 // Removing a model (20 Dec 2026, the owner: "add a small x … so i can delete if i want, with a confirm message"): the x
@@ -1741,9 +1750,10 @@ function ctxViewHtml(st, sel) {
     + '<div><div class="sec">How it grew<span>' + (h?.points?.length ?? 0) + ' steps</span></div>' + ctxGrewSvg(h, ctx, h?.cleanAt, of) + (big ? '<div class="sec gap">Biggest items</div>' + big : '') + '</div></div>';
   return { head, body, foot };
 }// One size for both of the menu's views (20 Dec 2026, the owner: "MAKE THE MAIN DROPDOWN MENU THE SAME SIZE AS THE
-// CONTEXT MENU DROPDOWN"): 880 × 410, so opening the Context view moves nothing. The model's view fills the room with
-// readings: a fourth tile (this chat), the context's parts in the meter and its three biggest under it; a model not in
-// use is set beside the one in use, row by row, so what changes on a switch is plain.
+// CONTEXT MENU DROPDOWN"): 880 × 458 (410 until the Size row came, 20 Dec 2026), so opening the Context view moves
+// nothing. The model's view fills the room with readings: a fourth tile (this chat), the context's parts in the meter
+// and its three biggest under it; a model not in use is set beside the one in use, row by row, so what changes on a
+// switch is plain.
 const ctxN = (w) => { const m = /^(\d+(?:\.\d+)?)\s*([kKmM])/.exec(String(w ?? '')); return m ? Math.round(Number(m[1]) * (/m/i.test(m[2]) ? 1048576 : 1024)) : null; };
 function ctxBarHtml(st, cls = '') {
   const p = st?.ctxParts, ctx = st?.stats?.ctx ?? 0, used = p?.total ?? 0;
@@ -1757,6 +1767,51 @@ function ctxRowParts(st) {
   const used = p.total, all = [...p.parts].filter((q) => q.tokens > 0).sort((a, b) => b.tokens - a.tokens);
   return '<div class="nrow"><span class="k">Context</span><button class="cm" title="What’s taking it, and how it grew">' + ctxBarHtml(st, ' thin') + '<span class="cn"><b>' + esc(kTok(used)) + '</b> of ' + esc(c.of) + '</span>' + MM_GO + '</button><button class="mini" data-run="/compact" title="Make room: the chat so far, summed up">Compact</button></div>'
     + '<div class="ctop">' + all.map((q) => '<span class="cpart"><i style="background:' + CTX_COLOR[q.id] + '"></i><span class="nm">' + esc(q.label) + '</span><b>' + esc(k1(q.tokens)) + '</b></span>').join('') + '</div><div class="cmore"><a class="cvopen">What’s taking it, and how it grew' + MM_GO + '</a></div>';
+}
+// The context's size, picked in the menu (20 Dec 2026, the owner: "allow me to switch context levels based on what the
+// server offer", then "the servers also allow 256k context, double check": hearth's door said 262,144 for their key): the
+// sizes the server gives this key and no more (panels-context.mjs ctxWindowNow: hearth's door says the most a key takes,
+// another service what its model holds; the owner's pick "Hide them" for the rest), in the Effort row's look. A size
+// under what this chat holds asks first (their pick: the size changes at once, the next message sums the chat up to
+// fit); one too small for what every message carries (the instructions and project notes) can't be picked. A click
+// sends act ctx-set, as the old pop-up's sizes did.
+function ctxSizesOf(st) {
+  const w = st?.meter?.win;
+  if (!w?.limit || !Array.isArray(w.sizes)) return null;
+  const sizes = w.sizes.filter((s) => s.ok).map((s) => ({ n: s.n, word: s.word })); // what the server doesn't give is left out
+  const p = st?.ctxParts, used = p?.total ?? st?.stats?.ctxUsed ?? w.used ?? 0;
+  const fixed = p ? p.parts.filter((q) => q.id === 'rules' || q.id === 'notes').reduce((a, q) => a + q.tokens, 0) : 0;
+  if (S.sizeNow && (w.ctx === S.sizeNow || Date.now() - (S.sizeAt ?? 0) > 4000)) S.sizeNow = null; // the app's word wins once it comes (or it refused)
+  const on = S.sizeNow ?? w.ctx;
+  return { on, used, fixed, limit: w.limit, hearth: Boolean(w.hearth), where: w.hearth ? 'hearth' : (w.service || 'this service'),
+    sizes: sizes.map((s) => { const tight = fixed > 0 && fixed > s.n * 0.5; return { ...s, on: s.n === on, under: !tight && s.n < used, tight }; }) };
+}
+function sizeRowHtml(st) {
+  const z = ctxSizesOf(st);
+  if (!z || z.sizes.length < 2) return '';
+  const lim = Math.round(z.limit / 1024) + 'k';
+  const btn = (s) => '<button data-ctxsize="' + s.n + '" class="' + [s.on ? 'on' : '', s.under && !s.on ? 'under' : '', S.sizeAsk === s.n ? 'ask' : ''].filter(Boolean).join(' ') + '"'
+    + (s.tight ? ' disabled title="Too small: the instructions and project notes alone are ' + esc(kTok(z.fixed)) + '"' : s.under && !s.on ? ' title="This chat holds ' + esc(kTok(z.used)) + ': your next message sums it up to fit"' : '') + '>' + esc(s.word) + '</button>';
+  let note;
+  if (S.sizeAsk) {
+    const w = Math.round(S.sizeAsk / 1024) + 'k';
+    note = '<div class="szn ask"><span class="t">This chat holds <b>' + esc(kTok(z.used)) + '</b>, more than ' + esc(w) + ': your next message sums it up first.</span><button class="btn sm" data-szno="1">Cancel</button><button class="btn sm go" data-szyes="' + S.sizeAsk + '">Use ' + esc(w) + '</button></div>';
+  } else if (z.used > z.on * 0.9) {
+    // picked under what the chat holds: it stays as it is until the next message, which sums it up to fit
+    note = '<div class="szn warn"><span class="t">Your next message sums this chat up to fit ' + esc(Math.round(z.on / 1024) + 'k') + ' first.</span></div>';
+  } else {
+    note = '<div class="szn"><span class="t">' + esc(z.hearth ? 'hearth gives your key up to ' + lim + ' · smaller answers sooner, cleans up sooner' : z.where.charAt(0).toUpperCase() + z.where.slice(1) + ' takes up to ' + lim + ' · a new size loads the model again there') + '</span></div>';
+  }
+  return '<div class="nrow"><span class="k">Size</span><span class="seg sz">' + z.sizes.map(btn).join('') + '</span></div>' + note;
+}
+function pickSize(n) {
+  const z = ctxSizesOf(S.last), s = z?.sizes.find((x) => x.n === n);
+  if (!s || s.tight) return;
+  if (s.on) { S.sizeAsk = null; renderDrops(); return; }
+  if (s.under && S.sizeAsk !== n) { S.sizeAsk = n; renderDrops(); return; }
+  S.sizeAsk = null; S.sizeNow = n; S.sizeAt = Date.now();
+  send({ t: 'act', do: 'ctx-set', n });
+  renderDrops();
 }
 function cmpHtml(sel, cur, st) {
   const fa = mmFacts(sel, st), fb = cur ? mmFacts(cur, st) : null, used = st?.ctxParts?.total ?? st?.stats?.ctxUsed ?? 0;
@@ -1794,7 +1849,7 @@ function panesHtml(efs, lv, q, rows) {
     if (sel.on) {
       const c = ctxNow(st), used = st?.ctxParts?.total ?? st?.stats?.ctxUsed ?? 0;
       pane = { head, body: mmFactsHtml([...mmFacts(sel, st), ['In this chat', kTok(used), c ? c.pct + '% of ' + c.of : 'tokens so far']])
-        + '<div class="ctl">' + (efs.length > 1 ? '<div class="nrow"><span class="k">Effort</span>' + mmEffortHtml(efs, lv) + '</div>' : '') + ctxRowParts(st) + '</div>', foot: keyRowHtml(st) };
+        + '<div class="ctl">' + (efs.length > 1 ? '<div class="nrow"><span class="k">Effort</span>' + mmEffortHtml(efs, lv) + '</div>' : '') + sizeRowHtml(st) + ctxRowParts(st) + '</div>', foot: keyRowHtml(st) };
     } else {
       pane = { head, body: cmpHtml(sel, rows.find((m) => m.on && m.side !== 'mac') ?? rows.find((m) => m.on) ?? null, st),
         foot: '<span class="fnote">Your next message goes to it. This chat stays as it is.</span><button class="btn go" ' + mmPick(sel) + '>Use ' + esc(mmName(sel)) + '<kbd>↵</kbd></button>' };
@@ -1839,7 +1894,7 @@ function placeModelMenu() {
   pop.style.left = Math.max(8, Math.min(mid - pop.offsetWidth / 2, innerWidth - pop.offsetWidth - 8)) + 'px';
 }
 function openModelMenu(on) {
-  S.modelMenu = on; S.effortNow = null; S.mForget = null; S.ctxView = false;
+  S.modelMenu = on; S.effortNow = null; S.mForget = null; S.ctxView = false; S.sizeAsk = null; S.sizeNow = null;
   const b = document.getElementById('mbtn'); b?.classList.toggle('open', on); b?.setAttribute('aria-expanded', String(on));
   if (!on && S.menuPanel) { if (menuPanelOn()) keys('\x1b'); S.menuPanel = null; S.menuPanelSeen = false; }
   if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; S.memCard = false; if (S.modeMenu) openModeMenu(false); S.modelQ = ''; S.modelCur = Math.max(0, menuRows().findIndex((m) => m.on)); renderUsage(S.last); }
@@ -2738,6 +2793,8 @@ addEventListener('keydown', (e) => {
     const ms = menuRows(), n = Math.max(1, ms.length);
     if (e.key === 'Escape' && S.ctxView) { e.preventDefault(); S.ctxView = false; renderDrops(); return; }
     if (e.key === 'Escape' && S.mForget) { e.preventDefault(); S.mForget = null; renderDrops(); return; }
+    if (e.key === 'Escape' && S.sizeAsk) { e.preventDefault(); S.sizeAsk = null; renderDrops(); return; }
+    if (e.key === 'Enter' && S.sizeAsk) { e.preventDefault(); return; }
     if (e.key === 'Enter' && S.mForget) { e.preventDefault(); return; }
     if (e.key === 'Escape') { e.preventDefault(); if (S.modelQ) { S.modelQ = ''; S.modelCur = Math.max(0, menuRows().findIndex((m) => m.on)); renderDrops(); } else openModelMenu(false); return; }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); stepEffort(e.key === 'ArrowLeft' ? -1 : 1); return; }
@@ -2843,6 +2900,9 @@ document.addEventListener('click', (e) => {
   // a click on a row shows it on the right; Use (or Enter) switches to it
   if (S.last?.ctxParts && t.closest('#mdrop.panes .pr .cm, #mdrop.panes .pr .cvopen')) { S.ctxView = true; renderDrops(); return; }
   if (t.closest('#mdrop [data-ctxback]')) { S.ctxView = false; renderDrops(); return; }
+  { const z = t.closest('#mdrop [data-ctxsize]'); if (z) { if (!z.disabled) pickSize(Number(z.dataset.ctxsize)); return; } }
+  if (t.closest('#mdrop [data-szno]')) { S.sizeAsk = null; renderDrops(); return; }
+  { const z = t.closest('#mdrop [data-szyes]'); if (z) { const n = Number(z.dataset.szyes); S.sizeAsk = null; S.sizeNow = n; S.sizeAt = Date.now(); send({ t: 'act', do: 'ctx-set', n }); renderDrops(); return; } }
   { const row = !S.mForget && t.closest('#mdrop.panes .it[data-i]'); if (row) { S.ctxView = false; if (+row.dataset.i !== S.modelCur) { S.modelCur = +row.dataset.i; renderDrops(); } return; } }
   if (t.closest('#mdrop [data-mforget-no]')) { S.mForget = null; renderDrops(); return; }
   { const fy = t.closest('#mdrop [data-mforget-yes]'); if (fy && S.mForget) { const m = menuRows().find((x) => x.id === S.mForget.id && x.side === S.mForget.side); S.mForget = null; if (m) { send({ t: 'act', do: 'model-forget', id: m.id, side: m.side }); } renderDrops(); return; } }

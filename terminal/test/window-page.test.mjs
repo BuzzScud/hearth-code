@@ -1848,9 +1848,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
         values: [...new Set(vis('.pvb .nrow .seg, .pvb .nrow .cbar, .pvb .nrow .cvbar, .pvf .mrow .v, .pvb .ctop').map((e) => r1(R(e).left - L)))] };
     })()`);
     const other = await lay();
-    expect(other).toEqual({ size: '880x410', head: [45, 45, 0], lefts: [0], rights: [0], values: [] });
+    expect(other).toEqual({ size: '880x458', head: [45, 45, 0], lefts: [0], rights: [0], values: [] });
     await p.click('#mdrop .it[data-model="hearth"] .l');
-    expect(await lay()).toEqual({ size: '880x410', head: [45, 45, 0], lefts: [0], rights: [0], values: [74] });
+    expect(await lay()).toEqual({ size: '880x458', head: [45, 45, 0], lefts: [0], rights: [0], values: [74] });
     // typing filters (the keys go nowhere else), backspace takes one off, esc clears, then closes
     await p.type('bon');
     expect([await text('#mdrop .mq .qt'), await rows()]).toEqual(['bon', ['Bonsai 2.5 27B']]);
@@ -1885,7 +1885,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('[data-act="modelmenu"]');
     expect(await p.js(`[...document.querySelectorAll('#mdrop .ctop .cpart')].map((e) => e.textContent)`)).toEqual(['Tool results37.3k', 'Its thinking15.3k', 'Your messages10.8k', 'Instructions7.6k', 'Its tool calls4.3k', 'Project notes2.8k', 'Its replies1.0k']);
     await p.click('#mdrop .pvb .cm');
-    expect([await text('#mdrop.ctxv .pvh .mnm'), await text('#mdrop.ctxv .pvh .msub'), (await lay()).size]).toEqual(['Context', 'hearth 4.0 · 79.1k of 256k · 30%', '880x410']);
+    expect([await text('#mdrop.ctxv .pvh .mnm'), await text('#mdrop.ctxv .pvh .msub'), (await lay()).size]).toEqual(['Context', 'hearth 4.0 · 79.1k of 256k · 30%', '880x458']);
     expect(await p.js(`[...document.querySelectorAll('#mdrop .cvr')].map((e) => e.querySelector('.nm').textContent + ' ' + e.querySelector('.tk').textContent + ' ' + e.querySelector('.pc').textContent)`)).toEqual(['Tool results 37.3k 47%', 'Its thinking 15.3k 19%', 'Your messages 10.8k 14%', 'Instructions 7.6k 10%', 'Its tool calls 4.3k 5%', 'Project notes 2.8k 4%', 'Its replies 1.0k 1%']);
     expect(await p.js(`[document.querySelectorAll('#mdrop .cvg .ask').length, document.querySelector('#mdrop .cvsub').textContent, Boolean(document.querySelector('#mdrop .pvf [data-act="usage"]'))]`)).toEqual([2, 'Files read 19.4kCommands 12.6k', true]);
     expect((await lay()).rights).toEqual([0]);
@@ -1913,6 +1913,75 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await rows()).toEqual(['hearth 4.0', 'Claude Opus 5.5', 'Bonsai 2.5 27B ✓']);
     await p.press('Enter', 13);
     expect(sent()).toBe(before);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 90_000);
+
+// The context's size in the model menu (20 Dec 2026, the owner: "allow me to switch context levels based on what the
+// server offer", then "the servers also allow 256k context, double check": hearth's door said 262,144 for their key). The
+// Size row under Effort: only the sizes the server gives (their pick "Hide them"); one too small for the instructions and
+// project notes is crossed out; a size above what the chat holds is sent at once; one under it asks first (Cancel, esc,
+// enter do nothing), then Use sends it and the row says the next message sums the chat up (their pick "On the next
+// message"); a key the door gives 128k has no 256k; a model whose window isn't changed here (the Claude API) has no row.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the model menu’s Size row shows the sizes the server gives and changes the context with a click', async () => {
+  const p = await openPage();
+  try {
+    const { windowView } = await import('../src/app/context-window.mjs');
+    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'employee.hearth.monster', on: true, st: 'online', ms: 420, ctx: '128k' }, { id: 'claude', word: 'claude', name: 'claude-opus-5-5', where: 'Claude API', on: false, ctx: '1M' }];
+    const efforts = [{ id: 'low', label: 'Low' }, { id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }];
+    const parts = [['rules', 'Instructions', 7600], ['notes', 'Project notes', 2800], ['you', 'Your messages', 10800], ['think', 'Its thinking', 15300], ['said', 'Its replies', 1000], ['calls', 'Its tool calls', 4300], ['results', 'Tool results', 37300]];
+    const ctxParts = { total: 79100, counted: true, parts: parts.map(([id, label, tokens]) => ({ id, label, note: '', tokens })), tools: [], biggest: [] };
+    const stateOf = (ctx, limit) => {
+      const win = windowView({ ctx, used: 79100, cleanAt: Math.round(ctx * 0.9), limit, service: 'employee.hearth.monster', hearth: true });
+      return { ...base, modelName: 'hearth-4.0', models, local: [], efforts, effortLevel: 'high', ctxParts, stats: { ctx, ctxUsed: 79100 }, meter: { remote: true, state: 'on', name: 'hearth', where: 'employee.hearth.monster', ctx, ctxUsed: 79100, pct: win.pct, ctxWord: Math.round(ctx / 1024) + 'k', win } };
+    };
+    const sizes = () => p.js(`[...document.querySelectorAll('#mdrop [data-ctxsize]')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : '') + (b.disabled ? ' x' : '') + (b.classList.contains('under') ? ' !' : ''))`);
+    const note = () => p.js(`document.querySelector('#mdrop .szn')?.textContent ?? null`);
+    const acts = () => p.got().filter((m) => m.from === 'socket' && m.t === 'act' && m.do === 'ctx-set').map((m) => m.n);
+    const lay = () => p.js(`(() => {
+      const R = (e) => e.getBoundingClientRect(), d = document.getElementById('mdrop'), pr = R(d.querySelector('.pr')), L = pr.left + 16, Rt = pr.right - 16, r1 = (v) => Math.round(v), b = d.querySelector('.pvb');
+      return { size: r1(R(d).width) + 'x' + r1(R(d).height), scrolls: b.scrollHeight > b.clientHeight + 1, segs: [...d.querySelectorAll('.pvb .nrow .seg')].map((e) => [r1(R(e).left - L), r1(Rt - R(e).right)]) };
+    })()`);
+    // the owner's key: the door gives 256k; 128k in use (the size kept on this Mac)
+    await p.say(stateOf(131072, 262144));
+    await p.click('[data-act="modelmenu"]');
+    expect(await p.js(`[...document.querySelectorAll('#mdrop .nrow .k')].map((e) => e.textContent)`)).toEqual(['Effort', 'Size', 'Context']);
+    expect(await sizes()).toEqual(['16k x', '32k !', '64k !', '128k*', '256k']);
+    expect(await note()).toBe('hearth gives your key up to 256k · smaller answers sooner, cleans up sooner');
+    expect(await p.js(`[...document.querySelectorAll('#mdrop .facts .fn')][1].textContent`)).toBe('your size · up to 256k');
+    // the same frame: Effort's and Size's controls start and end in the same places; nothing scrolls
+    expect(await lay()).toEqual({ size: '880x458', scrolls: false, segs: [[74, 0], [74, 0]] });
+    // crossed out and the one in use: nothing; 256k (more than the chat holds): sent at once
+    await p.click('#mdrop [data-ctxsize="16384"]');
+    await p.click('#mdrop [data-ctxsize="131072"]');
+    await p.click('#mdrop [data-ctxsize="262144"]');
+    expect([acts(), await sizes()]).toEqual([[262144], ['16k x', '32k !', '64k !', '128k', '256k*']]);
+    // the app's word comes back: 256k in use
+    await p.say(stateOf(262144, 262144));
+    expect([await sizes(), await p.js(`document.getElementById('mbctx').textContent`)]).toEqual([['16k x', '32k !', '64k !', '128k', '256k*'], '30%· 79.1k of 256k']);
+    // 64k (under the chat's 79.1k) asks first; Cancel, esc and enter send nothing and keep the menu
+    await p.click('#mdrop [data-ctxsize="65536"]');
+    expect(await note()).toBe('This chat holds 79.1k, more than 64k: your next message sums it up first.CancelUse 64k');
+    await p.click('#mdrop [data-szno]');
+    await p.click('#mdrop [data-ctxsize="65536"]');
+    await p.press('Enter', 13);
+    await p.press('Escape', 27);
+    expect([acts(), await note(), await p.js(`Boolean(document.getElementById('mdrop'))`)]).toEqual([[262144], 'hearth gives your key up to 256k · smaller answers sooner, cleans up sooner', true]);
+    await p.click('#mdrop [data-ctxsize="65536"]');
+    await p.click('#mdrop [data-szyes]');
+    expect(acts()).toEqual([262144, 65536]);
+    await p.say(stateOf(65536, 262144));
+    expect([await sizes(), await note()]).toEqual([['16k x', '32k !', '64k*', '128k', '256k'], 'Your next message sums this chat up to fit 64k first.']);
+    await p.press('Escape', 27);
+    // a new key: the door gives 128k, so 256k isn't there
+    await p.say(stateOf(131072, 131072));
+    await p.click('[data-act="modelmenu"]');
+    expect([await sizes(), await note()]).toEqual([['16k x', '32k !', '64k !', '128k*'], 'hearth gives your key up to 128k · smaller answers sooner, cleans up sooner']);
+    await p.press('Escape', 27);
+    // the Claude API: its window isn't changed here, so no Size row
+    await p.say({ ...base, modelName: 'claude-opus-5-5', models: models.map((m) => ({ ...m, on: m.id === 'claude' })), local: [], ctxParts, stats: { ctx: 1000000, ctxUsed: 79100 }, meter: { remote: true, state: 'on', name: 'claude-opus-5-5', where: 'Claude API', ctx: 1000000, ctxUsed: 79100, pct: 8, ctxWord: '977k', win: null } });
+    await p.click('[data-act="modelmenu"]');
+    expect([await sizes(), await note()]).toEqual([[], null]);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 90_000);

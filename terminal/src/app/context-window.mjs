@@ -33,8 +33,12 @@ export const sizeProblem = (n, limit, name = 'this service') => (!n ? 'say a siz
 export function windowView({ ctx, used = 0, cleanAt = null, limit, service = 'the service', hearth = false }) {
   const note = (n) => (limit && n > limit ? (hearth ? 'not on hearth' : 'past its most') : n === limit ? (hearth ? 'hearth’s most' : 'its most') : n <= 16_384 ? 'fastest' : n < (limit ?? Infinity) ? 'faster' : '');
   const sizes = CTX_SIZES.map((n) => ({ n, word: ctxWord(n), ok: !limit || n <= limit, note: note(n), on: n === ctx }));
+  // The service's own most when it is no round size (a model that holds 200,000; 20 Dec 2026, the owner: "switch context
+  // levels based on what the server offer"): it can be picked too, in its place among them.
+  if (limit && !CTX_SIZES.includes(limit)) sizes.push({ n: limit, word: ctxWord(limit), ok: true, note: hearth ? 'hearth’s most' : 'its most', on: limit === ctx });
   // A size of its own (48k typed) is shown in its place among them.
-  if (ctx && !CTX_SIZES.includes(ctx)) { sizes.push({ n: ctx, word: ctxWord(ctx), ok: true, note: 'yours', on: true }); sizes.sort((a, b) => a.n - b.n); }
+  if (ctx && !CTX_SIZES.includes(ctx) && ctx !== limit) sizes.push({ n: ctx, word: ctxWord(ctx), ok: true, note: 'yours', on: true });
+  sizes.sort((a, b) => a.n - b.n);
   const pct = ctx ? Math.min(100, Math.max(0, Math.round((used / ctx) * 100))) : null;
   return { ctx, used, pct, cleanAt, left: cleanAt != null ? Math.max(0, cleanAt - used) : null, limit, service, hearth, sizes };
 }
