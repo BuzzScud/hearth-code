@@ -28,7 +28,7 @@ const pr = (n, state, why, tests) => ({ n, title: 'Change ' + n, state, why, che
 add({ message: 'say what changed', name: 'Watch the factory', every: '10m', check: 'factory: all open · ready' }, { nextAt: now + 4e5, runs: [run(1, now - 6e5, { said: 'One failed.', summary: 'One failed.', counts: { ready: 1, not: 0, ship: 0, failed: 1, shipped: 0 } })], factory: { at: now, first: now, error: null, log: [], look: { goal: 'ready', watch: null, prs: [pr(11, 'ready', 'Ready', 'ok'), pr(12, 'failed', 'tests failed', 'bad')], gone: [], counts: { ready: 1, not: 0, ship: 0, failed: 1, shipped: 0 } } } });
 add({ message: 'run the tests', name: 'Morning tests', every: 'weekdays at 9:00' }, { runs: [run(1, at(-4, 9), { tested: true, failing: 0, said: 'All pass.', summary: 'All pass.' }), run(2, at(-3, 9), { tested: true, ok: false, failing: 2, said: 'Two fail:\\n- words are cut\\n- the menu', summary: '2 fail', files: [{ path: 'a.mjs' }], point: 1 })] });
 add({ message: 'fix the failing tests', name: 'Fix until green', every: 'until done', runs: '10' }, { runs: [run(1, now - 9e5, { tested: true, ok: false, failing: 8 })], state: 'needs', current: { n: 2, startedAt: now - 5000, step: 'Read a.mjs', lines: 2, needs: { id: 1, kind: 'permission', text: 'May it run: bun install', always: null, since: now } } });
-add({ message: 'say what changed today', name: 'Work digest', every: 'Wednesdays at 14:00', mode: 'plan' });
+add({ message: 'say what changed today', name: 'Work digest', every: 'Wednesdays at 14:00', mode: 'plan' }, { runs: [run(1, at(-6, 14), { summary: '- 4 changes, 1 loose end', said: '- 4 changes\\n- 1 loose end' })] });
 const tab = { loopsRef: { current: m }, loopsOf: () => m, loopsBadgeOf: () => null, setLoopsBadge() {}, setLoopsTick() { say(); } };
 const bridge = makeBridge(sock, key);
 const say = () => bridge?.publish({ items: [], live: { phase: 'idle' }, input: { value: '', cursor: 0 }, mode: 'ask', modelName: 'M', cwdShort: '~/shop', width: 100, columns: 100, rows: 30, stepsView: { steps: 'grouped', open: new Set() } }, tab);
@@ -85,12 +85,15 @@ test.skipIf(browser)('every loop on this Mac, the one in focus large with what n
   mkdirSync(dirOf(HOME, other.pid), { recursive: true });
   writeFileSync(join(dirOf(HOME, other.pid), 'state.json'), JSON.stringify({ v: 1, pid: other.pid, name: 'old window', background: true, model: { on: true }, loops: [{ id: 9, kind: 'web', name: 'Release watch', message: 'read the page', every: 3600, state: 'waiting', nextAt: Date.now() + 9e5, created: 1, handled: [], spent: 0, mode: 'ask', runs: [{ n: 1, startedAt: 1, endedAt: 2, ok: true, summary: 'Bun 1.4.3 is out.', said: 'Bun 1.4.3 is out.' }] }] }));
   const p = await openPage();
+  const small = (name) => `[...document.querySelectorAll('.lbsq')].find((e) => e.innerText.includes(${JSON.stringify(name)}))`;
   try {
     expect(await p.until(`document.querySelectorAll('.lbsq').length === 4`)).toBe(true);
     // it opens on one that needs you; every other loop is a small ring, the ones that need you first
     const names = `[document.querySelector('.lbhero h3').textContent, ...[...document.querySelectorAll('.lbsqh b')].map((e) => e.textContent)]`;
     expect((await p.js(names)).slice(0, 2).sort()).toEqual(['Fix until green', 'Watch the factory']);
     expect((await p.js(names)).sort()).toEqual(['Fix until green', 'Morning tests', 'Release watch', 'Watch the factory', 'Work digest']);
+    // a run's words in a line: a list's dash is not one of them
+    expect(await p.js(`${small('Work digest')}.querySelector('.lbsqf .w').textContent`)).toBe('4 changes, 1 loose end');
     expect(await p.text('.lbsum')).toBe('2 need you 1 on 2 scheduled');
     // nothing is covered or cut, at the owner's window, a laptop's and a narrow one; and at the owner's nothing scrolls
     for (const [w, h] of [[1024, 768], [480, 800], [1803, 890]]) {
@@ -100,7 +103,6 @@ test.skipIf(browser)('every loop on this Mac, the one in focus large with what n
     expect(await p.js(`(() => { const b = document.getElementById('lbboard'); return b.scrollHeight - b.clientHeight; })()`)).toBe(0);
 
     // the factory: what failed in full, and one button for one number
-    const small = (name) => `[...document.querySelectorAll('.lbsq')].find((e) => e.innerText.includes(${JSON.stringify(name)}))`;
     const focus = async (name) => { if ((await p.text(`${HERO} h3`)) !== name) { await p.js(`${small(name)}.querySelector('.lbhit').click()`); expect(await p.until(`document.querySelector('${HERO} h3').textContent === ${JSON.stringify(name)}`)).toBe(true); } };
     await focus('Watch the factory');
     expect(await p.text('.lbask')).toMatch(/#12 tests failed.*words are never cut.*expected 0, got 12.*Fix it Rerun once Leave it/);
