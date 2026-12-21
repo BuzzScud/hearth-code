@@ -11,6 +11,7 @@ import { printedOf, ItemFrame, PanelArea, panelOpen } from '../app/screen.jsx';
 import { usageChip, textOf } from '../app/usage-bar.mjs';
 import { ctxWord } from '../app/remote-models.mjs';
 import { pressureWord, used as macUsed, memOf } from '../app/mac-memory.mjs';
+import { macWatch } from '../app/mac-watch.mjs';
 import { gib } from '../../../models/index.mjs';
 import { AgentsView } from '../app/agents-view.jsx';
 import { LoopsView } from '../app/loops-view.jsx';
@@ -117,6 +118,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   const send = (msg) => { const line = `${JSON.stringify(msg)}\n`; if (open) sock.write(line); else if (msg?.t !== 'state') { pendingWrites.push(line); if (pendingWrites.length > PENDING_MAX) pendingWrites.shift(); } };
   // A word for the page from the app (the Loops page's buttons): shown there as a toast.
   const said = (text, warn = false) => { if (text) send({ t: 'said', text: String(text).slice(0, 300), warn: Boolean(warn) }); };
+  const watch = macWatch({ send, said });
   // The link to the window comes back by itself (9 Dec 2026, the owner: the question box "looks frozen" after a while
   // away). Before, a link that closed stayed closed: every redraw after it waited in pendingWrites for ever and the
   // window kept showing its last picture, a question box that took no answer among it. Now it is dialled again
@@ -238,6 +240,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       if (self.agent?.sendElsewhere?.()) self.setLive?.((l) => ({ ...l, elsewhere: null }));
       else self.flash?.('It has started answering: too late to send it elsewhere (esc stops it)');
     }
+    // the memory menu: opened, an app quit, a conversation closed, Activity Monitor (mac-watch.mjs)
+    else if (typeof m.do === 'string' && m.do.startsWith('mem-')) watch.act(m).catch(() => {});
     // the workbench's review, undo and commit message (bridge-wb.mjs), answered as { t: 'wbx-ai', id }
     else if (typeof m.do === 'string' && m.do.startsWith('wb-')) wbAct(self, m, send);
   }
@@ -408,7 +412,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   const feed = (agent) => attachFeed(agent, (line) => { const e = readFeedLine(line); if (e) send({ t: 'feed', e }); });
   // A new reading of this Mac's memory (panels-machine.mjs, every 5 s): to the window's box at once, without a redraw.
   // Only while the link is up: the next state carries the newest anyway.
-  const mem = (m) => { const v = open ? memOf(m) : null; if (v) send({ t: 'mem', mem: v }); };
+  const mem = (m) => { if (open) watch.reading(m).catch(() => {}); };
   return { publish, feed, mem, close: () => { closed = true; clearTimeout(redial); try { sock.end(); } catch {} }, get open() { return open; } };
 }
 

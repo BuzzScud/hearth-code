@@ -217,38 +217,81 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 }, 60_000);
 
 // This Mac's memory beside the model's button (20 Dec 2026, the owner: "can we add a machine memory monitoring tool to
-// hearth code… design a memory metric box and add it to the right of the menu"): the share in use with five bars, in the
-// pressure's colour, a word when swap is in use or no reading comes; its card has Activity Monitor's rows and the last
-// readings; Escape, a click outside and the model's menu close it; the title bar's parts never meet, whatever the width.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the memory box sits right of the model\'s button, says the share in the pressure\'s colour, and opens a card with Activity Monitor\'s rows', async () => {
+// hearth code… design a memory metric box and add it to the right of the menu"; its menu 21 Dec 2026, the preview's
+// "New"): the box says the share in use in the pressure's colour, and a word only when something is up. The menu, the
+// model menu's frame, lists what is using it; a click or ↑↓ picks, hovering never does; Quit and Close ask first.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the memory box says the share in the pressure\'s colour, and its menu what is using it, app by app', async () => {
   const p = await openPage();
   try {
     const mem = { total: 16, used: 11.73, pct: 73, app: 7.66, wired: 2.21, compressed: 1.22, cached: 3.81, swap: 0, pressure: 'fine' };
     await p.say({ ...base, mem });
     for (let i = 0; i < 40 && (await p.js(`document.getElementById('memb').hidden`)); i++) await Bun.sleep(50);
     const box = () => p.js(`(() => { const b = document.getElementById('memb'), m = document.getElementById('mbtn'), rb = b.getBoundingClientRect(), rm = m.getBoundingClientRect();
-      return { text: b.textContent, cls: b.className, on: b.querySelectorAll('.mg i.on').length, gap: Math.round(rb.left - rm.right), mid: Math.round((rb.top + rb.bottom) / 2 - (rm.top + rm.bottom) / 2), h: Math.round(rb.height), word: !document.getElementById('memw').hidden }; })()`);
-    expect(await box()).toEqual({ text: '73%', cls: 'memb', on: 4, gap: 6, mid: 0, h: 28, word: false });
-    // the pressure's colour: tight amber; critical red, with swap named
+      return { text: b.textContent, cls: b.className, fill: b.querySelector('.mxgauge s').style.width, gap: Math.round(rb.left - rm.right), mid: Math.round((rb.top + rb.bottom) / 2 - (rm.top + rm.bottom) / 2), h: Math.round(rb.height), word: !document.getElementById('memw').hidden }; })()`);
+    expect(await box()).toEqual({ text: '73%', cls: 'memb', fill: '73%', gap: 6, mid: 0, h: 28, word: false });
+    // the pressure's colour and its word; swap in use while all is fine is no news
     await p.say({ ...base, mem: { ...mem, pct: 88, used: 14.1, pressure: 'tight' } });
-    expect(await box()).toMatchObject({ text: '88%', cls: 'memb warn' });
+    expect(await box()).toMatchObject({ text: '88%tight', cls: 'memb warn' });
     await p.say({ ...base, mem: { ...mem, pct: 97, used: 15.5, swap: 2.4, pressure: 'critical' } });
-    expect(await box()).toMatchObject({ text: '97%swap', cls: 'memb bad', on: 5, word: true });
-    // each reading between states (bridge.mjs 'mem') draws the box and adds to the card's last minutes
-    await p.js(`for (const pct of [40, 50, 60]) gotMem({ ...${JSON.stringify(mem)}, pct }, true)`);
-    expect(await box()).toMatchObject({ text: '60%', cls: 'memb', on: 3 });
-    // the card: under the box, inside the window, Activity Monitor's rows
-    const card = () => p.js(`(() => { const c = document.getElementById('memcard'); if (!c) return null; const r = c.getBoundingClientRect(), b = document.getElementById('memb').getBoundingClientRect();
-      return { vals: [...c.querySelectorAll('.sec .ln .v')].map((e) => e.parentElement.textContent), big: c.querySelector('.big').textContent, hd: c.querySelector('.hd').textContent, bars: c.querySelectorAll('.mhist i:not(.none)').length, inside: r.left >= 0 && r.right <= innerWidth, below: r.top >= b.bottom, open: document.getElementById('memb').getAttribute('aria-expanded') }; })()`);
+    expect(await box()).toMatchObject({ text: '97%full', cls: 'memb bad', fill: '97%', word: true });
+    await p.js(`gotMem({ ...${JSON.stringify(mem)}, pct: 60, swap: 2.4 })`);
+    expect(await box()).toMatchObject({ text: '60%', cls: 'memb', fill: '60%' });
+    // only swap that grows is: the disk is filling now
+    await p.js(`S.memSwapUp = 0.4; gotMem(${JSON.stringify(mem)})`);
+    expect(await box()).toMatchObject({ text: '73%spilling to disk', cls: 'memb' });
+    await p.js(`S.memSwapUp = 0; gotMem(${JSON.stringify(mem)})`);
+    // the menu: under the box, inside the window, the model menu's size and place
+    await p.click('#mbtn');
+    const model = await p.js(`(() => { const r = document.getElementById('mdrop').getBoundingClientRect(); return [r.width, r.height, r.top]; })()`);
+    await p.press('Escape', 27);
+    const card = () => p.js(`(() => { const c = document.getElementById('memcard'); if (!c) return null; const r = c.getBoundingClientRect(), b = document.getElementById('memb').getBoundingClientRect(), v = c.querySelector('.pvb');
+      return { rows: [...c.querySelectorAll('.it')].map((e) => e.querySelector('.l').textContent + ' ' + e.querySelector('.sz').textContent), on: c.querySelector('.it.cur .l').textContent, name: c.querySelector('.mnm').textContent, tag: c.querySelector('.mxtag')?.textContent ?? null,
+        foot: c.querySelector('.pvf').textContent, inside: r.left >= 0 && r.right <= innerWidth, below: r.top >= b.bottom, fits: v.scrollHeight <= v.clientHeight, open: document.getElementById('memb').getAttribute('aria-expanded') }; })()`);
     await p.click('#memb');
-    expect(await card()).toEqual({ vals: ['App memory7.7 GB', 'Wired memory2.2 GB', 'Compressed1.2 GB', 'Cached files3.8 GB', 'Swap used0 GB'], big: '11.7 GB', hd: 'This Mac’s memorypressure fine', bars: 4, inside: true, below: true, open: 'true' });
-    // Escape closes it; a click outside too; the model's menu and the card never show together
+    expect(await p.js(`(() => { const r = document.getElementById('memcard').getBoundingClientRect(); return [r.width, r.height, r.top]; })()`)).toEqual(model);
+    expect(await card()).toMatchObject({ rows: ['All of it 11.7 GB'], on: 'All of it', name: 'This Mac’s memory', tag: 'Fine', inside: true, below: true, fits: true, open: 'true' });
+    expect(await p.js(`[...document.querySelectorAll('#memcard .mxkinds > div')].map((e) => e.textContent)`)).toEqual(['Apps7.7 GB', 'macOS core2.2 GB', 'Squeezed1.2 GB', 'File cache3.8 GB', 'Free0.5 GB', 'On the disk0.0 GB']);
+    // what is using it comes with a reading (mac-watch.mjs)
+    const one = (id, name, kind, mb, parts) => ({ id, name, kind, mem: mb, idle: 10, count: parts.length, parts: parts.map((x) => ({ key: x.name, idle: 0, count: 1, secs: 8040, ...x })) });
+    const list = [one('hearth', 'hearth code', 'hearth', 2100, [{ name: 'The window', mem: 900 }, { name: 'fix the <b>login</b>', mem: 700, chat: true, pid: 41 }, { name: 'my own', mem: 500, chat: true, pid: 42, here: true }]), one('app:Safari', 'Safari', 'app', 930, [{ name: 'Web pages', mem: 930, count: 4 }]), one('app:Terminal', 'Terminal', 'term', 300, [{ name: 'The app', mem: 300 }])];
+    await p.js(`(() => { const t = Date.now(), at = [270, 250, 230, 210, 20, 0].map((s) => t - s * 1000); S.memApps = { at: t, list: ${JSON.stringify(list)} };
+      S.memPast = { m5: { mac: at.map((x, i) => [x, 10 + i, i === 3 ? 'tight' : 'fine']), apps: at.map((x) => [x, { hearth: 1900, 'app:Safari': 930 }]) }, h1: { mac: at.map((x) => [x, 11, 'fine']), apps: at.map((x) => [x, { hearth: 1900, 'app:Safari': 930 }]) }, d1: { mac: [], apps: [] } }; gotMem(${JSON.stringify(mem)}); })()`);
+    expect((await card()).rows).toEqual(['All of it 11.7 GB', 'hearth code 2.1 GB', 'Safari 930 MB', 'Terminal 300 MB']);
+    expect(await p.js(`document.querySelector('#memcard .mxsay').textContent`)).toBe('There is room. About 4.3 GB more can be taken. hearth code grew the most lately: +200 MB.');
+    expect(await p.js(`document.querySelectorAll('#memcard .mxp path.ln').length`)).toBe(3); // the line in the pressure's two colours, and broken where nothing was read
+    // what the page asked of the app: the menu's own acts
+    await p.js(`(() => { window.SENT = []; const was = ws.send.bind(ws); ws.send = (x) => { const m = JSON.parse(x); if (String(m.do).startsWith('mem-')) SENT.push(m); else was(x); }; })()`);
+    // hovering picks nothing; a click does; a conversation of this window has no ×
+    await p.js(`document.querySelector('#memcard [data-mx="app:Safari"]').dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 5, clientY: 5 }))`);
+    expect((await card()).on).toBe('All of it');
+    await p.click('#memcard [data-mx=hearth]');
+    expect(await card()).toMatchObject({ on: 'hearth code', name: 'hearth code', tag: '+200 MB lately', foot: 'Close a conversation with its ×. It stays saved.', fits: true });
+    expect(await p.js(`[...document.querySelectorAll('#memcard .mxr')].map((e) => [e.querySelector('.nm').textContent, e.querySelector('.nt').textContent, Boolean(e.querySelector('.x'))])`)).toEqual([['The window', '', false], ['fix the <b>login</b>', '2 h 14 m', true], ['my own', 'this window', false]]);
+    await p.click('#memcard [data-mxclose="41"]');
+    expect((await card()).foot).toBe('Close this conversation? It stays saved; a reply under way stops.CancelClose');
+    await p.press('Escape', 27); // backs out of the question, the menu stays
+    expect(await card()).toMatchObject({ on: 'hearth code', foot: 'Close a conversation with its ×. It stays saved.' });
+    await p.click('#memcard [data-mxclose="41"]');
+    await p.click('#memcard [data-mxyes]');
+    await p.press('ArrowDown', 40);
+    expect(await card()).toMatchObject({ on: 'Safari', foot: 'Quitting frees about 930 MBQuit Safari…' });
+    await p.click('#memcard [data-mxquit]');
+    await p.click('#memcard [data-mxno]');
+    await p.click('#memcard [data-mxquit]');
+    await p.click('#memcard [data-mxyes]');
+    await p.press('ArrowDown', 40);
+    expect((await card()).foot).toBe('Your terminal windows run in it: close a tab there.'); // quitting it would end them all: not offered
+    expect((await p.js(`SENT`)).filter((m) => m.do !== 'mem-open')).toEqual([{ t: 'act', do: 'mem-close', pid: 41 }, { t: 'act', do: 'mem-quit', app: 'app:Safari' }]);
+    // how far back stays picked
+    await p.click('#memcard [data-mxr=h1]');
+    expect(await p.js(`[S.memRange, localStorage.getItem('hc-mem-range')]`)).toEqual(['h1', 'h1']);
+    // Escape closes it; a click outside too; the model's menu and this one never show together
     await p.press('Escape', 27);
     expect([await card(), await p.js(`document.getElementById('memb').getAttribute('aria-expanded')`)]).toEqual([null, 'false']);
     await p.click('#memb');
     expect(await card()).not.toBeNull();
     const out = await p.js(`(() => { const r = document.getElementById('convo').getBoundingClientRect(), x = r.left + 24, y = r.bottom - 24; return { x, y, card: Boolean(document.elementFromPoint(x, y)?.closest('#memcard')) }; })()`);
-    expect(out.card).toBe(false); // the conversation's lower left, clear of the card
+    expect(out.card).toBe(false); // the conversation's lower left, clear of the menu
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.on('Input.dispatchMouseEvent', { type, x: out.x, y: out.y, button: 'left', clickCount: 1 });
     await Bun.sleep(250);
     expect(await card()).toBeNull();
@@ -258,8 +301,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.press('Escape', 27);
     // no reading for 30 s: quiet, and it says so
     await p.js(`S.memAt = Date.now() - 31000; paintMem()`);
-    expect(await box()).toMatchObject({ text: '—no reading', cls: 'memb stale', on: 0 });
-    await p.js(`gotMem(${JSON.stringify(mem)}, true)`);
+    expect(await box()).toMatchObject({ text: '—no reading', cls: 'memb stale', fill: '0%' });
+    await p.js(`gotMem(${JSON.stringify(mem)})`);
     // any width: the title bar's left, middle and right never meet, and the box stays right of the model's button
     for (const width of [1340, 1100, 900, 760]) {
       await p.on('Emulation.setDeviceMetricsOverride', { width, height: 860, deviceScaleFactor: 1, mobile: false });

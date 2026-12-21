@@ -252,7 +252,8 @@ test("the app's side: each redraw as data, only what changed, and the window's c
   expect(lines[5].mem).toEqual({ total: 16, used: 11, pct: 69, app: 7, wired: 2, compressed: 1, cached: 4, swap: 0, pressure: 'tight' });
   bridge.mem({ ...mac, free: 2 * GB, level: 1 });
   for (let i = 0; i < 40 && lines.length < 7; i++) await Bun.sleep(25);
-  expect(lines[6]).toEqual({ t: 'mem', mem: { total: 16, used: 10, pct: 63, app: 7, wired: 2, compressed: 1, cached: 4, swap: 0, pressure: 'fine' } });
+  // and how much more swap than 5 minutes ago (mac-watch.mjs); what is using it only while the menu is open
+  expect(lines[6]).toEqual({ t: 'mem', mem: { total: 16, used: 10, pct: 63, app: 7, wired: 2, compressed: 1, cached: 4, swap: 0, pressure: 'fine' }, swapUp: 0 });
   bridge.close();
   srv.close();
 });

@@ -472,30 +472,56 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 .mbtn.bad { border-color: rgba(255,107,107,.45); background: rgba(255,107,107,.08); }
 .tb.f2 .mbtn .cx8 { display: none; } .tb.f3 .mbtn .mbe { display: none; } .tb.f4 .mbtn .mbn { max-width: 96px; } .tb.f4 .mbtn .cb8 { display: none; }
 /* This Mac's memory, right of the model's button (20 Dec 2026, the owner: "a machine memory monitoring tool… design a
-   memory metric box and add it to the right of the menu"): the button's shell, five rising bars filled to the share in
-   use, the share, and a word when something is up; its card has Activity Monitor's rows. The colour is macOS's memory
+   memory metric box and add it to the right of the menu"): the button's shell, a gauge filled to the share in use, the
+   share, and a word when something is up; its menu says what is using it (21 Dec 2026). The colour is macOS's memory
    pressure, as Activity Monitor draws it: a Mac at 75% in use with pressure fine is a Mac at ease. */
 #memslot { display: flex; align-items: center; }
 .memb { height: 28px; border-radius: 14px; border: 1px solid var(--hair2); background: var(--raise); color: var(--dim); padding: 0 11px 0 10px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font: var(--t-meta) var(--sans); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .memb[hidden] { display: none; }
 .memb:hover, .memb.open { border-color: rgba(255,255,255,.24); color: var(--text); }
 .memb:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
-.memb .mg { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 11px; }
-.memb .mg i { display: block; width: 3px; border-radius: 1px; background: #46464d; }
-.memb .mg i.on { background: var(--mtone, var(--ok)); }
+.memb .mg { display: inline-flex; align-items: center; }
 .memb .mp { color: var(--text); font-weight: 500; }
 .memb .mw { color: var(--faint); } .memb .mw::before { content: '·'; margin-right: 6px; color: var(--dot-off); }
 .memb.warn { --mtone: var(--warn); } .memb.warn .mp { color: var(--warn); }
 .memb.bad { --mtone: var(--bad); border-color: rgba(255,107,107,.45); } .memb.bad .mp { color: var(--bad); }
-.memb.stale .mp { color: var(--faint); font-weight: 400; } .memb.stale .mg i.on { background: #46464d; }
+.memb.stale .mp { color: var(--faint); font-weight: 400; }
 .tb.f2 .memb .mw { display: none; } .tb.f4 .memb .mg { display: none; }
-.memcard { width: 300px; }
-.memcard .hd b { font-weight: 500; color: var(--ok); } .memcard .hd b.warn { color: var(--warn); } .memcard .hd b.bad { color: var(--bad); }
-.memcard .mbar { height: 6px; border-radius: 3px; background: #2e2e33; overflow: hidden; margin: 8px 0 2px; }
-.memcard .mbar i { display: block; height: 100%; border-radius: 3px; background: var(--ok); } .memcard .mbar i.warn { background: var(--warn); } .memcard .mbar i.bad { background: var(--bad); }
-.memcard .mhist { display: flex; align-items: flex-end; gap: 1px; height: 34px; margin-top: 6px; padding: 3px; border-radius: 6px; background: #232327; }
-.memcard .mhist i { flex: 1; min-width: 1px; border-radius: 1px; background: var(--ok); opacity: .85; } .memcard .mhist i.warn { background: var(--warn); } .memcard .mhist i.bad { background: var(--bad); } .memcard .mhist i.none { background: transparent; }
-.memcard .mft { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--hair); color: var(--faint); }
+/* The memory menu (21 Dec 2026): the model menu's frame, 880 × 458, its bands and rows */
+.memb .mxgauge { display: block; width: 24px; height: 8px; border-radius: 2.5px; background: #3a3a41; overflow: hidden; } .memb .mxgauge s { display: block; height: 100%; background: var(--mtone, var(--ok)); } .memb.stale .mxgauge s { background: #46464d; }
+.ucard.memx { --pin: 16px; width: min(880px, calc(100% - 28px)); height: 458px; padding: 0; display: grid; grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; line-height: 1.4; }
+.memx .pl { border-right: 1px solid var(--hair); padding: 0 6px 6px; min-height: 0; overflow-y: auto; scrollbar-width: none; } .memx .pl::-webkit-scrollbar { display: none; }
+.memx .it { display: grid; grid-template-columns: 24px minmax(0, 1fr) 54px; gap: 10px; align-items: center; height: 38px; padding: 0 10px 0 8px; border-radius: 8px; cursor: pointer; }
+.memx .it:first-child { margin: 3px 0; } .memx .it:hover { background: rgba(255,255,255,.04); } .memx .it.cur { background: rgba(255,255,255,.08); }
+.memx .ic { width: 24px; height: 24px; border-radius: 7px; background: var(--raise2); display: grid; place-items: center; }
+.memx .ic svg, .memx .mic svg { width: 14px; height: 14px; fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; } .memx .hearth svg { stroke: var(--ok-soft) !important; } .memx .mic svg { stroke: var(--text); }
+.memx .tx { min-width: 0; display: flex; flex-direction: column; gap: 5px; } .memx .l { color: var(--text); font: var(--t-step)/17px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.memx .br { display: block; height: 3px; border-radius: 2px; background: rgba(255,255,255,.06); overflow: hidden; } .memx .br i { display: block; height: 100%; border-radius: 2px; background: #6f7f92; } .memx .it.cur .br i { background: #338ced; }
+.memx .sz { color: var(--text); font: var(--t-meta) var(--sans); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.memx .grp, .memx .mxhd { font: 600 var(--t-tiny)/14px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--label); } .memx .grp { padding: 11px 8px 5px; border-top: 1px solid var(--hair); margin-inline: -6px; padding-inline: 14px; }
+.memx .pr { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.memx .pvh { flex: none; display: flex; align-items: center; gap: 10px; height: 45px; padding: 0 var(--pin); border-bottom: 1px solid var(--hair); }
+.memx .mic { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--raise2); display: grid; place-items: center; }
+.memx .mtx { flex: 1; min-width: 0; display: flex; flex-direction: column; } .memx .mnm { font: 600 var(--t-step)/17px var(--sans); color: var(--text); } .memx .msub { font: var(--t-tiny)/14px var(--sans); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.memx .mxtag { flex: none; font: 500 var(--t-tiny)/20px var(--sans); color: var(--dim); border: 1px solid var(--hair2); border-radius: 11px; padding: 0 9px; }
+.memx .mxtag.ok { color: var(--ok-soft); border-color: rgba(79,181,154,.45); background: rgba(79,181,154,.1); } .memx .mxtag.warn { color: var(--warn); border-color: rgba(255,175,95,.45); background: rgba(255,175,95,.1); } .memx .mxtag.bad { color: var(--bad-soft); border-color: rgba(255,107,107,.5); background: rgba(255,107,107,.12); }
+.memx .pvb { flex: 1; min-height: 0; padding: 14px var(--pin) 0; overflow: hidden; }
+.memx .pvf { flex: none; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 var(--pin); border-top: 1px solid var(--hair); } .memx .fnote { flex: 1; min-width: 0; color: var(--faint); font-size: var(--t-tiny); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .memx .fnote.dimr { color: var(--text); font-size: var(--t-meta); }
+.memx .btn { flex: none; height: 28px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--hair2); background: none; color: var(--text); font: 500 var(--t-meta) var(--sans); cursor: pointer; } .memx .btn:hover { background: var(--raise2); } .memx .btn.bad { border-color: rgba(255,107,107,.5); background: rgba(255,107,107,.14); color: var(--bad-soft); font-weight: 600; } .memx .btn.bad:hover { background: rgba(255,107,107,.24); }
+.memx .ft { grid-column: 1 / -1; display: flex; align-items: center; height: 35px; padding: 0 var(--pin); border-top: 1px solid var(--hair); font-size: var(--t-tiny); color: var(--faint); } .memx .ft a { font-size: var(--t-meta); cursor: pointer; } .memx .ft a:hover { color: var(--text); } .memx .ft .keys { margin-left: auto; color: var(--mute); }
+.memx .mxbar { display: flex; gap: 2px; height: 10px; } .memx .mxbar i { min-width: 3px; border-radius: 3px; }
+.memx .mxkinds { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 10px; } .memx .mxkinds div { display: flex; flex-direction: column; gap: 1px; min-width: 0; } .memx .mxkinds span { display: flex; align-items: center; gap: 6px; color: var(--faint); font: var(--t-tiny)/16px var(--sans); white-space: nowrap; } .memx .mxkinds i { flex: none; width: 8px; height: 8px; border-radius: 2px; } .memx .mxkinds b { color: var(--text); font: 600 var(--t-step)/18px var(--sans); font-variant-numeric: tabular-nums; }
+.memx .mxsay { margin: 12px 0 0; color: var(--dim); font: var(--t-meta)/18px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .memx .mxsay b { font-weight: 600; } .memx .mxsay b.ok { color: var(--ok-soft); }
+.memx .mxhd { display: flex; align-items: center; height: 24px; margin-top: 10px; } .memx .mxcols .mxhd { margin: 0 0 4px; height: 20px; }
+.memx .mxseg { margin-left: auto; display: inline-flex; gap: 2px; padding: 2px; height: 24px; border: 1px solid var(--hair2); border-radius: 7px; } .memx .mxseg button { border: 0; border-radius: 4px; background: none; color: var(--dim); font: var(--t-tiny)/18px var(--sans); padding: 0 8px; cursor: pointer; white-space: nowrap; } .memx .mxseg button:hover { color: var(--text); } .memx .mxseg button.on { background: var(--text); color: var(--on-light); font-weight: 600; }
+.memx .mxg { display: grid; grid-template-columns: auto 1fr; margin-top: 8px; } .memx .mxp { position: relative; } .memx .mxg svg { display: block; overflow: visible; } .memx .gr { stroke: var(--hair); } .memx .mxg .ln { fill: none; stroke-width: 1.75; stroke-linejoin: round; } .memx .mxg circle { stroke: var(--menu); stroke-width: 2; } .memx .xh { stroke: var(--faint); }
+.memx .mxy { position: relative; } .memx .mxy span { position: absolute; left: 8px; font: var(--t-tiny)/14px var(--sans); color: var(--faint); white-space: nowrap; } .memx .mxx { grid-column: 1; display: flex; justify-content: space-between; font: var(--t-tiny)/14px var(--sans); color: var(--faint); margin-top: 5px; }
+.memx .mxtip { position: absolute; top: -4px; padding: 1px 8px; border-radius: 6px; background: var(--raise2); border: 1px solid var(--hair2); color: var(--text); font: var(--t-tiny)/18px var(--sans); white-space: nowrap; pointer-events: none; }
+.memx .mxnone { color: var(--faint); font-size: var(--t-meta); padding: 10px 8px; }
+.memx .mxcols { display: grid; grid-template-columns: minmax(0, 1fr) 214px; gap: 20px; } .memx .mxcols > div:only-child { grid-column: 1 / -1; } .memx .mxcols .mxseg { margin: 0; display: flex; } .memx .mxcols .mxseg button { flex: 1; padding: 0; }
+.memx .mxr { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px 52px; gap: 8px; align-items: center; height: 26px; font-size: var(--t-meta); } .memx .shut .mxr { grid-template-columns: minmax(0, 1fr) auto 36px 52px 18px; } .memx .mxr .nm { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .memx .mxr .nt { color: var(--faint); font-size: var(--t-tiny); white-space: nowrap; } .memx .mxr.more .nm { color: var(--faint); } .memx .mxr .br i { background: #338ced; } .memx .mxr.ask .nm { color: var(--bad-soft); }
+.memx .mxr .x { width: 18px; height: 18px; border: 0; border-radius: 5px; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; opacity: .55; } .memx .mxr:hover .x { opacity: 1; } .memx .mxr .x svg { width: 12px; height: 12px; fill: none; stroke: var(--faint); stroke-width: 1.7; stroke-linecap: round; } .memx .mxr .x:hover { background: rgba(255,107,107,.14); } .memx .mxr .x:hover svg { stroke: var(--bad-soft); }
+.memx .mxf { display: flex; justify-content: space-between; height: 22px; align-items: center; color: var(--faint); font-size: var(--t-meta); } .memx .mxf b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; } .memx .mxg + .mxf { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--hair); height: 28px; }
 #mdrop { width: 380px; }
 #mdrop .mtop { display: flex; align-items: center; gap: 11px; padding: 12px var(--in); border-bottom: 1px solid var(--hair); }
 #mdrop .mtop .mic { width: 32px; height: 32px; border-radius: 9px; background: var(--raise2); display: grid; place-items: center; flex: none; }
@@ -799,7 +825,7 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 <div id="drops"></div>
 <script>
 const T = new URLSearchParams(location.search).get('t');
-const S = { items: {}, order: [], steps: {}, last: null, screen: null, folder: '', side: false, find: false, folderMenu: false, usageCard: false, memCard: false, mem: null, memAt: 0, memHist: [], modeMenu: false, modeCur: 0, q: '', toast: null, follow: true, sessions: null, gone: false, tps: [], skew: 0 };
+const S = { items: {}, order: [], steps: {}, last: null, screen: null, folder: '', side: false, find: false, folderMenu: false, usageCard: false, memCard: false, mem: null, memAt: 0, memApps: null, memPast: null, memSwapUp: 0, memPick: 'all', memAsk: null, memRange: 'm5', modeMenu: false, modeCur: 0, q: '', toast: null, follow: true, sessions: null, gone: false, tps: [], skew: 0 };
 /*chat:esc{*/
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /*}chat:esc*/
@@ -843,11 +869,11 @@ function connect() {
     // With nothing shown yet (the window's first tab) it draws as before.
     if (m.t === 'hello') {
       if (!m.state && m.ready === false && S.last) { S.pending = m.active; pendingLook(); }
-      else { const was = S.shownTab; S.shownTab = m.active; S.pending = null; pendingLook(); if (m.state?.mem) gotMem(m.state.mem, false); S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; S.swap = was != null; PT.sent = 0; PT.force = true; } render(); fit(); }
+      else { const was = S.shownTab; S.shownTab = m.active; S.pending = null; pendingLook(); if (m.state?.mem) gotMem(m.state.mem); S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; S.swap = was != null; PT.sent = 0; PT.force = true; } render(); fit(); }
       window.WBHOST?.state?.(m, true);
     }
-    else if (m.t === 'mem') gotMem(m.mem, true);
-    else if (m.t === 'state') { window.WBHOST?.state?.(m, false); if (m.mem) gotMem(m.mem, false); Object.assign(S.items, m.items); if (m.steps) Object.assign(S.steps, m.steps); if (m.order) { S.order = m.order; const keep = new Set(m.order); for (const k of Object.keys(S.items)) if (!keep.has(k)) delete S.items[k]; } S.last = m; S.skew = Date.now() - m.now; if (m.live?.tps) S.tps = [...S.tps.slice(-40), m.live.tps]; wantScreen(); render(); }
+    else if (m.t === 'mem') { if (m.apps) S.memApps = m.apps; if (m.past) S.memPast = m.past; if (m.swapUp != null) S.memSwapUp = m.swapUp; gotMem(m.mem); }
+    else if (m.t === 'state') { window.WBHOST?.state?.(m, false); if (m.mem) gotMem(m.mem); Object.assign(S.items, m.items); if (m.steps) Object.assign(S.steps, m.steps); if (m.order) { S.order = m.order; const keep = new Set(m.order); for (const k of Object.keys(S.items)) if (!keep.has(k)) delete S.items[k]; } S.last = m; S.skew = Date.now() - m.now; if (m.live?.tps) S.tps = [...S.tps.slice(-40), m.live.tps]; wantScreen(); render(); }
     // server.mjs resets when an app dials: a new conversation's app has nothing drawn to clear, and the chat held while
     // it starts is another tab's, so it stays (S.pending); an app started again (/update) clears as before
     else if (m.t === 'reset') { if (S.pending == null) { S.items = {}; S.order = []; S.steps = {}; S.last = null; wantScreen(); render(); } }
@@ -2216,13 +2242,12 @@ function saveKeyName() {
   if (!k || v === (k.name || '')) return;
   run('/key name ' + id + ' ' + (v || '-'));
 }
-// This Mac's memory (20 Dec 2026): each reading the app takes (bridge.mjs 'mem', every 5 s) is kept for the card's last
-// 5 minutes; a state's copy only refreshes the box. Quiet ("—", grey) once no reading came for 30 s.
-const MEM_STALE_MS = 30_000, MEM_KEEP = 60;
-function gotMem(m, reading) {
+// This Mac's memory (20 Dec 2026): each reading the app takes (bridge.mjs 'mem', every 5 s; what is using it and how it
+// moved come with it, mac-watch.mjs), and a state's copy. Quiet ("—", grey) once no reading came for 30 s.
+const MEM_STALE_MS = 30_000;
+function gotMem(m) {
   if (!m?.total) return;
   S.mem = m; S.memAt = Date.now();
-  if (reading || !S.memHist.length) { S.memHist.push({ pct: m.pct, pressure: m.pressure }); if (S.memHist.length > MEM_KEEP) S.memHist.shift(); }
   paintMem();
 }
 const memStale = () => !S.mem || Date.now() - S.memAt > MEM_STALE_MS;
@@ -2230,9 +2255,8 @@ function paintMem() {
   const b = document.getElementById('memb'); if (!b) return;
   const m = S.mem, stale = memStale();
   if (!m) { if (!b.hidden) { b.hidden = true; fitBar(); } return; }
-  const tone = stale ? null : macTone(m), on = stale ? 0 : m.pct > 0 ? Math.max(1, Math.ceil(m.pct / 20)) : 0;
-  const g = Array.from({ length: 5 }, (_, i) => '<i class="' + (i < on ? 'on' : '') + '" style="height:' + (4 + i * 1.75) + 'px"></i>').join('');
-  const word = stale ? 'no reading' : m.swap >= 1 ? 'swap' : '';
+  const tone = stale ? null : macTone(m), g = '<b class="mxgauge"><s style="width:' + (stale ? 0 : m.pct) + '%"></s></b>';
+  const word = stale ? 'no reading' : m.pressure === 'critical' ? 'full' : m.pressure === 'tight' ? 'tight' : S.memSwapUp >= 0.2 ? 'spilling to disk' : '';
   const gEl = document.getElementById('memg'), pEl = document.getElementById('memp'), wEl = document.getElementById('memw');
   let moved = b.hidden;
   b.hidden = false;
@@ -2247,18 +2271,143 @@ function paintMem() {
   if (moved) fitBar();
   if (S.memCard) renderDrops();
 }
+// The memory menu (21 Dec 2026, the owner: "upgrade the design / functionality and mechanics of the memory bar"): the
+// model menu's frame. On the left what is using the memory, app by app (mac-apps.mjs), with All of it on top; on the
+// right the row picked: the whole Mac (what kind of memory, whether there is room, how it moved) or one app (what it is
+// made of, how it moved, and Quit or Close, which ask first). A click or ↑↓ picks; hovering changes nothing.
+const MX_KIND = [['app', 'Apps', '#338ced'], ['wired', 'macOS core', '#e76624'], ['compressed', 'Squeezed', '#9887ef'], ['cached', 'File cache', '#55555e'], ['free', 'Free', '#2e2e33']];
+const MX_KIND_WHY = { app: 'What apps hold (App Memory in Activity Monitor)', wired: 'What macOS must keep in memory (Wired)', compressed: 'Memory not touched lately, packed smaller (Compressed)', cached: 'Files kept handy; given up the moment an app needs room (Cached Files)', free: 'Not used by anything' };
+const MX_RANGE = [['m5', '5 minutes', 300], ['h1', '1 hour', 3600], ['d1', '1 day', 86400]];
+const mxGb = (v) => (Math.round(v * 10) / 10).toFixed(1) + ' GB';
+const mxMb = (mb) => (mb >= 1000 ? (mb / 1024).toFixed(1) + ' GB' : mb + ' MB');
+const mxSecs = () => MX_RANGE.find(([k]) => k === S.memRange)[2];
+const mxAge = (s) => (s >= 86400 ? Math.floor(s / 86400) + ' d' : s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' m' : Math.max(1, Math.floor(s / 60)) + ' m');
+const mxClock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const MX_ICON = {
+  all: '<svg viewBox="0 0 16 16"><rect x="3" y="4.5" width="10" height="7" rx="1.5"/><path d="M5.5 4.5v-2M8 4.5v-2M10.5 4.5v-2M5.5 13.5v-2M8 13.5v-2M10.5 13.5v-2"/></svg>',
+  hearth: '<svg viewBox="0 0 16 16"><path d="M2.6 7.2 8 2.6l5.4 4.6v5.6a.8.8 0 0 1-.8.8H3.4a.8.8 0 0 1-.8-.8Z"/><path d="m6 8 1.8 1.6L6 11.2M9 11.2h1.6"/></svg>',
+  claude: '<svg viewBox="0 0 16 16"><rect x="2.2" y="3.2" width="11.6" height="9.6" rx="1.8"/><path d="m5 6.4 1.8 1.6L5 9.6M8.4 9.8H11"/></svg>',
+  app: '<svg viewBox="0 0 16 16"><rect x="2.6" y="2.6" width="10.8" height="10.8" rx="2.6"/><path d="M2.6 6h10.8"/></svg>',
+  term: '<svg viewBox="0 0 16 16"><rect x="2.2" y="3.2" width="11.6" height="9.6" rx="1.8"/><path d="M2.2 6h11.6"/></svg>',
+  macos: '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1.4"/><path d="M5.5 13.4h5M8 11v2.4"/></svg>',
+  cmd: '<svg viewBox="0 0 16 16"><path d="m3.5 4.5 3.5 3.5-3.5 3.5M8.5 11.5h4"/></svg>',
+  rest: '<svg viewBox="0 0 16 16"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.4"/></svg>',
+};
+const mxRows = () => [{ id: 'all', name: 'All of it', kind: 'all' }, ...(S.memApps?.list ?? [])];
+const mxSel = () => mxRows().find((a) => a.id === S.memPick) ?? mxRows()[0];
+// The readings of a range, oldest first: [[time, value, pressure]]; an app's own from its list.
+function mxPoints(id) {
+  const now = Date.now(), secs = mxSecs(), p = S.memPast?.[S.memRange];
+  const pts = id === 'all' ? (p?.mac ?? []) : (p?.apps ?? []).filter((x) => x[1][id] != null).map((x) => [x[0], x[1][id] / 1024]);
+  const a = id === 'all' ? null : S.memApps?.list?.find((g) => g.id === id);
+  return (a ? [...pts.filter((x) => x[0] < S.memApps.at), [S.memApps.at, a.mem / 1024]] : pts).filter((x) => now - x[0] <= secs * 1000);
+}
+// How it moved: the line on a true clock (what was not recorded stays empty and says since when), the scale and the
+// clock outside the plot, one dot at the end. The Mac's line takes the pressure's colour; an app's is blue.
+function mxChart(id, top, W, P) {
+  const pts = mxPoints(id), secs = mxSecs(), now = Date.now(), t0 = now - secs * 1000;
+  if (pts.length < 2) return '<div class="mxnone" style="height:' + (P + 20) + 'px">It draws once there are two readings.</div>';
+  const x = (t) => ((t - t0) / (secs * 1000)) * (W - 5), y = (v) => P - (Math.min(v, top) / top) * (P - 6);
+  const col = (q) => (id !== 'all' ? '#338ced' : q === 'critical' ? 'var(--bad)' : q === 'tight' ? 'var(--warn)' : 'var(--ok)');
+  let seg = '', run = [pts[0]];
+  const flush = () => { if (run.length > 1) { const d = run.map((q, i) => (i ? 'L' : 'M') + x(q[0]).toFixed(1) + ' ' + y(q[1]).toFixed(1)).join(''), c = col(run[1][2]); seg += '<path d="' + d + 'L' + x(run.at(-1)[0]).toFixed(1) + ' ' + P + 'L' + x(run[0][0]).toFixed(1) + ' ' + P + 'Z" style="fill:' + c + ';opacity:.12"/><path class="ln" d="' + d + '" style="stroke:' + c + '"/>'; } };
+  // no reading for this long (no window was open): the line breaks there
+  const gap = 1000 * (id === 'all' ? { m5: 30, h1: 120, d1: 900 } : { m5: 150, h1: 150, d1: 1500 })[S.memRange];
+  for (let i = 1; i < pts.length; i++) { if (pts[i][0] - pts[i - 1][0] > gap) { flush(); run = [pts[i]]; continue; } if (pts[i][2] !== run.at(-1)[2] && run.length > 1) { flush(); run = [run.at(-1)]; } run.push(pts[i]); }
+  flush();
+  const e = pts.at(-1), late = x(pts[0][0]) > 14;
+  const dec = top < 2 ? 1 : 0;
+  return '<div class="mxg" data-w="' + W + '"><div class="mxp" style="width:' + W + 'px"><svg width="' + W + '" height="' + P + '" viewBox="0 0 ' + W + ' ' + P + '">'
+    + [0, .5, 1].map((f) => '<line class="gr" x1="0" x2="' + W + '" y1="' + y(top * f).toFixed(1) + '" y2="' + y(top * f).toFixed(1) + '"/>').join('') + seg
+    + '<circle cx="' + x(e[0]).toFixed(1) + '" cy="' + y(e[1]).toFixed(1) + '" r="3.5" style="fill:' + col(e[2]) + '"/><line class="xh" y1="0" y2="' + P + '" visibility="hidden"/></svg><span class="mxtip" hidden></span></div>'
+    + '<div class="mxy">' + [1, .5, 0].map((f) => '<span style="top:' + (y(top * f) - 7).toFixed(0) + 'px">' + (f ? (top * f).toFixed(dec || (top * f) % 1 ? 1 : 0) + ' GB' : '0') + '</span>').join('') + '</div>'
+    + '<div class="mxx"><span>' + (late ? (W > 300 ? 'recorded since ' : 'since ') + mxClock(pts[0][0]) : mxClock(t0)) + '</span><span>now</span></div></div>';
+}
+const mxSeg = () => '<span class="mxseg" role="group" aria-label="How far back">' + MX_RANGE.map(([k, w]) => '<button data-mxr="' + k + '" class="' + (S.memRange === k ? 'on' : '') + '" aria-pressed="' + (S.memRange === k) + '">' + w + '</button>').join('') + '</span>';
+// An app's change over the last hour (or as much of it as was recorded), in MB.
+function mxMoved(id) {
+  const p = (S.memPast?.h1?.apps ?? []).filter((x) => x[1][id] != null), a = S.memApps?.list?.find((g) => g.id === id);
+  return p.length > 1 && a ? a.mem - p[0][1][id] : 0;
+}
+// What it means, in one line: the pressure first, then the disk, then who grew.
+function mxSays(m) {
+  const list = (S.memApps?.list ?? []).filter((a) => a.kind !== 'rest'), big = list.find((a) => a.kind !== 'macos');
+  const grew = list.filter((a) => a.kind !== 'macos').map((a) => [a, mxMoved(a.id)]).sort((a, b) => b[1] - a[1])[0];
+  const room = mxGb(Math.max(0, m.total - m.used)), more = grew?.[1] >= 100 ? ' ' + grew[0].name + ' grew the most lately: +' + mxMb(grew[1]) + '.' : '';
+  if (m.pressure === 'critical') return ['bad', 'This Mac is out of room.', (big ? ' ' + big.name + ' holds the most, ' + mxMb(big.mem) + '.' : '') + ' Close what you don’t need.'];
+  if (m.pressure === 'tight') return ['warn', 'Getting tight.', (big ? ' ' + big.name + ' holds the most, ' + mxMb(big.mem) + (grew?.[0] === big && grew[1] >= 100 ? ', and grew ' + mxMb(grew[1]) + ' lately.' : '.' + more) : '')];
+  if (S.memSwapUp >= 0.2) return ['warn', 'Memory is spilling to the disk', ' (+' + mxGb(S.memSwapUp) + ' in 5 minutes), which slows the Mac.'];
+  return ['ok', 'There is room.', ' About ' + room + ' more can be taken.' + more];
+}
+function mxAllPane(m) {
+  const free = Math.max(0, m.total - m.used - (m.cached ?? 0)), v = { ...m, free }, kinds = MX_KIND.filter(([k]) => v[k] != null), [tone, a, b] = mxSays(m);
+  return { head: '<span class="mic">' + MX_ICON.all + '</span><span class="mtx"><span class="mnm">This Mac’s memory</span><span class="msub">' + mxGb(m.used) + ' of ' + Math.round(m.total) + ' GB in use · ' + m.pct + '%</span></span><span class="mxtag ' + tone + '">' + (m.pressure === 'fine' ? (tone === 'warn' ? 'Spilling' : 'Fine') : m.pressure === 'tight' ? 'Tight' : 'Full') + '</span>',
+    body: '<div class="mxbar">' + kinds.map(([k, n, c]) => (v[k] > 0 ? '<i style="flex:' + v[k] + ';background:' + c + '" title="' + n + ' · ' + mxGb(v[k]) + '"></i>' : '')).join('') + '</div>'
+      + '<div class="mxkinds">' + kinds.map(([k, n, c]) => '<div title="' + esc(MX_KIND_WHY[k]) + '"><span><i style="background:' + c + '"></i>' + n + '</span><b>' + mxGb(v[k]) + '</b></div>').join('') + '<div title="Memory moved to the disk (Swap Used). It matters while it grows."><span>On the disk</span><b>' + mxGb(m.swap || 0) + '</b></div></div>'
+      + '<p class="mxsay"><b class="' + tone + '">' + a + '</b>' + esc(b) + '</p>'
+      + '<div class="mxhd">In use' + mxSeg() + '</div>' + mxChart('all', Math.round(m.total), 548, 150),
+    foot: '<span class="fnote">' + (memStale() ? 'No new reading for ' + Math.round((Date.now() - S.memAt) / 1000) + ' s' : 'Read every 5 s, counted as Activity Monitor does') + '</span>' };
+}
+function mxAppPane(a, m) {
+  const move = mxMoved(a.id), chats = a.parts.filter((p) => p.chat).length, sess = a.parts.filter((p) => p.session).length;
+  const what = a.kind === 'rest' ? a.parts.length + ' smaller apps' : chats ? chats + ' conversation' + (chats > 1 ? 's' : '') + ' open' : sess ? sess + ' session' + (sess > 1 ? 's' : '') + ' open' : a.count + ' process' + (a.count > 1 ? 'es' : '');
+  const max = 10, over = a.parts.length > max, shown = over ? a.parts.slice(0, max - 1) : a.parts, rest = a.parts.slice(shown.length);
+  const top = a.parts[0]?.mem || 1;
+  const row = (p) => {
+    const note = p.here ? 'this window' : p.chat || p.session ? (p.mem && p.idle / p.mem > .7 ? 'idle · ' : '') + mxAge(p.secs) : p.count > 1 ? '× ' + p.count : '';
+    return '<div class="mxr' + (p.chat && S.memAsk?.pid === p.pid ? ' ask' : '') + '"><span class="nm" title="' + esc(p.name) + '">' + esc(p.name) + '</span><span class="nt">' + note + '</span><span class="br"><i style="width:' + Math.max(2, (p.mem / top) * 100) + '%"></i></span><span class="sz">' + mxMb(p.mem) + '</span>'
+      + (p.chat && !p.here ? '<button class="x" data-mxclose="' + p.pid + '" title="Close this conversation…" aria-label="Close ' + esc(p.name) + '"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>' : '') + '</div>';
+  };
+  const pts = mxPoints(a.id), hi = Math.max(a.mem / 1024, ...pts.map((p) => p[1])), scale = [.25, .5, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 64].find((s) => s >= hi * 1.05) ?? Math.ceil(hi);
+  let foot;
+  const ask = S.memAsk;
+  if (ask?.pid) foot = '<span class="fnote dimr">Close this conversation? It stays saved; a reply under way stops.</span><button class="btn" data-mxno="1">Cancel</button><button class="btn bad" data-mxyes="1">Close</button>';
+  else if (ask) foot = '<span class="fnote dimr">Quit ' + esc(a.name) + '? It asks you first if something isn’t saved.</span><button class="btn" data-mxno="1">Cancel</button><button class="btn bad" data-mxyes="1">Quit</button>';
+  else if (a.kind === 'app') foot = '<span class="fnote">Quitting frees about ' + mxMb(a.mem) + '</span><button class="btn" data-mxquit="1">Quit ' + esc(a.name) + '…</button>';
+  else foot = '<span class="fnote">' + (a.kind === 'hearth' ? (a.parts.some((p) => p.chat && !p.here) ? 'Close a conversation with its ×. It stays saved.' : 'Close a conversation of this window with its tab.') : a.kind === 'claude' ? 'A session closes in its own Terminal tab.' : a.kind === 'macos' ? 'macOS looks after these itself.' : a.kind === 'term' ? 'Your terminal windows run in it: close a tab there.' : a.kind === 'rest' ? 'Each is small on its own.' : 'Started from a terminal.') + '</span>';
+  return { head: '<span class="mic' + (a.kind === 'hearth' ? ' hearth' : '') + '">' + MX_ICON[a.kind] + '</span><span class="mtx"><span class="mnm">' + esc(a.name) + '</span><span class="msub">' + mxMb(a.mem) + ' · ' + what + '</span></span>' + (Math.abs(move) >= 50 && a.kind !== 'rest' ? '<span class="mxtag">' + (move > 0 ? '+' : '−') + mxMb(Math.abs(move)) + ' lately</span>' : ''),
+    body: '<div class="mxcols' + (a.parts.some((p) => p.chat && !p.here) ? ' shut' : '') + '"><div><div class="mxhd">What it’s made of</div>' + shown.map(row).join('') + (over ? '<div class="mxr more"><span class="nm">' + rest.length + ' more</span><span></span><span></span><span class="sz">' + mxMb(rest.reduce((n, p) => n + p.mem, 0)) + '</span></div>' : '') + '</div>'
+      + (a.kind === 'rest' ? '' : '<div><div class="mxhd">How it moved</div>' + mxSeg() + mxChart(a.id, scale, 168, 128) + '<div class="mxf"><span>Most it held</span><b>' + mxMb(Math.round(hi * 1024)) + '</b></div><div class="mxf" title="Not touched lately, so macOS packed it smaller"><span>Sitting idle</span><b>' + mxMb(a.idle) + '</b></div></div>') + '</div>', foot };
+}
 function memCardHtml(m) {
-  const stale = memStale(), t = stale ? null : macTone(m), gb = (v) => (v ? v.toFixed(1) : '0') + ' GB';
-  const rows = [['App memory', m.app], ['Wired memory', m.wired], ['Compressed', m.compressed], ['Cached files', m.cached], ['Swap used', m.swap]].filter(([, v]) => v != null);
-  const h = S.memHist.slice(-MEM_KEEP), pad = MEM_KEEP - h.length;
-  const bars = Array.from({ length: MEM_KEEP }, (_, i) => { const x = h[i - pad]; return x ? '<i class="' + (macTone(x) ?? '') + '" style="height:' + Math.max(3, x.pct) + '%"></i>' : '<i class="none"></i>'; }).join('');
-  return '<div class="ucard memcard" id="memcard" role="dialog" aria-label="This Mac’s memory">'
-    + '<div class="hd">This Mac’s memory<span class="r">pressure <b class="' + (t ?? '') + '">' + esc(m.pressure) + '</b></span></div>'
-    + '<div class="ln"><span class="big' + (t ? ' ' + t : '') + '">' + gb(m.used) + '</span><span>of ' + Math.round(m.total) + ' GB in use · ' + m.pct + '%</span></div>'
-    + '<div class="mbar"><i class="' + (t ?? '') + '" style="width:' + m.pct + '%"></i></div>'
-    + '<div class="sec">' + rows.map(([k, v]) => '<div class="ln"><span class="lbl">' + k + '</span><span class="r v">' + gb(v) + '</span></div>').join('') + '</div>'
-    + '<div class="sec"><div class="ln"><span class="lbl">Last 5 minutes</span></div><div class="mhist" aria-hidden="true">' + bars + '</div></div>'
-    + '<div class="mft">' + (stale ? 'No new reading for ' + Math.round((Date.now() - S.memAt) / 1000) + ' s' : 'Read every 5 s, as Activity Monitor counts it') + '</div></div>';
+  const rows = mxRows(), sel = mxSel(), big = Math.max(1, ...rows.slice(1).map((a) => a.mem));
+  const it = (a) => '<div class="it' + (a.id === sel.id ? ' cur' : '') + '" role="option" aria-selected="' + (a.id === sel.id) + '" data-mx="' + esc(a.id) + '"><span class="ic' + (a.kind === 'hearth' ? ' hearth' : '') + '">' + MX_ICON[a.kind] + '</span><span class="tx"><span class="l">' + esc(a.name) + '</span>' + (a.kind === 'all' ? '' : '<span class="br"><i style="width:' + Math.max(2, (a.mem / big) * 100) + '%"></i></span>') + '</span><span class="sz">' + (a.kind === 'all' ? mxGb(m.used) : mxMb(a.mem)) + '</span></div>';
+  const p = sel.kind === 'all' ? mxAllPane(m) : mxAppPane(sel, m);
+  return '<div class="ucard memx" id="memcard" role="dialog" aria-label="This Mac’s memory"><div class="pl" role="listbox" aria-label="What is using it">' + it(rows[0]) + '<div class="grp">What’s using it</div>' + (rows.length > 1 ? rows.slice(1).map(it).join('') : '<div class="mxnone">Looking…</div>') + '</div>'
+    + '<div class="pr"><div class="pvh">' + p.head + '</div><div class="pvb">' + p.body + '</div><div class="pvf">' + p.foot + '</div></div>'
+    + '<div class="ft"><a data-mxam="1">Open Activity Monitor</a><span class="keys">↑↓ select · esc close</span></div></div>';
+}
+// The pointer on the chart: a line and the reading at that time, kept through a new reading. It changes nothing else.
+let mxAt = null;
+function mxHover() {
+  if (!S.memCard) return;
+  const g = mxAt && document.elementFromPoint(mxAt[0], mxAt[1])?.closest('.mxp');
+  if (!g) { document.querySelectorAll('.mxtip:not([hidden])').forEach((t) => { t.hidden = true; t.parentElement.querySelector('.xh').setAttribute('visibility', 'hidden'); }); return; }
+  const id = mxSel().id, pts = mxPoints(id), W = +g.parentElement.dataset.w, secs = mxSecs() * 1000, t0 = Date.now() - secs;
+  const at = t0 + ((mxAt[0] - g.getBoundingClientRect().left) / (W - 5)) * secs, q = pts.reduce((b, x) => (Math.abs(x[0] - at) < Math.abs(b[0] - at) ? x : b), pts[0]); if (!q) return;
+  const px = ((q[0] - t0) / secs) * (W - 5), l = g.querySelector('.xh'), tip = g.querySelector('.mxtip');
+  l.setAttribute('x1', px); l.setAttribute('x2', px); l.setAttribute('visibility', 'visible'); tip.hidden = false;
+  tip.textContent = mxClock(q[0]) + ' · ' + (id === 'all' || q[1] >= 1 ? mxGb(q[1]) : Math.round(q[1] * 1024) + ' MB'); tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, px - tip.offsetWidth / 2)) + 'px';
+}
+document.addEventListener('mousemove', (e) => { mxAt = [e.clientX, e.clientY]; if (S.memCard) mxHover(); });
+function mxClick(t) {
+  const on = (s) => t.closest('#memcard ' + s);
+  let x;
+  if ((x = on('[data-mx]'))) { S.memPick = x.dataset.mx; S.memAsk = null; }
+  else if ((x = on('[data-mxr]'))) { S.memRange = x.dataset.mxr; try { localStorage.setItem('hc-mem-range', S.memRange); } catch {} }
+  else if ((x = on('[data-mxclose]'))) S.memAsk = { pid: +x.dataset.mxclose, name: mxSel().parts.find((p) => p.pid === +x.dataset.mxclose)?.name ?? 'it' };
+  else if (on('[data-mxquit]')) S.memAsk = { app: mxSel().id };
+  else if (on('[data-mxno]')) S.memAsk = null;
+  else if (on('[data-mxyes]')) { const a = S.memAsk; S.memAsk = null; send(a.pid ? { t: 'act', do: 'mem-close', pid: a.pid } : { t: 'act', do: 'mem-quit', app: a.app }); }
+  else if (on('[data-mxam]')) send({ t: 'act', do: 'mem-monitor' });
+  else return false;
+  renderDrops();
+  return true;
+}
+function mxKey(k) {
+  if (k === 'Escape' && S.memAsk) { S.memAsk = null; renderDrops(); return true; }
+  if (k !== 'ArrowDown' && k !== 'ArrowUp') return false;
+  const r = mxRows(), i = r.findIndex((a) => a.id === mxSel().id); S.memPick = r[(i + (k === 'ArrowDown' ? 1 : r.length - 1)) % r.length].id; S.memAsk = null; renderDrops(); return true;
 }
 function placeMemCard() {
   const c = document.getElementById('memcard'), b = document.getElementById('memb');
@@ -2267,14 +2416,19 @@ function placeMemCard() {
   if (!c || !b) return;
   const r = b.getBoundingClientRect(), w = c.offsetWidth;
   c.style.left = Math.max(14, Math.min(innerWidth - 14 - w, r.left + r.width / 2 - w / 2)) + 'px';
+  c.style.top = (r.bottom + 6) + 'px'; // where the model's menu opens
+  mxHover();
 }
 function openMemCard(on) {
-  S.memCard = on;
+  S.memCard = on; S.memAsk = null; if (on) S.memPick = 'all';
+  send({ t: 'act', do: 'mem-open', on }); // the apps are read every 5 s while it is open, once a minute otherwise
   if (on) { if (S.modelMenu) openModelMenu(false); if (S.modeMenu) openModeMenu(false); S.find = false; S.folderMenu = false; S.usageCard = false; renderUsage(S.last); }
   const b = document.getElementById('memb'); b?.classList.toggle('open', on); b?.setAttribute('aria-expanded', String(on));
   renderDrops();
 }
-setInterval(paintMem, 10_000); // a reading that stopped coming goes quiet
+try { const r = localStorage.getItem('hc-mem-range'); if (MX_RANGE.some(([k]) => k === r)) S.memRange = r; } catch {}
+// a reading that stopped coming goes quiet; an open menu says it still is, so the apps go on being read
+setInterval(() => { paintMem(); if (S.memCard && ws?.readyState === 1) send({ t: 'act', do: 'mem-open', on: true }); }, 10_000);
 // The title bar at any width: the fewest steps (f1 … f4) that keep the left buttons and the right buttons 8px apart
 // from the middle's pills (17 Dec 2026, the model's pill moved into the model menu; the usage pill sits left of the
 // middle, the account box left of it).
@@ -2785,6 +2939,7 @@ addEventListener('keydown', (e) => {
     if (/^[1-5]$/.test(e.key) && !e.ctrlKey && !e.altKey) { e.preventDefault(); pickMode(MODE_MENU[Number(e.key) - 1][0]); return; }
     openModeMenu(false); // any other key closes it and goes on to the app (shift+tab cycles there)
   }
+  if (S.memCard && !e.metaKey && mxKey(e.key)) { e.preventDefault(); return; }
   if (e.key === 'Escape' && S.memCard) { e.preventDefault(); openMemCard(false); return; }
   if (e.key === 'Escape' && (S.find || S.folderMenu || S.side || S.usageCard)) { e.preventDefault(); S.find = false; S.folderMenu = false; S.side = false; S.usageCard = false; S.q = ''; renderUsage(S.last); renderDrops(); renderSide(); return; }
   // In the search drop-down and the side bar, keys work the page's own way: Tab moves between the rows, Enter (or
@@ -2865,6 +3020,7 @@ document.addEventListener('click', (e) => {
   const t = e.target;
   // Opened on its own (ALONE): every button but Copy says how to start the app; none of them has an app to reach.
   if (S.alone && !t.closest('[data-act="copycmd"]')) { if (t.closest('button, [data-act], [data-run]')) toast('Opened on its own: type coding in Terminal to start hearth code'); return; }
+  if (S.memCard && mxClick(t)) return;
   { const fx = t.closest('#mdrop [data-mforget]'); if (fx) { const m = menuRows()[+fx.dataset.mforget]; if (m && !m.on && m.side !== 'mac') { S.mForget = { id: m.id, side: m.side }; S.modelCur = +fx.dataset.mforget; renderDrops(); } return; } }
   // Two panes (20 Dec 2026, the owner: "dont change when i hover, change the menu and metrics when i click on the card"):
   // a click on a row shows it on the right; Use (or Enter) switches to it
