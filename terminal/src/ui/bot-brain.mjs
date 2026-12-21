@@ -1,4 +1,4 @@
-// What the Visor bot does, frame by frame (8 Oct 2026, the owner's picks: the living companion, eyes then a
+// What the little house over the prompt box does (the logo, bot-rig.mjs; the Visor bot until 21 Dec 2026), frame by frame (8 Oct 2026, the owner's picks: the living companion, eyes then a
 // short walk after the mouse, calm; then "timing / speed": slower, smoother moves, every duration here). One step a frame: what happened (the time, the pointer, the prompt's
 // text and cursor, the model) in, the bot's pose and place out (bot-rig.mjs draws the pose, bot-paint.mjs
 // puts it on the screen). Pure and seeded: the same inputs give the same frames, in the app, its tests and
@@ -6,8 +6,9 @@
 //
 // How it moves, by the old animation rules: it crouches before a jump (anticipation), stretches as it
 // leaves and squashes as it lands, flies on a curve (a parabola, slow at the top), curls into a spinning
-// ball in the air to come down small, and its antenna, lean and squash are springs, so they overshoot and
-// settle after a stop (follow-through). Between things it breathes, blinks every few seconds and glances.
+// ball in the air to come down small, and its flame's tip, lean and squash are springs, so they overshoot and
+// settle after a stop (follow-through). Between things it breathes, blinks every few seconds and glances: on the
+// house, its flame and the ❯ inside do that (`eyes`, `look`, `arms` and `ant` in the pose).
 //
 // Where it is: on the start page it stands above the title (`home`; null where the page leaves no room
 // above it, or in a conversation: then it lives on the box); when you type it jumps onto the
@@ -288,9 +289,8 @@ export function makeBrain({ seed = 7, napAfter = 120, emptyBack = 3 } = {}) {
     else if (s.model === 'error' && t - s.modelAt < 3) eyes = 'half';
     if (t < s.blinkUntil && (eyes === 'open' || eyes === 'wide')) eyes = 'blink';
     if (s.model === 'working' && !s.act) { arms = 'type'; armPhase = Math.floor(t / 0.14) % 2; }
-    let antColor = null, strip = null;
-    if (s.model === 'working') { antColor = [81, 75, 117, 75][Math.floor(t * 6) % 4]; strip = { run: Math.floor(t * 10), color: 81 }; }
-    else if (s.model === 'asks') antColor = 147;
+    let antColor = null; // the flame's colour, where it is not its own: a question, an error
+    if (s.model === 'asks') antColor = 147;
     else if (s.model === 'error' && t - s.modelAt < 3) antColor = 203;
     if (s.model === 'error' && t - s.modelAt < 3 && !s.act) sqTarget = 1;
     const breathPeriod = s.napping ? 5.5 : 3.6;
@@ -299,7 +299,7 @@ export function makeBrain({ seed = 7, napAfter = 120, emptyBack = 3 } = {}) {
     const pose = {
       size, state, sq: Math.round(s.sq.p), lean: Math.round(s.lean.p), breath, turn: Math.abs(s.look.x) > 0.75 ? sign(s.look.x) : 0,
       look: pupils, eyes, ant: { x: Math.round(s.antX.p), y: Math.round(s.antY.p) }, antColor,
-      arms, armPhase, feet, footPhase, strip, z: s.napping ? Math.floor(t / 0.7) % 4 : null, spin: s.spin, k: Math.floor(t * 2),
+      arms, armPhase, feet, footPhase, z: s.napping ? Math.floor(t / 0.7) % 4 : null, spin: s.spin, k: Math.floor(t * 2),
     };
     s.says = s.napping ? 'napping' : s.act ? s.act.kind : s.where === 'box' ? (s.model === 'working' ? 'working' : s.model === 'asks' ? 'asks' : typing ? 'riding the box' : 'on the box') : (m && quiet < 2.5 ? 'watching the mouse' : 'standing');
     const moving = Boolean(s.act) || Math.abs(s.sq.v) + Math.abs(s.antX.v) + Math.abs(s.lean.v) + Math.abs(s.antY.v) > 0.3 || s.model === 'working';

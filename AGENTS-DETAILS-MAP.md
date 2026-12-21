@@ -1,7 +1,7 @@
 <!-- map of AGENTS-DETAILS.md: made by bun run rules-map; terminal/test/rules-map.test.mjs keeps it in step -->
 # AGENTS-DETAILS.md, by section
 
-AGENTS-DETAILS.md holds how each part of the app works and why (311k characters). It is not read
+AGENTS-DETAILS.md holds how each part of the app works and why (313k characters). It is not read
 whole at the start. Before you change one of the parts below, open its section in AGENTS-DETAILS.md (search for the heading)
 and read it; AGENTS.md says which parts need that.
 
@@ -37,7 +37,7 @@ and read it; AGENTS.md says which parts need that.
 - The start page: the Menu (8 Oct 2026) (2k)
 - What the start says: in the page (9 Oct 2026) (2k)
 - Where should it work? The folder page, "2 · Doors" (9 Oct 2026) (2k)
-- The bot over the prompt box (9 Oct 2026) (4k)
+- The bot over the prompt box (9 Oct 2026) (5k)
 - Steps grouped: task rows (9 Oct 2026) (5k)
 - The conversation's text is Terminal's (9 Oct 2026) (2k)
 - hearth code Web: the page, the backend and the tools server (8 Oct 2026) (8k)

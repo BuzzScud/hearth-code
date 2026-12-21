@@ -1,5 +1,5 @@
 // The start page (29 Sep 2026, the user's pick: "like Claude", open; upgraded 1 Oct, "1 · Studio").
-// No box: a titled line, then two columns. Left, centred: a greeting, the Visor bot, the model and
+// No box: a titled line, then two columns. Left, centred: a greeting, the bot (the logo), the model and
 // its state (off, the start's steps, ready). Right: Recent activity with each one's prompts, This
 // folder as labelled rows, a Try row of keys. Until your first message the page stays live (Screen
 // holds it back from the scrollback), so the bot and the state line follow the model: asleep and
@@ -14,7 +14,7 @@
 // SmallPage: the model, the conversations, the keys.
 import React from 'react';
 import { Box, Text, renderToString } from 'ink';
-import { C, HUE } from '../ui/theme.mjs';
+import { C, HUE, FLAME } from '../ui/theme.mjs';
 import { wrap } from '../ui/parts.jsx';
 import { RAIL } from './rail.jsx';
 import { VERSION } from './help.mjs';
@@ -84,93 +84,57 @@ const BG_TIP = 'ctrl+b sends this window to the background; hearth attach opens 
 export const tipsOn = (env = process.env) => !/^(off|0|false|no)$/i.test(env.HEARTH_CODE_TIPS ?? '');
 export const startTip = (start, pick = (xs) => xs[Math.floor(Math.random() * xs.length)]) => (!tipsOn() ? null : start?.notes?.includes('AGENTS.md') ? pick(process.env.HEARTH_CODE_IN_HOST ? [...TIPS, BG_TIP] : TIPS) : INIT_TIP);
 
-// The Visor bot II (1 Oct 2026, the user's pick "1 · Studio"): a white helmet with a dark glass
-// visor, its eyes in blue light (the app's hue, ui/theme.mjs HUE), an antenna whose light pulses while the model loads, ear lights,
-// a chest strip that fills, arms and feet; shaded with light from the top left. It says what the
-// model is doing: asleep (– – and a Z) while it is off, looking about while it loads, happy (^ ^)
-// when it is ready, one eye open at the safety check. Drawn from shapes, 22 × 20 pixels, two to a
-// character, so 22 columns × 10 rows.
+// The logo (21 Dec 2026, the owner's pick "1 · Prompt house": "i love design 1, build it all"): hearth's own house and
+// green flame, with a blue ❯ inside for the code. Before it stood the Visor bot, a robot from when the app was Agentic
+// Coder; the names here still say bot, as /bot does. It says what the model is doing by its flame: out, in greys, with a Z
+// while the model is off; low at the safety check; catching and growing while it loads; burning when it is ready; and
+// while you type it leans toward your cursor. 22 × 20 pixels, two to a character, so 22 columns × 10 rows.
 const BOT_W = 22, BOT_H = 20;
-// A rounded rectangle, both ends included; the corners cut on a circle of radius r.
-function roundRect(x0, y0, x1, y1, r = 0) {
-  const pts = [];
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const dx = x - Math.min(Math.max(x, x0 + r), x1 - r), dy = y - Math.min(Math.max(y, y0 + r), y1 - r);
-    if (dx * dx + dy * dy <= r * r + r * 0.6) pts.push([x, y]);
-  }
-  return pts;
-}
 const fill = (px, pts, c) => { for (const [x, y] of pts) px[y][x] = c; };
-const edgeOf = (pts) => { const has = new Set(pts.map(([x, y]) => `${x},${y}`)); return (x, y) => has.has(`${x},${y}`); };
-// A shape lit from the top left: tones = [rim light, top, middle, bottom, shadow rim]. Shaded a
-// whole character (two pixel rows) at a time, so a change of tone never falls inside one.
-function shade(px, pts, tones) {
-  const inn = edgeOf(pts);
-  const ys = pts.map(([, y]) => y), top = Math.min(...ys) >> 1, span = Math.max(1, (Math.max(...ys) >> 1) - top);
-  for (const [x, y] of pts) {
-    const c = y >> 1, t = (c - top) / span;
-    let tone = t < 0.34 ? tones[1] : t < 0.7 ? tones[2] : tones[3];
-    if (!inn(x, 2 * c + 2) || !inn(x + 1, y)) tone = tones[4];
-    if (!inn(x, 2 * c - 1) || (!inn(x - 1, y) && t < 0.6)) tone = tones[0];
-    px[y][x] = tone;
+// The roof steps two columns a pixel row, so no edge runs more than two characters along a line, where Terminal would
+// show a sliver (botGlyph); the floor is a whole character tall for the same reason.
+const HOUSE = [
+  '..........##..........',
+  '........######........',
+  '......####..####......',
+  '....####......####....',
+  '..####..........####..',
+  '.###..............###.',
+  ...Array(12).fill('.##................##.'),
+  '.####################.',
+  '.####################.',
+];
+const pxOf = (rows, ch) => rows.flatMap((row, y) => [...row].flatMap((c, x) => (c === ch ? [[x, y]] : [])));
+const HOUSE_PX = pxOf(HOUSE, '#');
+// the ❯: two pixels wide, rows 8–15
+export const PROMPT_PX = [4, 5, 6, 7, 7, 6, 5, 4].flatMap((x, i) => [[x, 8 + i], [x + 1, 8 + i]]);
+// The flame's rows from its foot (row 15) up, [from, to]; its tip left of its middle, like the logo's.
+const FLAME_AT = 15;
+const FLAME_PX = [[12, 15], [11, 16], [11, 16], [11, 16], [11, 16], [12, 15], [12, 14], [13, 14], [13, 13]];
+// The flame `tall` rows high (its foot and its tip, never cut off flat), its upper half leaning `lean` columns.
+function flamePx(tall, lean = 0) {
+  const n = FLAME_PX.length, out = [];
+  for (let i = 0; i < tall; i++) {
+    const [a, b] = FLAME_PX[i < tall / 2 ? i : n - tall + i];
+    for (let x = a; x <= b; x++) out.push([x + (i >= 5 ? lean : 0), FLAME_AT - i]);
   }
-}
-const AWAKE = { helm: [255, 255, 253, 250, 246], body: [254, 252, 250, 248, 244], arm: [252, 250, 248, 247, 244], foot: [250, 248, 246, 244, 241], visor: 233, rim: 236, glint: 239, glint2: 237, pod: 248, podShade: 245, neck: 242, stripOff: 237, hand: 246 };
-const ASLEEP = { helm: [249, 248, 246, 244, 241], body: [247, 246, 244, 243, 240], arm: [246, 245, 243, 242, 240], foot: [244, 243, 241, 240, 238], visor: 233, rim: 235, glint: 237, glint2: 235, pod: 243, podShade: 241, neck: 239, stripOff: 236, hand: 241 };
-export const BOT_STRIP_ROW = 16; // the chest strip's top pixel row (two tall), x 7–14
-// A shape's columns cut to whole characters: each starts on an even pixel row and ends on an odd
-// one, so no edge falls inside a character, where Terminal would show a sliver (botGlyph).
-function whole(pts) {
-  const cols = new Map();
-  for (const [x, y] of pts) { const c = cols.get(x) ?? [y, y]; cols.set(x, [Math.min(c[0], y), Math.max(c[1], y)]); }
-  return pts.filter(([x, y]) => { const [a, b] = cols.get(x); return y >= a + (a % 2) && y <= b - (1 - (b % 2)); });
+  return out;
 }
 // state: 'off' | 'trust' | 'loading' | 'ready'; k: the step while it loads (two a second); look:
-// where you are typing, 0–1 across the window (null when the prompt is empty): awake, it looks down
-// at the prompt box, a little left or right with the cursor.
+// where you are typing, 0–1 across the window (null when the prompt is empty): awake, the flame leans that way.
 // The pixels' colours (xterm-256 numbers), null where the window shows through.
 export function botPixels(state, k = 0, look = null) {
   const px = Array.from({ length: BOT_H }, () => Array(BOT_W).fill(null));
-  const asleep = state === 'off' || state === 'trust', ready = state === 'ready';
-  const P = asleep ? ASLEEP : AWAKE;
-  const pulse = (steps) => steps[k % steps.length];
-  fill(px, roundRect(10, 0, 11, 1), asleep ? 240 : ready ? HUE.accent : pulse([HUE.dim, HUE.accent, HUE.bright, HUE.light, HUE.bright, HUE.accent])); // the antenna's light
-  const ear = asleep ? 239 : ready ? HUE.accent : (k % 4 < 2 ? HUE.bright : HUE.dim);
-  fill(px, roundRect(1, 4, 1, 9), P.pod); fill(px, roundRect(BOT_W - 2, 4, BOT_W - 2, 9), P.podShade);
-  for (const x of [0, BOT_W - 1]) fill(px, [[x, 6], [x, 7]], ear);
-  shade(px, roundRect(2, 2, 19, 11, 4), P.helm);
-  // the visor set into the helmet: its rim dark at the bottom right, glints at the top left
-  const visor = whole(roundRect(4, 4, 17, 9, 2)), inV = edgeOf(visor);
-  for (const [x, y] of visor) px[y][x] = !inV(x, 2 * (y >> 1) + 2) || !inV(x + 1, y) ? P.rim : P.visor;
-  fill(px, [[6, 4], [6, 5], [5, 6], [5, 7]], P.glint); fill(px, [[15, 4], [15, 5]], P.glint2);
-  // neck, body, the chest strip, arms and hands, legs, feet
-  fill(px, roundRect(9, 12, 12, 13), P.neck);
-  shade(px, roundRect(5, 14, 16, 17), P.body);
-  const lit = ready ? 8 : asleep ? 0 : k % 9;
-  for (let i = 0; i < 8; i++) fill(px, [[7 + i, BOT_STRIP_ROW], [7 + i, BOT_STRIP_ROW + 1]], i < lit ? (ready ? HUE.accent : HUE.bright) : P.stripOff);
-  for (const x of [2, 18]) { shade(px, roundRect(x, 14, x + 1, 17), P.arm); fill(px, roundRect(x, 18, x + 1, 19), P.hand); }
-  fill(px, roundRect(4, 14, 4, 15), P.arm[3]); fill(px, roundRect(17, 14, 17, 15), P.arm[3]);
-  for (const x of [5, 12]) { fill(px, roundRect(x, 18, x + 3, 19), P.foot[1]); fill(px, roundRect(x + 4, 18, x + 4, 19), P.foot[4]); }
-  // the face
-  const eyes = (pts, c) => fill(px, pts, c);
-  const SHUT = [[6, 7], [7, 7], [8, 7], [13, 7], [14, 7], [15, 7]];
+  const asleep = state === 'off' || state === 'trust';
+  fill(px, HOUSE_PX, asleep ? 243 : 255);
+  fill(px, PROMPT_PX, asleep ? 240 : HUE.accent);
+  const lean = look == null ? 0 : look < 0.34 ? -1 : look < 0.67 ? 0 : 1;
   if (state === 'off') {
-    eyes(SHUT, HUE.deep);
-    fill(px, [[18, 0], [19, 0], [20, 0], [21, 0], [20, 1], [19, 2], [18, 3], [19, 3], [20, 3], [21, 3]], 243); // Z
-  } else if (state === 'trust') {
-    eyes(SHUT.slice(0, 3), HUE.deep);
-    eyes(roundRect(13, 6, 14, 7), HUE.dim);
-  } else if (look != null) {
-    const dx = look < 0.34 ? -1 : look < 0.67 ? 0 : 1;
-    for (const x of [7 + dx, 13 + dx]) { eyes(roundRect(x, 8, x + 1, 9), ready ? HUE.light : HUE.bright); eyes([[x, 8]], ready ? HUE.lighter : HUE.light); }
-  } else if (ready) {
-    eyes([[6, 7], [7, 6], [8, 6], [9, 7], [12, 7], [13, 6], [14, 6], [15, 7]], HUE.light);
-  } else if (k % 10 === 9) {
-    eyes([[7, 7], [8, 7], [13, 7], [14, 7]], HUE.bright); // a blink
-  } else {
-    const dx = [0, 0, 1, 1, 0, 0, -1, -1][k % 8]; // it looks right, then left
-    for (const x of [7 + dx, 13 + dx]) { eyes(roundRect(x, 6, x + 1, 7), HUE.bright); eyes([[x, 6]], HUE.light); } // a glint in each eye
-  }
+    fill(px, flamePx(2), 238); // cold
+    fill(px, [[19, 0], [20, 0], [21, 0], [20, 1], [19, 2], [20, 2], [21, 2]], 243); // Z
+  } else if (state === 'trust') fill(px, flamePx(4), FLAME.dim);
+  else if (state === 'loading') { const tall = 2 + (k % 8); fill(px, flamePx(tall, lean), tall < 6 ? FLAME.dim : FLAME.body); }
+  else fill(px, flamePx(9, lean), FLAME.body);
   return px;
 }
 // Two pixel rows to a line, drawn for how Terminal.app draws SF Mono: a line is 14.32 pt tall at
@@ -404,7 +368,7 @@ export function StartPage({ start, width, loading = null, typing = null, walk = 
 const LAUNCH_MIN = 10;
 const launcherWidth = (width) => Math.max(10, Math.min(width - 4, 100));
 export const launcherPad = (width) => Math.max(0, Math.floor((width - launcherWidth(width)) / 2));
-const FONT = { A: ['▄▀█', '█▀█'], G: ['█▀▀', '█▄█'], E: ['█▀▀', '██▄'], N: ['█▄ █', '█ ▀█'], T: ['▀█▀', ' █ '], I: ['█', '█'], C: ['█▀▀', '█▄▄'], O: ['█▀█', '█▄█'], D: ['█▀▄', '█▄▀'], R: ['█▀█', '█▀▄'] };
+const FONT = { A: ['▄▀█', '█▀█'], E: ['█▀▀', '██▄'], T: ['▀█▀', ' █ '], C: ['█▀▀', '█▄▄'], O: ['█▀█', '█▄█'], D: ['█▀▄', '█▄▀'], R: ['█▀█', '█▀▄'], H: ['█ █', '█▀█'] };
 export const blockWord = (word) => [0, 1].map((r) => [...word].map((ch) => FONT[ch][r]).join(' '));
 // A first prompt typed in capitals reads in sentence case; one that is a shell command shows as one.
 const SHELLISH = /^(?:rsync|cd|git|ls|npm|npx|bun|node|python3?|cat|grep|curl|ssh|scp|mkdir|cp|mv|rm|open|brew|make|docker)\s/i;
@@ -419,7 +383,7 @@ export function tidySubject(t) {
 }
 
 // The bot's walk: across the whole window two cells a step, out at the right edge and straight back
-// in at the left, eating the row of dots level with its visor; they come back as a new lap starts.
+// in at the left, eating the row of dots level with its middle; they come back as a new lap starts.
 // step: the walk's step (App's walk, four a second), or null: it stands in the middle. It sets off
 // from the middle, where it stood.
 const WALK_ROW = 4, DOT_EVERY = 3, DOT = 179;
@@ -448,8 +412,8 @@ function LauncherPage({ s, width, room, loading, k, typing, walk }) {
   const running = s.running ?? [];
   const colW = launcherWidth(width);
   const pad = launcherPad(width);
-  const [a1, a2] = blockWord('AGENTIC');
-  const [c1, c2] = blockWord('CODER');
+  const [a1, a2] = blockWord('HEARTH');
+  const [c1, c2] = blockWord('CODE');
   const markW = a1.length + 3 + c1.length;
   const centred = (el) => <Box width={colW} justifyContent="center">{el}</Box>;
   const head = (t, hint) => <Box width={colW}><Box flexGrow={1}><Text bold color={WHITE}>{t}</Text></Box>{hint ? <Text color={C.dim}>{hint}</Text> : null}</Box>;
@@ -539,7 +503,7 @@ export function recentRows(start, width) {
   return out;
 }
 
-// The safety check, in the start page's columns: the bot peeking, the folder not trusted yet, the
+// The safety check, in the start page's columns: the logo with its flame low, the folder not trusted yet, the
 // question with its two answers (selected: the row ❯ marks).
 const TRUST_TEXT = 'Is this a folder you created or one you trust? hearth code reads its notes (AGENTS.md) into the model, and can read, edit and run things here once you allow them. A yes covers this folder and everything inside it, and is remembered.';
 export const TRUST_OPTIONS = ['Yes, I trust this folder', 'No, exit'];

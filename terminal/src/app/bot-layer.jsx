@@ -1,4 +1,4 @@
-// The Visor bot on the screen (9 Oct 2026, the owner's pick after five preview rounds: "its perfect";
+// The bot on the screen: the logo's little house (bot-rig.mjs; a robot, the Visor bot, until 21 Dec 2026) (9 Oct 2026, the owner's pick after five preview rounds: "its perfect";
 // docs/private/design rounds/agentic-coder-bot-companion-preview-2026-10-08-v5.html). On the Menu start page
 // it stands over the title; when you type it jumps onto the prompt box and rides your cursor; in a
 // conversation it sits on the box (KEEP_ROWS rows above it are kept for it) and shows what the model does;

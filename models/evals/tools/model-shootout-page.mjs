@@ -143,7 +143,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,-apple-s
 .wrap{max-width:1180px;margin:0 auto;padding:40px 16px 64px}
 .mast{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1.5px solid var(--rule)}
 .brand{display:flex;align-items:center;gap:14px;font:600 clamp(20px,2.6vw,27px)/1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em}
-.logo{width:44px;height:44px;border-radius:9px;background:var(--ink);display:grid;place-items:center;flex:none}.logo svg{width:26px;height:26px}.logo path{stroke:var(--bg)}
+.logo{width:44px;height:44px;border-radius:9px;background:#1c1c1f;display:grid;place-items:center;flex:none}.logo svg{width:28px;height:28px}
 .date{color:var(--muted);font-size:clamp(14px,1.6vw,17px)}
 h1{font:700 clamp(30px,4.6vw,50px)/1.08 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:54px 0 10px}
 .lede{color:var(--muted);font-size:clamp(15px,1.7vw,18px);margin:0 0 22px}
@@ -177,7 +177,7 @@ tr.head .unit{margin-left:14px}td .sub{padding-left:28px;display:inline-block}
 .said{min-width:0}.said tr,.said td{display:block}.said .who{width:auto;padding-bottom:2px}.said td+td{border-top:0;padding-top:4px}}
 .fine{margin-top:22px;color:var(--muted);font-size:13px;line-height:1.85;max-width:900px}.fine p{margin:0}
 </style></head><body><div class="wrap">
-<header class="mast"><div class="brand"><span class="logo"><svg viewBox="0 0 26 26" fill="none"><path d="M5 7l7 6-7 6M14 20h8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>hearth code Bench</div><div class="date">${esc(day)}</div></header>
+<header class="mast"><div class="brand"><span class="logo"><svg viewBox="1.6 1.9 16.8 16.1"><path d="M2.6 9.2 10 3l7.4 6.2V16a1 1 0 0 1-1 1H3.6a1 1 0 0 1-1-1Z" fill="none" stroke="#ededef" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.7 9.5 8.2 11.85 5.7 14.2" fill="none" stroke="#5fafff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path transform="translate(1.554 -0.586) scale(1.08)" d="M10 14.2c-1.3 0-2-.8-2-1.9 0-1.2 1.2-1.8 1.5-3 1.1.6 2.6 1.8 2.6 3.1 0 1-.8 1.8-2.1 1.8Z" fill="#5bd08a"/></svg></span>hearth code Bench</div><div class="date">${esc(day)}</div></header>
 <h1>${title ? esc(title) : `One hard task: ${ranked.length} big models, one harness change`}</h1>
 <p class="lede">Parts of the hidden check passed, time and tokens on task ${esc(task)}, ${runs > 1 ? `${runs} runs` : 'one run'} each on the shared service${lean ? ", on the lean harness (none of the app's checks)" : ''}.</p>
 <div class="legend">${ranked.map((r, i) => `<span>${swatch(i)}${esc(nameOf(r))}${sizes[r.model] ? ` <i>· ${(sizes[r.model] / 1e9).toFixed(0)} GB</i>` : ''}</span>`).join('')}</div>

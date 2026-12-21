@@ -27,7 +27,7 @@
 //                     one model in full, and Try it · Load · Unload (remote-hub.mjs)
 //   /command          the Command Center: Set up and Lab on one page, a card each, its state read in the browser from
 //                     each page's own JSON above (command-hub.mjs, command.html)
-//   /favicon.ico      the tab icon every page asks for: the Visor bot (favicon.mjs)
+//   /favicon.ico      the tab icon every page asks for: the logo (ui/logo-png.mjs)
 // The DOCS folder is the repo's docs/ (the main folder's, from a worktree),
 // with the owner's own things in docs/private/: see docs-dir.mjs.
 import { statSync, existsSync, readdirSync, openSync, readSync, closeSync } from 'node:fs';
@@ -57,7 +57,7 @@ import { MODELS, DEFAULT_MODEL, LINGER_SECS, MODELS_DIR, modelPath, readEdited, 
 import { loadSettings } from './store.mjs';
 import { applyEdits } from './gguf-edit.mjs';
 import { findDocsDir } from './docs-dir.mjs';
-import { faviconPng } from './favicon.mjs';
+import { TAB_ICON } from '../ui/logo-png.mjs';
 
 // Folders that are not pages: the memory's own files (the hub's Memory tab shows them;
 // now in private/, once at the top) and the index's tools. Never listed or served.
@@ -247,7 +247,7 @@ export function startWeightsServer({ path, models = Object.values(MODELS).filter
         if (!clean || !KINDS[ext(file)] || !full.startsWith(resolve(docsDir) + '/') || !existsSync(full) || !statSync(full).isFile()) return new Response('not found', { status: 404 });
         return new Response(Bun.file(full), { headers: { 'content-type': KINDS[ext(file)][1], 'cache-control': 'no-store' } });
       }
-      if (url.pathname === '/favicon.ico') return new Response(faviconPng(), { headers: { 'content-type': 'image/png', 'cache-control': 'max-age=86400' } });
+      if (url.pathname === '/favicon.ico') return new Response(TAB_ICON, { headers: { 'content-type': 'image/png', 'cache-control': 'max-age=86400' } });
       return new Response('not found', { status: 404 });
     },
   });

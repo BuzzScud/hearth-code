@@ -1,4 +1,4 @@
-// The bot over the prompt box (9 Oct 2026): its body (ui/bot-rig.mjs), what it does (ui/bot-brain.mjs),
+// The bot over the prompt box (9 Oct 2026; since 21 Dec 2026 the logo's little house): its body (ui/bot-rig.mjs), what it does (ui/bot-brain.mjs),
 // the cells it covers (ui/bot-paint.mjs), /bot in the / menu, and the real window (app/bot-layer.jsx):
 // it stands over the Menu's title, jumps onto the box when you type, and /bot hides and shows it, kept in
 // settings.json. The other app tests run with HEARTH_CODE_BOT=off (pty.mjs); this one sets it on.
@@ -6,6 +6,7 @@ import { test, expect } from 'bun:test';
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { rigPixels, trimmed, POSE } from '../src/ui/bot-rig.mjs';
+import { HUE, FLAME } from '../src/ui/theme.mjs';
 import { makeBrain } from '../src/ui/bot-brain.mjs';
 // The rows each size takes on the screen (10 and 6 pixels tall, two to a row).
 const BOT_ROWS = { full: 5, mini: 3 };
@@ -33,17 +34,35 @@ function run(secs, inputs, { seed = 5 } = {}) {
   return out;
 }
 
-test('its body: 10 × 10 pixels (5 rows) on the page, 6 × 6 (3 rows) on the box, no green, every pose drawn', () => {
+test('its body: 10 × 10 pixels (5 rows) on the page, 8 × 6 (3 rows) on the box, none of the old greens, every pose drawn', () => {
   expect(size({}).w).toBe(10);
   expect(size({}).h).toBe(10);
   expect(Math.ceil(size({}).h / 2)).toBe(BOT_ROWS.full);
-  expect(size({ size: 'mini' }).w).toBe(6);
+  expect(size({ size: 'mini' }).w).toBe(8);
   expect(size({ size: 'mini' }).h).toBe(6);
   expect(Math.ceil(size({ size: 'mini' }).h / 2)).toBe(BOT_ROWS.mini);
   for (const s of ['full', 'mini', 'ball']) for (const state of ['off', 'loading', 'ready']) for (const eyes of ['open', 'blink', 'happy', 'shut', 'wide', 'half', 'squint']) for (const arms of ['down', 'swing', 'up', 'wave', 'type']) for (const sq of [-2, -1, 0, 1, 2]) {
     const { colours, w } = size({ ...POSE, size: s, state, eyes, arms, sq, spin: sq + 2, feet: sq > 0 ? 'walk' : 'tuck', breath: sq & 1, z: state === 'off' ? 1 : null });
     expect(w).toBeGreaterThan(0);
     for (const c of colours) expect(OLD_GREENS.has(c)).toBe(false);
+  }
+});
+
+test('it is the logo: a white house, the blue ❯ and the green flame; the flame tells how it is, and goes out with the model', () => {
+  const count = (pose, c) => rigPixels(pose).flat().filter((x) => x === c).length;
+  for (const s of ['full', 'mini']) {
+    expect(size({ size: s }).colours).toEqual(new Set([255, HUE.accent, FLAME.body]));
+    expect(count({ size: s }, HUE.accent)).toBe(3); // the ❯
+    const burns = (pose) => count({ size: s, ...pose }, FLAME.body);
+    expect(burns({ eyes: 'blink' })).toBeLessThan(burns({}));
+    expect(burns({ eyes: 'shut' })).toBeLessThan(burns({ eyes: 'blink' })); // a nap: embers
+    expect(burns({ eyes: 'wide' })).toBeGreaterThan(burns({}));
+    expect(burns({ arms: 'wave' })).toBe(burns({}) + 2); // two sparks
+    const off = size({ size: s, state: 'off' }).colours;
+    for (const c of [255, HUE.accent, FLAME.body, FLAME.dim, FLAME.light]) expect(off.has(c)).toBe(false);
+    expect(count({ size: s, antColor: 203 }, 203)).toBe(burns({})); // an error: the flame red
+    // it stands on its place: the lowest pixels on the ground row, in every squash
+    for (const sq of [-2, -1, 0, 1, 2]) expect(rigPixels({ size: s, sq }).at(-1).some((c) => c === 255)).toBe(true);
   }
 });
 
@@ -123,8 +142,8 @@ test('the real window: the bot over the Menu’s title, onto the box as you type
     { wait: 'tab to pick from this page', ms: 30_000 }, { waitGone: 'loading · ctrl+t stop', ms: 30_000 }, { sleep: 1500 }, { snapshot: 'shown' },
     { type: 'fix' }, { sleep: 2500 }, { snapshot: 'typed' },
     { key: 'backspace' }, { key: 'backspace' }, { key: 'backspace' }, { sleep: 200 },
-    { type: '/bot' }, { sleep: 300 }, { key: 'enter' }, { wait: 'The bot is hidden' }, { sleep: 2500 }, { snapshot: 'hidden' },
-    { type: '/bot' }, { sleep: 300 }, { key: 'enter' }, { wait: 'The bot is back' }, { sleep: 1500 }, { snapshot: 'back' },
+    { type: '/bot' }, { sleep: 300 }, { key: 'enter' }, { wait: 'The little house is hidden' }, { sleep: 2500 }, { snapshot: 'hidden' },
+    { type: '/bot' }, { sleep: 300 }, { key: 'enter' }, { wait: 'The little house is back' }, { sleep: 1500 }, { snapshot: 'back' },
     ...quit,
   ] });
   const shown = lines(r.snapshots.shown);

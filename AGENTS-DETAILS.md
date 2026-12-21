@@ -1433,6 +1433,19 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   every window. In the / menu where there is room (`WHEN_ROOM`, last, so it goes first in a short window),
   found by `/b` in any window. `HEARTH_CODE_BOT=off` leaves it out of a window: `pty.mjs`, `term.mjs`, the keeper
   and sessions tests set it, so their screens are as they were.
+- **Since 21 Dec 2026 it is the logo's little house, not a robot** (the owner's pick "1 · Prompt house" of two: "i love
+  design 1, build it all", "use that design for the app icon, notification icon and everything related to icons or
+  logos"): hearth's own house and green flame, a blue ❯ inside. What it does is as above; its flame does what the eyes
+  did (dips, leaps, sinks to embers, goes out with the model; red on an error), sparks do what the arms did, and the ball
+  is fire. 10 × 10 pixels, and 8 × 6 on the box, whose top line is its floor. The names in the code and `/bot` still say
+  bot. `theme.mjs` `FLAME` is the only green drawn by number (theme.test.mjs).
+- **The logo everywhere**: `terminal/app/icon.svg` is the drawing (`icon-small.svg` a bolder one for 32 pixels and
+  under); `node terminal/app/render-icon.mjs` writes every picture of it: the Mac's icons, the window's
+  (`app/window/icons`), and the tab's and phone's (`ui/logo-png.mjs`). The mark itself is copied into `ui.html` (`LOGO`),
+  `web/page.html` and the Bench page; `logo.test.mjs` fails when one differs.
+- **Notices with its icon**: macOS shows a notice with its sender's icon, and osascript's is Script Editor's. `build.sh`
+  also builds `hearth code Notices.app` beside the window, and `window/notices.mjs` sends through it; until macOS lists it
+  as allowed (com.apple.ncprefs), osascript says the notice too.
 - **Tests**: `terminal/test/bot.test.mjs` (sizes and colours of every pose, typing onto the box and back, hide and
   show and nothing ever inside the box, no room over the title, the model's looks, the pointer and the walk's
   range, the same frames twice, the cells, /bot in the menu, the pointer parsed, and the real window at 150 × 50:

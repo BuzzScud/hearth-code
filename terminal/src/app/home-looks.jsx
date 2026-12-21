@@ -114,7 +114,7 @@ export function actionsOf(s, loading = null, k = 0) {
     { id: 'archived', label: 'Archived conversations', key: '/archived', does: 'the ones moved aside; enter brings one back' },
     ...(s.notes?.includes('AGENTS.md') ? [] : [{ id: 'init', label: 'Write AGENTS.md', key: '/init', does: 'writes notes about this project for the model to read' }]),
     { id: 'settings', label: 'Settings', key: '/settings', does: 'opens every setting in one menu' },
-    { id: 'look', label: 'The Launcher', key: '/home', does: 'shows this page as it was before: the bot and one column' },
+    { id: 'look', label: 'The Launcher', key: '/home', does: 'shows this page as it was before: the logo and one column' },
   ];
 }
 // What the start said (start-notes.jsx), in the rows it is about (the owner's pick "2 · In the page", 9 Oct

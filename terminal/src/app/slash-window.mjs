@@ -47,7 +47,7 @@ export function slashWindow(self) {
         const on = w ? w === 'show' || w === 'on' : !self.S.current.botOn; // S: this render's, not the one runSlash was made in
         self.setBotOn(on);
         try { saveSettings({ bot: on }); } catch (e) { noted('slash-window saveSettings', e); }
-        self.flash(!botAllowed() ? 'The bot is left out of this window (HEARTH_CODE_BOT=off); /bot is kept for the next' : on ? 'The bot is back · /bot hides it' : 'The bot is hidden · /bot brings it back', 4000);
+        self.flash(!botAllowed() ? 'The little house is left out of this window (HEARTH_CODE_BOT=off); /bot is kept for the next' : on ? 'The little house is back · /bot hides it' : 'The little house is hidden · /bot brings it back', 4000);
         break;
       }
       case 'mouse': {

@@ -33,7 +33,7 @@ test('the pages, the model facts and exact byte ranges come back; bad ranges are
     expect((await fetch(s.url + 'model')).status).toBe(416); // whole-file reads are not offered
     expect((await fetch(s.url + 'model', { headers: { Range: 'bytes=2000-2100' } })).status).toBe(416);
     expect((await fetch(s.url + 'nope')).status).toBe(404);
-    // the tab icon every page asks for: a 48 × 48 PNG of the bot, not a 404 the browser logs as an error
+    // the tab icon every page asks for: a 48 × 48 PNG of the logo, not a 404 the browser logs as an error
     const icon = await fetch(s.url + 'favicon.ico');
     expect(icon.status).toBe(200);
     expect(icon.headers.get('content-type')).toBe('image/png');

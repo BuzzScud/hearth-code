@@ -47,6 +47,22 @@ if grep -q HEARTH_CODE_WINDOW_URL "$here/src/main.rs"; then
   /usr/libexec/PlistBuddy -c 'Add :HearthCodeURLFromEnv bool true' "$new/Contents/Info.plist" >/dev/null
 fi
 codesign --force --deep --sign - "$new" >/dev/null 2>&1 || true
+# The small app that sends the Mac's notices, so they carry hearth code's icon (terminal/src/window/notices.mjs). No window
+# is lost to it: where it does not build, the notices go the old way.
+notices="$home/app/hearth code Notices.app"
+if rm -rf "$notices.new.app" && osacompile -o "$notices.new.app" "$here/notices.applescript"; then
+  plist="$notices.new.app/Contents/Info.plist"
+  cp "$here/icons/icon.icns" "$notices.new.app/Contents/Resources/applet.icns"
+  # Newer macOS takes an applet's icon from its Assets.car, not applet.icns, while the plist names one.
+  rm -f "$notices.new.app/Contents/Resources/Assets.car"
+  /usr/libexec/PlistBuddy -c 'Delete :CFBundleIconName' "$plist" >/dev/null 2>&1 || true
+  /usr/libexec/PlistBuddy -c 'Set :CFBundleName hearth code' "$plist"
+  /usr/libexec/PlistBuddy -c 'Add :CFBundleDisplayName string hearth code' "$plist"
+  /usr/libexec/PlistBuddy -c 'Add :CFBundleIdentifier string dev.hearth-code.notices' "$plist" 2>/dev/null || /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier dev.hearth-code.notices' "$plist"
+  /usr/libexec/PlistBuddy -c 'Add :LSUIElement bool true' "$plist" # no icon in the Dock while it speaks
+  codesign --force --deep --sign - "$notices.new.app" >/dev/null 2>&1 || true
+  rm -rf "$notices" && mv "$notices.new.app" "$notices"
+fi || echo "The notices app did not build: notices go through osascript."
 rm -rf "$app"
 mv "$new" "$app"
 # Its name until 20 Dec 2026 (the app was Agentic Coder): a copy left under it goes, and the window's own saved choices

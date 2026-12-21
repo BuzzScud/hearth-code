@@ -1,8 +1,9 @@
 // The app's hue (8 Oct 2026, the owner's pick "1 · Ocean": "i want to change the green to something else"):
 // sky blue in the theme, the bot (and so the hub's icon), the loop board, the spinners and the usage card,
-// and no green left anywhere the app draws by number.
+// and no green left anywhere the app draws by number, but the flame of the logo (21 Dec 2026, the owner's pick
+// "1 · Prompt house": hearth's own green flame), which nothing else may take.
 import { test, expect } from 'bun:test';
-import { C, HUE, SPINNERS } from '../src/ui/theme.mjs';
+import { C, HUE, FLAME, SPINNERS } from '../src/ui/theme.mjs';
 import { botPixels } from '../src/app/start.jsx';
 import { STYLE, BG } from '../src/app/loops-draw.mjs';
 import { usageChip, usagePanel } from '../src/app/usage-bar.mjs';
@@ -30,13 +31,14 @@ test('Ocean: the theme’s own hue by its numbers, and C built from it', () => {
   expect(C.delBg).toBe('ansi256(52)');
 });
 
-test('no green anywhere the app draws by number: the theme, every pose of the bot, the loop board, the spinners, the usage card', () => {
+test('no green anywhere the app draws by number but the logo’s flame: the theme, every pose of the bot, the loop board, the spinners, the usage card', () => {
   const theme = Object.values(C).map(num);
   expect(theme.every(Number.isFinite)).toBe(true);
   expect(theme.filter(green)).toEqual([]);
   const poses = [];
   for (const state of ['off', 'trust', 'loading', 'ready']) for (let k = 0; k < 18; k++) for (const look of [null, 0.1, 0.5, 0.9]) poses.push(botPixels(state, k, look));
-  expect([...new Set(poses.flat(2).filter((c) => c != null))].filter(green)).toEqual([]);
+  expect([...new Set(poses.flat(2).filter((c) => c != null))].filter(green).filter((c) => !Object.values(FLAME).includes(c))).toEqual([]);
+  expect(Object.values(C).map(num).some((c) => Object.values(FLAME).includes(c))).toBe(false);
   expect(Object.values(STYLE).filter(green)).toEqual([]);
   expect(Object.values(BG).filter(green)).toEqual([]);
   expect([...SPINNERS.bloom.colors, SPINNERS.orbit.waitColor].filter(green)).toEqual([]);

@@ -23,6 +23,7 @@ import { chat as plainChat } from './chat.mjs';
 import { calculate, capabilities, formulasClient } from '../tools/calculator.mjs';
 import { listFiles, showFile, fileResponse, putFile, removePath, zipResponse, MAX_UPLOAD } from './files.mjs';
 import { noted } from '../quiet.mjs';
+import { TAB_ICON, PHONE_ICON } from '../ui/logo-png.mjs';
 
 export const WEB_PORT = 60020;
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
@@ -112,7 +113,7 @@ export function startWeb({ port = WEB_PORT, hosts = null, mode = null, env = pro
 
     // ---- the page ----
     if (method === 'GET' && (path === '/' || /^\/(invite|reset)\/[A-Za-z0-9]+$/.test(path))) return pageFor();
-    if (path === '/favicon.ico') return new Response(null, { status: 204 });
+    if (path === '/favicon.ico' || path === '/apple-touch-icon.png') return new Response(path === '/favicon.ico' ? TAB_ICON : PHONE_ICON, { headers: { 'content-type': 'image/png', 'cache-control': 'max-age=86400' } });
     if (path === '/health') return json({ ok: true, mode: settings.mode });
 
     // ---- the tools server for this server's runs ----

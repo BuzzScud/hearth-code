@@ -1,4 +1,4 @@
-// The Visor bot put on the screen: a pose (bot-rig.mjs) at a place (bot-brain.mjs) becomes the cells it
+// The little house (the logo, bot-rig.mjs) put on the screen: a pose (bot-rig.mjs) at a place (bot-brain.mjs) becomes the cells it
 // covers, and only those, so whatever is under it shows around it. at.x: the screen column of the bot's
 // middle (the left of its middle pair); at.y: the screen's pixel row (two to a line) its feet stand on.
 // bgAt(row, col): the colour behind a cell (xterm-256, or null for the window's own), which fills the
