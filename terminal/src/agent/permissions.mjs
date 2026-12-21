@@ -422,6 +422,11 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     return { decision: 'ask', rule, ...(mcp.changed ? { changed: true } : {}), why: mcp.changed ? 'the tool changed since you allowed it' : mode === 'auto' ? 'Auto cannot tell what an MCP tool changes, so it asks' : `no rule allows ${mcp.server}'s ${mcp.tool} yet` };
   }
   if (name === 'TodoWrite' || name === 'Ask') return { decision: 'allow', why: 'it changes nothing' };
+  // The skill's steps (tools.mjs SKILL_TOOL_DEF): it only reads a skill file, as Read of its path does.
+  if (name === 'Skill') return { decision: 'allow', why: 'it only reads a skill' };
+  // PlanMode (tools.mjs PLAN_TOOL_DEF): enter only tightens the mode; exit asks you before anything
+  // goes back, so it never widens on its own and runs in every mode, plan included.
+  if (name === 'PlanMode') return { decision: 'allow', why: 'it only tightens the mode, or asks you before it goes back' };
   // The app itself (tools.mjs APP_TOOL_DEF): in Bypass (the tool is offered on the Claude API and on hearth).
   if (name === 'App') return bypass ? { decision: 'allow', why: 'Bypass permissions is on: the app may drive itself', self: true } : { decision: 'deny', reason: 'the App tool runs only in Bypass permissions' };
   // Send (tools/send.mjs, 17 Dec 2026): a push and a pull request, judged as a push is: Bypass runs it, plan refuses
