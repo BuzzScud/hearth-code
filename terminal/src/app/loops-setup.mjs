@@ -7,7 +7,8 @@
 // visual of the actual loops and what they are going to do?". Five steps (What · Where ·
 // How often · Until · Start), one question each, and beside them the loop as it is being made.
 // The wizard's state is ui.setup (loops-board.mjs openSetup, setupKey); these are pure.
-import { modeName, guessKind, spokenEvery, readEvery, readRuns, readStopAt, LOOP_MODES, STEPS_WORD } from './loops.mjs';
+import { modeName, guessKind, longLived, spokenEvery, readEvery, readRuns, readStopAt, stopWords, whenShort, LOOP_MODES, STEPS_WORD } from './loops.mjs';
+import { schedWords, nextOn } from './loop-when.mjs';
 import { homedir } from 'node:os';
 import { ATTACH_TOKEN } from '../agent/images.mjs';
 import { trayItems, compactText } from './attach.mjs';
@@ -58,12 +59,16 @@ export const needsAddress = (su) => Boolean(su.web && !(su.url ?? '').trim() && 
 export const planRows = (su) => ['text', ...(wantsAddress(su) ? ['url'] : []), ...(su.id ? [] : ['where']), 'often', 'stop'];
 // Which template the words are: one whose words they are, else Something else.
 export const templateOf = (su) => { const i = TEMPLATES.findIndex((t) => t.text && t.text === (su.text ?? '').trim()); return i >= 0 ? i : (su.text ?? '').trim() ? TEMPLATES.length - 1 : su.tpl ?? 0; };
+// Whether it goes on by itself once this window is closed (loops-keeper.mjs), and whether the 24 hours are for it.
+const goesOn = (state) => Boolean(state.reach);
+const forDays = (su) => { const e = readEvery(su.custom.often ? su.custom.often.trim() : su.f.every, { kind: kindOfSetup(su) }); return !e.error && longLived(e); };
 // A row's choices: [value, word, note]. Until's values are { runs, stopAt }.
 export function setupChoices(row, su, state = {}, now = Date.now()) {
   const kind = kindOfSetup(su);
   if (row === 'often') return [
     ...(kind === 'debug' ? [['until done', su.f.check ? 'until the page is clean' : 'until the tests pass', 'again 15 s after a miss']] : []),
     ['1m', 'every minute'], ['5m', 'every 5 minutes'], ['10m', 'every 10 minutes'], ['30m', 'every 30 minutes'], ['1h', 'every hour'],
+    ['weekdays at 09:00', 'weekdays at 9:00', 'Monday to Friday'], ['every day at 09:00', 'every day at 9:00'],
     ['own pace', 'at its own pace', 'it decides, about every 10 minutes'],
   ];
   if (row === 'stop') {
@@ -72,7 +77,7 @@ export function setupChoices(row, su, state = {}, now = Date.now()) {
     t.setMinutes(t.getMinutes() <= 30 ? 30 : 60);
     const at = (h) => hm(t.getTime() + h * 3_600_000);
     return [
-      [{ runs: 'no limit', stopAt: 'none' }, 'when I close the window', `or after ${state.maxHours ?? 24} hours`],
+      [{ runs: 'no limit', stopAt: 'none' }, goesOn(state) ? 'when I stop it' : 'when I close the window', forDays(su) ? '' : `or after ${state.maxHours ?? 24} hours`],
       ...['1', '5', '10', '20'].map((n) => [{ runs: n, stopAt: 'none' }, `after ${n} run${n === '1' ? '' : 's'}`]),
       [{ runs: 'no limit', stopAt: '1h' }, 'in 1 hour', `at ${hm(now + 3_600_000)}`], [{ runs: 'no limit', stopAt: '2h' }, 'in 2 hours', `at ${hm(now + 7_200_000)}`],
       [{ runs: 'no limit', stopAt: at(0) }, `at ${at(0)}`], [{ runs: 'no limit', stopAt: at(2) }, `at ${at(2)}`],
@@ -117,7 +122,8 @@ export function setupFields(su, state = {}) {
   const name = su.id ? su.name : (su.save?.name ?? '').trim() || su.loaded?.name || '';
   return { message: messageOf(su), kind: kindOfSetup(su), every, runs, stopAt, cap: f.cap, steps: f.steps, mode: f.mode, askFirst: f.askFirst, folder: f.folder ?? state.places?.[0]?.path ?? null, name, picture: su.picture ?? null,
     // Its page check (a loaded loop's "- Page check: {page}"), with the blank as answered.
-    ...(f.check ? { check: String(f.check).replace(/\{([a-z][a-z0-9_-]{0,30})\}/gi, (all, k) => (su.fills ?? []).find((x) => x.key === k)?.value?.trim() || all) } : {}) };
+    ...(f.check ? { check: String(f.check).replace(/\{([a-z][a-z0-9_-]{0,30})\}/gi, (all, k) => (su.fills ?? []).find((x) => x.key === k)?.value?.trim() || all) } : {}),
+    ...(f.card ? { card: f.card } : {}) };
 }
 const placeOf = (su, state) => (state.places ?? []).find((x) => x.path === setupFields(su, state).folder) ?? { shown: state.folder ?? '', tests: false };
 // What to look at before Start: [mark, words, style]; warnings only (the picture says the rest).
@@ -150,6 +156,12 @@ export function runsAhead(su, state = {}, now = Date.now(), most = 5) {
   const runs = readRuns(f.runs).maxRuns ?? null;
   const stop = readStopAt(f.stopAt, now).stopAt ?? null;
   const first = state.model?.on ? 'now' : 'once on';
+  const ends = runs ? `ends after run ${runs}` : stop ? `ends ${stopWords(stop, now) === hm(stop) ? 'at ' : ''}${stopWords(stop, now)}` : goesOn(state) ? 'ends when you stop it' : 'ends when you close the window';
+  if (ev.sched) {
+    const slots = [];
+    for (let t = nextOn(ev.sched, now); slots.length < Math.min(most, runs ?? most) && !(stop && t >= stop); t = nextOn(ev.sched, t)) slots.push({ when: whenShort(t, now), label: `run ${slots.length + 1}` });
+    return { slots, more: runs ? runs > slots.length : slots.length === most, end: ends };
+  }
   if (ev.until) return { slots: [{ when: first, label: 'run 1' }, { when: '15 s on', label: 'not yet?' }, { when: '15 s on', label: 'again' }].slice(0, Math.min(3, runs ?? 3)), more: !runs || runs > 3, end: runs ? `ends when ${goal}, or after run ${runs}` : `ends when ${goal}`, ok: true };
   const gap = (ev.every ?? 600) * 1000;
   const slots = [];
@@ -159,8 +171,7 @@ export function runsAhead(su, state = {}, now = Date.now(), most = 5) {
   }
   const nextAt = now + slots.length * gap;
   const more = runs ? runs > slots.length : !(stop && nextAt >= stop);
-  const end = runs ? `ends after run ${runs}` : stop ? `ends at ${hm(stop)}` : 'ends when you close the window';
-  return { slots, more, end };
+  return { slots, more, end: ends };
 }
 const ARROW = ' ──▶ ';
 export function loopPicture(su, state, w, now) {
@@ -199,7 +210,7 @@ export function loopPicture(su, state, w, now) {
   const ev = readEvery(f.every, { kind });
   const known = seen('often');
   const waitFor = (secs) => (secs === 3600 ? 'an hour' : secs === 86_400 ? 'a day' : spokenEvery(secs));
-  const back = !known ? ' then the next run ' : ev.until ? (f.check ? ' still broken? again 15 s later ' : ' not all pass? again 15 s later ') : ev.every ? ` wait ${waitFor(ev.every)}, then again ` : ' it picks when, about 10 min ';
+  const back = !known ? ' then the next run ' : ev.until ? (f.check ? ' still broken? again 15 s later ' : ' not all pass? again 15 s later ') : ev.sched ? ` again ${schedWords(ev.sched)} ` : ev.every ? ` wait ${waitFor(ev.every)}, then again ` : ' it picks when, about 10 min ';
   rows.push(fit([p(' '.repeat(c1)), p('▲', bs), p(' '.repeat(Math.max(0, c3 - c1 - 1))), p('│', bs)], w));
   const room = c3 - c1 - 1;
   const lab = cut(back, room - 2);
@@ -231,7 +242,7 @@ export function loopPicture(su, state, w, now) {
   fact(home ? '!' : '⌂', `works in ${where.shown}${home ? ', your home folder' : where.tests ? ' · tests found' : ''}`, home ? 'warn' : 'accent', seen('where'));
   fact('◐', `${modeName(f.mode)}: ${MODE_NOTE[f.mode] ?? MODE_NOTE.ask}${f.askFirst ? ' · waits for your go' : ''}${f.cap !== 'none' ? ` · cap ${f.cap}` : ''}`, 'accent', true);
   fact(m.on ? '●' : '!', m.on ? `${m.name} is on` : m.wake ? `${m.name} is off: Start turns it on` : `${m.why || `${m.name} is off`}`, m.on ? 'accent' : 'warn', true);
-  fact('■', `${tl.end}, or after ${state.maxHours ?? 24} hours at most`, 'accent', stopSeen);
+  fact('■', forDays(su) ? tl.end : `${tl.end}, or after ${state.maxHours ?? 24} hours at most`, 'accent', stopSeen);
   return rows;
 }
 
@@ -291,11 +302,11 @@ function stepRows(su, state, w, now) {
     title('Where should it work?', 'Its runs read and change files in this folder. Your recent projects are here.');
     list(setupChoices('where', su, state, now), setupPick('where', su, state, now));
   } else if (step === 'often') {
-    title('How often should it run?', `${kindOfSetup(su) === 'debug' ? 'A fixing loop can run until its tests pass. ' : ''}The next run counts from the end of the last one.`);
-    list(setupChoices('often', su, state, now), setupPick('often', su, state, now), { typed: su.custom.often, ph: '7m, 90s, 2h' });
+    title('How often should it run?', `${kindOfSetup(su) === 'debug' ? 'A fixing loop can run until its tests pass. ' : ''}On set days it runs at their time; else the next run counts from the end of the last one.`);
+    list(setupChoices('often', su, state, now), setupPick('often', su, state, now), { typed: su.custom.often, ph: '7m, 2h, weekdays at 9' });
   } else if (step === 'stop') {
-    title('When should it stop?', 'It also stops when you close this window, after 24 hours, or when a run says its job is done (a fix: once its tests pass).');
-    list(setupChoices('stop', su, state, now), setupPick('stop', su, state, now), { typed: su.custom.stop, ph: '20 (runs), 18:30, 2h' });
+    title('When should it stop?', `It also stops ${goesOn(state) ? '' : 'when you close this window, '}${forDays(su) ? '' : 'after 24 hours, or '}when a run says its job is done (a fix: once its tests pass).`);
+    list(setupChoices('stop', su, state, now), setupPick('stop', su, state, now), { typed: su.custom.stop, ph: '20 (runs), 18:30, 2h, 2027-01-05' });
   } else {
     if (su.loaded) { out.push(...loadedRows(su, w)); blankRow(); }
     else if (su.typed) { row([p('You typed  ', 'faint'), p(cut(`/loop ${su.typed}`, w - 11), 'dim')]); if (su.found?.length) row([p('Read      ', 'faint'), p(cut(su.found.join('  ·  '), w - 10), 'dim')]); blankRow(); }
@@ -323,8 +334,9 @@ function stepRows(su, state, w, now) {
       }
       const cs = setupChoices(r, su, state, now);
       const i = setupPick(r, su, state, now);
-      const word = i >= 0 ? cs[i][1] : r === 'often' ? `every ${su.custom.often.trim()}` : su.custom.stop.trim();
-      const note = i >= 0 ? cs[i][2] ?? '' : 'as you typed it';
+      const own = r === 'often' ? su.custom.often.trim() || su.f.every : su.custom.stop.trim() || (su.f.runs !== 'no limit' ? `after ${su.f.runs} runs` : su.f.stopAt);
+      const word = i >= 0 ? cs[i][1] : r === 'often' && /^\d/.test(own) ? `every ${own}` : own;
+      const note = i >= 0 ? cs[i][2] ?? '' : su.custom[r] ? 'as you typed it' : '';
       // The choice whole first; its note only where it fits (the warnings above say what matters).
       const ww = Math.max(8, Math.min(26, w - 22));
       const room = w - 22 - ww;
@@ -389,7 +401,7 @@ export function drawSetup(state, ui, { cols, rows, now }) {
     const f = setupFields(pic, state);
     const ev = readEvery(f.every, { kind });
     const cyc = (pic.picture ?? CYCLE[kind] ?? CYCLE.task).flatMap(([v, w], i) => [...(i ? [p(' ─▶ ', 'accent')] : []), p(v, 'accent b'), p(` ${w}`, 'text')]);
-    add(fit([p(' '.repeat(X + 2)), p('Your loop  ', 'white b'), ...cyc, p(` ─▶ ${ev.until ? (f.check ? 'again until clean' : 'again until they pass') : ev.every ? `wait ${spokenEvery(ev.every)}` : 'its own pace'} ↺`, 'dim')], cols));
+    add(fit([p(' '.repeat(X + 2)), p('Your loop  ', 'white b'), ...cyc, p(` ─▶ ${ev.until ? (f.check ? 'again until clean' : 'again until they pass') : ev.sched ? `again ${schedWords(ev.sched)}` : ev.every ? `wait ${spokenEvery(ev.every)}` : 'its own pace'} ↺`, 'dim')], cols));
     // The runs' times: dropped all together in a short window, after the empty rows.
     for (const r of drawn.slice(-9, -5)) add(fit([p(' '.repeat(X)), ...r], cols), 'pic');
   }

@@ -53,6 +53,7 @@ import { StepPart } from './agent-step.mjs';
 import { LostWritesPart } from './agent-lost-writes.mjs';
 import { HelpersPart } from './agent-helpers.mjs';
 import { EditsPart } from './agent-edits.mjs';
+import { doorLoops } from '../shared/doors.mjs';
 import { UndoPart } from './agent-undo.mjs';
 import { ModelPart } from './agent-model.mjs';
 import { WorkPart } from './agent-work.mjs';
@@ -305,7 +306,7 @@ export class Agent extends EventEmitter {
   ownTools() {
     const agents = this.agentsOffered();
     // On hearth with its small sizes: the Agent tool names hearth 3.0's three helpers (tools-defs.mjs agentToolDef).
-    const all = toolSchemas(this.way, this.webTools(), { agents, screen: this.screenOn(), computer: this.screenOn(), helpers: agents ? this.helperAgents() : [], self: this.ownOn() && !this.isHelper, sizes: agents && Boolean(this.hearthUse('lookup')), send: this.sendOn() });
+    const all = toolSchemas(this.way, this.webTools(), { agents, screen: this.screenOn(), computer: this.screenOn(), helpers: agents ? this.helperAgents() : [], self: this.ownOn() && !this.isHelper, sizes: agents && Boolean(this.hearthUse('lookup')), send: this.sendOn(), loops: this.loopsOn() });
     // CodeSearch only when it can run (4 Oct 2026: qwen3-coder-next called it twice, was told twice
     // "the code search is off here", and those two errors helped stop it at five in a row).
     // The same for the four never called in 40 runs on a service (5 Oct 2026): Map not in the home
@@ -426,6 +427,8 @@ export class Agent extends EventEmitter {
   // Send (tools/send.mjs, 17 Dec 2026): in a folder of a git repo with an origin, for the main agent only (a helper
   // never pushes). Looked at once a folder, so the list of tools does not move under a conversation.
   // HEARTH_CODE_SEND=off: never offered.
+  // The Loop tool: the window's own conversation, where a window lent its loops (shared/doors.mjs). The ready loops' names, or null.
+  loopsOn() { return this.isHelper ? null : doorLoops()?.names?.() ?? null; }
   sendOn() {
     if (this.isHelper || process.env.HEARTH_CODE_SEND === 'off') return false;
     if (this.sendPlace?.cwd !== this.cwd) {
@@ -643,6 +646,20 @@ export class Agent extends EventEmitter {
     this.modeBeforePlan = this.mode;
     this.setMode('plan');
     return { text: `Plan mode is on (the mode was "${this.modeBeforePlan}"): read and search only, change nothing. Work out the change, end your reply with a short numbered plan and stop; the user decides what happens. PlanMode exit with the plan asks them yes or no.`, view: { kind: 'answer', question: 'PlanMode enter', text: `mode: ${this.modeBeforePlan} → plan` } };
+  }
+  // The Loop tool's question (tools/loop.mjs): the loop as a card with Start, Not now, or your own words to change it. Put in
+  // every mode, working alone too: a loop goes on after the reply, so only your click starts one.
+  // quiet: the app asks it itself, with no reply under way (app-run.mjs offerFactory).
+  async askLoop(card, signal, { quiet = false } = {}) {
+    const question = `Start the loop “${card.name}”? ${card.every} · ${card.ends}`;
+    const id = `loop_${Date.now()}`;
+    if (!quiet) this.emit('tool-ask', { id, name: 'Ask', label: 'Ask', arg: question });
+    const answer = await this.ask({ id, name: 'Ask', kind: 'loop', title: 'hearth code offers a loop', args: { question, options: ['Start', 'Not now'], about: ['', ''], typeLabel: 'Change it…', recommended: -1, several: false, loop: card }, prepared: {}, label: 'Ask', arg: question });
+    if (signal?.aborted) return { stopped: true };
+    const text = String(answer.text ?? answer.feedback ?? '').trim();
+    if (answer.choice === 'yes' || answer.choice === 'always' || /^start\W*$/i.test(text)) return { yes: true };
+    if (!text || answer.choice === 'no' || /^not now\W*$/i.test(text)) return { no: true };
+    return { change: text };
   }
   async planModeExit(plan, signal) {
     if (this.mode !== 'plan') return { text: `The conversation is not in plan mode (it is "${this.mode}"): nothing to exit. PlanMode enter goes to plan mode.`, error: true, view: { kind: 'error', message: 'Not in plan mode' } };

@@ -543,6 +543,7 @@ export async function execute(name, args, prepared, env) {
     case 'App': return appTool(args, env, max);
     case 'Skill': return skillTool(args, env, max);
     case 'PlanMode': return planModeTool(args, env);
+    case 'Loop': { const { loopTool } = await import('../tools/loop.mjs'); return loopTool(args, env); }
     case 'Send': {
       // tools/send.mjs: push, the pull request, its labels. The key stays in git's credential helper and the call.
       const { send } = await import('../tools/send.mjs');

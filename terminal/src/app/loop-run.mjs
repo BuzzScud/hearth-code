@@ -7,6 +7,8 @@
 //     { t: 'ask', id, kind, name, text, options, always, sig }   it waits for an answer
 //     { t: 'heard', text, after }                     a note you typed reached the model with that step's result
 //     { t: 'page', when, page, count, skipped, secs }  the loop's page check: when 'start' (checking), 'before' or 'after' the run
+//     { t: 'factory', when, look, since, did, error }  the loop's look at hearth's Code Factory (factory-look.mjs): when 'start'
+//                                                     (reading), then 'look'; did: what the owner's button did first
 //     { t: 'confirm', when, command, ok, failed, failing, timedOut, skipped, secs }   a fixing loop's run said LOOP DONE:
 //                                                     the app's own run of the tests (when 'start', then 'after'; confirmDone)
 //     { t: 'end', reason, final, secs, steps, tests, usd, point, until, files }   the run is over (tests: { ok, count? },
@@ -67,12 +69,16 @@ export function askText(req) {
   if (req.name === 'WebSearch') return { kind: 'permission', text: `May it search the web for “${one(req.args?.query, 80)}”?`, always: 'web searches' };
   if (req.name === 'Screen') return { kind: 'permission', text: `May it look at ${String(req.args?.app ?? '').trim() ? `${String(req.args.app).trim()}'s window` : 'the whole screen'}?`, always: 'this app' };
   if (req.name === 'Computer') return { kind: 'permission', text: `May it work in ${one(req.args?.app, 60)} (click, type, press keys)?`, always: 'this app' };
+  if (req.mcp?.tool) return { kind: 'permission', text: `May it use ${req.mcp.server}'s ${req.mcp.tool}${Object.keys(req.args ?? {}).length ? `: ${one(JSON.stringify(req.args), 160)}` : ''}?`, always: null };
   if (req.name === 'Test') return { kind: 'permission', text: 'May it use the test it wrote to decide?', always: null };
   return { kind: 'permission', text: `May it use ${req.name}?`, always: null };
 }
 
 // mode: the window's mode when the loop was made. allow: what "always" already covers for this loop.
+// reads: { server, tools } of an MCP server a factory loop reads without asking (factory-look.mjs FACTORY_READS); set once
+// the factory was read (readsFrom). What changes anything there still asks.
 export function loopIO({ input = process.stdin, output = process.stdout, mode = 'ask', allow = [] } = {}) {
+  let reads = null;
   const waiting = new Map();
   const notes = [];
   const allowed = new Set(allow);
@@ -122,6 +128,7 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
         if (req.kind === 'stuck') return { choice: 'skip' };
         if ((req.kind === 'plan' || req.kind === 'checkin') && hands) return { choice: 'answer', text: req.kind === 'plan' ? 'yes' : 'keep going' };
       }
+      if (reads && req.mcp?.server === reads.server && reads.tools.has(req.mcp.tool)) return { choice: 'yes' };
       const sig = signatureOf(req);
       if (sig && allowed.has(sig)) return { choice: 'yes' };
       if (ac.signal.aborted) return { choice: 'no' };
@@ -139,6 +146,9 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
     // more: its cost and its copies for undo (cli.jsx).
     // The loop's page check (cli.jsx, flows/layoutcheck.mjs checkPage): what it found, for the board.
     page(when, r = {}) { say({ t: 'page', when, page: r.page ?? '', count: r.problems?.length ?? 0, ...(r.skipped ? { skipped: one(r.skipped, 200) } : {}), secs: r.secs ?? 0 }); },
+    // The loop's look at the Code Factory (cli.jsx, factory-look.mjs): what it read, for the card and the board.
+    factory(when, r = {}) { say({ t: 'factory', when, ...r }); },
+    readsFrom(server, tools) { reads = server ? { server, tools } : null; },
     // The app's own run of the tests after a LOOP DONE (confirmDone): what it found is the run's test result.
     confirm(when, c = {}) {
       if (when === 'after' && !c.skipped) tests = { ok: Boolean(c.ok), ...(Number.isFinite(c.failed) ? { count: c.failed } : {}) };

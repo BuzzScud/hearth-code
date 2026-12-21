@@ -52,6 +52,8 @@ globalThis.needs = needs;
 // test turns them on: each test checks the steps it expects, and a helper's
 // test run or read would add steps of its own.
 process.env.HEARTH_CODE_HELPERS ??= 'off';
+// A window a test closes ends its loops, as before: none is handed to a process that would outlive the test (loops-keeper.mjs).
+process.env.HEARTH_CODE_LOOPS_KEEP ??= 'off';
 // The design examples and the layout check (src/agent/design.mjs,
 // src/flows/layoutcheck.mjs) are off in the tests unless a test turns them on:
 // the real folder would change what the model is sent, and a browser check

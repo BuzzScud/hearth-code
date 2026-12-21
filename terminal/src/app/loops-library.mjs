@@ -18,7 +18,7 @@ import { modeName, readEvery } from './loops.mjs';
 const p = (t, s = 'text') => [String(t), s];
 const FROM = { ready: 'ready-made', yours: 'yours', project: 'from a project' };
 const listOf = (state, from) => (state.library ?? []).filter((l) => l.from === from);
-const paceOf = (f) => (f.every === 'until done' ? (f.check ? 'until clean' : 'until they pass') : /^own/.test(f.every) ? 'its own pace' : `every ${f.every}`);
+const paceOf = (f) => (f.every === 'until done' ? (f.check ? 'until clean' : 'until they pass') : /^own/.test(f.every) ? 'its own pace' : /^\d/.test(f.every) ? `every ${f.every}` : f.every);
 const untilOf = (f) => (f.runs && f.runs !== 'no limit' ? `${f.runs} runs` : f.stopAt && f.stopAt !== 'none' ? `stops ${/^\d+(\.\d+)?[hm]$/.test(f.stopAt) ? 'in ' : 'at '}${f.stopAt}` : 'until closed');
 // What a loop does to your files, in two words: by its mode and kind, else by what it is told.
 const touches = (e) => (e.fields.mode === 'edits' || e.fields.kind === 'debug' ? 'changes files' : /change (no file|nothing|no code)|read the newest|^read /i.test(e.message) ? 'reads only' : 'asks to change');
@@ -38,8 +38,8 @@ export function loadInto(ui, entry, state) {
   su.fills = entry.fills.map((x) => ({ key: x.key, value: x.value || guessFill(x.key, folder) }));
   su.loaded = { id: entry.id, from: entry.from, name: entry.name, about: entry.about, file: entry.file, project: entry.project ? entry.project.split('/').pop() : null, trusted: entry.trusted !== false, template: entry.message };
   wordsFrom(su, filledText(entry.message, Object.fromEntries(su.fills.map((x) => [x.key, x.value]))));
-  const { kind, every, runs, stopAt, cap, steps, mode, askFirst, check } = entry.fields;
-  Object.assign(su.f, { kind, every, runs, stopAt, cap, steps, mode, askFirst, folder: entry.folder ?? null, check: check ?? null });
+  const { kind, every, runs, stopAt, cap, steps, mode, askFirst, check, card } = entry.fields;
+  Object.assign(su.f, { kind, every, runs, stopAt, cap, steps, mode, askFirst, folder: entry.folder ?? null, check: check ?? null, card: card ?? null });
   su.picture = entry.picture;
   su.touched.often = true;
   su.keep = true;
@@ -307,7 +307,7 @@ export function drawEditor(state, ui, { cols, rows, now }) {
     const kind = kindOfSetup(su);
     const ev = readEvery(su.f.every, { kind });
     const cyc = (su.picture ?? CYCLE[kind] ?? CYCLE.task).flatMap(([v, ww], i) => [...(i ? [p(' ─▶ ', 'accent')] : []), p(v, 'accent b'), p(` ${ww}`, 'text')]);
-    lines.push(fit([p(' '.repeat(X + 2)), p('Your loop  ', 'white b'), ...cyc, p(` ─▶ ${ev.until ? (su.f.check ? 'again until clean' : 'again until they pass') : ev.every ? 'then wait' : 'its own pace'} ↺`, 'dim')], cols));
+    lines.push(fit([p(' '.repeat(X + 2)), p('Your loop  ', 'white b'), ...cyc, p(` ─▶ ${ev.until ? (su.f.check ? 'again until clean' : 'again until they pass') : ev.sched ? 'until its next time' : ev.every ? 'then wait' : 'its own pace'} ↺`, 'dim')], cols));
   }
   lines.push(blank(cols));
   const leftB = [p('  ^D Remove  ', 'text on btn')];
@@ -325,7 +325,7 @@ function editorSave(ed, state) {
   const su = asSetup(ed);
   const f = setupFields(su, state);
   const fills = fillsIn(ed.template).map((key) => ({ key, value: ed.values[key] ?? '' }));
-  return { name: ed.name, about: ed.about, message: ed.template, fills, picture: pictureOf(ed.pic), fields: { kind: f.kind, every: f.every, runs: f.runs, stopAt: f.stopAt, cap: f.cap, steps: f.steps, mode: f.mode, askFirst: f.askFirst, ...(ed.f.check ? { check: ed.f.check } : {}) }, where: ed.where, folder: f.folder, replace: ed.entry.file };
+  return { name: ed.name, about: ed.about, message: ed.template, fills, picture: pictureOf(ed.pic), fields: { kind: f.kind, every: f.every, runs: f.runs, stopAt: f.stopAt, cap: f.cap, steps: f.steps, mode: f.mode, askFirst: f.askFirst, ...(ed.f.check ? { check: ed.f.check } : {}), ...(ed.f.card ? { card: ed.f.card } : {}) }, where: ed.where, folder: f.folder, replace: ed.entry.file };
 }
 const leaveEditor = (ui) => { ui.view = ui.editorBack && ui.editorBack !== 'editor' ? ui.editorBack : 'main'; ui.editor = null; if (ui.view === 'setup' && !ui.setup) ui.view = 'main'; };
 export function editorKey(b, k) {

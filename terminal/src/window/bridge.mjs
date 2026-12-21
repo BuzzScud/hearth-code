@@ -31,7 +31,7 @@ import { attachFeed, readFeedLine } from '../agent/feed.mjs';
 import { copyToClipboard } from '../app/clipboard.mjs';
 import { withUndo } from '../app/edit-input.mjs';
 import { isQuit } from '../flows/words.mjs';
-import { loopsForWindow, loopAct, loopStart } from './bridge-loops.mjs';
+import { loopsForWindow, loopAct, loopStart, loopAdopt, loopLibrary } from './bridge-loops.mjs';
 import { installedBrowsers } from '../tools/computer.mjs';
 
 // The chat box's + menu: its switches as the app's choices (panels-settings.mjs applyChoice), and what it shows: the
@@ -236,6 +236,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     // The Loops page (bridge-loops.mjs): a loop's button, and a loop started from the Library or the New loop form.
     else if (m.do === 'loop') loopAct(self, m, said);
     else if (m.do === 'loop-start') loopStart(self, m, said);
+    else if (m.do === 'loop-keep' || m.do === 'loop-forget') loopLibrary(self, m, said);
+    else if (m.do === 'loop-adopt') loopAdopt(self, m, said);
     // A click on a question's row or tab (9 Dec 2026): what was clicked, worked out against the question as it is now
     // (keys-pickers.mjs permPick), never ↑/↓ counted from the window's last screen.
     else if (m.do === 'pick') self.permPick?.(m);
@@ -323,6 +325,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       options: (app.perm.options ?? []).map((o) => o?.label ?? String(o)), selected: app.perm.selected ?? 0, ask: Boolean(app.perm.ask),
       // What an Ask asks ("Work in …?", the model's own question): before, the window showed its choices under "Ask" alone.
       question: app.perm.req?.name === 'Ask' ? String(app.perm.req?.args?.question ?? '') || null : null,
+      // The Loop tool's offer (agent.mjs askLoop): the loop itself, drawn as a card over the choices.
+      loop: app.perm.req?.kind === 'loop' ? app.perm.req.args?.loop ?? null : null,
       box: app.perm.req?.name === 'Ask' ? askBoxOf(app.perm.ask ?? askState(app.perm.req)) : null,
     } : null;
     // A panel in the prompt box's place: the app's own drawing of it (the window draws a permission question itself).
@@ -384,7 +388,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       hold: Boolean(app.hold), start: app.hold ? { model: app.start?.model, effort: effortWords(knownOf(app.start).effort), cwd: app.start?.cwd, git: app.start?.git ?? null, recent: (app.start?.recent ?? []).slice(0, 12).map((r) => ({ id: r.id, title: String(r.title ?? '').replace(/\s+/g, ' ').slice(0, 140), updated: r.updated ?? null, turns: r.turns ?? 0, ...(r.mac ? { mac: r.mac } : {}), ...(r.openOn ? { openOn: r.openOn } : {}) })), convs: (app.start?.recent ?? []).length, theirs: (app.start?.recent ?? []).filter((r) => r.mac).length, memory: app.start?.memory ?? null } : null,
       queued: app.queued?.length ? app.queued.join(' · ') : null, notice: app.notice ?? null, tip: app.tip ?? null, usageText, usage, meter, month: usageShown(app.month), acct: app.acct ?? null, files, todos, spend: app.spend ?? '', loopsBadge: app.loopsBadge ?? null,
       // this window's loops, for the Loops page (bridge-loops.mjs)
-      loops: loopsForWindow(self?.loopsRef?.current),
+      loops: loopsForWindow(self?.loopsRef?.current), loopsPid: process.pid,
       stats: { ctxUsed: app.stats?.ctxUsed ?? null, ctx: app.ctx ?? null },
       // what fills the context and how it grew, for the model menu's Context view (ctx-parts.mjs)
       ...ctxDetailOf(self, app),

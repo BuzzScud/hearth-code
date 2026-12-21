@@ -71,6 +71,7 @@ export const SWITCHES = {
   HEARTH_CODE_LOOP_CONFIRM_MS: { for: 'tests', about: 'How long a loop\'s confirming test run may take.' },
   HEARTH_CODE_LOOP_MIN_SECS: { for: 'tests', about: 'The shortest gap between two runs of a loop.' },
   HEARTH_CODE_LOOP_SPEC: { for: 'process', about: 'A loop run\'s message and rules.' },
+  HEARTH_CODE_LOOPS_KEEP: { for: 'you', about: 'off: a window\'s loops end with it, instead of going on in the background.' },
   HEARTH_CODE_LOW_POWER: { for: 'tests', about: 'on|off: stands in for macOS Low Power Mode.' },
   HEARTH_CODE_LSP_DIR: { for: 'you', about: 'A folder holding the language servers\' node_modules.' },
   HEARTH_CODE_MAC_EVERY: { for: 'tests', about: 'How often (ms) the Mac\'s memory is read for the panel.' },

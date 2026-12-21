@@ -5,6 +5,7 @@ Looks at one pull request's checks every 5 minutes and ends once they all pass o
 - Every: 5m
 - Until: 4h
 - Mode: ask
+- Card: pr
 - Picture: READ its checks › JUDGE each part › FIND the cause › TELL ready or why
 - Asks: number = 1
 

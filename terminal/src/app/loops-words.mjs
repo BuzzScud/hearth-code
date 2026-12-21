@@ -3,6 +3,7 @@
 // form types them (rulesOf, fieldsOf, limitWhy), what each run is told (loopNote), a fixing loop that is stuck
 // (stuckWhy) and how a run ended, in a line for the board (summaryOf). No files and no processes: loops.mjs has those
 // and gives every name here on to the files that import it.
+import { readDays, readSched, schedWords } from './loop-when.mjs';
 
 export const KINDS = ['debug', 'test', 'web', 'task'];
 const UNIT = { s: 1, m: 60, h: 3600, d: 86_400 };
@@ -12,6 +13,10 @@ export const SELF_SECS = 600; // no time given: ten minutes, unless a run says N
 export const RETRY_SECS = 15; // a debugging loop tries again this long after a miss
 export const MAX_HOURS = 24;
 export const MAX_USD = 5;
+export const UNTIL_RUNS = 20; // "until it's done" for a loop with no tests to say so: at most this many runs, when no number is given
+// A loop on set days, or with a day or more between its runs (21 Dec 2026): the 24 hours every other loop ends after are not
+// for it, or it would never run twice; and it is brought back when its process has gone (loops-keeper.mjs).
+export const longLived = (l) => Boolean(l?.sched) || (l?.every ?? 0) >= 86_400;
 export const PRESET = {
   debug: 'Some tests in this folder fail. Find why and fix the code until every test passes.',
   test: 'Run the tests. Say which fail and why. This is only a question: change no file.',
@@ -28,6 +33,8 @@ const UNIT_WORD = String.raw`(s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?|d|
 const LEAD_TIME = new RegExp(String.raw`^(?:every\s+)?(?:(\d+(?:\.\d+)?)\s*${UNIT_WORD}|(?:an?\s+)?(second|minute|hour|day))\b[,:]?\s*`, 'i');
 const TAIL_TIME = new RegExp(String.raw`[\s,]+every\s+(?:(\d+(?:\.\d+)?)\s*${UNIT_WORD}|(?:an?\s+)?(second|minute|hour|day))\s*[.!]?$`, 'i');
 const secsOf = (m) => Math.round(Number(m[1] ?? 1) * UNIT[(m[2] ?? m[3])[0].toLowerCase()]);
+// How often, as the form, a file and the board say it: 10m · weekdays at 09:00 · until done · own pace.
+export const paceField = (l) => (l.until ? 'until done' : l.sched ? schedWords(l.sched) : l.every ? everyWord(l.every) : 'own pace');
 
 // What follows /loop: [debug|test|web] [10m] [message] [every 10 minutes]. The time comes first or
 // last ("every …"), in short or long words. A kind alone uses its ready-made message; a debugging
@@ -100,7 +107,11 @@ export function readSentence(text, { now = Date.now() } = {}) {
   const lead = /^(debug|tests?|web)\b\s*/i.exec(rest);
   let kind = null;
   if (lead) { kind = lead[1].toLowerCase().replace(/^tests$/, 'test'); rest = rest.slice(lead[0].length); }
-  const lt = LEAD_TIME.exec(rest);
+  // Set days and a time ("every weekday at 9"), unless a gap is there ("every 10 min"): loop-when.mjs.
+  const gap = LEAD_TIME.exec(rest) ?? EVERY_ANY.exec(rest);
+  const set = !gap || (/day|daily/i.test(gap[0]) && !/\d/.test(gap[0])) ? readDays(rest) : null;
+  if (set) { found.push(...set.found); fields.every = schedWords(set.sched); rest = set.rest; }
+  const lt = set ? null : LEAD_TIME.exec(rest);
   if (lt) { found.push(lt[0].trim()); fields.every = everyWord(secsOf(lt)); rest = rest.slice(lt[0].length); }
   if (!fields.every) take(EVERY_ANY, (m) => { fields.every = m[4] ? (m[4].toLowerCase() === 'daily' ? '1d' : '1h') : everyWord(secsOf([m[0], m[1], m[2], m[3]])); });
   take(new RegExp(STOP_COUNT, 'i'), (m) => { fields.runs = m[1] ?? m[2]; });
@@ -111,7 +122,7 @@ export function readSentence(text, { now = Date.now() } = {}) {
   if (!message && kind && PRESET[kind]) message = PRESET[kind];
   if (!message) return { error: kind === 'web' ? 'Say what to read: /loop read the Bun release page every hour' : 'Say what each run should do: /loop run the tests every 10 min' };
   kind ??= guessKind(message);
-  const until = kind === 'debug' && (!fields.every || UNTIL_DONE.test(message));
+  const until = kind === 'debug' && !set && (!fields.every || UNTIL_DONE.test(message));
   // A stop time that cannot be read is left to the setup, which says so.
   if (fields.stopAt !== 'none' && readStopAt(fields.stopAt, now).error) fields.stopAt = 'none';
   return { fields: { message, kind, every: until ? 'until done' : fields.every ?? 'own pace', runs: fields.runs, stopAt: fields.stopAt }, found };
@@ -132,20 +143,30 @@ export const modeName = (m) => MODE_NAME[m] ?? MODE_NAME.ask;
 const NONE = /^(|-|—|none|no|off|no limit|never)$/i;
 export const hm = (t) => new Date(t).toTimeString().slice(0, 5);
 export const money = (usd) => `$${Number(usd || 0).toFixed(2)}`;
-// How often, as typed in the form: 10m, 90s, 2 hours, own pace, until done (a fixing loop only).
+// How often, as typed in the form: 10m, 90s, 2 hours, weekdays at 9:00, own pace, until done (not a loop that only runs tests).
 export function readEvery(text, { kind = 'task', min = minSecs() } = {}) {
   const t = String(text ?? '').trim().replace(/^every\s+/i, '');
-  if (/^(until( it is)? done|until done|until the tests pass)$/i.test(t)) return kind === 'debug' ? { every: null, until: true, note: '' } : { error: 'Only a loop that fixes tests runs until done: give a time, or its own pace' };
+  if (/^(until( it is)? done|until done|until the tests pass)$/i.test(t)) return kind !== 'test' ? { every: null, until: true, note: '' } : { error: 'Only a loop that fixes tests runs until done: give a time, or its own pace' };
   if (NONE.test(t) || /^(its )?own pace$/i.test(t)) return kind === 'debug' && !/pace/i.test(t) ? { every: null, until: true, note: '' } : { every: null, until: false, note: '' };
+  const set = readSched(t);
+  if (set) return set.error ? { error: set.error } : { every: null, until: false, sched: set, note: '' };
   const m = new RegExp(String.raw`^(\d+(?:\.\d+)?)\s*${UNIT_WORD}$`, 'i').exec(t);
-  if (!m) return { error: 'How often: a time like 10m, 90s or 2h, or "own pace"' };
+  if (!m) return { error: 'How often: a time like 10m, 90s or 2h, days like "weekdays at 9:00", or "own pace"' };
   const secs = secsOf(m);
   return secs < min ? { every: min, until: false, note: ` (the shortest gap is ${everyWord(min)})` } : { every: secs, until: false, note: '' };
 }
-// Stop at: a time of day (18:30, 6pm, 6:30 pm: the next time it comes round) or a while from now (2h).
+// Stop at: a time of day (18:30, 6pm, 6:30 pm: the next time it comes round), a while from now (2h), or a last day
+// (2026-12-28: its end; with a time after it, that time).
 export function readStopAt(text, now = Date.now()) {
   const t = String(text ?? '').trim();
   if (NONE.test(t)) return { stopAt: null };
+  const day = /^(?:on\s+)?(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/.exec(t);
+  if (day) {
+    const [y, mo, d, h = 23, mi = 59] = day.slice(1).map((x) => (x == null ? undefined : Number(x)));
+    const end = new Date(y, mo - 1, d, h, mi, day[4] ? 0 : 59, 0);
+    if (end.getMonth() !== mo - 1 || end.getDate() !== d || h > 23 || mi > 59) return { error: 'Stop at: a day like 2026-12-28' };
+    return end.getTime() > now ? { stopAt: end.getTime() } : { error: 'Stop at: that day has passed' };
+  }
   const lead = new RegExp(String.raw`^(?:in\s+)?(\d+(?:\.\d+)?)\s*${UNIT_WORD}$`, 'i').exec(t);
   if (lead) return { stopAt: now + secsOf(lead) * 1000 };
   const m = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i.exec(t);
@@ -159,6 +180,17 @@ export function readStopAt(text, now = Date.now()) {
   if (at.getTime() <= now) at.setDate(at.getDate() + 1);
   return { stopAt: at.getTime() };
 }
+// A stop time said back: its hour when that is within a day (18:30), else its day (28 Dec), and as the form takes it again.
+const lastMinute = (d) => d.getHours() === 23 && d.getMinutes() === 59;
+const isFar = (t, now) => t - now > 86_400_000 || (t > now && lastMinute(new Date(t)));
+export function stopWords(t, now = Date.now()) {
+  if (!isFar(t, now)) return hm(t);
+  const d = new Date(t);
+  return `${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })}${lastMinute(d) ? '' : ` ${hm(t)}`}`;
+}
+const stopField = (t, now = Date.now()) => { const d = new Date(t), two = (n) => String(n).padStart(2, '0'); return isFar(t, now) ? `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}${lastMinute(d) ? '' : ` ${hm(t)}`}` : hm(t); };
+// When a run is, for a line of words: its hour today, the day with it further off.
+export const whenShort = (t, now = Date.now()) => (new Date(t).toDateString() === new Date(now).toDateString() ? hm(t) : t - now < 7 * 86_400_000 ? `${new Date(t).toLocaleDateString('en-US', { weekday: 'short' })} ${hm(t)}` : stopWords(t, now));
 export function readRuns(text) {
   const t = String(text ?? '').trim().replace(/\s*runs?$/i, '');
   if (NONE.test(t)) return { maxRuns: null };
@@ -180,10 +212,24 @@ export function readSteps(text) {
 export function readCheck(text) {
   const t = String(text ?? '').trim();
   if (!t) return null;
+  // The Code Factory's check (rules/loops/watch-the-factory.md), its blanks answered: "factory: all open · ready" (factory-look.mjs readWatch).
+  const factory = /^factory:\s*(.*)$/i.exec(t);
+  if (factory) return { factory: factory[1].trim() || 'all open' };
   const page = t.replace(/\s*·.*$/, '').trim();
   return page ? { page, access: /·\s*(who can use it|access)/i.test(t) } : null;
 }
-export const checkWords = (c) => (c ? `${c.page}${c.access ? ' · who can use it' : ''}` : '');
+// The cards of the Loops page (21 Dec 2026, the owner: "i want to make different loop cards"): a loop's file or its own
+// setting names one, else the one that fits what it does.
+export const CARDS = ['tests', 'fixing', 'pr', 'page', 'report', 'factory'];
+export const readCard = (text) => { const t = String(text ?? '').trim().toLowerCase(); return CARDS.includes(t) ? t : null; };
+// The factory card needs the factory's own numbers, so only a loop that reads the factory has it.
+export const cardOf = (l) => {
+  const own = readCard(l?.card);
+  if (l?.check?.factory) return own ?? 'factory';
+  if (own && own !== 'factory') return own;
+  return l?.check?.page ? 'page' : l?.kind === 'test' ? 'tests' : l?.kind === 'debug' ? 'fixing' : 'report';
+};
+export const checkWords = (c) => (c?.factory ? `factory: ${c.factory}` : c ? `${c.page}${c.access ? ' · who can use it' : ''}` : '');
 // The form's fields, as typed, made into a loop's rules. Answers { rules } or { error, field }.
 export function rulesOf(f, { now = Date.now(), min = minSecs() } = {}) {
   const message = String(f.message ?? '').trim();
@@ -194,18 +240,20 @@ export function rulesOf(f, { now = Date.now(), min = minSecs() } = {}) {
   if (bad) return { error: bad[1].error, field: bad[0] };
   const mode = LOOP_MODES.includes(f.mode) || f.mode === 'bypass' ? f.mode : 'ask';
   const [every, runs, stopAt, cap, st] = steps.map(([, r]) => r);
+  // Until it is done, with no tests that can say so: not for ever.
+  const most = every.until && kind !== 'debug' && !runs.maxRuns ? UNTIL_RUNS : runs.maxRuns;
   // A loop loaded or saved by name keeps it (loop-files.mjs); else a name from its words.
   const name = String(f.name ?? '').trim().slice(0, 60) || (PRESET[kind] === message ? PRESET_NAME[kind] : nameOf(message));
-  return { rules: { message, kind, name, every: every.every, until: every.until, maxRuns: runs.maxRuns, stopAt: stopAt.stopAt, usdCap: cap.usdCap, steps: st.steps, mode, askFirst: Boolean(f.askFirst), picture: f.picture ?? null, ...('check' in f ? { check: readCheck(f.check) } : {}) }, note: every.note };
+  return { rules: { message, kind, name, every: every.every, until: every.until, ...(every.sched ? { sched: every.sched } : {}), maxRuns: most, stopAt: stopAt.stopAt, usdCap: cap.usdCap, steps: st.steps, mode, askFirst: Boolean(f.askFirst), picture: f.picture ?? null, ...('check' in f ? { check: readCheck(f.check) } : {}), ...('card' in f ? { card: readCard(f.card) } : {}) }, note: every.note };
 }
 // A loop's rules as the form shows them, to change them.
 export function fieldsOf(l) {
-  return { message: l.message, kind: l.kind, every: l.until ? 'until done' : l.every ? everyWord(l.every) : 'own pace', runs: l.maxRuns ? String(l.maxRuns) : 'no limit', stopAt: l.stopAt ? hm(l.stopAt) : 'none', cap: l.usdCap ? money(l.usdCap) : 'none', steps: l.steps ? String(l.steps) : STEPS_WORD, mode: l.mode ?? 'ask', askFirst: Boolean(l.askFirst), ...(l.check ? { check: checkWords(l.check) } : {}) };
+  return { message: l.message, kind: l.kind, every: paceField(l), runs: l.maxRuns ? String(l.maxRuns) : 'no limit', stopAt: l.stopAt ? stopField(l.stopAt) : 'none', cap: l.usdCap ? money(l.usdCap) : 'none', steps: l.steps ? String(l.steps) : STEPS_WORD, mode: l.mode ?? 'ask', askFirst: Boolean(l.askFirst), ...(l.check ? { check: checkWords(l.check) } : {}), ...(l.card ? { card: l.card } : {}) };
 }
 // Why a loop has reached one of its limits, or null. Runs stopped to start over do not count.
 export function limitWhy(l, now = Date.now()) {
   if (l.maxRuns && (l.counted ?? 0) >= l.maxRuns) return `ran its ${l.maxRuns} run${l.maxRuns === 1 ? '' : 's'}`;
-  if (l.stopAt && now >= l.stopAt) return `reached its stop time, ${hm(l.stopAt)}`;
+  if (l.stopAt && now >= l.stopAt) return lastMinute(new Date(l.stopAt)) ? 'its last day is over' : `reached its stop time, ${hm(l.stopAt)}`;
   if (l.usdCap && (l.spent ?? 0) >= l.usdCap) return `spent ${money(l.spent)} of its ${money(l.usdCap)}`;
   return null;
 }
@@ -213,7 +261,7 @@ export function limitWhy(l, now = Date.now()) {
 export function limitWords(l, { short = false } = {}) {
   const out = [];
   if (l.maxRuns) out.push(short ? `${l.counted ?? 0}/${l.maxRuns} runs` : `${l.counted ?? 0} of ${l.maxRuns} runs`);
-  if (l.stopAt) out.push(short ? `till ${hm(l.stopAt)}` : `ends ${hm(l.stopAt)}`);
+  if (l.stopAt) out.push(short ? `till ${stopWords(l.stopAt)}` : `ends ${stopWords(l.stopAt)}`);
   const whole = (usd) => money(usd).replace(/\.00$/, '');
   if (l.usdCap) out.push(short ? `${whole(l.spent)}/${whole(l.usdCap)}` : `${money(l.spent)} of ${money(l.usdCap)}`);
   return out;
@@ -228,7 +276,7 @@ export const sessionOf = (pid, id) => `loop-${pid}-${id}`;
 const JOURNAL = 8;
 export function loopNote(loop, n, { now = Date.now() } = {}) {
   const at = (t) => new Date(t).toTimeString().slice(0, 5);
-  const parts = [`Run ${n} of a loop that ${loop.until ? 'runs until its job is done' : loop.every ? `runs every ${everyWord(loop.every)}` : 'paces itself'}; each run is a fresh conversation.`];
+  const parts = [`Run ${n} of a loop that ${loop.until ? 'runs until its job is done' : loop.sched ? `runs ${schedWords(loop.sched)}` : loop.every ? `runs every ${everyWord(loop.every)}` : 'paces itself'}; each run is a fresh conversation.`];
   const runs = loop.runs.slice(-JOURNAL);
   if (runs.length) {
     const earlier = runs[0].n - 1;
@@ -247,7 +295,7 @@ export function loopNote(loop, n, { now = Date.now() } = {}) {
     parts.push(`Run ${last.n} said LOOP DONE, but ${u.timedOut ? `the app's own run of ${u.command} did not finish in time` : `when the app ran ${u.command} itself, ${u.failed ?? 'some'} test${u.failed === 1 ? '' : 's'} failed${u.failing?.length ? ` (${u.failing.slice(0, 5).join('; ')})` : ''}`}. The loop goes on until that command passes.`);
   }
   parts.push(`If the whole job is finished for good and no further run is needed, end your answer with the line: LOOP DONE${loop.kind === 'debug' && !loop.check ? ' (the app then runs the tests itself, and the loop ends only if they pass)' : ''}`);
-  if (!loop.every && !loop.until) parts.push('You may set when the next run starts by ending with the line: NEXT RUN IN <minutes> MIN');
+  if (!loop.every && !loop.until && !loop.sched) parts.push('You may set when the next run starts by ending with the line: NEXT RUN IN <minutes> MIN');
   return `(${parts.join(' ').replace(/\n /g, '\n')})`;
 }
 // A debugging loop that is not getting closer: its last two runs ended with tests failing, the
@@ -301,10 +349,10 @@ export function summaryOf(said, reason) {
   return one ? `${why}: ${one}` : why;
 }
 
-// /loop <n> <what>: every 7m · runs 5 · stop 18:30 · cap $1 · mode auto · steps 20 · ask on|off · go · skip ·
+// /loop <n> <what>: every 7m (or weekdays at 9:00) · runs 5 · stop 18:30 · cap $1 · mode auto · steps 20 · ask on|off · go · skip ·
 // undo [run] · redo [keep] [note] · note <text> · message <text> · again · stop · pause · run.
 // Answers { id, op, … } or { error }.
-export const LOOP_HELP = '/loop <n> every 7m · runs 5 · stop 18:30 · cap $1 · mode auto · steps 20 · ask on · go · skip · undo · redo <note> · note <text> · message <text> · again · stop · pause · run';
+export const LOOP_HELP = '/loop <n> every 7m · every weekday at 9 · runs 5 · stop 18:30 · cap $1 · mode auto · steps 20 · ask on · go · skip · undo · redo <note> · note <text> · message <text> · again · stop · pause · run';
 // A number then one of these words is a loop's rule; a number then a time ("/loop 10 minutes …") is a new loop.
 const VERBS = 'every|pace|runs|after|until|stop|end|ends|cap|spend|steps|mode|ask|message|edit|undo|redo|over|note';
 export const isLoopCommand = (text) => new RegExp(String.raw`^\d+(\s+(${VERBS})\b.*|\s+(again|go|skip|pause|run)\s*)?$`, 'is').test(String(text ?? '').trim());
@@ -317,7 +365,7 @@ export function loopCommand(text, { now = Date.now(), min = minSecs() } = {}) {
   const rule = (r) => (r.error ? { error: r.error } : { id, op: 'rule', rules: r.rules, note: r.note ?? '' });
   if (verb === 'every' || verb === 'pace') {
     const e = readEvery(rest, { kind: /until/i.test(rest) ? 'debug' : 'task', min });
-    return e.error ? e : rule({ rules: { every: e.every, until: e.until }, note: e.note });
+    return e.error ? e : rule({ rules: { every: e.every, until: e.until, ...(e.sched ? { sched: e.sched } : {}) }, note: e.note });
   }
   if (verb === 'runs' || verb === 'after') { const r = readRuns(rest); return r.error ? r : rule({ rules: { maxRuns: r.maxRuns } }); }
   if (verb === 'until' && /^done$/i.test(rest)) return rule({ rules: { every: null, until: true } });
@@ -343,8 +391,8 @@ export function loopCommand(text, { now = Date.now(), min = minSecs() } = {}) {
 
 // One line about a loop, for the window's own notes (/loop alone lists them).
 export function describe(l, now = Date.now()) {
-  const pace = l.until ? 'until its job is done' : l.every ? `every ${everyWord(l.every)}` : 'at its own pace';
+  const pace = l.until ? 'until its job is done' : l.sched ? schedWords(l.sched) : l.every ? `every ${everyWord(l.every)}` : 'at its own pace';
   const left = Math.max(0, Math.round((l.nextAt - now) / 1000));
-  const state = l.current?.needs ? 'needs you' : l.current ? `running (run ${l.current.n})` : l.stuck ? `needs you: ${l.stuck}` : l.ready ? `run ${l.ready.n} waits for your go` : l.state === 'redoing' ? 'starting over' : l.state === 'paused' ? 'paused' : l.state === 'off' ? `waits: ${l.offWhy ?? 'the model is off'}` : l.state === 'done' ? `ended: ${l.doneWhy}` : l.state === 'stopped' ? 'stopped' : l.queued ? 'next in line' : `next run in ${left < 90 ? `${left}s` : `${Math.round(left / 60)}m`}`;
+  const state = l.current?.needs ? 'needs you' : l.current ? `running (run ${l.current.n})` : l.stuck ? `needs you: ${l.stuck}` : l.ready ? `run ${l.ready.n} waits for your go` : l.state === 'redoing' ? 'starting over' : l.state === 'paused' ? 'paused' : l.state === 'off' ? `waits: ${l.offWhy ?? 'the model is off'}` : l.state === 'done' ? `ended: ${l.doneWhy}` : l.state === 'stopped' ? 'stopped' : l.queued ? 'next in line' : l.sched && left > 5400 ? `next run ${whenShort(l.nextAt, now)}` : `next run in ${left < 90 ? `${left}s` : `${Math.round(left / 60)}m`}`;
   return [l.kind, pace, ...limitWords(l), state].join(' · ');
 }

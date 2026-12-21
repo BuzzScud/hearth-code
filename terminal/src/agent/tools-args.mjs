@@ -297,6 +297,7 @@ export function display(name, args = {}) {
     case 'TodoWrite': return { label: 'Update Todos', arg: '' };
     case 'Jobs': return { label: 'Jobs', arg: args.id ? `${String(args.id).trim()}${args.stop === true || args.stop === 'true' ? ' (stop)' : ''}` : 'list' };
     case 'Ask': return { label: 'Ask', arg: args.question ?? '' };
+    case 'Loop': return { label: 'Loop', arg: args.loop ?? args.name ?? args.message ?? '' };
     case 'Map': return { label: 'Map', arg: args?.part ? `docs/map/${String(args.part).replace(/\.md$/, '')}.md` : 'the project' };
     case 'CodeSearch': return { label: 'CodeSearch', arg: args.query ?? '' };
     case 'Rename': return { label: 'Rename', arg: args.from || args.to ? `${args.from ?? '?'} → ${args.to ?? '?'}` : '' };
