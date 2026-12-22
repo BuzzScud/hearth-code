@@ -13,7 +13,7 @@ import { openSetup, say } from '../app/loops-board.mjs';
 import { fieldsFrom, endsWords, factoryAsk } from '../app/loop-door.mjs';
 import { findByName } from '../app/loop-files.mjs';
 import { nameFrom } from '../app/loop-when.mjs';
-import { cardOf, fieldsOf, guessKind, readSentence, rulesOf } from '../app/loops-words.mjs';
+import { cardOf, fieldsOf, guessKind, readMarks, readPriority, readSentence, rulesOf, LOOP_MODES } from '../app/loops-words.mjs';
 import { readWatch, redsOf, watchWords } from '../app/factory-look.mjs';
 import { readState, dirOf } from '../app/loops.mjs';
 import { HOME } from '../../../models/index.mjs';
@@ -45,6 +45,7 @@ export function cardsOf(list, model = {}, { full = false } = {}) {
       id: l.id, kind: l.kind, card: cardOf(l), name: l.name, message: String(l.message ?? '').slice(0, full ? 20_000 : 400), steps: l.picture ?? CYCLE[l.kind] ?? CYCLE.task,
       every: l.until || l.sched ? null : l.every ?? 'own', sched: l.sched ?? null, askFirst: Boolean(l.askFirst), stopAt: l.stopAt ?? null, runs: l.current?.n ?? last?.n ?? 0, startedAt: l.created ?? null, spent: l.spent ?? 0,
       ends: endsWords(l), max: l.maxRuns ?? null, cap: l.usdCap ?? null, mode: l.mode ?? 'ask', page: l.check?.page ?? null,
+      marks: Array.isArray(l.marks) ? l.marks : null, priority: l.priority ?? null,
       current: l.current ? { startedAt: l.current.startedAt, step: l.current.step ?? null } : null,
       last: last?.summary ?? null, said: last ? String(last.said || last.summary || '').slice(0, 600) : null, lastAt: last?.endedAt ?? null, why: over(l) ? l.doneWhy ?? null : null,
       question: q ? String(q.text ?? q.name ?? 'It asks you something').slice(0, 300) : needs ? note : null, options: q?.kind === 'question' ? (q.options ?? []).slice(0, 3) : [], note: needs ? '' : note,
@@ -77,6 +78,8 @@ const doneKind = (f) => (f.every === 'until done' && (f.kind ?? guessKind(f.mess
 function edited(l, form) {
   const got = pick(form), was = fieldsOf(l);
   const fields = doneKind({ ...was, ...got, ...(got.message && got.message.trim() !== l.message ? { kind: guessKind(got.message) } : {}) });
+  if (form?.marks !== undefined) fields.marks = form.marks;
+  if (form?.priority !== undefined) fields.priority = form.priority;
   const read = rulesOf(fields);
   return read.error ? { error: read.error } : { fields };
 }
@@ -106,6 +109,9 @@ export function commandOf(l, m, model = {}) {
   if (op === 'undo') return { cmd: { op: 'undo', id, n: Number(m.n) || null }, said: `${l.name}: putting that run's changes back…` };
   if (op === 'clear') return over(l) ? { cmd: { op: 'clear', id }, said: 'Cleared' } : { no: `${l.name} has not ended` };
   if (op === 'card') return { cmd: { op: 'card', id, card: String(m.card ?? '') }, said: 'Its card changed' };
+  // A goal's steps and priority (22 Dec 2026): the page ticks them here; the engine says how many are left.
+  if (op === 'marks') return { cmd: { op: 'marks', id, marks: m.marks } };
+  if (op === 'priority') return { cmd: { op: 'priority', id, priority: String(m.priority ?? '') }, said: `${l.name}: priority set` };
   // Its rules from the page's form, or its days and time as you dragged it on the week; one that ended starts again with them.
   if (op === 'edit') { const e = edited(l, m.fields); return e.error ? { no: e.error, warn: true } : { cmd: { op: 'edit', id, fields: e.fields, named: m.fields?.name != null, again: over(l) }, said: `${l.name}: saved` }; }
   if (op === 'note') { const text = String(m.text ?? '').trim(); return text ? { cmd: { op: 'typed', text, id }, said: `Sent to ${l.name}` } : { no: 'Type something first' }; }
@@ -217,14 +223,17 @@ export function loopStart(self, m, said) {
   } else if (typed) {
     const r = readSentence(typed);
     if (r.error) { said(r.error, true); return; }
-    fields = doneKind({ ...r.fields, name: nameFrom(typed), mode: 'auto', every: m.every ? String(m.every) : r.fields.every === 'own pace' ? '10m' : r.fields.every });
+    fields = doneKind({ ...r.fields, name: String(m.name ?? '').trim() || nameFrom(typed), mode: LOOP_MODES.includes(m.mode) ? m.mode : 'auto', every: m.every ? String(m.every) : r.fields.every === 'own pace' ? '10m' : r.fields.every,
+      ...(m.runs ? { runs: String(m.runs) } : {}), ...(String(m.cap ?? '').trim() ? { cap: String(m.cap).trim() } : {}),
+      ...(readMarks(m.marks) ? { marks: readMarks(m.marks) } : {}), ...(readPriority(m.priority) ? { priority: readPriority(m.priority) } : {}) });
   } else {
     const message = String(m.message ?? '').trim();
     if (!message) { said('Type what each run should do first', true); return; }
     const until = String(m.until ?? '').trim();
     const runs = String(m.runs ?? '').trim() || (/^(\d+)\s*(?:runs?|times)?$/i.exec(until)?.[1] ?? null), stopAt = String(m.stopAt ?? '').trim() || (runs ? '' : until);
     fields = doneKind({ message, name: String(m.name ?? '').trim() || nameFrom(message), every: typeof m.every === 'string' && /[a-z]/i.test(m.every) ? m.every : everyText(m.every), mode: String(m.mode ?? 'auto'), ...(m.card ? { card: String(m.card) } : {}),
-      ...(runs ? { runs } : {}), ...(stopAt ? { stopAt } : {}), ...(String(m.cap ?? '').trim() ? { cap: String(m.cap).trim() } : {}), ...(m.askFirst ? { askFirst: true } : {}) });
+      ...(runs ? { runs } : {}), ...(stopAt ? { stopAt } : {}), ...(String(m.cap ?? '').trim() ? { cap: String(m.cap).trim() } : {}), ...(m.askFirst ? { askFirst: true } : {}),
+      ...(m.marks !== undefined ? { marks: m.marks } : {}), ...(m.priority !== undefined ? { priority: m.priority } : {}) });
   }
   if (m.keep) save = keptAs(fields, entry);
   const r = loops.apply({ op: 'add', fields, trust, save, wake: Boolean(state.model?.wake) });

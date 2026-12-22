@@ -338,3 +338,38 @@ test('what the page gets of a loop: its days, its steps, what waits for you by k
   expect(cardsOf(m.loops, {})[0].note).toBe('Waits: this window is answering');
   pass(1);
 });
+
+test('a goal from the page keeps its steps and priority, and the page ticks them (22 Dec 2026)', () => {
+  const { m } = window();
+  const self = { loopsOf: () => m, loopsBadgeOf: () => null, setLoopsBadge: () => {}, setLoopsTick: () => {} };
+  const p = page(self, m);
+  // started with steps and a priority: both land on the loop, and the page's card carries them
+  p.start({ message: 'get the report out', every: 3600, name: 'Report', marks: 'draft the report\nreview it\nsend it', priority: 'high' });
+  expect(m.loops).toHaveLength(1);
+  expect(m.loops[0].marks).toEqual([{ t: 'draft the report', done: false }, { t: 'review it', done: false }, { t: 'send it', done: false }]);
+  expect(m.loops[0].priority).toBe('high');
+  const card = () => cardsOf(m.loops, { on: true })[0];
+  expect(card().marks).toHaveLength(3);
+  expect(card().priority).toBe('high');
+  // a step ticked: the engine answers how many are left, and the card shows it
+  const act = (op, extra) => loopAct({ ...self, loopsRef: { current: m } }, { op, id: m.loops[0].id, ...extra }, (t, w) => p.said.push([String(t), Boolean(w)]));
+  act('marks', { marks: m.loops[0].marks.map((x, i) => (i === 0 ? { ...x, done: true } : x)) });
+  expect(p.said.at(-1)[0]).toBe('Report: 2 steps left');
+  expect(card().marks[0].done).toBe(true);
+  // every step done: the answer says so
+  act('marks', { marks: m.loops[0].marks.map((x) => ({ ...x, done: true })) });
+  expect(p.said.at(-1)[0]).toBe('Report: every step is done');
+  // a priority set: the card carries it
+  act('priority', { priority: 'low' });
+  expect(card().priority).toBe('low');
+  expect(p.said.at(-1)[0]).toBe('Report: low priority');
+  // an unknown priority: refused, and the loop keeps its own
+  act('priority', { priority: 'urgent' });
+  expect(p.said.at(-1)).toEqual(['Report: No such priority: low, normal or high', true]);
+  expect(card().priority).toBe('low');
+  // the typed path carries the tile's own rules too: name, mode, runs, cap
+  p.start({ text: 'run the tests every weekday at 9', name: 'Test sweep', mode: 'auto', runs: '5', cap: '$2.00' });
+  expect(m.loops.at(-1)).toMatchObject({ name: 'Test sweep', mode: 'auto', maxRuns: 5, usdCap: 2 });
+  // and a loop started with no marks has none: the tile shows no steps
+  expect(cardsOf(m.loops, { on: true }).at(-1).marks).toBeNull();
+});

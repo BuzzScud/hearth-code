@@ -136,6 +136,16 @@ export const spokenEvery = (secs) => (secs % 86_400 === 0 ? (secs === 86_400 ? '
 // your go before each run; it also has its own mode and the steps a run may take. Empty = no limit.
 export const LOOP_MODES = ['ask', 'edits', 'auto', 'plan'];
 export const STEPS_WORD = 'as /effort'; // no steps of its own: /effort's Steps per request
+// A goal's priority, and the steps of a goal: lines ticked off on the board (22 Dec 2026, the owner's redesigned Loops page).
+export const PRIORITIES = ['low', 'normal', 'high'];
+export const readPriority = (v) => (PRIORITIES.includes(String(v ?? '').toLowerCase()) ? String(v).toLowerCase() : null);
+// Steps as text (one a line) or as [{ t, done }]: up to 20, each up to 120 chars; null when there are none.
+export function readMarks(v) {
+  const rows = typeof v === 'string' ? v.split('\n').map((t) => ({ t, done: false }))
+    : Array.isArray(v) ? v.map((m) => ({ t: String(typeof m === 'string' ? m : m?.t ?? '').trim(), done: Boolean(m?.done) })) : [];
+  const marks = rows.map((m) => ({ t: m.t.slice(0, 120), done: m.done })).filter((m) => m.t).slice(0, 20);
+  return marks.length ? marks : null;
+}
 const KIND_WORD = { debug: 'Fix the tests', test: 'Run the tests', web: 'Read the web', task: 'Any task' };
 export const kindWord = (k) => KIND_WORD[k] ?? KIND_WORD.task;
 const MODE_NAME = { ask: 'Manual', edits: 'Accept edits', auto: 'Auto', plan: 'Plan', bypass: 'Bypass permissions' };
@@ -244,7 +254,7 @@ export function rulesOf(f, { now = Date.now(), min = minSecs() } = {}) {
   const most = every.until && kind !== 'debug' && !runs.maxRuns ? UNTIL_RUNS : runs.maxRuns;
   // A loop loaded or saved by name keeps it (loop-files.mjs); else a name from its words.
   const name = String(f.name ?? '').trim().slice(0, 60) || (PRESET[kind] === message ? PRESET_NAME[kind] : nameOf(message));
-  return { rules: { message, kind, name, every: every.every, until: every.until, ...(every.sched ? { sched: every.sched } : {}), maxRuns: most, stopAt: stopAt.stopAt, usdCap: cap.usdCap, steps: st.steps, mode, askFirst: Boolean(f.askFirst), picture: f.picture ?? null, ...('check' in f ? { check: readCheck(f.check) } : {}), ...('card' in f ? { card: readCard(f.card) } : {}) }, note: every.note };
+  return { rules: { message, kind, name, every: every.every, until: every.until, ...(every.sched ? { sched: every.sched } : {}), maxRuns: most, stopAt: stopAt.stopAt, usdCap: cap.usdCap, steps: st.steps, mode, askFirst: Boolean(f.askFirst), picture: f.picture ?? null, ...(f.marks !== undefined ? { marks: readMarks(f.marks) } : {}), ...(f.priority !== undefined ? { priority: readPriority(f.priority) } : {}), ...('check' in f ? { check: readCheck(f.check) } : {}), ...('card' in f ? { card: readCard(f.card) } : {}) }, note: every.note };
 }
 // A loop's rules as the form shows them, to change them.
 export function fieldsOf(l) {

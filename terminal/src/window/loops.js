@@ -8,7 +8,7 @@
 // the runs from its file; a button on another's goes to its own process (places.mjs /places/loops). Put in before places.js.
 window.LP = (() => {
   const K = window.LK, { icon, cap, clamp, clock, daysOff, dayWord, whenWord, whenOf, shortDay, took, res, last, sorted, stateWord, stateKey, tone, idOf, ring, MODE } = K, many = K.many;
-  const A = { d: null, L: [], view: 'board', focus: null, name: null, pick: null, ask: 0, text: '', chip: null, say: '', filter: 'all', hist: null, wk: 0, lib: null, b: null, pop: null, size: 'wide', fresh: null, sure: null, words: {}, wait: null, heard: [], down: false, drag: false, opened: false };
+  const A = { d: null, L: [], view: 'board', focus: null, name: null, pick: null, ask: 0, text: '', chip: null, say: '', filter: 'all', hist: null, wk: 0, lib: null, b: null, pop: null, size: 'wide', fresh: null, sure: null, words: {}, wait: null, heard: [], down: false, drag: false, opened: false, nl: { name: '', mode: 'auto', runs: '', cap: '', keep: false, more: false } };
   try { const k = JSON.parse(localStorage.getItem('loops-page') || '{}'); if (['board', 'one', 'week', 'runs', 'library'].includes(k.view)) A.view = k.view; for (const x of ['focus', 'name', 'lib']) if (typeof k[x] === 'string') A[x] = k[x]; } catch {}
   const keep = () => { try { localStorage.setItem('loops-page', JSON.stringify({ view: A.view === 'make' ? 'board' : A.view, focus: A.focus, name: A.name, lib: A.lib })); } catch {} };
   let el = null, io = {};
@@ -51,6 +51,22 @@ window.LP = (() => {
     const bad = l.runs.filter((x) => x.out === 'bad').length, one = l.runs.filter((x) => x.ended);
     return `<div class="lbnums"><span class="nk"><b>${l.runs.length < 30 ? l.runs.length : last(l).n}</b>run${l.runs.length === 1 ? '' : 's'}</span>${l.runs.length ? `<span class="nk"><b>${bad}</b>found something</span>${one.length ? `<span class="nk"><b>${took(Math.round(one.reduce((a, x) => a + x.secs, 0) / one.length))}</b>each</span>` : ''}` : ''}${l.spent ? `<span class="nk"><b>$${l.spent.toFixed(2)}</b>${l.cap ? `of $${Number(l.cap).toFixed(2)}` : 'spent'}</span>` : ''}</div>`;
   }
+  // ---- the numbers across the board, counted from the loops and their runs (22 Dec 2026, the redesigned page) ----
+  const todayRuns = () => all().flatMap((l) => l.runs.map((r) => ({ ...r, l })));
+  function metsT() {
+    const B = all(), R = todayRuns(), T = R.filter((r) => !daysOff(r.t)), one = R.filter((r) => r.ended && r.secs);
+    const avg = one.length ? took(Math.round(one.reduce((a, x) => a + x.secs, 0) / one.length)) : '—';
+    const spent = B.reduce((a, l) => a + (l.spent ?? 0), 0), caps = B.filter((l) => l.cap);
+    const capSum = caps.reduce((a, l) => a + Number(l.cap), 0), pct = capSum ? Math.min(100, Math.round(spent / capSum * 100)) : null;
+    const card = (b, w, meter) => `<div class="lbmet"><b>${b}</b><span>${w}</span>${meter ?? ''}</div>`;
+    return { k: 'mets', v: 'mets', c: 'lbmets', h: `${card(B.filter((l) => l.st === 'wait' && l.when.k === 'days').length, `scheduled of ${B.length} loops`)}${card(T.length, 'runs today')}${card(T.filter((r) => r.out === 'bad').length, 'found something today')}${card(avg, 'average run')}${card(`$${spent.toFixed(2)}`, capSum ? `spent of $${capSum.toFixed(2)} capped` : 'spent', pct != null ? `<div class="lbmeter"><i style="width:${pct}%"></i></div>` : '')}` };
+  }
+  // a goal's steps and priority: ticked on the tile or the big one, done through the bridge to the loop's own file
+  const PRIOR = [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']];
+  const marksH = (l) => {
+    const done = l.marks.filter((m) => m.done).length, pct = Math.round(done / l.marks.length * 100);
+    return `<div class="lbmarks"><div class="lbmeter" role="img" aria-label="${pct}% of the steps done"><i style="width:${pct}%"></i></div><p>${done} of ${l.marks.length} steps done</p>${l.marks.map((m, i) => `<button class="lbmk${m.done ? ' done' : ''}" data-lb="mark" data-a="${esc(l.key)}" data-b="${i}" aria-pressed="${m.done}"><i></i><span>${esc(m.t)}</span></button>`).join('')}${l.priority ? `<div class="lbprio">${PRIOR.map(([k, w]) => `<button class="${l.priority === k ? 'on' : ''}" data-lb="prio" data-a="${esc(l.key)}" data-b="${k}">${w}</button>`).join('')}</div>` : ''}</div>`;
+  };
   const runWord = (r) => `Run ${r.n}, ${daysOff(r.t) ? whenWord(r.t) : clock(r.t)}`;
   // putting back what a run changed asks once more, on the button itself
   const putBack = (l, r) => (r.files && !r.undone && !l.gone && l.st !== 'run' ? btn(A.sure === `put ${l.key} ${r.n}` ? `Put back ${many(r.files, 'file')}?` : 'Put back', 'put', l.key, { b: r.n, cls: A.sure === `put ${l.key} ${r.n}` ? 'bad' : 'lbquiet', tip: 'Puts back the files this run changed; one changed since stays as it is' }) : r.undone ? '<small>put back</small>' : '');
@@ -91,18 +107,21 @@ window.LP = (() => {
   const nowLines = (l) => [l.factory?.error ? line('The last look', `It did not get through: ${l.factory.error}`, 'warn') : '', l.st === 'run' ? line('Now', l.doing || 'Starting', 'doing') : l.over && l.why ? line(l.st === 'done' ? 'Done' : 'Ended', cap(l.why)) : l.note && l.runs.length ? line('Now', l.note) : '', l.told ? line('Its next run starts with', `“${l.told}”`) : ''].join('');
   function heroT(l) {
     const r = A.pick?.key === l.key ? l.runs.find((x) => x.n === A.pick.n) : null;
-    return { k: 'hero', v: `loop-${idOf(l.key)}`, c: `lbhero ${stateKey(l)}`, h: `${head(l, true)}<div class="lbhm">${ring(l, true)}<div class="lbhr">${r ? answer(l, r, true) : l.asks.length ? askBox(l) : `${nowLines(l)}${l.st === 'run' && !l.runs.length ? '' : answer(l, last(l))}`}</div></div><div class="lbhs">${nums(l, r ?? last(l))}${l.runs.length ? strip(l, r?.n) + ax(l) : ''}</div><div class="lbbs">${acts(l)}</div>` };
+    return { k: 'hero', v: `loop-${idOf(l.key)}`, c: `lbhero ${stateKey(l)}`, h: `${head(l, true)}<div class="lbhm">${ring(l, true)}<div class="lbhr">${r ? answer(l, r, true) : l.asks.length ? askBox(l) : `${nowLines(l)}${l.st === 'run' && !l.runs.length ? '' : answer(l, last(l))}`}</div></div>${l.marks?.length ? `<div class="lbscroll lbhmarks">${marksH(l)}</div>` : ''}<div class="lbhs">${nums(l, r ?? last(l))}${l.runs.length ? strip(l, r?.n) + ax(l) : ''}</div><div class="lbbs">${acts(l)}</div>` };
   }
   const emptyT = () => ({ k: 'hero', v: 'loop-0', c: 'lbhero zero', h: A.d ? K.plainRing([['SAY', 'what to do'], ['PICK', 'when'], ['START', 'it']], 'zero', 'No loops yet', 'write one, or use a ready one', 'zero') : '<div class="lbnone">Reading your loops</div>' });
-  const squareT = (l) => ({ k: `l${idOf(l.key)}`, v: `loop-${idOf(l.key)}`, c: `lbsq ${stateKey(l)}${A.fresh === l.key ? ' fresh' : ''}`, h: `<button class="lbhit" data-lb="focus" data-a="${esc(l.key)}" aria-label="Show ${esc(l.name)} on the big tile"></button><div class="lbsqh">${icon(l.icon, 14)}<b>${esc(l.name)}</b>${l.over ? '' : small(l.st === 'paused' ? 'play' : 'pause', 'pause', l.key, `${l.st === 'paused' ? 'Resume' : 'Pause'} ${l.name}`)}</div><div class="lbsqm">${ring(l)}<div class="lbsqf"><span>${esc(l.need ? (l.asks.length > 1 ? `${l.asks.length} things for you` : l.asks[0]?.kind === 'red' ? l.asks[0].title : 'It waits for you') : l.st === 'run' && l.doing ? l.doing : l.note || whenOf(l.when))}</span><span class="w ${tone(l)}">${esc(l.st === 'gone' ? 'What ran it ended' : last(l)?.words ?? 'No run yet')}</span></div></div>` });
+  const squareT = (l) => ({ k: `l${idOf(l.key)}`, v: `loop-${idOf(l.key)}`, c: `lbsq ${stateKey(l)}${A.fresh === l.key ? ' fresh' : ''}`, h: `<button class="lbhit" data-lb="focus" data-a="${esc(l.key)}" aria-label="Show ${esc(l.name)} on the big tile"></button><div class="lbsqh">${icon(l.icon, 14)}<b>${esc(l.name)}</b>${l.over ? '' : small(l.st === 'paused' ? 'play' : 'pause', 'pause', l.key, `${l.st === 'paused' ? 'Resume' : 'Pause'} ${l.name}`)}</div>${l.marks?.length ? `<div class="lbscroll lbmq">${marksH(l)}</div>` : ''}<div class="lbsqm">${ring(l)}<div class="lbsqf"><span>${esc(l.need ? (l.asks.length > 1 ? `${l.asks.length} things for you` : l.asks[0]?.kind === 'red' ? l.asks[0].title : 'It waits for you') : l.st === 'run' && l.doing ? l.doing : l.note || whenOf(l.when))}</span><span class="w ${tone(l)}">${esc(l.st === 'gone' ? 'What ran it ended' : last(l)?.words ?? 'No run yet')}</span></div></div>` });
 
   // ---- a new loop, in one line of words ---------------------------------------------------------------------------------------------
   const CHIPS = [['e10', { k: 'every', secs: 600 }, 'Every 10 min'], ['e60', { k: 'every', secs: 3600 }, 'Hourly'], ['wd9', { k: 'days', d: [0, 1, 2, 3, 4], t: '09:00' }, 'Weekdays 9 AM'], ['done', { k: 'done' }, 'Until done']];
   const readWhen = (text) => { const r = K.W.readWhen(text); return !r ? null : r.kind === 'days' ? { k: 'days', d: r.sched.days, t: r.sched.time } : r.kind === 'every' ? { k: 'every', secs: r.secs } : { k: 'done' }; };
   const composed = () => (A.chip ? CHIPS.find((c) => c[0] === A.chip)[1] : readWhen(A.text) ?? CHIPS[0][1]);
   const chipRow = () => { const read = readWhen(A.text); return `${read ? `<button class="lbchip${A.chip ? '' : ' on'}" data-lb="chip" data-a="">${esc(whenOf(read))}</button>` : ''}${CHIPS.filter(([, x]) => !read || whenOf(x) !== whenOf(read)).slice(0, read ? 3 : 4).map(([k, , t]) => `<button class="lbchip${A.chip === k || (!A.chip && !read && k === 'e10') ? ' on' : ''}" data-lb="chip" data-a="${k}">${t}</button>`).join('')}`; };
-  const newNote = () => { const w = composed(), nx = w.k === 'days' ? K.nexts(w, 1)[0] : null; return A.say ? `<p class="warn">${esc(A.say)}</p>` : A.wait ? '<p>Starting it</p>' : `<p>${nx ? `First run ${dayWord(nx)} at ${clock(nx)}.` : w.k === 'done' ? 'Starts now, and again until it’s done.' : 'First run starts now.'} It works on its own; risky things ask.</p>`; };
-  const newT = () => ({ k: 'new', v: 'new', c: 'lbnew', h: `<h3 class="lbtt">New loop</h3><textarea class="lbta" data-bind="text" id="lbnew" aria-label="What should hearth keep doing?" placeholder="What should hearth keep doing? For example: run the tests every weekday at 9 and tell me what broke"></textarea><div class="lbchips" id="lbchips"></div><div class="lbnf"><div id="lbnote"></div>${btn('More options', 'more')}${btn('Start loop', 'start', '', { cls: 'pri' })}</div>` });
+  const newNote = () => { const w = composed(), nx = w.k === 'days' ? K.nexts(w, 1)[0] : null; return A.say ? `<p class="warn">${esc(A.say)}</p>` : A.wait ? '<p>Starting it</p>' : `<p>${nx ? `First run ${dayWord(nx)} at ${clock(nx)}.` : w.k === 'done' ? 'Starts now, and again until it’s done.' : 'First run starts now.'} ${A.nl.mode === 'auto' ? 'It works on its own; risky things ask' : `${(MODE[A.nl.mode]?.[0] ?? 'Works on its own').toLowerCase()}, ${(MODE[A.nl.mode]?.[1] ?? '').toLowerCase()}`}</p>`; };
+  // the tile's own extra rules (22 Dec 2026): a name, what it may change, its limits; typed ones live in A.nl
+  const NL_MODES = [['ask', 'Manual'], ['edits', 'Accept edits'], ['auto', 'Auto'], ['plan', 'Plan']];
+  const nlH = () => A.nl.more ? `<div class="lbnlmore"><div class="lbseg" role="group" aria-label="What it may change">${NL_MODES.map(([k, t]) => `<button role="radio" aria-checked="${A.nl.mode === k}" class="${A.nl.mode === k ? 'on' : ''}" data-lb="nlmode" data-a="${k}">${t}</button>`).join('')}</div><div class="lbnlrow"><label>Runs at most<input class="lbin" data-bind="nl|runs" inputmode="numeric" placeholder="any" value="${esc(A.nl.runs)}" aria-label="Runs at most"></label><label>Dollars<input class="lbin" data-bind="nl|cap" inputmode="decimal" placeholder="any" value="${esc(A.nl.cap)}" aria-label="Dollars"></label><label><input type="checkbox" data-bind="nl|keep" ${A.nl.keep ? 'checked' : ''}> Keep in the Library</label></div></div>` : '';
+  const newT = () => ({ k: 'new', v: 'new', c: 'lbnew', h: `<h3 class="lbtt">New loop</h3><textarea class="lbta" data-bind="text" id="lbnew" aria-label="What should hearth keep doing?" placeholder="What should hearth keep doing? For example: run the tests every weekday at 9 and tell me what broke"></textarea><input class="lbin lbname" data-bind="nl|name" placeholder="Name (optional)" value="${esc(A.nl.name)}" aria-label="Name (optional)"><div class="lbchips" id="lbchips"></div>${nlH()}<div class="lbnf"><div id="lbnote"></div>${btn(A.nl.more ? 'Fewer options' : 'More options', 'more')}${btn('Start loop', 'start', '', { cls: 'pri' })}</div>` });
   // the chips and the note follow what you type, and nothing else on the tile is drawn again
   const draft = () => { for (const [id, h] of [['#lbchips', chipRow()], ['#lbnote', newNote()]]) { const e = q(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } } };
 
@@ -165,8 +184,9 @@ window.LP = (() => {
   };
   function boardAt(n) {
     // (seven loops close the window's six rows by themselves: the Library, a row of its own under them, is then only its tab)
-    if (A.size === 'wide') { const f = fill(n, [...(n ? [[6, 3, 4, 2]] : []), [1, 5, 9, 2, true]], 2); if (n === 6) f.lib = null; return { hero: [1, 1, 5, 4], new: [6, 1, 4, n ? 2 : 4], week: [10, 1, 3, 3], runs: [10, 4, 3, 3], sq: f.out, library: f.lib }; }
-    const f = fill(n, [[1, 5, 12, 2, true]], 3); return { hero: [1, 1, 7, 4], new: [8, 1, 5, 2], runs: [8, 3, 5, 2], sq: f.out, library: f.lib, week: [1, f.row, 12, 3] };
+    // the numbers across the board take the first row (22 Dec 2026); everything else sits one row lower
+    if (A.size === 'wide') { const f = fill(n, n ? [[6, 4, 4, 2], [1, 6, 9, 2, true]] : [[1, 5, 9, 3, true]], 2); if (n === 6) f.lib = null; return { mets: [1, 1, 12, 1], hero: [1, 2, 5, 3], new: [6, 2, 4, n ? 2 : 3], week: [10, 2, 3, 3], runs: [10, 5, 3, 3], sq: f.out, library: f.lib }; }
+    const f = fill(n, [[1, 6, 12, 2, true]], 3); return { mets: [1, 1, 12, 1], hero: [1, 2, 7, 4], new: [8, 2, 5, 2], runs: [8, 4, 5, 2], sq: f.out, library: f.lib, week: [1, f.row, 12, 3] };
   }
   const area = (p) => (p ? `grid-area:${p[1]}/${p[0]}/span ${p[3]}/span ${p[2]};` : '');
 
@@ -176,7 +196,7 @@ window.LP = (() => {
     if (A.view === 'make' && !A.b) A.view = 'board';
     if (A.view === 'board') {
       const f = cur(), here = f && f.st !== 'stopped' ? f : sorted(board())[0] ?? null, sq = sorted(board().filter((l) => l !== here)), a = boardAt(sq.length);
-      return [{ ...(here ? heroT(here) : emptyT()), at: a.hero }, { ...newT(), at: a.new }, ...sq.map((l, i) => ({ ...squareT(l), at: a.sq[i] })), { ...X.weekT(), at: a.week }, { ...X.runsT(), at: a.runs }, ...(a.library ? [{ ...X.libT(a.library), at: a.library }] : [])];
+      return [{ ...metsT(), at: a.mets }, { ...(here ? heroT(here) : emptyT()), at: a.hero }, { ...newT(), at: a.new }, ...sq.map((l, i) => ({ ...squareT(l), at: a.sq[i] })), { ...X.weekT(), at: a.week }, { ...X.runsT(), at: a.runs }, ...(a.library ? [{ ...X.libT(a.library), at: a.library }] : [])];
     }
     return (A.view === 'one' ? oneTs(cur()) : X.viewTs(A.view)).map((x) => ({ ...x, at: FIX[x.g || A.view][A.size]?.[x.k] }));
   }
@@ -190,7 +210,7 @@ window.LP = (() => {
   // only when what it says changed, and a field you type in is not touched by it.
   const spot = (bind) => { const p = bind.split('|'), k = p.pop(); let o = A; for (const x of p) o = o?.[x]; return [o, k]; };
   const valueOf = (bind) => { const [o, k] = spot(bind); return o?.[k] ?? ''; };
-  const fillIn = (e) => { for (const i of e.querySelectorAll('[data-bind]')) { const v = String(valueOf(i.dataset.bind)); if (i.value !== v) i.value = v; } };
+  const fillIn = (e) => { for (const i of e.querySelectorAll('[data-bind]')) { const v = String(valueOf(i.dataset.bind)); if (i.type === 'checkbox') { const on = Boolean(valueOf(i.dataset.bind)); if (i.checked !== on) i.checked = on; } else if (i.value !== v) i.value = v; } };
   function redraw(e, h) {
     const a = e.contains(document.activeElement) ? document.activeElement : null, sel = a?.dataset.bind ? [a.selectionStart, a.selectionEnd] : null;
     const back = !a ? null : a.dataset.bind ? `[data-bind="${CSS.escape(a.dataset.bind)}"]` : a.dataset.lb ? `[data-lb="${a.dataset.lb}"][data-a="${CSS.escape(a.dataset.a ?? '')}"]${a.dataset.b ? `[data-b="${CSS.escape(a.dataset.b)}"]` : ''}` : null;
@@ -205,7 +225,7 @@ window.LP = (() => {
     A.late = false; A.L = all();
     if (A.wait) arrived();
     const h = headH(), hd = q('#lbhead'); if (hd._h !== h) redraw(hd, h);
-    const g = q('#lbgrid'), had = new Map([...g.children].map((e) => [e.dataset.k, e])), cls = `lbgrid ${A.size}${A.view === 'library' ? ' fine' : ''}`;
+    const g = q('#lbgrid'), had = new Map([...g.children].map((e) => [e.dataset.k, e])), cls = `lbgrid ${A.size}${A.view === 'library' ? ' fine' : A.view === 'board' ? ' seven' : ''}`;
     if (g.className !== cls) g.className = cls;
     tiles().forEach((t, i) => {
       let e = had.get(t.k); had.delete(t.k);
@@ -293,13 +313,11 @@ window.LP = (() => {
     steps(key) { const l = find(key); if (l) { send({ t: 'act', do: 'loop', id: l.id, op: 'open' }); io.placeGo('chat'); } },
     tell(key) { const l = find(key), k = `tell ${key}`, text = typed(k); if (!l) return; if (!text) { focusOn(`[data-bind="${CSS.escape(`words|${k}`)}"]`); return; } if (l.gone) { say('What ran it ended: start it again first'); return; } delete A.words[k]; fillIn(el); act(l, { op: 'note', text }, { words: l.runStart ? `${l.name} reads it at its next step` : `${l.name} reads it at its next ${l.icon === 'factory' ? 'look' : 'run'}` }); },
     chip(k) { A.chip = k || null; draft(); },
-    start() {
-      if (A.wait) return;
-      if (!A.text.trim()) { A.say = 'Say what it should do first.'; draft(); focusOn('#lbnew'); return; }
-      const r = readWhen(A.text), w = composed();
-      begin({ text: A.text.trim(), ...(A.chip || !r || r.k !== 'days' ? { every: K.everyOf(w) } : {}) }, (words) => { A.view = 'board'; A.say = words; });
-      draft();
-    },
+    // a goal's step ticked or its priority set: sent as it is; the engine answers how many are left
+    mark(key, i) { const l = find(key); if (!l?.marks?.[Number(i)]) return; act(l, { op: 'marks', marks: l.marks.map((m, x) => (x === Number(i) ? { ...m, done: !m.done } : m)) }); },
+    prio(key, p) { const l = find(key); if (l) act(l, { op: 'priority', priority: p }); },
+    nlmode(m) { if (!MODE[m]) return; A.nl.mode = m; paint(); },
+    more() { A.nl.more = !A.nl.more; paint(); },
     url(u) { if (!u) return; io.postJ('/places/loops', { open: u }).then((r) => { if (!r.ok) say(r.said || 'It could not open'); }).catch(() => say('It could not open')); },
     tab(id) { goTab(Number(id)); io.placeGo('loops'); },
     undo() { const u = A.undo; q('#lbtoast').innerHTML = ''; A.undo = null; u?.(); },
@@ -322,6 +340,20 @@ window.LP = (() => {
 
   const X = window.LX({ A, K, ON, q, all, find, board, cur, setFocus, btn, small, field, saidH, strip, ax, nums, rowsH, runWord, act, begin, go, paint, say, focusOn, readWhen, composed, load: () => load(), el: () => el });
   Object.assign(ON, X.on);
+  // the tile's own Start (the full form stays on the header's New loop) and its inline More options
+  ON.start = function start() {
+    if (A.wait) return;
+    if (!A.text.trim()) { A.say = 'Say what it should do first.'; draft(); focusOn('#lbnew'); return; }
+    const r = readWhen(A.text), w = composed();
+    begin({ text: A.text.trim(), ...(A.chip || !r || r.k !== 'days' ? { every: K.everyOf(w) } : {}),
+      ...(A.nl.name.trim() ? { name: A.nl.name.trim() } : {}), mode: A.nl.mode,
+      ...(Number(A.nl.runs) > 0 ? { runs: String(Math.round(Number(A.nl.runs))) } : {}),
+      ...(Number(A.nl.cap) > 0 ? { cap: `$${Number(A.nl.cap).toFixed(2)}` } : {}), ...(A.nl.keep ? { keep: true } : {}) },
+      (words) => { A.view = 'board'; A.say = words; });
+    A.nl = { ...A.nl, name: '', runs: '', cap: '', keep: false };
+    draft();
+  };
+  ON.more = () => { A.nl.more = !A.nl.more; paint(); };
 
   // ---- the page ------------------------------------------------------------------------------------------------------------------------------------
   const load = () => io.getJ?.('/places/loops').then((r) => { if (!Array.isArray(r?.others)) return; A.d = r; if (window.PL) PL.lpCount = r.others; begun(); paint(); }).catch(() => {});
@@ -339,8 +371,8 @@ window.LP = (() => {
       for (const up of ['pointerup', 'pointercancel']) addEventListener(up, () => setTimeout(() => { if (A.down) { A.down = false; if (A.late) paint(); } }));
       el.addEventListener('input', (e) => {
         const b = e.target.dataset.bind; if (!b) return;
-        const [o, k] = spot(b); if (o) o[k] = e.target.value;
-        if (b === 'text') { A.say = ''; draft(); } else X.typed(b);
+        const [o, k] = spot(b); if (o) o[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+        if (b === 'text') { A.say = ''; draft(); } else if (b.startsWith('nl|')) draft(); else X.typed(b);
       });
       el.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { if (back()) { e.preventDefault(); e.stopPropagation(); } return; }
