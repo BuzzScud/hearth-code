@@ -101,6 +101,7 @@ export const SWITCHES = {
   HEARTH_CODE_PROMPT: { for: 'old', about: 'old: the instructions without the work habits.' },
   HEARTH_CODE_PS_EVERY: { for: 'tests', about: 'How often (ms) the process list is read for the panel.' },
   HEARTH_CODE_PUT_BACK: { for: 'tests', about: 'off: a failed message\'s changes stay (benches that score part of the work).' },
+  HEARTH_CODE_PULLED_AT: { for: 'process', about: 'When GitHub was last asked for main (seconds): a start just after does not ask again.' },
   HEARTH_CODE_QUIET_SECS: { for: 'you', about: 'How long a model may go quiet mid-answer.' },
   HEARTH_CODE_READY_MS: { for: 'tests', about: 'How long the window waits for a new tab that draws nothing before showing it anyway.' },
   HEARTH_CODE_REDUCED_MOTION: { for: 'you', about: '1: /agents draws no motion.' },

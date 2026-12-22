@@ -539,6 +539,42 @@ test('the window\'s socket is the app\'s alone: once the bridge has it, nothing 
   expect(JSON.parse(out.trim().split('\n').pop())).toEqual({ bridge: true, child: '' });
 });
 
+// Tabs skip the launcher's GitHub question (22 Dec 2026, the owner's pick "Skip it for tabs"): the launcher asks GitHub
+// for main before it starts the app (0.4–0.7 s measured, up to 8 s, and a rebuild plus a door restart when main moved)
+// unless HEARTH_CODE_PULLED_AT says it asked in the last 30 s. The window asked when it opened, so every tab's app is
+// started stamped as just asked, the first and one opened minutes later alike: each runs the build the window runs.
+test('the window server: every tab\'s app starts stamped as just asked GitHub, so the launcher does not ask again', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'window-pulled-'));
+  const stand = join(dir, 'stand-in.mjs');
+  writeFileSync(stand, `
+    import net from 'node:net';
+    const s = net.connect(process.env.HEARTH_CODE_WINDOW_SOCK);
+    s.on('connect', () => s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n' + JSON.stringify({ t: 'state', now: Date.now(), order: ['a'], items: { a: { t: 'text', key: 'a', text: 'pulled ' + (process.env.HEARTH_CODE_PULLED_AT ?? 'none') } }, input: { value: '', cursor: 0 }, live: { phase: 'idle' } }) + '\\n'));
+    process.stdin.setRawMode?.(true);
+    process.stdin.on('data', () => {});
+  `);
+  let url = null;
+  // the window's own start was long ago (an hour): the stamp it was started with is stale
+  const was = String(Math.floor(Date.now() / 1000) - 3600);
+  const done = runWindow({ folder: dir, open: false, command: [process.execPath, stand], env: { ...process.env, HEARTH_CODE_PULLED_AT: was }, onUrl: (u) => { url = u; }, say: () => {} });
+  for (let i = 0; i < 80 && !url; i++) await Bun.sleep(25);
+  const got = [];
+  const ws = new WebSocket(url.replace('http://', 'ws://').replace('/?', '/ws?'));
+  ws.onmessage = (e) => got.push(JSON.parse(e.data));
+  const stamps = () => got.filter((m) => m.items?.a || m.state?.items?.a).map((m) => Number((m.items?.a ?? m.state.items.a).text.split(' ')[1]));
+  for (let i = 0; i < 80 && !stamps().length; i++) await Bun.sleep(25);
+  ws.send(JSON.stringify({ t: 'tab', op: 'new' }));
+  for (let i = 0; i < 80 && !got.some((m) => m.t === 'hello' && m.active === 2 && m.state); i++) await Bun.sleep(25);
+  const now = Math.floor(Date.now() / 1000);
+  const all = stamps();
+  expect(all.length).toBeGreaterThanOrEqual(2);
+  for (const t of all) { expect(t).not.toBe(Number(was)); expect(now - t).toBeLessThan(30); expect(now - t).toBeGreaterThanOrEqual(0); }
+  ws.send(JSON.stringify({ t: 'tab', op: 'close', id: 2 }));
+  ws.send(JSON.stringify({ t: 'tab', op: 'close', id: 1 }));
+  await done;
+  ws.close();
+});
+
 test('the window server: its page only with its key, the state passed on, keys passed back, and the end of the app', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'window-server-'));
   // The stand-in app: says one state over the bridge, prints what it is typed, and ends at q.
