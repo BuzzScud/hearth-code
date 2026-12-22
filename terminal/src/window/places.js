@@ -89,7 +89,14 @@
     rail.innerHTML = h;
     for (const k of PL.shut) rail.classList.add('shut-' + k);
     markRail();
+    // the pages in the order you moved them to (rail-move.js), as the server put it into the page; the other windows' moves
+    // are read when this one comes to the front
+    RailMove.start({ rail, list: RAIL, kept: window.RAIL_ORDER, unfold: (k) => { if (PL.shut.has(k)) railShut(k); },
+      save: (order) => { if (!ALONE) postJ('/places/rail', { order }).then((r) => { if (!r.ok) toast(r.why || 'The order was not saved'); }).catch(() => toast('The order was not saved')); } });
+    if (!ALONE) addEventListener('focus', () => getJ('/places/rail').then((r) => { if (r?.ok) RailMove.take(r.order); }).catch(() => {}));
   }
+  // a section folded or opened
+  function railShut(k) { if (PL.shut.has(k)) PL.shut.delete(k); else PL.shut.add(k); rail.classList.toggle('shut-' + k, PL.shut.has(k)); try { localStorage.setItem('rail-shut', JSON.stringify([...PL.shut])); } catch {} markRail(); }
   // One "where am I" for the rail and the Code panes (14 Dec 2026, the owner: "when i click a page, the chat page in the
   // sidebar menu glitches and i have to click it twice to close it"). The Code panes are the workbench's, with a view of
   // their own: Files opened over a page left the page in front and two rows lit, and Chat then closed the page but not
@@ -382,7 +389,7 @@
     const o = t.closest('.pal .o[data-pi]');
     if (o) { if (o.dataset.resume || o.dataset.act) { const it = PL.pal?.shown[Number(o.dataset.pi)]; palClose(); if (it?.resume) placeGo('chat'); return; } palPick(Number(o.dataset.pi)); return; }
     const sh = t.closest('[data-shut]');
-    if (sh) { const k = sh.dataset.shut; if (PL.shut.has(k)) PL.shut.delete(k); else PL.shut.add(k); rail.classList.toggle('shut-' + k, PL.shut.has(k)); try { localStorage.setItem('rail-shut', JSON.stringify([...PL.shut])); } catch {} markRail(); return; }
+    if (sh) { railShut(sh.dataset.shut); return; }
     const pl = t.closest('[data-place]'); if (pl) { placeGo(pl.dataset.place); return; }
     if (t.closest('[data-act="fold"]')) { railFold(); return; }
     const pr = t.closest('[data-preload]'); if (pr) { const el = viewEl('p:' + pr.dataset.preload); el.innerHTML = ''; openPage(pr.dataset.preload, el); return; }

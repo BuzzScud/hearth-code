@@ -24,6 +24,7 @@ import WB_TESTS_JS from './workbench-tests.js' with { type: 'text' };
 import WB_DEBUG_JS from './workbench-debug.js' with { type: 'text' };
 import WB_WEB_JS from './workbench-web.js' with { type: 'text' };
 import PLACES_JS from './places.js' with { type: 'text' };
+import RAIL_MOVE_JS from './rail-move.js' with { type: 'text' };
 import AGENTS_CSS from './agents.css' with { type: 'text' };
 import AGENTS_JS from './agents.js' with { type: 'text' };
 import SETTINGS_CSS from './settings.css' with { type: 'text' };
@@ -34,7 +35,7 @@ import LOOPS_PLAN_JS from './loops-plan.js' with { type: 'text' };
 import LOOPS_JS from './loops.js' with { type: 'text' };
 import { makeWhen } from '../app/loop-when.mjs';
 import PLACES_CSS from './places.css' with { type: 'text' };
-import { makePlaces } from './places.mjs';
+import { makePlaces, railOrder } from './places.mjs';
 import { ofRun, savedReader } from './agents-data.mjs';
 import { staticFile, workbenchRoute, makeShells, watchFolder } from './workbench.mjs';
 import { sourcesOf, siteFile, listPorts, testsOf, makeTestRuns } from './workbench-run.mjs';
@@ -43,11 +44,12 @@ import { makeDebugger } from './workbench-debug.mjs';
 // The page with its chat (chat/: the timeline of 27 Oct 2026, the chat box, the question's card; one folder since 17 Dec 2026, so
 // hearth's staff chat can be the same) put in where it says, so each file stays small.
 // The workbench the same way (workbench.js and .css, 26 Nov 2026), then the window's own side of it (workbench-host.js).
-// The rail, Review, Git, the hub's pages and ⌘K (places.js and .css, 11 Dec 2026), the Agents page (agents.js and .css), the Settings
+// The rail, Review, Git, the hub's pages and ⌘K (places.js and .css, 11 Dec 2026), moving the rail's pages (rail-move.js; the kept
+// order goes into the page as it is served), the Agents page (agents.js and .css), the Settings
 // pop-up (settings.js and .css) and the Loops page (loops-kit.js, loops-plan.js, loops.js and .css) the same way. How a loop's days
 // and times are read is the app's own function, put in as it stands (app/loop-when.mjs), so the page and /loop read words the same way.
 const LOOPS = `<script>\nwindow.LoopWhen = (${makeWhen.toString()})();\n</script>\n${[LOOPS_KIT_JS, LOOPS_PLAN_JS, LOOPS_JS].map((js) => `<script>\n${js}</script>`).join('\n')}`;
-const UI = withChat(UI_PAGE).replace('<!--places-->', () => `<style>\n${PLACES_CSS}</style>\n<style>\n${AGENTS_CSS}</style>\n<style>\n${SETTINGS_CSS}</style>\n<style>\n${LOOPS_CSS}</style>\n<script>\n${AGENTS_JS}</script>\n<script>\n${SETTINGS_JS}</script>\n${LOOPS}\n<script>\n${PLACES_JS}</script>`)
+const UI = withChat(UI_PAGE).replace('<!--places-->', () => `<style>\n${PLACES_CSS}</style>\n<style>\n${AGENTS_CSS}</style>\n<style>\n${SETTINGS_CSS}</style>\n<style>\n${LOOPS_CSS}</style>\n<script>\n${AGENTS_JS}</script>\n<script>\n${SETTINGS_JS}</script>\n${LOOPS}\n<!--rail-order--><script>\n${RAIL_MOVE_JS}</script>\n<script>\n${PLACES_JS}</script>`)
   .replace('<!--workbench-->', () => `<style>\n${WB_CSS}</style>\n<script>\n${WB_ICONS_JS}</script>\n<script>\n${WB_KIT_JS}</script>\n<script>\n${WB_JS}</script>\n${[WB_AI_JS, WB_LANG_JS, WB_TESTS_JS, WB_DEBUG_JS, WB_WEB_JS].map((js) => `<script>\n${js}</script>`).join('\n')}\n<script>\n${WB_HOST_JS}</script>`);
 import { VtScreen } from './vt.mjs';
 import { cellRows } from './view.mjs';
@@ -527,7 +529,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
       if (u.pathname === '/wb/site-key') return Response.json({ base: `/wb/site/${siteKey}/` });
       if (u.pathname.startsWith('/wb/')) return workbenchRoute(req, u, folder, { home: HOME });
       if (u.pathname === '/ws') return srv.upgrade(req, { data: { screen: false } }) ? undefined : new Response('Not here.', { status: 400 });
-      if (u.pathname === '/') return new Response(UI, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+      if (u.pathname === '/') return new Response(UI.replace('<!--rail-order-->', () => `<script>window.RAIL_ORDER = ${JSON.stringify(railOrder())};</script>`), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
       if (u.pathname === '/sessions') { let list = []; try { list = listSessions(folder).slice(0, 200); } catch {} return Response.json(list); }
       if (u.pathname === '/pic') {
         // A picture in the prompt's tray or in a message you sent (bridge.mjs trayOf, view.mjs picsOf), or the one a
