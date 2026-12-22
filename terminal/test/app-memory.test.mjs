@@ -32,14 +32,14 @@ test('facts come back with the request that fits them; /memory shows both memori
   expect(r.snapshots.asked).not.toContain('(ctrl+o'); // no step says it (Tight rail, 8 Oct 2026); ctrl+o still opens them
   // ctrl+o opens the newest fold (the file read); again, the one before: what came along, where from, how close and its size
   expect(r.snapshots.listed).toMatch(/memory\s+The flags are read in export\.mjs, in main\(\)\.\s+(fit \d\.\d\d · )?\d+ tokens/);
-  // the model read the fact with the request, and the two rules in its instructions
+  // the model read the fact with the request, and the rules in its instructions
   const sent = fake.requests.find((q) => q.messages?.some((x) => x.role === 'user' && String(x.content).startsWith('where are the flags read')));
   expect(sent.messages.find((x) => x.role === 'user').content).toContain('(From your memory, saved in earlier conversations here.');
   expect(sent.messages[0].content).toContain('Memory\nAlways\n');
   expect(sent.messages[0].content).toContain('When you are stuck, ask the user what to do instead of guessing or stopping.');
   expect(sent.messages[0].content).toContain('- The flags are read in export.mjs, in main().');
   // One line a fact under a heading for each memory; trust and use in a column on the right (30 Sep 2026).
-  expect(r.snapshots.panel).toMatch(/About you {2}3 facts/);
+  expect(r.snapshots.panel).toMatch(new RegExp(`About you {2}${FIRST_FACTS.length} facts`)); // the count comes from the defaults, not a typed number
   expect(r.snapshots.panel).toMatch(/always {3}Before you change anything, say in one plain, simple sentence/);
   expect(r.snapshots.panel).toMatch(/project {2}The flags are read in export\.mjs, in main\(\)\.\s+trust {2}0 · used 1\n/);
   expect(r.snapshots.panel).toMatch(/This project {2}2 facts\s+\.\/\.agentic\/memory\n/);
