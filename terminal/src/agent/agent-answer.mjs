@@ -3,7 +3,7 @@
 // the second look, your Stop hooks and the rest. Moved out of agent-work.mjs's work() on 13 Oct 2026 so each file
 // can be read whole. Its methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x() is the
 // agent's own.
-import { questionLines } from './questions.mjs';
+import { guessBack, questionLines } from './questions.mjs';
 import { casesBack, isTestPath, onlyProse, untested } from './cases.mjs';
 import { readFileSync } from 'node:fs';
 import { isHomeFolder } from './prompt.mjs';
@@ -46,6 +46,17 @@ export class AnswerPart {
       this.emit('note', { text: 'It wrote its questions as text; asked it to put them in the picker (Ask).', tone: 'warn' });
       this.messages.push({ role: 'user', content: auto(`You wrote your questions as text. Put them to the user with the Ask tool now: each with 2 to 4 choices, up to 5 questions in one Ask. Keep the rest of your answer as it is; do not write it again.`) });
       return 'continue';
+    }
+    // A taste request ("same layout as X") met with an answer that hedges on the reading it took: back once
+    // to Ask what it should mean, or say the reading plainly (22 Dec 2026, the owner's ask: ask more about look and scope).
+    if (!this.turn.askedUser && !this.turn.guessBack) {
+      const back = guessBack(text, this.turn.request ?? '');
+      if (back) {
+        this.turn.guessBack = true;
+        this.emit('note', { text: 'It hedged on a visual choice; told it to ask what it should mean, or say its reading plainly.', tone: 'warn' });
+        this.messages.push({ role: 'user', content: auto(back) });
+        return 'continue';
+      }
     }
     // An answer to a question from Claude's notes in place of the request: back once with the request.
     const chasedNow = !this.turn.noteChased ? this.noteChaseDue(`${turn.reasoning ?? ''}\n${text}`) : '';

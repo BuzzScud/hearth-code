@@ -183,6 +183,22 @@ export const questionLines = (text) => String(text ?? '').replace(/```[\s\S]*?``
 // The note that goes with such a request (agent.mjs turn.asks).
 export const ASK_NOTE = 'The request asks for questions. Put them to the user with the Ask tool, never as text: each with 2 to 4 choices, a few words each with an about line, and up to 5 questions in one Ask (question, then the rest in more). When the request also asks for an outline or a plan, write that first as your reply\'s text, then call Ask in the same reply.';
 
+// A request that points at something the user will see — a copy of another thing, or a taste
+// judgement — can be read more than one way ("apply that same layout to all tabs" meant the LOOK,
+// and a scroll fix shipped instead, 21 Nov 2026). The owner's ask (22 Dec 2026): ask which reading
+// they mean instead of choosing quietly, for look and scope only. The send-back (guessBack) needs
+// both: such a request AND an answer that hedges on the reading it took (GUESSED).
+export const TASTE_REQUEST = /\b(?:same|like|similar|as)\b[^.!?]{0,40}\b(?:look|layout|style|design|feel|tone|tab|card|page)\b|\blooks?\s+like\b|\bin the style of\b|\bmake it (?:look|feel)\b|\bmatch(?:es|ing)?\b[^.!?]{0,20}\b(?:look|style|design)\b/i;
+// An answer that betrays a reading it chose without asking: "if you meant", "in case you wanted",
+// "I assumed", "let me know if you want", "you can ask me to".
+const GUESSED = /\b(?:if you (?:meant|wanted|had meant|were thinking)\b|in case you (?:meant|wanted)\b|(?:I'?ve|I) (?:assumed|presumed)\b|assuming (?:that )?you|let me know if (?:you )?(?:want|meant|had|were)|you (?:can|could) (?:ask me to|tell me if))\b/i;
+// One send-back when a taste request meets an answer that hedged: ask what it should mean, or say
+// the reading plainly. '' when there is nothing to send back.
+export function guessBack(text, request) {
+  if (!String(text ?? '').trim() || !TASTE_REQUEST.test(String(request ?? '')) || !GUESSED.test(text)) return '';
+  return 'Your answer hedges on which reading of a visual request you took. The user asked you to ask more often about look and scope: put the question to the user with the Ask tool (what should it mean to them, with choices), or, when the files settle it, state plainly in the answer which reading you took and why. Keep the rest of your answer as it is; do not write it again.';
+}
+
 // After "no, this is wrong" about a page it made: what is wrong, as choices (4 Oct 2026, the owner's
 // pick: the answer went back alone, and the model rewrote the same page three times).
 export function pageWrongQuestion(names) {

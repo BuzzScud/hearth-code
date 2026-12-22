@@ -62,6 +62,19 @@ test('the Ask tool: closing the question ends the turn', async () => {
   expect(events.find((e) => e.type === 'tool' && e.label === 'Ask').view.kind).toBe('declined');
 });
 
+// Ask more about look and scope (22 Dec 2026, the owner's picks): an answer that hedges on the
+// reading of a visual request goes back once, to ask with the Ask tool or say its reading plainly.
+test('a hedged answer to a visual request goes back once; a plain answer stands', async () => {
+  const { reason, events, agent } = await run('apply that same layout as the Network tab to all of the tools tabs', [
+    { text: 'Done — I moved the scroll into the content box. If you meant the whole look, let me know and I will adjust.' },
+    { text: 'Done: I took the Network strip and frame, because that is the layout you pointed at.' },
+  ]);
+  expect(reason).toBe('done');
+  const backs = agent.messages.filter((m) => m.role === 'user' && m.content.includes('hedges on which reading'));
+  expect(backs.length).toBe(1); // once per message, not again after the plain answer
+  expect(events.some((e) => e.type === 'note' && /hedged on a visual choice/.test(e.text))).toBe(true);
+});
+
 // The window's box (9 Oct 2026, app/app-ask.mjs): an asker marked together gets every question
 // in one request, a tab each, and gives every answer back at once.
 async function runTogether(replies, answer) {

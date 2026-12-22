@@ -217,13 +217,13 @@ export function loopStart(self, m, said) {
   } else if (typed) {
     const r = readSentence(typed);
     if (r.error) { said(r.error, true); return; }
-    fields = doneKind({ ...r.fields, name: nameFrom(typed), mode: 'ask', every: m.every ? String(m.every) : r.fields.every === 'own pace' ? '10m' : r.fields.every });
+    fields = doneKind({ ...r.fields, name: nameFrom(typed), mode: 'auto', every: m.every ? String(m.every) : r.fields.every === 'own pace' ? '10m' : r.fields.every });
   } else {
     const message = String(m.message ?? '').trim();
     if (!message) { said('Type what each run should do first', true); return; }
     const until = String(m.until ?? '').trim();
     const runs = String(m.runs ?? '').trim() || (/^(\d+)\s*(?:runs?|times)?$/i.exec(until)?.[1] ?? null), stopAt = String(m.stopAt ?? '').trim() || (runs ? '' : until);
-    fields = doneKind({ message, name: String(m.name ?? '').trim() || nameFrom(message), every: typeof m.every === 'string' && /[a-z]/i.test(m.every) ? m.every : everyText(m.every), mode: String(m.mode ?? 'ask'), ...(m.card ? { card: String(m.card) } : {}),
+    fields = doneKind({ message, name: String(m.name ?? '').trim() || nameFrom(message), every: typeof m.every === 'string' && /[a-z]/i.test(m.every) ? m.every : everyText(m.every), mode: String(m.mode ?? 'auto'), ...(m.card ? { card: String(m.card) } : {}),
       ...(runs ? { runs } : {}), ...(stopAt ? { stopAt } : {}), ...(String(m.cap ?? '').trim() ? { cap: String(m.cap).trim() } : {}), ...(m.askFirst ? { askFirst: true } : {}) });
   }
   if (m.keep) save = keptAs(fields, entry);

@@ -275,7 +275,7 @@ test('a loop from one line of words: its days and time read out of them, a choic
   const { m } = window();
   const p = page({ loopsOf: () => m, loopsBadgeOf: () => null, setLoopsBadge: () => {}, setLoopsTick: () => {} }, m);
   p.start({ text: 'run the tests every weekday at 9 and tell me what broke' });
-  expect(m.loops.at(-1)).toMatchObject({ name: 'Run the tests', message: 'run the tests and tell me what broke', kind: 'test', sched: { days: [0, 1, 2, 3, 4], time: '09:00' }, every: null, mode: 'ask' });
+  expect(m.loops.at(-1)).toMatchObject({ name: 'Run the tests', message: 'run the tests and tell me what broke', kind: 'test', sched: { days: [0, 1, 2, 3, 4], time: '09:00' }, every: null, mode: 'auto' });
   p.start({ text: 'check the build every 10 minutes', every: '3600s' });
   expect(m.loops.at(-1)).toMatchObject({ name: 'Check the build', every: 3600, sched: null });
   p.start({ text: 'tidy the notes' }); // no time at all: every 10 minutes, as the page's first choice says

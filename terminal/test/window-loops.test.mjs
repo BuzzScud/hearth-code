@@ -159,12 +159,12 @@ test.skipIf(browser)('a loop in one line of words, on the week, from the Library
     expect(await p.text('#lbnote')).toBe('Say what it should do first.');
     await p.type('Tidy the notes every weekday at 8:30 and tell me what you moved');
     expect(await p.text('#lbchips .on')).toBe('Weekdays at 8:30 AM');
-    expect(await p.text('#lbnote')).toMatch(/^First run \w+ at 8:30 AM\. Asks before it changes anything\.$/);
+    expect(await p.text('#lbnote')).toMatch(/^First run \w+ at 8:30 AM\. It works on its own; risky things ask\.$/);
     await p.click('[data-k="new"] [data-lb="start"]');
     expect(await p.until(`document.querySelector('${HERO} h3').textContent === 'Tidy the notes'`)).toBe(true);
     expect(await p.js(`document.getElementById('lbnew').value`)).toBe('');
     expect(await p.text('#lbtoast')).toMatch(/^Tidy the notes is scheduled: \w+ at 8:30 AM$/);
-    expect(await p.until(() => p.has('Tidy the notes'))).toMatchObject({ message: 'Tidy the notes and tell me what you moved', sched: { days: [0, 1, 2, 3, 4], time: '08:30' }, mode: 'ask', endsAt: null, runs: [], current: null });
+    expect(await p.until(() => p.has('Tidy the notes'))).toMatchObject({ message: 'Tidy the notes and tell me what you moved', sched: { days: [0, 1, 2, 3, 4], time: '08:30' }, mode: 'auto', endsAt: null, runs: [], current: null });
 
     // the week: an empty spot makes one there; one dragged changes its time and day, and Undo puts it back
     await p.click('.lbseg [data-a="week"]');
