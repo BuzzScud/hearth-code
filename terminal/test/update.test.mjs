@@ -609,6 +609,30 @@ test('a launcher run again by the same start does not ask GitHub twice; one late
   expect(git(local, 'rev-parse', 'main')).toBe(pushed);
 });
 
+// 22 Dec 2026, the owner's pick "Skip it for tabs": a window's tab (HEARTH_CODE_WINDOW_CHILD) starts on the build there is,
+// also when an app's own look every 5 minutes brought a newer main since the window opened; /update in it builds that main.
+test("a window's tab starts on the build there is when main moved since, and /update in it builds the new main", () => {
+  const { local, other } = github();
+  const c = launcherOn(local);
+  const was = c.builtFrom();
+  const pushed = commit(other, { 'terminal/src/app/a.mjs': 'export const a = "newer";\n' }, 'pushed elsewhere');
+  git(other, 'push', '-q', 'origin', 'main');
+  git(local, 'fetch', '-q', 'origin'); // the look of an app in another tab
+  const tab = { HEARTH_CODE_WINDOW_CHILD: '1', HEARTH_CODE_PULLED_AT: String(Math.floor(Date.now() / 1000)) };
+  expect(c.run(tab).out.trim()).toBe('APP RAN x');
+  expect(c.builtFrom()).toBe(was);
+  expect(c.bunDid()).not.toContain('build in');
+  // /update: the app leaves what to start again with, and ends with code 75
+  writeFileSync(c.app, '#!/bin/sh\nprintf "y\\n" > "$HEARTH_CODE_RESTART_FILE"\nexit 75\n');
+  const up = c.run(tab);
+  expect(up.out).toContain(`hearth code updated to main (${pushed.slice(0, 7)})`);
+  expect(up.out).toContain('APP RAN y');
+  expect(c.builtFrom()).toBe('export const a = "newer";');
+  // with no app built yet a tab builds it, as any start does
+  const none = launcherOn(local, { built: false });
+  expect(none.run(tab).out).toContain('APP RAN x');
+});
+
 test('coding with GitHub out of reach, or a plain http:// origin, starts the main this Mac last saw', () => {
   const { local } = github();
   const before = git(local, 'rev-parse', 'main');

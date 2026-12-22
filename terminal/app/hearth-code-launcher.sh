@@ -488,8 +488,14 @@ pull
 on_open_hook
 hearth_link
 if [ "${HEARTH_CODE_BUILD_ONLY:-0}" = 1 ]; then rebuild; exit 0; fi
+# A tab of an open window starts on the build there is (22 Dec 2026, the owner's pick "Skip it for tabs"): the window's own
+# start asked GitHub and built, and every app asks again each 5 minutes, so without this a new tab was built first (about
+# 3 s, and the door started again) whenever main had moved since. "Update available" says it; /update (code 75) builds it.
+tab=0
+[ -n "${HEARTH_CODE_WINDOW_CHILD:-}" ] && [ -x "$APP" ] && tab=1
 while :; do
-  rebuild
+  [ "$tab" = 1 ] || rebuild
+  tab=0
   window_shell
   rm -f "$RESTART"
   # HEARTH_CODE_BUILD: the clean copy of main the app was built from (its rules and packages are read from there);
