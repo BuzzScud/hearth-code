@@ -152,7 +152,7 @@ test('dated news fades fast: 7 days after it was saved it retires, used or not; 
   expect(tidy(p2.project, { today: '2026-10-15', root: p2.repo }).retired).toEqual([]);
 });
 
-test('first use: your two rules are saved once, and an older notes file is carried over line by line', () => {
+test('first use: your rules are saved once, and an older notes file is carried over line by line', () => {
   const { home, repo, you, project } = place();
   mkdirSync(join(repo, '.agentic'), { recursive: true });
   writeFileSync(join(repo, '.agentic', 'notes.md'), '# hearth code memory\nKept by hearth code.\n\n- Tests run with bun run test\n- Deploys go through ssh orbit\n');
@@ -165,7 +165,7 @@ test('first use: your two rules are saved once, and an older notes file is carri
   applyChanges(you, { retire: [{ id: readFacts(you)[0].id, reason: 'removed by the user' }] });
   const again = openMemory(join(repo, 'src'), { home, today: '2026-09-27' });
   expect([again.first, again.notes]).toEqual([[], []]);
-  expect(readFacts(you)).toHaveLength(1);
+  expect(readFacts(you)).toHaveLength(FIRST_FACTS.length - 1); // one removed, the rest stay and nothing new comes back
   // the project's memory sits beside the notes file, in .agentic/memory
   const old = memoryDirs(join(repo, 'src'), home).project;
   expect(old).toBe(join(repo, '.agentic', 'memory'));
@@ -194,13 +194,13 @@ test('what is read at every start: the rules in full, then one short line per fa
   applyChanges(project, { add: [{ kind: 'failed', text: 'Raising the z-index of #sym-menu did not bring the symbol list above the legend, and the long tail of this line is cut off in the index.' }, ...Array.from({ length: 60 }, (_, i) => ({ text: `Fact number ${i + 1} about this project, long enough to count.` }))] });
   changeTrust(project, [readFacts(project).find((f) => f.kind === 'failed').id], +1, 'the task passed its check'); // the most trusted comes first
   const n = memoryNotes(join(repo, 'src'), { home });
-  expect(n.text.split('\n').slice(0, 3).sort()).toEqual(['- Before you change anything, say in one plain, simple sentence what you are going to do.', '- When you are stuck, ask the user what to do instead of guessing or stopping.', 'Always']);
+  expect(n.text.split('\n').slice(0, FIRST_FACTS.length + 1).sort()).toEqual(['Always', ...FIRST_FACTS.map((f) => `- ${f.text}`)].sort());
   expect(n.text).toContain('What you know about this project (~/work/repo/.agentic/memory)');
   expect(n.text).toContain('- failed: Raising the z-index of #sym-menu did not bring the symbol list above the legend,…');
   expect(n.text).toMatch(/- \(and \d+ more\)/);
   expect(n.text.length).toBeLessThan(1900);
-  expect(n.facts).toBe(63);
-  expect(n.text).not.toContain('What you know about the user'); // only the two rules, already shown in full
+  expect(n.facts).toBe(FIRST_FACTS.length + 61); // the rules plus the 61 project facts added above
+  expect(n.text).not.toContain('What you know about the user'); // only the rules, already shown in full
 });
 
 test('the project is looked through once for many facts, with the same answers as one look per fact', () => {
