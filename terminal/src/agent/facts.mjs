@@ -30,11 +30,12 @@ const DAYS_KEPT = 400; // the days of use a folder's state.json keeps
 const INDEX_LINES = 40;
 const LINE_CHARS = 90;
 
-// The two rules the user gave on 26 Sep 2026: they hold everywhere, from the
+// The rules the user gave directly (26 Sep 2026, and 21 Dec 2026): they hold everywhere, from the
 // first start, and are read in full at every start (always).
 export const FIRST_FACTS = [
   { kind: 'you', always: true, from: 'what you asked for on 26 Sep 2026', text: 'When you are stuck, ask the user what to do instead of guessing or stopping.' },
   { kind: 'you', always: true, from: 'what you asked for on 26 Sep 2026', text: 'Before you change anything, say in one plain, simple sentence what you are going to do.' },
+  { kind: 'you', always: true, from: 'what you asked for on 21 Dec 2026', text: 'Every time a task is finished, automatically update memory with what was done and what remains, without being asked.' },
 ];
 
 // Where the memory lives for a folder. In the home folder there is no

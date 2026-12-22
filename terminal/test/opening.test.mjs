@@ -64,7 +64,7 @@ test('the step: the memory, git (branch, changed files, the last commits) and th
   expect(r.body).not.toContain('first: the cart'); // older than the last 15
   expect(r.body).toContain('At the top of the folder:\nsrc/  README.md');
   expect(r.view).toMatchObject({ kind: 'opening', title: 'Reading all memory files' });
-  expect(r.view.lines[0]).toMatch(/^3 facts about you · 1 about this project/);
+  expect(r.view.lines[0]).toMatch(/^4 facts about you · 1 about this project/); // the three first rules, plus the one the test saved
   expect(r.view.lines[1]).toBe(`git: main, 1 changed · last ${OPENING_COMMITS} commits`);
   // No memory (a practice run): where the project stands, under its own title.
   const bare = openingRead(repo, { memory: null, home });

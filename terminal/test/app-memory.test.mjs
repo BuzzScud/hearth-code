@@ -8,7 +8,7 @@ import { startFakeServer } from './fake-server.mjs';
 import { demoReplies } from './demo-script.mjs';
 import { runInPty } from './pty.mjs';
 import { T, setup, quit } from './app-setup.mjs';
-import { applyChanges, readFacts } from '../src/agent/facts.mjs';
+import { applyChanges, readFacts, FIRST_FACTS } from '../src/agent/facts.mjs';
 
 const memories = (base, cwd) => ({ you: join(base, 'memory-about-you'), project: join(cwd, '.agentic', 'memory') });
 const isSave = (json) => JSON.stringify(json.messages?.[0] ?? '').includes("You keep hearth code's memory");
@@ -39,7 +39,7 @@ test('facts come back with the request that fits them; /memory shows both memori
   expect(sent.messages[0].content).toContain('When you are stuck, ask the user what to do instead of guessing or stopping.');
   expect(sent.messages[0].content).toContain('- The flags are read in export.mjs, in main().');
   // One line a fact under a heading for each memory; trust and use in a column on the right (30 Sep 2026).
-  expect(r.snapshots.panel).toMatch(/About you {2}2 facts/);
+  expect(r.snapshots.panel).toMatch(/About you {2}3 facts/);
   expect(r.snapshots.panel).toMatch(/always {3}Before you change anything, say in one plain, simple sentence/);
   expect(r.snapshots.panel).toMatch(/project {2}The flags are read in export\.mjs, in main\(\)\.\s+trust {2}0 · used 1\n/);
   expect(r.snapshots.panel).toMatch(/This project {2}2 facts\s+\.\/\.agentic\/memory\n/);
@@ -48,7 +48,7 @@ test('facts come back with the request that fits them; /memory shows both memori
   expect(r.snapshots.undone).toMatch(/removed\s+The flags are read in export\.mjs/);
   expect(readFacts(m.project)).toEqual([]);
   expect(readFacts(m.project, { retired: true })).toHaveLength(2);
-  expect(readFacts(m.you).map((f) => f.always)).toEqual([true, true]); // your rules were not part of that save
+  expect(readFacts(m.you).map((f) => f.always)).toEqual(FIRST_FACTS.map(() => true)); // your rules were not part of that save
 }, T);
 
 test('what a task taught is saved after the window closed, and the next start says so', async () => {
