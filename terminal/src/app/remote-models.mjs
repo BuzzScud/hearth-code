@@ -7,7 +7,19 @@
 // filters the service's models by name; enter on a model opens its own settings
 // (App.jsx openOwnSettings, 2 Oct 2026), and it loads only from there.
 // The list itself is ollama.mjs's (models/); this file only lays it out.
-import { bigHarness, paramsB } from '../../../models/index.mjs';
+import { bigHarness, paramsB, HEARTH_SIZES, hearthAgentOf } from '../../../models/index.mjs';
+
+// On hearth (sv.hearth), hearth 4.0 alone of hearth's own names (22 Dec 2026, the owner: "remove hearth from the list and only show
+// hearth 4.0", hearth code too): its small sizes do side jobs by themselves, and plain hearth, hearth Lite and hearth Code answer as
+// hearth 4.0 on its door. The one in use always shows. Any other model the key lists stays.
+const hearthShown = (m, inUse) => {
+  if (m.id === inUse) return true;
+  const n = String(m.id).trim().toLowerCase().replace(/:latest$/, '');
+  const a = hearthAgentOf(n);
+  return !HEARTH_SIZES.includes(n) && !(a && a.ask !== 'hearth-4.0');
+};
+// The service's models the picker lists (all of them, except on hearth: hearthShown).
+export const shownModels = (sv) => (sv?.hearth ? (sv.catalog?.models ?? []).filter((m) => hearthShown(m, sv.inUse)) : sv?.catalog?.models ?? []);
 
 // "262144" → "256k" (as the rest of the app writes a context), "10485760" → "10M".
 export const ctxWord = (n) => (!n ? '' : n >= 1_048_576 ? `${Math.round(n / 1_048_576)}M` : `${Math.round(n / 1024)}k`);
@@ -89,7 +101,7 @@ export function serviceRows(pk, sv) {
   const model = (m) => ({ kind: 'model', id: `m:${m.id}`, m });
   if (!sv.catalog) rows.push({ kind: 'note', text: 'Reading the service’s list…' });
   else {
-    const g = groupsOf(sv.catalog.models, sv.inUse);
+    const g = groupsOf(shownModels(sv), sv.inUse);
     const loaded = g.loaded.filter(fits), agent = g.agent.filter(fits), chatOnly = g.chatOnly.filter(fits);
     if (loaded.length) rows.push({ kind: 'head', text: 'Loaded on the service', note: 'answers at once' }, ...loaded.map(model));
     if (agent.length) { gap(); rows.push({ kind: 'head', text: 'Can run the agent', note: 'loads when you switch: the first reply may wait while it does' }, ...agent.map(model)); }
