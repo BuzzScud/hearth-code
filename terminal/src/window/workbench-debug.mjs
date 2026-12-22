@@ -9,8 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inside } from './workbench.mjs';
-
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+import { reEsc as esc } from '../shared/escape.mjs';
 const BANNER = /^(Debugger listening on|For help, see|Debugger attached|Waiting for the debugger to disconnect|-+ Bun Inspector -+|Listening:|Inspect in browser:|\s+(ws|https?):\/\/\S+\s*$|-{20,})/;
 
 // node, unless the file uses bun's own calls (node 22.6 and later runs TypeScript too). The page can pick either. Bun
