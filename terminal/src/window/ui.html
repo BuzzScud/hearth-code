@@ -195,14 +195,10 @@ button { font: inherit; color: inherit; }
 .convo:hover::-webkit-scrollbar-thumb, .convo.scrolling::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,.14); }
 .convo:hover::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.26); }
 @supports not selector(::-webkit-scrollbar) { .convo { scrollbar-width: thin; scrollbar-color: transparent transparent; } .convo:hover, .convo.scrolling { scrollbar-color: rgba(255,255,255,.14) transparent; } }
-/* A new conversation (20 Dec 2026, the owner: "transition cleanly and naturally when you open a new conversation… looks
-   laggy"): while its app starts, the chat shown stays, dimmed and still (.pending, the click is seen at once), never a
-   blank "Starting…" frame between two chats; its first draw then comes in as a fade and a small rise (.swapped). */
-@keyframes convoin { from { opacity: 0; transform: translateY(6px); } }
-.body { transition: opacity .12s ease-out; }
-.body.pending { opacity: .45; }
-.body.swapped { animation: convoin .18s ease-out; }
-@media (prefers-reduced-motion: reduce) { .body { transition: none; } .body.swapped { animation: none; } }
+/* Another conversation comes in (22 Dec 2026, the owner's pick "2 · Glide", after "adding new conversations… its a little
+   laggy… the transition looks off"): the chat left lifts and fades out as a copy of itself (.glide-ghost, glideTo) under
+   the box, which moves to its new place; nothing dims and nothing waits. */
+.body .convo.glide-ghost { position: absolute; pointer-events: none; overflow: hidden; z-index: 2; inset: auto; }
 .logo { display: block; flex-shrink: 0; }
 /* The rail (places.css, 11 Dec 2026) stands in for the side bar of 5-6 Dec 2026; with a file open beside the chat the
    chat keeps its column, the editor at least 420 px (the rail's width is counted in the window's). */
@@ -865,20 +861,20 @@ function connect() {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === 'hello' || m.t === 'tabs') gotTabs(m);
-    // A hello with no drawn state and ready false is a new conversation whose app is still starting (20 Dec 2026): the
-    // chat shown stays, dimmed and out of reach (pendingLook), and its tab id stays the one shown, so the hello that
-    // comes with the app's first state is a change of tab: the fade (S.swap), the latest at the bottom, the box's words.
-    // With nothing shown yet (the window's first tab) it draws as before.
+    // A hello with no drawn state and ready false is a tab whose app is still starting (a new chat, a saved one reopened, a
+    // sleeping one woken): the page draws it itself at once (drawAhead) and the app's first state, the same tab, fills it
+    // in. With nothing shown yet (the window's first tab) it draws as before.
     if (m.t === 'hello') {
-      if (!m.state && m.ready === false && S.last) { S.pending = m.active; pendingLook(); }
-      else { const was = S.shownTab; S.shownTab = m.active; S.pending = null; pendingLook(); if (m.state?.mem) gotMem(m.state.mem); S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; S.swap = was != null; PT.sent = 0; PT.force = true; } render(); fit(); }
+      if (m.state?.start) S.homeSeen = m.state.start;
+      if (!m.state && m.ready === false && S.last) { if (S.ahead !== m.active) drawAhead(m); }
+      else { const ahead = S.ahead === m.active ? S.aheadKind : null; S.ahead = null; S.fillIn = ahead === 'chat'; const was = S.shownTab; S.shownTab = m.active; if (m.state?.mem) gotMem(m.state.mem); S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; S.swap = was != null; PT.sent = 0; PT.force = true; } render(); fit(); }
       window.WBHOST?.state?.(m, true);
     }
     else if (m.t === 'mem') { if (m.apps) S.memApps = m.apps; if (m.past) S.memPast = m.past; if (m.swapUp != null) S.memSwapUp = m.swapUp; gotMem(m.mem); }
-    else if (m.t === 'state') { window.WBHOST?.state?.(m, false); if (m.mem) gotMem(m.mem); Object.assign(S.items, m.items); if (m.steps) Object.assign(S.steps, m.steps); if (m.order) { S.order = m.order; const keep = new Set(m.order); for (const k of Object.keys(S.items)) if (!keep.has(k)) delete S.items[k]; } S.last = m; S.skew = Date.now() - m.now; if (m.live?.tps) S.tps = [...S.tps.slice(-40), m.live.tps]; wantScreen(); render(); }
-    // server.mjs resets when an app dials: a new conversation's app has nothing drawn to clear, and the chat held while
-    // it starts is another tab's, so it stays (S.pending); an app started again (/update) clears as before
-    else if (m.t === 'reset') { if (S.pending == null) { S.items = {}; S.order = []; S.steps = {}; S.last = null; wantScreen(); render(); } }
+    else if (m.t === 'state') { if (m.start) S.homeSeen = m.start; window.WBHOST?.state?.(m, false); if (m.mem) gotMem(m.mem); Object.assign(S.items, m.items); if (m.steps) Object.assign(S.steps, m.steps); if (m.order) { S.order = m.order; const keep = new Set(m.order); for (const k of Object.keys(S.items)) if (!keep.has(k)) delete S.items[k]; } S.last = m; S.skew = Date.now() - m.now; if (m.live?.tps) S.tps = [...S.tps.slice(-40), m.live.tps]; wantScreen(); render(); }
+    // server.mjs resets when an app dials: a tab the page drew ahead has nothing of the app's to clear, so it stays
+    // (S.ahead); an app started again (/update) clears as before
+    else if (m.t === 'reset') { if (S.ahead == null) { S.items = {}; S.order = []; S.steps = {}; S.last = null; wantScreen(); render(); } }
     else if (m.t === 'tabs') { if (m.why) toast(m.why); }
     else if (m.t === 'screen') { S.screen = m; if (!S.last) render(); }
     else if (m.t === 'exit') { S.gone = true; render(); }
@@ -928,9 +924,60 @@ function downBar() {
   el.textContent = (S.held.length ? 'Reconnecting… your ' + (S.held.some((m) => m.t === 'act') ? 'answer goes' : 'typing goes') + ' the moment it is back' : 'Reconnecting to hearth code…') + (S.tries > 1 && left > 0 ? ' · trying again in ' + left + ' s' : '');
 }
 let screenWanted = null;
-// The chat held while a new conversation starts: dimmed, and out of reach (inert: its box takes no words, which would go
-// to the new tab's app); the tab strip is outside it, so another tab can still be picked.
-function pendingLook() { const on = S.pending != null; body.classList.toggle('pending', on); body.inert = on; }
+// A tab whose app is still starting, drawn by the page at once (22 Dec 2026: before, the chat left stayed on, dimmed and
+// out of reach, 0.86 s measured, while the launcher asked GitHub and the app started). A new chat (the
+// server says which: fresh) is its start page, from the last one any tab drew; a saved chat reopened or a sleeping one woken is an empty
+// chat that its conversation fills in. The box is the new tab's: what is typed goes to its app, whose terminal keeps
+// the keys until it reads them, and a click is held for it (server.mjs heldActs).
+// With no start page seen yet (the window opened on a saved chat) only the greeting and the box: the cards come with the
+// app, never a guess ("memory off", "0 chats") that changes a moment later.
+S.ahead = null; S.aheadKind = null; S.homeSeen = null; S.fillIn = false;
+function aheadState(st, kind) {
+  const quiet = { perm: null, panel: null, full: null, input: { value: '', cursor: 0 }, inputSeq: 0, live: { phase: 'idle' }, queued: null, tray: [], menu: null, session: null };
+  if (kind === 'chat') return { ...st, ...quiet, hold: false, start: null };
+  return { ...st, ...quiet, hold: true, bare: !S.homeSeen, start: S.homeSeen ?? { cwd: st.cwdShort, model: st.modelName, recent: [] } };
+}
+function drawAhead(m) {
+  const was = S.shownTab;
+  S.shownTab = m.active; S.ahead = m.active; S.aheadKind = m.fresh ? 'home' : 'chat';
+  S.items = {}; S.order = []; S.steps = {}; S.last = aheadState(S.last, S.aheadKind);
+  S.jumpNext = true; S.swap = was != null; PT.sent = 0; PT.force = true;
+  render(); fit();
+}
+// The box is the one thing a chat and a start page both have: it moves from where it was to where it goes (0.3 s, most
+// of the way in the first 0.1), the conversation left lifts and fades out under it (0.11 s), and the new page's own
+// parts come in behind it. Between two conversations the box stays put and only the words change. None of it with
+// Reduce motion.
+function glideFrom() {
+  const pf = document.getElementById('pframe'), cv = document.getElementById('convo');
+  if (!pf || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const home = body.classList.contains('homepage');
+  let ghost = null;
+  if (cv && !home && cv.childElementCount) { const r = cv.getBoundingClientRect(); ghost = { node: cv.cloneNode(true), r, top: cv.scrollTop, pad: getComputedStyle(cv).padding }; }
+  return { box: pf.getBoundingClientRect(), ghost, br: body.getBoundingClientRect(), home };
+}
+function glideTo(g) {
+  const pf = document.getElementById('pframe');
+  if (!pf || !g) return;
+  const to = pf.getBoundingClientRect(), home = body.classList.contains('homepage');
+  const dy = g.box.bottom - to.bottom, dx = (g.box.left + g.box.width / 2) - (to.left + to.width / 2);
+  // the box over what fades under it
+  if (g.ghost) { pf.style.position = 'relative'; pf.style.zIndex = '3'; setTimeout(() => { pf.style.position = ''; pf.style.zIndex = ''; }, 320); }
+  if (Math.abs(dy) > 4 || Math.abs(dx) > 4) pf.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  if (g.ghost) {
+    // Its parts keep their ids for their looks (#items centres the column) for the 0.11 s it shows: it comes last in the
+    // page, so getElementById still finds the page's own. The column stays where it was (talk.css centres it only off
+    // the start page, which the page may be now).
+    const n = g.ghost.node;
+    n.removeAttribute('id'); n.classList.add('glide-ghost');
+    for (const c of n.children) Object.assign(c.style, { maxWidth: 'var(--colw, 1060px)', marginLeft: 'auto', marginRight: 'auto' });
+    Object.assign(n.style, { left: (g.ghost.r.left - g.br.left) + 'px', top: (g.ghost.r.top - g.br.top) + 'px', width: g.ghost.r.width + 'px', height: g.ghost.r.height + 'px', padding: g.ghost.pad, position: 'absolute', margin: '0', maxWidth: 'none', overflow: 'hidden' });
+    body.appendChild(n); n.scrollTop = g.ghost.top;
+    n.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-12px)' }], { duration: 110, easing: 'cubic-bezier(.3,0,.8,.6)', fill: 'forwards' }).finished.then(() => n.remove(), () => n.remove());
+  }
+  partsIn(home ? ['top', 'homeafter', 'modes'] : ['items'], g.home === home ? 0 : 110);
+}
+const partsIn = (ids, delay = 0) => { for (const id of ids) document.getElementById(id)?.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); };
 function wantScreen() { const w = !S.last; if (w !== screenWanted) { screenWanted = w; send({ t: 'screen', on: w }); } }
 const keys = (data) => send({ t: 'keys', data });
 // A highlight anywhere in the chat copies itself (17 Dec 2026, the owner: "when i highlight text in the chat field, can
@@ -2558,9 +2605,10 @@ function render() {
     if (n < S.afterSwap.from) { const was = S.afterSwap; S.afterSwap = null; if (was.hearth) run('/remote claude'); run('/key add'); }
     else if (Date.now() - S.afterSwap.at > 120000) S.afterSwap = null;
   }
-  // another conversation just came in (a new one, or another tab): the fade runs once, from its start even when one ran a
-  // moment ago, then the class goes so the next draw is still
-  if (S.swap) { S.swap = false; clearTimeout(S.swapT); body.classList.remove('swapped'); void body.offsetWidth; body.classList.add('swapped'); S.swapT = setTimeout(() => body.classList.remove('swapped'), 260); }
+  // another conversation just came in (a new one, or another tab): where the box was and the chat left, looked at before
+  // the draw, for the glide after it (glideTo)
+  let glide = null;
+  if (S.swap) { S.swap = false; glide = glideFrom(); }
   if (S.gone) return frameOf('gone', '<div class="gone">hearth code has quit. Close this window, or run coding again.</div>');
   if (S.alone) return frameOf('alone', '<div class="alone"><div class="card"><h1>Start hearth code to use this window</h1><p>This is the page of hearth code’s own window. It fills in when the app runs behind it, so opened on its own it stays empty.</p><div class="cmd"><span class="gt">$</span><span>coding</span><button type="button" data-act="copycmd">Copy</button></div><p class="small">Type it in Terminal in any project folder: the window opens with your conversation.</p></div></div>');
   const st = S.last;
@@ -2591,7 +2639,7 @@ function render() {
   const top = document.getElementById('top');
   top.className = home ? 'fill' : '';
   body.classList.toggle('homepage', Boolean(home));
-  put('homeafter', home ? homeAfterHtml(st) : '');
+  put('homeafter', home && !st.bare ? homeAfterHtml(st) : '');
   const rd = document.getElementById('raildot'); if (rd) rd.className = 'dot' + (S.modelDot ? ' ' + S.modelDot : '');
   // over a conversation nothing (6 Dec 2026, "1 · Tidy"): the tab, the title bar and the footer say what the header said
   put('top', home ? homeHtml(st) : '');
@@ -2617,6 +2665,9 @@ function render() {
   if (st.full && document.activeElement?.id === 'ptext') document.activeElement.blur(); // the board has the keys now
   chatStay.keep();
   if (bottomChanged) document.getElementById('menu')?.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  if (glide) glideTo(glide);
+  // a chat drawn ahead empty (a saved one reopened, a sleeping one woken): its conversation comes in as it arrives
+  if (S.fillIn) { S.fillIn = false; if (all.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) partsIn(['items']); }
 }
 // the status line, not there at all while it is empty (the part under way says the rest)
 // The conversation's scroll is held across it (17 Dec 2026, the owner's screen recording: "the chat ui is jumping"): in

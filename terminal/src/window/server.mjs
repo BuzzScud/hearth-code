@@ -129,8 +129,8 @@ const clamp = (n, a, b) => Math.max(a, Math.min(b, Math.round(Number(n) || a)));
 // The tab strip (5 Dec 2026, design 1 · Tabs on top): at most TABS_MAX conversations in one window; one that waits on you
 // is said by the Mac after ASK_NOTE_MS. 8 since 9 Dec 2026 (the owner: "allow more than 4 conversations? i want up to 8").
 export const TABS_MAX = 8;
-// A new conversation's swap in (readyWait, showRun): while its app has drawn nothing yet, the page keeps what it showed,
-// dimmed; after this long with no first state it shows the new tab anyway (its own screen: "Starting…", or a question the
+// A new conversation's swap in (readyWait, showRun): while its app has drawn nothing yet, the page draws the tab itself
+// (ui.html drawAhead: a new chat's start page, or an empty chat); after this long with no first state it shows the new tab anyway (its own screen: "Starting…", or a question the
 // app asks before it draws), so a page never waits long on a slow or broken app. HEARTH_CODE_READY_MS for the tests.
 const readyMs = () => Number(process.env.HEARTH_CODE_READY_MS) || 5_000;
 // A tab's colour (10 Dec 2026, the owner: "red for when there is an error or issue that stops the chat, yellow when it needs
@@ -239,9 +239,14 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   const allEnded = new Promise((r) => { resolveEnd = r; });
   const childBase = { ...env, HEARTH_CODE_WINDOW_CHILD: '1', HEARTH_CODE_SESSIONS: 'off', TERM: env.TERM && env.TERM !== 'dumb' ? env.TERM : 'xterm-256color' };
   delete childBase.HEARTH_CODE_IN_HOST;
+  // A tab's app starts through the launcher, which asks GitHub for main first (0.4–0.7 s measured, up to 8 s, and a ~3 s
+  // rebuild plus a door restart when main moved) unless it asked in the last 30 seconds (22 Dec 2026,
+  // the owner's pick: "Skip it for tabs"). The window asked when it opened; every tab runs that build, each stamped as
+  // just asked when it starts. A newer main shows as Update available, and /update takes it.
+  const tabEnv = () => ({ ...childBase, HEARTH_CODE_PULLED_AT: String(Math.floor(Date.now() / 1000)) });
   // ready: there is something to show (a drawn state, or one still coming). A brand-new run's app has not connected yet,
-  // so its hello says ready false and the page keeps what it showed until the app's first state lands.
-  const helloOf = (run) => ({ t: 'hello', state: run.st.last ? { ...run.st.last, items: run.st.items, order: run.st.order, steps: run.st.steps } : null, folder: tilde(folder), cols: run.vt.cols, rows: run.vt.rows, tabs: tabsOf(), active: run.id, ready: Boolean(run.st.last) || run.ready === true });
+  // so its hello says ready false and the page draws the tab itself until the app's first state lands.
+  const helloOf = (run) => ({ t: 'hello', state: run.st.last ? { ...run.st.last, items: run.st.items, order: run.st.order, steps: run.st.steps } : null, folder: tilde(folder), cols: run.vt.cols, rows: run.vt.rows, tabs: tabsOf(), active: run.id, ready: Boolean(run.st.last) || run.ready === true, fresh: run.fresh });
   let tabsSent = '';
   const pushTabs = () => { const t = tabsOf(); const j = JSON.stringify(t); if (j === tabsSent) return; tabsSent = j; sendAll({ t: 'tabs', tabs: t, active: active?.id ?? null }); noteAsks(t); };
   function tabsOf() { return [...runs.values()].map((r) => ({ id: r.id, title: r.asleep ? r.asleep.title : titleOf(r), state: r.asleep ? 'asleep' : r.dead ? 'gone' : stateOf(r), since: r.asleep ? r.asleep.at : r.since, ...(r.asleep ? { asleep: true } : {}), ...(r.alert ? { alert: r.alert.kind, why: r.alert.why, seen: Boolean(r.alert.seen) } : {}) })); }
@@ -334,8 +339,8 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
             let m; try { m = JSON.parse(l); } catch { m = null; }
             if (m?.t !== 'hi' || !sameKey(m.key, appKey)) { s.end(); return; }
             // The app's link is up but it has drawn nothing yet (a new conversation: it still reads its memory and
-            // warms the model, a few seconds): the page keeps what it showed with ready false, and only the swap
-            // in once its first state arrives (showRun's readyWait) — the blank "Starting hearth code…" frame is gone.
+            // warms the model): the page shows what it drew of the tab itself with ready false, and the app's own draw
+            // comes in once its first state arrives (showRun's readyWait) — the blank "Starting hearth code…" frame is gone.
             run.ready = false;
             s.data.app = true; run.appSock = s; st.items = {}; st.order = []; st.steps = {}; st.last = null; run.counted = null;
             // clicks that came while the app's link was down (bridge.mjs dials again), sent now it is back
@@ -359,8 +364,11 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
       }, 50);
     };
     // command: what runs in the pretend terminal instead of the app (the tests' stand-in).
-    run.proc = Bun.spawn(command ?? appCommand([...(id === 1 ? args : tabArgs(args)).filter((a) => a !== '--terminal'), ...more], env), {
-      cwd: folder, env: { ...childBase, HEARTH_CODE_WINDOW_SOCK: sockPath, HEARTH_CODE_WINDOW_KEY: appKey },
+    const own = [...(id === 1 ? args : tabArgs(args)).filter((a) => a !== '--terminal'), ...more];
+    // a new chat, not a saved one: the page draws its start page before the app does (ui.html drawAhead)
+    run.fresh = !own.some((a) => /^(?:-c|--continue|--resume(?:=.*)?)$/.test(a));
+    run.proc = Bun.spawn(command ?? appCommand(own, env), {
+      cwd: folder, env: { ...tabEnv(), HEARTH_CODE_WINDOW_SOCK: sockPath, HEARTH_CODE_WINDOW_KEY: appKey },
       terminal: { cols: size[0], rows: size[1], data(_t, bytes) { run.vt.write(bytes); run.pushScreen(); } },
     });
     runs.set(id, run);
@@ -368,8 +376,8 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     return run;
   }
   // Show another run: the page is told it all again, as a page that opens now is. A run with nothing drawn yet (a new
-  // conversation's app still starting) gets its hello right away, with ready false: the page keeps what it showed,
-  // and once the app's first state arrives (a second, the usual) the hello is sent again and the page fades over.
+  // conversation's app still starting) gets its hello right away, with ready false: the page draws the tab itself at
+  // once, and once the app's first state arrives (0.3 s, the usual) the hello is sent again and fills it in.
   function showRun(run) {
     if (!run || !runs.has(run.id)) return;
     active = run;
