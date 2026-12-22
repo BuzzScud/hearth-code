@@ -18,6 +18,7 @@ import { toolDefs } from '../agent/tools.mjs';
 import { loadSettings } from './store.mjs';
 import { readLimits } from './limits.mjs';
 import { STAGES, STEPS as FLOW_STEPS, stagesInWords } from './steps.mjs';
+import { esc } from '../shared/escape.mjs';
 
 // What the tab shows, as data. `models` and `record` can be given (a test's own).
 export function harnessData(cwd, { models = Object.values(MODELS), settings = loadSettings(cwd), record } = {}) {
@@ -58,7 +59,6 @@ export function harnessData(cwd, { models = Object.values(MODELS), settings = lo
 }
 
 // ── the page ─────────────────────────────────────────────────────────────────
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const num = (n) => Number(n).toLocaleString('en-US');
 const mins = (s) => `${Math.round(s / 60)} min`;
 const clock = (s) => (s < 60 ? `${Math.round(s)} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`);

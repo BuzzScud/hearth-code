@@ -13,6 +13,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { saveSecret, readSecret, removeKey } from '../../../models/index.mjs';
 import { discoveryFetch } from '../tools/mcp-discovery.mjs';
+import { esc } from '../shared/escape.mjs';
 
 const SIGNIN_PORTS = [17690, 17699];
 const SIGNIN_MS = 5 * 60_000;
@@ -89,7 +90,6 @@ export function oauthProvider(server, { redirectUrl = null, onRedirect = null } 
 // the real reason, and a style that hides the Finishing card. No script on the page, and every word from the service is
 // escaped. Without a code (the service said no) the answer goes at once. Held at most HOLD_MS: then "look in hearth code".
 const HOLD_MS = 20_000;
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const hostOf = (url) => { try { return new URL(url).host; } catch { return ''; } };
 const dayOf = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const sentence = (t) => { const x = String(t ?? '').trim().replace(/\s+/g, ' '); return x ? `${x[0].toUpperCase()}${x.slice(1)}${/[.!?]$/.test(x) ? '' : '.'}` : ''; };

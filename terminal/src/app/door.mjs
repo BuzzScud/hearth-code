@@ -29,6 +29,7 @@ import { SYNC_MS, BATCH, throwaway, ownIndex, openHere, sessionsFor, wanted, kee
 import { versionText } from './update.mjs';
 import { noted } from '../quiet.mjs';
 import { sleep } from '../shared/sleep.mjs';
+import { esc } from '../shared/escape.mjs';
 
 const home = () => process.env.HEARTH_CODE_HOME ?? HOME;
 export const DOOR_PORT = 7790;
@@ -427,7 +428,6 @@ export async function runDoor({ port = readState().port ?? DOOR_PORT } = {}) {
 // the door starts from Terminal again. That window says so, and can be closed.
 const START_FILE = () => join(home(), 'door-start.command');
 function plistText(cmd) {
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const logs = join(home(), 'logs', 'door.log');
   const env = process.env.HEARTH_CODE_HOME ? `\n  <key>EnvironmentVariables</key>\n  <dict><key>HEARTH_CODE_HOME</key><string>${esc(process.env.HEARTH_CODE_HOME)}</string></dict>` : '';
   return `<?xml version="1.0" encoding="UTF-8"?>

@@ -15,6 +15,7 @@ import shell from './flow.html' with { type: 'text' };
 import { MODELS, sideByMost } from '../../../models/index.mjs';
 import { harnessData } from './harness-hub.mjs';
 import { STEPS, STAGES, stepsOf, stagesInWords } from './steps.mjs';
+import { esc } from '../shared/escape.mjs';
 
 // The paths a request can take, as the drawings name them. The run's raw results say which one each task took.
 export const PATHS = ['rename', 'fix', 'change', 'multi', 'loop'];
@@ -46,7 +47,6 @@ export function flowData(cwd, { models = Object.values(MODELS), settings, record
 }
 
 // ── the page ─────────────────────────────────────────────────────────────────
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arr = (v) => (Array.isArray(v) ? v : v == null || v === '' ? [] : [v]);
 const mins = (s) => `${Math.round(s / 60)} min`;
 // The time a path's tasks took: seconds while it is under a minute, so a quick path never reads "0 min".

@@ -1,6 +1,8 @@
 node_modules/
 dist/
 backups/
+# the repo installs with bun (bun.lock is the one lockfile); npm's own lockfile stays out
+package-lock.json
 hearth code.app/
 Agentic Coder.app/
 # the app's and the DOCS folder's names before the rename: still ignored if one is left over

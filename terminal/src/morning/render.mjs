@@ -10,7 +10,9 @@ import { ACTS, ACT_TIMES, clustersOf, dayOf, myCommits, shapeOf } from './day.mj
 import { pick } from './sort.mjs';
 import { plainWords } from './words.mjs';
 
-export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+import { esc } from '../shared/escape.mjs';
+
+export { esc };
 const safeHref = (u) => (typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : null);
 
 const W = 840, H = 170, PAD = 14, BASE = 146;
