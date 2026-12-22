@@ -20,10 +20,10 @@ import { HOME } from '../../../models/index.mjs';
 import { selfCommand } from './sessions.mjs';
 import { libraryOf, saveLoop, removeLoop, trustLoop } from './loop-files.mjs';
 import { nextOn } from './loop-when.mjs';
-import { MAX_HOURS, MAX_USD, RETRY_SECS, SELF_SECS, UNTIL_RUNS, confirmWords, describe, everyWord, isLoopCommand, limitWhy, longLived, loopCommand, loopNote, minSecs, pageWords, parseLoop, readCard, readEnding, rulesOf, sessionOf, stuckWhy, summaryOf, unconfirmedWords, whenShort } from './loops-words.mjs';
+import { MAX_HOURS, MAX_USD, RETRY_SECS, SELF_SECS, UNTIL_RUNS, confirmWords, describe, everyWord, isLoopCommand, limitWhy, longLived, loopCommand, loopNote, minSecs, pageWords, parseLoop, readCard, readEnding, readMarks, readPriority, rulesOf, sessionOf, stuckWhy, summaryOf, unconfirmedWords, whenShort } from './loops-words.mjs';
 import { lookWords, redKey, redsOf } from './factory-look.mjs';
 import { noted } from '../quiet.mjs';
-export { KINDS, LOOP_HELP, LOOP_MODES, PRESET, SELF_SECS, STEPS_WORD, checkWords, describe, everyWord, fieldsOf, guessKind, hm, isLoopCommand, kindWord, limitWhy, limitWords, longLived, loopCommand, loopNote, modeName, money, paceField, pageWords, parseLoop, readCap, readCheck, readEnding, readEvery, readRuns, readSentence, readSteps, readStopAt, rulesOf, sessionOf, spokenEvery, stopWords, stuckWhy, summaryOf, unclearOf, whenShort } from './loops-words.mjs';
+export { KINDS, LOOP_HELP, LOOP_MODES, PRESET, PRIORITIES, SELF_SECS, STEPS_WORD, checkWords, describe, everyWord, fieldsOf, guessKind, hm, isLoopCommand, kindWord, limitWhy, limitWords, longLived, loopCommand, loopNote, modeName, money, paceField, pageWords, parseLoop, readCap, readCheck, readEnding, readEvery, readMarks, readPriority, readRuns, readSentence, readSteps, readStopAt, rulesOf, sessionOf, spokenEvery, stopWords, stuckWhy, summaryOf, unclearOf, whenShort } from './loops-words.mjs';
 
 // ---- the files the board reads -------------------------------------------------------------------
 export const loopsDir = (home = HOME) => join(home, 'loops');
@@ -186,7 +186,8 @@ export class Loops {
     const sched = parsed.sched ?? null;
     const l = { id: this.nextId++, kind: parsed.kind, name: parsed.name, message: parsed.message, every: sched ? null : parsed.every, until: sched ? false : parsed.until, sched, folder, mode: parsed.mode ?? mode, state: 'waiting', nextAt: sched ? nextOn(sched, t) : t + 1000, endsAt: this.endFrom(parsed, t), created: t, runs: [], current: null, note: null, queued: false, pauseAfter: false, allowed: [], doneWhy: null, gap: null, stuck: null,
       maxRuns: parsed.maxRuns ?? null, stopAt: parsed.stopAt ?? null, usdCap: parsed.usdCap ?? null, steps: parsed.steps ?? null, askFirst: Boolean(parsed.askFirst), counted: 0, spent: 0, ready: null, go: false, lastNote: null, picture: parsed.picture ?? null, check: parsed.check ?? null,
-      card: parsed.card ?? null, factory: null, handled: [], direct: null, session: sessionOf(this.pid, this.nextId - 1) };
+      card: parsed.card ?? null, factory: null, handled: [], direct: null, session: sessionOf(this.pid, this.nextId - 1),
+      marks: readMarks(parsed.marks), priority: readPriority(parsed.priority) };
     this.loops.push(l);
     this.say(l, 'new', parsed.message);
     this.changed();
@@ -531,7 +532,7 @@ export class Loops {
     const pace = () => JSON.stringify([l.every ?? null, Boolean(l.until), l.sched ?? null]), was = pace();
     // Its name stays unless its message changed, or you typed one (named).
     if (rules.name && (named || ('message' in rules && rules.message !== l.message))) l.name = rules.name;
-    for (const k of ['message', 'kind', 'every', 'until', 'maxRuns', 'stopAt', 'usdCap', 'steps', 'mode', 'askFirst', 'check', 'card']) if (k in rules) l[k] = rules[k];
+    for (const k of ['message', 'kind', 'every', 'until', 'maxRuns', 'stopAt', 'usdCap', 'steps', 'mode', 'askFirst', 'check', 'card', 'marks', 'priority']) if (k in rules) l[k] = rules[k];
     // A new pace takes the old one's place, whichever kind each is.
     if ('every' in rules || 'until' in rules) l.sched = rules.sched ?? null;
     const t = this.now();
@@ -686,6 +687,9 @@ export class Loops {
     if (c.op === 'redo') { const d = this.redo(c.id, c.text, { putBack: c.putBack !== false }); return d.error ? { text: d.error, warn: true } : d.text; }
     if (c.op === 'direct') { const d = this.direct(c.id, c); return d.error ? { text: d.error, warn: true } : d.text; }
     if (c.op === 'card') { const e = this.edit(c.id, { card: readCard(c.card) }); return e.error ? { text: e.error, warn: true } : 'Its card changed'; }
+    // A goal's steps and priority (22 Dec 2026): ticked and set on the board, ended loops included — they are not its pace.
+    if (c.op === 'marks') { const l = this.loop(c.id); if (!l) return { text: 'No such loop here', warn: true }; const marks = readMarks(c.marks); if (!marks) return { text: 'A step needs words', warn: true }; l.marks = marks; this.changed(); const left = marks.filter((m) => !m.done).length; return { text: `${l.name}: ${left ? `${left} step${left === 1 ? '' : 's'} left` : 'every step is done'}` }; }
+    if (c.op === 'priority') { const l = this.loop(c.id); if (!l) return { text: 'No such loop here', warn: true }; const p = readPriority(c.priority); if (!p) return { text: `${l.name}: No such priority: low, normal or high`, warn: true }; l.priority = p; this.changed(); return { text: `${l.name}: ${p} priority` }; }
     if (c.op === 'clear') return this.clear(c.id) ? 'Cleared' : { text: 'Only a loop that ended is cleared', warn: true };
     if (c.op === 'go') this.go(c.id);
     else if (c.op === 'skip') this.notNow(c.id);

@@ -59,6 +59,7 @@ window.LK = (() => {
       st, over, need: l.state === 'needs', runs, asks, next: l.nextAt ?? null, runStart: l.current?.startedAt ?? null, doing: l.current?.step ?? null, usual: done.length ? done.reduce((n, r) => n + r.secs, 0) / done.length : null, no: l.runs ?? 0,
       mode: l.mode ?? 'ask', max: l.max ?? null, cap: l.cap ?? null, stopAt: l.stopAt ?? null, go: Boolean(l.askFirst), ends: cap(l.ends ?? ''), spent: l.spent ?? 0, note: l.note ?? '', why: l.why ?? null, told: l.told && !l.told.read ? l.told.text : null, folder: l.folder ?? null,
       gone: Boolean(l.gone), background: Boolean(l.background), window: l.window ?? null, made: l.startedAt ?? 0, wake: (l.buttons ?? []).some(([b]) => b === 'wake'), going: (l.buttons ?? []).some(([b, w]) => b === 'pause' && w === 'Keep going'),
+      marks: Array.isArray(l.marks) ? l.marks : null, priority: l.priority ?? null,
       factory: l.factory ?? null };
   }
   const last = (l) => l.runs.at(-1) ?? null;

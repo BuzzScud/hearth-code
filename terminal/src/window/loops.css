@@ -116,3 +116,31 @@
 .lbgrid.narrow { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; } .lbgrid.narrow .lbtile { grid-column: span 2; container-type: inline-size; } .lbgrid.narrow .lbsq { grid-column: span 1; height: 214px; container-type: size; } .lbgrid.narrow :is(.lbweek, .lbruns) { height: 360px; container-type: size; } .lbgrid.narrow .lbcal { height: 560px; } .lbgrid.narrow .lbcgw { overflow-x: auto; scrollbar-width: none; } .lbgrid.narrow .lbcg { min-width: 720px; }
 .lbgrid.narrow .lbhero.zero { height: 300px; } .lbgrid.narrow .lbrg.zero { height: 260px; width: 260px; } .lbgrid.narrow .lbhero .lbpill { display: none; } .lbgrid.narrow .lbhero .lbstrip { height: 64px; } .lbgrid.narrow .lbhm { flex-direction: column; align-items: center; } .lbgrid.narrow .lbhm > .lbrg { width: 250px; height: auto; max-width: 100%; } .lbgrid.narrow .lbhr { width: 100%; } .lbgrid.narrow .lbone > .lbrg { width: 250px; height: auto; flex: none; } .lbgrid.narrow .lbpick > .lbrg { width: 240px; } .lbgrid.narrow :is(.lbtwo, .lbhalf) { grid-template-columns: minmax(0, 1fr); } .lbgrid.narrow .lbasks > div { grid-template-columns: minmax(0, 1fr); max-height: none; gap: 8px; flex: none; } .lbgrid.narrow :is(.lbtwo, .lbstrips) .lbstrip { height: 70px; flex: none; } .lbgrid.narrow .lbnew .lbta { height: 84px; flex: none; } .lbgrid.narrow .lbf .lbta, .lbgrid.narrow .lbtell .lbta { height: 110px; flex: none; } .lbgrid.narrow .lblbr { grid-auto-rows: 54px; } .lbgrid.narrow .lbtr { grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; min-height: 48px; align-content: center; } .lbgrid.narrow .lbtr.th, .lbgrid.narrow .lbtr > :nth-child(5) { display: none; } .lbgrid.narrow .lbtr > :nth-child(1) { grid-area: 2 / 1; color: var(--faint); } .lbgrid.narrow .lbtr > :nth-child(2) { grid-area: 1 / 1; } .lbgrid.narrow .lbtr > :nth-child(3) { grid-area: 1 / 2; text-align: right; } .lbgrid.narrow .lbtr > :nth-child(4) { grid-area: 2 / 2; text-align: right; color: var(--faint); } .lbgrid.narrow .lbscroll { max-height: 440px; } .lbgrid.narrow .lbnums { flex-wrap: wrap; gap: 6px 16px; } .lbgrid.narrow .lbhs { gap: 10px; } .lbgrid.narrow .lbchips { height: auto; } .lbgrid.narrow .lbcol > .lbseg { width: 100%; } .lbgrid.narrow .lbcol > .lbseg button { flex: 1; padding: 0 4px; white-space: normal; height: auto; } .lbgrid.narrow :is(.lbnone, .lbwk) { min-height: 90px; } .lbgrid.narrow .lbpl > button { flex: none; height: 52px; }
 @media (max-width: 760px) { .pv[data-view="loops"] .pane-h { padding: 10px 12px; } .lbsum { display: none; } .lbboard { padding: 10px 12px 24px; } .pv[data-view="loops"] :is(.btn, .lbseg button, .lbchip) { min-height: 36px; } .pv[data-view="loops"] .pane-h .lbseg { order: 5; width: 100%; } .pv[data-view="loops"] .pane-h .lbseg button { flex: 1; padding: 0 6px; } }
+
+/* The numbers across the board, a goal's steps and the new loop's own rules (22 Dec 2026, the owner's redesigned page):
+   one row of counted cards on top, tickable steps on the tiles, and the tile's More options inline. */
+.lbgrid.seven { grid-auto-rows: max(78px, calc((100cqh - 72px) / 7)); }
+.lbmets { flex-direction: row; gap: 8px; padding: 10px 12px; align-items: stretch; }
+.lbmet { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 12px; border-radius: 11px; background: var(--win); border: 1px solid var(--hair); }
+.lbmet b { font: 600 19px/1.2 var(--sans); color: var(--text); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lbmet span { font-size: var(--t-tiny); color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lbmeter { height: 5px; border-radius: 3px; background: var(--raise2); overflow: hidden; margin-top: 4px; } .lbmeter i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.lbmarks { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 2px 0; }
+.lbmarks p { margin: 2px 0 4px; font-size: var(--t-tiny); color: var(--faint); font-variant-numeric: tabular-nums; }
+.lbmk { display: flex; align-items: center; gap: 7px; border: 0; background: none; padding: 3px 2px; border-radius: 7px; cursor: pointer; text-align: left; min-width: 0; }
+.lbmk:hover { background: var(--raise2); }
+.lbmk i { width: 14px; height: 14px; border: 1px solid var(--hair2); border-radius: 5px; flex: none; display: grid; place-items: center; }
+.lbmk.done i { background: var(--ok); border-color: var(--ok); } .lbmk.done i::after { content: '✓'; font-size: 10px; color: var(--win); }
+.lbmk span { font-size: var(--t-meta); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lbmk.done span { color: var(--faint); text-decoration: line-through; }
+.lbprio { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--hair2); border-radius: 8px; margin-top: 4px; align-self: flex-start; }
+.lbprio button { border: 0; background: none; color: var(--dim); font: var(--t-tiny) var(--sans); padding: 2px 8px; border-radius: 6px; cursor: pointer; }
+.lbprio button.on { background: var(--raise2); color: var(--text); font-weight: 600; }
+.lbmq { position: relative; z-index: 2; flex: none; max-height: 46%; }
+.lbhmarks { position: relative; z-index: 2; flex: none; max-height: 34%; margin-top: 8px; }
+.lbnlmore { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.lbnlrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.lbnlrow label { display: flex; align-items: center; gap: 6px; font-size: var(--t-tiny); color: var(--faint); white-space: nowrap; }
+.lbnlrow .lbin { width: 62px; flex: none; }
+.lbname { margin-top: 8px; }
+.lbgrid.narrow .lbmets { flex-wrap: wrap; } .lbgrid.narrow .lbmet { min-width: 42%; }
