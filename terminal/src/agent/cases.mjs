@@ -6,6 +6,7 @@
 // goes back twice with the cases still untested, and after that a line names them (agent.mjs, hook 'cases').
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { reEsc as esc } from '../shared/escape.mjs';
 
 // What the model is asked for, with the step that made its first change. The examples are of no task the
 // benches set (a first version used task 40's own head -4 and cat | head, which told the models the answer).
@@ -167,7 +168,6 @@ export function casesFromList(list, unchanged = [], request = '', { arity = null
 // eight runs of the night before got wrong; asking the model again for what was missing found nothing).
 export function gapCases(request, cases, max = 8) {
   const text = String(request ?? '');
-  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const used = cases.map((c) => c.example).join('\n');
   const out = [];
   const add = (token, probe, sign) => { if (out.length < max && !out.some((c) => c.example === token)) out.push({ text: `\`${token}\` → the request names it and no case above uses it: add a test that does`, example: token, ...(probe ? { probe } : {}), ...(sign ? { sign } : {}) }); };
@@ -195,7 +195,6 @@ const ANY = `["'\\x60]?${WORD}["'\\x60]?`; // a word, in quotes or not (find src
 export function caseProbe(example) {
   const spaced = String(example).replace(/("[^"]*"|'[^']*')|(\|\||&&|[|;<>])/g, (all, quoted, op) => (quoted ? quoted : ` ${op} `));
   const words = spaced.match(/"[^"]*"|'[^']*'|\S+/g) ?? [];
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // A number, or N, M or K standing for one (tail -N); a quote of either kind.
   const literal = (w) => (/^-?[NMK]$/.test(w) ? `${w.startsWith('-') ? '-' : ''}\\d+` : esc(w).replace(/\d+/g, '\\d+').replace(/,/g, ',\\s*').replace(/["']/g, `["'\\x60]`));
   // A call may take more arguments in the test than in the example: plainRead('ls') is tried by

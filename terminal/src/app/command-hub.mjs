@@ -4,6 +4,7 @@
 // here; each one's state is read in the browser from that page's own JSON (no endpoint of its own), and a click opens
 // the place the old rail entry opened (the window's frame is told by postMessage; places.js takes only those ten).
 import pageHtml from './command.html' with { type: 'text' };
+import { esc } from '../shared/escape.mjs';
 
 const ic = (d) => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
 
@@ -31,8 +32,6 @@ export const CARDS = [
   { group: 'Lab', name: 'All docs', sub: 'Every page about hearth code: reports, diagrams, tests', place: 'p:hub', json: '/docs.json', href: '/?tab=docs',
     ic: '<path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3M6 9h4M6 11.5h3"/>' },
 ];
-
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 function cardHtml(c) {
   return '<article class="card" tabindex="0" role="button" data-place="' + esc(c.place) + '"' + (c.json ? ' data-json="' + esc(c.json) + '"' : '') + (c.href ? ' data-href="' + esc(c.href) + '"' : '')

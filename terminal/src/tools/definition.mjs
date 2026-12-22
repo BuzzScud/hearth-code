@@ -5,13 +5,12 @@
 // above it too), up to DEF_MAX lines; a longer one says where it goes on to.
 //   JavaScript and the like: a function, class, method, const or object row, to its closing brace (braces counted
 //   with strings and comments left out). Python: def and class, by indentation.
+import { reEsc as esc } from '../shared/escape.mjs';
 
 export const DEF_MAX = 80;
 const LOOK_BACK = 20; // lines up to the brace an object row sits in (`{` … id: 'name', …)
 const LOOK_AHEAD = 400; // a definition that has not closed by then is read as unknown
 const COMMENTS_MAX = 12;
-
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // A name find can look for: a plain word, or the last part of a dotted one (this.readMany → readMany).
 export function nameOf(want) {

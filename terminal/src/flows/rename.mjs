@@ -9,11 +9,11 @@ import { writeWhole } from '../agent/write-whole.mjs';
 import { readFileSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { walk } from '../tools/fs.mjs';
+import { reEsc as esc } from '../shared/escape.mjs';
 
 const CODE = /\.(m?[jt]sx?|cjs|mts|cts|py|rb|go|rs|java|kt|swift|c|cc|cpp|h|hpp|cs|php|vue|svelte|sh)$/i;
 const TEXT = /\.(md|json|ya?ml|toml|html|css|scss|sql|txt)$/i;
 const HASH_COMMENTS = /\.(py|rb|sh)$/i;
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Changed lines grouped into hunks with one line of context (line count is unchanged by a rename).
 export function lineHunks(before, after, context = 1) {
