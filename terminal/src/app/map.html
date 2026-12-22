@@ -20,7 +20,8 @@ header h1{font-size:14px;margin:0;font-weight:600;color:var(--hi)}
 header .meta{color:var(--mute);font-size:12px}
 .tabs[hidden]{display:none}
 #ofsw{margin-left:auto}
-.err{padding:30px;color:var(--mute)}
+.err{position:absolute;inset:0;display:grid;place-items:center;padding:24px}
+.err p{margin:0;max-width:520px;padding:22px 26px;background:var(--bg2);border:1px solid var(--line2);border-radius:10px;color:var(--text);line-height:1.55;font-size:13.5px}
 .tabs{display:flex;gap:2px;background:transparent;border:1px solid var(--line2);border-radius:8px;padding:2px}
 .tabs button{background:none;border:0;height:24px;padding:0 11px;border-radius:6px;cursor:pointer;color:var(--mute);font-size:12.5px}
 .tabs button.on{background:var(--bg3);color:var(--hi);font-weight:600}
@@ -182,7 +183,9 @@ body.noside #side{display:none}
 // Inside the window (a frame) the page's own title goes: the window's header says its name (19 Dec 2026).
 try { if (window.top !== window) document.documentElement.classList.add('embed'); } catch { document.documentElement.classList.add('embed'); }
 const OF = new URLSearchParams(location.search).get('of') === 'agentic' ? 'agentic' : 'folder';
-const fail = (why) => { document.getElementById('main').innerHTML = '<div class="err">' + String(why).replace(/[<>&]/g, '') + '</div>'; };
+// The error state has no data behind it: the sidebar and the view tabs (they switch views of a map that never
+// loaded) go, and the message is one centered card (21 Dec 2026, the layout check: dead buttons, floating text).
+const fail = (why) => { document.body.classList.add('noside'); const tabs = document.getElementById('tabs'); if (tabs) tabs.style.display = 'none'; document.getElementById('main').innerHTML = '<div class="err"><p>' + String(why).replace(/[<>&]/g, '') + '</p></div>'; };
 // This page needs a server to read map.json; opened as a file, it cannot work.
 if(location.protocol==='file:'){ fail('This map needs a server. Open it from hearth code with /map, or run map-hub.mjs. It cannot work as a static file.'); }
 else{ fetch('map.json?of=' + OF).then((r) => r.json()).then((d) => { if (d.error) return fail('The map could not be read: ' + d.error); if (!d.nodes.length) return fail('No text files to map in ' + d.root + '.'); main(d); }).catch((e) => fail('The map could not be read: ' + e.message)); }
