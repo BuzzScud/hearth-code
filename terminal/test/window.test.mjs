@@ -22,6 +22,9 @@ test('the window gets what the memory read read, and a helper report with its ta
   const cmd = 'cat ~/.agentic/memory/facts/*.md .agentic/memory/facts/*.md; cat NOTES/MAP.md';
   const o = stepView({ key: 'o', type: 'tool', label: 'Reading all memory files', arg: cmd, given: true, view: { kind: 'opening', title: 'Reading all memory files', command: cmd, lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"], content: 'hearth code read these for you.' } });
   expect(o).toMatchObject({ k: 'opening', title: 'Reading all memory files', lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"] });
+  // how many of its facts were read (21 Dec 2026); an older chat has no count
+  expect(o.facts).toBe(undefined);
+  expect(stepView({ key: 'o2', type: 'tool', label: 'Reading all memory files', arg: cmd, view: { kind: 'opening', title: 'Reading all memory files', lines: ['36 facts about you · 107 about this project · 101 left out'], facts: { read: 42, all: 143 } } }).facts).toEqual({ read: 42, all: 143 });
   const a = stepView({ key: 'a', type: 'tool', label: 'Explore', arg: 'where it is, handed to a helper first', given: true, view: { kind: 'agent', steps: 21, secs: 12.5, reason: 'done', content: '⏺ Search(run)\n⏺ Read(src/a.mjs)\n\nIt is in a.mjs:1.' } });
   expect(a).toMatchObject({ k: 'agent', label: 'Explore', task: 'where it is, handed to a helper first', steps: 21, reason: 'done', ms: 12500 });
   expect(a.content).toEqual(['⏺ Search(run)', '⏺ Read(src/a.mjs)', 'It is in a.mjs:1.']);

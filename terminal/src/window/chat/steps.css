@@ -157,7 +157,7 @@
 #items > .th8w.live8 { background: var(--raise, #1f1f22); cursor: pointer; } /* a press shows or hides what streams */
 /* The start of a request, before its first step (20 Dec 2026, the owner's pick "A · Like Claude Code"; ui.html liveBarHtml):
    one line under the message, no box (the box comes with the first step): the turning mark, the verb… with a soft shine,
-   then (the clock · its numbers · esc to interrupt). Amber, still, when it takes longer than usual. */
+   then (the clock · its numbers · esc to stop). Amber, still, when it takes longer than usual. */
 #items > .th8w.live8:has(> .st8), #items > .th8w.live8:has(> .st8) + .ch7.live { background: none; border-color: transparent; }
 .th8.lv.st8 { height: 38px; gap: 10px; padding: 0 var(--in, 14px); }
 .th8.lv.st8 > * { flex: none; display: inline-flex; align-items: center; }
@@ -195,6 +195,10 @@
 .th8.lv .of8 { flex: none; }
 /* one line, the owner's pick (19 Dec 2026: "we will use design 1") */
 .th8.lv1 { height: 38px; gap: var(--gap8); padding: 0 var(--in, 14px); }
+/* "1 · One grid" (21 Dec 2026, the owner's pick): the clock in the rows' time column (56 px wide, 10 px after what is before
+   it), esc as the key it is, and the memory read's words whole under its row */
+.th8.lv1 > .clk8 { min-width: 56px; justify-content: flex-end; margin-left: calc(10px - var(--gap8)); }
+.th8.lv .esc8 { gap: 5px; } .th8.lv .esc8 kbd { font: var(--t-tiny, 11px)/16px var(--sans, -apple-system, BlinkMacSystemFont, "Inter", sans-serif); color: var(--dim, #a0a0a7); border: 1px solid var(--hair2, rgba(255,255,255,.12)); border-radius: 4px; padding: 0 5px; }
 /* the fit (the classes on the bar's own element): the drawings first, then the extra numbers, then the to-do */
 .th8w.f1 .c8.p1, .th8w.f2 .c8.p2, .th8w.f2 .esc8 .e2, .th8w.f3 .lv1 .todo8 { display: none; }
 .th8w.ms .th8.lv * { flex-shrink: 0 !important; } .th8w.ms .th8.lv .cells { flex: none; } .th8w.ms .tt8 { max-width: 160px; } .th8w.ms .ln8 { max-width: 30ch; }

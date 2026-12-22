@@ -22,7 +22,9 @@
   const ktok = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n ?? 0));
   const now = () => Date.now() - (S.skew || 0);
   const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h + ':' + s.length; };
-  const isCall = (d) => !['think', 'said', 'note', 'machine'].includes(d.k);
+  // a step of the reply's own; the app's read before the first one (opening.mjs) is a row, not a step: the model has done
+  // nothing yet (21 Dec 2026, the owner's screenshot: "Planning the next step · 1 step" before its first)
+  const isCall = (d) => !['think', 'said', 'note', 'machine', 'opening'].includes(d.k);
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
   // each plan step's list before it, set by draw for the turn: a later plan step says what moved (ccOf 'todos')
   let todoPrev = new Map();
@@ -259,7 +261,7 @@
   // ---- the words while it waits for its first word (20 Dec 2026, the owner: "can we design the agentic coder, to show
   // 'thinking' or 'planning' instead of it saying its waiting in line, or for a server"; picked "2 · Planning") ----
   // A wait in hearth's line, the read before the first word, nothing back yet, a step hearth sends whole: the header says
-  // Planning (before the reply's first tool call), Thinking about what the last step gave it, or Planning the next step;
+  // Planning the first step (before the reply's first tool call), Thinking about what the last step gave it, or Planning the next step;
   // the real reason is on the word, one hover away (their rule: nothing on a page acts out work). Past its usual time it
   // says so, amber, with Try again. Only where the page draws the working header (ui.html liveBarOn): hearth's page, which
   // draws the card's own line, keeps its words.
@@ -291,11 +293,12 @@
     if (!ls || !QUIET.has(ls.k) || typeof window.liveBarOn !== 'function' || !window.liveBarOn()) return null;
     const secs = Math.max(0, (now() - (ls.since ?? now())) / 1000);
     const usual = ls.k === 'read' && ls.est != null ? ls.est : null;
-    // slow: a read past its usual time and 15 s (liveStepOf's over), a step sent whole past the most it may write, else a minute
-    const slow = ls.k === 'read' ? Boolean(ls.over) : ls.k === 'whole' ? estOf(ls).slow : secs > 60;
+    // slow: a read past its usual time and 15 s (liveStepOf's over), a step sent whole past the most it may write, else a
+    // minute (a step sent whole with no speed known too, 21 Dec 2026: it never said so)
+    const slow = ls.k === 'read' ? Boolean(ls.over) : ls.k === 'whole' && estOf(ls).est != null ? estOf(ls).slow : secs > 60;
     const first = turnCalls === 0;
-    // (20 Dec 2026: before the request's first step a step sent whole is its first, so Planning, not "the next step")
-    const verb = slow ? 'Still thinking' : first ? 'Planning' : ls.k === 'whole' ? 'Planning the next step' : 'Thinking';
+    // (20 Dec 2026: before the request's first step a step sent whole is its first, not "the next step")
+    const verb = slow ? 'Still thinking' : first ? 'Planning the first step' : ls.k === 'whole' ? 'Planning the next step' : 'Thinking';
     const about = !first && ls.k !== 'whole' ? aboutOf(lastCall) : '';
     const p = usual != null ? Math.max(0, Math.min(0.99, secs / Math.max(0.001, usual))) : null;
     const left = usual != null ? Math.ceil(usual - secs) : null;
@@ -354,8 +357,9 @@
         const ticked = items.filter((t, i) => t.done && !prev[i]?.done), now = items.find((t) => t.now);
         return ['To-do', ticked.length ? '✓ ' + ticked.map((t) => t.text).join(' · ✓ ') : now ? '▸ ' + now.text : items.map((t) => t.text).join(' · ')]; }
       // the app's read before the first step (opening.mjs): what it read, in words, never the command it stands for
-      // (20 Dec 2026: "Reading al…" over "cat ~/.agentic/memory/facts/*.md …", a command that never ran)
-      case 'opening': return ['Read', String(d.title || d.label || 'what the project holds').replace(/^Reading\s+/i, '')];
+      // (20 Dec 2026: "Reading al…" over "cat ~/.agentic/memory/facts/*.md …", a command that never ran); "memory", not
+      // "all memory files": how many of its facts it read is on the right (21 Dec 2026)
+      case 'opening': return ['Read', String(d.title || d.label || 'what the project holds').replace(/^Reading\s+/i, '').replace(/^all memory files$/, 'memory')];
       // a helper's report: its kind, and its task as it was sent
       case 'agent': return [d.label || 'Helper', taskOf(d.task || d.arg)];
       case 'answer': return asked(d) ? ['Asked', d.question] : [d.label, String(d.question ?? '').replace(d.label, '').trim() || d.arg || ''];
@@ -427,7 +431,7 @@
     if (d.k === 'bash') return (d.n ? plural(d.n, 'line') : 'no output') + more('exit 0');
     if (d.k === 'think') return d.tokens ? plural(d.tokens, 'token') : '';
     if (d.k === 'todos') { const items = d.items ?? [], done = items.filter((t) => t.done).length; return todoPrev.get(d) ? done + ' of ' + items.length + ' done' : plural(items.length, 'to-do'); }
-    if (d.k === 'opening') return esc((d.lines ?? []).join(' · '));
+    if (d.k === 'opening') return !d.facts ? '' : d.facts.read < d.facts.all ? d.facts.read + ' of ' + plural(d.facts.all, 'fact') : plural(d.facts.all, 'fact');
     if (d.k === 'agent') return plural(d.steps ?? 0, 'step') + (d.tokens ? ' · ' + esc(d.tokens) + ' tokens' : '') + (d.reason && !['done', 'answered'].includes(d.reason) ? ' · ' + esc(d.reason) : '');
     if (d.k === 'websearch') return plural(d.sources?.length || d.count || 0, 'source');
     if (d.found != null) return many(d.found, 'file', 'files');
@@ -445,7 +449,10 @@
     const ls = [...(d.head ?? []), ...(d.tail ?? [])].filter((l, i, a) => FAIL_LINE.test(l) && a.indexOf(l) === i).map((l) => l.replace(FAIL_LINE, '').replace(/\s*\[[\d.]+\s*m?s\]\s*$/, '').trim());
     return ls.length ? ls.slice(0, 3).map((l) => '✗ ' + esc(cut(l, 120))).join('<br>') + (ls.length > 3 ? '<br>… ' + (ls.length - 3) + ' more' : '') : '';
   }
-  const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'agent' && d.log?.length ? 'did: ' + d.log.map((s) => { const [v, a] = stepWords(s); return v + (a ? ' “' + a + '”' : ''); }).join(' · ') : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
+  // what the app's read before the first step holds, whole, in the line under its row (21 Dec 2026: on the right it was cut at
+  // "Clau…" with half the row empty); the facts are counted on the right
+  const openingWords = (d) => { const t = (d.lines ?? []).join(' · ').replace(/\b(\d+) left out\b/, '$1 did not fit'); return d.facts ? t.replace(/^(\d+) facts? about/, '$1 about') : t; };
+  const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'opening' ? esc(openingWords(d)) : d.k === 'agent' && d.log?.length ? 'did: ' + d.log.map((s) => { const [v, a] = stepWords(s); return v + (a ? ' “' + a + '”' : ''); }).join(' · ') : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
   // a row; a click opens what it holds, the next one closes it, and the pointer over it does nothing (21 Dec 2026, the
   // owner: "remove the hover over the row to open it? allow click to open the row and click to close it / every row")
   function ccHtml(key, d, name, arg, n) {
@@ -593,7 +600,7 @@
   window.tlBarTick = () => {
     const el = document.querySelector('#items > .th8w.live8');
     if (!el || typeof window.liveBarHtml !== 'function') return;
-    const h = window.liveBarHtml(Number(el.dataset.calls) || 0, el.dataset.plan === '1');
+    const h = window.liveBarHtml(Number(el.dataset.calls) || 0, el.dataset.plan === '1', el.dataset.rows === '1');
     if (h) { writeBar(el, h); window.fitBar8?.(el); } else render();
     // the step under way's time goes on with the bar's clock (a long command may send nothing for a while)
     for (const e of document.querySelectorAll('#items .cd7.bare .tm7[data-since], #items .hp7 .du[data-since]')) { const v = dur(now() - Number(e.dataset.since)); if (e.textContent !== v) e.textContent = v; }
@@ -882,7 +889,7 @@
         const closed = !b.live && (shut.has(key) || (foldsOf(b.part, b.older) && (stay.on || !el.firstChild || el.classList.contains('shut'))));
         partInto(el, b.part, b.n, b.turn.start, b.live ? ls : null, b.turn, fresh, closed);
       } else if (b.bar) {
-        const key = 'th:' + b.bar.i, t = b.bar, calls = t.calls ?? t.steps.filter(isCall).length;
+        const key = 'th:' + b.bar.i, t = b.bar, given = t.steps.filter((d) => d.k === 'opening').length, calls = t.calls != null ? Math.max(0, t.calls - given) : t.steps.filter(isCall).length; // (the app counts its own read too)
         const secs = t.secs != null ? t.secs : t.start ? (now() - t.start) / 1000 : null;
         el = have.get(key) ?? made('th8w', key, fresh);
         have.delete(key);
@@ -891,16 +898,17 @@
         const helping = hp && t.i === turns.length - 1 ? '<span>·</span><span>' + plural(hp.n, 'helper') + ' at work</span>' : '';
         // the reply under way: its working header, when the page draws one (ui.html liveBarHtml); else the bar as it was
         // (planned: this request made its own to-do list, so the header's list is this request's; 20 Dec 2026)
-        const lb = t.i === turns.length - 1 && working && typeof window.liveBarHtml === 'function' ? window.liveBarHtml(calls, Boolean(t.plan)) : null;
+        const lb = t.i === turns.length - 1 && working && typeof window.liveBarHtml === 'function' ? window.liveBarHtml(calls, Boolean(t.plan), given > 0) : null;
         el.classList.toggle('live8', Boolean(lb));
         el.dataset.calls = calls;
         el.dataset.plan = t.plan ? '1' : '';
+        el.dataset.rows = given ? '1' : '';
         // the header is the line under way now: a press on it shows or hides what streams, as the verb's own line did
         // (27 Oct 2026, "7 · Smooth"), kept for the next reply too
         if (lb) { el.dataset.tail7 = '1'; el.title = tailOpen ? 'Press to hide what it writes' : 'What it writes is hidden: press to show it'; }
         else if (el.dataset.tail7) { delete el.dataset.tail7; el.removeAttribute('title'); }
         if (lb) { writeBar(el, lb); window.fitBar8?.(el); }
-        else write(el, '<div class="th8"><span><b>' + calls + '</b> step' + (calls === 1 ? '' : 's') + '</span>' + helping + (secs != null ? '<span>·</span><span class="v">' + (t.secs != null ? footSecs(secs) : mmss(secs * 1000)) + '</span>' : '') + '<span class="sp"></span><button class="lk8" data-all7="open">Open all</button><span>·</span><button class="lk8" data-all7="close">Close all</button></div>');
+        else write(el, '<div class="th8">' + (calls || helping ? '<span><b>' + calls + '</b> step' + (calls === 1 ? '' : 's') + '</span>' + helping : '') + (secs != null ? (calls || helping ? '<span>·</span>' : '') + '<span class="v">' + (t.secs != null ? footSecs(secs) : mmss(secs * 1000)) + '</span>' : '') + '<span class="sp"></span><button class="lk8" data-all7="open">Open all</button><span>·</span><button class="lk8" data-all7="close">Close all</button></div>');
       } else if (b.foot) {
         const key = 'bf:' + b.foot.i;
         el = have.get(key) ?? made('bf7w', key, fresh);
