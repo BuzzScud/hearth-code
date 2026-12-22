@@ -181,37 +181,110 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// A new conversation comes in cleanly (20 Dec 2026, the owner: "transition cleanly and naturally when you open a new
-// conversation… looks laggy"): while its app starts, the chat shown stays, dimmed and out of reach, never the blank
-// "Starting hearth code…" frame; its first draw then fades in. Recorded every frame from the click, as the eye sees it.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a new conversation holds the chat shown, dimmed, until its first draw, then fades in, with no blank frame between', async () => {
+// A new conversation is on screen at once (22 Dec 2026, the owner: "adding new conversations… its a little laggy… the
+// transition looks off", and their pick "2 · Glide"): before, the chat left stayed on, dimmed and out of reach, for as
+// long as the new tab's app took to start (0.86 s measured), then the new one faded in and the box jumped from the bottom
+// to the middle. Now the page draws the new chat's start page itself in the click's next frames, the box glides from
+// where it was to its place, the chat left lifts and fades out under it, and the app's first draw fills the page in.
+// Recorded every frame from the click, as the eye sees it, with the new tab's app 0.9 s slow.
+const recordFrames = `(() => { const rec = window.__rec = [], t0 = window.__t0 = performance.now(), b = document.getElementById('body');
+  const tick = () => { const pf = document.getElementById('pframe'), r = pf?.getBoundingClientRect();
+    rec.push({ t: Math.round(performance.now() - t0), tabs: document.querySelectorAll('.ctab').length, home: b.classList.contains('homepage'), dim: b.classList.contains('pending') || b.inert || Number(getComputedStyle(b).opacity) < 1,
+      ghost: document.querySelectorAll('.glide-ghost').length, ghostOp: Number(document.querySelector('.glide-ghost') ? getComputedStyle(document.querySelector('.glide-ghost')).opacity : 1),
+      box: r ? Math.round(r.bottom) : null, cards: document.querySelectorAll('#homeafter .hcard').length, text: [...b.children].filter((c) => !c.classList.contains('glide-ghost')).map((c) => c.textContent).join(' ') });
+    if (performance.now() - t0 < 2400) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick); })()`;
+const framesOf = async (p) => {
+  for (let i = 0; i < 80 && (await p.js(`window.__rec.at(-1).t`)) < 2400; i++) await Bun.sleep(50);
+  return (await p.js(`window.__rec`)).map((r) => ({ ...r, old: r.text.includes('why does checkout round'), blank: r.text.includes('Starting hearth code') }));
+};
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a new conversation is on screen at once, drawn by the page while its app starts; the box glides to its place and the chat left fades out under it; never a blank or dimmed frame', async () => {
   const p = await openPage({ env: { AUDIT_SLOW_NEW: '900' } });
   try {
+    // a start page seen once (the window's own first chat, say): the page draws the next one from it
+    const start = { model: 'Stand-in', effort: 'high', cwd: '~/project', git: 'branch main, no uncommitted changes', recent: [{ id: 'conv-tax', title: 'Fix the tax rounding in checkout', updated: Date.now() - 60e3, turns: 4 }], convs: 1, memory: { project: 3, you: 2 } };
+    await p.say({ ...base, order: [], items: {}, hold: true, start });
     await p.say(base);
-    await p.js(`(() => { const rec = window.__rec = [], t0 = performance.now(), b = document.getElementById('body');
-      const tick = () => { rec.push({ t: Math.round(performance.now() - t0), pending: b.classList.contains('pending'), swapped: b.classList.contains('swapped'), inert: b.inert, op: Number(getComputedStyle(b).opacity), text: b.textContent }); if (performance.now() - t0 < 2600) requestAnimationFrame(tick); };
-      requestAnimationFrame(tick); })()`);
+    expect(await p.js(`document.getElementById('body').classList.contains('homepage')`)).toBe(false);
+    const rest = await p.js(`Math.round(document.getElementById('pframe').getBoundingClientRect().bottom)`);
+    await p.js(recordFrames);
     await p.click('[data-act="newtab"]');
-    // what the new tab's app draws once it is up (the first tab's app says it too, but that tab is not shown now)
-    await p.say({ ...base, order: ['n1'], items: { n1: { t: 'user', key: 'n1', text: 'A brand new question about invoices', cards: [] } } });
-    for (let i = 0; i < 80 && (await p.js(`window.__rec.at(-1).t`)) < 2600; i++) await Bun.sleep(50);
-    const rec = (await p.js(`window.__rec`)).map((r) => ({ ...r, old: r.text.includes('why does checkout round'), new: r.text.includes('A brand new question'), blank: r.text.includes('Starting hearth code') }));
+    // what the new tab's app draws once it is up, 0.9 s later (the first tab's app says it too, but that tab is not shown now)
+    await p.say({ ...base, order: [], items: {}, hold: true, start: { ...start, recent: [{ id: 'conv-new', title: 'Write the README install steps', updated: Date.now(), turns: 1 }, ...start.recent] } });
+    const rec = await framesOf(p);
     expect(rec.length).toBeGreaterThan(60);
-    // never blank: each frame holds the chat before or the new one, and the start frame never shows
-    expect(rec.filter((r) => r.blank || (!r.old && !r.new))).toEqual([]);
-    // first the chat shown, held: dimmed (once its 120 ms ease is through) and out of reach
-    const held = rec.filter((r) => r.pending);
-    expect(held.length).toBeGreaterThan(10);
-    expect(held.every((r) => r.old && !r.new && r.inert)).toBe(true);
-    expect(held.filter((r) => r.t - held[0].t > 200).every((r) => r.op < 0.6)).toBe(true);
-    // then the new one, coming in: the fade's frames climb, never dip, to whole
-    const from = rec.findIndex((r) => r.new);
-    expect(from).toBeGreaterThan(rec.indexOf(held.at(-1)));
-    const fade = rec.slice(from).filter((r) => r.swapped);
-    expect(fade.some((r) => r.op > 0 && r.op < 0.95)).toBe(true);
-    for (let i = 1; i < fade.length; i++) expect(fade[i].op).toBeGreaterThanOrEqual(fade[i - 1].op - 0.001);
-    expect(rec.at(-1)).toMatchObject({ pending: false, swapped: false, inert: false, op: 1, new: true, old: false });
+    // never blank, never dimmed or out of reach
+    expect(rec.filter((r) => r.blank || r.dim)).toEqual([]);
+    // the new chat's start page, with its cards, comes with the new tab, long before its app has started
+    const shown = rec.find((r) => r.tabs === 2);
+    expect(shown).toMatchObject({ home: true, cards: 2 });
+    expect(shown.t).toBeLessThan(400);
+    const appAt = rec.findIndex((r) => r.text.includes('Write the README install steps'));
+    expect(appAt).toBeGreaterThan(-1);
+    expect(rec[appAt].t - shown.t).toBeGreaterThan(500);
+    expect(rec.slice(rec.indexOf(shown)).filter((r) => !r.home)).toEqual([]);
+    // the chat left: once the new one shows it is only a fading copy, under the box, gone within a quarter second
+    const after = rec.slice(rec.indexOf(shown));
+    expect(after.filter((r) => r.old)).toEqual([]);
+    expect(after[0].ghost).toBe(1);
+    expect(after.filter((r) => r.ghost && r.t - shown.t > 250)).toEqual([]);
+    for (let i = 1; i < after.length; i++) if (after[i].ghost && after[i - 1].ghost) expect(after[i].ghostOp).toBeLessThanOrEqual(after[i - 1].ghostOp + 0.001);
+    // the box glides up from the bottom to its place on the start page: it only rises, and ends there
+    const boxes = after.map((r) => r.box);
+    expect(boxes[0]).toBeGreaterThan(boxes.at(-1) + 100);
+    expect(Math.abs(boxes[0] - rest)).toBeLessThan(80);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i]).toBeLessThanOrEqual(boxes[i - 1] + 1);
+    expect(boxes.filter((b, i) => i && b !== boxes[i - 1]).length).toBeGreaterThan(3);
     expect(await p.js(`document.querySelectorAll('.ctab').length`)).toBe(2);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+// A saved chat opened in a new tab (the Agents page's Reopen) or a sleeping one woken: an empty chat at once, the box
+// where a chat's box is, and its conversation comes in when its app has read it; never the start page, never the chat left.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a saved chat reopened in a new tab shows an empty chat at once and its conversation fills it in, never the start page', async () => {
+  const p = await openPage({ env: { AUDIT_SLOW_NEW: '900' } });
+  try {
+    await p.say({ ...base, order: [], items: {}, hold: true, start: { model: 'Stand-in', cwd: '~/project', recent: [] } });
+    await p.say(base);
+    await p.js(recordFrames);
+    await p.js(`newTab('conv-tax')`);
+    await p.say({ ...base, order: ['r1'], items: { r1: { t: 'user', key: 'r1', text: 'Fix the tax rounding in checkout', cards: [] } } });
+    const rec = await framesOf(p);
+    expect(rec.filter((r) => r.blank || r.dim || r.home)).toEqual([]);
+    const shown = rec.find((r) => r.tabs === 2);
+    expect(shown.t).toBeLessThan(400);
+    const after = rec.slice(rec.indexOf(shown));
+    expect(after.filter((r) => r.old)).toEqual([]);
+    const filled = after.findIndex((r) => r.text.includes('Fix the tax rounding in checkout'));
+    expect(filled).toBeGreaterThan(0);
+    expect(after[filled].t - shown.t).toBeGreaterThan(500);
+    expect(p.got().filter((m) => m.from === 'socket' && m.do === 'resume')).toEqual([]);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// The server says which kind a starting tab is (hello's fresh), so nothing is guessed from the last click: two new chats
+// asked for at once, one left and come back to while it starts, and a saved one after them each draw as what they are.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: two new chats at once, and one come back to while its app starts, draw their start page; a saved one after them does not', async () => {
+  const p = await openPage({ env: { AUDIT_SLOW_NEW: '2500' } });
+  const home = () => p.js(`document.getElementById('body').classList.contains('homepage')`);
+  const at = async (id) => { for (let i = 0; i < 80 && (await p.js(`S.shownTab`)) !== id; i++) await Bun.sleep(25); return p.js(`S.shownTab`); };
+  try {
+    await p.say({ ...base, order: [], items: {}, hold: true, start: { model: 'Stand-in', cwd: '~/project', recent: [] } });
+    await p.say(base);
+    expect(await home()).toBe(false);
+    await p.js(`newTab(); newTab()`);
+    expect(await at(3)).toBe(3);
+    expect(await home()).toBe(true);
+    await p.js(`goTab(1)`);
+    expect(await at(1)).toBe(1);
+    expect(await home()).toBe(false);
+    await p.js(`goTab(2)`);
+    expect(await at(2)).toBe(2);
+    expect(await home()).toBe(true);
+    await p.js(`newTab('conv-tax')`);
+    expect(await at(4)).toBe(4);
+    expect(await home()).toBe(false);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
