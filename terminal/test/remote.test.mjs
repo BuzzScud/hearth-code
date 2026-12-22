@@ -652,7 +652,8 @@ test('/remote hearth: its own service after Another service, address and model f
   expect(showValue(moveRow(moveRow(moveRow(moveRow(openForm(settings), 'source', 1), 'source', 1), 'source', 1), 'source', 1), 'source')).toBe('hearth');
   expect(moveRow(f, 'source', 1)).toBe(f);
   expect(rowsOf(f).map((r) => r.id)).toEqual(['source', 'key', 'model', 'more', 'go']);
-  expect(showValue(f, 'model')).toBe('hearth');
+  // hearth 4.0 (22 Dec 2026, the owner: "only show hearth 4.0")
+  expect(showValue(f, 'model')).toBe('hearth-4.0');
   expect(showValue({ ...f, more: true }, 'address')).toBe('https://employee.hearth.monster/door/v1');
   expect(rowNote(f, 'key')).toContain('hk_… from hearth → Tools → API');
   // no key yet: not ready (its door turns every call away without one)
@@ -660,11 +661,11 @@ test('/remote hearth: its own service after Another service, address and model f
   f = { ...f, keys: { ...f.keys, hearth: 'hk_test0123456789' } };
   expect(formReady(f)).toBe(true);
   const plan = savePlan(f, settings, { connect: true });
-  expect(plan.remotes.hearth).toMatchObject({ source: 'hearth', kind: 'openai', connect: 'https', address: 'https://employee.hearth.monster/door/v1', model: 'hearth', key: true, keyId: 'hearth' });
+  expect(plan.remotes.hearth).toMatchObject({ source: 'hearth', kind: 'openai', connect: 'https', address: 'https://employee.hearth.monster/door/v1', model: 'hearth-4.0', key: true, keyId: 'hearth' });
   expect(plan.remotes.openai).toMatchObject({ address: service.address, model: service.model });
   expect(plan.keys).toEqual([{ op: 'save', id: 'hearth', key: 'hk_test0123456789', source: 'hearth' }]);
   expect(plan.remote).toMatchObject({ source: 'hearth', use: true });
   // saved: /model lists it by its model, and its row says it is hearth's
   const choices = remoteChoices({ remotes: { ...settings.remotes, hearth: plan.remotes.hearth } });
-  expect(choices.map((c) => c.name)).toEqual(['Another service · qwen3-coder:30b', 'hearth · hearth']);
+  expect(choices.map((c) => c.name)).toEqual(['Another service · qwen3-coder:30b', 'hearth · hearth-4.0']);
 });

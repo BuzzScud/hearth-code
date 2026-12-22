@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { connectRemote, endpointOf, dropEndpoint, hearthList, keyListRefusal, pickHearthModel, findHearthModel, remoteModel, DEFAULT_REMOTE } from '../../models/index.mjs';
+import { connectRemote, endpointOf, dropEndpoint, hearthList, keyListRefusal, pickHearthModel, findHearthModel, hearthModelsOf, HEARTH_MODEL, remoteModel, DEFAULT_REMOTE } from '../../models/index.mjs';
 import { streamChat } from '../src/agent/client.mjs';
 import { Agent } from '../src/agent/agent.mjs';
 import { saveLessons } from '../src/agent/lessons.mjs';
@@ -66,9 +66,25 @@ test("hearth 4.0's spellings are one model: the window's name finds the door's, 
   expect(pickHearthModel(live, 'arie 1.1@poseidon-seats')).toBe('hearth-4.0@poseidon-seats');
   // hearth's own names as before
   expect(pickHearthModel(live, 'hearth')).toBe('hearth');
-  expect(pickHearthModel(live, '')).toBe('hearth');
+  // nothing named: hearth 4.0 (22 Dec 2026, the owner: "only show hearth 4.0")
+  expect(pickHearthModel(live, '')).toBe('hearth-4.0');
   // not on the list: nothing found (Connect says so instead of switching)
   expect(findHearthModel(['hearth', 'hearth-9b'], 'hearth 4.0')).toBe(null);
+});
+
+// 22 Dec 2026 (the owner: "remove hearth from the list and only show hearth 4.0", hearth code too): the door lists hearth-4.0 and no
+// plain hearth any more. hearth 4.0 is hearth's agent, where a new set-up starts, and a window saved on plain hearth, hearth Lite or
+// hearth Code goes on in it, which answers those names there anyway.
+test("a door that lists hearth-4.0 and no plain hearth: hearth 4.0 is hearth's agent, and a saved hearth goes on in it", () => {
+  const now = ['hearth-4.0', 'ask-hearth', 'hearth-9b'];
+  expect(hearthModelsOf(now)).toEqual(['hearth-4.0']);
+  expect(HEARTH_MODEL).toBe('hearth-4.0');
+  for (const saved of ['', 'hearth', 'hearth lite', 'hearth-code', 'hearth/oto', 'hearth-4.0', 'arie 1.1']) expect([saved, pickHearthModel(now, saved)]).toEqual([saved, 'hearth-4.0']);
+  expect(pickHearthModel(now, 'hearth@poseidon-seats')).toBe('hearth-4.0@poseidon-seats');
+  // a name of no hearth agent stays not found (Connect says so)
+  expect(findHearthModel(now, 'coder:7b')).toBe(null);
+  // the customers' API since 21 Dec: hearth-4.0 alone
+  expect(pickHearthModel(['hearth-4.0'], 'hearth')).toBe('hearth-4.0');
 });
 
 test("a side job asks for the 9b when the key lists it, then the conversation's own model; never a name the key lacks", () => {

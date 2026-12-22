@@ -5,7 +5,7 @@ import { Box, Text } from 'ink';
 import { C, MARK } from '../ui/theme.mjs';
 import { wrap } from '../ui/parts.jsx';
 import { rowsOf, showValue, rowNote, rowChanged, modelChoices, formWarning, remoteRowDesc, formReady } from './remote-form.mjs';
-import { serviceRows, atRow, rowDetail, groupsOf, sizeWord, ctxWord, gbWord, canWord, isBig, isHelper as isHelperModel } from './remote-models.mjs';
+import { serviceRows, atRow, rowDetail, groupsOf, shownModels, sizeWord, ctxWord, gbWord, canWord, isBig, isHelper as isHelperModel } from './remote-models.mjs';
 import { triedWord } from './tryouts.mjs';
 import { WEB_ROWS, showWebValue, webRowNote, webWarning } from './web-form.mjs';
 import { listRows, serverLine, projectLine, formRows, showMcpValue, mcpRowNote, mcpRowChanged, mcpWarning, testLines, toolState, toolWindow, toolNote } from './mcp-form.mjs';
@@ -557,7 +557,7 @@ export function ServicePicker({ app }) {
   const above = rows.slice(0, top).filter((r) => r.id).length;
   const below = rows.slice(top + view).filter((r) => r.id).length;
   const detail = rowDetail(cur, { inUse: sv.inUse, used: sv.used });
-  const g = sv.catalog ? groupsOf(sv.catalog.models) : null;
+  const g = sv.catalog ? groupsOf(shownModels(sv)) : null;
   const total = g ? g.loaded.length + g.agent.length + g.chatOnly.length : 0;
   const row = (r, k) => {
     const on = r === cur;

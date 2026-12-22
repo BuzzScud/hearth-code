@@ -657,7 +657,7 @@ export function remotePart(self) {
     if (self.model.remote && conn?.info?.ollama) {
       refreshCatalog(conn);
       const last = self.localModelRef.current ?? modelById(self.settings.model);
-      const sv = { title: sourceWord(self.model.remote.source), where: self.model.remote.label, ms: conn.info.ms ?? null, mac: [...Object.values(MODELS).filter(onThisMac), ...editedModels()], services: remoteChoices(self.settings).filter((x) => x.source !== self.model.remote.source), lastLocal: last?.name ?? null };
+      const sv = { title: sourceWord(self.model.remote.source), hearth: self.model.remote.source === 'hearth', where: self.model.remote.label, ms: conn.info.ms ?? null, mac: [...Object.values(MODELS).filter(onThisMac), ...editedModels()], services: remoteChoices(self.settings).filter((x) => x.source !== self.model.remote.source), lastLocal: last?.name ?? null };
       self.setPicker({ ...openService({ inUse: self.model.remote.model }), sv });
       return;
     }

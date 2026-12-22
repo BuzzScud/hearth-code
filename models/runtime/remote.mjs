@@ -35,7 +35,9 @@ export const CONNECTS = ['http', 'https', 'ssh'];
 // service keeps its own set-up.
 export const REMOTE_SOURCES = ['claude', 'machine', 'openai', 'hearth'];
 export const HEARTH_ADDRESS = 'https://employee.hearth.monster/door/v1';
-export const HEARTH_MODEL = 'hearth';
+// hearth 4.0 (22 Dec 2026, the owner: "remove hearth from the list and only show hearth 4.0", hearth code too): new set-ups start on it,
+// and a saved "hearth" goes on in it once the door no longer lists plain hearth (findHearthModel).
+export const HEARTH_MODEL = 'hearth-4.0';
 // hearth, as hearth (20 Nov 2026, the owner, after a task took 5 minutes and failed: "ensure that 2b,4b, 9b and 27b are
 // all used, based on avaiblilty ... there should be no waiting"; picks: thinking Medium, a 128k window, side jobs on the
 // 2b, a second opinion on the 9b, helpers on the 4b). Its door answers like Ollama, so it is talked to that way, but:
@@ -70,7 +72,9 @@ export const SHOWN_NAMES = [
   [/^(?:qwen4:35b-a3b\b|arie(?:[-\s]?1\.1)?$|hearth[-\s]?4(?:\.0)?$)/i, 'hearth 4.0'],
 ];
 export const shownName = (m) => { const s = String(m ?? '').trim(); for (const [re, n] of SHOWN_NAMES) if (re.test(s)) return n; return m; };
+// hearth 4.0 first (22 Dec 2026): the door's own name for it, and its old spellings (arie 1.1 before 16 Dec 2026).
 export const HEARTH_AGENTS = [
+  { ask: 'hearth-4.0', name: 'hearth 4.0', aliases: ['arie', 'arie-1.1', 'hearth/arie'] },
   { ask: 'hearth-lite', name: 'hearth Lite', aliases: ['hearth/lite'] },
   { ask: 'hearth', name: 'hearth', aliases: ['hearth/oto'] },
   { ask: 'hearth-code', name: 'hearth Code agent', aliases: ['hearth/code'] },
@@ -113,13 +117,18 @@ export function findHearthModel(ids = [], preferred = '') {
   if (!want) return null;
   const mapped = agents.find((id) => foldHearth(id) === foldHearth(want) || (hearthAgentOf(want) && hearthAgentOf(id) === hearthAgentOf(want)));
   if (mapped) return `${mapped}${server}`;
+  // hearth's earlier agents (plain hearth, hearth Lite, hearth Code) on a door that no longer lists them (hearth's staff API since 22 Dec
+  // 2026, its customers' API since 21 Dec): hearth 4.0, which answers them there anyway.
+  const four = hearthAgentOf(want) && hearthAgentOf(want).ask !== 'hearth-4.0' ? agents.find((id) => hearthAgentOf(id)?.ask === 'hearth-4.0') : null;
+  if (four) return `${four}${server}`;
   // Listed under another spelling (the door's "hearth-4.0" for the window's "arie 1.1"): the door's own.
   const same = ids.find((id) => sameModel(id, want));
   return same ? `${same}${server}` : null;
 }
 export function pickHearthModel(ids = [], preferred = '') {
   const agents = hearthModelsOf(ids);
-  return findHearthModel(ids, preferred) || agents.find((id) => hearthAgentOf(id)?.ask === HEARTH_MODEL) || agents[0] || pickRemoteModel(ids);
+  // (an older door with no hearth 4.0: plain hearth, as before 22 Dec 2026)
+  return findHearthModel(ids, preferred) || agents.find((id) => hearthAgentOf(id)?.ask === HEARTH_MODEL) || agents.find((id) => hearthAgentOf(id)?.ask === 'hearth') || agents[0] || pickRemoteModel(ids);
 }
 // What the door is asked for a size's job. Only hearth 3.0 (11 Dec 2026, the owner: "agentic coder should only be using hearth
 // 3.0 // ensure the m2 and m4 agentic coder only use hearth 3.0"): hearth's 2b, 4b and 9b were removed on 10 Dec, so a size's job

@@ -155,3 +155,21 @@ test('the footer on a remote: the model and where it runs, then shorter in a nar
   // a server given with --url still has no label
   expect(modelLabels(null)).toEqual([]);
 });
+
+// 22 Dec 2026, the owner: "remove hearth from the list and only show hearth 4.0", hearth code too. On hearth's door, /model lists hearth 4.0
+// alone of hearth's own names: plain hearth (an older door's), hearth Lite and the small sizes that do side jobs are left out, unless one
+// is the model in use. Another service lists everything, as before.
+test('on hearth, /model lists hearth 4.0 and no other hearth name; the one in use stays; another service lists all', () => {
+  const H = [
+    M('hearth-4.0', { family: 'qwen35moe', params: '35B', loaded: true, loadedCtx: 262144 }),
+    M('hearth', { family: 'qwen35moe', params: '35B', loaded: true }),
+    M('hearth-lite', { params: '9B', loaded: true }),
+    M('hearth-9b', { params: '9B', loaded: true }),
+    M('bonsai-2:27b', { family: 'qwen3', params: '27B' }),
+  ];
+  const on = (inUse, hearth = true) => ids(serviceRows(openService({ inUse }), { catalog: { models: H }, inUse, hearth })).filter((id) => id.startsWith('m:'));
+  expect(on('hearth-4.0')).toEqual(['m:hearth-4.0', 'm:bonsai-2:27b']);
+  expect(on('hearth')).toEqual(expect.arrayContaining(['m:hearth', 'm:hearth-4.0']));
+  expect(on('hearth')).not.toContain('m:hearth-9b');
+  expect(on('hearth-4.0', false)).toEqual(expect.arrayContaining(['m:hearth', 'm:hearth-lite', 'm:hearth-9b', 'm:hearth-4.0']));
+});
