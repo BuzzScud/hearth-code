@@ -18,6 +18,8 @@
 //   GET  /places/page       ?name= a page of the hub (Memory, Profiles, Instructions, Harness, the Arena …) opened inside
 //                           the window: the hub's address for it, the hub started once for this window (weights.mjs)
 //   GET  /places/open       ?name= the same page in the browser
+//   GET  /places/rail       the order you moved the rail's pages to (rail-move.js), null while it is the usual one
+//   POST /places/rail       { order }: keep it (settings.json railOrder), so every window and the next start have it
 // Nothing here pushes, commits or opens a pull request: those go to the conversation, so the app's own push gate and
 // permissions hold (places.js sends them as a message).
 import { execFile } from 'node:child_process';
@@ -26,6 +28,7 @@ import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, wri
 import { dirname, join, resolve, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { COMMANDS } from '../app/commands.mjs';
+import { readSettingsFile, saveSettings } from '../app/store.mjs';
 import { HOME, MODELS, DEFAULT_MODEL, modelPath } from '../../../models/index.mjs';
 import { noted } from '../quiet.mjs';
 
@@ -304,6 +307,10 @@ export async function filesOf(folder, q = '') {
 // ---- the hub's pages inside the window ----------------------------------------------------------------------------------
 export const PAGES = { memory: '/memory', profiles: '/profiles', instructions: '/instructions', harness: '/harness', remote: '/remote', arena: '/arena', flow: '/flow', map: '/map', builder: '/builder', bonsai: '/bonsai', help: '/help', weights: '/weights', hub: '/?tab=docs', command: '/command' };
 
+// ---- the order of the rail's pages (rail-move.js) -------------------------------------------------------------------------
+// A list of short names (it goes into the page as it is), else null: the usual order.
+export const railOrder = (v = readSettingsFile().data.railOrder) => (Array.isArray(v) && v.length && v.length <= 80 && v.every((k) => typeof k === 'string' && /^[#/a-z][\w: ]{0,40}$/i.test(k)) ? v : null);
+
 // One window's places. agents: () => the board's data (server.mjs knows the tabs).
 export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = process.env, open = (url) => execFile('open', [url], () => {}) } = {}) {
   let hub = null;
@@ -346,6 +353,13 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
       if (p === '/places/open-url') { const url = u.searchParams.get('u'); if (!shownUrls.has(url)) return json({ ok: false, why: 'Only a page the Git place showed opens from here.' }, 400); if (!env.HEARTH_CODE_NO_OPEN) open(url); return json({ ok: true }); }
       if (p === '/places/review') return json(req.method === 'POST' ? await reviewAct(folder, body) : await reviewOf(folder));
       if (p === '/places/git') return json(req.method === 'POST' ? await gitAct(folder, body) : await gitOf(folder, { fresh: u.searchParams.get('fresh') === '1' }));
+      if (p === '/places/rail') {
+        if (req.method !== 'POST') return json({ ok: true, order: railOrder() });
+        const order = railOrder(body?.order ?? null);
+        if (!order && body?.order !== null) return json({ ok: false, why: 'The order was not saved: it is not a list of pages.' }, 400);
+        saveSettings({ railOrder: order ?? undefined }); // undefined: taken out of the file, the usual order again
+        return railOrder()?.join() === order?.join() ? json({ ok: true, order }) : json({ ok: false, why: 'The order was not saved: settings.json cannot be read.' });
+      }
       if (p === '/places/files') return json(await filesOf(folder, u.searchParams.get('q') ?? ''));
       if (p === '/places/commands') return json(COMMANDS.filter((c) => !c.hidden).map((c) => ({ name: c.name, desc: c.desc ?? '', arg: c.arg ?? null })));
       if (p === '/places/page' || p === '/places/open') {

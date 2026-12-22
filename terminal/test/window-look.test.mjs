@@ -220,6 +220,71 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// The rail's pages moved by hand (rail-move.js, 21 Dec 2026, the owner: "let me move around the pages"): a page and a Code tool dragged
+// under another heading, a press that does not move still a click, esc, a fold, the right click, and the order there after a reload.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a page is dragged to another place in the rail and stays there after a reload; a click still opens it; esc and Put every page back undo it', async () => {
+  const p = await openPage();
+  // the rows as they are seen, top to bottom
+  const seen = () => p.js(`[...document.querySelectorAll('#rail > .sec, #rail > .it, #rail > .wbx-act button')].filter((e) => e.getClientRects().length).map((e) => ({ y: e.getBoundingClientRect().top, n: e.dataset.shut ? '#' + e.dataset.shut : e.dataset.name || e.dataset.place || e.dataset.act })).sort((a, b) => a.y - b.y).map((x) => x.n)`);
+  const mid = (n) => p.js(`(() => { const e = document.querySelector(${JSON.stringify(n[0] === '#' ? `#rail [data-shut="${n.slice(1)}"]` : `#rail [data-place="${n}"], #rail > [data-act="${n}"], #rail .wbx-act button[data-name="${n}"]`)}); const r = e.getBoundingClientRect(); return { x: r.x + 60, y: r.y + r.height / 2 }; })()`);
+  const mouse = (type, x, y, button = 'left') => p.on('Input.dispatchMouseEvent', { type, x, y, button, buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  const drag = async (a, b, { drop = true } = {}) => {
+    const from = await mid(a), to = await mid(b);
+    await mouse('mousePressed', from.x, from.y);
+    for (let i = 1; i <= 8; i++) await mouse('mouseMoved', from.x, from.y + ((to.y - from.y) * i) / 8);
+    if (drop) { await mouse('mouseReleased', to.x, to.y); await Bun.sleep(300); }
+  };
+  const ready = async () => { for (let i = 0; i < 60 && !(await p.js(`Boolean(document.querySelector('#rail .wbx-act button[data-name="Files"]'))`)); i++) await Bun.sleep(50); };
+  try {
+    await p.say(base);
+    await ready();
+    const usual = await seen();
+    // the names rail-move.js knows the Code tools by are the ones the workbench draws
+    expect(usual.slice(usual.indexOf('#code') + 1, usual.indexOf('p:map'))).toEqual(['Files', 'Find in files', 'Source control', 'Tests', 'Run and debug', 'Problems', 'Terminal']);
+    await drag('loops', 'agents');
+    await drag('Terminal', 'side');
+    const moved = await seen();
+    expect(moved.slice(0, moved.indexOf('#code'))).toEqual(['#work', 'chat', 'Terminal', 'side', 'loops', 'agents', 'review', 'git']);
+    expect([...moved].sort()).toEqual([...usual].sort());
+    // moving opened nothing; a click still does, and the tools drawn again stay where they were put
+    expect(await p.js(`[document.getElementById('pview').hidden, WB.state().panel ?? null]`)).toEqual([true, null]);
+    await p.click('#rail .wbx-act button[data-name="Terminal"]');
+    expect(await p.js('WB.state().panel')).toBe('terminal');
+    expect(await seen()).toEqual(moved);
+    await p.click('[data-place="loops"]');
+    expect(await p.js(`document.querySelector('[data-place="loops"]').classList.contains('on')`)).toBe(true);
+    // esc puts a page being moved back, and the chat never hears that esc
+    const keys = p.got().filter((m) => m.from === 'keys').length;
+    await drag('review', 'Problems', { drop: false });
+    await p.press('Escape', 27);
+    const at = await mid('chat');
+    await mouse('mouseReleased', at.x, at.y);
+    await Bun.sleep(250);
+    expect(await seen()).toEqual(moved);
+    expect(p.got().filter((m) => m.from === 'keys').length).toBe(keys);
+    // a folded heading hides every page under it, Map too, and none that was moved out
+    await p.click('[data-shut="code"]');
+    const folded = await seen();
+    expect(folded.slice(folded.indexOf('#code'), folded.indexOf('#auto') + 1)).toEqual(['#code', '#auto']);
+    expect(folded).toContain('Terminal');
+    await p.click('[data-shut="code"]');
+    // kept by the server, so a page loaded again has it
+    await p.on('Page.reload');
+    await Bun.sleep(400);
+    await ready();
+    expect(await seen()).toEqual(moved);
+    // the right click: every page back
+    const r = await mid('loops');
+    await mouse('mousePressed', r.x, r.y, 'right');
+    await mouse('mouseReleased', r.x, r.y, 'right');
+    await Bun.sleep(150);
+    expect(await p.js(`[...document.querySelectorAll('.railmenu button')].map((b) => b.textContent)`)).toEqual(['Move up', 'Move down', 'Put every page back']);
+    await p.click('.railmenu button', 2);
+    expect(await seen()).toEqual(usual);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // The style audit of 17 Dec 2026 (~/Desktop/Fixes/ac style audit 17 Dec): the muted grey had turned into itself
 // (--mute: var(--mute), so every mark meant to be quiet showed as bright as the words), the menus' 9 px ▾ read as a dot
 // beside the · separator, "Open all" / "Close all" and the mode buttons were 15-20 px tall, words were down to 9.5 px,

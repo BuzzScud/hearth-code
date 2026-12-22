@@ -2873,6 +2873,13 @@ hearth (its key, /remote hearth) asks hearth's door for its tasks every 15 s wit
   section folds by its heading (`rail-shut`). The tabs sit over the chat and over each place (`#pview`, over `.wbrow`, which keeps
   its scroll and editor); a tab click or esc is the chat again, and while a place is in front no key or paste goes to the app.
   Loops, Connections and Settings run their slash command in the chat. Only a fold you make glides (`.anim`).
+- **Moving the rail's pages** (`rail-move.js`, 21 Dec 2026, the owner: "let me move around the pages"): press a page and move it, up or
+  down and under any heading (the headings, New chat and the foot stay); a press under 4 px is a click, esc puts it back, right click
+  has Move up, Move down and Put every page back. The order is one list of keys (`#work`, `chat`, `code:Files` …) in settings.json
+  `railOrder` (`/places/rail`; put into the page as it is served; another window reads it when it comes to the front), never
+  localStorage: the window's port, so its address, is new at each start. A page the kept order does not know goes after the one it usually
+  follows (`orderOf`). The Code tools are the workbench's own buttons, drawn again at any time, so `.wbx-act` is `display: contents`
+  and their places are CSS `order` rules by `data-name`; a tool renamed or added goes in `CODE` too (window-look.test.mjs says so).
 - **The hub's pages inside the window** (`places.mjs` `/places/page`): the window server starts the hub once (weights.mjs, its
   folder the window's) and the place is an iframe of that page (`PAGES`); Browser opens it outside (`/places/open`).
 - **Agents** (`/places/agents`, each second while shown): a card per tab from server.mjs `agentsOf` (state, what it does now, the
@@ -2899,7 +2906,7 @@ hearth (its key, /remote hearth) asks hearth's door for its tasks every 15 s wit
   GPU numbers), and a service that does not answer is asked half as often each time (5 min at most); the page dials a dropped link
   again after 0.5, 1, 2, 4, then every 8 s (a little apart), at once when the Mac wakes, the network returns or the window comes
   to the front, and the bar says when; the tab strip draws again only the tabs that changed.
-- **Tests**: `terminal/test/window-places.test.mjs` (Review on a real repo, Git and ⌘K's files, `canSleep`, a tab asleep and woken
+- **Tests**: `terminal/test/rail-move.test.mjs` (the order and where it is kept), `window-look.test.mjs` (the drag), `terminal/test/window-places.test.mjs` (Review on a real repo, Git and ⌘K's files, `canSleep`, a tab asleep and woken
   through the real window server), `window-page.test.mjs` (the places in a real browser: Keep and Undo, the keys held, ⌘K, ⌘B, the
   fold's path every frame), and the older page tests on the palette and the rail.
 

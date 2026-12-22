@@ -43,12 +43,12 @@ html:has(#rail.slim) { --railw: 52px; }
 .rail .who b { font: 500 var(--t-meta) var(--mono); color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
 .rail .who small { font: var(--t-tiny) var(--sans); color: var(--faint); overflow: hidden; text-overflow: ellipsis; }
 /* a section folded: its places out of sight (never while the rail is icons only) */
-.rail:not(.slim).shut-work [data-sec="work"], .rail:not(.slim).shut-auto [data-sec="auto"], .rail:not(.slim).shut-setup [data-sec="setup"], .rail:not(.slim).shut-lab [data-sec="lab"], .rail:not(.slim).shut-code > .wbx-act { display: none; }
+.rail:not(.slim).shut-work [data-sec="work"], .rail:not(.slim).shut-code [data-sec="code"], .rail:not(.slim).shut-auto [data-sec="auto"], .rail:not(.slim).shut-setup [data-sec="setup"], .rail:not(.slim).shut-lab [data-sec="lab"] { display: none; }
 /* the workbench's tools under Code (placeAct moves its bar here), each with its name */
-.rail > .wbx-act { width: auto; flex-shrink: 0; border: 0; background: none; padding: 0; margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: 1px; }
-.rail > .wbx-act::before { content: none; }
+/* the bar itself draws nothing: each of its buttons is a row of the rail, so it can stand between any two pages (rail-move.js) */
+.rail > .wbx-act { display: contents; }
 .rail > .wbx-act .gap { display: none; }
-.rail > .wbx-act button { width: 100%; height: 30px; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: var(--dim); font: var(--t-step) var(--sans); border-radius: 8px; overflow: hidden; position: relative; }
+.rail > .wbx-act button { flex: none; width: 100%; height: 30px; display: flex; align-items: center; gap: 10px; padding: 0 8px; color: var(--dim); font: var(--t-step) var(--sans); border-radius: 8px; overflow: hidden; position: relative; }
 .rail > .wbx-act button:hover { background: var(--raise2); color: var(--text); }
 .rail > .wbx-act button.on { color: var(--accent); }
 .rail > .wbx-act button::after { content: attr(data-name); position: static; transform: none; opacity: 1; visibility: visible; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; order: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -63,7 +63,6 @@ html:has(#rail.slim) { --railw: 52px; }
 .rail.slim > .wbx-act button { font-size: 0; gap: 0; width: 38px; height: 34px; margin: 0 auto; padding: 0; justify-content: center; }
 .rail.slim > .wbx-act button::after { content: none; }
 .rail.slim > .wbx-act .wbx-badge { position: absolute; right: 2px; bottom: 2px; left: auto; }
-.rail.slim > .wbx-act { border-top: 1px solid var(--hair); padding-top: 4px; margin-top: 4px; }
 /* ---- a sleeping tab (server.mjs sleepRun) ---- */
 .ctab .zz { font: var(--t-tiny) var(--mono); color: var(--faint); border: 1px solid var(--hair2); border-radius: 4px; padding: 0 4px; }
 .ctab.asleep .t { color: var(--faint); }
@@ -175,7 +174,22 @@ button.li { cursor: pointer; } button.li:hover { background: var(--raise2); }
 /* The folded rail on one rhythm (19 Dec 2026 audit): the Code tools were 34 px where every other icon is 30, and only the Code
    group had a line over it. Now every icon is 30 px, and every section (its name hidden) is the same thin line. */
 .rail.slim > .wbx-act button { height: 30px; }
-.rail.slim > .wbx-act { border-top: 0; padding-top: 0; margin-top: 0; }
 .rail.slim .sec { display: block; flex: none; height: 1px; min-height: 0; padding: 0; margin: 5px 8px; background: var(--hair); overflow: hidden; font-size: 0; }
 .rail.slim .sec > * { display: none; }
-
+/* Moving a page (rail-move.js, 21 Dec 2026): a row under the pointer shows six dots at its left edge, over nothing; picked up it
+   lifts and follows, the others slide out of its way, and the heading it would land under is lit. */
+.rail > .it::before, .rail > .wbx-act button::before { content: ""; position: absolute; left: 1px; top: 9px; width: 6px; height: 12px; opacity: 0; background: radial-gradient(circle at 1.5px 2px, var(--dim) .75px, transparent 1px) 0 0 / 3px 4px; }
+.rail { user-select: none; -webkit-user-select: none; }
+.rail:not(.slim) > .it:hover::before, .rail:not(.slim) > .wbx-act button:hover::before, .rail:not(.slim) .lift::before { opacity: 1; }
+.railmove, .railmove * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.railmove iframe { pointer-events: none; }
+.railmove .rail > .it, .railmove .rail > .sec, .railmove .rail > .wbx-act button { transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.railmove .rail > .it:not(.lift):not(.on):hover, .railmove .rail > .wbx-act button:not(.lift):not(.on):hover { background: none; color: var(--dim); }
+.railmove .rail > .it.lift, .railmove .rail > .wbx-act button.lift { transition: none; z-index: 1; background: var(--raise2); color: var(--text); box-shadow: 0 4px 14px rgba(0, 0, 0, .45), inset 0 0 0 1px var(--hair2); }
+.railmove .rail > .it.lift.settle, .railmove .rail > .wbx-act button.lift.settle { transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+.railmove .rail > .sec.into { color: var(--text); }
+.railmenu { position: fixed; right: auto; width: 220px; padding: 6px; z-index: 30; }
+.railmenu .lbl { padding: 4px 8px 6px; }
+.railmenu .row { width: 100%; border: 0; background: none; font: var(--t-step) var(--sans); color: var(--text); text-align: left; }
+.railmenu .row:hover { background: var(--raise2); }
+.railmenu .row:disabled { color: var(--faint); cursor: default; background: none; }
