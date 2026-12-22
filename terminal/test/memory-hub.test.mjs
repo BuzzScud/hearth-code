@@ -5,6 +5,7 @@ import { mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { FIRST_FACTS } from '../src/agent/facts.mjs';
 
 // In its own process with its own home: the memory's folders are read from
 // the environment when the store loads.
@@ -42,7 +43,7 @@ test('the page and what it reads: both memories, with trust, steps and where eac
   `);
   expect(o.page).toContain('<title>hearth code memory</title>');
   expect(o.hub).toContain('<button data-tab="memory">Memory</button>');
-  expect(o.data.parts.map((p) => [p.where, p.facts.length, p.retired.length])).toEqual([['you', 2, 0], ['project', 2, 0]]);
+  expect(o.data.parts.map((p) => [p.where, p.facts.length, p.retired.length])).toEqual([['you', FIRST_FACTS.length, 0], ['project', 2, 0]]);
   expect(o.data.parts[0].facts.every((f) => f.always)).toBe(true);
   const [recipe, tests] = o.data.parts[1].facts;
   expect(tests).toMatchObject({ kind: 'project', text: 'Run the tests with bun run test.', trust: 1, passed: 1, failed: 0 });
