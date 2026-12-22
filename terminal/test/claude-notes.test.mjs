@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { notesDir, readNotes, leftOut, holdsSecret, pieces, bestPart, recallClaude, claudeText, notesCount, wording, foldersOf } from '../src/agent/claude-notes.mjs';
 import { CLAUDE_RULES } from '../src/agent/claude-rules.mjs';
-import { openMemory, readFacts, memoryNotes, applyChanges, memoryDirs } from '../src/agent/facts.mjs';
+import { openMemory, readFacts, memoryNotes, applyChanges, memoryDirs, FIRST_FACTS } from '../src/agent/facts.mjs';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
 import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
@@ -186,7 +186,7 @@ test('the thirteen lines on how the user likes things done are saved once, alway
   const first = openMemory(repo, { home, today: '2026-09-28', rules: CLAUDE_RULES });
   expect(first.rules.length).toBe(13);
   const { you } = memoryDirs(repo, home);
-  expect(readFacts(you).filter((f) => f.always).length).toBe(15); // with the two rules the user gave hearth code directly
+  expect(readFacts(you).filter((f) => f.always).length).toBe(13 + FIRST_FACTS.length); // with the rules the user gave hearth code directly
   // A line the user removed does not come back at the next start.
   const gone = readFacts(you).find((f) => f.text.startsWith('Explain simply'));
   applyChanges(you, { retire: [{ id: gone.id, reason: 'removed by the user' }] });
@@ -197,7 +197,7 @@ test('the thirteen lines on how the user likes things done are saved once, alway
   expect(notes).toStartWith('Always\n- ');
   expect(notes).toContain('- Never say a check passed unless you ran it and read what it printed.');
   expect(notes.length).toBeLessThan(1900);
-  // Without the rules handed in (tests, practice runs) nothing but the first two is saved.
+  // Without the rules handed in (tests, practice runs) nothing but the first facts is saved.
   const bare = mkdtempSync(join(tmpdir(), 'hearth-code-claude-rules-'));
   mkdirSync(join(bare, 'r', '.git'), { recursive: true });
   expect(openMemory(join(bare, 'r'), { home: bare }).rules).toEqual([]);
