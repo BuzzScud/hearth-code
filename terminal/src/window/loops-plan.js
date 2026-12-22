@@ -78,7 +78,7 @@ window.LX = (c) => {
   }
 
   // ---- making or changing one ---------------------------------------------------------------------------------------------------------------
-  const blank = (o = {}) => ({ name: '', msg: '', when: { k: 'days', d: [0, 1, 2, 3, 4], t: '09:00', n: '10', u: 'min' }, own: false, mode: 'ask', runs: '', cap: '', until: '', stop: null, go: false, keep: false, edit: null, was: '', from: null, fills: {}, say: '', ...o });
+  const blank = (o = {}) => ({ name: '', msg: '', when: { k: 'days', d: [0, 1, 2, 3, 4], t: '09:00', n: '10', u: 'min' }, own: false, mode: 'auto', runs: '', cap: '', until: '', stop: null, go: false, keep: false, edit: null, was: '', from: null, fills: {}, say: '', ...o });
   const UNIT = { min: 60, hour: 3600, day: 86400 };
   // the page's when into the form's and back
   const formWhen = (w) => ({ ...blank().when, ...(w.k === 'days' ? { k: 'days', d: [...w.d], t: w.t } : w.k === 'every' ? (() => { const u = w.secs % 86400 === 0 ? 'day' : w.secs % 3600 === 0 ? 'hour' : 'min'; return { k: 'every', n: String(+(w.secs / UNIT[u]).toFixed(2)), u }; })() : { k: w.k }) });

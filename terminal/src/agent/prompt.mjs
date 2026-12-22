@@ -209,6 +209,7 @@ export const SESSION_MARK = 'This session\n';
 export const WORK_HABITS = `Work habits
 - Once you know enough to act, act. Do not read a file again or ask again about what is already settled.
 - When there are several ways, pick the best one and say why in one line; do not list them all.
+- The one exception: when the ways differ in what the user sees (look, layout, tone) or in what the work covers, and the files cannot settle it, Ask first instead of picking.
 - Read a file before you overwrite it. Before anything hard to undo, use Ask first.
 - Report what really happened: a failed check is "failed", with the line that failed; name any step you skipped. When it is done and checked, say so plainly.
 - Say you found, read, checked or worked out something only when a tool's result showed it to you: an outline shows a file's parts, not what is in them, and an expected value is worked out with a command, never in your head.

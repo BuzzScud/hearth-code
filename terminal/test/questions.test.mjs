@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt, WORK_HABITS } from '../src/agent/prompt.mjs';
-import { askedQuestions, fileSaid, planSaid, changesSaid, lookSaid, stepSaid, errorSaid, checkInQuestion, stuckQuestion, sameStepNote, sameResultSaid } from '../src/agent/questions.mjs';
+import { askedQuestions, fileSaid, planSaid, changesSaid, lookSaid, stepSaid, errorSaid, checkInQuestion, stuckQuestion, sameStepNote, sameResultSaid, TASTE_REQUEST, guessBack } from '../src/agent/questions.mjs';
 import { parseArgs, TOOL_DEFS } from '../src/agent/tools.mjs';
 import { permissionOptions } from '../src/app/screen.jsx';
 import { cleanChoices } from '../src/flows/clarify.mjs';
@@ -52,6 +52,25 @@ test('the Ask tool asks for about lines, a recommended choice, several and more'
   expect(ask.description).toContain('everyday words, no file paths, commands or code names');
   // Every model is told to talk this way (the remote set has the same line in HARNESS.md).
   expect(WORK_HABITS).toContain('Talk to the user in everyday words');
+});
+
+// Ask more about look and scope (22 Dec 2026, the owner's picks): a taste request plus an answer
+// that hedges on its reading goes back once; the habit lines say it; plain work never does.
+test('guessBack: a hedged answer to a taste request goes back; a clear answer or a plain request does not', () => {
+  const taste = 'apply that same layout as the Network tab to all of the tools tabs';
+  const hedged = 'Done — I moved the scroll into the content box. If you meant the whole look of the Network tab, let me know and I will adjust.';
+  expect(TASTE_REQUEST.test(taste)).toBe(true);
+  expect(TASTE_REQUEST.test('add a --json flag to export.mjs')).toBe(false);
+  expect(TASTE_REQUEST.test('fix the failing test in report.mjs')).toBe(false);
+  expect(guessBack(hedged, taste)).toContain('Ask tool');
+  // The hedge alone, or the taste request alone: nothing.
+  expect(guessBack(hedged, 'add a --json flag to export.mjs')).toBe('');
+  expect(guessBack('Done, the tests pass.', taste)).toBe('');
+  expect(guessBack('', taste)).toBe('');
+  // Plain statements of the reading (not hedges) pass: "I chose X because Y" is not sent back.
+  expect(guessBack('Done: I took the Network strip and frame, because that is the layout you pointed at.', taste)).toBe('');
+  // The built-in habit carries the exception (the remote set has it in HARNESS.md).
+  expect(WORK_HABITS).toContain('Ask first instead of picking');
 });
 
 test('on screen: each choice keeps its about line and mark; then the row you type into; esc stops (no row for it)', () => {
