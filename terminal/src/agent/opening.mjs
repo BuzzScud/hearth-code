@@ -106,9 +106,12 @@ export function openingRead(cwd, { memory = null, home = homedir(), you = true, 
   const lines = []; // the screen's summary
   const commands = [];
   let title = memory ? 'Reading all memory files' : 'Reading where the project stands';
+  let facts = null; // how many of the facts it reads are here in full (the window's row: "42 of 143 facts")
   if (memory) {
     let m = { text: '', you: 0, project: 0, left: 0 };
     try { m = factsInFull(cwd, { home: memory.home ?? home, maxChars: OPENING_MEMORY_CHARS, you }); } catch { /* a memory that cannot be read is left out */ }
+    const all = you ? m.you + m.project : m.project;
+    if (all) facts = { read: all - m.left, all };
     commands.push(you ? 'cat ~/.agentic/memory/facts/*.md .agentic/memory/facts/*.md' : 'cat .agentic/memory/facts/*.md');
     if (you) {
       parts.push(m.text ? `Memory (every fact in use, in full; a fact can be out of date, so check a file or name it gives before you rely on it)\n${m.text}${m.left ? `\n(${m.left} more not shown, to keep this short.)` : ''}` : 'Memory: nothing saved yet.');
@@ -157,6 +160,6 @@ export function openingRead(cwd, { memory = null, home = homedir(), you = true, 
     args: { command, description: title },
     call,
     body,
-    view: { kind: 'opening', title, command, lines, content: body },
+    view: { kind: 'opening', title, command, lines, content: body, ...(facts ? { facts } : {}) },
   };
 }

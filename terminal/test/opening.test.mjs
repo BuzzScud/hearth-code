@@ -65,10 +65,14 @@ test('the step: the memory, git (branch, changed files, the last commits) and th
   expect(r.body).toContain('At the top of the folder:\nsrc/  README.md');
   expect(r.view).toMatchObject({ kind: 'opening', title: 'Reading all memory files' });
   expect(r.view.lines[0]).toMatch(/^4 facts about you · 1 about this project/); // the three first rules, plus the one the test saved
+  expect(r.view.facts).toEqual({ read: 5, all: 5 }); // how many of them are here in full (the window's row, 21 Dec 2026)
   expect(r.view.lines[1]).toBe(`git: main, 1 changed · last ${OPENING_COMMITS} commits`);
   // No memory (a practice run): where the project stands, under its own title.
   const bare = openingRead(repo, { memory: null, home });
   expect(bare.args.description).toBe('Reading where the project stands');
+  expect(bare.view.facts).toBe(undefined);
+  // A service that gets only the project's facts: only those are counted.
+  expect(openingRead(repo, { memory: { home }, home, you: false }).view.facts).toEqual({ read: 1, all: 1 });
   expect(bare.body).not.toContain('Memory');
   // Not a git repository: nothing said about git (a line saying so sent the model to try git); the home folder: the memory only.
   const plain = join(home, 'loose');

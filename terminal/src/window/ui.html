@@ -1245,7 +1245,8 @@ const STRIP_GLYPHS = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '�
 // all uniform / centered / aligned"): what it does now, a few numbers, the to-do, the request's clock and the way to stop
 // it. One rule for every part: one gap between parts, every number bright and every word faint, every part on the bar's
 // middle line, and each cell a place of its own width, so a number changes its digits and nothing beside it moves.
-// One line (the owner's pick, "we will use design 1"). null at rest.
+// One line (the owner's pick, "we will use design 1"). null at rest. Its clock is its last part, in the rows' own time
+// column, so the reply's time stands over its steps' (21 Dec 2026, the owner's pick "1 · One grid").
 const num = (v) => '<b>' + v + '</b>';
 function barParts(L) {
   const ls = typeof tlLive === 'function' ? tlLive(L) : { k: 'wait', verb: ['Working', ''], since: L.stepStart };
@@ -1260,8 +1261,9 @@ function barParts(L) {
   const c = [];
   if (q) {
     if (q.about) c.push(['about <span class="ln8"><b>' + esc(q.about) + '</b></span>', '', 1]);
-    if (ls.k === 'whole') { if (q.est != null && !q.slow) c.push(['about ' + num(kTok(q.est)) + ' tokens written', '', 2]); }
-    else c.push(['<span class="mtr' + (q.p == null ? ' run' : '') + (q.slow ? ' w' : '') + '"><i style="width:' + (q.p == null ? 30 : Math.round(q.p * 100)) + '%"></i></span>', '90px', 1]);
+    // a bar whatever it waits for (21 Dec 2026: a step sent whole had none, so nothing moved but the mark)
+    c.push(['<span class="mtr' + (q.p == null ? ' run' : '') + (q.slow ? ' w' : '') + '"><i style="width:' + (q.p == null ? 30 : Math.round(q.p * 100)) + '%"></i></span>', '90px', 1]);
+    if (ls.k === 'whole' && q.est != null && !q.slow) c.push(['about ' + num(kTok(q.est)) + ' tokens written', '', 2]);
     if (!q.slow && q.left > 0) c.push(['about ' + num(q.left + ' s') + ' left', '', 2]);
     if (q.slow) c.push(['<span class="slow">taking longer than usual</span>', '', 0]);
     if (q.slow && q.elsewhere) c.push(['<button class="else7" data-else7="1" title="' + (q.elsewhere === 'backup' ? 'Sends this step to the backup server' : 'Sends this step to another server') + '">Try again</button>', '', 0]);
@@ -1300,17 +1302,18 @@ function whatOf(ls) {
 // planned: this request has made a to-do list of its own (steps.js: a TodoWrite in its turn). Without one, a list whose
 // to-dos are all done is the request before's and is not said (20 Dec 2026, the owner's screenshot of a new message in
 // the same chat: "All to-dos done" from the last request); one with to-dos left may be the one it goes on with.
-function liveBarHtml(calls, planned = true) {
+// rows: the reply has a row already though no step of its own yet (the app's read of the memory): the box and its header.
+function liveBarHtml(calls, planned = true, rows = false) {
   const L = S.last?.live, st = S.last;
   if (!L || L.phase !== 'working' || st?.perm) return null;
   const w = barParts(L), clock = L.turnStart ? '<span class="clk8" title="This request so far">' + num(mmssOf(w.t - L.turnStart)) + '</span>' : '';
-  const stop = '<span class="esc8"><b>esc</b><span class="e2"> to interrupt</span></span>';
+  const stop = '<span class="esc8"><kbd>esc</kbd><span class="e2"> to stop</span></span>';
   const verb = '<span class="vg8"' + (w.tip ? ' title="' + esc(w.tip) + '"' : '') + '><i class="gl8">' + w.glyph + '</i><span>' + esc(w.verb) + '</span>' + (w.what || '') + '</span>';
   // The start of a request, before its first step (20 Dec 2026, the owner: "it looks so plain when i start a chat again,
   // in the same chat"; picked "A · Like Claude Code"): one line under the message, no box, nothing from the request before
-  // (no to-dos, no "0 steps"): the verb… (the clock · its numbers · esc to interrupt), a reading bar beside the verb. The
+  // (no to-dos, no "0 steps"): the verb… (the clock · its numbers · esc to stop), a reading bar beside the verb. The
   // box comes with the first step. Helpers at work keep the box: their rows are in it.
-  if (calls === 0 && !(typeof tlHelpers === 'function' && tlHelpers(L))) {
+  if (calls === 0 && !rows && !(typeof tlHelpers === 'function' && tlHelpers(L))) {
     const bar = w.parts.filter(([h]) => h.includes('class="mtr')), rest = w.parts.filter(([h]) => !h.includes('class="mtr'));
     return '<div class="th8 lv st8' + (w.slow ? ' warn' : '') + '" data-kind="' + w.kind + '">' + verb + (bar.length ? '<span class="cells">' + bar.map(cellHtml8).join('') + '</span>' : '')
       + '<span class="pn8">' + clock + (rest.length ? '<span class="cells">' + rest.map(cellHtml8).join('') + '</span>' : '') + stop + '</span></div>';
@@ -1322,7 +1325,7 @@ function liveBarHtml(calls, planned = true) {
   const title = '<span class="tt8">' + esc(at < 0 ? 'All to-dos done' : items[at].text) + '</span>';
   const boxes = '<span class="bx8">' + items.slice(0, 12).map((x, i) => '<i class="' + (done(x) ? 'd' : i === at ? 'cur' : '') + '"></i>').join('') + '</span>';
   return '<div class="th8 lv lv1' + (w.slow ? ' warn' : '') + '" data-kind="' + w.kind + '">' + verb + '<span class="cells">' + w.cells + '</span>'
-    + (items.length ? '<span class="todo8">' + boxes + title + of + '</span>' : '') + callsTx + clock + stop + '</div>';
+    + (items.length ? '<span class="todo8">' + boxes + title + of + '</span>' : '') + callsTx + stop + clock + '</div>';
 }
 window.liveBarOn = () => true;
 // Puts html into el changing only what changed when its shape is the same (the same elements in the same order): the

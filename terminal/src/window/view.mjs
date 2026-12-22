@@ -107,7 +107,7 @@ export function stepView(x) {
   // the app's read before the first step (opening.mjs) and a helper's report (agent-helpers.mjs): what it read, in its own
   // lines; the helper's task, steps, time and what it did (20 Dec 2026, "make sure i can see it all": before, the window
   // had only the command the read stands for and the helper's label)
-  if (v.kind === 'opening') return { ...d, title: short(v.title ?? x.label, 120), lines: (v.lines ?? []).slice(0, 8).map((l) => tilde(short(l, 200))) };
+  if (v.kind === 'opening') return { ...d, title: short(v.title ?? x.label, 120), lines: (v.lines ?? []).slice(0, 8).map((l) => tilde(short(l, 200))), ...(v.facts ? { facts: { read: v.facts.read ?? 0, all: v.facts.all ?? 0 } } : {}) };
   // tokens: what the helper wrote, for the finished row (20 Dec 2026, "add more details on what the helpers / sub
   // agents are doing"); log: its steps as lines for the row to open on, from the agent's finished event (its content
   // already stands steps then report; a report with no citation carries them as the log instead)
