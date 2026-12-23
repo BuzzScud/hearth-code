@@ -67,7 +67,7 @@ test('a click picks the row clicked whatever row the box was on, ticks a questio
   expect(r.box.tabs[1].ticked).toEqual([1]);
   expect(r.done).toBeUndefined();
   // the row you type into is only gone to
-  const typeRow = r.box.tabs[1].options.length - 1;
+  const typeRow = r.box.tabs[1].options.findIndex((o) => o.choice === 'type'); // the Chat row is last since 23 Dec 2026
   const t = askClick(req, r.box, { at: 1, row: typeRow });
   expect(t.box.tabs[1].selected).toBe(typeRow);
   expect(t.done).toBeUndefined();

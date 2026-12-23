@@ -15,7 +15,7 @@ import { sendToMain } from '../agent/btw.mjs';
 import { shownLimits, moveLimit, defaultLevelId, defaultLimits } from './limits.mjs';
 import { startTuneTest } from './tune-cmd.mjs';
 import { pick } from './app-common.mjs';
-import { askClick, askKey, askPaste, askState } from './app-ask.mjs';
+import { askClick, askKey, askPaste, askSay, askState, askWords } from './app-ask.mjs';
 
 export function pickerKeysPart(self) {
   const askDone = (p, box, r) => {
@@ -23,7 +23,8 @@ export function pickerKeysPart(self) {
     if (r.done) {
       self.setPerm(null);
       p.resolve(r.done);
-      if (r.done.choice === 'no' || r.done.stopped) self.setPlaceholder('Tell hearth code what to do instead');
+      if (r.done.chat) self.setPlaceholder('Say what you would like to talk over');
+      else if (r.done.choice === 'no' || r.done.stopped) self.setPlaceholder('Tell hearth code what to do instead');
     } else if (r.box !== box) self.setPerm({ ...p, ask: r.box });
   };
   // The window's click on a question (bridge.mjs act 'pick'), against the question open now: { id } names the request it
@@ -35,9 +36,14 @@ export function pickerKeysPart(self) {
     if (p.req.name === 'Ask') {
       const box = p.ask ?? askState(p.req);
       // your own words, typed on the Agents page (21 Dec 2026): the one question's answer, as typed on its last row
-      if (typeof m.text === 'string') { const words = m.text.trim(), t = box.tabs[0]; if (!words || box.tabs.length > 1 || t.q?.several) return false; const clean = { ...box, at: 0, tabs: [{ ...t, ticked: [], typed: { value: '', cursor: 0 } }] }; askDone(p, clean, askKey(p.req, askPaste(clean, words), '', { return: true })); return true; }
+      // Your words sent whole (23 Dec 2026): from the window's text box or the Agents page. Alone, they are answered as enter
+      // on the row you type into (a note on the ticks, else your own answer); with a row, they go as a note on that pick.
+      const at = m.at != null && Number.isInteger(Number(m.at)) ? Number(m.at) : box.at;
+      if (typeof m.words === 'string') { if (!box.tabs[at]) return false; askDone(p, box, { box: askWords(box, at, m.words) }); return true; }
+      if (typeof m.text === 'string' && m.row == null) { if (!box.tabs[at] || (m.at == null && (box.tabs.length > 1 || box.tabs[0].q?.several))) return false; // the Agents page's words (no question named): one question that takes one answer
+        const r = askSay(p.req, { ...box, at }, at, m.text); if (r.flash && !m.text.trim()) return false; askDone(p, box, r); return true; }
       if (m.tab != null) { const at = Math.max(0, Math.min(box.tabs.length > 1 ? box.tabs.length : 0, Number(m.tab))); if (at !== box.at) self.setPerm({ ...p, ask: { ...box, at } }); return true; }
-      askDone(p, box, askClick(p.req, box, { at: Number(m.at ?? box.at), row: Number(m.row) }));
+      askDone(p, box, askClick(p.req, typeof m.text === 'string' ? askWords(box, at, m.text) : box, { at, row: Number(m.row) }));
       return true;
     }
     const row = Number(m.row);

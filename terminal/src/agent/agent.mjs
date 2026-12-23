@@ -819,6 +819,8 @@ export class Agent extends EventEmitter {
     this.turn = null;
     const happened = { at: new Date().toISOString(), request: String(text), recalled: [], notes: '', files: new Set(), tries: [], warnings: [], did: [] };
     this.happened = happened;
+    // how this request's questions ended, for the window's end line (askTogether): read after the turn is settled
+    this.askEnd = null;
     this.requestStarted = Date.now(); // its time for thinking starts now (steppedDown)
     this.steppedAt = null;
     const warn = (ev) => { if (ev?.tone === 'warn' || ev?.tone === 'error') this.happened?.warnings.push(String(ev.text).slice(0, 200)); };

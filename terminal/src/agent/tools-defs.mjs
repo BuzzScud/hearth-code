@@ -3,7 +3,7 @@
 
 const str = (description) => ({ type: 'string', description });
 // One choice of an Ask (agent/questions.mjs reads a bare string too).
-const choiceDef = { type: 'object', properties: { label: str('A few words'), about: str('What it means for the user, with one example'), recommended: { type: 'boolean' } }, required: ['label'] };
+const choiceDef = { type: 'object', properties: { label: str('A few words'), about: str('What it means for the user, with one example'), recommended: { type: 'boolean' }, preview: str('Optional, for a layout or look choice: a small sketch of it in plain text (boxes drawn with characters), up to 12 lines of 50 characters') }, required: ['label'] };
 // Read: files up to WHOLE_MAX lines come back whole; longer ones as an outline,
 // then PART_DEFAULT lines (at most PART_MAX) from the offset asked for. A big
 // model on a service reads more at a time (env.read: big-model mode's whole,
@@ -54,7 +54,7 @@ export const TOOL_DEFS = [
   },
   {
     name: 'Ask',
-    description: 'Ask the user when the request is unclear and your tools cannot settle it: what a vague request wants, which behaviour they mean, a choice that is theirs. Not for what List, Search or Read can find. Write for someone who does not read code: everyday words, no file paths, commands or code names. Give 2 to 4 choices, each a few words with an about line saying what it means for them and one example. Put the choice you recommend first, with recommended: true. Give each question a header: a tab name of one or two words. Set several: true when they may pick more than one. Up to 4 more questions go in more; they are shown together, a tab each, and the user may also type their own answer. Use this instead of writing questions in your reply. Returns their answers.',
+    description: 'Ask the user when the request is unclear and your tools cannot settle it: what a vague request wants, which behaviour they mean, a choice that is theirs. Not for what List, Search or Read can find. Write for someone who does not read code: everyday words, no file paths, commands or code names. Give 2 to 4 choices, each a few words with an about line saying what it means for them and one example. Put the choice you recommend first, with recommended: true. Give each question a header: a tab name of one or two words. Set several: true when they may pick more than one. For a choice about a layout or a look, add a preview: a small sketch in plain text, shown beside the choices. Up to 4 more questions go in more; they are shown together, a tab each. The user may also type their own answer, or a note that goes with their pick. Use this instead of writing questions in your reply. Returns their answers.',
     parameters: { type: 'object', properties: {
       question: str('One plain question'),
       header: str('Its tab name, one or two words, up to 12 letters, such as "Layout"'),

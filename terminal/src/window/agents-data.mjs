@@ -89,7 +89,7 @@ export function questionOf(p) {
   if (!p) return null;
   if (p.box) {
     const t = p.box.tabs[0], more = p.box.tabs.length > 1 || Boolean(t?.several);
-    return { id: p.id, ask: true, more, typed: !more, text: one(t?.question || p.question || p.title, 600), n: p.box.tabs.length, options: (t?.options ?? []).map((o, row) => ({ row, label: o.label, about: o.about ?? '', best: Boolean(o.recommended), type: Boolean(o.type) })).filter((o) => !o.type) };
+    return { id: p.id, ask: true, more, typed: !more, text: one(t?.question || p.question || p.title, 600), n: p.box.tabs.length, options: (t?.options ?? []).map((o, row) => ({ row, label: o.label, about: o.about ?? '', best: Boolean(o.recommended), type: Boolean(o.type) })).filter((o) => !o.type && !t.options[o.row]?.chat) };
   }
   return { id: p.id, ask: false, more: false, typed: false, text: one(p.question || p.title || 'It asks to go on', 300), what: one(p.command || p.path, 600) || null, n: 1, options: (p.options ?? []).map((label, row) => ({ row, label, about: '', best: false })) };
 }

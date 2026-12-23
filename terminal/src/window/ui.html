@@ -1660,16 +1660,36 @@ function askHtml(p) {
     return '<div class="perm ask">' + head + '<div class="abd">' + tabs + '<div class="arev">' + B.tabs.map((x) => '<div><div class="rq">' + esc(x.question) + '</div><div class="ra' + (x.answer == null ? ' none' : '') + '">' + (x.answer == null ? 'Not answered' : '→ ' + esc(x.answer)) + '</div></div>').join('') + '</div>'
       + '<div class="aacts"><span class="keys">' + (missing ? 'A question has no answer yet: it goes without one.' : 'Check your answers, then send them.') + '</span><span class="sp"></span><button class="abtn" data-akey="back">Back</button><button class="abtn" data-akey="stop">Stop</button><button class="abtn go" data-akey="next">Submit answers</button></div></div></div>';
   }
+  const draft = ASK_DRAFT[askDraftKey(p, B.at)];
   const rows = t.options.map((o, i) => {
     const on = i === t.selected, ticked = t.ticked.includes(i);
-    const mk = o.type ? (on ? '❯' : '✎') : ticked ? '☑' : t.several ? '☐' : on ? '❯' : String(i + 1);
-    const label = o.type ? '<div class="ty">' + (t.typed ? esc(t.typed) : '<span class="ph">' + esc(String(o.label).replace(/[….]+$/, '')) + '…</span>') + (on ? '<span class="caret"></span>' : '') + '</div>'
+    // Chat about this instead (23 Dec 2026): the last row, no number
+    if (o.chat) return '<div class="aopt chat' + (on ? ' on' : '') + '" data-aopt="' + i + '"><span class="mk">↩</span><div class="lb">' + esc(o.label) + '</div></div>';
+    const mk = o.type ? (on ? '❯' : '✎') : ticked ? '☑' : t.ticks ? '☐' : on ? '❯' : String(i + 1);
+    // your words in a real text box (23 Dec 2026): the draft is kept on this page while you type and goes whole
+    const label = o.type ? '<div class="ty"><input class="ain" data-ain="' + B.at + '" value="' + esc(draft ?? t.typed ?? '') + '" placeholder="' + esc(String(o.label).replace(/[….]+$/, '')) + '…" autocomplete="off" aria-label="' + esc(String(o.label).replace(/[….]+$/, '')) + '"></div>'
       : '<div class="lb">' + esc(o.label) + (o.recommended ? '<span class="rec">recommended</span>' : '') + '</div>';
     return '<div class="aopt' + (on ? ' on' : '') + (o.type ? ' type' : '') + '" data-aopt="' + i + '"><span class="mk' + (ticked ? ' tk' : '') + '">' + mk + '</span>' + label + (o.about ? '<div class="ab">' + esc(o.about) + '</div>' : '') + '</div>';
   }).join('');
-  const hint = t.several ? 'Click to tick as many as you like · ' : '';
-  return '<div class="perm ask">' + head + '<div class="abd">' + tabs + (p.loop ? loopOffer(p.loop) : '<div class="q">' + esc(t.question) + '</div>') + '<div class="arows">' + rows + '</div>'
-    + '<div class="aacts"><span class="keys">' + hint + ASK_KEYS + ' to stop</span><span class="sp"></span><button class="abtn" data-akey="stop">Stop</button>' + (t.several || t.options[t.selected]?.type ? '<button class="abtn go" data-akey="next">' + (multi ? 'Next' : 'Done') + '</button>' : '') + '</div></div></div>';
+  // a choice's sketch (23 Dec 2026, the owner's pick "A · Next to the list"): the row you are on, never the one under the mouse
+  const pv = t.options[t.selected]?.preview;
+  const list = t.sketches ? '<div class="agrid"><div class="arows">' + rows + '</div><div class="asketch' + (pv ? '' : ' none') + '">' + (pv ? '<pre>' + esc(pv) + '</pre>' : 'No sketch for this one') + '</div></div>' : '<div class="arows">' + rows + '</div>';
+  const hint = t.sketches && !t.ticks ? 'Click a choice to see its sketch, again to pick it · ' : t.ticks ? 'Click to tick as many as you like · ' : '';
+  return '<div class="perm ask">' + head + '<div class="abd">' + tabs + (p.loop ? loopOffer(p.loop) : '<div class="q">' + esc(t.question) + '</div>') + list
+    + '<div class="aacts"><span class="keys">' + hint + ASK_KEYS + ' to stop</span><span class="sp"></span><button class="abtn" data-akey="stop">Stop</button>' + (t.ticks || t.options[t.selected]?.type ? '<button class="abtn go" data-akey="next">' + (multi ? 'Next' : 'Done') + '</button>' : '') + '</div></div></div>';
+}
+// Your words in a question's text box, kept on the page while you type (23 Dec 2026): a question's card is drawn again
+// every few seconds (its clock), so the draft, where the cursor was and the focus are put back after each drawing.
+const ASK_DRAFT = {};
+const askDraftKey = (p, at) => String(p?.id ?? 'ask') + ':' + at;
+function askFocusSave() {
+  const el = document.activeElement;
+  return el?.matches?.('input.ain') ? { at: el.dataset.ain, a: el.selectionStart, b: el.selectionEnd } : null;
+}
+function askFocusBack(f, root = document) {
+  if (!f) return;
+  const el = root.querySelector('input.ain[data-ain="' + f.at + '"]');
+  if (el && document.activeElement !== el) { el.focus(); try { el.setSelectionRange(f.a, f.b); } catch {} }
 }
 function permHtml(p) {
   if (p.box) return askHtml(p);
@@ -2677,7 +2697,10 @@ function render() {
   const bottomChanged = put('menuat', boxed ? menuHtml(st.menu) : '');
   // /connections' key field keeps what is typed and its focus when the board is drawn again (a check that came back).
   const ck = document.getElementById('ckey'), ckVal = ck ? ck.value : null, ckFocus = ck && document.activeElement === ck;
-  if (put('bottom', st.perm ? permHtml(st.perm) : st.panel && !inMenu ? (st.panel.board ? boardHtml(st.panel.board) : panelHtml(st.panel.rows)) : promptHtml(st))) { delete parts.pbar; delete parts.pconn; PT.sent = 0; }
+  const askF = askFocusSave();
+  if (!st.perm?.box) { for (const k of Object.keys(ASK_DRAFT)) delete ASK_DRAFT[k]; }
+  if (put('bottom', st.perm ? permHtml(st.perm) : st.panel && !inMenu ? (st.panel.board ? boardHtml(st.panel.board) : panelHtml(st.panel.rows)) : promptHtml(st))) { delete parts.pbar; delete parts.pconn; PT.sent = 0; askFocusBack(askF); }
+  if (S.focusPrompt && !st.perm) { S.focusPrompt = false; ptField()?.focus(); }
   if (document.getElementById('pbar')) { put('pconn', connHtml(st)); put('pbar', barHtml(st)); syncPrompt(st); }
   { const k2 = document.getElementById('ckey'); if (k2) { if (ckVal !== null && k2 !== ck) k2.value = ckVal; if (ckFocus || (k2 !== ck && !k2.value)) k2.focus(); } }
   document.getElementById('pframe').classList.toggle('on', boxed);
@@ -2999,6 +3022,15 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); const v = fo.value.trim(); if (v) { send({ t: 'act', do: 'conn-key', key: v }); fo.value = ''; } return; }
     if (e.key === 'Escape') { e.preventDefault(); send({ t: 'act', do: 'conn-key-cancel' }); return; }
   }
+  // a question's text box (23 Dec 2026): Enter sends your words whole; ↑ ↓ and Tab hand them to the app first, then go
+  // back to the box's own keys; Esc stops, as on the card
+  if (fo?.matches?.('input.ain')) {
+    const p = S.last?.perm, at = Number(fo.dataset.ain);
+    if (e.key === 'Enter' && !e.isComposing && !e.shiftKey && !e.metaKey) { e.preventDefault(); askSend(p, at, fo.value); return; }
+    if (e.key === 'Escape') { e.preventDefault(); fo.blur(); pressAll(['\x1b']); return; }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Tab') { e.preventDefault(); askHand(p, at, fo.value); fo.blur(); keys(e.key === 'Tab' ? (e.shiftKey ? '\x1b[Z' : '\t') : e.key === 'ArrowUp' ? '\x1b[A' : '\x1b[B'); return; }
+    return;
+  }
   // a card picked with the keyboard opens with Enter or space, as a click does
   if ((e.key === 'Enter' || e.key === ' ') && !e.metaKey && fo?.dataset?.ccard) { e.preventDefault(); send({ t: 'act', do: 'conn-card', id: fo.dataset.ccard, open: true }); return; }
   const inField = document.activeElement?.tagName === 'INPUT';
@@ -3058,6 +3090,8 @@ addEventListener('keydown', (e) => {
   if (inField || panel) return;
   // the field's keys while the chat is the app's; while a board (/loop, /agents), a panel or a question has it, keys go as keys
   if (document.activeElement?.id === 'ptext' && !S.last?.full && !S.last?.panel && !S.last?.perm) { ptKey(e, S.last); return; }
+  // a letter typed with nothing in focus while a question waits goes into its text box (numbers and space stay the box's keys)
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1 && !/[0-9 ]/.test(e.key) && S.last?.perm?.box && (!window.PL || PL.view === 'chat')) { const el = document.querySelector('input.ain'); if (el) { el.focus(); return; } }
   // a letter typed with nothing in focus goes into the box (the field takes it once it has the focus)
   if (!e.metaKey && !e.ctrlKey && e.key.length === 1 && ptField() && (!window.PL || PL.view === 'chat') && !S.last?.perm && !(S.last?.panel) && !S.last?.full) { ptField().focus(); return; }
   // a place other than the chat in front (Agents, Review, Git, a page): the keys are not the conversation's; esc goes back
@@ -3067,6 +3101,16 @@ addEventListener('keydown', (e) => {
   const b = keyBytes(e);
   if (b != null) { e.preventDefault(); keys(b); }
 });
+// A question's text box (23 Dec 2026): what you type stays on this page until it goes whole (askSend), or is handed to
+// the app as you leave the box (askHand), so a pick after it takes it as a note. Going into it puts the box on that row.
+document.addEventListener('input', (e) => { if (e.target?.matches?.('input.ain') && S.last?.perm) ASK_DRAFT[askDraftKey(S.last.perm, Number(e.target.dataset.ain))] = e.target.value; });
+document.addEventListener('focusin', (e) => {
+  const el = e.target; if (!el?.matches?.('input.ain')) return;
+  const p = S.last?.perm, t = p?.box?.tabs[Number(el.dataset.ain)], row = t ? t.options.findIndex((o) => o.type) : -1;
+  if (row >= 0 && t.selected !== row) send({ t: 'act', do: 'pick', id: p.id ?? null, at: Number(el.dataset.ain), row });
+});
+function askSend(p, at, text) { if (!p) return; send({ t: 'act', do: 'pick', id: p.id ?? null, at, text: String(text ?? '') }); }
+function askHand(p, at, text) { if (!p || typeof ASK_DRAFT[askDraftKey(p, at)] !== 'string') return; send({ t: 'act', do: 'pick', id: p.id ?? null, at, words: String(text ?? '') }); }
 addEventListener('paste', (e) => {
   if (document.activeElement?.id === 'ptext') { if (pastedPicture(e.clipboardData)) { e.preventDefault(); sendPrompt('\x16'); } return; }
   if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA' || window.WB?.owns(e)) return;
@@ -3211,9 +3255,21 @@ document.addEventListener('click', (e) => {
   const box = S.last?.perm?.box, at = box?.tabs[box.at];
   // A click names the question and the row (keys-pickers.mjs permPick), never ↑/↓ counted from this window's last screen.
   const pid = S.last?.perm?.id ?? null;
-  const aopt = t.closest('[data-aopt]'); if (aopt && at) { const i = Number(aopt.dataset.aopt); if (!at.options[i]) return; send({ t: 'act', do: 'pick', id: pid, at: box.at, row: i }); return; }
+  // the row you type into: its text box takes the focus (focusin tells the app); a choice goes with your words as a note;
+  // Chat about this instead: the box closes and the chat box takes the focus
+  const aopt = t.closest('[data-aopt]'); if (aopt && at) {
+    const i = Number(aopt.dataset.aopt), o = at.options[i]; if (!o) return;
+    if (o.type) { if (!t.closest('input.ain')) aopt.querySelector('input.ain')?.focus(); return; }
+    if (o.chat) S.focusPrompt = true;
+    const draft = ASK_DRAFT[askDraftKey(S.last.perm, box.at)];
+    send({ t: 'act', do: 'pick', id: pid, at: box.at, row: i, ...(typeof draft === 'string' && !o.chat ? { text: draft } : {}) }); return;
+  }
   const atab = t.closest('[data-atab]'); if (atab && box) { send({ t: 'act', do: 'pick', id: pid, tab: Number(atab.dataset.atab) }); return; }
-  const akey = t.closest('[data-akey]')?.dataset.akey; if (akey && box) { pressAll([akey === 'next' ? '\r' : akey === 'back' ? '\x1b[Z' : '\x1b']); return; }
+  const akey = t.closest('[data-akey]')?.dataset.akey; if (akey && box) {
+    const draft = at ? ASK_DRAFT[askDraftKey(S.last.perm, box.at)] : undefined;
+    if (akey === 'next' && typeof draft === 'string' && draft.trim() && (at.ticks || at.options[at.selected]?.type)) { askSend(S.last.perm, box.at, draft); return; }
+    pressAll([akey === 'next' ? '\r' : akey === 'back' ? '\x1b[Z' : '\x1b']); return;
+  }
   const opt = t.closest('[data-opt]'); if (opt && S.last?.perm) { send({ t: 'act', do: 'pick', id: pid, row: Number(opt.dataset.opt) }); return; }
   const pr = t.closest('[data-prow]'); if (pr && S.last?.panel) { const ch = panelChoices(S.last.panel.rows), to = ch ? ch.rows.indexOf(Number(pr.dataset.prow)) : -1; if (to < 0) return; const d = to - ch.rows.indexOf(ch.at); if (d === 0) keys('\r'); else moveThen(d, ''); return; }
   const mi = t.closest('[data-menu]'); if (mi && S.last?.menu) { moveThen(Number(mi.dataset.menu) - S.last.menu.index, '\t'); return; }

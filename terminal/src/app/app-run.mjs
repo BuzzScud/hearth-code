@@ -400,7 +400,8 @@ export function runPart(self) {
         if (reason === 'interrupted') { self.push({ type: 'done', reason, text: 'Interrupted · What should hearth code do instead?', secs, at, usd, cached, session, models, reread }); self.setPlaceholder('Tell hearth code what to do instead'); }
         else if (reason === 'done') self.push({ type: 'done', reason, past, secs, at, steps, calls, reads, thinkTokens, left, usd, cached, session, models, reread });
         // Esc in the question box after some answers: they went to the model, which waits for you.
-        else if (reason === 'declined' && self.agentRef.current?.happened?.answersSent) self.push({ type: 'done', reason, text: 'Stopped after your answers · it waits for your next message', secs, at, left, usd, cached, session, models, reread });
+        else if (reason === 'declined' && self.agentRef.current?.askEnd?.chat) self.push({ type: 'done', reason, text: 'You chose to talk it over · say what you would like', secs, at, left, usd, cached, session, models, reread });
+        else if (reason === 'declined' && (self.agentRef.current?.askEnd?.sent || self.agentRef.current?.happened?.answersSent)) self.push({ type: 'done', reason, text: 'Stopped after your answers · it waits for your next message', secs, at, left, usd, cached, session, models, reread });
         else self.push({ type: 'done', reason, text: END_WORDS[reason] ?? `Stopped (${reason})`, secs, at, left, usd, cached, session, models, reread });
         self.railOn.current = false;
         self.pre.current = null;

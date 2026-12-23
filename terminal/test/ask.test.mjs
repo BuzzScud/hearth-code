@@ -198,3 +198,34 @@ test('hearth -p follows /effort\'s Search rows: the saved retriever is used, Emb
   expect(r2.search.reranker).toBe('off');
   await Promise.all([fake.close(), fake2.close()]);
 });
+
+// 23 Dec 2026, the owner's picks "1 · One box everywhere" and "A note on the pick": the model reads what was picked,
+// whether it was the one it recommended, the note with it, and words typed alone as their own words.
+const LAYOUT = { question: 'Where should the card go?', header: 'Place', options: [{ label: 'Top bar', recommended: true, preview: '[card][card]\n──────────' }, { label: 'Side panel' }], more: [{ question: 'Which pages?', options: ['Home', 'Settings'], several: true }, { question: 'Anything else?', options: ['No', 'Yes'] }] };
+
+test('the Ask tool on the window: a pick with its note, the recommended one marked, and their own words', async () => {
+  const results = [{ picked: ['Top bar'], note: 'show me 3 designs', own: '' }, { picked: ['Home', 'Settings'], note: '', own: '' }, { picked: [], note: '', own: 'keep it small' }];
+  const { reason, asks, agent } = await runTogether([{ tool: { name: 'Ask', args: LAYOUT } }, { text: 'Planned.' }], { choice: 'answers', answers: ['Top bar · note: show me 3 designs', 'Home, Settings', 'keep it small'], results });
+  expect(reason).toBe('done');
+  // the sketch reaches the box
+  expect(asks[0].args.questions[0].previews).toEqual(['[card][card]\n──────────', '']);
+  expect(agent.messages.find((m) => m.role === 'tool').content).toBe('The user answered:\n1. Where should the card go? → Top bar (the one you recommended) · their note: show me 3 designs\n2. Which pages? → Home, Settings\n3. Anything else? → in their own words: keep it small');
+});
+
+test('the Ask tool on the window: Chat about this instead sends what was answered and the model waits', async () => {
+  const r = await runTogether([{ tool: { name: 'Ask', args: LAYOUT } }, { text: 'never sent' }], { choice: 'answers', answers: ['Side panel', null, null], results: [{ picked: ['Side panel'], note: '', own: '' }, null, null], stopped: true, chat: true });
+  expect(r.reason).toBe('declined');
+  expect(r.agent.messages.find((m) => m.role === 'tool').content).toBe('The user wants to talk these questions over before answering. What they answered so far:\n1. Where should the card go? → Side panel\n2. Which pages? → (not answered)\n3. Anything else? → (not answered)\nDo not ask again now: wait for their next message.');
+  expect(r.agent.askEnd).toEqual({ chat: true, sent: 1 }); // the window's end line: "You chose to talk it over"
+});
+
+test('the Ask tool: a question with one choice goes back to the model once, before the user sees it', async () => {
+  const thin = { question: 'Go on?', options: ['Yes'] };
+  const r = await runTogether([{ tool: { name: 'Ask', args: thin } }, { tool: { name: 'Ask', args: thin } }, { text: 'Planned.' }], { choice: 'answers', answers: ['Yes'] });
+  expect(r.reason).toBe('done');
+  const tools = r.agent.messages.filter((m) => m.role === 'tool').map((m) => m.content);
+  expect(tools[0]).toBe('Question 1 ("Go on?") gives only one choice. Give 2 to 4 different choices, or none for a question they answer in their own words, then Ask again with every question.');
+  // once a reply: the second is shown as it is
+  expect(r.asks.length).toBe(1);
+  expect(tools[1]).toBe('The user answered: Yes');
+});

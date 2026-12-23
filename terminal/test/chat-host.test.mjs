@@ -111,7 +111,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(`Boolean(document.querySelector('#bottom .perm.ask'))`)).toBe(true);
     expect(await p.js(`document.querySelector('#bottom .perm .q').textContent`)).toBe('Which specific feature or bug?');
     expect(await p.js(`[...document.querySelectorAll('#bottom .atab')].map((e) => e.textContent.trim())`)).toEqual(['Feature', 'Where', 'Submit']);
-    expect(await p.js(`document.querySelectorAll('#bottom .aopt').length`)).toBe(4);
+    expect(await p.js(`document.querySelectorAll('#bottom .aopt').length`)).toBe(5); // 3 choices, the row you type into, Chat about this instead
+    expect(await p.js(`document.querySelectorAll('#bottom input.ain').length`)).toBe(1);
     expect(await p.js(`document.querySelector('#bottom .aopt .rec')?.textContent`)).toBe('recommended');
     expect(await p.js(`document.querySelector('#bottom .perm .aw').textContent`)).toMatch(/^waiting \d+:\d\d$/);
     // the working line says it waits for you, once
@@ -120,7 +121,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the first by mouse: the second question follows
     await p.click('#bottom .aopt', 0);
     expect(await p.js(`document.querySelector('#bottom .perm .q').textContent`)).toBe('Which part of the staff portal?');
-    // the second in its own words, by keys: 4 picks "Or say it your way", then the words, then Enter to the review
+    // the second in its own words, by keys: 4 goes to the row you type into, a letter puts you in its text box, Enter sends them
     await p.key('4', 52);
     for (const ch of 'both, chats first') await p.key(ch, 0);
     await p.key('Enter', 13);
@@ -128,7 +129,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(`got.length`)).toBe(0);
     // Submit answers: sent once, and the card goes
     await p.click('#bottom [data-akey="next"]');
-    expect(await p.js(`got`)).toEqual([[{ question: 'Which specific feature or bug?', answer: 'Login issue' }, { question: 'Which part of the staff portal?', answer: 'both, chats first' }]]);
+    expect(await p.js(`got`)).toEqual([[{ question: 'Which specific feature or bug?', answer: 'Login issue', picked: ['Login issue'], note: '', own: '' }, { question: 'Which part of the staff portal?', answer: 'both, chats first', picked: [], note: '', own: 'both, chats first' }]]);
     expect(await p.js(`document.querySelector('#bottom').innerHTML`)).toBe('');
     await p.key('Enter', 13);
     expect(await p.js(`got.length`)).toBe(1);
@@ -151,6 +152,13 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.update({ ...conv, ask: { ...ASK, id: 'q2' } });
     await p.key('Escape', 27);
     expect(await p.js(`[got.length, stops]`)).toEqual([1, 1]);
+    // the window's rules (23 Dec 2026, "1 · One box everywhere"): words typed, then a pick, go as a note on the pick
+    await p.update({ ...conv, ask: { ...ASK, id: 'q3' } });
+    for (const ch of 'soon') await p.key(ch, 0);
+    await p.click('#bottom .aopt', 1);
+    await p.click('#bottom .aopt', 0);
+    await p.click('#bottom [data-akey="next"]');
+    expect(await p.js(`got[1].map((a) => [a.answer, a.note])`)).toEqual([['New dashboard · note: soon', 'soon'], ['The Chats page', '']]);
     expect(p.errors).toEqual([]);
   } finally {
     p.close();

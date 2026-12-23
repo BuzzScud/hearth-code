@@ -12,15 +12,18 @@
 // - steps: each step a part names, by key: { k: 'read' | 'search' | 'diff' | 'bash' | 'think' | 'said' | 'todos' | 'answer' | …,
 //   arg, at, ms, err, … } (the window's step data, view.mjs).
 // - live: the reply under way, as the window's S.last.live ({ phase: 'working', turnStart, stepStart, … }), or null.
-// - ask: a question for you, or null: { title, by, questions: [{ header, question, many, options: [{ label, about, recommended }] }] }.
-//   The card keeps its own place (which question, what's picked, what you typed); onAnswer gets [{ question, answer }] once,
-//   when you send. Esc or Stop calls onStop.
+// - ask: a question for you, or null: { title, by, questions: [{ header, question, many, options: [{ label, about, recommended, preview }] }] }.
+//   The card keeps its own place (which question, what's picked, what you typed); onAnswer gets [{ question, answer, picked,
+//   note, own }] once, when you send (answer: the line the review shows, null for one not answered). Esc or Stop calls
+//   onStop({ answers }), "Chat about this instead" onStop({ answers, chat: true }). Its rules are the window's own
+//   (chat/ask-rules.mjs, as AskRules, 23 Dec 2026, the owner's pick "1 · One box everywhere"): the same keys, clicks,
+//   notes on a pick, sketches and Chat row.
 //
 // It uses the window's own drawing (esc.js, words.js, md.js, draw.js, steps.js), so it needs those on the page first. They
 // read a few names the window's page has; this file gives them to a page that has none: S, render, askWaited, SEND_ICON
 // and T. One chat a page: the drawing finds its places by id (#convo, #items, #status, #bottom).
 (() => {
-  if (typeof window.tlDraw !== 'function' || typeof window.askHtml !== 'function') throw new Error('chat/host.js comes after esc.js, words.js, md.js, draw.js and steps.js');
+  if (typeof window.tlDraw !== 'function' || typeof window.askHtml !== 'function' || !window.AskRules) throw new Error('chat/host.js comes after esc.js, words.js, md.js, draw.js, steps.js and ask-rules');
   const W = window;
   // the names the drawing reads, for a page without the window's
   W.S ??= { items: {}, order: [], steps: {}, last: null };
@@ -33,26 +36,24 @@
     return 'waiting ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   };
 
-  // the question's card, as the window's app keeps it (box: tabs, at; a tab: its options, the one picked, ticks, the words typed)
-  const TYPE = { label: 'Or say it your way', type: true };
-  function boxOf(ask) {
-    const tabs = (ask.questions ?? []).map((q, i) => ({
-      header: q.header || 'Question ' + (i + 1), question: q.question || '', several: Boolean(q.many),
-      options: [...(q.options ?? []).map((o) => ({ label: o.label, about: o.about || '', recommended: Boolean(o.recommended) })), TYPE],
-      selected: 0, ticked: [], typed: '', answer: null,
-    }));
-    return { tabs, at: 0 };
-  }
-  const answerOf = (t) => (t.typed.trim() ? t.typed.trim() : t.several ? (t.ticked.length ? t.ticked.map((i) => t.options[i].label).join(', ') : null) : t.options[t.selected]?.type ? null : t.options[t.selected]?.label ?? null);
+  // the question's card: hearth's ask as the rules' request (the model's questions, together), and the box they keep
+  const R = W.AskRules;
+  const reqOf = (ask) => ({ name: 'Ask', args: { questions: (ask.questions ?? []).map((q, i) => ({
+    question: q.question || '', header: q.header || 'Question ' + (i + 1), several: Boolean(q.many),
+    options: (q.options ?? []).map((o) => o.label), about: (q.options ?? []).map((o) => o.about || ''),
+    previews: (q.options ?? []).map((o) => o.preview || ''), recommended: (q.options ?? []).findIndex((o) => o.recommended),
+  })) } });
+  let asks = 0;
 
   W.createChat = function createChat(root, { onAnswer = () => {}, onStop = () => {} } = {}) {
     root.classList.add('acchat');
     root.innerHTML = '<div class="convo" id="convo"><div id="items"></div></div><div class="pframe on" id="pframe"><div class="status" id="status" hidden></div><div id="bottom"></div></div>';
     // at its newest until you scroll up or open a row (steps.js, the conversation's place)
     chatStay.watch(root.querySelector('#convo'));
-    let ask = null, box = null, sent = false;
+    let ask = null, req = null, box = null, sent = false, pid = null;
     const put = (id, html) => { const el = root.querySelector('#' + id); if (el && el.innerHTML !== html) { el.innerHTML = html; return true; } return false; };
-    const permOf = () => ({ title: ask.title || box.tabs[box.at]?.question || 'hearth asks', helper: ask.by || null, box });
+    const permOf = () => ({ id: pid, title: ask.title || box.tabs[box.at]?.q?.question || 'hearth asks', helper: ask.by || null, box: R.boxView(box) });
+    const draftOf = (at) => ASK_DRAFT[askDraftKey({ id: pid }, at)];
 
     W.render = function render() {
       const st = S.last;
@@ -60,59 +61,71 @@
       tlDraw(S.order.map((k) => S.items[k]).filter(Boolean), st, root.querySelector('#items'));
       const html = st?.live ? statusHtml(st.live) : '';
       put('status', html); root.querySelector('#status').hidden = !html;
-      put('bottom', box && !sent ? askHtml(permOf()) : '');
+      const f = askFocusSave();
+      if (put('bottom', box && !sent ? askHtml(permOf()) : '')) askFocusBack(f, root);
       root.classList.toggle('asking', Boolean(box && !sent));
       chatStay.keep();
     };
     const tick = setInterval(() => { if (S.last?.live?.phase === 'working' || (box && !sent)) render(); }, 250);
 
-    function send() {
-      if (!box || sent) return;
+    // what a key or a click did: the box as it is now, or the box closed with its answers
+    function apply(r) {
+      if (!r || sent) return;
+      if (r.done) return close(r.done);
+      if (r.box) box = r.box;
+      render();
+    }
+    function close(d) {
       sent = true; askSince = null;
-      onAnswer(box.tabs.map((t) => ({ question: t.question, answer: t.answer })));
+      for (const k of Object.keys(ASK_DRAFT)) delete ASK_DRAFT[k];
+      const answers = box.tabs.map((t, i) => ({ question: t.q?.question ?? '', answer: d.answers?.[i] ?? null, ...(d.results?.[i] ?? { picked: [], note: '', own: '' }) }));
+      if (d.choice === 'answers' && !d.stopped) onAnswer(answers);
+      else onStop(d.chat ? { answers, chat: true } : { answers });
       render();
     }
-    // a pick: one answer moves on to the next question (or the review with several); a tick only ticks
-    function pick(i) {
-      const t = box.tabs[box.at]; if (!t || !t.options[i]) return;
-      t.selected = i;
-      if (t.options[i].type) return render();
-      if (t.several) { t.ticked = t.ticked.includes(i) ? t.ticked.filter((x) => x !== i) : [...t.ticked, i]; t.answer = answerOf(t); return render(); }
-      t.typed = ''; t.answer = answerOf(t); next();
-    }
-    function next() {
-      const t = box.tabs[box.at];
-      if (t) t.answer = answerOf(t);
-      if (box.tabs.length === 1 && box.at === 0) return send();
-      if (box.at < box.tabs.length) box.at++;
-      else return send();
-      render();
-    }
-    function back() { if (box.at > 0) box.at--; render(); }
-    function stop() { if (!box || sent) return; sent = true; askSince = null; onStop(); render(); }
+    const say = (at) => apply(R.askSay(req, box, at, draftOf(at) ?? ''));
+    const hand = (at) => { const d = draftOf(at); if (typeof d === 'string') box = R.askWords(box, at, d); };
 
+    root.addEventListener('input', (e) => { if (e.target.matches?.('input.ain') && box && !sent) ASK_DRAFT[askDraftKey({ id: pid }, Number(e.target.dataset.ain))] = e.target.value; });
+    root.addEventListener('focusin', (e) => {
+      if (!e.target.matches?.('input.ain') || !box || sent) return;
+      const at = Number(e.target.dataset.ain), t = box.tabs[at], row = t ? t.options.findIndex((o) => o.choice === 'type') : -1;
+      if (row >= 0 && t.selected !== row) apply(R.askClick(req, box, { at, row }));
+    });
     root.addEventListener('click', (e) => {
       if (!box || sent) return;
-      const o = e.target.closest('[data-aopt]'); if (o) return pick(Number(o.dataset.aopt));
-      const tab = e.target.closest('[data-atab]'); if (tab) { box.at = Number(tab.dataset.atab); return render(); }
+      const o = e.target.closest('[data-aopt]');
+      if (o) {
+        const at = box.at, row = Number(o.dataset.aopt), opt = box.tabs[at]?.options[row];
+        if (!opt) return;
+        if (opt.choice === 'type') { if (!e.target.closest('input.ain')) o.querySelector('input.ain')?.focus(); return; }
+        if (opt.choice !== 'chat') hand(at);
+        return apply(R.askClick(req, box, { at, row }));
+      }
+      const tab = e.target.closest('[data-atab]'); if (tab) { box = { ...box, at: Math.max(0, Math.min(box.tabs.length > 1 ? box.tabs.length : 0, Number(tab.dataset.atab))) }; return render(); }
       const k = e.target.closest('[data-akey]')?.dataset.akey;
-      if (k === 'next') return next();
-      if (k === 'back') return back();
-      if (k === 'stop') return stop();
+      const t = box.tabs[box.at];
+      if (k === 'next') { const d = draftOf(box.at); return t && typeof d === 'string' && d.trim() && (t.ticks || t.options[t.selected]?.choice === 'type') ? say(box.at) : apply(R.askKey(req, box, '', { return: true })); }
+      if (k === 'back') return apply(R.askKey(req, box, '', { tab: true, shift: true }));
+      if (k === 'stop') return apply(R.askKey(req, box, '', { escape: true }));
     });
-    // the keys the card names: 1-9 pick, ↑↓ move, Enter answer, Esc stop; typed words when "Or say it your way" is picked
+    // the keys the card names, as the window's: 1-9 pick (or tick), ↑↓ move, ←→ and tab change question, Enter answers,
+    // Esc stops; a letter goes into the text box, where Enter sends your words whole
     const onKey = (e) => {
       if (!box || sent || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.target.closest?.('input, textarea, [contenteditable]') && !root.contains(e.target)) return;
-      const t = box.tabs[box.at];
-      if (e.key === 'Escape') { e.preventDefault(); return stop(); }
-      if (e.key === 'Enter') { e.preventDefault(); return next(); }
-      if (!t) { if (e.key === 'Backspace' || e.key === 'ArrowLeft') { e.preventDefault(); back(); } return; }
-      const typing = t.options[t.selected]?.type;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); t.selected = (t.selected + (e.key === 'ArrowDown' ? 1 : t.options.length - 1)) % t.options.length; return render(); }
-      if (typing && e.key === 'Backspace') { e.preventDefault(); t.typed = t.typed.slice(0, -1); return render(); }
-      if (typing && e.key.length === 1) { e.preventDefault(); t.typed += e.key; return render(); }
-      if (/^[1-9]$/.test(e.key) && Number(e.key) <= t.options.length) { e.preventDefault(); return pick(Number(e.key) - 1); }
+      const inBox = e.target.matches?.('input.ain') && root.contains(e.target);
+      if (!inBox && e.target.closest?.('input, textarea, [contenteditable]')) return;
+      if (inBox) {
+        const at = Number(e.target.dataset.ain);
+        if (e.key === 'Enter' && !e.isComposing && !e.shiftKey) { e.preventDefault(); return say(at); }
+        if (e.key === 'Escape') { e.preventDefault(); e.target.blur(); return apply(R.askKey(req, box, '', { escape: true })); }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Tab') { e.preventDefault(); hand(at); e.target.blur(); return apply(R.askKey(req, box, '', e.key === 'Tab' ? { tab: true, shift: e.shiftKey } : e.key === 'ArrowUp' ? { upArrow: true } : { downArrow: true })); }
+        return;
+      }
+      const KEY = { Escape: { escape: true }, Enter: { return: true }, ArrowUp: { upArrow: true }, ArrowDown: { downArrow: true }, ArrowLeft: { leftArrow: true }, ArrowRight: { rightArrow: true }, Tab: { tab: true, shift: e.shiftKey } }[e.key];
+      if (KEY) { e.preventDefault(); return apply(R.askKey(req, box, '', KEY)); }
+      if (/^[1-9 ]$/.test(e.key)) { e.preventDefault(); return apply(R.askKey(req, box, e.key, {})); }
+      if (e.key.length === 1) { const el = root.querySelector('input.ain'); if (el) el.focus(); } // the letter goes in with the focus
     };
     document.addEventListener('keydown', onKey);
 
@@ -124,8 +137,8 @@
         S.last = { ...(S.last ?? {}), live: live ? { phase: 'working', ...live } : { phase: 'idle' }, perm: a && !sent ? {} : null };
         // a new question (another one, or the first): a card of its own
         const id = a ? a.id ?? JSON.stringify(a.questions?.map((q) => q.question)) : null;
-        if (!a) { ask = null; box = null; sent = false; askSince = null; }
-        else if (!ask || (ask.id ?? JSON.stringify(ask.questions?.map((q) => q.question))) !== id) { ask = a; box = boxOf(a); sent = false; askSince = a.since ?? Date.now(); }
+        if (!a) { ask = null; req = null; box = null; sent = false; askSince = null; }
+        else if (!ask || (ask.id ?? JSON.stringify(ask.questions?.map((q) => q.question))) !== id) { ask = a; req = reqOf(a); box = R.askState(req); sent = false; pid = 'ask' + ++asks; askSince = a.since ?? Date.now(); }
         S.last.perm = box && !sent ? permOf() : null;
         render();
       },

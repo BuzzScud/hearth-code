@@ -13,13 +13,23 @@ const MAX_CHOICES = 4;
 const RECOMMENDED = /\s*[([]\s*recommended\s*[)\]]\s*$/i;
 const clip = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 
-// One choice as a model wrote it: a string, or { label, about, recommended }
+// A choice's sketch (23 Dec 2026, the owner's pick "A · Next to the list"): a small drawing in plain text, its lines kept
+// as written (no spaces run together), at most 14 lines of 60 characters, blank lines at its ends dropped. '' for none.
+export function sketchOf(s) {
+  if (typeof s !== 'string') return '';
+  const lines = s.replace(/\t/g, '  ').split(/\r?\n/).map((l) => l.replace(/\s+$/, ''));
+  while (lines.length && !lines[0].trim()) lines.shift();
+  while (lines.length && !lines.at(-1).trim()) lines.pop();
+  return lines.slice(0, 14).map((l) => (l.length > 60 ? `${l.slice(0, 59)}…` : l)).join('\n');
+}
+
+// One choice as a model wrote it: a string, or { label, about, recommended, preview }
 // (also text/name/title and description/detail/example, which small models send).
 function choiceOf(o) {
   if (o && typeof o === 'object') {
     const raw = String(o.label ?? o.text ?? o.name ?? o.title ?? o.answer ?? o.option ?? '').trim();
     const about = clip(o.about ?? o.description ?? o.detail ?? o.details ?? o.explanation ?? o.example ?? '', 160);
-    return { label: clip(raw.replace(RECOMMENDED, ''), 80), about, recommended: o.recommended === true || RECOMMENDED.test(raw) };
+    return { label: clip(raw.replace(RECOMMENDED, ''), 80), about, recommended: o.recommended === true || RECOMMENDED.test(raw), preview: sketchOf(o.preview ?? o.sketch) };
   }
   const raw = String(o ?? '').trim();
   return { label: clip(raw.replace(RECOMMENDED, ''), 80), about: '', recommended: RECOMMENDED.test(raw) };
@@ -43,6 +53,7 @@ function questionOf(q) {
     ...(header ? { header } : {}),
     options: choices.map((c) => c.label),
     about: choices.map((c) => c.about),
+    ...(choices.some((c) => c.preview) ? { previews: choices.map((c) => c.preview ?? '') } : {}),
     recommended: choices.findIndex((c) => c.recommended),
     several: q?.several === true && choices.length > 1,
   };
@@ -54,6 +65,17 @@ export function askedQuestions(args = {}) {
   const extra = Array.isArray(args.more) ? args.more : Array.isArray(args.questions) ? args.questions : [];
   const first = args.question ? [args] : [];
   return [...first, ...extra].map(questionOf).filter((q) => q.question).slice(0, MAX_QUESTIONS);
+}
+
+// One answer as the model reads it (23 Dec 2026): what was picked, whether it was the choice it recommended, the note
+// that came with it, or the user's own words. r: the box's result ({ picked, note, own }); text: the answer's line, for
+// an answer that came without one (the answers hook, an older window).
+export function answerSaid(q, r, text = '') {
+  if (!r || (!r.own && !r.picked?.length)) return String(text ?? '');
+  if (r.own) return `in their own words: ${r.own}`;
+  const rec = q?.recommended >= 0 ? q.options?.[q.recommended] : null;
+  const mark = rec && r.picked.length === 1 && r.picked[0] === rec ? ' (the one you recommended)' : '';
+  return `${r.picked.join(', ')}${mark}${r.note ? ` · their note: ${r.note}` : ''}`;
 }
 
 // A file as you would say it: its name, and the folder when that helps
