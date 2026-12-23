@@ -317,7 +317,9 @@ export function runPart(self) {
       on('tool', (ev) => {
         const end = Date.now();
         calls++;
-        self.push({ type: 'tool', label: ev.label, arg: ev.arg, ...(ev.say ? { say: ev.say } : {}), view: ev.view, error: ev.error, at: toolAt ?? end, ms: toolAt ? end - toolAt : null });
+        // call: a helper's id (the Agent tool's call), so the window's row of it while it worked and its finished row are one
+        // (23 Dec 2026: a helper's steps opened while it worked stay open when it ends)
+        self.push({ type: 'tool', label: ev.label, arg: ev.arg, ...(ev.say ? { say: ev.say } : {}), ...(ev.name === 'Agent' && ev.id ? { call: String(ev.id) } : {}), view: ev.view, error: ev.error, at: toolAt ?? end, ms: toolAt ? end - toolAt : null });
         toolAt = null;
         const v = ev.view ?? {};
         if (v.kind === 'bash' || v.kind === 'job') self.fold({ title: `${v.kind === 'job' && ev.label === 'Jobs' ? 'Jobs' : 'Bash'}(${ev.arg})`, text: v.lines.join('\n') });

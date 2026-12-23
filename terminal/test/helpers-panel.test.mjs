@@ -107,8 +107,9 @@ test('a helper says how it goes: its model, each step, and how it ended', async 
   ]);
   try {
     const a = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'model', thinking: false, verify: false, hooks: [], mode: 'edits', confirmPlan: false, checkIns: false });
-    const seen = [];
+    const seen = [], tools = [];
     a.on('helper', (e) => seen.push(e));
+    a.on('tool', (t) => tools.push(t));
     await a.send('where is parse defined? use a helper');
     expect(seen.length).toBeGreaterThanOrEqual(3);
     expect(seen[0]).toMatchObject({ kind: 'Explore', steps: 0, last: '' });
@@ -135,6 +136,17 @@ test('a helper says how it goes: its model, each step, and how it ended', async 
     const done = seen.find((e) => e.done);
     expect(done.log).toEqual(['⏺ Read(a.mjs)']);
     expect(seen.some((e) => e.steps === 1 && e.log)).toBe(true);
+    // each step as the window's rows say it, every one, with when it ended (23 Dec 2026, the owner's pick "1 · Full" for an
+    // opened Explore row): what it was, on what, and what it came to
+    expect(done.trail).toEqual([expect.objectContaining({ label: 'Read', arg: 'a.mjs', kind: 'read', lines: 1 })]);
+    expect(done.trail[0].at).toBeGreaterThanOrEqual(seen[0].started);
+    expect(done.trail[0].error).toBeUndefined();
+    // its finished step carries the same steps and its report as written, without the note to the model on sending it back
+    const ended = tools.find((t) => t.name === 'Agent' && t.view?.kind === 'agent');
+    expect(ended.view.trail).toEqual(done.trail);
+    expect(ended.view.report).toContain('parse is in a.mjs:1.');
+    expect(ended.view.report).not.toContain('send it back');
+    expect(ended.id).toBe(done.id);
   } finally { await fake.close(); }
 });
 

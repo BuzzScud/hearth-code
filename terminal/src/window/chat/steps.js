@@ -195,7 +195,9 @@
   // showing what its doing here, cleanly"): each one with its task, so the window draws a row for each (helperRowsHtml);
   // one that ended is the conversation's own step of it, a row like any other.
   function helpersOf(L) {
-    const hs = (L?.helpers ?? []).filter((h) => !h.done);
+    // in the order they began: the app puts the one that took a step last at the end of its list, and the rows swapped
+    // places under the pointer as they worked (23 Dec 2026)
+    const hs = (L?.helpers ?? []).filter((h) => !h.done).sort((a, b) => (a.started ?? 0) - (b.started ?? 0));
     if (!hs.length) return null;
     const newest = hs.reduce((a, h) => ((h.lastAt ?? 0) >= (a.lastAt ?? 0) ? h : a));
     return { n: hs.length, kind: newest.kind, kinds: [...new Set(hs.map((h) => h.kind))], last: newest.last ?? '', since: Math.min(...hs.map((h) => h.started ?? now())), steps: hs.reduce((x, h) => x + (h.steps ?? 0), 0), tokens: hs.reduce((x, h) => x + (h.tokens ?? 0), 0), list: hs };
@@ -325,6 +327,7 @@
     if (d.k === 'answer' && d.found == null) return '<div class="dt"><div class="prose">' + esc(d.question) + '</div><div class="ans">→ ' + esc(d.answer || '(no answer kept)') + '</div></div>';
     // a Computer step opens on the picture it came back with (the page's picUrl; a host without it shows the words)
     if (d.k === 'computer' && d.pic && typeof picUrl === 'function') return '<div class="dt"><img class="cshot" src="' + esc(picUrl(d.pic)) + '" alt="' + esc((d.what || '') + ' after: ' + (d.verb || '')) + '"></div>';
+    if (d.k === 'agent' && Array.isArray(d.trail)) return agentHtml(d);
     if (d.content?.length) return '<div class="dt"><div class="out">' + d.content.map((l) => '<div>' + esc(l) + '</div>').join('') + '</div></div>';
     if (d.message) return '<div class="dt"><div class="cmd bad">' + esc(d.message) + '</div></div>';
     return '<div class="dt"><div class="cmd">' + esc(d.arg || d.url || '') + '</div></div>';
@@ -452,7 +455,7 @@
   // what the app's read before the first step holds, whole, in the line under its row (21 Dec 2026: on the right it was cut at
   // "Clau…" with half the row empty); the facts are counted on the right
   const openingWords = (d) => { const t = (d.lines ?? []).join(' · ').replace(/\b(\d+) left out\b/, '$1 did not fit'); return d.facts ? t.replace(/^(\d+) facts? about/, '$1 about') : t; };
-  const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'opening' ? esc(openingWords(d)) : d.k === 'agent' && d.log?.length ? 'did: ' + d.log.map((s) => { const [v, a] = stepWords(s); return v + (a ? ' “' + a + '”' : ''); }).join(' · ') : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
+  const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'opening' ? esc(openingWords(d)) : d.k === 'agent' && (d.trail?.length || d.log?.length) ? 'did: ' + esc(trailSum(d.trail ?? trailOf({ log: d.log }).list)) : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
   // a row; a click opens what it holds, the next one closes it, and the pointer over it does nothing (21 Dec 2026, the
   // owner: "remove the hover over the row to open it? allow click to open the row and click to close it / every row")
   function ccHtml(key, d, name, arg, n) {
@@ -507,7 +510,7 @@
       const reading = ls.k === 'read' || (ls.k === 'wait' && ls.verb[0] === 'Waiting in line');
       // Thinking / Planning (quietOf): no steps to the first word, no server words; a step sent whole shows only its words
       const q = quietOf(ls);
-      if (ls.k === 'helpers') return '<div class="cd7 bare hps">' + helperRowsHtml(ls.hp) + '</div>';
+      if (ls.k === 'helpers') return { helpers: ls.hp };
       const body = !tailOpen ? '' : q ? (ls.k === 'whole' && ls.text ? tailHtml(ls) : '') : reading ? readBodyHtml(ls, false) : ls.k === 'wait' ? '' : bodyHtml(ls);
       if (!body) return '';
       // its time on the right, in the rows' own time column (19 Dec 2026, the owner: "ensure the text box always shows the
@@ -525,17 +528,214 @@
   // The helpers at work, a row each (20 Dec 2026, the owner: "make sure i can see it all"): its mark turning while it
   // works, its kind, its task, its steps and its own time, in the rows' columns; under it, its last step in the rows' words
   // ("Searched “run”", not "Search(run)"). One that ended is the reply's own step, a row above.
-  function helperRowsHtml(hp) {
-    const g = STILL.matches ? '✻' : GLYPHS[Math.floor(now() / 120) % GLYPHS.length];
-    return hp.list.map((h) => {
-      const [v, a] = stepWords(h.last);
-      // the steps it took (bridge.mjs log), a line each under the row when it is opened (a press on the row)
-      const key = 'hlp:' + esc(h.id ?? h.task ?? ''), open = opened.has(key);
-      const log = (h.log ?? []).map((s) => '<div class="hs8">' + esc(s) + '</div>').join('');
-      return '<div class="l7 hp7 run' + (log ? ' op' : '') + '" data-r7="' + key + '" title="' + esc((h.kind ?? 'Helper') + ': ' + taskOf(h.task)) + '"><span class="b7">' + g + '</span><span class="nm">' + esc(h.kind ?? 'Helper') + '</span><span class="ar">' + esc(cut(taskOf(h.task) || 'its task', 160)) + '</span><span class="rs7">' + plural(h.steps ?? 0, 'step') + '</span><span class="du" data-since="' + (h.started ?? '') + '">' + dur(now() - (h.started ?? now())) + '</span></div>'
-        + '<div class="sub7 hs7"><span class="k">⎿</span><span class="v">' + (h.last ? esc(v) + (a ? ' <span class="mono">' + esc(cut(a, 110)) + '</span>' : '') : 'starting') + '</span></div>'
-        + (open && log ? '<div class="dt"><div class="out hslog">' + log + '</div></div>' : '');
-    }).join('');
+  // A press on the row opens the steps it took under it (23 Dec 2026, the owner on an opened Explore row: "it keeps snapping
+  // up and wont let me see / it also looks wrong", their picks "1 · Full", under the row, newest at the bottom, stays open):
+  // before, the whole card was written again every second, so the list of steps was a new one each time, back at its top.
+  // Now each helper is an element kept by its id; only its row is written again, and its steps are kept and only added to.
+  const hkOf = (h) => 'hlp:' + (h.id ?? h.task ?? '');
+  const glyphNow = () => (STILL.matches ? '✻' : GLYPHS[Math.floor(now() / 120) % GLYPHS.length]);
+  function helperHeadHtml(h, key, open, g) {
+    const [v, a] = stepWords(h.last);
+    // opened, its last step is the newest row of its steps, not a line of its own as well
+    const sub = open ? '' : '<div class="sub7 hs7" data-r7="' + esc(key) + '"><span class="k">⎿</span><span class="v">' + (h.last ? esc(v) + (a ? ' <span class="mono">' + esc(cut(a, 110)) + '</span>' : '') : 'starting') + '</span></div>';
+    return '<div class="l7 hp7 run' + (open ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">' + g + '</span><span class="nm">' + esc(h.kind ?? 'Helper') + '</span><span class="ar">' + esc(cut(taskOf(h.task) || 'its task', 160)) + '</span><span class="rs7">' + plural(h.steps ?? 0, 'step') + '</span><span class="du" data-since="' + (h.started ?? '') + '">' + dur(now() - (h.started ?? now())) + '</span></div>' + sub;
+  }
+  // the rows alone, for a page that draws the card as one piece of html (no live header)
+  const helperRowsHtml = (hp) => hp.list.map((h) => helperHeadHtml(h, hkOf(h), false, glyphNow())).join('');
+  function helpersInto(x, hp) {
+    let box = x.firstElementChild;
+    if (!box?.classList.contains('hb9w')) { x.innerHTML = '<div class="cd7 bare hps hb9w"></div>'; box = x.firstElementChild; }
+    x.dataset.h = 'helpers';
+    const have = new Map([...box.children].map((c) => [c.dataset.hk, c])), g = glyphNow();
+    let prev = null;
+    for (const h of hp.list) {
+      const key = hkOf(h), open = opened.has(key);
+      hlpStart.set(key, h.started ?? 0);
+      let b = have.get(key);
+      if (!b) { b = document.createElement('div'); b.className = 'hb9'; b.dataset.hk = key; b.innerHTML = '<div class="hh9"></div>'; }
+      write(b.firstElementChild, helperHeadHtml(h, key, open, g));
+      prev = place(box, b, prev);
+      have.delete(key);
+      if (open) logInto(b, key, h);
+      else if (b.querySelector(':scope > .hl9')) { b.querySelector(':scope > .hl9').remove(); logPlace.delete(key); } // opened again: at its newest
+    }
+    for (const b of have.values()) b.remove();
+  }
+  // A helper's steps (bridge.mjs helpersOf trail; an older app sends only its lines, "⏺ Search(run)"), a row each in the rows'
+  // columns: its mark, what it did, on what, what it came to and how long since the step before. The same step again and
+  // again in a row is one row (×3); one it took before says "again". Newest at the bottom; while it works, a last row says
+  // so with its time.
+  const shortPath = (a) => (/\s/.test(a) || a.length <= 64 || !a.includes('/') ? a : '…/' + a.split('/').slice(-3).join('/'));
+  const SEARCHY = new Set(['Searched', 'Searched the web']);
+  function trailOf(h) {
+    if (Array.isArray(h.trail)) return { list: h.trail, from: h.trailFrom ?? 0 };
+    return { list: (h.log ?? []).map((l) => { const bad = /^✗/.test(l), m = /^\S+\s+(\w+)\(([\s\S]*)\)$/.exec(String(l)); return m ? { label: m[1], arg: m[2], ...(bad ? { error: 'failed' } : {}) } : { label: 'App', arg: String(l).replace(/^\S+\s+/, ''), kind: 'note', ...(bad ? { error: 'failed' } : {}) }; }), from: 0 };
+  }
+  function cameTo(t) {
+    if (t.kind === 'read' || t.kind === 'same') return t.lines ? (t.total > t.lines ? t.lines + ' of ' + plural(t.total, 'line') : plural(t.lines, 'line')) : t.total ? plural(t.total, 'line') : '';
+    if (t.kind === 'search') return t.count != null ? many(t.count, 'match', 'matches') : '';
+    if (t.kind === 'list') return t.count != null ? many(t.count, 'entry', 'entries') : '';
+    if (t.kind === 'websearch') return t.count != null ? plural(t.count, 'source') : '';
+    if (t.kind === 'bash' || t.kind === 'job') return t.code ? 'exit ' + t.code : t.out != null ? (t.out ? plural(t.out, 'line') : 'no output') : '';
+    if (t.kind === 'diff') return '<span class="add">+' + (t.add ?? 0) + '</span> <span class="del">−' + (t.del ?? 0) + '</span>';
+    return '';
+  }
+  function trailRowHtml(t, n, again, ms) {
+    const bad = Boolean(t.error), app = t.kind === 'note' || t.label === 'App';
+    const v = app ? 'App' : STEP_DONE[t.label] ?? t.label, raw = String(t.arg ?? '');
+    const a = SEARCHY.has(v) ? '“' + raw + '”' : app ? raw : shortPath(raw);
+    const right = (bad ? '<span class="why9">' + esc(cut(t.error, 90)) + '</span>' : cameTo(t)) + (n > 1 ? '<small>×' + n + '</small>' : again ? '<small>again</small>' : '');
+    return '<div class="hs9' + (bad ? ' bad' : app ? ' app' : '') + '"><span class="b7">' + (bad ? MARK.bad : app ? MARK.warn : MARK['']) + '</span><span class="nm">' + esc(v) + '</span><span class="ar' + (app ? '' : ' mono') + '">' + esc(cut(a, 200)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (ms != null && ms >= 0 ? dur(ms) : '') + '</span></div>';
+  }
+  // [key, html] a row: keyed by where it starts, so a row that grows (×2, ×3) is written again in its place
+  function trailRows(list, from, t0, live) {
+    const out = [];
+    if (from > 0) out.push(['more', '<div class="hs9 more"><span class="b7"></span><span class="nm"></span><span class="ar">… ' + plural(from, 'earlier step') + '</span><span class="rs7"></span><span class="du"></span></div>']);
+    const sig = (t) => (t.label ?? '') + '\0' + (t.arg ?? '') + '\0' + (t.error ?? '');
+    const seen = new Set();
+    for (let i = 0; i < list.length;) {
+      const k = sig(list[i]);
+      let j = i + 1;
+      while (j < list.length && sig(list[j]) === k) j++;
+      const before = i > 0 ? list[i - 1].at : t0, end = list[j - 1].at;
+      out.push(['s' + (from + i), trailRowHtml(list[i], j - i, seen.has(k), end != null && before != null ? end - before : null)]);
+      seen.add(k);
+      i = j;
+    }
+    if (live) out.push(['now', '<div class="hs9 now"><span class="b7">' + live.g + '</span><span class="nm">Working</span><span class="ar">on its next step</span><span class="rs7"></span><span class="du" data-since="' + live.since + '">' + dur(now() - live.since) + '</span></div>']);
+    return out;
+  }
+  // Where each list of steps is: following its newest row (from the start), or where your hand left it. Kept by the
+  // helper's key, so the finished row it turns into opens at the same place.
+  const logPlace = new Map();
+  const logSt = (key) => { let st = logPlace.get(key); if (!st) logPlace.set(key, (st = { follow: true, top: 0, hand: 0, down: false })); return st; };
+  function logInto(b, key, h) {
+    let lg = b.querySelector(':scope > .hl9');
+    if (!lg) { lg = document.createElement('div'); lg.className = 'hl9'; lg.innerHTML = '<div class="hl9s"></div><button class="hl9n" data-hl9n hidden></button>'; b.append(lg); wireLog(lg.firstElementChild, key); }
+    const sc = lg.firstElementChild, { list, from } = trailOf(h);
+    const since = h.lastAt ?? h.started ?? now();
+    const have = new Map([...sc.children].map((c) => [c.dataset.i, c]));
+    let prev = null;
+    for (const [k, html] of trailRows(list, from, h.started ?? null, { g: glyphNow(), since })) {
+      let r = have.get(k);
+      if (!r) { r = document.createElement('div'); r.dataset.i = k; }
+      write(r, html);
+      prev = place(sc, r, prev);
+      have.delete(k);
+    }
+    for (const r of have.values()) r.remove();
+    fitLog(sc, logSt(key));
+  }
+  // following: at its newest row; else back where it was left (a redraw or a move of the element puts it back)
+  function fitLog(sc, st) {
+    if (st.follow) { if (sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1) sc.scrollTop = sc.scrollHeight; }
+    else if (Math.abs(sc.scrollTop - st.top) >= 1) sc.scrollTop = st.top;
+    st.top = sc.scrollTop;
+    newerChip(sc, st);
+  }
+  // "↓ 3 newer": rows under what you see while you read further up; a press goes back to the newest and follows it
+  function newerChip(sc, st) {
+    const edge = sc.scrollTop + sc.clientHeight;
+    sc.classList.toggle('up9', sc.scrollTop > 1);
+    sc.classList.toggle('dn9', edge < sc.scrollHeight - 1);
+    const chip = sc.parentElement?.querySelector(':scope > .hl9n');
+    if (!chip) return;
+    const n = st.follow ? 0 : [...sc.children].filter((r) => r.offsetTop >= edge - 4 && r.dataset.i !== 'now').length;
+    chip.hidden = !n;
+    const t = n ? '↓ ' + n + ' newer' : '';
+    if (chip.textContent !== t) chip.textContent = t;
+  }
+  // a hand on it (the wheel, a finger, a drag) moves it, and stops it following unless it is left at the newest row; any
+  // other move is the engine's own and is put back. The wheel stays with it while it can move that way, so the
+  // conversation does not scroll under it; at its top or end the conversation takes the wheel as before.
+  function wireLog(sc, key) {
+    if (sc.dataset.on) return;
+    sc.dataset.on = '1';
+    sc.dataset.hk = key;
+    const st = logSt(key);
+    const can = (dy) => (dy < 0 ? sc.scrollTop > 0 : sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1);
+    sc.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || !can(e.deltaY)) return;
+      e.stopPropagation();
+      st.hand = Date.now();
+      if (e.deltaY < 0) st.follow = false;
+    }, { passive: true });
+    sc.addEventListener('touchmove', (e) => { st.hand = Date.now(); if (can(-1) || can(1)) e.stopPropagation(); }, { passive: true });
+    sc.addEventListener('pointerdown', () => { st.down = true; });
+    sc.addEventListener('scroll', () => {
+      const end = sc.scrollHeight - sc.clientHeight - sc.scrollTop <= 6;
+      if (st.down || Date.now() - st.hand < 800) st.follow = end;
+      else if (st.follow && !end) sc.scrollTop = sc.scrollHeight;
+      else if (!st.follow && Math.abs(sc.scrollTop - st.top) >= 1) sc.scrollTop = st.top;
+      st.top = sc.scrollTop;
+      newerChip(sc, st);
+    }, { passive: true });
+  }
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { for (const st of logPlace.values()) st.down = false; }, true);
+  document.addEventListener('click', (e) => {
+    const chip = e.target.closest?.('[data-hl9n]');
+    const sc = chip?.parentElement?.querySelector(':scope > .hl9s');
+    if (!sc) return;
+    const st = logSt(sc.dataset.hk);
+    st.follow = true;
+    sc.scrollTop = sc.scrollHeight;
+    st.top = sc.scrollTop;
+    newerChip(sc, st);
+  });
+  // A helper's finished row (its call is the id the row had while it worked): opened then, it opens too, at the same place
+  // in its steps, and stays open until a click shuts it (their pick "Stay open").
+  // The conversation keeps it where the helper's row was: its finished row comes in above the helpers still at work, and
+  // held by their card, it went up out of sight (23 Dec 2026).
+  // Only once that helper is no longer at work, and only the newest finished row of that id that began after it did: a
+  // server that numbers its calls from 0 each time gives an id again, and an older reply's row of it is still here.
+  let carried = null;
+  const hlpStart = new Map();
+  function carryOpen() {
+    const live = [...opened].filter((k) => k.startsWith('hlp:'));
+    if (!live.length) return;
+    const working = S.last?.live?.phase === 'working';
+    const still = new Set((S.last?.live?.helpers ?? []).filter((h) => !h.done).map(hkOf));
+    for (const was of live) {
+      if (still.has(was)) continue;
+      const since = (hlpStart.get(was) ?? 0) - 2000;
+      let d = null;
+      for (const x of Object.values(S.steps ?? {})) if (x?.k === 'agent' && x.call && 'hlp:' + x.call === was && (x.at == null || x.at >= since) && (!d || (x.at ?? 0) >= (d.at ?? 0))) d = x;
+      // it ended with no row of its own (stopped, or sent to the background): forgotten once the reply is over
+      if (!d) { if (!working) { opened.delete(was); logPlace.delete(was); hlpStart.delete(was); } continue; }
+      const block = stay.c && !stay.on ? [...document.querySelectorAll('#items .hb9')].find((b) => b.dataset.hk === was) : null;
+      if (block) carried = { key: d.key, y: topIn(block) };
+      opened.delete(was); opened.add(d.key); byHand.add(d.key);
+      if (stay.rows.delete(was)) stay.rows.add(d.key);
+      if (logPlace.has(was)) { logPlace.set(d.key, logPlace.get(was)); logPlace.delete(was); }
+      hlpStart.delete(was);
+    }
+  }
+  // what a finished helper did, in one line under its row (23 Dec 2026: every step it took, as calls, ran to ten lines):
+  // "15 reads · 14 searches · 4 lists · 1 failed"; its steps are in the row when it is opened
+  const SUM = { Read: 'read', Searched: 'search', 'Searched the web': 'web search', Listed: 'list', Ran: 'command', Edited: 'edit', Wrote: 'file written', Fetched: 'fetch', Planned: 'plan' };
+  function trailSum(list) {
+    const n = new Map();
+    let bad = 0;
+    for (const t of list) { if (t.error) { bad++; continue; } if (t.kind === 'note' || t.label === 'App') continue; const v = STEP_DONE[t.label] ?? t.label, w = SUM[v] ?? String(v).toLowerCase(); n.set(w, (n.get(w) ?? 0) + 1); }
+    const out = [...n].sort((a, b) => b[1] - a[1]).map(([w, k]) => (w === 'search' ? many(k, 'search', 'searches') : w === 'file written' ? many(k, 'file written', 'files written') : w === 'fetch' ? many(k, 'fetch', 'fetches') : plural(k, w)));
+    return [...out, bad ? bad + ' failed' : ''].filter(Boolean).join(' · ');
+  }
+  // a finished helper's steps when its row is opened: the same rows, then its report as it wrote it
+  function agentHtml(d) {
+    const rows = trailRows(d.trail, d.trailFrom ?? 0, d.at ?? null, null).map(([k, h]) => '<div data-i="' + k + '">' + h + '</div>').join('');
+    return '<div class="dt ag9"><div class="hl9 done"><div class="hl9s" data-hk="' + esc(d.key) + '">' + rows + '</div><button class="hl9n" data-hl9n hidden></button></div>'
+      + (d.report ? '<div class="prose md hrep9">' + md(String(d.report)) + '</div>' : '') + '</div>';
+  }
+  // after a finished row is drawn: its list of steps where it was (carried from the row it had while it worked), else at
+  // its start
+  function logsIn(root) {
+    for (const sc of root.querySelectorAll('.hl9.done > .hl9s')) {
+      const key = sc.dataset.hk, fresh = !sc.dataset.on, known = logPlace.has(key);
+      wireLog(sc, key);
+      const st = logSt(key);
+      if (fresh && !known) { st.follow = false; st.top = 0; }
+      fitLog(sc, st);
+    }
   }
   // what streams: its newest words, TAIL_LINES whole lines at most, starting at a whole word
   function tailHtml(d) {
@@ -603,7 +803,7 @@
     const h = window.liveBarHtml(Number(el.dataset.calls) || 0, el.dataset.plan === '1', el.dataset.rows === '1');
     if (h) { writeBar(el, h); window.fitBar8?.(el); } else render();
     // the step under way's time goes on with the bar's clock (a long command may send nothing for a while)
-    for (const e of document.querySelectorAll('#items .cd7.bare .tm7[data-since], #items .hp7 .du[data-since]')) { const v = dur(now() - Number(e.dataset.since)); if (e.textContent !== v) e.textContent = v; }
+    for (const e of document.querySelectorAll('#items .cd7.bare .tm7[data-since], #items .hp7 .du[data-since], #items .hs9.now .du[data-since]')) { const v = dur(now() - Number(e.dataset.since)); if (e.textContent !== v) e.textContent = v; }
   };
   window.tlEst = estOf;
   window.tlHelpers = helpersOf;
@@ -704,11 +904,12 @@
     let prev = null;
     for (const [k, html] of linesOf(p, live)) {
       const x = have.get(k) ?? made('s7', k, quiet);
-      write(x, html);
-      prev = place(tl, x, prev);
+      if (html && typeof html === 'object') { prev = place(tl, x, prev); helpersInto(x, html.helpers); }
+      else { write(x, html); prev = place(tl, x, prev); }
       have.delete(k);
     }
     for (const x of have.values()) x.remove();
+    logsIn(tl);
   }
   // a message: an answer that pastes a whole file folds to its first lines; the end line counts tool calls
   function itemOf(v) {
@@ -793,6 +994,7 @@
   }
   // list: the printed items; st: the state (its held part, the live state); box: #items
   function draw(list, st, box) {
+    carryOpen();
     const working = st?.live?.phase === 'working';
     const held = working ? st.held : null;
     const blocks = [];
@@ -930,6 +1132,11 @@
       prev = place(box, el, prev);
     }
     for (const el of have.values()) el.remove();
+    if (carried) {
+      const row = [...box.querySelectorAll('[data-r7]')].find((r) => r.dataset.r7 === carried.key)?.closest('.s7');
+      if (row && !stay.on) stay.anchor = { el: row, y: carried.y };
+      carried = null;
+    }
   }
   window.tlDraw = draw;
 
