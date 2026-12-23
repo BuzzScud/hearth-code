@@ -75,9 +75,9 @@ async function openPage({ env: more = {} } = {}) {
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await on('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
     await Bun.sleep(250);
   };
-  // the wheel over the conversation, dy < 0 up, in steps a hand makes
-  const wheel = async (dy) => {
-    const at = await js(`(() => { const r = document.getElementById('convo').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  // the wheel over the conversation (or what sel names), dy < 0 up, in steps a hand makes
+  const wheel = async (dy, sel = '#convo') => {
+    const at = await js(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
     for (let left = Math.abs(dy); left > 0; left -= 2000) await on('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY: Math.sign(dy) * Math.min(2000, left) });
     await Bun.sleep(300);
   };
@@ -1676,6 +1676,86 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(ROWS)).toEqual([]);
     expect(await p.js(CARD)).toEqual(['bun test', expect.stringMatching(/^\d\.\d s$/)]);
     expect(await p.js(`document.querySelector('.subsw .sw2').textContent`)).toBe('On · side by side');
+    expect(p.got()).toEqual([]);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// 23 Dec 2026, the owner, with two screenshots of an Explore row opened on its steps: "when i click on the explor row, to see
+// what the sub agent is doing, it keeps snapping up and wont let me see / it also looks wrong", their picks "1 · Full", under
+// the row, newest at the bottom, stays open when it ends. The whole card was written again every second, so its list of
+// steps was a new one each time, back at its top; every helper row with steps looked opened; the steps were raw calls
+// ("⏺ Search(MCP)") in a black box of their own; the rows changed places as the helpers worked.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: an opened helper\'s steps stay where you scroll them through redraws, follow the newest otherwise, read as rows, and stay open when it ends', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 300_000;
+    // an older reply's helper with the same id (a server that numbers its calls from 0 each time): it never opens for this one
+    const older = [{ key: 'u1b', type: 'user', text: 'and the tests?', cards: [] }, { key: 'x0', rail: true, type: 'tool', label: 'Explore', arg: 'an older look', call: 'h1', view: { kind: 'agent', steps: 1, secs: 4, reason: 'done', content: 'x', trail: [{ at: t0 - 590_000, label: 'List', arg: '.', kind: 'list', count: 3 }], report: 'old' }, at: t0 - 600_000, ms: 4000 }, { key: 'd0', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 5, at: t0 - 590_000, steps: 1, calls: 1 }];
+    const ask = [...older, { key: 'u2', type: 'user', text: 'what tools does hearth have?', cards: [] }];
+    const STEPS = [['List', '~/project', { kind: 'list', count: 8 }], ['Search', 'MCP', { kind: 'search', count: 12 }], ['Search', 'MCP', { kind: 'search', count: 12 }], ['Read', '~/project/README.md', { kind: 'read', error: 'no such file' }], ['Read', '~/project/hearth-server/shared/one/very/deep/folder/of/tools/mcpserver.mjs', { kind: 'read', lines: 200, total: 812 }], ['Search', 'Terminal', { kind: 'search', count: 3 }]];
+    for (let i = 0; i < 24; i++) STEPS.push(['Search', 'term ' + i, { kind: 'search', count: i }]);
+    STEPS.push(['Search', 'MCP', { kind: 'search', count: 12 }]);
+    const trail = (n) => STEPS.slice(0, n).map(([label, arg, more], i) => ({ at: t0 + 2000 + i * 3000, label, arg, ...more }));
+    const helper = (id, task, n, started) => ({ id, kind: 'Explore', task, started, steps: n, tokens: 900 * n, last: n ? STEPS[n - 1][0] + '(' + STEPS[n - 1][1] + ')' : '', lastAt: t0 + 2000 + (n - 1) * 3000, log: [], trail: trail(n), trailFrom: 0 });
+    // given newest-moved-last, as the app's list is: drawn in the order they began
+    const live = (n, more = []) => ({ ...base, ...turnState([...ask, ...more], true), live: { phase: 'working', turnStart: t0, stepStart: null, tokens: 0, waiting: true, running: { label: 'Explore', arg: 'x' }, helpers: [helper('h2', 'what depends on it', 5, t0 + 1500), helper('h1', 'where it is', n, t0 + 1000)] } });
+    await p.say(live(25));
+    expect(await p.js(`[...document.querySelectorAll('#items .hp7 .ar')].map((e) => e.textContent)`)).toEqual(['where it is', 'what depends on it']);
+    // no row looks opened until one is
+    expect(await p.js(`document.querySelectorAll('#items .hp7.op').length`)).toBe(0);
+    await p.click('[data-r7="hlp:h1"]');
+    expect(await p.js(`[...document.querySelectorAll('#items .hp7')].map((r) => r.classList.contains('op'))`)).toEqual([true, false]);
+    // its steps as rows, in the rows' words: the same step again in a row is one row; one it took before says so; a
+    // failure says why; a long path keeps its end; the last row says it is working, with its time
+    const ROWS9 = `[...document.querySelectorAll('#items .hl9s .hs9')].map((r) => [...r.children].slice(0, 4).map((c) => c.textContent))`;
+    const rows = await p.js(ROWS9);
+    expect(rows.slice(0, 5)).toEqual([['•', 'Listed', '~/project', '8 entries'], ['•', 'Searched', '“MCP”', '12 matches×2'], ['✗', 'Read', '~/project/README.md', 'no such file'], ['•', 'Read', '…/of/tools/mcpserver.mjs', '200 of 812 lines'], ['•', 'Searched', '“Terminal”', '3 matches']]);
+    expect(rows.at(-1)).toEqual([expect.any(String), 'Working', 'on its next step', '']);
+    expect(await p.js(`document.querySelector('#items .hl9').innerText`)).not.toMatch(/⏺|Search\(|Copy/);
+    // the last step is the newest row, not a line under the helper's row as well
+    expect(await p.js(`document.querySelector('[data-hk="hlp:h1"] .sub7')`)).toBe(null);
+    // it follows its newest row
+    const PLACE = `(() => { const s = document.querySelector('#items .hl9s'); return { top: Math.round(s.scrollTop), gap: Math.round(s.scrollHeight - s.clientHeight - s.scrollTop), same: s === window.__hl9, chip: s.parentElement.querySelector('.hl9n').hidden ? '' : s.parentElement.querySelector('.hl9n').textContent }; })()`;
+    await p.js(`window.__hl9 = document.querySelector('#items .hl9s'), 1`);
+    expect(await p.js(PLACE)).toMatchObject({ gap: 0, same: true, chip: '' });
+    expect(await p.js(`document.querySelector('#items .hl9s').scrollHeight > document.querySelector('#items .hl9s').clientHeight + 100`)).toBe(true);
+    // a new step: still at the newest
+    await p.say(live(26));
+    expect(await p.js(PLACE)).toMatchObject({ gap: 0, same: true });
+    // scrolled up by hand: it stays there while steps come and the card is drawn again and again (it went back to its
+    // top every second)
+    await p.wheel(-150, '#items .hl9s');
+    const left = await p.js(PLACE);
+    expect(left.gap).toBeGreaterThan(100);
+    for (let n = 27; n <= 30; n++) { await p.say(live(n)); await Bun.sleep(400); }
+    const after = await p.js(PLACE);
+    expect(after).toMatchObject({ top: left.top, same: true });
+    expect(after.chip).toMatch(/^↓ \d+ newer$/);
+    // the conversation did not move under it either
+    // "↓ n newer": back to the newest, and it follows again
+    await p.click('#items .hl9n');
+    expect(await p.js(PLACE)).toMatchObject({ gap: 0, chip: '' });
+    await p.say(live(31));
+    expect(await p.js(PLACE)).toMatchObject({ gap: 0, same: true });
+    expect((await p.js(ROWS9)).at(-2)).toEqual(['•', 'Searched', '“MCP”', '12 matches' + 'again']);
+    // it ends: its finished row opens by itself on the same steps, at the newest, then its report, where its row was (it
+    // came in above the helper still at work and went up out of sight); the other works on
+    const TOP = (q) => `Math.round(document.querySelector(${JSON.stringify(q)}).getBoundingClientRect().top)`;
+    const wasAt = await p.js(TOP('[data-r7="hlp:h1"]'));
+    const ended = { key: 'x9', rail: true, type: 'tool', label: 'Explore', arg: 'where it is', call: 'h1', view: { kind: 'agent', steps: 31, secs: 95, reason: 'done', tokens: 27900, content: 'x', trail: trail(31), report: 'The tools are in **mcpserver.mjs**.' }, at: t0 + 1000, ms: 95_000 };
+    await p.say({ ...live(31, [ended]), live: { ...live(31).live, helpers: [helper('h2', 'what depends on it', 6, t0 + 1500)] } });
+    await Bun.sleep(300);
+    const done = await p.js(`(() => { const d = document.querySelector('[data-k="x9"] .det7'); if (!d) return null; const s = d.querySelector('.hl9s'); return { rows: s.querySelectorAll('.hs9').length, gap: Math.round(s.scrollHeight - s.clientHeight - s.scrollTop), report: d.querySelector('.hrep9').innerText.trim(), live: s.querySelector('.hs9.now') != null }; })()`);
+    expect(done).toEqual({ rows: 30, gap: 0, report: 'The tools are in mcpserver.mjs.', live: false });
+    expect(await p.js(`document.querySelector('[data-k="x0"] .det7')`)).toBe(null);
+    // under its row, what it did in one line, not every call it made
+    expect(await p.js(`document.querySelector('[data-k="x9"] .sub7 .v').textContent`)).toBe('did: 28 searches · 1 list · 1 read · 1 failed');
+    expect(await p.js(`document.querySelectorAll('#items .hp7').length`)).toBe(1);
+    expect(Math.abs((await p.js(TOP('[data-r7="x9"]'))) - wasAt)).toBeLessThanOrEqual(2);
+    // a click shuts it like any row
+    await p.click('[data-r7="x9"]');
+    expect(await p.js(`document.querySelector('[data-k="x9"] .det7')`)).toBe(null);
     expect(p.got()).toEqual([]);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }

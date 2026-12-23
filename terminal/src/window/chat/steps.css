@@ -232,8 +232,32 @@
 .l7.hp7.run .b7 { color: var(--accent); font-size: var(--t-step); }
 .l7.hp7 .ar { color: var(--ch-body); }
 .sub7.hs7 { padding-bottom: 3px; } .sub7.hs7 .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* the steps a helper took, in the row that opens on them (20 Dec 2026): a line each, in the code font */
-.out.hslog { max-height: 220px; overflow: auto; } .hs8 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the steps a helper took, opened under its row (23 Dec 2026, the owner's picks "1 · Full", under the row, newest at the
+   bottom): a row each in the rows' own columns, set in under the helper's name with a hairline on the left; ten rows, then
+   it scrolls inside, its scroll bar hidden; "↓ 3 newer" over its bottom edge while you read further up */
+.hl9 { position: relative; margin: 0 0 6px calc(var(--in) + 24px); border-left: 1px solid var(--hair2); }
+.hl9s { position: relative; max-height: 220px; overflow-y: auto; scrollbar-width: none; }
+.hl9s::-webkit-scrollbar { display: none; }
+/* more above or below what you see: its edge fades, so a row cut by the edge reads as more, not as a broken row */
+.hl9s.up9 { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px); mask-image: linear-gradient(to bottom, transparent 0, #000 14px); }
+.hl9s.dn9 { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 14px); mask-image: linear-gradient(to top, transparent 0, #000 14px); }
+.hl9s.up9.dn9 { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); }
+.hs9 { display: grid; grid-template-columns: 14px 76px minmax(0, 1fr) auto 56px; gap: 10px; align-items: center; min-height: 22px; padding: 0 var(--in) 0 10px; font-size: var(--t-meta); cursor: text; }
+.hs9 .b7 { text-align: center; color: var(--mute); font-size: var(--t-tiny); }
+.hs9 .nm { color: var(--ch-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs9 .ar { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .hs9 .ar.mono { font: var(--t-meta) var(--mono); }
+.hs9 .rs7 { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; min-width: 0; }
+.hs9 .rs7 small { color: var(--faint); font-size: var(--t-meta); margin-left: 8px; }
+.hs9 .du { color: var(--faint); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hs9.bad .b7, .hs9.bad .why9 { color: var(--bad); } .hs9.app .b7 { color: var(--warn); } .hs9.app .ar { color: var(--faint); }
+.hs9.now .b7 { color: var(--accent); font-size: var(--t-step); } .hs9.now .nm { color: var(--text); } .hs9.now .ar { color: var(--faint); }
+.hs9.more .ar { color: var(--faint); }
+.hl9n { position: absolute; left: 50%; transform: translateX(-50%); bottom: 4px; z-index: 2; height: 22px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--hair2); background: rgba(31, 31, 34, .96); color: var(--text); font: 500 var(--t-tiny) var(--sans); cursor: pointer; }
+.hl9n[hidden] { display: none; } .hl9n:hover { border-color: var(--faint); }
+/* a finished helper opened: the same rows (the opened part's own inset already sets them in), then its report as written */
+.det7:has(> .ag9) { max-height: none; overflow: visible; }
+.ag9 .hl9 { margin-left: 0; } .ag9 .hs9 { padding-right: 0; }
+.ag9 .hrep9 { margin-top: 8px; max-height: 360px; overflow: auto; padding: 8px 12px; border: 1px solid var(--hair); border-radius: 8px; }
 .sub7 .mono { font: var(--t-meta) var(--mono); }
 /* a test run that failed: its failing tests under it, in the failure's soft red */
 .l7.bad + .sub7 { padding-top: 1px; }

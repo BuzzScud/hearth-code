@@ -15,6 +15,23 @@ import { SUBAGENTS_OFF } from './agent-notes.mjs';
 import { Agent } from './agent.mjs';
 import { canOf } from './abilities.mjs';
 
+// A helper's step as the window's rows say it (23 Dec 2026, the owner on an opened Explore row: "it keeps snapping up and
+// wont let me see / it also looks wrong", their pick "1 · Full"): what it was, on what, when it ended, and what it came to
+// (lines read, matches, entries, the exit code, the lines changed, why it failed). Only numbers and short words: the
+// window sends these every second while the helper works.
+export function trailStep(ev, at = Date.now()) {
+  const v = ev?.view ?? {}, num = (x) => (Number.isFinite(x) ? x : null);
+  const s = { at, label: String(ev?.label ?? ev?.name ?? 'Step').slice(0, 40), arg: String(ev?.arg ?? '').slice(0, 240) };
+  if (v.kind) s.kind = String(v.kind);
+  if (ev?.error) s.error = String(v.message ?? v.feedback ?? '').slice(0, 200) || 'failed';
+  if (v.kind === 'read' || v.kind === 'same') { s.lines = num(v.lines); s.total = num(v.total); }
+  else if (v.kind === 'search' || v.kind === 'list') s.count = num(v.count);
+  else if (v.kind === 'websearch') s.count = num(v.count ?? v.sources?.length);
+  else if (v.kind === 'bash' || v.kind === 'job') { s.code = num(v.code) ?? 0; s.out = (v.lines ?? []).length; }
+  else if (v.kind === 'diff') { s.add = 0; s.del = 0; for (const h of v.hunk ?? []) { if (h.type === '+') s.add++; else if (h.type === '-') s.del++; } }
+  return s;
+}
+
 export class HelpersPart {
   // A question about the code, with the helpers on a smaller model of this service (/subagents <model>): the app hands
   // the search to an explore helper before the first step, as if the model had called the Agent tool, and the model
@@ -198,6 +215,8 @@ export class HelpersPart {
     // In its own copy (wt) there is nothing of yours to put back.
     if (this.rewind && !wt && !kept) helper.rewind = { begin: async () => null, edited: (...a) => this.rewind.edited(...a), around: (fn) => this.rewind.around(fn), moved: () => {}, whenMoved: async () => {} };
     const steps = [];
+    // trail: the same steps as the window draws them (trailStep), every one, with when each ended (23 Dec 2026)
+    const trail = [];
     let report = '';
     // The tokens it has written this time (8 Dec 2026, the owner, on the window's strip reading "running 0:00 · 0 tokens"
     // while an explore helper took its 30th step: "or is it working?"): its finished replies (its stats; one sent back
@@ -211,7 +230,9 @@ export class HelpersPart {
     // task: what it was sent to do (its description), for the window's row of it
     // steps (20 Dec 2026, the owner: "add more details on what the helpers / sub agents are doing"): the steps it took,
     // in order, so the window's row opens on them while it works and after (the finished row's content is the report).
-    const panel = (more = {}) => this.emit('helper', { id, kind: own ? own.kind : kind === 'general' ? 'Agent' : kind === 'lookup' ? 'Lookup' : 'Explore', task: String(args.description ?? shown.arg ?? '').slice(0, 200), model: ownUse?.model ?? helper.modelName() ?? this.helpersAway?.model ?? this.modelName(), steps: steps.length, last: steps.at(-1)?.slice(2) ?? '', lastAt: stepAt, started: t0, tokens: tokens(), ...(bg ? { background: true } : {}), ...more, log: steps });
+    const panel = (more = {}) => this.emit('helper', { id, kind: own ? own.kind : kind === 'general' ? 'Agent' : kind === 'lookup' ? 'Lookup' : 'Explore', task: String(args.description ?? shown.arg ?? '').slice(0, 200), model: ownUse?.model ?? helper.modelName() ?? this.helpersAway?.model ?? this.modelName(), steps: steps.length, last: steps.at(-1)?.slice(2) ?? '', lastAt: stepAt, started: t0, tokens: tokens(), ...(bg ? { background: true } : {}), ...more, log: steps, trail });
+    // the app's own steps in it (its step limit, its report checked against the files), in the same trail
+    const appStep = (arg, error) => trail.push({ at: Date.now(), label: 'App', arg: String(arg).slice(0, 240), kind: 'note', ...(error ? { error: String(error).slice(0, 200) } : {}) });
     const piece = (n) => { streamed += n; if (Date.now() - saidAt >= 500) { saidAt = Date.now(); panel(); } };
     helper.on('reasoning', () => piece(1));
     helper.on('text', () => piece(1));
@@ -221,7 +242,7 @@ export class HelpersPart {
     const say = (last) => { if (last) stepAt = Date.now(); panel(); if (bg) { if (last) bg(steps.at(-1)); return; } this.emit('tool-running', { id, name: 'Agent', label: shown.label, arg: `${shown.arg} · ${steps.length} step${steps.length === 1 ? '' : 's'}${last ? ` · ${last}` : ''}` }); };
     // Its changes count as this message's, so "done" after them is not "nothing changed".
     const edited = new Set();
-    helper.on('tool', (ev) => { if (!ev.error && ['Update', 'Write', 'Create'].includes(ev.label) && ev.arg) edited.add(String(ev.arg)); steps.push(`${ev.error ? '✗' : '⏺'} ${ev.label}(${String(ev.arg ?? '').slice(0, 80)})`); say(`${ev.label}(${String(ev.arg ?? '').slice(0, 50)})`); });
+    helper.on('tool', (ev) => { if (!ev.error && ['Update', 'Write', 'Create'].includes(ev.label) && ev.arg) edited.add(String(ev.arg)); steps.push(`${ev.error ? '✗' : '⏺'} ${ev.label}(${String(ev.arg ?? '').slice(0, 80)})`); trail.push(trailStep(ev)); say(`${ev.label}(${String(ev.arg ?? '').slice(0, 50)})`); });
     helper.on('assistant', (ev) => { if (ev.final) report = String(ev.text ?? ''); });
     say('');
     this.agentsKept.set(name, { helper, kind, own, running: true, closed: false });
@@ -232,6 +253,7 @@ export class HelpersPart {
     // Code's sub-agents always end with one. A few steps only; it stays marked as stopped at the limit.
     if (reason === 'limit' && !report.trim() && !signal?.aborted) {
       steps.push('⏺ step limit reached: asked for its report');
+      appStep('step limit reached: asked for its report');
       say('writing its report');
       helper.maxSteps = 2;
       try { await helper.send(LIMIT_REPORT, { signal }); } catch { /* the body says it ended without one */ }
@@ -244,6 +266,7 @@ export class HelpersPart {
       checked = checkReport(report, this.cwd);
       if (checked.problems.length && (reason === 'done' || reason === 'answered')) {
         steps.push(`✗ checked: ${checked.problems.join('; ').slice(0, 120)}`);
+        appStep('its report checked against the files', checked.problems.join('; '));
         say('its report checked against the files');
         try { reason = await helper.send(recheckNote(checked.problems), { signal }); } catch (e) { reason = 'error'; }
         if (!signal?.aborted) checked = checkReport(report, this.cwd);
@@ -254,6 +277,7 @@ export class HelpersPart {
       // wrote). A report that says a file is saved when it is not, goes back once to look again.
       checked = { proof: [], problems: claims() };
       steps.push(`✗ checked: ${checked.problems.join('; ').slice(0, 120)}`);
+      appStep('its report checked against the files', checked.problems.join('; '));
       say('its report checked against the files');
       try { reason = await helper.send(recheckNote(checked.problems), { signal }); } catch (e) { reason = 'error'; }
       if (!signal?.aborted) checked = { proof: [], problems: claims() };
@@ -280,7 +304,10 @@ export class HelpersPart {
     // tokens and log (20 Dec 2026: the window's finished row says its tokens; a report with nothing cited carries its
     // steps as the log, so the row can open on them without them standing twice, steps then report)
     const cited = steps.some((s) => /file:line|:[0-9]+\b/.test(body));
-    const view = { kind: 'agent', steps: steps.length, secs, reason, tokens: tokens(), content: `${steps.join('\n')}${steps.length ? '\n\n' : ''}${body}`, ...(cited ? {} : { log: steps }) };
+    // trail and report (23 Dec 2026, "1 · Full"): the window's finished row opens on its steps as rows, then its report as
+    // written (not the note to the model on sending it back)
+    const shownReport = [report.trim() || '(it ended without a report)', proof, isolated].filter(Boolean).join('\n\n');
+    const view = { kind: 'agent', steps: steps.length, secs, reason, tokens: tokens(), content: `${steps.join('\n')}${steps.length ? '\n\n' : ''}${body}`, ...(cited ? {} : { log: steps }), trail, report: shownReport };
     // A background one ends on its own: it stops nothing but itself, and says so in its report.
     if (bg) return { text: `${name}'s report (${kind}, ${steps.length} step${steps.length === 1 ? '' : 's'}, ${Math.round(secs)} s${signal?.aborted ? ', stopped' : done ? '' : `, it stopped: ${reason}`}):\n${body}`, error: !done && !report.trim() };
     if (alone()) { this.emit('tool', { id, name: 'Agent', ...shown, view: { ...view, reason: 'stopped' }, error: true }); return { text: `The user stopped the ${kind} helper after ${steps.length} step${steps.length === 1 ? '' : 's'}. Go on without it; do not send it again unless you must. What it had so far:\n${body}`, error: true }; }

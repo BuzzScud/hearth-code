@@ -244,9 +244,17 @@ test("the app's side: each redraw as data, only what changed, and the window's c
   bridge.publish({ ...app, live: { phase: 'working', turnStart: 1, running: { label: 'Explore', arg: 'its tests · 30 steps' }, helpers } }, self);
   for (let i = 0; i < 40 && lines.length < 5; i++) await Bun.sleep(25);
   // its steps too, in order (20 Dec 2026: "add more details on what the helpers / sub agents are doing"): the row opens on them
-  expect(lines[4].live.helpers).toEqual([{ kind: 'Explore', task: 'its tests, handed to a helper first', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9, log: ['⏺ Read(src/cart.mjs)', '⏺ Search(total)'] }]);
+  // (23 Dec 2026, "1 · Full"): its id, the key its finished row carries as its call, and every step as a row (trail)
+  expect(lines[4].live.helpers).toEqual([{ id: 'a1', kind: 'Explore', task: 'its tests, handed to a helper first', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9, log: ['⏺ Read(src/cart.mjs)', '⏺ Search(total)'], trail: [], trailFrom: 0 }]);
   expect(helpersOf(helpers.slice(1))).toBeNull();
-  expect(helpersOf([{ id: 'b', started: 3 }])).toEqual([{ kind: 'Helper', task: '', started: 3, steps: 0, tokens: 0, last: '', lastAt: 3, log: [] }]);
+  expect(helpersOf([{ id: 'b', started: 3 }])).toEqual([{ id: 'b', kind: 'Helper', task: '', started: 3, steps: 0, tokens: 0, last: '', lastAt: 3, log: [], trail: [], trailFrom: 0 }]);
+  // a step's words, home as ~, numbers only for what it came to; past the newest 200, how many came before them
+  const step = (i) => ({ at: 10 + i, label: 'Read', arg: homedir() + '/p/src/a' + i + '.mjs', kind: 'read', lines: 12, total: 40, view: { content: 'not sent' } });
+  const [long] = helpersOf([{ id: 'c', started: 1, trail: Array.from({ length: 205 }, (_, i) => step(i)) }]);
+  expect(long.trailFrom).toBe(5);
+  expect(long.trail).toHaveLength(200);
+  expect(long.trail[0]).toEqual({ at: 15, label: 'Read', arg: '~/p/src/a5.mjs', kind: 'read', lines: 12, total: 40 });
+  expect(helpersOf([{ id: 'd', started: 1, trail: [{ at: 2, label: 'Read', arg: 'x', error: 'no such file' }] }])[0].trail).toEqual([{ at: 2, label: 'Read', arg: 'x', error: 'no such file' }]);
   // this Mac's memory for the window's box (20 Dec 2026): with each state, and each reading at once as 'mem', with no
   // redraw (the app reads it every 5 s, on hearth too)
   const GB = 2 ** 30, mac = { total: 16 * GB, avail: 6 * GB, compressed: 1 * GB, swapUsed: 0, level: 2, free: 1 * GB, cached: 4 * GB, app: 7 * GB, wired: 2 * GB };

@@ -17,7 +17,7 @@ import { gib } from '../../../models/index.mjs';
 import { AgentsView } from '../app/agents-view.jsx';
 import { LoopsView } from '../app/loops-view.jsx';
 import { knownOf } from '../app/start.jsx';
-import { viewItem, heldView, ansiRows, stepView } from './view.mjs';
+import { viewItem, heldView, ansiRows, stepView, trailView } from './view.mjs';
 import { askState } from '../app/app-ask.mjs';
 import { shortName, sizeLine } from '../app/attach.mjs';
 import { wbTurn, wbAct } from './bridge-wb.mjs';
@@ -77,7 +77,10 @@ export function trayOf(tray) {
 // doing"): the window's row opens on them, as its finished row opens on its report.
 export function helpersOf(list) {
   const on = (list ?? []).filter((h) => !h.done && !h.what && !h.background);
-  return on.length ? on.map((h) => ({ kind: h.kind ?? 'Helper', task: String(h.task ?? '').slice(0, 200), started: h.started ?? null, steps: h.steps ?? 0, tokens: h.tokens ?? 0, last: String(h.last ?? '').slice(0, 120), lastAt: h.lastAt ?? h.started ?? null, log: (h.log ?? []).slice(-40).map((s) => String(s).slice(0, 100)) })) : null;
+  // id: its row's key, the same as its finished row's call, so one opened while it works stays open when it ends; trail:
+  // every step as a row (view.mjs trailView), from: how many came before the ones sent (23 Dec 2026, the owner's pick
+  // "1 · Full": before, the last 40 as lines, the first ones falling off the top as it worked)
+  return on.length ? on.map((h) => { const t = trailView(h.trail); return { id: h.id ?? null, kind: h.kind ?? 'Helper', task: String(h.task ?? '').slice(0, 200), started: h.started ?? null, steps: h.steps ?? 0, tokens: h.tokens ?? 0, last: String(h.last ?? '').slice(0, 120), lastAt: h.lastAt ?? h.started ?? null, log: (h.log ?? []).slice(-40).map((s) => String(s).slice(0, 100)), trail: t.steps, trailFrom: t.from }; }) : null;
 }
 
 const SEND_MS = 33; // at most 30 states a second; a burst of redraws is sent as the last of them

@@ -59,6 +59,22 @@ const taskOf = (task) => ({ label: TASKS[task]?.label ?? 'WORKING', color: hexOf
 // design cards: type 'machine') is a step too.
 const flatAll = (list) => (list ?? []).flatMap((x) => (x.type === 'looks' ? x.list : [x]));
 const lines = (t, n) => String(t ?? '').split('\n').filter(Boolean).slice(0, n).map((l) => tilde(l).slice(0, 200));
+// A helper's steps as the window draws them (agent-helpers.mjs trailStep; 23 Dec 2026, the owner's pick "1 · Full" for an
+// opened Explore row): each one's name, what it was on, when it ended and what it came to, home as ~. The newest TRAIL_MAX
+// are sent; from says how many came before them.
+export const TRAIL_MAX = 200;
+const NUMS = ['lines', 'total', 'count', 'code', 'out', 'add', 'del'];
+export function trailView(list) {
+  const all = Array.isArray(list) ? list : [];
+  const steps = all.slice(-TRAIL_MAX).map((t) => {
+    const s = { at: Number.isFinite(t?.at) ? t.at : null, label: short(t?.label ?? 'Step', 40), arg: short(t?.arg ?? '', 200) };
+    if (t?.kind) s.kind = String(t.kind).slice(0, 20);
+    if (t?.error) s.error = short(t.error === true ? 'failed' : t.error, 160);
+    for (const k of NUMS) if (Number.isFinite(t?.[k])) s[k] = t[k];
+    return s;
+  });
+  return { steps, from: all.length - steps.length };
+}
 export function stepView(x) {
   const s = { key: x.key, at: x.at ?? null };
   if (x.type === 'thinking') return { ...s, k: 'think', text: tilde(x.text), tokens: x.tokens ?? 0, ms: x.secs >= 0.05 ? Math.round(x.secs * 1000) : null, ...(x.reused ? { reused: x.reused } : {}) };
@@ -112,7 +128,10 @@ export function stepView(x) {
   // agents are doing"); log: its steps as lines for the row to open on, from the agent's finished event (its content
   // already stands steps then report; a report with no citation carries them as the log instead)
   const logLines = Array.isArray(v.log) ? v.log.map((s) => String(s)).slice(-40) : [];
-  if (v.kind === 'agent') return { ...d, task: tilde(short(x.arg ?? '', 200)), steps: v.steps ?? 0, reason: v.reason ?? null, tokens: v.tokens ?? null, ms: d.ms ?? (v.secs != null ? Math.round(v.secs * 1000) : null), content: lines(v.content, 40), ...(logLines.length ? { log: logLines } : {}) };
+  // call: the helper's id, so the row it had while it worked opens this one (23 Dec 2026); trail and report: its steps as
+  // rows, then its report as written (an older chat has neither, and opens on its content as before)
+  const trail = v.kind === 'agent' && Array.isArray(v.trail) ? trailView(v.trail) : null;
+  if (v.kind === 'agent') return { ...d, task: tilde(short(x.arg ?? '', 200)), steps: v.steps ?? 0, reason: v.reason ?? null, tokens: v.tokens ?? null, ms: d.ms ?? (v.secs != null ? Math.round(v.secs * 1000) : null), content: lines(v.content, 40), ...(logLines.length ? { log: logLines } : {}), ...(x.call ? { call: String(x.call) } : {}), ...(trail ? { trail: trail.steps, trailFrom: trail.from, report: tilde(String(v.report ?? '')).slice(0, 20000) } : {}) };
   return d;
 }
 const todoNow = (x) => (x?.type === 'tool' && x.view?.kind === 'todos' ? (x.view.items ?? []).find((t) => t.status !== 'done' && t.status !== 'completed')?.text ?? null : null);
