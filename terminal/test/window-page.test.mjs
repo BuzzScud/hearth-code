@@ -18,15 +18,15 @@ import { saveSession } from '../src/app/store.mjs';
 import { findChrome } from '../src/flows/layoutcheck.mjs';
 import { needs } from './needs.mjs';
 
-// The stand-in app: says the state in AUDIT_STATE whenever that file changes, and writes down every key typed into its
-// terminal and every action the window sends it.
+// The stand-in app: says the state in AUDIT_STATE whenever that file changes (and after it the messages in its `also`, such
+// as the agent's own events), and writes down every key typed into its terminal and every action the window sends it.
 const STAND_IN = `
 import net from 'node:net';
 import { readFileSync, appendFileSync, statSync } from 'node:fs';
 const note = (m) => appendFileSync(process.env.AUDIT_LOG, JSON.stringify(m) + '\\n');
 const s = net.connect(process.env.HEARTH_CODE_WINDOW_SOCK);
 let seen = 0, inbox = '';
-const say = () => { try { const at = statSync(process.env.AUDIT_STATE).mtimeMs; if (at === seen) return; seen = at; s.write(JSON.stringify({ t: 'state', now: Date.now(), ...JSON.parse(readFileSync(process.env.AUDIT_STATE, 'utf8')) }) + '\\n'); } catch {} };
+const say = () => { try { const at = statSync(process.env.AUDIT_STATE).mtimeMs; if (at === seen) return; seen = at; const st = JSON.parse(readFileSync(process.env.AUDIT_STATE, 'utf8')); s.write(JSON.stringify({ t: 'state', now: Date.now(), ...st }) + '\\n'); for (const m of st.also ?? []) s.write(JSON.stringify(m) + '\\n'); } catch {} };
 // AUDIT_SLOW_NEW: a new tab's app (not the first, its socket ends -2.sock and on) draws only after that many ms
 const slow = process.env.AUDIT_SLOW_NEW && /-\\d+\\.sock$/.test(process.env.HEARTH_CODE_WINDOW_SOCK) ? Number(process.env.AUDIT_SLOW_NEW) : 0;
 s.on('connect', () => { s.write(JSON.stringify({ t: 'hi', key: process.env.HEARTH_CODE_WINDOW_KEY }) + '\\n'); const go = () => { say(); setInterval(say, 30); }; if (slow) setTimeout(go, slow); else go(); });
@@ -2446,6 +2446,52 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('[data-act="side"]');
     await Bun.sleep(400);
     expect(acts().filter((m) => m.do === 'copy').length).toBe(before);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// Compact that works (22 Dec 2026, the owner: "when I click compact it doesn't work correctly and reduce"). Clicked while a
+// reply ran, the app turned it away with a notice the strip never drew, so the click did nothing; the count stayed the last
+// reply's. Now the button says what it will do (After this reply, Cancel compact, Compacting), the strip says a compact
+// waits and draws the app's notice while it works, and a summary that freed room says how much in a toast.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: Compact says what it will do while it works, the strip says a compact waits, and a toast says what it freed', async () => {
+  const p = await openPage();
+  try {
+    const parts = [['rules', 'Instructions', 14300], ['notes', 'Project notes', 4900], ['you', 'Your messages', 15100], ['think', 'Its thinking', 15600], ['said', 'Its replies', 1100], ['calls', 'Its tool calls', 2100], ['results', 'Tool results', 53300]];
+    const ctxParts = { total: 106400, counted: true, parts: parts.map(([id, label, tokens]) => ({ id, label, note: '', tokens })), tools: [], biggest: [] };
+    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'employee.hearth.monster', on: true, st: 'online', ms: 420, ctx: '128k' }];
+    const stateOf = (more) => ({ ...base, modelName: 'hearth-4.0', models, local: [], ctxParts, stats: { ctx: 131072, ctxUsed: 106400 }, meter: { remote: true, state: 'on', name: 'hearth', where: 'employee.hearth.monster', ctx: 131072, ctxUsed: 106400, pct: 81, ctxWord: '128k', win: null }, ...more });
+    const button = () => p.js(`(() => { const b = [...document.querySelectorAll('#mdrop .nrow button.mini')].find((e) => e.dataset.run === '/compact' || e.disabled && /Compact/.test(e.textContent)); return b ? b.textContent + (b.disabled ? ' (off)' : '') : null; })()`);
+    const strip = () => p.js(`document.getElementById('status').textContent`);
+    const typed = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
+    const menu = async () => { if (!(await p.js(`Boolean(document.getElementById('mdrop'))`))) await p.click('[data-act="modelmenu"]'); };
+    const working = { phase: 'working', turnStart: Date.now(), tokens: 40 };
+    // at rest: Compact
+    await p.say(stateOf({}));
+    await menu();
+    expect(await button()).toBe('Compact');
+    // while a reply runs: After this reply, and a click types /compact (the app makes it wait for the reply's end)
+    await p.say(stateOf({ live: working }));
+    expect(await button()).toBe('After this reply');
+    await p.click('#mdrop .nrow button.mini[data-run="/compact"]');
+    expect(typed()).toContain('/compact\r');
+    // the app's word comes back: a compact waits, and the strip says so with the app's notice beside it
+    await p.say(stateOf({ live: working, compactAfter: true, notice: 'Compact after this reply: it runs when this reply ends' }));
+    expect(await strip()).toBe('⏵ Compact after this reply' + 'Compact after this reply: it runs when this reply ends');
+    await menu();
+    expect(await button()).toBe('Cancel compact');
+    // a refusal while it works is drawn too (before: the strip kept only a queued message, so nothing showed)
+    await p.say(stateOf({ live: working, notice: 'Wait for hearth code to finish, or press esc first', queued: 'also check the README' }));
+    expect(await strip()).toBe('⏵ Queued: also check the README' + 'Wait for hearth code to finish, or press esc first');
+    // the summary being written: the button says so and is not pressed again; solid, not faded
+    await p.say(stateOf({ live: { ...working, verb: 'Compacting' } }));
+    expect(await button()).toBe('Compacting (off)');
+    expect(await p.js(`getComputedStyle(document.querySelector('#mdrop .nrow button.mini[disabled]')).opacity`)).toBe('1');
+    // done: the new count, and a toast says what it freed
+    await p.say({ ...stateOf({ stats: { ctx: 131072, ctxUsed: 21000 }, ctxParts: { ...ctxParts, total: 21000 } }), also: [{ t: 'feed', e: { v: 1, t: 'compacted', at: Date.now(), summary: 'GOAL …', n: 1, from: 106400, to: 21000 } }] });
+    expect(await p.js(`document.querySelector('.toast')?.textContent ?? null`)).toBe('Freed 85.4k · now 21.0k of 128k');
+    await menu();
+    expect([await button(), await p.js(`document.querySelector('#mdrop .nrow .cn')?.textContent ?? null`)]).toEqual(['Compact', '21.0k of 128k']);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);

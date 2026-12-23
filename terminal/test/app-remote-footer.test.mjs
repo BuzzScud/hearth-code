@@ -26,7 +26,7 @@ test('on an Ollama service: gauges after the first answer with GPU spilling in a
     { key: 'ctrlP' }, { wait: 'Nothing to summarize yet' }, { snapshot: 'short' }, // a note takes the gauges' place for a moment
     { key: 'ctrlR' }, { wait: 'Nothing changed in the last message' }, // the review model is there (thinker:35b), but "say hello" changed nothing
     { type: 'say hello again' }, { key: 'enter' }, { wait: '↓40 tok/s', ms: 20_000 }, { sleep: 2800 },
-    { key: 'ctrlP' }, { wait: 'Summarized', ms: 20_000 }, { sleep: 300 },
+    { key: 'ctrlP' }, { wait: 'Summed up', ms: 20_000 }, { sleep: 300 },
     ...quit,
   ] });
   await svc.close();

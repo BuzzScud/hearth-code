@@ -541,6 +541,8 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 #mdrop .cbar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); } #mdrop .cbar i.warn { background: var(--warn); } #mdrop .cbar i.bad { background: var(--bad); }
 #mdrop .mini { flex: none; height: 26px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--hair2); background: none; color: var(--text); font: 500 var(--t-meta) var(--sans); cursor: pointer; }
 #mdrop .mini:hover { background: var(--raise2); }
+/* Compact while the summary is written (compactBtn): solid and readable, not faded, and it stays as it is under the pointer */
+#mdrop .mini:disabled, #mdrop.panes .btn:disabled, .bb:disabled { background: var(--raise); color: var(--dim); border-color: var(--hair2); cursor: default; }
 #mdrop .mrow.click { cursor: pointer; } #mdrop .mrow.click:hover { background: rgba(255,255,255,.035); }
 #mdrop .mrow .go { flex: none; display: inline-flex; align-items: center; gap: 3px; color: var(--faint); }
 #mdrop .mrow .go svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -879,7 +881,9 @@ function connect() {
     else if (m.t === 'screen') { S.screen = m; if (!S.last) render(); }
     else if (m.t === 'exit') { S.gone = true; render(); }
     else if (typeof m.t === 'string' && m.t.startsWith('wbx-')) { window.WBHOST?.on(m); if (m.t === 'wbx-fs') window.placesFs?.(); }
-    else if (m.t === 'feed') { (S.feed ??= []).push(m.e); if (S.feed.length > 2000) S.feed.shift(); } // the agent's own events (agent/feed.mjs), kept for the page
+    // the agent's own events (agent/feed.mjs), kept for the page; a summary that freed room says how much in a toast (22 Dec
+    // 2026, the owner's pick: the chat's note, the number and a toast)
+    else if (m.t === 'feed') { (S.feed ??= []).push(m.e); if (S.feed.length > 2000) S.feed.shift(); if (m.e?.t === 'compacted' && m.e.from > 0 && m.e.to >= 0) toast('Freed ' + kTok(Math.max(0, m.e.from - m.e.to)) + ' · now ' + kTok(m.e.to) + (S.last?.meter?.ctxWord ? ' of ' + S.last.meter.ctxWord : '')); }
     else if (m.t === 'error') console.error('bridge:', m.text);
     else if (m.t === 'set' || m.t === 'set-ask') window.setxGot?.(m); // the Settings pop-up (settings.js)
     else if (m.t === 'said') { if (!window.LP?.said(m.text, m.warn)) toast(m.text); } // what came of a click the app answers in words (bridge-loops.mjs: a loop's button)
@@ -1284,6 +1288,16 @@ function serverHtml(st) {
   return sv ? '<span class="msv" title="' + esc(sv.tip) + '">' + SERVER_ICON + '<span class="msn">' + esc(sv.name) + '</span></span><span class="sep">·</span>' : '';
 }
 const kTok = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(Math.round(n ?? 0)));
+// Every Compact button, as things stand (22 Dec 2026, the owner: "when I click compact it doesn't reduce"). While a reply
+// runs it waits for the reply's end ("After this reply", the app's slash-session.mjs), once asked it can be taken back,
+// and while the summary is written it says so and is not pressed again (esc stops it).
+function compactBtn(cls, label) {
+  const L = S.last?.live, working = L?.phase === 'working';
+  if (working && L.verb === 'Compacting') return '<button class="' + cls + '" disabled title="Summing up the chat: esc stops it">Compacting</button>';
+  if (S.last?.compactAfter) return '<button class="' + cls + '" data-run="/compact" title="Take back the compact that waits for this reply">Cancel compact</button>';
+  if (working) return '<button class="' + cls + '" data-run="/compact" title="Sums up the chat when this reply ends">After this reply</button>';
+  return '<button class="' + cls + '" data-run="/compact" title="Make room: the chat so far, summed up">' + label + '</button>';
+}
 const mmssOf = (ms) => timeOf(Math.max(0, ms)); // the clocks say it as everything else does (timeOf)
 const nowMs = () => Date.now() - (S.skew || 0);
 const STRIP_GLYPHS = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢'];
@@ -1413,10 +1427,12 @@ function statusHtml(L) {
   if (L.phase === 'working' && S.last?.perm) return '<div class="ln one warn"><span class="g ac">✻ Waiting for your answer</span><span class="sp"></span>' + (L.turnStart ? '<span class="clk">' + mmssOf(nowMs() - L.turnStart) + '</span><span class="dt">·</span>' : '') + '<span class="esc">esc</span></div>';
   const st = S.last;
   if (L.phase === 'working') {
-    const queued = st?.queued ? '<div class="ln"><span style="color:var(--sand)">⏵ Queued: ' + esc(st.queued.slice(0, 60)) + '</span></div>' : '';
-    // the working line is the reply box's header (liveBarHtml, 19 Dec 2026): the strip over the chat box keeps only a
-    // message waiting its turn
-    return queued;
+    // the working line is the reply box's header (liveBarHtml, 19 Dec 2026): the strip over the chat box keeps what waits its
+    // turn (a message, a /compact asked for while it works) and what the app says (22 Dec 2026: "Wait for hearth code to
+    // finish…" was never drawn while a reply ran, so a refused click looked like nothing happened)
+    const waits = [st?.compactAfter ? '⏵ Compact after this reply' : '', st?.queued ? '⏵ Queued: ' + st.queued.slice(0, 60) : ''].filter(Boolean);
+    if (!waits.length && !st?.notice) return '';
+    return '<div class="ln">' + waits.map((w) => '<span style="color:var(--sand)">' + esc(w) + '</span>').join('') + '<span class="r">' + esc(st?.notice || '') + '</span></div>';
   }
   // At rest (14 Dec 2026, the chat redesign): Ready is the line under the box's, and the last answer's time and tool calls are
   // its box's; the strip shows only what has to be said (a model loading or off, a message queued, a notice).
@@ -1828,7 +1844,7 @@ function ctxViewHtml(st, sel) {
   const p = st?.ctxParts, h = st?.ctxHistory, c = ctxNow(st), ctx = st?.stats?.ctx ?? 0, used = p?.total ?? st?.stats?.ctxUsed ?? 0, of = c?.of ?? kTok(ctx);
   const head = '<button class="mic bk" data-ctxback="1" title="Back to ' + esc(mmName(sel)) + ' (esc)" aria-label="Back"><svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8 10 12.5"/></svg></button>'
     + '<span class="mtx"><span class="mnm">Context</span><span class="msub"><span>' + esc(mmName(sel)) + ' · ' + esc(kTok(used)) + ' of ' + esc(of) + (c ? ' · ' + c.pct + '%' : '') + '</span></span></span>'
-    + '<button class="btn" data-run="/compact" title="Make room: the chat so far, summed up">Compact</button>';
+    + compactBtn('btn', 'Compact');
   const foot = '<span class="fnote">' + (p?.counted ? 'Each part is estimated from its text, then scaled to the server’s count.' : 'Estimated from this chat’s text.') + '</span><a class="flink" data-act="usage">Usage and sizes' + MM_GO + '</a>';
   if (!p) return { head, body: '<p class="why">What fills it shows once this chat has a step.</p>', foot };
   const parts = p.parts.filter((q) => q.tokens > 0);
@@ -1857,7 +1873,7 @@ function ctxRowParts(st) {
   const p = st?.ctxParts, c = ctxNow(st);
   if (!p || !c) return ctxRowHtml(st);
   const used = p.total, all = [...p.parts].filter((q) => q.tokens > 0).sort((a, b) => b.tokens - a.tokens);
-  return '<div class="nrow"><span class="k">Context</span><button class="cm" title="What’s taking it, and how it grew">' + ctxBarHtml(st, ' thin') + '<span class="cn"><b>' + esc(kTok(used)) + '</b> of ' + esc(c.of) + '</span>' + MM_GO + '</button><button class="mini" data-run="/compact" title="Make room: the chat so far, summed up">Compact</button></div>'
+  return '<div class="nrow"><span class="k">Context</span><button class="cm" title="What’s taking it, and how it grew">' + ctxBarHtml(st, ' thin') + '<span class="cn"><b>' + esc(kTok(used)) + '</b> of ' + esc(c.of) + '</span>' + MM_GO + '</button>' + compactBtn('mini', 'Compact') + '</div>'
     + '<div class="ctop">' + all.map((q) => '<span class="cpart"><i style="background:' + CTX_COLOR[q.id] + '"></i><span class="nm">' + esc(q.label) + '</span><b>' + esc(k1(q.tokens)) + '</b></span>').join('') + '</div><div class="cmore"><a class="cvopen">What’s taking it, and how it grew' + MM_GO + '</a></div>';
 }
 // The context's size, picked in the menu (20 Dec 2026, the owner: "allow me to switch context levels based on what the
@@ -1967,7 +1983,7 @@ function ctxRowHtml(st) {
   if (!c) return card ? '<div class="nrow"><span class="k">Context</span><button class="cm" data-act="usage" title="' + why + '">' + (st?.usage ? 'Usage and your key' : 'Its meter and sizes') + MM_GO + '</button></div>' : '';
   const meter = '<span class="cbar"><i class="' + (c.tone || '') + '" style="width:' + Math.max(2, c.pct) + '%"></i></span><span class="cn"><b class="' + (c.tone || '') + '">' + esc(c.used || c.pct + '%') + '</b>' + (c.used ? ' of ' + esc(c.of) : '') + '</span>';
   return '<div class="nrow"><span class="k">Context</span>' + (card ? '<button class="cm" data-act="usage" title="' + why + '">' + meter + MM_GO + '</button>' : '<span class="cm">' + meter + '</span>')
-    + '<button class="mini" data-run="/compact" title="Make room: the chat so far, summed up">Compact</button></div>';
+    + compactBtn('mini', 'Compact') + '</div>';
 }
 const keysThere = (st) => Boolean(st?.usage?.keys?.length || st?.acct?.on || st?.acct?.hearth || st?.acct?.claude);
 function keyRowHtml(st) {
@@ -2198,7 +2214,7 @@ function meterCardHtml(m) {
   return '<div class="ucard" id="ucard"><div class="hd">Context &amp; memory <span class="m">· ' + esc(m.name || '') + ' · ' + where + '</span><span class="r">free · no API bill</span></div>'
     + ctx + (mem ? '<div class="sec">' + mem + '</div>' : '') + speed
     + '<div class="src">' + (m.remote ? 'Runs on your service: nothing is billed. The context is this conversation’s; the memory is the service’s GPU (Ollama’s own figure, read every 30 s).' : 'Runs on this Mac: nothing is billed. The context is this conversation’s; the memory is the Mac’s, read every 5 s.') + '</div>'
-    + '<div class="acts"><button class="bb" data-run="/compact">Compact now</button><button class="bb" data-run="/model">Switch model</button></div></div>';
+    + '<div class="acts">' + compactBtn('bb', 'Compact now') + '<button class="bb" data-run="/model">Switch model</button></div></div>';
 }
 function renderUsage(st) {
   const slot = document.getElementById('uslot');

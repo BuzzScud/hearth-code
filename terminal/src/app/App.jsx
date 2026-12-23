@@ -93,6 +93,7 @@ export function App({ opts, win, onRestart }) {
     pickLevel: () => pickLevel, pickLevels: () => pickLevels, pre: () => pre, preloadRemote: () => preloadRemote,
     psConn: () => psConn, psRef: () => psRef, push: () => push, queuedRef: () => queuedRef, quit: () => quit, quittingRef: () => quittingRef,
     busyNote: () => busyNote, canStartTurn: () => canStartTurn, tasksRef: () => tasksRef,
+    compactAfterRef: () => compactAfterRef, setCompactAfter: () => setCompactAfter,
     railOn: () => railOn, ramGb: () => ramGb, recentRef: () => recentRef, convActionRef: () => convActionRef, redrawMac: () => redrawMac,
     redrawPs: () => redrawPs, refreshCatalog: () => refreshCatalog, relimit: () => relimit,
     remoteAtStart: () => remoteAtStart, remoteFnRef: () => remoteFnRef, remoteRef: () => remoteRef,
@@ -268,6 +269,10 @@ export function App({ opts, win, onRestart }) {
   const [queuedRef] = useState(messageQueue);
   const [queued, setQueuedList] = useState([]);
   const setQueued = useCallback(() => setQueuedList([...queuedRef.list]), [queuedRef]);
+  // A /compact asked for while it worked: it runs when the reply ends (slash-session.mjs, app-run.mjs turn-end). The ref
+  // is what the app goes by, the state what the window draws ("⏵ Compact after this reply").
+  const compactAfterRef = useRef(null);
+  const [compactAfter, setCompactAfter] = useState(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [popup, setPopup] = useState(null); // a box in the middle of the window (/help); any key closes it
   const [placeholder, setPlaceholder] = useState(pick(PLACEHOLDERS));
@@ -896,7 +901,7 @@ export function App({ opts, win, onRestart }) {
     month: monthAt ? month : null,
     // The account box's hearth rows (hearth-tools.mjs): hearth's saved key, whether this window runs on it, its tools.
     acct: (() => { try { return hearthAccount({ settings, source: model.remote?.source ?? null, hub: mcpHub }); } catch { return null; } })(),
-    modelName: model.name, modelOff, modelState, gauges, gaugeList: settings.footer?.remote, server: model.remote ? server : null, now, spinner: spinStyle(process.env.HEARTH_CODE_SPINNER), stats: { ...stats, ctxUsed: stats.ctxUsed ?? agent.ctxUsed }, ctx, ramGb, mac, meters, starting, startedAt, notice, queued, showShortcuts, placeholder,
+    modelName: model.name, modelOff, modelState, gauges, gaugeList: settings.footer?.remote, server: model.remote ? server : null, now, spinner: spinStyle(process.env.HEARTH_CODE_SPINNER), stats: { ...stats, ctxUsed: stats.ctxUsed ?? agent.ctxUsed }, ctx, ramGb, mac, meters, starting, startedAt, notice, queued, compactAfter: Boolean(compactAfter), showShortcuts, placeholder,
     inputMode, menu: menu ? { ...menu, index: menuIdx } : null, waitingForYou: !!perm, thinking,
     thinkingLabel: thinkingLevel(model, thinking, effort).label.toLowerCase(), thinkingLevels: model.thinkingLevels ?? [], ctxWin: (() => { try { return ctxWindowNow(); } catch { return null; } })(), board: picker?.kind === 'connections' ? (() => { try { return boardNow(); } catch (e) { return { error: e.message }; } })() : null, ...(picker?.kind === 'model' ? { pickLevels: pickLevels(picker), pickLevelId: pickLevel(picker).id } : {}), ...(picker?.kind === 'service' ? serviceProps(picker) : {}), ...(picker?.kind === 'profiles' || picker?.kind === 'profile-step' || picker?.own?.profile ? { profilesCtx: { models: catalog?.models ?? [], busy: agent.busy, where: model.remote?.label ?? '' } } : {}), ...(picker?.kind === 'subagents' ? { subagents: { models: catalog?.models ?? [], main: model.remote?.model ?? null, where: model.remote?.label ?? '' } } : {}), startPhase, startLeft: startLeftNow, waiting, battle, remoteSource: model.remote?.source ?? null,
     // The weights badge, lower right: edited weights saved and waiting, in

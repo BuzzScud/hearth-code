@@ -413,9 +413,15 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
     if (!this.restartFrom(summary, held)) return false;
     // The instructions are read from their saved state, not again from the start.
     try { await this.rewarm?.(signal); } catch (e) { if (signal?.aborted) throw e; }
-    this.emit('compacted', { summary, inPlace: true, n: this.turn?.fulls ?? 1, secs: (Date.now() - t0) / 1000, freed: Math.max(0, before - this.ctxUsed) });
+    this.emit('compacted', { summary, inPlace: true, n: this.turn?.fulls ?? 1, secs: (Date.now() - t0) / 1000, freed: Math.max(0, before - this.ctxUsed), from: before, to: this.ctxUsed });
+    this.countNow();
     return true;
   }
+
+  // The count the window shows, sent now (22 Dec 2026, the owner: "when I click compact it doesn't reduce"). The app
+  // and the window take the count from the 'stats' event, which came only after a reply: a summary rewrote the
+  // conversation and the window still said 106.4k until the next answer, the parts in it stretched to add up to that.
+  countNow() { this.emit('stats', { ...this.stats, ctxUsed: this.ctxUsed, ctx: this.ctx, replyRoom: replyRoom(this.thinking, this.thinkRoom()) }); }
 
   // The newest tool call and its output, when the model has not read the
   // output yet: [the assistant's call, the tool's result], or null.
@@ -504,6 +510,16 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
 
   async compact(signal, { instructions } = {}) {
     if (this.said() <= 3) return;
+    // One at a time: a second ask while one is writing waits for that one (the automatic one inside a reply and
+    // /compact never both rewrite the conversation).
+    if (this.compacting) return this.compacting;
+    let done, did = false;
+    this.compacting = new Promise((r) => { done = r; });
+    try { did = await this.compactNow(signal, { instructions }); } finally { this.compacting = null; done(did); }
+    return did;
+  }
+
+  async compactNow(signal, { instructions } = {}) {
     this.emit('note', { text: 'Summarizing the conversation to free memory…', tone: 'dim' });
     this.emit('busy', { task: 'summarizing' });
     const history = this.messages.slice(1).map((m) => {
@@ -526,6 +542,14 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
       this.emit('note', { text: `Side jobs: ${side.model} could not write the summary (${e.message}); the main model does.`, tone: 'dim' });
       await sum(undefined);
     }
-    if (this.restartFrom(summary)) this.emit('compacted', { summary: summary.trim(), n: this.turn ? (this.turn.summaries = (this.turn.summaries ?? 0) + 1) : 1 });
+    // Stopped (esc) after the last word came: the conversation stays as it was.
+    if (signal?.aborted) throw signal.reason ?? new Error('stopped');
+    // A summary that came back empty (a model that only thought) would leave the conversation with no notes at all.
+    if (!summary.trim()) { this.emit('note', { text: 'The summary came back empty: the conversation is as it was.', tone: 'warn' }); return false; }
+    const from = this.ctxUsed;
+    if (!this.restartFrom(summary)) return false;
+    this.emit('compacted', { summary: summary.trim(), n: this.turn ? (this.turn.summaries = (this.turn.summaries ?? 0) + 1) : 1, from, to: this.ctxUsed });
+    this.countNow();
+    return true;
   }
 }

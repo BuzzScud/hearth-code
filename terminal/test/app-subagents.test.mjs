@@ -36,7 +36,7 @@ test.skipIf(needs('pictures', mediaTool))('on an Ollama service: the try-out on 
     { type: 'fix the typo in notes.txt' }, { key: 'enter' }, { wait: 'Do you want to make this edit', ms: 20_000 }, { sleep: 150 }, { key: 'enter' },
     { wait: 'Do you want to proceed', ms: 20_000 }, { sleep: 150 }, { key: 'enter' }, // the project's tests after the change
     { wait: 'Checked: the second line', ms: 40_000 }, { sleep: 400 }, { snapshot: 'review' },
-    { type: '/compact' }, { key: 'enter' }, { wait: 'Summarized', ms: 20_000 }, { sleep: 300 }, { snapshot: 'compact' },
+    { type: '/compact' }, { key: 'enter' }, { wait: 'Summed up', ms: 20_000 }, { sleep: 300 }, { snapshot: 'compact' },
     ...quit,
   ] });
   await new Promise((d) => setTimeout(d, 1500)); // the curls that let the models go outlive the app
