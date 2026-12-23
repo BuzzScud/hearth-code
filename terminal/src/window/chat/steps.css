@@ -158,7 +158,7 @@
 /* The start of a request, before its first step (20 Dec 2026, the owner's pick "A · Like Claude Code"; ui.html liveBarHtml):
    one line under the message, no box (the box comes with the first step): the turning mark, the verb… with a soft shine,
    then (the clock · its numbers · esc to stop). Amber, still, when it takes longer than usual. */
-#items > .th8w.live8:has(> .st8), #items > .th8w.live8:has(> .st8) + .ch7.live { background: none; border-color: transparent; }
+#items > .th8w.live8:has(> .st8), #items > .th8w.live8:has(> .st8) + .ch7.live, #items > .ch7.live:has(+ .th8w.live8 > .st8) { background: none; border-color: transparent; }
 .th8.lv.st8 { height: 38px; gap: 10px; padding: 0 var(--in, 14px); }
 .th8.lv.st8 > * { flex: none; display: inline-flex; align-items: center; }
 .th8.lv.st8 .gl8 { font-size: 15px; width: 16px; }
