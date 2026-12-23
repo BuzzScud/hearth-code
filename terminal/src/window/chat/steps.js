@@ -1063,8 +1063,16 @@
         inBox.push(b);
       }
       if (t.boxed) {
-        const folded = !live && foldOf(t);
-        ordered.push({ bar: t, inBox: true }, ...(folded ? [] : inBox.map((b) => ((b.inBox = true), b))));
+        const folded = !live && foldOf(t), members = folded ? [] : inBox.map((b) => ((b.inBox = true), b));
+        // The reply under way: its working bar is the box's last line, under what it writes now, as Claude Code's is
+        // (23 Dec 2026, the owner: "can we move this part … to the bottom instead? as it writes?"), and the box keeps
+        // its top line, the header it has when done ("fix the top portion and make it look like the top"): when the
+        // reply ends the bar goes and the foot takes the bottom; the top stays. A question open: the header alone, as before.
+        // Before its first step the bar is one line with no box (ui.html liveBarHtml), so no header over it.
+        if (live && typeof window.liveBarHtml === 'function' && !st?.perm) {
+          const bare = !hp && !t.steps.some((d) => isCall(d) || d.k === 'opening');
+          ordered.push(...(bare ? [] : [{ bar: t, inBox: true, over: true }]), ...members, { bar: t, inBox: true, low: true });
+        } else ordered.push({ bar: t, inBox: true }, ...members);
         if (!live) ordered.push({ foot: t, inBox: true });
       }
       ordered.push(...after);
@@ -1091,16 +1099,18 @@
         const closed = !b.live && (shut.has(key) || (foldsOf(b.part, b.older) && (stay.on || !el.firstChild || el.classList.contains('shut'))));
         partInto(el, b.part, b.n, b.turn.start, b.live ? ls : null, b.turn, fresh, closed);
       } else if (b.bar) {
-        const key = 'th:' + b.bar.i, t = b.bar, given = t.steps.filter((d) => d.k === 'opening').length, calls = t.calls != null ? Math.max(0, t.calls - given) : t.steps.filter(isCall).length; // (the app counts its own read too)
+        // the box's top line is 'th:', the working bar under way at its bottom 'tl:' (draw's order above)
+        const key = (b.low ? 'tl:' : 'th:') + b.bar.i, t = b.bar, given = t.steps.filter((d) => d.k === 'opening').length, calls = t.calls != null ? Math.max(0, t.calls - given) : t.steps.filter(isCall).length; // (the app counts its own read too)
         const secs = t.secs != null ? t.secs : t.start ? (now() - t.start) / 1000 : null;
         el = have.get(key) ?? made('th8w', key, fresh);
         have.delete(key);
         el.dataset.turn = t.done?.key ?? '';
         // the reply under way: its helpers' steps too, while they work (its own count takes a helper in once it has ended)
-        const helping = hp && t.i === turns.length - 1 ? '<span>·</span><span>' + plural(hp.n, 'helper') + ' at work</span>' : '';
+        // (over: the top line while the bar works at the bottom: its count, never blank, and no second clock)
+        const helping = hp && t.i === turns.length - 1 && !b.over ? '<span>·</span><span>' + plural(hp.n, 'helper') + ' at work</span>' : '';
         // the reply under way: its working header, when the page draws one (ui.html liveBarHtml); else the bar as it was
         // (planned: this request made its own to-do list, so the header's list is this request's; 20 Dec 2026)
-        const lb = t.i === turns.length - 1 && working && typeof window.liveBarHtml === 'function' ? window.liveBarHtml(calls, Boolean(t.plan), given > 0) : null;
+        const lb = b.low ? window.liveBarHtml(calls, Boolean(t.plan), given > 0) : null;
         el.classList.toggle('live8', Boolean(lb));
         el.dataset.calls = calls;
         el.dataset.plan = t.plan ? '1' : '';
@@ -1110,7 +1120,7 @@
         if (lb) { el.dataset.tail7 = '1'; el.title = tailOpen ? 'Press to hide what it writes' : 'What it writes is hidden: press to show it'; }
         else if (el.dataset.tail7) { delete el.dataset.tail7; el.removeAttribute('title'); }
         if (lb) { writeBar(el, lb); window.fitBar8?.(el); }
-        else write(el, '<div class="th8">' + (calls || helping ? '<span><b>' + calls + '</b> step' + (calls === 1 ? '' : 's') + '</span>' + helping : '') + (secs != null ? (calls || helping ? '<span>·</span>' : '') + '<span class="v">' + (t.secs != null ? footSecs(secs) : mmss(secs * 1000)) + '</span>' : '') + '<span class="sp"></span><button class="lk8" data-all7="open">Open all</button><span>·</span><button class="lk8" data-all7="close">Close all</button></div>');
+        else write(el, '<div class="th8">' + (calls || helping || b.over ? '<span><b>' + calls + '</b> step' + (calls === 1 ? '' : 's') + '</span>' + helping : '') + (secs != null && !b.over ? (calls || helping ? '<span>·</span>' : '') + '<span class="v">' + (t.secs != null ? footSecs(secs) : mmss(secs * 1000)) + '</span>' : '') + '<span class="sp"></span><button class="lk8" data-all7="open">Open all</button><span>·</span><button class="lk8" data-all7="close">Close all</button></div>');
       } else if (b.foot) {
         const key = 'bf:' + b.foot.i;
         el = have.get(key) ?? made('bf7w', key, fresh);

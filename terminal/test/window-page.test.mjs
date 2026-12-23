@@ -1023,6 +1023,8 @@ const HEAD = `(() => { const h = document.querySelector('#items > .th8w.live8 .t
 // The start of a request, before its first step (20 Dec 2026, "A · Like Claude Code"): a line, no box (START).
 const START = `(() => { const el = document.querySelector('#items > .th8w.live8'); if (!el) return null; const h = el.querySelector('.th8.lv'); return { line: h.classList.contains('st8'), box: getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)', todo: Boolean(h.querySelector('.todo8')), steps: h.querySelector('.cl8')?.textContent.trim() ?? null, pinned: getComputedStyle(el).position === 'sticky' }; })()`;
 const CARD = `(() => { const c = document.querySelector('.ch7.live .cd7.bare'); return c ? [c.querySelector('.bb7').textContent, c.querySelector('.tm7')?.textContent ?? ''] : null; })()`;
+// the last reply's box: its top line's key and words, its last line's key, and whether a working bar is drawn
+const BOX_ENDS = `(() => { const all = [...document.querySelectorAll('#items > *')], top = all.findLastIndex((e) => e.classList.contains('bx-top')), end = all.findIndex((e, i) => i >= top && e.classList.contains('bx-end')); return { top: [all[top].dataset.k.slice(0, 3), ...[...all[top].querySelectorAll('.th8 > *')].map((e) => e.textContent.trim()).filter(Boolean)], end: all[end].dataset.k.slice(0, 3), bar: Boolean(document.querySelector('#items > .th8w.live8')) }; })()`;
 const WARN = `Boolean(document.querySelector('#items > .th8w.live8 .th8.lv.warn'))`;
 
 // The reply under way in parts (27 Oct 2026, the owner's pick "7 · Smooth" after five rounds, and "keep everything here,
@@ -1053,8 +1055,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(HEAD)).toEqual(['Testing', 'Fix roundCents', '1 of 1', '4 steps', expect.stringMatching(/^1:0\d$/), 'esc to stop']);
     expect(await p.js(CARD)).toEqual(['bun test', expect.stringMatching(/^\d+\.\d s$/)]);
     expect(await p.js(`document.querySelector('.ch7.live .cd7 .cmd7').textContent`)).toBe('bun test');
-    // one line: nothing over the box while it works; who answers is the title bar's one button, said once
-    expect(await p.js(BAR)).toHaveLength(1);
+    // the box's own two lines and nothing over it while it works (23 Dec 2026: its top line, the header it has when done,
+    // and the working bar at its bottom); who answers is the title bar's one button, said once
+    const bars = await p.js(BAR);
+    expect(bars).toHaveLength(2);
+    expect(bars[0]).toBe('4 stepsOpen all·Close all');
     expect(await p.js(`document.getElementById('status').textContent`)).toBe('');
     expect(await p.js(`[document.getElementById('mbname').textContent, document.getElementById('modes').textContent.includes('Stand-in')]`)).toEqual(['Stand-in', false]);
     // a thought's row opens to the whole of it on a press, and closes again
@@ -1304,17 +1309,18 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const turnStart = Date.now();
     const at = async (thinking) => {
       await p.say({ ...base, live: { phase: 'working', turnStart, tokens: 50, thinking } });
-      return p.js(`(() => { const t = document.querySelector('.ch7.live .tail7'), inner = t.firstElementChild; const r = t.getBoundingClientRect(), last = inner.getBoundingClientRect(), lh = parseFloat(getComputedStyle(t).lineHeight); const you = document.querySelector('.you, .user, [data-key="u1"]'); return { h: Math.round(r.height), lines: r.height / lh, hidden: (last.height - r.height) / lh, lastIn: last.bottom <= r.bottom + 1, head: Math.round(document.querySelector('#items > .th8w.live8').getBoundingClientRect().top), status: Boolean(document.querySelector('#items > .th8w.live8 .th8.lv')), you: you ? Math.round(you.getBoundingClientRect().top) : null }; })()`);
+      return p.js(`(() => { const t = document.querySelector('.ch7.live .tail7'), inner = t.firstElementChild; const r = t.getBoundingClientRect(), last = inner.getBoundingClientRect(), lh = parseFloat(getComputedStyle(t).lineHeight); const you = document.querySelector('.you, .user, [data-key="u1"]'); return { h: Math.round(r.height), lines: r.height / lh, hidden: (last.height - r.height) / lh, lastIn: last.bottom <= r.bottom + 1, under: Math.round(document.querySelector('#items > .th8w.live8').getBoundingClientRect().top - r.bottom), status: Boolean(document.querySelector('#items > .th8w.live8 .th8.lv')), you: you ? Math.round(you.getBoundingClientRect().top) : null }; })()`);
     };
     const short = await at('The user wants the totals.');
     const long = await at(Array.from({ length: 60 }, (_, i) => `Line ${i + 1} of the thinking, about the totals and the rounding in checkout.`).join('\n'));
     const longer = await at(Array.from({ length: 220 }, (_, i) => `Step ${i + 1}: and more.`).join('\n'));
     expect(short.lines).toBeCloseTo(1, 1);
+    expect(short.under).toBeGreaterThanOrEqual(0);
     for (const r of [long, longer]) {
       expect(r.lines).toBeCloseTo(10, 1);
       expect(Math.abs(r.hidden - Math.round(r.hidden))).toBeLessThan(0.05); // the lines cut off above are whole lines
       expect(r.h).toBe(long.h);
-      expect(r.head).toBe(short.head);
+      expect(r.under).toBe(short.under); // the working bar is the box's last line, right under what streams (23 Dec 2026)
       expect(r.you).toBe(short.you);
       expect(r.lastIn).toBe(true);
       expect(r.status).toBe(true); // the details in the reply box's header, while it works (19 Dec 2026, Design 1)
@@ -1606,6 +1612,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // way, the calls, the clock and esc; who answers and how full the context is: the title bar's one button
     expect(await p.js(HEAD)).toEqual(['Editing', 'cart.mjs', '418 tokens', '41 tok/s', 'Fix and test it', '2 of 2', '4 steps', expect.stringMatching(/^1:0\d$/), 'esc to stop']);
     expect(await p.js(`[document.getElementById('mbname').textContent, document.getElementById('mbctx').textContent]`)).toEqual(['hearth 3.0', '45%· 59.0k of 128k']);
+    // the box's ends while it works (23 Dec 2026, the owner: "can we move this part … to the bottom instead? as it writes?",
+    // then "fix the top portion and make it look like the top"): its top line is the header it has when done, with no
+    // second clock; the working bar is its last line, under what it writes
+    expect(await p.js(BOX_ENDS)).toEqual({ top: ['th:', '4 steps', 'Open all', '·', 'Close all'], end: 'tl:', bar: true });
     // a narrow column (the editor open beside it): the file and the speed go first, then the to-do and "to stop";
     // the verb, the tokens, the calls, the clock and esc stay, and nothing is cut (19 Dec 2026, the header's fit)
     const kept = (w) => p.js(`(() => { const el = document.querySelector('#items > .th8w.live8'); el.style.width = '${w}px'; window.fitBar8(el); const h = el.querySelector('.th8.lv'); const vis = (e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; const parts = [h.querySelector('.vg8 > span'), ...h.querySelectorAll('.cells > *, .tt8, .of8, .cl8, .clk8, .esc8 kbd, .esc8 .e2')].filter((e) => e && vis(e)).map((e) => e.textContent.trim()).filter(Boolean); return { r: parts.join(' | '), cut: [...h.querySelectorAll('*')].some((e) => vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') || h.scrollWidth > h.clientWidth + 1 }; })()`);
@@ -1636,6 +1646,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect((await open()).slice(1)).toEqual([0, 0]);
     // the reply over: no header at rest; the title bar's button says who answered; another model picked: its own name again
     expect(await p.js(HEAD)).toBe(null);
+    // the reply over: the same top line, now with its time; the foot at the bottom
+    expect(await p.js(BOX_ENDS)).toEqual({ top: ['th:', '5 steps', '·', expect.stringMatching(/^\d+:\d\d$/), 'Open all', '·', 'Close all'], end: 'bf:', bar: false });
     expect(await p.js(`document.getElementById('mbname').textContent`)).toBe('hearth 3.0');
     await p.say({ ...base, ...turnState(raw, false), served: null, modelName: 'claude-opus-5-5' });
     await p.click('[data-act="modelmenu"]');
