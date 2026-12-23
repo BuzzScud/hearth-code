@@ -58,7 +58,9 @@ export class RoomPart {
     if (!this.thinking) return 0;
     // Its budget at this step's effort (effortBudget: Medium the model's own, High twice it; a cap you picked holds).
     const full = effortBudget(this.model, this.stepEffort?.() ?? this.effort);
-    const cap = this.steppedDown() ? STEP_DOWN_CAP : this.routineStep() ? Math.min(full, ROUTINE_THINK) : full;
+    // A level that thinks fully before every step (hearth's High and Extra high, remote.mjs everyStep, 22 Dec 2026) has no routine trim.
+    const every = Boolean(this.model?.thinkingLevels?.find((l) => l.id === (this.stepEffort?.() ?? this.effort))?.everyStep);
+    const cap = this.steppedDown() ? STEP_DOWN_CAP : this.routineStep() && !every ? Math.min(full, ROUTINE_THINK) : full;
     const fits = Math.floor(this.ctx * this.roomAt - est - 2048);
     return Math.max(Math.min(cap, LEAST_THINK), Math.min(cap, fits));
   }

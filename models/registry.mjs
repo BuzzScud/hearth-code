@@ -145,7 +145,9 @@ export const THINK_SCALE = { low: 0.5, medium: 1, high: 2, xhigh: 2 };
 const THINK_FLOOR = 512;
 export function effortBudget(model, effort) {
   const base = model?.thinkingBudget ?? 2048;
-  if (model?.thinkingFixed || model?.remote) return base;
+  // A level with a budget of its own (hearth's Extra high, 8,192: remote.mjs HEARTH_LEVELS, 22 Dec 2026) keeps it on a remote.
+  if (model?.remote) return model?.thinkingLevels?.find((l) => l.id === effort)?.budget ?? base;
+  if (model?.thinkingFixed) return base;
   return Math.max(THINK_FLOOR, Math.round(base * (THINK_SCALE[effort ?? model?.thinkingEffort] ?? 1)));
 }
 // The most any level may think: llama-server's --reasoning-budget (a request asks for less with its own cap).

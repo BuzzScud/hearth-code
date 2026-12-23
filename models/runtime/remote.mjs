@@ -206,15 +206,25 @@ export function keyListRefusal(status, text, asked) {
 // What hearth's 27b does: thinks and uses tools. An older door said "completion" only, for every model.
 // hearth's levels (its door takes off, low, medium and high; its High is the model's xhigh), by the connection, not the
 // model's name ("hearth@poseidon" is hearth too: matched by name, it fell to the generic Off/On and ran with no thinking).
+// Extra high (22 Dec 2026, the owner: "does qwen 4 / hearth 4.0 have an extra mode?", then "add extra high everywhere and ensure it
+// all aligns"; picks "5 buttons, Extra = xhigh" and "8,192 tokens"): hearth 4.0's model, Qwen 4, has four levels of its own (off,
+// low, high and xhigh) and no medium, so Medium and High both reached its high and nothing reached its xhigh. Now:
+// - Off: no thinking. Low: its low.
+// - Medium: its high, a short think on a routine step (ROUTINE_THINK), as before.
+// - High: its high, the whole 2,048 before every step (everyStep: no routine trim), so it isn't Medium again.
+// - Extra high: its xhigh (the door passes "xhigh" to Qwen 4), up to HEARTH_EXTRA_THINK a step, before every step.
+// The same five as the website's and the API's (hearth's shared/effort.mjs FOUR_EFFORTS).
 // Steps a request on hearth: 40, then 80 (21 Nov 2026), then 300 (25 Nov, the owner: "i need it to be able to do everything alone";
 // at 80 a long job stopped and waited), then no limit (3 Dec 2026, the owner: "there shouldnt be a limit on the time it takes to do
 // things", and "what will make it always complete its job?"): a request runs until it is done, or esc stops it. 0 = no limit.
 export const HEARTH_STEPS = 0;
+export const HEARTH_EXTRA_THINK = 8192;
 const HEARTH_LEVELS = [
   { id: 'off', label: 'Off', effort: null, note: 'answers straight away' },
   { id: 'low', label: 'Low', effort: 'low', note: 'thinks briefly first' },
-  { id: 'medium', label: 'Medium', effort: 'medium', note: "thinks for a while first · hearth's own default" },
-  { id: 'high', label: 'High', effort: 'high', note: "thinks longest first · hearth's xhigh, the slowest" },
+  { id: 'medium', label: 'Medium', effort: 'medium', note: "thinks first, briefly on routine steps · hearth's own default" },
+  { id: 'high', label: 'High', effort: 'high', note: 'thinks fully before every step · slower', everyStep: true },
+  { id: 'extra', label: 'Extra high', effort: 'xhigh', note: 'thinks hardest before every step, up to 8,192 tokens · the slowest', budget: HEARTH_EXTRA_THINK, everyStep: true },
 ];
 // The most a step on hearth thinks before the app stops it, keeps the thought and has it act (agent-model.mjs overThought,
 // keepPlan). 7 Dec 2026, the owner's pick "Cut at 2k, keep the thought": at the generic 4,096 one afternoon's task had 12
@@ -818,7 +828,7 @@ export function remoteLevels(o) {
   if (!o.thinking) return [{ ...low, label: 'None', note: 'answers straight away: this model cannot think first' }];
   if (/gpt-?oss/i.test(`${o.family} ${o.id}`)) return [{ ...low, note: 'thinks briefly first: gpt-oss always thinks, this is its least' }, { id: 'medium', label: 'Medium', effort: 'medium', note: 'thinks for a while first · gpt-oss has three levels' }, { ...high, note: 'thinks longest first · slow, and it can loop' }];
   // hearth's 27b (20 Nov 2026): its door takes off, low, medium and high, and its High is the model's xhigh.
-  if (/^hearth(-\d+b)?(@[\w.-]+)?$/i.test(String(o.id ?? ''))) return HEARTH_LEVELS;
+  if (/^hearth(-\d+b|-4(\.0)?)?(@[\w.-]+)?$/i.test(String(o.id ?? ''))) return HEARTH_LEVELS;
   if (/laguna/i.test(`${o.family} ${o.id}`)) return [{ ...low, label: 'Off' }, { ...high, label: 'Max', note: 'thinks between its tool calls for as long as it needs: Laguna has only off and max' }];
   return [{ ...low, label: 'Off' }, { ...high, label: 'On', note: 'thinks first: this model has no steps, only on or off' }];
 }

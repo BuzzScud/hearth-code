@@ -78,10 +78,10 @@ test('on the door as it is: hearth thinks and takes tools whatever it says, work
     expect(c.hearth).toBe(true);
     const model = remoteModel(hearthRemote(d.base), c.info);
     expect(model.thinkingEffort).toBe('medium');
-    expect(model.thinkingLevels.map((l) => l.id)).toEqual(['off', 'low', 'medium', 'high']);
+    expect(model.thinkingLevels.map((l) => l.id)).toEqual(['off', 'low', 'medium', 'high', 'extra']);
     // Named for one server ("hearth@poseidon") it is hearth all the same: its levels, Medium, thinking on.
     const at = remoteModel({ ...hearthRemote(d.base), model: 'hearth@poseidon' }, { ...c.info, model: 'hearth@poseidon', ollama: { ...c.info.ollama, id: 'hearth@poseidon' } });
-    expect([at.thinkingEffort, at.thinkingLevels.map((l) => l.id), at.thinkingDefault]).toEqual(['medium', ['off', 'low', 'medium', 'high'], true]);
+    expect([at.thinkingEffort, at.thinkingLevels.map((l) => l.id), at.thinkingDefault]).toEqual(['medium', ['off', 'low', 'medium', 'high', 'extra'], true]);
     // hearth -p uses thinkingLevel then Boolean(lv.effort): a completion-only door, or ollama left unpatched,
     // still thinks at Medium (the after run of 20 Nov 2026 sent think: false on every step).
     const pick = (m) => { const lv = thinkingLevel(m, m.thinkingDefault ?? true, m.thinkingEffort); return [Boolean(lv.effort), lv.id, lv.effort]; };
@@ -178,9 +178,9 @@ test("hearth's window is hearth's own word: held at 64k it plans for 64k, silent
   }
 });
 
-test('hearth works in 128k by default (12 Dec 2026; 64k from 7 Dec), its levels are its four, and a model elsewhere is as before', () => {
+test('hearth works in 128k by default (12 Dec 2026; 64k from 7 Dec), its levels are its five (Extra high since 22 Dec 2026), and a model elsewhere is as before', () => {
   expect(HEARTH_CTX).toBe(131072);
-  expect(remoteLevels({ known: true, thinking: true, id: 'hearth', family: '' }).map((l) => [l.id, l.effort])).toEqual([['off', null], ['low', 'low'], ['medium', 'medium'], ['high', 'high']]);
+  expect(remoteLevels({ known: true, thinking: true, id: 'hearth', family: '' }).map((l) => [l.id, l.effort])).toEqual([['off', null], ['low', 'low'], ['medium', 'medium'], ['high', 'high'], ['extra', 'xhigh']]);
   expect(remoteLevels({ known: true, thinking: true, id: 'qwen3.5:9b', family: 'qwen35' }).map((l) => l.label)).toEqual(['Off', 'On']);
   expect(GENERIC_REMOTE.thinkingEffort).toBe('high');
 });
