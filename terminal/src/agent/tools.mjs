@@ -163,16 +163,18 @@ function pictureOpts(args = {}, { crop = true } = {}) {
   return box ? { max, crop: box } : { max };
 }
 
-// Read of a picture: attached for the model to look at, when this conversation
-// can see (the model's vision add-on is loaded, or a remote that takes pictures).
+// Read of a picture: attached for the model to look at, when this conversation can see (the model's vision add-on
+// is loaded, or a remote that takes pictures), or when its own server reads pictures for it (abilities readsPictures,
+// hearth's door: the picture goes as it is and the door's picture reader answers for this model, extract.mjs).
 function readPicture(p, note, env, args = {}) {
   let img;
   try { img = preparedImage(p.abs, pictureOpts(args)); } catch (e) { return { text: `${note}${p.rel} is a picture macOS could not open (${e.message}).`, error: true, view: { kind: 'error', message: 'Not a picture it can open' } }; }
   const size = `${img.srcW}×${img.srcH}${img.w !== img.srcW ? `, shown at ${img.w}×${img.h}` : ''}`;
-  if (!env.canSee) {
+  if (!env.canSee && !env.readsPictures) {
     return { text: `${note}${p.rel} is a picture (${size}). This model is not looking at pictures in this conversation: ask the user to attach it (drag it into the window, or paste it with ctrl+v), which lets it see.`, view: { kind: 'read', lines: 1, total: 1, content: `a picture, ${size} (not shown to the model)` } };
   }
-  return { text: `${note}The picture ${p.rel} (${size}) is attached for you to look at.`, images: [{ ...img, path: p.rel }], view: { kind: 'read', lines: 1, total: 1, content: `a picture, ${size}, shown to the model` } };
+  const sent = env.canSee ? 'attached for you to look at' : 'sent to the server, whose own picture reader describes it for you';
+  return { text: `${note}The picture ${p.rel} (${size}) is ${sent}.`, images: [{ ...img, path: p.rel }], view: { kind: 'read', lines: 1, total: 1, content: `a picture, ${size}, ${env.canSee ? 'shown to the model' : 'read by the server'}` } };
 }
 
 // Whether a Read needs the model to see: a picture, a PDF page asked for as
@@ -202,19 +204,20 @@ function readPdf(p, args, note, env, max) {
   const empty = pages.map((t, i) => (t.trim() ? null : i + 1)).filter(Boolean);
   if (Number.isInteger(args.page)) {
     if (args.page < 1 || args.page > pages.length) return { text: `${p.rel} has ${pages.length} page${pages.length === 1 ? '' : 's'}; there is no page ${args.page}.`, error: true, view: { kind: 'error', message: `No page ${args.page}` } };
-    if (!env.canSee) return { text: `${note}Page ${args.page} of ${p.rel} as text (this model is not looking at pictures in this conversation):
+    if (!env.canSee && !env.readsPictures) return { text: `${note}Page ${args.page} of ${p.rel} as text (this model is not looking at pictures in this conversation):
 ${pages[args.page - 1] || '(no text on this page: a scan or a picture)'}`, view: { kind: 'read', lines: 1, total: 1, content: `page ${args.page} of ${pages.length}` } };
     let img;
     try { img = pdfPageImage(p.abs, args.page, pictureOpts(args, { crop: false })); } catch (e) { return { text: `${note}${p.rel}: ${e.message}.`, error: true, view: { kind: 'error', message: e.message } }; }
-    return { text: `${note}Page ${args.page} of ${p.rel} (${pages.length} pages) is attached as a picture for you to look at.`, images: [{ ...img, path: `${p.rel}, page ${args.page}` }], view: { kind: 'read', lines: 1, total: 1, content: `page ${args.page} of ${pages.length}, shown as a picture` } };
+    return { text: `${note}Page ${args.page} of ${p.rel} (${pages.length} pages) is ${env.canSee ? 'attached as a picture for you to look at' : "sent as a picture, where the server's own picture reader describes it for you"}.`, images: [{ ...img, path: `${p.rel}, page ${args.page}` }], view: { kind: 'read', lines: 1, total: 1, content: `page ${args.page} of ${pages.length}, shown as a picture` } };
   }
   const lines = pages.flatMap((t, i) => [`--- page ${i + 1} of ${pages.length} ---`, ...(t.trim() ? t.replace(/\s+$/, '').split('\n') : ['(no text on this page: a scan or a picture)'])]);
   const total = lines.length;
   // The pages with no text, as pictures (a scan), when the model can see.
   const scans = [];
-  if (env.canSee) for (const n of empty.slice(0, SCAN_PAGES)) { try { scans.push({ ...pdfPageImage(p.abs, n), path: `${p.rel}, page ${n}` }); } catch { break; } }
-  const shownScans = !scans.length ? '' : empty.length === 1 ? ' It is attached as a picture for you to look at.' : scans.length === empty.length ? ' They are attached as pictures for you to look at.' : ` Pages ${empty.slice(0, scans.length).join(', ')} are attached as pictures for you to look at; Read with page to look at the others.`;
-  const head = `${p.rel} is a PDF: ${pages.length} page${pages.length === 1 ? '' : 's'}, ${total} lines of text.${empty.length ? ` Page${empty.length === 1 ? '' : 's'} ${empty.slice(0, 12).join(', ')} ${empty.length === 1 ? 'has' : 'have'} no text (a scan or a picture)${env.canSee && !scans.length ? ': Read with page to look at one' : ''}.${shownScans}` : ''}`;
+  if (env.canSee || env.readsPictures) for (const n of empty.slice(0, SCAN_PAGES)) { try { scans.push({ ...pdfPageImage(p.abs, n), path: `${p.rel}, page ${n}` }); } catch { break; } }
+  const shownScans = !scans.length ? '' : env.canSee ? (empty.length === 1 ? ' It is attached as a picture for you to look at.' : scans.length === empty.length ? ' They are attached as pictures for you to look at.' : ` Pages ${empty.slice(0, scans.length).join(', ')} are attached as pictures for you to look at; Read with page to look at the others.`)
+    : (empty.length === 1 ? ' It is sent as a picture, where the server\'s own picture reader describes it for you.' : scans.length === empty.length ? ' They are sent as pictures, where the server\'s picture reader describes them for you.' : ` Pages ${empty.slice(0, scans.length).join(', ')} are sent as pictures for the server to read; Read with page for the others.`);
+  const head = `${p.rel} is a PDF: ${pages.length} page${pages.length === 1 ? '' : 's'}, ${total} lines of text.${empty.length ? ` Page${empty.length === 1 ? '' : 's'} ${empty.slice(0, 12).join(', ')} ${empty.length === 1 ? 'has' : 'have'} no text (a scan or a picture)${(env.canSee || env.readsPictures) && !scans.length ? ': Read with page to look at one' : ''}.${shownScans}` : ''}`;
   const withScans = (r) => (scans.length ? { ...r, images: scans } : r);
   const want = typeof args.find === 'string' ? args.find.trim().toLowerCase() : '';
   if (want && args.offset === undefined) {

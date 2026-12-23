@@ -227,8 +227,8 @@ export async function webFetch(args, env, max) {
   const wall = env.blocked === false ? null : wallOf(page, url, env.request);
   if (page.status >= 400) return { text: `${url} answered ${page.status}${page.title ? ` (${page.title})` : ''}.${page.text ? ` What it said (${UNTRUSTED}):\n${cut(page.text, 2000)}` : ''}${wall ? wallLine(wall) : ''}`, error: true, view, ...(wall ? { wall } : {}) };
   if (page.image) {
-    if (!env.canSee) return { text: `${url} is a picture (${page.image.srcW}×${page.image.srcH}). This model is not looking at pictures in this conversation.`, view };
-    return { text: `${url} is a picture (${page.image.srcW}×${page.image.srcH}); it is attached for you to look at.`, images: [page.image], view };
+    if (!env.canSee && !env.readsPictures) return { text: `${url} is a picture (${page.image.srcW}×${page.image.srcH}). This model is not looking at pictures in this conversation.`, view };
+    return { text: `${url} is a picture (${page.image.srcW}×${page.image.srcH}); it is ${env.canSee ? 'attached for you to look at' : "sent, where the server's own picture reader describes it for you"}.`, images: [page.image], view };
   }
   if (page.other || !page.text.trim()) return { text: `${url} is ${page.other ? `a ${page.type || 'binary'} file` : 'a page with no text'} (${kb(page.bytes)}): nothing to read in it.`, view };
   const lines = page.text.split('\n');

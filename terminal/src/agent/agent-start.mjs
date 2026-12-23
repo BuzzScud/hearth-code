@@ -71,8 +71,13 @@ export class StartPart {
   // Gives back the message and its pictures as they go to the model.
   async picturesFirst(text, images, signal) {
     // hearth (abilities readsPictures, 17 Dec 2026): its door reads pictures itself and hands the words to the model,
-    // so they go as pictures even when this model cannot see them.
-    if (images?.length && !this.canSee && this.can().readsPictures) return { text, images };
+    // so they go as pictures even when this model cannot see them. When it cannot read one it says so in the note it
+    // sends in the picture's place (extract.mjs pictureNote: "couldn't be read … Say so if it matters"), so the
+    // model is told plainly; the window is told too, since it cannot see that note.
+    if (images?.length && !this.canSee && this.can().readsPictures) {
+      this.emit('note', { text: `Pictures: ${images.length === 1 ? 'the picture goes' : `the ${images.length} pictures go`} to this model's own picture reader; one that cannot be read is told so, plainly.`, tone: 'dim', fold: true });
+      return { text, images };
+    }
     // A picture this model cannot see, and a Pictures helper on the service: it describes
     // the picture first, and the words go in its place (/subagents, 2 Oct 2026).
     const lookUse = images?.length && !this.canSee ? this.helperUse('pictures') : undefined;

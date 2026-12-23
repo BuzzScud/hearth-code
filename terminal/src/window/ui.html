@@ -429,9 +429,10 @@ button { font: inherit; color: inherit; }
    how to start the app, in place of a window that looks broken. */
 .alone { flex: 1; display: grid; place-items: center; padding: 24px 24px calc(24px + 6vh); }
 .alone .card { width: min(440px, 100%); background: var(--raise); border: 1px solid var(--hair2); border-radius: 14px; padding: 24px; font: var(--t-say)/1.55 var(--sans); color: var(--dim); }
-.alone h1 { margin: 0 0 8px; font: 600 var(--t-big) var(--sans); color: var(--text); }
-.alone p { margin: 0 0 14px; }
-.alone .cmd { display: flex; align-items: center; gap: 10px; background: var(--win); border: 1px solid var(--hair2); border-radius: 8px; padding: 10px 12px; font: var(--t-say) var(--mono); color: var(--text); margin-bottom: 14px; }
+.alone h1 { margin: 0 0 10px; font: 650 24px/1.2 var(--sans); letter-spacing: -.015em; color: var(--text); }
+.alone p { margin: 0 0 16px; }
+/* the command is the point of the page (23 Dec 2026 design pass): a heading over it, and the command bigger than the text around it */
+.alone .cmd { display: flex; align-items: center; gap: 10px; background: var(--win); border: 1px solid var(--hair2); border-radius: 8px; padding: 12px 14px; font: 17px/1.4 var(--mono); color: var(--text); margin-bottom: 16px; }
 .alone .cmd .gt { color: var(--accent); }
 .alone .cmd button { margin-left: auto; height: 28px; border-radius: 8px; border: 1px solid var(--accent-line); background: var(--accent-bg); color: var(--accent); padding: 0 12px; font: 500 var(--t-meta) var(--sans); cursor: pointer; }
 .alone .cmd button:hover { background: rgba(95,175,255,.2); }
@@ -1485,11 +1486,15 @@ function connHtml(st) {
 const GLOBE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M1.8 8h12.4M8 1.7c1.9 2 2.7 4.1 2.7 6.3S9.9 12.3 8 14.3M8 1.7C6.1 3.7 5.3 5.8 5.3 8s.8 4.3 2.7 6.3"/></svg>';
 const PLUS_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>';
 // The + menu: this chat's connectors (bridge.mjs connOf). A row's click flips its switch (bridge.mjs act conn); the
-// browser's button goes to the next one on this Mac. Browser needs a model that sees pictures (the Computer tool).
+// browser's button goes to the next one on this Mac. Browser needs a model that can look at pictures: itself, by
+// turning its vision on, or through a server that reads them for it (bridge.mjs connOf `how`).
 function connMenuHtml(c) {
   const row = (k, ic, l, d, dis) => '<div class="row' + (dis ? ' dis' : '') + '" role="menuitemcheckbox" aria-checked="' + Boolean(c[k]) + '"' + (dis ? '' : ' data-conn="' + k + '"') + '><span class="ic">' + ic + '</span><span class="l">' + l + '</span><span class="sw' + (c[k] ? ' on' : '') + '"></span><span class="d">' + esc(d) + '</span></div>';
+  const why = c.how === 'reads' ? 'Its server reads each picture and answers about it (/model)'
+    : c.how === 'may' ? 'Its vision turns on when you attach one (/model)'
+      : 'Needs a model that sees pictures (/model)';
   return '<div class="mpop conn" id="cpop" role="menu"><div class="hd">This chat<span>connectors</span></div>'
-    + row('browser', GLOBE_ICON, 'Browser', c.sees ? 'Click, type and read pages in ' + c.browserApp : 'Needs a model that sees pictures (/model)', !c.sees)
+    + row('browser', GLOBE_ICON, 'Browser', c.sees ? (c.how === 'reads' ? 'Click, type and read pages in ' + c.browserApp + '; each picture is read for you' : 'Click, type and read pages in ' + c.browserApp) : why, !c.sees)
     + row('screen', '▢', 'Your screen', 'Look at any app’s window; asks once per app')
     + row('web', '⌕', 'Web search', 'Search the web and read pages, no browser')
     + '<div class="sep"></div><div class="pref">Preferred browser <button data-act="browser-app" title="' + (c.browsers?.length > 1 ? 'Switch to the next browser on this Mac' : 'The only browser on this Mac') + '">' + esc(c.browserApp) + (c.browsers?.length > 1 ? ' ▾' : '') + '</button></div>'

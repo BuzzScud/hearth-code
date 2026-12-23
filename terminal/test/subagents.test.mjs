@@ -219,7 +219,10 @@ test('on hearth, pictures go as pictures to a model that cannot see them: no hel
   const r = await StartPart.prototype.picturesFirst.call(agent, 'what is this?', [{ path: '/tmp/s.png', mime: 'image/png', data: 'iVBORw0KGgo=' }], null);
   expect(r.text).toBe('what is this?');
   expect(r.images).toHaveLength(1);
-  expect(notes).toEqual([]);
+  // The window is told the pictures go to hearth's own reader: one that cannot read one says so (extract.mjs
+  // pictureNote), and the window cannot see that note.
+  expect(notes).toHaveLength(1);
+  expect(notes[0]).toContain('own picture reader');
   // off hearth, a Pictures helper that cannot answer (a port nothing listens on) still leaves the old not-seen line.
   dropEndpoint(url);
   const dead = 'http://127.0.0.1:1';
