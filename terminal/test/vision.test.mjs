@@ -143,6 +143,32 @@ test.skipIf(needs('pictures', media.mediaTool))('Read of a picture: shown to the
   expect(needsSight(proj, { path: 'text.pdf', page: 1 })).toBe(true);
 });
 
+// hearth 4.0 (23 Dec 2026, the owner: "i wan to make images available to hearth 4.0 … so it can use the 9b model"):
+// a model that cannot see, on a server that reads the pictures for it (abilities readsPictures). The picture still
+// goes as a picture — the door's picture reader describes it — so Read never says "ask the user to attach it".
+test.skipIf(needs('pictures', media.mediaTool))('on a server that reads pictures, Read of a picture and of a scanned page sends them on, and says the server reads them', async () => {
+  const proj = join(dir, 'hearth-proj');
+  mkdirSync(proj, { recursive: true });
+  copyFileSync(shot, join(proj, 'shot.png'));
+  copyFileSync(pdf, join(proj, 'doc.pdf'));
+  const env = (canSee, readsPictures) => ({ cwd: proj, maxResultChars: 12_000, canSee, readsPictures });
+  const pic = await execute('Read', { path: 'shot.png' }, {}, env(false, true));
+  expect(pic.text).toContain('sent to the server, whose own picture reader describes it for you');
+  expect(pic.images?.map((i) => i.path)).toEqual(['shot.png']);
+  expect(pic.text).not.toContain('not looking at pictures');
+  // a whole PDF: the scanned page goes too, said as the server's to read
+  const doc = await execute('Read', { path: 'doc.pdf' }, {}, env(false, true));
+  expect(doc.images?.map((i) => i.path)).toEqual(['doc.pdf, page 2']);
+  expect(doc.text.split('\n')[0]).toBe("doc.pdf is a PDF: 3 pages, 7 lines of text. Page 2 has no text (a scan or a picture). It is sent as a picture, where the server's own picture reader describes it for you.");
+  // the page asked for by number
+  const page = await execute('Read', { path: 'doc.pdf', page: 2 }, {}, env(false, true));
+  expect(page.text).toContain("sent as a picture, where the server's own picture reader describes it for you");
+  // and it still cannot: the words as before
+  const blind = await execute('Read', { path: 'shot.png' }, {}, env(false, false));
+  expect(blind.text).toContain('This model is not looking at pictures in this conversation');
+  expect(blind.images).toBeUndefined();
+});
+
 test('the vision add-on: each model has one but K2 Horizon (text only); loaded only with vision on (--mmproj, when its file is here), and counted in the memory then', () => {
   for (const m of Object.values(MODELS).filter((x) => x.vision)) expect([m.id, Boolean(m.vision.url && m.vision.sha256?.length === 64 && m.vision.bytes > 1e8)]).toEqual([m.id, true]);
   expect(Object.values(MODELS).filter((x) => !x.vision).map((x) => x.id)).toEqual(['k2']); // a picture with it asks to hand that message to one that can see (App.jsx)

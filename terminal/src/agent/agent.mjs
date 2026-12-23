@@ -452,11 +452,16 @@ export class Agent extends EventEmitter {
     return { ...on, browserApp: this.browserApp || 'Safari' };
   }
   setConnector(key, on) { this.connectorsNow(); this.conn[key] = Boolean(on); }
-  // The Screen tool (tools/screen.mjs): on a Mac, for a model that can look at pictures now or
-  // once its vision is turned on (visionOn); "screen": false in settings.json leaves it out.
-  // mayLook: the app says whether this model can turn its vision on (App.jsx).
+  // Whether a picture of this Mac's screen could reach this model at all: it looks at it itself, may turn its
+  // vision on, or its own server reads pictures for it (abilities readsPictures: hearth's door hands every picture
+  // to its picture-reading sub-agent, and look_at_picture asks it about a detail). screenOn() and the app's rows
+  // about "the model sees" ask this, so hearth 4.0 is not called blind while its door reads.
+  pictureReads() { return Boolean(this.canSee || this.mayLook?.() || canOf(this).readsPictures); }
+  // The Screen tool (tools/screen.mjs): on a Mac, for a model that can look at pictures now, once its vision is
+  // turned on (visionOn), or on one whose own pipeline reads the pictures for it (pictureReads);
+  // "screen": false in settings.json leaves it out.
   // HEARTH_CODE_SCREEN=off: never offered (the web's runs: a person on another computer must not see this Mac's screen).
-  screenOn() { return process.platform === 'darwin' && this.screen !== false && process.env.HEARTH_CODE_SCREEN !== 'off' && !this.isHelper && Boolean(this.canSee || this.mayLook?.()); }
+  screenOn() { return process.platform === 'darwin' && this.screen !== false && process.env.HEARTH_CODE_SCREEN !== 'off' && !this.isHelper && this.pictureReads(); }
   // The web tools on offer (/web): WebSearch with a search service, WebFetch with reading pages.
   // On the Claude API both are Anthropic's own (claude.mjs), unless /web's Claude row is off.
   webTools() {

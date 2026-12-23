@@ -41,7 +41,11 @@ const CONN_CHOICE = { browser: 'browser', screen: 'screen-conn', web: 'web-conn'
 function connOf(self) {
   try {
     const c = self?.agent?.connectorsNow?.();
-    return c ? { ...c, browsers: installedBrowsers(), sees: Boolean(self.agent.screenOn?.()) } : null;
+    // sees: as before, whether the Screen/Computer tools are on offer (agent.mjs screenOn); c.how says which kind of
+    // looking that is (agent.mjs pictureReads), so the + menu can say it: itself, its vision turning on, or the
+    // server's own picture reader.
+    const how = self.agent.pictureReads?.() ? (self.agent.canSee ? 'sees' : self.agent.mayLook?.() ? 'may' : 'reads') : 'none';
+    return c ? { ...c, browsers: installedBrowsers(), sees: Boolean(self.agent.screenOn?.()), how } : null;
   } catch { return null; }
 }
 

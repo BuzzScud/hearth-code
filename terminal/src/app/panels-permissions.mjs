@@ -18,7 +18,7 @@ export function panelsPermissions(self, own) {
       { name: 'permissions folders', label: 'Trusted folders', value: v.folders, note: 'folders you said yes to in the safety check' },
       { name: 'permissions tests', label: 'Where tests run', value: v.tests, note: 'Bypass: outside the protected space, asking every run; a push waits for the full check' },
       // The Screen tool (tools/screen.mjs): /screen, typed in full, is the same.
-      { name: 'screen', label: 'Screen', value: process.platform !== 'darwin' ? 'Mac only' : `${({ true: 'allowed', false: 'not allowed yet' })[screenAccessKnown()] ?? 'not checked yet'} · ${self.agent.canSee || self.agent.mayLook?.() ? 'model sees' : 'model is blind'}`, note: 'the model may look at an app or the whole screen; each app asks once' },
+      { name: 'screen', label: 'Screen', value: process.platform !== 'darwin' ? 'Mac only' : `${({ true: 'allowed', false: 'not allowed yet' })[screenAccessKnown()] ?? 'not checked yet'} · ${self.agent.pictureReads?.() ?? Boolean(self.agent.canSee || self.agent.mayLook?.()) ? (self.agent.canSee || self.agent.mayLook?.() ? 'model sees' : 'its own reader reads') : 'model is blind'}`, note: 'the model may look at an app or the whole screen; each app asks once' },
     ];
     self.setPicker({ kind: 'settings', title: 'Permissions', blurb: `Saved for ${at.replace(homedir(), '~')}. Each row opens; /permissions test <command> tries one.`, groups: [{ group: 'What hearth code may do here', rows }], rows, index: 0 });
   };

@@ -162,6 +162,37 @@ test('the chat\'s connectors on the window the call resolves to: a browser only 
   expect([computer.browserOf('chrome'), computer.browserOf('Safari'), computer.browserOf('TextEdit'), computer.browserOf('')]).toEqual(['Google Chrome', 'Safari', null, null]);
 });
 
+// hearth 4.0 (23 Dec 2026, the owner: "i wan to make images available to hearth 4.0 … so it can use the 9b model"):
+// a model that cannot see, on a server whose own picture reader describes every picture (abilities readsPictures).
+// It gets the Screen and Computer tools, and the + menu says how it looks instead of greying Browser out.
+test('a server that reads pictures gives a blind model the Screen and Computer tools; a server that cannot, does not', async () => {
+  const { Agent } = await import('../src/agent/agent.mjs');
+  const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+  const { toolDefs } = await import('../src/agent/tools.mjs');
+  const url = 'http://203.0.113.7:60011';
+  const on = (url, ep) => setEndpoint(url, ep);
+  const agentOf = (url, more = {}) => Object.assign(Object.create(Agent.prototype), { conversation: 'one', url, isHelper: false, screen: true, ...more });
+  const sees = (a) => toolDefs('model', null, { screen: a.screenOn() }).some((d) => d.name === 'Screen');
+  try {
+    on(url, { remote: true, kind: 'openai', ollama: true, hearth: true, model: 'hearth-4.0', numCtx: 131072 });
+    const hearth = agentOf(url);
+    expect(hearth.pictureReads()).toBe(true); // its door reads the pictures, so it is not blind
+    expect(hearth.screenOn()).toBe(true);
+    expect(sees(hearth)).toBe(true);
+    expect(Object.assign(agentOf(url, { isHelper: true })).screenOn()).toBe(false); // a helper never looks at the screen
+    expect(Object.assign(agentOf(url, { screen: false })).screenOn()).toBe(false); // "screen": false leaves it out
+    process.env.HEARTH_CODE_SCREEN = 'off';
+    expect(hearth.screenOn()).toBe(false);
+    delete process.env.HEARTH_CODE_SCREEN;
+    // a server with no picture reader: still blind, no Screen tool
+    on(url, { remote: true, kind: 'openai', ollama: true, model: 'hearth-4.0', numCtx: 131072 });
+    const other = agentOf(url);
+    expect(other.pictureReads()).toBe(false);
+    expect(other.screenOn()).toBe(false);
+    expect(sees(other)).toBe(false);
+  } finally { dropEndpoint(url); delete process.env.HEARTH_CODE_SCREEN; }
+});
+
 test('the connectors are the conversation\'s: a new one starts with Browser off, Your screen and Web search on', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
   const a = Object.assign(Object.create(Agent.prototype), { conversation: 'one', browserApp: 'Firefox' }); // no model, no server

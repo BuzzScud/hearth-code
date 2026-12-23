@@ -99,7 +99,10 @@ export function slashPanels(self) {
         // pictures) and work in apps (Accessibility), and the apps it may; /screen setup asks macOS
         // for what is missing, then opens its Settings page.
         if (process.platform !== 'darwin') { self.push({ type: 'note', text: 'Looking at the screen works on a Mac only.', tone: 'dim' }); break; }
-        const sees = self.agent.canSee || self.agent.mayLook?.();
+        const sees = self.agent.pictureReads?.() ?? Boolean(self.agent.canSee || self.agent.mayLook?.());
+        // hearth 4.0 cannot see, but its door reads every picture for it (abilities readsPictures), so it has the
+        // Screen tool too; said as it is rather than "cannot look at pictures".
+        const how = sees ? (self.agent.canSee ? 'can look at pictures' : self.agent.mayLook?.() ? 'can look at pictures once its vision is on' : 'cannot see, but its own picture reader describes each picture for it') : null;
         if (arg.trim().toLowerCase() === 'setup') {
           const had = { screen: screenAccess(), control: controlAccess() };
           if (had.screen && had.control) { self.push({ type: 'note', text: `${terminalApp()} may already take pictures of the screen, and click and type in apps: nothing to set up.`, tone: 'dim' }); break; }
@@ -117,7 +120,7 @@ export function slashPanels(self) {
         const now = [...(self.agent.allowedPrefixes ?? [])].filter((r) => /^(Screen|Computer)\(/i.test(r));
         self.push({ type: 'note', text: [
           `Screen: ${screenAccess() ? `${terminalApp()} may take pictures of the screen` : `${terminalApp()} may not take pictures of the screen yet: /screen setup`}.`,
-          `${self.model.name} ${sees ? 'can look at pictures, so it has the Screen tool: it asks before it looks at an app the first time (this time, for this session, or always).' : 'cannot look at pictures, so it has no Screen tool. A model that sees: on this Mac Qwen3.5 9B or Gemma, on Ollama one marked "vision" in /model.'}`,
+          `${self.model.name} ${sees ? `${how}, so it has the Screen tool: it asks before it looks at an app the first time (this time, for this session, or always).` : 'cannot look at pictures, so it has no Screen tool. A model that sees: on this Mac Qwen3.5 9B or Gemma, on Ollama one marked "vision" in /model.'}`,
           `It only looks: nothing is clicked or typed. The Computer tool also clicks and types in one app's window, asked once per app: ${controlAccess() ? `${terminalApp()} may do that` : `${terminalApp()} may not click and type yet (Accessibility): /screen setup`}.${saved.length || now.length ? ` Allowed: ${[...saved.map((r) => `${r} (saved)`), ...now.map((r) => `${r} (this session)`)].join(', ')}.` : ''}`,
         ].join('\n'), tone: 'dim' });
         break;
