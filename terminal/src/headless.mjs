@@ -29,7 +29,7 @@ import { attachFeed } from './agent/feed.mjs';
 // images: pictures to send with the prompt; canSee: the server can look at them (its vision add-on).
 // way: who decides ('app' or 'model', agent/way.mjs); given (or HEARTH_CODE_WAY), it wins over the
 // limits' Who decides row. hooks: the app's checks on while the model decides (HEARTH_CODE_HOOKS wins).
-export async function runHeadless({ images = [], canSee = false, visionOn = null, prompt, cwd, url, model, thinking, effort, ctx, autoApprove = false, approve, answers, signal, onEvent = () => {}, flows = true, slots, warm = false, memory = false, limits = null, rank = true, helpers, embedder = null, prewarm = false, permissions = null, design, thinkBudgetSecs, way, hooks, web = null, subagents = false, alone = false, agents = false, mode = null, askUser = null, more = null, keepProgress = false, testsFirst = true, mcp = null, userHooks = false, workRoom = 0, steering = null, maxSteps = null, rewind = null, lean = false, resume = null, helperJobs = null, feed = null }) {
+export async function runHeadless({ images = [], canSee = false, visionOn = null, prompt, cwd, url, model, thinking, effort, ctx, autoApprove = false, approve, answers, signal, onEvent = () => {}, onAgent = null, flows = true, slots, warm = false, memory = false, limits = null, rank = true, helpers, embedder = null, prewarm = false, permissions = null, design, thinkBudgetSecs, way, hooks, web = null, subagents = false, alone = false, agents = false, mode = null, askUser = null, more = null, keepProgress = false, testsFirst = true, mcp = null, userHooks = false, workRoom = 0, steering = null, maxSteps = null, rewind = null, lean = false, resume = null, helperJobs = null, feed = null }) {
   // memory.claude: true (or a folder) also brings Claude's notes that fit a request.
   const mem = memory ? { embedder: embedder ?? (embedderReady() ? new Embedder() : null), save: true, ...(memory === true ? {} : memory) } : null;
   if (mem) { try { if (!mem.home) repairMemory(); openMemory(cwd, { home: mem.home }); } catch { /* the run goes on without it */ } }
@@ -114,6 +114,8 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   if (maxSteps) agent.maxSteps = maxSteps;
   // A way given to the run (bench --way, hearth -p --way, HEARTH_CODE_WAY) wins over the limits' row.
   if (way ?? wayEnv()) agent.setWay(way ?? wayEnv());
+  // The agent itself, for a loop's run that is watched and steered while it works (app/loop-run.mjs watch).
+  onAgent?.(agent);
   // hearth -p started the server itself: restore (or read) the instructions first (the prompt and tools of its way).
   // The MCP tools are taken before the instructions are read ahead, so that reading holds them.
   await agent.mcpTake().catch(() => {});

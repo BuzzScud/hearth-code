@@ -46,7 +46,10 @@ test('one run: it asks before a command, a yes lets it go on, a note typed meanw
     expect(r.timedOut).toBeFalsy();
     const ask = r.seen.find((e) => e.t === 'ask');
     expect(ask).toMatchObject({ kind: 'permission', name: 'Bash', text: 'May it run: touch made.txt', always: 'this command', sig: 'Bash:touch made.txt' });
-    expect(r.seen.map((e) => e.t)).toEqual(['ask', 'tool', 'heard', 'text', 'end']); // nothing ran before the yes
+    // (beside what the run says of its model as it works, for the Loops page)
+    const told = (x) => x.seen.map((e) => e.t).filter((t) => t !== 'model');
+    expect(told(r)).toEqual(['ask', 'tool', 'heard', 'text', 'end']); // nothing ran before the yes
+    expect(r.seen.find((e) => e.t === 'model')).toMatchObject({ doing: 'starting', mode: expect.any(String), agents: true });
     expect(r.seen.find((e) => e.t === 'tool')).toMatchObject({ label: 'Bash', arg: 'touch made.txt', error: false, test: false });
     expect(existsSync(join(cwd, 'made.txt'))).toBe(true);
     // The note went on the end of that step's result, in the same turn, and the board was told after which step.
@@ -58,7 +61,7 @@ test('one run: it asks before a command, a yes lets it go on, a note typed meanw
     expect(L.readEnding(r.end.final)).toMatchObject({ done: true, said: 'Noted: nothing more to do.' });
     // A later run of the loop is told what "always" covers, and is not asked.
     const again = await runOnce({ folder: cwd, prompt: 'Make a file called made.txt.\n\n(Run 2 of a loop.)', url: fake.url, allow: ['Bash:touch made.txt'] }, { env });
-    expect(again.seen.map((e) => e.t)).toEqual(['tool', 'text', 'end']);
+    expect(told(again)).toEqual(['tool', 'text', 'end']);
     expect(again.end.reason).toBe('done');
   } finally { await fake.close(); }
 }, T);

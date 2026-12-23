@@ -3,7 +3,7 @@
 // form types them (rulesOf, fieldsOf, limitWhy), what each run is told (loopNote), a fixing loop that is stuck
 // (stuckWhy) and how a run ended, in a line for the board (summaryOf). No files and no processes: loops.mjs has those
 // and gives every name here on to the files that import it.
-import { readDays, readSched, schedWords } from './loop-when.mjs';
+import { readNever, readDays, readSched, schedWords } from './loop-when.mjs';
 
 export const KINDS = ['debug', 'test', 'web', 'task'];
 const UNIT = { s: 1, m: 60, h: 3600, d: 86_400 };
@@ -16,7 +16,41 @@ export const MAX_USD = 5;
 export const UNTIL_RUNS = 20; // "until it's done" for a loop with no tests to say so: at most this many runs, when no number is given
 // A loop on set days, or with a day or more between its runs (21 Dec 2026): the 24 hours every other loop ends after are not
 // for it, or it would never run twice; and it is brought back when its process has gone (loops-keeper.mjs).
-export const longLived = (l) => Boolean(l?.sched) || (l?.every ?? 0) >= 86_400;
+export const longLived = (l) => Boolean(l?.never) || Boolean(l?.sched) || (l?.every ?? 0) >= 86_400;
+// A loop that never stops (23 Dec 2026, the owner: "i want to make a loop that is trully a loop"; their picks): only you end it, or a
+// limit you typed. A run that says LOOP DONE does not, nor does a fix that gets no closer. A question nobody answers is skipped after
+// its wait and kept for you; the same one again is skipped at once. A run that could not reach the model, or had no tokens left, is
+// tried again after a longer wait each time (BACK_OFF) and counts as no run. every: 0 is a pace too: the next run starts as the last
+// one ends ("right away"), but for one that found nothing to do (QUIET_MS: it answered at once with no step), which waits IDLE_SECS.
+export const BACK_OFF = [15, 30, 60, 120, 300];
+export const QUIET_MS = 30_000;
+export const IDLE_SECS = 60;
+// ---- how one loop works, over the window's own settings (23 Dec 2026, the owner: "add more settings and live controls") ----
+//   effort   its thinking, a level's id (the model's own list); null: as the window has it
+//   agents   sub agents, true or false; null: as the window has it
+//   wait     minutes a question waits for you before it is skipped, 0 at once; null: for ever
+//   longest  minutes a run may take; null: no limit
+export const NEVER_WAIT = 10;
+export const NEVER_LONGEST = 120;
+export const OWN_KEYS = ['effort', 'agents', 'wait', 'longest'];
+// What a loop's runs may use, as the chat's + menu has it (agent.mjs connectorsNow); a loop's own answer goes over these.
+export const CONNECTORS = { web: true, browser: false, screen: true };
+// The ones a form or a file names, and whether it never stops: carried along as they are.
+export const moreOf = (f) => Object.fromEntries(['never', ...OWN_KEYS].filter((k) => f?.[k] !== undefined).map((k) => [k, f[k]]));
+const AS_IS = /^(|as is|as the window|as \/effort|default)$/i;
+// One of them as a form, a file or a control says it → its value, or undefined when it cannot be read.
+export function readOwn(key, v) {
+  const t = String(v ?? '').trim().toLowerCase();
+  if (key === 'effort') return AS_IS.test(t) ? null : /^[a-z][a-z0-9_-]{0,19}$/.test(t) ? t : undefined;
+  if (key === 'agents') return AS_IS.test(t) ? null : /^(on|yes|true)$/.test(t) ? true : /^(off|no|false)$/.test(t) ? false : undefined;
+  if (/^(for ?ever|for me|no limit|none|any)$/.test(t) || t === '') return null;
+  const m = /^(\d{1,4})\s*(m|min|mins|minutes?|h|hours?)?$/.exec(t);
+  if (!m) return undefined;
+  const n = Number(m[1]) * (/^h/.test(m[2] ?? '') ? 60 : 1);
+  return key === 'longest' && n < 1 ? undefined : n <= 1440 ? n : undefined;
+}
+// The same said back, for a form and a loop's file.
+export const ownField = (key, v) => (key === 'agents' ? (v == null ? 'as the window' : v ? 'on' : 'off') : key === 'effort' ? v ?? 'as the window' : v == null ? (key === 'wait' ? 'for me' : 'no limit') : `${v} min`);
 export const PRESET = {
   debug: 'Some tests in this folder fail. Find why and fix the code until every test passes.',
   test: 'Run the tests. Say which fail and why. This is only a question: change no file.',
@@ -34,7 +68,7 @@ const LEAD_TIME = new RegExp(String.raw`^(?:every\s+)?(?:(\d+(?:\.\d+)?)\s*${UNI
 const TAIL_TIME = new RegExp(String.raw`[\s,]+every\s+(?:(\d+(?:\.\d+)?)\s*${UNIT_WORD}|(?:an?\s+)?(second|minute|hour|day))\s*[.!]?$`, 'i');
 const secsOf = (m) => Math.round(Number(m[1] ?? 1) * UNIT[(m[2] ?? m[3])[0].toLowerCase()]);
 // How often, as the form, a file and the board say it: 10m · weekdays at 09:00 · until done · own pace.
-export const paceField = (l) => (l.until ? 'until done' : l.sched ? schedWords(l.sched) : l.every ? everyWord(l.every) : 'own pace');
+export const paceField = (l) => (l.until ? 'until done' : l.sched ? schedWords(l.sched) : l.every === 0 ? 'right away' : l.every ? everyWord(l.every) : 'own pace');
 
 // What follows /loop: [debug|test|web] [10m] [message] [every 10 minutes]. The time comes first or
 // last ("every …"), in short or long words. A kind alone uses its ready-made message; a debugging
@@ -102,6 +136,9 @@ export function readSentence(text, { now = Date.now() } = {}) {
   let rest = String(text ?? '').trim().replace(/^\/loops?\b\s*/i, '');
   const found = [];
   const fields = { every: null, runs: 'no limit', stopAt: 'none' };
+  // "never stop", "non-stop", "until I stop it": it goes on for good, right after each run unless a pace is said too.
+  const nv = readNever(rest);
+  if (nv?.rest) rest = nv.rest;
   const take = (re, fn) => { const m = new RegExp(re.source ?? re, 'i').exec(rest); if (!m) return; found.push(m[0].trim().replace(/^,\s*/, '')); fn(m); rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`; };
   // A kind and a time first, as /loop always read them ("test 5m", "debug", "web 30m …").
   const lead = /^(debug|tests?|web)\b\s*/i.exec(rest);
@@ -122,10 +159,10 @@ export function readSentence(text, { now = Date.now() } = {}) {
   if (!message && kind && PRESET[kind]) message = PRESET[kind];
   if (!message) return { error: kind === 'web' ? 'Say what to read: /loop read the Bun release page every hour' : 'Say what each run should do: /loop run the tests every 10 min' };
   kind ??= guessKind(message);
-  const until = kind === 'debug' && !set && (!fields.every || UNTIL_DONE.test(message));
+  const until = !nv && kind === 'debug' && !set && (!fields.every || UNTIL_DONE.test(message));
   // A stop time that cannot be read is left to the setup, which says so.
   if (fields.stopAt !== 'none' && readStopAt(fields.stopAt, now).error) fields.stopAt = 'none';
-  return { fields: { message, kind, every: until ? 'until done' : fields.every ?? 'own pace', runs: fields.runs, stopAt: fields.stopAt }, found };
+  return { fields: { message, kind, every: until ? 'until done' : fields.every ?? (nv ? 'right away' : 'own pace'), runs: fields.runs, stopAt: fields.stopAt, ...(nv ? { never: true } : {}) }, found };
 }
 
 // A gap as said aloud: 10 min, 90 s, hour, 2 hours, day.
@@ -157,6 +194,7 @@ export const money = (usd) => `$${Number(usd || 0).toFixed(2)}`;
 export function readEvery(text, { kind = 'task', min = minSecs() } = {}) {
   const t = String(text ?? '').trim().replace(/^every\s+/i, '');
   if (/^(until( it is)? done|until done|until the tests pass)$/i.test(t)) return kind !== 'test' ? { every: null, until: true, note: '' } : { error: 'Only a loop that fixes tests runs until done: give a time, or its own pace' };
+  if (/^right away$/i.test(t)) return { every: 0, until: false, note: '' };
   if (NONE.test(t) || /^(its )?own pace$/i.test(t)) return kind === 'debug' && !/pace/i.test(t) ? { every: null, until: true, note: '' } : { every: null, until: false, note: '' };
   const set = readSched(t);
   if (set) return set.error ? { error: set.error } : { every: null, until: false, sched: set, note: '' };
@@ -249,16 +287,18 @@ export function rulesOf(f, { now = Date.now(), min = minSecs() } = {}) {
   const bad = steps.find(([, r]) => r.error);
   if (bad) return { error: bad[1].error, field: bad[0] };
   const mode = LOOP_MODES.includes(f.mode) || f.mode === 'bypass' ? f.mode : 'ask';
+  const own = {};
+  for (const k of OWN_KEYS) if (f[k] !== undefined) { own[k] = readOwn(k, f[k]); if (own[k] === undefined) return { error: { effort: 'Thinking: one of the model\'s levels', agents: 'Sub agents: on or off', wait: 'A question waits: minutes, like 10, or "for me"', longest: 'Longest run: a time like 30 min or 2h, or "no limit"' }[k], field: k }; }
   const [every, runs, stopAt, cap, st] = steps.map(([, r]) => r);
   // Until it is done, with no tests that can say so: not for ever.
   const most = every.until && kind !== 'debug' && !runs.maxRuns ? UNTIL_RUNS : runs.maxRuns;
   // A loop loaded or saved by name keeps it (loop-files.mjs); else a name from its words.
   const name = String(f.name ?? '').trim().slice(0, 60) || (PRESET[kind] === message ? PRESET_NAME[kind] : nameOf(message));
-  return { rules: { message, kind, name, every: every.every, until: every.until, ...(every.sched ? { sched: every.sched } : {}), maxRuns: most, stopAt: stopAt.stopAt, usdCap: cap.usdCap, steps: st.steps, mode, askFirst: Boolean(f.askFirst), picture: f.picture ?? null, ...(f.marks !== undefined ? { marks: readMarks(f.marks) } : {}), ...(f.priority !== undefined ? { priority: readPriority(f.priority) } : {}), ...('check' in f ? { check: readCheck(f.check) } : {}), ...('card' in f ? { card: readCard(f.card) } : {}) }, note: every.note };
+  return { rules: { message, kind, name, every: every.every, until: every.until, ...(f.never !== undefined ? { never: Boolean(f.never) && !every.until } : {}), ...own, ...(every.sched ? { sched: every.sched } : {}), maxRuns: most, stopAt: stopAt.stopAt, usdCap: cap.usdCap, steps: st.steps, mode, askFirst: Boolean(f.askFirst), picture: f.picture ?? null, ...(f.marks !== undefined ? { marks: readMarks(f.marks) } : {}), ...(f.priority !== undefined ? { priority: readPriority(f.priority) } : {}), ...('check' in f ? { check: readCheck(f.check) } : {}), ...('card' in f ? { card: readCard(f.card) } : {}) }, note: every.note };
 }
 // A loop's rules as the form shows them, to change them.
 export function fieldsOf(l) {
-  return { message: l.message, kind: l.kind, every: paceField(l), runs: l.maxRuns ? String(l.maxRuns) : 'no limit', stopAt: l.stopAt ? stopField(l.stopAt) : 'none', cap: l.usdCap ? money(l.usdCap) : 'none', steps: l.steps ? String(l.steps) : STEPS_WORD, mode: l.mode ?? 'ask', askFirst: Boolean(l.askFirst), ...(l.check ? { check: checkWords(l.check) } : {}), ...(l.card ? { card: l.card } : {}) };
+  return { message: l.message, kind: l.kind, every: paceField(l), runs: l.maxRuns ? String(l.maxRuns) : 'no limit', stopAt: l.stopAt ? stopField(l.stopAt) : 'none', cap: l.usdCap ? money(l.usdCap) : 'none', steps: l.steps ? String(l.steps) : STEPS_WORD, mode: l.mode ?? 'ask', askFirst: Boolean(l.askFirst), ...(l.never ? { never: true } : {}), ...Object.fromEntries(OWN_KEYS.filter((k) => l[k] !== undefined && (l.never || l[k] !== null)).map((k) => [k, ownField(k, l[k])])), ...(l.check ? { check: checkWords(l.check) } : {}), ...(l.card ? { card: l.card } : {}) };
 }
 // Why a loop has reached one of its limits, or null. Runs stopped to start over do not count.
 export function limitWhy(l, now = Date.now()) {
@@ -286,7 +326,7 @@ export const sessionOf = (pid, id) => `loop-${pid}-${id}`;
 const JOURNAL = 8;
 export function loopNote(loop, n, { now = Date.now() } = {}) {
   const at = (t) => new Date(t).toTimeString().slice(0, 5);
-  const parts = [`Run ${n} of a loop that ${loop.until ? 'runs until its job is done' : loop.sched ? `runs ${schedWords(loop.sched)}` : loop.every ? `runs every ${everyWord(loop.every)}` : 'paces itself'}; each run is a fresh conversation.`];
+  const parts = [`Run ${n} of a loop that ${loop.until ? 'runs until its job is done' : loop.sched ? `runs ${schedWords(loop.sched)}` : loop.every ? `runs every ${everyWord(loop.every)}` : loop.every === 0 ? 'runs again as soon as a run ends' : 'paces itself'}; each run is a fresh conversation.`];
   const runs = loop.runs.slice(-JOURNAL);
   if (runs.length) {
     const earlier = runs[0].n - 1;
@@ -304,8 +344,17 @@ export function loopNote(loop, n, { now = Date.now() } = {}) {
     const u = last.unconfirmed;
     parts.push(`Run ${last.n} said LOOP DONE, but ${u.timedOut ? `the app's own run of ${u.command} did not finish in time` : `when the app ran ${u.command} itself, ${u.failed ?? 'some'} test${u.failed === 1 ? '' : 's'} failed${u.failing?.length ? ` (${u.failing.slice(0, 5).join('; ')})` : ''}`}. The loop goes on until that command passes.`);
   }
+  // Your lasting messages (the loop's chat, "Every run"), and a goal's own steps: which are done, and how to say one is.
+  if (loop.standing?.length) parts.push(`The user said, for every run:\n${loop.standing.map((s) => `- ${String(s.text).replace(/\s+/g, ' ')}`).join('\n')}\n`);
+  if (loop.marks?.some((m) => !m.done)) parts.push(`The steps of its goal:\n${loop.marks.map((m, i) => `${i + 1}. ${m.done ? '(done) ' : ''}${m.t}`).join('\n')}\nWork on the first one that is not done. When a step is really finished, end your answer with the line: STEP DONE <its number>\n`);
+  // A run before this one was cut off part way (its window closed, its process ended, its time ran out, the model stopped answering)
+  if (loop.carry) {
+    const c = loop.carry;
+    parts.push(`Run ${c.n} was cut off before it finished: ${c.why}.${c.steps?.length ? ` Its last steps were:\n${c.steps.map((s) => `- ${s}`).join('\n')}\n` : ''}${c.said ? ` It had said: ${c.said}\n` : ''} Carry on from where it got to: look at what is already done before doing it again.\n`);
+  }
+  if (loop.never) { parts.push('This loop never ends by itself: only the user stops it. When the job looks finished, say so, and the next run looks for the next thing to make better. A step that waits for a yes nobody gives is skipped: go on with something that does not need it.'); return `(${parts.join(' ').replace(/\n /g, '\n')})`; }
   parts.push(`If the whole job is finished for good and no further run is needed, end your answer with the line: LOOP DONE${loop.kind === 'debug' && !loop.check ? ' (the app then runs the tests itself, and the loop ends only if they pass)' : ''}`);
-  if (!loop.every && !loop.until && !loop.sched) parts.push('You may set when the next run starts by ending with the line: NEXT RUN IN <minutes> MIN');
+  if (!loop.every && loop.every !== 0 && !loop.until && !loop.sched) parts.push('You may set when the next run starts by ending with the line: NEXT RUN IN <minutes> MIN');
   return `(${parts.join(' ').replace(/\n /g, '\n')})`;
 }
 // A debugging loop that is not getting closer: its last two runs ended with tests failing, the
@@ -328,7 +377,8 @@ export function stuckWhy(loop) {
 export function readEnding(text) {
   const t = String(text ?? '');
   const next = /^\W*NEXT RUN IN (\d+(?:\.\d+)?)\s*MIN/im.exec(t);
-  return { done: /^\W*LOOP DONE\W*$/im.test(t), nextSecs: next ? Math.min(3600, Math.max(60, Math.round(Number(next[1]) * 60))) : null, said: t.replace(/^\W*(LOOP DONE|NEXT RUN IN [\d.]+\s*MIN\w*)\W*$/gim, '').trim() };
+  const steps = [...t.matchAll(/^\W*STEPS? DONE:?\s*([\d,\s]+)\W*$/gim)].flatMap((m) => m[1].match(/\d+/g).map(Number));
+  return { ...(steps.length ? { steps } : {}), done: /^\W*LOOP DONE\W*$/im.test(t), nextSecs: next ? Math.min(3600, Math.max(60, Math.round(Number(next[1]) * 60))) : null, said: t.replace(/^\W*(LOOP DONE|STEPS? DONE:?\s*[\d,\s]+|NEXT RUN IN [\d.]+\s*MIN\w*)\W*$/gim, '').trim() };
 }
 // The page check's line on the board: checking, what it found, or why it could not look.
 export function pageWords(ev) {
@@ -355,7 +405,7 @@ export function summaryOf(said, reason) {
   const line = t.find((l) => /[a-z]/i.test(l)) ?? '';
   const one = line.length > 90 ? `${line.slice(0, 89)}…` : line;
   if (reason === 'done') return one || 'done, nothing said';
-  const why = { interrupted: 'stopped', declined: 'you said no', error: 'it failed', steps: 'out of steps', stuck: 'stuck' }[reason] ?? `stopped (${reason})`;
+  const why = { interrupted: 'stopped', long: 'took too long, so it was ended', declined: 'you said no', error: 'it failed', steps: 'out of steps', stuck: 'stuck' }[reason] ?? `stopped (${reason})`;
   return one ? `${why}: ${one}` : why;
 }
 
@@ -401,7 +451,7 @@ export function loopCommand(text, { now = Date.now(), min = minSecs() } = {}) {
 
 // One line about a loop, for the window's own notes (/loop alone lists them).
 export function describe(l, now = Date.now()) {
-  const pace = l.until ? 'until its job is done' : l.sched ? schedWords(l.sched) : l.every ? `every ${everyWord(l.every)}` : 'at its own pace';
+  const pace = l.until ? 'until its job is done' : l.sched ? schedWords(l.sched) : l.every === 0 ? 'one run after another' : l.every ? `every ${everyWord(l.every)}` : 'at its own pace';
   const left = Math.max(0, Math.round((l.nextAt - now) / 1000));
   const state = l.current?.needs ? 'needs you' : l.current ? `running (run ${l.current.n})` : l.stuck ? `needs you: ${l.stuck}` : l.ready ? `run ${l.ready.n} waits for your go` : l.state === 'redoing' ? 'starting over' : l.state === 'paused' ? 'paused' : l.state === 'off' ? `waits: ${l.offWhy ?? 'the model is off'}` : l.state === 'done' ? `ended: ${l.doneWhy}` : l.state === 'stopped' ? 'stopped' : l.queued ? 'next in line' : l.sched && left > 5400 ? `next run ${whenShort(l.nextAt, now)}` : `next run in ${left < 90 ? `${left}s` : `${Math.round(left / 60)}m`}`;
   return [l.kind, pace, ...limitWords(l), state].join(' · ');

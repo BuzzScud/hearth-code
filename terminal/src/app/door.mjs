@@ -522,11 +522,14 @@ export async function doorCli(args, { say = (t) => process.stdout.write(`${t}\n`
     say(`The door is open${where()}: only your Tailscale devices can reach it, and only with the key.`);
     if (what === 'on') {
       how({ key: made });
-      say('  After a restart it comes back by itself (a Terminal window opens to start it). hearth door off closes it.');
+      say('  After a restart it comes back by itself (a Terminal window opens to start it), and so do your loops that never stop. hearth door off closes it.');
     }
     return 0;
   }
   if (what === 'ensure') {
+    // Loops that never stop, or run on set days, whose process went (the Mac restarted): Terminal starts them again, as the door
+    // (loops-keeper.mjs wakeLoops; 23 Dec 2026).
+    if (st.on) { try { const { wakeLoops } = await import('./loops-keeper.mjs'); wakeLoops(doorCommand()); } catch (e) { noted('door loops', e); } }
     // The login item's check: never starts the door itself (see above), only asks Terminal to.
     if (!st.on || doorRunning(st)) return 0;
     if (!existsSync(START_FILE())) return 0;

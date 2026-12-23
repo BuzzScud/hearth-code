@@ -11,6 +11,8 @@
 //                                                     (reading), then 'look'; did: what the owner's button did first
 //     { t: 'confirm', when, command, ok, failed, failing, timedOut, skipped, secs }   a fixing loop's run said LOOP DONE:
 //                                                     the app's own run of the tests (when 'start', then 'after'; confirmDone)
+//     { t: 'model', name, doing, ahead, tps, used, ctx, tokens, level, mode, agents }   the model as it works (watch)
+//     { t: 'helper', id, kind, task, model, steps, last, log, started, tokens, done, secs, reason }   one of its sub agents
 //     { t: 'end', reason, final, secs, steps, tests, usd, point, until, files }   the run is over (tests: { ok, count? },
 //                                                     count = how many fail; usd: what it cost on a paid service;
 //                                                     point…until: its copies for undo, rewind.mjs; files: what it changed)
@@ -18,9 +20,13 @@
 //     { t: 'answer', id, choice: 'yes' | 'always' | 'no', text }   to an ask
 //     { t: 'note', text }   a note typed to the loop: read with its next step's result, or as the next
 //                           message when the turn ends first
+//     { t: 'set', mode, effort, agents, conn, steps, disallow }   a live control: from its next step
+//     { t: 'helper-stop', id }             one sub agent stopped, the run goes on
+//     { t: 'hold', on }                    held between two steps, or let go on from there
 //     { t: 'stop' }         end the run now
 // Nothing else is printed on stdout, so a line that does not parse is not from here.
 
+import { thinkingLevel } from '../../../models/index.mjs';
 import { testCommand } from '../agent/prompt.mjs';
 import { runCommand } from '../tools/run.mjs';
 import { readResults } from '../flows/results.mjs';
@@ -57,6 +63,13 @@ export function signatureOf(req) {
   return null; // a question, a test to confirm, a commit: asked every time
 }
 
+// A level of the model's thinking by its id, as the agent takes it; null: as the window had it.
+export function levelOf(model, id, first = {}) {
+  if (id == null) return { thinking: first.thinking ?? true, effort: first.effort ?? null };
+  const lv = (model?.thinkingLevels ?? []).find((l) => l.id === id);
+  return lv ? { thinking: Boolean(lv.effort) || lv.id === 'on', effort: lv.id } : null;
+}
+const levelNow = (a) => { try { return thinkingLevel(a.model, a.thinking, a.effort)?.label ?? null; } catch { return null; } };
 const one = (s, n = 160) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 // The question as the board shows it: what it wants to do, in a line.
 export function askText(req) {
@@ -77,11 +90,14 @@ export function askText(req) {
 // mode: the window's mode when the loop was made. allow: what "always" already covers for this loop.
 // reads: { server, tools } of an MCP server a factory loop reads without asking (factory-look.mjs FACTORY_READS); set once
 // the factory was read (readsFrom). What changes anything there still asks.
-export function loopIO({ input = process.stdin, output = process.stdout, mode = 'ask', allow = [] } = {}) {
+// once: what you allowed one time only: used up by the first time it is asked.
+export function loopIO({ input = process.stdin, output = process.stdout, mode = 'ask', allow = [], once = [] } = {}) {
   let reads = null;
   const waiting = new Map();
   const notes = [];
-  const allowed = new Set(allow);
+  const allowed = new Set(allow), one1 = new Set(once);
+  let hold = null; // while you hold it: what the agent waits on
+  let agent = null, early = null; // the agent at work (watch), and a control pressed before there was one
   const ac = new AbortController();
   let seq = 0;
   let tests = null;
@@ -93,6 +109,11 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
     if (m?.t === 'answer') { const w = waiting.get(m.id); if (w) { waiting.delete(m.id); w(m); } }
     else if (m?.t === 'note' && String(m.text ?? '').trim()) notes.push(String(m.text).trim());
     else if (m?.t === 'stop') ac.abort();
+    // The page's live controls: from the agent's next step. One sub agent stopped by itself; the run goes on without it.
+    else if (m?.t === 'set') { if (m.disallow) { allowed.delete(m.disallow); one1.delete(m.disallow); } setLive(m); }
+    // held between two steps, and let go again (agent-work.mjs gate): a stop lets go too
+    else if (m?.t === 'hold') { if (m.on) hold ??= Promise.withResolvers(); else { hold?.resolve(); hold = null; } tellModel({ held: Boolean(m.on) }, { now: true }); }
+    else if (m?.t === 'helper-stop') agent?.stopHelper?.(String(m.id ?? ''));
   };
   // Lines are read with 'readable' and read(), as every key in the app is (see pick.mjs).
   let carry = '';
@@ -106,9 +127,56 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
   });
   // The window closed: its loops end with it, and so does this run.
   input.on('end', () => { for (const w of waiting.values()) w({ choice: 'no' }); waiting.clear(); ac.abort(); });
+  // What the Loops page draws while it works: the model (what it does now, its speed, the memory in use) and each sub agent, from the
+  // agent's own events. Said when something changed, at most about once a second; an end at once.
+  const seen = { model: {}, timer: null, last: 0, helpers: new Map() };
+  const tellModel = (patch, { now = false } = {}) => {
+    if (Object.keys(patch).every((k) => seen.model[k] === patch[k])) return;
+    Object.assign(seen.model, patch);
+    const go = () => { clearTimeout(seen.timer); seen.timer = null; seen.last = Date.now(); say({ t: 'model', ...seen.model }); };
+    const left = 900 - (Date.now() - seen.last);
+    if (now || left <= 0) go(); else if (!seen.timer) { seen.timer = setTimeout(go, left); seen.timer.unref?.(); }
+  };
+  const tellHelper = (h) => {
+    const was = seen.helpers.get(h.id) ?? { at: 0 }, t = Date.now();
+    if (!h.done && was.steps === h.steps && t - was.at < 2000) return; // between its steps only its tokens move
+    seen.helpers.set(h.id, { at: t, steps: h.steps });
+    say({ t: 'helper', id: String(h.id), kind: h.kind, task: one(h.task, 120), model: h.model ?? null, steps: h.steps ?? 0, last: one(h.last, 90), started: h.started, tokens: h.tokens ?? 0, background: Boolean(h.background), log: (h.log ?? []).slice(-14).map((s) => one(s, 110)), done: Boolean(h.done), ...(h.done ? { secs: Math.round(h.secs ?? 0), reason: h.reason ?? 'done' } : {}) });
+  };
+  function setLive(m) {
+    if (!agent) { early = { ...early, ...m, ...(early?.conn || m.conn ? { conn: { ...early?.conn, ...m.conn } } : {}) }; return; } // the run is still starting: as soon as its agent is there
+    if (m.mode) agent.setMode?.(String(m.mode));
+    if ('effort' in m) { const lv = levelOf(agent.model, m.effort, first); if (lv) Object.assign(agent, lv); }
+    if (m.conn) for (const [k, on] of Object.entries(m.conn)) agent.setConnector?.(k, on);
+    if ('steps' in m) { agent.maxSteps = Number(m.steps) || first.steps; agent.stepsChanged = true; }
+    if ('agents' in m) agent.subagents = m.agents == null ? first.agents : Boolean(m.agents);
+    tellModel({ mode: agent.mode, level: levelNow(agent), agents: agent.subagents !== false }, { now: true });
+  }
+  let first = { thinking: true, effort: null, agents: true }; // as the window had them
   const hands = mode !== 'ask'; // Accept edits, Auto, Bypass: nobody is asked to confirm a plan
   return {
     signal: ac.signal,
+    // The agent of this run, listened to from its first step (headless.mjs onAgent). effort: the loop's own thinking, if it has one;
+    // agents: the window's sub agents switch, for a loop put back to "as the window".
+    // conn: what this loop's runs may use (web, browser, screen).
+    watch(a, { effort = null, agents = a.subagents !== false, conn = null } = {}) {
+      agent = a;
+      first = { thinking: a.thinking, effort: a.effort, agents, steps: a.maxSteps };
+      a.gate = async (signal) => { while (hold && !signal?.aborted && !ac.signal.aborted) await Promise.race([hold.promise, new Promise((r) => { for (const s of [signal, ac.signal]) s?.addEventListener('abort', r, { once: true }); })]); };
+      for (const [k, on] of Object.entries(conn ?? {})) a.setConnector?.(k, on);
+      const lv = effort == null ? null : levelOf(a.model, effort);
+      if (lv) Object.assign(a, lv);
+      tellModel({ name: a.modelName?.() ?? null, doing: 'starting', mode: a.mode, level: levelNow(a), agents: a.subagents !== false }, { now: true });
+      a.on('reasoning', () => tellModel({ doing: 'thinking', ahead: null }));
+      a.on('text', () => tellModel({ doing: 'writing', ahead: null }));
+      a.on('tool-running', () => tellModel({ doing: 'working', ahead: null }));
+      a.on('tool', () => tellModel({ doing: 'working', ahead: null }));
+      a.on('queued', (ev) => tellModel({ doing: 'queued', ahead: Number(ev?.ahead) || null }));
+      a.on('busy', (ev) => tellModel({ doing: ev?.task ? 'checking' : 'busy', ahead: null }));
+      a.on('stats', (s) => tellModel({ tps: s.tps ? Math.round(s.tps * 10) / 10 : null, used: s.ctxUsed ?? null, ctx: s.ctx ?? null, tokens: s.outTokens ?? 0 }));
+      a.on('helper', tellHelper);
+      if (early) { setLive(early); early = null; }
+    },
     event(type, ev) {
       if (type === 'tool') {
         const test = isTestRun(ev);
@@ -130,13 +198,13 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
       }
       if (reads && req.mcp?.server === reads.server && reads.tools.has(req.mcp.tool)) return { choice: 'yes' };
       const sig = signatureOf(req);
-      if (sig && allowed.has(sig)) return { choice: 'yes' };
+      if (sig && (allowed.has(sig) || one1.delete(sig))) return { choice: 'yes' };
       if (ac.signal.aborted) return { choice: 'no' };
       const id = ++seq;
       const a = await new Promise((resolve) => { waiting.set(id, resolve); say({ t: 'ask', id, name: req.name, sig, ...askText(req) }); });
-      if (req.name === 'Ask') return a.choice === 'no' ? { choice: 'no' } : { choice: 'answer', text: String(a.text ?? (a.choice === 'yes' || a.choice === 'always' ? 'yes' : '')).trim() || 'yes' };
+      if (req.name === 'Ask') return a.choice === 'no' && !a.text ? { choice: 'no' } : { choice: 'answer', text: String(a.text ?? (a.choice === 'yes' || a.choice === 'always' ? 'yes' : '')).trim() || 'yes' };
       if (a.choice === 'always' && sig) allowed.add(sig);
-      return { choice: a.choice === 'yes' || a.choice === 'always' ? 'yes' : 'no' };
+      return a.choice === 'yes' || a.choice === 'always' ? { choice: 'yes' } : { choice: 'no', ...(a.text ? { feedback: String(a.text) } : {}) };
     },
     // Notes typed while it worked: with its next step's result (agent.mjs steering), or, when the turn
     // ends first, the next message of the same conversation (more).

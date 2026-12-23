@@ -105,6 +105,9 @@ export function parseLoopFile(text, { id = null } = {}) {
       kind: (field('kind') || '').toLowerCase() || null, every: field('every') || '10m', runs, stopAt,
       mode: (field('mode') || 'ask').toLowerCase(), cap: field('cap') || 'none', steps: field('steps') || 'as /effort',
       askFirst: /^(on|yes|true)$/i.test(field('ask first')),
+      // whether it never stops, and how it works over the window's settings (loops-words.mjs OWN_KEYS); only what the file says
+      ...(field('never stop') ? { never: /^(on|yes|true)$/i.test(field('never stop')) } : {}),
+      ...Object.fromEntries([['effort', 'thinking'], ['agents', 'sub agents'], ['wait', 'questions wait'], ['longest', 'longest run']].filter(([, w]) => field(w)).map(([k, w]) => [k, field(w)])),
       ...(field('page check') ? { check: field('page check') } : field('factory check') ? { check: `factory: ${field('factory check')}` } : {}),
       ...(field('card') ? { card: field('card').toLowerCase() } : {}),
     },
@@ -130,6 +133,8 @@ export function loopFileText(l) {
     ...(f.cap && f.cap !== 'none' ? [`- Cap: ${f.cap}`] : []),
     ...(f.steps && f.steps !== 'as /effort' ? [`- Steps: ${f.steps}`] : []),
     ...(f.askFirst ? ['- Ask first: on'] : []),
+    ...(f.never ? ['- Never stop: on'] : []),
+    ...[['effort', 'Thinking'], ['agents', 'Sub agents'], ['wait', 'Questions wait'], ['longest', 'Longest run']].filter(([k]) => f[k] !== undefined && f[k] !== null && f[k] !== 'as the window').map(([k, w]) => `- ${w}: ${f[k]}`),
     ...(f.card ? [`- Card: ${f.card}`] : []),
     ...(f.check ? [/^factory:/i.test(f.check) ? `- Factory check: ${f.check.replace(/^factory:\s*/i, '')}` : `- Page check: ${f.check}`] : []),
     ...(l.picture ? [`- Picture: ${pictureText(l.picture)}`] : []),

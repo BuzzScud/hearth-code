@@ -19,7 +19,9 @@ import { askJump, DETACH_LABEL } from './sessions.mjs';
 import { openJumpBox as jumpBox, jumpKey } from './jump-box.mjs';
 import { Loops } from './loops.mjs';
 import { loopsLine } from './loops-draw.mjs';
-import { handOffLoops, backgroundNow, bringBack } from './loops-keeper.mjs';
+import { handOffLoops, handOver, backgroundNow, bringBack } from './loops-keeper.mjs';
+import { keepAwake } from './awake.mjs';
+import { menuEfforts } from './model-menu.mjs';
 import { noted } from '../quiet.mjs';
 import { lendLoops } from '../shared/doors.mjs';
 import { loopDoor } from './loop-door.mjs';
@@ -190,6 +192,7 @@ export function remotePart(self) {
   const busyNow = () => self.S.current.live !== IDLE || self.agent.busy || self.S.current.starting;
   // The footer's count: the loops still open, and whether one waits for you.
   const loopsBadgeOf = (m) => { const open = m.open.length, need = m.needsYou.length + m.stuck.length + m.ready.length + m.reds.length; return open ? `↻ ${open} loop${open === 1 ? '' : 's'}${need ? ` · ${need} needs you` : ''}` : null; };
+  const howNow = (a) => { const e = menuEfforts(a?.model, a?.thinking, a?.effort); return { levels: e.efforts, level: e.effortLevel, agents: a?.subagents !== false }; };
   const loopsOf = () => {
     if (self.loopsRef.current) return self.loopsRef.current;
     self.loopsRef.current = new Loops({
@@ -201,11 +204,12 @@ export function remotePart(self) {
         const a = self.agentRef.current;
         const name = a?.model?.name ?? 'the model';
         const mode = a?.mode ?? 'ask';
-        if (self.remoteRef.current?.on) return { on: true, name, where: 'its service', limit: 3, mode, flows: self.opts.flows };
+        const how = howNow(a); // its thinking levels and the sub agents switch, for the Loops page's controls
+        if (self.remoteRef.current?.on) return { on: true, name, where: 'its service', limit: 3, mode, flows: self.opts.flows, ...how };
         const url = self.opts.url ?? null;
-        if (!url && !self.serverRef.current?.port) return { on: false, why: self.S.current.starting ? 'the model is loading' : 'the model is off', name, where: 'this Mac', limit: 1, mode };
-        if (self.S.current.live !== IDLE || a?.busy) return { on: false, why: 'this window is answering', name, where: 'this Mac', limit: 1, mode };
-        return { on: true, name, where: 'this Mac', limit: 1, mode, url, slots: self.opts.slots, local: !url, flows: self.opts.flows };
+        if (!url && !self.serverRef.current?.port) return { ...how, on: false, why: self.S.current.starting ? 'the model is loading' : 'the model is off', name, where: 'this Mac', limit: 1, mode };
+        if (self.S.current.live !== IDLE || a?.busy) return { ...how, on: false, why: 'this window is answering', name, where: 'this Mac', limit: 1, mode };
+        return { on: true, name, where: 'this Mac', limit: 1, mode, url, slots: self.opts.slots, local: !url, flows: self.opts.flows, ...how };
       },
       spend: () => windowSpend().usd,
       // The setup wizard's Where (9 Oct 2026): this window's folder, then your recent projects (not your home folder).
@@ -217,9 +221,17 @@ export function remotePart(self) {
         const a = self.agentRef.current;
         const url = self.opts.url ?? null;
         const reach = self.remoteRef.current?.on ? { where: 'its service', limit: 3 } : url ? { url, slots: self.opts.slots, where: 'its server', limit: 1 } : null;
-        return reach && { ...reach, name: a?.model?.name ?? 'the model', mode: a?.mode ?? 'ask', flows: self.opts.flows };
+        return reach && { ...reach, name: a?.model?.name ?? 'the model', mode: a?.mode ?? 'ask', flows: self.opts.flows, ...howNow(a) };
       },
       handOff: (m) => handOffLoops(m, m.reach()),
+      // A loop that never stops goes to its own process before its first run (loops.mjs tick): closing this window cuts no run of it.
+      goOn: (m, ids) => {
+        const n = handOver(m, ids, m.reach());
+        if (n) self.push({ type: 'note', text: `↻ ${n === 1 ? 'A loop that never stops goes' : `${n} loops that never stop go`} on in a process of ${n === 1 ? 'its' : 'their'} own: closing this window, or a crash, does not stop ${n === 1 ? 'it' : 'them'}. Loops shows ${n === 1 ? 'it' : 'them'}.`, tone: 'dim' });
+        return n;
+      },
+      // While a loop is on here, this Mac stays awake (awake.mjs).
+      awake: keepAwake(),
     });
     return self.loopsRef.current;
   };

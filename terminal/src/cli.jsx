@@ -334,8 +334,10 @@ if (process.argv[2] === 'loops') {
   const pid = Number(process.argv[3]);
   process.exit(await runBoard({ pid: Number.isInteger(pid) && pid > 0 ? pid : null }));
 }
-// hearth loops-keep <folder>: the loops of a window that closed, going on without it (app/loops-keeper.mjs). The window starts it.
-// hearth loops-keep --back: the ones on set days whose process has gone, started again (a Terminal that opens runs it: the launcher).
+// hearth loops-keep [<folder>]: the loops of a window that closed, or a loop that never stops (from before its first run), going on
+// without it (app/loops-keeper.mjs). The window starts it.
+// hearth loops-keep --back: the ones on set days or that never stop whose process has gone, started again (a Terminal that opens runs
+// it: the launcher; and the door's login item, through loops-start.command).
 if (process.argv[2] === 'loops-keep') {
   const { runKeeper, bringBack } = await import('./app/loops-keeper.mjs');
   if (process.argv[3] === '--back') { bringBack(); process.exit(0); }
@@ -456,7 +458,7 @@ if (opts.print) {
     opts.prompt = spec.prompt;
     const { modeOf } = await import('./agent/permissions.mjs');
     const mode = modeOf(opts.mode) ?? 'ask';
-    loop = { io: loopIO({ mode, allow: spec.allow ?? [] }), mode, steps: Number(spec.steps) || null, rewind: null, points: [], resume: null, confirm: Boolean(spec.confirm), testsFirst: spec.testsFirst !== false };
+    loop = { io: loopIO({ mode, allow: spec.allow ?? [], once: spec.once ?? [] }), mode, effort: spec.effort ?? null, agents: spec.agents ?? null, conn: spec.conn ?? null, steps: Number(spec.steps) || null, rewind: null, points: [], resume: null, confirm: Boolean(spec.confirm), testsFirst: spec.testsFirst !== false };
     // A follow-up (the web, terminal/src/web/runner.mjs): the conversation of the run before it, from its transcript.
     if (spec.resume) { try { loop.resume = JSON.parse((await import('node:fs')).readFileSync(spec.resume, 'utf8')).messages ?? null; } catch { /* starts fresh: said by the run's first note */ } }
     // Its copies for undo (rewind.mjs): one session a loop, kept apart from the window's own. Each message
@@ -627,7 +629,7 @@ if (opts.print) {
       // --agents: the request goes through /agents' six stages (agents-run.mjs) instead of one message.
       agents: !!opts.agents,
       // The web as /web left it: a search service and reading pages (each asks, or --yes allows).
-      web: webSettings(settings.web), subagents: settings.subagents !== false, alone: settings.alone === true,
+      web: webSettings(settings.web), subagents: loop?.agents ?? settings.subagents !== false, alone: settings.alone === true,
       // Your MCP servers (/mcp): each tool asks, or --yes allows. A project's own servers run only
       // if you said yes to them in the app before: nobody is here to be asked.
       mcp: mcp?.hub ?? null,
@@ -642,7 +644,7 @@ if (opts.print) {
       // A loop's run: its window's mode, its questions answered on the loop board, a note typed there sent
       // when the turn ends, and a half-fix kept when fewer tests fail (agent.mjs madeProgress).
       ...(asked ? { mode: asked } : {}),
-      ...(loop ? { mode: loop.mode, askUser: loop.io.ask, more: loop.io.more, steering: loop.io.steering, signal: loop.io.signal, keepProgress: true, testsFirst: loop.testsFirst, maxSteps: loop.steps, rewind: loop.rewind, resume: loop.resume } : {}),
+      ...(loop ? { mode: loop.mode, askUser: loop.io.ask, more: loop.io.more, steering: loop.io.steering, signal: loop.io.signal, onAgent: (a) => loop.io.watch(a, { effort: loop.effort, agents: settings.subagents !== false, conn: loop.conn }), keepProgress: true, testsFirst: loop.testsFirst, maxSteps: loop.steps, rewind: loop.rewind, resume: loop.resume } : {}),
       helperJobs,
       ...(opts.events && !loop ? { feed: (line) => process.stdout.write(`${line}\n`) } : {}),
       // What the app read for it before its first step (the project map, the files a question names) ends " [app]".
