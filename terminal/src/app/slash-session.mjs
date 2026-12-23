@@ -173,15 +173,41 @@ export function slashSession(self) {
         }
         break;
       }
-      case 'compact':
-        if (busy) { self.flash('Wait for hearth code to finish, or press esc first'); break; }
-        if (self.modelOffNow()) { self.push({ type: 'note', text: 'The model is off: /start loads it, then /compact can summarize.', tone: 'dim' }); break; }
+      case 'compact': {
+        // While a reply is under way it waits for the reply to end (22 Dec 2026, the owner's pick, like Claude Code): the
+        // turn's end runs it (app-run.mjs turn-end), before what you typed meanwhile. Asked again, it is taken back.
+        // Before, it was turned away with a notice the window does not draw while a reply runs: the click did nothing.
+        if (busy && (self.agent.busy || self.agent.sending) && !self.agent.compacting) {
+          if (self.compactAfterRef.current) { self.compactAfterRef.current = null; self.setCompactAfter(null); self.flash('Compact after this reply: cancelled', 2500); break; }
+          self.compactAfterRef.current = { arg };
+          self.setCompactAfter({ arg });
+          self.flash('Compact after this reply: it runs when this reply ends', 2500);
+          break;
+        }
+        if (busy) { self.flash(self.agent.compacting ? 'Already summing up: esc stops it' : 'Wait for hearth code to finish, or press esc first'); break; }
+        if (self.modelOffNow()) { self.push({ type: 'note', text: 'The model is off: /start loads it, then /compact can summarize.', tone: 'dim' }); afterCompact(self); break; }
         // agent.compact leaves a conversation this short as it is; said, so ctrl+p is not silent.
-        if ((self.agent.said?.() ?? self.agent.messages?.length ?? 0) <= 3) { self.flash('Nothing to summarize yet: the conversation is still short', 2500); break; }
+        if ((self.agent.said?.() ?? self.agent.messages?.length ?? 0) <= 3) { self.flash('Nothing to summarize yet: the conversation is still short', 2500); afterCompact(self); break; }
+        // Its own stop: esc stops the summary and the conversation stays as it was (before, esc reached nothing and a
+        // slow server kept "Compacting" up to the 20-minute first-word limit).
+        const ac = new AbortController();
+        self.abortRef.current = ac;
         self.setLive({ phase: 'working', turnStart: Date.now(), verb: 'Compacting', tokens: 0 });
-        try { await self.agent.compact(undefined, { instructions: arg || undefined }); } catch (e) { self.push({ type: 'note', text: e.message, tone: 'error' }); }
+        try { await self.agent.compact(ac.signal, { instructions: arg || undefined }); } catch (e) {
+          self.push(ac.signal.aborted ? { type: 'note', text: 'Compact stopped: the conversation is as it was.', tone: 'dim' } : { type: 'note', text: e.message, tone: 'error' });
+        } finally { if (self.abortRef.current === ac) self.abortRef.current = null; }
         self.setLive(IDLE);
+        afterCompact(self);
         break;
+      }
     }
   };
+}
+
+// What waited for a /compact: the message typed meanwhile (app-keys.mjs submitFn queued it), else a background job's news,
+// as at the end of a ! line (app-run.mjs runShellFn).
+function afterCompact(self) {
+  const q = self.queuedRef.current;
+  if (q && !self.agent.busy && !self.agent.sending && !self.modelOffNow() && !self.S.current.starting) { self.queuedRef.current = null; self.setQueued(null); setTimeout(() => self.sendPrompt(q), 50); }
+  else setTimeout(() => self.jobWakeRef.current?.(), 50);
 }

@@ -785,6 +785,8 @@ export class Agent extends EventEmitter {
   // message queued during a reply is sent the moment it ends; the /btw test failed so in 18 of 111 full runs).
   async send(text, opts = {}) {
     while (this.finishing) await this.finishing;
+    // A summary being written (/compact) goes first: the message is read with the smaller conversation, not beside it.
+    while (this.compacting) await this.compacting;
     let finished;
     this.finishing = new Promise((r) => { finished = r; });
     try { return await this.sendNow(text, opts); } finally { this.finishing = null; finished(); }
@@ -838,8 +840,8 @@ export class Agent extends EventEmitter {
   }
 
   // ---- background jobs (tools/jobs.mjs) ----
-  // Nothing running: no reply, and no message on its way in.
-  idle() { return !this.busy && !this.sending; }
+  // Nothing running: no reply, no message on its way in, and no summary being written (agent-room.mjs compact).
+  idle() { return !this.busy && !this.sending && !this.compacting; }
 
   // A message of yours came in while it works: the wait running now (if any) ends early.
   heard() { this.heardCtl?.abort(); }

@@ -61,7 +61,8 @@ export function keysPart(self) {
     self.setTip(null);
     // A model loading on the service: the message waits for it (preloadRemote sends it). So does one typed while a ! line
     // runs (app-run.mjs runShellFn sends it when the line ends). Each waits in line, in order (App.jsx queuedRef).
-    if (self.agent.busy || self.S.current.starting || self.S.current.remoteState === 'loading' || self.S.current.live?.shell) { self.queuedRef.current = value; self.setQueued(value); if (self.agent.busy && steerable(value)) self.agent.heard?.(); return; }
+    // So does one typed while a summary is written (/compact): it goes when the summary is done (slash-session.mjs), on the smaller conversation.
+    if (self.agent.busy || self.agent.compacting || self.S.current.starting || self.S.current.remoteState === 'loading' || self.S.current.live?.shell) { self.queuedRef.current = value; self.setQueued(value); if (self.agent.busy && steerable(value)) self.agent.heard?.(); return; }
     self.sendPrompt(value);
   };
 

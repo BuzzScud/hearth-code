@@ -14,6 +14,7 @@ import { shownHelpers, withHelper } from './helpers-panel.mjs';
 import { windowSpend } from '../agent/spend.mjs';
 import { ranMark, ranSince, modelsWords } from '../agent/activity.mjs';
 import { rereadWords } from '../agent/timing.mjs';
+import { kTok } from '../agent/agent-said.mjs';
 import { updateWindow } from './copies.mjs';
 import { kindWord } from './remote-form.mjs';
 import { runCommand } from '../tools/run.mjs';
@@ -94,7 +95,7 @@ export function runPart(self) {
   const busyNoteFn = () => {
     const a = self.agent;
     const cur = self.S.current;
-    if (a.busy || a.sending || cur.perm || cur.live?.phase === 'working') return 'Wait for hearth code to finish, or press esc first';
+    if (a.busy || a.sending || a.compacting || cur.perm || cur.live?.phase === 'working') return 'Wait for hearth code to finish, or press esc first';
     if (self.agentsRef.current?.running) return 'An /agents run is going: wait for it, or /agents stop';
     return null;
   };
@@ -353,7 +354,12 @@ export function runPart(self) {
       on('settled', (lesson) => self.autoRef.current.settled(lesson)),
       // A message typed while it worked went to it with this step (App.jsx steering): said where it landed.
       on('steered', ({ notes }) => { for (const text of notes ?? []) self.push({ type: 'note', text: `You, while it worked: "${text.length > 200 ? `${text.slice(0, 199)}…` : text}" (it reads this now)`, tone: 'dim' }); }),
-      on('compacted', ({ summary, inPlace, n }) => { self.push({ type: 'note', text: inPlace ? `Picked up from its notes${n ? ` (${n})` : ''}` : `Summarized${n ? ` (${n})` : ''}, carrying on`, tone: 'dim' }); self.fold({ title: 'Summary', text: summary }); }),
+      // What it freed, in the chat (22 Dec 2026, the owner's pick "a note, the number and a toast"): "Summed up: 106.4k → 21.0k".
+      on('compacted', ({ summary, inPlace, n, from, to }) => {
+        const freed = from > 0 && to >= 0 ? `: ${kTok(from)} → ${kTok(to)}` : '';
+        self.push({ type: 'note', text: inPlace ? `Picked up from its notes${freed}${n ? ` (${n})` : ''}` : `Summed up${freed}${n ? ` (${n})` : ''}, carrying on`, tone: 'dim' });
+        self.fold({ title: 'Summary', text: summary });
+      }),
       // A background job ended with nothing running: told to the model once a queued message had its turn.
       on('jobs-waiting', () => setTimeout(() => self.jobWakeRef.current?.(), 150)),
       on('turn-end', ({ reason, secs, steps, reads, thinkTokens, tokens, made, rereads, rereadSecs }) => {
@@ -400,7 +406,13 @@ export function runPart(self) {
         if (self.copyRef.current && !self.queuedRef.current) setTimeout(() => self.askCopyBack(), 60);
         if (reason === 'declined') self.setPlaceholder('Tell hearth code what to do instead');
         self.saveNow();
-        const q = self.queuedRef.current;
+        // A /compact asked for while it worked (slash-session.mjs) runs now, before what was typed meanwhile: that waits in
+        // the queue and goes when the summary is done, on the smaller conversation. A reply you stopped drops it.
+        const after = self.compactAfterRef.current;
+        if (after) { self.compactAfterRef.current = null; self.setCompactAfter(null); }
+        const compactNow = after && reason !== 'interrupted' && reason !== 'tokens';
+        if (after && !compactNow) self.push({ type: 'note', text: 'Compact after this reply: dropped, the reply was stopped', tone: 'dim' });
+        const q = compactNow ? null : self.queuedRef.current;
         if (q) { self.queuedRef.current = null; self.setQueued(null); }
         // Out of hearth tokens: a message typed meanwhile would be turned away too, so it comes back to the prompt box; then
         // the app asks what next, but not over something you are typing or reading, nor for a day's limit (no plan changes it).
@@ -416,7 +428,8 @@ export function runPart(self) {
           if (quiet && out?.code !== 'budget') { self.monthRef.current.out = { ...out, made: Boolean(made?.length) }; setTimeout(() => { if (!self.S.current.picker) self.openChoice('hearth-tokens'); }, 60); }
         }
         // A model that took one message with a picture hands back to yours first.
-        else if (self.switchBackRef.current) setTimeout(async () => { await self.remoteFnRef.current.switchBack?.(); if (q) self.sendPrompt(q); }, 50);
+        else if (self.switchBackRef.current) setTimeout(async () => { await self.remoteFnRef.current.switchBack?.(); if (compactNow) compactAfterReply(after); else if (q) self.sendPrompt(q); }, 50);
+        else if (compactNow) compactAfterReply(after);
         else if (q) setTimeout(() => self.sendPrompt(q), 50);
       }),
     ];
@@ -846,6 +859,14 @@ export function runPart(self) {
     await srv?.stop({ keep: true }).catch(() => {});
     self.exit();
   };
+
+  // A /compact that waited for the reply (turn-end): it runs as if typed once the reply has let go (agent.send's end, the
+  // live line at rest). A reply that started meanwhile makes it wait again (slash-session.mjs).
+  const compactAfterReply = (after) => setTimeout(async () => {
+    while (self.agent.finishing) await self.agent.finishing;
+    for (let i = 0; i < 60 && busyNoteFn() && !self.agent.busy; i++) await new Promise((r) => setTimeout(r, 50));
+    self.runSlash(after.arg ? `/compact ${after.arg}` : '/compact');
+  }, 50);
 
   const interruptFn = () => {
     self.abortRef.current?.abort();
