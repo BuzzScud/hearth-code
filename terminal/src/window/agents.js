@@ -153,7 +153,7 @@ window.AG = (() => {
     const t = e.target, r = t.closest('[data-agrange]'); if (r) { A.range = r.dataset.agrange; keep(); draw(); return; }
     const b = t.closest('[data-agturn]'); if (b) { const i = Number(b.dataset.agturn); A.turn = A.turn === i ? null : i; draw(); return; }
     const s = t.closest('[data-agsel]'); if (s) { pick(s.dataset.agsel); return; }
-    const o = t.closest('[data-agrow]'); if (o) { const x = all().find((y) => y.key === A.sel); if (x?.question && !o.disabled) { A.sent = x.key + ':' + x.question.id; act(x, { do: 'pick', id: x.question.id, at: 0, row: Number(o.dataset.agrow) }); draw(); setTimeout(load, 300); } return; }
+    const o = t.closest('[data-agrow]'); if (o) { const x = all().find((y) => y.key === A.sel); if (x?.question && !o.disabled) { A.sent = x.key + ':' + x.question.id; const el = $('agin'), note = x.question.ask && el && !el.disabled ? el.value.trim() : ''; act(x, { do: 'pick', id: x.question.id, at: 0, row: Number(o.dataset.agrow), ...(note ? { text: note } : {}) }); if (note) el.value = ''; draw(); setTimeout(load, 300); } return; }
     const a = t.closest('[data-agact]'); if (a && !a.disabled) did(a.dataset.agact);
   }
   const load = () => A.getJ('/places/agents').then((a) => {

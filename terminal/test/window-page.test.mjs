@@ -934,7 +934,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const keysSent = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
     expect(await p.js(`[...document.querySelectorAll('.atab')].map((e) => e.textContent)`)).toEqual(['Question 1', 'Look', 'Parts', 'Submit']);
     expect(await p.js(`document.querySelector('.perm .q').textContent`)).toBe('What bothers you most?');
-    expect(await p.js(`[...document.querySelectorAll('.aopt .lb')].map((e) => e.textContent)`)).toEqual(['Hard to follow', 'Too cluttered', 'Changes hard to read']);
+    expect(await p.js(`[...document.querySelectorAll('.aopt .lb')].map((e) => e.textContent)`)).toEqual(['Hard to follow', 'Too cluttered', 'Changes hard to read', 'Chat about this instead']);
     expect(await p.js(`document.querySelector('.aopt .ab').textContent`)).toBe('Steps blur together');
     expect(await p.js(`document.querySelector('.aopt.on').dataset.aopt`)).toBe('2');
     // A card of its own (16 Dec 2026, the owner's pick "B · Its own card"; "ensure all text is uniform, aligned correctly"):
@@ -950,7 +950,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // The box on the third question (several may be ticked): a click names that row, a tab its question
     box = { ...box, at: 2 };
     await p.say(ask(box));
-    expect(await p.js(`[...document.querySelectorAll('.aopt .mk')].map((e) => e.textContent)`)).toEqual(['☐', '☐', '✎']);
+    expect(await p.js(`[...document.querySelectorAll('.aopt .mk')].map((e) => e.textContent)`)).toEqual(['☐', '☐', '✎', '↩']);
     await p.click('[data-aopt="1"]');
     await p.click('[data-atab="0"]');
     expect(picks().slice(1)).toEqual([{ at: 2, row: 1, tab: undefined }, { at: undefined, row: undefined, tab: 0 }]);
@@ -963,6 +963,19 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     for (let i = 0; i < 40 && picks().length < 4; i++) await Bun.sleep(50);
     expect(picks()[3]).toEqual({ at: 2, row: 0, tab: undefined });
     expect(await p.js(`document.getElementById('downbar')`)).toBeNull();
+    // Every choice's explanation in full, not only the row you are on (23 Dec 2026): none cut, none hidden
+    box = { ...box, at: 0 };
+    await p.say(ask(box));
+    expect(await p.js(`[...document.querySelectorAll('.aopt .ab')].map((e) => [getComputedStyle(e).display, getComputedStyle(e).whiteSpace])`)).toEqual([['block', 'normal'], ['block', 'normal']]); // the first choice's, and the text box's (what your words do)
+    // Your words in a real text box (23 Dec 2026): typed there, kept when the card is drawn again, then a click on a choice
+    // sends them with it as a note; no keys go
+    expect(await p.js(`document.querySelectorAll('input.ain').length`)).toBe(1);
+    await p.js(`(() => { const el = document.querySelector('input.ain'); el.value = 'only the steps'; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await p.say(ask({ ...box, tabs: box.tabs.map((t, i) => (i === 0 ? { ...t, selected: 1 } : t)) }));
+    expect(await p.js(`document.querySelector('input.ain').value`)).toBe('only the steps');
+    await p.click('[data-aopt="0"]');
+    expect(p.got().filter((m) => m.from === 'socket' && m.t === 'act' && m.do === 'pick').at(-1)).toMatchObject({ at: 0, row: 0, text: 'only the steps' });
+    expect(keysSent()).toBe('');
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);

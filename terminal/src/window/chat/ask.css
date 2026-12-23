@@ -19,10 +19,10 @@
 .perm .diff div { padding: 0 10px; white-space: pre; } .perm .diff .n { color: var(--mute); display: inline-block; width: 38px; }
 .perm .diff .add { background: rgba(79,181,154,.10); color: var(--ch-add-text); } .perm .diff .del { background: rgba(255,107,107,.09); color: var(--ch-del-text); }
 .perm .anote { font: var(--t-meta)/1.5 var(--sans); color: var(--faint); }
-/* the answers: a number, the label, its note faint beside it; the one picked tinted and opened whole */
+/* the answers: a number, the label, and what it means under it in full on every row (23 Dec 2026: it was one line with
+   "…" on all but the row you were on, and hidden in a narrow card); the one you are on tinted */
 .perm .arows { display: flex; flex-direction: column; gap: 1px; margin: 0 -8px 0 -36px; }
-.aopt, .perm .opt { display: grid; grid-template-columns: 18px auto minmax(0, 1fr); column-gap: 10px; align-items: baseline; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
-.perm .opt, .aopt.on, .aopt.type { grid-template-columns: 18px minmax(0, 1fr); }
+.aopt, .perm .opt { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 10px; align-items: baseline; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
 .aopt:hover, .perm .opt:hover { background: rgba(255,255,255,.035); }
 .aopt.on, .perm .opt.on { background: var(--accent-bg); }
 .aopt .mk, .perm .opt .mk { font: var(--t-meta)/1.55 var(--mono); color: var(--mute); text-align: center; }
@@ -30,10 +30,23 @@
 .aopt .lb, .perm .opt .lb { font: var(--t-step)/1.55 var(--sans); color: var(--text); min-width: 0; overflow-wrap: anywhere; }
 .aopt.on .lb, .perm .opt.on .lb { color: var(--accent); }
 .aopt .rec { color: var(--accent); font-size: var(--t-meta); margin-left: 8px; }
-.aopt .ab { grid-column: 3; min-width: 0; color: var(--faint); font: var(--t-meta)/1.55 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.aopt.on .ab { grid-column: 2; white-space: normal; }
-.aopt .ty { font: var(--t-step)/1.55 var(--sans); color: var(--text); white-space: pre-wrap; word-break: break-word; } .aopt .ty .ph { color: var(--label, #8c8c93); }
-@container (max-width: 560px) { .aopt:not(.on) .ab { display: none; } .aopt { grid-template-columns: 18px minmax(0, 1fr); } .perm .aacts .keys { display: none; } }
+.aopt .ab { grid-column: 2; min-width: 0; color: var(--faint); font: var(--t-meta)/1.55 var(--sans); overflow-wrap: anywhere; }
+.aopt .ty { min-width: 0; }
+/* your words: a real text box (23 Dec 2026), the row's own font, no box of its own until it has the focus */
+.aopt input.ain { width: calc(100% + 7px); min-width: 0; box-sizing: border-box; height: 24px; margin: -2px 0 -2px -7px; padding: 0 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text); font: var(--t-step)/1.55 var(--sans); outline: none; }
+.aopt input.ain::placeholder { color: var(--label, #8c8c93); }
+.aopt input.ain:focus { border-color: var(--accent-line); background: var(--win); }
+/* Chat about this instead: the last row, apart from the answers */
+.aopt.chat { margin-top: 4px; border-top: 1px solid var(--hair); border-radius: 0 0 8px 8px; padding-top: 6px; }
+.aopt.chat .lb, .aopt.chat .mk { color: var(--dim); } .aopt.chat.on .lb, .aopt.chat.on .mk { color: var(--accent); }
+/* a choice's sketch (23 Dec 2026, the owner's pick "A · Next to the list"): the row you are on, beside the list; under it
+   in a narrow card */
+.agrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 44%); gap: 14px; align-items: start; }
+.agrid .arows { margin-right: 0; }
+.asketch { border: 1px solid var(--hair); border-radius: 8px; background: var(--win); padding: 8px 10px; min-height: 64px; overflow: auto; }
+.asketch pre { margin: 0; font: var(--t-code)/1.4 var(--mono); color: var(--text); white-space: pre; }
+.asketch.none { display: flex; align-items: center; justify-content: center; color: var(--faint); font: var(--t-meta) var(--sans); }
+@container (max-width: 560px) { .agrid { grid-template-columns: minmax(0, 1fr); } .perm .aacts .keys { display: none; } }
 /* several questions: a tab each, underlined, and Submit last */
 .atabs { display: flex; gap: 18px; flex-wrap: wrap; border-bottom: 1px solid var(--hair); }
 .atab { border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; padding: 1px 0 6px; color: var(--faint); font: var(--t-meta) var(--sans); cursor: pointer; }

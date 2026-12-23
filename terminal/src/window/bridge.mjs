@@ -18,7 +18,7 @@ import { AgentsView } from '../app/agents-view.jsx';
 import { LoopsView } from '../app/loops-view.jsx';
 import { knownOf } from '../app/start.jsx';
 import { viewItem, heldView, ansiRows, stepView, trailView } from './view.mjs';
-import { askState } from '../app/app-ask.mjs';
+import { askState, boxView } from '../app/app-ask.mjs';
 import { shortName, sizeLine } from '../app/attach.mjs';
 import { wbTurn, wbAct } from './bridge-wb.mjs';
 import { callWords } from './call-words.mjs';
@@ -53,16 +53,8 @@ function connOf(self) {
 // so far (19 Nov 2026, the owner: "i also cant select the answer correctly"). Before, the window drew the request's
 // top-level choices with row 0 lit: several questions showed one "Type something…" row, and a click counted its
 // arrows from row 0 instead of from the row the box was on.
-export function askBoxOf(box) {
-  return {
-    at: box.at,
-    tabs: box.tabs.map((t) => ({
-      header: t.header, question: String(t.q?.question ?? ''), several: Boolean(t.q?.several), ticks: Boolean(t.ticks),
-      options: t.options.map((o) => ({ label: String(o.label ?? ''), about: String(o.about ?? ''), type: o.choice === 'type', recommended: Boolean(o.recommended) })),
-      selected: t.selected, ticked: [...t.ticked], typed: t.typed?.value ?? '', answer: t.answer,
-    })),
-  };
-}
+// One copy since 23 Dec 2026: the rules file's boxView, which hearth's staff chat draws from too.
+export const askBoxOf = (box) => boxView(box);
 
 // The attachments in the prompt box (App.jsx app.tray, attach.mjs trayItems) as the window shows them over the box: a
 // card each with its chip, name and size, and a picture's file, shown as itself (server.mjs /pic) (19 Nov 2026, the

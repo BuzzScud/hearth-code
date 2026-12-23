@@ -8,7 +8,9 @@
 // - The page's own drawing stays in ui.html, so the page opened on its own still works (window-workbench.test.mjs, ALONE), between
 //   marks: /*chat:esc{*/ … /*}chat:esc*/, then words (plural, money, the clock), md (Markdown, the terminal's colours) and draw (a
 //   message, a row, the step under way, the working line, the chat box, the question's card). CHAT reads them from there.
-// - host.js: the way in for a page that isn't the window (createChat), never put into the window's page.
+// - host.js: the way in for a page that isn't the window (createChat), never put into the window's page. Its question box
+//   runs the window's own rules: ask-rules.mjs, put in just before it in the same script (askRulesJs), so a page still
+//   has six scripts (hearth's deploy/sync-ac-chat.mjs takes them in that order).
 // The CSS goes back where it stood in ui.html (/*chat:talk*/, /*chat:ask*/), so every rule keeps its place in the cascade.
 import STEPS_JS from './steps.js' with { type: 'text' };
 import STEPS_CSS from './steps.css' with { type: 'text' };
@@ -16,6 +18,7 @@ import TALK_CSS from './talk.css' with { type: 'text' };
 import ASK_CSS from './ask.css' with { type: 'text' };
 import UI_PAGE from '../ui.html' with { type: 'text' };
 import HOST_JS from './host.js' with { type: 'text' };
+import { readFileSync } from 'node:fs';
 
 // a file's own last line break isn't part of what it puts in: the mark it replaces stands on a line of its own
 const body = (text) => String(text).replace(/\n$/, '');
@@ -24,6 +27,17 @@ function marked(name) {
   const a = `/*chat:${name}{*/\n`, b = `\n/*}chat:${name}*/`, i = UI_PAGE.indexOf(a), j = UI_PAGE.indexOf(b);
   if (i < 0 || j < i) throw new Error(`ui.html has no chat:${name} marks`);
   return UI_PAGE.slice(i + a.length, j);
+}
+
+// The question box's rules (ask-rules.mjs, 23 Dec 2026, "1 · One box everywhere") as a page's script: the same file,
+// its export words taken off, wrapped so that what it exports is window.AskRules. It imports nothing, so nothing else is needed.
+// Read from disk when a page is made, never imported as text: the app imports the same file as code, and bun build cannot
+// take one file both ways ("No matching export"). Only a page of its own needs it (the tests, hearth's sync), never the app.
+export function askRulesJs(text = readFileSync(new URL('./ask-rules.mjs', import.meta.url), 'utf8')) {
+  const src = String(text);
+  if (/^\s*import\s/m.test(src)) throw new Error('ask-rules.mjs must import nothing: hearth\'s staff chat runs it as it is');
+  const names = [...src.matchAll(/^export (?:async )?(?:function|const|let) (\w+)/gm)].map((m) => m[1]);
+  return `window.AskRules = (() => {\n${src.replace(/^export /gm, '')}\nreturn { ${names.join(', ')} };\n})();`;
 }
 
 const CHAT = { stepsJs: STEPS_JS, stepsCss: STEPS_CSS, talkCss: body(TALK_CSS), askCss: body(ASK_CSS), escJs: marked('esc'), wordsJs: marked('words'), mdJs: marked('md'), drawJs: marked('draw'), hostJs: HOST_JS };
@@ -41,6 +55,6 @@ export function withChat(page) {
 // The page then calls createChat(root, { onAnswer, onStop }) and chat.update({ items, steps, live, ask }).
 export function chatStandalone({ rootCss = '' } = {}) {
   const css = [rootCss, CHAT.talkCss, CHAT.askCss, CHAT.stepsCss].filter(Boolean).join('\n');
-  const js = [CHAT.escJs, CHAT.wordsJs, CHAT.mdJs, CHAT.drawJs, CHAT.stepsJs, CHAT.hostJs].map((x) => `<script>\n${x}\n</script>`).join('\n');
+  const js = [CHAT.escJs, CHAT.wordsJs, CHAT.mdJs, CHAT.drawJs, CHAT.stepsJs, `${askRulesJs()}\n${CHAT.hostJs}`].map((x) => `<script>\n${x}\n</script>`).join('\n');
   return `<style>\n${css}\n</style>\n${js}`;
 }

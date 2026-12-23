@@ -2,7 +2,7 @@
 // Look first, Stays on task, the second look, the check-ins, the stuck question and asking the user.
 // Its methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x() is the agent's own.
 import { endpointOf } from '../../../models/index.mjs';
-import { askedQuestions, checkInQuestion, errorSaid, limitQuestion, lookSaid, planQuestion, sameResultSaid, stepSaid, stuckQuestion } from './questions.mjs';
+import { answerSaid, askedQuestions, checkInQuestion, errorSaid, limitQuestion, lookSaid, planQuestion, sameResultSaid, stepSaid, stuckQuestion } from './questions.mjs';
 import { CASES_ASK, CASES_FIX, MAX_CASES, REVIEW_CODE, REVIEW_MAX, REVIEW_SCHEMA, REVIEW_SYSTEM, addCase, arityIn, casesFromList, casesOf, casesTold, gapCases, isTestPath, onlyProse, reviewAsk, reviewBack, reviewWrong, signSample } from './cases.mjs';
 import { display, parseArgs } from './tools.mjs';
 import { readFileSync } from 'node:fs';
@@ -578,6 +578,12 @@ export class ChecksPart {
     this.userHooks?.fire('Notification', { message: `hearth code asks: ${String(args.question ?? '').slice(0, 200)}`, notification_type: 'question' });
     const questions = askedQuestions(args);
     if (!questions.length) questions.push({ question: String(args.question ?? ''), options: [], about: [], recommended: -1, several: false });
+    // A question with one choice is no choice (23 Dec 2026): back to the model once, before the user sees it.
+    const thin = questions.findIndex((q) => q.options.length === 1);
+    if (thin >= 0 && this.turn && !this.turn.askThin) {
+      this.turn.askThin = true;
+      return { text: `Question ${thin + 1} ("${questions[thin].question}") gives only one choice. Give 2 to 4 different choices, or none for a question they answer in their own words, then Ask again with every question.`, error: true };
+    }
     if (this.ask?.together) return this.askTogether(id, questions, shown, signal);
     const got = [];
     for (const [i, q] of questions.entries()) {
@@ -611,6 +617,7 @@ export class ChecksPart {
     const answer = await this.ask({ id, name: 'Ask', args: { ...questions[0], questions }, prepared: {}, ...shown });
     if (signal?.aborted) return { text: 'Interrupted.', stop: 'interrupted' };
     const answers = answer.choice === 'answers' ? answer.answers ?? [] : [];
+    const results = answer.choice === 'answers' ? answer.results ?? [] : [];
     const said = questions.map((q, i) => {
       const text = String(answers[i] ?? '').trim();
       if (i) this.emit('tool-ask', { id: ids[i], name: 'Ask', ...shownOf(i) });
@@ -620,13 +627,20 @@ export class ChecksPart {
       return text;
     });
     const n = said.filter(Boolean).length;
+    const list = questions.map((q, i) => `${i + 1}. ${q.question} → ${said[i] ? answerSaid(q, results[i], said[i]) : answer.stopped ? '(not answered)' : '(skipped)'}`).join('\n');
+    // Chat about this instead (23 Dec 2026): they want to talk it over first; what they answered goes with it.
+    if (answer.chat) {
+      this.askEnd = { chat: true, sent: n };
+      return { text: `The user wants to talk these questions over before answering.${n ? ` What they answered so far:\n${list}\n` : ' '}Do not ask again now: wait for their next message.`, error: true, stop: 'declined' };
+    }
     if (!n) return { text: `The user did not answer${answer.feedback ? ` and wrote: ${answer.feedback}` : '. Wait for their next message.'}`, error: true, stop: answer.feedback ? null : 'declined' };
-    const list = questions.map((q, i) => `${i + 1}. ${q.question} → ${said[i] ?? (answer.stopped ? '(not answered)' : '(skipped)')}`).join('\n');
     // The window's end line says your answers went (app-run.mjs), not "you said no".
     if (answer.stopped && this.happened) this.happened.answersSent = n;
+    // the end line reads it after the turn is settled (settle clears happened): kept on the agent too (23 Dec 2026)
+    if (answer.stopped) this.askEnd = { chat: false, sent: n };
     if (answer.stopped) return { text: `The user answered ${n} of ${questions.length} questions, then stopped:\n${list}\nWait for their next message.`, error: true, stop: 'declined' };
     const hint = this.rememberHint('answers');
-    if (questions.length === 1) return { text: `The user answered: ${said[0]}${hint ? `\n${hint}` : ''}` };
+    if (questions.length === 1) return { text: `The user answered: ${answerSaid(questions[0], results[0], said[0])}${hint ? `\n${hint}` : ''}` };
     return { text: `The user answered:\n${list}${hint ? `\n${hint}` : ''}` };
   }
 }

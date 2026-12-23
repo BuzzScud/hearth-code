@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt, WORK_HABITS } from '../src/agent/prompt.mjs';
-import { askedQuestions, fileSaid, planSaid, changesSaid, lookSaid, stepSaid, errorSaid, checkInQuestion, stuckQuestion, sameStepNote, sameResultSaid, TASTE_REQUEST, guessBack } from '../src/agent/questions.mjs';
+import { answerSaid, sketchOf, askedQuestions, fileSaid, planSaid, changesSaid, lookSaid, stepSaid, errorSaid, checkInQuestion, stuckQuestion, sameStepNote, sameResultSaid, TASTE_REQUEST, guessBack } from '../src/agent/questions.mjs';
 import { parseArgs, TOOL_DEFS } from '../src/agent/tools.mjs';
 import { permissionOptions } from '../src/app/screen.jsx';
 import { cleanChoices } from '../src/flows/clarify.mjs';
@@ -179,4 +179,25 @@ test('esc on the second question: the turn stops, and the first answer is kept i
   await fake.close();
   const back = fake.requests[1]?.messages.find((m) => m.role === 'tool')?.content ?? '';
   expect(back).toBe('The user did not answer and wrote: not now Their answers before that: One? → a.');
+});
+
+// 23 Dec 2026, the owner's pick "A · Next to the list": a choice's sketch is kept as drawn (its spaces too), trimmed to
+// 14 lines of 60 characters, and only questions that have one carry them.
+test('a choice\'s sketch: kept as drawn, trimmed, and only where a choice has one', () => {
+  expect(sketchOf('\n\n┌──┐  ┌──┐\n│a │  │b │   \n└──┘  └──┘\n\n')).toBe('┌──┐  ┌──┐\n│a │  │b │\n└──┘  └──┘');
+  expect(sketchOf(Array.from({ length: 20 }, (_, i) => `line ${i}`).join('\n')).split('\n').length).toBe(14);
+  expect(sketchOf('x'.repeat(80))).toBe(`${'x'.repeat(59)}…`);
+  expect(sketchOf(42)).toBe('');
+  const [q, plain] = askedQuestions({ question: 'Where?', options: [{ label: 'Top', preview: '[a][b]' }, { label: 'Side' }], more: [{ question: 'Why?', options: ['A', 'B'] }] });
+  expect(q.previews).toEqual(['[a][b]', '']);
+  expect('previews' in plain).toBe(false);
+});
+
+test('an answer as the model reads it: the pick, the recommended one marked, the note, or their own words', () => {
+  const q = { question: 'Where?', options: ['Top', 'Side'], recommended: 0 };
+  expect(answerSaid(q, { picked: ['Top'], note: 'bigger', own: '' })).toBe('Top (the one you recommended) · their note: bigger');
+  expect(answerSaid(q, { picked: ['Side'], note: '', own: '' })).toBe('Side');
+  expect(answerSaid(q, { picked: [], note: '', own: 'neither' })).toBe('in their own words: neither');
+  // an answer with no result (the answers hook, an older window): its line as it came
+  expect(answerSaid(q, null, 'Top')).toBe('Top');
 });

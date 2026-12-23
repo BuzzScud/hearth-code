@@ -178,7 +178,10 @@ function AskBox({ app }) {
   const qLines = (t) => wrap(`${t.q.question ?? ''}${step ? `   (${step.at} of ${step.of})` : ''}`, inner);
   const lead = (t) => 5 + (t.ticks ? 4 : 0); // "❯ 1. " and "[ ] "
   const abouts = (t, o) => (o.about ? wrap(o.about, Math.max(10, inner - lead(t))) : []);
-  const pageFull = (t) => qLines(t).length + 1 + t.options.reduce((sum, o) => sum + 1 + abouts(t, o).length, 0);
+  // A choice's sketch (23 Dec 2026): under the list in the terminal, for the row you are on, in a box as tall as the
+  // tallest so the page never moves as you go.
+  const sketchTall = (t) => (t.sketches ? 3 + Math.max(...t.options.map((o) => (o.preview ? o.preview.split('\n').length : 0))) : 0);
+  const pageFull = (t) => qLines(t).length + 1 + t.options.reduce((sum, o) => sum + 1 + abouts(t, o).length, 0) + sketchTall(t);
   const aboutTall = (t) => Math.max(1, ...t.options.map((o) => (o.about ? wrap(`ⓘ ${o.about}`, inner - 2).length : 0)));
   const pageCompact = (t) => qLines(t).length + 1 + t.options.length + 1 + aboutTall(t);
   const said = (t) => (t.answer == null ? [] : wrap(`→ ${t.answer}`, inner - 2).slice(0, 2));
@@ -189,10 +192,13 @@ function AskBox({ app }) {
   const height = tallest(compact ? pageCompact : pageFull);
   const t = box.tabs[box.at];
   const onType = t && t.options[t.selected]?.choice === 'type';
+  const onChat = t && t.options[t.selected]?.choice === 'chat';
   const hint = !t ? 'Enter send · ← back to the questions · Esc stop'
+    : onChat ? 'Enter closes the questions: say what you would like · ↑/↓ move · Esc stop'
+    : onType && t.notes && t.options.some((o) => o.choice === 'answer') ? `Type · ↑ then a pick takes it as a note · Enter ${multi ? 'next' : 'done'}: your own answer · Esc stop`
     : onType ? `Type your answer · Enter ${multi ? 'next' : 'done'} · ↑/↓ move · ${multi ? 'Tab question · ' : ''}Esc stop`
     : t.ticks ? `Space tick · Enter ${multi ? 'next' : 'done'} · ${multi ? '←/→ question' : '↑/↓ move'} · Esc stop`
-    : 'Enter pick · ↑/↓ move · Esc stop';
+    : `Enter pick · ↑/↓ move · ${multi ? '←/→ question · ' : ''}Esc stop`;
   const lines = [];
   if (!t) {
     lines.push(<Text key="r" bold>Review your answers</Text>, <Text key="r0"> </Text>);
@@ -210,7 +216,11 @@ function AskBox({ app }) {
     t.options.forEach((o, i) => {
       const on = i === t.selected;
       const typed = t.typed.value;
-      const tick = t.ticks ? ((o.choice === 'type' ? typed.trim() : t.ticked.includes(i)) ? '[✔] ' : '[ ] ') : '';
+      if (o.choice === 'chat') {
+        lines.push(<Text key={`o${i}`} color={on ? C.ask : C.dim} wrap="truncate-end">{on ? '❯' : ' '} ↩  {o.label}</Text>);
+        return;
+      }
+      const tick = t.ticks && o.choice !== 'type' ? (t.ticked.includes(i) ? '[✔] ' : '[ ] ') : t.ticks ? '    ' : '';
       const head = `${on ? '❯' : ' '} ${i + 1}. ${tick}`;
       if (o.choice === 'type' && (on || typed)) {
         const label = `${typeLabel(o)}: `;
@@ -221,6 +231,16 @@ function AskBox({ app }) {
       }
       if (!compact) abouts(t, o).forEach((l, k) => lines.push(<Text key={`o${i}-${k}`} color={C.dim} wrap="truncate-end">{' '.repeat(lead(t))}{l}</Text>));
     });
+    if (!compact && t.sketches) {
+      const pv = t.options[t.selected]?.preview;
+      const sk = pv ? String(pv).split('\n') : ['no sketch for this one'];
+      const tall = sketchTall(t) - 3;
+      const W = Math.max(6, Math.min(64, inner - 2)); // the box's inside, its two edges and a space each side around the words
+      const row = (x) => { const v = String(x ?? ''); return v.length > W - 2 ? `${v.slice(0, W - 3)}…` : v.padEnd(W - 2); };
+      lines.push(<Text key="sk-"> </Text>, <Text key="sk0" color={C.faint} wrap="truncate-end">╭{'─'.repeat(W)}╮</Text>);
+      for (let k = 0; k < tall; k++) lines.push(<Text key={`sk${k + 1}`} wrap="truncate-end"><Text color={C.faint}>│ </Text><Text color={pv ? undefined : C.dim}>{row(sk[k])}</Text><Text color={C.faint}> │</Text></Text>);
+      lines.push(<Text key="skz" color={C.faint} wrap="truncate-end">╰{'─'.repeat(W)}╯</Text>);
+    }
     if (compact) {
       const about = t.options[t.selected]?.about;
       lines.push(<Text key="i-"> </Text>);
