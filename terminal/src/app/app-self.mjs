@@ -65,7 +65,7 @@ export function appBridge(self) {
         ...(self.opts.flows === false ? ['--no-flows'] : []),
         ...(self.opts.way ? ['--way', self.opts.way] : []),
         ...(self.opts.ctx ? ['--ctx', String(self.opts.ctx)] : []),
-        ...(['low', 'medium', 'high'].includes(level) ? ['--effort', level] : []),
+        ...(['low', 'medium', 'high', 'extra'].includes(level) ? ['--effort', level] : []),
         ...(!self.opts.url && !self.remoteRef.current.on && self.serverRef.current?.port ? ['--start'] : []),
         RESTARTED_PROMPT,
       ];

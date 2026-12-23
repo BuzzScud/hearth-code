@@ -86,7 +86,8 @@ function parse(argv) {
     else if (a === '--agents') o.agents = true;
     else if (a === '--resume') o.resumeId = val();
     else if (a === '--layout') val(); // one layout now (like Claude Code); still accepted so older scripts run
-    else if (a === '--effort') { const v = String(val() ?? '').toLowerCase().replace(/^off$/, 'low').replace(/^xhigh$/, 'high'); o.thinking = v !== 'low'; if (v === 'medium' || v === 'high') o.effort = v; }
+    // Extra high (hearth's, 22 Dec 2026): "extra", "extra-high" or "max"; "xhigh" stays the old name for high here.
+    else if (a === '--effort') { const v = String(val() ?? '').toLowerCase().replace(/^off$/, 'low').replace(/^xhigh$/, 'high').replace(/^(extra[ _-]?high|max)$/, 'extra'); o.thinking = v !== 'low'; if (v === 'medium' || v === 'high' || v === 'extra') o.effort = v; }
     else if (a === '--think') o.thinking = true;
     else if (a === '--no-think') o.thinking = false;
     else if (a === '--ctx') { const v = val(); o.ctx = /^\d+k$/i.test(v) ? Number.parseInt(v, 10) * 1024 : Number(v); }

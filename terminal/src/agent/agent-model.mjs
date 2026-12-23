@@ -349,7 +349,8 @@ export class ModelPart {
     // An Ollama service takes no thinking cap, so the app holds one itself: a reply that thinks past the
     // model's thinking budget is stopped and asked for once more with thinking off (5 Oct 2026: one reply
     // of Qwen3.6 thought for 14 minutes, 28.4k tokens, to the end of its reply room, in a 25-minute task).
-    const serviceCap = thinking && endpointOf(this.url)?.ollama ? this.model?.thinkingBudget ?? 4096 : 0;
+    // A level's own budget first (hearth's Extra high, 8,192: remote.mjs HEARTH_LEVELS), else the model's.
+    const serviceCap = thinking && endpointOf(this.url)?.ollama ? this.model?.thinkingLevels?.find((l) => l.id === this.stepEffort())?.budget ?? this.model?.thinkingBudget ?? 4096 : 0;
     // readSecs: about how long the service takes to read what is new, at its usual reading speed; past it, a reply that
     // has sent nothing on a service that sends a call whole is writing one (the window's "Writing its next step").
     // No reading speed measured in this session yet (its first step): the one this server read at last time (read-speed.mjs),

@@ -22,6 +22,16 @@ import { INIT_PROMPT, short } from './app-common.mjs';
 import { skillsCommand } from './skills-cmd.mjs';
 import { pluginsCommand } from './plugins-cmd.mjs';
 
+// The level a word after /effort names (22 Dec 2026): a level of the model's by its own id as it is (hearth's Off and Extra high,
+// which also answers to "extra high", "xhigh" and "max"), else the old names ("off" for low, "xhigh" for high).
+export function effortWord(arg, levels = []) {
+  const word = String(arg ?? '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+  const has = (id) => levels.some((l) => l.id === id);
+  if (word && has(word)) return word;
+  if (/^(extra|extra high|xhigh|max)$/.test(word) && has('extra')) return 'extra';
+  return word.replace(/^off$/, 'low').replace(/^xhigh$/, 'high');
+}
+
 export const SETUP_COMMANDS = ['effort', 'think', 'mode', 'memory', 'rules', 'skills', 'plugins', 'helpers', 'hooks', 'init'];
 
 export function slashSetup(self) {
@@ -31,10 +41,11 @@ export function slashSetup(self) {
       case 'think': { // /think is the old name, still accepted
         // Alone: the Effort and limits panel. With a word:
         // /effort low|medium|high, or on|off ("off" and "xhigh" are the old
-        // names for low and high).
+        // names for low and high). A model with a level of that name takes it as it is: hearth's Off and
+        // Extra high (22 Dec 2026), which also answers to "extra", "xhigh" and "max".
         const levels = self.model.thinkingLevels ?? [];
         if (!arg.trim() && levels.length) { self.openEffortLimits(); break; }
-        const a = arg.toLowerCase().replace(/^off$/, 'low').replace(/^xhigh$/, 'high');
+        const a = effortWord(arg, levels);
         const picked = levels.find((l) => l.id === a);
         if (a && !picked && !/^(on|yes|true|1|no|false|0)$/i.test(a)) {
           self.push({ type: 'note', text: `${self.model.name} has no ${a} effort: it has ${levels.map((l) => l.label).join(' and ')}. Effort stays ${thinkingLevel(self.model, self.agent.thinking, self.agent.effort).label.toLowerCase()}.`, tone: 'warn' });

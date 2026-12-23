@@ -114,7 +114,7 @@ function cliRows(lingerMins = 30, models = []) {
       ['hearth morning', 'the morning brief on your repos, opened in the browser (--plain: no model)'],
     ],
     options: [
-      ['--effort low|medium|high', 'how much the model thinks before it acts (default: low = answers straight away)'],
+      ['--effort low|medium|high|extra', 'how much the model thinks before it acts (default: low = answers straight away)'],
       ['--think / --no-think', 'the old names: --effort medium / --effort low'],
       ['--ctx 16k|32k|64k|128k', 'memory size (default: 32k, or 16k when memory is short; /effort saves one)'],
       ['--mode auto|manual|edits|plan|bypass', 'start in this permission mode (--permission-mode, Claude Code\'s name, works too)'],
