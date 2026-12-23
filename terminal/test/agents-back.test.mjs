@@ -138,3 +138,24 @@ test('a background agent: the reply goes on, Jobs shows it, and its report wakes
   await fake.close();
   rmSync(d, { recursive: true, force: true });
 });
+
+test('one helper stopped by itself (the Loops page\'s Stop on a sub-agent): what it had comes back, and the conversation goes on without it', async () => {
+  const d = dir();
+  let asked = 0;
+  const { agent, fake } = await agentIn(d, [], { route: (req) => (isHelper(req)
+    ? (asked++ ? { text: 'I am still looking, and this goes on for a good while. '.repeat(40), delayMs: 60 } : { tool: { name: 'Read', args: { path: 'a.mjs' } } })
+    : req.messages.at(-1).role === 'tool' ? { text: 'Done without it.' } : { tool: { name: 'Agent', args: { description: 'look around', prompt: 'Look at a.mjs', kind: 'explore' } } }) });
+  try {
+    const helpers = [], tools = [];
+    agent.on('helper', (h) => helpers.push(h)); agent.on('tool', (t) => tools.push(t));
+    const run = agent.send('look at this project');
+    expect(await until(() => helpers.some((h) => h.steps === 1) && asked > 1)).toBeTruthy();
+    expect(agent.stopHelper('nobody')).toBe(false);
+    expect(agent.stopHelper(helpers[0].id)).toBe(true);
+    expect(await run).toBe('done');
+    expect(helpers.at(-1)).toMatchObject({ done: true, reason: 'stopped', steps: 1 });
+    expect(tools.find((t) => t.name === 'Agent')).toMatchObject({ error: true, view: { reason: 'stopped' } });
+    expect(chats(fake).at(-1).messages.at(-1).content).toContain('The user stopped the explore helper after 1 step');
+    expect(agent.stopHelper(helpers[0].id)).toBe(false); // it has ended
+  } finally { await fake.close(); rmSync(d, { recursive: true, force: true }); }
+}, 20_000);

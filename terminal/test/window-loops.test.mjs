@@ -22,7 +22,7 @@ const { Loops } = await import(${JSON.stringify(`${SRC}/app/loops.mjs`)});
 const { rulesOf } = await import(${JSON.stringify(`${SRC}/app/loops-words.mjs`)});
 const now = Date.now(), at = (days, h) => { const d = new Date(now); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d.getTime(); };
 const run = (n, t, more) => ({ n, startedAt: t, endedAt: t + 5000, ok: true, tested: false, failing: null, summary: 'done', said: '', lines: 1, reason: 'done', usd: 0, files: [], point: null, until: null, redo: null, ...more });
-const m = new Loops({ folder: process.cwd(), name: 'shop', status: () => ({ on: true, name: 'M', where: 'its service', limit: 3, mode: 'ask' }), start: (spec) => { const f = []; return { on: (x) => f.push(x), send: (x) => { if (x.t === 'answer') setTimeout(() => f.forEach((g) => g({ t: 'end', reason: 'done', final: 'You said ' + (x.text ?? x.choice) + '.', secs: 1, steps: 1 })), 50); }, kill() {} }; } });
+const m = new Loops({ folder: process.cwd(), name: 'shop', status: () => ({ on: true, name: 'M', where: 'its service', limit: 3, mode: 'ask', levels: [{ id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }], level: 'medium', agents: true }), start: (spec) => { const f = [], say = (e) => f.forEach((g) => g(e)); if (/live/.test(spec.prompt)) setTimeout(() => { say({ t: 'model', name: 'm', doing: 'working', tps: 41.3, used: 32768, ctx: 131072, tokens: 1234, level: spec.effort === 'high' ? 'High' : 'Medium', mode: spec.mode, agents: true }); say({ t: 'helper', id: 'a', kind: 'Explore', task: 'Read the pages', model: 'm', steps: 2, last: 'Read(b.mjs)', log: ['⏺ Read(a.mjs)', '⏺ Read(b.mjs)'], tokens: 90, done: false }); say({ t: 'helper', id: 'b', kind: 'Agent', task: 'Run the tests', steps: 1, last: 'Bash(bun test)', log: ['⏺ Bash(bun test)'], tokens: 9, done: true, secs: 12, reason: 'done' }); }, 60); return { on: (x) => f.push(x), send: (x) => { if (x.t === 'helper-stop') say({ t: 'helper', id: x.id, steps: 2, done: true, secs: 3, reason: 'stopped' }); if (x.t === 'set' && x.effort) say({ t: 'model', level: x.effort }); if (x.t === 'note') { say({ t: 'tool', label: 'Read', arg: 'menu.jsx' }); say({ t: 'heard', text: x.text, after: null }); } if (x.t === 'note' && /wrap up/.test(x.text)) setTimeout(() => say({ t: 'end', reason: 'done', final: 'The menu is one line now.', secs: 4, steps: 3, files: [{ path: process.cwd() + '/src/menu.jsx', by: 'edit' }], point: 1, tests: { ok: true, count: 0 } }), 50); if (x.t === 'answer') setTimeout(() => f.forEach((g) => g({ t: 'end', reason: 'done', final: 'You said ' + (x.text ?? x.choice) + '.', secs: 1, steps: 1 })), 50); }, kill() {} }; } });
 const add = (o, more) => Object.assign(m.add(rulesOf(o).rules), more);
 const pr = (n, state, why, tests) => ({ n, title: 'Change ' + n, state, why, checks: { tests, web: 'ok', phone: 'ok', practice: 'run' }, head: 'h', url: 'https://git.example/pulls/' + n, ...(state === 'failed' ? { fail: { check: 'tests2', test: 'words are never cut', file: 'textfit.test.mjs', line: 'expected 0, got 12', more: 0 } } : {}) });
 add({ message: 'say what changed', name: 'Watch the factory', every: '10m', check: 'factory: all open · ready' }, { nextAt: now + 4e5, runs: [run(1, now - 6e5, { said: 'One failed.', summary: 'One failed.', counts: { ready: 1, not: 0, ship: 0, failed: 1, shipped: 0 } })], factory: { at: now, first: now, error: null, log: [], look: { goal: 'ready', watch: null, prs: [pr(11, 'ready', 'Ready', 'ok'), pr(12, 'failed', 'tests failed', 'bad')], gone: [], counts: { ready: 1, not: 0, ship: 0, failed: 1, shipped: 0 } } } });
@@ -35,10 +35,24 @@ const say = () => bridge?.publish({ items: [], live: { phase: 'idle' }, input: {
 setInterval(() => { m.tick(); say(); }, 100);
 `;
 
+// The same app, but where a run reaches its model without the window (a service): a loop that never stops goes to a process of its
+// own before its first run (loops-keeper.mjs handOver). That process is the real one (runKeeper), here in the stand-in, under the
+// number of the stand-in's parent (a live one), with the same pretend runs.
+const KEEPS = `
+const { handOver, runKeeper } = await import(${JSON.stringify(`${SRC}/app/loops-keeper.mjs`)});
+const { loopsDir } = await import(${JSON.stringify(`${SRC}/app/loops.mjs`)});
+const { readdirSync } = await import('node:fs');
+const REACH = { name: 'M', where: 'its service', limit: 3, mode: 'ask' };
+m.reach = () => REACH;
+m.goOn = (mm, ids) => handOver(mm, ids, REACH, { env: {}, start: () => ({ on() {}, unref() {} }) });
+let kept = null;
+setInterval(() => { if (!kept && readdirSync(loopsDir()).some((f) => f.startsWith('keep-'))) kept = runKeeper(null, { pid: process.ppid, every: 100, signals: false, start: m.start, awake: null }); }, 100);
+`;
+
 // The page in a headless Chrome over the DevTools protocol, as window-page.test.mjs drives it.
-async function openPage() {
+async function openPage({ keeps = false } = {}) {
   const folder = mkdtempSync(join(tmpdir(), 'window-loops-')), standIn = join(folder, 'stand-in.mjs');
-  writeFileSync(standIn, STAND_IN);
+  writeFileSync(standIn, STAND_IN + (keeps ? KEEPS : ''));
   let url = null;
   const done = runWindow({ folder, open: false, command: [process.execPath, standIn], env: { ...process.env, HEARTH_CODE_NO_OPEN: '1' }, onUrl: (u) => { url = u; }, say: () => {} });
   for (let i = 0; i < 200 && !url; i++) await Bun.sleep(25);
@@ -72,7 +86,7 @@ async function openPage() {
   const key = async (name, code, more = {}) => { for (const t of ['keyDown', 'keyUp']) await on('Input.dispatchKeyEvent', { type: t, key: name, windowsVirtualKeyCode: code, ...(name === 'Enter' && t === 'keyDown' ? { text: '\r' } : {}), ...more }); await Bun.sleep(80); };
   const text = (sel) => js(`document.querySelector(${JSON.stringify(sel)})?.innerText.replace(/\\s+/g, ' ').trim() ?? null`);
   const pid = await js(`S.last.loopsPid`);
-  const has = (name) => readState(HOME, pid)?.loops?.filter((l) => l.name === name).at(-1) ?? null;
+  const has = (name, at = pid) => readState(HOME, at)?.loops?.filter((l) => l.name === name).at(-1) ?? null;
   const close = async () => { ws.close(); chrome.kill(); process.emit('SIGTERM'); await done; };
   return { js, until, click, type, key, text, mouse, spot, size, has, errors, close };
 }
@@ -105,7 +119,8 @@ test.skipIf(browser)('every loop on this Mac, the one in focus large with what n
     // the factory: what failed in full, and one button for one number
     const focus = async (name) => { if ((await p.text(`${HERO} h3`)) !== name) { await p.js(`${small(name)}.querySelector('.lbhit').click()`); expect(await p.until(`document.querySelector('${HERO} h3').textContent === ${JSON.stringify(name)}`)).toBe(true); } };
     await focus('Watch the factory');
-    expect(await p.text('.lbask')).toMatch(/#12 tests failed.*words are never cut.*expected 0, got 12.*Fix it Rerun once Leave it/);
+    expect(await p.text('.lbask')).toMatch(/#12 tests failed.*words are never cut.*Fix it Rerun once Leave it/);
+    expect(await p.js(`document.querySelector('.lbask code').textContent`)).toContain('expected 0, got 12'); // shown where the tile has the height for it
     await p.js(`document.querySelector('[data-bind^="words|own"]').focus()`); await p.type('ask the author');
     await Bun.sleep(1300); // the page looks every second, and the state comes many times
     expect(await p.js(`document.querySelector('[data-bind^="words|own"]').value`)).toBe('ask the author');
@@ -218,6 +233,137 @@ test.skipIf(browser)('a loop in one line of words, on the week, from the Library
     expect(await p.js(`[LP.state.view, PL.view]`)).toEqual(['board', 'loops']);
     await p.key('Escape', 27);
     expect(await p.js(`PL.view`)).toBe('chat');
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 90_000);
+
+test.skipIf(browser)('one that never stops: the model and its sub-agents as they work, a sub-agent opened and stopped, and the live controls', async () => {
+  const p = await openPage();
+  try {
+    await p.until(`document.querySelectorAll('.lbsq').length === 3`);
+    await p.js(`document.getElementById('lbnew').focus()`); await p.type('look at it live, never stop');
+    const pick = (k, v, sel = `[data-bind="nl|${k}"]`) => p.js(`(() => { const i = document.querySelector('${sel}'); i.value = '${v}'; for (const t of ['input', 'change']) i.dispatchEvent(new Event(t, { bubbles: true })); return i.value; })()`);
+    expect(await p.js(`['wait', 'longest'].map((k) => document.querySelector('[data-bind="nl|' + k + '"]').value)`)).toEqual(['10', '120']); // they follow "never stop"
+    await pick('effort', 'high'); await p.click('[data-k="new"] [data-lb="start"]');
+    const name = 'Look at it live', live = '[data-k="live"]', cards = `[...document.querySelector('${live} agent-run').shadowRoot.querySelectorAll('.card .nm')].map((e) => e.textContent)`;
+    expect(await p.until(() => p.has(name))).toMatchObject({ message: 'look at it live', never: true, every: 0, effort: 'high', agents: null, wait: 10, longest: 120, endsAt: null });
+    expect(await p.until(`document.querySelector('${HERO} h3').textContent === '${name}' && ${cards}.length === 3`)).toBe(true);
+    expect(await p.js(cards)).toEqual(['M', 'Read the pages', 'Run the tests']);
+    expect(await p.text(`${live} .lblh`)).toBe('Working now 1 sub-agent at work M Working High thinking 41 tokens a second 25% of its memory 1.2k tokens written');
+    // the words on a line stand on a ground of their own, or the line goes through them (23 Dec 2026, the owner's screenshot): every colour the
+    // cards name is one this window has
+    expect(await p.js(`[...new Set([...document.querySelector('${live} agent-run').shadowRoot.querySelectorAll('.lb, .in')].map((e) => getComputedStyle(e).backgroundColor))].filter((c) => c === 'transparent' || /, 0(\\.\\d+)?\\)$/.test(c))`)).toEqual([]);
+    // opened: every part in its own tile, and the tree is the same element all along
+    await p.js(`document.querySelector('${live} agent-run').kept = true`);
+    await p.click(`${HERO} [data-lb="open"]`);
+    expect(await p.until(`Boolean(document.querySelector('.lbchat .lbbox')) && ${cards}.length === 3`)).toBe(true);
+    expect(await p.js(`document.querySelector('${live} agent-run').kept`)).toBe(true);
+    await p.js(`document.querySelector('${live} agent-run').dispatchEvent(new CustomEvent('agent-pick', { detail: 'a' }))`);
+    expect(await p.text('.lbsub')).toMatch(/^Read the pages Stop this one Looks, changes nothing · 2 steps · 90 tokens Read a\.mjs Read b\.mjs$/);
+    await p.click('.lbsub [data-lb="substop"]'); expect(await p.text('.lbsub [data-lb="substop"]')).toBe('Stop it?'); await p.click('.lbsub [data-lb="substop"]');
+    expect(await p.until(() => p.has(name)?.current?.helpers?.find((h) => h.id === 'a')?.reason)).toBe('stopped');
+    await p.key('Escape', 27); expect(await p.js(`[LP.state.view, document.querySelector('.lbsub').innerHTML]`)).toEqual(['one', '']);
+    // the live controls
+    await pick('effort', 'medium', '[data-set="effort"]'); expect(await p.until(() => p.has(name)?.effort === 'medium')).toBe(true);
+    await pick('every', '600s', '[data-set="every"]'); expect(await p.until(() => p.has(name)?.every === 600)).toBe(true);
+    await p.click('[data-lb="flip"][data-b="agents"]'); expect(await p.until(() => p.has(name)?.agents === false)).toBe(true);
+    await p.click('[data-lb="cut"]'); await p.click('[data-lb="cut"]'); expect(await p.until(() => p.has(name)?.runs?.at(-1)?.summary)).toBe('stopped by you');
+    for (const [w, h] of [[1024, 768], [480, 800], [1803, 890]]) {
+      await p.size(w, h); await Bun.sleep(250);
+      expect([w, await p.js(`(() => { const b = document.getElementById('lbboard'); return [b.scrollWidth - b.clientWidth, [...document.querySelectorAll('.lbtile')].filter((t) => t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1).map((t) => t.dataset.k)]; })()`)]).toEqual([w, [0, []]]);
+    }
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 90_000);
+
+test.skipIf(browser)('an opened loop is a chat: its box is the chat’s, a message counts once or for every run, a run opens to its steps and files, and every control counts', async () => {
+  const p = await openPage();
+  try {
+    await p.until(`document.querySelectorAll('.lbsq').length === 3`);
+    await p.js(`document.getElementById('lbnew').focus()`); await p.type('look at it live, never stop'); await p.click('[data-k="new"] [data-lb="start"]');
+    const name = 'Look at it live', box = '.lbchat .lbbox textarea', it = () => p.has(name);
+    expect(await p.until(`document.querySelector('${HERO} h3').textContent === '${name}'`)).toBe(true);
+    await p.click(`${HERO} [data-lb="open"]`);
+    expect(await p.until(`Boolean(document.querySelector('${box}'))`)).toBe(true);
+    expect(await p.until(() => it()?.current?.helpers?.length === 2)).toBe(true); // its first run is under way
+    // the window's own chat box, drawn by the same rules as the chat's
+    const look = (sel) => p.js(`(() => { const c = getComputedStyle(document.querySelector('${sel}')); return [c.borderRadius, c.borderTopWidth, c.display]; })()`);
+    expect(await look('.lbbox')).toEqual(await look('.prompt.pbox:not(.lbbox)'));
+    // enter sends, shift+enter is a new line; the run under way reads it, and the box is empty again
+    await p.click(box); await p.type('Leave the logo'); await p.key('Enter', 13, { modifiers: 8 }); await p.type('and the prices');
+    await p.key('Enter', 13);
+    expect(await p.until(() => it()?.talk?.[0]?.text)).toBe('Leave the logo\nand the prices');
+    expect(await p.js(`document.querySelector('${box}').value`)).toBe('');
+    expect(await p.until(`document.querySelectorAll('.lbyou').length === 1`)).toBe(true);
+    // for every run from now on: kept over the box till you take it off, and the next message is just once again
+    await p.click('[data-lb="keepit"][data-a="1"]'); await p.click(box); await p.type('Use short words'); await p.key('Enter', 13);
+    expect(await p.until(() => it()?.standing?.[0]?.text)).toBe('Use short words');
+    expect(await p.until(`document.querySelector('.lbkc b')?.textContent`)).toBe('Use short words');
+    expect(await p.text('.lbkeep [aria-pressed="true"], .lbkeep .on')).toBe('Just once');
+    await p.click('[data-lb="unkeep"]'); expect(await p.until(() => it()?.standing?.length === 0)).toBe(true);
+    // the + menu, as the chat's; esc closes it and nothing else
+    await p.click('[data-lb="plus"]');
+    expect(await p.js(`[...document.querySelectorAll('.lbconn .row')].map((e) => [e.querySelector('.l').textContent, e.getAttribute('aria-checked')])`)).toEqual([['Web search', 'true'], ['Browser', 'false'], ['Your screen', 'true']]);
+    await p.click('.lbconn .row', 0); expect(await p.until(() => it()?.conn?.web === false)).toBe(true); expect(await p.until(`document.getElementById('lbtoast').innerText`)).toBe(`${name}: web search is off from its next step`);
+    await p.key('Escape', 27); expect(await p.js(`[LP.state.view, Boolean(document.querySelector('.lbconn'))]`)).toEqual(['one', false]);
+    // held between two steps, and on from there
+    await p.click('.lbone [data-lb="hold"]'); expect(await p.until(() => it()?.current?.held != null)).toBe(true);
+    expect(await p.until(`document.querySelector('.lbone .lbpill').textContent.trim() === 'Paused'`)).toBe(true); expect(await p.text('.lbone [data-lb="hold"]')).toBe('Carry on');
+    await p.click('.lbone [data-lb="hold"]'); expect(await p.until(() => it()?.current?.held == null)).toBe(true);
+    // the controls: a switch, a list, and a limit you type (enter, or leaving it)
+    await p.click('[data-lb="flip"][data-b="browser"]'); expect(await p.until(() => it()?.conn?.browser === true)).toBe(true);
+    const put = async (k, v) => { await p.js(`(() => { const i = document.querySelector('[data-set="${k}"]'); i.focus(); i.select?.(); })()`); await p.type(v); await p.key('Enter', 13); };
+    await put('runs', '40'); expect(await p.until(() => it()?.maxRuns)).toBe(40);
+    await put('cap', '2.50'); expect(await p.until(() => it()?.usdCap)).toBe(2.5);
+    await p.js(`(() => { const i = document.querySelector('[data-set="priority"]'); i.value = 'high'; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    expect(await p.until(() => it()?.priority === 'high')).toBe(true);
+    await put('runs', 'lots'); expect(await p.until(`document.getElementById('lbtoast').innerText.length > 0`)).toBe(true); expect(it().maxRuns).toBe(40); // a no, and what stood stays
+    // the run under way opens to its steps so far; ended, to its answer, tests, files and steps
+    await p.click('.lbrn.now > button'); expect(await p.until(`document.querySelector('.lbrn.now .lbsteps')?.innerText.includes('Read menu.jsx')`)).toBe(true);
+    await p.click(box); await p.type('wrap up'); await p.key('Enter', 13);
+    expect(await p.until(() => it()?.runs?.length)).toBe(1);
+    expect(await p.until(`Boolean(document.querySelector('.lbrn.newest'))`)).toBe(true);
+    if (!(await p.js(`document.querySelector('.lbrn.newest').classList.contains('open')`))) await p.click('.lbrn.newest > button');
+    expect(await p.until(`document.querySelector('.lbrn.open .lbsteps')?.innerText.includes('Read menu.jsx')`)).toBe(true);
+    expect(await p.js(`[...document.querySelectorAll('.lbrn.open h5')].map((e) => e.firstChild.textContent)`)).toEqual(['Its sub-agents', 'Tests', 'Files it changed', 'Every step']);
+    expect(await p.text('.lbrn.open .lbsaid')).toBe('The menu is one line now.');
+    expect(await p.until(`document.querySelector('.lbfiles')?.innerText.includes('src/menu.jsx')`)).toBe(true); // a count first, their names with the page's next look
+    // nothing runs over at any size, with the run open; at the owner's window the page does not scroll
+    for (const [w, h] of [[1024, 768], [480, 800], [1466, 800], [1803, 890]]) {
+      await p.size(w, h); await Bun.sleep(250);
+      expect([w, await p.js(`(() => { const b = document.getElementById('lbboard'), c = document.querySelector('.lbchat').getBoundingClientRect(), x = document.querySelector('.lbbox').getBoundingClientRect(); return [b.scrollWidth - b.clientWidth, x.bottom <= c.bottom && x.right <= c.right, [...document.querySelectorAll('.lbtile')].filter((t) => t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1).map((t) => t.dataset.k)]; })()`)]).toEqual([w, [0, true, []]]);
+    }
+    expect(await p.js(`(() => { const b = document.getElementById('lbboard'); return b.scrollHeight - b.clientHeight; })()`)).toBe(0);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 90_000);
+
+test.skipIf(browser)('a loop that never stops goes to a process of its own before its first run: the page follows it, and its chat and controls reach it there', async () => {
+  const p = await openPage({ keeps: true });
+  try {
+    await p.until(`document.querySelectorAll('.lbsq').length === 3`);
+    await p.js(`document.getElementById('lbnew').focus()`); await p.type('look at it live, never stop'); await p.click('[data-k="new"] [data-lb="start"]');
+    const name = 'Look at it live', live = '[data-k="live"]', cards = `[...document.querySelector('${live} agent-run').shadowRoot.querySelectorAll('.card .nm')].map((e) => e.textContent)`;
+    // in focus all along, while it goes from this window to the other process (never another loop, not even for a moment)
+    const seen = new Set();
+    for (let i = 0; i < 40; i++) { seen.add(await p.text(`${HERO} h3`)); await Bun.sleep(100); }
+    expect([...seen]).toEqual([name]);
+    const there = await p.until(`LP.state.d?.others?.find((l) => l.name === ${JSON.stringify(name)} && l.was)`);
+    expect(there).toMatchObject({ background: true, was: expect.stringMatching(/^\d+:\d+$/) });
+    const kpid = there.pid;
+    expect(await p.js(`[(S.last.loops ?? []).some((l) => l.name === ${JSON.stringify(name)}), LP.state.focus]`)).toEqual([false, `${kpid}:${there.id}`]);
+    // its first run is the process's: its model and sub-agents drawn as before
+    expect(await p.until(`${cards}.length === 3`, 9000)).toBe(true);
+    expect(p.has(name, kpid)?.current?.n).toBe(1);
+    // opened: its chat and its controls reach it there
+    await p.click(`${HERO} [data-lb="open"]`);
+    expect(await p.until(`Boolean(document.querySelector('.lbchat .lbbox textarea'))`)).toBe(true);
+    await p.click('.lbchat .lbbox textarea'); await p.type('Leave the logo'); await p.key('Enter', 13);
+    expect(await p.until(() => p.has(name, kpid)?.talk?.[0]?.text)).toBe('Leave the logo');
+    await p.click('.lbone [data-lb="hold"]'); expect(await p.until(() => p.has(name, kpid)?.current?.held != null)).toBe(true);
+    expect(await p.until(`document.querySelector('.lbone [data-lb="hold"]')?.textContent === 'Carry on'`)).toBe(true);
+    await p.click('.lbone [data-lb="hold"]'); expect(await p.until(() => p.has(name, kpid)?.current?.held == null)).toBe(true);
+    await p.click('[data-lb="flip"][data-b="web"]'); expect(await p.until(() => p.has(name, kpid)?.conn?.web === false)).toBe(true);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 90_000);

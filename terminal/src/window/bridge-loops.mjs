@@ -12,22 +12,26 @@ import { buttonsOf, CYCLE } from '../app/loops-draw.mjs';
 import { openSetup, say } from '../app/loops-board.mjs';
 import { fieldsFrom, endsWords, factoryAsk } from '../app/loop-door.mjs';
 import { findByName } from '../app/loop-files.mjs';
-import { nameFrom } from '../app/loop-when.mjs';
-import { cardOf, fieldsOf, guessKind, readMarks, readPriority, readSentence, rulesOf, LOOP_MODES } from '../app/loops-words.mjs';
+import { nameFrom, readNever } from '../app/loop-when.mjs';
+import { cardOf, fieldsOf, guessKind, readMarks, readPriority, readSentence, rulesOf, LOOP_MODES, moreOf, CONNECTORS, OWN_KEYS } from '../app/loops-words.mjs';
 import { readWatch, redsOf, watchWords } from '../app/factory-look.mjs';
 import { readState, dirOf } from '../app/loops.mjs';
 import { HOME } from '../../../models/index.mjs';
 
 const over = (l) => l.state === 'done' || l.state === 'stopped';
 const statusOf = (loops) => { try { return loops.status?.() ?? {}; } catch { return {}; } };
-const modelOf = (loops) => { const st = statusOf(loops); return { on: Boolean(st.on), why: st.why ?? '', wake: Boolean(loops.wake) && !st.on && !/answering|loading/.test(st.why ?? '') }; };
+const modelOf = (loops) => { const st = statusOf(loops); return { name: st.name ?? 'the model', where: st.where ?? '', levels: st.levels ?? [], level: st.level ?? null, agents: st.agents ?? null, on: Boolean(st.on), why: st.why ?? '', wake: Boolean(loops.wake) && !st.on && !/answering|loading/.test(st.why ?? '') }; };
 const RUNS_SHOWN = 16; // with the window's state; all its state file has (30), and each run's answer, from places.mjs (full)
 
+// What "always" covers, said as a person reads it (loop-run.mjs signatureOf).
+const allowWords = (sig) => { const s = String(sig); return s === 'Edit:*' ? 'Every edit' : s === 'WebSearch' ? 'Web searches' : s.startsWith('Bash:') ? s.slice(5) : /^WebFetch\(/.test(s) ? `Read ${s.slice(9, -1)}` : s.replace(/^(Screen|Computer):/, (_, k) => (k === 'Screen' ? 'Look at ' : 'Work in ')); };
+// A file's path from the loop's folder; one outside it from home.
+const shortPath = (p, folder) => { const at = String(folder ?? '').replace(/^~(?=\/|$)/, homedir()), f = String(p ?? ''); return at && f.startsWith(`${at}/`) ? f.slice(at.length + 1) : f.replace(homedir(), '~'); };
 // What a loop waiting for you waits for, or what it waits for itself, in a few words (loops-draw.mjs nextWords).
 function waitWords(l) {
   if (l.ready) return [true, `Run ${(l.runs.at(-1)?.n ?? 0) + 1} waits for your go`];
   if (l.stuck) return [true, `Stuck: ${l.stuck}`];
-  if (l.state === 'redoing') return [false, 'Putting its changes back to start over'];
+  if (l.state === 'redoing') return [false, l.puttingBack ? `Putting run ${l.puttingBack}’s changes back` : 'Putting its changes back to start over'];
   if (l.state === 'off') return [false, `Waits: ${l.offWhy ?? 'the model is off'}`];
   if (l.queued) return [false, 'After the run before it'];
   return [false, ''];
@@ -46,14 +50,22 @@ export function cardsOf(list, model = {}, { full = false } = {}) {
       every: l.until || l.sched ? null : l.every ?? 'own', sched: l.sched ?? null, askFirst: Boolean(l.askFirst), stopAt: l.stopAt ?? null, runs: l.current?.n ?? last?.n ?? 0, startedAt: l.created ?? null, spent: l.spent ?? 0,
       ends: endsWords(l), max: l.maxRuns ?? null, cap: l.usdCap ?? null, mode: l.mode ?? 'ask', page: l.check?.page ?? null,
       marks: Array.isArray(l.marks) ? l.marks : null, priority: l.priority ?? null,
-      current: l.current ? { startedAt: l.current.startedAt, step: l.current.step ?? null } : null,
+      // one that never stops: what it skipped while nobody answered, when it skips what it asks now, and a model it cannot reach
+      ...(l.never ? { never: true, skips: (l.skips ?? []).map((s) => ({ key: s.key, text: s.text, always: s.always, can: Boolean(s.sig), at: s.at, n: s.n, times: s.times })), trouble: l.trouble ?? null, saidDone: l.saidDone ?? null, quiet: Boolean(l.quiet) } : {}),
+      skipAt: q && l.wait != null && !l.current?.held ? q.since + l.wait * 60_000 : null,
+      // its chat: what you said, what holds for every run; what you allowed it for good; what it may use; its steps a run
+      talk: (l.talk ?? []).slice(-40), standing: l.standing ?? [], allowed: (l.allowed ?? []).map((k) => ({ key: k, text: allowWords(k) })), conn: { ...CONNECTORS, ...(l.conn ?? {}) }, stepsMax: l.steps ?? null, counted: l.counted ?? 0, pauseAfter: Boolean(l.pauseAfter), undoNext: l.undoNext ?? null, was: l.was ?? null,
+      // how it works, over the window's own settings, and the model it runs on (its levels: what its thinking can be set to)
+      own: Object.fromEntries(OWN_KEYS.map((k) => [k, l[k] ?? null])), model: { name: model.name ?? null, where: model.where ?? '', levels: model.levels ?? [], level: model.level ?? null, agents: model.agents ?? null, on: Boolean(model.on) },
+      // the run under way: its step, the model as it works, and its sub agents (loop-run.mjs watch)
+      current: l.current ? { startedAt: l.current.startedAt + (l.current.waited ?? 0), held: l.current.held ? l.current.held - l.current.startedAt - (l.current.waited ?? 0) : null, step: l.current.step ?? null, model: l.current.model ?? null, helpers: l.current.helpers ?? [] } : null,
       last: last?.summary ?? null, said: last ? String(last.said || last.summary || '').slice(0, 600) : null, lastAt: last?.endedAt ?? null, why: over(l) ? l.doneWhy ?? null : null,
       question: q ? String(q.text ?? q.name ?? 'It asks you something').slice(0, 300) : needs ? note : null, options: q?.kind === 'question' ? (q.options ?? []).slice(0, 3) : [], note: needs ? '' : note,
       // What waits for you, by kind: a permission, a question of its run, a run that waits for your go, or a loop that is stuck.
       asks: q ? { kind: q.kind === 'question' ? 'question' : 'permission', always: q.always ?? null } : needs ? { kind: l.ready ? 'ready' : 'stuck', always: null } : null,
       told: l.lastNote ? { text: String(l.lastNote.text).slice(0, 200), read: Boolean(l.lastNote.read) } : null,
       // The last runs, oldest first: what the strip and the Runs list show.
-      history: l.runs.slice(full ? -30 : -RUNS_SHOWN).map((r) => ({ n: r.n, at: r.startedAt, ms: r.endedAt - r.startedAt, ok: r.ok, tested: Boolean(r.tested), failing: r.failing ?? null, left: r.page ? r.page.left ?? r.page.found ?? null : null, words: String(r.summary ?? '').slice(0, 140), usd: r.usd || 0, files: r.files?.length ?? 0, undone: Boolean(r.undone), reason: r.reason ?? 'done', ...(full ? { said: String(r.said || r.summary || '').slice(0, 600) } : {}), ...(r.counts ? { counts: r.counts } : {}) })),
+      history: l.runs.slice(full ? -30 : -RUNS_SHOWN).map((r) => ({ n: r.n, at: r.startedAt, ms: r.endedAt - r.startedAt, ok: r.ok, tested: Boolean(r.tested), failing: r.failing ?? null, left: r.page ? r.page.left ?? r.page.found ?? null : null, words: String(r.summary ?? '').slice(0, 140), usd: r.usd || 0, files: r.files?.length ?? 0, ...(full && r.files?.length ? { names: r.files.slice(0, 40).map((f) => shortPath(f.path ?? f, l.folder)) } : {}), ...(r.helpers?.length ? { helpers: r.helpers } : {}), undone: Boolean(r.undone), reason: r.reason ?? 'done', ...(full ? { said: String(r.said || r.summary || '').slice(0, 600) } : {}), ...(r.counts ? { counts: r.counts } : {}) })),
       ...(l.check?.factory ? { factory: factoryOf(l, reds) } : {}),
       state, nextAt: !l.current && !q && !needs && !note && !over(l) && l.state !== 'paused' && l.nextAt ? l.nextAt : null,
       buttons: [...buttonsOf(l, model).filter(([id]) => id !== 'open').map(([id, words]) => [id, words]), ...(over(l) ? [['clear', 'Clear']] : [])],
@@ -71,8 +83,8 @@ function factoryOf(l, reds) {
   };
 }
 // What the page's form changed, over the loop's own rules, as the engine takes it: { fields } or { error }.
-const FORM = ['name', 'message', 'every', 'mode', 'runs', 'stopAt', 'cap', 'askFirst'];
-const pick = (f = {}) => Object.fromEntries(FORM.filter((k) => f[k] !== undefined && f[k] !== null).map((k) => [k, k === 'askFirst' ? Boolean(f[k]) : typeof f[k] === 'number' && k === 'every' ? everyText(f[k]) : String(f[k])]));
+const FORM = ['name', 'message', 'every', 'mode', 'runs', 'stopAt', 'cap', 'askFirst', 'never', ...OWN_KEYS];
+const pick = (f = {}) => Object.fromEntries(FORM.filter((k) => f[k] !== undefined && f[k] !== null).map((k) => [k, k === 'askFirst' || k === 'never' ? Boolean(f[k]) : typeof f[k] === 'number' && k === 'every' ? everyText(f[k]) : String(f[k])]));
 // Until it is done: a loop that only runs tests has nothing to be done with, so it is a task that says when it is.
 const doneKind = (f) => (f.every === 'until done' && (f.kind ?? guessKind(f.message)) === 'test' ? { ...f, kind: 'task' } : f);
 function edited(l, form) {
@@ -106,7 +118,7 @@ export function commandOf(l, m, model = {}) {
   }
   if (op === 'pause') return over(l) ? { no: `${l.name} has ended` } : { cmd: { op: 'pause', id }, said: l.state === 'paused' || l.pauseAfter ? `${l.name}: going again` : l.current ? `${l.name}: pauses after this run` : `${l.name}: paused` };
   if (op === 'stop') return over(l) ? { no: `${l.name} has already ended` } : { cmd: { op: 'stop', id }, said: `${l.name}: stopped · its runs so far stay` };
-  if (op === 'undo') return { cmd: { op: 'undo', id, n: Number(m.n) || null }, said: `${l.name}: putting that run's changes back…` };
+  if (op === 'undo') return { cmd: { op: 'undo', id, n: Number(m.n) || null, ...(m.later ? { later: true } : {}) }, said: m.later && l.current ? `${l.name}: put back when this run ends` : `${l.name}: putting that run's changes back…` };
   if (op === 'clear') return over(l) ? { cmd: { op: 'clear', id }, said: 'Cleared' } : { no: `${l.name} has not ended` };
   if (op === 'card') return { cmd: { op: 'card', id, card: String(m.card ?? '') }, said: 'Its card changed' };
   // A goal's steps and priority (22 Dec 2026): the page ticks them here; the engine says how many are left.
@@ -114,7 +126,19 @@ export function commandOf(l, m, model = {}) {
   if (op === 'priority') return { cmd: { op: 'priority', id, priority: String(m.priority ?? '') }, said: `${l.name}: priority set` };
   // Its rules from the page's form, or its days and time as you dragged it on the week; one that ended starts again with them.
   if (op === 'edit') { const e = edited(l, m.fields); return e.error ? { no: e.error, warn: true } : { cmd: { op: 'edit', id, fields: e.fields, named: m.fields?.name != null, again: over(l) }, said: `${l.name}: saved` }; }
-  if (op === 'note') { const text = String(m.text ?? '').trim(); return text ? { cmd: { op: 'typed', text, id }, said: `Sent to ${l.name}` } : { no: 'Type something first' }; }
+  if (op === 'note') {
+    const text = String(m.text ?? '').trim();
+    if (!text) return { no: 'Type something first' };
+    // /loop … and an answer to its open question go as the board's box takes them; the rest is a message, for once or for every run
+    return { cmd: text.startsWith('/') || (q?.kind === 'question' && !m.keep) ? { op: 'typed', text, id } : { op: 'note', text: text.slice(0, 4000), id, keep: Boolean(m.keep) }, said: `Sent to ${l.name}` };
+  }
+  if (op === 'standing-off' || op === 'disallow') return { cmd: { op, id, key: String(m.key ?? '') }, said: `${l.name}: taken off` };
+  if (op === 'hold') return l.current ? { cmd: { op, id, on: m.on !== false }, said: `${l.name}: ${m.on !== false ? 'paused' : 'going on'}` } : { no: `${l.name} has no run under way` };
+  if (['skip-allow', 'skip-leave', 'skip-answer'].includes(op)) return { cmd: { op, id, key: String(m.key ?? ''), ...(op === 'skip-answer' ? { text: String(m.text ?? '').slice(0, 1000) } : {}) }, said: op === 'skip-allow' ? `${l.name} may do that` : op === 'skip-answer' ? `${l.name}: sent` : 'Off the list' };
+  // the live controls: one setting, the next run now, one sub agent stopped
+  if (op === 'set') return over(l) ? { no: `${l.name} has ended: Edit starts it again with new rules` } : { cmd: { op, id, k: String(m.k ?? ''), v: String(m.v ?? '').slice(0, 60) }, said: `${l.name}: saved` };
+  if (op === 'cut') return l.current ? { cmd: { op, id }, said: `${l.name}: the next run starts` } : { no: `${l.name} has no run under way` };
+  if (op === 'helper-stop') return { cmd: { op, id, helper: String(m.helper ?? '') }, said: 'Stopping that sub-agent' };
   if (op === 'direct') return { cmd: { op: 'direct', id, what: String(m.what ?? ''), n: Number(m.n) || null, text: String(m.text ?? '').slice(0, 1000) }, said: `${l.name}: done` };
   return { no: `“${op}” is not something a loop does`, warn: true };
 }
@@ -178,7 +202,7 @@ export function everyText(secs) {
 }
 // A loop as the Library keeps it (loop-files.mjs saveLoop), under its name, for you in every project.
 const keptAs = (f, entry = null) => ({ name: String(f.name ?? '').trim(), about: entry?.about ?? '', message: f.message, fills: [], picture: f.picture ?? entry?.picture ?? null, where: 'yours',
-  fields: { kind: f.kind ?? guessKind(f.message), every: f.every || 'own pace', runs: f.runs ?? 'no limit', stopAt: f.stopAt ?? 'none', cap: f.cap ?? 'none', steps: f.steps ?? 'as /effort', mode: f.mode ?? 'ask', askFirst: Boolean(f.askFirst), ...(f.check ? { check: f.check } : {}), ...(f.card ? { card: f.card } : {}) } });
+  fields: { kind: f.kind ?? guessKind(f.message), every: f.every || 'own pace', runs: f.runs ?? 'no limit', stopAt: f.stopAt ?? 'none', cap: f.cap ?? 'none', steps: f.steps ?? 'as /effort', mode: f.mode ?? 'ask', askFirst: Boolean(f.askFirst), ...moreOf(f), ...(f.check ? { check: f.check } : {}), ...(f.card ? { card: f.card } : {}) } });
 // The page's Library: act 'loop-keep' keeps a loop you changed there ({ pid, id } of the loop, its form's words), and 'loop-forget'
 // takes one of yours off, its file too.
 export function loopLibrary(self, m, said) {
@@ -221,9 +245,9 @@ export function loopStart(self, m, said) {
     // The form's words: its message has the blanks answered already (fieldsFrom).
     else if (m.form) { const { message: _, ...form } = pick(m.form); fields = { ...fields, ...form }; }
   } else if (typed) {
-    const r = readSentence(typed);
+    const r = readSentence(typed), never = m.never !== undefined ? Boolean(m.never) : Boolean(r.fields?.never);
     if (r.error) { said(r.error, true); return; }
-    fields = doneKind({ ...r.fields, name: String(m.name ?? '').trim() || nameFrom(typed), mode: LOOP_MODES.includes(m.mode) ? m.mode : 'auto', every: m.every ? String(m.every) : r.fields.every === 'own pace' ? '10m' : r.fields.every,
+    fields = doneKind({ ...r.fields, never, ...moreOf(m), name: String(m.name ?? '').trim() || nameFrom(readNever(typed)?.rest || typed), mode: LOOP_MODES.includes(m.mode) ? m.mode : 'auto', every: m.every ? String(m.every) : r.fields.every === 'own pace' ? '10m' : r.fields.every,
       ...(m.runs ? { runs: String(m.runs) } : {}), ...(String(m.cap ?? '').trim() ? { cap: String(m.cap).trim() } : {}),
       ...(readMarks(m.marks) ? { marks: readMarks(m.marks) } : {}), ...(readPriority(m.priority) ? { priority: readPriority(m.priority) } : {}) });
   } else {
@@ -232,7 +256,7 @@ export function loopStart(self, m, said) {
     const until = String(m.until ?? '').trim();
     const runs = String(m.runs ?? '').trim() || (/^(\d+)\s*(?:runs?|times)?$/i.exec(until)?.[1] ?? null), stopAt = String(m.stopAt ?? '').trim() || (runs ? '' : until);
     fields = doneKind({ message, name: String(m.name ?? '').trim() || nameFrom(message), every: typeof m.every === 'string' && /[a-z]/i.test(m.every) ? m.every : everyText(m.every), mode: String(m.mode ?? 'auto'), ...(m.card ? { card: String(m.card) } : {}),
-      ...(runs ? { runs } : {}), ...(stopAt ? { stopAt } : {}), ...(String(m.cap ?? '').trim() ? { cap: String(m.cap).trim() } : {}), ...(m.askFirst ? { askFirst: true } : {}),
+      ...(runs ? { runs } : {}), ...(stopAt ? { stopAt } : {}), ...(String(m.cap ?? '').trim() ? { cap: String(m.cap).trim() } : {}), ...(m.askFirst ? { askFirst: true } : {}), ...moreOf(m),
       ...(m.marks !== undefined ? { marks: m.marks } : {}), ...(m.priority !== undefined ? { priority: m.priority } : {}) });
   }
   if (m.keep) save = keptAs(fields, entry);

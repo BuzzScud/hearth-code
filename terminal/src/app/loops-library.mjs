@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { fit, rowWidth, header, keysLine, framed, loopPicture, wrapWords, cut, pad, chip, rule, blank, setupChoices, setupPick, kindOfSetup, setupFields, MORE_ROWS, wizardSteps, CYCLE, planRows, splitAddress } from './loops-draw.mjs';
 import { openSetup } from './loops-board.mjs';
 import { filledText, fillsIn, pictureOf, pictureText } from './loop-files.mjs';
-import { modeName, readEvery } from './loops.mjs';
+import { modeName, moreOf, readEvery } from './loops.mjs';
 
 const p = (t, s = 'text') => [String(t), s];
 const FROM = { ready: 'ready-made', yours: 'yours', project: 'from a project' };
@@ -39,7 +39,7 @@ export function loadInto(ui, entry, state) {
   su.loaded = { id: entry.id, from: entry.from, name: entry.name, about: entry.about, file: entry.file, project: entry.project ? entry.project.split('/').pop() : null, trusted: entry.trusted !== false, template: entry.message };
   wordsFrom(su, filledText(entry.message, Object.fromEntries(su.fills.map((x) => [x.key, x.value]))));
   const { kind, every, runs, stopAt, cap, steps, mode, askFirst, check, card } = entry.fields;
-  Object.assign(su.f, { kind, every, runs, stopAt, cap, steps, mode, askFirst, folder: entry.folder ?? null, check: check ?? null, card: card ?? null });
+  Object.assign(su.f, { kind, every, runs, stopAt, cap, steps, mode, askFirst, folder: entry.folder ?? null, check: check ?? null, card: card ?? null, ...moreOf(entry.fields) });
   su.picture = entry.picture;
   su.touched.often = true;
   su.keep = true;

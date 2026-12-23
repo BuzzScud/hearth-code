@@ -132,7 +132,16 @@ export class HelpersPart {
     return { name: back, kept };
   }
 
-  async runHelperNow(id, args, shown, signal, { bg = null, name = 'agent', kept = null } = {}) {
+  // One helper stopped by itself, by the id its 'helper' events carry (the Loops page's Stop on a sub agent, 23 Dec 2026): what it found so
+  // far comes back, and the conversation goes on. false: there is none of that id at work.
+  stopHelper(id) { const c = this.helperStops?.get(id); c?.abort(); return Boolean(c); }
+
+  async runHelperNow(id, args, shown, turnSignal, { bg = null, name = 'agent', kept = null } = {}) {
+    const alone = new AbortController(), signal = turnSignal ? AbortSignal.any([turnSignal, alone.signal]) : alone.signal;
+    (this.helperStops ??= new Map()).set(id, alone);
+    try { return await this.runHelperHere(id, args, shown, signal, { bg, name, kept, alone: () => alone.signal.aborted && !turnSignal?.aborted }); } finally { this.helperStops.delete(id); }
+  }
+  async runHelperHere(id, args, shown, signal, { bg = null, name = 'agent', kept = null, alone = () => false } = {}) {
     const asked = kept ? kept.kind : String(args.kind ?? '').toLowerCase();
     const own = kept ? kept.own : this.helperAgents().find((h) => h.kind === asked) ?? null;
     // On hearth a lookup is a kind of its own (hearth 3.0's helper on the 2b); anywhere else it is an explore helper.
@@ -179,6 +188,9 @@ export class HelpersPart {
     // Sent back, it was set up already: only what it says this time is listened to.
     if (kept) for (const ev of ['tool', 'assistant', 'reasoning', 'text', 'tool-writing', 'stats']) helper.removeAllListeners(ev);
     if (!kept) Object.assign(helper, { jobs: this.jobs, monitors: this.monitors, userHooks: this.userHooks, isHelper: true, router: ownUse ? null : this.router, parentTurn: () => this.turn, look: 'off', toolFilter, ownUse, canSee: this.canSee, visionOn: this.visionOn, allowedPrefixes: this.allowedPrefixes, attachedPaths: this.attachedPaths, setMode: () => {} });
+    // What this conversation may use (its connectors) holds for its helpers too, as it stands at each step: web search off for the chat
+    // was still on for its helpers (23 Dec 2026). A pause holds them between their steps as well.
+    if (!kept) { helper.connectorsNow = () => this.connectorsNow(); helper.gate = (sig) => this.gate?.(sig); }
     // The same MCP servers and this conversation's list of their tools (worked out for its own room), and what you allowed.
     if (this.mcpFrozen && !kept) Object.assign(helper, { mcpFrozen: this.mcpFrozen, mcpPlans: new Map(), mcpPrints: this.mcpPrints });
     // Its edits and commands can be put back with /rewind as part of your message (no point of its own).
@@ -248,7 +260,7 @@ export class HelpersPart {
     }
     const secs = (Date.now() - t0) / 1000;
     // tokens on the finished event too (20 Dec 2026: the window's row of a helper says its steps and tokens together)
-    panel({ done: true, secs, reason, tokens: tokens() });
+    panel({ done: true, secs, reason: alone() ? 'stopped' : reason, tokens: tokens() });
     this.stats.requests += helper.stats.requests;
     // Its own copy: taken away when it changed nothing, else kept, with where and the diff under its report.
     const isolated = wt ? worktreeNote(closeWorktree(wt), (p) => (p.startsWith(`${homedir()}/`) ? `~${p.slice(homedir().length)}` : p)) : '';
@@ -271,6 +283,7 @@ export class HelpersPart {
     const view = { kind: 'agent', steps: steps.length, secs, reason, tokens: tokens(), content: `${steps.join('\n')}${steps.length ? '\n\n' : ''}${body}`, ...(cited ? {} : { log: steps }) };
     // A background one ends on its own: it stops nothing but itself, and says so in its report.
     if (bg) return { text: `${name}'s report (${kind}, ${steps.length} step${steps.length === 1 ? '' : 's'}, ${Math.round(secs)} s${signal?.aborted ? ', stopped' : done ? '' : `, it stopped: ${reason}`}):\n${body}`, error: !done && !report.trim() };
+    if (alone()) { this.emit('tool', { id, name: 'Agent', ...shown, view: { ...view, reason: 'stopped' }, error: true }); return { text: `The user stopped the ${kind} helper after ${steps.length} step${steps.length === 1 ? '' : 's'}. Go on without it; do not send it again unless you must. What it had so far:\n${body}`, error: true }; }
     if (signal?.aborted) { this.emit('tool', { id, name: 'Agent', ...shown, view: { ...view, reason: 'interrupted' }, error: true }); return { text: 'Interrupted.', stop: 'interrupted' }; }
     // You said no to one of its changes (with nothing more to say): the turn ends there, as it does for the conversation's own.
     if (reason === 'declined') { this.emit('tool', { id, name: 'Agent', ...shown, view: { ...view, reason: 'you said no' }, error: true }); return { text: 'The user said no to a change the helper wanted to make. Wait for their next message.', error: true, stop: 'declined' }; }

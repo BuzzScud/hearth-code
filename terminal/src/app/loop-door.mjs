@@ -31,7 +31,7 @@ export function endsWords(rules) {
   if (rules.maxRuns) out.push(`${rules.maxRuns} run${rules.maxRuns === 1 ? '' : 's'} at most`);
   if (rules.stopAt) out.push(/^\d+ [A-Z][a-z]{2}$/.test(stopWords(rules.stopAt)) ? `until ${stopWords(rules.stopAt)}` : `ends ${stopWords(rules.stopAt)} at the latest`);
   if (rules.usdCap) out.push(`${money(rules.usdCap)} at most`);
-  return out.length ? out.join(' · ') : longLived(rules) ? 'until you stop it' : 'until you stop it, 24 hours at most';
+  return out.length ? out.join(' · ') : rules.never ? 'only when you stop it' : longLived(rules) ? 'until you stop it' : 'until you stop it, 24 hours at most';
 }
 
 // What the Loop tool asks for ({ loop, message, name, every, until, values, mode }), made into a loop but not started:

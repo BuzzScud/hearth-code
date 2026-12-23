@@ -121,6 +121,9 @@ export function makeWhen() {
     const secs = Math.round(n * (/^h/i.test(m[4] ?? 'h') ? 3600 : 60));
     return secs > 0 ? { secs, found: [m[2].trim()], rest: cutOut(s, [[m.index + m[1].length, m.index + m[0].length]]) } : null;
   }
+  // a loop that never stops, in plain words; the phrase is taken out of what each run is told
+  const NEVER = /[\s,]*(?:\band\s+)?\b(?:(?:and\s+)?(?:never|don'?t|do not)\s+stop(?:ping)?|non-?\s?stop|for\s?ever|around the clock|24\/7|until i (?:say stop|stop (?:it|you)|tell you to stop)|without stopping)\b/i;
+  const readNever = (text) => { const s = String(text ?? ''), m = NEVER.exec(s); return m ? { rest: `${s.slice(0, m.index)}${s.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').trim() } : null; };
   const readDone = (text) => /\b(?:until|till)\b[^.]*\b(?:done|pass|passes|green|fixed|works?|clean|nothing|all|finished|ready)\b/i.test(String(text ?? ''));
   // What plain words say about when: { kind: 'days', sched } · { kind: 'every', secs } · { kind: 'done' } · null.
   function readWhen(text) {
@@ -159,6 +162,6 @@ export function makeWhen() {
   function nextOn(sched, t) { for (let i = 0; i < 9; i++) { const x = onDay(t, i, sched.time); if (x > t && sched.days.includes(dayIndex(x))) return x; } return null; }
   function lastOn(sched, t) { for (let i = 0; i < 9; i++) { const x = onDay(t, -i, sched.time); if (x <= t && sched.days.includes(dayIndex(x))) return x; } return null; }
 
-  return { SHORT, LONG, readTime, readDays, readSched, readGap, readDone, readWhen, nameFrom, daysWords, schedWords, okSched, dayIndex, onDay, nextOn, lastOn };
+  return { SHORT, LONG, readTime, readDays, readSched, readGap, readNever, readDone, readWhen, nameFrom, daysWords, schedWords, okSched, dayIndex, onDay, nextOn, lastOn };
 }
-export const { readTime, readDays, readSched, readWhen, nameFrom, daysWords, schedWords, okSched, dayIndex, nextOn, lastOn } = makeWhen();
+export const { readTime, readDays, readSched, readNever, readWhen, nameFrom, daysWords, schedWords, okSched, dayIndex, nextOn, lastOn } = makeWhen();

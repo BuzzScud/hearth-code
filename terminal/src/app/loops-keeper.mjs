@@ -13,13 +13,19 @@
 // (bringBack): as a window opens, and as a Terminal opens (the launcher's on_open). Never from a login item: macOS lets what one
 // starts read no Desktop folder (door.mjs). A time that passed meanwhile runs once. After an update of the app the process
 // starts the new one in its place, when no run is going (as the door does).
-import { mkdirSync, renameSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync, statSync } from 'node:fs';
+//
+// A loop that never stops (23 Dec 2026, "a loop that is truly a loop"): the window gives it to this process before its first run
+// (handOver), so the window closing or crashing cuts none of its runs, and the Loops page follows it here. It is brought back like
+// one on set days, and the door's login item looks every 5 minutes (wakeLoops: Terminal opens on loops-start.command). The process
+// keeps the Mac awake while a loop is on (awake.mjs), and a run that was cut off tells the next where it had got to (loops.mjs carryOf).
+import { chmodSync, mkdirSync, renameSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { HOME } from '../../../models/index.mjs';
 import { selfCommand } from './sessions.mjs';
 import { Loops, alive, asHanded, dirOf, isOpen, loopsDir, listBoards, longLived, readState, toBringBack } from './loops.mjs';
+import { keepAwake } from './awake.mjs';
 import { noted } from '../quiet.mjs';
 
 const HANDED = 'handed.json';
@@ -78,6 +84,74 @@ export function handOffLoops(m, reach, { self = selfCommand(), env = process.env
   return open;
 }
 
+// One window's loops that never stop, given to the process while the window goes on (Loops.tick goOn): the same post, with their runs'
+// files, before a run of theirs starts (none is under way). Each keeps where it came from (was), so the Loops page follows it.
+// Answers how many went.
+export function handOver(m, ids, reach, { self = selfCommand(), env = process.env, start = spawn } = {}) {
+  if (!reach || isOff(env.HEARTH_CODE_LOOPS_KEEP)) return 0;
+  const pick = m.loops.filter((l) => ids.includes(l.id) && isOpen(l) && !l.current && !m.handles.has(l.id));
+  if (!pick.length) return 0;
+  const t = m.now(), there = keepersOf(m.home, reach).some((s) => s.pid !== m.pid);
+  mkdirSync(loopsDir(m.home), { recursive: true, mode: 0o700 });
+  // Made under a name the post does not read, then put there whole.
+  const part = join(loopsDir(m.home), `part-${m.pid}-${t}-${++posted}`), from = dirOf(m.home, m.pid);
+  mkdirSync(part, { recursive: true, mode: 0o700 });
+  let files = [];
+  try { files = readdirSync(from); } catch {}
+  for (const f of files) { const x = /^run-(\d+)-\d+\.jsonl$/.exec(f); if (x && pick.some((l) => l.id === Number(x[1]))) try { renameSync(join(from, f), join(part, f)); } catch {} }
+  const loops = pick.map((l) => ({ ...asHanded(l, m.pid, t), was: `${m.pid}:${l.id}` }));
+  writeFileSync(join(part, HANDED), JSON.stringify({ v: 1, from: m.name, folder: m.folder, nextId: m.nextId, spent: 0, started: m.started, reach, loops }), { mode: 0o600 });
+  renameSync(part, newPost(m.home, m.pid));
+  m.loops = m.loops.filter((l) => !pick.includes(l));
+  m.changed();
+  m.save();
+  if (!there) startKeeper(null, { self, env, start, cwd: m.folder });
+  return pick.length;
+}
+
+// What waits to go on with no process to take it: loops on set days, or that never stop, whose process has gone (the Mac restarted,
+// it was killed), and hand-overs no process took. The door's login item looks every 5 minutes (wakeLoops).
+export function loopsWaiting(home = HOME) {
+  let names = [], n = 0;
+  try { names = readdirSync(loopsDir(home)); } catch { return 0; }
+  for (const name of names) {
+    const pid = Number(name);
+    if (!Number.isInteger(pid) || pid <= 0) continue;
+    const s = readState(home, pid);
+    if (s && !alive(pid, s.beat)) n += toBringBack(s).length;
+  }
+  for (const { h } of postNow(home)) if (!keepersOf(home, h.reach).length) n += (h.loops ?? []).filter(isOpen).length;
+  return n;
+}
+export const LOOPS_START = (home) => join(home, 'loops-start.command');
+function loopsStartText(cmd, agenticHome = process.env.HEARTH_CODE_HOME) {
+  const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+  return `#!/bin/sh
+# Opened in Terminal by hearth code's login item (com.hearth-code.door) when loops that never stop, or run on set days, had lost
+# their process (the Mac restarted): they go on from Terminal, so their runs may use your Desktop. This window can be closed.
+${agenticHome ? `export HEARTH_CODE_HOME=${q(agenticHome)}\n` : ''}${cmd.map(q).join(' ')} loops-keep --back
+exit
+`;
+}
+// The login item's look (door.mjs ensure): loops waiting → Terminal opens on loops-start.command, which runs `hearth loops-keep
+// --back` (bringBack). Never the process itself: one a login item starts may not read a project on the Desktop. Once in 15 minutes
+// at most, so a loop that cannot go on does not open Terminal every 5. Answers how many wait.
+export function wakeLoops(cmd, { home = HOME, env = process.env, now = Date.now(), open = (f) => spawnSync('/usr/bin/open', ['-g', '-a', 'Terminal', f], { timeout: 15_000 }) } = {}) {
+  if (isOff(env.HEARTH_CODE_LOOPS_KEEP)) return 0;
+  const n = loopsWaiting(home);
+  if (!n) return 0;
+  const mark = join(loopsDir(home), 'woken');
+  let last = 0;
+  try { last = Number(readFileSync(mark, 'utf8')) || 0; } catch {}
+  if (now - last < 15 * 60_000) return 0;
+  const file = LOOPS_START(home);
+  writeFileSync(file, loopsStartText(cmd, env.HEARTH_CODE_HOME), { mode: 0o755 });
+  chmodSync(file, 0o755);
+  writeFileSync(mark, String(now), { mode: 0o600 });
+  open(file);
+  return n;
+}
+
 // Loops on set days whose process has gone, put in the post; and a process for whatever waits there with none to take it (what a
 // closing window left a moment ago is its own). Answers how many loops go on again.
 export function bringBack({ home = HOME, self = selfCommand(), env = process.env, start = spawn, now = Date.now() } = {}) {
@@ -94,7 +168,7 @@ export function bringBack({ home = HOME, self = selfCommand(), env = process.env
     const from = dirOf(home, pid), rest = s.background ? s.loops.filter((l) => !back.includes(l)) : [];
     const folder = String(s.folder ?? '').replace(/^~(?=\/|$)/, homedir()) || homedir();
     try {
-      const loops = back.map((l) => ({ ...asHanded(l, pid, now), folder: String(l.folder ?? folder).replace(/^~(?=\/|$)/, homedir()) }));
+      const loops = back.map((l) => ({ ...asHanded(l, pid, now, { home, why: 'its process had ended (the Mac restarted, or it was stopped)' }), folder: String(l.folder ?? folder).replace(/^~(?=\/|$)/, homedir()) }));
       writeFileSync(join(from, HANDED), JSON.stringify({ v: 1, from: s.name, folder, spent: 0, started: s.started, reach: s.reach, back: true, loops }), { mode: 0o600 });
       renameSync(from, newPost(home, pid)); // two that look at once: one of them gets it
     } catch { continue; }
@@ -116,7 +190,7 @@ export function bringBack({ home = HOME, self = selfCommand(), env = process.env
 
 // The process: the loops as handed over, ticked until none is open and none is in the post. Answers when it is over (its state
 // stays in its folder). from: the folder it was started for; built(): when the app it runs was last built.
-export async function runKeeper(from, { home = HOME, pid = process.pid, every = 500, start, now = () => Date.now(), signals = true, built = () => { try { return statSync(process.execPath).mtimeMs; } catch { return 0; } }, again = null } = {}) {
+export async function runKeeper(from, { home = HOME, pid = process.pid, every = 500, start, now = () => Date.now(), awake = keepAwake(), signals = true, built = () => { try { return statSync(process.execPath).mtimeMs; } catch { return 0; } }, again = null } = {}) {
   const first = postNow(home).find((p) => p.dir === from);
   if (!first && existsSync(String(from ?? '')) === false && !postNow(home).length) { process.stderr.write('hearth loops-keep: nothing to go on with\n'); return 1; }
   const h0 = first?.h ?? postNow(home)[0]?.h;
@@ -125,8 +199,8 @@ export async function runKeeper(from, { home = HOME, pid = process.pid, every = 
   const spent = []; // what each window had spent when it closed: its cap was for 24 hours
   rmSync(dirOf(home, pid), { recursive: true, force: true });
   const m = new Loops({
-    home, pid, folder: h0.folder, name: h0.from, now, ...(start ? { start } : {}), reach: () => r,
-    status: () => ({ on: true, name: r.name ?? 'the model', where: r.where ?? 'its service', limit: r.limit ?? 1, mode: r.mode ?? 'ask', url: r.url ?? null, slots: r.slots ?? 1, local: false, flows: r.flows }),
+    home, pid, folder: h0.folder, name: h0.from, now, ...(start ? { start } : {}), reach: () => r, awake,
+    status: () => ({ on: true, name: r.name ?? 'the model', where: r.where ?? 'its service', limit: r.limit ?? 1, mode: r.mode ?? 'ask', url: r.url ?? null, slots: r.slots ?? 1, local: false, flows: r.flows, levels: r.levels ?? [], level: r.level ?? null, agents: r.agents ?? null }),
     spend: () => spent.reduce((n, x) => n + (now() - x.at < DAY ? x.usd : 0), 0),
   });
   m.background = true;
@@ -154,7 +228,7 @@ export async function runKeeper(from, { home = HOME, pid = process.pid, every = 
   const at0 = built();
   return new Promise((resolve) => {
     let timer = null, looked = Date.now(), asked = Date.now();
-    const over = (code) => { clearInterval(timer); for (const x of m.handles.values()) x.kill(); m.handles.clear(); m.save(); m.closed = true; resolve(code); };
+    const over = (code) => { clearInterval(timer); for (const x of m.handles.values()) x.kill(); m.handles.clear(); m.save(); m.closed = true; if (m.awakeOn) { m.awakeOn = false; awake?.(false); } resolve(code); };
     const look = () => {
       if (Date.now() - looked >= Math.min(POST_MS, every * 4)) { looked = Date.now(); take(); }
       m.tick();

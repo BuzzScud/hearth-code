@@ -331,10 +331,10 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
       // loops running in the other windows on this Mac; this window's own come with its state (bridge.mjs loops)
       if (p === '/places/loops') {
         const { libraryOf } = await import('../app/loop-files.mjs');
-        const { cardOf, readCheck } = await import('../app/loops-words.mjs');
+        const { cardOf, readCheck, moreOf } = await import('../app/loops-words.mjs');
         const { CYCLE } = await import('../app/loops-draw.mjs');
         const library = libraryOf({ home: HOME, folders: [{ path: folder, shown: folder.split('/').filter(Boolean).pop() || folder }] }).map((l) => ({
-          id: l.id, from: l.from, name: l.name, about: l.about ?? '', kind: l.fields?.kind ?? 'task', every: l.fields?.every ?? '', runs: l.fields?.runs ?? 'no limit', stopAt: l.fields?.stopAt ?? 'none', cap: l.fields?.cap ?? 'none', mode: l.fields?.mode ?? 'ask', card: cardOf({ kind: l.fields?.kind, card: l.fields?.card, check: readCheck(l.fields?.check) }), askFirst: Boolean(l.fields?.askFirst),
+          id: l.id, from: l.from, name: l.name, about: l.about ?? '', kind: l.fields?.kind ?? 'task', every: l.fields?.every ?? '', runs: l.fields?.runs ?? 'no limit', stopAt: l.fields?.stopAt ?? 'none', cap: l.fields?.cap ?? 'none', mode: l.fields?.mode ?? 'ask', card: cardOf({ kind: l.fields?.kind, card: l.fields?.card, check: readCheck(l.fields?.check) }), askFirst: Boolean(l.fields?.askFirst), ...moreOf(l.fields),
           picture: (l.picture ?? CYCLE[l.fields?.kind] ?? CYCLE.task).slice(0, 4), fills: (l.fills ?? []).map((f) => ({ key: f.key, value: f.value ?? '' })), message: String(l.message ?? '').slice(0, 20_000), project: l.project ?? null, trusted: l.trusted !== false }));
         // Every other loop on this Mac, a card each (bridge-loops.mjs): the other windows' and tabs', and the ones going on with
         // no window (loops-keeper.mjs). A POST is a button on one of them.
@@ -345,6 +345,12 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
           return json({ ok: known, said: known ? 'Opened in the browser' : 'That page is not on a card any more' });
         }
         if (req.method === 'POST') return json(await actElsewhere(body ?? {}));
+        // One run as its loop's chat opens it: what it did, step by step (loops.mjs run-<loop>-<n>.jsonl), its last 400 lines.
+        const asked = /^(\d+):(\d+):(\d+)$/.exec(u.searchParams.get('run') ?? '');
+        if (asked) {
+          const { readRun } = await import('../app/loops.mjs');
+          return json({ lines: readRun(HOME, Number(asked[1]), Number(asked[2]), Number(asked[3])).filter((x) => !['user', 'loopnote'].includes(x.kind)).slice(-400).map((x) => ({ at: x.at, kind: x.kind, text: String(x.text ?? '').slice(0, 600), ...(x.given ? { given: true } : {}) })) });
+        }
         const others = await loopsElsewhere();
         if (u.searchParams.get('count') === '1') return json({ others: others.map((l) => ({ pid: l.pid, state: l.state })) });
         return json({ library, others });

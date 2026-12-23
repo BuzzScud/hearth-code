@@ -185,9 +185,15 @@ command for everything about loops:
 - `/loop stop`, `/loop pause`, `/loop run` (all, or one loop's number) and `/loop 2 every 7m`
   change loops without opening anything.
 
-A loop belongs to the window it was made in: it works in the folder picked at Where, in the mode the
-window was in, and ends when the window closes, when a run says its job is done, or after 24
-hours. A fixing loop's "done" is checked: the app then runs the project's tests itself, and the loop
+A loop works in the folder picked at Where, in the mode the window was in. Where a run reaches its
+model without the window (a service, or a server given with `--url`), it goes on in a small process of
+its own (`hearth loops-keep`) when the window closes; on this Mac's own model it ends with the window.
+It also ends when a run says its job is done, or after 24 hours. A loop that never stops (Never stop
+on the Loops page) lives in that process from before its first run, so closing the window, or a crash,
+cuts none of its runs, and only you or a limit you typed ends it. After a restart it comes back as a
+window or a Terminal opens, or within 5 minutes through the door's login item (`hearth door on`). A
+run that was cut off tells the next where it had got to, and the Mac stays awake while a loop is on
+(`HEARTH_CODE_LOOPS_AWAKE=off` turns that off). A fixing loop's "done" is checked: the app then runs the project's tests itself, and the loop
 ends only if they pass (else the next run is told which still fail). Each run is a fresh conversation, told how the last runs ended. With the model off, Start
 turns it on; a loop's runs wait while the model loads or the window itself is answering. On
 this Mac's model one run goes at a time; on a service, three.

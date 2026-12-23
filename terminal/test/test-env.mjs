@@ -54,6 +54,8 @@ globalThis.needs = needs;
 process.env.HEARTH_CODE_HELPERS ??= 'off';
 // A window a test closes ends its loops, as before: none is handed to a process that would outlive the test (loops-keeper.mjs).
 process.env.HEARTH_CODE_LOOPS_KEEP ??= 'off';
+// Nor is the Mac kept awake for a test's loop (awake.mjs: caffeinate).
+process.env.HEARTH_CODE_LOOPS_AWAKE ??= 'off';
 // The design examples and the layout check (src/agent/design.mjs,
 // src/flows/layoutcheck.mjs) are off in the tests unless a test turns them on:
 // the real folder would change what the model is sent, and a browser check

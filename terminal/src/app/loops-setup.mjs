@@ -7,7 +7,7 @@
 // visual of the actual loops and what they are going to do?". Five steps (What · Where ·
 // How often · Until · Start), one question each, and beside them the loop as it is being made.
 // The wizard's state is ui.setup (loops-board.mjs openSetup, setupKey); these are pure.
-import { modeName, guessKind, longLived, spokenEvery, readEvery, readRuns, readStopAt, stopWords, whenShort, LOOP_MODES, STEPS_WORD } from './loops.mjs';
+import { modeName, moreOf, guessKind, longLived, spokenEvery, readEvery, readRuns, readStopAt, stopWords, whenShort, LOOP_MODES, STEPS_WORD } from './loops.mjs';
 import { schedWords, nextOn } from './loop-when.mjs';
 import { homedir } from 'node:os';
 import { ATTACH_TOKEN } from '../agent/images.mjs';
@@ -68,6 +68,7 @@ export function setupChoices(row, su, state = {}, now = Date.now()) {
   if (row === 'often') return [
     ...(kind === 'debug' ? [['until done', su.f.check ? 'until the page is clean' : 'until the tests pass', 'again 15 s after a miss']] : []),
     ['1m', 'every minute'], ['5m', 'every 5 minutes'], ['10m', 'every 10 minutes'], ['30m', 'every 30 minutes'], ['1h', 'every hour'],
+    ['right away', 'right away', 'one run after another'],
     ['weekdays at 09:00', 'weekdays at 9:00', 'Monday to Friday'], ['every day at 09:00', 'every day at 9:00'],
     ['own pace', 'at its own pace', 'it decides, about every 10 minutes'],
   ];
@@ -120,7 +121,7 @@ export function setupFields(su, state = {}) {
   const t = su.custom.stop?.trim();
   if (t) { if (/^\d+$/.test(t.replace(/\s*runs?$/i, ''))) { runs = t.replace(/\s*runs?$/i, ''); stopAt = 'none'; } else { runs = 'no limit'; stopAt = t.replace(/^(at|in)\s+/i, ''); } }
   const name = su.id ? su.name : (su.save?.name ?? '').trim() || su.loaded?.name || '';
-  return { message: messageOf(su), kind: kindOfSetup(su), every, runs, stopAt, cap: f.cap, steps: f.steps, mode: f.mode, askFirst: f.askFirst, folder: f.folder ?? state.places?.[0]?.path ?? null, name, picture: su.picture ?? null,
+  return { message: messageOf(su), kind: kindOfSetup(su), every, runs, stopAt, cap: f.cap, steps: f.steps, mode: f.mode, askFirst: f.askFirst, ...moreOf(f), folder: f.folder ?? state.places?.[0]?.path ?? null, name, picture: su.picture ?? null,
     // Its page check (a loaded loop's "- Page check: {page}"), with the blank as answered.
     ...(f.check ? { check: String(f.check).replace(/\{([a-z][a-z0-9_-]{0,30})\}/gi, (all, k) => (su.fills ?? []).find((x) => x.key === k)?.value?.trim() || all) } : {}),
     ...(f.card ? { card: f.card } : {}) };
@@ -210,7 +211,7 @@ export function loopPicture(su, state, w, now) {
   const ev = readEvery(f.every, { kind });
   const known = seen('often');
   const waitFor = (secs) => (secs === 3600 ? 'an hour' : secs === 86_400 ? 'a day' : spokenEvery(secs));
-  const back = !known ? ' then the next run ' : ev.until ? (f.check ? ' still broken? again 15 s later ' : ' not all pass? again 15 s later ') : ev.sched ? ` again ${schedWords(ev.sched)} ` : ev.every ? ` wait ${waitFor(ev.every)}, then again ` : ' it picks when, about 10 min ';
+  const back = !known ? ' then the next run ' : ev.until ? (f.check ? ' still broken? again 15 s later ' : ' not all pass? again 15 s later ') : ev.sched ? ` again ${schedWords(ev.sched)} ` : ev.every === 0 ? ' again right away ' : ev.every ? ` wait ${waitFor(ev.every)}, then again ` : ' it picks when, about 10 min ';
   rows.push(fit([p(' '.repeat(c1)), p('▲', bs), p(' '.repeat(Math.max(0, c3 - c1 - 1))), p('│', bs)], w));
   const room = c3 - c1 - 1;
   const lab = cut(back, room - 2);

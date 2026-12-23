@@ -180,6 +180,8 @@ export class WorkPart {
       // going (as many steps again) when someone can answer; else it stops, as before.
       let stepLimit = this.maxSteps || Infinity; // 0: no limit, as /effort's Steps
       for (let step = 0; ; step++) {
+        // Its steps a request, changed while it works (a loop's live control).
+        if (this.stepsChanged) { this.stepsChanged = false; stepLimit = this.maxSteps || Infinity; }
         if (step >= stepLimit) {
           const more = this.checkIns && typeof this.ask === 'function' && !this.isHelper ? await this.limitAsk(step, signal) : null;
           if (more?.stop === 'interrupted') { reason = 'interrupted'; break; }
@@ -187,6 +189,8 @@ export class WorkPart {
           stepLimit += this.maxSteps || Infinity;
           if (more.text) this.messages.push({ role: 'user', content: more.text });
         }
+        // Paused by the Loops page (loop-run.mjs hold): it waits here, between two steps, and goes on from where it was.
+        if (this.gate) await this.gate(signal);
         if (signal?.aborted) { reason = 'interrupted'; break; }
         // Its profile first (profile-router.mjs): a change made since the last step moves it here.
         await this.followProfile();
