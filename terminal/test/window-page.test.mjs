@@ -1089,11 +1089,16 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.say(at(7));
     const shut = async () => (await p.js(PARTS)).map((x) => [x.live, x.shut]);
     expect(await shut()).toEqual([[false, false], [true, false]]);
-    // rolled up: its rows slide up under its head (the bottom row stays last in sight), its head and step count kept
-    expect(await p.js(`getComputedStyle(document.querySelector('.ch7 .in7')).justifyContent`)).toBe('flex-end');
     await p.js(`(() => { const n = Date.now.bind(Date); Date.now = () => n() + 11_000; })()`);
     for (let i = 0; i < 20 && (await shut())[0][1] === false; i++) await Bun.sleep(100);
     expect(await shut()).toEqual([[false, true], [true, false]]);
+    // rolled up: its rows slid up under its head, so the bottom row is the one last in sight (its foot at the box's foot), its head
+    // and step count kept. Measured, not read from the style: Chrome 161 calls flex-end "flow-end" (23 Dec 2026). Rows hung from
+    // the top instead would show the first row there, and fail it.
+    const foot = `(() => { const b = document.querySelector('.ch7 .in7'); return Math.round(b.lastElementChild.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom); })()`;
+    await Bun.sleep(900); // its roll up is drawn over 0.75 s
+    expect(await p.js(foot)).toBe(0);
+    expect(await p.js(`(() => { const b = document.querySelector('.ch7 .in7'); b.style.justifyContent = 'flex-start'; const d = ${foot}; b.style.justifyContent = ''; return d > 0; })()`)).toBe(true);
     expect((await p.js(PARTS))[0].title).toBe('▸ Find the bug');
     // opened by hand: it stays open however long it waits
     await p.click('[data-o7="p:p1"]');
