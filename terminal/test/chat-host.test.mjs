@@ -165,6 +165,43 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   }
 }, 60_000);
 
+// 23 Dec 2026, hearth's customers' chat on a phone. A tap on a choice was lost when the card was written again under the finger
+// (its clock ticks once a second): now the clock is set in place and the rows stay the same elements until something else
+// changes. A page names its own Stop (a build's questions: "Skip, just build", Esc "to skip"). And a reply that took under a
+// tenth of a second says "<0.1 s" in its header, as its rows do, not "0.0 s".
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the question\'s clock ticks in place, a page names its own Stop, and a quick reply says <0.1 s', async () => {
+  const p = await openPage();
+  try {
+    const conv = turnState(raw.map((x) => (x.type === 'done' ? { ...x, secs: 0.04 } : x)), false);
+    await p.update({ ...conv, ask: { ...ASK, id: 'q9', since: Date.now() - 31_000, stop: 'Skip, just build', stopHint: 'skip' } });
+    expect(await p.js(`document.querySelector('#items .th8 .v').textContent`)).toBe('<0.1 s');
+    await p.js(`window.row0 = document.querySelector('#bottom .aopt'), window.was = document.querySelector('#bottom .aw').textContent, true`);
+    await Bun.sleep(2300);
+    // the clock moved on, and the row is the element it was
+    expect(await p.js(`[document.querySelector('#bottom .aopt') === window.row0, document.querySelector('#bottom .aw').textContent !== window.was, /^waiting 0:3\\d$/.test(document.querySelector('#bottom .aw').textContent)]`)).toEqual([true, true, true]);
+    expect(await p.js(`[document.querySelector('#bottom [data-akey="stop"]').textContent, document.querySelector('#bottom .keys').textContent.trim().endsWith('to skip')]`)).toEqual(['Skip, just build', true]);
+    // a pick still writes the card again: the next question's rows
+    await p.click('#bottom .aopt', 1);
+    expect(await p.js(`document.querySelector('#bottom .aopt') === window.row0`)).toBe(false);
+    // words typed, kept by Tab, then cleared: Next goes with the text box as it is now, so nothing is sent as their answer
+    await p.update({ ...conv, ask: { ...ASK, id: 'q10' } });
+    await p.click('#bottom input.ain');
+    for (const ch of 'later') await p.key(ch, 0);
+    await p.key('Tab', 9);
+    await p.click('#bottom [data-atab="0"]');
+    await p.js(`(() => { const el = document.querySelector('#bottom input.ain'); el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    await p.click('#bottom [data-akey="next"]');
+    await p.click('#bottom [data-atab="2"]');
+    expect(await p.js(`document.querySelector('#bottom .arev .ra').textContent`)).toBe('Not answered');
+    // the page's Stop is still Stop to the card: onStop, no answer
+    await p.click('#bottom [data-akey="stop"]');
+    expect(await p.js(`[got.length, stops]`)).toEqual([0, 1]);
+    expect(p.errors).toEqual([]);
+  } finally {
+    p.close();
+  }
+}, 60_000);
+
 // 21 Dec 2026, the owner, with a screenshot of the steps box ("Read … File not found", "FindFile" and a blank, "Listed ."):
 // "keep the current style and look and design, just add more info to the rows". The same moment, made by the real tools: each
 // row says what it was on and what came back, with one line under it; beside an open file the result goes under its step.

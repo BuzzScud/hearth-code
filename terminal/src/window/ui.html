@@ -1651,6 +1651,7 @@ function loopOffer(l) {
     + (l.steps?.length ? '<div class="ls">' + l.steps.map(([v, w]) => '<span><b>' + esc(v) + '</b> ' + esc(w) + '</span>').join('<i>›</i>') + '</div>' : '<div class="lw">' + esc(l.message) + '</div>')
     + '<div class="lc">' + esc(l.changes) + '. It shows on the Loops page' + (l.stays ? ', and goes on if this window closes' : '') + '.</div></div>';
 }
+// p.stop, p.stopHint: a page's own word for Stop and for what Esc does (hearth's build questions: "Just build", "build without answers").
 function askHtml(p) {
   const B = p.box, n = B.tabs.length, multi = n > 1, t = B.tabs[B.at];
   const head = askHead(p.title || 'hearth code asks', askBy(p) + (multi ? '<span class="ax">· ' + Math.min(B.at + 1, n) + ' of ' + n + '</span>' : ''));
@@ -1658,7 +1659,7 @@ function askHtml(p) {
   if (!t) {
     const missing = B.tabs.some((x) => x.answer == null);
     return '<div class="perm ask">' + head + '<div class="abd">' + tabs + '<div class="arev">' + B.tabs.map((x) => '<div><div class="rq">' + esc(x.question) + '</div><div class="ra' + (x.answer == null ? ' none' : '') + '">' + (x.answer == null ? 'Not answered' : '→ ' + esc(x.answer)) + '</div></div>').join('') + '</div>'
-      + '<div class="aacts"><span class="keys">' + (missing ? 'A question has no answer yet: it goes without one.' : 'Check your answers, then send them.') + '</span><span class="sp"></span><button class="abtn" data-akey="back">Back</button><button class="abtn" data-akey="stop">Stop</button><button class="abtn go" data-akey="next">Submit answers</button></div></div></div>';
+      + '<div class="aacts"><span class="keys">' + (missing ? 'A question has no answer yet: it goes without one.' : 'Check your answers, then send them.') + '</span><span class="sp"></span><button class="abtn" data-akey="back">Back</button><button class="abtn" data-akey="stop">' + esc(p.stop || 'Stop') + '</button><button class="abtn go" data-akey="next">Submit answers</button></div></div></div>';
   }
   const draft = ASK_DRAFT[askDraftKey(p, B.at)];
   const rows = t.options.map((o, i) => {
@@ -1676,7 +1677,7 @@ function askHtml(p) {
   const list = t.sketches ? '<div class="agrid"><div class="arows">' + rows + '</div><div class="asketch' + (pv ? '' : ' none') + '">' + (pv ? '<pre>' + esc(pv) + '</pre>' : 'No sketch for this one') + '</div></div>' : '<div class="arows">' + rows + '</div>';
   const hint = t.sketches && !t.ticks ? 'Click a choice to see its sketch, again to pick it · ' : t.ticks ? 'Click to tick as many as you like · ' : '';
   return '<div class="perm ask">' + head + '<div class="abd">' + tabs + (p.loop ? loopOffer(p.loop) : '<div class="q">' + esc(t.question) + '</div>') + list
-    + '<div class="aacts"><span class="keys">' + hint + ASK_KEYS + ' to stop</span><span class="sp"></span><button class="abtn" data-akey="stop">Stop</button>' + (t.ticks || t.options[t.selected]?.type ? '<button class="abtn go" data-akey="next">' + (multi ? 'Next' : 'Done') + '</button>' : '') + '</div></div></div>';
+    + '<div class="aacts"><span class="keys">' + hint + ASK_KEYS + ' to ' + esc(p.stopHint || 'stop') + '</span><span class="sp"></span><button class="abtn" data-akey="stop">' + esc(p.stop || 'Stop') + '</button>' + (t.ticks || t.options[t.selected]?.type ? '<button class="abtn go" data-akey="next">' + (multi ? 'Next' : 'Done') + '</button>' : '') + '</div></div></div>';
 }
 // Your words in a question's text box, kept on the page while you type (23 Dec 2026): a question's card is drawn again
 // every few seconds (its clock), so the draft, where the cursor was and the focus are put back after each drawing.

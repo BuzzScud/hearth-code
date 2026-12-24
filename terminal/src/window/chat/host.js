@@ -17,7 +17,9 @@
 //   note, own }] once, when you send (answer: the line the review shows, null for one not answered). Esc or Stop calls
 //   onStop({ answers }), "Chat about this instead" onStop({ answers, chat: true }). Its rules are the window's own
 //   (chat/ask-rules.mjs, as AskRules, 23 Dec 2026, the owner's pick "1 · One box everywhere"): the same keys, clicks,
-//   notes on a pick, sketches and Chat row.
+//   notes on a pick, sketches and Chat row. ask.stop and ask.stopHint: the page's own word for Stop and for what Esc does.
+//   The card is written again only when more than its clock changed ("waiting 0:31" is set in place): a card written again
+//   under a finger loses the tap, the click landing on a row that is gone (23 Dec 2026, hearth's phone chat).
 //
 // It uses the window's own drawing (esc.js, words.js, md.js, draw.js, steps.js), so it needs those on the page first. They
 // read a few names the window's page has; this file gives them to a page that has none: S, render, askWaited, SEND_ICON
@@ -52,7 +54,16 @@
     chatStay.watch(root.querySelector('#convo'));
     let ask = null, req = null, box = null, sent = false, pid = null;
     const put = (id, html) => { const el = root.querySelector('#' + id); if (el && el.innerHTML !== html) { el.innerHTML = html; return true; } return false; };
-    const permOf = () => ({ id: pid, title: ask.title || box.tabs[box.at]?.q?.question || 'hearth asks', helper: ask.by || null, box: R.boxView(box) });
+    const permOf = () => ({ id: pid, title: ask.title || box.tabs[box.at]?.q?.question || 'hearth asks', helper: ask.by || null, box: R.boxView(box), stop: ask.stop || '', stopHint: ask.stopHint || '' });
+    // the question's card: its clock alone is set in place; anything else writes it again
+    const CLOCK = /<span class="aw">([^<]*)<\/span>/;
+    let askKey = null;
+    const putAsk = (html) => {
+      const key = html.replace(CLOCK, '');
+      if (html && key === askKey) { const aw = root.querySelector('#bottom .aw'), now = CLOCK.exec(html)?.[1]; if (aw && now != null && aw.textContent !== now) aw.textContent = now; return false; }
+      askKey = html ? key : null;
+      return put('bottom', html);
+    };
     const draftOf = (at) => ASK_DRAFT[askDraftKey({ id: pid }, at)];
 
     W.render = function render() {
@@ -62,7 +73,7 @@
       const html = st?.live ? statusHtml(st.live) : '';
       put('status', html); root.querySelector('#status').hidden = !html;
       const f = askFocusSave();
-      if (put('bottom', box && !sent ? askHtml(permOf()) : '')) askFocusBack(f, root);
+      if (putAsk(box && !sent ? askHtml(permOf()) : '')) askFocusBack(f, root);
       root.classList.toggle('asking', Boolean(box && !sent));
       chatStay.keep();
     };
@@ -105,7 +116,8 @@
       const tab = e.target.closest('[data-atab]'); if (tab) { box = { ...box, at: Math.max(0, Math.min(box.tabs.length > 1 ? box.tabs.length : 0, Number(tab.dataset.atab))) }; return render(); }
       const k = e.target.closest('[data-akey]')?.dataset.akey;
       const t = box.tabs[box.at];
-      if (k === 'next') { const d = draftOf(box.at); return t && typeof d === 'string' && d.trim() && (t.ticks || t.options[t.selected]?.choice === 'type') ? say(box.at) : apply(R.askKey(req, box, '', { return: true })); }
+      // the text box as it is now goes with Next: words cleared after a pick are no note (they went as one before, 23 Dec 2026)
+      if (k === 'next') { const d = draftOf(box.at); if (typeof d === 'string') hand(box.at); return t && typeof d === 'string' && d.trim() && (t.ticks || t.options[t.selected]?.choice === 'type') ? say(box.at) : apply(R.askKey(req, box, '', { return: true })); }
       if (k === 'back') return apply(R.askKey(req, box, '', { tab: true, shift: true }));
       if (k === 'stop') return apply(R.askKey(req, box, '', { escape: true }));
     });
