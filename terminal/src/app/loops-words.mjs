@@ -28,11 +28,19 @@ export const IDLE_SECS = 60;
 // ---- how one loop works, over the window's own settings (23 Dec 2026, the owner: "add more settings and live controls") ----
 //   effort   its thinking, a level's id (the model's own list); null: as the window has it
 //   agents   sub agents, true or false; null: as the window has it
-//   wait     minutes a question waits for you before it is skipped, 0 at once; null: for ever
+//   wait     minutes a question waits for you before it is skipped, 0 at once; null: the usual (ASK_WAIT); FOR_ME: for ever
 //   longest  minutes a run may take; null: no limit
-export const NEVER_WAIT = 10;
+//   server   the server its runs ask for first, by the id hearth's door gives it (neptune, poseidon-seats); null: Auto, the door's
+//            own pick. A preference, never a hold: a step goes elsewhere when that server is busy or away, and says so (24 Dec 2026)
+// A question waits this long on every loop, then is skipped and kept for you (24 Dec 2026, the owner's pick "Wait 2 min, then
+// skip": a loop on set days had asked "May it run: ps …" at 3:50 AM and waited 6 h 52 min for the yes). Until then only a loop
+// that never stops skipped (after 10 minutes) and every other one waited for ever, which null meant. Now null is the usual,
+// and only a loop set to "Waits for me" by hand (FOR_ME) waits for ever; one saved before today with null takes the usual.
+export const ASK_WAIT = 2;
+export const FOR_ME = 'me';
+export const waitOf = (l) => (l?.wait === FOR_ME ? null : l?.wait ?? ASK_WAIT);
 export const NEVER_LONGEST = 120;
-export const OWN_KEYS = ['effort', 'agents', 'wait', 'longest'];
+export const OWN_KEYS = ['effort', 'agents', 'wait', 'longest', 'server'];
 // What a loop's runs may use, as the chat's + menu has it (agent.mjs connectorsNow); a loop's own answer goes over these.
 export const CONNECTORS = { web: true, browser: false, screen: true };
 // The ones a form or a file names, and whether it never stops: carried along as they are.
@@ -43,14 +51,16 @@ export function readOwn(key, v) {
   const t = String(v ?? '').trim().toLowerCase();
   if (key === 'effort') return AS_IS.test(t) ? null : /^[a-z][a-z0-9_-]{0,19}$/.test(t) ? t : undefined;
   if (key === 'agents') return AS_IS.test(t) ? null : /^(on|yes|true)$/.test(t) ? true : /^(off|no|false)$/.test(t) ? false : undefined;
-  if (/^(for ?ever|for me|no limit|none|any)$/.test(t) || t === '') return null;
+  if (key === 'server') return AS_IS.test(t) || /^(auto|any|fastest|auto \(fastest\))$/.test(t) ? null : /^[a-z0-9][a-z0-9-]{0,39}$/.test(t) ? t : undefined;
+  if (key === 'wait' && /^(for ?ever|for me)$/.test(t)) return FOR_ME;
+  if (/^(for ?ever|for me|no limit|none|any|the usual)$/.test(t) || t === '') return null;
   const m = /^(\d{1,4})\s*(m|min|mins|minutes?|h|hours?)?$/.exec(t);
   if (!m) return undefined;
   const n = Number(m[1]) * (/^h/.test(m[2] ?? '') ? 60 : 1);
   return key === 'longest' && n < 1 ? undefined : n <= 1440 ? n : undefined;
 }
 // The same said back, for a form and a loop's file.
-export const ownField = (key, v) => (key === 'agents' ? (v == null ? 'as the window' : v ? 'on' : 'off') : key === 'effort' ? v ?? 'as the window' : v == null ? (key === 'wait' ? 'for me' : 'no limit') : `${v} min`);
+export const ownField = (key, v) => (key === 'server' ? v ?? 'auto' : key === 'agents' ? (v == null ? 'as the window' : v ? 'on' : 'off') : key === 'effort' ? v ?? 'as the window' : key === 'wait' ? (v === FOR_ME ? 'for me' : `${v ?? ASK_WAIT} min`) : v == null ? 'no limit' : `${v} min`);
 export const PRESET = {
   debug: 'Some tests in this folder fail. Find why and fix the code until every test passes.',
   test: 'Run the tests. Say which fail and why. This is only a question: change no file.',
@@ -288,7 +298,7 @@ export function rulesOf(f, { now = Date.now(), min = minSecs() } = {}) {
   if (bad) return { error: bad[1].error, field: bad[0] };
   const mode = LOOP_MODES.includes(f.mode) || f.mode === 'bypass' ? f.mode : 'ask';
   const own = {};
-  for (const k of OWN_KEYS) if (f[k] !== undefined) { own[k] = readOwn(k, f[k]); if (own[k] === undefined) return { error: { effort: 'Thinking: one of the model\'s levels', agents: 'Sub agents: on or off', wait: 'A question waits: minutes, like 10, or "for me"', longest: 'Longest run: a time like 30 min or 2h, or "no limit"' }[k], field: k }; }
+  for (const k of OWN_KEYS) if (f[k] !== undefined) { own[k] = readOwn(k, f[k]); if (own[k] === undefined) return { error: { effort: 'Thinking: one of the model\'s levels', agents: 'Sub agents: on or off', wait: 'A question waits: minutes, like 10, or "for me"', server: 'Server: auto, or a server\'s name as hearth gives it, like neptune', longest: 'Longest run: a time like 30 min or 2h, or "no limit"' }[k], field: k }; }
   const [every, runs, stopAt, cap, st] = steps.map(([, r]) => r);
   // Until it is done, with no tests that can say so: not for ever.
   const most = every.until && kind !== 'debug' && !runs.maxRuns ? UNTIL_RUNS : runs.maxRuns;

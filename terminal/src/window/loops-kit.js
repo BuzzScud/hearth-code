@@ -82,12 +82,16 @@ window.LK = (() => {
     agents: (m) => [asIs(m?.agents == null ? '' : m.agents ? 'on' : 'off'), ['on', 'On'], ['off', 'Off']],
     wait: () => [['0', 'Skips it at once'], ['2', 'Waits 2 min'], ['10', 'Waits 10 min'], ['30', 'Waits 30 min'], ['for me', 'Waits for me']],
     longest: () => [['30', '30 min'], ['60', '1 hour'], ['120', '2 hours'], ['240', '4 hours'], ['no limit', 'No limit']],
+    // the server its runs ask for first (24 Dec 2026): Auto, then the ones that answered this model lately. A preference: a step
+    // goes elsewhere when that server is not free, and its chat says so.
+    server: (m) => [['auto', 'Auto (fastest)'], ...(m?.servers ?? []).map((x) => [x.id, x.name])],
   };
-  const NAMES = { every: 'Next run', mode: 'May change', effort: 'Thinking', agents: 'Sub-agents', wait: 'A question', longest: 'Longest run', steps: 'Steps a run', priority: 'Priority' };
+  const serverWord = (v) => cap(String(v ?? '').replace(/-/g, ' '));
+  const NAMES = { every: 'Next run', mode: 'May change', effort: 'Thinking', agents: 'Sub-agents', wait: 'A question', longest: 'Longest run', steps: 'Steps a run', priority: 'Priority', server: 'Server' };
   // what a loop has now, as one of those values
-  const valueOf = (l, k) => (k === 'steps' ? (l.stepsMax ? String(l.stepsMax) : 'as /effort') : k === 'priority' ? l.priority ?? 'normal' : k === 'every' ? everyOf(l.when) : k === 'mode' ? l.mode : k === 'effort' ? l.own.effort ?? 'as the window' : k === 'agents' ? (l.own.agents == null ? 'as the window' : l.own.agents ? 'on' : 'off') : l.own[k] == null ? (k === 'wait' ? 'for me' : 'no limit') : String(l.own[k]));
+  const valueOf = (l, k) => (k === 'steps' ? (l.stepsMax ? String(l.stepsMax) : 'as /effort') : k === 'priority' ? l.priority ?? 'normal' : k === 'every' ? everyOf(l.when) : k === 'mode' ? l.mode : k === 'effort' ? l.own.effort ?? 'as the window' : k === 'agents' ? (l.own.agents == null ? 'as the window' : l.own.agents ? 'on' : 'off') : k === 'server' ? l.own.server ?? 'auto' : l.own[k] == null ? (k === 'wait' ? 'for me' : 'no limit') : String(l.own[k]));
   // a picker of one of them; what stands there now is always among its choices
-  const picker = (k, model, v, attrs) => { const c = CHOICES[k](model), o = c.some(([x]) => x === v) ? c : [...c, [v, k === 'every' ? whenOf(fromWords(v)) : k === 'mode' ? STEPS[v]?.[0] ?? v : k === 'steps' ? `${v} at most` : /^\d+$/.test(v) ? `${v} min` : cap(String(v))]]; return `<label class="lbpk"><span>${NAMES[k]}</span><select ${attrs}>${o.map(([x, t]) => `<option value="${esc(x)}"${x === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`; };
+  const picker = (k, model, v, attrs) => { const c = CHOICES[k](model), o = c.some(([x]) => x === v) ? c : [...c, [v, k === 'every' ? whenOf(fromWords(v)) : k === 'mode' ? STEPS[v]?.[0] ?? v : k === 'steps' ? `${v} at most` : k === 'server' ? serverWord(v) : /^\d+$/.test(v) ? `${v} min` : cap(String(v))]]; return `<label class="lbpk"><span>${NAMES[k]}</span><select ${attrs}>${o.map(([x, t]) => `<option value="${esc(x)}"${x === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`; };
   const RANK = { need: 0, run: 1, wait: 2, gone: 3, paused: 4, done: 5, stopped: 6 };
   const sorted = (a) => [...a].sort((x, y) => (y.need - x.need) || RANK[x.st] - RANK[y.st] || (x.next ?? 9e15) - (y.next ?? 9e15) || x.made - y.made);
   // the word on its pill, and the colour of its last run's words

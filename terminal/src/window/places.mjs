@@ -312,7 +312,37 @@ export const PAGES = { memory: '/memory', profiles: '/profiles', instructions: '
 export const railOrder = (v = readSettingsFile().data.railOrder) => (Array.isArray(v) && v.length && v.length <= 80 && v.every((k) => typeof k === 'string' && /^[#/a-z][\w: ]{0,40}$/i.test(k)) ? v : null);
 
 // One window's places. agents: () => the board's data (server.mjs knows the tabs).
-export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = process.env, open = (url) => execFile('open', [url], () => {}) } = {}) {
+// The Sub agents page's test run (24 Dec 2026, the owner's pick "Picture plus a real test"): one small request that only looks, with
+// helpers, on the model this folder's chats use, started as a loop's run is (loops.mjs startRun: `hearth -p --loop-events`). Its
+// questions are answered no (nobody is asked during a test), it ends by itself after TEST_MS, and only one runs at a time.
+export const TEST_PROMPT = 'Where are the main parts of this folder, and what does each one do? Only look: read and search, change nothing and run nothing. Answer in five lines at most.';
+const TEST_MS = 5 * 60_000;
+export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = process.env, open = (url) => execFile('open', [url], () => {}), startRun = null } = {}) {
+  const RUNS = { list: null, at: 0 }, TEST = { run: null };
+  const testStop = (why) => { const t = TEST.run; if (!t || t.ended) return; t.why = why; t.ended = Date.now(); clearTimeout(t.timer); try { t.h?.kill({ wait: false }); } catch {} };
+  async function testStart() {
+    if (TEST.run && !TEST.run.ended) return { error: 'A test run is going already: stop it first' };
+    let start = startRun;
+    if (!start) {
+      const { startRun: real } = await import('../app/loops.mjs');
+      // the app itself: this program when it is built into one file, else the app's own start beside this file
+      const script = process.argv[1], self = script && /\.(jsx|mjs|js)$/.test(script) && !script.startsWith('/$bunfs') ? [process.execPath, join(import.meta.dir, '..', 'cli.jsx')] : [process.execPath];
+      start = (spec) => real(spec, { self, env });
+    }
+    const t = TEST.run = { started: Date.now(), events: [], ended: null, why: null, error: null, h: null, timer: null };
+    try {
+      t.h = start({ folder, prompt: TEST_PROMPT, mode: 'ask', agents: true, helpersFirst: true, steps: 12, allow: [] });
+      t.h.on((ev) => {
+        if (TEST.run !== t) return;
+        t.events.push({ ...ev, at: Date.now() });
+        if (t.events.length > 4000) t.events.splice(0, 1000);
+        if (ev.t === 'ask') t.h.send({ t: 'answer', id: ev.id, choice: 'no', text: 'This is a test that only looks: go on without that step.' });
+        if (ev.t === 'end') { t.ended = Date.now(); t.why ??= ev.reason === 'done' ? 'done' : String(ev.final || ev.reason || 'it ended'); if (ev.reason === 'error') t.error = String(ev.final ?? 'it could not run').slice(0, 300); clearTimeout(t.timer); }
+      });
+      t.timer = setTimeout(() => testStop('ended after 5 minutes'), TEST_MS); t.timer.unref?.();
+    } catch (e) { t.ended = Date.now(); t.error = String(e?.message ?? e).slice(0, 300); t.why = 'it could not start'; }
+    return {};
+  }
   let hub = null;
   const hubUrl = async () => {
     if (!hub) {
@@ -327,6 +357,43 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
       const p = u.pathname;
       const body = req.method === 'POST' ? await req.json().catch(() => ({})) : null;
       if (p === '/places/agents') return json({ ...agents(), loops: loopsNow() });
+      // the Sub agents page (24 Dec 2026, the owner: "a toggleable and tunable hearth code page that controls every aspect of sub agent
+      // operation"): every setting with what is in force (shared/subagent-rules.mjs), the newest saved runs in which helpers worked
+      // and one of them as it would go with those settings (subagents-data.mjs), your own kinds of helper, and the test run. A POST
+      // changes one setting, puts one or all of them back, or starts and stops the test. Saved for this Mac (settings.json
+      // "subagentRules"): every chat, loop and helper reads it as it works.
+      if (p === '/places/subagents') {
+        const SR = await import('../shared/subagent-rules.mjs');
+        const SD = await import('./subagents-data.mjs');
+        const savedNow = () => readSettingsFile().data?.subagentRules ?? {};
+        let said = null;
+        if (body?.set) {
+          const r = SR.changed(savedNow(), String(body.set.key ?? ''), body.set.value);
+          if (r.error) return json({ error: r.error });
+          saveSettings({ subagentRules: r.saved });
+          const sp = SR.specOf(String(body.set.key)); said = `${sp.label}: saved`;
+        } else if (body?.reset) {
+          saveSettings({ subagentRules: body.reset === 'all' ? {} : Object.fromEntries(Object.entries(savedNow()).filter(([k]) => k !== body.reset)) });
+          said = body.reset === 'all' ? 'Every setting is the default again' : `${SR.specOf(String(body.reset))?.label ?? 'It'}: the default again`;
+        // the switch itself: saved here too, so it holds with no chat open (the open chat is told by the page, as its own switch does)
+        } else if (typeof body?.on === 'boolean') { saveSettings({ subagents: body.on }); said = body.on ? 'Sub agents are on' : 'Sub agents are off: the model works alone'; }
+        else if (body?.test === 'start') { const r = await testStart(); if (r.error) return json({ error: r.error }); said = 'The test run has started'; }
+        else if (body?.test === 'stop') { testStop('stopped by you'); said = 'The test run was stopped'; }
+        else if (body?.test === 'clear') { if (TEST.run && TEST.run.ended) TEST.run = null; }
+        const settings = readSettingsFile().data ?? {}, rules = SR.readRules(settings.subagentRules);
+        if (!RUNS.list || Date.now() - RUNS.at > 15_000) { RUNS.list = SD.runsWithHelpers(HOME, { limit: 8 }); RUNS.at = Date.now(); }
+        const wanted = u.searchParams.get('run');
+        const test = TEST.run ? SD.liveRun({ title: 'Test run on your servers', started: TEST.run.started, events: TEST.run.events }) : null;
+        const pick = RUNS.list.find((r) => r.id === wanted) ?? RUNS.list[0] ?? null;
+        const run = wanted === 'test' && test ? test : pick ? SD.readRun(pick.file) : test;
+        let kinds = [];
+        try { const { readHelperAgents } = await import('../agent/prompt-files.mjs'); kinds = readHelperAgents('remote', { cwd: folder }).map((k) => ({ kind: k.kind, model: k.model ?? 'main', tools: k.tools ?? null, mode: k.mode ?? null, isolation: k.isolation ?? null, from: k.from ?? '', about: String(k.description ?? k.about ?? '').slice(0, 160) })); } catch { kinds = []; }
+        return json({
+          groups: SR.GROUPS, spec: SR.SPEC, values: rules.values, own: rules.own, problems: rules.problems, on: settings.subagents !== false, ...(said ? { said } : {}),
+          runs: RUNS.list.map(({ file: _f, ...r }) => r), run: SD.forecast(run, rules.values), kinds,
+          test: TEST.run ? { going: !TEST.run.ended, started: TEST.run.started, ended: TEST.run.ended ?? null, why: TEST.run.why ?? null, error: TEST.run.error ?? null } : null,
+        });
+      }
       // the Loops page (19 Dec 2026): every loop that can be started (the ready-made ones, yours, this folder's) and the
       // loops running in the other windows on this Mac; this window's own come with its state (bridge.mjs loops)
       if (p === '/places/loops') {
@@ -379,7 +446,7 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
       return json({ ok: false, why: 'Not here.' }, 404);
     } catch (e) { return json({ ok: false, why: e.message }, 500); }
   }
-  return { route, stop() { try { hub?.stop(); } catch {} hub = null; } };
+  return { route, stop() { testStop('its window closed'); try { hub?.stop(); } catch {} hub = null; } };
 }
 
 // Every loop on this Mac as the Loops page's cards read it (21 Dec 2026, "one list, full control"), from each window's loop file.

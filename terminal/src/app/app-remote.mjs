@@ -21,6 +21,7 @@ import { Loops } from './loops.mjs';
 import { loopsLine } from './loops-draw.mjs';
 import { handOffLoops, handOver, backgroundNow, bringBack } from './loops-keeper.mjs';
 import { keepAwake } from './awake.mjs';
+import { serversSeen } from '../agent/activity.mjs';
 import { menuEfforts } from './model-menu.mjs';
 import { noted } from '../quiet.mjs';
 import { lendLoops } from '../shared/doors.mjs';
@@ -190,9 +191,16 @@ export function remotePart(self) {
     self.setPicker({ ...startEdit({ ...f, index: remoteRows(f).findIndex((r) => r.id === ask) }, ask), ask });
   };
   const busyNow = () => self.S.current.live !== IDLE || self.agent.busy || self.S.current.starting;
-  // The footer's count: the loops still open, and whether one waits for you.
-  const loopsBadgeOf = (m) => { const open = m.open.length, need = m.needsYou.length + m.stuck.length + m.ready.length + m.reds.length; return open ? `↻ ${open} loop${open === 1 ? '' : 's'}${need ? ` · ${need} needs you` : ''}` : null; };
-  const howNow = (a) => { const e = menuEfforts(a?.model, a?.thinking, a?.effort); return { levels: e.efforts, level: e.effortLevel, agents: a?.subagents !== false }; };
+  // The footer's count: the loops still open, here and in the background (where every loop a run reaches without this window lives
+  // since 24 Dec 2026: read from their files, every 2 s at most), and whether one waits for you.
+  const bg = { at: 0, open: 0, needs: 0 };
+  const loopsBadgeOf = (m) => {
+    if (Date.now() - bg.at >= 2000) { bg.at = Date.now(); try { Object.assign(bg, backgroundNow()); } catch { /* the count of this window's own */ } }
+    const open = m.open.length + bg.open, need = m.needsYou.length + m.stuck.length + m.ready.length + m.reds.length + bg.needs;
+    return open ? `↻ ${open} loop${open === 1 ? '' : 's'}${need ? ` · ${need} needs you` : ''}` : null;
+  };
+  // (servers: the ones that answered this model lately, for a loop's own Server; hearth's door names them with each answer, activity.mjs)
+  const howNow = (a) => { const e = menuEfforts(a?.model, a?.thinking, a?.effort), ep = endpointOf(a?.url); return { levels: e.efforts, level: e.effortLevel, agents: a?.subagents !== false, servers: ep?.hearth ? serversSeen({ model: ep.model }) : [] }; };
   const loopsOf = () => {
     if (self.loopsRef.current) return self.loopsRef.current;
     self.loopsRef.current = new Loops({
@@ -224,10 +232,10 @@ export function remotePart(self) {
         return reach && { ...reach, name: a?.model?.name ?? 'the model', mode: a?.mode ?? 'ask', flows: self.opts.flows, ...howNow(a) };
       },
       handOff: (m) => handOffLoops(m, m.reach()),
-      // A loop that never stops goes to its own process before its first run (loops.mjs tick): closing this window cuts no run of it.
+      // A loop goes to its own process before its first run (loops.mjs tick; every loop since 24 Dec 2026): closing this window cuts no run of it.
       goOn: (m, ids) => {
         const n = handOver(m, ids, m.reach());
-        if (n) self.push({ type: 'note', text: `↻ ${n === 1 ? 'A loop that never stops goes' : `${n} loops that never stop go`} on in a process of ${n === 1 ? 'its' : 'their'} own: closing this window, or a crash, does not stop ${n === 1 ? 'it' : 'them'}. Loops shows ${n === 1 ? 'it' : 'them'}.`, tone: 'dim' });
+        if (n) { bg.at = 0; self.push({ type: 'note', text: `↻ ${n === 1 ? 'The loop runs' : `${n} loops run`} in a process of ${n === 1 ? 'its' : 'their'} own: closing this window, or a crash, does not stop ${n === 1 ? 'it' : 'them'}. Loops shows ${n === 1 ? 'it' : 'them'}.`, tone: 'dim' }); }
         return n;
       },
       // While a loop is on here, this Mac stays awake (awake.mjs).

@@ -11,6 +11,7 @@
 // read again takes longer, so the model's requests turn that off (timeout: false). Esc
 // still stops them (signal).
 import { thinkingKwargs, thinkingLevel, endpointOf, authHeaders, isOutOfMemory, hearthList, keyListRefusal, refusalOf } from '../../../models/index.mjs';
+import { rulesNow } from '../shared/subagent-rules.mjs';
 import { streamClaude } from './claude.mjs';
 import { openAIMessages, ollamaMessages } from './images.mjs';
 import { splitThink } from './think-tags.mjs';
@@ -294,6 +295,13 @@ export async function* withTurn(key, limit, signal, make) {
   }
 }
 
+// A model asked for on one server first and anywhere after (hearth's door reads "name@server" and a list of choices, first choice
+// first): only for one plain name, and a server's id as the door writes it. Anything else is left as it is.
+export function withServer(model, server) {
+  const m = String(model ?? ''), sv = String(server ?? '').trim().toLowerCase();
+  if (!sv || !m || /[,@]/.test(m) || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(sv)) return model;
+  return `${m}@${sv},${m}`;
+}
 // onServed: called once a reply has begun, with the model that answers and, on hearth, the server it runs on (4 Dec 2026,
 // the owner: "ensure the model is always shown as what is connected"; the window's strip and title bar say it). A call,
 // not an event, so nothing that counts the stream's events (the first word, a spill, a stall) sees it.
@@ -317,7 +325,7 @@ async function* streamRaw({ url, messages, tools, toolChoice = 'auto', thinking,
     const side = Boolean(ep.hearth) && (!conversation || Boolean(use?.side) || Boolean(use?.model && use.model !== endpointOf(url)?.model));
     const sent = ownStartOn(ep) ? ownStart(messages, conversation) : messages;
     const make = () => streamOllama({ url, ep, side, subagents: ep.hearth && conversation ? subagents : undefined, messages: sent, tools, toolChoice, thinking, effort, model, sampling, maxTokens, signal, extra, onServed, onWriting });
-    const stream = !ep.hearth ? make() : ep.hearthSizes?.length ? (side ? withTurn(`${url} side`, HEARTH_SIDE_JOBS, signal, make) : make()) : withTurn(url, 1, signal, make);
+    const stream = !ep.hearth ? make() : ep.hearthSizes?.length ? (side ? withTurn(`${url} side`, Math.max(1, Math.min(HEARTH_SIDE_JOBS, rulesNow()['atOnce.side'])), signal, make) : make()) : withTurn(url, 1, signal, make);
     yield* recorded(stream, { model: ep.model, url, who: conversation ? 'conversation' : what, messages, tools: tools?.length ?? 0, think: Boolean(thinking), top: topOf(tools, sent), why: () => whyStopped(signal, stopWhy) });
     return;
   }
@@ -456,7 +464,10 @@ async function* streamOllama({ url, ep, side = false, subagents, messages, tools
   const body = {
     // hearth: a size goes as its list, first choice first, and the door gives the request whichever is free.
     // Only names its key lists (ep.hearthIds); none left, the conversation's own model takes the job.
-    model: ep.hearth ? hearthList(ep.model, ep.hearthSizes ?? [], { ids: ep.hearthIds ?? [], own: endpointOf(url)?.model }) : ep.model, messages: ollamaMessages(messages), stream: true, options,
+    // ep.prefer (a loop's own Server, 24 Dec 2026): the conversation's steps ask for the model on that server first, then anywhere,
+    // as a list ("hearth-4.0@neptune,hearth-4.0"): the door gives the step the first of them that is free, so a server that is busy
+    // or away costs no wait and no error (the owner's pick: "Use Auto, and say so"). Side jobs go where the door sends them.
+    model: ep.hearth ? withServer(hearthList(ep.model, ep.hearthSizes ?? [], { ids: ep.hearthIds ?? [], own: endpointOf(url)?.model }), side ? null : ep.prefer) : ep.model, messages: ollamaMessages(messages), stream: true, options,
     // How long the service keeps it loaded after this request (connectRemote: the main model for
     // as long as the window is open; a helper half an hour). Ollama's own is 5 minutes. hearth's door keeps its own.
     ...(ep.keepAlive !== undefined && !ep.hearth ? { keep_alive: ep.keepAlive } : {}),

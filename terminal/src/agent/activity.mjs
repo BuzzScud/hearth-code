@@ -18,6 +18,30 @@ export const activityDir = () => join(HOME, 'activity');
 const nowDir = () => join(activityDir(), 'now');
 const logFile = () => join(activityDir(), 'requests.jsonl');
 const REQUESTS_KEEP = 400;
+// The servers of a service that answered a model's own steps lately, the newest first: [{ id, name, at }] (24 Dec 2026, the owner
+// on a loop's Live controls: "can we add a menu option to change servers here?"). hearth's door says which server answered each
+// request (x-hearth-door, kept above), so the list is what this Mac has seen answer: nothing is asked of the door for it, and a
+// server that never answered here is not on it. model: the name asked for (hearth-4.0); none: every model's. Read again at most
+// every 30 s.
+export const serverName = (id) => String(id ?? '').replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+export const isServerId = (id) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(String(id ?? ''));
+let seen = null;
+export function serversSeen({ model = null, file = logFile(), now = Date.now(), fresh = false } = {}) {
+  const key = `${file}|${model ?? ''}`;
+  if (!fresh && seen && seen.key === key && now - seen.at < 30_000) return seen.list;
+  const last = new Map();
+  const want = model ? String(model).split(' · ')[0].split('@')[0].trim().toLowerCase() : null;
+  for (const line of safe(() => readFileSync(file, 'utf8').split('\n')) ?? []) {
+    if (!line.includes('"door"')) continue;
+    const e = safe(() => JSON.parse(line));
+    if (!e?.door || !isServerId(e.door) || e.who !== 'conversation') continue;
+    if (want && String(e.model ?? '').split('@')[0].trim().toLowerCase() !== want) continue;
+    last.set(e.door, e.at ?? '');
+  }
+  const list = [...last].sort((a, b) => String(b[1]).localeCompare(String(a[1]))).map(([id, at]) => ({ id, name: serverName(id), at }));
+  seen = { key, at: now, list };
+  return list;
+}
 const NOW_EVERY_MS = 700;
 let seq = 0;
 let appended = 0;

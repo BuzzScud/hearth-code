@@ -316,9 +316,13 @@ export function withoutRedirects(part) {
     let j = i + 1;
     if (p[j] === '>') j++;
     while (p[j] === ' ' || p[j] === '\t') j++;
+    // The name as the shell reads it: one word, its quoted and unquoted pieces together (".e"nv is .env, "a"/../b is a/../b).
+    // Until 24 Dec 2026 a quoted start was the whole name, so > ".e"nv was looked at as ".e" and was no protected file.
     let f = '';
-    if (p[j] === '"' || p[j] === "'") { const e = p.indexOf(p[j], j + 1); f = e < 0 ? p.slice(j + 1) : p.slice(j + 1, e); j = e < 0 ? p.length : e + 1; }
-    else { while (j < p.length && !/\s/.test(p[j])) f += p[j++]; }
+    while (j < p.length && !/\s/.test(p[j])) {
+      if (p[j] === '"' || p[j] === "'") { const e = p.indexOf(p[j], j + 1); f += e < 0 ? p.slice(j + 1) : p.slice(j + 1, e); j = e < 0 ? p.length : e + 1; }
+      else f += p[j++];
+    }
     files.push(f);
     i = j - 1;
   }
@@ -327,30 +331,147 @@ export function withoutRedirects(part) {
 // Auto (24 Dec 2026, the owner's pick "Read-only never asks"): a command whose every part only reads, this Mac's lookers
 // too, and whose only writes are its output put in a file with > or >>, each a plain name inside the project (cwd). The
 // fence lets a system folder through for reading, so the file is looked at here: /etc/x, ~/x, ../x, a link that leads
-// out, and a name the shell would fill in ($X, *.txt) or run (>(…)) are not taken. No $(…), no job left running, no
-// quote left open. permissions.mjs still asks when the file is a protected one (savesTo).
+// out, and a name the shell would fill in ($X, *.txt) or run (>(…)) are not taken. No job left running, no quote left
+// open. permissions.mjs still asks when the file is a protected one (savesTo).
+//
+// Wider the same day (the owner's pick "Both fixes", after a loop waited 6 h 52 min on a question): of 21 commands of that
+// loop, 5 still went to the model's check, each one harmless. So the rule also reads, as the shell does:
+//   $(…)      what another command prints, put into the words: only when that command itself only reads (no file written),
+//             and only handed to a command that cannot write or run anything whatever it is handed (INERT): echo "$(date)"
+//             yes; find . $(…) no, since what is printed could be -delete. Never in the name of a file to write.
+//   for, while read, if     for x in …; do …; done · … | while read x; do …; done · if …; then …; fi · { …; } > file: each
+//             part inside is judged as any other; a loop's own $x is handed only to an INERT command too.
+//   mkdir, touch, cp, mv    beside the parts that read (Auto lets these run inside the project already, fileOpPart).
+//   cd        once, first, with && after it (so nothing runs where the cd failed), into a folder inside the project: the
+//             files written are then looked at from there, and no .. may appear anywhere in the command.
+// Not taken, so the model's check or you decide as before: `…`, $((…)), <(…), a here-document, a subshell, an
+// assignment (X=…), any other while or until (it could run for ever), and everything that deletes, installs or sends.
+const FILL = '$_SUB'; // where a $(…) stood: a word the shell fills in (the $ keeps it out of a file's name, kept below)
+const INERT = /^(?:echo|printf|cat|head|tail|wc|grep|egrep|fgrep|ls|stat|du|basename|dirname|realpath|cut|tr|nl|od|hexdump|cmp|diff|column|fold|date|true|pwd|which|ps|pgrep|lsof|netstat|nettop|uptime|sw_vers)(?:\s|$)/;
+// [ -f x ], [[ … ]], test -f x: they only look.
+const TESTS = /^(?:\[\[?\s[\s\S]*\s\]\]?|test\s[\s\S]+)$/;
+const SHELL_OPENS = /^(?:\{|do|then|else|if|elif|!)(?:\s+|$)/;
+const SHELL_CLOSES = /^(?:\}|fi|done(?:\s*<\s*[^\s<>|&;$`]+)?)$/;
+const DOT_DOT = /(?:^|[\s"'=:/])\.\.(?:[\s"'/]|$)/;
+// The ) that closes the ( at `at`, with the quotes and the $(…) inside it read as the shell reads them; -1 when none does.
+function closeOf(s, at) {
+  for (let i = at + 1; i < s.length; i++) {
+    const c = s[i];
+    if (c === '\\') { i++; continue; }
+    if (c === "'") { i = s.indexOf("'", i + 1); if (i < 0) return -1; continue; }
+    if (c === '"') { i = quoteEnd(s, i); if (i < 0) return -1; continue; }
+    if (c === '(') { i = closeOf(s, i); if (i < 0) return -1; continue; }
+    if (c === ')') return i;
+  }
+  return -1;
+}
+function quoteEnd(s, at) {
+  for (let i = at + 1; i < s.length; i++) {
+    const c = s[i];
+    if (c === '\\') { i++; continue; }
+    if (c === '$' && s[i + 1] === '(') { i = closeOf(s, i + 1); if (i < 0) return -1; continue; }
+    if (c === '"') return i;
+  }
+  return -1;
+}
+// A command with each $(…) that only reads replaced by FILL, or null when one of them does more, or cannot be read.
+function fillIns(cmd, depth = 0) {
+  if (depth > 3) return null;
+  let out = '', q = null;
+  for (let i = 0; i < cmd.length; i++) {
+    const c = cmd[i];
+    if (q === "'") { if (c === "'") q = null; out += c; continue; }
+    if (c === '\\' && i + 1 < cmd.length) { out += c + cmd[++i]; continue; }
+    if (c === '`') return null;
+    if (q === '"') { if (c === '"') q = null; } else if (c === '"' || c === "'") q = c;
+    if (c === '$' && cmd[i + 1] === '(') {
+      if (cmd[i + 2] === '(') return null;
+      const end = closeOf(cmd, i + 1);
+      if (end < 0 || !innerReads(cmd.slice(i + 2, end), depth + 1)) return null;
+      out += FILL; i = end; continue;
+    }
+    out += c;
+  }
+  return out;
+}
+// What stands inside a $(…): it only reads, writes no file, and anything the shell fills in there goes to an INERT command.
+function innerReads(inner, depth) {
+  const flat = fillIns(String(inner ?? '').trim(), depth);
+  if (!flat) return false;
+  const s = splitCommand(flat);
+  if (s.nested || s.writes || s.background || s.open || flat.includes('<<')) return false;
+  return s.parts.every((raw) => {
+    const t = raw.trim();
+    if (!t) return true;
+    if (NAMES_SECRET.test(t)) return false;
+    // a $ the shell fills in: not one in single quotes, which is the program's own (awk '{print $2}')
+    if (t.replace(/'[^']*'/g, '').includes('$')) return INERT.test(t);
+    return readerPart(t) || LOOKERS.test(t);
+  });
+}
+// A command that changes folder and names a .. somewhere: the fence reads every path from the project, so one that is inside
+// it from there (../../<its parent>/<its name>/x) can land outside from the folder gone to. No rule lets such a command run
+// by itself (permissions.mjs: Accept edits' and Auto's mkdir, cp and mv; looksOnly below).
+export const leavesAfterCd = (command) => { const c = String(command ?? ''); return /(?:^|[;&|({]\s*)(?:cd|pushd)\s/.test(c) && DOT_DOT.test(c); };
+// The folder a command first goes to ("cd x && …"), as typed, or null: read the same way by looksOnly and savesTo.
+function cdFirst(s) {
+  const first = String(s.parts[0] ?? '').trim();
+  if (!/^cd(?:\s|$)/.test(first)) return null;
+  const w = shellWords(first).map(String);
+  return { ok: w.length === 2 && s.seps[0] === '&&' && !/[$`*?~]/.test(w[1]) && !w[1].startsWith('-'), to: w[1] ?? '' };
+}
 export function looksOnly(command, cwd) {
   const cmd = String(command ?? '').trim();
   if (!cmd) return false;
-  const s = splitCommand(cmd);
+  const flat = fillIns(cmd);
+  if (flat == null || flat.includes('<<')) return false;
+  const s = splitCommand(flat);
   if (s.nested || s.background || s.open) return false;
+  const cd = cdFirst(s);
+  if (cd && (!cd.ok || !cwd || DOT_DOT.test(flat))) return false;
+  const parts = cd ? s.parts.slice(1) : s.parts;
   let realCwd = null;
+  const root = () => (realCwd ??= realOf(resolve(cwd)));
+  const within = (abs, same = false) => { const rel = relative(root(), realOf(abs)); return (same || rel !== '') && !rel.startsWith('..') && !isAbsolute(rel); };
+  const from = cd ? resolve(cwd, cd.to) : cwd ? resolve(cwd) : null;
+  if (cd && !within(from, true)) return false;
   const kept = (f) => {
     if (!f || /[$`*?()<>|&;{}!\\\n]/.test(f) || /^~[^/]/.test(f)) return false;
     if (!cwd) return !isAbsolute(f) && !f.startsWith('~') && !/(^|\/)\.\.(\/|$)/.test(f);
-    realCwd ??= realOf(resolve(cwd));
-    const rel = relative(realCwd, realOf(resolve(cwd, f === '~' || f.startsWith('~/') ? homedir() + f.slice(1) : f)));
-    return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+    return within(resolve(from, f === '~' || f.startsWith('~/') ? homedir() + f.slice(1) : f));
   };
-  return s.parts.every((raw) => {
+  const vars = []; // the names a for or a while read fills in, from where it stands on
+  const filled = (t) => t.includes(FILL) || vars.some((v) => new RegExp(`\\$(?:\\{${v}\\b|${v}\\b)`).test(t));
+  return parts.every((raw) => {
     const { text, files } = withoutRedirects(raw);
-    const t = text.trim();
     if (!files.every(kept)) return false;
-    return !t || readerPart(t) || (LOOKERS.test(t) && !/[$`]/.test(t));
+    let t = text.trim();
+    for (let m = SHELL_OPENS.exec(t); m; m = SHELL_OPENS.exec(t)) t = t.slice(m[0].length);
+    if (!t || SHELL_CLOSES.test(t)) return true;
+    if (/^(?:cd|pushd|popd)(?:\s|$)/.test(t)) return false; // only the one at the start
+    const loop = /^for\s+([A-Za-z_]\w*)\s+in(?:\s|$)/.exec(t);
+    if (loop) { vars.push(loop[1]); return !files.length; }
+    const read = /^while\s+(?:IFS=\S*\s+)?read((?:\s+-[A-Za-z]+)*)((?:\s+[A-Za-z_]\w*)+)$/.exec(t);
+    if (read) { vars.push(...read[2].trim().split(/\s+/)); return !files.length; }
+    if (NAMES_SECRET.test(t)) return false;
+    if (filled(t)) return INERT.test(t) || TESTS.test(t);
+    return TESTS.test(t) || readerPart(t) || makesFiles(t) || (LOOKERS.test(t) && !/[$`]/.test(t));
   });
 }
-// The files a command writes with > or >> (not /dev/null), as written.
-export const savesTo = (command) => splitCommand(String(command ?? '').trim()).parts.flatMap((p) => withoutRedirects(p).files);
+// A part that only makes, moves or copies files: mkdir, touch, mv or cp with at least one path, and no word the shell would
+// fill in ($VAR) that could point anywhere (permissions.mjs fileOpPart, which Accept edits and Auto let run inside the project).
+const FILE_OPS = new Set(['mkdir', 'touch', 'mv', 'cp']);
+export function makesFiles(part) {
+  const w = shellWords(String(part ?? '')).map(String);
+  return FILE_OPS.has(w[0]) && w.slice(1).some((x) => !x.startsWith('-')) && !w.some((x) => x.includes('$') || x.includes('`'));
+}
+// The files a command writes with > or >> (not /dev/null), as written; after a first "cd x &&", from the project (x/file),
+// so a protected file is known by its place (cd .git/hooks && … > pre-commit).
+export function savesTo(command) {
+  const s = splitCommand(String(command ?? '').trim()), cd = cdFirst(s);
+  const files = (cd ? s.parts.slice(1) : s.parts).flatMap((p) => withoutRedirects(p).files);
+  return cd?.to ? files.map((f) => (isAbsolute(f) || f.startsWith('~') ? f : join(cd.to, f))) : files;
+}
 
 // Commands that run tests: the project's test command, the check named for this message, or a
 // known test runner, at the start of one of its parts (after "cd x &&", "CI=1", "timeout 60").

@@ -13,6 +13,7 @@ import { isMemoryRequest } from './memory.mjs';
 import { IMAGE_TOKENS } from './images.mjs';
 import { LONG_CHAT, markLong, clearLong, longChatsWords } from './long-chats.mjs';
 import { SUBAGENTS_TIP } from './agent-notes.mjs';
+import { remindAt, rulesFor } from '../shared/subagent-rules.mjs';
 import { MCP_TOOL, callHint, isMcpCall, mcpCallInText } from './mcp.mjs';
 import { CALL_MARK, EXPLAIN, LOOK_TOOLS, MAX_CALLS, MCP_BACKS, READ_TIP, ROUND_NOTE, SAME_STEP, asksTheUserDirectly, goingRound, auto, bareCallInText, beforeCall, cutCallNote, kTok, keptPart, keptWriteNote, keyLines, safeArgs, toolCallInText, endsReply, OUTSIDE_RESULTS } from './agent-said.mjs';
 import { canOf } from './abilities.mjs';
@@ -373,7 +374,7 @@ export class WorkPart {
           // reads) and the rest of the search goes to helpers: a line on the end of the 3rd such result, and the 8th.
           const looking = !out.error && c.name !== 'Agent' && (LOOK_TOOLS.has(c.name) || (c.name === 'Bash' && isReadOnly(String(parseArgs('Bash', c.args).args?.command ?? ''))));
           this.turn.looksInRow = looking ? (this.turn.looksInRow ?? 0) + 1 : 0;
-          const helperTip = looking && !this.isHelper && (this.turn.looksInRow === 3 || this.turn.looksInRow === 8) && canOf(this).costlySteps && this.agentsOn() ? SUBAGENTS_TIP : '';
+          const helperTip = looking && !this.isHelper && remindAt(rulesFor(this), this.turn.looksInRow) && canOf(this).costlySteps && this.agentsOn() ? SUBAGENTS_TIP : ''; // (the 3rd and the 8th until 24 Dec 2026: the Sub agents page's reminders)
           // A subfolder's own AGENTS.md or CLAUDE.md, once a conversation, with the first file read or changed there (rule-imports.mjs nestedRules)
           let rulesThere = '';
           if (!out.error && ['Read', 'Edit', 'Write'].includes(c.name) && process.env.HEARTH_CODE_RULE_IMPORTS !== 'off') {

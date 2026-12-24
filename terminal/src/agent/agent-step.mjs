@@ -3,7 +3,7 @@
 // saved are in agent-lost-writes.mjs (moved out 4 Dec 2026).
 // Its methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x() is the agent's own.
 import { PROVIDER_NAMES, searchKey } from '../tools/web.mjs';
-import { EXPLORE_TOOLS, WHOLE_MAX, arrivedNote, desktopDefault, display, execute, needsSight, normalizeArgs, parseArgs, patchOps, plainFetch, plainRead, prepare, resolvePath, syntaxError, toolNameOf } from './tools.mjs';
+import { onlyLooks, WHOLE_MAX, arrivedNote, desktopDefault, display, execute, needsSight, normalizeArgs, parseArgs, patchOps, plainFetch, plainRead, prepare, resolvePath, syntaxError, toolNameOf } from './tools.mjs';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { repoMap } from '../tools/repomap.mjs';
 import { decide, DONT_ASK, isReadOnly, offerFor, refusedAsk, testRunOf } from './permissions.mjs';
@@ -176,7 +176,7 @@ export class StepPart {
     // A helper refuses a tool it was not given (an explore helper does not change anything).
     if (this.toolFilter && !this.toolFilter.has(call.name)) {
       // A helper agent file's own list of tools: say which it has.
-      const reads = this.toolFilter === EXPLORE_TOOLS;
+      const reads = onlyLooks(this.toolFilter);
       this.emit('tool', { id, name: call.name, ...shown, view: { kind: 'denied', message: reads ? 'this helper only reads' : `not one of this helper's tools` }, error: true });
       return { text: reads ? `${call.name} is not one of this helper's tools: it only reads. Report what should change instead.` : `${call.name} is not one of this helper's tools (it has ${[...this.toolFilter].join(', ') || 'none'}). Do the work with those, or report what should be done instead.`, error: true };
     }

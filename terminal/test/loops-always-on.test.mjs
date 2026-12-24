@@ -29,29 +29,37 @@ const starter = () => { const got = []; return { got, start: (cmd, args, o) => {
 const until = async (fn, ms = 3000) => { for (let i = 0; i < ms / 5; i++) { if (fn()) return true; await Bun.sleep(5); } return false; };
 const rules = (more = {}) => { const r = L.rulesOf({ name: 'Better', mode: 'auto', message: 'make it better', every: 'right away', never: true, ...more }); if (r.error) throw new Error(r.error); return r.rules; };
 
-test('a loop that never stops goes to a process of its own before its first run; the window keeps the others, and cuts none of its runs', async () => {
+// Every loop since 24 Dec 2026 (the owner's pick "Closing the window keeps the run"): until then the window kept the ones that may end,
+// and closing it stopped their run under way, which started over in the background.
+test('a loop goes to a process of its own before its first run, one that may end too; the window closing cuts none of their runs', async () => {
   const s = starter(), w = windowIn({ goOn: (m, ids) => handOver(m, ids, m.reach(), { self: ['hearth'], env: {}, start: s.start }) });
-  const never = w.m.add(rules()), often = w.m.add(rules({ name: 'Tests', message: 'run the tests', every: '10m', never: false }));
+  const never = w.m.add(rules()), often = w.m.add(rules({ name: 'Tests', message: 'run the tests', every: 'Thu, Fri at 03:00', never: false })), soon = w.m.add(rules({ name: 'Watch', message: 'watch the network', every: '10m', never: false }));
   w.to(1000);
-  // gone from the window before a run of it started here, and a process started for it (one, with no folder named: it takes the post)
-  expect(w.m.loops.map((l) => l.id)).toEqual([often.id]);
-  expect(w.runs.map((r) => r.spec.prompt.split('\n')[0])).not.toContain('make it better');
+  // gone from the window before a run of theirs started here, and a process started for them (one, with no folder named: it takes the post)
+  expect(w.m.loops).toEqual([]);
+  expect(w.runs).toEqual([]);
   expect(s.got.map((g) => g.args)).toEqual([['loops-keep']]);
   const post = readdirSync(L.loopsDir(w.home)).filter((f) => f.startsWith('keep-'));
   expect(post.length).toBe(1);
-  // the process: it takes it, keeps where it came from, and runs it
+  // the process: it takes them, keeps where each came from, and runs the ones that are due
   const runs = [], clock = { t: w.clock.t };
   const over = runKeeper(null, { home: w.home, pid: process.pid, every: 5, now: () => clock.t, signals: false, start: fake(runs), awake: null });
-  expect(await until(() => runs.length === 1)).toBe(true);
-  expect(runs[0].spec.prompt).toStartWith('make it better');
-  expect(L.readState(w.home, process.pid)).toMatchObject({ background: true, loops: [{ name: 'Better', never: true, was: `${process.ppid}:${never.id}` }] });
-  // the window closes (or crashes): the run under way in the process goes on; the window's other loop goes the old way
+  expect(await until(() => runs.length === 2)).toBe(true);
+  expect(runs.map((r) => r.spec.prompt.split('\n')[0]).sort()).toEqual(['make it better', 'watch the network']);
+  expect(L.readState(w.home, process.pid)).toMatchObject({ background: true, loops: [{ name: 'Better', never: true, was: `${process.ppid}:${never.id}` }, { name: 'Tests', never: false, state: 'waiting', was: `${process.ppid}:${often.id}` }, { name: 'Watch', never: false, was: `${process.ppid}:${soon.id}` }] });
+  // the window closes (or crashes): it has nothing left to hand over, no other process starts, and the runs under way go on
   const s2 = starter();
-  expect(handOffLoops(w.m, REACH, { self: ['hearth'], env: {}, start: s2.start })).toBe(1);
-  expect(s2.got).toEqual([]); // a process is there for the same model: it takes that one too
-  expect(await until(() => L.readState(w.home, process.pid)?.loops?.length === 2)).toBe(true);
-  expect(L.readState(w.home, process.pid).loops.find((l) => l.name === 'Better').current?.n).toBe(1);
-  runs[0].emit({ t: 'tool', label: 'Edit', arg: 'menu.jsx' }); runs[0].emit({ t: 'end', reason: 'done', final: 'Made the menu one line.', secs: 1, steps: 1 });
+  expect(handOffLoops(w.m, REACH, { self: ['hearth'], env: {}, start: s2.start })).toBe(0);
+  expect(s2.got).toEqual([]);
+  await Bun.sleep(60);
+  expect(L.readState(w.home, process.pid).loops.map((l) => [l.name, l.current?.n ?? null])).toEqual([['Better', 1], ['Tests', null], ['Watch', 1]]);
+  expect(runs.length).toBe(2); // none started over
+  const watch = runs.find((r) => r.spec.prompt.startsWith('watch the network'));
+  watch.emit({ t: 'tool', label: 'Bash', arg: 'netstat -anv' }); watch.emit({ t: 'end', reason: 'done', final: 'All clear', secs: 1, steps: 1 });
+  expect(await until(() => L.readState(w.home, process.pid).loops.find((l) => l.name === 'Watch').runs.length === 1)).toBe(true);
+  expect(L.readState(w.home, process.pid).loops.find((l) => l.name === 'Watch').runs[0]).toMatchObject({ n: 1, ok: true, summary: 'All clear' });
+  const first = runs.find((r) => r.spec.prompt.startsWith('make it better'));
+  first.emit({ t: 'tool', label: 'Edit', arg: 'menu.jsx' }); first.emit({ t: 'end', reason: 'done', final: 'Made the menu one line.', secs: 1, steps: 1 });
   clock.t += 2000;
   const better = () => runs.filter((r) => r.spec.prompt.startsWith('make it better'));
   expect(await until(() => better().length === 2)).toBe(true); // and the next right away

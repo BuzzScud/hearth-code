@@ -645,7 +645,7 @@ test('Accept edits and Auto: mkdir, touch, mv and cp inside the project run; Man
 
 test('Auto: a command that only reads, this Mac\'s ports and processes too, runs with no check when all it writes is its output in a file inside the project', async () => {
   const { looksOnly, withoutRedirects, savesTo } = await import('../src/agent/command-words.mjs');
-  const own = 'Auto: it only reads, and keeps what it read in a file inside the project';
+  const own = 'Auto: it only reads, or only writes inside the project';
   // the commands of that run (the second and third are the two it was asked about)
   for (const c of [
     'netstat -anv -p tcp | grep LISTEN > "Network watch/.snap_netstat.txt"; wc -l "Network watch/.snap_netstat.txt"',
@@ -662,11 +662,12 @@ test('Auto: a command that only reads, this Mac\'s ports and processes too, runs
     expect([c, d5('Bash', { command: c }, 'plan')]).toEqual([c, 'deny']);
   }
   // Not taken, so the check still sees it: a name the shell fills in or runs, no name, a system folder (the fence lets
-  // those through for reading), a program that is not a reader, a job left running, the firewall changed, a folder changed first
+  // those through for reading), a program that is not a reader, a job left running, the firewall changed
+  // (a cd first, into a folder of the project, is taken since the same day: the next test)
   for (const c of [
     'lsof -nP > $OUT', 'lsof -nP > *.txt', 'lsof -nP >', 'lsof -nP > "a;b.txt"', "lsof -nP > '/etc/x'", 'lsof -nP > /opt/homebrew/bin/x', 'lsof -nP > $(date).txt', 'cat a.txt > >(sh)',
     'lsof -nP | tee out.txt', 'lsof -nP > out.txt &', 'lsof -nP > "out', 'node build.mjs > out.txt', "awk '{print > \"x\"}' notes.txt", 'ps -p $PID > out.txt',
-    'socketfilterfw --setglobalstate off', '/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate --setglobalstate off', 'cd sub && lsof -nP > out.txt',
+    'socketfilterfw --setglobalstate off', '/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate --setglobalstate off',
   ]) expect([c, d5('Bash', { command: c }, 'auto')]).toEqual([c, 'check']);
   // The hard lines come first, as for every command: outside the project, and what is blocked
   for (const c of ['lsof -nP > ~/x.txt', 'lsof -nP > /tmp/x.txt', 'lsof -nP > ../x.txt', 'ps aux | xargs kill', 'ps aux; rm -rf build']) expect([c, d5('Bash', { command: c }, 'auto')]).toEqual([c, 'deny']);
@@ -686,4 +687,105 @@ test('Auto: a command that only reads, this Mac\'s ports and processes too, runs
   expect(withoutRedirects("grep '>' notes.txt")).toEqual({ text: "grep '>' notes.txt", files: [] }); // a > in quotes is text
   expect(savesTo('lsof > a.txt; ps aux | sort >> "b c.txt"; cat a.txt')).toEqual(['a.txt', 'b c.txt']);
   expect(['lsof -nP > out.txt', 'lsof -nP > ../out.txt', 'lsof -nP > /etc/x', '', 'npm install > log.txt'].map((c) => looksOnly(c))).toEqual([true, false, false, false, false]); // no folder given: plain names only
+});
+
+// The same day, wider (the owner's pick "Both fixes"): that loop then waited 6 h 52 min on "May it run: ps -o pid=,args= -p …",
+// and of its 21 commands 5 still went to the check under the rule above, each harmless: a date put into the words, a for, a
+// while read, mkdir beside the snapshot, and cd "Network watch" && { …; } > last.txt. What only reads, or only writes
+// inside the project, runs with no check; what the shell fills in as it runs is handed only to a command that cannot write.
+test('Auto, wider: a date in the words, a for or a while read, mkdir beside the reading and a cd into the project run with no check; the tricks do not', async () => {
+  const { looksOnly, savesTo } = await import('../src/agent/command-words.mjs');
+  const { mkdirSync, realpathSync, symlinkSync, writeFileSync } = await import('node:fs');
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-wider-'))), cwd = join(base, 'Desktop');
+  mkdirSync(join(cwd, 'Network watch', '.tmp'), { recursive: true }); mkdirSync(join(cwd, '.git', 'hooks'), { recursive: true }); mkdirSync(join(base, 'elsewhere'));
+  symlinkSync(join(base, 'elsewhere'), join(cwd, 'out')); writeFileSync(join(cwd, 'notes.txt'), 'x\n');
+  const at = (c, more = {}) => d5('Bash', { command: c }, 'auto', { cwd, ...more });
+  // the five of that night, as the model wrote them
+  const five = [
+    `awk '{print $NF}' "Network watch/.snap_netstat.txt" | grep -E '^[0-9]+$' | sort -un | while read p; do echo "$p $(ps -o comm= -p $p)"; done > "Network watch/.snap_names.txt"; cat "Network watch/.snap_names.txt"`,
+    `cd "Network watch" && { echo "=== SNAPSHOT $(date '+%Y-%m-%d %H:%M:%S %Z') ==="; echo; echo "--- LISTENING (netstat -anv -p tcp) ---"; cat .snap_netstat.txt; echo; echo "--- FIREWALL ---"; cat .snap_firewall.txt; } > last.txt; wc -l last.txt`,
+    `mkdir -p "Network watch/.tmp"; netstat -anv -p tcp > "Network watch/.tmp/netstat.txt"; grep LISTEN "Network watch/.tmp/netstat.txt" > "Network watch/.tmp/listen.txt"; lsof -nP -iTCP -sTCP:ESTABLISHED > "Network watch/.tmp/est.txt" 2>/dev/null`,
+    `echo "## $(date '+%H:%M') all clear" >> "Network watch/log.md"`,
+    'for p in 718 725; do ps -o comm= -p $p; done',
+  ];
+  for (const c of five) expect([c, judge('Bash', { command: c }, ctx5('auto', { cwd })).why]).toEqual([c, 'Auto: it only reads, or only writes inside the project']);
+  // and what else a job that only looks writes
+  for (const c of [
+    'ps -o pid=,args= -p 24308,28402,39595',
+    // a $ in single quotes is the program's own, inside the brackets too (the preview's own run asked about this one)
+    `mkdir -p "Network watch/.tmp"; for p in $(tail -n +2 "Network watch/.snap_listen.txt" | awk '{print $2}' | sort -un | head -4); do ps -o pid=,comm= -p $p; done > "Network watch/.tmp/names.txt"; cat "Network watch/.tmp/names.txt"`,
+    `echo "first: $(awk '{print $1}' notes.txt | head -1)"`,
+    'for f in a.txt b.txt; do wc -l "$f"; done > counts.txt',
+    'ls | while read -r f; do echo "$f: $(wc -l < "$f")"; done',
+    'lsof -nP -iTCP | while IFS= read -r line; do echo "$line"; done >> "Network watch/log.md"',
+    'if [ ! -f "Network watch/known.txt" ]; then cp "Network watch/last.txt" "Network watch/known.txt"; fi',
+    '[ -d "Network watch" ] || mkdir "Network watch"',
+    'test -f notes.txt && cat notes.txt',
+    'echo "top: $(sort -rn notes.txt | head -1)" > top.txt',
+    'echo "$(echo "$(date)")"',
+    'printf "%s\n" "$(uptime)" >> log.md',
+    'cd "Network watch" && cat last.txt > prev.txt',
+    'cd "Network watch" && mkdir -p .tmp && lsof -nP > .tmp/now.txt',
+    'touch log.md; date >> log.md',
+    '{ date; uptime; } > now.txt',
+    'cat notes.txt | while read a b; do echo "$b $a"; done',
+  ]) expect([c, at(c)]).toEqual([c, 'allow']);
+  // Only Auto, as before
+  for (const c of [five[3], five[4]]) expect([c, d5('Bash', { command: c }, 'ask', { cwd }), d5('Bash', { command: c }, 'plan', { cwd })]).toEqual([c, 'ask', 'deny']);
+  // The tricks: not taken, so the check (or the rules above it) still decide
+  for (const c of [
+    // what a $(…) prints could be an option that writes or deletes: only a command that cannot write takes one
+    'find . $(echo -delete)', 'sort notes.txt $(echo -o notes.txt)', 'sed "$(echo -i)" s/x/y/ notes.txt', "awk \"$(echo 'BEGIN{system(\"x\")}')\"", 'tree $(echo -o x)', 'uniq notes.txt "$(echo out.txt)"',
+    // … and a loop's own $x the same
+    'for f in -delete; do find . $f; done', 'cat notes.txt | while read p; do find . $p; done', 'for f in "-o notes.txt"; do sort notes.txt $f; done', 'for f in a b; do touch $f; done', 'for f in a b; do cp notes.txt $f; done',
+    // the firewall tool takes nothing the shell fills in
+    'for s in --setglobalstate; do /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate $s off; done',
+    // what is inside the brackets must itself only read
+    'echo "$(touch x)"', 'echo "$(lsof -nP > snap.txt)"', `echo "$(awk "{print $X}" notes.txt)"`, `for p in $(awk 'NR>1 {print $2}' notes.txt); do ps -p $p; done`, // (an awk program with a > in it could write a file: as before)
+     `echo "$(awk '{print > "x"}' notes.txt)"`, `echo "$(sort '-o' notes.txt $X)"`, 'echo $(node build.mjs)', 'echo "$(cat notes.txt | sh)"', 'echo "$(ps aux &)"', 'echo "$(echo $(echo $(echo $(echo deep))))$(find . $(echo -delete))"', 'echo "$(find . $X)"',
+    // never in the name of a file to write, nor run another way
+    'echo x > "$(echo notes.txt)"', 'echo x > $(date).txt', 'for f in a b; do echo x > $f; done', 'echo `date`', 'echo $((1 + 2)) > n.txt', 'cat <(ls)', 'cat notes.txt > >(sh)',
+    // a here-document, a subshell, an assignment, a while that could run for ever
+    'cat <<EOF > x.txt\nhello\nEOF', '(cd "Network watch" && ls)', 'TS=$(date +%s); echo $TS', 'X=-delete; find . $X', 'while true; do ps aux; done', 'until false; do date; done',
+    // cd: once, first, && after it, into the project (a link that leads out is not in it; nor is a system folder the fence lets be read)
+    'cd "Network watch"; cat last.txt > prev.txt', 'cd "Network watch" && cd .tmp && ls > x.txt', 'ls && cd "Network watch" && ls > x.txt', 'cd out && ls > now.txt', 'for d in a b; do cd $d; done', 'cd /etc && ls > x.txt',
+    // a folder that is a link to somewhere else
+    'mkdir -p out; lsof -nP > out/now.txt',
+    // still not readers
+    'mkdir -p tmp; rm notes.txt', 'mkdir -p tmp && npm install', 'for f in a b; do rm $f; done', 'if [ -f notes.txt ]; then rm notes.txt; fi', 'echo "$ANTHROPIC_API_KEY" > key.txt', 'for k in 1 2; do echo $OPENAI_API_KEY; done',
+    '{ date; uptime; } > now.txt &', 'echo "$(date)" | tee log.md', 'date | xargs touch',
+  ]) expect([c, at(c)]).toEqual([c, 'check']);
+  // The hard lines come first, as for every command
+  for (const c of [
+    'echo "$(date)" > /tmp/x.txt', 'echo "$(date)" > ~/x.txt', 'cd .. && ls > x.txt', 'for f in a; do rm -rf build; done', 'echo "$(sudo ls)"', 'cd $HOME && ls > x.txt', 'cd "Network watch" && cd',
+    'cd "Network watch" && cat last.txt > ../prev.txt', 'cd "Network watch" && cat ../notes.txt > x.txt', 'cd "Network watch" && { date; } > "$(pwd)/x.txt"',
+  ]) expect([c, at(c)]).toEqual([c, 'deny']);
+  // After a cd, no .. anywhere: a path the fence reads from the project (inside it) lands outside when read from the folder gone to.
+  // (looksOnly itself: the older rule for mkdir, cp and mv beside a cd reads such a path from the project.)
+  const { basename } = await import('node:path');
+  const out = `../../${basename(base)}/Desktop/x.txt`;
+  expect([`cat last.txt > ${out}`, `cat ${out} > x.txt`, 'cat last.txt > ../prev.txt', 'cat last.txt > sub/../prev.txt', 'cat last.txt > prev.txt'].map((c) => looksOnly(`cd "Network watch" && ${c}`, cwd))).toEqual([false, false, false, false, true]);
+  // A protected file is known by its place after a cd, and beside a mkdir
+  expect(decide('Bash', { command: 'cd .git/hooks && echo "$(date)" > pre-commit' }, ctx5('auto', { cwd }))).toMatchObject({ decision: 'ask', once: true, protectedBy: '.git/**' });
+  expect(decide('Bash', { command: 'mkdir -p tmp; echo "$(date)" > .env' }, ctx5('auto', { cwd }))).toMatchObject({ decision: 'ask', once: true, protectedBy: '.env' });
+  expect(decide('Bash', { command: 'for f in a b; do cat $f; done; cp notes.txt .env' }, ctx5('auto', { cwd }))).toMatchObject({ decision: 'ask', once: true, protectedBy: '.env' });
+  expect(savesTo('cd "Network watch" && { date; } > last.txt; wc -l last.txt >> log.md')).toEqual(['Network watch/last.txt', 'Network watch/log.md']);
+  expect(savesTo('cd sub && lsof > /abs/x.txt')).toEqual(['/abs/x.txt']);
+  // Found with these tricks, in the older rule for mkdir, cp and mv (Accept edits and Auto): after a cd, a protected file named from
+  // there, and a path that is inside the project only as the fence reads it. Both ask now.
+  for (const mode of ['auto', 'edits']) {
+    expect([mode, decide('Bash', { command: 'cd .git/hooks && cp ../../notes.txt pre-commit' }, ctx5(mode, { cwd })).decision]).toEqual([mode, 'deny']); // the fence, as before
+    expect(decide('Bash', { command: 'cd .git/hooks && cp /dev/null pre-commit' }, ctx5(mode, { cwd }))).toMatchObject({ decision: 'ask', once: true, protectedBy: '.git/**' });
+    expect(decide('Bash', { command: 'cd .git && cd hooks && touch pre-commit' }, ctx5(mode, { cwd }))).toMatchObject({ decision: 'ask', once: true, protectedBy: '.git/**' });
+    expect([mode, decide('Bash', { command: `cd "Network watch" && cp last.txt ${out}` }, ctx5(mode, { cwd })).decision]).toEqual([mode, mode === 'auto' ? 'check' : 'ask']);
+    expect([mode, decide('Bash', { command: 'cd "Network watch" && cp last.txt prev.txt && mkdir -p .tmp' }, ctx5(mode, { cwd })).decision]).toEqual([mode, 'allow']); // as before
+  }
+  // The name of the file as the shell reads it, its quoted and unquoted pieces together
+  // (until 24 Dec 2026 a quoted start was the whole name: cat notes.txt > ".e"nv was looked at as ".e", and ran with no question)
+  for (const c of ['cat notes.txt > ".e"nv', 'lsof -nP > ".e"nv', `echo x > '.e'"n"v`]) expect([c, decide('Bash', { command: c }, ctx5('auto', { cwd }))]).toMatchObject([c, { decision: 'ask', once: true, protectedBy: '.env' }]);
+  expect(decide('Bash', { command: 'date > .git/"hooks"/pre-commit' }, ctx5('auto', { cwd }))).toMatchObject({ decision: 'ask', once: true, protectedBy: '.git/**' });
+  expect(savesTo(`date > "a b"/'c d'/e.txt; ls > x".txt"`)).toEqual(['a b/c d/e.txt', 'x.txt']);
+  expect([at('lsof -nP > "Network watch"/../out/now.txt'), at('lsof -nP > "Network watch"/.tmp/now.txt')]).toEqual(['check', 'allow']);
+  // with no folder given, a cd is not taken
+  expect([looksOnly('cd sub && ls > x.txt'), looksOnly('echo "$(date)" > x.txt'), looksOnly('for p in 1 2; do ps -p $p; done')]).toEqual([false, true, true]);
 });

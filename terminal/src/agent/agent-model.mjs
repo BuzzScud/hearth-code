@@ -441,7 +441,7 @@ export class ModelPart {
           written = ev.usage?.completion_tokens ?? 0;
           measured = ev.timings?.predicted_per_second ?? null;
           served = ev.timings ?? null;
-          if (ev.served?.door) turn.door = ev.served.door;
+          if (ev.served?.door) { turn.door = ev.served.door; this.heardServer?.(ev.served.door); }
           if (ev.timings) {
             this.stats.tps = ev.timings.predicted_per_second ?? this.stats.tps;
             if ((ev.timings.prompt_n ?? 0) > 50 && ev.timings.prompt_per_second > 0) { this.stats.pps = ev.timings.prompt_per_second; saveReadSpeed(this.url, this.modelName(), this.stats.pps); }

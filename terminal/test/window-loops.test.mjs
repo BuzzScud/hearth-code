@@ -26,7 +26,7 @@ const run = (n, t, more) => ({ n, startedAt: t, endedAt: t + 5000, ok: true, tes
 const { readFileSync } = await import('node:fs');
 let fedAt = 0;
 const fed = (say) => setInterval(() => { try { const all = readFileSync(process.cwd() + '/say.jsonl', 'utf8').split('\\n').filter(Boolean); for (const x of all.slice(fedAt)) say(JSON.parse(x)); fedAt = all.length; } catch {} }, 40);
-const m = new Loops({ folder: process.cwd(), name: 'shop', status: () => ({ on: true, name: 'M', where: 'its service', limit: 3, mode: 'ask', levels: [{ id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }], level: 'medium', agents: true }), start: (spec) => { const f = [], say = (e) => f.forEach((g) => g(e)); if (/folds/.test(spec.prompt)) fed(say); if (/live/.test(spec.prompt)) setTimeout(() => { say({ t: 'model', name: 'm', doing: 'working', tps: 41.3, used: 32768, ctx: 131072, tokens: 1234, level: spec.effort === 'high' ? 'High' : 'Medium', mode: spec.mode, agents: true }); say({ t: 'helper', id: 'a', kind: 'Explore', task: 'Read the pages', model: 'm', steps: 2, last: 'Read(b.mjs)', log: ['⏺ Read(a.mjs)', '⏺ Read(b.mjs)'], tokens: 90, done: false }); say({ t: 'helper', id: 'b', kind: 'Agent', task: 'Run the tests', steps: 1, last: 'Bash(bun test)', log: ['⏺ Bash(bun test)'], tokens: 9, done: true, secs: 12, reason: 'done' }); }, 60); return { on: (x) => f.push(x), send: (x) => { if (x.t === 'helper-stop') say({ t: 'helper', id: x.id, steps: 2, done: true, secs: 3, reason: 'stopped' }); if (x.t === 'set' && x.effort) say({ t: 'model', level: x.effort }); if (x.t === 'note') { say({ t: 'tool', label: 'Read', arg: 'menu.jsx' }); say({ t: 'heard', text: x.text, after: null }); } if (x.t === 'note' && /wrap up/.test(x.text)) setTimeout(() => say({ t: 'end', reason: 'done', final: 'The menu is one line now.', secs: 4, steps: 3, files: [{ path: process.cwd() + '/src/menu.jsx', by: 'edit' }], point: 1, tests: { ok: true, count: 0 } }), 50); if (x.t === 'answer') setTimeout(() => f.forEach((g) => g({ t: 'end', reason: 'done', final: 'You said ' + (x.text ?? x.choice) + '.', secs: 1, steps: 1 })), 50); }, kill() {} }; } });
+const m = new Loops({ folder: process.cwd(), name: 'shop', status: () => ({ on: true, name: 'M', where: 'its service', limit: 3, mode: 'ask', levels: [{ id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }], level: 'medium', agents: true, servers: [{ id: 'neptune', name: 'Neptune' }, { id: 'mini-2', name: 'Mini 2' }] }), start: (spec) => { const f = [], say = (e) => f.forEach((g) => g(e)); if (/folds/.test(spec.prompt)) fed(say); if (/live/.test(spec.prompt)) setTimeout(() => { say({ t: 'model', name: 'm', doing: 'working', tps: 41.3, used: 32768, ctx: 131072, tokens: 1234, level: spec.effort === 'high' ? 'High' : 'Medium', mode: spec.mode, agents: true }); say({ t: 'helper', id: 'a', kind: 'Explore', task: 'Read the pages', model: 'm', steps: 2, last: 'Read(b.mjs)', log: ['⏺ Read(a.mjs)', '⏺ Read(b.mjs)'], tokens: 90, done: false }); say({ t: 'helper', id: 'b', kind: 'Agent', task: 'Run the tests', steps: 1, last: 'Bash(bun test)', log: ['⏺ Bash(bun test)'], tokens: 9, done: true, secs: 12, reason: 'done' }); }, 60); return { on: (x) => f.push(x), send: (x) => { if (x.t === 'helper-stop') say({ t: 'helper', id: x.id, steps: 2, done: true, secs: 3, reason: 'stopped' }); if (x.t === 'set' && x.effort) say({ t: 'model', level: x.effort }); if (x.t === 'note') { say({ t: 'tool', label: 'Read', arg: 'menu.jsx' }); say({ t: 'heard', text: x.text, after: null }); } if (x.t === 'note' && /wrap up/.test(x.text)) setTimeout(() => say({ t: 'end', reason: 'done', final: 'The menu is one line now.', secs: 4, steps: 3, files: [{ path: process.cwd() + '/src/menu.jsx', by: 'edit' }], point: 1, tests: { ok: true, count: 0 } }), 50); if (x.t === 'answer') setTimeout(() => f.forEach((g) => g({ t: 'end', reason: 'done', final: 'You said ' + (x.text ?? x.choice) + '.', secs: 1, steps: 1 })), 50); }, kill() {} }; } });
 const add = (o, more) => Object.assign(m.add(rulesOf(o).rules), more);
 const pr = (n, state, why, tests) => ({ n, title: 'Change ' + n, state, why, checks: { tests, web: 'ok', phone: 'ok', practice: 'run' }, head: 'h', url: 'https://git.example/pulls/' + n, ...(state === 'failed' ? { fail: { check: 'tests2', test: 'words are never cut', file: 'textfit.test.mjs', line: 'expected 0, got 12', more: 0 } } : {}) });
 add({ message: 'say what changed', name: 'Watch the factory', every: '10m', check: 'factory: all open · ready' }, { nextAt: now + 4e5, runs: [run(1, now - 6e5, { said: 'One failed.', summary: 'One failed.', counts: { ready: 1, not: 0, ship: 0, failed: 1, shipped: 0 } })], factory: { at: now, first: now, error: null, log: [], look: { goal: 'ready', watch: null, prs: [pr(11, 'ready', 'Ready', 'ok'), pr(12, 'failed', 'tests failed', 'bad')], gone: [], counts: { ready: 1, not: 0, ship: 0, failed: 1, shipped: 0 } } } });
@@ -247,10 +247,10 @@ test.skipIf(browser)('one that never stops: the model and its sub-agents as they
     await p.until(`document.querySelectorAll('.lbsq').length === 3`);
     await p.js(`document.getElementById('lbnew').focus()`); await p.type('look at it live, never stop');
     const pick = (k, v, sel = `[data-bind="nl|${k}"]`) => p.js(`(() => { const i = document.querySelector('${sel}'); i.value = '${v}'; for (const t of ['input', 'change']) i.dispatchEvent(new Event(t, { bubbles: true })); return i.value; })()`);
-    expect(await p.js(`['wait', 'longest'].map((k) => document.querySelector('[data-bind="nl|' + k + '"]').value)`)).toEqual(['10', '120']); // they follow "never stop"
+    expect(await p.js(`['wait', 'longest'].map((k) => document.querySelector('[data-bind="nl|' + k + '"]').value)`)).toEqual(['2', '120']); // the longest run follows "never stop"; a question waits 2 minutes on every loop (24 Dec 2026)
     await pick('effort', 'high'); await p.click('[data-k="new"] [data-lb="start"]');
     const name = 'Look at it live', live = '[data-k="live"]', cards = `[...document.querySelector('${live} agent-run').shadowRoot.querySelectorAll('.card .nm')].map((e) => e.textContent)`;
-    expect(await p.until(() => p.has(name))).toMatchObject({ message: 'look at it live', never: true, every: 0, effort: 'high', agents: null, wait: 10, longest: 120, endsAt: null });
+    expect(await p.until(() => p.has(name))).toMatchObject({ message: 'look at it live', never: true, every: 0, effort: 'high', agents: null, wait: 2, longest: 120, endsAt: null });
     expect(await p.until(`document.querySelector('${HERO} h3').textContent === '${name}' && ${cards}.length === 3`)).toBe(true);
     expect(await p.js(cards)).toEqual(['M', 'Read the pages', 'Run the tests']);
     expect(await p.text(`${live} .lblh`)).toBe('Working now 1 sub-agent at work M Working High thinking 41 tokens a second 25% of its memory 1.2k tokens written');
@@ -270,6 +270,13 @@ test.skipIf(browser)('one that never stops: the model and its sub-agents as they
     // the live controls
     await pick('effort', 'medium', '[data-set="effort"]'); expect(await p.until(() => p.has(name)?.effort === 'medium')).toBe(true);
     await pick('every', '600s', '[data-set="every"]'); expect(await p.until(() => p.has(name)?.every === 600)).toBe(true);
+    // its own Server (24 Dec 2026, the owner: "can we add a menu option to change servers here?"): Auto first, then the servers that
+    // answered this model lately; a pick is the loop's, and Auto takes it off again
+    expect(await p.js(`[...document.querySelectorAll('.lbctl [data-set="server"] option')].map((o) => [o.value, o.textContent, o.selected])`)).toEqual([['auto', 'Auto (fastest)', true], ['neptune', 'Neptune', false], ['mini-2', 'Mini 2', false]]);
+    expect(await p.js(`[...document.querySelectorAll('.lbctl section')].find((x) => x.querySelector('h4').textContent === 'Model').querySelectorAll('.lbpk span:first-child').length ? [...[...document.querySelectorAll('.lbctl section')].find((x) => x.querySelector('h4').textContent === 'Model').querySelectorAll('.lbpk > span:first-child')].map((x) => x.textContent) : []`)).toEqual(['Thinking', 'Server', 'Steps a run', 'Sub-agents']);
+    await pick('server', 'neptune', '[data-set="server"]'); expect(await p.until(() => p.has(name)?.server === 'neptune')).toBe(true);
+    expect(await p.until(`document.querySelector('.lbctl [data-set="server"]').value === 'neptune'`)).toBe(true);
+    await pick('server', 'auto', '[data-set="server"]'); expect(await p.until(() => p.has(name)?.server === null)).toBe(true);
     await p.click('[data-lb="flip"][data-b="agents"]'); expect(await p.until(() => p.has(name)?.agents === false)).toBe(true);
     await p.click('[data-lb="cut"]'); await p.click('[data-lb="cut"]'); expect(await p.until(() => p.has(name)?.runs?.at(-1)?.summary)).toBe('stopped by you');
     for (const [w, h] of [[1024, 768], [480, 800], [1803, 890]]) {
@@ -471,3 +478,73 @@ test.skipIf(browser)('the run under way, live in its chat: its thinking as it co
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 90_000);
+
+// The Sub agents page (24 Dec 2026, the owner: "create a toggleable and tunable hearth code page that controls every aspect of sub
+// agent operation … done when: the page loads successfully in hearth code and displays all control options"). Its data and its
+// forecast are subagents-page.test.mjs's; here it is opened in the window, every setting is found as a control, and a click is saved.
+test.skipIf(browser)('the Sub agents page loads from the sidebar, shows every setting as a control, saves a change and marks it yours, and fits the window', async () => {
+  const { SPEC, GROUPS } = await import('../src/shared/subagent-rules.mjs');
+  const { readSettingsFile } = await import('../src/app/store.mjs');
+  const saved = () => readSettingsFile().data.subagentRules ?? {};
+  const p = await openPage();
+  try {
+    // it is in the sidebar, under Automate, after Loops
+    expect(await p.js(`[...document.querySelectorAll('.rail [data-place]')].map((b) => b.dataset.place).filter((x) => ['loops', 'subagents', 'p:memory'].includes(x))`)).toEqual(['loops', 'subagents', 'p:memory']);
+    await p.js(`window.placeGo('subagents')`);
+    expect(await p.until(`Boolean(document.querySelector('.sa-ctl .sa-row'))`)).toBe(true);
+    expect(await p.text('.sa-head h2')).toBe('Sub agents On');
+    expect(await p.text('.sa-none b')).toBe('No run with sub agents yet'); // none saved in this home: nothing is drawn that did not happen
+    // every setting is a control, group by group
+    expect(await p.js(`[...document.querySelectorAll('.sa-tabs button')].map((b) => b.textContent)`)).toEqual(GROUPS.map((g) => g.tab));
+    const found = [];
+    for (const g of GROUPS) { await p.click(`.sa-tabs [data-a="${g.id}"]`); found.push(...await p.js(`[...document.querySelectorAll('.sa-row')].map((r) => [r.querySelector('b').textContent, Boolean(r.querySelector('.sa-sw, .sa-num, .sa-seg, .sa-set')), r.querySelector('.sa-tag').textContent, r.querySelector('p').textContent.length > 30])`)); }
+    expect(found).toEqual(SPEC.map((x) => [x.label, true, 'Default', true]));
+    // a switch, a number by its buttons, a number typed, a tool: each saved for this Mac and marked yours
+    await p.click('.sa-tabs [data-a="first"]');
+    await p.click('[data-sa="flip"][data-a="first.loopsCodeOnly"]');
+    expect(await p.until(() => saved()['first.loopsCodeOnly'] === false)).toBe(true);
+    await p.click('[data-sa="step"][data-a="first.work"][data-b="-1"]');
+    expect(await p.until(() => saved()['first.work'] === 2)).toBe(true);
+    expect(await p.until(`document.querySelector('[data-sa-in="first.work"]').value === '2' && document.querySelectorAll('.sa-tag.own').length === 2`)).toBe(true);
+    await p.js(`(() => { const i = document.querySelector('[data-sa-in="first.smallFiles"]'); i.focus(); i.value = '20'; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    expect(await p.until(() => saved()['first.smallFiles'] === 20)).toBe(true);
+    // out of its range: said, put back, nothing saved
+    await p.js(`(() => { const i = document.querySelector('[data-sa-in="first.minChars"]'); i.focus(); i.value = '900'; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await Bun.sleep(300);
+    expect([await p.js(`document.querySelector('[data-sa-in="first.minChars"]').value`), 'first.minChars' in saved()]).toEqual(['12', false]);
+    await p.click('.sa-tabs [data-a="kinds"]');
+    await p.click('[data-sa="tool"][data-b="WebSearch"]');
+    expect(await p.until(() => Array.isArray(saved()['explore.tools']) && !saved()['explore.tools'].includes('WebSearch'))).toBe(true);
+    expect(await p.until(`document.querySelector('.sa-ht p').textContent.includes('4 settings of yours')`)).toBe(true);
+    // one back, then all
+    await p.click('.sa-tabs [data-a="first"]');
+    await p.click('[data-sa="reset"][data-a="first.work"]');
+    expect(await p.until(() => !('first.work' in saved()))).toBe(true);
+    await p.click('[data-sa="resetall"]');
+    expect(await p.until(() => Object.keys(saved()).length === 0)).toBe(true);
+    expect(await p.until(`document.querySelectorAll('.sa-tag.own').length === 0 && document.querySelector('.sa-ht p').textContent.includes('every setting is the default')`)).toBe(true);
+    // the guide: every setting with what it does, what it is now, its default and its range
+    await p.click('[data-sa="guide"]');
+    expect(await p.js(`[...document.querySelectorAll('.sa-gr')].map((r) => r.querySelector('b').textContent)`)).toEqual(SPEC.map((x) => x.label));
+    await p.click('[data-sa="guide"]');
+    // the test asks first, and Cancel starts nothing
+    await p.click('[data-sa="test"]');
+    expect(await p.text('.sa-sure')).toBe('Uses a server for a few minutes. Run it Cancel');
+    await p.click('[data-sa="testno"]');
+    expect(await p.js(`[Boolean(document.querySelector('.sa-sure')), SA.state.d.test]`)).toEqual([false, null]);
+    // the switch itself
+    await p.click('[data-sa="master"]');
+    expect(await p.until(() => readSettingsFile().data.subagents === false)).toBe(true);
+    expect(await p.until(`document.querySelector('.sa-head h2').textContent === 'Sub agentsOff'`)).toBe(true);
+    await p.click('[data-sa="master"]');
+    expect(await p.until(() => readSettingsFile().data.subagents === true)).toBe(true);
+    // it fills the window and nothing runs off it, at the owner's sizes and a small one
+    for (const [w, h] of [[1803, 890], [1350, 900], [1100, 760]]) {
+      await p.size(w, h); await Bun.sleep(200);
+      const fit = await p.js(`(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), pv = r('.pv[data-view="subagents"]'), a = r('.sa-main'), b = r('.sa-side'), tabs = [...document.querySelectorAll('.sa-tabs button')].map((x) => Math.round(x.getBoundingClientRect().top)); return { sideways: document.documentElement.scrollWidth > innerWidth, inside: a.left >= pv.left && b.right <= pv.right + 1 && a.bottom <= pv.bottom + 1 && b.bottom <= pv.bottom + 1, tabRows: new Set(tabs).size }; })()`);
+      expect([w, fit]).toEqual([w, { sideways: false, inside: true, tabRows: 1 }]);
+    }
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+

@@ -133,6 +133,27 @@ test('switch on: a request for work sends three helpers before the 27b\'s first 
   } finally { dropEndpoint?.(door.url); await door.close(); }
 });
 
+// 24 Dec 2026, the owner's pick "Helpers only when useful": a loop's run whose job is not about code (loops.mjs codeJob) is told so
+// (helpersFirst false). On "watch this Mac's network traffic" in ~/Desktop the three ran about 7 minutes and "got confused".
+test('a loop whose job is not about code sends no helpers first, says why once, and the model may still hand work to one', async () => {
+  const door = await fakeDoor({ main: (body, n) => (n === 1 ? { tool_calls: [['Agent', { description: 'read the files', prompt: 'read a.txt and say what it holds', kind: 'explore' }]] } : { content: 'All clear.' }) });
+  try {
+    const a = onDoor(door.url);
+    a.helpersFirst = false;
+    const notes = [];
+    a.on('note', (e) => notes.push(e.text));
+    await a.send("Watch this Mac's network traffic. Only look. Save each snapshot to last.txt and add a block to log.md with bytes_in and bytes_out.");
+    const first = door.seen.find((x) => x.main), helpers = door.seen.filter((x) => !x.main && x.tools.length);
+    expect(first.messages.some((m) => m.role === 'assistant' && m.tool_calls?.some((c) => /^(where it is|its tests|what depends on it)$/.test(JSON.parse(typeof c.function.arguments === 'string' ? c.function.arguments : JSON.stringify(c.function.arguments)).description ?? '')))).toBe(false);
+    expect(helpers.every((h) => h.start >= first.end)).toBe(true); // none before the model's first step
+    expect(helpers.length).toBeGreaterThanOrEqual(1); // the one the model asked for itself
+    expect(notes.filter((t) => /this loop’s job is not about code, so no helpers search the project first/.test(t))).toHaveLength(1);
+    expect(notes.some((t) => /helpers search first, side by side/.test(t))).toBe(false);
+    await a.send('and now check the firewall state too, as the file says');
+    expect(notes.filter((t) => /this loop’s job is not about code/.test(t))).toHaveLength(1);
+  } finally { dropEndpoint?.(door.url); await door.close(); }
+});
+
 test('switch on: a question sends two (where it is, what depends on it); small talk and a run held on one server send none', async () => {
   const door = await fakeDoor({ main: () => ({ content: 'It is in a.txt.' }) });
   try {

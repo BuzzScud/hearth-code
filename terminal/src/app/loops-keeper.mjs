@@ -18,6 +18,8 @@
 // (handOver), so the window closing or crashing cuts none of its runs, and the Loops page follows it here. It is brought back like
 // one on set days, and the door's login item looks every 5 minutes (wakeLoops: Terminal opens on loops-start.command). The process
 // keeps the Mac awake while a loop is on (awake.mjs), and a run that was cut off tells the next where it had got to (loops.mjs carryOf).
+// Every loop since 24 Dec 2026 (the owner's pick "Closing the window keeps the run"): given over before its first run the same way,
+// so the hand-over of a closing window above is only for what could not go before (a loop made a moment ago).
 import { chmodSync, mkdirSync, renameSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -27,6 +29,7 @@ import { selfCommand } from './sessions.mjs';
 import { Loops, alive, asHanded, dirOf, isOpen, loopsDir, listBoards, longLived, readState, toBringBack } from './loops.mjs';
 import { keepAwake } from './awake.mjs';
 import { noted } from '../quiet.mjs';
+import { serversSeen } from '../agent/activity.mjs';
 
 const HANDED = 'handed.json';
 const DAY = 24 * 3_600_000;
@@ -84,7 +87,7 @@ export function handOffLoops(m, reach, { self = selfCommand(), env = process.env
   return open;
 }
 
-// One window's loops that never stop, given to the process while the window goes on (Loops.tick goOn): the same post, with their runs'
+// One window's loops, given to the process while the window goes on (Loops.tick goOn; every loop since 24 Dec 2026): the same post, with their runs'
 // files, before a run of theirs starts (none is under way). Each keeps where it came from (was), so the Loops page follows it.
 // Answers how many went.
 export function handOver(m, ids, reach, { self = selfCommand(), env = process.env, start = spawn } = {}) {
@@ -200,7 +203,7 @@ export async function runKeeper(from, { home = HOME, pid = process.pid, every = 
   rmSync(dirOf(home, pid), { recursive: true, force: true });
   const m = new Loops({
     home, pid, folder: h0.folder, name: h0.from, now, ...(start ? { start } : {}), reach: () => r, awake,
-    status: () => ({ on: true, name: r.name ?? 'the model', where: r.where ?? 'its service', limit: r.limit ?? 1, mode: r.mode ?? 'ask', url: r.url ?? null, slots: r.slots ?? 1, local: false, flows: r.flows, levels: r.levels ?? [], level: r.level ?? null, agents: r.agents ?? null }),
+    status: () => ({ on: true, name: r.name ?? 'the model', where: r.where ?? 'its service', limit: r.limit ?? 1, mode: r.mode ?? 'ask', url: r.url ?? null, slots: r.slots ?? 1, local: false, flows: r.flows, levels: r.levels ?? [], level: r.level ?? null, agents: r.agents ?? null, servers: r.where === 'its service' ? serversSeen({ model: r.name }) : [] }),
     spend: () => spent.reduce((n, x) => n + (now() - x.at < DAY ? x.usd : 0), 0),
   });
   m.background = true;

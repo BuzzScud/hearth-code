@@ -6,6 +6,7 @@
 // the window closes (stopAll, and the exit hook below for a quit that skips it).
 import { startShell, signalCommand, looksFor, proxyFor } from './run.mjs';
 import { fenceHint } from './sandbox.mjs';
+import { rulesNow } from '../shared/subagent-rules.mjs';
 
 // Running at once, at most: a fifth is refused with the list.
 export const MAX_RUNNING = 4;
@@ -107,6 +108,10 @@ export class Jobs {
   // run(signal, say) → { text, error? }: say(line) adds a step to what it printed. name: the agent's own (agent2), to send it back.
   startAgent(run, { description = '', name = 'agent' } = {}) {
     const busy = this.running();
+    // Helpers in the background at once (the Sub agents page, 24 Dec 2026; 0: none, the model waits for its helpers)
+    const most = rulesNow()['atOnce.background'], agents = busy.filter((j) => j.agent);
+    if (most <= 0) return { error: 'Background helpers are off (the Sub agents page): run this agent without background.' };
+    if (most < MAX_RUNNING && agents.length >= most) return { error: `${agents.length} background helper${agents.length === 1 ? ' is' : 's are'} running already, the most your Sub agents page allows: ${agents.map((j) => j.id).join(', ')}. Wait for one, stop one with Jobs (its id and "stop": true), or run this agent without background.` };
     if (busy.length >= MAX_RUNNING) return { error: `${busy.length} background jobs are running already, the most there may be: ${busy.map((j) => j.id).join(', ')}. Wait for one, stop one with Jobs (its id and "stop": true), or run this agent without background.` };
     const n = ++this.n;
     const controller = new AbortController();

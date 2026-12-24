@@ -33,7 +33,8 @@ async function askOnTerminal(question, req) {
   rl.close();
   return line.trim() || null;
 }
-import { loadSettings, listSessions } from './app/store.mjs';
+import { loadSettings, listSessions, readSettingsFile } from './app/store.mjs';
+import { setRulesSource } from './shared/subagent-rules.mjs';
 import { helpersFrom } from './app/helpers.mjs';
 import { hooksFrom, leanFrom } from './agent/way.mjs';
 import { memoryOn, saveModeOf } from './app/autosave.mjs';
@@ -47,6 +48,9 @@ import { modeWord } from './app/perms.mjs';
 
 import { VERSION, cliHelpText, setupModels } from './app/help.mjs';
 import { noted } from './quiet.mjs';
+// How sub agents work, as the Sub agents page saved it for this Mac (settings.json "subagentRules"; shared/subagent-rules.mjs): read
+// as it is needed, by the chat, a loop's run and their helpers, so a change counts within 2 s and needs no restart.
+setRulesSource(() => readSettingsFile().data?.subagentRules ?? null);
 export { VERSION };
 
 // Claude Code's quick safety check: the first visit to a folder asks once
@@ -458,7 +462,7 @@ if (opts.print) {
     opts.prompt = spec.prompt;
     const { modeOf } = await import('./agent/permissions.mjs');
     const mode = modeOf(opts.mode) ?? 'ask';
-    loop = { io: loopIO({ mode, allow: spec.allow ?? [], once: spec.once ?? [] }), mode, effort: spec.effort ?? null, agents: spec.agents ?? null, conn: spec.conn ?? null, steps: Number(spec.steps) || null, rewind: null, points: [], resume: null, confirm: Boolean(spec.confirm), testsFirst: spec.testsFirst !== false };
+    loop = { io: loopIO({ mode, allow: spec.allow ?? [], once: spec.once ?? [] }), mode, effort: spec.effort ?? null, agents: spec.agents ?? null, helpersFirst: spec.helpersFirst !== false, server: spec.server ?? null, conn: spec.conn ?? null, steps: Number(spec.steps) || null, rewind: null, points: [], resume: null, confirm: Boolean(spec.confirm), testsFirst: spec.testsFirst !== false };
     // A follow-up (the web, terminal/src/web/runner.mjs): the conversation of the run before it, from its transcript.
     if (spec.resume) { try { loop.resume = JSON.parse((await import('node:fs')).readFileSync(spec.resume, 'utf8')).messages ?? null; } catch { /* starts fresh: said by the run's first note */ } }
     // Its copies for undo (rewind.mjs): one session a loop, kept apart from the window's own. Each message
@@ -644,7 +648,7 @@ if (opts.print) {
       // A loop's run: its window's mode, its questions answered on the loop board, a note typed there sent
       // when the turn ends, and a half-fix kept when fewer tests fail (agent.mjs madeProgress).
       ...(asked ? { mode: asked } : {}),
-      ...(loop ? { mode: loop.mode, askUser: loop.io.ask, more: loop.io.more, steering: loop.io.steering, signal: loop.io.signal, onAgent: (a) => loop.io.watch(a, { effort: loop.effort, agents: settings.subagents !== false, conn: loop.conn }), keepProgress: true, testsFirst: loop.testsFirst, maxSteps: loop.steps, rewind: loop.rewind, resume: loop.resume } : {}),
+      ...(loop ? { mode: loop.mode, askUser: loop.io.ask, more: loop.io.more, steering: loop.io.steering, signal: loop.io.signal, onAgent: (a) => { if (!loop.helpersFirst) a.helpersFirst = false; if (loop.server) a.setServer?.(loop.server); loop.io.watch(a, { effort: loop.effort, agents: settings.subagents !== false, conn: loop.conn }); }, keepProgress: true, testsFirst: loop.testsFirst, maxSteps: loop.steps, rewind: loop.rewind, resume: loop.resume } : {}),
       helperJobs,
       ...(opts.events && !loop ? { feed: (line) => process.stdout.write(`${line}\n`) } : {}),
       // What the app read for it before its first step (the project map, the files a question names) ends " [app]".

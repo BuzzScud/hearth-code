@@ -12,7 +12,7 @@
 // The window keeps the loops (Loops below) and starts `hearth -p --loop-events` for each run
 // (startRun, loop-run.mjs). What it knows is written to <home>/loops/<pid>/ for the board
 // (`hearth loops`, loops-board.mjs), which sends its keys back as small files in cmd/.
-import { mkdirSync, writeFileSync, renameSync, readFileSync, readdirSync, rmSync, appendFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, renameSync, readFileSync, readdirSync, rmSync, appendFileSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { homedir, uptime } from 'node:os';
 import { spawn } from 'node:child_process';
@@ -20,9 +20,11 @@ import { HOME } from '../../../models/index.mjs';
 import { selfCommand } from './sessions.mjs';
 import { libraryOf, saveLoop, removeLoop, trustLoop } from './loop-files.mjs';
 import { nextOn } from './loop-when.mjs';
-import { BACK_OFF, CONNECTORS, PRIORITIES, readCap, readRuns, readSteps, readStopAt, IDLE_SECS, NEVER_LONGEST, NEVER_WAIT, OWN_KEYS, QUIET_MS, readEvery, readOwn, LOOP_MODES, MAX_HOURS, MAX_USD, RETRY_SECS, SELF_SECS, UNTIL_RUNS, confirmWords, describe, everyWord, isLoopCommand, limitWhy, longLived, loopCommand, loopNote, minSecs, pageWords, parseLoop, readCard, readEnding, readMarks, readPriority, rulesOf, sessionOf, stuckWhy, summaryOf, unconfirmedWords, whenShort } from './loops-words.mjs';
+import { BACK_OFF, CONNECTORS, PRIORITIES, readCap, readRuns, readSteps, readStopAt, IDLE_SECS, NEVER_LONGEST, OWN_KEYS, QUIET_MS, readEvery, readOwn, LOOP_MODES, MAX_HOURS, MAX_USD, RETRY_SECS, SELF_SECS, UNTIL_RUNS, confirmWords, describe, everyWord, isLoopCommand, limitWhy, longLived, loopCommand, loopNote, minSecs, pageWords, parseLoop, readCard, readEnding, readMarks, readPriority, rulesOf, sessionOf, stuckWhy, summaryOf, unconfirmedWords, whenShort , waitOf } from './loops-words.mjs';
 import { lookWords, redKey, redsOf } from './factory-look.mjs';
 import { noted } from '../quiet.mjs';
+import { serverName } from '../agent/activity.mjs';
+import { rulesNow } from '../shared/subagent-rules.mjs';
 export { KINDS, LOOP_HELP, LOOP_MODES, PRESET, PRIORITIES, SELF_SECS, STEPS_WORD, checkWords, describe, everyWord, fieldsOf, guessKind, hm, isLoopCommand, kindWord, limitWhy, limitWords, longLived, loopCommand, loopNote, modeName, money, moreOf, paceField, pageWords, parseLoop, readCap, readCheck, readEnding, readEvery, readMarks, readPriority, readRuns, readSentence, readSteps, readStopAt, rulesOf, sessionOf, spokenEvery, stopWords, stuckWhy, summaryOf, unclearOf, whenShort } from './loops-words.mjs';
 
 // ---- the files the board reads -------------------------------------------------------------------
@@ -64,6 +66,8 @@ export function listBoards(home = HOME, { now = Date.now() } = {}) {
 const DAY = 86_400_000;
 // What a run hears for a question nobody answered: with words a no is an answer, and the run goes on; without, its turn ends.
 const NOBODY = 'Nobody is here to answer, so this was skipped. Go on without it: leave that step out, or do something else that needs no yes. Do not ask for it again in this run.';
+// Auto's check would have asked (24 Dec 2026, the owner's pick: in a loop the check never asks; not sure is a no, with its reason).
+const NOT_SURE = (why) => `Auto's check did not let this step run by itself${why ? ` (${why})` : ''}, and nobody is here to answer, so it was skipped. Do it another way that stays inside the project folder (Read, Write and Edit, or simpler commands, one thing each), or leave that step out. Do not ask for it again in this run.`;
 const KEPT_MS = 3 * DAY;
 export function readState(home, pid) { try { return JSON.parse(readFileSync(stateFile(home, pid), 'utf8')); } catch { return null; } }
 export function readRun(home, pid, id, n) {
@@ -94,7 +98,7 @@ export function startRun(spec, { self = selfCommand(), env = process.env } = {})
   const child = spawn(self[0], [...self.slice(1), ...args], {
     cwd: spec.folder, stdio: ['pipe', 'pipe', 'pipe'],
     // The memory is read, never saved to, by a run nobody watches; what it costs counts under its window.
-    env: { ...env, HEARTH_CODE_LOOP_SPEC: JSON.stringify({ prompt: spec.prompt, allow: spec.allow ?? [], ...(spec.once?.length ? { once: spec.once } : {}), ...(spec.effort ? { effort: spec.effort } : {}), ...(spec.agents != null ? { agents: spec.agents } : {}), ...(spec.conn ? { conn: spec.conn } : {}), steps: spec.steps ?? null, rewind: spec.rewind ?? null, ...(spec.resume ? { resume: spec.resume } : {}), ...(spec.check ? { check: spec.check } : {}), ...(spec.confirm ? { confirm: true } : {}), ...(spec.testsFirst === false ? { testsFirst: false } : {}) }), HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_SPEND_PID: String(spec.owner ?? process.pid), HEARTH_CODE_OPEN: 'off' },
+    env: { ...env, HEARTH_CODE_LOOP_SPEC: JSON.stringify({ prompt: spec.prompt, allow: spec.allow ?? [], ...(spec.once?.length ? { once: spec.once } : {}), ...(spec.effort ? { effort: spec.effort } : {}), ...(spec.agents != null ? { agents: spec.agents } : {}), ...(spec.helpersFirst === false ? { helpersFirst: false } : {}), ...(spec.server ? { server: spec.server } : {}), ...(spec.conn ? { conn: spec.conn } : {}), steps: spec.steps ?? null, rewind: spec.rewind ?? null, ...(spec.resume ? { resume: spec.resume } : {}), ...(spec.check ? { check: spec.check } : {}), ...(spec.confirm ? { confirm: true } : {}), ...(spec.testsFirst === false ? { testsFirst: false } : {}) }), HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_SPEND_PID: String(spec.owner ?? process.pid), HEARTH_CODE_OPEN: 'off' },
   });
   const fns = [];
   let carry = '', err = '', ended = false;
@@ -133,6 +137,15 @@ export function hasTests(folder) {
   if (!names.includes('package.json')) return false;
   try { return Boolean(JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).scripts?.test); } catch { return false; }
 }
+
+// Whether a loop's job is about code (24 Dec 2026, the owner's pick "Helpers only when useful": with sub agents on, the three helpers
+// that search a project before the first step (where it is · its tests · what depends on it, agent-helpers.mjs sendHelpersFirst) ran
+// about 7 minutes on "watch this Mac's network traffic" in ~/Desktop, and the model wrote "The helpers got confused; I'll do the work
+// myself"): a loop that fixes or tests code, or one whose folder is a code project (a repo, or a project's own file at its top).
+// Any other loop sends none first; the model may still hand work to a helper itself.
+const PROJECT_FILES = ['.git', 'package.json', 'pyproject.toml', 'requirements.txt', 'Cargo.toml', 'go.mod', 'Package.swift', 'pom.xml', 'build.gradle', 'Gemfile', 'composer.json', 'Makefile'];
+export const isProject = (folder) => { const f = String(folder ?? '').replace(/^~(?=\/|$)/, homedir()); return Boolean(f) && PROJECT_FILES.some((n) => existsSync(join(f, n))); };
+export const codeJob = (l) => l?.kind === 'debug' || l?.kind === 'test' || isProject(l?.folder);
 
 // Where a run that was cut off had got to, for the next run of its loop to carry on from (loopNote): its last steps, and what it had
 // said so far, from the run's own file. why: in words, what cut it off.
@@ -203,8 +216,8 @@ export class Loops {
       never: Boolean(parsed.never), skips: [], once: [], trouble: null, saidDone: null, quiet: false,
       // its chat: what you said to it (talk), what holds for every run (standing), and what its runs may use (conn: only what you set)
       talk: [], standing: parsed.standing ?? [], conn: { ...(parsed.conn ?? {}) },
-      // how it works, over the window's settings (loops-words.mjs OWN_KEYS); one that never stops waits and runs no longer than this
-      effort: parsed.effort ?? null, agents: parsed.agents ?? null, wait: parsed.wait !== undefined ? parsed.wait : parsed.never ? NEVER_WAIT : null, longest: parsed.longest !== undefined ? parsed.longest : parsed.never ? NEVER_LONGEST : null };
+      // how it works, over the window's settings (loops-words.mjs OWN_KEYS); a question waits the usual (waitOf), and one that never stops runs no longer than this
+      effort: parsed.effort ?? null, agents: parsed.agents ?? null, wait: parsed.wait ?? null, server: parsed.server ?? null, longest: parsed.longest !== undefined ? parsed.longest : parsed.never ? NEVER_LONGEST : null };
     this.loops.push(l);
     this.say(l, 'new', parsed.message);
     this.changed();
@@ -216,11 +229,13 @@ export class Loops {
     if (this.closed) return;
     this.readCommands();
     const t = this.now();
-    // A loop that never stops lives in a process of its own (loops-keeper.mjs handOver), from before its first run (23 Dec 2026, the
-    // owner: "a loop that is truly a loop"): this window closing, or crashing, cuts no run of it. Where a run cannot reach the model
-    // without this window (this Mac's own model), it stays here, as before. Looked at again when that changes, or every 30 s.
+    // A loop lives in a process of its own (loops-keeper.mjs handOver), from before its first run: this window closing, or crashing,
+    // cuts no run of it. Until 24 Dec 2026 only one that never stops did (23 Dec, the owner: "a loop that is truly a loop"); every
+    // other loop stayed in its window, and a window that closed stopped the run under way, which then started over in the background
+    // (the owner's pick "Closing the window keeps the run": 25 minutes of a run were done twice that night). Where a run cannot reach
+    // the model without this window (this Mac's own model), it stays here, as before. Looked at again when that changes, or every 30 s.
     if (this.goOn && !this.background) {
-      const ids = this.loops.filter((l) => l.never && isOpen(l) && !l.current && l.state !== 'redoing' && !this.handles.has(l.id)).map((l) => l.id), key = ids.join();
+      const ids = this.loops.filter((l) => isOpen(l) && !l.current && l.state !== 'redoing' && !this.handles.has(l.id)).map((l) => l.id), key = ids.join();
       if (ids.length && (key !== this.outKey || t - (this.outAt ?? 0) >= 30_000)) {
         this.outKey = key; this.outAt = t;
         try { if (this.goOn(this, ids)) this.changed(); } catch (e) { noted('loops goOn', e); }
@@ -236,7 +251,7 @@ export class Loops {
     const rank = (l) => (l.nextAt <= t ? -PRIORITIES.indexOf(l.priority ?? 'normal') : 9);
     for (const l of [...this.loops].sort((a, b) => rank(a) - rank(b) || a.nextAt - b.nextAt)) {
       if (l.current?.held) continue; // paused by you: neither its question's wait nor its longest run goes on
-      if (l.current?.needs) { if (l.wait != null && t - l.current.needs.since >= l.wait * 60_000) this.skip(l); continue; }
+      if (l.current?.needs) { const w = waitOf(l); if (w != null && t - l.current.needs.since >= w * 60_000) this.skip(l); continue; }
       if (l.current && l.longest && t - l.current.startedAt - (l.current.waited ?? 0) >= l.longest * 60_000) { this.cut(l.id, { long: true }); continue; }
       if (l.current || ['paused', 'done', 'stopped', 'redoing'].includes(l.state)) continue;
       if (l.endsAt && t >= l.endsAt) { this.end(l, 'done', `ran for ${this.maxHours} hours`); continue; }
@@ -288,7 +303,7 @@ export class Loops {
     l.once = [];
     l.quiet = false;
     let h;
-    try { h = this.start({ folder: l.folder, prompt, mode: l.mode, url: st.url ?? null, slots: st.slots ?? 1, local: Boolean(st.local), flows: st.flows, allow: l.allowed, once: run.once, effort: l.effort ?? null, agents: l.agents ?? null, conn: { ...CONNECTORS, ...l.conn }, owner: this.pid, steps: l.steps, rewind: l.session ?? sessionOf(this.pid, l.id), check, confirm: l.kind === 'debug' && !l.check, testsFirst: !(l.runs.at(-1)?.failing != null) }); }
+    try { h = this.start({ folder: l.folder, prompt, mode: l.mode, url: st.url ?? null, slots: st.slots ?? 1, local: Boolean(st.local), flows: st.flows, allow: l.allowed, once: run.once, effort: l.effort ?? null, agents: l.agents ?? null, server: l.server ?? null, helpersFirst: rulesNow()['first.loopsCodeOnly'] ? codeJob(l) : true, conn: { ...CONNECTORS, ...l.conn }, owner: this.pid, steps: l.steps, rewind: l.session ?? sessionOf(this.pid, l.id), check, confirm: l.kind === 'debug' && !l.check, testsFirst: !(l.runs.at(-1)?.failing != null) }); }
     catch (e) { this.finish(l, run, { reason: 'error', final: `The run could not start: ${e.message}` }); return; }
     this.handles.set(l.id, h);
     h.on((ev) => this.onEvent(l, run, ev));
@@ -332,12 +347,15 @@ export class Loops {
       this.line(l, run, 'check', confirmWords(ev));
     }
     else if (ev.t === 'ask') {
-      run.needs = { id: ev.id, kind: ev.kind, name: ev.name, text: ev.text, options: ev.options ?? [], always: ev.always ?? null, sig: ev.sig ?? null, since: this.now() };
+      run.needs = { id: ev.id, kind: ev.kind, name: ev.name, text: ev.text, options: ev.options ?? [], always: ev.always ?? null, sig: ev.sig ?? null, since: this.now(), ...(ev.auto ? { auto: String(ev.auto) } : {}) };
       run.live = null; // it waits for you: the reply that asked is over
       l.state = 'needs';
       this.line(l, run, 'ask', ev.text);
       this.say(l, 'ask', ev.text);
-      if (l.wait === 0 || (l.wait != null && l.skips.some((s) => s.key === (ev.sig ?? ev.text)))) this.skip(l);
+      // Skipped at once: its questions do not wait, the same one was skipped before, or it is Auto's check that asks (ev.auto, its
+      // reason): in a loop that check never asks you, unless you set the loop to wait for you.
+      const w = waitOf(l);
+      if (w === 0 || (w != null && (ev.auto || l.skips.some((s) => s.key === (ev.sig ?? ev.text))))) this.skip(l);
     } else if (ev.t === 'end') { this.finish(l, run, ev); return; }
     this.changed();
   }
@@ -427,10 +445,10 @@ export class Loops {
   }
   // Nobody answered: the step is refused so the run goes on without it, and what it asked is kept for you (allowSkip, leaveSkip).
   skip(l) {
-    const n = l.current.needs, key = n.sig ?? n.text, was = l.skips.find((s) => s.key === key);
+    const n = l.current.needs, key = n.sig ?? n.text, was = l.skips.find((s) => s.key === key), w = waitOf(l);
     if (was) Object.assign(was, { times: was.times + 1, at: this.now(), n: l.current.n });
-    else l.skips = [...l.skips, { key, text: n.text, kind: n.kind, always: n.always ?? null, sig: n.sig ?? null, at: this.now(), n: l.current.n, times: 1 }].slice(-20);
-    this.answer(l.id, 'no', null, { said: was ? 'Skipped, as before: nobody has answered it yet' : l.wait ? `Skipped: nobody answered in ${l.wait} minutes` : 'Skipped: its questions do not wait', words: NOBODY });
+    else l.skips = [...l.skips, { key, text: n.text, kind: n.kind, always: n.always ?? null, sig: n.sig ?? null, at: this.now(), n: l.current.n, times: 1, ...(n.auto ? { why: n.auto } : {}) }].slice(-20);
+    this.answer(l.id, 'no', null, { said: n.auto ? `Skipped: Auto's check was not sure (${n.auto})` : was ? 'Skipped, as before: nobody has answered it yet' : w ? `Skipped: nobody answered in ${w} minute${w === 1 ? '' : 's'}` : 'Skipped: its questions do not wait', words: n.auto ? NOT_SURE(n.auto) : NOBODY });
   }
   allowSkip(id, key) {
     const l = this.loop(id), s = l?.skips?.find((x) => x.key === key);
@@ -526,13 +544,14 @@ export class Loops {
       const x = readOwn(k, v);
       if (x === undefined) return { error: 'That is not one of its choices' };
       l[k] = x;
-      if (k === 'effort' || k === 'agents') send({ [k]: x });
+      if (k === 'effort' || k === 'agents' || k === 'server') send({ [k]: x }); // the run under way takes these from its next step
       // a shorter wait counts for the question that waits now
     } else return { error: 'Not a setting of a loop' };
     this.say(l, 'state', `${k}: ${v}`);
     this.changed();
     // (sub agents switched on for a run that began without them: its tools were set as it began, so the next run has them)
-    const live = l.current && ['mode', 'effort', 'agents'].includes(k), next = k === 'agents' && l[k] !== false && l.current?.model?.agents === false;
+    const live = l.current && ['mode', 'effort', 'agents', 'server'].includes(k), next = k === 'agents' && l[k] !== false && l.current?.model?.agents === false;
+    if (k === 'server') return { text: `${l.name}: ${l.server ? `asks for ${serverName(l.server)} first, and takes any server when it is not free` : 'takes whichever server is free (Auto)'}${live ? ', from its next step' : ''}` };
     return { text: `${l.name}: ${next ? 'from its next run' : live ? 'from its next step' : 'saved'}` };
   }
   end(l, state, why) { l.state = state; l.doneWhy = why; l.queued = false; l.stuck = null; l.ready = null; l.go = false; this.say(l, 'state', state === 'done' ? `the loop ends: ${why}` : why); this.changed(); }
@@ -724,7 +743,7 @@ export class Loops {
     for (const k of ['message', 'kind', 'every', 'until', 'maxRuns', 'stopAt', 'usdCap', 'steps', 'mode', 'askFirst', 'check', 'card', 'marks', 'priority']) if (k in rules) l[k] = rules[k];
     // How it works, and whether it never stops: only what these rules say (the board's own steps and /loop <n> name neither).
     for (const k of OWN_KEYS) if (k in rules) l[k] = rules[k];
-    if ('never' in rules && Boolean(rules.never) !== Boolean(l.never)) { l.never = Boolean(rules.never); if (!('wait' in rules)) l.wait = l.never ? l.wait ?? NEVER_WAIT : null; if (!('longest' in rules)) l.longest = l.never ? l.longest ?? NEVER_LONGEST : null; }
+    if ('never' in rules && Boolean(rules.never) !== Boolean(l.never)) { l.never = Boolean(rules.never); if (!('longest' in rules)) l.longest = l.never ? l.longest ?? NEVER_LONGEST : null; }
     if (l.until) l.never = false; // until its job is done is an end
     // A new pace takes the old one's place, whichever kind each is.
     if ('every' in rules || 'until' in rules) l.sched = rules.sched ?? null;
@@ -982,7 +1001,7 @@ export class Loops {
     try { reach = this.reach?.() ?? null; } catch { /* the window is on its way out */ }
     return {
       v: 1, pid: this.pid, name: this.name, ...(this.background ? { background: true } : {}), ...(this.awakeOn ? { awake: true } : {}), ...(reach ? { reach } : {}), folder: tilde(this.folder), started: this.started, updated: this.now(), beat: Date.now(), places: this.placesNow(), library: this.libraryNow(),
-      model: { name: st.name ?? 'the model', on: Boolean(st.on), why: st.why ?? '', where: st.where ?? 'this Mac', levels: st.levels ?? [], level: st.level ?? null, agents: st.agents ?? null, limit: Math.max(1, st.limit ?? 1), wake: Boolean(this.wake) && !st.on && !/answering|loading/.test(st.why ?? '') }, mode: st.mode ?? 'ask',
+      model: { name: st.name ?? 'the model', on: Boolean(st.on), why: st.why ?? '', where: st.where ?? 'this Mac', levels: st.levels ?? [], level: st.level ?? null, agents: st.agents ?? null, servers: st.servers ?? [], limit: Math.max(1, st.limit ?? 1), wake: Boolean(this.wake) && !st.on && !/answering|loading/.test(st.why ?? '') }, mode: st.mode ?? 'ask',
       maxHours: this.maxHours, reply: this.reply ?? null,
       loops: this.loops.map((l) => ({ ...l, folder: tilde(l.folder), runs: l.runs.slice(-30), current: l.current ? { n: l.current.n, startedAt: l.current.startedAt, needs: l.current.needs, lines: l.current.lines, tests: l.current.tests ?? null, step: l.current.step ?? null, running: l.current.running ?? null, live: l.current.live ?? null, model: l.current.model ?? null, helpers: l.current.helpers ?? [], held: l.current.held ?? null, waited: l.current.waited ?? 0 } : null })),
       log: this.log.slice(-120),
