@@ -198,6 +198,12 @@ ends only if they pass (else the next run is told which still fail). Each run is
 turns it on; a loop's runs wait while the model loads or the window itself is answering. On
 this Mac's model one run goes at a time; on a service, three.
 
+On the Loops page a loop's chat shows the run under way as it works: what the model thinks and writes
+as it comes, and the step under way with its time. Each thought and the end of what each step printed
+stay with the run, folded under their lines, and each sub-agent's card says what it does now. A loop
+on Works on its own (Auto) is not asked about a command that only reads, this Mac's ports and
+processes too (`lsof`, `netstat`, `ps`), even when it keeps what it read in a file of its folder.
+
 The board (`hearth loops` shows it in any terminal) has a card per loop: what it is doing now,
 how its last run ended, when it runs next and what became of your last note, with its buttons
 under them (Run now, Pause, Stop, Undo, Open; Yes, Always, No when a run asks; Go and Skip when it

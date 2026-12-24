@@ -638,3 +638,52 @@ test('Accept edits and Auto: mkdir, touch, mv and cp inside the project run; Man
   expect(['mkdir', 'mkdir -p', 'rm a.txt', 'cpx a b'].map(fileOpPart)).toEqual([false, false, false, false]);
   expect(judge('Bash', { command: 'mv a b' }, ctx5('edits')).why).toBe('Accept edits: it only makes, moves or copies files inside the project');
 });
+
+// ---- Auto: what only reads never goes to the check (24 Dec 2026, the owner's pick "Read-only never asks") --------
+// A loop on "Works on its own" was asked about `lsof … > "Network watch/…"` seconds after the check had let the same kind
+// of command run: the check (a small model) gave two answers to one kind of command.
+
+test('Auto: a command that only reads, this Mac\'s ports and processes too, runs with no check when all it writes is its output in a file inside the project', async () => {
+  const { looksOnly, withoutRedirects, savesTo } = await import('../src/agent/command-words.mjs');
+  const own = 'Auto: it only reads, and keeps what it read in a file inside the project';
+  // the commands of that run (the second and third are the two it was asked about)
+  for (const c of [
+    'netstat -anv -p tcp | grep LISTEN > "Network watch/.snap_netstat.txt"; wc -l "Network watch/.snap_netstat.txt"',
+    'lsof -nP -iTCP -sTCP:ESTABLISHED > "Network watch/.snap_lsof_est.txt"; wc -l "Network watch/.snap_lsof_est.txt"',
+    'nettop -P -L 1 -x -J bytes_in,bytes_out > "Network watch/.snap_nettop.txt" 2>&1; wc -c "Network watch/.snap_nettop.txt"',
+    '/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate > "Network watch/.snap_firewall.txt"; cat "Network watch/.snap_firewall.txt"',
+    'ps -o pid=,args= -p 718,725,835 > "Network watch/.snap_procs.txt"; wc -l "Network watch/.snap_procs.txt"',
+    'lsof -nP -iTCP -sTCP:LISTEN', 'ps aux | grep bun | head -5', 'pgrep -fl node', 'uptime',
+    'sort last.txt | uniq -c | sort -rn | head -5 >> log.md', 'diff last.txt now.txt > changes.txt', 'date >> log.md', 'lsof -nP > /p/snap/now.txt',
+  ]) expect([c, judge('Bash', { command: c }, ctx5('auto')).why]).toEqual([c, own]);
+  // Only Auto: Manual and Accept edits ask as before, and plan mode still refuses a file written
+  for (const c of ['lsof -nP > out.txt', 'lsof -nP -iTCP']) {
+    expect([c, d5('Bash', { command: c }, 'ask'), d5('Bash', { command: c }, 'edits')]).toEqual([c, 'ask', 'ask']);
+    expect([c, d5('Bash', { command: c }, 'plan')]).toEqual([c, 'deny']);
+  }
+  // Not taken, so the check still sees it: a name the shell fills in or runs, no name, a system folder (the fence lets
+  // those through for reading), a program that is not a reader, a job left running, the firewall changed, a folder changed first
+  for (const c of [
+    'lsof -nP > $OUT', 'lsof -nP > *.txt', 'lsof -nP >', 'lsof -nP > "a;b.txt"', "lsof -nP > '/etc/x'", 'lsof -nP > /opt/homebrew/bin/x', 'lsof -nP > $(date).txt', 'cat a.txt > >(sh)',
+    'lsof -nP | tee out.txt', 'lsof -nP > out.txt &', 'lsof -nP > "out', 'node build.mjs > out.txt', "awk '{print > \"x\"}' notes.txt", 'ps -p $PID > out.txt',
+    'socketfilterfw --setglobalstate off', '/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate --setglobalstate off', 'cd sub && lsof -nP > out.txt',
+  ]) expect([c, d5('Bash', { command: c }, 'auto')]).toEqual([c, 'check']);
+  // The hard lines come first, as for every command: outside the project, and what is blocked
+  for (const c of ['lsof -nP > ~/x.txt', 'lsof -nP > /tmp/x.txt', 'lsof -nP > ../x.txt', 'ps aux | xargs kill', 'ps aux; rm -rf build']) expect([c, d5('Bash', { command: c }, 'auto')]).toEqual([c, 'deny']);
+  // A protected file asks, as a Write of it does: the reader in front of the > does not hide it
+  expect(decide('Bash', { command: 'cat notes.txt > .git/hooks/pre-commit' }, ctx5('auto'))).toEqual({ decision: 'ask', once: true, protectedBy: '.git/**' });
+  expect(decide('Bash', { command: 'lsof -nP > .env' }, ctx5('auto'))).toMatchObject({ decision: 'ask', once: true, protectedBy: '.env' });
+  expect(decide('Bash', { command: 'ps aux > keys/now.txt' }, ctx5('auto', { rules: { protect: ['keys/**'] } }))).toMatchObject({ decision: 'ask', once: true, protectedBy: 'keys/**' });
+  expect(judge('Bash', { command: 'cat notes.txt > .git/hooks/pre-commit' }, ctx5('auto')).why).toBe('it writes over a protected file (.git/**), so it asks');
+  // A folder inside the project that is a link to somewhere else: the file would land outside, so it is not taken
+  const { symlinkSync, mkdirSync, realpathSync } = await import('node:fs');
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-looks-')));
+  mkdirSync(join(base, 'project')); mkdirSync(join(base, 'elsewhere')); symlinkSync(join(base, 'elsewhere'), join(base, 'project', 'out'));
+  expect(d5('Bash', { command: 'lsof -nP > out/now.txt' }, 'auto', { cwd: join(base, 'project') })).toBe('check');
+  expect(d5('Bash', { command: 'lsof -nP > snap/now.txt' }, 'auto', { cwd: join(base, 'project') })).toBe('allow');
+  // The parts themselves
+  expect(withoutRedirects('lsof -nP 2> err.txt >> "a b/c.txt"')).toEqual({ text: 'lsof -nP  ', files: ['err.txt', 'a b/c.txt'] });
+  expect(withoutRedirects("grep '>' notes.txt")).toEqual({ text: "grep '>' notes.txt", files: [] }); // a > in quotes is text
+  expect(savesTo('lsof > a.txt; ps aux | sort >> "b c.txt"; cat a.txt')).toEqual(['a.txt', 'b c.txt']);
+  expect(['lsof -nP > out.txt', 'lsof -nP > ../out.txt', 'lsof -nP > /etc/x', '', 'npm install > log.txt'].map((c) => looksOnly(c))).toEqual([true, false, false, false, false]); // no folder given: plain names only
+});

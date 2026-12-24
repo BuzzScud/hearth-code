@@ -58,7 +58,7 @@ export function cardsOf(list, model = {}, { full = false } = {}) {
       // how it works, over the window's own settings, and the model it runs on (its levels: what its thinking can be set to)
       own: Object.fromEntries(OWN_KEYS.map((k) => [k, l[k] ?? null])), model: { name: model.name ?? null, where: model.where ?? '', levels: model.levels ?? [], level: model.level ?? null, agents: model.agents ?? null, on: Boolean(model.on) },
       // the run under way: its step, the model as it works, and its sub agents (loop-run.mjs watch)
-      current: l.current ? { startedAt: l.current.startedAt + (l.current.waited ?? 0), held: l.current.held ? l.current.held - l.current.startedAt - (l.current.waited ?? 0) : null, step: l.current.step ?? null, model: l.current.model ?? null, helpers: l.current.helpers ?? [] } : null,
+      current: l.current ? { startedAt: l.current.startedAt + (l.current.waited ?? 0), held: l.current.held ? l.current.held - l.current.startedAt - (l.current.waited ?? 0) : null, step: l.current.step ?? null, lines: l.current.lines ?? 0, running: l.current.running ?? null, live: l.current.live ?? null, model: l.current.model ?? null, helpers: l.current.helpers ?? [] } : null,
       last: last?.summary ?? null, said: last ? String(last.said || last.summary || '').slice(0, 600) : null, lastAt: last?.endedAt ?? null, why: over(l) ? l.doneWhy ?? null : null,
       question: q ? String(q.text ?? q.name ?? 'It asks you something').slice(0, 300) : needs ? note : null, options: q?.kind === 'question' ? (q.options ?? []).slice(0, 3) : [], note: needs ? '' : note,
       // What waits for you, by kind: a permission, a question of its run, a run that waits for your go, or a loop that is stuck.

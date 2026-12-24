@@ -298,6 +298,60 @@ export function isReadOnly(command) {
   return s.parts.every((p) => !p.trim() || readerPart(p));
 }
 
+// This Mac's own lookers: they show its ports, connections, processes and firewall, and change nothing. Only Auto's
+// looksOnly takes them; Manual and Plan read them as before. The firewall tool only with a --get… or --listapps.
+const LOOKERS = /^(?:lsof|netstat|nettop|ps|pgrep|uptime|sw_vers|(?:\/usr\/libexec\/ApplicationFirewall\/)?socketfilterfw\s+--(?:get\w+|listapps)(?:\s|$))(?:\s|$)/;
+// A part without the files it writes with > or >> (outside quotes; to /dev/null and >&2 are taken out by splitCommand):
+// { text, files }. A > inside quotes is text (an awk program's own > stays, and readerPart turns that awk down).
+export function withoutRedirects(part) {
+  const p = String(part ?? '');
+  let text = '', q = null;
+  const files = [];
+  for (let i = 0; i < p.length; i++) {
+    const c = p[i];
+    if (q) { if (c === q) q = null; text += c; continue; }
+    if (c === '"' || c === "'") { q = c; text += c; continue; }
+    if (c !== '>') { text += c; continue; }
+    text = text.replace(/\d$/, '');
+    let j = i + 1;
+    if (p[j] === '>') j++;
+    while (p[j] === ' ' || p[j] === '\t') j++;
+    let f = '';
+    if (p[j] === '"' || p[j] === "'") { const e = p.indexOf(p[j], j + 1); f = e < 0 ? p.slice(j + 1) : p.slice(j + 1, e); j = e < 0 ? p.length : e + 1; }
+    else { while (j < p.length && !/\s/.test(p[j])) f += p[j++]; }
+    files.push(f);
+    i = j - 1;
+  }
+  return { text, files };
+}
+// Auto (24 Dec 2026, the owner's pick "Read-only never asks"): a command whose every part only reads, this Mac's lookers
+// too, and whose only writes are its output put in a file with > or >>, each a plain name inside the project (cwd). The
+// fence lets a system folder through for reading, so the file is looked at here: /etc/x, ~/x, ../x, a link that leads
+// out, and a name the shell would fill in ($X, *.txt) or run (>(…)) are not taken. No $(…), no job left running, no
+// quote left open. permissions.mjs still asks when the file is a protected one (savesTo).
+export function looksOnly(command, cwd) {
+  const cmd = String(command ?? '').trim();
+  if (!cmd) return false;
+  const s = splitCommand(cmd);
+  if (s.nested || s.background || s.open) return false;
+  let realCwd = null;
+  const kept = (f) => {
+    if (!f || /[$`*?()<>|&;{}!\\\n]/.test(f) || /^~[^/]/.test(f)) return false;
+    if (!cwd) return !isAbsolute(f) && !f.startsWith('~') && !/(^|\/)\.\.(\/|$)/.test(f);
+    realCwd ??= realOf(resolve(cwd));
+    const rel = relative(realCwd, realOf(resolve(cwd, f === '~' || f.startsWith('~/') ? homedir() + f.slice(1) : f)));
+    return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+  };
+  return s.parts.every((raw) => {
+    const { text, files } = withoutRedirects(raw);
+    const t = text.trim();
+    if (!files.every(kept)) return false;
+    return !t || readerPart(t) || (LOOKERS.test(t) && !/[$`]/.test(t));
+  });
+}
+// The files a command writes with > or >> (not /dev/null), as written.
+export const savesTo = (command) => splitCommand(String(command ?? '').trim()).parts.flatMap((p) => withoutRedirects(p).files);
+
 // Commands that run tests: the project's test command, the check named for this message, or a
 // known test runner, at the start of one of its parts (after "cd x &&", "CI=1", "timeout 60").
 // Reading, searching or listing a test file is not running it (3 Oct 2026: any command with the

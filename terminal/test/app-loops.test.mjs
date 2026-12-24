@@ -46,9 +46,9 @@ test('one run: it asks before a command, a yes lets it go on, a note typed meanw
     expect(r.timedOut).toBeFalsy();
     const ask = r.seen.find((e) => e.t === 'ask');
     expect(ask).toMatchObject({ kind: 'permission', name: 'Bash', text: 'May it run: touch made.txt', always: 'this command', sig: 'Bash:touch made.txt' });
-    // (beside what the run says of its model as it works, for the Loops page)
-    const told = (x) => x.seen.map((e) => e.t).filter((t) => t !== 'model');
-    expect(told(r)).toEqual(['ask', 'tool', 'heard', 'text', 'end']); // nothing ran before the yes
+    // (beside what the run says of its model and of its words as they come, for the Loops page: about once and twice a second)
+    const told = (x) => x.seen.map((e) => e.t).filter((t) => t !== 'model' && t !== 'live');
+    expect(told(r)).toEqual(['ask', 'running', 'tool', 'heard', 'text', 'end']); // nothing ran, or began, before the yes
     expect(r.seen.find((e) => e.t === 'model')).toMatchObject({ doing: 'starting', mode: expect.any(String), agents: true });
     expect(r.seen.find((e) => e.t === 'tool')).toMatchObject({ label: 'Bash', arg: 'touch made.txt', error: false, test: false });
     expect(existsSync(join(cwd, 'made.txt'))).toBe(true);
@@ -61,8 +61,42 @@ test('one run: it asks before a command, a yes lets it go on, a note typed meanw
     expect(L.readEnding(r.end.final)).toMatchObject({ done: true, said: 'Noted: nothing more to do.' });
     // A later run of the loop is told what "always" covers, and is not asked.
     const again = await runOnce({ folder: cwd, prompt: 'Make a file called made.txt.\n\n(Run 2 of a loop.)', url: fake.url, allow: ['Bash:touch made.txt'] }, { env });
-    expect(told(again)).toEqual(['tool', 'text', 'end']);
+    expect(told(again)).toEqual(['running', 'tool', 'text', 'end']);
     expect(again.end.reason).toBe('done');
+  } finally { await fake.close(); }
+}, T);
+
+// 24 Dec 2026, the owner, of a loop on "Works on its own" that sat on "117 tokens" through a 76 s think and then asked about
+// `lsof … > "Network watch/…"`: "how do we make it so the screen looks more alive and shows what the model is doing?", "why is it
+// asking me? its supposed to run autonomosuly". A real run, as its window starts it.
+test('one run on its own: it says its thinking as it comes and once over, each step begun and what it printed, and a command that only reads and saves what it read is not asked about', async () => {
+  const { cwd, env } = setup();
+  const fake = await startFakeServer([
+    { reasoning: 'The processes first: ask ps for the first one and keep what it says in a file of the folder.', tool: { name: 'Bash', args: { command: 'ps -o comm= -p 1 > snap.txt; cat snap.txt', description: 'save the first process' } } },
+    { text: 'All clear: one process, and it is the usual one.' },
+  ], { delayMs: 12 });
+  try {
+    const r = await runOnce({ folder: cwd, prompt: 'Watch the processes.\n\n(Run 1 of a loop.)', url: fake.url, mode: 'auto' }, { env });
+    expect(r.timedOut).toBeFalsy();
+    const kinds = r.seen.map((e) => e.t).filter((t) => t !== 'model');
+    // not asked, and not sent to the model to be checked either: the only requests are the run's own two replies
+    expect(kinds).not.toContain('ask');
+    expect(r.seen.filter((e) => e.t === 'note' && /Auto (let it run|asks you)/.test(e.text))).toEqual([]);
+    expect(fake.requests.filter((q) => q.stream)).toHaveLength(2);
+    expect(readFileSync(join(cwd, 'snap.txt'), 'utf8')).toMatch(/launchd/);
+    // its thinking as it came (the end of it so far), then the thought whole, before the step begins
+    const lives = r.seen.filter((e) => e.t === 'live');
+    expect(lives.filter((e) => e.what === 'thinking').length).toBeGreaterThan(0);
+    expect('The processes first: ask ps for the first one and keep what it says in a file of the folder.'.startsWith(lives.find((e) => e.what === 'thinking').text)).toBe(true);
+    expect(r.seen.find((e) => e.t === 'thought')).toEqual({ t: 'thought', text: 'The processes first: ask ps for the first one and keep what it says in a file of the folder.', secs: expect.any(Number) });
+    expect(kinds.filter((t) => ['thought', 'running', 'tool', 'text', 'end'].includes(t))).toEqual(['thought', 'running', 'tool', 'text', 'end']);
+    expect(r.seen.find((e) => e.t === 'running')).toEqual({ t: 'running', label: 'Bash', arg: 'ps -o comm= -p 1 > snap.txt; cat snap.txt' });
+    // the step's line carries what the command printed
+    expect(r.seen.find((e) => e.t === 'tool')).toMatchObject({ label: 'Bash', error: false, out: [expect.stringMatching(/launchd/)] });
+    // its answer as it came, before the answer itself
+    expect(lives.some((e) => e.what === 'writing' && 'All clear: one process, and it is the usual one.'.startsWith(e.text))).toBe(true);
+    expect(r.seen.findLastIndex((e) => e.t === 'live')).toBeLessThan(r.seen.findIndex((e) => e.t === 'text'));
+    expect(r.end).toMatchObject({ reason: 'done', final: 'All clear: one process, and it is the usual one.' });
   } finally { await fake.close(); }
 }, T);
 

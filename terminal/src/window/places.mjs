@@ -349,7 +349,9 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
         const asked = /^(\d+):(\d+):(\d+)$/.exec(u.searchParams.get('run') ?? '');
         if (asked) {
           const { readRun } = await import('../app/loops.mjs');
-          return json({ lines: readRun(HOME, Number(asked[1]), Number(asked[2]), Number(asked[3])).filter((x) => !['user', 'loopnote'].includes(x.kind)).slice(-400).map((x) => ({ at: x.at, kind: x.kind, text: String(x.text ?? '').slice(0, 600), ...(x.given ? { given: true } : {}) })) });
+          // i: a line's own number in the run, so what you unfolded stays that line when a long run's first lines drop off the 400
+          const all = readRun(HOME, Number(asked[1]), Number(asked[2]), Number(asked[3])).filter((x) => !['user', 'loopnote'].includes(x.kind)), from = Math.max(0, all.length - 400);
+          return json({ lines: all.slice(from).map((x, j) => ({ i: from + j, at: x.at, kind: x.kind, text: String(x.text ?? '').slice(0, x.kind === 'think' ? 2400 : 600), ...(x.given ? { given: true } : {}), ...(Array.isArray(x.out) ? { out: x.out.slice(-8).map((o) => String(o).slice(0, 200)) } : {}), ...(x.secs ? { secs: x.secs } : {}) })) });
         }
         const others = await loopsElsewhere();
         if (u.searchParams.get('count') === '1') return json({ others: others.map((l) => ({ pid: l.pid, state: l.state })) });

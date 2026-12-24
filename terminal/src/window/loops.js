@@ -89,13 +89,20 @@ window.LP = (() => {
   }
   const KIND = { Explore: 'Looks, changes nothing', Lookup: 'Looks one thing up', Agent: 'May change files' };
   const stepWord = (s) => String(s ?? '').replace(/^[⏺✗]\s*/, '').replace(/^(\w+)\((.*)\)?$/, (_, a, b) => `${a} ${b.replace(/\)$/, '')}`); // "⏺ Read(a.mjs)" → "Read a.mjs"
+  // A step in a few words for a card (24 Dec 2026, the owner, of the sub-agent cards: "ensure these update fully too"): a file by its
+  // name, not its whole path ("Read /Users/…/Network watch/last.txt" → "Read last.txt"); and what it does now while it works.
+  const shortStep = (s) => stepWord(s).replace(/^(Read|Write|Update|Create|Edit|List|MakeDir|Rename) (.+)$/, (_, a, p) => `${a} ${p.replace(/\/+$/, '').split('/').pop()}`);
+  const helperLine = (h, live) => (!live || h.done ? shortStep(h.last) : h.now ? shortStep(h.now) : h.doing === 'thinking' ? 'Thinking' : h.doing === 'writing' ? 'Writing' : shortStep(h.last));
+  // the model's own line: the step under way, else what it does (thinking, writing: by its words as they come, which are ahead of
+  // its once-a-second line), else its last step
+  const modelLine = (l) => (l.running ? shortStep(`${l.running.label}(${l.running.arg})`) : l.live ? DOING[l.live.what] ?? 'Thinking' : ['thinking', 'writing'].includes(l.now?.doing) ? doingWord(l) : l.doing || doingWord(l));
   const subsOf = (l) => (l.runStart ? { n: l.no, list: l.helpers, live: true } : { n: last(l)?.n, list: last(l)?.helpers ?? [], live: false });
   function treeOf(l, big) {
     const { n, list, live } = subsOf(l), busy = list.filter((h) => !h.done).length;
     if (!live && !list.length) return null;
     return { id: `${l.key} ${n}${big ? ' open' : ''}`, title: `Run ${n} of ${l.name}`, ask: big ? { name: `Run ${n}`, sub: 'What it was asked', text: l.msg.split('\n')[0].slice(0, 160), label: 'Task' } : null,
-      lead: { name: modelName(l), sub: big ? 'The model' : live ? `Run ${n}` : `Run ${n}, over`, state: !live ? 'done' : l.need || l.held != null ? 'queued' : 'running', waiting: busy > 0, busy: live && !l.need && l.held == null, text: !live ? 'Its run ended' : l.held != null ? 'Paused by you' : l.need ? 'Waits for you' : busy ? `${busy} at work` : l.now?.doing === 'working' && l.doing ? l.doing : doingWord(l) },
-      helpers: list.map((h) => ({ id: h.id, name: h.task || h.kind || 'Sub-agent', sub: KIND[h.kind] ?? h.kind ?? 'Sub-agent', last: stepWord(h.last), steps: h.steps ?? 0, waiting: live && l.held != null && !h.done, done: Boolean(h.done), reason: h.reason ?? null, time: h.secs == null ? null : took(h.secs) })) };
+      lead: { name: modelName(l), sub: big ? 'The model' : live ? `Run ${n}` : `Run ${n}, over`, state: !live ? 'done' : l.need || l.held != null ? 'queued' : 'running', waiting: busy > 0, busy: live && !l.need && l.held == null, text: !live ? 'Its run ended' : l.held != null ? 'Paused by you' : l.need ? 'Waits for you' : busy ? `${busy} at work` : modelLine(l) },
+      helpers: list.map((h) => ({ id: h.id, name: h.task || h.kind || 'Sub-agent', sub: KIND[h.kind] ?? h.kind ?? 'Sub-agent', last: helperLine(h, live), steps: h.steps ?? 0, waiting: live && l.held != null && !h.done, done: Boolean(h.done), reason: h.reason ?? null, time: h.secs == null ? null : took(h.secs) })) };
   }
   // one sub agent, opened: what it was sent to do, its steps so far, and Stop while it works
   function subH(l) {
@@ -448,7 +455,7 @@ window.LP = (() => {
   const X = window.LX({ A, K, ON, q, mdlNow, usual, all, find, board, cur, setFocus, btn, small, field, saidH, strip, ax, nums, rowsH, runWord, act, begin, go, paint, say, focusOn, readWhen, composed, load: () => load(), el: () => el });
   Object.assign(ON, X.on);
   const treeOfRun = (l, r) => treeOf({ ...l, runStart: null, runs: [r] });
-  const C = window.LC({ A, K, ON, btn, small, saidH, act, paint, go, find, putBack, askBox, skipsH, nowLines, treeOfRun, doingLine: (l) => (atWork(l).length ? `${many(atWork(l).length, 'sub-agent')} at work` : l.doing || doingWord(l)), getJ: (...a) => io.getJ(...a) });
+  const C = window.LC({ A, K, ON, btn, small, saidH, act, paint, go, find, putBack, askBox, skipsH, nowLines, treeOfRun, doingLine: (l) => (atWork(l).length ? `${many(atWork(l).length, 'sub-agent')} at work` : modelLine(l)), getJ: (...a) => io.getJ(...a) });
   Object.assign(ON, C.on);
   // the tile's own Start (the full form stays on the header's New loop) and its inline More options
   ON.start = function start() {

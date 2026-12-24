@@ -7,27 +7,53 @@
 window.LC = (c) => {
   const { A, K, ON, btn, small, saidH, act, paint, find, putBack, askBox, skipsH, nowLines, treeOfRun, getJ } = c;
   const { icon, clock, daysOff, shortDay, whenWord, dayWord, took, left, many, last, cap } = K;
-  Object.assign(A, { rn: null, lines: {}, plus: false, keep: false, bigChat: false, skipsOpen: false });
+  Object.assign(A, { rn: null, lines: {}, plus: false, keep: false, bigChat: false, skipsOpen: false, st: {} });
   const when = (t) => (daysOff(t) ? `${shortDay(t)}, ${clock(t)}` : clock(t));
 
   // ---- one run -------------------------------------------------------------------------------------------------------------
   const tests = (r) => (r.num == null ? null : r.left ? [r.num ? `${many(r.num, 'problem')} left on the page` : 'The page is clean', r.num ? 'bad' : 'ok'] : [r.num ? `${many(r.num, 'test')} fail${r.num === 1 ? 's' : ''}` : 'Tests pass', r.num ? 'bad' : 'ok']);
   const facts = (r) => { const t = tests(r); return [t ? `<em class="${t[1]}">${t[0]}</em>` : '', r.files ? `<em>${many(r.files, 'file')}</em>` : '', r.helpers.length ? `<em>${many(r.helpers.length, 'sub-agent')}</em>` : '', `<em>${took(r.secs)}</em>`].filter(Boolean).join(''); };
-  // its steps, read once it is opened; the run under way's again every second and a half while it stays open
+  // its steps, read once it is opened; the run under way's again as soon as it has a new line (n: how many it had when read), so a
+  // step that ends is in the list when its spinner goes, and every second and a half besides while it stays open
   function linesOf(l, n) {
-    const k = `${l.key}#${n}`, had = A.lines[k], live = l.runStart && n === l.no;
-    if (l.pid != null && (!had || (live && Date.now() - had.at > 1500))) {
-      A.lines[k] = { at: Date.now(), list: had?.list ?? null };
-      getJ('/places/loops', `&run=${l.pid}:${l.id}:${n}`).then((r) => { A.lines[k] = { at: Date.now(), list: r.lines ?? [] }; paint(); }).catch(() => { A.lines[k] = { at: Date.now(), list: had?.list ?? [] }; });
+    const k = `${l.key}#${n}`, had = A.lines[k], live = l.runStart && n === l.no, count = live ? l.nlines : null;
+    if (l.pid != null && (!had || (live && (had.n !== count || Date.now() - had.at > 1500)))) {
+      A.lines[k] = { at: Date.now(), list: had?.list ?? null, n: count };
+      getJ('/places/loops', `&run=${l.pid}:${l.id}:${n}`).then((r) => { A.lines[k] = { at: Date.now(), list: r.lines ?? [], n: count }; paint(); }).catch(() => { A.lines[k] = { at: Date.now(), list: had?.list ?? [], n: count }; });
     }
     return A.lines[k]?.list ?? null;
   }
   const WORD = { you: 'You', heard: 'It read your message', answer: 'You answered', ask: 'It asked', text: 'It said', check: 'The app checked', page: 'The app looked', note: 'Note' };
+  // What it does now (24 Dec 2026, the owner: "show what the model is doing", their pick "In the Chat steps"): the step under way
+  // with its time going, and what it thinks or writes as it comes, newest at the foot. A thought over, and a step's output, fold
+  // under their line (a press opens them; what is open stays open as the run goes on).
+  const stepWord = (s) => String(s ?? '').replace(/^(\w+)\(([\s\S]*)\)$/, '$1 $2');
+  // Its words and its times are not in the rows as drawn: they are put in after (fillLive), each time the page looks, so the chat
+  // is not drawn again twice a second while it thinks (that would start the spinner over, and take away what you had selected).
+  function liveRows(l) {
+    const r = l.running, v = l.live;
+    return `${v ? `<li class="lbs-live"><time data-since="${v.since ?? v.at}"></time><span><b class="lbpulse">${v.what === 'writing' ? 'Writing' : 'Thinking'}</b><div class="lbthk live" data-livetext></div></span></li>` : ''}${r ? `<li class="lbs-run"><time data-since="${r.at}"></time><span><i class="lbspin"></i>${esc(`${r.label} ${r.arg}`.trim())}</span></li>` : ''}`;
+  }
+  function fillLive(t, l) {
+    const box = t.querySelector('[data-livetext]'), words = l.live?.text ?? '';
+    if (box && box.textContent !== words) box.textContent = words;
+    // its last lines are the ones in sight; the top fades only when there is more above it
+    if (box) { box.scrollTop = box.scrollHeight; box.classList.toggle('cut', box.scrollHeight > box.clientHeight + 1); }
+    for (const x of t.querySelectorAll('[data-since]')) { const w = left(Math.max(0, Date.now() - Number(x.dataset.since))); if (x.textContent !== w) x.textContent = w; }
+  }
+  const opened = (k, i) => Boolean(A.st[`${k}#${i}`]);
+  function stepH(l, n, x, i) {
+    const k = `${l.key}#${n}`, open = opened(k, i), tool = x.kind === 'tool' || x.kind === 'fail', at = `<time>${left(Math.max(0, x.at))}</time>`;
+    const fold = (words, inner, cls = '') => `<button class="lbstb${open ? ' open' : ''}${cls}" data-lb="stp" data-a="${esc(k)}" data-b="${i}" aria-expanded="${open}">${words}${icon('to', 11)}</button>${open ? inner : ''}`;
+    if (x.kind === 'think') return `<li class="lbs-think">${at}<span>${fold(`<b>Thought${x.secs ? ` for ${took(x.secs)}` : ''}</b>`, `<div class="lbthk">${esc(x.text)}</div>`)}</span></li>`;
+    if (tool && x.out?.length) return `<li class="lbs-${x.kind === 'fail' ? 'bad' : 'tool'}">${at}<span>${fold(esc(stepWord(x.text)), `<pre class="lbout lbscroll">${esc(x.out.join('\n'))}</pre>`)}</span></li>`;
+    return `<li class="lbs-${x.kind === 'fail' ? 'bad' : tool ? 'tool' : 'word'}">${at}<span>${tool ? '' : `<b>${WORD[x.kind] ?? cap(x.kind)}</b> `}${esc(tool ? stepWord(x.text) : x.text)}</span></li>`;
+  }
   function stepsH(l, n) {
-    const list = linesOf(l, n);
+    const list = linesOf(l, n), now = l.runStart && n === l.no ? liveRows(l) : '';
     if (!list) return '<p class="lbdim">Reading its steps</p>';
-    if (!list.length) return `<p class="lbdim">${l.runStart && n === l.no ? 'Its first step isn’t in yet.' : 'Its steps are no longer kept.'}</p>`;
-    return `<ol class="lbsteps">${list.map((x) => { const tool = x.kind === 'tool' || x.kind === 'fail', t = tool ? x.text.replace(/^(\w+)\(([\s\S]*)\)$/, '$1 $2') : x.text; return `<li class="lbs-${x.kind === 'fail' ? 'bad' : tool ? 'tool' : 'word'}"><time>${left(Math.max(0, x.at))}</time><span>${tool ? '' : `<b>${WORD[x.kind] ?? cap(x.kind)}</b> `}${esc(t)}</span></li>`; }).join('')}</ol>`;
+    if (!list.length && !now) return `<p class="lbdim">${l.runStart && n === l.no ? 'Its first step isn’t in yet.' : 'Its steps are no longer kept.'}</p>`;
+    return `<ol class="lbsteps">${list.map((x, i) => stepH(l, n, x, x.i ?? i)).join('')}${now}</ol>`;
   }
   const part = (t, h, more = '') => `<section><h5>${t}<span class="sp"></span>${more}</h5>${h}</section>`;
   function runH(l, r, newest) {
@@ -37,7 +63,7 @@ window.LC = (c) => {
   }
   function nowH(l) {
     const open = A.rn === `${l.key}#${l.no}`;
-    return `<article class="lbrn now${l.held != null ? ' held' : ''}${open ? ' open' : ''}" data-run="${l.no}"><button data-lb="rn" data-a="${esc(l.key)}" data-b="${l.no}" aria-expanded="${open}"><i></i><time>${when(l.runStart)}</time><b>${l.held != null ? 'Paused in the middle' : esc(c.doingLine(l))}</b><span class="lbfx"><em>Run ${l.no}</em></span>${icon('to', 13)}</button>${open ? `<div class="lbrb">${part('Every step', stepsH(l, l.no))}</div>` : ''}</article>`;
+    return `<article class="lbrn now${l.held != null ? ' held' : ''}${open ? ' open' : ''}" data-run="${l.no}"><button data-lb="rn" data-a="${esc(l.key)}" data-b="${l.no}" aria-expanded="${open}"><i></i><time>${when(l.runStart)}</time><b>${l.held != null ? 'Paused in the middle' : esc(c.doingLine(l))}</b><span class="lbfx"><em>Run ${l.no}</em></span>${icon('to', 13)}</button>${open ? `<div class="lbrb">${part('Every step', stepsH(l, l.no))}</div>` : liveRows(l) ? `<div class="lbrb lblv"><ol class="lbsteps">${liveRows(l)}</ol></div>` : ''}</article>`;
   }
   const youH = (t) => `<div class="you lbyou"><div>${esc(t.text)}${t.keep || t.to ? `<div class="cards">${t.keep ? 'Every run from here on' : `To: ${esc(t.to)}`}</div>` : ''}</div></div>`;
 
@@ -71,6 +97,7 @@ window.LC = (c) => {
       redraw(t, talk);
       for (const x of t.querySelectorAll('[data-tree]')) { const r = l.runs.find((y) => y.n === Number(x.dataset.tree)); if (!r) continue; const a = document.createElement('agent-run'); a.setAttribute('still', ''); x.append(a); a.sync(treeOfRun(l, r)); }
     }
+    fillLive(t, l);
     if (f._h !== foot) redraw(f, foot);
     size(f.querySelector('textarea'));
   }
@@ -83,7 +110,11 @@ window.LC = (c) => {
   }
   const on = {
     // a run opened or shut; from a bar over the runs, brought into sight too
-    rn(key, n, _, to = false) { const k = `${key}#${n}`; A.rn = A.rn === k && !to ? null : k; const e = document.querySelector('.lbchat'); if (e) { e._up = true; e._at = e.children[1].scrollTop; if (to) e._to = n; } paint(); },
+    // (the run under way grows at its foot, where the chat ends: opened or shut, the chat stays with its newest step, as it does while
+    // you read the end of it; scroll up and it holds where you are)
+    rn(key, n, _, to = false) { const k = `${key}#${n}`, l = find(key), now = Boolean(l?.runStart) && Number(n) === l.no && !to; A.rn = A.rn === k && !to ? null : k; const e = document.querySelector('.lbchat'); if (e) { e._up = !now; e._at = e.children[1].scrollTop; if (to) e._to = n; } paint(); },
+    // a thought or a step's output opened or shut, where you are reading
+    stp(k, i) { const id = `${k}#${i}`; A.st[id] = !A.st[id]; const e = document.querySelector('.lbchat'); if (e) { e._up = true; e._at = e.children[1].scrollTop; } paint(); },
     plus() { A.plus = !A.plus; paint(); },
     keepit(v) { A.keep = Boolean(v); paint(); document.querySelector('.lbbox textarea')?.focus({ preventScroll: true }); },
     unkeep(key, id) { const l = find(key); if (l) act(l, { op: 'standing-off', key: id }); },

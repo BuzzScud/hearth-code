@@ -13,7 +13,7 @@ import { SHELL, SHELL_READS, SHELL_RUNS } from '../tools/shell.mjs';
 import { DEBUG, DEBUG_LOOKS, DEBUG_RUNS, DEBUG_SESSION } from '../tools/debug.mjs';
 import { WATCH, watchNeeds } from '../tools/watch.mjs';
 import { REMOTE, remoteNeeds } from '../tools/remote.mjs';
-import { BLOCKED, CMD, at, blockedReason, isReadOnly, outsidePaths, readerPart, shellText, shellWords, splitCommand } from './command-words.mjs';
+import { BLOCKED, CMD, at, blockedReason, isReadOnly, looksOnly, outsidePaths, readerPart, savesTo, shellText, shellWords, splitCommand } from './command-words.mjs';
 import { abilitiesOf } from './abilities.mjs';
 export { BLOCKED, blockedReason, isReadOnly, outsidePath, runsTests, splitCommand, testRunOf } from './command-words.mjs';
 
@@ -588,6 +588,14 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     // the project is a file change like an Edit. The fence above already refused a path outside it, a protected
     // file asks (above), and /rewind keeps a copy around every command.
     if ((mode === 'edits' || mode === 'auto') && c.plain && c.parts.every((p) => p.by || fileOpPart(p.part))) return { decision: 'allow', why: `${mode === 'auto' ? 'Auto' : 'Accept edits'}: it only makes, moves or copies files inside the project` };
+    // Auto (24 Dec 2026, the owner's pick): a command that only reads, this Mac's ports and processes too, and at most puts
+    // what it read in a file inside the project, runs with no check. The check had asked about "lsof … > file" seconds
+    // after letting the same kind of command run. A protected file still asks, as a Write of it does.
+    if (mode === 'auto' && looksOnly(command, cwd)) {
+      const guard = protectedBy(savesTo(command), rules?.protect);
+      if (guard) return { decision: 'ask', once: true, protectedBy: guard, why: `it writes over a protected file (${guard}), so it asks` };
+      return { decision: 'allow', why: 'Auto: it only reads, and keeps what it read in a file inside the project' };
+    }
     // Auto: what no rule covers, the model checks against your request (agent/auto-check.mjs);
     // runs when it fits and can be undone, else it asks you as Manual would.
     if (mode === 'auto') return { decision: 'check', why: 'Auto: no rule covers it, so the model checks it first' };
