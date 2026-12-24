@@ -28,7 +28,8 @@ function windowIn({ home = join(root, `w${++seq}`), start = '2026-12-21T08:00:00
   const w = { m, runs, clock, home, to(s) { clock.t = typeof s === 'number' ? clock.t + s : at(s); m.tick(); }, end(more = {}) { runs.at(-1).emit({ t: 'end', reason: 'done', final: 'All pass.', secs: 1, steps: 1, ...more }); } };
   return w;
 }
-const rules = (every, more = {}) => { const r = W.rulesOf({ message: 'run the tests and say what fails', every, ...more }); if (r.error) throw new Error(r.error); return r.rules; };
+// (read on the tests' own Monday, as every clock here is: a last day of 23 Dec 2026 "had passed" from the 24th on, by the real clock)
+const rules = (every, more = {}) => { const r = W.rulesOf({ message: 'run the tests and say what fails', every, ...more }, { now: at('2026-12-21T08:00:00') }); if (r.error) throw new Error(r.error); return r.rules; };
 
 test('it waits for its first time, runs at each one, and the 24 hours of other loops are not for it', () => {
   const w = windowIn();
@@ -115,7 +116,9 @@ test('a last day, and once a day or slower: both go on past 24 hours, and end wh
   const w = windowIn();
   const l = w.m.add(rules('every day at 9:00', { stopAt: '2026-12-23' }));
   expect(l.stopAt).toBe(at('2026-12-23T23:59:59'));
-  expect([W.limitWords(l), W.fieldsOf(l).stopAt]).toEqual([[`ends ${W.stopWords(l.stopAt)}`], '2026-12-23']);
+  // (its field as read on that Monday: a stop within a day, or behind us, is written by its hour, so by the real clock this was
+  // "23:59" from 23 Dec 2026 on)
+  expect([W.limitWords(l), W.fieldsOf(l, at('2026-12-21T08:00:00')).stopAt]).toEqual([[`ends ${W.stopWords(l.stopAt)}`], '2026-12-23']);
   for (const d of ['21', '22', '23']) { w.to(`2026-12-${d}T09:00:00`); w.end(); }
   w.to('2026-12-24T00:00:00');
   expect([l.state, l.doneWhy, w.runs.length]).toEqual(['done', 'its last day is over', 3]);
@@ -228,7 +231,10 @@ test('the Mac restarted: a loop on set days is brought back with its runs, one e
   const s = starter();
   expect(bringBack({ home, self: ['hearth'], env: {}, start: s.start, now: at('2026-12-23T12:00:00') })).toBe(1);
   expect(s.got.map((g) => g.args[0])).toEqual(['loops-keep']);
+  // (kept by the clock bringBack was given: by the real one its 3 days to read were over from 24 Dec 2026, and the folder went)
   expect(L.readState(home, DEAD).loops.map((l) => l.id)).toEqual([often.id]);
+  expect(L.listBoards(home, { now: at('2026-12-23T12:00:00') })).toEqual([]); expect(existsSync(L.dirOf(home, DEAD))).toBe(true); // still there to read
+  expect(L.listBoards(home, { now: at('2026-12-24T09:00:01') })).toEqual([]); expect(existsSync(L.dirOf(home, DEAD))).toBe(false); // 3 days on, it goes
   expect(bringBack({ home, self: ['hearth'], env: {}, start: s.start })).toBe(0); // looked at again: nothing more to bring back
   const runs = [], clock = { t: at('2026-12-23T12:00:00') };
   const over = runKeeper(s.got[0].args[1], { home, pid: process.pid, every: 5, now: () => clock.t, signals: false, start: fake(runs) });

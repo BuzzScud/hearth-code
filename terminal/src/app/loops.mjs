@@ -45,7 +45,8 @@ export const toBringBack = (s) => (s?.reach ? (s.loops ?? []).filter((l) => isOp
 const tilde = (p) => (p && p.startsWith(homedir()) ? `~${p.slice(homedir().length)}` : p);
 
 // The windows that have loops now, oldest first; a folder whose window is gone is removed.
-export function listBoards(home = HOME) {
+// now: the clock those 3 days are counted on (the caller's own, when it has one: bringBack).
+export function listBoards(home = HOME, { now = Date.now() } = {}) {
   let names = [];
   try { names = readdirSync(loopsDir(home)); } catch { return []; }
   const out = [];
@@ -55,7 +56,7 @@ export function listBoards(home = HOME) {
     const s = readState(home, pid);
     // Loops that went on after their window closed keep their last state here, for the Loops page (loops-keeper.mjs), 3 days; one on
     // set days, until it is brought back.
-    if (!alive(pid, s?.beat)) { if (toBringBack(s).length || (s?.background && Date.now() - (s.updated ?? 0) < KEPT_MS)) continue; try { rmSync(dirOf(home, pid), { recursive: true, force: true }); } catch {} continue; }
+    if (!alive(pid, s?.beat)) { if (toBringBack(s).length || (s?.background && now - (s.updated ?? 0) < KEPT_MS)) continue; try { rmSync(dirOf(home, pid), { recursive: true, force: true }); } catch {} continue; }
     if (s) out.push(s);
   }
   return out.sort((a, b) => (a.started ?? 0) - (b.started ?? 0));

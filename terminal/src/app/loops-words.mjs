@@ -297,8 +297,8 @@ export function rulesOf(f, { now = Date.now(), min = minSecs() } = {}) {
   return { rules: { message, kind, name, every: every.every, until: every.until, ...(f.never !== undefined ? { never: Boolean(f.never) && !every.until } : {}), ...own, ...(every.sched ? { sched: every.sched } : {}), maxRuns: most, stopAt: stopAt.stopAt, usdCap: cap.usdCap, steps: st.steps, mode, askFirst: Boolean(f.askFirst), picture: f.picture ?? null, ...(f.marks !== undefined ? { marks: readMarks(f.marks) } : {}), ...(f.priority !== undefined ? { priority: readPriority(f.priority) } : {}), ...('check' in f ? { check: readCheck(f.check) } : {}), ...('card' in f ? { card: readCard(f.card) } : {}) }, note: every.note };
 }
 // A loop's rules as the form shows them, to change them.
-export function fieldsOf(l) {
-  return { message: l.message, kind: l.kind, every: paceField(l), runs: l.maxRuns ? String(l.maxRuns) : 'no limit', stopAt: l.stopAt ? stopField(l.stopAt) : 'none', cap: l.usdCap ? money(l.usdCap) : 'none', steps: l.steps ? String(l.steps) : STEPS_WORD, mode: l.mode ?? 'ask', askFirst: Boolean(l.askFirst), ...(l.never ? { never: true } : {}), ...Object.fromEntries(OWN_KEYS.filter((k) => l[k] !== undefined && (l.never || l[k] !== null)).map((k) => [k, ownField(k, l[k])])), ...(l.check ? { check: checkWords(l.check) } : {}), ...(l.card ? { card: l.card } : {}) };
+export function fieldsOf(l, now = Date.now()) {
+  return { message: l.message, kind: l.kind, every: paceField(l), runs: l.maxRuns ? String(l.maxRuns) : 'no limit', stopAt: l.stopAt ? stopField(l.stopAt, now) : 'none', cap: l.usdCap ? money(l.usdCap) : 'none', steps: l.steps ? String(l.steps) : STEPS_WORD, mode: l.mode ?? 'ask', askFirst: Boolean(l.askFirst), ...(l.never ? { never: true } : {}), ...Object.fromEntries(OWN_KEYS.filter((k) => l[k] !== undefined && (l.never || l[k] !== null)).map((k) => [k, ownField(k, l[k])])), ...(l.check ? { check: checkWords(l.check) } : {}), ...(l.card ? { card: l.card } : {}) };
 }
 // Why a loop has reached one of its limits, or null. Runs stopped to start over do not count.
 export function limitWhy(l, now = Date.now()) {

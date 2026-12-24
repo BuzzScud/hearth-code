@@ -52,7 +52,7 @@ function postNow(home) {
 let posted = 0;
 const newPost = (home, pid) => join(loopsDir(home), `keep-${pid}-${Date.now()}-${++posted}`);
 // The processes going now that reach a model the same way.
-const keepersOf = (home, reach) => listBoards(home).filter((s) => s.background && s.reach && keyOf(s.reach) === keyOf(reach));
+const keepersOf = (home, reach, now = Date.now()) => listBoards(home, { now }).filter((s) => s.background && s.reach && keyOf(s.reach) === keyOf(reach));
 
 // A process for them, on its own: not this window's child, and with nothing of the window's (its socket, its key, the session it ran in).
 function startKeeper(arg, { self = selfCommand(), env = process.env, start = spawn, cwd = homedir() } = {}) {
@@ -181,7 +181,7 @@ export function bringBack({ home = HOME, self = selfCommand(), env = process.env
     if (started.has(keyOf(h.reach))) continue;
     let late = true;
     try { late = Date.now() - statSync(dir).mtimeMs > 60_000; } catch {}
-    if (!late && !(h.back && !keepersOf(home, h.reach).length)) continue;
+    if (!late && !(h.back && !keepersOf(home, h.reach, now).length)) continue;
     started.add(keyOf(h.reach));
     startKeeper(dir, { self, env, start });
   }
