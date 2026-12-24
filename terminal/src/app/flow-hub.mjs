@@ -14,6 +14,7 @@
 import shell from './flow.html' with { type: 'text' };
 import { MODELS, sideByMost } from '../../../models/index.mjs';
 import { harnessData } from './harness-hub.mjs';
+import { DOOR_TOOL_DEFS } from '../agent/tools.mjs';
 import { STEPS, STAGES, stepsOf, stagesInWords } from './steps.mjs';
 import { esc } from '../shared/escape.mjs';
 
@@ -140,8 +141,9 @@ export function flowPage(d, { dated = '' } = {}) {
     f.box(400, 110, 120, 72, { k: 't1', t: 'Sort & ask', s: ['rules first', 'then a question'], dot: true });
     f.box(596, 98, 218, 72, { k: 't1', t: 'Focused paths', s: ['rename · fix · change', 'several files'], dot: true });
     f.box(596, 196, 218, 72, { k: 't1', t: 'Step-by-step loop', s: ['send → run one tool →', 'result back → repeat'], dot: true });
-    // The tools by name while they fit the box (nine did until 19 Dec 2026); past that, the first five and how many more.
-    f.box(596, 318, 218, 72, { k: 't1', t: `${d.tools.length} tools`, s: d.tools.length <= 10 ? half(d.tools) : [d.tools.slice(0, 5).join(' · '), `+ ${d.tools.length - 5} more: files, git, the terminal, debugging, waiting, other machines`] });
+    // The tools by name while they fit the box (nine did until 19 Dec 2026, twelve since 24 Dec: the 46 of 19 Dec are behind
+    // the Mcp door, tools-defs.mjs DOOR_TOOL_DEFS); past that, the first five and how many more.
+    f.box(596, 318, 218, 72, { k: 't1', t: `${d.tools.length} tools + ${DOOR_TOOL_DEFS.length} behind Mcp`, s: d.tools.length <= 12 ? [d.tools.slice(0, 6).join(' · '), d.tools.slice(6).join(' · ')] : [d.tools.slice(0, 5).join(' · '), `+ ${d.tools.length - 5} more`] });
     f.box(216, 318, 304, 72, { k: 't1', t: 'Memory', s: ['facts about you and the project', 'saved after a task, found by meaning'], dot: true });
     f.box(596, 470, 218, 64, { k: 'you', t: 'Your project folder', s: ['the only place it works'] });
     f.group(930, 64, 330, bgeY + 68 - 64, 'PART 2 · THE MODELS  (models/)', 't2');

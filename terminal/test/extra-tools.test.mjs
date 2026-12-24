@@ -28,9 +28,9 @@ const project = () => {
 const ctx = (cwd, extra = {}) => ({ mode: 'ask', cwd, inside: true, rules: {}, rel: 'a.txt', ...extra });
 const envOf = (cwd, mode = 'bypass') => ({ cwd, home: process.env.HEARTH_CODE_HOME, maxResultChars: 4000, permissionsNow: () => ({ mode }), signal: new AbortController().signal, jobs: null });
 
-test('the 44 new tools are all in the app\'s tool list, each with a description and object parameters', () => {
+test('the 44 new tools are all in the app\'s whole tool list, each with a description and object parameters, and behind the Mcp door, not by name', () => {
   expect(ADDED.length).toBe(44);
-  const defs = toolDefs('app');
+  const defs = toolDefs('app', null, { door: true });
   const names = defs.map((d) => d.name);
   expect(new Set(names).size).toBe(names.length); // no two tools with one name
   for (const name of ADDED) expect(names).toContain(name);
@@ -38,6 +38,9 @@ test('the 44 new tools are all in the app\'s tool list, each with a description 
     expect(d.description.length).toBeGreaterThan(20);
     expect(d.parameters.type).toBe('object');
   }
+  // Since 24 Dec 2026 they are lines in the Mcp tool, not definitions in every request (tools-door.test.mjs).
+  const byName = toolDefs('app').map((d) => d.name);
+  for (const name of ADDED) expect(byName).not.toContain(name);
 });
 
 test('the new tools\' decisions: reads run where reading runs, changes ask as your mode says, and a deletion, a commit, a kill and the shell history always ask', () => {

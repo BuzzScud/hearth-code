@@ -71,7 +71,12 @@ test('the model is sent each MCP tool by name, after the app\'s own, with its se
   const plain = new Agent({ url: fake.url, model, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, flows: false, verify: false });
   await plain.send('hi');
   await fake.close();
-  expect(fake.requests.filter((r) => r.stream)[0].tools.map((t) => t.function.name).some((n) => n.startsWith('mcp') || n === 'Mcp')).toBe(false);
+  const plainTools = fake.requests.filter((r) => r.stream)[0].tools;
+  expect(plainTools.map((t) => t.function.name).some((n) => n.startsWith('mcp'))).toBe(false);
+  // The Mcp tool is there for the app's own tools behind the door (24 Dec 2026, tools-door.test.mjs), with no server in it.
+  const gate = plainTools.find((t) => t.function.name === 'Mcp').function.description;
+  expect(gate).toContain("hearth code's own tools");
+  expect(gate).not.toContain('MCP server');
   expect(plain.messages[0].content).not.toContain('mcp__');
 });
 

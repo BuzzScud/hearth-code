@@ -641,7 +641,13 @@ export const REMOTE_TOOL_DEF = {
     check: { type: 'boolean', description: 'machines: try ssh on each' },
   }, required: ['action'] },
 };
-export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false, loops = null } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : []), ...(loops ? [loopToolDef(loops)] : [])];
+// Behind the Mcp door (24 Dec 2026, the owner's pick "12 by name, 46 behind the Mcp door"): the file, git, terminal, debugging
+// and waiting tools are lines in the Mcp tool (shared/mcp-names.mjs mcpToolDef), not definitions in every request: reached
+// through it in two steps or by name in one (agent-mcp.mjs doorStep), and the list never moves. Measured 24 Dec: 67 tools a
+// request, 14k of a 70k-token prompt; these 46 got 3 calls in 437. door: true lists them with the rest (defOf, the Claude API, the hubs).
+export const DOOR_TOOL_DEFS = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS];
+export const DOOR_TOOLS = new Set(DOOR_TOOL_DEFS.map((d) => d.name));
+export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false, loops = null, door = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...(door ? DOOR_TOOL_DEFS : []), REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : []), ...(loops ? [loopToolDef(loops)] : [])];
 export const toolSchemas = (way = 'app', web = null, opts = {}) => toolDefs(way, web, opts).map((d) => ({ type: 'function', function: d }));
 
 // Other agents' names for a tool here that takes the same arguments (Claude Code's Glob, Grep and
@@ -672,7 +678,7 @@ export const toolNameOf = (name, way = 'app') => {
   // Its own spelling of one of those names ("ReadFile", "run-command"), and any name for running a command
   // (Qwen3.6 on the service, 6 Oct 2026: run_commands, Run_commands, run_bash, each a step lost).
   const flat = n.toLowerCase().replace(/[^a-z]/g, '');
-  return toolDefs(way).find((d) => d.name.toLowerCase() === flat)?.name ?? Object.entries(names).find(([k]) => k.toLowerCase().replace(/[^a-z]/g, '') === flat)?.[1]
+  return toolDefs(way, null, { door: true }).find((d) => d.name.toLowerCase() === flat)?.name ?? Object.entries(names).find(([k]) => k.toLowerCase().replace(/[^a-z]/g, '') === flat)?.[1]
     ?? (SHELL_NAME.test(flat) && defOf('Bash', way) ? 'Bash' : n);
 };
 const SHELL_NAME = /^(?:run|exec|execute)?(?:shell|bash|terminal|command|commands|cmd|cli)(?:command|commands)?$/;
@@ -688,5 +694,5 @@ export const HEARTH_WRITE_DEF = {
   parameters: { type: 'object', properties: { path: str('File path'), content: str('The file content, or with append the next part'), append: { type: 'boolean', description: 'true adds content to the end of the file (one you wrote or read in this conversation) instead of replacing it' } }, required: ['path', 'content'] },
 };
 
-// A tool's definition, on either way (Read's own takes paths only on Model).
-export const defOf = (name, way = 'app') => [...toolDefs(way), ...WEB_TOOL_DEFS, SCREEN_TOOL_DEF, COMPUTER_TOOL_DEF, AGENT_TOOL_DEF, APP_TOOL_DEF, SEND_TOOL_DEF].find((d) => d.name === name);
+// A tool's definition, on either way (Read's own takes paths only on Model), the ones behind the Mcp door too.
+export const defOf = (name, way = 'app') => [...toolDefs(way, null, { door: true }), ...WEB_TOOL_DEFS, SCREEN_TOOL_DEF, COMPUTER_TOOL_DEF, AGENT_TOOL_DEF, APP_TOOL_DEF, SEND_TOOL_DEF].find((d) => d.name === name);

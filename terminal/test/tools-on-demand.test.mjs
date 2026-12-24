@@ -117,36 +117,37 @@ test('an MCP server is a group: left out at first, there once the request points
   expect(asked.agent.toolsJoined).toEqual([]);
 });
 
-test('off ("off", or no setting as in a test or a practice run): every tool as before and no MoreTools, but in a context under 64k', async () => {
+test('off ("off", or no setting as in a test or a practice run): every tool by name as before and no MoreTools; the 46 of 19 Dec are in the Mcp tool', async () => {
   for (const opts of [{ setting: 'off' }, { setting: null, ctx: 65536 }]) {
     const { sent } = await run([{ text: 'Hello.' }], opts);
     expect(names(sent[0])).toContain('WebFetch');
     expect(names(sent[0])).toContain('Map');
-    expect(names(sent[0])).toContain('GitStatus');
     expect(names(sent[0])).toContain('Remote');
+    expect(names(sent[0])).not.toContain('GitStatus'); // behind the Mcp door since 24 Dec 2026 (tools-door.test.mjs)
     expect(names(sent[0])).not.toContain('MoreTools');
+    const gate = sent[0].tools.find((t) => t.function.name === 'Mcp').function.description;
+    expect(/\n- GitStatus: |- hearth code: 46 tools/.test(gate)).toBe(true); // one line each from 64k; one line for them all under it
   }
-  // The owner's pick of 19 Dec 2026, "On demand under 64k": with no setting, a 32k context keeps the app's other groups
-  // (WebFetch, Map) as before, and only the tools added that day wait behind MoreTools.
+  // The owner's pick of 19 Dec 2026, "On demand under 64k", kept in the door's terms: with no setting, a 32k context keeps the
+  // app's other groups (WebFetch, Map) as before, and the 46 are one line in the Mcp tool, listed when asked.
   const { sent } = await run([{ text: 'Hello.' }], { setting: null, ctx: 32768 });
   expect(names(sent[0])).toContain('WebFetch');
   expect(names(sent[0])).toContain('Map');
-  for (const held of ['CopyFile', 'GitStatus', 'ShellSession', 'Debugger', 'WaitFor', 'Monitor', 'Remote']) expect(names(sent[0])).not.toContain(held);
-  const more = sent[0].tools.find((t) => t.function.name === 'MoreTools').function;
-  expect(more.parameters.properties.group.enum).toEqual(['files', 'git', 'terminal', 'debug', 'watch', 'machines']);
+  expect(names(sent[0])).toContain('Remote');
+  for (const held of ['CopyFile', 'GitStatus', 'ShellSession', 'Debugger', 'WaitFor', 'Monitor']) expect(names(sent[0])).not.toContain(held);
+  expect(names(sent[0])).not.toContain('MoreTools');
+  const gate = sent[0].tools.find((t) => t.function.name === 'Mcp').function.description;
+  expect(gate).toContain('- hearth code: 46 tools for files, git, the terminal, debugging and waiting (call Mcp with tool "hearth code" to list them)');
+  expect(gate).not.toContain('\n- GitStatus: ');
 });
 
-test('a context under 64k: MoreTools adds a group of the tools added on 19 Dec 2026, and one of them called by name runs and brings its group', async () => {
-  const { sent, tools } = await run([
-    { tool: { name: 'MoreTools', args: { group: 'git' } } },
+test('a context under 64k: a tool behind the door called by name runs in one step, no group joins, and the list stays as it was', async () => {
+  const { sent, tools, agent } = await run([
     { tool: { name: 'Which', args: { name: 'git' } } },
     { text: 'Done.' },
   ], { setting: null, ctx: 32768 });
-  expect(names(sent[0])).not.toContain('GitStatus');
-  expect(names(sent[1])).toContain('GitStatus'); // added with MoreTools
-  expect(names(sent[1])).not.toContain('Which');
-  expect(tools.find((t) => t.name === 'Which' && !t.error)).toBeTruthy(); // it ran, though not offered yet
-  expect(names(sent[2])).toContain('Which'); // and the terminal group joined with it
-  expect(names(sent[2]).indexOf('GitStatus')).toBeLessThan(names(sent[2]).indexOf('Which')); // each group at the end, in the order it joined
-  expect(names(sent[2]).at(-1)).not.toBe('MoreTools');
+  expect(names(sent[0])).not.toContain('Which');
+  expect(tools.find((t) => t.name === 'Which' && !t.error)).toBeTruthy(); // it ran, though not offered by name
+  expect(agent.toolsJoined).toEqual([]);
+  expect(JSON.stringify(sent[1].tools)).toBe(JSON.stringify(sent[0].tools)); // letter for letter: the server keeps its place
 });

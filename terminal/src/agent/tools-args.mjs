@@ -198,7 +198,7 @@ export function parseArgs(name, json, way = 'app') {
   try { raw = json && json.trim() ? JSON.parse(json) : {}; } catch (e) { return { error: `The arguments were not valid JSON (${e.message}). Write the call again with a valid JSON object. If the content is long, do not resend it whole: Write a short skeleton of the file first, then add one section at a time with Edit.` }; }
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { error: 'The arguments must be a JSON object.' };
   const def = defOf(name, way);
-  if (!def) return { error: `There is no tool called "${name}". The tools are: ${toolDefs(way).map((d) => d.name).join(', ')}.` };
+  if (!def) return { error: `There is no tool called "${name}". The tools are: ${toolDefs(way).map((d) => d.name).join(', ')}, and the ones the Mcp tool lists.` };
   // Read takes a list of paths on both ways: only Model's list of tools says so, but a big model sends
   // one on App too (3 Oct 2026, Qwen3.6 on a service: "Read needs path", a step lost). A list sent as
   // a string of JSON ('["a.mjs", "b.mjs"]') is read as the list it is.

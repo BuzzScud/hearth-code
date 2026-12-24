@@ -235,7 +235,9 @@ test('a search on Anthropic’s side keeps its query and its sources, its input 
 
 test('on the Claude API WebSearch and WebFetch go as Anthropic’s web tools (the newer ones where the model takes them); the other tools stay as they are', () => {
   const names = (model) => claudeParams({ model, messages: [{ role: 'user', content: 'hi' }], tools: webSchemas(), maxTokens: 100 }).tools.map((t) => t.type ?? t.name);
-  expect(names('claude-opus-5-5')).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', ...EXTRA_TOOL_NAMES, 'web_search_20260209', 'web_fetch_20260209']);
+  // The app's tools by name (the 46 of 19 Dec 2026 are behind the Mcp door since 24 Dec; the agent gives them to Claude by name, door: true).
+  expect(names('claude-opus-5-5')).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', 'Remote', 'PlanMode', 'Skill', 'web_search_20260209', 'web_fetch_20260209']);
+  expect(claudeParams({ model: 'claude-opus-5-5', messages: [{ role: 'user', content: 'hi' }], tools: toolDefs('app', { search: 'claude', fetch: true }, { door: true }).map((d) => ({ type: 'function', function: d })), maxTokens: 100 }).tools.map((t) => t.type ?? t.name)).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', ...EXTRA_TOOL_NAMES, 'web_search_20260209', 'web_fetch_20260209']);
   expect(names('claude-haiku-4-5').slice(-2)).toEqual(['web_search_20250305', 'web_fetch_20250910']);
   const p = claudeParams({ model: 'claude-opus-5-5', messages: [{ role: 'user', content: 'hi' }], tools: webSchemas(), maxTokens: 100 });
   // Called direct: no eager_input_streaming on a server tool, and no code execution (whose sandbox tools the model would see).

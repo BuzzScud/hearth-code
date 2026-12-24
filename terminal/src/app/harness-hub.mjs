@@ -14,7 +14,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import shell from './harness.html' with { type: 'text' };
 import { MODELS, DEFAULT_MODEL, MODELS_DIR, needBytes, kvBytesPerToken, hasDraft, sideByMost } from '../../../models/index.mjs';
-import { toolDefs } from '../agent/tools.mjs';
+import { DOOR_TOOL_DEFS, toolDefs } from '../agent/tools.mjs';
 import { loadSettings } from './store.mjs';
 import { readLimits } from './limits.mjs';
 import { STAGES, STEPS as FLOW_STEPS, stagesInWords } from './steps.mjs';
@@ -186,6 +186,8 @@ export function harnessPage(d) {
   const SAME = [
     [`The ${STEPS.length} steps`, 'ask, sort, work, check, done'],
     [`The ${tools.length} tools`, tools.join(', ')],
+    // The 46 of 19 Dec 2026 (files, git, the terminal, debugging, waiting), one line each inside the Mcp tool since 24 Dec.
+    [`${DOOR_TOOL_DEFS.length} more behind the Mcp door`, DOOR_TOOL_DEFS.map((t) => t.name).join(', ')],
     ['The 3 safety gates', 'blocked words, your OK, the fence around the project'],
     ['The limits', `${S.steps} steps, ${S.tries} tries, stops on a repeated step or 5 errors in a row`],
     ['Thinking', `${sameLevels ? `${levels.join(' or ') || 'on or off'}; a reply thinks` : 'A reply thinks'} ${S.thinkingCap ? `up to ${num(S.thinkingCap)} tokens${budgets.length === 1 && budgets[0] !== S.thinkingCap ? ` (your setting; ${num(budgets[0])} as it comes)` : ''}` : `as Effort says: the model’s own budget at Medium${budgets.length === 1 ? ` (${num(budgets[0])})` : ''}, twice it at High`}`],

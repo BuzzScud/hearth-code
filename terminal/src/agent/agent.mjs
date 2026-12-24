@@ -16,7 +16,7 @@ import { findChrome } from '../flows/layoutcheck.mjs';
 import { hasDatabase } from '../tools/database.mjs';
 import { LEAN_AUTO, LEAN_AUTO_NOTE, OPT_IN_HOOKS, hooksOn, leanForModel, leanPrompt, wayOf, wayPrompt } from './way.mjs';
 import { SeenFiles } from './seen.mjs';
-import { MCP_GROUP, groupOfTool, groupsOffered, moreToolsAnswer, onDemandOf, onDemandTools, smallToolsOf } from './tool-groups.mjs';
+import { MCP_GROUP, groupOfTool, groupsOffered, moreToolsAnswer, onDemandOf, onDemandTools } from './tool-groups.mjs';
 import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -296,9 +296,8 @@ export class Agent extends EventEmitter {
       const servers = this.toolsJoined.filter((id) => id.startsWith(MCP_GROUP)).map((id) => id.slice(MCP_GROUP.length));
       return onDemandTools(own, this.mcpDefsOf(servers), this.toolsJoined, this.toolGroups(own));
     }
-    // A small context (under 64k, 19 Dec 2026): only the groups of the tools added that day wait; MCP is as always.
-    if (this.smallTools()) return onDemandTools(own, this.mcpDefs(), this.toolsJoined, this.toolGroups(own));
-    // The tools of the user's MCP servers go last, in one order, so the list above them never moves.
+    // The Mcp tool (the app's tools behind the door, and the user's MCP servers' tools) goes last, in one order, so the
+    // list above it never moves (24 Dec 2026: the 46 tools of 19 Dec left the list by name, agent-mcp.mjs doorDefs).
     const mcp = this.mcpDefs();
     return mcp.length ? [...own, ...mcp] : own;
   }
@@ -306,7 +305,9 @@ export class Agent extends EventEmitter {
   ownTools() {
     const agents = this.agentsOffered();
     // On hearth with its small sizes: the Agent tool names hearth 3.0's three helpers (tools-defs.mjs agentToolDef).
-    const all = toolSchemas(this.way, this.webTools(), { agents, screen: this.screenOn(), computer: this.screenOn(), helpers: agents ? this.helperAgents() : [], self: this.ownOn() && !this.isHelper, sizes: agents && Boolean(this.hearthUse('lookup')), send: this.sendOn(), loops: this.loopsOn() });
+    // On the Claude API the tools behind the Mcp door stay by name, as before (24 Dec 2026): its prompt cache makes them
+    // nearly free, and Anthropic's tool search would add a step. Everywhere else they are lines in the Mcp tool (agent-mcp.mjs doorDefs).
+    const all = toolSchemas(this.way, this.webTools(), { agents, screen: this.screenOn(), computer: this.screenOn(), helpers: agents ? this.helperAgents() : [], self: this.ownOn() && !this.isHelper, sizes: agents && Boolean(this.hearthUse('lookup')), send: this.sendOn(), loops: this.loopsOn(), door: endpointOf(this.url)?.kind === 'claude' });
     // CodeSearch only when it can run (4 Oct 2026: qwen3-coder-next called it twice, was told twice
     // "the code search is off here", and those two errors helped stop it at five in a row).
     // The same for the four never called in 40 runs on a service (5 Oct 2026): Map not in the home
@@ -348,12 +349,8 @@ export class Agent extends EventEmitter {
     this.mcpResumed = typeof s?.mcpStamp === 'string' ? s.mcpStamp : null;
   }
   onDemand() { return !this.isHelper && !this.toolFilter && onDemandOf(this.toolsOnDemand, endpointOf(this.url)); }
-  // A context under 64k (tool-groups.mjs smallToolsOf, the owner's pick of 19 Dec 2026): the tools added that day wait in
-  // their groups (files, git, terminal, debug, watch, machines) until the model asks for one with MoreTools.
-  smallTools() { return !this.isHelper && !this.toolFilter && smallToolsOf(this.toolsOnDemand, endpointOf(this.url), this.ctx); }
-  // The groups there are: the app's that hold a tool it would offer, then each MCP server on (tools on demand); in a small
-  // context, the groups of the tools added on 19 Dec 2026 too.
-  toolGroups(own) { return groupsOffered((own ?? this.ownTools()).map((t) => t.function.name), this.mcpEntries(), { full: this.onDemand(), small: this.smallTools() }); }
+  // The groups there are: the app's that hold a tool it would offer, then each MCP server on (tools on demand).
+  toolGroups(own) { return groupsOffered((own ?? this.ownTools()).map((t) => t.function.name), this.mcpEntries()); }
   joinTools(id) {
     if (!id || this.toolsJoined.includes(id)) return false;
     this.toolsJoined = [...this.toolsJoined, id];
