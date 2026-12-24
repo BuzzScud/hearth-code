@@ -299,7 +299,12 @@ export class Loops {
     if (this.closed) return;
     // The last word of a run that was stopped: its copy for undo, and a start over that waited for it.
     if (l.current !== run) { if (ev.t === 'end') this.lateEnd(l, run, ev); return; }
-    if (ev.t === 'tool') { run.took = (run.took ?? 0) + 1; run.step = `${ev.label} ${String(ev.arg ?? '').split('\n')[0]}`.trim().slice(0, 90); const failed = ev.test && ev.failed !== undefined ? Boolean(ev.failed) : Boolean(ev.error); this.line(l, run, failed ? 'fail' : 'tool', `${ev.label}(${ev.arg ?? ''})`, { test: Boolean(ev.test) }); if (ev.test && ev.failed !== undefined) run.tests = { ok: !failed }; }
+    if (ev.t === 'tool') { run.took = (run.took ?? 0) + 1; run.step = `${ev.label} ${String(ev.arg ?? '').split('\n')[0]}`.trim().slice(0, 90); const failed = ev.test && ev.failed !== undefined ? Boolean(ev.failed) : Boolean(ev.error); this.line(l, run, failed ? 'fail' : 'tool', `${ev.label}(${ev.arg ?? ''})`, { test: Boolean(ev.test), ...(ev.out?.length ? { out: ev.out } : {}) }); if (ev.test && ev.failed !== undefined) run.tests = { ok: !failed }; run.running = null; run.live = null; }
+    // What it does now, for the loop's chat (24 Dec 2026, the owner: "show what the model is doing"): the step under way, and its
+    // last words of thinking or of its answer as they come (loop-run.mjs). Held with the run only; a thought, once over, is a line.
+    else if (ev.t === 'running') { run.running = { label: String(ev.label ?? ''), arg: String(ev.arg ?? ''), at: this.now() }; run.live = null; } // a step begun: its reply is over
+    else if (ev.t === 'live') { const what = ev.what === 'writing' ? 'writing' : 'thinking'; run.live = { what, text: String(ev.text ?? '').slice(-1600), since: run.live?.what === what ? run.live.since : this.now(), at: this.now() }; }
+    else if (ev.t === 'thought') { if (String(ev.text ?? '').trim()) this.line(l, run, 'think', String(ev.text).slice(-2400), { secs: Number(ev.secs) || 0 }); if (run.live?.what === 'thinking') run.live = null; }
     else if (ev.t === 'note') this.line(l, run, 'note', ev.text);
     // A note you typed reached the model with a step's result (loop-run.mjs heard).
     else if (ev.t === 'heard') {
@@ -307,7 +312,7 @@ export class Loops {
       this.say(l, 'heard', ev.after ? `read your note after ${ev.after}` : 'read your note');
       if (l.lastNote && !l.lastNote.read) l.lastNote.read = { after: ev.after ?? null, n: run.n };
     }
-    else if (ev.t === 'text') this.line(l, run, 'text', ev.text);
+    else if (ev.t === 'text') { this.line(l, run, 'text', ev.text); if (run.live?.what === 'writing') run.live = null; }
     // The model as it works (its state, speed, memory in use) and each of its sub agents, as the run says them (loop-run.mjs watch).
     else if (ev.t === 'model') { const { t: _, ...now } = ev; run.model = { ...(run.model ?? {}), ...now }; }
     else if (ev.t === 'helper') {
@@ -328,6 +333,7 @@ export class Loops {
     }
     else if (ev.t === 'ask') {
       run.needs = { id: ev.id, kind: ev.kind, name: ev.name, text: ev.text, options: ev.options ?? [], always: ev.always ?? null, sig: ev.sig ?? null, since: this.now() };
+      run.live = null; // it waits for you: the reply that asked is over
       l.state = 'needs';
       this.line(l, run, 'ask', ev.text);
       this.say(l, 'ask', ev.text);
@@ -978,7 +984,7 @@ export class Loops {
       v: 1, pid: this.pid, name: this.name, ...(this.background ? { background: true } : {}), ...(this.awakeOn ? { awake: true } : {}), ...(reach ? { reach } : {}), folder: tilde(this.folder), started: this.started, updated: this.now(), beat: Date.now(), places: this.placesNow(), library: this.libraryNow(),
       model: { name: st.name ?? 'the model', on: Boolean(st.on), why: st.why ?? '', where: st.where ?? 'this Mac', levels: st.levels ?? [], level: st.level ?? null, agents: st.agents ?? null, limit: Math.max(1, st.limit ?? 1), wake: Boolean(this.wake) && !st.on && !/answering|loading/.test(st.why ?? '') }, mode: st.mode ?? 'ask',
       maxHours: this.maxHours, reply: this.reply ?? null,
-      loops: this.loops.map((l) => ({ ...l, folder: tilde(l.folder), runs: l.runs.slice(-30), current: l.current ? { n: l.current.n, startedAt: l.current.startedAt, needs: l.current.needs, lines: l.current.lines, tests: l.current.tests ?? null, step: l.current.step ?? null, model: l.current.model ?? null, helpers: l.current.helpers ?? [], held: l.current.held ?? null, waited: l.current.waited ?? 0 } : null })),
+      loops: this.loops.map((l) => ({ ...l, folder: tilde(l.folder), runs: l.runs.slice(-30), current: l.current ? { n: l.current.n, startedAt: l.current.startedAt, needs: l.current.needs, lines: l.current.lines, tests: l.current.tests ?? null, step: l.current.step ?? null, running: l.current.running ?? null, live: l.current.live ?? null, model: l.current.model ?? null, helpers: l.current.helpers ?? [], held: l.current.held ?? null, waited: l.current.waited ?? 0 } : null })),
       log: this.log.slice(-120),
     };
   }

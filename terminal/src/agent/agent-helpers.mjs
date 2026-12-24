@@ -230,19 +230,25 @@ export class HelpersPart {
     // task: what it was sent to do (its description), for the window's row of it
     // steps (20 Dec 2026, the owner: "add more details on what the helpers / sub agents are doing"): the steps it took,
     // in order, so the window's row opens on them while it works and after (the finished row's content is the report).
-    const panel = (more = {}) => this.emit('helper', { id, kind: own ? own.kind : kind === 'general' ? 'Agent' : kind === 'lookup' ? 'Lookup' : 'Explore', task: String(args.description ?? shown.arg ?? '').slice(0, 200), model: ownUse?.model ?? helper.modelName() ?? this.helpersAway?.model ?? this.modelName(), steps: steps.length, last: steps.at(-1)?.slice(2) ?? '', lastAt: stepAt, started: t0, tokens: tokens(), ...(bg ? { background: true } : {}), ...more, log: steps, trail });
+    // What it does now: thinking, writing, or the step under way (now); see doing() below.
+    const live = { doing: 'starting', now: null };
+    const panel = (more = {}) => this.emit('helper', { id, kind: own ? own.kind : kind === 'general' ? 'Agent' : kind === 'lookup' ? 'Lookup' : 'Explore', task: String(args.description ?? shown.arg ?? '').slice(0, 200), model: ownUse?.model ?? helper.modelName() ?? this.helpersAway?.model ?? this.modelName(), steps: steps.length, last: steps.at(-1)?.slice(2) ?? '', doing: live.doing, now: live.now, lastAt: stepAt, started: t0, tokens: tokens(), ...(bg ? { background: true } : {}), ...more, log: steps, trail });
     // the app's own steps in it (its step limit, its report checked against the files), in the same trail
     const appStep = (arg, error) => trail.push({ at: Date.now(), label: 'App', arg: String(arg).slice(0, 240), kind: 'note', ...(error ? { error: String(error).slice(0, 200) } : {}) });
     const piece = (n) => { streamed += n; if (Date.now() - saidAt >= 500) { saidAt = Date.now(); panel(); } };
-    helper.on('reasoning', () => piece(1));
-    helper.on('text', () => piece(1));
+    // What it does now (24 Dec 2026, the owner, of a loop's sub-agent cards: "ensure these update fully too"): thinking,
+    // writing, or the step under way (now), said as soon as that changes.
+    const doing = (d, now = live.now) => { if (live.doing === d && live.now === now) return false; live.doing = d; live.now = now; saidAt = Date.now(); panel(); return true; };
+    helper.on('reasoning', () => { if (!doing('thinking', null)) piece(1); else streamed += 1; });
+    helper.on('text', () => { if (!doing('writing', null)) piece(1); else streamed += 1; });
+    helper.on('tool-running', (ev) => doing('working', `${ev?.label ?? ev?.name ?? 'Step'}(${String(ev?.arg ?? '').slice(0, 80)})`));
     helper.on('tool-writing', ({ name: call, tokens: n } = {}) => { piece(Math.max(1, (n ?? 0) - (callNow?.name === call ? callNow.tokens : 0))); callNow = { name: call, tokens: n ?? 0 }; });
     helper.on('stats', () => { streamed = 0; callNow = null; });
     // In the background its steps go to its job (Jobs shows them), not to a tool line of a reply that has gone on.
     const say = (last) => { if (last) stepAt = Date.now(); panel(); if (bg) { if (last) bg(steps.at(-1)); return; } this.emit('tool-running', { id, name: 'Agent', label: shown.label, arg: `${shown.arg} · ${steps.length} step${steps.length === 1 ? '' : 's'}${last ? ` · ${last}` : ''}` }); };
     // Its changes count as this message's, so "done" after them is not "nothing changed".
     const edited = new Set();
-    helper.on('tool', (ev) => { if (!ev.error && ['Update', 'Write', 'Create'].includes(ev.label) && ev.arg) edited.add(String(ev.arg)); steps.push(`${ev.error ? '✗' : '⏺'} ${ev.label}(${String(ev.arg ?? '').slice(0, 80)})`); trail.push(trailStep(ev)); say(`${ev.label}(${String(ev.arg ?? '').slice(0, 50)})`); });
+    helper.on('tool', (ev) => { live.now = null; if (!ev.error && ['Update', 'Write', 'Create'].includes(ev.label) && ev.arg) edited.add(String(ev.arg)); steps.push(`${ev.error ? '✗' : '⏺'} ${ev.label}(${String(ev.arg ?? '').slice(0, 80)})`); trail.push(trailStep(ev)); say(`${ev.label}(${String(ev.arg ?? '').slice(0, 50)})`); });
     helper.on('assistant', (ev) => { if (ev.final) report = String(ev.text ?? ''); });
     say('');
     this.agentsKept.set(name, { helper, kind, own, running: true, closed: false });

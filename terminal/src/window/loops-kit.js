@@ -57,7 +57,7 @@ window.LK = (() => {
     if (q) asks.push({ kind: l.asks?.kind ?? 'permission', always: l.asks?.always ?? null, title: ({ question: 'It asks you', ready: q, stuck: 'It’s stuck' })[l.asks?.kind] ?? 'It asks to go on', text: l.asks?.kind === 'ready' ? '' : q.replace(/^Stuck: /, ''), options: l.options ?? [] });
     for (const r of l.factory?.reds ?? []) asks.push({ kind: 'red', n: r.n, title: `#${r.n} ${r.why}`, text: tidy(r.test ?? '') || (r.line ? '' : 'Its checks were stopped part way.'), code: tidy([r.file, r.line].filter(Boolean).join('\n')), more: r.more, flaky: r.flaky });
     return { key, id: l.id, pid: l.pid ?? null, mine, name: l.name, icon: cardIcon(l.card, l.kind), kind: l.kind, steps: l.steps ?? [], msg: l.message ?? '', when: l.sched ? { k: 'days', d: l.sched.days, t: l.sched.time } : l.every == null ? { k: 'done' } : l.every === 'own' ? { k: 'own' } : l.every === 0 ? { k: 'now' } : { k: 'every', secs: l.every },
-      st, over, need: l.state === 'needs', runs, asks, next: l.nextAt ?? null, runStart: l.current?.startedAt ?? null, doing: l.current?.step ?? null, usual: done.length ? done.reduce((n, r) => n + r.secs, 0) / done.length : null, no: l.runs ?? 0,
+      st, over, need: l.state === 'needs', runs, asks, next: l.nextAt ?? null, runStart: l.current?.startedAt ?? null, doing: l.current?.step ?? null, running: l.current?.running ?? null, live: l.current?.live ?? null, nlines: l.current?.lines ?? 0, usual: done.length ? done.reduce((n, r) => n + r.secs, 0) / done.length : null, no: l.runs ?? 0,
       mode: l.mode ?? 'ask', max: l.max ?? null, cap: l.cap ?? null, stopAt: l.stopAt ?? null, go: Boolean(l.askFirst), ends: cap(l.ends ?? ''), spent: l.spent ?? 0, note: l.note ?? '', why: l.why ?? null, told: l.told && !l.told.read ? l.told.text : null, folder: l.folder ?? null,
       gone: Boolean(l.gone), background: Boolean(l.background), window: l.window ?? null, made: l.startedAt ?? 0, wake: (l.buttons ?? []).some(([b]) => b === 'wake'), going: (l.buttons ?? []).some(([b, w]) => b === 'pause' && w === 'Keep going'),
       marks: Array.isArray(l.marks) ? l.marks : null, priority: l.priority ?? null,
@@ -146,6 +146,8 @@ window.LK = (() => {
     }
     for (const e of el.querySelectorAll('[data-skip]')) { const l = find(e.dataset.skip), w = l?.skipAt ? left(l.skipAt - t) : ''; if (w && e.textContent !== w) e.textContent = w; }
     for (const e of el.querySelectorAll('[data-left]')) { const l = find(e.dataset.left), w = l && leftWord(l, t); if (w && e.textContent !== w) e.textContent = w; }
+    // how long a step under way has gone, in the loop's chat
+    for (const e of el.querySelectorAll('[data-since]')) { const w = left(Math.max(0, t - Number(e.dataset.since))); if (e.textContent !== w) e.textContent = w; }
   }
   const leftWord = (l, t = now()) => (l.st === 'run' ? 'running' : l.st === 'need' && !l.next ? 'needs you' : l.next ? (l.next - t > 20 * HR ? shortT(l.next) : left(l.next - t)) : l.note ? 'waits' : STATE[l.st].toLowerCase());
   // for a loop being made: the days it runs, or how often, round the ring

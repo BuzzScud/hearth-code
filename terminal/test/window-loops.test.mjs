@@ -4,7 +4,7 @@
 // what the engine then has (its state file). Another process's loops stand beside them. How words are read is loop-when.test.mjs,
 // what the page gets is window-bridge-loops.test.mjs and factory-loop.test.mjs.
 import { test, expect } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runWindow } from '../src/window/server.mjs';
@@ -22,7 +22,11 @@ const { Loops } = await import(${JSON.stringify(`${SRC}/app/loops.mjs`)});
 const { rulesOf } = await import(${JSON.stringify(`${SRC}/app/loops-words.mjs`)});
 const now = Date.now(), at = (days, h) => { const d = new Date(now); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d.getTime(); };
 const run = (n, t, more) => ({ n, startedAt: t, endedAt: t + 5000, ok: true, tested: false, failing: null, summary: 'done', said: '', lines: 1, reason: 'done', usd: 0, files: [], point: null, until: null, redo: null, ...more });
-const m = new Loops({ folder: process.cwd(), name: 'shop', status: () => ({ on: true, name: 'M', where: 'its service', limit: 3, mode: 'ask', levels: [{ id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }], level: 'medium', agents: true }), start: (spec) => { const f = [], say = (e) => f.forEach((g) => g(e)); if (/live/.test(spec.prompt)) setTimeout(() => { say({ t: 'model', name: 'm', doing: 'working', tps: 41.3, used: 32768, ctx: 131072, tokens: 1234, level: spec.effort === 'high' ? 'High' : 'Medium', mode: spec.mode, agents: true }); say({ t: 'helper', id: 'a', kind: 'Explore', task: 'Read the pages', model: 'm', steps: 2, last: 'Read(b.mjs)', log: ['⏺ Read(a.mjs)', '⏺ Read(b.mjs)'], tokens: 90, done: false }); say({ t: 'helper', id: 'b', kind: 'Agent', task: 'Run the tests', steps: 1, last: 'Bash(bun test)', log: ['⏺ Bash(bun test)'], tokens: 9, done: true, secs: 12, reason: 'done' }); }, 60); return { on: (x) => f.push(x), send: (x) => { if (x.t === 'helper-stop') say({ t: 'helper', id: x.id, steps: 2, done: true, secs: 3, reason: 'stopped' }); if (x.t === 'set' && x.effort) say({ t: 'model', level: x.effort }); if (x.t === 'note') { say({ t: 'tool', label: 'Read', arg: 'menu.jsx' }); say({ t: 'heard', text: x.text, after: null }); } if (x.t === 'note' && /wrap up/.test(x.text)) setTimeout(() => say({ t: 'end', reason: 'done', final: 'The menu is one line now.', secs: 4, steps: 3, files: [{ path: process.cwd() + '/src/menu.jsx', by: 'edit' }], point: 1, tests: { ok: true, count: 0 } }), 50); if (x.t === 'answer') setTimeout(() => f.forEach((g) => g({ t: 'end', reason: 'done', final: 'You said ' + (x.text ?? x.choice) + '.', secs: 1, steps: 1 })), 50); }, kill() {} }; } });
+// a run that says what the test tells it to, a line at a time (say.jsonl in its folder): for a loop whose words say "folds"
+const { readFileSync } = await import('node:fs');
+let fedAt = 0;
+const fed = (say) => setInterval(() => { try { const all = readFileSync(process.cwd() + '/say.jsonl', 'utf8').split('\\n').filter(Boolean); for (const x of all.slice(fedAt)) say(JSON.parse(x)); fedAt = all.length; } catch {} }, 40);
+const m = new Loops({ folder: process.cwd(), name: 'shop', status: () => ({ on: true, name: 'M', where: 'its service', limit: 3, mode: 'ask', levels: [{ id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }], level: 'medium', agents: true }), start: (spec) => { const f = [], say = (e) => f.forEach((g) => g(e)); if (/folds/.test(spec.prompt)) fed(say); if (/live/.test(spec.prompt)) setTimeout(() => { say({ t: 'model', name: 'm', doing: 'working', tps: 41.3, used: 32768, ctx: 131072, tokens: 1234, level: spec.effort === 'high' ? 'High' : 'Medium', mode: spec.mode, agents: true }); say({ t: 'helper', id: 'a', kind: 'Explore', task: 'Read the pages', model: 'm', steps: 2, last: 'Read(b.mjs)', log: ['⏺ Read(a.mjs)', '⏺ Read(b.mjs)'], tokens: 90, done: false }); say({ t: 'helper', id: 'b', kind: 'Agent', task: 'Run the tests', steps: 1, last: 'Bash(bun test)', log: ['⏺ Bash(bun test)'], tokens: 9, done: true, secs: 12, reason: 'done' }); }, 60); return { on: (x) => f.push(x), send: (x) => { if (x.t === 'helper-stop') say({ t: 'helper', id: x.id, steps: 2, done: true, secs: 3, reason: 'stopped' }); if (x.t === 'set' && x.effort) say({ t: 'model', level: x.effort }); if (x.t === 'note') { say({ t: 'tool', label: 'Read', arg: 'menu.jsx' }); say({ t: 'heard', text: x.text, after: null }); } if (x.t === 'note' && /wrap up/.test(x.text)) setTimeout(() => say({ t: 'end', reason: 'done', final: 'The menu is one line now.', secs: 4, steps: 3, files: [{ path: process.cwd() + '/src/menu.jsx', by: 'edit' }], point: 1, tests: { ok: true, count: 0 } }), 50); if (x.t === 'answer') setTimeout(() => f.forEach((g) => g({ t: 'end', reason: 'done', final: 'You said ' + (x.text ?? x.choice) + '.', secs: 1, steps: 1 })), 50); }, kill() {} }; } });
 const add = (o, more) => Object.assign(m.add(rulesOf(o).rules), more);
 const pr = (n, state, why, tests) => ({ n, title: 'Change ' + n, state, why, checks: { tests, web: 'ok', phone: 'ok', practice: 'run' }, head: 'h', url: 'https://git.example/pulls/' + n, ...(state === 'failed' ? { fail: { check: 'tests2', test: 'words are never cut', file: 'textfit.test.mjs', line: 'expected 0, got 12', more: 0 } } : {}) });
 add({ message: 'say what changed', name: 'Watch the factory', every: '10m', check: 'factory: all open · ready' }, { nextAt: now + 4e5, runs: [run(1, now - 6e5, { said: 'One failed.', summary: 'One failed.', counts: { ready: 1, not: 0, ship: 0, failed: 1, shipped: 0 } })], factory: { at: now, first: now, error: null, log: [], look: { goal: 'ready', watch: null, prs: [pr(11, 'ready', 'Ready', 'ok'), pr(12, 'failed', 'tests failed', 'bad')], gone: [], counts: { ready: 1, not: 0, ship: 0, failed: 1, shipped: 0 } } } });
@@ -88,7 +92,7 @@ async function openPage({ keeps = false } = {}) {
   const pid = await js(`S.last.loopsPid`);
   const has = (name, at = pid) => readState(HOME, at)?.loops?.filter((l) => l.name === name).at(-1) ?? null;
   const close = async () => { ws.close(); chrome.kill(); process.emit('SIGTERM'); await done; };
-  return { js, until, click, type, key, text, mouse, spot, size, has, errors, close };
+  return { js, until, click, type, key, text, mouse, spot, size, has, errors, close, folder };
 }
 const HERO = '[data-k="hero"]';
 const browser = needs('chrome', findChrome) || needs('ci-browser');
@@ -364,6 +368,106 @@ test.skipIf(browser)('a loop that never stops goes to a process of its own befor
     expect(await p.until(`document.querySelector('.lbone [data-lb="hold"]')?.textContent === 'Carry on'`)).toBe(true);
     await p.click('.lbone [data-lb="hold"]'); expect(await p.until(() => p.has(name, kpid)?.current?.held == null)).toBe(true);
     await p.click('[data-lb="flip"][data-b="web"]'); expect(await p.until(() => p.has(name, kpid)?.conn?.web === false)).toBe(true);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 90_000);
+
+// 24 Dec 2026, the owner, of a loop on screen that said "Thinking" and "117 tokens" for a minute: "how do we make it so the screen looks
+// more alive and shows what the model is doing?", their pick "In the Chat steps". The run under way says its thinking as it comes, the
+// step under way with its time, each thought and each step's output folded under its line; its sub-agents say what they do now.
+test.skipIf(browser)('the run under way, live in its chat: its thinking as it comes, the step under way with its time, and a thought and a step\'s output that fold', async () => {
+  const p = await openPage();
+  const say = (...evs) => appendFileSync(join(p.folder, 'say.jsonl'), evs.map((e) => `${JSON.stringify(e)}\n`).join(''));
+  try {
+    await p.until(`document.querySelectorAll('.lbsq').length === 3`);
+    await p.js(`document.getElementById('lbnew').focus()`); await p.type('show how it folds, never stop'); await p.click('[data-k="new"] [data-lb="start"]');
+    const name = 'Show how it folds', now = '.lbrn.now', it = () => p.has(name);
+    expect(await p.until(`document.querySelector('${HERO} h3').textContent === '${name}'`)).toBe(true);
+    await p.click(`${HERO} [data-lb="open"]`);
+    expect(await p.until(`Boolean(document.querySelector('.lbchat ${now}'))`)).toBe(true);
+    // it thinks: the words so far under the run, with how long it has been at it, and the run's own line says so too
+    say({ t: 'model', name: 'm', doing: 'working', tokens: 10 }, { t: 'live', what: 'thinking', text: 'netstat shows no pids' });
+    expect(await p.until(`document.querySelector('${now} [data-livetext]')?.textContent`)).toBe('netstat shows no pids');
+    expect(await p.text(`${now} .lbs-live b`)).toBe('Thinking');
+    expect(await p.text(`${now} > button b`)).toBe('Thinking'); // by its words as they come: the model's own line still says Working
+    expect(await p.text(`${now} .lbs-live time`)).toMatch(/^0:0\d$/);
+    // more words, and a second gone by: put into the row that is there, which is not drawn again (a spinner would start over twice
+    // a second, and what you had selected would be gone)
+    await p.js(`document.querySelector('${now} .lbs-live').dataset.mark = 'kept'`);
+    const t0 = await p.text(`${now} .lbs-live time`);
+    say({ t: 'live', what: 'thinking', text: 'netstat shows no pids, so lsof' });
+    expect(await p.until(`document.querySelector('${now} [data-livetext]')?.textContent === 'netstat shows no pids, so lsof'`)).toBe(true);
+    expect(await p.until(`document.querySelector('${now} .lbs-live time')?.textContent !== ${JSON.stringify(t0)}`, 3000)).toBe(true);
+    expect(await p.js(`document.querySelector('${now} .lbs-live').dataset.mark`)).toBe('kept');
+    // a long thought shows its end, and fades at the top only then
+    expect(await p.js(`document.querySelector('${now} [data-livetext]').classList.contains('cut')`)).toBe(false);
+    say({ t: 'live', what: 'thinking', text: `${'It goes on and on about the ports. '.repeat(120)}THE END` });
+    expect(await p.until(`document.querySelector('${now} [data-livetext]')?.classList.contains('cut')`)).toBe(true);
+    expect(await p.js(`(() => { const b = document.querySelector('${now} [data-livetext]'); return [b.clientHeight < 180, b.scrollHeight - b.scrollTop - b.clientHeight < 2]; })()`)).toEqual([true, true]);
+    // the thought is over and a step begins: a spinner, what it runs, its time; the run's line says the step
+    say({ t: 'thought', text: 'netstat shows no pids, so lsof it is.', secs: 76 }, { t: 'running', label: 'Bash', arg: 'lsof -nP -iTCP -sTCP:LISTEN' });
+    expect(await p.until(`Boolean(document.querySelector('${now} .lbs-run .lbspin')) && !document.querySelector('${now} .lbs-live')`)).toBe(true);
+    expect(await p.text(`${now} .lbs-run > span`)).toBe('Bash lsof -nP -iTCP -sTCP:LISTEN');
+    expect(await p.text(`${now} > button b`)).toBe('Bash lsof -nP -iTCP -sTCP:LISTEN');
+    expect(await p.text(`${now} .lbs-run time`)).toMatch(/^0:0\d$/);
+    // the step ends with what it printed; the next one reads a file far away, named by its name on the run's line
+    say({ t: 'tool', label: 'Bash', arg: 'lsof -nP -iTCP -sTCP:LISTEN', error: false, test: false, out: ['rapportd 718 *:49156 (LISTEN)', 'ControlCe 725 *:7000 (LISTEN)'] }, { t: 'running', label: 'Read', arg: '/Users/me/Desktop/Network watch/last.txt' });
+    expect(await p.until(`document.querySelector('${now} > button b')?.textContent === 'Read last.txt'`)).toBe(true);
+    say({ t: 'tool', label: 'Read', arg: '/Users/me/Desktop/Network watch/last.txt', error: true, test: false, out: ['No such file'] });
+    expect(await p.until(() => it()?.current?.running === null && it()?.current?.step?.startsWith('Read'))).toBe(true);
+    // opened: every step, a thought and a step's output folded under their lines
+    await p.click(`${now} > button`);
+    const rows = `[...document.querySelectorAll('${now} .lbsteps > li')].map((e) => [e.className, e.querySelector('span').innerText.replace(/\\s+/g, ' ').trim()])`;
+    expect(await p.until(`document.querySelectorAll('${now} .lbsteps > li').length === 3`)).toBe(true);
+    expect(await p.js(rows)).toEqual([['lbs-think', 'Thought for 1 min 16 s'], ['lbs-tool', 'Bash lsof -nP -iTCP -sTCP:LISTEN'], ['lbs-bad', 'Read /Users/me/Desktop/Network watch/last.txt']]);
+    expect(await p.js(`[...document.querySelectorAll('${now} .lbstb')].map((e) => e.getAttribute('aria-expanded'))`)).toEqual(['false', 'false', 'false']);
+    await p.click(`${now} .lbs-think .lbstb`);
+    expect(await p.text(`${now} .lbs-think .lbthk`)).toBe('netstat shows no pids, so lsof it is.');
+    await p.click(`${now} .lbs-tool .lbstb`);
+    expect(await p.js(`document.querySelector('${now} .lbs-tool .lbout').textContent`)).toBe('rapportd 718 *:49156 (LISTEN)\nControlCe 725 *:7000 (LISTEN)');
+    await p.click(`${now} .lbs-bad .lbstb`);
+    expect(await p.js(`document.querySelector('${now} .lbs-bad .lbout').textContent`)).toBe('No such file');
+    // what is open stays open as the run goes on; a press shuts it
+    say({ t: 'tool', label: 'Bash', arg: 'date', error: false, test: false, out: ['2026-12-24 03:40:28 EST'] }, { t: 'live', what: 'writing', text: 'All cl' });
+    expect(await p.until(`document.querySelectorAll('${now} .lbsteps > li').length === 5`)).toBe(true);
+    expect(await p.js(`[...document.querySelectorAll('${now} .lbstb')].map((e) => e.getAttribute('aria-expanded'))`)).toEqual(['true', 'true', 'true', 'false']);
+    expect(await p.js(`[document.querySelector('${now} .lbs-live b').textContent, document.querySelector('${now} [data-livetext]').textContent]`)).toEqual(['Writing', 'All cl']);
+    await p.click(`${now} .lbs-think .lbstb`);
+    expect(await p.js(`Boolean(document.querySelector('${now} .lbs-think .lbthk'))`)).toBe(false);
+    // shut and opened again with more steps than fit: the chat is at its newest step, where the run goes on
+    await p.click(`${now} > button`);
+    say(...Array.from({ length: 30 }, (_, i) => ({ t: 'tool', label: 'Read', arg: `part-${i + 1}.txt`, error: false, test: false })));
+    expect(await p.until(() => it()?.current?.step === 'Read part-30.txt')).toBe(true);
+    // (the page has them too, and its row stands still again, before the press: its words went when the steps came)
+    expect(await p.until(`document.querySelector('${now} > button b')?.textContent === 'Read part-30.txt' && !document.querySelector('${now} .lbs-live')`)).toBe(true);
+    await p.click(`${now} > button`);
+    expect(await p.until(`document.querySelectorAll('${now} .lbsteps > li').length >= 34`, 1500)).toBe(true); // read again because it has new lines, not on a timer
+    await Bun.sleep(300);
+    expect(await p.js(`(() => { const t = document.querySelector('.lbchat').children[1]; return [t.scrollHeight > t.clientHeight + 100, t.scrollHeight - t.scrollTop - t.clientHeight < 3]; })()`)).toEqual([true, true]);
+    // a sub-agent's card says what it does now: the step under way, a far file by its name; then that it thinks
+    say({ t: 'helper', id: 'a', kind: 'Explore', task: 'Read the snapshot', model: 'm', steps: 1, last: 'Read(a.txt)', doing: 'working', now: 'Read(/Users/me/Desktop/Network watch/last.txt)', log: ['⏺ Read(a.txt)'], tokens: 9, done: false });
+    const card = `([...document.querySelector('[data-k="live"] agent-run').shadowRoot.querySelectorAll('.card')].find((e) => e.textContent.includes('Read the snapshot'))?.textContent ?? '')`;
+    expect(await p.until(`${card}.includes('Read last.txt')`, 8000)).toBe(true);
+    expect(await p.js(`${card}.includes('/Users/me')`)).toBe(false);
+    await Bun.sleep(1800); // (a card's words stand at least a second before the next ones take their place: agent-run.js)
+    say({ t: 'helper', id: 'a', kind: 'Explore', task: 'Read the snapshot', model: 'm', steps: 1, last: 'Read(a.txt)', doing: 'thinking', now: null, log: ['⏺ Read(a.txt)'], tokens: 19, done: false });
+    expect(await p.until(`${card}.includes('Thinking')`, 8000)).toBe(true);
+    // nothing runs over at any size, with the run open and something of it unfolded
+    for (const [w, h] of [[1024, 768], [480, 800], [1803, 890]]) {
+      await p.size(w, h); await Bun.sleep(250);
+      expect([w, await p.js(`(() => { const b = document.getElementById('lbboard'), t = document.querySelector('.lbchat').children[1].getBoundingClientRect(); return [b.scrollWidth - b.clientWidth, [...document.querySelectorAll('.lbsteps li > span, .lbthk, .lbout')].filter((e) => e.getBoundingClientRect().right > t.right + 1).length]; })()`)]).toEqual([w, [0, 0]]);
+    }
+    // the run ends: its record keeps each thought and each step's output, and the run opens on them as before
+    say({ t: 'text', text: 'All clear.' }, { t: 'end', reason: 'done', final: 'All clear.', secs: 9, steps: 33 });
+    expect(await p.until(() => it()?.runs?.length)).toBe(1);
+    expect(await p.until(`Boolean(document.querySelector('.lbrn.newest'))`)).toBe(true);
+    if (!(await p.js(`document.querySelector('.lbrn.newest').classList.contains('open')`))) await p.click('.lbrn.newest > button');
+    expect(await p.until(`document.querySelector('.lbrn.newest .lbs-think')?.innerText.includes('Thought for 1 min 16 s')`)).toBe(true);
+    expect(await p.js(`Boolean(document.querySelector('.lbrn.newest .lbs-live, .lbrn.newest .lbs-run'))`)).toBe(false);
+    // what you had unfolded while it ran is still unfolded, now read from its record; a press shuts it
+    expect(await p.until(`document.querySelector('.lbrn.newest .lbs-tool .lbout')?.textContent`)).toBe('rapportd 718 *:49156 (LISTEN)\nControlCe 725 *:7000 (LISTEN)');
+    await p.click('.lbrn.newest .lbs-tool .lbstb');
+    expect(await p.js(`Boolean(document.querySelector('.lbrn.newest .lbs-tool .lbout'))`)).toBe(false);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 90_000);

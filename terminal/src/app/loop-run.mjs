@@ -1,7 +1,11 @@
 // One run of a loop (/loop, app/loops.mjs), from the run's side. The window that owns the loop
 // starts `hearth -p --loop-events` for each run; this is how the two talk:
 //   the run writes one JSON line per thing that happens to its stdout:
-//     { t: 'tool', label, arg, error, given, test, failed }   a step (test: it ran the tests; failed: they failed, when known)
+//     { t: 'tool', label, arg, error, given, test, failed, out }   a step (test: it ran the tests; failed: they failed, when known;
+//                                                     out: the last lines it printed, or why it failed)
+//     { t: 'running', label, arg }                     a step begun (the loop's chat shows it under way)
+//     { t: 'live', what, text }                       what it is thinking or writing now (what: 'thinking' | 'writing'), its last words
+//     { t: 'thought', text, secs }                    a thought over: its words and how long it thought
 //     { t: 'note', text }                             a line from the app
 //     { t: 'text', text, final }                      what the model said
 //     { t: 'ask', id, kind, name, text, options, always, sig }   it waits for an answer
@@ -12,7 +16,8 @@
 //     { t: 'confirm', when, command, ok, failed, failing, timedOut, skipped, secs }   a fixing loop's run said LOOP DONE:
 //                                                     the app's own run of the tests (when 'start', then 'after'; confirmDone)
 //     { t: 'model', name, doing, ahead, tps, used, ctx, tokens, level, mode, agents }   the model as it works (watch)
-//     { t: 'helper', id, kind, task, model, steps, last, log, started, tokens, done, secs, reason }   one of its sub agents
+//     { t: 'helper', id, kind, task, model, steps, last, doing, now, log, started, tokens, done, secs, reason }   one of its sub
+//                                                     agents (doing: thinking, writing or working; now: the step under way)
 //     { t: 'end', reason, final, secs, steps, tests, usd, point, until, files }   the run is over (tests: { ok, count? },
 //                                                     count = how many fail; usd: what it cost on a paid service;
 //                                                     point…until: its copies for undo, rewind.mjs; files: what it changed)
@@ -30,6 +35,7 @@ import { thinkingLevel } from '../../../models/index.mjs';
 import { testCommand } from '../agent/prompt.mjs';
 import { runCommand } from '../tools/run.mjs';
 import { readResults } from '../flows/results.mjs';
+import { tokFor } from '../agent/agent-said.mjs';
 
 // A run that ends its answer with the line LOOP DONE says the whole job is finished (loops.mjs readEnding).
 export const saysDone = (text) => /^\W*LOOP DONE\W*$/im.test(String(text ?? ''));
@@ -71,6 +77,16 @@ export function levelOf(model, id, first = {}) {
 }
 const levelNow = (a) => { try { return thinkingLevel(a.model, a.thinking, a.effort)?.label ?? null; } catch { return null; } };
 const one = (s, n = 160) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+// A step's result in a few lines, for the loop's chat (24 Dec 2026): the end of what a command printed, what a sub agent
+// reported, or why it failed.
+export function outOf(v) {
+  if (!v) return null;
+  const lines = v.kind === 'bash' || v.kind === 'job' ? v.lines ?? [] : v.kind === 'agent' ? String(v.report ?? '').split('\n') : v.kind === 'error' ? [v.message] : v.kind === 'declined' ? [v.feedback ? `Declined: ${v.feedback}` : 'Declined'] : [];
+  const out = lines.map((x) => String(x ?? '').replace(/\s+$/, '')).filter((x) => x.trim()).slice(-8).map((x) => (x.length > 200 ? `${x.slice(0, 199)}…` : x));
+  return out.length ? out : null;
+}
+// The end of a long text, cut at a line or a word where it can be.
+const tailText = (s, n) => { const t = String(s ?? '').trim(); if (t.length <= n) return t; const c = t.slice(-n), at = c.search(/\n|\s/); return `…${at >= 0 && at < 80 ? c.slice(at + 1) : c}`; };
 // The question as the board shows it: what it wants to do, in a line.
 export function askText(req) {
   if (req.name === 'Ask') return { kind: 'question', text: one(req.args?.question, 300), options: (req.args?.options ?? []).map((o) => one(o, 80)), always: null };
@@ -129,7 +145,7 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
   input.on('end', () => { for (const w of waiting.values()) w({ choice: 'no' }); waiting.clear(); ac.abort(); });
   // What the Loops page draws while it works: the model (what it does now, its speed, the memory in use) and each sub agent, from the
   // agent's own events. Said when something changed, at most about once a second; an end at once.
-  const seen = { model: {}, timer: null, last: 0, helpers: new Map() };
+  const seen = { model: {}, timer: null, last: 0, helpers: new Map(), agentsOn: new Set() };
   const tellModel = (patch, { now = false } = {}) => {
     if (Object.keys(patch).every((k) => seen.model[k] === patch[k])) return;
     Object.assign(seen.model, patch);
@@ -139,9 +155,10 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
   };
   const tellHelper = (h) => {
     const was = seen.helpers.get(h.id) ?? { at: 0 }, t = Date.now();
-    if (!h.done && was.steps === h.steps && t - was.at < 2000) return; // between its steps only its tokens move
-    seen.helpers.set(h.id, { at: t, steps: h.steps });
-    say({ t: 'helper', id: String(h.id), kind: h.kind, task: one(h.task, 120), model: h.model ?? null, steps: h.steps ?? 0, last: one(h.last, 90), started: h.started, tokens: h.tokens ?? 0, background: Boolean(h.background), log: (h.log ?? []).slice(-14).map((s) => one(s, 110)), done: Boolean(h.done), ...(h.done ? { secs: Math.round(h.secs ?? 0), reason: h.reason ?? 'done' } : {}) });
+    // between its steps only its tokens and what it does move: said once a second, at once when it starts or ends a step or thinks
+    if (!h.done && was.steps === h.steps && was.doing === h.doing && was.now === h.now && t - was.at < 1000) return;
+    seen.helpers.set(h.id, { at: t, steps: h.steps, doing: h.doing, now: h.now });
+    say({ t: 'helper', id: String(h.id), kind: h.kind, task: one(h.task, 120), model: h.model ?? null, steps: h.steps ?? 0, last: one(h.last, 90), doing: h.done ? null : h.doing ?? null, now: h.done || !h.now ? null : one(h.now, 120), started: h.started, tokens: h.tokens ?? 0, background: Boolean(h.background), log: (h.log ?? []).slice(-14).map((s) => one(s, 110)), done: Boolean(h.done), ...(h.done ? { secs: Math.round(h.secs ?? 0), reason: h.reason ?? 'done' } : {}) });
   };
   function setLive(m) {
     if (!agent) { early = { ...early, ...m, ...(early?.conn || m.conn ? { conn: { ...early?.conn, ...m.conn } } : {}) }; return; } // the run is still starting: as soon as its agent is there
@@ -167,13 +184,46 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
       const lv = effort == null ? null : levelOf(a.model, effort);
       if (lv) Object.assign(a, lv);
       tellModel({ name: a.modelName?.() ?? null, doing: 'starting', mode: a.mode, level: levelNow(a), agents: a.subagents !== false }, { now: true });
-      a.on('reasoning', () => tellModel({ doing: 'thinking', ahead: null }));
-      a.on('text', () => tellModel({ doing: 'writing', ahead: null }));
-      a.on('tool-running', () => tellModel({ doing: 'working', ahead: null }));
-      a.on('tool', () => tellModel({ doing: 'working', ahead: null }));
+      // What it thinks and writes as it comes, for the loop's chat (24 Dec 2026, the owner: "show what the model is doing"):
+      // its last words about twice a second; a thought, once over, as a line of the run with its time. Its tokens and speed
+      // count as it writes too (its stats come only when a reply ends: the page said 117 tokens through a 76 s think).
+      const live = { what: null, think: '', words: '', t0: 0, thinkT0: 0, base: a.stats?.outTokens ?? 0, thought: 0, cut: 0, timer: null, last: 0 };
+      const thoughtOver = () => {
+        if (live.think.trim()) say({ t: 'thought', text: tailText(live.think, 2400), secs: Math.max(0, Math.round((Date.now() - live.thinkT0) / 1000)) });
+        live.thought += live.think ? tokFor(a, live.think) : 0; // still counted in this reply's tokens
+        live.cut += live.think.length; // a reply that thinks again after some words: only what is new is the next thought
+        live.think = ''; live.thinkT0 = 0;
+      };
+      const sendLive = () => {
+        clearTimeout(live.timer); live.timer = null; live.last = Date.now();
+        if (live.what) say({ t: 'live', what: live.what, text: tailText(live.what === 'thinking' ? live.think : live.words, 1600) });
+        const secs = (Date.now() - live.t0) / 1000, made = live.t0 ? live.thought + tokFor(a, live.think + live.words) : 0;
+        tellModel({ tokens: live.base + made, ...(secs >= 1.5 && made > 10 ? { tps: Math.round(made / secs * 10) / 10 } : {}) });
+      };
+      const pieceLive = (what, all) => {
+        if (what === 'writing' && live.what === 'thinking') thoughtOver();
+        if (!live.t0) live.t0 = Date.now();
+        if (what === 'thinking') { live.think = String(all ?? '').slice(live.cut); live.thinkT0 ||= Date.now(); } else live.words = String(all ?? '');
+        live.what = what;
+        const left = 450 - (Date.now() - live.last);
+        if (left <= 0) sendLive(); else if (!live.timer) { live.timer = setTimeout(sendLive, left); live.timer.unref?.(); }
+      };
+      // a reply over (its stats) or a step begun: what it thought is a line, and the count starts again from the true one
+      const turnOver = () => { thoughtOver(); clearTimeout(live.timer); live.timer = null; live.what = null; live.words = ''; live.t0 = 0; live.thought = 0; live.cut = 0; };
+      a.on('reasoning', (ev) => { tellModel({ doing: 'thinking', ahead: null }); pieceLive('thinking', ev?.all); });
+      a.on('text', (ev) => { tellModel({ doing: 'writing', ahead: null }); pieceLive('writing', ev?.all); });
+      a.on('tool-running', (ev) => {
+        tellModel({ doing: 'working', ahead: null });
+        // a helper's progress lines come as more of the same step: only its first is said (the helper's own card says the rest)
+        if (ev?.name === 'Agent' && ev.id) { if (seen.agentsOn.has(ev.id)) return; seen.agentsOn.add(ev.id); }
+        turnOver();
+        // (a helper's step is its task: the "· 0 steps" after it is its first progress line, and would stand there until it ends)
+        say({ t: 'running', label: String(ev?.label ?? ev?.name ?? ''), arg: one(ev?.name === 'Agent' ? String(ev?.arg ?? '').replace(/ · \d+ steps?(?: · [\s\S]*)?$/, '') : ev?.arg, 240) });
+      });
+      a.on('tool', (ev) => { tellModel({ doing: 'working', ahead: null }); if (ev?.id) seen.agentsOn.delete(ev.id); });
       a.on('queued', (ev) => tellModel({ doing: 'queued', ahead: Number(ev?.ahead) || null }));
       a.on('busy', (ev) => tellModel({ doing: ev?.task ? 'checking' : 'busy', ahead: null }));
-      a.on('stats', (s) => tellModel({ tps: s.tps ? Math.round(s.tps * 10) / 10 : null, used: s.ctxUsed ?? null, ctx: s.ctx ?? null, tokens: s.outTokens ?? 0 }));
+      a.on('stats', (s) => { turnOver(); live.base = s.outTokens ?? 0; tellModel({ tps: s.tps ? Math.round(s.tps * 10) / 10 : null, used: s.ctxUsed ?? null, ctx: s.ctx ?? null, tokens: s.outTokens ?? 0 }); });
       a.on('helper', tellHelper);
       if (early) { setLive(early); early = null; }
     },
@@ -183,7 +233,8 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
         // A result not known (piped into tail with the counts cut off) leaves the last one as it was.
         const known = test && ev.tests.failed !== null && ev.tests.failed !== undefined;
         if (known) tests = { ok: !ev.tests.failed, ...(Number.isFinite(ev.tests.count) ? { count: ev.tests.count } : {}) };
-        say({ t: 'tool', label: ev.label, arg: one(ev.arg, 240), error: Boolean(ev.error), given: Boolean(ev.given), test, ...(known ? { failed: Boolean(ev.tests.failed) } : {}) });
+        const out = outOf(ev.view);
+        say({ t: 'tool', label: ev.label, arg: one(ev.arg, 240), error: Boolean(ev.error), given: Boolean(ev.given), test, ...(known ? { failed: Boolean(ev.tests.failed) } : {}), ...(out ? { out } : {}) });
         if (!ev.given) lastStep = `${ev.label}(${one(ev.arg, 60)})`;
       } else if (type === 'note') { lastNote = one(ev.text, 400); say({ t: 'note', text: lastNote }); }
       else if (type === 'steered') for (const text of ev.notes ?? []) say({ t: 'heard', text: one(text, 400), after: lastStep });
