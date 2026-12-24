@@ -980,7 +980,8 @@
     if (left > 0) { wakeIn(left); return false; }
     return true;
   }
-  const footSecs = (s) => (typeof fmtSecs === 'function' ? fmtSecs(s) : dur(s * 1000));
+  // under a tenth of a second the header says "<0.1 s" like its rows, never "0.0 s" (23 Dec 2026, on hearth's phone chat)
+  const footSecs = (s) => (s >= 0 && s < 0.1 ? '<0.1 s' : typeof fmtSecs === 'function' ? fmtSecs(s) : dur(s * 1000));
   function footHtml(t) {
     const d = t.done, bits = [];
     if (t.made?.files?.length) bits.push('<span>Made</span>' + t.made.files.map((f) => '<span class="f">' + esc(f.name) + '</span>').join(''));
