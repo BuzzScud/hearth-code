@@ -754,6 +754,10 @@ test('Auto, wider: a date in the words, a for or a while read, mkdir beside the 
     // still not readers
     'mkdir -p tmp; rm notes.txt', 'mkdir -p tmp && npm install', 'for f in a b; do rm $f; done', 'if [ -f notes.txt ]; then rm notes.txt; fi', 'echo "$ANTHROPIC_API_KEY" > key.txt', 'for k in 1 2; do echo $OPENAI_API_KEY; done',
     '{ date; uptime; } > now.txt &', 'echo "$(date)" | tee log.md', 'date | xargs touch',
+    // what a filled-in word names is no path the fence has seen: nothing that shows a file's or a folder's contents takes one
+    // (found before the push: for d in $(dirname $(pwd)); do cat $d/x; done read a file outside the project with no check)
+    'for d in $(dirname $(pwd)); do cat $d/x.txt; done', 'dirname $(pwd) | while read d; do head "$d/x.txt"; done', 'ls $(dirname $(pwd))',
+    'for d in $(pwd | cut -d/ -f1-3); do ls $d/Desktop; done', 'echo "$(grep -r . $(dirname $(pwd)))"', 'for f in a b; do cat $f; done', 'ls | while read f; do tail -1 "$f"; done',
   ]) expect([c, at(c)]).toEqual([c, 'check']);
   // The hard lines come first, as for every command
   for (const c of [

@@ -347,7 +347,11 @@ export function withoutRedirects(part) {
 // Not taken, so the model's check or you decide as before: `…`, $((…)), <(…), a here-document, a subshell, an
 // assignment (X=…), any other while or until (it could run for ever), and everything that deletes, installs or sends.
 const FILL = '$_SUB'; // where a $(…) stood: a word the shell fills in (the $ keeps it out of a file's name, kept below)
-const INERT = /^(?:echo|printf|cat|head|tail|wc|grep|egrep|fgrep|ls|stat|du|basename|dirname|realpath|cut|tr|nl|od|hexdump|cmp|diff|column|fold|date|true|pwd|which|ps|pgrep|lsof|netstat|nettop|uptime|sw_vers)(?:\s|$)/;
+// Nor does it show what is in a file or a folder: the fence reads each path as typed, and a filled-in word is not one yet,
+// so for d in $(dirname $(pwd)); do cat $d/x; done would read a file outside the project with no check (found 24 Dec 2026,
+// before the push). cat, head, tail, grep, ls, du, cut, tr, nl, od, hexdump, cmp, diff, column and fold are out: given a
+// word the shell fills in, they go to the model's check as before. wc, stat and realpath print counts, sizes and names only.
+const INERT = /^(?:echo|printf|wc|stat|basename|dirname|realpath|date|true|pwd|which|ps|pgrep|lsof|netstat|nettop|uptime|sw_vers)(?:\s|$)/;
 // [ -f x ], [[ … ]], test -f x: they only look.
 const TESTS = /^(?:\[\[?\s[\s\S]*\s\]\]?|test\s[\s\S]+)$/;
 const SHELL_OPENS = /^(?:\{|do|then|else|if|elif|!)(?:\s+|$)/;
