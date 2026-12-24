@@ -7,6 +7,7 @@ import { isTrusted } from './trust.mjs';
 import { startModeFor } from './perm-store.mjs';
 import { DONT_ASK, modeOf } from '../agent/permissions.mjs';
 import { noted } from '../quiet.mjs';
+import { betterTitle } from './home-nav.mjs';
 
 const SETTINGS = join(HOME, 'settings.json');
 export const SETTINGS_FILE = SETTINGS;
@@ -324,7 +325,7 @@ export function listSessions(cwd) {
       const s = JSON.parse(readFileSync(join(dir, f), 'utf8'));
       // mac: the Mac it was last worked on, when that is your other Mac (a copy, conv-sync.mjs); openOn: a window there
       // has it open now.
-      return { id: s.id, title: s.title ?? '(untitled)', updated: s.updated, turns: (s.messages ?? []).filter((m) => m.role === 'user').length, ...(s.movedTo ? { movedTo: s.movedTo } : {}), ...(s.mac ? { mac: macName(s.mac, names) } : {}), ...(there.has(s.id) ? { openOn: { mac: macName(there.get(s.id), names), host: there.get(s.id) } } : {}) };
+      return { id: s.id, title: betterTitle(s.title ?? '(untitled)', s.messages), updated: s.updated, turns: (s.messages ?? []).filter((m) => m.role === 'user').length, ...(s.movedTo ? { movedTo: s.movedTo } : {}), ...(s.mac ? { mac: macName(s.mac, names) } : {}), ...(there.has(s.id) ? { openOn: { mac: macName(there.get(s.id), names), host: there.get(s.id) } } : {}) };
     } catch { return null; }
   }).filter(Boolean).sort((a, b) => b.updated.localeCompare(a.updated));
 }
@@ -375,7 +376,7 @@ export function listArchivedSessions(cwd) {
   return readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => {
     try {
       const s = JSON.parse(readFileSync(join(dir, f), 'utf8'));
-      return { id: s.id, title: s.title ?? '(untitled)', updated: s.updated, turns: (s.messages ?? []).filter((m) => m.role === 'user').length, ...(s.mac ? { mac: macName(s.mac, names) } : {}) };
+      return { id: s.id, title: betterTitle(s.title ?? '(untitled)', s.messages), updated: s.updated, turns: (s.messages ?? []).filter((m) => m.role === 'user').length, ...(s.mac ? { mac: macName(s.mac, names) } : {}) };
     } catch { return null; }
   }).filter(Boolean).sort((a, b) => b.updated.localeCompare(a.updated));
 }

@@ -548,6 +548,56 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// The home page, tidied again (24 Dec 2026, the owner's picks on a screenshot of ~/Desktop): the line under the greeting says the model
+// as the title bar does; the quick starts end where the chat box ends, and the two that need git are not offered without it; every
+// chat's title starts on one line, behind a mark; the folder is not said again on its card.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the home page says "hearth 4.0", its quick starts end with the box and fit the folder, and every title starts on one line', async () => {
+  const p = await openPage();
+  try {
+    const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+    const recent = [
+      { id: 'c1', title: '[Image #1] analyze the image, why did these tools fail? how do we fix it?', updated: ago(1), turns: 3 },
+      { id: 'c2', title: 'invesotgate every single part of the hearth repo // then review the file', updated: ago(7), turns: 1, mac: 'server-1' },
+      { id: 'c3', title: 'Got it: you picked option 1, so I will check recent work', updated: ago(8), turns: 2 },
+      { id: 'c4', title: '[Image #1] why are sub agents failing? can you look ? and check?', updated: ago(13), turns: 2, mac: 'server-1' },
+    ];
+    const start = (git) => ({ model: 'hearth-4.0 · employee.hearth.monster', effort: 'high effort', cwd: '~/Desktop', git, recent, convs: 367, theirs: 116, memory: { you: 39, project: 169 } });
+    await p.say({ ...base, order: [], items: {}, hold: true, modelName: 'hearth-4.0 · employee.hearth.monster', cwdShort: '~/Desktop', start: start('not a git repository') }); // as the app says it of a folder with no git (prompt.mjs gitSummary)
+    const read = () => p.js(`(() => { const r = (e) => e.getBoundingClientRect(), q = (s) => [...document.querySelectorAll(s)]; const box = r(document.getElementById('pframe')), row = r(document.querySelector('.hstarts')), last = q('.hstart').map(r).sort((a, b) => b.right - a.right)[0], grid = r(document.querySelector('.hgrid'));
+      const words = q('.hses .t').map((t) => { const n = [...t.childNodes].find((x) => x.nodeType === 3); const g = document.createRange(); g.selectNodeContents(n); return Math.round(g.getBoundingClientRect().left); });
+      return { sub: document.querySelector('.home .sub').textContent, starts: q('.hstart').map((b) => b.textContent), ends: [Math.round(box.right - last.right), Math.round(box.left - row.left), Math.round(grid.right - last.right)], rows: new Set(q('.hstart').map((b) => Math.round(r(b).top))).size, words, marks: q('.hses .t .pic').map((m) => (m.classList.contains('chat') ? 'chat' : 'picture')), titles: q('.hses .t').map((t) => t.textContent), head: document.querySelector('.hfold .hhd').textContent, facts: q('.hfact').map((e) => e.textContent), sideways: document.documentElement.scrollWidth > innerWidth }; })()`);
+    const plain = await read();
+    expect(plain.sub).toBe('in ~/Desktop · hearth 4.0');
+    expect(plain.starts).toEqual(['Fix a bug', 'Refactor a file', 'Explain this project', 'Make a page']); // no git: nothing to review, no tests named
+    expect(plain.head).toBe('This folder');
+    expect(plain.facts).toEqual(['GitNot a git foldernothing to show', 'Memory169 here39 about you', 'Chats367 here116 from server-1']);
+    expect(plain.marks).toEqual(['picture', 'chat', 'chat', 'picture']);
+    expect(plain.titles).toEqual(['Analyze the image, why did these tools fail? how do we fix it?', 'Invesotgate every single part of the hearth repo // then review the file', 'Got it: you picked option 1, so I will check recent work', 'Why are sub agents failing? can you look ? and check?']);
+    expect(new Set(plain.words).size).toBe(1); // every title's first letter on one line
+    // a quick start still types its own words: the third here is the fourth of the list
+    await p.click('.hstart', 2);
+    expect(await p.js(`document.getElementById('ptext').value`)).toBe('Give me a short tour of this project: what it does, how it runs, where things are.');
+    await p.js(`(() => { const t = document.getElementById('ptext'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    // nothing said of git at all (an older app): the same four
+    await p.say({ ...base, order: [], items: {}, hold: true, modelName: 'hearth-4.0 · employee.hearth.monster', cwdShort: '~/Desktop', start: start(null) });
+    expect((await read()).starts).toEqual(['Fix a bug', 'Refactor a file', 'Explain this project', 'Make a page']);
+    // in a repo: all six; and at every size the row ends where the box and the cards end, with nothing sideways
+    await p.say({ ...base, order: [], items: {}, hold: true, modelName: 'hearth-4.0 · employee.hearth.monster', cwdShort: '~/Desktop', start: start('branch main, no uncommitted changes') });
+    for (const [w, h] of [[1340, 860], [1803, 890], [1100, 760], [900, 860]]) {
+      await p.on('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await Bun.sleep(80);
+      const at = await read();
+      expect([w, at.starts.length, at.rows, at.ends, at.sideways, new Set(at.words).size]).toEqual([w, 6, 1, [0, 0, 0], false, 1]);
+    }
+    // a narrow window: they go to two rows, and each row still ends with the box
+    await p.on('Emulation.setDeviceMetricsOverride', { width: 640, height: 860, deviceScaleFactor: 1, mobile: false }); await Bun.sleep(80);
+    const narrow = await p.js(`(() => { const r = (e) => e.getBoundingClientRect(), box = r(document.getElementById('pframe')), tops = {}; for (const b of document.querySelectorAll('.hstart')) { const x = r(b); tops[Math.round(x.top)] = Math.max(tops[Math.round(x.top)] ?? 0, x.right); } return { rows: Object.keys(tops).length, ends: Object.values(tops).map((x) => Math.round(box.right - x)), sideways: document.documentElement.scrollWidth > innerWidth }; })()`);
+    expect(narrow.rows).toBeGreaterThan(1);
+    expect([...new Set(narrow.ends)]).toEqual([0]);
+    expect(narrow.sideways).toBe(false);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // The + menu in the text-field box (20 Dec 2026, main's + for this chat's connectors met the box that became a real text
 // field): the + and the Browser chip have a slot of their own, so the field is never drawn again for them. On Home the
 // words run across the box with the + and Send on a row under them; in a chat the +, the words and Send share one line.
@@ -855,7 +905,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 // The window's first seconds on a model on the service (18 Oct 2026, the owner, from pictures of the real window taken
 // as it opened): it said Ready with a green dot for the ~12 s the model was still loading there, "ctx 17% of 32k" until
 // it jumped to "2% of 256k", and "on effort". The states are the bridge's own (meterOf, modelNowOf, effortWords with start.jsx knownOf).
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a model still loading on the service is not Ready, shows no context size yet, and says thinking on', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a model still loading on the service is not Ready, shows no context size yet, and the greeting names it as the title bar does', async () => {
   const p = await openPage();
   try {
     const name = 'Qwen3.6:35B-A3B', where = '203.0.113.9:60009';
@@ -877,7 +927,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // 20 Dec 2026 (the owner: no "waiting for a server" words): the strip says Getting ready…, what it does on its hover and
     // in the model menu's head
     const real = () => p.js(`({ tip: document.querySelector('#status .ln span[title]')?.title ?? null, menu: document.querySelector('#mdrop .msub')?.textContent ?? null })`);
-    expect(await seen()).toMatchObject({ status: expect.stringContaining('Getting ready…'), dot: 'dot busy', pill: '', sub: `in ~/project · ${name} · ${where}` });
+    expect(await seen()).toMatchObject({ status: expect.stringContaining('Getting ready…'), dot: 'dot busy', pill: '', sub: `in ~/project · ${name}` }); // the model as the title bar says it: no address, no thinking level (24 Dec 2026)
     expect((await seen()).status).not.toContain('Connecting');
     expect(await real()).toMatchObject({ tip: `Connecting to ${where}…`, menu: expect.stringContaining(`Connecting to ${where}…`) });
     await closeMenu();
@@ -885,7 +935,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.say(at('loading'));
     await openMenu();
     let s = await seen();
-    expect(s).toMatchObject({ dot: 'dot busy', pill: '', sub: `in ~/project · ${name} · ${where} · thinking on` });
+    expect(s).toMatchObject({ dot: 'dot busy', pill: '', sub: `in ~/project · ${name}` });
     expect(s.status).toContain('Getting ready…');
     expect(s.status).not.toContain('on the service');
     expect((await real()).tip).toBe(`Loading ${name} on the service · 26.1 GB…`);
@@ -901,7 +951,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.say(at('on', { server: { loaded: true, size: 26.1e9, vram: 26.1e9, gpuPct: 100, until: null, ms: 40 } }));
     await openMenu();
     s = await seen();
-    expect(s).toMatchObject({ dot: 'dot', pill: expect.stringMatching(/^2%· [\d.]+k of 256k$/), sub: `in ~/project · ${name} · ${where} · thinking on`, status: '' });
+    expect(s).toMatchObject({ dot: 'dot', pill: expect.stringMatching(/^2%· [\d.]+k of 256k$/), sub: `in ~/project · ${name}`, status: '' }); // the greeting names the model as the title bar does; its thinking level is the title bar's (24 Dec 2026, the owner's pick)
     expect(await p.js(`document.getElementById('status').hidden`)).toBe(true);
     // A service that says neither the size nor the GPU's share (hearth's door, 25 Nov 2026: "GPU null%"): nothing for it
     await p.say(at('on', { server: { loaded: true, size: null, vram: null, gpuPct: null, until: null, ms: 40 } }));

@@ -775,7 +775,8 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 .modes .mus.warn { color: var(--warn); } .modes .mus.bad { color: var(--bad); font-weight: 600; }
 /* 2 · home: quieter quick starts, one even list of chats, a folder card that ends with it */
 .hstarts { gap: 6px; margin-top: 12px; }
-.hstart { height: 30px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px 0 10px; border: 1px solid var(--hair); border-radius: 8px; background: transparent; font: var(--t-meta) var(--sans); color: var(--dim); }
+/* the row ends where the chat box and the cards end (24 Dec 2026: it stopped 77 px short): each takes its share of what is left */
+.hstart { flex: 1 1 auto; justify-content: center; height: 30px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px 0 10px; border: 1px solid var(--hair); border-radius: 8px; background: transparent; font: var(--t-meta) var(--sans); color: var(--dim); }
 .hstart svg { width: 14px; height: 14px; fill: none; stroke: var(--faint); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .hstart:hover { background: var(--raise2); color: var(--text); border-color: var(--hair2); } .hstart:hover svg { stroke: var(--dim); }
 .hgrid { grid-template-columns: minmax(0, 1fr) 268px; gap: 14px; margin-top: 22px; align-items: stretch; }
@@ -788,6 +789,7 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 .hses .t { font-size: var(--t-step); font-weight: 450; color: var(--text); display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hses .t .pic { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: var(--raise2); vertical-align: -4px; margin-right: 6px; }
 .hses .t .pic svg { width: 12px; height: 12px; fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.hses .t .pic.chat { background: none; } .hses .t .pic.chat svg { stroke: var(--faint); }
 .hses .wt { font-size: var(--t-meta); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .hses .wt.here { color: var(--faint); }
 .hses .wt.open { color: var(--warn); } .hses .wt.open i { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); flex: none; }
@@ -795,7 +797,6 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 .hmore { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border: 0; background: none; color: var(--faint); font: var(--t-meta) var(--sans); cursor: pointer; border-radius: 8px; }
 .hmore:hover { color: var(--text); background: var(--raise2); }
 .hmore svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.hcard .hpath { margin-left: auto; font: var(--t-tiny) var(--mono); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .hfold .hfact { flex: 1; display: grid; grid-template-columns: 26px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 11px; row-gap: 1px; align-content: center; min-height: 0; padding: 0 10px; border-top: 1px solid var(--hair); }
 .hfact .hi { grid-row: 1 / span 2; width: 26px; height: 26px; border-radius: 8px; background: var(--raise2); display: grid; place-items: center; }
 .hfact .hi svg { width: 14px; height: 14px; fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -2056,9 +2057,12 @@ function pickMode(k) { openModeMenu(false); if (k && k !== S.last?.mode) send({ 
 // under the box (homeAfterHtml) quick starts that type their words into it, the chats to pick up, and this folder.
 function homeHtml(st) {
   const h = new Date().getHours();
-  return '<div class="home">' + LOGO + '<div><div class="ttl">' + (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + '</div><div class="sub">in ' + esc(st.start?.cwd || st.cwdShort) + ' · ' + esc(shownModel(st.start?.model || st.modelName)) + (st.start?.effort ? ' · ' + esc(st.start.effort) : '') + '</div></div></div>';
+  // The folder and the model, as the title bar's button says it (24 Dec 2026, the owner's picks: the line said "hearth-4.0 ·
+  // employee.hearth.monster · high effort", the service's own name with its address; the thinking level is in the title bar).
+  return '<div class="home">' + LOGO + '<div><div class="ttl">' + (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + '</div><div class="sub">in ' + esc(st.start?.cwd || st.cwdShort) + ' · ' + esc(modelOnly(st.start?.model || st.modelName)) + '</div></div></div>';
 }
-const HOME_STARTS = [['Fix a bug', 'Find and fix the bug where '], ['Write tests', 'Write tests for '], ['Refactor a file', 'Tidy up '], ['Explain this project', 'Give me a short tour of this project: what it does, how it runs, where things are.'], ['Review my changes', 'Review my uncommitted changes and list real problems, most serious first.'], ['Make a page', 'Make one page that shows ']];
+// The third: only in a git folder (24 Dec 2026, the owner's pick: ~/Desktop offered "Review my changes" with no git to read them from).
+const HOME_STARTS = [['Fix a bug', 'Find and fix the bug where '], ['Write tests', 'Write tests for ', 'git'], ['Refactor a file', 'Tidy up '], ['Explain this project', 'Give me a short tour of this project: what it does, how it runs, where things are.'], ['Review my changes', 'Review my uncommitted changes and list real problems, most serious first.', 'git'], ['Make a page', 'Make one page that shows ']];
 // gitSummary (prompt.mjs): "branch main, no uncommitted changes" or "branch main, 3 changed files"
 function gitFact(git) {
   const m = /^branch (\S+), (.*)$/.exec(String(git ?? ''));
@@ -2089,8 +2093,13 @@ function titleHtml(t) {
   if (letters.length >= 8 && caps.length / letters.length > 0.7) x = x.toLowerCase().replace(/\bi\b/g, 'I');
   x = x.replace(/^\s*\d?(?=\[Image #)/, '');
   x = x.replace(/^./, (c) => c.toUpperCase());
-  if (!x) return 'Untitled chat';
-  return esc(x).replace(/\[Image #\d+\]\s*/g, '<span class="pic" title="a picture">' + ic16('<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M3 12l3.5-3.5 2.5 2.5 1.5-1.5 2.5 2.5"/>') + '</span>');
+  // Every row starts with a mark, so every title starts on one line (24 Dec 2026: a title with a picture began 22 px after one
+  // without): the picture's for a chat that began with one, a chat's for the others.
+  const pic = /\[Image #\d+\]/.test(x);
+  x = x.replace(/\[Image #\d+\]\s*/g, '').replace(/^./, (c) => c.toUpperCase());
+  const mark = pic ? '<span class="pic" title="It began with a picture">' + ic16('<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M3 12l3.5-3.5 2.5 2.5 1.5-1.5 2.5 2.5"/>') + '</span>'
+    : '<span class="pic chat">' + ic16(FACT_IC.chats) + '</span>';
+  return mark + esc(x || 'Untitled chat');
 }
 function whereTagHtml(r) {
   if (r.openOn) return '<span class="wt open" title="A window on ' + esc(r.openOn.mac) + ' has it open: you will be asked before taking it over"><i></i>open on ' + esc(r.openOn.mac) + '</span>';
@@ -2106,10 +2115,12 @@ function homeAfterHtml(st) {
   const git = s.git ? esc(branch) + '<small>' + esc(changes.toLowerCase()) + '</small>' : 'Not a git folder';
   const mem = s.memory ? (s.memory.project ?? 0) + ' here<small>' + (s.memory.you ?? 0) + ' about you</small>' : 'Off';
   const chats = convs + ' here' + (from ? '<small>' + nTheirs + ' from ' + esc(from) + '</small>' : '');
-  return '<div class="hstarts">' + HOME_STARTS.map(([l], i) => '<button class="hstart" data-start="' + i + '">' + ic16(HS_IC[i] || '') + esc(l) + '</button>').join('') + '</div>'
+  // (the app says "not a git repository" for a folder with none, prompt.mjs gitSummary: a repo's words begin with "branch")
+  const inGit = /^branch\s/.test(String(s.git ?? ''));
+  return '<div class="hstarts">' + HOME_STARTS.map(([l, , needs], i) => (needs === 'git' && !inGit ? '' : '<button class="hstart" data-start="' + i + '">' + ic16(HS_IC[i] || '') + esc(l) + '</button>')).join('') + '</div>'
     + '<div class="hgrid"><section class="hcard hrec"><div class="hhd"><span class="hl">Recent chats</span><span class="hcols"><span>where</span><span>msgs</span><span>when</span></span></div>' + rows
     + '<button class="hmore" data-act="side">All ' + convs + ' chats<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button></section>'
-    + '<section class="hcard hfold"><div class="hhd"><span class="hl">This folder</span><span class="hpath">' + esc(st.cwdShort || S.folder || '') + '</span></div>'
+    + '<section class="hcard hfold"><div class="hhd"><span class="hl">This folder</span></div>'
     + '<div class="hfact"><span class="hi">' + ic16(FACT_IC.git) + '</span><span class="k">Git</span><span class="v">' + git + '</span></div>'
     + '<div class="hfact"><span class="hi">' + ic16(FACT_IC.mem) + '</span><span class="k">Memory</span><span class="v">' + mem + '</span></div>'
     + '<div class="hfact"><span class="hi">' + ic16(FACT_IC.chats) + '</span><span class="k">Chats</span><span class="v">' + chats + '</span></div></section></div>';

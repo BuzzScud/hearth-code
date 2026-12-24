@@ -19,6 +19,7 @@ import { updateWindow } from './copies.mjs';
 import { kindWord } from './remote-form.mjs';
 import { runCommand } from '../tools/run.mjs';
 import { listSessions, loadSession, findSession } from './store.mjs';
+import { weakTitle } from './home-nav.mjs';
 import { takeFromMac } from './door.mjs';
 import { askTakeOver, sharedTick, letGoBlocks } from './app-shared.mjs';
 import { macKey } from './conv-move.mjs';
@@ -163,7 +164,8 @@ export function runPart(self) {
     let content = blind ? `${text}\n\n(The user attached ${images.length === 1 ? 'a picture' : `${images.length} pictures`} (${images.map((i) => i.path).join(', ')}), but this model is not looking at pictures now.)` : text;
     if (self.pendingContext.current.length) { content = `${self.pendingContext.current.join('\n\n')}\n\n${content}`; self.pendingContext.current = []; }
     if (self.agent.mode === 'plan') content += '\n\n[Plan mode is on: only read and search. Do not change files or run commands that change anything. Reply with a short numbered plan, then stop.]';
-    if (!self.sessionRef.current.title) self.sessionRef.current.title = shown.slice(0, 80);
+    // The first message is the title; one too short to be a title ("1", "ok": home-nav.mjs weakTitle) only until a message has real words.
+    if (!self.sessionRef.current.title || (weakTitle(self.sessionRef.current.title) && !weakTitle(shown))) self.sessionRef.current.title = shown.slice(0, 80);
     // "watch the factory until 2562 ships": the app offers the loop at once, no model asked (loop-door.mjs factoryAsk).
     const watch = !fromServer && !images.length && !cards.length && !attached.length ? factoryAsk(shown) : null;
     if (watch && factoryServer(self.mcpHub)) { offerFactory(watch, shown, content).catch((e) => sendFailed(e)); return; }
