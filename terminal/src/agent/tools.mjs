@@ -1,5 +1,5 @@
-// The tools the model can call (eight, and five more when the model decides: MODEL_TOOL_DEFS): definitions it sees, argument checks,
-// what the terminal shows for each, and the code that runs them.
+// The tools the model can call (twelve by name, ten more when the model decides: MODEL_TOOL_DEFS, and 46 behind the Mcp
+// door: DOOR_TOOL_DEFS): definitions it sees, argument checks, what the terminal shows for each, and the code that runs them.
 import { resolve, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { existsSync, mkdirSync, writeFileSync, readFileSync, statSync } from 'node:fs';
@@ -45,7 +45,7 @@ const READ_WHOLE_MAX = 50_000_000;
 import { writeWhole } from './write-whole.mjs';
 import { sleep } from '../shared/sleep.mjs';
 export { arrivedNote, display, needsText, normalizeArgs, parseArgs, patchOps, sentArgs } from './tools-args.mjs';
-export { AGENT_TOOL_DEF, agentToolDef, APP_NOT, APP_TOOL_DEF, EXPLORE_TOOLS, HEARTH_WRITE_DEF, MODEL_TOOL_DEFS, oldSteps, SEND_TOOL_DEF, TOOL_DEFS, toolDefs, toolNameOf, toolSchemas, WHOLE_MAX } from './tools-defs.mjs';
+export { AGENT_TOOL_DEF, agentToolDef, APP_NOT, APP_TOOL_DEF, DOOR_TOOL_DEFS, DOOR_TOOLS, EXPLORE_TOOLS, HEARTH_WRITE_DEF, MODEL_TOOL_DEFS, oldSteps, SEND_TOOL_DEF, TOOL_DEFS, toolDefs, toolNameOf, toolSchemas, WHOLE_MAX } from './tools-defs.mjs';
 export { findEdit, pageScriptError, stripLineNumbers, syntaxError } from './tools-edit.mjs';
 export { didYouMean, resolvePath, settlePath } from './tools-paths.mjs';
 export { desktopDefault, plainFetch, plainRead, wallOf } from './tools-web.mjs';

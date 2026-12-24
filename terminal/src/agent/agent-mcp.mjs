@@ -3,9 +3,10 @@
 // Its methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x() is the agent's own.
 import { randomUUID } from 'node:crypto';
 import { endpointOf } from '../../../models/index.mjs';
-import { EXPLORE_TOOLS } from './tools.mjs';
+import { DOOR_TOOL_DEFS, DOOR_TOOLS, EXPLORE_TOOLS, toolNameOf } from './tools.mjs';
+import { defOf } from './tools-defs.mjs';
 import { decide, refusedAsk } from './permissions.mjs';
-import { MCP_TOOL, argLines, argsPreview, catalogStamp, checkArgs, describeEntry, describeServer, findEntry, gateCall, mcpBrief, mcpPlan, mcpRule, mcpToolDefs, resultParts, resultText, unwrapArgs } from './mcp.mjs';
+import { DOOR_LIST, MCP_TOOL, argLines, argsPreview, asksDoorList, catalogStamp, checkArgs, describeDoor, describeDoorList, describeEntry, describeServer, doorToolDefs, findEntry, gateCall, mcpBrief, mcpPlan, mcpRule, mcpToolDefs, resultParts, resultText, unwrapArgs } from './mcp.mjs';
 import { pictureFor } from '../tools/mcp.mjs';
 import { MCP_WAIT_MS } from './agent-said.mjs';
 import { abilitiesOf } from './abilities.mjs';
@@ -89,25 +90,71 @@ export class McpPart {
   // size, so the list a model is sent stays the same, letter for letter (another context size, or
   // another kind of server, has the model read everything again anyway).
   mcpDefs() {
-    if (!this.mcpFrozen) return [];
+    const door = this.doorDefs(), fold = this.doorFold();
+    if (!this.mcpFrozen) return doorToolDefs(door, { fold });
     const kind = this.mcpKind();
     const key = `${kind}|${this.ctx}`;
     const plans = (this.mcpPlans ??= new Map());
-    if (!plans.has(key)) { const plan = mcpPlan(this.mcpEntries(), { kind, ctx: this.ctx }); plans.set(key, { plan, defs: mcpToolDefs(plan, { kind }) }); }
+    if (!plans.has(key)) { const plan = mcpPlan(this.mcpEntries(), { kind, ctx: this.ctx }); plans.set(key, { plan, defs: mcpToolDefs(plan, { kind, door, fold }) }); }
     return plans.get(key).defs;
   }
   // Tools on demand (tool-groups.mjs): the same, for the servers added so far only; each joined set
   // worked out once, so the list stays the same between steps.
   mcpDefsOf(servers) {
-    if (!this.mcpFrozen || !servers.length) return [];
+    const door = this.doorDefs(), fold = this.doorFold();
+    if (!this.mcpFrozen || !servers.length) return doorToolDefs(door, { fold });
     const kind = this.mcpKind();
     const key = `${kind}|${this.ctx}|${servers.join('\u0000')}`;
     const plans = (this.mcpPlans ??= new Map());
     if (!plans.has(key)) {
       const plan = mcpPlan(servers.flatMap((s) => this.mcpEntries().filter((e) => e.server === s)), { kind, ctx: this.ctx });
-      plans.set(key, { plan, defs: mcpToolDefs(plan, { kind }) });
+      plans.set(key, { plan, defs: mcpToolDefs(plan, { kind, door, fold }) });
     }
     return plans.get(key).defs;
+  }
+  // A context under 64k, not on hearth (its list is held whole: abilities.mjs holdsTop): the door's tools as one line in the
+  // Mcp tool, listed when asked (the owner's pick of 19 Dec 2026, "On demand under 64k", kept in the door's terms).
+  doorFold() { return Number(this.ctx) > 0 && Number(this.ctx) < 65536 && !abilitiesOf(endpointOf(this.url)).holdsTop; }
+  // The app's own tools behind the Mcp door (tools-defs.mjs DOOR_TOOL_DEFS), as this agent offers them: listed one line
+  // each in the Mcp tool. None for a helper with a list of its own, none switched off for the model (the hub's Bonsai
+  // tab), and none on the Claude API, where they go by name, deferred (agent.mjs ownTools).
+  doorDefs() {
+    if (this.toolFilter || endpointOf(this.url)?.kind === 'claude') return [];
+    const off = new Set(this.model?.toolsOff ?? []);
+    return DOOR_TOOL_DEFS.filter((d) => !off.has(d.name));
+  }
+  // A step that asks for one of the door's tools through Mcp (agent-step.mjs runStep, before the servers' tools): with
+  // only "tool" its arguments, and nothing runs; with "arguments" the call it means, run as a call by its name would be
+  // (its own checks, permissions.mjs). → { text } · { call } · null (not a door tool: the servers' tools, runMcp).
+  doorStep(call) {
+    if (call.name !== MCP_TOOL) return null;
+    let raw = null;
+    try { raw = call.args && String(call.args).trim() ? JSON.parse(call.args) : {}; } catch { return null; }
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const sent = gateCall(raw);
+    // The door's list, asked for by name (Mcp with tool "hearth code"): every tool behind it, one line each.
+    if (asksDoorList(sent.asked) && sent.given === undefined) {
+      const door = this.doorDefs();
+      const text = describeDoorList(door);
+      this.emit('tool', { id: call.id, name: call.name, label: DOOR_LIST, arg: `its ${door.length} tools`, view: { kind: 'list', count: door.length, content: text } });
+      return { text };
+    }
+    // Any tool of the app's asked for through Mcp is the call by its name (a model that reads "listed here by name only"
+    // and sends Read that way loses no step); one of the door's is the usual case.
+    const name = toolNameOf(String(sent.asked ?? ''), this.way);
+    const def = sent.asked ? defOf(name, this.way) ?? (DOOR_TOOLS.has(name) ? DOOR_TOOL_DEFS.find((d) => d.name === name) : null) : null;
+    if (!def) {
+      if (this.mcpFrozen || !sent.asked) return null;
+      const text = `There is no tool "${sent.asked}" behind Mcp. The tools there: ${this.doorDefs().map((d) => d.name).join(', ') || 'none'}.`;
+      this.emit('tool', { id: call.id, name: call.name, label: 'Mcp', arg: String(sent.asked), view: { kind: 'error', message: text.split('.')[0].slice(0, 200) }, error: true });
+      return { text, error: true };
+    }
+    if (sent.given === undefined && argLines({ schema: def.parameters }).length) {
+      const text = describeDoor(def);
+      this.emit('tool', { id: call.id, name: call.name, label: def.name, arg: 'its arguments', view: { kind: 'mcp', looked: true, lines: text.split('\n').length, content: text } });
+      return { text };
+    }
+    return { call: { ...call, name: def.name, args: JSON.stringify(sent.given ?? {}) } };
   }
 
   // The servers connected now, with tools, that this conversation's list does not have (by name).
