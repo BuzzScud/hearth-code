@@ -52,6 +52,21 @@ export function titleOf(s) {
   const t = String(s.title ?? '').replace(/[-=_─*#]{3,}/g, ' ').replace(/\s+/g, ' ').trim() || '(untitled)';
   return String(s.title ?? '').length >= 80 ? `${t}…` : t;
 }
+// A title too short to say what a conversation is about (24 Dec 2026, the owner's home page listed a chat called "1": the first
+// message is the title, and that one was an answer to a question). Fewer than four letters or digits: "1", "ok", "yes", "go".
+export const weakTitle = (t) => String(t ?? '').replace(/\[Image #\d+\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').length < 4;
+// The title to show for one: its own, or for a weak one your first later message with real words, else the first line the model
+// wrote. What the app adds after your words ("\n\n(Bypass permissions is on: …") is not yours. The saved title is not changed here
+// (app-run.mjs gives a conversation a better one as soon as you write a message with real words).
+export function betterTitle(title, messages = []) {
+  if (!weakTitle(title)) return title;
+  const text = (m) => (typeof m?.content === 'string' ? m.content : Array.isArray(m?.content) ? m.content.map((x) => x?.text ?? '').join(' ') : '');
+  const line = (t) => String(t).replace(/\s+/g, ' ').trim().slice(0, 80);
+  const mine = (messages ?? []).filter((m) => m?.role === 'user').map((m) => text(m).split(/\n\n\(/)[0].trim()).find((t) => !weakTitle(t) && !t.startsWith('[Automatic note'));
+  if (mine) return line(mine);
+  const said = (messages ?? []).filter((m) => m?.role === 'assistant').map((m) => text(m).split('\n').map((l) => l.replace(/[*_`#>]+/g, '').trim()).find(Boolean) ?? '').find((t) => !weakTitle(t));
+  return said ? line(said) : title;
+}
 // The newest conversations, the same prompt run again shown once.
 export function recentOf(list, n = 3) {
   const seen = new Set();
