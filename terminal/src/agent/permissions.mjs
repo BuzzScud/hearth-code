@@ -13,7 +13,7 @@ import { SHELL, SHELL_READS, SHELL_RUNS } from '../tools/shell.mjs';
 import { DEBUG, DEBUG_LOOKS, DEBUG_RUNS, DEBUG_SESSION } from '../tools/debug.mjs';
 import { WATCH, watchNeeds } from '../tools/watch.mjs';
 import { REMOTE, remoteNeeds } from '../tools/remote.mjs';
-import { BLOCKED, CMD, at, blockedReason, isReadOnly, looksOnly, outsidePaths, readerPart, savesTo, shellText, shellWords, splitCommand } from './command-words.mjs';
+import { BLOCKED, CMD, at, blockedReason, isReadOnly, leavesAfterCd, looksOnly, makesFiles, outsidePaths, readerPart, savesTo, shellText, shellWords, splitCommand } from './command-words.mjs';
 import { abilitiesOf } from './abilities.mjs';
 export { BLOCKED, blockedReason, isReadOnly, outsidePath, runsTests, splitCommand, testRunOf } from './command-words.mjs';
 
@@ -109,11 +109,8 @@ export function ruleCovers(rule, part) {
 
 // A part that only makes, moves or copies files (Accept edits lets it run inside the project): mkdir, touch,
 // mv or cp with at least one path, and no word the shell would fill in ($VAR) that could point anywhere.
-const FILE_OPS = new Set(['mkdir', 'touch', 'mv', 'cp']);
-export function fileOpPart(part) {
-  const w = shellWords(String(part ?? '')).map(String);
-  return FILE_OPS.has(w[0]) && w.slice(1).some((x) => !x.startsWith('-')) && !w.some((x) => x.includes('$') || x.includes('`'));
-}
+// (Its words are in command-words.mjs makesFiles since 24 Dec 2026, where Auto's looksOnly reads them too.)
+export const fileOpPart = (part) => makesFiles(part);
 
 // The rule "always allow" saves for a command: what it runs ("npm test",
 // "bun run test", "git add", "node --test"), or the whole command when
@@ -129,8 +126,10 @@ export function ruleFor(part) {
 // The protected file a command names, if any ("cp .env.example .env" → ".env"):
 // a word of it, or a piece after = (--out=.env). Reading one is fine; this is
 // for a part that can change things.
-function namesProtected(part, protect = []) {
-  for (const w of shellWords(String(part ?? ''))) { const g = protectedBy(String(w), protect); if (g) return g; }
+// dir: the folder a cd before it went to, as typed: a file named from there is known by its place in the project
+// (cd .git/hooks && cp x pre-commit named no protected file until 24 Dec 2026, and ran without asking in Accept edits and Auto).
+function namesProtected(part, protect = [], dir = '') {
+  for (const w of shellWords(String(part ?? ''))) { const g = protectedBy(dir ? [String(w), join(dir, String(w))] : String(w), protect); if (g) return g; }
   return null;
 }
 
@@ -143,10 +142,11 @@ export function coverage(command, { saved = [], session = [], protect = [] } = {
   const s = splitCommand(command);
   const plain = !(s.nested || s.writes || s.background || s.open);
   const sessionRules = [...(session ?? [])];
+  let dir = ''; // where the cds so far lead, as typed
   const parts = s.parts.map((p) => p.trim()).filter(Boolean).map((part) => {
     if (readerPart(part)) return { part, by: 'reads' };
-    if (/^cd\s+\S/.test(part)) return { part, by: 'cd' }; // the fence already keeps cd inside the project
-    const guard = namesProtected(part, protect);
+    if (/^cd\s+\S/.test(part)) { const to = String(shellWords(part)[1] ?? ''); dir = /^[/~$]/.test(to) ? to : join(dir, to); return { part, by: 'cd' }; } // the fence already keeps cd inside the project
+    const guard = namesProtected(part, protect, dir);
     if (guard) return { part, by: null, protectedBy: guard };
     const rule = (saved ?? []).find((r) => ruleCovers(r, part));
     if (rule) return { part, by: 'saved', rule };
@@ -587,14 +587,16 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     // Accept edits and Auto (19 Nov 2026, as Claude Code's acceptEdits): making, moving and copying files inside
     // the project is a file change like an Edit. The fence above already refused a path outside it, a protected
     // file asks (above), and /rewind keeps a copy around every command.
-    if ((mode === 'edits' || mode === 'auto') && c.plain && c.parts.every((p) => p.by || fileOpPart(p.part))) return { decision: 'allow', why: `${mode === 'auto' ? 'Auto' : 'Accept edits'}: it only makes, moves or copies files inside the project` };
+    if ((mode === 'edits' || mode === 'auto') && c.plain && !leavesAfterCd(command) && c.parts.every((p) => p.by || fileOpPart(p.part))) return { decision: 'allow', why: `${mode === 'auto' ? 'Auto' : 'Accept edits'}: it only makes, moves or copies files inside the project` };
     // Auto (24 Dec 2026, the owner's pick): a command that only reads, this Mac's ports and processes too, and at most puts
     // what it read in a file inside the project, runs with no check. The check had asked about "lsof … > file" seconds
-    // after letting the same kind of command run. A protected file still asks, as a Write of it does.
+    // after letting the same kind of command run. A protected file still asks, as a Write of it does. Wider the same day
+    // (command-words.mjs looksOnly): a date put into the words, a for or a while read, mkdir beside the reading, cd into a
+    // folder of the project. A part that names a protected file asked above (guarded); what > writes is looked at here.
     if (mode === 'auto' && looksOnly(command, cwd)) {
       const guard = protectedBy(savesTo(command), rules?.protect);
       if (guard) return { decision: 'ask', once: true, protectedBy: guard, why: `it writes over a protected file (${guard}), so it asks` };
-      return { decision: 'allow', why: 'Auto: it only reads, and keeps what it read in a file inside the project' };
+      return { decision: 'allow', why: 'Auto: it only reads, or only writes inside the project' };
     }
     // Auto: what no rule covers, the model checks against your request (agent/auto-check.mjs);
     // runs when it fits and can be undone, else it asks you as Manual would.

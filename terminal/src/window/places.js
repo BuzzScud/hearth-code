@@ -20,7 +20,8 @@
     chat: svg('<path d="M3 4h10v7H7l-3 2.5V11H3z"/>'), side: svg('<rect x="2.5" y="3" width="11" height="10" rx="2"/><path d="M6.5 3v10"/>'),
     agents: svg('<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>'),
     review: svg('<path d="M4 2.5h5l3 3v8H4z"/><path d="M6 8h4M8 6v4"/>'), git: svg('<circle cx="5" cy="4" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="11" cy="7" r="1.5"/><path d="M5 5.5v5M11 8.5c0 2-6 1-6 2"/>'),
-    loop: svg('<path d="M12.5 7A4.5 4.5 0 0 0 4 5.2M3.5 9A4.5 4.5 0 0 0 12 10.8"/><path d="M4 2.8v2.6h2.6M12 13.2v-2.6H9.4"/>'), mem: svg('<path d="M4.5 2.5h7v11L8 11l-3.5 2.5z"/>'),
+    loop: svg('<path d="M12.5 7A4.5 4.5 0 0 0 4 5.2M3.5 9A4.5 4.5 0 0 0 12 10.8"/><path d="M4 2.8v2.6h2.6M12 13.2v-2.6H9.4"/>'),
+    subs: svg('<circle cx="4" cy="3.5" r="1.6"/><circle cx="12" cy="8" r="1.6"/><circle cx="4" cy="12.5" r="1.6"/><path d="M4 5.1v5.8M5.6 3.5H9a3 3 0 0 1 3 2.9M5.6 12.5H9a3 3 0 0 0 3-2.9"/>'), mem: svg('<path d="M4.5 2.5h7v11L8 11l-3.5 2.5z"/>'),
     conn: svg('<path d="M3 6h9.5l-2.5-2.5M13 10H3.5L6 12.5"/>'), prof: svg('<circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13.5c.8-2.5 2.5-3.5 4.5-3.5s3.7 1 4.5 3.5"/>'),
     ins: svg('<path d="M4 3h8M4 6.5h8M4 10h5M4 13.5h6"/>'), harn: svg('<path d="M8 2.5v3M8 10.5v3M2.5 8h3M10.5 8h3"/><circle cx="8" cy="8" r="2.5"/>'), remote: svg('<circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c1.8 1.8 1.8 9.2 0 11M8 2.5c-1.8 1.8-1.8 9.2 0 11"/>'),
     arena: svg('<path d="M3 13l4-4M9 3l4 4-6 6-4-4z"/>'), flow: svg('<circle cx="4" cy="4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><path d="M5.5 4H10a2 2 0 0 1 2 2v4.5"/>'), build: svg('<path d="M3 13h10M5 13V7l3-3 3 3v6"/>'),
@@ -52,6 +53,7 @@
     { id: 'p:map', ic: 'map', tx: 'Map' },
     { sec: 'Automate', key: 'auto' },
     { id: 'loops', ic: 'loop', tx: 'Loops', why: 'Work done again by itself: every so often, on set days, or until it is done', badge: 'loops' },
+    { id: 'subagents', ic: 'subs', tx: 'Sub agents', why: 'How helpers work in every chat and loop: when they are sent, what each may do, how many at once' },
     { id: 'p:memory', ic: 'mem', tx: 'Memory' },
     { id: 'p:command', ic: 'cmd', tx: 'Command Center', why: 'Set up and Lab: every service, profile and test page in one place', badge: 'command' },
   ];
@@ -176,6 +178,7 @@
     else if (id === 'review') { if (!el.firstChild) el.innerHTML = '<div class="pane-h"><h2>Review changes</h2><span class="sub" id="rvsub">Reading the repo…</span></div>'; loadReview(); }
     else if (id === 'git') { if (!el.firstChild) el.innerHTML = '<div class="pane-h"><h2>Git</h2><span class="sub">Reading the repo…</span></div>'; loadGit(was === id); }
     else if (id === 'loops') { LP.open(el, { getJ, postJ, placeGo }); PL.timer = setInterval(() => { if (!document.hidden) LP.load(); }, 1000); }
+    else if (id === 'subagents') { SA.open(el, { getJ, postJ, placeGo }); PL.timer = setInterval(() => { if (!document.hidden) SA.load(); }, 1500); }
     else if (id.startsWith('p:')) openPage(id.slice(2), el);
   }
 

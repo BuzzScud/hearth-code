@@ -300,9 +300,33 @@ test('an update: the process starts the new app in its place once nothing runs, 
   expect(JSON.parse(readFileSync(join(s.got[1].args[1], 'handed.json'), 'utf8')).loops).toMatchObject([{ id: 1, runs: [{ n: 1 }], nextAt: at('2026-12-22T09:00:00') }]);
 });
 
-test('nobody answered for a day: the run gets a no and the loop goes on; one with no set days stops, as before', async () => {
+// The night of 24 Dec 2026: the fix that would have let the step run was installed at 4:40 AM, and the loop's run had been waiting on
+// its question since 3:50 AM, so the process never had a moment with nothing running. With the two minutes it has.
+test('an update while a run waits on a question nobody answers: skipped after two minutes, the run ends, and the new app goes on with the loop', async () => {
+  const home = join(root, 'update-ask'), w = windowIn({ home, reach: REACH, start: '2026-12-24T02:58:00' }), s = starter();
+  w.m.add(W.rulesOf({ message: 'watch the network', every: 'Thu, Fri at 03:00', mode: 'auto' }, { now: at('2026-12-24T02:58:00') }).rules);
+  handOffLoops(w.m, REACH, { self: ['hearth'], env: {}, start: s.start });
+  let built = 1;
+  const runs = [], clock = { t: at('2026-12-24T03:00:00') }, sent = [];
+  const start = (spec) => { const h = fake(runs)(spec), r = runs.at(-1); return { ...h, send: (x) => { sent.push(x); if (x.t === 'answer') setTimeout(() => r.emit({ t: 'end', reason: 'done', final: 'Baseline saved.', secs: 1, steps: 3 }), 20); } }; };
+  const over = runKeeper(s.got[0].args[1], { home, pid: process.pid, every: 5, now: () => clock.t, signals: false, start, built: () => built, again: (m, r) => handOffLoops(m, r, { self: ['hearth'], env: {}, start: s.start }) });
+  expect(await until(() => runs.length === 1)).toBe(true);
+  runs[0].emit({ t: 'ask', id: 1, kind: 'permission', name: 'Bash', text: 'May it run: ps -o pid=,args= -p 24308', sig: 'Bash:ps -o pid=,args= -p 24308', always: 'this command', options: [] });
+  built = 2;
+  await Bun.sleep(700);
+  expect([s.got.length, sent.length]).toEqual([1, 0]); // the run waits for its answer: nothing yet
+  clock.t += 2 * MIN + 1000;
+  expect(await over).toBe(0);
+  expect(sent).toMatchObject([{ t: 'answer', id: 1, choice: 'no' }]);
+  expect(s.got.length).toBe(2);
+  expect(JSON.parse(readFileSync(join(s.got[1].args[1], 'handed.json'), 'utf8')).loops).toMatchObject([{ id: 1, runs: [{ n: 1, ok: true, summary: 'Baseline saved.' }], skips: [{ text: 'May it run: ps -o pid=,args= -p 24308', times: 1 }], nextAt: at('2026-12-25T03:00:00') }]);
+});
+
+// Since 24 Dec 2026 a question waits two minutes on every loop (loops-run-alone.test.mjs); a day is only reached by one set to
+// "Waits for me" by hand.
+test('nobody answered for a day, on loops that wait for you: the run gets a no and the loop goes on; one with no set days stops, as before', async () => {
   const home = join(root, 'asks'), w = windowIn({ home, reach: REACH }), s = starter();
-  w.m.add(rules('every day at 9:00')); w.m.add(rules('10m', { name: 'often' }));
+  w.m.add(rules('every day at 9:00', { wait: 'for me' })); w.m.add(rules('10m', { name: 'often', wait: 'for me' }));
   handOffLoops(w.m, REACH, { self: ['hearth'], env: {}, start: s.start });
   const runs = [], clock = { t: at('2026-12-21T09:00:00') }, sent = [];
   const over = runKeeper(s.got[0].args[1], { home, pid: process.pid, every: 5, now: () => clock.t, signals: false, start: (spec) => { const h = fake(runs)(spec); return { ...h, send: (x) => sent.push(x) }; } });

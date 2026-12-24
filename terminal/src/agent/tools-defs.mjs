@@ -549,6 +549,10 @@ export const loopToolDef = (names = []) => ({
 });
 // The tools an explore helper is given (the others are left out of its list and refused).
 export const EXPLORE_TOOLS = new Set(['Read', 'List', 'Search', 'Map', 'CodeSearch', 'LSP', 'Database', 'WebFetch', 'WebSearch', 'TodoWrite']);
+// A helper's tools that only look: the list above itself, or a shorter one of it (the Sub agents page's "What an explore helper may
+// use", 24 Dec 2026: lookSet). What is asked of one is the same either way: it only reads, and of the user's MCP tools those marked reading.
+export const lookSet = (names) => { const on = [...EXPLORE_TOOLS].filter((t) => names.includes(t)); return on.length === EXPLORE_TOOLS.size ? EXPLORE_TOOLS : Object.assign(new Set(on), { looksOnly: true }); };
+export const onlyLooks = (filter) => filter === EXPLORE_TOOLS || Boolean(filter?.looksOnly);
 
 // Read as the model sees it on Model: a path, or several paths at once.
 const READ_MANY = {

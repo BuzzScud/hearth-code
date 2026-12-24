@@ -13,14 +13,14 @@ import { openSetup, say } from '../app/loops-board.mjs';
 import { fieldsFrom, endsWords, factoryAsk } from '../app/loop-door.mjs';
 import { findByName } from '../app/loop-files.mjs';
 import { nameFrom, readNever } from '../app/loop-when.mjs';
-import { cardOf, fieldsOf, guessKind, readMarks, readPriority, readSentence, rulesOf, LOOP_MODES, moreOf, CONNECTORS, OWN_KEYS } from '../app/loops-words.mjs';
+import { cardOf, fieldsOf, guessKind, readMarks, readPriority, readSentence, rulesOf, LOOP_MODES, moreOf, CONNECTORS, OWN_KEYS, waitOf } from '../app/loops-words.mjs';
 import { readWatch, redsOf, watchWords } from '../app/factory-look.mjs';
 import { readState, dirOf } from '../app/loops.mjs';
 import { HOME } from '../../../models/index.mjs';
 
 const over = (l) => l.state === 'done' || l.state === 'stopped';
 const statusOf = (loops) => { try { return loops.status?.() ?? {}; } catch { return {}; } };
-const modelOf = (loops) => { const st = statusOf(loops); return { name: st.name ?? 'the model', where: st.where ?? '', levels: st.levels ?? [], level: st.level ?? null, agents: st.agents ?? null, on: Boolean(st.on), why: st.why ?? '', wake: Boolean(loops.wake) && !st.on && !/answering|loading/.test(st.why ?? '') }; };
+const modelOf = (loops) => { const st = statusOf(loops); return { name: st.name ?? 'the model', where: st.where ?? '', levels: st.levels ?? [], level: st.level ?? null, agents: st.agents ?? null, servers: st.servers ?? [], on: Boolean(st.on), why: st.why ?? '', wake: Boolean(loops.wake) && !st.on && !/answering|loading/.test(st.why ?? '') }; };
 const RUNS_SHOWN = 16; // with the window's state; all its state file has (30), and each run's answer, from places.mjs (full)
 
 // What "always" covers, said as a person reads it (loop-run.mjs signatureOf).
@@ -50,13 +50,17 @@ export function cardsOf(list, model = {}, { full = false } = {}) {
       every: l.until || l.sched ? null : l.every ?? 'own', sched: l.sched ?? null, askFirst: Boolean(l.askFirst), stopAt: l.stopAt ?? null, runs: l.current?.n ?? last?.n ?? 0, startedAt: l.created ?? null, spent: l.spent ?? 0,
       ends: endsWords(l), max: l.maxRuns ?? null, cap: l.usdCap ?? null, mode: l.mode ?? 'ask', page: l.check?.page ?? null,
       marks: Array.isArray(l.marks) ? l.marks : null, priority: l.priority ?? null,
-      // one that never stops: what it skipped while nobody answered, when it skips what it asks now, and a model it cannot reach
-      ...(l.never ? { never: true, skips: (l.skips ?? []).map((s) => ({ key: s.key, text: s.text, always: s.always, can: Boolean(s.sig), at: s.at, n: s.n, times: s.times })), trouble: l.trouble ?? null, saidDone: l.saidDone ?? null, quiet: Boolean(l.quiet) } : {}),
-      skipAt: q && l.wait != null && !l.current?.held ? q.since + l.wait * 60_000 : null,
+      // what it skipped while nobody answered (every loop since 24 Dec 2026, not only one that never stops), with why Auto's check was not
+      // sure where that is what asked; and when it skips what it asks now
+      skips: (l.skips ?? []).map((s) => ({ key: s.key, text: s.text, always: s.always, can: Boolean(s.sig), at: s.at, n: s.n, times: s.times, ...(s.why ? { why: s.why } : {}) })),
+      // one that never stops: a model it cannot reach
+      ...(l.never ? { never: true, trouble: l.trouble ?? null, saidDone: l.saidDone ?? null, quiet: Boolean(l.quiet) } : {}),
+      skipAt: q && waitOf(l) != null && !l.current?.held ? q.since + waitOf(l) * 60_000 : null,
       // its chat: what you said, what holds for every run; what you allowed it for good; what it may use; its steps a run
       talk: (l.talk ?? []).slice(-40), standing: l.standing ?? [], allowed: (l.allowed ?? []).map((k) => ({ key: k, text: allowWords(k) })), conn: { ...CONNECTORS, ...(l.conn ?? {}) }, stepsMax: l.steps ?? null, counted: l.counted ?? 0, pauseAfter: Boolean(l.pauseAfter), undoNext: l.undoNext ?? null, was: l.was ?? null,
       // how it works, over the window's own settings, and the model it runs on (its levels: what its thinking can be set to)
-      own: Object.fromEntries(OWN_KEYS.map((k) => [k, l[k] ?? null])), model: { name: model.name ?? null, where: model.where ?? '', levels: model.levels ?? [], level: model.level ?? null, agents: model.agents ?? null, on: Boolean(model.on) },
+      // a question's wait as the page reads it: its minutes, the usual ones too, or null for "Waits for me" (loops-words.mjs waitOf)
+      own: Object.fromEntries(OWN_KEYS.map((k) => [k, k === 'wait' ? waitOf(l) : l[k] ?? null])), model: { name: model.name ?? null, where: model.where ?? '', levels: model.levels ?? [], level: model.level ?? null, agents: model.agents ?? null, on: Boolean(model.on), servers: (model.servers ?? []).map((v) => ({ id: v.id, name: v.name })) },
       // the run under way: its step, the model as it works, and its sub agents (loop-run.mjs watch)
       current: l.current ? { startedAt: l.current.startedAt + (l.current.waited ?? 0), held: l.current.held ? l.current.held - l.current.startedAt - (l.current.waited ?? 0) : null, step: l.current.step ?? null, lines: l.current.lines ?? 0, running: l.current.running ?? null, live: l.current.live ?? null, model: l.current.model ?? null, helpers: l.current.helpers ?? [] } : null,
       last: last?.summary ?? null, said: last ? String(last.said || last.summary || '').slice(0, 600) : null, lastAt: last?.endedAt ?? null, why: over(l) ? l.doneWhy ?? null : null,

@@ -45,7 +45,7 @@ const READ_WHOLE_MAX = 50_000_000;
 import { writeWhole } from './write-whole.mjs';
 import { sleep } from '../shared/sleep.mjs';
 export { arrivedNote, display, needsText, normalizeArgs, parseArgs, patchOps, sentArgs } from './tools-args.mjs';
-export { AGENT_TOOL_DEF, agentToolDef, APP_NOT, APP_TOOL_DEF, DOOR_TOOL_DEFS, DOOR_TOOLS, EXPLORE_TOOLS, HEARTH_WRITE_DEF, MODEL_TOOL_DEFS, oldSteps, SEND_TOOL_DEF, TOOL_DEFS, toolDefs, toolNameOf, toolSchemas, WHOLE_MAX } from './tools-defs.mjs';
+export { AGENT_TOOL_DEF, agentToolDef, APP_NOT, APP_TOOL_DEF, DOOR_TOOL_DEFS, DOOR_TOOLS, EXPLORE_TOOLS, lookSet, onlyLooks, HEARTH_WRITE_DEF, MODEL_TOOL_DEFS, oldSteps, SEND_TOOL_DEF, TOOL_DEFS, toolDefs, toolNameOf, toolSchemas, WHOLE_MAX } from './tools-defs.mjs';
 export { findEdit, pageScriptError, stripLineNumbers, syntaxError } from './tools-edit.mjs';
 export { didYouMean, resolvePath, settlePath } from './tools-paths.mjs';
 export { desktopDefault, plainFetch, plainRead, wallOf } from './tools-web.mjs';

@@ -8,7 +8,7 @@
 //     { t: 'thought', text, secs }                    a thought over: its words and how long it thought
 //     { t: 'note', text }                             a line from the app
 //     { t: 'text', text, final }                      what the model said
-//     { t: 'ask', id, kind, name, text, options, always, sig }   it waits for an answer
+//     { t: 'ask', id, kind, name, text, options, always, sig, auto }   it waits for an answer (auto: Auto's check asks, and why)
 //     { t: 'heard', text, after }                     a note you typed reached the model with that step's result
 //     { t: 'page', when, page, count, skipped, secs }  the loop's page check: when 'start' (checking), 'before' or 'after' the run
 //     { t: 'factory', when, look, since, did, error }  the loop's look at hearth's Code Factory (factory-look.mjs): when 'start'
@@ -25,7 +25,7 @@
 //     { t: 'answer', id, choice: 'yes' | 'always' | 'no', text }   to an ask
 //     { t: 'note', text }   a note typed to the loop: read with its next step's result, or as the next
 //                           message when the turn ends first
-//     { t: 'set', mode, effort, agents, conn, steps, disallow }   a live control: from its next step
+//     { t: 'set', mode, effort, agents, server, conn, steps, disallow }   a live control: from its next step
 //     { t: 'helper-stop', id }             one sub agent stopped, the run goes on
 //     { t: 'hold', on }                    held between two steps, or let go on from there
 //     { t: 'stop' }         end the run now
@@ -167,6 +167,7 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
     if (m.conn) for (const [k, on] of Object.entries(m.conn)) agent.setConnector?.(k, on);
     if ('steps' in m) { agent.maxSteps = Number(m.steps) || first.steps; agent.stepsChanged = true; }
     if ('agents' in m) agent.subagents = m.agents == null ? first.agents : Boolean(m.agents);
+    if ('server' in m) agent.setServer?.(m.server); // the server its steps ask for first (null: Auto), from its next step
     tellModel({ mode: agent.mode, level: levelNow(agent), agents: agent.subagents !== false }, { now: true });
   }
   let first = { thinking: true, effort: null, agents: true }; // as the window had them
@@ -236,7 +237,8 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
         const out = outOf(ev.view);
         say({ t: 'tool', label: ev.label, arg: one(ev.arg, 240), error: Boolean(ev.error), given: Boolean(ev.given), test, ...(known ? { failed: Boolean(ev.tests.failed) } : {}), ...(out ? { out } : {}) });
         if (!ev.given) lastStep = `${ev.label}(${one(ev.arg, 60)})`;
-      } else if (type === 'note') { lastNote = one(ev.text, 400); say({ t: 'note', text: lastNote }); }
+      // (Auto's check that would ask: in a loop it asks nobody, the step is skipped with its reason, loops.mjs; so the line says what the check found)
+      } else if (type === 'note') { lastNote = one(ev.auto && !ev.auto.run ? String(ev.text ?? '').replace(/^Auto asks you: /, 'Auto’s check is not sure: ') : ev.text, 400); say({ t: 'note', text: lastNote }); }
       else if (type === 'steered') for (const text of ev.notes ?? []) say({ t: 'heard', text: one(text, 400), after: lastStep });
       else if (type === 'assistant' && String(ev.text ?? '').trim()) { if (ev.final) final = ev.text; say({ t: 'text', text: String(ev.text).trim().slice(0, 4000), final: Boolean(ev.final) }); }
     },
@@ -252,7 +254,8 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
       if (sig && (allowed.has(sig) || one1.delete(sig))) return { choice: 'yes' };
       if (ac.signal.aborted) return { choice: 'no' };
       const id = ++seq;
-      const a = await new Promise((resolve) => { waiting.set(id, resolve); say({ t: 'ask', id, name: req.name, sig, ...askText(req) }); });
+      // auto: Auto's check would not let it run by itself, with its reason (agent-step.mjs autoReason): the loop skips it at once (loops.mjs)
+      const a = await new Promise((resolve) => { waiting.set(id, resolve); say({ t: 'ask', id, name: req.name, sig, ...(req.autoReason ? { auto: one(req.autoReason, 200) } : {}), ...askText(req) }); });
       if (req.name === 'Ask') return a.choice === 'no' && !a.text ? { choice: 'no' } : { choice: 'answer', text: String(a.text ?? (a.choice === 'yes' || a.choice === 'always' ? 'yes' : '')).trim() || 'yes' };
       if (a.choice === 'always' && sig) allowed.add(sig);
       return a.choice === 'yes' || a.choice === 'always' ? { choice: 'yes' } : { choice: 'no', ...(a.text ? { feedback: String(a.text) } : {}) };

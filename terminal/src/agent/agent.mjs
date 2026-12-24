@@ -2,7 +2,8 @@
 // back, run the tool it asks for (asking you first when needed), feed the
 // result back, and repeat until it answers without a tool.
 import { EventEmitter } from 'node:events';
-import { endpointOf, HEARTH_CTX, HEARTH_JOBS } from '../../../models/index.mjs';
+import { endpointOf, setEndpoint, HEARTH_CTX, HEARTH_JOBS } from '../../../models/index.mjs';
+import { isServerId, serverName } from './activity.mjs';
 import { focusedInstructions, readInstructions, replaceInstructionBlock, withModelNotes } from './instructions.mjs';
 import { clearCheckpoint } from './checkpoint.mjs';
 import { HEARTH_WRITE_DEF, resolvePath, toolSchemas } from './tools.mjs';
@@ -640,6 +641,24 @@ export class Agent extends EventEmitter {
     this.emit('cwd', { cwd: dir });
   }
   setMode(mode) { this.mode = mode; this.emit('mode', mode); }
+  // The server this conversation's steps ask for first (a loop's own Server, 24 Dec 2026; null: wherever the door sends them, as
+  // before): kept with the service's endpoint, where each request reads it (client.mjs withServer). On hearth only.
+  setServer(id) {
+    const ep = endpointOf(this.url), sv = isServerId(id) ? String(id) : null;
+    if (!ep?.hearth) return false;
+    const { prefer: _was, ...rest } = ep;
+    setEndpoint(this.url, sv ? { ...rest, prefer: sv } : rest);
+    this.server = sv; this.saidServer = null;
+    return true;
+  }
+  // The server that answered a step (agent-model.mjs): when it is not the one asked for, the conversation says so once, and once
+  // more when the one asked for answers again (the owner's pick: "Use Auto, and say so").
+  heardServer(door) {
+    if (!this.server || !door || this.isHelper) return;
+    const d = String(door).toLowerCase();
+    if (d !== this.server && this.saidServer !== d) { this.saidServer = d; this.emit('note', { text: `${serverName(this.server)} was not free: this step ran on ${serverName(d)} (Auto).`, tone: 'dim', server: { asked: this.server, answered: d } }); }
+    else if (d === this.server && this.saidServer) { this.saidServer = null; this.emit('note', { text: `Back on ${serverName(d)}.`, tone: 'dim', server: { asked: this.server, answered: d } }); }
+  }
   // The PlanMode tool (tools.mjs planModeTool): enter tightens to plan and remembers the mode it
   // was; exit puts the plan to the user with the yes-or-steer question a change gets (confirm), and
   // the mode goes back only on a yes. Only reads and tightens here: it never widens on its own.

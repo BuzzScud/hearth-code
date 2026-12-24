@@ -62,20 +62,21 @@ test('the limits you typed still end it, and so does Stop', () => {
 });
 
 test('a question nobody answers is skipped after its wait, in words that let the run go on; the same one again at once; and it is kept for you', () => {
+  // two minutes on every loop since 24 Dec 2026 (the owner's pick "Wait 2 min, then skip"; ten until then, for one that never stops)
   const w = world(asks()), l = w.add();
-  w.go(9 * MIN);
-  expect([l.state, l.skips.length]).toEqual(['needs', 0]);
-  w.go(65_000);
+  w.go(110_000);
+  expect([l.state, l.wait, l.skips.length]).toEqual(['needs', null, 0]);
+  w.go(15_000);
   expect(l.skips).toMatchObject([{ text: 'May it run: bun add x', times: 1, n: 1 }]);
   expect(w.runs[0].sent).toEqual([{ t: 'answer', id: 1, choice: 'no', text: expect.stringContaining('Nobody is here to answer') }]);
   w.go(5 * MIN);
-  expect(w.runs.length).toBeGreaterThan(3); // no other ten minutes for the same question
+  expect(w.runs.length).toBeGreaterThan(3); // no other wait for the same question
   expect(l.skips).toHaveLength(1);
   expect(l.skips[0].times).toBe(w.runs.filter((h) => h.sent.length).length);
-  // for me: it waits, as every other loop does
+  // for me, picked by hand: only then does it wait for ever
   const o = world(asks()), one = o.add({ wait: 'for me' });
   o.go(5 * HOUR, 10_000);
-  expect([one.state, one.wait, one.skips.length]).toEqual(['needs', null, 0]);
+  expect([one.state, one.wait, one.skips.length]).toEqual(['needs', 'me', 0]);
   // at once
   const z = world(asks()), now = z.add({ wait: '0' });
   z.go(5000);
@@ -143,8 +144,8 @@ test('the live controls: what changes reaches the run under way, and the loop ke
   expect([l.mode, l.effort, l.agents, l.wait, l.longest, l.every, l.never]).toEqual(['plan', 'high', false, 30, 240, 600, true]);
   for (const [k, v] of [['mode', 'bypass'], ['wait', 'x'], ['longest', '0'], ['every', 'soon'], ['folder', '/']]) expect([k, set(k, v)]).toMatchObject([k, { warn: true }]);
   // off: it ends as any other loop does; on again: it does not
-  set('never', 'off'); expect([l.never, l.endsAt > w.t, l.wait]).toEqual([false, true, null]);
-  set('never', 'on'); expect([l.never, l.endsAt, l.wait]).toEqual([true, null, 10]);
+  set('never', 'off'); expect([l.never, l.endsAt > w.t, l.wait]).toEqual([false, true, 30]);
+  set('never', 'on'); expect([l.never, l.endsAt, l.wait]).toEqual([true, null, 30]);
   // the next run now
   expect(w.m.apply({ op: 'cut', id: l.id })).toBe('The next run starts');
   w.go(2000);
@@ -227,7 +228,7 @@ test('the page gets the model, the sub agents and the settings of each loop, and
   const w = world((h) => { h.at(500, { t: 'model', name: 'hearth-4', doing: 'thinking', tps: 40 }); h.at(600, { t: 'helper', id: 'x1', task: 'Read the pages', steps: 1, done: false }); h.at(700, { t: 'helper', id: 'x1', task: 'Read the pages', steps: 3, done: false }); h.at(20 * MIN, { t: 'end', reason: 'done', final: 'ok' }); }), l = w.add();
   w.go(3000);
   const [c] = cardsOf(w.m.snapshot().loops, { name: 'hearth 4.0', levels: LEVELS, on: true });
-  expect(c).toMatchObject({ never: true, every: 0, own: { effort: null, agents: null, wait: 10, longest: 120 }, model: { name: 'hearth 4.0' }, current: { model: { doing: 'thinking', tps: 40 }, helpers: [{ id: 'x1', steps: 3 }] } });
+  expect(c).toMatchObject({ never: true, every: 0, own: { effort: null, agents: null, wait: 2, longest: 120 }, model: { name: 'hearth 4.0' }, current: { model: { doing: 'thinking', tps: 40 }, helpers: [{ id: 'x1', steps: 3 }] } });
   const card = w.m.snapshot().loops[0];
   expect(commandOf(card, { op: 'helper-stop', helper: 'x1' }).cmd).toEqual({ op: 'helper-stop', id: l.id, helper: 'x1' });
   expect(w.m.apply({ op: 'helper-stop', id: l.id, helper: 'x1' })).toBe('Stopping Read the pages');

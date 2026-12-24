@@ -3,7 +3,7 @@
 // Its methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x() is the agent's own.
 import { randomUUID } from 'node:crypto';
 import { endpointOf } from '../../../models/index.mjs';
-import { DOOR_TOOL_DEFS, DOOR_TOOLS, EXPLORE_TOOLS, toolNameOf } from './tools.mjs';
+import { DOOR_TOOL_DEFS, DOOR_TOOLS, onlyLooks, toolNameOf } from './tools.mjs';
 import { defOf } from './tools-defs.mjs';
 import { decide, refusedAsk } from './permissions.mjs';
 import { DOOR_LIST, MCP_TOOL, argLines, argsPreview, asksDoorList, catalogStamp, checkArgs, describeDoor, describeDoorList, describeEntry, describeServer, doorToolDefs, findEntry, gateCall, mcpBrief, mcpPlan, mcpRule, mcpToolDefs, resultParts, resultText, unwrapArgs } from './mcp.mjs';
@@ -58,7 +58,7 @@ export class McpPart {
     const theirs = endpointOf(this.url)?.kind === 'claude' ? new Set((this.mcpFrozen?.connectors ?? []).map((s) => s.name)) : null;
     const all = (this.mcpFrozen?.entries ?? []).filter((e) => (off || e.on) && !theirs?.has(e.server));
     if (!this.toolFilter) return all;
-    return this.toolFilter === EXPLORE_TOOLS ? all.filter((e) => e.reads) : all.filter((e) => this.toolFilter.has(e.name));
+    return onlyLooks(this.toolFilter) ? all.filter((e) => e.reads) : all.filter((e) => this.toolFilter.has(e.name));
   }
   mcpOn() { return this.mcpEntries().length > 0; }
   // The servers Anthropic's connector calls in this conversation (the Claude API only), each with its token as it is now.
@@ -195,7 +195,7 @@ export class McpPart {
       // A helper asking for a tool it was not given: said as for the app's own tools.
       const other = this.toolFilter ? findEntry((this.mcpFrozen?.entries ?? []).filter((e) => e.on), asked).entry : null;
       const why = !other && found.unknownServer ? this.mcpAway(found.server) : '';
-      return fail({ label: 'MCP', arg: String(asked ?? '') }, other ? `${other.name} is not one of this helper's tools${this.toolFilter === EXPLORE_TOOLS ? ': it only reads, and the user has not marked that tool as one that only reads' : ''}. Report what should be done instead.` : `${found.error}${why}`, other ? { kind: 'denied', message: this.toolFilter === EXPLORE_TOOLS ? 'this helper only reads' : "not one of this helper's tools" } : why ? { kind: 'error', message: `${found.error.split(':')[0]}:${why}`.slice(0, 200) } : undefined);
+      return fail({ label: 'MCP', arg: String(asked ?? '') }, other ? `${other.name} is not one of this helper's tools${onlyLooks(this.toolFilter) ? ': it only reads, and the user has not marked that tool as one that only reads' : ''}. Report what should be done instead.` : `${found.error}${why}`, other ? { kind: 'denied', message: onlyLooks(this.toolFilter) ? 'this helper only reads' : "not one of this helper's tools" } : why ? { kind: 'error', message: `${found.error.split(':')[0]}:${why}`.slice(0, 200) } : undefined);
     }
     if (found.tools) {
       const text = describeServer(found.server, found.tools);
