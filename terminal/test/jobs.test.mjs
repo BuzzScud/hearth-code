@@ -309,7 +309,8 @@ test('Jobs with wait: until the job ends, until you write, or until the seconds 
 
 test('a message typed while it works goes with its next step, and the wait it was in ends early for it', async () => {
   const { steerable } = await import('../src/app/app-common.mjs');
-  expect([steerable('eta?'), steerable('/model'), steerable('look at [Image #1]'), steerable('  '), steerable(null)]).toEqual([true, false, false, false, false]);
+  // A picture or file that went with it ([Image #1]) goes too now (22 Dec 2026): only a slash command waits for the reply's end.
+  expect([steerable('eta?'), steerable('/model'), steerable('look at [Image #1]'), steerable('  '), steerable(null)]).toEqual([true, false, true, false, false]);
   const d = dir();
   writeFileSync(join(d, 'package.json'), '{"name":"x"}\n');
   const fake = await startFakeServer([
@@ -331,5 +332,31 @@ test('a message typed while it works goes with its next step, and the wait it wa
   expect(result).toContain('(A note from the user, sent while you worked: eta?)');
   expect(steered).toEqual(['eta?']);
   expect(queued).toBe(null);
+  rmSync(d, { recursive: true, force: true });
+}, 20_000);
+
+test('a note typed while it works that went with a picture rides on the step', async () => {
+  const d = dir();
+  writeFileSync(join(d, 'package.json'), '{"name":"x"}\n');
+  const fake = await startFakeServer([
+    { tool: { name: 'Bash', args: { command: 'sleep 0.6; echo looked' } } },
+    { text: 'All done.' },
+  ]);
+  // The window's steering hands over { text, images } for a message a picture went with (app-agent.mjs).
+  let queued = null;
+  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }),
+    steering: () => { const q = queued; queued = null; return q ? [q] : []; }, waiting: () => Boolean(queued) });
+  const steered = [];
+  agent.on('steered', (e) => steered.push(...e.notes));
+  setTimeout(() => { queued = { text: 'look at [Image #1] too', images: [{ path: 'pic.png', mime: 'image/png', data: 'AAAA', w: 4, h: 3 }] }; agent.heard(); }, 300);
+  await agent.send('Look at the log, then tell me what it says.');
+  await fake.close();
+  const msgs = fake.requests.filter((r) => r.stream && r.messages)[1].messages;
+  const note = msgs.filter((m) => m.role === 'tool').at(-1);
+  expect(note.content).toContain('(A note from the user, sent while you worked: look at [Image #1] too)');
+  // The picture rides on a user message after the result, as one a tool read brings back (images.mjs).
+  const pic = msgs.find((m) => m.role === 'user' && Array.isArray(m.content) && m.content.some((p) => p?.type === 'image_url' && p.image_url?.url === 'data:image/png;base64,AAAA'));
+  expect(pic).toBeTruthy();
+  expect(steered).toEqual(['look at [Image #1] too']);
   rmSync(d, { recursive: true, force: true });
 }, 20_000);

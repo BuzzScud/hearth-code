@@ -24,12 +24,30 @@ import { canOf } from './abilities.mjs';
 // complete, or stop only to ask the user). At most this many times a message; then the answer stands.
 const PLAN_BACKS = 2;
 
+// The done cap: how many times one answer may be sent back to work in one message. Each check is capped
+// on its own, but they stack (plan send-backs, next-step nudges, the done check, the second opinion, the
+// second look, stop hooks…), so a model can keep working long after it has answered. Once this many
+// send-backs have piled up, the answer stands as it is. The rare self-restart at the end of the checks
+// is skipped when the cap fires (a message that needed eight send-backs is not one to restart on).
+const DONE_CAP = 8;
+
 export class AnswerPart {
+  // The done cap around the checks below: counts the send-backs of this answer and lets it stand at DONE_CAP.
+  async answerChecks(st, opts) {
+    if ((st.doneBacks ?? 0) >= DONE_CAP) {
+      this.emit('note', { text: `It was sent back to work ${st.doneBacks} times for this one answer; the answer stands as it is.`, tone: 'dim' });
+      return 'break';
+    }
+    const next = await this.checksBeforeStands(st, opts);
+    if (next === 'continue') st.doneBacks = (st.doneBacks ?? 0) + 1;
+    return next;
+  }
+
   // The answer, with no tool call: the app's checks before it stands (moved out of work() on 13 Oct 2026 so each
   // file can be read whole). st holds work()'s counters and once-flags this changes; the rest are work()'s own
   // names. Answers 'continue' (something went back to the model: the next step) or 'break' (the message ends,
-  // with st.reason).
-  async answerChecks(st, { text, signal, images, started, turnStart, again, skill, request, toolsUsed, lookFloor, turn, assistant }) {
+  // with st.reason). Wrapped by answerChecks above, which counts the send-backs.
+  async checksBeforeStands(st, { text, signal, images, started, turnStart, again, skill, request, toolsUsed, lookFloor, turn, assistant }) {
     // Thinking that came out as the reply's text (leakedThinking) and nothing else: not an
     // answer. Qwen3.6 ended hard task 32 this way, mid-task (3 Oct 2026). A technical
     // recovery, so on both ways.

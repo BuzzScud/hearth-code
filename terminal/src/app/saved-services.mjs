@@ -120,11 +120,14 @@ export function repairServices({ settings = {}, profiles = null, copies = [], ke
     changed = true;
     said.push(`Brought back the ${WORD[s]} set-up${back.address ? ` (${back.address})` : ''}: settings.json had lost it${backup ? '; taken from its last backup' : profile ? '; taken from your profiles' : '; its key was still kept'}.`);
   }
-  // A key's end that is not the key kept (the footer and /remote show it): the key kept is the one used.
+  // A key's end that is not the key kept (the footer and /remote show it): the key kept is the one used. A key gone
+  // from a service this window is not running on is left in quiet (22 Dec 2026, the owner): it says so when that
+  // service is picked, not as a note at every window's start.
+  const inUse = settings.remote?.use ? sourceOf(settings.remote) : null;
   for (const [s, r] of Object.entries(remotes)) {
     if (!r?.key) continue;
     const k = keyOf(keyIdOf(r));
-    if (!k) { said.push(`The ${WORD[s] ?? s} key is not kept any more: /remote ${s === 'openai' ? 'service' : s === 'machine' ? 'computer' : s} to type it once.`); continue; }
+    if (!k) { if (s === inUse) said.push(`The ${WORD[s] ?? s} key is not kept any more: /remote ${s === 'openai' ? 'service' : s === 'machine' ? 'computer' : s} to type it once.`); continue; }
     if (keyEnd(k) && keyEnd(k) !== r.keyEnd) { remotes[s] = { ...r, keyEnd: keyEnd(k) }; changed = true; }
   }
   if (!changed) return { patch: null, said };

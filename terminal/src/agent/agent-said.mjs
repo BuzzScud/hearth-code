@@ -674,8 +674,9 @@ export const READ_TIP = '\n\n(Tip: Read takes "paths", a list of files. The othe
 export const CHECK_INS = { steps: 6, secs: 300 };
 export const LOOKS = new Set(['Read', 'Search', 'List', 'Glob', 'Grep', 'Bash']);
 
-// A helper's steps at most (its own limit, under the conversation's).
-export const HELPER_STEPS = 30;
+// A helper's steps at most (its own limit, under the conversation's). 60 since 24 Dec 2026 (the owner, on an
+// explore helper cut off at 30 with 17 failed calls): a big search on a smaller model needs the room.
+export const HELPER_STEPS = 60;
 // A lookup helper's (hearth's 2b: one thing looked up, agent.mjs runHelper): a search and a read or two, then its line.
 export const LOOKUP_STEPS = 6;
 // What a helper stopped at that limit with no report is told (agent.mjs runHelper): write it now, from what it found.

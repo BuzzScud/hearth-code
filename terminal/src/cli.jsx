@@ -462,7 +462,7 @@ if (opts.print) {
     opts.prompt = spec.prompt;
     const { modeOf } = await import('./agent/permissions.mjs');
     const mode = modeOf(opts.mode) ?? 'ask';
-    loop = { io: loopIO({ mode, allow: spec.allow ?? [], once: spec.once ?? [] }), mode, effort: spec.effort ?? null, agents: spec.agents ?? null, helpersFirst: spec.helpersFirst !== false, server: spec.server ?? null, conn: spec.conn ?? null, steps: Number(spec.steps) || null, rewind: null, points: [], resume: null, confirm: Boolean(spec.confirm), testsFirst: spec.testsFirst !== false };
+    loop = { io: loopIO({ mode, allow: spec.allow ?? [], once: spec.once ?? [], unattended: Boolean(spec.unattended) }), mode, effort: spec.effort ?? null, agents: spec.agents ?? null, helpersFirst: spec.helpersFirst !== false, server: spec.server ?? null, conn: spec.conn ?? null, steps: Number(spec.steps) || null, rewind: null, points: [], resume: null, confirm: Boolean(spec.confirm), testsFirst: spec.testsFirst !== false };
     // A follow-up (the web, terminal/src/web/runner.mjs): the conversation of the run before it, from its transcript.
     if (spec.resume) { try { loop.resume = JSON.parse((await import('node:fs')).readFileSync(spec.resume, 'utf8')).messages ?? null; } catch { /* starts fresh: said by the run's first note */ } }
     // Its copies for undo (rewind.mjs): one session a loop, kept apart from the window's own. Each message

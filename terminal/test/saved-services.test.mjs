@@ -140,10 +140,15 @@ test('at a window\'s start: a service lost from settings.json but used by a prof
   expect(c.patch.remotes.claude.keyEnd).toBe('ab12');
   expect(c.patch.remote).toMatchObject({ keyEnd: 'ab12', use: true });
   expect(c.said).toEqual([]);
-  // A key named but not kept: said, nothing changed.
-  const d = repairServices({ settings: { remotes: { claude: CLAUDE } }, keyOf: () => null });
+  // A key named but not kept: said when that service is the one in use, quiet otherwise (22 Dec 2026, the owner).
+  const d = repairServices({ settings: { remote: { ...CLAUDE, use: true }, remotes: { claude: CLAUDE } }, keyOf: () => null });
   expect(d.patch).toBe(null);
   expect(d.said).toEqual(['The Claude API key is not kept any more: /remote claude to type it once.']);
+  const e = repairServices({ settings: { remotes: { claude: CLAUDE } }, keyOf: () => null });
+  expect(e.patch).toBe(null);
+  expect(e.said).toEqual([]);
+  const f = repairServices({ settings: { remote: { ...SVC, use: true }, remotes: { claude: CLAUDE, openai: SVC } }, keyOf: () => null });
+  expect(f.said).toEqual([]);
   // On the real files (this test's home): profiles.json and a backup.
   writeProfiles(profiles);
   write({ remotes: {} });

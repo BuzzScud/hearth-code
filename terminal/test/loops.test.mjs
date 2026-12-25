@@ -1249,6 +1249,57 @@ test('a note to a loop that ended starts it again with the note; its card says w
   m.close();
 });
 
+test('an unattended run answers its own questions instead of waiting on the board, and still asks for permissions', async () => {
+  const out = new PassThrough();
+  const said = [];
+  out.on('data', (d) => said.push(...String(d).trim().split('\n').map((x) => JSON.parse(x))));
+  const io = R.loopIO({ input: new PassThrough(), output: out, unattended: true });
+  const a = await io.ask({ name: 'Ask', args: { question: 'Which page?' } });
+  expect(a).toEqual({ choice: 'answer', text: expect.stringContaining('note what you assumed') });
+  expect(said.some((x) => x.t === 'note' && /Answered its own question.*Which page\?/.test(x.text))).toBe(true);
+  // A stuck question is still skipped, and a permission still waits on you: unattended is about its questions.
+  expect(await io.ask({ name: 'Ask', kind: 'stuck' })).toEqual({ choice: 'skip' });
+  const out2 = new PassThrough();
+  const said2 = [];
+  out2.on('data', (d) => said2.push(...String(d).trim().split('\n').map((x) => JSON.parse(x))));
+  const input2 = new PassThrough();
+  const io2 = R.loopIO({ input: input2, output: out2, unattended: true });
+  const p = io2.ask({ name: 'Bash', args: { command: 'npm install' } });
+  await new Promise((r) => setTimeout(r, 10));
+  expect(said2.find((x) => x.t === 'ask')).toMatchObject({ name: 'Bash', kind: 'permission' });
+  input2.write('{"t":"answer","id":1,"choice":"yes"}\n');
+  expect(await p).toEqual({ choice: 'yes' });
+  // And an attended run's question still waits, as before.
+  const out3 = new PassThrough();
+  const said3 = [];
+  out3.on('data', (d) => said3.push(...String(d).trim().split('\n').map((x) => JSON.parse(x))));
+  const io3 = R.loopIO({ input: new PassThrough(), output: out3 });
+  const p3 = io3.ask({ name: 'Ask', args: { question: 'Which page?' } });
+  await new Promise((r) => setTimeout(r, 10));
+  expect(said3.find((x) => x.t === 'ask')).toMatchObject({ name: 'Ask', kind: 'question' });
+});
+
+test('an unattended loop keeps its mark, is told never to ask, and takes /loop <n> unattended on', () => {
+  expect(L.loopNote({ every: 600, runs: [], unattended: true }, 1)).toMatch(/never ask the user anything/);
+  expect(L.loopNote({ every: 600, runs: [] }, 1)).not.toContain('never ask the user');
+  expect(L.loopCommand('2 unattended on')).toMatchObject({ rules: { unattended: true } });
+  expect(L.loopCommand('2 unattended off')).toMatchObject({ rules: { unattended: false } });
+  const ok = L.rulesOf({ message: 'watch the door', every: '15m', unattended: true });
+  expect(ok.rules.unattended).toBe(true);
+  expect(L.fieldsOf({ message: 'watch the door', kind: 'report', every: 900, maxRuns: null, stopAt: null, usdCap: null, steps: null, mode: 'auto', unattended: true })).toMatchObject({ unattended: true });
+  // The window: the mark stays on the loop, and its run is told the line and started unattended.
+  const w = window();
+  const l = w.m.add({ ...L.parseLoop('10m watch the door'), unattended: true });
+  expect(l.unattended).toBe(true);
+  w.pass(2000);
+  expect(w.runs[0].spec.unattended).toBe(true);
+  expect(w.runs[0].spec.prompt).toContain('never ask the user anything');
+  // Editing its rules keeps the mark unless the rules turn it off.
+  w.m.edit(l.id, { unattended: false });
+  expect(l.unattended).toBe(false);
+  w.m.close();
+});
+
 test('a note typed to a run is read with its next step\'s result, and the board is told after which step', () => {
   const out = new PassThrough();
   const said = [];
