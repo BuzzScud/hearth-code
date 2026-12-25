@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Done cap — live test, before and after</title>
+<style>
+  :root { --ink: #1d2a25; --soft: #44524b; --line: #dfe6e2; --bg: #f6f8f7; --card: #ffffff; --good: #1e7a4d; --bad: #a33a3a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 -apple-system, "SF Pro Text", Segoe UI, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--soft); margin: 0 0 28px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin-bottom: 48px; }
+  h2 { font-size: 18px; margin: 0 0 6px; }
+  .why { color: var(--soft); margin: 0 0 16px; font-size: 14.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; table-layout: fixed; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  th { color: var(--soft); font-weight: 600; font-size: 13.5px; }
+  tr:last-child td { border-bottom: none; }
+  .bad { color: var(--bad); font-weight: 600; }
+  .good { color: var(--good); font-weight: 600; }
+  .verdict { margin-top: 14px; padding: 12px 14px; background: var(--bg); border-radius: 8px; font-size: 14.5px; }
+  .quote { font-style: italic; color: var(--soft); }
+  footer { color: var(--soft); font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Done cap — live test results</h1>
+  <p class="sub">24 Dec 2026 · hearth code · real agent, real model (qwen3.6:35b-a3b on this Mac's Ollama), same task on both versions of the code</p>
+
+  <section>
+    <h2>Test 1 — a real task, end to end</h2>
+    <p class="why">The task from the repo's own tests — "add a --json flag to export.mjs" — run by the real agent against the live model, once on the code without the cap and once with it. This checks the cap doesn't disturb ordinary work.</p>
+    <table>
+      <tr><th></th><th>Before (no cap)</th><th>After (cap)</th></tr>
+      <tr><td>Result</td><td class="good">Task done</td><td class="good">Task done</td></tr>
+      <tr><td>Time</td><td>88 s</td><td>114 s</td></tr>
+      <tr><td>Tool calls</td><td>16</td><td>15</td></tr>
+      <tr><td>Send-backs to work</td><td>0</td><td>0</td></tr>
+    </table>
+    <div class="verdict"><strong>Reading:</strong> ordinary work is unchanged. A model that behaves doesn't hit the cap at all — it simply isn't in the way. (The time difference is the model, not the change: each run is its own generation.)</div>
+  </section>
+
+  <section>
+    <h2>Test 2 — the overwork case the cap is for</h2>
+    <p class="why">The situation you kept seeing: every check keeps sending the answer back to work. The same scenario forced on both versions — how many rounds does the app allow before the answer stands?</p>
+    <table>
+      <tr><th></th><th>Before (no cap)</th><th>After (cap)</th></tr>
+      <tr><td>Send-backs allowed</td><td class="bad">30 and still going — never stopped</td><td class="good">Stops at exactly 8</td></tr>
+      <tr><td>What the user sees</td><td class="bad">The model keeps working long after it answered</td><td class="good">The answer stands, with a quiet note: <span class="quote">"It was sent back to work 8 times for this one answer; the answer stands as it is."</span></td></tr>
+    </table>
+    <div class="verdict"><strong>Reading:</strong> before, nothing bounded the stacking — the run only ended because the test gave up at 30. After, the cap fires exactly where it should, and the note tells you why the answer ended.</div>
+  </section>
+
+  <section>
+    <h2>Also checked</h2>
+    <p class="why">The repo's own agent test file ran on both versions: the new cap test passes with the change, and the 14 failures it shows are identical on the untouched code — they were already there, not caused by this.</p>
+    <footer>Live runs: same task, same model, one run each. Forced test: the real agent's answer-check step, made to always send back, counted until it stops.</footer>
+  </section>
+</main>
+</body>
+</html>

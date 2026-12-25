@@ -405,12 +405,21 @@ export class WorkPart {
         // A loop's notes: those a focused path read before it handed over (carriedNotes), then any typed since.
         const stepped = this.messages.at(-1)?.role === 'tool';
         const fresh = stepped ? this.steering?.() ?? [] : [];
-        const typed = [...(stepped ? this.carriedNotes?.splice(0) ?? [] : []), ...fresh];
-        const said = typed.length ? `(A note from the user, sent while you worked: ${typed.join(' · ')})` : '';
+        // A note is words, or words with pictures that went with them (app-agent.mjs steering).
+        const noteOf = (x) => (typeof x === 'string' ? { text: x, images: [] } : x ?? { text: '', images: [] });
+        const typed = [...(stepped ? this.carriedNotes?.splice(0) ?? [] : []), ...fresh].map(noteOf);
+        const said = typed.length ? `(A note from the user, sent while you worked: ${typed.map((n) => n.text).join(' · ')})` : '';
         const extra = [plan, chased, asked, nudge, cases, ...follow, said, count].filter(Boolean);
         if (extra.length && this.messages.at(-1)?.role === 'tool') {
-          this.messages.at(-1).content += `\n\n${extra.join('\n')}`;
-          if (fresh.length) this.emit('steered', { notes: fresh });
+          const last = this.messages.at(-1);
+          last.content += `\n\n${extra.join('\n')}`;
+          // A picture that went with a note rides on the result, as one a tool read brings back.
+          const pics = fresh.flatMap((x) => noteOf(x).images ?? []);
+          if (pics.length) {
+            last.images = [...(last.images ?? []), ...pics];
+            ledgerOf(this).add(pics.length * IMAGE_TOKENS);
+          }
+          if (fresh.length) this.emit('steered', { notes: typed.map((n) => n.text) });
           if (plan) this.emit('note', { text: `Reminded it of its plan: ${plan.match(/\d+ of \d+ steps done/)[0]}`, tone: 'dim' });
           if (asked) this.emit('note', { text: 'Reminded it of your request', tone: 'dim', fold: true });
         }

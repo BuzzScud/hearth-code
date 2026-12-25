@@ -87,8 +87,8 @@ function factoryOf(l, reds) {
   };
 }
 // What the page's form changed, over the loop's own rules, as the engine takes it: { fields } or { error }.
-const FORM = ['name', 'message', 'every', 'mode', 'runs', 'stopAt', 'cap', 'askFirst', 'never', ...OWN_KEYS];
-const pick = (f = {}) => Object.fromEntries(FORM.filter((k) => f[k] !== undefined && f[k] !== null).map((k) => [k, k === 'askFirst' || k === 'never' ? Boolean(f[k]) : typeof f[k] === 'number' && k === 'every' ? everyText(f[k]) : String(f[k])]));
+const FORM = ['name', 'message', 'every', 'mode', 'runs', 'stopAt', 'cap', 'askFirst', 'never', 'unattended', ...OWN_KEYS];
+const pick = (f = {}) => Object.fromEntries(FORM.filter((k) => f[k] !== undefined && f[k] !== null).map((k) => [k, k === 'askFirst' || k === 'never' || k === 'unattended' ? Boolean(f[k]) : typeof f[k] === 'number' && k === 'every' ? everyText(f[k]) : String(f[k])]));
 // Until it is done: a loop that only runs tests has nothing to be done with, so it is a task that says when it is.
 const doneKind = (f) => (f.every === 'until done' && (f.kind ?? guessKind(f.message)) === 'test' ? { ...f, kind: 'task' } : f);
 function edited(l, form) {

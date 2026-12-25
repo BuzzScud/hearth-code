@@ -440,6 +440,23 @@ test('a plan with steps open, but the reply asks the user: the answer stands (as
   expect(agent.messages.some((m) => m.role === 'user' && String(m.content).includes('Your plan is not done'))).toBe(false);
 });
 
+// The done cap: each send-back check is capped on its own, but they stack (plan send-backs, nudges, the
+// done check, the second opinion, the second look…), so a model can keep working long after it answered.
+// After eight send-backs for one answer, the answer stands whatever the checks would say.
+test('done cap: an answer sent back over and over stands after eight send-backs in one message', async () => {
+  const { events, agent } = await run([{ text: 'Done.' }]);
+  agent.checksBeforeStands = async () => 'continue'; // every check would send it back
+  const st = {};
+  let backs = 0;
+  for (let i = 0; i < 12; i++) {
+    if ((await agent.answerChecks(st, { text: 'Done.' })) === 'break') break;
+    backs++;
+  }
+  expect(backs).toBe(8); // DONE_CAP
+  expect(st.doneBacks).toBe(8);
+  expect(events.some((e) => e.type === 'note' && /sent back to work 8 times/.test(e.text))).toBe(true);
+});
+
 test('a trim keeps the last tool error, and shortens an older output', async () => {
   const cwd = project();
   const agent = new Agent({ url: 'http://127.0.0.1:1', model, cwd, system: 'x', ctx: 1000, trimAt: 0.5, whenFull: 'trim', thinking: false });

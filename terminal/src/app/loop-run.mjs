@@ -107,7 +107,7 @@ export function askText(req) {
 // reads: { server, tools } of an MCP server a factory loop reads without asking (factory-look.mjs FACTORY_READS); set once
 // the factory was read (readsFrom). What changes anything there still asks.
 // once: what you allowed one time only: used up by the first time it is asked.
-export function loopIO({ input = process.stdin, output = process.stdout, mode = 'ask', allow = [], once = [] } = {}) {
+export function loopIO({ input = process.stdin, output = process.stdout, mode = 'ask', allow = [], once = [], unattended = false } = {}) {
   let reads = null;
   const waiting = new Map();
   const notes = [];
@@ -248,6 +248,12 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
       if (req.name === 'Ask') {
         if (req.kind === 'stuck') return { choice: 'skip' };
         if ((req.kind === 'plan' || req.kind === 'checkin') && hands) return { choice: 'answer', text: req.kind === 'plan' ? 'yes' : 'keep going' };
+        // An unattended run decides and notes: a question of its own never waits on the board.
+        if (unattended) {
+          const q = one(req.args?.question ?? req.args?.text ?? '', 200);
+          say({ t: 'note', text: `Answered its own question instead of waiting on you${q ? ` ("${q}")` : ''}: decide, note it in the report, and finish` });
+          return { choice: 'answer', text: 'No one is watching: make the sensible choice, note what you assumed in your report, and finish. Do not ask again.' };
+        }
       }
       if (reads && req.mcp?.server === reads.server && reads.tools.has(req.mcp.tool)) return { choice: 'yes' };
       const sig = signatureOf(req);

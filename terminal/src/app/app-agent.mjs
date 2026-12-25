@@ -12,7 +12,7 @@ import { hooksFrom, leanFrom } from '../agent/way.mjs';
 import { UserHooks } from '../agent/user-hooks.mjs';
 import { systemPrompt, projectNotes, gitSummary, SESSION_MARK, notesRoom } from '../agent/prompt.mjs';
 import { offerFor } from '../agent/permissions.mjs';
-import { warmUp, Embedder, embedderReady } from '../../../models/index.mjs';
+import { warmUp, Embedder, embedderReady, endpointOf } from '../../../models/index.mjs';
 import { webSettings } from './web-form.mjs';
 import { startMemory } from './memory-start.mjs';
 import { claudeOn } from '../agent/claude-notes.mjs';
@@ -20,7 +20,7 @@ import { CLAUDE_RULES } from '../agent/claude-rules.mjs';
 import { memoryOn, saveModeOf } from './autosave.mjs';
 import { rulesFor } from './perm-store.mjs';
 import { modelWithLimits, applyLimits, applySearch } from './limits.mjs';
-import { steerable } from './app-common.mjs';
+import { steerable, expandMentions } from './app-common.mjs';
 import { windowBridge } from '../window/bridge.mjs';
 
 // The questions waiting for the window's one question box, oldest first (makeAgent's ask). open: the one shown.
@@ -82,10 +82,29 @@ export function makeAgent(self) {
     pageAsk: true,
     // A message typed while it works goes to it with its next step, as in Claude Code (the owner's pick,
     // 10 Oct 2026), not after the whole reply; a wait it chose ends early for it (agent.mjs heard).
+    // A picture or file that went with it (22 Dec 2026, the owner: the queued message with a picture was
+    // never picked up): its words are expanded here, as a sent message's are, and its pictures ride on
+    // the note (agent-work.mjs puts them on the step's result).
     steering: () => {
-      // every message in line that may go now, in order, up to the first that waits for the reply's end
+      // every message in line that may go now, in order
       const out = [];
-      while (steerable(queuedRef.current)) { out.push(queuedRef.current); queuedRef.current = null; }
+      while (steerable(queuedRef.current)) {
+        const value = queuedRef.current;
+        queuedRef.current = null;
+        const a = agentRef.current;
+        const dropped = new Map([...self.pastedRef.current.info].filter(([, x]) => x.from).map(([n, x]) => [n, x.from]));
+        const expanded = expandMentions(value, cwd, a?.maxResultChars, self.pastedRef.current.files, dropped);
+        a?.allowAttached?.(expanded.reads);
+        let { images } = expanded;
+        let text = expanded.text;
+        // A model not looking at pictures, with no Pictures helper and no hearth door to read them: the note
+        // says so, as a sent message's does (app-run.mjs sendPromptNow's blind line).
+        if (images.length && !a?.canSee && !(a?.url && endpointOf(a.url)?.hearth === true) && !a?.helperUse?.('pictures')) {
+          text += `\n\n(The user attached ${images.length === 1 ? 'a picture' : `${images.length} pictures`} (${images.map((i) => i.path).join(', ')}), but this model is not looking at pictures now.)`;
+          images = [];
+        }
+        out.push({ text, images });
+      }
       if (out.length) setQueued(null);
       return out;
     },

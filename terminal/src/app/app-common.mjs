@@ -146,6 +146,7 @@ export function expandMentions(value, cwd, maxChars, pasted = new Map(), from = 
 export const liveView = (get, set = {}) => Object.defineProperties({}, Object.fromEntries(Object.entries(get).map(([k, g]) => [k, { get: g, ...(set[k] ? { set: set[k] } : {}), enumerable: true }])));
 
 // A message typed while the model works that may go to it with its next step (agent.mjs steering):
-// plain words, not a picture or a file dropped in ([Image #1], [File #2]: those go with a message of
-// their own, after the reply), nor a slash command.
-export const steerable = (text) => Boolean(text && text.trim()) && !/^[/!]/.test(text.trim()) && !/\[(?:Image|PDF|File|Folder) #\d+\]/.test(text);
+// anything but a slash command. A picture or file dropped in ([Image #1], [File #2]) goes with it too
+// (22 Dec 2026, the owner's queued picture message): app-agent.mjs steering expands its words and its
+// pictures ride on the note.
+export const steerable = (text) => Boolean(text && text.trim()) && !/^[/!]/.test(text.trim());
