@@ -213,10 +213,27 @@ install_packages() {
   (cd "$1" && "$BUN" install) >"$LOG.install" 2>&1 || warn "! bun install failed (see $(tilde "$LOG.install"))"
 }
 
+# What an update stopped halfway left (a start closed while it built or swapped): its copy, the copy it was putting
+# away and the app it built, each named with that start's number ($$), the copy's .tar too (26 Dec 2026: 229 MB from
+# three updates stopped on 16 and 20 Dec). Removed only when that start has ended AND the leftover is over an hour old:
+# a start still building keeps its own, and a launcher run inside hearth code's sandbox, where kill -0 on another
+# process fails as if it had ended (no signals to what already runs), never takes a running build's files.
+sweep_leftovers() {
+  for f in "$SRC".new.* "$SRC".old.* "$APP".[0-9]*; do
+    [ -e "$f" ] || [ -L "$f" ] || continue
+    n="${f%.tar}"; n="${n##*.}"
+    case "$n" in '' | *[!0-9]*) continue ;; esac
+    [ "$n" = "$$" ] && continue
+    kill -0 "$n" 2>/dev/null && continue
+    [ -n "$(find "$f" -maxdepth 0 -mmin +60 2>/dev/null)" ] || continue
+    rm -rf "$f"
+  done
+}
 # $SRC is always a clean copy of the commit in $APP.commit: when main moves it is copied out again (about 0.3 s),
 # and the app is built from it only when the app's code moved too (about 3 s), not for pages or tests.
 rebuild() {
   [ "${HEARTH_CODE_NO_UPDATE:-0}" != 1 ] && [ -x "$BUN" ] && [ -e "$REPO/.git" ] && command -v git >/dev/null || return 0
+  sweep_leftovers
   want="$(main_ref)" || { [ -x "$APP" ] && return 0; printf 'There is no main to build in %s\n' "$(tilde "$REPO")" >&2; exit 1; }
   # The Bun it was built with: a newer Bun (bun upgrade) rebuilds it, so the app gets what
   # that Bun adds (background sessions need 1.3.5 or later).

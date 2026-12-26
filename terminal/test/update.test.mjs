@@ -646,6 +646,30 @@ test('coding with GitHub out of reach, or a plain http:// origin, starts the mai
   expect(git(local, 'rev-parse', 'main')).toBe(before);
 });
 
+// 26 Dec 2026: three updates stopped halfway (16 and 20 Dec) had left 229 MB in ~/.hearth-code for good.
+test('a start clears what an update stopped halfway left, once that start has ended and it is an hour old; a start still building keeps its own', () => {
+  const { local } = github();
+  const c = launcherOn(local);
+  const b = join(c.user, '.hearth-code', 'build');
+  const ended = Bun.spawnSync(['true']).pid; // a start that has ended
+  const running = process.pid; // one still at work: this test
+  for (const d of [`main.new.${ended}`, `main.old.${ended}`, `main.new.${running}`]) mkdirSync(join(b, d, 'terminal'), { recursive: true });
+  writeFileSync(join(b, `main.new.${ended}.tar`), 'half a copy');
+  writeFileSync(`${c.app}.${ended}`, 'an app built and never put in place');
+  writeFileSync(`${c.app}.${running}`, 'an app being built');
+  const gone = [join(b, `main.new.${ended}`), join(b, `main.old.${ended}`), join(b, `main.new.${ended}.tar`), `${c.app}.${ended}`];
+  const twoHoursAgo = new Date(Date.now() - 2 * 3600_000);
+  for (const p of [...gone, join(b, `main.new.${running}`), `${c.app}.${running}`]) utimesSync(p, twoHoursAgo, twoHoursAgo);
+  // An ended start's leftover from the last hour waits (a launcher in hearth code's sandbox cannot tell a running start
+  // from an ended one).
+  const ended2 = Bun.spawnSync(['true']).pid;
+  mkdirSync(join(b, `main.new.${ended2}`, 'terminal'), { recursive: true });
+  const r = c.run();
+  expect(r.out).toContain('APP RAN x');
+  for (const p of gone) expect(existsSync(p)).toBe(false);
+  for (const kept of [join(b, `main.new.${running}`), `${c.app}.${running}`, join(b, `main.new.${ended2}`), join(b, 'main'), c.app, `${c.app}.commit`, `${c.app}.bun`]) expect(existsSync(kept)).toBe(true);
+});
+
 test('a main that does not build leaves the last good app and its stamp; an app without a stamp is built from main', () => {
   const { local, other } = github();
   const c = launcherOn(local);
