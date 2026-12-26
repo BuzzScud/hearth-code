@@ -9,7 +9,7 @@ import React from 'react';
 import { renderToString } from 'ink';
 import { printedOf, ItemFrame, PanelArea, panelOpen } from '../app/screen.jsx';
 import { usageChip, textOf } from '../app/usage-bar.mjs';
-import { usageShown } from '../app/hearth-usage-card.mjs';
+import { usageShown, chatWords } from '../app/hearth-usage-card.mjs';
 import { ctxWord } from '../app/remote-models.mjs';
 import { pressureWord, used as macUsed, memOf } from '../app/mac-memory.mjs';
 import { macWatch } from '../app/mac-watch.mjs';
@@ -387,7 +387,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       mode: app.mode, subagents: app.subagents !== false, conn: connOf(self), modelName: app.modelName, modelOff: Boolean(app.modelOff), starting: Boolean(app.starting), cwd: app.cwd, cwdShort: app.cwdShort,
       model: modelNowOf(app.modelState),
       hold: Boolean(app.hold), start: app.hold ? { model: app.start?.model, effort: effortWords(knownOf(app.start).effort), cwd: app.start?.cwd, git: app.start?.git ?? null, recent: (app.start?.recent ?? []).slice(0, 12).map((r) => ({ id: r.id, title: String(r.title ?? '').replace(/\s+/g, ' ').slice(0, 140), updated: r.updated ?? null, turns: r.turns ?? 0, ...(r.mac ? { mac: r.mac } : {}), ...(r.openOn ? { openOn: r.openOn } : {}) })), convs: (app.start?.recent ?? []).length, theirs: (app.start?.recent ?? []).filter((r) => r.mac).length, memory: app.start?.memory ?? null } : null,
-      queued: app.queued?.length ? app.queued.join(' · ') : null, notice: app.notice ?? null, tip: app.tip ?? null, usageText, usage, meter, month: usageShown(app.month), acct: app.acct ?? null, files, todos, spend: app.spend ?? '', loopsBadge: app.loopsBadge ?? null,
+      queued: app.queued?.length ? app.queued.join(' · ') : null, notice: app.notice ?? null, tip: app.tip ?? null, usageText, usage, meter, month: usageShown(app.month), chat: chatWords(app.spent) || null, acct: app.acct ?? null, files, todos, spend: app.spend ?? '', loopsBadge: app.loopsBadge ?? null,
       // this window's loops, for the Loops page (bridge-loops.mjs)
       loops: loopsForWindow(self?.loopsRef?.current), loopsPid: process.pid,
       stats: { ctxUsed: app.stats?.ctxUsed ?? null, ctx: app.ctx ?? null },

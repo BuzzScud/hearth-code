@@ -437,7 +437,8 @@ export class ModelPart {
           this.emit('tool', { id: ev.id, name: ev.name, ...(ev.shown ?? display(ev.name, ev.args)), view: ev.view, error: ev.error });
         } else if (ev.type === 'done') {
           turn.finish = ev.finish;
-          if (ev.usage) { ledgerOf(this).served(ev.usage); this.learnTokPer(sentChars, ev.usage.prompt_tokens); }
+          // What the step spent goes on the conversation's count (agent.mjs countSpent: the footer's "this chat", /usage).
+          if (ev.usage) { ledgerOf(this).served(ev.usage); this.learnTokPer(sentChars, ev.usage.prompt_tokens); this.countSpent?.(ev.usage); }
           written = ev.usage?.completion_tokens ?? 0;
           measured = ev.timings?.predicted_per_second ?? null;
           served = ev.timings ?? null;

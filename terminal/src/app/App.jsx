@@ -890,6 +890,8 @@ export function App({ opts, win, onRestart }) {
   const loopsFrame = loopsShown ? drawLoops(loopsRef.current.snapshot(), loopsUi.current, { cols: columns ?? 100, rows: Math.max(10, (rows ?? 40) - 1), now: Date.now(), linesOf: loopsLines.current }) : null;
   const app = {
     sessionTokens: sessionTokens.current,
+    // What this conversation has spent, read + written (agent.mjs spent): the footer's "this chat 12K" and /usage's row.
+    spent: agent.spent?.tokens ?? 0,
     agentsTree: agentsShown ? agentsState : null, agentsNow, agentsLine: agentsLiveLine,
     loopsFrame, loopsLine: loopsShown ? null : loopsSegs,
     btw: btwShown ? btw : null, btwWaiting: Boolean(btw && !btwShown), argHint, leaving,

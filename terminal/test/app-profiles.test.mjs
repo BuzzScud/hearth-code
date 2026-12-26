@@ -94,10 +94,10 @@ test('on the Claude API (this Mac\'s set-up): ←→ on Main in /profiles picks 
   expect(JSON.parse(readFileSync(join(base, 'home', 'profiles.json'), 'utf8')).profiles.Main.model).toBe('claude-sonnet-5-5');
   expect(asked.at(-2)).toBe('claude-opus-5-5');
   expect(asked.at(-1)).toBe('claude-sonnet-5-5');
-  // the footer, inside the prompt box: the model, and no dollars after it (19 Nov 2026: no "$ left", usageChip)
+  // the footer, inside the prompt box: the model, and no dollars after it (19 Nov 2026: no "$ left", usageChip); then what the chat spent (26 Dec 2026)
   const tail = r.snapshots.after.trimEnd().split('\n');
   expect(tail.at(-1)).toMatch(/^╰─+╯$/);
-  expect(tail.at(-2)).toMatch(/(Sonnet 5\.5|claude-sonnet-5-5)( · ● Mac \d+% · [\d.]+\/\d+ GB)? │$/);
+  expect(tail.at(-2)).toMatch(/(Sonnet 5\.5|claude-sonnet-5-5)( · this chat \d+(\.\d)?[KM]?)( · ● Mac \d+% · [\d.]+\/\d+ GB)? │$/);
   expect(tail.at(-2)).not.toContain('$');
   await claude.close();
 }, T * 2);

@@ -632,6 +632,25 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// What this chat has spent (26 Dec 2026, the owner: the usage counter goes in hearth code; bridge.mjs chat): after the folder, and the
+// first thing to go when the row has no room, before anything else gives way.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: "this chat 38K" ends the row under the box, and a narrow window drops it first', async () => {
+  const p = await openPage();
+  try {
+    const row = () => p.js(`(() => { const r = document.querySelector('.modes'), c = r.querySelector('.mch'); return { text: r.textContent, shown: Boolean(c && c.offsetWidth), cls: r.className, fits: r.scrollWidth <= r.clientWidth + 1 }; })()`);
+    await p.say({ ...base, chat: 'this chat 38K' });
+    expect(await row()).toEqual({ text: 'Ready·Manual·Sub agentsOn · side by sideThis Mac·~/project·this chat 38K', shown: true, cls: 'modes', fits: true });
+    await p.say(base);
+    expect((await row()).text).not.toContain('this chat');
+    // a window too narrow for all of it: the count goes, and only then does the rest go tight
+    await p.on('Emulation.setDeviceMetricsOverride', { width: 560, height: 860, deviceScaleFactor: 1, mobile: false });
+    await p.say({ ...base, chat: 'this chat 38K', n: 2 });
+    await Bun.sleep(300);
+    const narrow = await row();
+    expect([narrow.shown, narrow.cls.split(' ').includes('nochat'), narrow.fits]).toEqual([false, true, true]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // The bottom of the window (19 Nov 2026, the owner: "clean up the bottom area … hide all of the buttons in the bypass button
 // and if we want to change the mode, its a pop up menu"; their pick "A · Claude Code"): the prompt in a box with no paste
 // hint and an arrow for Send, one row under it with the mode as its only button, and a pop-up that picks a mode by a

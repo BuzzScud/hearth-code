@@ -5,7 +5,7 @@
 import { test, expect, afterAll } from 'bun:test';
 import { createServer } from 'node:http';
 import { fetchUsage, usageFrom, outOfTokens, isHearthSite, hearthUsed, HEARTH_AGENT } from '../src/agent/hearth-usage.mjs';
-import { cornerWords, cornerChip, hearthCard, usageShown, standOf, tok, pctWord, whenWords } from '../src/app/hearth-usage-card.mjs';
+import { cornerWords, cornerChip, hearthCard, usageShown, standOf, tok, pctWord, whenWords, chatWords } from '../src/app/hearth-usage-card.mjs';
 import { textOf } from '../src/app/usage-bar.mjs';
 import { isBusy } from '../src/agent/busy.mjs';
 import { streamChat } from '../src/agent/client.mjs';
@@ -80,6 +80,28 @@ test('/usage on hearth: the card as it was drawn, every row as wide as the windo
   expect(rows(of({ plan: 'Friends & family', resetAt: null, endsAt: JAN }), 100).join('\n')).toContain('7.4M of 12M tokens · ends 4 Jan');
   expect(rows(usageFrom({ object: 'usage', limited: false, name: 'M2 coder', today: 412_000, jobs: 36 }), 100).join('\n')).toMatch(/· M2 coder [\s\S]+412K tokens today · 36 requests[\s\S]+no monthly limit/);
   expect(rows(null, 80, { asking: true })[0]).toContain('asking hearth…');
+});
+
+// The chat's own count (26 Dec 2026, the owner: the usage counter goes in hearth code): what this conversation has spent, read + written.
+test('what this chat has spent: the footer\'s words, and a row of the /usage card under where the month went, staff\'s too', () => {
+  expect([chatWords(38_400), chatWords(950), chatWords(4_600_000), chatWords(0), chatWords(null), chatWords(-5)]).toEqual(['this chat 38K', 'this chat 950', 'this chat 4.6M', '', '', '']);
+  const rows = (u, w, o) => hearthCard(u, w, o).map(textOf);
+  const staff = usageFrom({ object: 'usage', limited: false, name: 'M2 coder', today: 412_000, jobs: 36 });
+  for (const w of [60, 80, 100, 152]) {
+    for (const u of [of(), of({ by: null }), staff, null]) {
+      const r = rows(u, w, { chat: 38_400 });
+      expect(r.map((l) => [...l].length)).toEqual(r.map(() => w));
+    }
+  }
+  const card = rows(of(), 100, { chat: 38_400 }).map((l) => l.replace(/^│ | *│$/g, '').trimEnd());
+  expect(card.slice(5, 9)).toEqual(['hearth code   6.1M', 'Chats         1.3M', 'Today         412K', 'This chat     38K']);
+  // before hearth says where the month went, and with an extra-usage budget: the chat's row still there, above the budget's
+  expect(rows(of({ by: null }), 100, { chat: 38_400 }).join('\n')).toMatch(/where they went shows after r[\s\S]+This chat     38K/);
+  expect(rows(of({ extra: { usedCents: 120, budgetCents: 1000 } }), 100, { chat: 38_400 }).join('\n')).toMatch(/This chat     38K[\s\S]+Extra usage/);
+  expect(rows(staff, 100, { chat: 38_400 }).join('\n')).toMatch(/no monthly limit[\s\S]+This chat     38K/);
+  // nothing spent yet, or no count given: the card as it was
+  for (const o of [{ chat: 0 }, {}]) for (const u of [of(), staff]) expect(rows(u, 100, o)).toEqual(rows(u, 100));
+  expect(rows(null, 80, { asking: true, chat: 38_400 }).join('\n')).not.toContain('This chat');
 });
 
 test('no tokens left is told at once: hearth\'s words, never waited out as a busy service', () => {
