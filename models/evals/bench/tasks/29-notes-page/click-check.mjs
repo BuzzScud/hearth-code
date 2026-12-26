@@ -15,6 +15,9 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// The profile folder away. Chrome's helpers can still be writing in it just after Chrome ends, and on GitHub's Macs
+// that failed the whole check with ENOTEMPTY (25 Dec 2026): try again for a second, and a folder left in tmp fails nothing.
+export const drop = (dir) => { try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } catch {} };
 
 // Where a headless Chrome is: as terminal/src/flows/layoutcheck.mjs findChrome (a check stands alone).
 export function findChrome() {
@@ -36,13 +39,16 @@ async function openTab(chrome, profile) {
   const proc = spawn(chrome, ['--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio', '--allow-file-access-from-files',
     `--user-data-dir=${profile}`, '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0', ...(platform() === 'linux' ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const kill = () => { try { proc.kill('SIGKILL'); } catch {} };
+  // Gone: Chrome has ended (or 5 s went by), so its profile folder can be taken away.
+  const exited = new Promise((ok) => { proc.once('exit', ok); proc.once('error', ok); });
+  const gone = () => Promise.race([exited, sleep(5_000)]);
   const wsUrl = await new Promise((ok) => {
     let err = '';
     const t = setTimeout(() => ok(null), 15_000);
     proc.stderr.on('data', (d) => { err += d; const m = /DevTools listening on (ws:\/\/\S+)/.exec(err); if (m) { clearTimeout(t); ok(m[1]); } });
     proc.on('close', () => { clearTimeout(t); ok(null); });
   });
-  if (!wsUrl) { kill(); return null; }
+  if (!wsUrl) { kill(); await gone(); return null; }
   const ws = new WebSocket(wsUrl);
   await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(new Error('no connection to Chrome')); });
   let seq = 0;
@@ -59,7 +65,7 @@ async function openTab(chrome, profile) {
   const send = (method, params = {}, sessionId) => new Promise((ok, no) => { const id = ++seq; waiting.set(id, { ok, no }); ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })); });
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-  return { s: (method, params) => send(method, params, sessionId), events, close() { try { ws.close(); } catch {} kill(); } };
+  return { s: (method, params) => send(method, params, sessionId), events, close() { try { ws.close(); } catch {} kill(); return gone(); } };
 }
 
 // Runs in the page: what the checks look for. Kept to plain JS so it runs in any Chrome.
@@ -82,7 +88,7 @@ export async function clickCheck(file, { chrome = findChrome() } = {}) {
   const page = pathToFileURL(resolve(file)).href;
   const profile = mkdtempSync(join(tmpdir(), 'notes-click-check-'));
   const tab = await openTab(chrome, profile);
-  if (!tab) { rmSync(profile, { recursive: true, force: true }); return { skipped: 'Chrome did not start' }; }
+  if (!tab) { drop(profile); return { skipped: 'Chrome did not start' }; }
   const { s } = tab;
   const checks = [];
   const check = (name, ok, more = '') => checks.push({ name, ok: Boolean(ok), more });
@@ -150,8 +156,8 @@ export async function clickCheck(file, { chrome = findChrome() } = {}) {
     const errors = tab.events.filter((m) => m.method === 'Runtime.exceptionThrown' || (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') || (m.method === 'Log.entryAdded' && m.params.entry.level === 'error'))
       .map((m) => (m.method === 'Runtime.exceptionThrown' ? m.params.exceptionDetails?.exception?.description ?? m.params.exceptionDetails?.text : m.method === 'Log.entryAdded' ? m.params.entry.text : m.params.args?.map((a) => a.value ?? a.description).join(' ')) ?? 'error');
     check('no JavaScript errors', errors.length === 0, errors.slice(0, 3).map((x) => String(x).split('\n')[0]).join(' | '));
-    tab.close();
-    rmSync(profile, { recursive: true, force: true });
+    await tab.close();
+    drop(profile);
   }
   return { checks, passed: checks.filter((c) => c.ok).length, total: checks.length };
 }

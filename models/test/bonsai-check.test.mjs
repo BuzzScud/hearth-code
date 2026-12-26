@@ -1,11 +1,11 @@
 // The Bonsai check (models/evals/tools/bonsai-check.mjs, 27 Oct 2026): the commands it would run, and the click
 // scores, page and record line from runs already made (the pages clicked through in a real browser).
 import { test, expect } from 'bun:test';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, chmodSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { findChrome } from '../evals/bench/tasks/29-notes-page/click-check.mjs';
+import { findChrome, drop } from '../evals/bench/tasks/29-notes-page/click-check.mjs';
 
 const REPO = join(import.meta.dir, '..', '..');
 const SCRIPT = join(REPO, 'models', 'evals', 'tools', 'bonsai-check.mjs');
@@ -49,7 +49,8 @@ test.skipIf(globalThis.needs('chrome', findChrome))('--from: each kept page clic
   side(out, 'before', [BAD, BAD], 0);
   side(out, 'after', [GOOD, BAD], 1);
   const r = run(['--from', out], home, docs);
-  // It has failed on GitHub's Macs now and then with no word why (exit 1 under node, 20 Dec 2026): say it here.
+  // It failed on GitHub's Macs now and then (20 Dec 2026). The word why came on 25 Dec: ENOTEMPTY, Chrome's profile folder
+  // taken away while Chrome still wrote in it (see the next test). If it fails again, it says why here.
   if (r.status !== 0) console.error(`bonsai-check --from ended with ${r.status}${r.signal ? ` (${r.signal})` : ''}:\n${r.stderr}\n${r.stdout}`);
   expect(r.status).toBe(0);
   expect(r.stdout).toContain('after 27 of 32 click checks, 1 of 2 runs pass · before 22 of 32 click checks, 0 of 2 runs pass · HOLDS');
@@ -67,3 +68,17 @@ test.skipIf(globalThis.needs('chrome', findChrome))('--from: each kept page clic
   side(worse, 'after', [GOOD, BAD], 1);
   expect(run(['--from', worse, '--no-record'], home, docs).stdout).toContain('DOES NOT HOLD');
 }, 120_000);
+
+test('a profile folder that will not go fails no check: it is left in tmp (it failed the --from run with ENOTEMPTY on GitHub, 25 Dec 2026)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'notes-click-check-'));
+  const held = join(dir, 'Default'); mkdirSync(held); writeFileSync(join(held, 'Cookies'), '');
+  chmodSync(held, 0o500); // nothing in it can be taken away, as when Chrome is still writing there
+  try {
+    expect(() => drop(dir)).not.toThrow();
+    expect(existsSync(join(held, 'Cookies'))).toBe(true);
+  } finally { chmodSync(held, 0o700); rmSync(dir, { recursive: true, force: true }); }
+  const gone = mkdtempSync(join(tmpdir(), 'notes-click-check-'));
+  mkdirSync(join(gone, 'Default')); writeFileSync(join(gone, 'Default', 'Cookies'), '');
+  drop(gone);
+  expect(existsSync(gone)).toBe(false);
+});
