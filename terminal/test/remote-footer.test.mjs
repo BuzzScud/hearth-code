@@ -167,4 +167,11 @@ test('"this chat 38K" on the bottom line: in the room left over, never at the la
   const app = { mode: 'auto', notice: null, width: 120, modelState: { remote: true, state: 'on', name: 'hearth 3.0', where: 'hearth', gb: null }, gauges: null, mac: null, month, spent: 38_400, input: { value: '', cursor: 0 }, inputMode: 'prompt', placeholder: 'Ask' };
   const drawn = renderToString(React.createElement(PromptBox, { app }), { columns: 120 }).replace(/\x1b\[[0-9;]*m/g, '').split('\n');
   expect(drawn.find((l) => l.includes('? for shortcuts'))).toMatch(/● hearth 3\.0 · Pro · 4\.6M left · this chat 38K · ⏵⏵ auto │$/);
+
+  // a staff key (no month): its day before the chat's count, both from the start ("this chat 0")
+  const staff = { limited: false, name: 'M4 coder', used: 0, today: 43_907, jobs: 3 };
+  for (const spentNow of [0, 38_400]) {
+    const lines = renderToString(React.createElement(PromptBox, { app: { ...app, month: staff, spent: spentNow } }), { columns: 120 }).replace(/\x1b\[[0-9;]*m/g, '').split('\n');
+    expect(lines.find((l) => l.includes('? for shortcuts'))).toMatch(new RegExp(`● hearth 3\\.0 on hearth · 44K today · this chat ${spentNow ? '38K' : '0'} · ⏵⏵ auto │$`));
+  }
 });

@@ -5,7 +5,7 @@
 import { test, expect, afterAll } from 'bun:test';
 import { createServer } from 'node:http';
 import { fetchUsage, usageFrom, outOfTokens, isHearthSite, hearthUsed, HEARTH_AGENT } from '../src/agent/hearth-usage.mjs';
-import { cornerWords, cornerChip, hearthCard, usageShown, standOf, tok, pctWord, whenWords, chatWords } from '../src/app/hearth-usage-card.mjs';
+import { cornerWords, cornerChip, hearthCard, usageShown, standOf, tok, pctWord, whenWords, chatWords, todayWords, useWords, useShown } from '../src/app/hearth-usage-card.mjs';
 import { textOf } from '../src/app/usage-bar.mjs';
 import { isBusy } from '../src/agent/busy.mjs';
 import { streamChat } from '../src/agent/client.mjs';
@@ -177,4 +177,17 @@ test('hearth\'s site by its address, and /usage in the menu on hearth as on the 
   expect(names({ remote: true, side: true, claude: true })).toContain('usage');
   // /key stays the Claude API's
   expect(matchCommands('/key', { remote: true, side: true, hearth: true }).map((c) => c.name)).not.toContain('key');
+});
+
+// A staff key's day and the window's chip (26 Dec 2026, the owner: "a usage counter here, to see the usage im using"; their pick
+// "2 · Chip with a card"): today's tokens and this chat's, there from the start, counted only from what hearth reports.
+test('a staff key: "44K today · this chat 0" from the start; a plan or no hearth keeps the chat\'s words alone', () => {
+  const staff = usageFrom({ object: 'usage', limited: false, name: 'M4 coder', used: 0, today: 43_907, jobs: 3 });
+  expect([todayWords(staff), todayWords(of()), todayWords(null)]).toEqual(['44K today', '', '']);
+  expect([useWords(staff, 0), useWords(staff, 45_975), useWords(of(), 38_400), useWords(of(), 0), useWords(null, 950), useWords(null, 0)])
+    .toEqual(['44K today · this chat 0', '44K today · this chat 46K', 'this chat 38K', '', 'this chat 950', '']);
+  expect(useShown(staff, { tokens: 45_975, in: 44_124, out: 1_851 })).toEqual({ lead: { text: '44K today', short: '44K', tone: null }, chat: 'chat 46K', chatN: { tokens: 45_975, in: 44_124, out: 1_851 }, today: { tokens: 43_907, jobs: 3, name: 'M4 coder' }, month: null });
+  const plan = useShown(of(), null);
+  expect([plan.lead, plan.chat, plan.today, plan.month.usedN, plan.month.tokensN]).toEqual([{ text: 'Pro · 4.6M left', short: '4.6M left', tone: null }, 'chat 0', null, 7.4e6, 12e6]);
+  expect(useShown(null, { tokens: -3 })).toEqual({ lead: null, chat: 'chat 0', chatN: { tokens: 0, in: 0, out: 0 }, today: null, month: null });
 });

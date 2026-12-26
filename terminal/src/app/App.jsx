@@ -891,7 +891,7 @@ export function App({ opts, win, onRestart }) {
   const app = {
     sessionTokens: sessionTokens.current,
     // What this conversation has spent, read + written (agent.mjs spent): the footer's "this chat 12K" and /usage's row.
-    spent: agent.spent?.tokens ?? 0,
+    spent: agent.spent?.tokens ?? 0, spentIn: agent.spent?.in ?? 0, spentOut: agent.spent?.out ?? 0,
     agentsTree: agentsShown ? agentsState : null, agentsNow, agentsLine: agentsLiveLine,
     loopsFrame, loopsLine: loopsShown ? null : loopsSegs,
     btw: btwShown ? btw : null, btwWaiting: Boolean(btw && !btwShown), argHint, leaving,

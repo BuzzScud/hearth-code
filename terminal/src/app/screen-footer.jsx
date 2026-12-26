@@ -8,7 +8,7 @@ import { modeLabel, MODE_SHORT } from '../ui/parts.jsx';
 import { pressureWord, footerLabel, macChip } from './mac-memory.mjs';
 import { gaugesOf, gaugeLine, fitRemote, widthOf } from './remote-footer.mjs';
 import { usagePanel, usageChip, textOf as segsText } from './usage-bar.mjs';
-import { cornerChip, hearthCard, chatWords } from './hearth-usage-card.mjs';
+import { cornerChip, hearthCard, useWords } from './hearth-usage-card.mjs';
 import { PRESSURE_COLOR } from './screen-items.jsx';
 
 // The / menu's rows at most (the whole menu; the rest is in /settings): 18 still fits an 80 × 24 window.
@@ -89,10 +89,10 @@ export function footerParts(app) {
   const textOf = (t) => [t.spend, t.label, t.chat, t.mac && `● ${t.mac}`, badges, modeText].filter(Boolean).join(' · ');
   const fits = (t) => textOf(t).length <= room;
   let pick = all.find(fits) ?? all.at(-1);
-  // What this conversation has spent ("this chat 12K", hearth-usage-card.mjs chatWords), after the model's label: only in the
+  // What this conversation has spent ("this chat 12K", hearth-usage-card.mjs useWords; on a staff key "44K today · this chat 12K"), after the model's label: only in the
   // room that is left, never shortening the label or cutting a note on the left; the Mac's memory gives it its place when that
   // is what it takes.
-  const chat = chatWords(app.spent);
+  const chat = useWords(app.month, app.spent);
   const roomy = (t) => fits(t) && left.length + 2 + textOf(t).length <= width - 4;
   if (chat && roomy({ ...pick, chat })) pick = { ...pick, chat };
   // (In the memory's place the label takes back the longest words that fit: the memory had shortened it.)
@@ -127,9 +127,9 @@ function remoteParts(app, left, badges) {
   // tight it is the first to go, ahead of the gauges' bars and the model's name. Counted as drawn, its dot
   // in front (FooterRows), so the label's cells for a click stay right.
   const full = app.mac ? macChip(app.mac) : '';
-  // What this conversation has spent ("this chat 12K", chatWords) after the account's words: like the memory chip only in the room
+  // What this conversation has spent ("this chat 12K", useWords; a staff key's day before it) after the account's words: like the memory chip only in the room
   // that is left, never shortening the label or the gauges or cutting a note on the left, and kept ahead of the chip.
-  let chat = chatWords(app.spent);
+  let chat = useWords(app.month, app.spent);
   const rightOf = (label, mac, c = chat) => [label, chip, c, mac && `● ${mac}`, badges, modeText].filter(Boolean).join(' · ');
   const list = gaugesOf(app.gaugeList);
   const quiet = !app.notice && app.inputMode !== 'bash' && !app.tip;
