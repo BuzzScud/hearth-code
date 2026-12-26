@@ -1,14 +1,14 @@
 <!-- map of AGENTS-DETAILS.md: made by bun run rules-map; terminal/test/rules-map.test.mjs keeps it in step -->
 # AGENTS-DETAILS.md, by section
 
-AGENTS-DETAILS.md holds how each part of the app works and why (314k characters). It is not read
+AGENTS-DETAILS.md holds how each part of the app works and why (315k characters). It is not read
 whole at the start. Before you change one of the parts below, open its section in AGENTS-DETAILS.md (search for the heading)
 and read it; AGENTS.md says which parts need that.
 
 - The two parts (1k)
 - The docs folder (3k)
 - Tests, the Arena and the test record (7k)
-- The memory (14k)
+- The memory (15k)
 - The prompt files (7k)
 - The design studio (2k)
 - The design library (8 Oct 2026) (5k)

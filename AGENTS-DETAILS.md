@@ -223,7 +223,15 @@ into AGENTS.md: keep a part to one bullet paragraph under its heading, so it com
   pick of four designs, "1 · Reading pane": the memories on the left (About you, This project, Rules, Pinned, Taken out,
   Changes, How it works), one list in the middle that scrolls (nothing paged or hidden; changes by day; search with `/`),
   the one picked in full on the right with Edit · Make it a rule / Not a rule · Pin · Take out (or Bring back) and its
-  own history. **+ New memory** (or `n`; their ask "allow me to add new memory"): what to remember, about you or this
+  own history. **Like the Command Center since 25 Dec 2026** (their pick of two, "A · Cards first"): the page opens on
+  the Command Center's big title, status pills and groups of cards, Facts (About you, This project), Kinds (Rules,
+  Pinned, and their own cards for What worked, What failed, Mistakes to avoid, Recipes) and History (Changes, Taken out,
+  How it works), each with its count, a dot (amber: facts one failed task from being taken out, `trust <= retireAt + 1`,
+  not a rule or pinned; grey: none) and its first fact; a card opens the list and the one picked as above, Esc or
+  "← Memory" is the cards again, and find from the cards looks through both memories ("Found"). A short window puts
+  each group on one row so every card shows. The window opens the page unseen at its start (as the Command Center) and
+  the rail's Memory shows the amber count (`postMessage({ memory: { attention } })`); unseen it looks once a minute,
+  not every 4 s. `terminal/test/memory-page.test.mjs` drives it in a real browser. **+ New memory** (or `n`; their ask "allow me to add new memory"): what to remember, about you or this
   project, a rule (read at every start) or a fact (when a request fits), a kind for a project fact; ⌘ Enter saves.
   Two routes: `POST /memory/add` (`applyChanges` with `why: 'by hand'`, so the store's rules hold: 8 characters, no
   secret, not saved already) and `POST /memory/always` (`setAlways`). The page fits the window; a phone scrolls as a
