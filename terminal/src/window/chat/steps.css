@@ -39,15 +39,19 @@
 .ch7:not(.live) .live7 { grid-template-rows: 0fr; opacity: 0; }
 .ch7 .li7 { min-height: 0; overflow: hidden; }
 .tl7 { padding-bottom: 2px; } .tl7:empty { display: none; }
-/* a row: mark · name · what · what it came to · time, the same columns in every row */
-.l7 { display: grid; grid-template-columns: 14px 76px minmax(0, 1fr) auto 56px; gap: 10px; align-items: center; min-height: 22px; padding: 0 var(--in); cursor: pointer; font-size: var(--t-step); }
+/* a row: mark · name · what · what it came to · time, the same columns in every row. The name's column is as wide as the
+   part's longest name, 76 px at least (25 Dec 2026, the owner, on an MCP tool's row cut to "hearth · h…": "i do not want
+   this to be cut off"; steps.js fitNames sets --nmw); past 40 % of the row a name goes on to a second line, never cut. */
+.l7 { display: grid; grid-template-columns: 14px max(76px, min(var(--nmw, 0px), 40%)) minmax(0, 1fr) auto 56px; gap: 10px; align-items: center; min-height: 22px; padding: 0 var(--in); cursor: pointer; font-size: var(--t-step); }
 .l7:hover, .l7.op, .s7:has(> .sub7:hover) > .l7[data-r7] { background: rgba(255, 255, 255, .03); }
 .s7:has(> [data-r7]) > .sub7 { cursor: pointer; } /* the line under a row opens and closes it too */
 .l7 .b7 { text-align: center; color: var(--mute); font-size: var(--t-tiny); }
 .l7.ok .b7, .l7.ok .rs7 { color: var(--ok); } .l7.bad .b7, .l7.bad .rs7 { color: var(--bad); } .l7.warn .b7, .l7.warn .rs7 { color: var(--warn); }
-.l7 .nm { color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.l7 .nm { color: var(--text); font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .l7 .ar { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .l7 .ar.mono { font: var(--t-code) var(--mono); }
 .l7.faint .nm, .l7.faint .ar { color: var(--faint); font-weight: 400; }
+/* an MCP step: its server is the name, its tool leads the words, faint (steps.js mcpOf; 25 Dec 2026) */
+.l7 .ar .mcp7, .hs9 .ar .mcp7 { color: var(--faint); font-family: var(--sans); margin-right: 8px; }
 .l7 .rs7 { color: var(--dim); font-size: var(--t-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; min-width: 0; }
 .l7 .rs7 .mono { font: var(--t-meta) var(--mono); }
 .l7 .rs7 small { color: var(--faint); font-size: var(--t-meta); margin-left: 8px; }
@@ -203,8 +207,8 @@
 .th8w.f1 .c8.p1, .th8w.f2 .c8.p2, .th8w.f2 .esc8 .e2, .th8w.f3 .lv1 .todo8 { display: none; }
 .th8w.ms .th8.lv * { flex-shrink: 0 !important; } .th8w.ms .th8.lv .cells { flex: none; } .th8w.ms .tt8 { max-width: 160px; } .th8w.ms .ln8 { max-width: 30ch; }
 /* the step under way while the header says what it does: what it writes, and its time on the right in the rows' own time
-   column (the same grid as a row: mark 14, name 76, words, result, time 56) */
-.cd7.bare, #items > .bx .cd7.bare { display: grid; grid-template-columns: 14px 76px minmax(0, 1fr) auto 56px; column-gap: 10px; align-items: start; margin: 2px 0 8px; padding: 0 var(--in, 14px); border: 0; border-radius: 0; background: none; overflow: visible; }
+   column (the same grid as a row: mark 14, name 76 or the part's longest, words, result, time 56) */
+.cd7.bare, #items > .bx .cd7.bare { display: grid; grid-template-columns: 14px max(76px, min(var(--nmw, 0px), 40%)) minmax(0, 1fr) auto 56px; column-gap: 10px; align-items: start; margin: 2px 0 8px; padding: 0 var(--in, 14px); border: 0; border-radius: 0; background: none; overflow: visible; }
 .cd7.bare .bb7 { grid-column: 2 / 5; min-width: 0; }
 .cd7.bare .tm7 { grid-column: 5; justify-self: end; line-height: 18.6px; }
 .cd7.bare.code .tm7 { padding-top: 7px; }
@@ -242,9 +246,9 @@
 .hl9s.up9 { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px); mask-image: linear-gradient(to bottom, transparent 0, #000 14px); }
 .hl9s.dn9 { -webkit-mask-image: linear-gradient(to top, transparent 0, #000 14px); mask-image: linear-gradient(to top, transparent 0, #000 14px); }
 .hl9s.up9.dn9 { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); }
-.hs9 { display: grid; grid-template-columns: 14px 76px minmax(0, 1fr) auto 56px; gap: 10px; align-items: center; min-height: 22px; padding: 0 var(--in) 0 10px; font-size: var(--t-meta); cursor: text; }
+.hs9 { display: grid; grid-template-columns: 14px max(76px, min(var(--nmw, 0px), 40%)) minmax(0, 1fr) auto 56px; gap: 10px; align-items: center; min-height: 22px; padding: 0 var(--in) 0 10px; font-size: var(--t-meta); cursor: text; }
 .hs9 .b7 { text-align: center; color: var(--mute); font-size: var(--t-tiny); }
-.hs9 .nm { color: var(--ch-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs9 .nm { color: var(--ch-body); min-width: 0; overflow-wrap: anywhere; }
 .hs9 .ar { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .hs9 .ar.mono { font: var(--t-meta) var(--mono); }
 .hs9 .rs7 { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; min-width: 0; }
 .hs9 .rs7 small { color: var(--faint); font-size: var(--t-meta); margin-left: 8px; }
@@ -284,7 +288,7 @@
 @container (max-width: 620px) { .hd7 .oc .tk7, .hd7 .oc .sep:has(+ .tk7) { display: none; } }
 /* beside an open file: what a step came to goes under what it was on, so neither is squeezed out */
 @container (max-width: 560px) {
-  .l7:not(.live):not(.say) { grid-template-columns: 14px 68px minmax(0, 1fr) auto; row-gap: 0; }
+  .l7:not(.live):not(.say) { grid-template-columns: 14px max(68px, min(var(--nmw, 0px), 40%)) minmax(0, 1fr) auto; row-gap: 0; }
   .l7:not(.live):not(.say) .rs7 { grid-column: 3; grid-row: 2; padding-bottom: 2px; } .l7:not(.live):not(.say) .rs7:empty, .l7.faint .rs7 { display: none; }
   .l7:not(.live):not(.say) .du { grid-column: 4; grid-row: 1; }
 }

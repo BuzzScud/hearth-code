@@ -190,6 +190,58 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// 25 Dec 2026, the owner, on an MCP tool's row cut to "hearth · h…": "i do not want this to be cut off" (their picks: the
+// column fits the names, lined up per group of steps, a second line when narrow), then "why is it duplicate hearth?" and
+// "use design 2 but change source to hearth": the server is the name, the tool (said once) leads the words
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: an MCP step is named by its server, its tool leads its words without the server\'s name again; a name is never cut: its group\'s column fits the longest, its rows line up, another group keeps 76 px, a narrow one puts a long name on a second line', async () => {
+  const p = await openPage();
+  try {
+    const mcp = (key, label, arg, at) => ({ key, rail: true, type: 'tool', label, arg, view: { kind: 'mcp', lines: 1, content: 'PR #2731: 14 of 14 checks passed.', ms: 3 }, at, ms: 3 });
+    const steps = [
+      { key: 'u1', type: 'user', text: 'is the usage counter shipped?', cards: [] },
+      { key: 't1', rail: true, type: 'text', text: 'I will look at the factory and the source.', at: t0 + 1000 },
+      mcp('m1', 'hearth-factory · pull_request_status', 'number: 2731', t0 + 2000),
+      { key: 'k1', rail: true, type: 'thinking', text: 'It passed. Now the source.', secs: 1.2, tokens: 9, at: t0 + 3000 },
+      mcp('m2', 'hearth · hearth_source', 'query: usage', t0 + 4000),
+      mcp('m3', 'hearth-factory-staging-eu · list_deploys', 'since: today', t0 + 4500),
+      { key: 't2', rail: true, type: 'text', text: 'Now a helper, then the tests.', at: t0 + 5000 },
+      // a helper's own MCP step, in its list of steps (opened below)
+      { key: 'h1', rail: true, type: 'tool', label: 'Explore', arg: 'look at the meter', view: { kind: 'agent', steps: 2, secs: 3, reason: 'done', trail: [{ at: t0 + 5200, label: 'hearth · hearth_source', arg: 'query: meter', kind: 'mcp' }, { at: t0 + 5300, label: 'Read', arg: 'shared/meter.mjs', kind: 'read', lines: 12, total: 12 }], report: 'The meter counts per conversation.' }, at: t0 + 5400, ms: 3000 },
+      { key: 'b1', rail: true, type: 'tool', label: 'Bash', arg: 'bun run test ./meter.test.mjs', view: { kind: 'bash', code: 0, lines: ['ok'] }, error: false, at: t0 + 6000, ms: 70 },
+      { key: 'a1', rail: true, type: 'text', text: 'Yes: PR #2731 passed.', at: t0 + 7000 },
+      { key: 'd1', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 8, at: Date.now(), steps: 6, calls: 5 },
+    ];
+    await p.say({ ...base, ...turnState(steps, false) });
+    const names = (has) => p.js(`(() => { const part = [...document.querySelectorAll('#items > .ch7')].find((e) => e.textContent.includes(${JSON.stringify(has)})); return [...part.querySelectorAll('.l7 > .nm')].map((n) => { const r = n.getBoundingClientRect(), tool = n.parentElement.querySelector('.ar .mcp7'); return { t: n.textContent, tool: tool?.textContent ?? null, words: n.parentElement.querySelector('.ar').textContent, left: Math.round(r.left), w: n.clientWidth, needs: n.scrollWidth, h: Math.round(r.height), row: n.parentElement.clientWidth }; }); })()`);
+    const wide = await names('pull request status');
+    // the server once, as the name; the tool after it, without "hearth" again and with words for its underscores
+    expect(wide.map((n) => [n.t, n.tool])).toEqual([['hearth-factory', 'pull request status'], ['Thought', null], ['hearth', 'source'], ['hearth-factory-staging-eu', 'list deploys']]);
+    expect(wide[2].words).toBe('sourcequery: usage');
+    for (const n of wide) {
+      expect(n.needs).toBeLessThanOrEqual(n.w); // whole: nothing past its column
+      expect(n.left).toBe(wide[0].left); // the rows' names start on one edge
+      expect(n.w).toBe(wide[0].w); // and so do their words
+    }
+    expect(wide[0].w).toBeGreaterThan(76);
+    expect(Math.max(...wide.map((n) => n.h))).toBeLessThan(26); // one line each in a wide window
+    const other = await names('bun run test');
+    expect(other.map((n) => [n.t, n.w])).toEqual([['Explore', 76], ['Ran', 76]]); // the group with no long name keeps 76 px
+    // the helper's list of steps, opened: its MCP step said the same way, its names lined up and whole
+    await p.click('.l7[data-r7]', await p.js(`[...document.querySelectorAll('.l7[data-r7]')].findIndex((e) => e.querySelector('.nm')?.textContent === 'Explore')`));
+    const helper = await p.js(`[...document.querySelectorAll('.ag9 .hs9')].map((r) => { const n = r.querySelector('.nm'); return { t: n.textContent, tool: r.querySelector('.ar .mcp7')?.textContent ?? null, left: Math.round(n.getBoundingClientRect().left), w: n.clientWidth, needs: n.scrollWidth }; })`);
+    expect(helper.map((n) => [n.t, n.tool])).toEqual([['hearth', 'source'], ['Read', null]]);
+    for (const n of helper) { expect(n.needs).toBeLessThanOrEqual(n.w); expect(n.left).toBe(helper[0].left); }
+    // narrow (a file open beside the chat, hearth's phone chat): past 40 % of the row the long name goes on to a second line
+    await p.js(`[...document.querySelectorAll('#items > .ch7')].find((e) => e.textContent.includes('pull request status')).style.width = '420px'`);
+    await Bun.sleep(100);
+    const long = (await names('pull request status')).find((n) => n.t === 'hearth-factory-staging-eu');
+    expect(long.needs).toBeLessThanOrEqual(long.w);
+    expect(long.w).toBeLessThanOrEqual(Math.ceil(long.row * 0.4) + 1);
+    expect(long.h).toBeGreaterThan(30);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the rail lights one place; Chat closes a Code pane or a panel in one press; a pane opened over a page shows the chat beside it', async () => {
   const p = await openPage();
   try {
