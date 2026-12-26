@@ -367,3 +367,37 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
+
+// 25 Dec 2026, a second look at the MCP rows of the same day: a folded part its steps name says each MCP tool (the
+// server's name alone made "hearth ×3" of three tools), and the step under way in hearth's staff and phone chat (a row
+// of its own there: no header says it) does not widen the names of the part's rows while it runs
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a folded part names its MCP steps by server and tool; the step under way in a chat with no header leaves the name column as its rows need it', async () => {
+  const p = await openPage();
+  try {
+    const mcp = (key, label, arg, at) => ({ key, rail: true, type: 'tool', label, arg, view: { kind: 'mcp', lines: 1, content: 'ok', ms: 3 }, at, ms: 3 });
+    const bash = (key, at) => ({ key, rail: true, type: 'tool', label: 'Bash', arg: 'echo ' + key, view: { kind: 'bash', code: 0, lines: ['ok'] }, error: false, at, ms: 20 });
+    const said = (key, text, at) => ({ key, rail: true, type: 'text', text, at });
+    const steps = [
+      { key: 'u1', type: 'user', text: 'what do the chats say about usage?', cards: [] },
+      mcp('m1', 'hearth · search_chats', 'query: usage', t0 + 1000), mcp('m2', 'hearth · search_chats', 'query: meter', t0 + 1100), mcp('m3', 'hearth · hearth_source', 'query: usage', t0 + 1200),
+      { key: 'k1', rail: true, type: 'thinking', text: 'Two chats and the source.', secs: 1, tokens: 5, at: t0 + 1300 },
+      said('t1', 'One.', t0 + 2000), bash('b1', t0 + 2100), said('t2', 'Two.', t0 + 3000), bash('b2', t0 + 3100), said('t3', 'Three.', t0 + 4000), bash('b3', t0 + 4100), said('t4', 'Four.', t0 + 5000), bash('b4', t0 + 5100),
+      said('a1', 'They say the meter counts per conversation.', t0 + 6000),
+      { key: 'd1', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 6, at: Date.now(), steps: 8, calls: 7 },
+    ];
+    await p.say({ ...base, ...turnState(steps, false) });
+    await Bun.sleep(300);
+    const heads = await p.js(`[...document.querySelectorAll('#items > .ch7 .hd7:not(.none) .ti')].map((e) => e.textContent)`);
+    expect(heads).toContain('hearth search chats ×2 · hearth source · 1 thought');
+    // working, in a page with no header that says the step under way (hearth's staff and phone chat): its row has a long verb
+    await p.js(`window.liveBarOn = () => false`);
+    const going = [steps[0], bash('b9', t0 + 1000)];
+    await p.say({ ...base, ...turnState(going, true), live: { phase: 'working', turnStart: t0, stepStart: Date.now() - 2000, tokens: 3, running: { label: 'hearth-factory-staging-eu · list_deploys_since', arg: 'since: today' } } });
+    await Bun.sleep(400);
+    const live = await p.js(`(() => { const part = document.querySelector('#items > .ch7.live'); if (!part) return null; const v = part.querySelector('.l7.live > .nm'), n = part.querySelector('.l7:not(.live) > .nm'); return { verb: v?.textContent ?? null, name: n?.textContent ?? null, w: n?.clientWidth ?? null }; })()`);
+    expect(live?.verb ?? '').toMatch(/hearth-factory-staging-eu|Running|Working/);
+    expect(live.name).toBe('Ran');
+    expect(live.w).toBe(76);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
