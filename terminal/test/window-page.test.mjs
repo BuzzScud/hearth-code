@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runWindow } from '../src/window/server.mjs';
 import { meterOf, modelNowOf, effortWords, askBoxOf } from '../src/window/bridge.mjs';
+import { useShown } from '../src/app/hearth-usage-card.mjs';
 import { askState, askKey } from '../src/app/app-ask.mjs';
 import { askedQuestions } from '../src/agent/questions.mjs';
 import { viewItem, heldView, stepView } from '../src/window/view.mjs';
@@ -632,24 +633,48 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// What this chat has spent (26 Dec 2026, the owner: the usage counter goes in hearth code; bridge.mjs chat): after the folder, and the
-// first thing to go when the row has no room, before anything else gives way.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: "this chat 38K" ends the row under the box, and a narrow window drops it first', async () => {
+// The usage chip (26 Dec 2026, the owner: "a usage counter here, to see the usage im using"; their pick "2 · Chip with a card"): before
+// the server, there from a new chat on; a click opens its card (esc, a click outside or Open /usage closes it); a narrow window takes
+// it down a step at a time, and the server's name is never squeezed for it.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the usage chip stands before the server, opens its card, and gives way a step at a time', async () => {
   const p = await openPage();
   try {
-    const row = () => p.js(`(() => { const r = document.querySelector('.modes'), c = r.querySelector('.mch'); return { text: r.textContent, shown: Boolean(c && c.offsetWidth), cls: r.className, fits: r.scrollWidth <= r.clientWidth + 1 }; })()`);
-    await p.say({ ...base, chat: 'this chat 38K' });
-    expect(await row()).toEqual({ text: 'Ready·Manual·Sub agentsOn · side by sideThis Mac·~/project·this chat 38K', shown: true, cls: 'modes', fits: true });
-    await p.say(base);
-    expect((await row()).text).not.toContain('this chat');
-    // a window too narrow for all of it: the count goes, and only then does the rest go tight
-    await p.on('Emulation.setDeviceMetricsOverride', { width: 560, height: 860, deviceScaleFactor: 1, mobile: false });
-    await p.say({ ...base, chat: 'this chat 38K', n: 2 });
-    await Bun.sleep(300);
-    const narrow = await row();
-    expect([narrow.shown, narrow.cls.split(' ').includes('nochat'), narrow.fits]).toEqual([false, true, true]);
+    const staff = { limited: false, name: 'staff key', today: 43_907, jobs: 3 };
+    const use = (spent) => useShown(staff, spent);
+    const row = () => p.js(`(() => { const r = document.querySelector('.modes'), c = r.querySelector('.uchip'), n = r.querySelector('.msn'); return { text: r.textContent, shown: Boolean(c && c.offsetWidth), cls: r.className, fits: r.scrollWidth <= r.clientWidth + 1, server: n ? n.scrollWidth <= n.clientWidth + 1 : null }; })()`);
+    await p.say({ ...base, use: use({ tokens: 0, in: 0, out: 0 }) });
+    expect(await row()).toEqual({ text: 'Ready·Manual·Sub agentsOn · side by side44K today·chat 0·This Mac·~/project', shown: true, cls: 'modes', fits: true, server: true });
+    // the card: the day, this chat, Open /usage; esc closes it, and so does a click outside
+    await p.click('.uchip');
+    expect(await p.js(`document.getElementById('upop')?.innerText.replace(/\\n+/g, ' / ')`)).toBe('Usage / staff key · no monthly limit / Today / 43,907 / tokens · 3 requests · your key, every chat / This chat / 0 / read 0 · wrote 0 / this chat is 0% of today / Open /usage / the full card: where the tokens went / esc or a click outside closes it · a stopped step adds nothing');
+    expect(await p.js(`(() => { const c = document.getElementById('upop').getBoundingClientRect(), b = document.querySelector('.uchip').getBoundingClientRect(); return [c.bottom <= b.top, Math.round(c.right) === Math.round(b.right), c.top >= 0]; })()`)).toEqual([true, true, true]);
+    await p.press('Escape', 27);
+    expect(await p.js(`Boolean(document.getElementById('upop'))`)).toBe(false);
+    await p.click('.uchip');
+    await p.click('#convo');
+    expect(await p.js(`Boolean(document.getElementById('upop'))`)).toBe(false);
+    // the numbers move while it is open, and Open /usage runs /usage and closes it
+    await p.click('.uchip');
+    await p.say({ ...base, use: use({ tokens: 45_975, in: 44_124, out: 1_851 }) });
+    expect(await p.js(`document.querySelectorAll('#upop .ur .v')[1].textContent + ' · ' + document.querySelector('.uchip').textContent`)).toBe('45,975 · 44K today·chat 46K');
+    await p.click('#upop [data-run]');
+    expect(await p.js(`Boolean(document.getElementById('upop'))`)).toBe(false);
+    expect(p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('')).toContain('/usage\r');
+    // narrower: "chat" first, then the row goes tight, then only today's number; the server's name stays whole throughout
+    const at = async (width) => { await p.on('Emulation.setDeviceMetricsOverride', { width, height: 860, deviceScaleFactor: 1, mobile: false }); await p.say({ ...base, use: use({ tokens: 312_400, in: 301_200, out: 11_200 }), n: width }); await Bun.sleep(300); return row(); };
+    const steps = [];
+    for (const w of [1340, 900, 760, 720, 690, 640]) { const r = await at(w); steps.push(r.cls.replace(/^modes ?/, '') || 'all'); expect([w, r.fits, r.server]).toEqual([w, true, true]); }
+    expect(steps[0]).toBe('all');
+    // each width takes at most the steps the narrower one does, in order
+    const order = ['all', 'nochat', 'nochat tight', 'nochat tight short', 'nochat tight short nouse'];
+    const rank = steps.map((c) => order.indexOf(c));
+    expect(rank.every((r) => r >= 0)).toBe(true);
+    expect(rank).toEqual([...rank].sort((a, b) => a - b));
+    expect(rank.at(-1)).toBeGreaterThan(1);
+    // narrower than the row can hold even without it (it spilled there before the chip too): the chip is gone
+    expect((await at(480)).shown).toBe(false);
   } finally { await p.close(); }
-}, 60_000);
+}, 90_000);
 
 // The bottom of the window (19 Nov 2026, the owner: "clean up the bottom area … hide all of the buttons in the bypass button
 // and if we want to change the mode, its a pop up menu"; their pick "A · Claude Code"): the prompt in a box with no paste

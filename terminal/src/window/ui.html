@@ -771,10 +771,19 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 .modes .msv { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 20ch; flex-shrink: 2; color: var(--faint); }
 .modes .msv svg { flex: none; opacity: .8; } .modes.tight .msv svg { display: none; } .modes .msv .msn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .modes.tight .subsw .sw2 { display: none; }
-.modes .mus { border: 0; background: none; padding: 0; font: inherit; color: var(--dim); white-space: nowrap; cursor: pointer; flex: none; } .modes .mus:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-.modes .mus.warn { color: var(--warn); } .modes .mus.bad { color: var(--bad); font-weight: 600; }
-/* the chat's count and its dot as one, so a row with no room for it drops both (fitModes: first of all) */
-.modes .mch { display: inline-flex; align-items: center; gap: inherit; color: var(--dim); white-space: nowrap; flex: none; } .modes.nochat .mch, .modes.tight .mch { display: none; }
+/* the usage chip (useChipHtml): a chip like the mode's, its words quiet unless the plan runs low; fitModes takes it down a step
+   at a time: "chat" first, then (after the row goes tight) only today's number, then the chip */
+.modes .uchip { font-weight: 400; } .modes .uchip .ut, .modes .uchip .uc { display: inline-flex; align-items: center; gap: 6px; } .modes .uchip .uc .sep { color: var(--dot-off); }
+.modes .uchip .ut.warn { color: var(--warn); } .modes .uchip .ut.bad { color: var(--bad); font-weight: 600; }
+.modes.nochat .uchip .ut ~ .uc { display: none; } .modes.short .uchip .ut > span { display: none; } .modes.short .uchip .ut::before { content: attr(data-short); }
+.modes.nouse .uchip, .modes.nouse .uchip + .sep { display: none; }
+.upop { width: 300px; } .upop .hd span { padding-left: 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upop .ur { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 7px 10px; align-items: baseline; }
+.upop .ur .l { color: var(--text); font-size: var(--t-step); } .upop .ur .v { color: var(--text); font-weight: 600; font-size: var(--t-step); font-variant-numeric: tabular-nums; }
+.upop .ur .d { grid-column: 1 / -1; color: var(--faint); font-size: var(--t-meta); }
+.upop .ush { padding: 4px 10px 8px; color: var(--faint); font-size: var(--t-tiny); display: grid; gap: 5px; }
+.upop .ush .bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; } .upop .ush .bar s { display: block; height: 100%; background: var(--accent); } .upop .ush .bar s.warn { background: var(--warn); } .upop .ush .bar s.bad { background: var(--bad); }
+.upop .it.go { grid-template-columns: 1fr; } .upop .it.go .d { grid-column: 1; }
 /* 2 · home: quieter quick starts, one even list of chats, a folder card that ends with it */
 .hstarts { gap: 6px; margin-top: 12px; }
 /* the row ends where the chat box and the cards end (24 Dec 2026: it stopped 77 px short): each takes its share of what is left */
@@ -829,7 +838,7 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 <div id="drops"></div>
 <script>
 const T = new URLSearchParams(location.search).get('t');
-const S = { items: {}, order: [], steps: {}, last: null, screen: null, folder: '', side: false, find: false, folderMenu: false, usageCard: false, memCard: false, mem: null, memAt: 0, memApps: null, memPast: null, memSwapUp: 0, memPick: 'all', memAsk: null, memRange: 'm5', modeMenu: false, modeCur: 0, q: '', toast: null, follow: true, sessions: null, gone: false, tps: [], skew: 0 };
+const S = { items: {}, order: [], steps: {}, last: null, screen: null, folder: '', side: false, find: false, folderMenu: false, usageCard: false, useCard: false, memCard: false, mem: null, memAt: 0, memApps: null, memPast: null, memSwapUp: 0, memPick: 'all', memAsk: null, memRange: 'm5', modeMenu: false, modeCur: 0, q: '', toast: null, follow: true, sessions: null, gone: false, tps: [], skew: 0 };
 /*chat:esc{*/
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /*}chat:esc*/
@@ -1279,18 +1288,49 @@ function serverNow(st) {
   return null;
 }
 const SERVER_ICON = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="4.5" rx="1.3"/><rect x="2.5" y="9" width="11" height="4.5" rx="1.3"/><path d="M5 4.75h.01M5 11.25h.01"/></svg>';
-// What is left on your hearth account, in the corner of the row (21 Dec 2026, the owner: "display the customer usage somewhere on
-// hearth code when they use it"; bridge.mjs month, hearth's own numbers): amber under a fifth, red at none. A click is /usage.
-function monthHtml(st) {
-  const m = st?.month;
-  if (!m) return '';
-  const tip = m.used + ' of ' + m.tokens + ' tokens used' + (m.when ? ' · ' + m.when : '') + ' · /usage says where they went';
-  return '<span class="sep">·</span><button class="mus' + (m.tone ? ' ' + m.tone : '') + '" data-run="/usage" title="' + esc(tip) + '">' + esc(m.text) + '</button>';
+// Usage under the box (26 Dec 2026, the owner: "a usage counter here, to see the usage im using"; their pick "2 · Chip with a
+// card"): a chip before the server, there from a new chat on. It leads with a plan's words (amber under a fifth, red at none) or
+// a staff key's day ("44K today", hearth's count for your key, every chat), then this chat's ("chat 12K", only what the service
+// reported: a stopped step adds nothing). A click opens the card over it (useCardHtml); hover only tints it, like the other chips.
+const USE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 13V9.5M8 13V6M12.5 13V3"/></svg>';
+const fullN = (n) => Number(n || 0).toLocaleString('en-US');
+function useChipHtml(st) {
+  const u = st?.use;
+  if (!u) return '';
+  const c = u.chatN || {};
+  const tip = (u.today ? 'Your key today: ' + fullN(u.today.tokens) + ' tokens in ' + fullN(u.today.jobs) + ' request' + (u.today.jobs === 1 ? '' : 's') + ' (every chat). ' : u.month ? u.month.used + ' of ' + u.month.tokens + ' tokens used' + (u.month.when ? ' · ' + u.month.when : '') + '. ' : '')
+    + 'This chat: ' + fullN(c.tokens) + ' (read ' + fullN(c.in) + ' · wrote ' + fullN(c.out) + ').';
+  const lead = u.lead ? '<span class="ut' + (u.lead.tone ? ' ' + u.lead.tone : '') + '" data-short="' + esc(u.lead.short) + '"><span>' + esc(u.lead.text) + '</span></span><span class="uc"><span class="sep">·</span>' : '<span class="uc">';
+  return '<button class="chip uchip' + (S.useCard ? ' open' : '') + '" data-act="usechip" aria-haspopup="dialog" aria-expanded="' + Boolean(S.useCard) + '" title="' + esc(tip) + '">' + USE_ICON + lead + esc(u.chat) + '</span></button><span class="sep">·</span>';
 }
-// What this chat has spent, read + written (26 Dec 2026, the owner: the usage counter goes in hearth code; bridge.mjs chat, the
-// terminal's "this chat 12K"): after the month, on any model, once it has spent anything.
-function chatHtml(st) {
-  return st?.chat ? '<span class="mch" title="Tokens this chat has spent: what each step read and wrote, kept when you resume it"><span class="sep">·</span><span>' + esc(st.chat) + '</span></span>' : '';
+// The chip's card: a staff key's day (tokens and requests) or the plan's month (a bar as full as it is), this chat (read and
+// written) with its share of the day, and Open /usage, the full card. Esc or a click outside closes it.
+function useCardHtml(u) {
+  const c = u.chatN || {};
+  const row = (l, v, d) => '<div class="ur"><span class="l">' + l + '</span><span class="v">' + v + '</span><span class="d">' + d + '</span></div>';
+  const bar = (pct, tone, words) => '<div class="ush"><div class="bar"><s class="' + (tone || '') + '" style="width:' + Math.max(0, Math.min(100, pct)) + '%"></s></div><span>' + words + '</span></div>';
+  let h = '<div class="mpop upop" id="upop" role="dialog" aria-label="Usage"><div class="hd">Usage<span' + (u.today ? ' title="' + esc(u.today.name) + '"' : '') + '>' + esc(u.month ? u.month.plan : u.today ? 'staff key · no monthly limit' : 'this chat') + '</span></div>';
+  if (u.month) h += row('This month', esc(u.month.used) + ' of ' + esc(u.month.tokens), esc(u.month.left + ' left' + (u.month.when ? ' · ' + u.month.when : ''))) + bar(u.month.pct, u.month.tone, u.month.pct + '% used');
+  if (u.today) h += row('Today', fullN(u.today.tokens), 'tokens · ' + fullN(u.today.jobs) + ' request' + (u.today.jobs === 1 ? '' : 's') + ' · your key, every chat');
+  h += row('This chat', fullN(c.tokens), 'read ' + fullN(c.in) + ' · wrote ' + fullN(c.out));
+  if (u.today) { const share = u.today.tokens ? Math.min(100, Math.round((c.tokens / u.today.tokens) * 100)) : 0; h += bar(share, '', 'this chat is ' + share + '% of today'); }
+  if (u.lead) h += '<div class="sep"></div><div class="it go" role="button" tabindex="0" data-run="/usage"><span class="l">Open /usage</span><span class="d">the full card: where the tokens went</span></div>';
+  return h + '<div class="ft">esc or a click outside closes it · a stopped step adds nothing</div></div>';
+}
+// The card stands over its chip, its right edge with the chip's, inside the window (under it when there is no room above).
+function placeUseCard() {
+  const pop = document.getElementById('upop'), b = document.querySelector('.modes .uchip');
+  if (!pop || !b) return;
+  const r = b.getBoundingClientRect(), top = document.getElementById('tb')?.getBoundingClientRect().bottom ?? 44;
+  pop.style.left = Math.max(8, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
+  if (r.top - 6 - pop.offsetHeight >= top + 8) { pop.style.top = 'auto'; pop.style.bottom = (innerHeight - r.top + 6) + 'px'; }
+  else { pop.style.bottom = 'auto'; pop.style.top = (r.bottom + 6) + 'px'; }
+}
+function openUseCard(on) {
+  S.useCard = on;
+  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; S.memCard = false; if (S.modeMenu) openModeMenu(false); if (S.modelMenu) openModelMenu(false); renderUsage(S.last); }
+  renderDrops();
+  if (S.last && put('modes', modesHtml(S.last))) fitModes();
 }
 function serverHtml(st) {
   const sv = serverNow(st);
@@ -1723,7 +1763,7 @@ function modesHtml(st) {
   const rest = (st.live?.phase ?? 'idle') !== 'working' && !st.queued && modelNow(st).words === 'Ready';
   const folder = st.cwdShort || S.folder || '~';
   return '<div class="modes">' + (rest ? '<span class="rdy"><span class="dot"></span>Ready</span><span class="sep">·</span>' : '') + modeChipHtml(st) + '<span class="sep">·</span>' + subSwitchHtml(st)
-    + (st.loopsBadge ? '<span class="sep">·</span><span class="lb" style="color:var(--accent)">' + esc(st.loopsBadge) + '</span>' : '') + '<span class="sp"></span>' + serverHtml(st) + '<span class="mf" title="' + esc(folder) + '">' + esc(folder) + '</span>' + monthHtml(st) + chatHtml(st) + '</div>';
+    + (st.loopsBadge ? '<span class="sep">·</span><span class="lb" style="color:var(--accent)">' + esc(st.loopsBadge) + '</span>' : '') + '<span class="sp"></span>' + useChipHtml(st) + serverHtml(st) + '<span class="mf" title="' + esc(folder) + '">' + esc(folder) + '</span></div>';
 }
 function modeMenuHtml() {
   const m = S.last?.mode;
@@ -2045,7 +2085,7 @@ function openModelMenu(on) {
   S.modelMenu = on; S.effortNow = null; S.mForget = null; S.ctxView = false; S.sizeAsk = null; S.sizeNow = null;
   const b = document.getElementById('mbtn'); b?.classList.toggle('open', on); b?.setAttribute('aria-expanded', String(on));
   if (!on && S.menuPanel) { if (menuPanelOn()) keys('\x1b'); S.menuPanel = null; S.menuPanelSeen = false; }
-  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; S.memCard = false; if (S.modeMenu) openModeMenu(false); S.modelQ = ''; S.modelCur = Math.max(0, menuRows().findIndex((m) => m.on)); renderUsage(S.last); }
+  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; S.memCard = false; S.useCard = false; if (S.modeMenu) openModeMenu(false); S.modelQ = ''; S.modelCur = Math.max(0, menuRows().findIndex((m) => m.on)); renderUsage(S.last); }
   renderDrops();
 }
 function pickModel(id) { const m = (S.last?.models ?? []).find((x) => x.id === id); openModelMenu(false); if (m && !m.on) run('/remote ' + m.word); }
@@ -2055,7 +2095,7 @@ function pickRow(m) { if (m) (m.side === 'mac' ? pickLocal : pickModel)(m.id); }
 function pickEffort(l) { if (l !== (S.effortNow ?? S.last?.effortLevel) && run('/effort ' + l)) { S.effortNow = l; render(); renderDrops(); } }
 function openModeMenu(on) {
   S.modeMenu = on;
-  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; S.memCard = false; S.modeCur = Math.max(0, MODE_MENU.findIndex(([k]) => k === S.last?.mode)); renderUsage(S.last); }
+  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; S.memCard = false; S.useCard = false; S.modeCur = Math.max(0, MODE_MENU.findIndex(([k]) => k === S.last?.mode)); renderUsage(S.last); }
   renderDrops();
   if (S.last && put('modes', modesHtml(S.last))) fitModes();
 }
@@ -2582,15 +2622,17 @@ function fitBar() {
   for (const f of ['f1', 'f2', 'f3', 'f4']) { if (apart()) return; tb.classList.add(f); }
 }
 // The mode row at any width: "shift+tab" gives way first, before the model's name has to end in ….
-// The chat's count (chatHtml, 26 Dec 2026) goes before anything else does.
+// The usage chip (useChipHtml, 26 Dec 2026) steps down with it: its "chat" goes first, then the row goes tight (the sub agents'
+// words), then the chip keeps only today's number, then it goes. The server's name or the folder squeezed to … counts as no room
+// too: the row itself never spills, its names shrink.
 function fitModes() {
   const row = body.querySelector('.modes');
   if (!row) return;
-  row.classList.remove('tight', 'nochat');
-  const mn = row.querySelector('.mn');
-  const over = () => row.scrollWidth > row.clientWidth + 1 || (mn && mn.scrollWidth > mn.clientWidth + 1);
-  if (row.querySelector('.mch') && over()) row.classList.add('nochat');
-  if (over()) row.classList.add('tight');
+  row.classList.remove('tight', 'nochat', 'short', 'nouse');
+  const mn = row.querySelector('.mn'), chip = row.querySelector('.uchip');
+  const cut = (e) => e && e.offsetParent !== null && e.scrollWidth > e.clientWidth + 1; // squeezed to nothing counts too
+  const over = () => row.scrollWidth > row.clientWidth + 1 || cut(mn) || (chip && (cut(row.querySelector('.msn')) || cut(row.querySelector('.mf'))));
+  for (const c of chip ? ['nochat', 'tight', 'short', 'nouse'] : ['tight']) if (over()) row.classList.add(c);
 }
 // The card under the usage pill, kept inside the window.
 function placeCard() {
@@ -2688,7 +2730,7 @@ function render() {
   window.railWho?.();
   window.LP?.fresh();
   renderUsage(st);
-  if (S.usageCard || S.find || S.modeMenu || S.modelMenu || S.keyMenu) renderDrops();
+  if (S.usageCard || S.find || S.modeMenu || S.modelMenu || S.keyMenu || S.useCard) renderDrops();
   if (S.side) renderSide();
   // Before the app draws as data (the folder question, the safety check): its own screen, as drawn.
   if (!st) return frameOf('screen', '<div class="screen">' + (S.screen ? runsHtml(S.screen.rows) : '<span style="color:var(--faint)">Starting hearth code…</span>') + '</div>');
@@ -2796,6 +2838,7 @@ function renderDrops() {
   if (S.usageCard && S.last?.usage) h += usageCardHtml(S.last.usage, S.last.live?.phase === 'working');
   else if (S.usageCard && S.last?.meter) h += meterCardHtml(S.last.meter);
   if (S.modeMenu && S.last) h += modeMenuHtml();
+  if (S.useCard && S.last?.use) h += useCardHtml(S.last.use);
   if (S.connMenu && S.last?.conn) h += connMenuHtml(S.last.conn);
   if (S.modelMenu && S.last) h += modelMenuHtml();
   if (S.memCard && S.mem) h += memCardHtml(S.mem);
@@ -2812,6 +2855,7 @@ function renderDrops() {
   }
   placeCard();
   placeModeMenu();
+  placeUseCard();
   placeConnMenu();
   placeModelMenu();
   placeKeyMenu();
@@ -3085,6 +3129,7 @@ addEventListener('keydown', (e) => {
     openModelMenu(false);
   }
   if (S.connMenu && e.key === 'Escape') { e.preventDefault(); openConnMenu(false); return; }
+  if (S.useCard && e.key === 'Escape') { e.preventDefault(); openUseCard(false); return; }
   if (S.modeMenu && !e.metaKey) {
     const n = MODE_MENU.length;
     if (e.key === 'Escape') { e.preventDefault(); openModeMenu(false); return; }
@@ -3203,6 +3248,8 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-kback]')) { openKeyMenu(false); openModelMenu(true); return; }
   // the mode's pop-up closes on a click anywhere outside it (its own button toggles it)
   if (S.modeMenu && !t.closest('#mpop') && !t.closest('[data-act="modes"]')) openModeMenu(false);
+  if (S.useCard && !t.closest('#upop') && !t.closest('[data-act="usechip"]')) openUseCard(false);
+  { const go = S.useCard && t.closest('#upop [data-run]'); if (go) { openUseCard(false); run(go.dataset.run); return; } }
   if (S.connMenu && !t.closest('#cpop') && !t.closest('[data-act="conn"]')) openConnMenu(false);
   { const cn = t.closest('#cpop [data-conn]'); if (cn) { const k = cn.dataset.conn; send({ t: 'act', do: 'conn', key: k, on: !S.last?.conn?.[k] }); return; } }
   if (S.modelMenu && !t.closest('#mdrop')) openModelMenu(false);
@@ -3245,6 +3292,7 @@ document.addEventListener('click', (e) => {
   if (act === 'reveal') { fetch('/reveal?t=' + T); S.folderMenu = false; renderDrops(); return; }
   if (act === 'other') { S.folderMenu = false; renderDrops(); fetch('/other-folder?t=' + T).then((r) => r.json()).then((r) => { if (r.ok) toast('Opening ' + r.folder + ' in a new window'); }); return; }
   if (act === 'modes') { openModeMenu(!S.modeMenu); return; }
+  if (act === 'usechip') { openUseCard(!S.useCard); return; }
   if (act === 'modelmenu') { openModelMenu(!S.modelMenu); return; }
   if (act === 'subagents') { send({ t: 'act', do: 'subagents', on: S.last?.subagents === false }); return; }
   if (act === 'conn') { openConnMenu(!S.connMenu); return; }

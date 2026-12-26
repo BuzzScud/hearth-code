@@ -62,10 +62,30 @@ export function cornerChip(u, room = Infinity) {
 // What this conversation has spent (agent.mjs spent: every step's read + written tokens, 26 Dec 2026, the owner: the usage counter
 // goes in hearth code): the footer's words after the account's, on any model, once it has spent anything.
 export const chatWords = (n) => (Number(n) > 0 ? `this chat ${tok(n)}` : '');
+// A staff key's day (no monthly limit; 26 Dec 2026, the owner: "a usage counter here, to see the usage im using"): hearth's count
+// for your key today, every chat and window. '' on a plan (the corner's words say the month) and off hearth.
+export const todayWords = (u) => (u && !u.limited ? `${tok(u.today)} today` : '');
+// The footer's usage words: on a staff key today's and this chat's, both always, 0 too ("44K today · this chat 0"); otherwise this
+// chat's once it has spent anything.
+export function useWords(u, spent) {
+  const t = todayWords(u);
+  return t ? `${t} · this chat ${tok(spent)}` : chatWords(spent);
+}
 // For the window (bridge.mjs): the same words and numbers as data.
 export function usageShown(u) {
   if (!u?.limited) return null;
   return { text: cornerWords(u)[0], tone: TONE[standOf(u)], plan: u.plan, used: tok(u.used), tokens: tok(u.tokens), left: tok(u.left), pct: Math.min(100, Math.round((u.used / Math.max(1, u.tokens)) * 100)), when: whenWords(u) };
+}
+// The window's usage chip and its card (26 Dec 2026, the owner's pick "2 · Chip with a card"), as data: what leads the chip (a
+// plan's words, or a staff key's day), this chat's count and its parts, and the full numbers for the card. u: hearth's answer
+// (null off hearth or before it answers); spent: agent.mjs spent ({ tokens, in, out }), counted only from what the service reports.
+const n0 = (v) => Math.max(0, Math.round(Number(v) || 0));
+export function useShown(u, spent) {
+  const chat = { tokens: n0(spent?.tokens), in: n0(spent?.in), out: n0(spent?.out) };
+  const month = usageShown(u);
+  const lead = month ? { text: month.text, short: cornerWords(u).at(-1), tone: month.tone } : u && !u.limited ? { text: todayWords(u), short: tok(u.today), tone: null } : null;
+  const today = u && !u.limited ? { tokens: n0(u.today), jobs: n0(u.jobs), name: u.name || 'staff key' } : null;
+  return { lead, chat: `chat ${tok(chat.tokens)}`, chatN: chat, today, month: month ? { ...month, usedN: n0(u.used), tokensN: n0(u.tokens) } : null };
 }
 
 // The /usage card: the whole width, round corners, the title in the top border, text one cell in. u: null while hearth is asked
