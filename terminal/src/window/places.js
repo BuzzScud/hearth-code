@@ -54,7 +54,7 @@
     { sec: 'Automate', key: 'auto' },
     { id: 'loops', ic: 'loop', tx: 'Loops', why: 'Work done again by itself: every so often, on set days, or until it is done', badge: 'loops' },
     { id: 'subagents', ic: 'subs', tx: 'Sub agents', why: 'How helpers work in every chat and loop: when they are sent, what each may do, how many at once' },
-    { id: 'p:memory', ic: 'mem', tx: 'Memory' },
+    { id: 'p:memory', ic: 'mem', tx: 'Memory', badge: 'memory' },
     { id: 'p:command', ic: 'cmd', tx: 'Command Center', why: 'Set up and Lab: every service, profile and test page in one place', badge: 'command' },
   ];
   // Set up and Lab moved into the Command Center (12 Dec 2026, the owner's pick: docs/design rounds/
@@ -135,7 +135,7 @@
     const g = PL.git, red = g?.prs?.some((p) => p.checks === 'bad') || g?.checks?.some((c) => c.state === 'bad');
     // every loop on this Mac that is still open, amber when one waits for you
     const lps = [...(S.last?.loops ?? []), ...(PL.lpCount ?? []).filter((l) => l.pid !== S.last?.loopsPid)].filter((l) => l.state !== 'done' && l.state !== 'stopped'), loops = lps.length, lpAsks = lps.some((l) => l.state === 'needs');
-    const b = { agents: [asks || working || '', asks ? 'amber' : 'blue'], review: [PL.count || '', ''], git: [red ? '!' : g?.behind ? '↓' + g.behind : '', red ? 'red' : 'amber'], loops: [loops || '', lpAsks ? 'amber' : 'blue'], command: [PL.cmdWarn || '', 'amber'] };
+    const b = { agents: [asks || working || '', asks ? 'amber' : 'blue'], review: [PL.count || '', ''], git: [red ? '!' : g?.behind ? '↓' + g.behind : '', red ? 'red' : 'amber'], loops: [loops || '', lpAsks ? 'amber' : 'blue'], command: [PL.cmdWarn || '', 'amber'], memory: [PL.memWarn || '', 'amber'] };
     const key = JSON.stringify(b);
     if (key === badgeWas) return;
     badgeWas = key;
@@ -263,10 +263,12 @@
   function say(text) { placeGo('chat'); run(text); }
   // A card of the Command Center (a hub page in its frame) asks for a place: only from a frame of ours, only a place
   // that moved there (its own id, or Connections' /connections).
-  // It also says how many of its cards need attention: the rail's Command Center shows that as its badge.
+  // It also says how many of its cards need attention: the rail's Command Center shows that as its badge. The Memory
+  // page (25 Dec 2026) says how many facts are one failed task from being taken out: the rail's Memory shows that.
   addEventListener('message', (e) => {
     if (![...pview.querySelectorAll('iframe')].some((f) => f.contentWindow === e.source)) return;
     if (e.data?.command) { PL.cmdWarn = Math.max(0, Number(e.data.command.attention) || 0); railBadges(); return; }
+    if (e.data?.memory) { PL.memWarn = Math.max(0, Number(e.data.memory.attention) || 0); railBadges(); return; }
     const go = e.data?.place;
     if (typeof go !== 'string') return;
     const r = MOVED.find((m) => m.id === go || m.run === go);
@@ -430,6 +432,8 @@
   if (!ALONE) recount(1500);
   // The Command Center's page, opened unseen once the window has settled, so its badge shows before you open it.
   if (!ALONE) setTimeout(() => { if (PL.made.has('p:command')) return; const el = viewEl('p:command'); el.hidden = PL.view !== 'p:command'; openPage('command', el); }, 4000);
+  // The Memory page the same way, a little after, for its count of facts near taken out (it looks once a minute unseen).
+  if (!ALONE) setTimeout(() => { if (PL.made.has('p:memory')) return; const el = viewEl('p:memory'); el.hidden = PL.view !== 'p:memory'; openPage('memory', el); }, 6000);
   // the workbench's layout changed (workbench-host.js place): a Code pane just opened over a page shows the chat beside it
   let paneWas = false;
   const railPane = () => { const open = codeOpen(); if (open && !paneWas && PL.view !== 'chat') placeGo('chat', true); paneWas = open; markRail(); };

@@ -161,3 +161,16 @@ test('the Command Center: one rail entry in the place of the Set up and Lab sect
   // each card opens the place its old rail entry opened
   expect(CARDS.map((c) => c.place)).toEqual(['/connections', 'p:profiles', 'p:instructions', 'p:harness', 'p:remote', 'p:arena', 'p:flow', 'p:builder', 'p:bonsai', 'p:hub']);
 });
+
+test('Memory like the Command Center (25 Dec 2026): its rail entry has a badge, the count of facts near taken out that its page sends, and the page is opened unseen at the start', () => {
+  const src = readFileSync(join(import.meta.dir, '..', 'src', 'window', 'places.js'), 'utf8');
+  const rail = src.slice(src.indexOf('const RAIL = ['), src.indexOf('const MOVED = ['));
+  expect(rail).toContain("{ id: 'p:memory', ic: 'mem', tx: 'Memory', badge: 'memory' }");
+  expect(src).toContain("memory: [PL.memWarn || '', 'amber']");
+  expect(src).toContain('if (e.data?.memory) { PL.memWarn = Math.max(0, Number(e.data.memory.attention) || 0); railBadges(); return; }');
+  expect(src).toContain("openPage('memory', el)");
+  // what the page sends, and how seldom it looks while it is not shown
+  const page = readFileSync(join(import.meta.dir, '..', 'src', 'app', 'memory.html'), 'utf8');
+  expect(page).toContain('window.parent.postMessage({ memory: { attention: nr } }');
+  expect(page).toContain('if (innerWidth === 0 && Date.now() - looked < 60_000) return;');
+});
