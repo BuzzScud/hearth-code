@@ -45,11 +45,15 @@ test('a saved run as lanes on a clock: the model’s own steps, and each helper 
 test('the same run with other settings: who is not sent, who stops sooner, who waits its turn, where the reminders come', () => {
   const run = SD.runOf(session()), D = SR.DEFAULTS, of = (more) => SD.forecast(run, { ...D, ...more });
   const lanes = (f) => f.lanes.filter((l) => !l.main).map((l) => (l.sent ? [l.name, l.start, l.took, l.waited, l.cutAt] : [l.name, 'not sent', l.why]));
-  // the defaults: as it ran, and nothing is said to change
-  const same = of({});
+  // with the settings it ran with (saved before 24 Dec 2026: the one stopped at its limit had the 30 steps a helper had then), as it
+  // ran, and nothing is said to change
+  const same = of({ 'explore.steps': 30 });
   expect([same.changed, lanes(same)]).toEqual([false, [['where it is', 0, 100, 0, null], ['its tests', 0, 60, 0, null], ['what depends on it', 10, 40, 0, null]]]);
   expect(same.totals).toMatchObject({ sent: 3, of: 3, secs: 200, wasSecs: 200, tokens: 4000, wasTokens: 4000, wait: 0, firstDone: 100, wasFirstDone: 100, reminders: 1 });
   expect(same.lanes[0].reminders).toEqual([{ at: 130, after: 3 }]); // its 3rd look in a row
+  // today's defaults (60 steps a helper since the done cap, 1d01a72): the one its limit of 30 stopped would have gone on, and only that
+  const now = of({});
+  expect([now.changed, lanes(now), now.lanes.filter((l) => l.longer).map((l) => l.name)]).toEqual([true, lanes(same), ['where it is']]);
   // fewer sent first, in the order they are sent
   expect(lanes(of({ 'first.work': 1 }))).toEqual([['where it is', 0, 100, 0, null], ['its tests', 'not sent', 'only 1 is sent first'], ['what depends on it', 'not sent', 'only 1 is sent first']]);
   expect(lanes(of({ 'first.on': false })).map((l) => l[2])).toEqual(Array(3).fill('sending helpers first is off'));
@@ -92,7 +96,10 @@ test('a test run under way, from its events, in the same shape', () => {
 test('the page’s data and its buttons: every setting with what is in force, a change saved for this Mac, your saved runs, and the test', async () => {
   // a saved conversation with helpers in this home, and one without
   const dir = join(home, 'sessions', 'p'); mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'a.json'), JSON.stringify(session()));
+  // a run saved today: its helpers' replies kept, the one stopped at its limit at today's (60 since 24 Dec 2026)
+  const today = session();
+  today.items.find((i) => i.key === 'agent_first_1_0').view.replies = SR.DEFAULTS['explore.steps'];
+  writeFileSync(join(dir, 'a.json'), JSON.stringify(today));
   writeFileSync(join(dir, 'b.json'), JSON.stringify({ id: 'b', title: 'hello', items: [{ type: 'user', text: 'hello', at: T }] }));
   const started = [];
   const startRun = (spec) => { const fns = [], h = { spec, sent: [], killed: false }; started.push(h); h.say = (e) => fns.forEach((f) => f(e)); return { on: (f) => fns.push(f), send: (x) => h.sent.push(x), kill: () => { h.killed = true; } }; };

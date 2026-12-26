@@ -38,13 +38,13 @@ test('the defaults are the values the code had: a settings file that says nothin
 
 test('a saved set is read into its ranges: what cannot be read is the default again, and said', () => {
   const r = R.readRules({ 'explore.steps': 20, 'first.work': '1', 'remind.on': 'off', room: 65536, 'explore.tools': ['Search', 'Read'], 'general.steps': 3, 'atOnce.side': 9, 'lookup.steps': 'many', nope: 1, 'first.on': 'maybe', 'explore.on': true });
-  expect(r.values).toMatchObject({ 'explore.steps': 20, 'first.work': 1, 'remind.on': false, room: 65536, 'explore.tools': ['Read', 'Search'], 'general.steps': 30, 'atOnce.side': 4, 'lookup.steps': 6, 'first.on': true });
+  expect(r.values).toMatchObject({ 'explore.steps': 20, 'first.work': 1, 'remind.on': false, room: 65536, 'explore.tools': ['Read', 'Search'], 'general.steps': HELPER_STEPS, 'atOnce.side': 4, 'lookup.steps': 6, 'first.on': true });
   expect(r.own.sort()).toEqual(['explore.steps', 'explore.tools', 'first.work', 'remind.on', 'room']); // explore.on: said, and the default
   expect(r.problems).toHaveLength(5);
   expect(r.problems.join(' | ')).toMatch(/Steps a general helper may take: from 5 to 100.*Side by side: from 1 to 4.*a whole number from 2 to 30.*nope: no such setting.*Send helpers first: on or off/);
   // one setting changed: only what differs from the defaults is kept
   let saved = {};
-  for (const [k, v] of [['explore.steps', 20], ['first.work', 0], ['explore.steps', 30], ['explore.tools', 'Read, Search']]) saved = R.changed(saved, k, v).saved;
+  for (const [k, v] of [['explore.steps', 20], ['first.work', 0], ['explore.steps', HELPER_STEPS], ['explore.tools', 'Read, Search']]) saved = R.changed(saved, k, v).saved;
   expect(saved).toEqual({ 'first.work': 0, 'explore.tools': ['Read', 'Search'] });
   expect(R.changed(saved, 'explore.tools', []).error).toBe('What an explore helper may use: at least one');
   expect(R.changed(saved, 'explore.tools', ['Read', 'Bash']).error).toContain('no such choice: Bash');
