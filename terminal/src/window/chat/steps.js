@@ -858,9 +858,11 @@
   const inlineCode = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
   // A part the model said nothing for has no head while it is open, as before. Folded, it shut to nothing: its rows were
   // there only while the pointer held it open (21 Dec 2026). Now its steps name it: "hearth · search_chats ×5 · 2 thoughts".
+  // An MCP step by its server and its tool, as its row says them (25 Dec 2026): "hearth search chats ×5 · hearth source",
+  // not "hearth ×6", which the server's name alone gave.
   function stepsLine(ds) {
     const by = new Map();
-    for (const d of ds) { const nm = d.k === 'think' ? 'thought' : ccOf(d)[0]; by.set(nm, (by.get(nm) ?? 0) + 1); }
+    for (const d of ds) { const t = d.k !== 'think' && isMcp(d) ? mcpOf(d.label) : null, nm = d.k === 'think' ? 'thought' : t ? t.server + ' ' + t.tool : ccOf(d)[0]; by.set(nm, (by.get(nm) ?? 0) + 1); }
     const th = by.get('thought');
     by.delete('thought');
     return [...[...by].map(([nm, c]) => nm + (c > 1 ? ' ×' + c : '')), th ? plural(th, 'thought') : ''].filter(Boolean).join(' · ');
@@ -923,7 +925,9 @@
   // true once every list in it is fitted; false (tried again at the next draw) while it is not in the page or not styled yet
   function fitNames(el) {
     if (!el.isConnected) return false;
-    for (const [box, sel] of [[el, '.l7 > .nm'], ...[...el.querySelectorAll('.hl9s')].map((sc) => [sc, '.hs9 > .nm'])]) {
+    // not the step under way's verb (hearth's staff and phone chat draw it as a row, in a column of its own): "Writing its
+    // next step…" widened every row of the part while it ran, and they went back when it ended (25 Dec 2026)
+    for (const [box, sel] of [[el, '.l7:not(.live) > .nm'], ...[...el.querySelectorAll('.hl9s')].map((sc) => [sc, '.hs9 > .nm'])]) {
       const ns = [...box.querySelectorAll(sel)], key = hash(ns.map((n) => n.textContent).join('\n'));
       if (box.dataset.nm7 === key) continue;
       const w = namesWide(ns);
