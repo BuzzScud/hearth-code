@@ -1,6 +1,6 @@
 // How sub agents work, as settings (24 Dec 2026, the owner: "create a toggleable and tunable hearth code page that controls every
 // aspect of sub agent operation … avoid hardcoding values; use tunable parameters instead"). Until then each of these was a number
-// in the code: 30 steps a helper, 3 helpers before the first step, a folder of 6 files too small to send any, a reminder at the 3rd
+// in the code: 60 steps a helper (HELPER_STEPS since 24 Dec 2026), 3 helpers before the first step, a folder of 6 files too small to send any, a reminder at the 3rd
 // and 8th look in a row, 4 side by side. Now each is one row of SPEC: its name, what it does, its range, and today's value as its
 // default, so a settings file that says nothing changes nothing.
 //   SPEC            every setting, in the order the page shows them; the page, the checks and the guide are made from it
@@ -36,12 +36,12 @@ export const SPEC = [
   num('remind.first', 'remind', 'First reminder after', 'Looks of its own in a row before the first reminder.', 3, 2, 20, 'looks'),
   num('remind.second', 'remind', 'Second reminder after', 'Looks in a row before the second and last reminder. 0, or no more than the first: none.', 8, 0, 40, 'looks'),
   sw('explore.on', 'kinds', 'Explore helpers', 'They search and read, and change nothing. Off: the model is told to search itself.'),
-  num('explore.steps', 'kinds', 'Steps an explore helper may take', 'A step is one reply of the helper, and one reply may make several tool calls. At its limit it is asked for its report from what it has found.', 30, 5, 100, 'steps'),
+  num('explore.steps', 'kinds', 'Steps an explore helper may take', 'A step is one reply of the helper, and one reply may make several tool calls. At its limit it is asked for its report from what it has found.', 60, 5, 100, 'steps'),
   { key: 'explore.tools', group: 'kinds', label: 'What an explore helper may use', about: 'Each tool an explore or a lookup helper may call. All of them only look.', type: 'set', choices: LOOK_TOOLS, def: LOOK_TOOLS },
   sw('lookup.on', 'kinds', 'Lookup helpers', 'One quick fact from the files, on hearth’s small model. Off: the model looks the fact up itself.'),
   num('lookup.steps', 'kinds', 'Steps a lookup helper may take', 'A lookup is short by design.', 6, 2, 30, 'steps'),
   sw('general.on', 'kinds', 'General helpers', 'They may change files and run commands, in your mode or a stricter one. Off: the model makes every change itself.'),
-  num('general.steps', 'kinds', 'Steps a general helper may take', 'Also for the kinds your own agent files add.', 30, 5, 100, 'steps'),
+  num('general.steps', 'kinds', 'Steps a general helper may take', 'Also for the kinds your own agent files add.', 60, 5, 100, 'steps'),
   { key: 'room', group: 'kinds', label: 'Memory of a helper on a model of its own', about: 'How much a helper on another model of the same service may hold before it sums up. More holds longer searches and takes longer to read.', type: 'choice', choices: [16_384, 32_768, 65_536], def: 32_768, unit: 'tokens' },
   num('atOnce.side', 'atOnce', 'Side by side', 'Helpers that work at the same moment; more wait their turn. hearth’s door takes 4 a key, so 4 is the most.', 4, 1, 4, 'helpers'),
   num('atOnce.background', 'atOnce', 'In the background', 'Helpers the model does not wait for. 0: it always waits for its helpers.', 4, 0, 4, 'helpers'),
