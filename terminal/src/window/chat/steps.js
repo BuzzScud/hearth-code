@@ -344,12 +344,27 @@
   const LOOK = new Set(['read', 'same', 'search', 'list']);
   const looks = (d) => LOOK.has(d.k) && !failed(d);
   const NAME = { Reading: 'Read', Searching: 'Searched', Listing: 'Listed', Skill: 'Skill', Guide: 'Guide' };
+  // An MCP step says "hearth" once (25 Dec 2026, the owner, on "hearth · hearth_source": "why is it duplicate hearth? can we
+  // make it look better?", then their pick of two designs on one page: "use design 2 but change source to hearth"): its
+  // server is the row's name, and its tool leads the row's words, faint, without the server's name in front of it and with
+  // words for its underscores: "hearth  source  query: usage", "hearth-factory  pull request status  number: 2731".
+  // An MCP step's label is "server · tool" (agent-mcp.mjs), neither with a space in it; null for any other label.
+  const MCP_LABEL = /^([^\s·]+) · ([^\s·]+)$/;
+  function mcpOf(label) {
+    const m = MCP_LABEL.exec(String(label ?? ''));
+    if (!m) return null;
+    const [, server, tool] = m, low = tool.toLowerCase();
+    const said = [server, server.split(/[-_.]/)[0]].map((p) => p.toLowerCase()).find((p) => low.length > p.length + 1 && low.startsWith(p) && /[-_.]/.test(low[p.length]));
+    return { server, tool: (said ? tool.slice(said.length + 1) : tool).replace(/[_-]+/g, ' ').trim() || tool };
+  }
+  const isMcp = (d) => d.k === 'mcp' || (failed(d) && MCP_LABEL.test(d.label ?? ''));
   // a tool that answers in words (the Browser, an MCP tool) comes as an 'answer' too; only Ask's is your answer
   const asked = (d) => d.k === 'answer' && (!d.label || d.label === 'Ask');
   const toolSays = (d) => d.k === 'answer' && !asked(d);
   const CHECK_NAME = { 'Layout check': 'Layout', 'Design look': 'Design', 'Page check': 'Page', 'Second look': 'Reviewed' };
   // a step's name and what it was on
   function ccOf(d) {
+    if (isMcp(d)) { const t = mcpOf(d.label); if (t) return [t.server, failed(d) ? (d.arg && d.arg !== d.message ? d.arg : '') : d.arg ?? '']; }
     if (failed(d)) return [d.label || 'Error', d.arg && d.arg !== d.message ? d.arg : ''];
     switch (d.k) {
       case 'diff': return [d.created ? 'Wrote' : 'Edited', d.path];
@@ -460,7 +475,7 @@
   // owner: "remove the hover over the row to open it? allow click to open the row and click to close it / every row")
   function ccHtml(key, d, name, arg, n) {
     const tone = toneOf(d), sub = under(d), right = rightOf(d) + (n > 1 && d.k === 'diff' ? ' <small>' + n + ' edits</small>' : n > 1 && failed(d) ? ' <small>×' + n + '</small>' : '');
-    return '<div class="l7' + (tone ? ' ' + tone : '') + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">' + MARK[tone] + '</span><span class="nm">' + esc(name) + '</span><span class="ar' + (d.k === 'bash' || d.k === 'job' || d.k === 'diff' || LOOK.has(d.k) || d.found != null ? ' mono' : '') + '">' + esc(cut(arg, d.k === 'think' ? 600 : 220)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (d.ms != null ? dur(d.ms) : '') + '</span></div>'
+    return '<div class="l7' + (tone ? ' ' + tone : '') + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">' + MARK[tone] + '</span><span class="nm">' + esc(name) + '</span><span class="ar' + (d.k === 'bash' || d.k === 'job' || d.k === 'diff' || LOOK.has(d.k) || d.found != null ? ' mono' : '') + '">' + (isMcp(d) && mcpOf(d.label) ? '<span class="mcp7">' + esc(mcpOf(d.label).tool) + '</span>' : '') + esc(cut(arg, d.k === 'think' ? 600 : 220)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (d.ms != null ? dur(d.ms) : '') + '</span></div>'
       + (sub ? '<div class="sub7"><span class="k">⎿</span><span class="v">' + sub + '</span></div>' : infoHtml(infoOf(d)))
       + (opened.has(key) ? '<div class="det7">' + detailHtml(d) + '</div>' : '');
   }
@@ -582,10 +597,11 @@
   }
   function trailRowHtml(t, n, again, ms) {
     const bad = Boolean(t.error), app = t.kind === 'note' || t.label === 'App';
-    const v = app ? 'App' : STEP_DONE[t.label] ?? t.label, raw = String(t.arg ?? '');
+    const mc = (t.kind === 'mcp' || bad) && !app ? mcpOf(t.label) : null;
+    const v = app ? 'App' : mc ? mc.server : STEP_DONE[t.label] ?? t.label, raw = String(t.arg ?? '');
     const a = SEARCHY.has(v) ? '“' + raw + '”' : app ? raw : shortPath(raw);
     const right = (bad ? '<span class="why9">' + esc(cut(t.error, 90)) + '</span>' : cameTo(t)) + (n > 1 ? '<small>×' + n + '</small>' : again ? '<small>again</small>' : '');
-    return '<div class="hs9' + (bad ? ' bad' : app ? ' app' : '') + '"><span class="b7">' + (bad ? MARK.bad : app ? MARK.warn : MARK['']) + '</span><span class="nm">' + esc(v) + '</span><span class="ar' + (app ? '' : ' mono') + '">' + esc(cut(a, 200)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (ms != null && ms >= 0 ? dur(ms) : '') + '</span></div>';
+    return '<div class="hs9' + (bad ? ' bad' : app ? ' app' : '') + '"><span class="b7">' + (bad ? MARK.bad : app ? MARK.warn : MARK['']) + '</span><span class="nm">' + esc(v) + '</span><span class="ar' + (app ? '' : ' mono') + '">' + (mc ? '<span class="mcp7">' + esc(mc.tool) + '</span>' : '') + esc(cut(a, 200)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (ms != null && ms >= 0 ? dur(ms) : '') + '</span></div>';
   }
   // [key, html] a row: keyed by where it starts, so a row that grows (×2, ×3) is written again in its place
   function trailRows(list, from, t0, live) {
@@ -887,6 +903,36 @@
   function write(el, html) { const h = hash(html); if (el.dataset.h !== h) { el.innerHTML = html; el.dataset.h = h; addCopy(el); } }
   // the working header: its digits changed in place (ui.html morph8), so nothing in it moves or starts again
   function writeBar(el, html) { const h = hash(html); if (el.dataset.h !== h) { if (window.morph8) window.morph8(el, html); else el.innerHTML = html; el.dataset.h = h; } }
+  // A step's whole name (25 Dec 2026, the owner, on an MCP tool's row cut to "hearth · h…": "i do not want this to be cut
+  // off"): the name column is as wide as the part's longest name (76 px at least: steps.css --nmw), the same in each of its
+  // rows so their words still start on one edge; each list of a helper's steps fits its own. Measured from the words in
+  // each name's own type, so no layout is read; set only when the names changed.
+  let nmPen = null;
+  function namesWide(ns) {
+    let w = 0;
+    for (const n of ns) {
+      const t = n.textContent, cs = t && getComputedStyle(n);
+      if (!t) continue;
+      if (!cs.fontSize) return -1; // not styled yet: measured on the next draw
+      nmPen ??= document.createElement('canvas').getContext('2d');
+      nmPen.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+      w = Math.max(w, nmPen.measureText(t).width);
+    }
+    return w;
+  }
+  // true once every list in it is fitted; false (tried again at the next draw) while it is not in the page or not styled yet
+  function fitNames(el) {
+    if (!el.isConnected) return false;
+    for (const [box, sel] of [[el, '.l7 > .nm'], ...[...el.querySelectorAll('.hl9s')].map((sc) => [sc, '.hs9 > .nm'])]) {
+      const ns = [...box.querySelectorAll(sel)], key = hash(ns.map((n) => n.textContent).join('\n'));
+      if (box.dataset.nm7 === key) continue;
+      const w = namesWide(ns);
+      if (w < 0) return false;
+      box.dataset.nm7 = key;
+      if (w) box.style.setProperty('--nmw', Math.ceil(w) + 2 + 'px'); else box.style.removeProperty('--nmw');
+    }
+    return true;
+  }
   const made = (cls, key, quiet) => { const el = document.createElement('div'); el.className = cls + (quiet ? '' : ' enter7'); el.dataset.k = key; return el; };
   function place(box, el, prev) { if ((prev ? prev.nextSibling : box.firstChild) !== el) box.insertBefore(el, prev ? prev.nextSibling : box.firstChild); return el; }
   function partInto(el, p, n, t0, live, turn, quiet, closed) {
@@ -910,6 +956,7 @@
     }
     for (const x of have.values()) x.remove();
     logsIn(tl);
+    el.nm7 = true; // its names are fitted once it is in the page (draw)
   }
   // a message: an answer that pastes a whole file folds to its first lines; the end line counts tool calls
   function itemOf(v) {
@@ -1141,6 +1188,7 @@
       el.classList.toggle('bx-top', Boolean(b.top));
       el.classList.toggle('bx-end', Boolean(b.end));
       prev = place(box, el, prev);
+      if (el.nm7 && fitNames(el)) el.nm7 = false;
     }
     for (const el of have.values()) el.remove();
     if (carried) {
