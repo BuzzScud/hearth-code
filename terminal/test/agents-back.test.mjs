@@ -106,6 +106,12 @@ test('an agent sent back by name goes on from its own conversation: its task, it
   expect(results[0]).toContain('(It is agent1: send it back with the Agent tool\'s agent: "agent1" and a new prompt');
   expect(results[1]).toContain('Its value is 1 (a.mjs:1).');
   expect(results[2]).toBe('There is no agent "agent7" to send back. Yours: agent1.');
+  // What the chat spent (26 Dec 2026, the usage counter): every request's read tokens (fake-server.mjs: 900 + 150 for each request so
+  // far), the helper's too, each counted once, the time it was sent back included.
+  const read = fake.requests.reduce((n, r, i) => n + (r.stream && r.messages ? 900 + 150 * (i + 1) : 0), 0);
+  expect(agent.spent.in).toBe(read);
+  expect(agent.spent.out).toBeGreaterThan(0);
+  expect(agent.spent.tokens).toBe(agent.spent.in + agent.spent.out);
   await fake.close();
   rmSync(d, { recursive: true, force: true });
 });

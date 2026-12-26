@@ -8,7 +8,7 @@ import { modeLabel, MODE_SHORT } from '../ui/parts.jsx';
 import { pressureWord, footerLabel, macChip } from './mac-memory.mjs';
 import { gaugesOf, gaugeLine, fitRemote, widthOf } from './remote-footer.mjs';
 import { usagePanel, usageChip, textOf as segsText } from './usage-bar.mjs';
-import { cornerChip, hearthCard } from './hearth-usage-card.mjs';
+import { cornerChip, hearthCard, chatWords } from './hearth-usage-card.mjs';
 import { PRESSURE_COLOR } from './screen-items.jsx';
 
 // The / menu's rows at most (the whole menu; the rest is in /settings): 18 still fits an 80 × 24 window.
@@ -86,11 +86,20 @@ export function footerParts(app) {
   // The cost meter (/remote, spend.mjs) leads the right side while it fits, and goes first when it does not.
   const spend = app.spend ?? '';
   const all = spend ? [...tries.map((t) => ({ ...t, spend })), ...tries] : tries;
-  const textOf = (t) => [t.spend, t.label, t.mac && `● ${t.mac}`, badges, modeText].filter(Boolean).join(' · ');
-  const pick = all.find((t) => textOf(t).length <= room) ?? all.at(-1);
+  const textOf = (t) => [t.spend, t.label, t.chat, t.mac && `● ${t.mac}`, badges, modeText].filter(Boolean).join(' · ');
+  const fits = (t) => textOf(t).length <= room;
+  let pick = all.find(fits) ?? all.at(-1);
+  // What this conversation has spent ("this chat 12K", hearth-usage-card.mjs chatWords), after the model's label: only in the
+  // room that is left, never shortening the label or cutting a note on the left; the Mac's memory gives it its place when that
+  // is what it takes.
+  const chat = chatWords(app.spent);
+  const roomy = (t) => fits(t) && left.length + 2 + textOf(t).length <= width - 4;
+  if (chat && roomy({ ...pick, chat })) pick = { ...pick, chat };
+  // (In the memory's place the label takes back the longest words that fit: the memory had shortened it.)
+  else if (chat && pick.mac) pick = ls.map((label) => ({ ...pick, label, mac: '', chat })).find(roomy) ?? pick;
   const from = width - 2 - textOf(pick).length + 1;
   const lead = pick.spend ? pick.spend.length + 3 : 0; // the label starts after the cost meter and its " · "
-  return { left: wholeTip(app, left, textOf(pick)), spend: pick.spend ?? '', label: pick.label, mac: pick.mac, badges, labelAt: pick.label ? { from: from + lead, to: from + lead + pick.label.length - 1 } : null };
+  return { left: wholeTip(app, left, textOf(pick)), spend: pick.spend ?? '', label: pick.label, chat: pick.chat ?? '', mac: pick.mac, badges, labelAt: pick.label ? { from: from + lead, to: from + lead + pick.label.length - 1 } : null };
 }
 
 // A tip shows whole or not at all: one that does not fit beside the right side gives its place to
@@ -118,7 +127,10 @@ function remoteParts(app, left, badges) {
   // tight it is the first to go, ahead of the gauges' bars and the model's name. Counted as drawn, its dot
   // in front (FooterRows), so the label's cells for a click stay right.
   const full = app.mac ? macChip(app.mac) : '';
-  const rightOf = (label, mac) => [label, chip, mac && `● ${mac}`, badges, modeText].filter(Boolean).join(' · ');
+  // What this conversation has spent ("this chat 12K", chatWords) after the account's words: like the memory chip only in the room
+  // that is left, never shortening the label or the gauges or cutting a note on the left, and kept ahead of the chip.
+  let chat = chatWords(app.spent);
+  const rightOf = (label, mac, c = chat) => [label, chip, c, mac && `● ${mac}`, badges, modeText].filter(Boolean).join(' · ');
   const list = gaugesOf(app.gaugeList);
   const quiet = !app.notice && app.inputMode !== 'bash' && !app.tip;
   const g = ms.state === 'on' && quiet && app.gauges && gaugeLine(app.gauges, list).length ? app.gauges : null;
@@ -126,19 +138,21 @@ function remoteParts(app, left, badges) {
   if (g) {
     // The gauges keep their space: fitRemote sees the right side without the chip, and the chip stays
     // only when two cells would still be clear between the gauges and the right side.
-    const f = fitRemote({ avail: width - 4, g, list, right: ({ where, bare }) => rightOf(bare ? labels[2] : where ? near : labels[1], '') });
+    const f = fitRemote({ avail: width - 4, g, list, right: ({ where, bare }) => rightOf(bare ? labels[2] : where ? near : labels[1], '', '') });
     label = f.bare ? labels[2] : f.where ? near : labels[1];
     gauges = f.gauges.length ? f.gauges : null;
     const used = gauges ? widthOf(gauges) : Math.min(left.length, 15);
+    if (chat && used + 4 + rightOf(label, '').length >= width - 2) chat = '';
     if (mac && used + 4 + rightOf(label, mac).length >= width - 2) mac = '';
   } else {
     const room = width - 4 - Math.min(left.length, 15) - 2;
     const tries = [near, ...labels.slice(1)];
-    label = tries.find((l) => rightOf(l, '').length <= room) ?? tries.at(-1);
+    label = tries.find((l) => rightOf(l, '', '').length <= room) ?? tries.at(-1);
+    if (chat && (rightOf(label, '').length > room || left.length + 2 + rightOf(label, '').length > width - 4)) chat = '';
     if (mac && rightOf(label, mac).length > room) mac = '';
   }
   const from = width - 2 - rightOf(label, mac).length + 1;
-  return { left: wholeTip(app, left, rightOf(label, mac)), gauges, spend: '', label, mac, badges, labelAt: { from, to: from + label.length - 1 } };
+  return { left: wholeTip(app, left, rightOf(label, mac)), gauges, spend: '', label, chat, mac, badges, labelAt: { from, to: from + label.length - 1 } };
 }
 
 const WHITE = 'ansi256(255)'; // the start page's white (start.jsx)
@@ -148,7 +162,7 @@ function Segs({ segs }) {
 }
 // /usage (app-slash.mjs): the card over the prompt, live while it is open; esc closes it.
 export function UsagePanel({ app }) {
-  if (app.picker?.hearth) return <Box flexDirection="column" width={app.width}>{hearthCard(app.month, app.width, { asking: app.picker.asking }).map((r, i) => <Segs key={i} segs={r} />)}</Box>;
+  if (app.picker?.hearth) return <Box flexDirection="column" width={app.width}>{hearthCard(app.month, app.width, { asking: app.picker.asking, chat: app.spent }).map((r, i) => <Segs key={i} segs={r} />)}</Box>;
   if (!app.usage) return null;
   return <Box flexDirection="column" width={app.width}>{usagePanel(app.usage, app.width, { now: app.now, live: app.usageLive, asking: app.picker?.asking, edit: app.picker?.editing }).map((r, i) => <Segs key={i} segs={r} />)}</Box>;
 }
@@ -179,6 +193,7 @@ function FooterRows({ app, border }) {
     p.spend ? <Text color={C.dim}>{p.spend}</Text> : null,
     p.label ? <Text color={down ? C.bad : C.dim}><Text color={dot}>{p.label[0]}</Text>{named ? <><Text> </Text><Text color={WHITE}>{ms.name}</Text>{p.label.slice(2 + ms.name.length)}</> : p.label.slice(1)}</Text> : null,
     ms?.remote && chipOf(app).length ? <Text>{chipOf(app).map((x, i) => <Text key={i} color={`ansi256(${x.fg})`} bold={x.b}>{x.t}</Text>)}</Text> : null,
+    p.chat ? <Text color={C.dim}>{p.chat}</Text> : null,
     p.mac ? <Text color={C.dim}><Text color={PRESSURE_COLOR[pressureWord(app.mac)]}>●</Text> {p.mac}</Text> : null,
     p.badges ? <Text color={C.accent}>{p.badges}</Text> : null,
     modeLabel(mode, { short: true }),

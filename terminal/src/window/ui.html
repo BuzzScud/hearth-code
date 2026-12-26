@@ -773,6 +773,8 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 .modes.tight .subsw .sw2 { display: none; }
 .modes .mus { border: 0; background: none; padding: 0; font: inherit; color: var(--dim); white-space: nowrap; cursor: pointer; flex: none; } .modes .mus:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 .modes .mus.warn { color: var(--warn); } .modes .mus.bad { color: var(--bad); font-weight: 600; }
+/* the chat's count and its dot as one, so a row with no room for it drops both (fitModes: first of all) */
+.modes .mch { display: inline-flex; align-items: center; gap: inherit; color: var(--dim); white-space: nowrap; flex: none; } .modes.nochat .mch, .modes.tight .mch { display: none; }
 /* 2 · home: quieter quick starts, one even list of chats, a folder card that ends with it */
 .hstarts { gap: 6px; margin-top: 12px; }
 /* the row ends where the chat box and the cards end (24 Dec 2026: it stopped 77 px short): each takes its share of what is left */
@@ -1285,6 +1287,11 @@ function monthHtml(st) {
   const tip = m.used + ' of ' + m.tokens + ' tokens used' + (m.when ? ' · ' + m.when : '') + ' · /usage says where they went';
   return '<span class="sep">·</span><button class="mus' + (m.tone ? ' ' + m.tone : '') + '" data-run="/usage" title="' + esc(tip) + '">' + esc(m.text) + '</button>';
 }
+// What this chat has spent, read + written (26 Dec 2026, the owner: the usage counter goes in hearth code; bridge.mjs chat, the
+// terminal's "this chat 12K"): after the month, on any model, once it has spent anything.
+function chatHtml(st) {
+  return st?.chat ? '<span class="mch" title="Tokens this chat has spent: what each step read and wrote, kept when you resume it"><span class="sep">·</span><span>' + esc(st.chat) + '</span></span>' : '';
+}
 function serverHtml(st) {
   const sv = serverNow(st);
   return sv ? '<span class="msv" title="' + esc(sv.tip) + '">' + SERVER_ICON + '<span class="msn">' + esc(sv.name) + '</span></span><span class="sep">·</span>' : '';
@@ -1716,7 +1723,7 @@ function modesHtml(st) {
   const rest = (st.live?.phase ?? 'idle') !== 'working' && !st.queued && modelNow(st).words === 'Ready';
   const folder = st.cwdShort || S.folder || '~';
   return '<div class="modes">' + (rest ? '<span class="rdy"><span class="dot"></span>Ready</span><span class="sep">·</span>' : '') + modeChipHtml(st) + '<span class="sep">·</span>' + subSwitchHtml(st)
-    + (st.loopsBadge ? '<span class="sep">·</span><span class="lb" style="color:var(--accent)">' + esc(st.loopsBadge) + '</span>' : '') + '<span class="sp"></span>' + serverHtml(st) + '<span class="mf" title="' + esc(folder) + '">' + esc(folder) + '</span>' + monthHtml(st) + '</div>';
+    + (st.loopsBadge ? '<span class="sep">·</span><span class="lb" style="color:var(--accent)">' + esc(st.loopsBadge) + '</span>' : '') + '<span class="sp"></span>' + serverHtml(st) + '<span class="mf" title="' + esc(folder) + '">' + esc(folder) + '</span>' + monthHtml(st) + chatHtml(st) + '</div>';
 }
 function modeMenuHtml() {
   const m = S.last?.mode;
@@ -2575,12 +2582,15 @@ function fitBar() {
   for (const f of ['f1', 'f2', 'f3', 'f4']) { if (apart()) return; tb.classList.add(f); }
 }
 // The mode row at any width: "shift+tab" gives way first, before the model's name has to end in ….
+// The chat's count (chatHtml, 26 Dec 2026) goes before anything else does.
 function fitModes() {
   const row = body.querySelector('.modes');
   if (!row) return;
-  row.classList.remove('tight');
+  row.classList.remove('tight', 'nochat');
   const mn = row.querySelector('.mn');
-  if (row.scrollWidth > row.clientWidth + 1 || (mn && mn.scrollWidth > mn.clientWidth + 1)) row.classList.add('tight');
+  const over = () => row.scrollWidth > row.clientWidth + 1 || (mn && mn.scrollWidth > mn.clientWidth + 1);
+  if (row.querySelector('.mch') && over()) row.classList.add('nochat');
+  if (over()) row.classList.add('tight');
 }
 // The card under the usage pill, kept inside the window.
 function placeCard() {

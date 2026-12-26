@@ -59,6 +59,9 @@ export function cornerChip(u, room = Infinity) {
   const tone = TONE[standOf(u)];
   return [S(t, tone === 'bad' ? BAD : tone === 'warn' ? WARN : C.text, null, tone === 'bad')];
 }
+// What this conversation has spent (agent.mjs spent: every step's read + written tokens, 26 Dec 2026, the owner: the usage counter
+// goes in hearth code): the footer's words after the account's, on any model, once it has spent anything.
+export const chatWords = (n) => (Number(n) > 0 ? `this chat ${tok(n)}` : '');
 // For the window (bridge.mjs): the same words and numbers as data.
 export function usageShown(u) {
   if (!u?.limited) return null;
@@ -66,8 +69,8 @@ export function usageShown(u) {
 }
 
 // The /usage card: the whole width, round corners, the title in the top border, text one cell in. u: null while hearth is asked
-// for the first time.
-export function hearthCard(u, width, { asking = false } = {}) {
+// for the first time. chat: what this conversation has spent (chatWords), a row of its own under where the month went.
+export function hearthCard(u, width, { asking = false, chat = 0 } = {}) {
   const inner = width - 4;
   const rows = [];
   const line = (...segs) => rows.push([S('│', C.border), S(' '), ...exact(segs, inner), S(' '), S('│', C.border)]);
@@ -82,6 +85,7 @@ export function hearthCard(u, width, { asking = false } = {}) {
   else if (!u.limited) {
     line(S(`${tok(u.today)} tokens today`, C.value, null, true), S(` · ${u.jobs.toLocaleString('en-US')} request${u.jobs === 1 ? '' : 's'}`, C.dim));
     line(S('A staff key: it has no monthly limit.', C.dim));
+    if (chat > 0) { line(); line(S('This chat'.padEnd(14), C.dim), S(tok(chat), C.text)); }
   } else {
     const pct = pctWord(u.used, u.tokens);
     const w = Math.max(8, Math.min(40, Math.floor(inner / 2)));
@@ -99,6 +103,7 @@ export function hearthCard(u, width, { asking = false } = {}) {
       if (u.by.other) row('Other apps', tok(u.by.other));
       row('Today', tok(u.by.today));
     } else line(S(asking ? 'where they went: asking hearth…' : 'where they went shows after r', C.dim));
+    if (chat > 0) row('This chat', tok(chat));
     if (u.extra) row('Extra usage', `${money(u.extra.usedCents)} of ${money(u.extra.budgetCents)}`);
     if (u.url) { line(); line(S(`More tokens: ${shortPage(u.url)}`, C.dim)); }
   }

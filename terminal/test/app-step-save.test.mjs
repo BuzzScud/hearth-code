@@ -70,3 +70,32 @@ test('the save as a reply ends holds its answer and its end line, and the conver
   expect(ended.items.at(-1).type).toBe('done');
   expect(r.snapshots.resumed).toContain('The answer is forty-two.');
 }, T);
+
+// What the chat spent (26 Dec 2026, the owner: the usage counter goes in hearth code): every step's read + written tokens, on the
+// bottom line once there is something, saved with the conversation, gone with /clear and back with /resume.
+test('the chat\'s count: on the bottom line after a reply, saved with it, gone with /clear, back with /resume', async () => {
+  const { chatWords } = await import('../src/app/hearth-usage-card.mjs');
+  const { base, cwd, env } = setup();
+  const home = join(base, 'home');
+  const fake = await startFakeServer([{ text: 'The answer is forty-two.', tokens: 40 }]);
+  let ended = null;
+  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+    { wait: '? for shortcuts' }, { snapshot: 'before' },
+    { type: 'what is the answer?' }, { key: 'enter' },
+    { wait: 'forty-two', ms: 20_000 }, { waitGone: 'esc to interrupt' }, { sleep: 600 },
+    { fn: () => { ended = savedNow(home); } }, { snapshot: 'after' },
+    { type: '/clear' }, { key: 'enter' }, { waitGone: 'forty-two' }, { sleep: 300 }, { snapshot: 'cleared' },
+    { type: '/resume' }, { key: 'enter' }, { wait: 'Resume a conversation' }, { sleep: 300 }, { key: 'enter' },
+    { wait: 'resumed' }, { sleep: 600 }, { snapshot: 'resumed' },
+    ...quit,
+  ] });
+  await fake.close();
+  // the one request's usage (fake-server.mjs): what it read and the 40 it wrote
+  const read = fake.requests.reduce((n, q, i) => n + (q.stream && q.messages ? 900 + 150 * (i + 1) : 0), 0);
+  expect(ended.spent).toEqual({ tokens: read + 40, in: read, out: 40 });
+  const words = chatWords(read + 40);
+  expect(r.snapshots.before).not.toContain('this chat');
+  expect(r.snapshots.after).toContain(words);
+  expect(r.snapshots.cleared).not.toContain('this chat');
+  expect(r.snapshots.resumed).toContain(words);
+}, T);

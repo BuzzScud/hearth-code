@@ -12,7 +12,7 @@ process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-rf-home
 process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { gaugesOf, gaugeLine, dropOrder, spark, bar, meterWords, textOf, widthOf } = await import('../src/app/remote-footer.mjs');
 const { footerParts, shortcutsOf, shortcutRows } = await import('../src/app/screen.jsx');
-const { macChip } = await import('../src/app/mac-memory.mjs');
+const { macChip, footerLabel: footerLabelOf } = await import('../src/app/mac-memory.mjs');
 const { HOME } = await import('../../models/index.mjs');
 test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
@@ -129,4 +129,42 @@ test('the agent times what the footer shows: the first token, the service\'s own
     expect(a.stats.speeds.every((v) => v === 41.9)).toBe(true);
     expect(a.stats.speedsOf).toBe(MODELS[DEFAULT_MODEL].id);
   } finally { await own.close(); }
+});
+
+// What this chat has spent (26 Dec 2026, the owner: the usage counter goes in hearth code; hearth-usage-card.mjs chatWords): after
+// the model and the account's words, only in the room that is left. It never shortens the label or the gauges; the memory chip goes first.
+test('"this chat 38K" on the bottom line: in the room left over, never at the label\'s or the gauges\' cost, ahead of the Mac\'s memory', async () => {
+  const spent = { spent: 38_400 };
+  for (const w of [56, 80, 100, 120, 140, 160, 180, 220]) {
+    const p = row(w, spent), was = row(w);
+    // the gauges and the label as they were without it
+    expect([textOf(p.gauges ?? []), p.label]).toEqual([textOf(was.gauges ?? []), was.label]);
+    expect(2 + widthOf(p.gauges ?? []) + 2).toBeLessThan(p.labelAt.from);
+    expect(p.labelAt.from - 1 + [p.label, p.chat, p.mac && `● ${p.mac}`, '⏵⏵ accept edits'].filter(Boolean).join(' · ').length).toBe(w - 2);
+  }
+  expect([row(140, spent).chat, row(160, spent).chat, row(160, spent).mac]).toEqual(['', 'this chat 38K', '']);
+  expect(row(180, spent)).toMatchObject({ chat: 'this chat 38K', mac: macChip(mac) });
+  // before the first answer (no gauges): the same rule
+  expect([row(60, { ...spent, gauges: null }).chat, row(70, { ...spent, gauges: null }).chat]).toEqual(['', 'this chat 38K']);
+  expect(row(60, { ...spent, gauges: null }).label).toBe(row(60, { gauges: null }).label);
+  // a note on the left is never cut for it: the count waits until the note has gone
+  const note = 'Terminal has the mouse now: drag again to highlight';
+  expect([row(100, { ...spent, notice: note }).chat, row(140, { ...spent, notice: note }).chat]).toEqual(['', 'this chat 38K']);
+  // nothing spent: the footer as it was
+  expect(row(180, { spent: 0 })).toEqual(row(180));
+  // a model on this Mac: the memory gives the count its place, and the label takes back the words the memory had cost it
+  const local = (w, o = {}) => footerParts({ mode: 'edits', notice: null, width: w, modelState: { state: 'on', name: 'Bonsai', gb: 5.4 }, mac, ...o });
+  expect(local(80)).toMatchObject({ label: '● Bonsai · ctrl+t stop', mac: footerLabelOf(mac) });
+  expect(local(80, spent)).toMatchObject({ label: '● Bonsai · ctrl+t stop', chat: 'this chat 38K', mac: '' });
+  expect(local(120, spent)).toMatchObject({ label: '● Bonsai · 5.4 GB · ctrl+t stop', chat: 'this chat 38K', mac: footerLabelOf(mac) });
+  expect(local(60, spent)).toMatchObject({ label: local(60).label, chat: '' });
+  expect([local(80, { ...spent, notice: note }).chat, local(120, { ...spent, notice: note }).chat]).toEqual(['', 'this chat 38K']);
+  // as drawn on hearth: the plan's words, then the chat's
+  const React = (await import('react')).default;
+  const { renderToString } = await import('ink');
+  const { PromptBox } = await import('../src/app/screen-footer.jsx');
+  const month = { limited: true, plan: 'Pro', used: 7.4e6, tokens: 12e6, left: 4.6e6, stopped: false, resetAt: Date.UTC(2027, 0, 4, 12), renews: true };
+  const app = { mode: 'auto', notice: null, width: 120, modelState: { remote: true, state: 'on', name: 'hearth 3.0', where: 'hearth', gb: null }, gauges: null, mac: null, month, spent: 38_400, input: { value: '', cursor: 0 }, inputMode: 'prompt', placeholder: 'Ask' };
+  const drawn = renderToString(React.createElement(PromptBox, { app }), { columns: 120 }).replace(/\x1b\[[0-9;]*m/g, '').split('\n');
+  expect(drawn.find((l) => l.includes('? for shortcuts'))).toMatch(/● hearth 3\.0 · Pro · 4\.6M left · this chat 38K · ⏵⏵ auto │$/);
 });
