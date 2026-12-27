@@ -307,6 +307,25 @@ export function aboutTheCode(text) {
   return CODE_WORDS.test(t) || NAMEY.test(t);
 }
 const FILE_NAMED = /(?<![\w/.~:-])(?:[\w@.+-]+\/)*[\w@+-][\w@.+-]*\.(?:m?[jt]sx?|cjs|mts|cts|py|json|md|sh|css|html|sql|ya?ml|swift|go|rs|java|rb|php|vue|svelte|toml|txt)\b(?![\w/])/g;
+// A message that names code (27 Dec 2026, the owner's pick after the sub agents audit, "Only code requests": aboutTheCode took
+// "update memory and stop here" and "DID YOU FIX IT?" for work, and any question passed, so 30 of 30 of their messages sent helpers
+// to search first). It names a file or a path, a name from code (`x`, name(), camelCase, snake_case), a code word, or the
+// project by its folder's name (folder: the chat's folder). Product names that hold "code" (Claude Code, hearth code, VS Code)
+// are not the word code. Generic words (app, page, setting, called, in this) are not enough by themselves.
+const CODE_NOUNS = /\b(code|codebase|source|function|functions|method|methods|class|classes|module|modules|repo|repos|repository|component|components|endpoint|endpoints|route|routes|script|scripts|tests?|testing|unit test|bugs?|errors?|stack ?trace|traceback|exception|crash(?:es)?|compiler?|compiles?|lint|linter|imports?|exports?|variable|api|cli|modal|frontend|front end|backend|back end|refactor|commit|branch|pull requests?|prs?|regex|schema|query|migration|dependenc(?:y|ies)|types?cript|javascript|python|swift|css|jsx|tsx|sdk|config|defined|declared|implemented|implementation)\b/i;
+const GENERIC_FOLDERS = new Set(['desktop', 'documents', 'downloads', 'home', 'users', 'projects', 'project', 'work', 'code', 'src', 'tmp', 'temp', 'files', 'folder', 'library']);
+const PRODUCT_CODE = /\b(?:claude|hearth|vs|visual studio|agentic)\s+code(?:r)?\b/gi;
+export function namesCode(text, { folder = '' } = {}) {
+  const t = String(text ?? '').replace(/\[(?:Image|Folder|Pasted text) #\d+[^\]]*\]/g, ' ');
+  if (!t.trim() || isSmallTalk(t)) return false;
+  if (new RegExp(FILE_NAMED.source, 'i').test(t) || NAMEY.test(t) || /(?:^|\s)(?:~|\.{1,2})?\/?[\w.-]+\/[\w./-]+/.test(t.replace(/https?:\/\/\S+/g, ' '))) return true;
+  if (CODE_NOUNS.test(t.replace(PRODUCT_CODE, ' '))) return true;
+  // a folder of everything (Desktop, Documents, your home folder) is no project's name: "add it to my desktop" names nothing
+  const base = String(folder ?? '').split(/[\\/]/).pop().toLowerCase();
+  if (GENERIC_FOLDERS.has(base) || base === basename(homedir()).toLowerCase()) return false;
+  const words = base.split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !GENERIC_FOLDERS.has(w));
+  return words.some((w) => new RegExp(`\\b${w}\\b`, 'i').test(t));
+}
 // Full paths into `base` that a text names, spaces and all ("/Users/x/Desktop/agent docs/report.html"):
 // found from where the folder's own path (or its ~ form) appears, up to a file's extension.
 export function fullPathsIn(text, base, home = homedir()) {

@@ -11,6 +11,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { firstParts, kindOn, remindAt, stepsFor } from '../shared/subagent-rules.mjs';
+import { isProject } from '../agent/helper-proof.mjs';
+import { namesCode } from '../agent/agent-said.mjs';
 
 const one = (s, n = 120) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 // A look of the conversation's own (agent-work.mjs counts these in a row for the reminder): by the row's label, as the window says it.
@@ -36,19 +38,26 @@ export function runOf(s) {
     return { id: String(i.call ?? i.key ?? `h${n}`), kind: kindOf(i.label), label: String(i.label ?? 'Agent'), task: one(String(i.arg ?? '').replace(FIRST, ''), 80), first, start, end: i.at, secs, steps: Number(i.view.steps) || trail.length, tokens: Number(i.view.tokens) || 0, reason: String(i.view.reason ?? ''), trail,
       // its replies: what its step limit counts. A run saved before 24 Dec 2026 did not keep them: one that stopped at its limit had
       // used the 30 there were then, and of one that ended by itself nothing is known (so nothing is claimed about a lower limit)
-      replies: Number.isFinite(i.view.replies) ? i.view.replies : String(i.view.reason ?? '') === 'limit' ? 30 : null };
+      replies: Number.isFinite(i.view.replies) ? i.view.replies : String(i.view.reason ?? '') === 'limit' ? 30 : null,
+      // its replies when the step limit stopped it, before the report (saved since 27 Dec 2026)
+      stepReplies: Number.isFinite(i.view.stepReplies) ? i.view.stepReplies : null };
   });
   const t0 = Math.min(timed[0].at - (Number(timed[0].ms) || 0), ...helpers.map((h) => h.start));
   const end = Math.max(...timed.map((i) => i.at));
   const own = rows.filter((i) => i?.type === 'tool' && !isAgent(i) && Number.isFinite(i.at)).map((i, n) => ({ id: String(i.key ?? `s${n}`), label: String(i.label ?? ''), arg: one(i.arg, 90), at: i.at, ms: Number(i.ms) || 0, look: LOOKS.test(String(i.label ?? '')), ...(i.error ? { error: true } : {}) }));
   const asked = rows.find((i) => i?.type === 'user');
+  // the folder it ran in and the message, for the Sent first switches (27 Dec 2026): whether the folder is a project, whether the
+  // message names code; a folder no longer on this Mac is not held against it
+  const folder = String(s.cwd ?? ''), ask = String(asked?.text ?? '');
+  const project = folder && existsSync(folder) ? isProject(folder) : undefined, code = ask ? namesCode(ask, { folder }) : undefined;
   const sec = (t) => Math.max(0, Math.round((t - t0) / 100) / 10);
   return {
+    folder, project, code,
     id: String(s.id ?? ''), title: one(String(s.title ?? '').replace(/\[Image #\d+\]\s*/g, ''), 90) || 'Untitled chat', at: t0, secs: sec(end), chars: String(asked?.text ?? s.title ?? '').length,
     work: helpers.some((h) => h.first && h.task === 'its tests'),
     lanes: [
       { id: 'main', main: true, name: 'The chat’s model', role: 'Main', steps: own.map((x) => ({ id: x.id, label: x.label, arg: x.arg, at: sec(x.at), took: Math.round(x.ms / 100) / 10, look: x.look, ...(x.error ? { error: true } : {}) })) },
-      ...helpers.map((h) => ({ id: h.id, kind: h.kind, name: h.task || h.label, role: h.kind === 'general' ? 'General' : h.kind === 'lookup' ? 'Lookup' : h.kind === 'explore' ? 'Explore' : h.label, first: h.first, start: sec(h.start), took: Math.round(h.secs * 10) / 10, steps: h.steps, replies: h.replies, tokens: h.tokens, reason: h.reason,
+      ...helpers.map((h) => ({ id: h.id, kind: h.kind, name: h.task || h.label, role: h.kind === 'general' ? 'General' : h.kind === 'lookup' ? 'Lookup' : h.kind === 'explore' ? 'Explore' : h.label, first: h.first, start: sec(h.start), took: Math.round(h.secs * 10) / 10, steps: h.steps, replies: h.replies, stepReplies: h.stepReplies, tokens: h.tokens, reason: h.reason,
         trail: h.trail.map((t) => ({ at: sec(t.at), label: t.label, arg: t.arg, ...(t.error ? { error: true } : {}) })) })),
     ],
   };
@@ -83,7 +92,7 @@ export function forecast(run, R) {
   const lanes = run.lanes.map((l) => ({ ...l }));
   const main = lanes.find((l) => l.main), helpers = lanes.filter((l) => !l.main);
   // who is sent before the first step
-  const firsts = firstParts(R, { work: run.work, chars: run.chars });
+  const firsts = firstParts(R, { work: run.work, chars: run.chars, project: run.project, code: run.code });
   for (const h of helpers) {
     h.was = { start: h.start, took: h.took, steps: h.steps, tokens: h.tokens };
     h.sent = true; h.why = null; h.waited = 0; h.cutAt = null; h.report = false;
@@ -93,12 +102,16 @@ export function forecast(run, R) {
     // its step limit (it counts replies): with fewer than it used, it stops about where that share of its calls ended in the run;
     // with more than the limit that stopped it, it would have gone on, and how far is not known
     const most = stepsFor(R, h.kind);
-    if (h.replies != null && h.replies > most && h.trail.length) {
+    // what its limit counted: its replies before the report (27 Dec 2026: the report's own were counted, so a helper stopped at 60 that
+    // then wrote its report, 62, was drawn as cut at 60 with nothing changed); an older row stopped at its limit with a few more than
+    // this limit was stopped at this limit
+    const used = h.stepReplies ?? (h.reason === 'limit' && h.replies != null && h.replies >= most && h.replies <= most + 5 ? most : h.replies);
+    if (used != null && used > most && h.trail.length) {
       const n = Math.max(1, Math.min(h.trail.length, Math.round(h.trail.length * most / h.replies))), at = h.trail[n - 1].at;
       h.cutAt = most; h.cutStep = n; h.report = Boolean(R['report.atLimit']);
       h.tokens = Math.round(h.was.tokens * (n / h.trail.length));
       h.steps = n; h.took = Math.max(0.1, Math.round((at - h.start) * 10) / 10);
-    } else if (h.reason === 'limit' && h.replies != null && most > h.replies) h.longer = true;
+    } else if (h.reason === 'limit' && used != null && most > used) h.longer = true;
     else if (h.replies == null && most < 30) h.unknown = true; // an older run that ended by itself: its replies were not kept
   }
   // side by side: past the most at once, the next one waits for the first that ends

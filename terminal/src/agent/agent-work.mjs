@@ -346,7 +346,11 @@ export class WorkPart {
         // conversation there); on this Mac one after the other, on the server's side slot. On hearth with sub agents on
         // too (4 Dec 2026): each is a side job on the door, on the first free copy of its size.
         const sideBySide = canOf(this).kind === 'claude' || (canOf(this).sizes && this.subagents !== false && Boolean(this.hearthUse('helpers')));
-        const together = calls.length > 1 && calls.every((c) => c.name === 'Agent') && sideBySide ? Promise.all(calls.map((c) => this.runTool(c, signal))) : null;
+        // On the Claude API at most the Sub agents page's "Side by side" at once, the rest as one ends (27 Dec 2026, the sub agents
+        // audit: every helper of a reply started at once there; hearth's door counts its own turns in client.mjs).
+        const together = calls.length > 1 && calls.every((c) => c.name === 'Agent') && sideBySide
+          ? (canOf(this).kind === 'claude' ? fewAtOnce(calls, rulesFor(this)['atOnce.side'], (c) => this.runTool(c, signal)) : Promise.all(calls.map((c) => this.runTool(c, signal))))
+          : null;
         for (const [ci, c] of calls.entries()) {
           if (stopped || signal?.aborted) {
             this.messages.push({ role: 'tool', tool_call_id: c.id, content: stopped ? 'Not run: a call before it in the same reply ended the turn.' : 'Interrupted.' });
@@ -576,4 +580,13 @@ export class WorkPart {
     clearLong(this.longChatId());
     this.longMarked = false;
   }
+}
+
+// Each item through run, at most n at a time, every result in its item's place (the Claude API's helpers side by side).
+export async function fewAtOnce(items, n, run) {
+  const out = new Array(items.length);
+  let next = 0;
+  const lane = async () => { while (next < items.length) { const i = next++; out[i] = await run(items[i], i); } };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(Number(n) || 1, items.length)) }, lane));
+  return out;
 }

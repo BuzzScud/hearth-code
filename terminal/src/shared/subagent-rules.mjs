@@ -2,7 +2,9 @@
 // aspect of sub agent operation … avoid hardcoding values; use tunable parameters instead"). Until then each of these was a number
 // in the code: 60 steps a helper (HELPER_STEPS since 24 Dec 2026), 3 helpers before the first step, a folder of 6 files too small to send any, a reminder at the 3rd
 // and 8th look in a row, 4 side by side. Now each is one row of SPEC: its name, what it does, its range, and today's value as its
-// default, so a settings file that says nothing changes nothing.
+// default, so a settings file that says nothing changes nothing. Two are new behaviour, not old values (27 Dec 2026, the owner's
+// picks after the sub agents audit: in their chats helpers searched the whole Desktop for "update memory and stop here"):
+// first.projectsOnly and first.codeOnly, both on; off brings back what was done before.
 //   SPEC            every setting, in the order the page shows them; the page, the checks and the guide are made from it
 //   DEFAULTS        { key: value } of today's values
 //   readRules(s)    a saved { key: value } (settings.json "subagentRules": only what differs) → { values, own, problems }: every
@@ -31,6 +33,8 @@ export const SPEC = [
   num('first.question', 'first', 'For a question', 'How many go out when you ask a question: where the code is, then what depends on it. 0: none.', 2, 0, 2, 'helpers'),
   num('first.smallFiles', 'first', 'Skip a folder this small', 'With this many files or fewer the model reads the folder whole, which is quicker than sending helpers. 0: never skip.', 6, 0, 50, 'files'),
   num('first.minChars', 'first', 'Shortest message', 'A message shorter than this sends none ("ok", "go on").', 12, 0, 200, 'characters'),
+  sw('first.projectsOnly', 'first', 'Only in a project folder', 'A folder with no .git and no project file at its top (your Desktop, your home folder) sends none: a search of everything in it runs out of steps. Off: any folder.'),
+  sw('first.codeOnly', 'first', 'Only for a message that names code', 'Only a message that names a file, a path, a name from the code, a code word (function, test, bug, repo…) or the project sends them. "stop here" or "did you fix it?" sends none. Off: any question, or any request about the code.'),
   sw('first.loopsCodeOnly', 'first', 'In a loop, only for a job about code', 'A loop that fixes or tests code, or works in a project, sends them. One that watches a folder or this Mac does not. Off: every loop sends them.'),
   sw('remind.on', 'remind', 'Remind the model', 'After several looks of its own in a row (a read, a search, a list), its next result ends with a line: hand the rest of this search to helpers.'),
   num('remind.first', 'remind', 'First reminder after', 'Looks of its own in a row before the first reminder.', 3, 2, 20, 'looks'),
@@ -127,9 +131,13 @@ export const rulesFor = (agent) => (agent?.subRules ? readRules(typeof agent.sub
 // ---- what the settings mean, as the logic and the page's forecast both ask it --------------------------------------------------
 // The helpers sent before the first step: which, in order. work: a request for a change (else a question).
 export const FIRST_PARTS = { work: ['where it is', 'its tests', 'what depends on it'], question: ['where it is', 'what depends on it'] };
-export function firstParts(R, { work = false, chars = Infinity, files = Infinity, loop = false, codeJob = true } = {}) {
+// project: the folder is a project (helper-proof.mjs isProject); code: the message names code (agent-said.mjs namesCode). Unknown
+// (undefined): not held against it, as a saved run of long ago may not say.
+export function firstParts(R, { work = false, chars = Infinity, files = Infinity, loop = false, codeJob = true, project, code } = {}) {
   if (!R['first.on']) return { parts: [], why: 'sending helpers first is off' };
   if (loop && R['first.loopsCodeOnly'] && !codeJob) return { parts: [], why: 'this loop’s job is not about code' };
+  if (R['first.projectsOnly'] && project === false) return { parts: [], why: 'this folder is not a project (no .git or project file at its top)' };
+  if (R['first.codeOnly'] && code === false) return { parts: [], why: 'the message names no code, file or project' };
   if (chars < R['first.minChars']) return { parts: [], why: `the message is shorter than ${R['first.minChars']} characters` };
   if (R['first.smallFiles'] > 0 && files <= R['first.smallFiles']) return { parts: [], why: `the folder has ${files} files: small enough to read whole` };
   const n = work ? R['first.work'] : R['first.question'];

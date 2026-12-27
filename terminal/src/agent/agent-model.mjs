@@ -259,6 +259,31 @@ export class ModelPart {
     this.emit('assistant', { text, reasoning: turn?.reasoning ?? '', secs: turn?.secs ?? 0, thinkSecs: turn?.thinkSecs ?? 0, tokens: turn?.tokens ?? 0, final: true, reused: turn?.reused });
   }
 
+  // A helper's report at its step limit (27 Dec 2026, the sub agents audit: asked in an ordinary turn with its tools on, a helper
+  // kept reading and ended with "(it ended without a report)" after 28 minutes): the words as the user's, then replies that cannot
+  // call tools (as lastWord), at most tries of them, until one holds text and no call. A call written anyway leaves the text before
+  // it when that is a report's worth. Nothing usable: a report made from its steps, so its work is not lost. Emitted as its final
+  // reply (runHelperHere takes its report from that). → the report's text
+  async reportNow(words, signal, { tries = 2, steps = [] } = {}) {
+    this.messages.push({ role: 'user', content: words });
+    let text = '', turn = null;
+    for (let i = 0; i < Math.max(1, tries) && !text && !signal?.aborted; i++) {
+      try { turn = await this.generate(signal, { textOnly: true }); } catch (e) { if (signal?.aborted || e.name === 'AbortError') return ''; break; }
+      if (turn.aborted) return '';
+      const before = beforeCall(turn.text ?? '').trim();
+      text = turn.calls?.length || toolCallInText(turn.text ?? '') ? (before.length >= 200 ? before : '') : before;
+      if (!text && i + 1 < tries) this.messages.push({ role: 'user', content: 'Write the report as text now. Tools cannot be called any more.' });
+    }
+    if (signal?.aborted) return '';
+    if (!text) {
+      const did = steps.slice(-12).map((x) => `- ${String(x).replace(/^[⏺✗]\s*/, '').slice(0, 140)}`);
+      text = `It reached its step limit before it wrote a report.${did.length ? ` What it looked at last:\n${did.join('\n')}` : ''}`;
+    }
+    this.messages.push({ role: 'assistant', content: text });
+    this.emit('assistant', { text, reasoning: turn?.reasoning ?? '', secs: turn?.secs ?? 0, thinkSecs: turn?.thinkSecs ?? 0, tokens: turn?.tokens ?? 0, final: true, reused: turn?.reused });
+    return text;
+  }
+
   // A greeting or thanks: one short reply, no tools, no focused paths. On an Ollama service with no thinking first
   // (27 Oct 2026, the owner's pick): there the switch is the request's own `think`, written where the answer starts,
   // so what was read stays read; on the Claude API and this Mac's server it sits higher up and stays as it is.

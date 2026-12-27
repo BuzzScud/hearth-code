@@ -5,7 +5,7 @@
 // A pretend hearth door here: the main model is "hearth" (a helper asks for it too, as a side job); every request is kept with its
 // headers and when it ran, so a test can say who ran beside whom.
 import { test, expect, beforeEach } from 'bun:test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,6 +20,7 @@ const local = MODELS[DEFAULT_MODEL];
 let dir;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'hearth-code-subagents-switch-'));
+  mkdirSync(join(dir, '.git')); // a project: helpers are sent first only in one (27 Dec 2026)
   // Eight files: past the six-file line under which the search goes straight to the model (agent-helpers.mjs smallProject),
   // so the fan-out tests below see helpers as before; the small-project test makes its own smaller folder.
   for (const f of ['a.txt', 'b.txt', 'c.txt', 'd.txt', 'e.txt', 'f.txt', 'g.txt', 'h.txt']) writeFileSync(join(dir, f), `the file ${f}\n`);
@@ -177,6 +178,7 @@ test('switch on: a question sends two (where it is, what depends on it); small t
 
 test('switch on: a project of six text files or fewer sends no helpers — the model reads it whole; the note says why', async () => {
   const small = mkdtempSync(join(tmpdir(), 'hearth-code-subagents-small-'));
+  mkdirSync(join(small, '.git'));
   for (const f of ['one.txt', 'two.txt', 'three.txt']) writeFileSync(join(small, f), `the file ${f}\n`);
   const door = await fakeDoor({ main: () => ({ content: 'It is in one.txt.' }) });
   try {

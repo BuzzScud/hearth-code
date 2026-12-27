@@ -3,7 +3,7 @@
 // shared/subagent-rules.mjs is the one place for them. Here: the defaults are the values that were fixed in the code until then; a
 // saved set is read into its ranges; and each setting changes what the logic does (a pretend hearth door for what needs one).
 import { test, expect } from 'bun:test';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -111,7 +111,8 @@ async function fakeDoor(main, { helperMs = 0 } = {}) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   return { url: `http://127.0.0.1:${server.address().port}`, seen, most: () => most, close: () => new Promise((r) => server.close(r)) };
 }
-const folder = (files = 12) => { const dir = mkdtempSync(join(tmpdir(), 'hearth-code-subrules-')); for (let i = 0; i < files; i++) writeFileSync(join(dir, `f${i}.txt`), `the file ${i}\n`); return dir; };
+// a project (a repository: helpers are sent first only in one since 27 Dec 2026) of so many text files
+const folder = (files = 12, { project = true } = {}) => { const dir = mkdtempSync(join(tmpdir(), 'hearth-code-subrules-')); if (project) mkdirSync(join(dir, '.git')); for (let i = 0; i < files; i++) writeFileSync(join(dir, `f${i}.txt`), `the file ${i}\n`); return dir; };
 const onDoor = (url, rules, cwd = folder()) => {
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, hearth: true, hearthSizes: ['hearth-2b', 'hearth-4b', 'hearth-9b'], thinks: true, tools: true, model: 'hearth', numCtx: 131072, free: true });
   const a = new Agent({ url, model: { ...MODELS[DEFAULT_MODEL], remote: { model: 'hearth' } }, cwd, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 131072, subagents: true });

@@ -9,6 +9,7 @@
 //   proofBlock(checked)        → the lines that go under the report, or ''
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage', '.agentic', '__pycache__', '.venv', 'venv']);
 const TEXT = /\.(m?[jt]sx?|cjs|mts|cts|py|json|md|sh|css|html?|sql|ya?ml|swift|go|rs|java|rb|php|vue|svelte|toml|txt)$/i;
@@ -87,21 +88,35 @@ export function checkReport(report, cwd) {
   const root = resolve(cwd);
   let all = null;
   const project = () => (all ??= filesOf(root));
-  // A cited path: as written from the folder, else the one file of that name in the project.
+  // A cited path (27 Dec 2026, the sub agents audit: the list stops at MAX_FILES, and in hearth code's own repo it ran out inside
+  // models/ before terminal/, so a right cite was "not in the project" and the report was sent back to look again): as written
+  // from the folder; else by name in the list, the files whose path ends with the cited one first; else, the list being cut,
+  // by git or a walk for that name alone. → { abs } | { many } (in several places) | { unseen } (could not be looked at) | null
   const find = (path) => {
     const abs = resolve(root, path);
-    if (inside(root, abs) && existsSync(abs)) return abs;
-    const named = project().files.filter((f) => basename(f) === basename(path));
-    return named.length === 1 ? named[0] : null;
+    if (inside(root, abs) && existsSync(abs)) return { abs };
+    const tail = sep + String(path).replace(/^\.?\//, '').split('/').join(sep);
+    const pick = (list) => {
+      const named = list.filter((f) => basename(f) === basename(path)), ends = named.filter((f) => f.endsWith(tail)), best = ends.length ? ends : named;
+      return best.length === 1 ? { abs: best[0] } : best.length > 1 ? { many: best.length } : null;
+    };
+    const listed = pick(project().files);
+    if (listed || project().whole) return listed;
+    const found = namedIn(root, basename(path));
+    return found.files.length ? pick(found.files) : found.whole ? null : { unseen: true };
   };
   const proof = [];
   const problems = [];
+  const unchecked = []; // cites the files could not settle: never a problem, so never sent back for
   const names = namesOf(report);
   const placed = new Set(); // names shown on a proof line
   for (const c of citesOf(report)) {
     if (proof.length >= MAX_PROOF) break;
-    const abs = find(c.path);
-    if (!abs) { problems.push(`${c.path} is not in the project`); continue; }
+    const got = find(c.path);
+    if (!got) { problems.push(`${c.path} is not in the project`); continue; }
+    if (got.many) { if (!unchecked.some((u) => u.startsWith(c.path))) unchecked.push(`${c.path} (${got.many} files have that name: cite it from the folder)`); continue; }
+    if (got.unseen) { if (!unchecked.some((u) => u.startsWith(c.path))) unchecked.push(`${c.path} (the folder has more than ${MAX_FILES} files)`); continue; }
+    const abs = got.abs;
     const rel = relative(root, abs);
     const lines = (textOf(abs) ?? '').split('\n');
     // A name the report gives beside this cite: the line of the file it is really on, the nearest to the one cited
@@ -136,7 +151,39 @@ export function checkReport(report, cwd) {
     if (found) { placed.add(n); proof.push(`${relative(root, found.f)}:${found.i + 1}  ${show(readFileSync(found.f, 'utf8').split('\n')[found.i].trim())}`); } else if (whole) problems.push(`\`${n}\` is not in the project`);
   }
   problems.push(...claimedArtifacts(report, root));
-  return { proof, problems };
+  return { proof, problems, unchecked };
+}
+
+// Every file of one name under a folder, past the list's cut (checkReport): git's own list in a repository (quick, and what is
+// ignored is left out), else a walk that looks at names only, at most MAX_WALK entries. → { files, whole }
+const MAX_WALK = 20_000;
+function namedIn(root, name) {
+  const git = spawnSync('git', ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', timeout: 5000, maxBuffer: 64 * 1024 * 1024 });
+  if (git.status === 0 && git.stdout) return { files: git.stdout.split('\0').filter((f) => f && basename(f) === name).map((f) => join(root, f)), whole: true };
+  const files = [];
+  let seen = 0;
+  const walk = (dir, depth) => {
+    if (seen >= MAX_WALK || depth > 12) return;
+    let list;
+    try { list = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of list) {
+      if (++seen >= MAX_WALK) return;
+      if (e.name.startsWith('.') && e.name !== '.github') continue;
+      if (e.isDirectory()) { if (!SKIP.has(e.name)) walk(join(dir, e.name), depth + 1); } else if (e.name === name) files.push(join(dir, e.name));
+    }
+  };
+  walk(root, 0);
+  return { files, whole: seen < MAX_WALK };
+}
+
+// A project folder (27 Dec 2026, the owner's pick after the sub agents audit: helpers sent first searched the whole Desktop, the
+// folder every chat starts in, and ran out of steps): a repository, or a folder with a project's own file at its top. Your
+// Desktop or your home folder is not one, unless it is a repository itself.
+export const PROJECT_FILES = ['package.json', 'pyproject.toml', 'setup.py', 'requirements.txt', 'Cargo.toml', 'go.mod', 'Gemfile', 'pom.xml', 'build.gradle', 'build.gradle.kts', 'Package.swift', 'composer.json', 'deno.json', 'CMakeLists.txt', 'Makefile', 'mix.exs', 'pubspec.yaml'];
+export function isProject(cwd) {
+  let names;
+  try { names = readdirSync(cwd); } catch { return false; }
+  return names.includes('.git') || names.some((n) => PROJECT_FILES.includes(n) || /\.(xcodeproj|xcworkspace|sln|csproj)$/.test(n));
 }
 
 // A claim that it made a file: "saved to X", "written X", "created `Y`" — checked to be really there (20 Dec 2026:
@@ -167,10 +214,11 @@ export function claimedArtifacts(report, cwd) {
 }
 
 // What goes under the report for the conversation: the lines, read just now, and what could not be confirmed.
-export function proofBlock({ proof, problems }) {
+export function proofBlock({ proof, problems, unchecked = [] }) {
   const parts = [];
   if (proof.length) parts.push(`The lines it cites, read from the files by hearth code just now:\n${proof.map((p) => `  ${p}`).join('\n')}`);
   if (problems.length) parts.push(`Not confirmed by the files: ${problems.join('; ')}.`);
+  if (unchecked.length) parts.push(`Not checked: ${unchecked.join('; ')}.`);
   return parts.join('\n\n');
 }
 

@@ -1,7 +1,7 @@
 // Helpers on a smaller model (28 Oct 2026): the panel's rows, /subagents <model>, the Agent tool offered when the
 // profiles send helpers to another model, and a helper's progress as events.
 import { test, expect } from 'bun:test';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startFakeServer } from './fake-server.mjs';
@@ -234,6 +234,8 @@ test('a helper on the smaller model: short instructions, thinking as the convers
 test('a question with helpers on the smaller model is searched by a helper first; a request for work is not', async () => {
   const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
+  // a project past the six-file line (since 27 Dec 2026 this path asks the same Sent first settings as hearth's)
+  mkdirSync(join(cwd, '.git')); for (let i = 0; i < 8; i++) writeFileSync(join(cwd, `f${i}.mjs`), `export const f${i} = ${i};\n`);
   const url = 'http://127.0.0.1:9';
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, model: 'bonsai-2:9b' });
   const model = { ...MODELS[DEFAULT_MODEL], remote: { model: 'bonsai-2:9b' } };
