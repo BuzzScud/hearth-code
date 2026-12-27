@@ -46,9 +46,6 @@ folder map; AGENTS-DETAILS.md has the background to every rule here.
   `docs/private/gemma-runs/<test>/`.
 - `docs/private/` holds the owner's own things (the memory, the design cards, morning
   briefs, run logs). Git never keeps it.
-- Pages dated before December 2026 left git on 27 Dec 2026, to keep the repo light: they
-  are in `docs/private/<group>/` on the owner's Mac, same name, and in git's history. A
-  gone `docs/<group>/x.html` (code comments still name some) is `docs/private/<group>/x.html`.
 - Raw model results: `models/<model>/results/`, not in git. A test's working copy of
   another project goes outside the repo.
 - Every measured run goes in the test record (`~/.hearth-code/tests/record.jsonl`).
