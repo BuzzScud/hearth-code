@@ -92,7 +92,7 @@ window.LP = (() => {
   // A step in a few words for a card (24 Dec 2026, the owner, of the sub-agent cards: "ensure these update fully too"): a file by its
   // name, not its whole path ("Read /Users/…/Network watch/last.txt" → "Read last.txt"); and what it does now while it works.
   const shortStep = (s) => stepWord(s).replace(/^(Read|Write|Update|Create|Edit|List|MakeDir|Rename) (.+)$/, (_, a, p) => `${a} ${p.replace(/\/+$/, '').split('/').pop()}`);
-  const helperLine = (h, live) => (!live || h.done ? shortStep(h.last) : h.now ? shortStep(h.now) : h.doing === 'thinking' ? 'Thinking' : h.doing === 'writing' ? 'Writing' : shortStep(h.last));
+  const helperLine = (h, live) => (!live || h.done ? shortStep(h.last) : h.now ? shortStep(h.now) : h.doing === 'thinking' ? 'Thinking' : h.doing === 'writing' ? 'Writing' : h.doing === 'waiting' ? 'Waits its turn' : shortStep(h.last));
   // the model's own line: the step under way, else what it does (thinking, writing: by its words as they come, which are ahead of
   // its once-a-second line), else its last step
   const modelLine = (l) => (l.running ? shortStep(`${l.running.label}(${l.running.arg})`) : l.live ? DOING[l.live.what] ?? 'Thinking' : ['thinking', 'writing'].includes(l.now?.doing) ? doingWord(l) : l.doing || doingWord(l));

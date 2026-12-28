@@ -8,8 +8,10 @@ import { startShell, signalCommand, looksFor, proxyFor } from './run.mjs';
 import { fenceHint } from './sandbox.mjs';
 import { rulesNow } from '../shared/subagent-rules.mjs';
 
-// Running at once, at most: a fifth is refused with the list.
+// Commands running at once, at most: a fifth is refused with the list. Helpers in the background count on their own, against the
+// Sub agents number (27 Dec 2026: up to 8 of them, the pill's menu), so they never take a command's place.
 export const MAX_RUNNING = 4;
+const commands = (busy) => busy.filter((j) => !j.agent);
 // What a job keeps of its output, in characters (the newest; what fell off is counted).
 const KEEP_CHARS = 200_000;
 // The lines one look shows at most: the first and last halves of what is new.
@@ -63,7 +65,7 @@ export class Jobs {
   // in (FIRST_MS), or when it ended before that.
   async start(command, { cwd, sandbox = {}, description = '', firstMs = this.firstMs } = {}) {
     const busy = this.running();
-    if (busy.length >= MAX_RUNNING) return { error: `${busy.length} background jobs are running already, the most there may be: ${busy.map((j) => j.id).join(', ')}. Stop one with Jobs (its id and "stop": true) first, or run this one without background.` };
+    if (commands(busy).length >= MAX_RUNNING) return { error: `${commands(busy).length} background jobs are running already, the most there may be: ${commands(busy).map((j) => j.id).join(', ')}. Stop one with Jobs (its id and "stop": true) first, or run this one without background.` };
     const { child, fenced, mark } = startShell(command, { cwd, sandbox, look: await looksFor(command, sandbox), proxy: await proxyFor(sandbox) });
     const n = ++this.n;
     const job = { n, id: `job${n}`, command, description, cwd, pid: child.pid, started: Date.now(), ended: null, code: null, out: '', seen: 0, dropped: 0, stopped: null, fenced, child, mark, marked: [] };
@@ -111,8 +113,7 @@ export class Jobs {
     // Helpers in the background at once (the Sub agents page, 24 Dec 2026; 0: none, the model waits for its helpers)
     const most = rulesNow()['atOnce.background'], agents = busy.filter((j) => j.agent);
     if (most <= 0) return { error: 'Background helpers are off (the Sub agents page): run this agent without background.' };
-    if (most < MAX_RUNNING && agents.length >= most) return { error: `${agents.length} background helper${agents.length === 1 ? ' is' : 's are'} running already, the most your Sub agents page allows: ${agents.map((j) => j.id).join(', ')}. Wait for one, stop one with Jobs (its id and "stop": true), or run this agent without background.` };
-    if (busy.length >= MAX_RUNNING) return { error: `${busy.length} background jobs are running already, the most there may be: ${busy.map((j) => j.id).join(', ')}. Wait for one, stop one with Jobs (its id and "stop": true), or run this agent without background.` };
+    if (agents.length >= most) return { error: `${agents.length} background helper${agents.length === 1 ? ' is' : 's are'} running already, the most your Sub agents number allows: ${agents.map((j) => j.id).join(', ')}. Wait for one, stop one with Jobs (its id and "stop": true), or run this agent without background.` };
     const n = ++this.n;
     const controller = new AbortController();
     const job = { n, id: `job${n}`, agent: name, command: `agent ${name}${description ? `: ${description}` : ''}`, description, started: Date.now(), ended: null, code: null, out: '', seen: 0, dropped: 0, stopped: null, controller, report: '' };
@@ -132,7 +133,7 @@ export class Jobs {
   // the other machine's answer (report), as an agent's is.
   startTask(run, { command, description = '', kind = 'remote', machine = '' } = {}) {
     const busy = this.running();
-    if (busy.length >= MAX_RUNNING) return { error: `${busy.length} background jobs are running already, the most there may be: ${busy.map((j) => j.id).join(', ')}. Stop one with Jobs (its id and "stop": true) first.` };
+    if (commands(busy).length >= MAX_RUNNING) return { error: `${commands(busy).length} background jobs are running already, the most there may be: ${commands(busy).map((j) => j.id).join(', ')}. Stop one with Jobs (its id and "stop": true) first.` };
     const n = ++this.n;
     const controller = new AbortController();
     const job = { n, id: `job${n}`, command, description, kind, machine, started: Date.now(), ended: null, code: null, out: '', seen: 0, dropped: 0, stopped: null, controller, report: '' };

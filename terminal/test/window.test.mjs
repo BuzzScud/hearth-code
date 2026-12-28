@@ -245,9 +245,11 @@ test("the app's side: each redraw as data, only what changed, and the window's c
   for (let i = 0; i < 40 && lines.length < 5; i++) await Bun.sleep(25);
   // its steps too, in order (20 Dec 2026: "add more details on what the helpers / sub agents are doing"): the row opens on them
   // (23 Dec 2026, "1 · Full"): its id, the key its finished row carries as its call, and every step as a row (trail)
-  expect(lines[4].live.helpers).toEqual([{ id: 'a1', kind: 'Explore', task: 'its tests, handed to a helper first', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9, log: ['⏺ Read(src/cart.mjs)', '⏺ Search(total)'], trail: [], trailFrom: 0 }]);
+  expect(lines[4].live.helpers).toEqual([{ id: 'a1', kind: 'Explore', task: 'its tests, handed to a helper first', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9, waiting: false, log: ['⏺ Read(src/cart.mjs)', '⏺ Search(total)'], trail: [], trailFrom: 0 }]);
   expect(helpersOf(helpers.slice(1))).toBeNull();
-  expect(helpersOf([{ id: 'b', started: 3 }])).toEqual([{ id: 'b', kind: 'Helper', task: '', started: 3, steps: 0, tokens: 0, last: '', lastAt: 3, log: [], trail: [], trailFrom: 0 }]);
+  expect(helpersOf([{ id: 'b', started: 3 }])).toEqual([{ id: 'b', kind: 'Helper', task: '', started: 3, steps: 0, tokens: 0, last: '', lastAt: 3, waiting: false, log: [], trail: [], trailFrom: 0 }]);
+  // one past the Sub agents number waits its turn (27 Dec 2026): in line on hearth (doing), or not started yet on the Claude API
+  expect(helpersOf([{ id: 'c', started: 3, doing: 'waiting' }, { id: 'd', started: 4, waiting: true }, { id: 'e', started: 5, doing: 'thinking' }]).map((h) => [h.id, h.waiting])).toEqual([['c', true], ['d', true], ['e', false]]);
   // a step's words, home as ~, numbers only for what it came to; past the newest 200, how many came before them
   const step = (i) => ({ at: 10 + i, label: 'Read', arg: homedir() + '/p/src/a' + i + '.mjs', kind: 'read', lines: 12, total: 40, view: { content: 'not sent' } });
   const [long] = helpersOf([{ id: 'c', started: 1, trail: Array.from({ length: 205 }, (_, i) => step(i)) }]);

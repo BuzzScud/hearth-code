@@ -31,6 +31,7 @@ import { listDocs, findDocsDir } from '../app/weights.mjs';
 import { openWebForm, testWebForm, webSettings } from '../app/web-form.mjs';
 import { PROVIDER_NAMES, PROVIDER_KEYS, SEARCH_PROVIDERS } from '../tools/web.mjs';
 import { taking } from '../app/settings-pane.mjs';
+import { AT_ONCE_PICKS, rulesNow } from '../shared/subagent-rules.mjs';
 
 const tilde = (p) => String(p ?? '').replaceAll(homedir(), '~');
 const one = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -66,7 +67,11 @@ const PANES = {
     kv([['Model', self.model.name], ['Where', far ? `${far.label ?? far.source ?? 'a service'} · nothing loads on this Mac` : here ? `this Mac · ${(statSync(modelPath(self.model)).size / 1e9).toFixed(1)} GB` : 'its file is not on this Mac'], ['Right now', far ? 'always ready on the service' : self.modelOffNow?.() ? 'off' : 'loaded']])); },
   subagents: (self) => { const a = self.agent; const use = (j) => { const u = a.hearthUse?.(j) ?? a.helperUse?.(j); return u?.model ?? u?.use?.model ?? ''; };
     const jobs = [['helpers', 'Longer searches and side work'], ['lookup', 'Quick look-ups'], ['review', 'Checking a change'], ['pictures', 'Looking at pictures'], ['designCheck', 'Checking a page’s design']];
+    // how many at once (27 Dec 2026), as the pill's number menu and /subagents 6 set it
+    const at = rulesNow()['atOnce.side'], AT_WORDS = { 2: 'fewest steps; a big search takes longer', 4: 'the default', 6: 'quicker on a big change', 8: 'quickest on a whole-repo search; uses the most steps' };
     return page(main('subagents', 'Sub agents', 'Helpers search first, side by side, and the model may hand them longer work.', a.subagents !== false),
+      head('How many at once', 'helpers that work at the same time, in the background too; the model is told the number'),
+      { t: 'pick', id: 'sub-at', value: String(at), options: [...new Set([...AT_ONCE_PICKS, at])].sort((x, y) => x - y).map((n) => ({ v: String(n), label: `${n} at once`, note: AT_WORDS[n] ?? 'set on the Sub agents page' })) },
       head('Who does what', 'the model each kind of helper uses'), kv(jobs.map(([j, l]) => [l, use(j) || `${self.model.name}, the chat’s own`])),
       { t: 'btn', place: 'p:profiles', label: 'Change them in Profiles' }); },
   alone: (self) => page(
@@ -248,6 +253,7 @@ export async function doIn(self, id, value, view = {}) {
   const [what, ...rest] = String(id).split(':'), tail = rest.join(':'), busy = Boolean(self.agent.busy), wait = warn('Wait for the reply to finish first.');
   switch (what) {
     case 'flip': return { text: text(taking(() => self.applyChoice(tail, value ? 'on' : 'off'))) };
+    case 'sub-at': return { text: text(taking(() => self.applyChoice('subagents-at', String(value)))) };
     case 'helper': {
       if (busy) return wait;
       const r = changeHelpers(self.agent.helpers, value ? 'on' : 'off', tail);

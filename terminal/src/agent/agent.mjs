@@ -404,6 +404,9 @@ export class Agent extends EventEmitter {
   // agentsOn: offered AND the switch on now; what the app does with helpers follows it (handFirst, sendHelpersFirst, the note).
   agentsOffered() { return !this.isHelper && (this.subagentsAtStart() || Boolean(this.hearthUse('lookup'))) && (this.way === 'model' || endpointOf(this.url)?.kind === 'claude' || this.helperAgents().length > 0 || this.helpersElsewhere()); }
   agentsOn() { return this.agentsOffered() && this.subagents !== false; }
+  // Whether several helpers of one reply work at the same time (27 Dec 2026, out of agent-work.mjs, now also for the note that
+  // tells the model how many): on the Claude API, and on hearth with its helper models and sub agents on. Elsewhere one by one.
+  helpersSideBySide() { return canOf(this).kind === 'claude' || Boolean(canOf(this).sizes && this.subagents !== false && this.hearthUse('helpers')); }
   // The instructions' line about helpers on another model: only with the Agent tool in the list (agentsOffered), so a
   // conversation started with sub agents off away from hearth has neither, and the line never disagrees with the tools.
   helperLineNow() { return this.agentsOffered() && this.helpersElsewhere(); }

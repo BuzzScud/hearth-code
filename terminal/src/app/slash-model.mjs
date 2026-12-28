@@ -103,6 +103,8 @@ export function slashModel(self) {
       case 'subagents': {
         // /subagents on | off | toggle: the sub agents switch (4 Dec 2026, panels-settings.mjs applyChoice).
         if (/^(on|off|toggle)$/i.test(arg.trim())) { self.applyChoice('subagents', arg.trim().toLowerCase()); break; }
+        // /subagents 2 | 4 | 6 | 8 (27 Dec 2026): how many work at once, as the pill's menu sets it (applyChoice 'subagents-at').
+        if (/^\d+$/.test(arg.trim())) { self.applyChoice('subagents-at', arg.trim()); break; }
         // /subagents <model> (subagents-cmd.mjs): the helpers on that model; alone, /profiles on its AIs group.
         if (arg.trim()) { await useHelperModel(self, arg.trim()); break; }
         self.openProfilesPanel({ group: 'ai' });

@@ -269,16 +269,19 @@ export async function waitForHearth(url, signal, { everyMs = Number(process.env.
 }
 
 // hearth's door runs at most this many side jobs of a key at once (its SIDE_JOBS): more wait their turn here, not as a
-// "busy" the whole service would wait out.
+// "busy" the whole service would wait out. A door that says its own number (its /api/tags side_jobs, 27 Dec 2026: 8) is taken
+// at its word (ep.hearthSideJobs); this is for one from before that.
 export const HEARTH_SIDE_JOBS = 4;
 // Requests to one place, at most `limit` at a time, the rest in order; one stopped while it waits leaves the line.
+// why: said as a 'queued' event while it waits (a helper past the Sub agents number: its row says it waits its turn).
 const turns = new Map(); // key → { running, waiting: [{ ok, dead }] }
-export async function* withTurn(key, limit, signal, make) {
+export async function* withTurn(key, limit, signal, make, why = null) {
   const t = turns.get(key) ?? { running: 0, waiting: [] };
   turns.set(key, t);
   let held = false;
   if (t.running < limit) { t.running++; held = true; }
   else {
+    if (why) yield { type: 'queued', why, ahead: t.waiting.length + 1 };
     const w = { ok: null, dead: false, granted: false };
     await new Promise((ok) => { w.ok = ok; t.waiting.push(w); signal?.addEventListener('abort', () => { if (!w.granted) { w.dead = true; ok(); } }, { once: true }); });
     held = w.granted;
@@ -293,6 +296,12 @@ export async function* withTurn(key, limit, signal, make) {
       if (!t.running && !t.waiting.length) turns.delete(key);
     }
   }
+}
+
+// A helper's step (a side job) on hearth: at most the Sub agents number at once, and never more than the door takes from a key.
+function sideTurn(url, ep, signal, make) {
+  const most = Math.max(1, Math.min(ep.hearthSideJobs ?? HEARTH_SIDE_JOBS, rulesNow()['atOnce.side']));
+  return withTurn(`${url} side`, most, signal, make, `${most} helper${most === 1 ? '' : 's'} at once: it waits its turn`);
 }
 
 // A model asked for on one server first and anywhere after (hearth's door reads "name@server" and a list of choices, first choice
@@ -325,7 +334,7 @@ async function* streamRaw({ url, messages, tools, toolChoice = 'auto', thinking,
     const side = Boolean(ep.hearth) && (!conversation || Boolean(use?.side) || Boolean(use?.model && use.model !== endpointOf(url)?.model));
     const sent = ownStartOn(ep) ? ownStart(messages, conversation) : messages;
     const make = () => streamOllama({ url, ep, side, subagents: ep.hearth && conversation ? subagents : undefined, messages: sent, tools, toolChoice, thinking, effort, model, sampling, maxTokens, signal, extra, onServed, onWriting });
-    const stream = !ep.hearth ? make() : ep.hearthSizes?.length ? (side ? withTurn(`${url} side`, Math.max(1, Math.min(HEARTH_SIDE_JOBS, rulesNow()['atOnce.side'])), signal, make) : make()) : withTurn(url, 1, signal, make);
+    const stream = !ep.hearth ? make() : ep.hearthSizes?.length ? (side ? sideTurn(url, ep, signal, make) : make()) : withTurn(url, 1, signal, make);
     yield* recorded(stream, { model: ep.model, url, who: conversation ? 'conversation' : what, messages, tools: tools?.length ?? 0, think: Boolean(thinking), top: topOf(tools, sent), why: () => whyStopped(signal, stopWhy) });
     return;
   }

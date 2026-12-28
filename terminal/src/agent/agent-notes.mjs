@@ -24,6 +24,7 @@ import { sshNamed, sshNote } from '../tools/ssh.mjs';
 import { endpointOf } from '../../../models/index.mjs';
 import { canOf } from './abilities.mjs';
 import { ledgerOf } from './ledger.mjs';
+import { rulesFor } from '../shared/subagent-rules.mjs';
 
 // How to work on hearth (21 Nov 2026, the owner: "make it think short, write, do commands, then think again … like claude"):
 // its 27b planned a whole page in its head for 10 minutes before a single step. With each request there, so the prompt above
@@ -41,6 +42,8 @@ export const HEARTH_HELPERS_NOTE = ' Use your helpers (Agent): a search over man
 // the note says so, a call to it gets SUBAGENTS_OFF, and on, three looks of its own in a row get SUBAGENTS_TIP (agent-work.mjs).
 export const HEARTH_HELPERS_OFF_NOTE = ' Sub agents are off: do not call Agent; search and read yourself.';
 export const SUBAGENTS_OFF = 'Sub agents are off (the switch beside the mode, the Sub agents row in /settings, or /subagents on). Do this part yourself with Search, List and Read.';
+// How many work at once (27 Dec 2026, the owner's pick "Most at once + told"): with every request while helpers work side by side.
+export const helpersAtNote = (n) => `Up to ${n} helper${n === 1 ? '' : 's'} work at the same time: for parts that do not depend on each other, send up to ${n} Agent call${n === 1 ? '' : 's'} in one reply; more wait their turn.`;
 export const SUBAGENTS_TIP = '\n\n(Sub agents are on: that is several looks of your own in a row. Hand the rest of this search to helpers: Agent with kind explore, one call for each thing to find; several calls in one reply run side by side. Then go on from their reports.)';
 // Whether a message asks for a pull request ("open a PR", "make a pull request for this", "send a merge request").
 export const asksForPr = (text) => /\b(pull[- ]requests?|merge[- ]requests?|prs?)\b/i.test(String(text ?? ''));
@@ -92,6 +95,7 @@ export class NotesPart {
       if (news) { this.turn.system = { request, notes: news }; ledgerOf(this).add(news); }
     }
     if (!this.isHelper && canOf(this).shortSteps && request?.role === 'user' && typeof request.content === 'string') this.turn.shortSteps = { request, notes: `${HEARTH_STEPS_NOTE} ${HEARTH_WORK_NOTE}${!this.hearthUse('lookup') ? '' : this.agentsOn() ? HEARTH_HELPERS_NOTE : this.agentsOffered() ? HEARTH_HELPERS_OFF_NOTE : ''}` };
+    if (!this.isHelper && request?.role === 'user' && typeof request.content === 'string' && this.agentsOn?.() && this.helpersSideBySide?.()) this.turn.helpersAt = { request, notes: helpersAtNote(rulesFor(this)['atOnce.side']) };
     if (!this.isHelper && !follow) { if (this.lean && !this.leanSaid) this.emit('note', { text: LEAN_NOTE, tone: 'dim', fold: true }); this.leanSaid = this.lean; }
     if (lookFloor && request?.role === 'user' && typeof request.content === 'string') {
       this.turn.look = { request, notes: folder?.kind === 'data' ? LOOK_NOTE_DATA : LOOK_NOTE };

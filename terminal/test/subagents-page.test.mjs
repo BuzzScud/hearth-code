@@ -118,7 +118,7 @@ test('the page’s data and its buttons: every setting with what is in force, a 
   d = await post({ set: { key: 'first.work', value: 1 } });
   expect([d.own.sort(), d.run.totals.sent]).toEqual([['explore.steps', 'first.work'], 1]);
   // what is out of range is refused in words, and nothing is saved
-  expect(await post({ set: { key: 'atOnce.side', value: 9 } })).toEqual({ error: 'Side by side: from 1 to 4' });
+  expect(await post({ set: { key: 'atOnce.side', value: 9 } })).toEqual({ error: 'Side by side: from 1 to 8' }); // 8 since 27 Dec 2026
   expect(await post({ set: { key: 'nope', value: 1 } })).toEqual({ error: 'No such setting: nope' });
   expect(readSettingsFile().data.subagentRules).toEqual({ 'explore.steps': 10, 'first.work': 1 });
   // one back to its default, then all of them

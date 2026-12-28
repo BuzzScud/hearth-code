@@ -13,7 +13,8 @@ import { listDocs, findDocsDir } from './weights.mjs';
 import { VERSION, MODE_OPTIONS } from './help.mjs';
 import { memoryDirs, readFacts } from '../agent/facts.mjs';
 import { rulesList } from './rules.mjs';
-import { saveSettings, archiveSession, deleteSession, listSessions } from './store.mjs';
+import { saveSettings, archiveSession, deleteSession, listSessions, readSettingsFile } from './store.mjs';
+import { atOnce, rulesChanged, rulesNow } from '../shared/subagent-rules.mjs';
 
 // After an archive, delete or restore: the list read again, and the start page, while it is the screen,
 // drawn again under a new key (its rows were printed already; as /clear does) with the notes below kept.
@@ -51,7 +52,7 @@ export function panelsSettings(self, own) {
       mouse: self.S.current.mouse ? 'on' : 'off',
       autostart: self.settings.modelAtStart ? 'on · loads at once' : 'off · /start loads it',
       helpers: `${self.agent.helpers.size} of 4 on`,
-      subagents: self.agent.subagents !== false ? 'on' : 'off',
+      subagents: self.agent.subagents !== false ? `on · ${rulesNow()['atOnce.side']} at once` : 'off',
       alone: self.agent.alone === true ? 'on' : 'off',
       hooks: self.agent.way === 'app' ? 'all run: App decides' : `${self.agent.hooks.size} of ${HOOKS.length} on`,
       permissions: settingsValue(self.agent.cwd),
@@ -216,6 +217,19 @@ export function panelsSettings(self, own) {
         : (on ? 'Sub agents on: the model may hand work to helpers (the Agent tool). A conversation that started with them off gets the tool at its next start (/clear).'
           : 'Sub agents off: a call to a helper is refused from now on, and a new conversation starts without the Agent tool.');
       self.push({ type: 'note', text, tone: 'dim' });
+    } else if (id === 'subagents-at') {
+      // How many at once (27 Dec 2026, the owner's picks: a number menu on the sub agents pill, "Most at once + told", one number for
+      // the background too): the pill's menu, /subagents 6 and the Settings page come here. Saved in settings.json "subagentRules"
+      // (the Sub agents page's Side by side and In the background), so every chat, loop and helper follows it from its next step;
+      // picked while they were off, sub agents go on with it.
+      const r = atOnce(readSettingsFile().data?.subagentRules, value);
+      if (r.error) { self.push({ type: 'note', text: `Sub agents: ${r.error}.`, tone: 'warn' }); return; }
+      saveSettings({ subagentRules: r.saved });
+      rulesChanged();
+      const was = self.agent.subagents === false, n = r.value;
+      if (was) { self.agent.subagents = true; self.settings.subagents = true; self.setSubagentsOn?.(true); saveSettings({ subagents: true }); }
+      const one = self.agent.helpersSideBySide?.() === false;
+      self.push({ type: 'note', text: `Sub agents${was ? ' on' : ''}: up to ${n} helper${n === 1 ? '' : 's'} at once from the next step, in the background too, and the model is told so; more wait their turn.${one ? ' On this service helpers work one at a time: the number counts on the Claude API and on hearth.' : ''}`, tone: 'dim' });
     } else if (id === 'browser' || id === 'screen-conn' || id === 'web-conn') {
       // The chat's connectors (19 Dec 2026, the owner's pick "A · Like Claude"): the window's + menu and /browser come
       // here; on or off for this conversation only (agent.mjs connectorsNow), so a new chat starts as Claude's do.

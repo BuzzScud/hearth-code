@@ -542,13 +542,15 @@ export function refusalOf(status, text = '', { hearth = false } = {}) {
   return { kind: 'key', text: 'the API key was not accepted' };
 }
 
-// The sizes hearth's door lists (hearth-2b …: its /api/tags), [] on a door from before them or one that does not answer.
+// The sizes hearth's door lists (hearth-2b …: its /api/tags), [] on a door from before them or one that does not answer; and
+// sideJobs: how many side jobs of a key it runs at once, when it says so (its side_jobs, 27 Dec 2026), else null.
 async function hearthSizesOf(url, key, signal) {
   try {
     const t = await getJson(url, '/api/tags', { key, signal, timeoutMs: 5000 });
     const names = (t.body?.models ?? []).map((m) => String(m.name ?? m.model ?? '').toLowerCase());
-    return HEARTH_SIZES.filter((s) => names.includes(s));
-  } catch { return []; }
+    const n = Number(t.body?.side_jobs);
+    return { sizes: HEARTH_SIZES.filter((s) => names.includes(s)), sideJobs: Number.isInteger(n) && n > 0 ? n : null };
+  } catch { return { sizes: [], sideJobs: null }; }
 }
 
 // Why an Ollama service gave no word in time, from what it has loaded now (/api/ps).
@@ -943,7 +945,7 @@ export async function connectRemote(r, { signal, ssh = 'ssh', key = undefined, s
       info.ollama = hearthAbilities(info.ollama);
       if (info.ollama.loadedCtx) info.ollama.loadedCtx = Math.min(info.ollama.loadedCtx, hearthWindow);
     }
-    const hearthSizes = hearth ? await hearthSizesOf(url, secret, signal) : null;
+    const door = hearth ? await hearthSizesOf(url, secret, signal) : null;
     const model = remoteModel(r, info);
     const o = info.ollama ?? null;
     // Every request names the context, so the model is never loaded again behind the agent's back:
@@ -964,7 +966,7 @@ export async function connectRemote(r, { signal, ssh = 'ssh', key = undefined, s
     const free = !price && (Boolean(o) || r.kind === 'llama' || isPrivateHost(parseAddress(r.address ?? '')?.host ?? ''));
     // OPEN_KEEP: the service keeps the model while the window is open (it asks again before that runs
     // out, and lets it go as it closes), not Ollama's 5 idle minutes (the user's pick, 2 Oct 2026).
-    setEndpoint(url, { remote: true, kind: r.kind, key: secret, model: info.model ?? 'coding', label: remoteLabel(r), price, free, ...(o ? { ollama: true, numCtx, thinks: o.thinking, tools: o.tools, family: o.family, keepAlive: OPEN_KEEP } : {}), ...(hearth ? { hearth: true, hearthSizes: hearthSizes ?? [], hearthIds: info.listed ?? [], hearthWindow } : {}) });
+    setEndpoint(url, { remote: true, kind: r.kind, key: secret, model: info.model ?? 'coding', label: remoteLabel(r), price, free, ...(o ? { ollama: true, numCtx, thinks: o.thinking, tools: o.tools, family: o.family, keepAlive: OPEN_KEEP } : {}), ...(hearth ? { hearth: true, hearthSizes: door?.sizes ?? [], hearthSideJobs: door?.sideJobs ?? null, hearthIds: info.listed ?? [], hearthWindow } : {}) });
     return {
       // vision: it can take a picture (a llama.cpp server says so; OpenAI-compatible and Claude: yes)
       url, ctx, numCtx, slots: r.kind === 'llama' ? info.slots : 1, model, info, tunnel, vision: info.vision !== false, hearth,

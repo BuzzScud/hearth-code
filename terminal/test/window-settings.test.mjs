@@ -62,6 +62,21 @@ test('a switch, a helper and a hook flip, are kept in settings.json and show it 
   expect(json('settings.json').hooks).toContain('drift');
 }, 30_000);
 
+// How many at once (27 Dec 2026, the pill's number menu): the Sub agents page of the pop-up picks it, keeps it as both Side by side
+// and In the background, turns sub agents on with it, and the row says it.
+test('sub agents: how many at once is picked on its page, kept for both, and the row says it', async () => {
+  const pick = (a) => blocks(a).find((b) => b.t === 'pick' && b.id === 'sub-at');
+  const first = await show('subagents');
+  expect(pick(first)).toMatchObject({ value: '4', options: [{ v: '2' }, { v: '4' }, { v: '6' }, { v: '8' }] });
+  await change('subagents', 'flip:subagents', false);
+  const six = await change('subagents', 'sub-at', '6');
+  expect([pick(six).value, json('settings.json').subagentRules, json('settings.json').subagents]).toEqual(['6', { 'atOnce.side': 6, 'atOnce.background': 6 }, true]);
+  expect(six.groups.flatMap((g) => g.rows).find((r) => r.name === 'subagents')).toMatchObject({ value: 'on · 6 at once', on: true });
+  expect(six.said.text).toContain('up to 6 helpers at once');
+  const four = await change('subagents', 'sub-at', '4');
+  expect([pick(four).value, json('settings.json').subagentRules]).toEqual(['4', {}]);
+}, 30_000);
+
 test('permissions: a rule is added, taken out by its words, and refused when it is gone; the start-up mode says what is so', async () => {
   let a = await change('permissions', 'perm-add:allow', 'npm test');
   expect(rowsOf(a, 'allow').map((r) => r.label)).toEqual(['npm test']);

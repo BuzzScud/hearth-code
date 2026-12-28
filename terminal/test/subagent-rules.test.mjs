@@ -16,7 +16,7 @@ const { HEARTH_SIDE_JOBS } = await import('../src/agent/client.mjs');
 const { MAX_RUNNING } = await import('../src/tools/jobs.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { SUBAGENTS_TIP } = await import('../src/agent/agent-notes.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, endpointOf: endpointOfUrl } = await import('../../models/index.mjs');
 
 test('the defaults are the values the code had: a settings file that says nothing changes nothing', () => {
   const d = R.DEFAULTS;
@@ -41,14 +41,14 @@ test('a saved set is read into its ranges: what cannot be read is the default ag
   expect(r.values).toMatchObject({ 'explore.steps': 20, 'first.work': 1, 'remind.on': false, room: 65536, 'explore.tools': ['Read', 'Search'], 'general.steps': HELPER_STEPS, 'atOnce.side': 4, 'lookup.steps': 6, 'first.on': true });
   expect(r.own.sort()).toEqual(['explore.steps', 'explore.tools', 'first.work', 'remind.on', 'room']); // explore.on: said, and the default
   expect(r.problems).toHaveLength(5);
-  expect(r.problems.join(' | ')).toMatch(/Steps a general helper may take: from 5 to 100.*Side by side: from 1 to 4.*a whole number from 2 to 30.*nope: no such setting.*Send helpers first: on or off/);
+  expect(r.problems.join(' | ')).toMatch(/Steps a general helper may take: from 5 to 100.*Side by side: from 1 to 8.*a whole number from 2 to 30.*nope: no such setting.*Send helpers first: on or off/);
   // one setting changed: only what differs from the defaults is kept
   let saved = {};
   for (const [k, v] of [['explore.steps', 20], ['first.work', 0], ['explore.steps', HELPER_STEPS], ['explore.tools', 'Read, Search']]) saved = R.changed(saved, k, v).saved;
   expect(saved).toEqual({ 'first.work': 0, 'explore.tools': ['Read', 'Search'] });
   expect(R.changed(saved, 'explore.tools', []).error).toBe('What an explore helper may use: at least one');
   expect(R.changed(saved, 'explore.tools', ['Read', 'Bash']).error).toContain('no such choice: Bash');
-  expect(R.changed(saved, 'atOnce.side', 0).error).toBe('Side by side: from 1 to 4');
+  expect(R.changed(saved, 'atOnce.side', 0).error).toBe('Side by side: from 1 to 8');
   expect(R.changed({ old: 1, 'first.work': 0 }, 'first.work', 3).saved).toEqual({});
 });
 
@@ -184,6 +184,51 @@ test('the reminder to use helpers comes after the looks the settings say, or not
   expect(await run({ 'remind.on': false })).toEqual([]);
 }, 60_000);
 
+// The pill's number (27 Dec 2026, the owner: "pick … whether to use 2, 4, 6 or 8 sub agents"; their picks: "Most at once + told",
+// one number for the background too, and hearth's door raised so more run at once). The model sends 6 helpers in one reply:
+// as many as the number and the door allow work at once, the rest wait their turn and say so, and the model is told the number.
+test('the pill’s number: up to it at once (never past what the door takes from a key), the rest wait and say so, and the model is told', async () => {
+  const six = (body, n) => (n === 1 ? { tool_calls: Array.from({ length: 6 }, (_, i) => ['Agent', { description: `part ${i + 1}`, prompt: `Find part ${i + 1} and report it with file:line.`, kind: 'explore' }]) } : { content: 'Done.' });
+  const run = async (saved, sideJobs) => {
+    R.setRulesSource(() => ({ 'first.on': false, ...saved }), { everyMs: 0 });
+    const door = await fakeDoor(six, { helperMs: 150 });
+    try {
+      const a = onDoor(door.url, { 'first.on': false, ...saved }); // the agent's rules and the client's are the same file in the app
+      setEndpoint(door.url, { ...endpointOfUrl(door.url), hearthSideJobs: sideJobs });
+      const waited = new Set();
+      a.on('helper', (ev) => { if (ev.doing === 'waiting') waited.add(ev.id); });
+      await a.send('look at these six parts of the code');
+      const asked = door.seen.find((x) => x.main).messages.findLast((m) => m.role === 'user').content;
+      return { most: door.most(), waited: waited.size, told: /Up to (\d+) helpers work at the same time/.exec(asked)?.[1] ?? null };
+    } finally { dropEndpoint?.(door.url); await door.close(); R.setRulesSource(null); }
+  };
+  expect(await run({ 'atOnce.side': 8 }, 8)).toEqual({ most: 6, waited: 0, told: '8' }); // a door that takes 8: all six at once
+  expect(await run({ 'atOnce.side': 8 }, null)).toEqual({ most: 4, waited: 2, told: '8' }); // a door from before: its 4, two wait
+  expect(await run({ 'atOnce.side': 2 }, 8)).toEqual({ most: 2, waited: 4, told: '2' });
+  expect(await run({}, 8)).toEqual({ most: 4, waited: 2, told: '4' }); // nothing saved: 4, as before
+}, 60_000);
+
+test('the pill’s number is saved as both Side by side and In the background, only what differs from the defaults kept', () => {
+  expect(R.AT_ONCE_PICKS).toEqual([2, 4, 6, 8]);
+  expect(R.atOnce({ 'first.work': 1 }, 6).saved).toEqual({ 'first.work': 1, 'atOnce.side': 6, 'atOnce.background': 6 });
+  expect(R.atOnce({ 'atOnce.side': 6, 'atOnce.background': 6 }, '4').saved).toEqual({}); // 4 is the default again
+  expect(R.atOnce({}, 9).error).toBe('Side by side: from 1 to 8');
+  expect(R.atOnce({}, 'lots').error).toBe('Side by side: a whole number from 1 to 8');
+});
+
+test('on the Claude API, a reply’s helpers past the number show at once as waiting their turn', async () => {
+  const { fewAtOnce } = await import('../src/agent/agent-work.mjs');
+  const told = [], ran = [];
+  const out = await fewAtOnce(['a', 'b', 'c', 'd', 'e'], 2, async (x) => { ran.push([x, [...told]]); await Bun.sleep(5); return x.toUpperCase(); }, (x) => told.push(x));
+  expect(out).toEqual(['A', 'B', 'C', 'D', 'E']);
+  expect(ran[0]).toEqual(['a', ['c', 'd', 'e']]); // the ones that wait are said before any begins
+  const a = new Agent({ url: 'http://127.0.0.1:9', model: MODELS[DEFAULT_MODEL], cwd: tmpdir(), system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 32768, subagents: true });
+  const evs = [];
+  a.on('helper', (ev) => evs.push(ev));
+  a.helperWaits({ id: 'call_7', function: { name: 'Agent', arguments: JSON.stringify({ description: 'find the size check', kind: 'explore', prompt: 'x' }) } });
+  expect(evs).toEqual([expect.objectContaining({ id: 'call_7', kind: 'Explore', task: 'find the size check', steps: 0, doing: 'waiting', waiting: true })]);
+});
+
 test('how many at once: helpers side by side wait their turn past the setting, and background helpers past theirs are refused in words', async () => {
   const side = async (saved) => {
     R.setRulesSource(() => saved, { everyMs: 0 });
@@ -200,6 +245,8 @@ test('how many at once: helpers side by side wait their turn past the setting, a
     try { const jobs = new Jobs({ cwd: tmpdir() }); const out = []; for (let i = 0; i < n; i++) out.push(jobs.startAgent(() => new Promise(() => {}), { description: 'look', name: `agent${i + 1}` })); jobs.stopAll?.(); return out.map((r) => (r.error ? r.error.split(':')[0] : 'started')); } finally { R.setRulesSource(null); }
   };
   expect(bg({}, 4)).toEqual(['started', 'started', 'started', 'started']);
-  expect(bg({ 'atOnce.background': 2 }, 3)).toEqual(['started', 'started', '2 background helpers are running already, the most your Sub agents page allows']);
+  expect(bg({ 'atOnce.background': 2 }, 3)).toEqual(['started', 'started', '2 background helpers are running already, the most your Sub agents number allows']);
+  // up to 8 since 27 Dec 2026 (the pill's menu), and the ninth is refused
+  expect(bg({ 'atOnce.background': 8 }, 9)).toEqual([...Array(8).fill('started'), '8 background helpers are running already, the most your Sub agents number allows']);
   expect(bg({ 'atOnce.background': 0 }, 1)).toEqual(['Background helpers are off (the Sub agents page)']);
 }, 60_000);

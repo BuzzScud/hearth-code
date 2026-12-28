@@ -552,7 +552,7 @@
   function helperHeadHtml(h, key, open, g) {
     const [v, a] = stepWords(h.last);
     // opened, its last step is the newest row of its steps, not a line of its own as well
-    const sub = open ? '' : '<div class="sub7 hs7" data-r7="' + esc(key) + '"><span class="k">⎿</span><span class="v">' + (h.last ? esc(v) + (a ? ' <span class="mono">' + esc(cut(a, 110)) + '</span>' : '') : 'starting') + '</span></div>';
+    const sub = open ? '' : '<div class="sub7 hs7" data-r7="' + esc(key) + '"><span class="k">⎿</span><span class="v">' + (h.waiting ? '<span class="wt7">waits its turn</span>' : h.last ? esc(v) + (a ? ' <span class="mono">' + esc(cut(a, 110)) + '</span>' : '') : 'starting') + '</span></div>';
     return '<div class="l7 hp7 run' + (open ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">' + g + '</span><span class="nm">' + esc(h.kind ?? 'Helper') + '</span><span class="ar">' + esc(cut(taskOf(h.task) || 'its task', 160)) + '</span><span class="rs7">' + plural(h.steps ?? 0, 'step') + '</span><span class="du" data-since="' + (h.started ?? '') + '">' + dur(now() - (h.started ?? now())) + '</span></div>' + sub;
   }
   // the rows alone, for a page that draws the card as one piece of html (no live header)

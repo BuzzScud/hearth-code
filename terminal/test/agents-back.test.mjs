@@ -71,11 +71,15 @@ test('a background agent is a job: its steps at each look, its report when it en
   jobs.stop(early, 'model');
   expect(await until(() => early.ended)).toBeTruthy();
   expect(early).toMatchObject({ stopped: 'model', code: 1, report: 'It was stopped before it started.' });
-  // At most MAX_RUNNING at once, commands and agents together.
+  // At most the Sub agents number at once (4 unless it was changed); since 27 Dec 2026 helpers count on their own, so a
+  // command still has its places while they run.
   const hold = [];
   for (let i = 0; i < 4; i++) hold.push(jobs.startAgent((signal) => new Promise((r) => signal.addEventListener('abort', () => r({ text: '' }), { once: true })), { name: `agent${i + 3}` }));
   expect(hold.every((x) => x.job)).toBe(true);
-  expect(jobs.startAgent(async () => ({ text: '' }), { name: 'agent9' }).error).toContain('background jobs are running already');
+  expect(jobs.startAgent(async () => ({ text: '' }), { name: 'agent9' }).error).toContain('4 background helpers are running already, the most your Sub agents number allows');
+  const cmd = await jobs.start('sleep 5', { cwd: tmpdir(), sandbox: false });
+  expect(cmd.error).toBeUndefined();
+  expect(cmd.job).toBeTruthy();
   jobs.stopAll();
   expect(await until(() => hold.every((x) => x.job.ended))).toBe(true);
 }, 20000);

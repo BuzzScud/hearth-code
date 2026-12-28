@@ -345,11 +345,12 @@ export class WorkPart {
         // Several helpers in one reply on the Claude API run side by side (each has its own
         // conversation there); on this Mac one after the other, on the server's side slot. On hearth with sub agents on
         // too (4 Dec 2026): each is a side job on the door, on the first free copy of its size.
-        const sideBySide = canOf(this).kind === 'claude' || (canOf(this).sizes && this.subagents !== false && Boolean(this.hearthUse('helpers')));
+        const sideBySide = this.helpersSideBySide();
         // On the Claude API at most the Sub agents page's "Side by side" at once, the rest as one ends (27 Dec 2026, the sub agents
-        // audit: every helper of a reply started at once there; hearth's door counts its own turns in client.mjs).
+        // audit: every helper of a reply started at once there; hearth's door counts its own turns in client.mjs). Those past the
+        // number show at once as waiting their turn (helperWaits), as on hearth.
         const together = calls.length > 1 && calls.every((c) => c.name === 'Agent') && sideBySide
-          ? (canOf(this).kind === 'claude' ? fewAtOnce(calls, rulesFor(this)['atOnce.side'], (c) => this.runTool(c, signal)) : Promise.all(calls.map((c) => this.runTool(c, signal))))
+          ? (canOf(this).kind === 'claude' ? fewAtOnce(calls, rulesFor(this)['atOnce.side'], (c) => this.runTool(c, signal), (c) => this.helperWaits?.(c)) : Promise.all(calls.map((c) => this.runTool(c, signal))))
           : null;
         for (const [ci, c] of calls.entries()) {
           if (stopped || signal?.aborted) {
@@ -583,10 +584,13 @@ export class WorkPart {
 }
 
 // Each item through run, at most n at a time, every result in its item's place (the Claude API's helpers side by side).
-export async function fewAtOnce(items, n, run) {
+// waits(item): told at once of each item that waits for a free place (27 Dec 2026: its helper's row says it waits its turn).
+export async function fewAtOnce(items, n, run, waits = null) {
   const out = new Array(items.length);
+  const lanes = Math.max(1, Math.min(Number(n) || 1, items.length));
+  if (waits) for (const item of items.slice(lanes)) waits(item);
   let next = 0;
   const lane = async () => { while (next < items.length) { const i = next++; out[i] = await run(items[i], i); } };
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(Number(n) || 1, items.length)) }, lane));
+  await Promise.all(Array.from({ length: lanes }, lane));
   return out;
 }

@@ -633,6 +633,56 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// The sub agents pill's number (27 Dec 2026, the owner: "pick … whether to use 2, 4, 6 or 8 sub agents"; their pick "Number menu
+// on pill"): the switch stays the on/off; the number beside it opens a menu like the mode's (Off, then the app's numbers, the one
+// in force ticked); a click, a number key or enter picks and the app is told; esc sends nothing; picked while off, a number turns
+// them on; while helpers work it says how many work and how many wait their turn, and each waiting row says so.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the sub agents pill’s number opens its menu, picks by click and number, and says how many work and wait', async () => {
+  const p = await openPage();
+  try {
+    const picks = { subagentsPicks: [2, 4, 6, 8] };
+    const pill = `document.querySelector('.subsw .atb')?.textContent ?? null`;
+    const menu = `(() => { const m = document.getElementById('spop'); if (!m) return null; const r = m.getBoundingClientRect(), b = document.querySelector('.subsw .atb').getBoundingClientRect(); return { rows: [...m.querySelectorAll('.it')].map((i) => i.querySelector('.l').textContent + (i.getAttribute('aria-checked') === 'true' ? ' ✓' : '') + (i.classList.contains('cur') ? ' <' : '')), w: Math.round(r.width), over: r.bottom <= b.top && r.top >= 0 && r.left >= 0 && r.right <= innerWidth }; })()`;
+    const acts = () => p.got().filter((m) => m.from === 'socket' && m.t === 'act' && /^subagents/.test(m.do)).map((m) => [m.do, m.n ?? m.on]);
+    await p.say({ ...base, ...picks, subagentsAt: 4 });
+    expect(await p.js(pill)).toBe('4 at once');
+    await p.click('.subsw .atb');
+    expect(await p.js(menu)).toEqual({ rows: ['Off', '2 at once', '4 at once ✓ <', '6 at once', '8 at once'], w: 264, over: true });
+    await p.click('#spop [data-subat="8"]');
+    expect([await p.js(menu), acts()]).toEqual([null, [['subagents-at', 8]]]);
+    await p.say({ ...base, ...picks, subagentsAt: 8 });
+    expect(await p.js(pill)).toBe('8 at once');
+    // a number key picks its row (2: "2 at once"), esc closes with nothing sent, ↑ and enter, and 1 is Off: the switch off
+    await p.click('.subsw .atb'); await p.press('2', 50);
+    await p.click('.subsw .atb'); await p.press('Escape', 27);
+    expect(await p.js(menu)).toBe(null);
+    await p.click('.subsw .atb'); await p.press('ArrowUp', 38); await p.press('Enter', 13);
+    await p.click('.subsw .atb'); await p.press('1', 49);
+    expect(acts()).toEqual([['subagents-at', 8], ['subagents-at', 2], ['subagents-at', 6], ['subagents', false]]);
+    // the mode's menu and this one are never open together
+    await p.click('.subsw .atb'); await p.click('[data-act="modes"]');
+    expect([await p.js(menu), await p.js(`Boolean(document.getElementById('mpop'))`)]).toEqual([null, true]);
+    await p.press('Escape', 27);
+    // off: the words say so, Off is ticked, and the number it had picked turns them on again
+    await p.say({ ...base, ...picks, subagents: false, subagentsAt: 8 });
+    expect(await p.js(pill)).toBe('Off · works alone');
+    await p.click('.subsw .atb');
+    expect((await p.js(menu)).rows[0]).toBe('Off ✓ <');
+    await p.click('#spop [data-subat="8"]');
+    expect(acts().at(-1)).toEqual(['subagents-at', 8]);
+    // while they work: 6 sent at 4 at once, 2 wait their turn
+    const t0 = Date.now() - 30_000;
+    const h = (n, waiting = false) => ({ id: `h${n}`, kind: 'Explore', task: `part ${n}`, started: t0 + n, steps: waiting ? 0 : 3, tokens: waiting ? 0 : 900, last: waiting ? '' : 'Read(~/project/src/a.mjs)', lastAt: Date.now() - 1000, waiting });
+    await p.say({ ...base, ...picks, subagentsAt: 4, live: { phase: 'working', turnStart: t0, stepStart: null, tokens: 0, waiting: true, running: { label: 'Explore', arg: 'part 1' }, helpers: [h(1), h(2), h(3), h(4), h(5, true), h(6, true)] } });
+    expect(await p.js(pill)).toBe('4 working · 2 waiting');
+    expect(await p.js(`[...document.querySelectorAll('#items .hs7 .wt7')].map((e) => e.textContent)`)).toEqual(['waits its turn', 'waits its turn']);
+    await p.click('.subsw .atb');
+    expect(await p.js(`document.querySelector('#spop .nt.now')?.textContent`)).toBe('Helpers at work keep going; the new number counts from the next one.');
+    await p.press('Escape', 27);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // The usage chip (26 Dec 2026, the owner: "a usage counter here, to see the usage im using"; their pick "2 · Chip with a card"): before
 // the server, there from a new chat on; a click opens its card (esc, a click outside or Open /usage closes it); a narrow window takes
 // it down a step at a time, and the server's name is never squeezed for it.
@@ -643,7 +693,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const use = (spent) => useShown(staff, spent);
     const row = () => p.js(`(() => { const r = document.querySelector('.modes'), c = r.querySelector('.uchip'), n = r.querySelector('.msn'); return { text: r.textContent, shown: Boolean(c && c.offsetWidth), cls: r.className, fits: r.scrollWidth <= r.clientWidth + 1, server: n ? n.scrollWidth <= n.clientWidth + 1 : null }; })()`);
     await p.say({ ...base, use: use({ tokens: 0, in: 0, out: 0 }) });
-    expect(await row()).toEqual({ text: 'Ready·Manual·Sub agentsOn · side by side44K today·chat 0·This Mac·~/project', shown: true, cls: 'modes', fits: true, server: true });
+    expect(await row()).toEqual({ text: 'Ready·Manual·Sub agents4 at once44K today·chat 0·This Mac·~/project', shown: true, cls: 'modes', fits: true, server: true });
     // the card: the day, this chat, Open /usage; esc closes it, and so does a click outside
     await p.click('.uchip');
     expect(await p.js(`document.getElementById('upop')?.innerText.replace(/\\n+/g, ' / ')`)).toBe('Usage / staff key · no monthly limit / Today / 43,907 / tokens · 3 requests · your key, every chat / This chat / 0 / read 0 · wrote 0 / this chat is 0% of today / Open /usage / the full card: where the tokens went / esc or a click outside closes it · a stopped step adds nothing');
@@ -688,7 +738,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the sub agents switch beside the mode (4 Dec 2026): on unless the app says off
     // at rest Ready is this row's (14 Dec 2026, the chat redesign), each thing said once; shift+tab is the button's tip
     // the server in use left of the folder (20 Dec 2026, 9d99d6c): This Mac for a model here
-    expect(await row()).toEqual({ text: 'Ready·Bypass·Sub agentsOn · side by sideThis Mac·~/project', buttons: 2, mode: 'chip modeb bypass' });
+    // the switch's number is a button of its own since 27 Dec 2026 (how many at once): three buttons
+    expect(await row()).toEqual({ text: 'Ready·Bypass·Sub agents4 at onceThis Mac·~/project', buttons: 3, mode: 'chip modeb bypass' });
     expect(await p.js(`[document.getElementById('ptext').placeholder, document.querySelector('.send').title]`)).toEqual(['Ask anything', 'Send ⏎ · new line ⇧⏎']);
     const modes = () => p.got().filter((m) => m.from === 'socket' && m.do === 'mode').map((m) => m.mode);
     const pop = () => p.js(`(() => { const m = document.getElementById('mpop'); return m ? [...m.querySelectorAll('.it')].map((i) => i.querySelector('.l').textContent + (i.querySelector('.c').textContent ? ' ✓' : '') + (i.classList.contains('cur') ? ' <' : '')) : null; })()`);
@@ -1775,7 +1826,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(head.filter((x) => /\d:\d\d/.test(x))).toHaveLength(1);
     expect(head.join(' ')).not.toMatch(/running|Read\(|\bExplore\b/);
     expect(await p.js(ROWS)).toEqual([['Explore', 'its tests', '30 steps', expect.stringMatching(/^9:3\d$/), 'Read ~/project/src']]);
-    expect(await p.js(`document.querySelector('.subsw .sw2').textContent`)).toBe('1 running');
+    expect(await p.js(`document.querySelector('.subsw .atb').textContent`)).toBe('1 working');
     // three side by side, the first ended: it is the reply's own step; the two at work a row each, their last steps in words
     const ended = { key: 'x1', rail: true, type: 'tool', label: 'Explore', arg: 'where it is, handed to a helper first', view: { kind: 'agent', steps: 12, secs: 300, reason: 'done', content: '⏺ Search(roundCents)\n\nfound it' }, at: t0 + 2000, ms: 300_000 };
     await p.say(at([...ask, ended], { running: null, helpers: [helper({ steps: 31, tokens: 13000, lastAt: Date.now() - 9000 }), helper({ task: 'what depends on it, handed to a helper first', steps: 14, tokens: 7100, last: 'Search(cart.test)', lastAt: Date.now() - 2000, started: t0 + 1500 })] }));
@@ -1785,7 +1836,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the ended one opens to what it did and its report
     await p.click('[data-r7="x1"]');
     expect(await p.js(`document.querySelector('[data-k="x1"] .det7').innerText`)).toContain('found it');
-    expect(await p.js(`document.querySelector('.subsw .sw2').textContent`)).toBe('2 running');
+    expect(await p.js(`document.querySelector('.subsw .atb').textContent`)).toBe('2 working');
     // the helpers done (or one in the background, which the conversation does not wait for: bridge.mjs leaves it out): a
     // command of the conversation's own shows as before, its time from when its step began
     await p.say(at([...ask, ended], { running: { label: 'Bash', arg: 'bun test' }, stepStart: Date.now() - 5000, tokens: 420, helpers: null }));
@@ -1794,7 +1845,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(head.join(' ')).not.toContain('helper');
     expect(await p.js(ROWS)).toEqual([]);
     expect(await p.js(CARD)).toEqual(['bun test', expect.stringMatching(/^\d\.\d s$/)]);
-    expect(await p.js(`document.querySelector('.subsw .sw2').textContent`)).toBe('On · side by side');
+    expect(await p.js(`document.querySelector('.subsw .atb').textContent`)).toBe('4 at once');
     expect(p.got()).toEqual([]);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }

@@ -33,6 +33,7 @@ import { withUndo } from '../app/edit-input.mjs';
 import { isQuit } from '../flows/words.mjs';
 import { loopsForWindow, loopAct, loopStart, loopAdopt, loopLibrary } from './bridge-loops.mjs';
 import { installedBrowsers } from '../tools/computer.mjs';
+import { AT_ONCE_PICKS, rulesNow } from '../shared/subagent-rules.mjs';
 
 // The chat box's + menu: its switches as the app's choices (panels-settings.mjs applyChoice), and what it shows: the
 // chat's connectors (agent.mjs connectorsNow), the browsers on this Mac, and whether the model can use them (the
@@ -76,7 +77,7 @@ export function helpersOf(list) {
   // id: its row's key, the same as its finished row's call, so one opened while it works stays open when it ends; trail:
   // every step as a row (view.mjs trailView), from: how many came before the ones sent (23 Dec 2026, the owner's pick
   // "1 · Full": before, the last 40 as lines, the first ones falling off the top as it worked)
-  return on.length ? on.map((h) => { const t = trailView(h.trail); return { id: h.id ?? null, kind: h.kind ?? 'Helper', task: String(h.task ?? '').slice(0, 200), started: h.started ?? null, steps: h.steps ?? 0, tokens: h.tokens ?? 0, last: String(h.last ?? '').slice(0, 120), lastAt: h.lastAt ?? h.started ?? null, log: (h.log ?? []).slice(-40).map((s) => String(s).slice(0, 100)), trail: t.steps, trailFrom: t.from }; }) : null;
+  return on.length ? on.map((h) => { const t = trailView(h.trail); return { id: h.id ?? null, kind: h.kind ?? 'Helper', task: String(h.task ?? '').slice(0, 200), started: h.started ?? null, steps: h.steps ?? 0, tokens: h.tokens ?? 0, last: String(h.last ?? '').slice(0, 120), lastAt: h.lastAt ?? h.started ?? null, waiting: h.waiting === true || h.doing === 'waiting', log: (h.log ?? []).slice(-40).map((s) => String(s).slice(0, 100)), trail: t.steps, trailFrom: t.from }; }) : null;
 }
 
 const SEND_MS = 33; // at most 30 states a second; a burst of redraws is sent as the last of them
@@ -191,6 +192,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     else if (m.do === 'mode' && m.mode) { if (self.applyChoice) self.applyChoice('mode', m.mode); else self.setMode?.(m.mode); }
     // The sub agents pill beside the mode (4 Dec 2026): flips the switch as /subagents on | off does, with its note.
     else if (m.do === 'subagents') self.applyChoice?.('subagents', m.on === true ? 'on' : m.on === false ? 'off' : 'toggle');
+    // The pill's number menu (27 Dec 2026): how many work at once, as /subagents 6 sets it.
+    else if (m.do === 'subagents-at' && Number.isInteger(m.n)) self.applyChoice?.('subagents-at', String(m.n));
     // The chat box's + menu (19 Dec 2026): a connector's switch, as /browser on | off does, and the browser it works in.
     else if (m.do === 'conn' && CONN_CHOICE[m.key]) self.applyChoice?.(CONN_CHOICE[m.key], m.on === true ? 'on' : m.on === false ? 'off' : 'toggle');
     else if (m.do === 'browser-app' && m.app) self.applyChoice?.('browser-app', String(m.app));
@@ -384,7 +387,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       perm, panel, full,
       // the model button's menu (model-menu.mjs) and the Chats list's "Shared with M2" line (app-shared.mjs)
       models: menuHealth(menuModels(self?.settings, self?.model), { state: app.modelState?.state, ctx: app.ctx, firstWordMs: live.firstTokenAt && live.stepStart ? live.firstTokenAt - live.stepStart : null }), local: menuLocal(self?.model), ...menuEfforts(self?.model, self?.agent?.thinking, self?.agent?.effort), shared: sharedLine(self?.settings),
-      mode: app.mode, subagents: app.subagents !== false, conn: connOf(self), modelName: app.modelName, modelOff: Boolean(app.modelOff), starting: Boolean(app.starting), cwd: app.cwd, cwdShort: app.cwdShort,
+      mode: app.mode, subagents: app.subagents !== false, subagentsAt: rulesNow()['atOnce.side'], subagentsPicks: AT_ONCE_PICKS, conn: connOf(self), modelName: app.modelName, modelOff: Boolean(app.modelOff), starting: Boolean(app.starting), cwd: app.cwd, cwdShort: app.cwdShort,
       model: modelNowOf(app.modelState),
       hold: Boolean(app.hold), start: app.hold ? { model: app.start?.model, effort: effortWords(knownOf(app.start).effort), cwd: app.start?.cwd, git: app.start?.git ?? null, recent: (app.start?.recent ?? []).slice(0, 12).map((r) => ({ id: r.id, title: String(r.title ?? '').replace(/\s+/g, ' ').slice(0, 140), updated: r.updated ?? null, turns: r.turns ?? 0, ...(r.mac ? { mac: r.mac } : {}), ...(r.openOn ? { openOn: r.openOn } : {}) })), convs: (app.start?.recent ?? []).length, theirs: (app.start?.recent ?? []).filter((r) => r.mac).length, memory: app.start?.memory ?? null } : null,
       queued: app.queued?.length ? app.queued.join(' · ') : null, notice: app.notice ?? null, tip: app.tip ?? null, usageText, usage, meter, month: usageShown(app.month), use: useShown(app.month, { tokens: app.spent, in: app.spentIn, out: app.spentOut }), acct: app.acct ?? null, files, todos, spend: app.spend ?? '', loopsBadge: app.loopsBadge ?? null,

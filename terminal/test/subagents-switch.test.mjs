@@ -245,6 +245,7 @@ test('the real window: /subagents off and on, kept in settings.json; the Sub age
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
   const saved = () => { try { return JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'settings.json'), 'utf8')).subagents; } catch { return undefined; } };
+  const rules = () => { try { return JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'settings.json'), 'utf8')).subagentRules ?? {}; } catch { return undefined; } };
   const seen = {};
   const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' },
@@ -252,10 +253,15 @@ test('the real window: /subagents off and on, kept in settings.json; the Sub age
     { type: '/settings' }, { key: 'enter' }, { wait: 'enter opens it' }, { sleep: 150 }, { snapshot: 'menu' },
     ...Array.from({ length: 5 }, () => ({ key: 'down', until: rowChanged })), { snapshot: 'row' }, { key: 'enter' }, { wait: 'Sub agents on' }, { sleep: 150 },
     { fn: () => { seen.on = saved(); } },
+    // how many at once (27 Dec 2026): /subagents 6 keeps 6 side by side and in the background; a number past 8 is refused in words
+    { type: '/subagents 6' }, { key: 'enter' }, { wait: 'up to 6 helpers' }, { sleep: 150 }, { snapshot: 'six' }, { fn: () => { seen.six = rules(); } },
+    { type: '/subagents 9' }, { key: 'enter' }, { wait: 'from 1 to 8' }, { sleep: 150 }, { fn: () => { seen.nine = rules(); } },
+    { type: '/subagents 4' }, { key: 'enter' }, { wait: 'up to 4 helpers' }, { sleep: 150 }, { fn: () => { seen.four = rules(); } },
     ...quitTyped,
   ] });
   await fake.close();
-  expect(seen).toEqual({ off: false, on: true });
+  expect(seen).toEqual({ off: false, on: true, six: { 'atOnce.side': 6, 'atOnce.background': 6 }, nine: { 'atOnce.side': 6, 'atOnce.background': 6 }, four: {} });
+  expect(r.snapshots.six).toContain('one at a time'); // a service where helpers do not work side by side says so
   expect(r.snapshots.menu).toMatch(/Sub agents\s+off\s/);
   expect(r.snapshots.row).toMatch(/❯ Sub agents\s+off\s/);
   expect(r.snapshots.row).toContain('searches handed to helpers on smaller models');

@@ -37,7 +37,7 @@ export const COMMANDS = [
   { name: 'start', desc: "Load the model (ctrl+t too): it takes the Mac's memory until /stop or you quit" },
   { name: 'stop', desc: 'Unload the model and give its memory back to the Mac (ctrl+t too); /start loads it again' },
   { name: 'browser', desc: 'The Browser connector of this chat, as the + in the window’s chat box: /browser on | off lets the model click, type and read pages in your browser (off again in every new chat); /browser safari | chrome picks the browser', arg: '[on|off|browser]' },
-  { name: 'subagents', desc: 'Sub agents on or off: /subagents on | off flips the switch (the pill beside the mode); alone it opens /profiles on its AIs group, the helper models one per job; /subagents <model> runs the helpers the Agent tool starts on that model', arg: '[on|off|model]' },
+  { name: 'subagents', desc: 'Sub agents on or off: /subagents on | off flips the switch (the pill beside the mode); /subagents 2, 4, 6 or 8 sets how many work at once (the pill’s number); alone it opens /profiles on its AIs group, the helper models one per job; /subagents <model> runs the helpers the Agent tool starts on that model', arg: '[on|off|2|4|6|8|model]' },
   { name: 'alone', desc: 'Working alone on hearth in Bypass: off by default — every question comes to you, even in Bypass, and waits for your answer. /alone on lets the model answer its own questions and goes on; /alone off puts them back with you', arg: '[on|off]', picker: true },
   // On the Claude API (8 Oct 2026): the month's dollars, today, and the limits each minute (no "left" since 19 Nov 2026); on
   // hearth (21 Dec 2026): what is left on your account this month and where it went.

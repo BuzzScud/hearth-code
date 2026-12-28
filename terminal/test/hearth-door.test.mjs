@@ -15,8 +15,8 @@ const KEY = 'hk_test-hearth-door-key-0123456789abcdef';
 // The door: /door/api/… like Ollama's, behind the key. sizes: whether it lists hearth-2b … (the new door). slowMs: how long a
 // chat takes. waitFirst: a piece saying why it waits before the answer (the new door's line). seen: each chat's body, its
 // side-job header and when it came and ended. window: what its /api/show says the key can use (7 Dec 2026: a key held at
-// 65,536; 0: says nothing).
-function door({ sizes = false, slowMs = 0, waitFirst = false, window = 200000 } = {}) {
+// 65,536; 0: says nothing). sideJobs: the side jobs of a key it runs at once, said in its /api/tags (27 Dec 2026; 0: says nothing).
+function door({ sizes = false, slowMs = 0, waitFirst = false, window = 200000, sideJobs = 0 } = {}) {
   const seen = [];
   const s = createServer(async (req, res) => {
     let b = ''; for await (const c of req) b += c;
@@ -29,7 +29,7 @@ function door({ sizes = false, slowMs = 0, waitFirst = false, window = 200000 } 
     const paramsOf = (id) => (id === 'hearth' ? '27B' : id.replace(/^hearth-/, '').toUpperCase());
     if (p === '/api/version') return json(200, { version: '0.40.0' });
     if (p === '/v1/models') return json(200, { object: 'list', data: names.map((id) => ({ id, object: 'model', owned_by: 'hearth', ...(sizes ? { role: roleOf(id), capabilities: capsOf(id) } : {}) })) });
-    if (p === '/api/tags') return json(200, { models: names.map((name) => ({ name, model: name, size: 0, digest: '', details: { format: 'gguf', family: '', parameter_size: paramsOf(name) }, ...(sizes ? { role: roleOf(name), capabilities: capsOf(name) } : {}) })) });
+    if (p === '/api/tags') return json(200, { ...(sideJobs ? { side_jobs: sideJobs } : {}), models: names.map((name) => ({ name, model: name, size: 0, digest: '', details: { format: 'gguf', family: '', parameter_size: paramsOf(name) }, ...(sizes ? { role: roleOf(name), capabilities: capsOf(name) } : {}) })) });
     if (p === '/api/ps') return json(200, { models: names.map((name) => ({ name, model: name, size: 0, digest: '', context_length: name === 'hearth' ? window : 32768 })) });
     if (p === '/api/show') return json(200, { details: {}, model_info: { 'general.basename': 'hearth', ...(window ? { 'general.context_length': window } : {}) }, capabilities: sizes ? ['completion', 'tools', 'thinking'] : ['completion'] });
     if (p === '/api/chat') {
@@ -199,6 +199,26 @@ test('at most so many at a time, in order, and one stopped while it waits leaves
   const t0 = Date.now();
   await drain(withTurn('k', 1, null, job('d', 5)));
   expect(Date.now() - t0).toBeLessThan(100);
+});
+
+// The door's own number of side jobs a key (27 Dec 2026, the owner: "hearth has enough, we can use different servers for sub agents"):
+// one that says 8 is taken at its word; one that says nothing (as before) gets the old 4 (client.mjs HEARTH_SIDE_JOBS).
+test('the door says how many side jobs a key gets: taken at its word, and nothing said is the old 4', async () => {
+  const said = await door({ sizes: true, sideJobs: 8 }), quiet = await door({ sizes: true });
+  open.push(said, quiet);
+  const a = await connectRemote(hearthRemote(said.base), { key: KEY }), b = await connectRemote(hearthRemote(quiet.base), { key: KEY });
+  try {
+    expect([endpointOf(a.url).hearthSideJobs, endpointOf(b.url).hearthSideJobs]).toEqual([8, null]);
+    expect(endpointOf(a.url).hearthSizes).toEqual(['hearth-2b', 'hearth-4b', 'hearth-9b']);
+  } finally { a.stop(); b.stop(); }
+});
+
+test('a call that waits its turn says why, once, when asked to; one that does not wait says nothing', async () => {
+  const job = (ms) => async function* () { await Bun.sleep(ms); yield { type: 'done' }; };
+  const [first, second, plain] = await Promise.all([drain(withTurn('w', 1, null, job(40), 'one at once: it waits its turn')), drain(withTurn('w', 1, null, job(5), 'one at once: it waits its turn')), drain(withTurn('v', 1, null, job(5)))]);
+  expect(first).toEqual([{ type: 'done' }]);
+  expect(second).toEqual([{ type: 'queued', why: 'one at once: it waits its turn', ahead: 1 }, { type: 'done' }]);
+  expect(plain).toEqual([{ type: 'done' }]);
 });
 
 afterAll(() => { for (const d of open) dropEndpoint(d.base); });

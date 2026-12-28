@@ -47,8 +47,8 @@ export const SPEC = [
   sw('general.on', 'kinds', 'General helpers', 'They may change files and run commands, in your mode or a stricter one. Off: the model makes every change itself.'),
   num('general.steps', 'kinds', 'Steps a general helper may take', 'Also for the kinds your own agent files add.', 60, 5, 100, 'steps'),
   { key: 'room', group: 'kinds', label: 'Memory of a helper on a model of its own', about: 'How much a helper on another model of the same service may hold before it sums up. More holds longer searches and takes longer to read.', type: 'choice', choices: [16_384, 32_768, 65_536], def: 32_768, unit: 'tokens' },
-  num('atOnce.side', 'atOnce', 'Side by side', 'Helpers that work at the same moment; more wait their turn. hearth’s door takes 4 a key, so 4 is the most.', 4, 1, 4, 'helpers'),
-  num('atOnce.background', 'atOnce', 'In the background', 'Helpers the model does not wait for. 0: it always waits for its helpers.', 4, 0, 4, 'helpers'),
+  num('atOnce.side', 'atOnce', 'Side by side', 'Helpers that work at the same moment; more wait their turn. The model is told the number. The pill’s menu sets it with In the background. On hearth, past what its door takes from a key they wait too.', 4, 1, 8, 'helpers'),
+  num('atOnce.background', 'atOnce', 'In the background', 'Helpers the model does not wait for. 0: it always waits for its helpers.', 4, 0, 8, 'helpers'),
   sw('report.atLimit', 'reports', 'Ask for a report at the step limit', 'A helper that reached its limit with nothing written is asked once for what it found. Off: its findings are lost with it.'),
   num('report.limitSteps', 'reports', 'Steps to write that report', 'How many steps it gets for it.', 2, 1, 5, 'steps'),
   sw('report.check', 'reports', 'Check a report against the files', 'The lines a look-only helper cites are read from the files and put under its report; what the files do not have is said.'),
@@ -56,6 +56,16 @@ export const SPEC = [
   num('report.rechecks', 'reports', 'Send a wrong report back', 'How many times a report the check found wrong goes back to its helper to look again. 0: it is passed on with what was wrong.', 1, 0, 2, 'times'),
 ];
 export const KEYS = SPEC.map((s) => s.key);
+// The pill's menu (27 Dec 2026, the owner: "pick … whether to use 2, 4, 6 or 8 sub agents"; their picks: "Most at once + told", one
+// number for the background too): the numbers it offers. atOnce(saved, n) → the saved set with Side by side and In the background
+// both n ({ saved } or { error }), as the pill, /subagents 6 and the Settings page save it.
+export const AT_ONCE_PICKS = [2, 4, 6, 8];
+export function atOnce(saved, n) {
+  const a = changed(saved, 'atOnce.side', n);
+  if (a.error) return a;
+  const b = changed(a.saved, 'atOnce.background', n);
+  return b.error ? b : { saved: b.saved, value: a.value };
+}
 export const DEFAULTS = Object.freeze(Object.fromEntries(SPEC.map((s) => [s.key, s.type === 'set' ? [...s.def] : s.def])));
 const BY_KEY = new Map(SPEC.map((s) => [s.key, s]));
 export const specOf = (key) => BY_KEY.get(key) ?? null;
@@ -115,6 +125,8 @@ export function changed(saved, key, v) {
 // every 2 s, so a change on the page counts for a chat, a loop's run and their helpers without a restart.
 let source = () => null, cache = null;
 export function setRulesSource(fn, { everyMs = 2000 } = {}) { source = typeof fn === 'function' ? fn : () => null; cache = null; setRulesSource.everyMs = everyMs; }
+// A change just saved (the pill's number): read again at the next ask, not up to 2 s later.
+export function rulesChanged() { cache = null; }
 setRulesSource.everyMs = 2000;
 export function rulesNow(now = Date.now()) {
   if (cache && now - cache.at < setRulesSource.everyMs) return cache.values;

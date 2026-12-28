@@ -150,6 +150,15 @@ export class HelpersPart {
   // has a name (agent1, agent2 …) and is kept when it ends, so agent: <name> sends it back to work with everything it already read and
   // did (its own conversation, the same helper); background: true runs it as a background job (tools/jobs.mjs startAgent): you go on,
   // Jobs lists it, shows its steps and stops it, and its report comes as news when it ends (jobEnded, takeJobNews).
+  // One of a reply's helpers that waits for a free place (agent-work.mjs fewAtOnce, on the Claude API): its row at once, as waiting;
+  // the helper's own events take the row over (the same id) when its turn comes.
+  helperWaits(call) {
+    let args = {};
+    try { args = typeof call?.function?.arguments === 'string' ? JSON.parse(call.function.arguments) : call?.function?.arguments ?? {}; } catch {}
+    const kind = String(args.kind ?? 'explore').toLowerCase();
+    this.emit('helper', { id: call?.id, kind: kind === 'general' ? 'Agent' : kind === 'lookup' ? 'Lookup' : kind === 'explore' ? 'Explore' : kind, task: String(args.description ?? '').slice(0, 200), model: this.modelName(), steps: 0, last: '', doing: 'waiting', now: null, lastAt: Date.now(), started: Date.now(), tokens: 0, waiting: true, log: [], trail: [] });
+  }
+
   async runHelper(id, args, shown, signal) {
     // The sub agents switch is off: the tool may still be in the list (agentsOffered), and it says so instead of running.
     if (!this.isHelper && this.subagents === false) {
@@ -286,6 +295,8 @@ export class HelpersPart {
     // What it does now (24 Dec 2026, the owner, of a loop's sub-agent cards: "ensure these update fully too"): thinking,
     // writing, or the step under way (now), said as soon as that changes.
     const doing = (d, now = live.now) => { if (live.doing === d && live.now === now) return false; live.doing = d; live.now = now; saidAt = Date.now(); panel(); return true; };
+    // past the Sub agents number (client.mjs withTurn), or in hearth's line: its row says it waits its turn until its first word
+    helper.on('queued', () => doing('waiting', null));
     helper.on('reasoning', () => { if (!doing('thinking', null)) piece(1); else streamed += 1; });
     helper.on('text', () => { if (!doing('writing', null)) piece(1); else streamed += 1; });
     helper.on('tool-running', (ev) => doing('working', `${ev?.label ?? ev?.name ?? 'Step'}(${String(ev?.arg ?? '').slice(0, 80)})`));
