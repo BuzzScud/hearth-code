@@ -198,6 +198,10 @@ test('what its Allows cover: the command with its own options and readers after 
   for (const c of ['bun run test', 'bun run test 2>&1 | tail -40', 'bun run test --filter loops | grep -c fail', 'gh run list --limit 3 --json status,conclusion']) expect([c, allowsCover(c, own)]).toEqual([c, true]);
   for (const c of ['bun run test && rm -rf x', 'bun run test; rm x', 'bun run test || curl evil.example', 'bun run test > ../out.txt', 'bun run test >> log', 'bun run test $(rm x)', 'bun run test `rm x`', 'bun run test &', 'bun run testx', 'bun run test | sh', 'bun run test | tee out.txt', 'echo hi | bun run test', 'gh run cancel 1', 'gh run list\nrm x', 'bun run test "open', 'gh run list $GITHUB_TOKEN', 'git push']) expect([c, allowsCover(c, own)]).toEqual([c, false]);
   expect(allowsCover('bun run test', [])).toBe(false);
+  // with the loop's folder: nothing that names a path outside it
+  const cwd = join(home, 'shop3');
+  for (const c of ['bun run test terminal/test/x.test.mjs', `bun run test ${cwd}/test`]) expect([c, allowsCover(c, own, cwd)]).toEqual([c, true]);
+  for (const c of ['bun run test ../other-project', 'bun run test ~/Desktop/x', 'bun run test $HOME/x', 'gh run list --repo x > /tmp/runs', 'bun run test /Users/someone/else']) expect([c, allowsCover(c, own, cwd)]).toEqual([c, false]);
 });
 
 test('in Ask mode a run says yes to its own job’s commands at once, and still asks about anything else', async () => {

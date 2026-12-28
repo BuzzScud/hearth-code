@@ -136,6 +136,7 @@ test.skipIf(browser)('every loop on this Mac, the one in focus large with what n
     await focus('Fix until green');
     expect(await p.text('.lbask')).toMatch(/It asks to go on.*May it run: bun install.*Yes No/);
     expect(await p.text(`${HERO} .lbhx p`)).toMatch(/^Until it’s done · run 2 · 10 at most · ends (\w{3} \d+, )?\d{1,2}:\d\d [AP]M$/); // its 24 hours (27 Dec 2026)
+    expect(await p.js(`!document.querySelector('${HERO} [data-lb="flip"][data-b="never"]')`)).toBe(true); // no Never stop on one that runs until done: the engine turns it down
     await p.click('.lbask [data-b="yes"]');
     expect(await p.until(() => p.has('Fix until green')?.current === null || !p.has('Fix until green')?.current?.needs)).toBe(true);
 

@@ -279,7 +279,7 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
       const sig = signatureOf(req);
       if (sig && (allowed.has(sig) || one1.delete(sig))) return { choice: 'yes' };
       // one of its own job's commands (its Allows line): in every mode, with no question
-      if (req.name === 'Bash' && allowsCover(req.args?.command, own)) return { choice: 'yes' };
+      if (req.name === 'Bash' && allowsCover(req.args?.command, own, cwd)) return { choice: 'yes' };
       if (ac.signal.aborted) return { choice: 'no' };
       const id = ++seq;
       // auto: Auto's check would not let it run by itself, with its reason (agent-step.mjs autoReason): the loop skips it at once (loops.mjs)

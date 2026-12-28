@@ -24,7 +24,7 @@ import { chmodSync, mkdirSync, renameSync, writeFileSync, readFileSync, readdirS
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
-import { HOME } from '../../../models/index.mjs';
+import { HOME, stateHome } from '../../../models/index.mjs';
 import { selfCommand } from './sessions.mjs';
 import { Loops, alive, asHanded, bootedAt, dirOf, isOpen, loopsDir, listBoards, longLived, readState, toBringBack } from './loops.mjs';
 import { keepAwake } from './awake.mjs';
@@ -168,6 +168,8 @@ export const LOOPS_LABEL = 'com.hearth-code.loops';
 const AGENTS = () => join(homedir(), 'Library', 'LaunchAgents');
 const launchctl = (...a) => spawnSync('/bin/launchctl', a, { encoding: 'utf8', timeout: 15_000 });
 const uidOf = () => (typeof process.getuid === 'function' ? process.getuid() : 0);
+// The installed app (rebuilt in place by updates), as the door's login item runs it (door.mjs doorCommand); null when there is none.
+const installedApp = () => { const app = join(stateHome(), 'app', 'hearth-code'); return existsSync(app) ? app : null; };
 export function loopsItemText(cmd, { home = HOME, agenticHome = process.env.HEARTH_CODE_HOME } = {}) {
   const logs = join(home, 'logs', 'loops.log');
   const env = agenticHome ? `\n  <key>EnvironmentVariables</key>\n  <dict><key>HEARTH_CODE_HOME</key><string>${esc(agenticHome)}</string></dict>` : '';
@@ -188,9 +190,9 @@ export function loopsItemText(cmd, { home = HOME, agenticHome = process.env.HEAR
 }
 const itemOff = (env, platform) => platform !== 'darwin' || isOff(env.HEARTH_CODE_LOOPS_ITEM) || isOff(env.HEARTH_CODE_LOOPS_KEEP);
 // Written (or written again when its command changed) and loaded. Answers whether it changed anything.
-export function ensureLoopsItem({ cmd = selfCommand(), home = HOME, env = process.env, agents = AGENTS(), launch = launchctl, platform = process.platform } = {}) {
+export function ensureLoopsItem({ cmd = selfCommand(), home = HOME, env = process.env, agents = AGENTS(), launch = launchctl, platform = process.platform, app = installedApp() } = {}) {
   if (itemOff(env, platform)) return false;
-  const file = join(agents, `${LOOPS_LABEL}.plist`), text = loopsItemText(cmd, { home, agenticHome: env.HEARTH_CODE_HOME });
+  const file = join(agents, `${LOOPS_LABEL}.plist`), text = loopsItemText(app ? [app] : cmd, { home, agenticHome: env.HEARTH_CODE_HOME });
   let had = null;
   try { had = readFileSync(file, 'utf8'); } catch { /* not there yet */ }
   if (had === text) return false;
@@ -227,7 +229,8 @@ const atWords = (t, now) => { const d = new Date(t), today = new Date(now).toDat
 export function downWords(s, { now = Date.now(), booted = bootedAt() } = {}) {
   const beat = s?.beat ?? s?.updated ?? null;
   if (beat && beat < booted) return `The Mac restarted at ${atWords(booted, now)}. It went on at ${atWords(now, now)}, after the login`;
-  return beat ? `Its process ended at ${atWords(beat, now)}. It went on at ${atWords(now, now)}` : 'Its process had ended. It goes on in the background';
+  // with no restart, no time: a process writes only when something changes, so its last write may be hours before it stopped
+  return `Its process had stopped. It went on at ${atWords(now, now)}`;
 }
 // The runs of one every so often whose times came while it was gone (the next one runs at once, as for any time that passed).
 export const missedRuns = (l, now = Date.now()) => (l?.every && !l.sched && l.nextAt && l.nextAt < now ? Math.floor((now - l.nextAt) / (l.every * 1000)) : 0);

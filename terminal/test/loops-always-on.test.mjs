@@ -208,9 +208,10 @@ test('after a restart, the loop says how long it waited for a login and how many
   expect(h.missed).toEqual({ [l.id]: 30 }); // 3:07 to 8:15, every 10 minutes
   expect(backWords(h.why, 30)).toBe('The Mac restarted at 3:04 AM. It went on at 8:15 AM, after the login. 30 runs missed meanwhile; the next one runs now.');
   expect(backWords('Its process ended at 3:02 AM. It went on at 3:05 AM', 0)).toBe('Its process ended at 3:02 AM. It went on at 3:05 AM.');
-  // a process that ended with no restart says when; another day, with its day
-  expect(downWords({ beat: t0 }, { now, booted: t0 - 24 * 60 * MIN })).toBe('Its process ended at 3:02 AM. It went on at 8:15 AM');
-  expect(downWords({ beat: t0 - 24 * 60 * MIN }, { now, booted: t0 - 48 * 60 * MIN })).toBe('Its process ended at Mon 3:02 AM. It went on at 8:15 AM');
+  // a process that stopped with no restart: no time for it (its last write may be hours before it stopped), only when it went on
+  expect(downWords({ beat: t0 }, { now, booted: t0 - 24 * 60 * MIN })).toBe('Its process had stopped. It went on at 8:15 AM');
+  // a restart on another day says the day
+  expect(downWords({ beat: t0 - 48 * 60 * MIN }, { now, booted: t0 - 24 * 60 * MIN + 2 * MIN })).toBe('The Mac restarted at Mon 3:04 AM. It went on at 8:15 AM, after the login');
   // the process that takes it says it in the loop's own line, once
   const kpid = process.ppid, runs = [];
   const done = runKeeper(post, { home, pid: kpid, every: 20, start: fake(runs), awake: null, signals: false, now: () => now });
@@ -224,7 +225,7 @@ test('after a restart, the loop says how long it waited for a login and how many
 // was on; with it off, loops waited after a restart until hearth code or a Terminal opened.
 test('the loops’ own login item: put in as a loop goes to the background, loaded once, and taken out by its own look when no loop is left', () => {
   const home = join(root, 'item'), agents = join(root, 'agents'), calls = [], launch = (...a) => { calls.push(a); return { status: 0 }; };
-  const on = { env: { HEARTH_CODE_HOME: home }, agents, launch, platform: 'darwin' }, app = ['/Users/x/.hearth-code/app/hearth-code'];
+  const on = { env: { HEARTH_CODE_HOME: home }, agents, launch, platform: 'darwin', app: null }, app = ['/Users/x/.hearth-code/app/hearth-code'];
   // a loop given to the background puts it in, with the window's own command
   const got = [], s = starter(), w = windowIn({ home, pid: process.pid, goOn: (m, ids) => handOver(m, ids, m.reach(), { self: app, env: {}, start: s.start, item: (o) => got.push(o) }) });
   w.m.add(rules({ name: 'Tests', every: '10m', never: false }));
@@ -243,6 +244,10 @@ test('the loops’ own login item: put in as a loop goes to the background, load
   // never in the tests, off a Mac, or with the loops' process turned off
   for (const more of [{ env: { HEARTH_CODE_LOOPS_ITEM: 'off' } }, { platform: 'linux' }, { env: { HEARTH_CODE_LOOPS_KEEP: 'off' } }]) expect(ensureLoopsItem({ cmd: app, home, ...on, agents: join(root, 'agents-off'), ...more })).toBe(false);
   expect(existsSync(join(root, 'agents-off'))).toBe(false);
+  // the installed app when there is one, not a copy run with bun (its cli.jsx may be gone by the next login), as the door's item
+  expect(ensureLoopsItem({ cmd: ['/x/bun', '/Users/x/worktrees/w/terminal/src/cli.jsx'], home, ...on, app: '/Users/x/.hearth-code/app/hearth-code', agents: join(root, 'agents-app') })).toBe(true);
+  expect(readFileSync(join(root, 'agents-app', `${LOOPS_LABEL}.plist`), 'utf8')).toContain('<array><string>/Users/x/.hearth-code/app/hearth-code</string><string>loops-keep</string><string>--ensure</string></array>');
+  calls.length = 1;
   expect(ensureLoopsItem({ cmd: app, home })).toBe(false); // the tests' own preload (HEARTH_CODE_LOOPS_ITEM=off): the real LaunchAgents are never touched
   // a loop in the post (handed over, not yet taken): its look keeps the item
   expect(ensureLook(app, { home, ...on, now: w.clock.t, open: () => {} })).not.toBe('dropped');
