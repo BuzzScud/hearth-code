@@ -75,6 +75,18 @@ test('the ready-made loops: files that read back, each a loop the rules take, wi
   expect(F.findByName(ready, 'run the tests every 10 min')).toBe(null);
 });
 
+// 27 Dec 2026 (the owner's pick "Ask + an Allows line"): the ready-made loops in Ask mode whose job needs a command say which, so a
+// run nobody watches does its job; the rest only read, or have the app check their page, and need none.
+test('the ready-made Ask loops whose job runs a command name it on an Allows line, in words the rules know', async () => {
+  const W = await import('../src/app/loops-words.mjs');
+  const allows = Object.fromEntries(F.libraryOf({ home: join(root, 'allows-home') }).filter((e) => e.from === 'ready' && e.fields.allows).map((e) => [e.id.replace(/^ready:/, ''), W.readAllows(e.fields.allows)]));
+  expect(allows).toEqual({
+    'watch-the-tests': ['tests'], 'build-and-lint-guard': ['build', 'lint'], 'flaky-test-hunter': ['tests'],
+    'watch-ci': ['gh run list', 'gh run view'], 'watch-a-pull-request': ['hearth pr', 'gh pr checks', 'gh pr view'],
+  });
+  for (const [id, words] of Object.entries(allows)) for (const w of words) expect([id, w, /[;&|$`>]/.test(w)]).toEqual([id, w, false]);
+});
+
 test('a loop kept: for you or in a project, a name taken, a new name, removed only where loops are kept, a project\'s loop trusted by its very text', () => {
   const { home, project, m } = windowIn({ projectLoop: false });
   const l = { name: 'Nightly API check', about: 'Calls the API.', message: 'Call {url}/health. Change nothing.', fills: [{ key: 'url', value: 'http://localhost:8787' }], picture: [['CALL', 'the API'], ['COMPARE', 'to last run'], ['TELL', 'you']], fields: { kind: 'web', every: '15m', runs: 'no limit', stopAt: '2h', mode: 'ask', cap: 'none', steps: 'as /effort', askFirst: false } };

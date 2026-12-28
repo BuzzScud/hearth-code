@@ -35,15 +35,17 @@ const cmdDir = (home, pid) => join(dirOf(home, pid), 'cmd');
 export const runFile = (home, pid, id, n) => join(dirOf(home, pid), `run-${id}-${n}.jsonl`);
 // Whether the process that wrote a state still runs. A number is given out again after a restart of the Mac: a state last written
 // before this start is of one that has gone, whatever has its number now (beat: this Mac's clock when it was written).
-const bootedAt = () => Date.now() - uptime() * 1000;
+export const bootedAt = () => Date.now() - uptime() * 1000;
 export function alive(pid, beat = null) {
   if (beat && beat < bootedAt() - 5000) return false;
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 }
 export const isOpen = (l) => !['done', 'stopped'].includes(l.state);
-// What is brought back when its process has gone (loops-keeper.mjs bringBack): its open loops on set days, where a run can reach
-// the model with no window (reach).
-export const toBringBack = (s) => (s?.reach ? (s.loops ?? []).filter((l) => isOpen(l) && longLived(l)) : []);
+// What is brought back when its process has gone (loops-keeper.mjs bringBack): its open loops, where a run can reach the model with
+// no window (reach). Until 27 Dec 2026 only those on set days or that never stop: one every 10 minutes was lost with its process (the
+// Mac restarted) and nothing said so. Now every open loop whose 24 hours have not run out goes on, its 24 hours still counted from its
+// start; one whose time ran out while it was gone is not, and reads as over.
+export const toBringBack = (s, now = Date.now()) => (s?.reach ? (s.loops ?? []).filter((l) => isOpen(l) && (longLived(l) || !l.endsAt || l.endsAt > now)) : []);
 const tilde = (p) => (p && p.startsWith(homedir()) ? `~${p.slice(homedir().length)}` : p);
 
 // The windows that have loops now, oldest first; a folder whose window is gone is removed.
@@ -58,7 +60,7 @@ export function listBoards(home = HOME, { now = Date.now() } = {}) {
     const s = readState(home, pid);
     // Loops that went on after their window closed keep their last state here, for the Loops page (loops-keeper.mjs), 3 days; one on
     // set days, until it is brought back.
-    if (!alive(pid, s?.beat)) { if (toBringBack(s).length || (s?.background && now - (s.updated ?? 0) < KEPT_MS)) continue; try { rmSync(dirOf(home, pid), { recursive: true, force: true }); } catch {} continue; }
+    if (!alive(pid, s?.beat)) { if (toBringBack(s, now).length || (s?.background && now - (s.updated ?? 0) < KEPT_MS)) continue; try { rmSync(dirOf(home, pid), { recursive: true, force: true }); } catch {} continue; }
     if (s) out.push(s);
   }
   return out.sort((a, b) => (a.started ?? 0) - (b.started ?? 0));
@@ -98,7 +100,7 @@ export function startRun(spec, { self = selfCommand(), env = process.env } = {})
   const child = spawn(self[0], [...self.slice(1), ...args], {
     cwd: spec.folder, stdio: ['pipe', 'pipe', 'pipe'],
     // The memory is read, never saved to, by a run nobody watches; what it costs counts under its window.
-    env: { ...env, HEARTH_CODE_LOOP_SPEC: JSON.stringify({ prompt: spec.prompt, allow: spec.allow ?? [], ...(spec.once?.length ? { once: spec.once } : {}), ...(spec.effort ? { effort: spec.effort } : {}), ...(spec.agents != null ? { agents: spec.agents } : {}), ...(spec.helpersFirst === false ? { helpersFirst: false } : {}), ...(spec.server ? { server: spec.server } : {}), ...(spec.conn ? { conn: spec.conn } : {}), steps: spec.steps ?? null, rewind: spec.rewind ?? null, ...(spec.resume ? { resume: spec.resume } : {}), ...(spec.check ? { check: spec.check } : {}), ...(spec.confirm ? { confirm: true } : {}), ...(spec.testsFirst === false ? { testsFirst: false } : {}), ...(spec.unattended ? { unattended: true } : {}) }), HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_SPEND_PID: String(spec.owner ?? process.pid), HEARTH_CODE_OPEN: 'off' },
+    env: { ...env, HEARTH_CODE_LOOP_SPEC: JSON.stringify({ prompt: spec.prompt, allow: spec.allow ?? [], ...(spec.once?.length ? { once: spec.once } : {}), ...(spec.effort ? { effort: spec.effort } : {}), ...(spec.agents != null ? { agents: spec.agents } : {}), ...(spec.helpersFirst === false ? { helpersFirst: false } : {}), ...(spec.server ? { server: spec.server } : {}), ...(spec.conn ? { conn: spec.conn } : {}), steps: spec.steps ?? null, rewind: spec.rewind ?? null, ...(spec.resume ? { resume: spec.resume } : {}), ...(spec.check ? { check: spec.check } : {}), ...(spec.confirm ? { confirm: true } : {}), ...(spec.testsFirst === false ? { testsFirst: false } : {}), ...(spec.unattended ? { unattended: true } : {}), ...(spec.allows?.length ? { allows: spec.allows } : {}) }), HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_SPEND_PID: String(spec.owner ?? process.pid), HEARTH_CODE_OPEN: 'off' },
   });
   const fns = [];
   let carry = '', err = '', ended = false;
@@ -210,7 +212,7 @@ export class Loops {
     const t = this.now();
     const sched = parsed.sched ?? null;
     const l = { id: this.nextId++, kind: parsed.kind, name: parsed.name, message: parsed.message, every: sched ? null : parsed.every, until: sched ? false : parsed.until, sched, folder, mode: parsed.mode ?? mode, state: 'waiting', nextAt: sched ? nextOn(sched, t) : t + 1000, endsAt: this.endFrom(parsed, t), created: t, runs: [], current: null, note: null, queued: false, pauseAfter: false, allowed: [], doneWhy: null, gap: null, stuck: null,
-      maxRuns: parsed.maxRuns ?? null, stopAt: parsed.stopAt ?? null, usdCap: parsed.usdCap ?? null, steps: parsed.steps ?? null, askFirst: Boolean(parsed.askFirst), unattended: Boolean(parsed.unattended), counted: 0, spent: 0, ready: null, go: false, lastNote: null, picture: parsed.picture ?? null, check: parsed.check ?? null,
+      maxRuns: parsed.maxRuns ?? null, stopAt: parsed.stopAt ?? null, usdCap: parsed.usdCap ?? null, steps: parsed.steps ?? null, askFirst: Boolean(parsed.askFirst), unattended: Boolean(parsed.unattended), allows: parsed.allows ?? [], counted: 0, spent: 0, ready: null, go: false, lastNote: null, picture: parsed.picture ?? null, check: parsed.check ?? null,
       card: parsed.card ?? null, factory: null, handled: [], direct: null, session: sessionOf(this.pid, this.nextId - 1),
       marks: readMarks(parsed.marks), priority: readPriority(parsed.priority),
       never: Boolean(parsed.never), skips: [], once: [], trouble: null, saidDone: null, quiet: false,
@@ -303,7 +305,7 @@ export class Loops {
     l.once = [];
     l.quiet = false;
     let h;
-    try { h = this.start({ folder: l.folder, prompt, mode: l.mode, url: st.url ?? null, slots: st.slots ?? 1, local: Boolean(st.local), flows: st.flows, allow: l.allowed, once: run.once, effort: l.effort ?? null, agents: l.agents ?? null, server: l.server ?? null, helpersFirst: rulesNow()['first.loopsCodeOnly'] ? codeJob(l) : true, conn: { ...CONNECTORS, ...l.conn }, owner: this.pid, steps: l.steps, rewind: l.session ?? sessionOf(this.pid, l.id), check, confirm: l.kind === 'debug' && !l.check, testsFirst: !(l.runs.at(-1)?.failing != null), unattended: Boolean(l.unattended) }); }
+    try { h = this.start({ folder: l.folder, prompt, mode: l.mode, url: st.url ?? null, slots: st.slots ?? 1, local: Boolean(st.local), flows: st.flows, allow: l.allowed, once: run.once, effort: l.effort ?? null, agents: l.agents ?? null, server: l.server ?? null, helpersFirst: rulesNow()['first.loopsCodeOnly'] ? codeJob(l) : true, conn: { ...CONNECTORS, ...l.conn }, owner: this.pid, steps: l.steps, rewind: l.session ?? sessionOf(this.pid, l.id), check, confirm: l.kind === 'debug' && !l.check, testsFirst: !(l.runs.at(-1)?.failing != null), unattended: Boolean(l.unattended), allows: l.allows ?? [] }); }
     catch (e) { this.finish(l, run, { reason: 'error', final: `The run could not start: ${e.message}` }); return; }
     this.handles.set(l.id, h);
     h.on((ev) => this.onEvent(l, run, ev));
@@ -497,6 +499,14 @@ export class Loops {
     this.say(l, 'state', on ? 'paused in the middle of its run' : 'going on');
     this.changed();
     return true;
+  }
+  // One of its Allows taken off (27 Dec 2026, the Loops page's ×): from its next run, that command asks again.
+  unallow(id, word) {
+    const l = this.loop(id);
+    if (!(l?.allows ?? []).includes(word)) return { error: 'That is not on its list any more' };
+    l.allows = l.allows.filter((x) => x !== word);
+    this.changed();
+    return { text: `${l.name} asks before that again, from its next run` };
   }
   // Something you had allowed it for good, taken back: the run under way asks again too.
   disallow(id, sig) {
@@ -740,7 +750,7 @@ export class Loops {
     const pace = () => JSON.stringify([l.every ?? null, Boolean(l.until), l.sched ?? null, Boolean(l.never)]), was = pace();
     // Its name stays unless its message changed, or you typed one (named).
     if (rules.name && (named || ('message' in rules && rules.message !== l.message))) l.name = rules.name;
-    for (const k of ['message', 'kind', 'every', 'until', 'maxRuns', 'stopAt', 'usdCap', 'steps', 'mode', 'askFirst', 'unattended', 'check', 'card', 'marks', 'priority']) if (k in rules) l[k] = rules[k];
+    for (const k of ['message', 'kind', 'every', 'until', 'maxRuns', 'stopAt', 'usdCap', 'steps', 'mode', 'askFirst', 'unattended', 'allows', 'check', 'card', 'marks', 'priority']) if (k in rules) l[k] = rules[k];
     // How it works, and whether it never stops: only what these rules say (the board's own steps and /loop <n> name neither).
     for (const k of OWN_KEYS) if (k in rules) l[k] = rules[k];
     if ('never' in rules && Boolean(rules.never) !== Boolean(l.never)) { l.never = Boolean(rules.never); if (!('longest' in rules)) l.longest = l.never ? l.longest ?? NEVER_LONGEST : null; }
@@ -928,6 +938,7 @@ export class Loops {
     if (c.op === 'standing-off') { const l = this.loop(c.id), was = l?.standing?.length ?? 0; if (l) l.standing = (l.standing ?? []).filter((s) => s.id !== c.key); this.changed(); return l && l.standing.length < was ? `${l.name}: that no longer holds` : { text: 'That is not on its list any more', warn: true }; }
     if (c.op === 'hold') return this.hold(c.id, c.on !== false) ? (c.on !== false ? 'Paused: it goes on from here when you say so' : 'Going on from where it was') : { text: 'No run is under way', warn: true };
     if (c.op === 'disallow') { const r = this.disallow(c.id, c.key); return r.error ? { text: r.error, warn: true } : r.text; }
+    if (c.op === 'unallow') { const r = this.unallow(c.id, c.key); return r.error ? { text: r.error, warn: true } : r.text; }
     if (['skip-allow', 'skip-leave', 'skip-answer', 'set'].includes(c.op)) { const r = c.op === 'set' ? this.set(c.id, c.k, c.v) : c.op === 'skip-allow' ? this.allowSkip(c.id, c.key) : c.op === 'skip-answer' ? this.answerSkip(c.id, c.key, c.text) : this.leaveSkip(c.id, c.key); return r.error ? { text: r.error, warn: true } : r.text; }
     if (c.op === 'cut') return this.cut(c.id) ? 'The next run starts' : { text: 'No run is under way', warn: true };
     if (c.op === 'helper-stop') { const l = this.loop(c.id), h = l?.current?.helpers?.find((x) => x.id === c.helper && !x.done); if (!h) return { text: 'That sub-agent has ended', warn: true }; this.handles.get(c.id)?.send({ t: 'helper-stop', id: h.id }); return `Stopping ${h.task || 'that sub-agent'}`; }

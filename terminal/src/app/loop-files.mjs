@@ -110,6 +110,8 @@ export function parseLoopFile(text, { id = null } = {}) {
       ...Object.fromEntries([['effort', 'thinking'], ['agents', 'sub agents'], ['wait', 'questions wait'], ['longest', 'longest run']].filter(([, w]) => field(w)).map(([k, w]) => [k, field(w)])),
       ...(field('page check') ? { check: field('page check') } : field('factory check') ? { check: `factory: ${field('factory check')}` } : {}),
       ...(field('card') ? { card: field('card').toLowerCase() } : {}),
+      // what it may run by itself (27 Dec 2026): the tests · the build · gh run list
+      ...(field('allows') ? { allows: field('allows') } : {}),
     },
     picture: pictureOf(field('picture')),
     // The blanks: the message's, and its check's (the factory's numbers are only in the check).
@@ -136,6 +138,7 @@ export function loopFileText(l) {
     ...(f.never ? ['- Never stop: on'] : []),
     ...[['effort', 'Thinking'], ['agents', 'Sub agents'], ['wait', 'Questions wait'], ['longest', 'Longest run']].filter(([k]) => f[k] !== undefined && f[k] !== null && f[k] !== 'as the window').map(([k, w]) => `- ${w}: ${f[k]}`),
     ...(f.card ? [`- Card: ${f.card}`] : []),
+    ...(f.allows ? [`- Allows: ${Array.isArray(f.allows) ? f.allows.join(' · ') : f.allows}`] : []),
     ...(f.check ? [/^factory:/i.test(f.check) ? `- Factory check: ${f.check.replace(/^factory:\s*/i, '')}` : `- Page check: ${f.check}`] : []),
     ...(l.picture ? [`- Picture: ${pictureText(l.picture)}`] : []),
     ...(asks ? [`- Asks: ${asks}`] : []),

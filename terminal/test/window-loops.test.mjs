@@ -31,7 +31,7 @@ const add = (o, more) => Object.assign(m.add(rulesOf(o).rules), more);
 const pr = (n, state, why, tests) => ({ n, title: 'Change ' + n, state, why, checks: { tests, web: 'ok', phone: 'ok', practice: 'run' }, head: 'h', url: 'https://git.example/pulls/' + n, ...(state === 'failed' ? { fail: { check: 'tests2', test: 'words are never cut', file: 'textfit.test.mjs', line: 'expected 0, got 12', more: 0 } } : {}) });
 add({ message: 'say what changed', name: 'Watch the factory', every: '10m', check: 'factory: all open · ready' }, { nextAt: now + 4e5, runs: [run(1, now - 6e5, { said: 'One failed.', summary: 'One failed.', counts: { ready: 1, not: 0, ship: 0, failed: 1, shipped: 0 } })], factory: { at: now, first: now, error: null, log: [], look: { goal: 'ready', watch: null, prs: [pr(11, 'ready', 'Ready', 'ok'), pr(12, 'failed', 'tests failed', 'bad')], gone: [], counts: { ready: 1, not: 0, ship: 0, failed: 1, shipped: 0 } } } });
 add({ message: 'run the tests', name: 'Morning tests', every: 'weekdays at 9:00' }, { runs: [run(1, at(-4, 9), { tested: true, failing: 0, said: 'All pass.', summary: 'All pass.' }), run(2, at(-3, 9), { tested: true, ok: false, failing: 2, said: 'Two fail:\\n- words are cut\\n- the menu', summary: '2 fail', files: [{ path: 'a.mjs' }], point: 1 })] });
-add({ message: 'fix the failing tests', name: 'Fix until green', every: 'until done', runs: '10' }, { runs: [run(1, now - 9e5, { tested: true, ok: false, failing: 8 })], state: 'needs', current: { n: 2, startedAt: now - 5000, step: 'Read a.mjs', lines: 2, needs: { id: 1, kind: 'permission', text: 'May it run: bun install', always: null, since: now } } });
+add({ message: 'fix the failing tests', name: 'Fix until green', every: 'until done', runs: '10', allows: 'the tests' }, { runs: [run(1, now - 9e5, { tested: true, ok: false, failing: 8 })], state: 'needs', current: { n: 2, startedAt: now - 5000, step: 'Read a.mjs', lines: 2, needs: { id: 1, kind: 'permission', text: 'May it run: bun install', always: null, since: now } } });
 add({ message: 'say what changed today', name: 'Work digest', every: 'Wednesdays at 14:00', mode: 'plan' }, { runs: [run(1, at(-6, 14), { summary: '- 4 changes, 1 loose end', said: '- 4 changes\\n- 1 loose end' })] });
 const tab = { loopsRef: { current: m }, loopsOf: () => m, loopsBadgeOf: () => null, setLoopsBadge() {}, setLoopsTick() { say(); } };
 const bridge = makeBridge(sock, key);
@@ -135,7 +135,7 @@ test.skipIf(browser)('every loop on this Mac, the one in focus large with what n
     // a question of its run, answered here
     await focus('Fix until green');
     expect(await p.text('.lbask')).toMatch(/It asks to go on.*May it run: bun install.*Yes No/);
-    expect(await p.text(`${HERO} .lbhx p`)).toBe('Until it’s done · run 2 · 10 at most');
+    expect(await p.text(`${HERO} .lbhx p`)).toMatch(/^Until it’s done · run 2 · 10 at most · ends (\w{3} \d+, )?\d{1,2}:\d\d [AP]M$/); // its 24 hours (27 Dec 2026)
     await p.click('.lbask [data-b="yes"]');
     expect(await p.until(() => p.has('Fix until green')?.current === null || !p.has('Fix until green')?.current?.needs)).toBe(true);
 
@@ -165,6 +165,20 @@ test.skipIf(browser)('every loop on this Mac, the one in focus large with what n
     expect(readdirSync(cmd).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(cmd, f), 'utf8')))).toMatchObject([{ op: 'pause', id: 9 }]);
     await focus('Release watch');
     expect(await p.text(`${HERO} .lbhx p`)).toBe('Every hour · run 1 · in the background');
+    // when its 24 hours are up (27 Dec 2026, the owner's pick "Keep it, show it"): in its line, and Never stop takes the end away
+    await focus('Watch the factory');
+    expect(await p.text(`${HERO} .lbhx p`)).toMatch(/ · ends (\w{3} \d+, )?\d{1,2}:\d\d [AP]M/);
+    expect(await p.js(`document.querySelector('${HERO} [data-lb="flip"][data-b="never"]').title`)).toMatch(/^It ends .*, 24 hours after it started\. Never stop: /);
+    await p.click(`${HERO} [data-lb="flip"][data-b="never"]`);
+    expect(await p.until(() => p.has('Watch the factory')?.never === true && p.has('Watch the factory')?.endsAt == null)).toBe(true);
+    expect(await p.until(`!document.querySelector('${HERO} .lbhx p').textContent.includes(' ends ') && !document.querySelector('${HERO} [data-lb="flip"][data-b="never"]')`)).toBe(true);
+    // what it runs by itself (27 Dec 2026, its Allows line): listed in its live controls, and a × takes one off
+    await focus('Fix until green');
+    await p.click(`${HERO} [data-lb="open"]`);
+    expect(await p.until(`[...document.querySelectorAll('.lbctl .lbown + .lbok code')].map((e) => e.textContent).join() === 'the tests'`)).toBe(true);
+    await p.click('.lbctl [data-lb="unallow"]');
+    expect(await p.until(() => p.has('Fix until green')?.allows?.length === 0)).toBe(true);
+    expect(await p.until(`!document.querySelector('.lbctl .lbown')`)).toBe(true);
     expect(p.errors).toEqual([]);
   } finally { other.kill(); rmSync(dirOf(HOME, other.pid), { recursive: true, force: true }); await p.close(); }
 }, 90_000);

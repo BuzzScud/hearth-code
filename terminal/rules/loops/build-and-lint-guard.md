@@ -5,6 +5,7 @@ Runs the build and the linter every 30 minutes and lists only what is new.
 - Every: 30m
 - Until: no limit
 - Mode: ask
+- Allows: the build · the linter
 - Picture: BUILD the app › LINT the code › KEEP only new › TELL you
 
 ## Each run

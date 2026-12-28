@@ -5,6 +5,7 @@ Runs the whole suite 5 times, a minute apart, then names the tests that pass onl
 - Every: 1m
 - Until: 5 runs
 - Mode: ask
+- Allows: the tests
 - Picture: RUN the suite › NOTE failures › COMPARE the runs › NAME flaky tests
 
 ## Each run

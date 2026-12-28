@@ -401,7 +401,7 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
         const { cardOf, readCheck, moreOf } = await import('../app/loops-words.mjs');
         const { CYCLE } = await import('../app/loops-draw.mjs');
         const library = libraryOf({ home: HOME, folders: [{ path: folder, shown: folder.split('/').filter(Boolean).pop() || folder }] }).map((l) => ({
-          id: l.id, from: l.from, name: l.name, about: l.about ?? '', kind: l.fields?.kind ?? 'task', every: l.fields?.every ?? '', runs: l.fields?.runs ?? 'no limit', stopAt: l.fields?.stopAt ?? 'none', cap: l.fields?.cap ?? 'none', mode: l.fields?.mode ?? 'ask', card: cardOf({ kind: l.fields?.kind, card: l.fields?.card, check: readCheck(l.fields?.check) }), askFirst: Boolean(l.fields?.askFirst), ...moreOf(l.fields),
+          id: l.id, from: l.from, name: l.name, about: l.about ?? '', kind: l.fields?.kind ?? 'task', every: l.fields?.every ?? '', runs: l.fields?.runs ?? 'no limit', stopAt: l.fields?.stopAt ?? 'none', cap: l.fields?.cap ?? 'none', mode: l.fields?.mode ?? 'ask', card: cardOf({ kind: l.fields?.kind, card: l.fields?.card, check: readCheck(l.fields?.check) }), askFirst: Boolean(l.fields?.askFirst), allows: l.fields?.allows ?? '', ...moreOf(l.fields),
           picture: (l.picture ?? CYCLE[l.fields?.kind] ?? CYCLE.task).slice(0, 4), fills: (l.fills ?? []).map((f) => ({ key: f.key, value: f.value ?? '' })), message: String(l.message ?? '').slice(0, 20_000), project: l.project ?? null, trusted: l.trusted !== false }));
         // Every other loop on this Mac, a card each (bridge-loops.mjs): the other windows' and tabs', and the ones going on with
         // no window (loops-keeper.mjs). A POST is a button on one of them.
@@ -464,8 +464,8 @@ export async function loopsElsewhere(home = HOME) {
     const s = readState(home, pid);
     const here = alive(pid, s?.beat), back = here ? [] : toBringBack(s);
     if (!s || (!here && !s.background && !back.length)) continue;
-    // Its process went with loops still open (the Mac restarted, say): one on set days goes on again (loops-keeper.mjs bringBack), the
-    // others are over, and say so.
+    // Its process went with loops still open (the Mac restarted, say): one still inside its time goes on again (loops-keeper.mjs
+    // bringBack), the others are over, and say so.
     const loops = here ? s.loops ?? [] : (s.background ? s.loops ?? [] : back).map((l) => (l.state === 'done' || l.state === 'stopped' ? l : back.includes(l) ? { ...l, current: null, ready: null, stuck: null, queued: false, ...(l.state === 'paused' ? {} : { state: 'off', offWhy: 'what ran it ended, it goes on again in a minute' }) } : { ...l, current: null, state: 'stopped', doneWhy: 'its process ended, a restart of this Mac for example' }));
     for (const c of cardsOf(loops, s.model ?? {}, { full: true })) out.push({ ...c, pid, folder: loops.find((l) => l.id === c.id)?.folder ?? s.folder ?? null, window: s.name ?? null, background: Boolean(s.background), gone: !here });
   }

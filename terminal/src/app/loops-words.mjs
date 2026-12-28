@@ -288,6 +288,25 @@ export const cardOf = (l) => {
   return l?.check?.page ? 'page' : l?.kind === 'test' ? 'tests' : l?.kind === 'debug' ? 'fixing' : 'report';
 };
 export const checkWords = (c) => (c?.factory ? `factory: ${c.factory}` : c ? `${c.page}${c.access ? ' · who can use it' : ''}` : '');
+// What a loop may run by itself (27 Dec 2026, the owner's pick "Ask + an Allows line"): in Ask mode a run nobody watches had every
+// test, build and `gh run list` skipped after its 2 minutes, so 15 of the 20 ready-made loops could not do their own job alone. Words:
+// "the tests", "the build", "the linter" (this folder's own commands: loop-run.mjs allowsCmds), or a command as typed (`gh run list`).
+// Kept as tests · build · lint · the command; 8 at most. Matched in the run by shared/command-words.mjs allowsCover.
+export const ALLOWS_MAX = 8;
+const ALLOW_WORD = { tests: /^(?:the\s+)?tests?$/i, build: /^(?:the\s+)?build$/i, lint: /^(?:the\s+)?lint(?:er)?$/i };
+export function readAllows(v) {
+  const list = Array.isArray(v) ? v : String(v ?? '').split(/\s*(?:·|;|,|\n)\s*/);
+  const out = [];
+  for (const raw of list) {
+    const w = String(raw ?? '').replace(/^[`'"]+|[`'"]+$/g, '').replace(/\s+/g, ' ').trim();
+    if (!w || /^(?:none|nothing|-)$/i.test(w)) continue;
+    const word = Object.keys(ALLOW_WORD).find((k) => ALLOW_WORD[k].test(w)) ?? w.slice(0, 80);
+    if (!out.includes(word)) out.push(word);
+  }
+  return out.slice(0, ALLOWS_MAX);
+}
+export const allowsWord = (w) => ({ tests: 'the tests', build: 'the build', lint: 'the linter' })[w] ?? w;
+export const allowsField = (list) => (list ?? []).map(allowsWord).join(' · ');
 // The form's fields, as typed, made into a loop's rules. Answers { rules } or { error, field }.
 export function rulesOf(f, { now = Date.now(), min = minSecs() } = {}) {
   const message = String(f.message ?? '').trim();
@@ -304,11 +323,11 @@ export function rulesOf(f, { now = Date.now(), min = minSecs() } = {}) {
   const most = every.until && kind !== 'debug' && !runs.maxRuns ? UNTIL_RUNS : runs.maxRuns;
   // A loop loaded or saved by name keeps it (loop-files.mjs); else a name from its words.
   const name = String(f.name ?? '').trim().slice(0, 60) || (PRESET[kind] === message ? PRESET_NAME[kind] : nameOf(message));
-  return { rules: { message, kind, name, every: every.every, until: every.until, ...(f.never !== undefined ? { never: Boolean(f.never) && !every.until } : {}), ...own, ...(every.sched ? { sched: every.sched } : {}), maxRuns: most, stopAt: stopAt.stopAt, usdCap: cap.usdCap, steps: st.steps, mode, askFirst: Boolean(f.askFirst), ...(f.unattended !== undefined ? { unattended: Boolean(f.unattended) } : {}), picture: f.picture ?? null, ...(f.marks !== undefined ? { marks: readMarks(f.marks) } : {}), ...(f.priority !== undefined ? { priority: readPriority(f.priority) } : {}), ...('check' in f ? { check: readCheck(f.check) } : {}), ...('card' in f ? { card: readCard(f.card) } : {}) }, note: every.note };
+  return { rules: { message, kind, name, every: every.every, until: every.until, ...(f.never !== undefined ? { never: Boolean(f.never) && !every.until } : {}), ...own, ...(every.sched ? { sched: every.sched } : {}), maxRuns: most, stopAt: stopAt.stopAt, usdCap: cap.usdCap, steps: st.steps, mode, askFirst: Boolean(f.askFirst), ...(f.unattended !== undefined ? { unattended: Boolean(f.unattended) } : {}), ...(f.allows !== undefined ? { allows: readAllows(f.allows) } : {}), picture: f.picture ?? null, ...(f.marks !== undefined ? { marks: readMarks(f.marks) } : {}), ...(f.priority !== undefined ? { priority: readPriority(f.priority) } : {}), ...('check' in f ? { check: readCheck(f.check) } : {}), ...('card' in f ? { card: readCard(f.card) } : {}) }, note: every.note };
 }
 // A loop's rules as the form shows them, to change them.
 export function fieldsOf(l, now = Date.now()) {
-  return { message: l.message, kind: l.kind, every: paceField(l), runs: l.maxRuns ? String(l.maxRuns) : 'no limit', stopAt: l.stopAt ? stopField(l.stopAt, now) : 'none', cap: l.usdCap ? money(l.usdCap) : 'none', steps: l.steps ? String(l.steps) : STEPS_WORD, mode: l.mode ?? 'ask', askFirst: Boolean(l.askFirst), ...(l.never ? { never: true } : {}), ...(l.unattended ? { unattended: true } : {}), ...Object.fromEntries(OWN_KEYS.filter((k) => l[k] !== undefined && (l.never || l[k] !== null)).map((k) => [k, ownField(k, l[k])])), ...(l.check ? { check: checkWords(l.check) } : {}), ...(l.card ? { card: l.card } : {}) };
+  return { message: l.message, kind: l.kind, every: paceField(l), runs: l.maxRuns ? String(l.maxRuns) : 'no limit', stopAt: l.stopAt ? stopField(l.stopAt, now) : 'none', cap: l.usdCap ? money(l.usdCap) : 'none', steps: l.steps ? String(l.steps) : STEPS_WORD, mode: l.mode ?? 'ask', askFirst: Boolean(l.askFirst), ...(l.never ? { never: true } : {}), ...(l.unattended ? { unattended: true } : {}), ...(l.allows?.length ? { allows: allowsField(l.allows) } : {}), ...Object.fromEntries(OWN_KEYS.filter((k) => l[k] !== undefined && (l.never || l[k] !== null)).map((k) => [k, ownField(k, l[k])])), ...(l.check ? { check: checkWords(l.check) } : {}), ...(l.card ? { card: l.card } : {}) };
 }
 // Why a loop has reached one of its limits, or null. Runs stopped to start over do not count.
 export function limitWhy(l, now = Date.now()) {
@@ -364,6 +383,7 @@ export function loopNote(loop, n, { now = Date.now() } = {}) {
   }
   if (loop.never) { parts.push('This loop never ends by itself: only the user stops it. When the job looks finished, say so, and the next run looks for the next thing to make better. A step that waits for a yes nobody gives is skipped: go on with something that does not need it.'); return `(${parts.join(' ').replace(/\n /g, '\n')})`; }
   parts.push(`If the whole job is finished for good and no further run is needed, end your answer with the line: LOOP DONE${loop.kind === 'debug' && !loop.check ? ' (the app then runs the tests itself, and the loop ends only if they pass)' : ''}`);
+  if (loop.allows?.length) parts.push(`These run with no question, as named, with their own options, and only readers after a |: ${loop.allows.map(allowsWord).join(', ')}. Anything joined to them with ; or && is asked as usual.`);
   if (loop.unattended) parts.push('You run unattended: never ask the user anything. Make the sensible choice, note what you assumed in your report, and finish the run.');
   if (!loop.every && loop.every !== 0 && !loop.until && !loop.sched) parts.push('You may set when the next run starts by ending with the line: NEXT RUN IN <minutes> MIN');
   return `(${parts.join(' ').replace(/\n /g, '\n')})`;

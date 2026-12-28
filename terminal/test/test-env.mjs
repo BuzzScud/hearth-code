@@ -56,6 +56,8 @@ process.env.HEARTH_CODE_HELPERS ??= 'off';
 process.env.HEARTH_CODE_LOOPS_KEEP ??= 'off';
 // Nor is the Mac kept awake for a test's loop (awake.mjs: caffeinate).
 process.env.HEARTH_CODE_LOOPS_AWAKE ??= 'off';
+// Nor is the loops' login item written to ~/Library/LaunchAgents (loops-keeper.mjs ensureLoopsItem).
+process.env.HEARTH_CODE_LOOPS_ITEM ??= 'off';
 // The design examples and the layout check (src/agent/design.mjs,
 // src/flows/layoutcheck.mjs) are off in the tests unless a test turns them on:
 // the real folder would change what the model is sent, and a browser check

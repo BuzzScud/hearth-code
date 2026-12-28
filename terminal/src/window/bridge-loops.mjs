@@ -13,7 +13,7 @@ import { openSetup, say } from '../app/loops-board.mjs';
 import { fieldsFrom, endsWords, factoryAsk } from '../app/loop-door.mjs';
 import { findByName } from '../app/loop-files.mjs';
 import { nameFrom, readNever } from '../app/loop-when.mjs';
-import { cardOf, fieldsOf, guessKind, readMarks, readPriority, readSentence, rulesOf, LOOP_MODES, moreOf, CONNECTORS, OWN_KEYS, waitOf } from '../app/loops-words.mjs';
+import { allowsWord, cardOf, fieldsOf, guessKind, readMarks, readPriority, readSentence, rulesOf, LOOP_MODES, moreOf, CONNECTORS, OWN_KEYS, waitOf } from '../app/loops-words.mjs';
 import { readWatch, redsOf, watchWords } from '../app/factory-look.mjs';
 import { readState, dirOf } from '../app/loops.mjs';
 import { HOME } from '../../../models/index.mjs';
@@ -48,7 +48,7 @@ export function cardsOf(list, model = {}, { full = false } = {}) {
     return {
       id: l.id, kind: l.kind, card: cardOf(l), name: l.name, message: String(l.message ?? '').slice(0, full ? 20_000 : 400), steps: l.picture ?? CYCLE[l.kind] ?? CYCLE.task,
       every: l.until || l.sched ? null : l.every ?? 'own', sched: l.sched ?? null, askFirst: Boolean(l.askFirst), stopAt: l.stopAt ?? null, runs: l.current?.n ?? last?.n ?? 0, startedAt: l.created ?? null, spent: l.spent ?? 0,
-      ends: endsWords(l), max: l.maxRuns ?? null, cap: l.usdCap ?? null, mode: l.mode ?? 'ask', page: l.check?.page ?? null,
+      ends: endsWords(l), endsAt: l.never ? null : l.endsAt ?? null, max: l.maxRuns ?? null, cap: l.usdCap ?? null, mode: l.mode ?? 'ask', page: l.check?.page ?? null,
       marks: Array.isArray(l.marks) ? l.marks : null, priority: l.priority ?? null,
       // what it skipped while nobody answered (every loop since 24 Dec 2026, not only one that never stops), with why Auto's check was not
       // sure where that is what asked; and when it skips what it asks now
@@ -57,7 +57,7 @@ export function cardsOf(list, model = {}, { full = false } = {}) {
       ...(l.never ? { never: true, trouble: l.trouble ?? null, saidDone: l.saidDone ?? null, quiet: Boolean(l.quiet) } : {}),
       skipAt: q && waitOf(l) != null && !l.current?.held ? q.since + waitOf(l) * 60_000 : null,
       // its chat: what you said, what holds for every run; what you allowed it for good; what it may use; its steps a run
-      talk: (l.talk ?? []).slice(-40), standing: l.standing ?? [], allowed: (l.allowed ?? []).map((k) => ({ key: k, text: allowWords(k) })), conn: { ...CONNECTORS, ...(l.conn ?? {}) }, stepsMax: l.steps ?? null, counted: l.counted ?? 0, pauseAfter: Boolean(l.pauseAfter), undoNext: l.undoNext ?? null, was: l.was ?? null,
+      talk: (l.talk ?? []).slice(-40), standing: l.standing ?? [], allowed: (l.allowed ?? []).map((k) => ({ key: k, text: allowWords(k) })), allows: (l.allows ?? []).map((w) => ({ key: w, text: allowsWord(w) })), conn: { ...CONNECTORS, ...(l.conn ?? {}) }, stepsMax: l.steps ?? null, counted: l.counted ?? 0, pauseAfter: Boolean(l.pauseAfter), undoNext: l.undoNext ?? null, was: l.was ?? null,
       // how it works, over the window's own settings, and the model it runs on (its levels: what its thinking can be set to)
       // a question's wait as the page reads it: its minutes, the usual ones too, or null for "Waits for me" (loops-words.mjs waitOf)
       own: Object.fromEntries(OWN_KEYS.map((k) => [k, k === 'wait' ? waitOf(l) : l[k] ?? null])), model: { name: model.name ?? null, where: model.where ?? '', levels: model.levels ?? [], level: model.level ?? null, agents: model.agents ?? null, on: Boolean(model.on), servers: (model.servers ?? []).map((v) => ({ id: v.id, name: v.name })) },
@@ -87,7 +87,7 @@ function factoryOf(l, reds) {
   };
 }
 // What the page's form changed, over the loop's own rules, as the engine takes it: { fields } or { error }.
-const FORM = ['name', 'message', 'every', 'mode', 'runs', 'stopAt', 'cap', 'askFirst', 'never', 'unattended', ...OWN_KEYS];
+const FORM = ['name', 'message', 'every', 'mode', 'runs', 'stopAt', 'cap', 'askFirst', 'never', 'unattended', 'allows', ...OWN_KEYS];
 const pick = (f = {}) => Object.fromEntries(FORM.filter((k) => f[k] !== undefined && f[k] !== null).map((k) => [k, k === 'askFirst' || k === 'never' || k === 'unattended' ? Boolean(f[k]) : typeof f[k] === 'number' && k === 'every' ? everyText(f[k]) : String(f[k])]));
 // Until it is done: a loop that only runs tests has nothing to be done with, so it is a task that says when it is.
 const doneKind = (f) => (f.every === 'until done' && (f.kind ?? guessKind(f.message)) === 'test' ? { ...f, kind: 'task' } : f);
@@ -136,7 +136,7 @@ export function commandOf(l, m, model = {}) {
     // /loop … and an answer to its open question go as the board's box takes them; the rest is a message, for once or for every run
     return { cmd: text.startsWith('/') || (q?.kind === 'question' && !m.keep) ? { op: 'typed', text, id } : { op: 'note', text: text.slice(0, 4000), id, keep: Boolean(m.keep) }, said: `Sent to ${l.name}` };
   }
-  if (op === 'standing-off' || op === 'disallow') return { cmd: { op, id, key: String(m.key ?? '') }, said: `${l.name}: taken off` };
+  if (op === 'standing-off' || op === 'disallow' || op === 'unallow') return { cmd: { op, id, key: String(m.key ?? '') }, said: `${l.name}: taken off` };
   if (op === 'hold') return l.current ? { cmd: { op, id, on: m.on !== false }, said: `${l.name}: ${m.on !== false ? 'paused' : 'going on'}` } : { no: `${l.name} has no run under way` };
   if (['skip-allow', 'skip-leave', 'skip-answer'].includes(op)) return { cmd: { op, id, key: String(m.key ?? ''), ...(op === 'skip-answer' ? { text: String(m.text ?? '').slice(0, 1000) } : {}) }, said: op === 'skip-allow' ? `${l.name} may do that` : op === 'skip-answer' ? `${l.name}: sent` : 'Off the list' };
   // the live controls: one setting, the next run now, one sub agent stopped
@@ -206,7 +206,7 @@ export function everyText(secs) {
 }
 // A loop as the Library keeps it (loop-files.mjs saveLoop), under its name, for you in every project.
 const keptAs = (f, entry = null) => ({ name: String(f.name ?? '').trim(), about: entry?.about ?? '', message: f.message, fills: [], picture: f.picture ?? entry?.picture ?? null, where: 'yours',
-  fields: { kind: f.kind ?? guessKind(f.message), every: f.every || 'own pace', runs: f.runs ?? 'no limit', stopAt: f.stopAt ?? 'none', cap: f.cap ?? 'none', steps: f.steps ?? 'as /effort', mode: f.mode ?? 'ask', askFirst: Boolean(f.askFirst), ...moreOf(f), ...(f.check ? { check: f.check } : {}), ...(f.card ? { card: f.card } : {}) } });
+  fields: { kind: f.kind ?? guessKind(f.message), every: f.every || 'own pace', runs: f.runs ?? 'no limit', stopAt: f.stopAt ?? 'none', cap: f.cap ?? 'none', steps: f.steps ?? 'as /effort', mode: f.mode ?? 'ask', askFirst: Boolean(f.askFirst), ...moreOf(f), ...(f.allows ? { allows: f.allows } : {}), ...(f.check ? { check: f.check } : {}), ...(f.card ? { card: f.card } : {}) } });
 // The page's Library: act 'loop-keep' keeps a loop you changed there ({ pid, id } of the loop, its form's words), and 'loop-forget'
 // takes one of yours off, its file too.
 export function loopLibrary(self, m, said) {

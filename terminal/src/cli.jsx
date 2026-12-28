@@ -341,10 +341,13 @@ if (process.argv[2] === 'loops') {
 // hearth loops-keep [<folder>]: the loops of a window that closed, or a loop that never stops (from before its first run), going on
 // without it (app/loops-keeper.mjs). The window starts it.
 // hearth loops-keep --back: the ones on set days or that never stop whose process has gone, started again (a Terminal that opens runs
-// it: the launcher; and the door's login item, through loops-start.command).
+// it: the launcher; and the login items, through loops-start.command).
+// hearth loops-keep --ensure: the loops' own login item's look (com.hearth-code.loops, every 5 minutes): Terminal opens on
+// loops-start.command when loops wait; the item goes once no loop is open and none waits (app/loops-keeper.mjs ensureLook).
 if (process.argv[2] === 'loops-keep') {
-  const { runKeeper, bringBack } = await import('./app/loops-keeper.mjs');
+  const { runKeeper, bringBack, ensureLook } = await import('./app/loops-keeper.mjs');
   if (process.argv[3] === '--back') { bringBack(); process.exit(0); }
+  if (process.argv[3] === '--ensure') { const { selfCommand } = await import('./app/sessions.mjs'); ensureLook(selfCommand()); process.exit(0); }
   process.exit(await runKeeper(String(process.argv[3] ?? '')));
 }
 // hearth pr <n> | guard <n> | watch <n>: a Gitea pull request's checks run by run, the check before a push, and a wait
@@ -462,7 +465,7 @@ if (opts.print) {
     opts.prompt = spec.prompt;
     const { modeOf } = await import('./agent/permissions.mjs');
     const mode = modeOf(opts.mode) ?? 'ask';
-    loop = { io: loopIO({ mode, allow: spec.allow ?? [], once: spec.once ?? [], unattended: Boolean(spec.unattended) }), mode, effort: spec.effort ?? null, agents: spec.agents ?? null, helpersFirst: spec.helpersFirst !== false, server: spec.server ?? null, conn: spec.conn ?? null, steps: Number(spec.steps) || null, rewind: null, points: [], resume: null, confirm: Boolean(spec.confirm), testsFirst: spec.testsFirst !== false };
+    loop = { io: loopIO({ mode, allow: spec.allow ?? [], once: spec.once ?? [], unattended: Boolean(spec.unattended), allows: spec.allows ?? [] }), mode, effort: spec.effort ?? null, agents: spec.agents ?? null, helpersFirst: spec.helpersFirst !== false, server: spec.server ?? null, conn: spec.conn ?? null, steps: Number(spec.steps) || null, rewind: null, points: [], resume: null, confirm: Boolean(spec.confirm), testsFirst: spec.testsFirst !== false };
     // A follow-up (the web, terminal/src/web/runner.mjs): the conversation of the run before it, from its transcript.
     if (spec.resume) { try { loop.resume = JSON.parse((await import('node:fs')).readFileSync(spec.resume, 'utf8')).messages ?? null; } catch { /* starts fresh: said by the run's first note */ } }
     // Its copies for undo (rewind.mjs): one session a loop, kept apart from the window's own. Each message

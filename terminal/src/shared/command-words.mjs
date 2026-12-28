@@ -290,6 +290,21 @@ export function readerPart(part) {
   return !(/^find\b/.test(p) && /\s-(exec|execdir|ok|okdir|delete|fprint|fprintf|fls)\b/.test(p));
 }
 
+// A loop's own job commands (27 Dec 2026, a loop's "Allows:" line: loops-words.mjs readAllows, loop-run.mjs): the command as named,
+// with options of its own after it, and after a | only readers. Not covered: anything joined with ; && || or a new line, another command
+// inside ($(…), `…`), a file written (> or >>; /dev/null and 2>&1 aside), a job left running (&), a quote left open, a secret named.
+// So `bun run test 2>&1 | tail -40` is covered by `bun run test`; `bun run test && rm -rf x`, `bun run test > ../x` are not.
+export function allowsCover(command, prefixes = []) {
+  const cmd = String(command ?? '').trim();
+  if (!cmd || !prefixes.length) return false;
+  const s = splitCommand(cmd);
+  if (s.nested || s.writes || s.background || s.open || s.seps.some((x) => x !== '|')) return false;
+  const [first, ...rest] = s.parts.map((p) => p.trim());
+  if (!first || NAMES_SECRET.test(first)) return false;
+  const named = prefixes.some((p) => { const w = String(p ?? '').replace(/\s+/g, ' ').trim(); return w && (first === w || first.startsWith(`${w} `)); });
+  return named && rest.every((p) => p && readerPart(p));
+}
+
 export function isReadOnly(command) {
   const cmd = String(command ?? '').trim();
   if (!cmd) return false;

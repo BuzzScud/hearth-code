@@ -20,16 +20,17 @@
 // keeps the Mac awake while a loop is on (awake.mjs), and a run that was cut off tells the next where it had got to (loops.mjs carryOf).
 // Every loop since 24 Dec 2026 (the owner's pick "Closing the window keeps the run"): given over before its first run the same way,
 // so the hand-over of a closing window above is only for what could not go before (a loop made a moment ago).
-import { chmodSync, mkdirSync, renameSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync, statSync } from 'node:fs';
+import { chmodSync, mkdirSync, renameSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { HOME } from '../../../models/index.mjs';
 import { selfCommand } from './sessions.mjs';
-import { Loops, alive, asHanded, dirOf, isOpen, loopsDir, listBoards, longLived, readState, toBringBack } from './loops.mjs';
+import { Loops, alive, asHanded, bootedAt, dirOf, isOpen, loopsDir, listBoards, longLived, readState, toBringBack } from './loops.mjs';
 import { keepAwake } from './awake.mjs';
 import { noted } from '../quiet.mjs';
 import { serversSeen } from '../agent/activity.mjs';
+import { esc } from '../shared/escape.mjs';
 
 const HANDED = 'handed.json';
 const DAY = 24 * 3_600_000;
@@ -68,7 +69,7 @@ function startKeeper(arg, { self = selfCommand(), env = process.env, start = spa
 // The window's side, called as it closes (loops.mjs leave): its open loops written down with their runs' files, and the process
 // started, unless one is there already. reach: how a run gets to the model without this window ({ name, limit, mode, url, slots,
 // flows }), or null. Everything here is done at once (no waiting): the window is leaving. Answers how many loops went on.
-export function handOffLoops(m, reach, { self = selfCommand(), env = process.env, start = spawn } = {}) {
+export function handOffLoops(m, reach, { self = selfCommand(), env = process.env, start = spawn, item = ensureLoopsItem } = {}) {
   if (!reach || isOff(env.HEARTH_CODE_LOOPS_KEEP)) return 0;
   const open = m.open.length;
   if (!open) return 0;
@@ -84,13 +85,14 @@ export function handOffLoops(m, reach, { self = selfCommand(), env = process.env
   writeFileSync(join(from, HANDED), JSON.stringify({ v: 1, from: m.name, folder: m.folder, nextId: m.nextId, spent: Number(m.spend()) || 0, started: m.started, reach, loops }), { mode: 0o600 });
   renameSync(from, dir);
   if (!there) startKeeper(dir, { self, env, start, cwd: m.folder });
+  item({ cmd: self });
   return open;
 }
 
 // One window's loops, given to the process while the window goes on (Loops.tick goOn; every loop since 24 Dec 2026): the same post, with their runs'
 // files, before a run of theirs starts (none is under way). Each keeps where it came from (was), so the Loops page follows it.
 // Answers how many went.
-export function handOver(m, ids, reach, { self = selfCommand(), env = process.env, start = spawn } = {}) {
+export function handOver(m, ids, reach, { self = selfCommand(), env = process.env, start = spawn, item = ensureLoopsItem } = {}) {
   if (!reach || isOff(env.HEARTH_CODE_LOOPS_KEEP)) return 0;
   const pick = m.loops.filter((l) => ids.includes(l.id) && isOpen(l) && !l.current && !m.handles.has(l.id));
   if (!pick.length) return 0;
@@ -109,19 +111,20 @@ export function handOver(m, ids, reach, { self = selfCommand(), env = process.en
   m.changed();
   m.save();
   if (!there) startKeeper(null, { self, env, start, cwd: m.folder });
+  item({ cmd: self });
   return pick.length;
 }
 
 // What waits to go on with no process to take it: loops on set days, or that never stop, whose process has gone (the Mac restarted,
 // it was killed), and hand-overs no process took. The door's login item looks every 5 minutes (wakeLoops).
-export function loopsWaiting(home = HOME) {
+export function loopsWaiting(home = HOME, now = Date.now()) {
   let names = [], n = 0;
   try { names = readdirSync(loopsDir(home)); } catch { return 0; }
   for (const name of names) {
     const pid = Number(name);
     if (!Number.isInteger(pid) || pid <= 0) continue;
     const s = readState(home, pid);
-    if (s && !alive(pid, s.beat)) n += toBringBack(s).length;
+    if (s && !alive(pid, s.beat)) n += toBringBack(s, now).length;
   }
   for (const { h } of postNow(home)) if (!keepersOf(home, h.reach).length) n += (h.loops ?? []).filter(isOpen).length;
   return n;
@@ -130,8 +133,8 @@ export const LOOPS_START = (home) => join(home, 'loops-start.command');
 function loopsStartText(cmd, agenticHome = process.env.HEARTH_CODE_HOME) {
   const q = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
   return `#!/bin/sh
-# Opened in Terminal by hearth code's login item (com.hearth-code.door) when loops that never stop, or run on set days, had lost
-# their process (the Mac restarted): they go on from Terminal, so their runs may use your Desktop. This window can be closed.
+# Opened in Terminal by hearth code's login item (com.hearth-code.loops, or the door's) when loops had lost their process (the
+# Mac restarted): they go on from Terminal, so their runs may use your Desktop. This window can be closed.
 ${agenticHome ? `export HEARTH_CODE_HOME=${q(agenticHome)}\n` : ''}${cmd.map(q).join(' ')} loops-keep --back
 exit
 `;
@@ -141,7 +144,7 @@ exit
 // at most, so a loop that cannot go on does not open Terminal every 5. Answers how many wait.
 export function wakeLoops(cmd, { home = HOME, env = process.env, now = Date.now(), open = (f) => spawnSync('/usr/bin/open', ['-g', '-a', 'Terminal', f], { timeout: 15_000 }) } = {}) {
   if (isOff(env.HEARTH_CODE_LOOPS_KEEP)) return 0;
-  const n = loopsWaiting(home);
+  const n = loopsWaiting(home, now);
   if (!n) return 0;
   const mark = join(loopsDir(home), 'woken');
   let last = 0;
@@ -155,9 +158,84 @@ export function wakeLoops(cmd, { home = HOME, env = process.env, now = Date.now(
   return n;
 }
 
+// ---- the loops' own login item (27 Dec 2026, the owner's pick "Yes, add it") ----
+// Before, only the door's login item (door.mjs ensure) looked for loops waiting after a restart, and only while the door was on: with
+// it off they waited until hearth code or a Terminal opened. This one makes that same look and nothing else: at login and every 5
+// minutes it runs `hearth loops-keep --ensure` (wakeLoops: Terminal opens on loops-start.command when loops wait; never the process
+// itself, which could then read no Desktop folder). It is put in as a loop first goes to the background (handOver, handOffLoops), and
+// that look takes it out again once no loop is open and none waits. HEARTH_CODE_LOOPS_ITEM=off: never (the tests' preload).
+export const LOOPS_LABEL = 'com.hearth-code.loops';
+const AGENTS = () => join(homedir(), 'Library', 'LaunchAgents');
+const launchctl = (...a) => spawnSync('/bin/launchctl', a, { encoding: 'utf8', timeout: 15_000 });
+const uidOf = () => (typeof process.getuid === 'function' ? process.getuid() : 0);
+export function loopsItemText(cmd, { home = HOME, agenticHome = process.env.HEARTH_CODE_HOME } = {}) {
+  const logs = join(home, 'logs', 'loops.log');
+  const env = agenticHome ? `\n  <key>EnvironmentVariables</key>\n  <dict><key>HEARTH_CODE_HOME</key><string>${esc(agenticHome)}</string></dict>` : '';
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>${LOOPS_LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>${[...cmd, 'loops-keep', '--ensure'].map((c) => `<string>${esc(c)}</string>`).join('')}</array>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>300</integer>
+  <key>StandardOutPath</key><string>${esc(logs)}</string>
+  <key>StandardErrorPath</key><string>${esc(logs)}</string>${env}
+</dict>
+</plist>
+`;
+}
+const itemOff = (env, platform) => platform !== 'darwin' || isOff(env.HEARTH_CODE_LOOPS_ITEM) || isOff(env.HEARTH_CODE_LOOPS_KEEP);
+// Written (or written again when its command changed) and loaded. Answers whether it changed anything.
+export function ensureLoopsItem({ cmd = selfCommand(), home = HOME, env = process.env, agents = AGENTS(), launch = launchctl, platform = process.platform } = {}) {
+  if (itemOff(env, platform)) return false;
+  const file = join(agents, `${LOOPS_LABEL}.plist`), text = loopsItemText(cmd, { home, agenticHome: env.HEARTH_CODE_HOME });
+  let had = null;
+  try { had = readFileSync(file, 'utf8'); } catch { /* not there yet */ }
+  if (had === text) return false;
+  try {
+    mkdirSync(agents, { recursive: true });
+    mkdirSync(join(home, 'logs'), { recursive: true });
+    writeFileSync(file, text);
+    if (had != null) launch('bootout', `gui/${uidOf()}/${LOOPS_LABEL}`);
+    launch('bootstrap', `gui/${uidOf()}`, file);
+  } catch (e) { noted('loops item', e); return false; }
+  return true;
+}
+export function dropLoopsItem({ env = process.env, agents = AGENTS(), launch = launchctl, platform = process.platform } = {}) {
+  if (platform !== 'darwin' || isOff(env.HEARTH_CODE_LOOPS_ITEM)) return false;
+  const file = join(agents, `${LOOPS_LABEL}.plist`);
+  if (!existsSync(file)) return false;
+  launch('bootout', `gui/${uidOf()}/${LOOPS_LABEL}`);
+  try { unlinkSync(file); } catch (e) { noted('loops item', e); return false; }
+  return true;
+}
+// The login item's look (`hearth loops-keep --ensure`): loops waiting → Terminal brings them back (wakeLoops); no loop open anywhere and
+// none waiting or in the post → the item goes. Answers what it did: 'woke', 'kept' or 'dropped'.
+export function ensureLook(cmd, { home = HOME, env = process.env, now = Date.now(), open, agents, launch, platform } = {}) {
+  if (wakeLoops(cmd, { home, env, now, ...(open ? { open } : {}) })) return 'woke';
+  const busy = loopsWaiting(home, now) || postNow(home).length || listBoards(home, { now }).some((s) => (s.loops ?? []).some(isOpen));
+  if (busy) return 'kept';
+  dropLoopsItem({ env, ...(agents ? { agents } : {}), ...(launch ? { launch } : {}), ...(platform ? { platform } : {}) });
+  return 'dropped';
+}
+
+// In words, what ended a loop's process and when it went on again (27 Dec 2026, the plan's step 6): after a restart, how long it waited for
+// a login (FileVault: nothing of yours runs before one). beat: the last time its process wrote; booted: when this Mac last started.
+const atWords = (t, now) => { const d = new Date(t), today = new Date(now).toDateString() === d.toDateString(); return `${today ? '' : `${d.toLocaleDateString('en-US', { weekday: 'short' })} `}${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`; };
+export function downWords(s, { now = Date.now(), booted = bootedAt() } = {}) {
+  const beat = s?.beat ?? s?.updated ?? null;
+  if (beat && beat < booted) return `The Mac restarted at ${atWords(booted, now)}. It went on at ${atWords(now, now)}, after the login`;
+  return beat ? `Its process ended at ${atWords(beat, now)}. It went on at ${atWords(now, now)}` : 'Its process had ended. It goes on in the background';
+}
+// The runs of one every so often whose times came while it was gone (the next one runs at once, as for any time that passed).
+export const missedRuns = (l, now = Date.now()) => (l?.every && !l.sched && l.nextAt && l.nextAt < now ? Math.floor((now - l.nextAt) / (l.every * 1000)) : 0);
+export const backWords = (why, missed = 0) => `${why}.${missed ? ` ${missed} run${missed === 1 ? '' : 's'} missed meanwhile; the next one runs now.` : ''}`;
+
 // Loops on set days whose process has gone, put in the post; and a process for whatever waits there with none to take it (what a
 // closing window left a moment ago is its own). Answers how many loops go on again.
-export function bringBack({ home = HOME, self = selfCommand(), env = process.env, start = spawn, now = Date.now() } = {}) {
+export function bringBack({ home = HOME, self = selfCommand(), env = process.env, start = spawn, now = Date.now(), booted = bootedAt() } = {}) {
   if (isOff(env.HEARTH_CODE_LOOPS_KEEP)) return 0;
   let names = [], n = 0;
   try { names = readdirSync(loopsDir(home)); } catch { return 0; }
@@ -166,13 +244,14 @@ export function bringBack({ home = HOME, self = selfCommand(), env = process.env
     if (!Number.isInteger(pid) || pid <= 0) continue;
     const s = readState(home, pid);
     if (!s || alive(pid, s.beat)) continue;
-    const back = toBringBack(s);
+    const back = toBringBack(s, now);
     if (!back.length) continue;
     const from = dirOf(home, pid), rest = s.background ? s.loops.filter((l) => !back.includes(l)) : [];
     const folder = String(s.folder ?? '').replace(/^~(?=\/|$)/, homedir()) || homedir();
     try {
       const loops = back.map((l) => ({ ...asHanded(l, pid, now, { home, why: 'its process had ended (the Mac restarted, or it was stopped)' }), folder: String(l.folder ?? folder).replace(/^~(?=\/|$)/, homedir()) }));
-      writeFileSync(join(from, HANDED), JSON.stringify({ v: 1, from: s.name, folder, spent: 0, started: s.started, reach: s.reach, back: true, loops }), { mode: 0o600 });
+      const why = downWords(s, { now, booted }), missed = Object.fromEntries(back.map((l) => [l.id, missedRuns(l, now)]));
+      writeFileSync(join(from, HANDED), JSON.stringify({ v: 1, from: s.name, folder, spent: 0, started: s.started, reach: s.reach, back: true, why, missed, loops }), { mode: 0o600 });
       renameSync(from, newPost(home, pid)); // two that look at once: one of them gets it
     } catch { continue; }
     n += back.length;
@@ -221,7 +300,7 @@ export async function runKeeper(from, { home = HOME, pid = process.pid, every = 
       try { files = readdirSync(mine); } catch {}
       for (const f of files) { const x = /^run-(\d+)-(\d+)\.jsonl$/.exec(f), id = x && ids.get(Number(x[1])); if (id) try { renameSync(join(mine, f), join(dirOf(home, pid), `run-${id}-${x[2]}.jsonl`)); } catch {} }
       spent.push({ at: now(), usd: Number(h.spent) || 0 });
-      for (const id of ids.values()) { const l = m.loop(id); if (isOpen(l)) m.say(l, 'state', h.back ? 'its process had ended: it goes on in the background' : 'its window closed: it goes on in the background'); }
+      for (const [was, id] of ids) { const l = m.loop(id); if (isOpen(l)) m.say(l, 'state', h.back ? (h.why ? backWords(h.why, h.missed?.[was] ?? 0) : 'its process had ended: it goes on in the background') : 'its window closed: it goes on in the background'); }
       m.changed();
       m.save();
       rmSync(mine, { recursive: true, force: true });

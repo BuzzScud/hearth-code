@@ -190,8 +190,13 @@ model without the window (a service, or a server given with `--url`), it goes on
 its own (`hearth loops-keep`) when the window closes; on this Mac's own model it ends with the window.
 It also ends when a run says its job is done, or after 24 hours. A loop that never stops (Never stop
 on the Loops page) lives in that process from before its first run, so closing the window, or a crash,
-cuts none of its runs, and only you or a limit you typed ends it. After a restart it comes back as a
-window or a Terminal opens, or within 5 minutes through the door's login item (`hearth door on`). A
+cuts none of its runs, and only you or a limit you typed ends it. After a restart every loop still
+inside its time comes back as a window or a Terminal opens, or within 5 minutes of your login through
+the loops' own login item (`com.hearth-code.loops`, put in with the first loop that goes to the
+background; `HEARTH_CODE_LOOPS_ITEM=off` leaves it out), and says how long it waited. A loop's card
+says when its 24 hours are up. A loop may name its own job's commands on an "Allows:" line (the tests,
+the build, the linter, or a command such as `gh run list`): those run with no question in every mode,
+with their own options and only readers after a `|`; anything joined to them still asks. A
 run that was cut off tells the next where it had got to, and the Mac stays awake while a loop is on
 (`HEARTH_CODE_LOOPS_AWAKE=off` turns that off). A fixing loop's "done" is checked: the app then runs the project's tests itself, and the loop
 ends only if they pass (else the next run is told which still fail). Each run is a fresh conversation, told how the last runs ended. With the model off, Start

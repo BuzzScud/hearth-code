@@ -11,7 +11,7 @@ import { join } from 'node:path';
 const root = mkdtempSync(join(tmpdir(), 'hearth-code-always-'));
 process.env.HEARTH_CODE_HOME = join(root, 'home');
 const L = await import('../src/app/loops.mjs');
-const { handOver, handOffLoops, runKeeper, bringBack, loopsWaiting, wakeLoops, LOOPS_START } = await import('../src/app/loops-keeper.mjs');
+const { handOver, handOffLoops, runKeeper, bringBack, loopsWaiting, wakeLoops, LOOPS_START, ensureLoopsItem, ensureLook, LOOPS_LABEL, downWords, backWords } = await import('../src/app/loops-keeper.mjs');
 const { keepAwake } = await import('../src/app/awake.mjs');
 
 const MIN = 60_000;
@@ -163,25 +163,116 @@ test('keepAwake: macOS’s caffeinate, gone with the process; let go; never off 
   expect(made.length).toBe(1);
 });
 
+// 27 Dec 2026 (the owner's pick "Bring back every loop still inside its time"): before, only a loop on set days or that never stops was
+// brought back, and one every 10 minutes was lost with its process (the Mac restarted) with nothing said.
+test('a loop every 10 minutes goes on after its process went, inside its 24 hours; one whose 24 hours ran out meanwhile is over', () => {
+  const home = join(root, 'plain'), w = windowIn({ home, pid: process.pid });
+  w.m.background = true;
+  w.m.add(rules({ name: 'Tests', every: '10m', never: false }));
+  w.m.add(rules({ name: 'Old', every: '10m', never: false }));
+  const t = w.clock.t, [tests, old] = w.m.loops;
+  expect(tests.endsAt).toBe(t + 24 * 60 * MIN);
+  old.endsAt = t - MIN; // its 24 hours ran out while it was gone
+  w.m.save();
+  renameSync(L.dirOf(home, process.pid), L.dirOf(home, DEAD));
+  expect(L.toBringBack(L.readState(home, DEAD), t).map((l) => l.name)).toEqual(['Tests']);
+  expect(loopsWaiting(home, t)).toBe(1);
+  const s = starter();
+  expect(bringBack({ home, self: ['hearth'], env: {}, start: s.start, now: t })).toBe(1);
+  expect(s.got.map((g) => g.args[0])).toEqual(['loops-keep']); // a process for it
+  expect(L.readState(home, DEAD).loops.map((l) => l.name)).toEqual(['Old']); // over, kept to read
+  const post = readdirSync(L.loopsDir(home)).find((n) => n.startsWith('keep-'));
+  const h = JSON.parse(readFileSync(join(L.loopsDir(home), post, 'handed.json'), 'utf8'));
+  expect(h.back).toBe(true);
+  expect(h.loops.map((l) => [l.name, l.endsAt, l.state])).toEqual([['Tests', t + 24 * 60 * MIN, 'waiting']]); // its 24 hours still count from its start
+  // and later than its 24 hours, nothing waits
+  expect(loopsWaiting(join(root, 'none'), t)).toBe(0);
+});
+
+// 27 Dec 2026 (the plan's step 6): FileVault runs nothing of yours before a login, so after a restart a loop may wait hours; it says so.
+test('after a restart, the loop says how long it waited for a login and how many of its runs were missed, and the process says it in its chat', async () => {
+  const home = join(root, 'down'), w = windowIn({ home, pid: process.pid });
+  w.m.background = true;
+  w.m.add(rules({ name: 'Tests', every: '10m', never: false }));
+  const t0 = new Date(2027, 0, 5, 3, 2).getTime(), [l] = w.m.loops; // Tue 5 Jan 2027, 3:02 AM: its process wrote last
+  l.nextAt = t0 + 5 * MIN; l.endsAt = t0 + 20 * 60 * MIN;
+  w.m.save();
+  const file = join(L.dirOf(home, process.pid), 'state.json');
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), beat: t0, updated: t0 }));
+  renameSync(L.dirOf(home, process.pid), L.dirOf(home, DEAD));
+  const booted = t0 + 2 * MIN, now = new Date(2027, 0, 5, 8, 15).getTime(); // the Mac came back at 3:04; the login was at 8:15
+  expect(bringBack({ home, self: ['hearth'], env: {}, start: starter().start, now, booted })).toBe(1);
+  const post = join(L.loopsDir(home), readdirSync(L.loopsDir(home)).find((n) => n.startsWith('keep-')));
+  const h = JSON.parse(readFileSync(join(post, 'handed.json'), 'utf8'));
+  expect(h.why).toBe('The Mac restarted at 3:04 AM. It went on at 8:15 AM, after the login');
+  expect(h.missed).toEqual({ [l.id]: 30 }); // 3:07 to 8:15, every 10 minutes
+  expect(backWords(h.why, 30)).toBe('The Mac restarted at 3:04 AM. It went on at 8:15 AM, after the login. 30 runs missed meanwhile; the next one runs now.');
+  expect(backWords('Its process ended at 3:02 AM. It went on at 3:05 AM', 0)).toBe('Its process ended at 3:02 AM. It went on at 3:05 AM.');
+  // a process that ended with no restart says when; another day, with its day
+  expect(downWords({ beat: t0 }, { now, booted: t0 - 24 * 60 * MIN })).toBe('Its process ended at 3:02 AM. It went on at 8:15 AM');
+  expect(downWords({ beat: t0 - 24 * 60 * MIN }, { now, booted: t0 - 48 * 60 * MIN })).toBe('Its process ended at Mon 3:02 AM. It went on at 8:15 AM');
+  // the process that takes it says it in the loop's own line, once
+  const kpid = process.ppid, runs = [];
+  const done = runKeeper(post, { home, pid: kpid, every: 20, start: fake(runs), awake: null, signals: false, now: () => now });
+  expect(await until(() => (L.readState(home, kpid)?.log ?? []).some((x) => x.kind === 'state'), 3000)).toBe(true);
+  expect(L.readState(home, kpid).log.filter((x) => x.kind === 'state').map((x) => x.text)).toEqual([backWords(h.why, 30)]);
+  L.sendCommand(home, kpid, { op: 'stop', id: L.readState(home, kpid).loops[0].id });
+  expect(await Promise.race([done, Bun.sleep(5000).then(() => 'still going')])).toBe(0);
+});
+
+// 27 Dec 2026 (the owner's pick "Yes, add it"): before, only the door's login item looked for loops waiting, and only while the door
+// was on; with it off, loops waited after a restart until hearth code or a Terminal opened.
+test('the loops’ own login item: put in as a loop goes to the background, loaded once, and taken out by its own look when no loop is left', () => {
+  const home = join(root, 'item'), agents = join(root, 'agents'), calls = [], launch = (...a) => { calls.push(a); return { status: 0 }; };
+  const on = { env: { HEARTH_CODE_HOME: home }, agents, launch, platform: 'darwin' }, app = ['/Users/x/.hearth-code/app/hearth-code'];
+  // a loop given to the background puts it in, with the window's own command
+  const got = [], s = starter(), w = windowIn({ home, pid: process.pid, goOn: (m, ids) => handOver(m, ids, m.reach(), { self: app, env: {}, start: s.start, item: (o) => got.push(o) }) });
+  w.m.add(rules({ name: 'Tests', every: '10m', never: false }));
+  w.to(1000);
+  expect(got).toEqual([{ cmd: app }]);
+  expect(ensureLoopsItem({ cmd: app, home, ...on })).toBe(true);
+  const file = join(agents, `${LOOPS_LABEL}.plist`), text = readFileSync(file, 'utf8');
+  expect(text).toContain('<key>Label</key><string>com.hearth-code.loops</string>');
+  expect(text).toContain('<array><string>/Users/x/.hearth-code/app/hearth-code</string><string>loops-keep</string><string>--ensure</string></array>');
+  expect(text).toContain('<key>RunAtLoad</key><true/>');
+  expect(text).toContain('<key>StartInterval</key><integer>300</integer>');
+  expect(text).toContain(`<key>HEARTH_CODE_HOME</key><string>${home}</string>`);
+  expect(calls).toEqual([['bootstrap', `gui/${process.getuid()}`, file]]);
+  expect(ensureLoopsItem({ cmd: app, home, ...on })).toBe(false); // there already: nothing again
+  expect(calls.length).toBe(1);
+  // never in the tests, off a Mac, or with the loops' process turned off
+  for (const more of [{ env: { HEARTH_CODE_LOOPS_ITEM: 'off' } }, { platform: 'linux' }, { env: { HEARTH_CODE_LOOPS_KEEP: 'off' } }]) expect(ensureLoopsItem({ cmd: app, home, ...on, agents: join(root, 'agents-off'), ...more })).toBe(false);
+  expect(existsSync(join(root, 'agents-off'))).toBe(false);
+  expect(ensureLoopsItem({ cmd: app, home })).toBe(false); // the tests' own preload (HEARTH_CODE_LOOPS_ITEM=off): the real LaunchAgents are never touched
+  // a loop in the post (handed over, not yet taken): its look keeps the item
+  expect(ensureLook(app, { home, ...on, now: w.clock.t, open: () => {} })).not.toBe('dropped');
+  expect(existsSync(file)).toBe(true);
+  // nothing open anywhere, nothing waits: the item goes
+  const empty = join(root, 'item-empty');
+  expect(ensureLook(app, { home: empty, ...on, now: w.clock.t, open: () => { throw new Error('nothing waits'); } })).toBe('dropped');
+  expect(existsSync(file)).toBe(false);
+  expect(calls.at(-1)).toEqual(['bootout', `gui/${process.getuid()}/com.hearth-code.loops`]);
+});
+
 test('the door’s login item: loops whose process went open Terminal on a file that brings them back, once in 15 minutes', () => {
   const home = join(root, 'door'), w = windowIn({ home, pid: process.pid });
   w.m.background = true; w.m.add(rules()); w.m.add(rules({ name: 'Tests', every: '10m', never: false })); w.m.save();
   renameSync(L.dirOf(home, process.pid), L.dirOf(home, DEAD));
   const opened = [], t = w.clock.t, wake = (now, env = { HEARTH_CODE_HOME: home }) => wakeLoops(['/Users/x/.hearth-code/app/hearth-code'], { home, env, now, open: (f) => opened.push(f) });
-  expect(loopsWaiting(home)).toBe(1); // the one every 10 minutes is over with its process, as before
-  expect(wake(t)).toBe(1);
+  expect(loopsWaiting(home)).toBe(2); // the one every 10 minutes too, inside its 24 hours (27 Dec 2026; before, it was over with its process)
+  expect(wake(t)).toBe(2);
   expect(opened).toEqual([LOOPS_START(home)]);
   const text = readFileSync(LOOPS_START(home), 'utf8');
   expect(text).toStartWith('#!/bin/sh\n');
   expect(text).toContain(`export HEARTH_CODE_HOME='${home}'\n'/Users/x/.hearth-code/app/hearth-code' loops-keep --back\nexit\n`);
   expect([wake(t + 5 * MIN), wake(t + 10 * MIN)]).toEqual([0, 0]); // the next looks: not again so soon
-  expect(wake(t + 16 * MIN)).toBe(1);
+  expect(wake(t + 16 * MIN)).toBe(2);
   expect(opened.length).toBe(2);
   expect(wake(t + 40 * MIN, { HEARTH_CODE_LOOPS_KEEP: 'off' })).toBe(0);
   // brought back: nothing waits, and nothing opens
   bringBack({ home, self: ['hearth'], env: {}, start: starter().start });
-  expect(L.readState(home, DEAD).loops.map((l) => l.name)).toEqual(['Tests']); // what is over stays to read
-  expect(loopsWaiting(home)).toBe(1); // in the post, nobody has taken it yet
+  expect(L.readState(home, DEAD)).toBe(null); // both went on: nothing is left over to read
+  expect(loopsWaiting(home)).toBe(2); // in the post, nobody has taken them yet
   expect(wakeLoops(['h'], { home: join(root, 'nothing-here'), env: {}, now: t, open: (f) => opened.push(f) })).toBe(0);
   expect(opened.length).toBe(2);
 });

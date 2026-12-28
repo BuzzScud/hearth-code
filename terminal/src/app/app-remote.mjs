@@ -248,7 +248,7 @@ export function remotePart(self) {
     lendLoops(loopDoor(loopsOf));
     // Loops on set days whose process has gone (the Mac restarted) go on again; and the ones that went on after a window closed are
     // said once as this one opens, since nothing else here shows them.
-    const back = () => { try { const n = bringBack(); if (n) self.push({ type: 'note', text: `↻ ${n} loop${n === 1 ? '' : 's'} on set days ${n === 1 ? 'goes' : 'go'} on in the background again: the Mac restarted, or what ran ${n === 1 ? 'it' : 'them'} ended.`, tone: 'dim' }); } catch (e) { noted('loops bringBack', e); } };
+    const back = () => { try { const n = bringBack(); if (n) self.push({ type: 'note', text: `↻ ${n} loop${n === 1 ? '' : 's'} ${n === 1 ? 'goes' : 'go'} on in the background again: the Mac restarted, or what ran ${n === 1 ? 'it' : 'them'} ended.`, tone: 'dim' }); } catch (e) { noted('loops bringBack', e); } };
     back();
     let looked = Date.now(); // and looked at again each minute, for a process that went while this window is open
     try { const b = backgroundNow(); if (b.open) self.push({ type: 'note', text: `↻ ${b.open} loop${b.open === 1 ? ' is' : 's are'} going on in the background${b.needs ? `, ${b.needs} waiting for you` : ''}: Loops shows ${b.open === 1 ? 'it' : 'them'}.`, tone: b.needs ? 'warn' : 'dim' }); } catch { /* the page still shows them */ }

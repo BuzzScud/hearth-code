@@ -33,6 +33,9 @@
 
 import { thinkingLevel } from '../../../models/index.mjs';
 import { testCommand } from '../agent/prompt.mjs';
+import { allowsCover } from '../shared/command-words.mjs';
+import { readFileSync as readFile, existsSync as hasFile } from 'node:fs';
+import { join as joinPath } from 'node:path';
 import { runCommand } from '../tools/run.mjs';
 import { readResults } from '../flows/results.mjs';
 import { tokFor } from '../agent/agent-said.mjs';
@@ -107,7 +110,24 @@ export function askText(req) {
 // reads: { server, tools } of an MCP server a factory loop reads without asking (factory-look.mjs FACTORY_READS); set once
 // the factory was read (readsFrom). What changes anything there still asks.
 // once: what you allowed one time only: used up by the first time it is asked.
-export function loopIO({ input = process.stdin, output = process.stdout, mode = 'ask', allow = [], once = [], unattended = false } = {}) {
+// A loop's "Allows:" words as the commands of its folder (27 Dec 2026, loops-words.mjs readAllows): the tests = this folder's own test
+// command (prompt.mjs testCommand) and its package script by each runner; the build and the linter = their package scripts; anything
+// else is the command as typed. A word this folder has nothing for gives nothing.
+const RUNNERS = (script) => [`npm run ${script}`, `bun run ${script}`, `pnpm run ${script}`, `pnpm ${script}`, `yarn ${script}`];
+export function allowsCmds(words = [], cwd = process.cwd()) {
+  let scripts = {};
+  try { scripts = JSON.parse(readFile(joinPath(cwd, 'package.json'), 'utf8')).scripts ?? {}; } catch { /* no package.json */ }
+  const out = [];
+  for (const w of words ?? []) {
+    if (w === 'tests') { const t = testCommand(cwd); if (t) out.push(t); if (scripts.test && !/no test specified/.test(scripts.test)) out.push('npm test', ...RUNNERS('test')); if (t === 'bun run test' && (hasFile(joinPath(cwd, 'bun.lock')) || hasFile(joinPath(cwd, 'bun.lockb')))) out.push('bun test'); }
+    else if (w === 'build' || w === 'lint') { if (scripts[w]) out.push(...RUNNERS(w)); }
+    else if (w) out.push(String(w));
+  }
+  return [...new Set(out)];
+}
+
+export function loopIO({ input = process.stdin, output = process.stdout, mode = 'ask', allow = [], once = [], unattended = false, allows = [], cwd = process.cwd() } = {}) {
+  const own = allowsCmds(allows, cwd); // what its Allows line lets run with no question
   let reads = null;
   const waiting = new Map();
   const notes = [];
@@ -258,6 +278,8 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
       if (reads && req.mcp?.server === reads.server && reads.tools.has(req.mcp.tool)) return { choice: 'yes' };
       const sig = signatureOf(req);
       if (sig && (allowed.has(sig) || one1.delete(sig))) return { choice: 'yes' };
+      // one of its own job's commands (its Allows line): in every mode, with no question
+      if (req.name === 'Bash' && allowsCover(req.args?.command, own)) return { choice: 'yes' };
       if (ac.signal.aborted) return { choice: 'no' };
       const id = ++seq;
       // auto: Auto's check would not let it run by itself, with its reason (agent-step.mjs autoReason): the loop skips it at once (loops.mjs)

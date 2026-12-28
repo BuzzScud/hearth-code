@@ -17,7 +17,7 @@ const L = await import('../src/app/loops.mjs');
 const D = await import('../src/app/loops-draw.mjs');
 const B = await import('../src/app/loops-board.mjs');
 const R = await import('../src/app/loop-run.mjs');
-const { HOME } = await import('../../models/index.mjs');
+const { HOME, isRealHome } = await import('../../models/index.mjs');
 const media = await import('../src/tools/media.mjs');
 const { droppedFiles } = await import('../src/agent/images.mjs');
 
@@ -40,8 +40,11 @@ function window({ status = {}, spend = 0 } = {}) {
 }
 
 test('the tests run in a throwaway home', () => {
-  expect(HOME).toBe(home);
-  expect(L.loopsDir().startsWith(home)).toBe(true);
+  // this file's own, or, in one batch with other files, the first file's (the models part reads its home once, 27 Dec 2026): a
+  // throwaway in this run's temp folder either way, never the real one
+  expect(isRealHome(HOME)).toBe(false);
+  expect(HOME === home || HOME.startsWith(tmpdir())).toBe(true);
+  expect(L.loopsDir().startsWith(HOME)).toBe(true);
 });
 
 test('/loop: a kind, a time and a message, each optional where it can be', () => {

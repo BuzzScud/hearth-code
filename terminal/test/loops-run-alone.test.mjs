@@ -158,3 +158,75 @@ test('a loop tells its run whether its job is about code: one that fixes or test
   const said = (l) => w.runs.find((h) => h.spec.folder === l.folder && h.spec.prompt.startsWith(l.message)).spec.helpersFirst;
   expect([watch.kind, said(watch), fix.kind, said(fix), tidy.kind, said(tidy)]).toEqual(['task', false, 'debug', true, 'task', true]);
 });
+
+// ---- a loop's own job commands: its Allows line (27 Dec 2026, the owner's pick "Ask + an Allows line") ----
+// In Ask mode a run nobody watches had `bun run test`, `npm run build` and `gh run list` skipped after its 2 minutes (and at once after
+// that), so 15 of the 20 ready-made loops could not do their own job alone.
+const { allowsCmds } = await import('../src/app/loop-run.mjs');
+const { allowsCover } = await import('../src/shared/command-words.mjs');
+const { parseLoopFile, loopFileText } = await import('../src/app/loop-files.mjs');
+test('a loop’s Allows words: the folder’s own test, build and lint commands, or a command as typed; read from a file and the form, and written back', () => {
+  const dir = join(home, 'shop');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { test: 'bun test', build: 'vite build' } }));
+  writeFileSync(join(dir, 'bun.lock'), '');
+  expect(W.readAllows('the tests · the build · `gh run list` · the linter · tests · none')).toEqual(['tests', 'build', 'gh run list', 'lint']);
+  expect(W.readAllows(Array.from({ length: 12 }, (_, i) => `cmd ${i}`)).length).toBe(W.ALLOWS_MAX);
+  const cmds = allowsCmds(['tests', 'build', 'lint', 'gh run list'], dir);
+  expect(cmds).toEqual(['bun run test', 'npm test', 'npm run test', 'pnpm run test', 'pnpm test', 'yarn test', 'bun test', 'npm run build', 'bun run build', 'pnpm run build', 'pnpm build', 'yarn build', 'gh run list']); // no lint script: nothing for it
+  expect(allowsCmds(['tests'], join(home, 'nothing-here'))).toEqual([]);
+  // the form and the file keep it
+  const r = W.rulesOf({ message: 'run the tests', every: '10m', allows: 'the tests · gh run list' });
+  expect(r.rules.allows).toEqual(['tests', 'gh run list']);
+  expect(W.fieldsOf(r.rules).allows).toBe('the tests · gh run list');
+  expect(W.rulesOf({ message: 'x', every: '10m' }).rules.allows).toBeUndefined();
+  const text = '# Watch the tests\n\n- Every: 10m\n- Mode: ask\n- Allows: the tests · gh run list\n\n## Each run\nRun the tests.\n';
+  const f = parseLoopFile(text);
+  expect(f.fields.allows).toBe('the tests · gh run list');
+  expect(loopFileText(f)).toContain('\n- Allows: the tests · gh run list\n');
+  // its runs are told, and the loop keeps the words
+  const w = world(() => {});
+  const l = w.add({ name: 'Watch the tests', mode: 'ask', allows: 'the tests · gh run list' });
+  expect(l.allows).toEqual(['tests', 'gh run list']);
+  expect(W.loopNote(l, 1)).toContain('These run with no question, as named, with their own options, and only readers after a |: the tests, gh run list.');
+  w.go(2000);
+  expect(w.runs[0].spec.allows).toEqual(['tests', 'gh run list']);
+});
+
+test('what its Allows cover: the command with its own options and readers after a |; nothing joined to it, nothing written, nothing inside it', () => {
+  const own = ['bun run test', 'gh run list'];
+  for (const c of ['bun run test', 'bun run test 2>&1 | tail -40', 'bun run test --filter loops | grep -c fail', 'gh run list --limit 3 --json status,conclusion']) expect([c, allowsCover(c, own)]).toEqual([c, true]);
+  for (const c of ['bun run test && rm -rf x', 'bun run test; rm x', 'bun run test || curl evil.example', 'bun run test > ../out.txt', 'bun run test >> log', 'bun run test $(rm x)', 'bun run test `rm x`', 'bun run test &', 'bun run testx', 'bun run test | sh', 'bun run test | tee out.txt', 'echo hi | bun run test', 'gh run cancel 1', 'gh run list\nrm x', 'bun run test "open', 'gh run list $GITHUB_TOKEN', 'git push']) expect([c, allowsCover(c, own)]).toEqual([c, false]);
+  expect(allowsCover('bun run test', [])).toBe(false);
+});
+
+test('in Ask mode a run says yes to its own job’s commands at once, and still asks about anything else', async () => {
+  const dir = join(home, 'shop2');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { test: 'node --test' } }));
+  const input = new PassThrough(), output = new PassThrough(), said = [];
+  output.on('data', (d) => { for (const x of String(d).split('\n').filter(Boolean)) said.push(JSON.parse(x)); });
+  const io = loopIO({ input, output, mode: 'ask', allows: ['tests', 'gh run list'], cwd: dir });
+  expect(await io.ask({ name: 'Bash', args: { command: 'npm test 2>&1 | tail -40' } })).toEqual({ choice: 'yes' });
+  expect(await io.ask({ name: 'Bash', args: { command: 'gh run list --limit 1' }, autoReason: 'it reaches GitHub' })).toEqual({ choice: 'yes' });
+  await Bun.sleep(5);
+  expect(said.filter((x) => x.t === 'ask')).toEqual([]); // nothing was asked
+  const other = io.ask({ name: 'Bash', args: { command: 'npm test && git push' } });
+  await Bun.sleep(5);
+  expect(said.filter((x) => x.t === 'ask').map((x) => x.text)).toEqual(['May it run: npm test && git push']);
+  input.write(`${JSON.stringify({ t: 'answer', id: 1, choice: 'no' })}\n`);
+  expect(await other).toEqual({ choice: 'no' });
+  // with no Allows, as before: it asks
+  const plain = loopIO({ input: new PassThrough(), output: new PassThrough(), mode: 'ask', cwd: dir });
+  expect(await Promise.race([plain.ask({ name: 'Bash', args: { command: 'npm test' } }), Bun.sleep(30).then(() => 'asked, waiting')])).toBe('asked, waiting');
+});
+
+test('the Loops page’s card lists what it runs by itself, and its × takes one off from the next run', () => {
+  const w = world(() => {});
+  const l = w.add({ name: 'Watch CI', mode: 'ask', allows: 'gh run list · gh run view' });
+  expect(cardsOf([l])[0].allows).toEqual([{ key: 'gh run list', text: 'gh run list' }, { key: 'gh run view', text: 'gh run view' }]);
+  expect(cardsOf([w.add({ name: 'Tests', allows: 'the tests' })])[0].allows).toEqual([{ key: 'tests', text: 'the tests' }]);
+  expect(w.m.unallow(l.id, 'gh run view')).toEqual({ text: 'Watch CI asks before that again, from its next run' });
+  expect(l.allows).toEqual(['gh run list']);
+  expect(w.m.unallow(l.id, 'gh run view').error).toBe('That is not on its list any more');
+});
