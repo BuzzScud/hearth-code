@@ -428,9 +428,10 @@ export function skillsList(all, { path = 'SKILLS', full = false, find = '' } = {
 Steps for some kinds of task. Read the one that fits before you start:
 ${[...a.map((s) => row(s)), ...(b.length ? [`In your library (${b.length}):`, ...b.map((s) => row(s, true))] : [])].join('\n')}`;
   }
+  // Each row in one short line (27 Dec 2026: the list goes with every step); Read SKILLS gives them whole.
   return `Skills
 Steps for some kinds of task (SKILLS.md). When one fits and its steps did not come with the request, Read it first:
-${[...skills.map((s) => row(s)), ...(shelf.length ? [`- ${path}: ${shelf.length} more in your library, not listed here. Before a kind of task you have no steps for, Read ${path} with find set to a word of the task (a tool's, a system's, a file type's name) and open the one that fits.`] : [])].join('\n')}`;
+${[...skills.map((s) => row(s, true)), ...(shelf.length ? [`- ${path}: ${shelf.length} more in your library, not listed here. Before a kind of task you have no steps for, Read ${path} with find set to a word of the task (a tool's, a system's, a file type's name) and open the one that fits.`] : [])].join('\n')}`;
 }
 
 // Read "SKILLS" (the list) or "SKILLS/<name>" (one skill). When the project has

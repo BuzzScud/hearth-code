@@ -162,7 +162,7 @@ function Segs({ segs }) {
 }
 // /usage (app-slash.mjs): the card over the prompt, live while it is open; esc closes it.
 export function UsagePanel({ app }) {
-  if (app.picker?.hearth) return <Box flexDirection="column" width={app.width}>{hearthCard(app.month, app.width, { asking: app.picker.asking, chat: app.spent }).map((r, i) => <Segs key={i} segs={r} />)}</Box>;
+  if (app.picker?.hearth) return <Box flexDirection="column" width={app.width}>{hearthCard(app.month, app.width, { asking: app.picker.asking, chat: app.spent, parts: { read: app.spentIn, reused: app.spentReused, wrote: app.spentOut } }).map((r, i) => <Segs key={i} segs={r} />)}</Box>;
   if (!app.usage) return null;
   return <Box flexDirection="column" width={app.width}>{usagePanel(app.usage, app.width, { now: app.now, live: app.usageLive, asking: app.picker?.asking, edit: app.picker?.editing }).map((r, i) => <Segs key={i} segs={r} />)}</Box>;
 }

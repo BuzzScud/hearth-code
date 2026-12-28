@@ -1310,7 +1310,7 @@ function useChipHtml(st) {
   if (!u) return '';
   const c = u.chatN || {};
   const tip = (u.today ? 'Your key today: ' + fullN(u.today.tokens) + ' tokens in ' + fullN(u.today.jobs) + ' request' + (u.today.jobs === 1 ? '' : 's') + ' (every chat). ' : u.month ? u.month.used + ' of ' + u.month.tokens + ' tokens used' + (u.month.when ? ' · ' + u.month.when : '') + '. ' : '')
-    + 'This chat: ' + fullN(c.tokens) + ' (read ' + fullN(c.in) + ' · wrote ' + fullN(c.out) + ').';
+    + 'This chat: ' + fullN(c.tokens) + ' (read ' + fullN(c.in) + ', ' + fullN(c.reused) + ' of it reused · wrote ' + fullN(c.out) + ').';
   const lead = u.lead ? '<span class="ut' + (u.lead.tone ? ' ' + u.lead.tone : '') + '" data-short="' + esc(u.lead.short) + '"><span>' + esc(u.lead.text) + '</span></span><span class="uc"><span class="sep">·</span>' : '<span class="uc">';
   return '<button class="chip uchip' + (S.useCard ? ' open' : '') + '" data-act="usechip" aria-haspopup="dialog" aria-expanded="' + Boolean(S.useCard) + '" title="' + esc(tip) + '">' + USE_ICON + lead + esc(u.chat) + '</span></button><span class="sep">·</span>';
 }
@@ -1323,10 +1323,10 @@ function useCardHtml(u) {
   let h = '<div class="mpop upop" id="upop" role="dialog" aria-label="Usage"><div class="hd">Usage<span' + (u.today ? ' title="' + esc(u.today.name) + '"' : '') + '>' + esc(u.month ? u.month.plan : u.today ? 'staff key · no monthly limit' : 'this chat') + '</span></div>';
   if (u.month) h += row('This month', esc(u.month.used) + ' of ' + esc(u.month.tokens), esc(u.month.left + ' left' + (u.month.when ? ' · ' + u.month.when : ''))) + bar(u.month.pct, u.month.tone, u.month.pct + '% used');
   if (u.today) h += row('Today', fullN(u.today.tokens), 'tokens · ' + fullN(u.today.jobs) + ' request' + (u.today.jobs === 1 ? '' : 's') + ' · your key, every chat');
-  h += row('This chat', fullN(c.tokens), 'read ' + fullN(c.in) + ' · wrote ' + fullN(c.out));
+  h += row('This chat', fullN(c.tokens), 'read ' + fullN(c.in) + ' · reused ' + fullN(c.reused) + ' · wrote ' + fullN(c.out));
   if (u.today) { const share = u.today.tokens ? Math.min(100, Math.round((c.tokens / u.today.tokens) * 100)) : 0; h += bar(share, '', 'this chat is ' + share + '% of today'); }
   if (u.lead) h += '<div class="sep"></div><div class="it go" role="button" tabindex="0" data-run="/usage"><span class="l">Open /usage</span><span class="d">the full card: where the tokens went</span></div>';
-  return h + '<div class="ft">esc or a click outside closes it · a stopped step adds nothing</div></div>';
+  return h + '<div class="ft">esc or a click outside closes it · a stopped step adds nothing · on hearth a reused token counts a quarter</div></div>';
 }
 // The card stands over its chip, its right edge with the chip's, inside the window (under it when there is no room above).
 function placeUseCard() {

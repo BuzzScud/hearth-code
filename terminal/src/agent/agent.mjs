@@ -63,6 +63,7 @@ import { NotesPart } from './agent-notes.mjs';
 import { StartPart } from './agent-start.mjs';
 import { SmallPackPart } from './small-pack.mjs';
 import { abilitiesOf, canOf } from './abilities.mjs';
+import { hearthCounted } from './hearth-usage.mjs';
 
 // Where the cleanup starts on hearth's API (cleanCap): its window (HEARTH_CTX: 65,536 from 7 Dec 2026, 131,072 again from
 // 12 Dec; 102,400 here before 7 Dec). 45,056 for one evening (the window less a whole reply of 16,384 and the door's reply room of 4,096).
@@ -337,13 +338,18 @@ export class Agent extends EventEmitter {
   // ---- What this conversation has spent (26 Dec 2026, the owner: the usage counter goes in hearth code) ----
   // Every step's usage as the service reports it, read + written tokens (agent-model.mjs generate), a helper's steps too
   // (agent-helpers.mjs onSpent): the footer's "this chat 12K" and /usage's "This chat" row. Saved with the conversation
-  // (toolsSaved) and back with /resume; /clear starts it at nothing (reset).
-  spent = { tokens: 0, in: 0, out: 0 };
+  // (toolsSaved) and back with /resume; /clear starts it at nothing (reset). reused: the read tokens the service already held
+  // (usage.cached_tokens); on hearth tokens counts them a quarter, as hearth's own meter does (27 Dec 2026, the owner's pick).
+  spent = { tokens: 0, in: 0, out: 0, reused: 0 };
   countSpent(usage) {
     const i = Math.max(0, Number(usage?.prompt_tokens) || 0), o = Math.max(0, Number(usage?.completion_tokens) || 0);
     if (!i && !o) return;
-    this.spent = { tokens: this.spent.tokens + i + o, in: this.spent.in + i, out: this.spent.out + o };
-    this.onSpent?.({ prompt_tokens: i, completion_tokens: o });
+    const c = Math.min(i, Math.max(0, Number(usage?.cached_tokens) || 0));
+    // A helper's step is counted by the service that answered it (hearth: the helper says so), not the conversation's.
+    const hearth = typeof usage?.hearth === 'boolean' ? usage.hearth : Boolean(endpointOf(this.url)?.hearth);
+    const t = hearth ? hearthCounted({ read: i, reused: c, wrote: o }) : i + o;
+    this.spent = { tokens: this.spent.tokens + t, in: this.spent.in + i, out: this.spent.out + o, reused: (this.spent.reused || 0) + c };
+    this.onSpent?.({ prompt_tokens: i, completion_tokens: o, cached_tokens: c, hearth });
   }
   // ---- Tools on demand (tool-groups.mjs) ----
   // "toolsOnDemand" (settings.json, set by the app): "auto", "on" or "off"; null (a test, a practice
@@ -361,7 +367,7 @@ export class Agent extends EventEmitter {
     this.toolsJoined = Array.isArray(s?.toolsJoined) ? s.toolsJoined.filter((x) => typeof x === 'string') : [];
     this.mcpResumed = typeof s?.mcpStamp === 'string' ? s.mcpStamp : null;
     const n = (k) => Math.max(0, Math.round(Number(s?.spent?.[k]) || 0));
-    this.spent = { tokens: n('in') + n('out'), in: n('in'), out: n('out') };
+    this.spent = { tokens: n('tokens') || n('in') + n('out'), in: n('in'), out: n('out'), reused: n('reused') };
   }
   onDemand() { return !this.isHelper && !this.toolFilter && onDemandOf(this.toolsOnDemand, endpointOf(this.url)); }
   // The groups there are: the app's that hold a tool it would offer, then each MCP server on (tools on demand).
@@ -713,7 +719,7 @@ export class Agent extends EventEmitter {
   // and `hearth -p` give one), so a move to another project switches the lists;
   // read at every call, so a rule saved in another window counts at once.
   savedRules() { return (typeof this.permissions === 'function' ? this.permissions(this.cwd) : this.permissions) ?? null; }
-  reset(system) { if (system == null) this.settleSystem(); this.systemNext = null; this.systemKnown = null; this.topBefore = null; for (const j of this.jobs.all) j.orphan = true; this.monitors?.stopAll('cleared'); this.jobNews = []; this.conversation = newConversation(); this.messages = [{ role: 'system', content: system ?? this.messages[0].content }]; this.todos = null; clearCheckpoint(this.cwd); this.readFiles = new SeenFiles(); this.mapGiven = false; this.keptWrite = null; this.desktopAsked = false; this.desktopMade = null; this.mcpFrozen = null; this.mcpResumed = null; this.mcpPlans = null; this.toolPlace = null; this.toolsJoined = []; this.spent = { tokens: 0, in: 0, out: 0 }; this.timedTo = 0; this.cardsGiven = new Set(); this.rulesNested = null; this.task = null; this.ledger.used = 0; this.ledger.add(this.messages[0].content, 1200); }
+  reset(system) { if (system == null) this.settleSystem(); this.systemNext = null; this.systemKnown = null; this.topBefore = null; for (const j of this.jobs.all) j.orphan = true; this.monitors?.stopAll('cleared'); this.jobNews = []; this.conversation = newConversation(); this.messages = [{ role: 'system', content: system ?? this.messages[0].content }]; this.todos = null; clearCheckpoint(this.cwd); this.readFiles = new SeenFiles(); this.mapGiven = false; this.keptWrite = null; this.desktopAsked = false; this.desktopMade = null; this.mcpFrozen = null; this.mcpResumed = null; this.mcpPlans = null; this.toolPlace = null; this.toolsJoined = []; this.spent = { tokens: 0, in: 0, out: 0, reused: 0 }; this.timedTo = 0; this.cardsGiven = new Set(); this.rulesNested = null; this.task = null; this.ledger.used = 0; this.ledger.add(this.messages[0].content, 1200); }
   // A new conversation (/clear) starts in the folder hearth code was started
   // in: a yes to "Work in <project>?" lasts for its conversation only, and each
   // project can be offered again. True when it moved back.

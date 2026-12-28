@@ -13,6 +13,10 @@ import { authHeaders } from '../../../models/index.mjs';
 export const hearthUsed = new EventEmitter();
 // How hearth code names itself to hearth, so its tokens are told from another tool's on the same account.
 export const HEARTH_AGENT = 'hearth-code/0.1.0';
+// A prompt token hearth's model already held from the step before counts a quarter of a fresh one on hearth (27 Dec 2026, the
+// owner's pick; hearth's shared/meter.mjs REUSED_SHARE): what "this chat" counts on hearth, as hearth counts it.
+export const HEARTH_REUSED_SHARE = 0.25;
+export const hearthCounted = ({ read = 0, reused = 0, wrote = 0 } = {}) => Math.round(read - Math.min(read, reused) * (1 - HEARTH_REUSED_SHARE) + wrote);
 
 const LOOK_MS = 10_000;
 const bare = (url) => String(url ?? '').replace(/\/+$/, '');

@@ -92,7 +92,7 @@ test('the chat\'s count: on the bottom line after a reply, saved with it, gone w
   await fake.close();
   // the one request's usage (fake-server.mjs): what it read and the 40 it wrote
   const read = fake.requests.reduce((n, q, i) => n + (q.stream && q.messages ? 900 + 150 * (i + 1) : 0), 0);
-  expect(ended.spent).toEqual({ tokens: read + 40, in: read, out: 40 });
+  expect(ended.spent).toEqual({ tokens: read + 40, in: read, out: 40, reused: 0 });
   const words = chatWords(read + 40);
   expect(r.snapshots.before).not.toContain('this chat');
   expect(r.snapshots.after).toContain(words);

@@ -78,10 +78,11 @@ export function usageShown(u) {
 }
 // The window's usage chip and its card (26 Dec 2026, the owner's pick "2 · Chip with a card"), as data: what leads the chip (a
 // plan's words, or a staff key's day), this chat's count and its parts, and the full numbers for the card. u: hearth's answer
-// (null off hearth or before it answers); spent: agent.mjs spent ({ tokens, in, out }), counted only from what the service reports.
+// (null off hearth or before it answers); spent: agent.mjs spent ({ tokens, in, out, reused }), counted only from what the service
+// reports (on hearth the reused tokens a quarter).
 const n0 = (v) => Math.max(0, Math.round(Number(v) || 0));
 export function useShown(u, spent) {
-  const chat = { tokens: n0(spent?.tokens), in: n0(spent?.in), out: n0(spent?.out) };
+  const chat = { tokens: n0(spent?.tokens), in: n0(spent?.in), out: n0(spent?.out), reused: n0(spent?.reused) };
   const month = usageShown(u);
   const lead = month ? { text: month.text, short: cornerWords(u).at(-1), tone: month.tone } : u && !u.limited ? { text: todayWords(u), short: tok(u.today), tone: null } : null;
   const today = u && !u.limited ? { tokens: n0(u.today), jobs: n0(u.jobs), name: u.name || 'staff key' } : null;
@@ -89,8 +90,10 @@ export function useShown(u, spent) {
 }
 
 // The /usage card: the whole width, round corners, the title in the top border, text one cell in. u: null while hearth is asked
-// for the first time. chat: what this conversation has spent (chatWords), a row of its own under where the month went.
-export function hearthCard(u, width, { asking = false, chat = 0 } = {}) {
+// for the first time. chat: what this conversation has spent (chatWords), a row of its own under where the month went; parts: what
+// it read, reused (counted a quarter on hearth) and wrote, under it.
+export const partsWords = (p) => (p && n0(p.read) ? `read ${tok(n0(p.read))} · reused ${tok(n0(p.reused))} · wrote ${tok(n0(p.wrote))}` : '');
+export function hearthCard(u, width, { asking = false, chat = 0, parts = null } = {}) {
   const inner = width - 4;
   const rows = [];
   const line = (...segs) => rows.push([S('│', C.border), S(' '), ...exact(segs, inner), S(' '), S('│', C.border)]);
@@ -105,7 +108,7 @@ export function hearthCard(u, width, { asking = false, chat = 0 } = {}) {
   else if (!u.limited) {
     line(S(`${tok(u.today)} tokens today`, C.value, null, true), S(` · ${u.jobs.toLocaleString('en-US')} request${u.jobs === 1 ? '' : 's'}`, C.dim));
     line(S('A staff key: it has no monthly limit.', C.dim));
-    if (chat > 0) { line(); line(S('This chat'.padEnd(14), C.dim), S(tok(chat), C.text)); }
+    if (chat > 0) { line(); line(S('This chat'.padEnd(14), C.dim), S(tok(chat), C.text)); if (partsWords(parts)) line(S(' '.repeat(14)), S(partsWords(parts), C.dim)); }
   } else {
     const pct = pctWord(u.used, u.tokens);
     const w = Math.max(8, Math.min(40, Math.floor(inner / 2)));
@@ -123,7 +126,7 @@ export function hearthCard(u, width, { asking = false, chat = 0 } = {}) {
       if (u.by.other) row('Other apps', tok(u.by.other));
       row('Today', tok(u.by.today));
     } else line(S(asking ? 'where they went: asking hearth…' : 'where they went shows after r', C.dim));
-    if (chat > 0) row('This chat', tok(chat));
+    if (chat > 0) { row('This chat', tok(chat)); if (partsWords(parts)) line(S(' '.repeat(14)), S(partsWords(parts), C.dim)); }
     if (u.extra) row('Extra usage', `${money(u.extra.usedCents)} of ${money(u.extra.budgetCents)}`);
     if (u.url) { line(); line(S(`More tokens: ${shortPage(u.url)}`, C.dim)); }
   }

@@ -242,7 +242,10 @@ export class HelpersPart {
     // (smallHelperPrompt). It thinks as the conversation does: tried without, 2B's reports answered one part of two
     // and 9B searched the rest itself (10 replies); with, they covered both. Its report is checked against the files
     // below (helper-proof.mjs).
-    const small = Boolean(awayHere);
+    // On hearth an explore or lookup helper only looks (27 Dec 2026, the owner's pick A · Full): the short instructions too, not
+    // the conversation's whole set (its skills, habits, git rules), which every one of its steps read again; a general helper and
+    // your own agents keep the whole set.
+    const small = Boolean(awayHere) || (!own && (kind === 'explore' || kind === 'lookup') && Boolean(endpointOf(this.url)?.hearth));
     const t0 = Date.now();
     const slot = this.slots ? { main: this.slots.side ?? this.slots.main } : undefined;
     // Sent back: the same helper, its conversation as it left it.

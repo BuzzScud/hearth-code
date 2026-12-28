@@ -186,8 +186,8 @@ test('a staff key: "44K today · this chat 0" from the start; a plan or no heart
   expect([todayWords(staff), todayWords(of()), todayWords(null)]).toEqual(['44K today', '', '']);
   expect([useWords(staff, 0), useWords(staff, 45_975), useWords(of(), 38_400), useWords(of(), 0), useWords(null, 950), useWords(null, 0)])
     .toEqual(['44K today · this chat 0', '44K today · this chat 46K', 'this chat 38K', '', 'this chat 950', '']);
-  expect(useShown(staff, { tokens: 45_975, in: 44_124, out: 1_851 })).toEqual({ lead: { text: '44K today', short: '44K', tone: null }, chat: 'chat 46K', chatN: { tokens: 45_975, in: 44_124, out: 1_851 }, today: { tokens: 43_907, jobs: 3, name: 'M4 coder' }, month: null });
+  expect(useShown(staff, { tokens: 45_975, in: 44_124, out: 1_851 })).toEqual({ lead: { text: '44K today', short: '44K', tone: null }, chat: 'chat 46K', chatN: { tokens: 45_975, in: 44_124, out: 1_851, reused: 0 }, today: { tokens: 43_907, jobs: 3, name: 'M4 coder' }, month: null });
   const plan = useShown(of(), null);
   expect([plan.lead, plan.chat, plan.today, plan.month.usedN, plan.month.tokensN]).toEqual([{ text: 'Pro · 4.6M left', short: '4.6M left', tone: null }, 'chat 0', null, 7.4e6, 12e6]);
-  expect(useShown(null, { tokens: -3 })).toEqual({ lead: null, chat: 'chat 0', chatN: { tokens: 0, in: 0, out: 0 }, today: null, month: null });
+  expect(useShown(null, { tokens: -3 })).toEqual({ lead: null, chat: 'chat 0', chatN: { tokens: 0, in: 0, out: 0, reused: 0 }, today: null, month: null });
 });

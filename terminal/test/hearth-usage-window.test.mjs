@@ -20,7 +20,7 @@ test('a staff key: the chip says the day and this chat, 0 from the start, and th
   const html = useChipHtml({ use: useShown(staff, none) });
   expect(html).toContain('data-act="usechip"');
   expect(html).toContain('data-short="44K"><span>44K today</span></span><span class="uc"><span class="sep">·</span>chat 0</span></button>');
-  expect(html).toContain('title="Your key today: 43,907 tokens in 3 requests (every chat). This chat: 0 (read 0 · wrote 0)."');
+  expect(html).toContain('title="Your key today: 43,907 tokens in 3 requests (every chat). This chat: 0 (read 0, 0 of it reused · wrote 0)."');
   expect(html).toEndWith('<span class="sep">·</span>');
   expect(useChipHtml({ use: useShown(staff, spent) })).toContain('chat 46K');
 });
@@ -43,7 +43,7 @@ test('the card: the day with its requests, this chat read and written, its share
   const html = useCardHtml(useShown(staff, spent));
   expect(html).toContain('<div class="hd">Usage<span title="M4 AGENTIC CODER DEC 15">staff key · no monthly limit</span></div>');
   expect(html).toContain('<span class="l">Today</span><span class="v">43,907</span><span class="d">tokens · 3 requests · your key, every chat</span>');
-  expect(html).toContain('<span class="l">This chat</span><span class="v">45,975</span><span class="d">read 44,124 · wrote 1,851</span>');
+  expect(html).toContain('<span class="l">This chat</span><span class="v">45,975</span><span class="d">read 44,124 · reused 0 · wrote 1,851</span>');
   expect(html).toContain('this chat is 100% of today');
   expect(useCardHtml(useShown(staff, none))).toContain('this chat is 0% of today');
   expect(html).toContain('data-run="/usage"');

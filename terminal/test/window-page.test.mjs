@@ -705,7 +705,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await row()).toEqual({ text: 'Ready·Manual·Sub agents4 at once44K today·chat 0·This Mac·~/project', shown: true, cls: 'modes', fits: true, server: true });
     // the card: the day, this chat, Open /usage; esc closes it, and so does a click outside
     await p.click('.uchip');
-    expect(await p.js(`document.getElementById('upop')?.innerText.replace(/\\n+/g, ' / ')`)).toBe('Usage / staff key · no monthly limit / Today / 43,907 / tokens · 3 requests · your key, every chat / This chat / 0 / read 0 · wrote 0 / this chat is 0% of today / Open /usage / the full card: where the tokens went / esc or a click outside closes it · a stopped step adds nothing');
+    expect(await p.js(`document.getElementById('upop')?.innerText.replace(/\\n+/g, ' / ')`)).toBe('Usage / staff key · no monthly limit / Today / 43,907 / tokens · 3 requests · your key, every chat / This chat / 0 / read 0 · reused 0 · wrote 0 / this chat is 0% of today / Open /usage / the full card: where the tokens went / esc or a click outside closes it · a stopped step adds nothing · on hearth a reused token counts a quarter');
     expect(await p.js(`(() => { const c = document.getElementById('upop').getBoundingClientRect(), b = document.querySelector('.uchip').getBoundingClientRect(); return [c.bottom <= b.top, Math.round(c.right) === Math.round(b.right), c.top >= 0]; })()`)).toEqual([true, true, true]);
     await p.press('Escape', 27);
     expect(await p.js(`Boolean(document.getElementById('upop'))`)).toBe(false);
