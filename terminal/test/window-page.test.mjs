@@ -534,6 +534,12 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // a / command waits for the reply's end, and the card says so
     await p.say({ ...base, live: { phase: 'working', turnStart: Date.now(), tokens: 3 }, queued: '/compact', queuedList: ['/compact'] });
     expect(await p.js(`document.querySelector('#status .q9h').textContent`)).toBe('Waiting to send · 1· runs when the reply ends');
+    // the app hands the model the messages at the front, up to the first command (app-agent.mjs steering): one behind a
+    // command waits for the reply too, and the card says just that
+    const head = async (list) => { await p.say({ ...base, live: { phase: 'working', turnStart: Date.now(), tokens: 3 }, queued: list.join(' · '), queuedList: list }); return p.js(`document.querySelector('#status .q9h').textContent`); };
+    expect(await head(['/compact', 'then check the README'])).toBe('Waiting to send · 2· sends when the reply ends');
+    expect(await head(['check the README', '/compact', 'then the docs'])).toBe('Waiting to send · 3· the first goes when this step ends, the rest when the reply ends');
+    expect(await head(['check the README', 'and the docs', '!ls'])).toBe('Waiting to send · 3· the first 2 go when this step ends, the rest when the reply ends');
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);

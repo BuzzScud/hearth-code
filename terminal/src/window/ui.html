@@ -1507,13 +1507,21 @@ function jobsChipHtml(st) {
 // picked "1 · Card over the box" and "Yes, Edit and ✕"; ~/notes/hearth code queued message 28 Dec): before, one
 // sand line over the box cut at 60 letters, two messages run together with "·". Now a card on the box's top: how many
 // wait and when they go, then each in full (two lines at most) with Edit (back into the box) and ✕ (taken back). when:
-// what they wait for. A message reaches the model at its next step; a / or ! command waits for the reply to end.
+// what they wait for. The messages at the front reach the model at its next step (app-agent.mjs steering takes them in
+// order up to the first / or ! command); that command, and all behind it, wait for the reply to end.
 const steerable = (t) => Boolean(t && t.trim()) && !/^[/!]/.test(t.trim());
+function queuedWhen(list) {
+  let lead = 0;
+  while (lead < list.length && steerable(list[lead])) lead++;
+  if (lead === list.length) return 'goes to hearth code when this step ends';
+  if (!lead) return list.some(steerable) ? 'sends when the reply ends' : 'runs when the reply ends';
+  return (lead === 1 ? 'the first goes' : 'the first ' + lead + ' go') + ' when this step ends, the rest when the reply ends';
+}
 function queuedCardHtml(st, when) {
   const list = st?.queuedList ?? (st?.queued ? [st.queued] : []);
   if (!list.length) return '';
   const working = (st.live?.phase ?? 'idle') === 'working';
-  const words = when || (working ? (list.every(steerable) ? 'goes to hearth code when this step ends' : list.some(steerable) ? 'messages go when this step ends, commands when the reply ends' : 'runs when the reply ends') : 'sends when hearth code is free');
+  const words = when || (working ? queuedWhen(list) : 'sends when hearth code is free');
   return '<div class="q9" id="q9"><div class="q9h"><i class="q9d"></i><b>Waiting to send · ' + list.length + '</b><span class="q9w">· ' + esc(words) + '</span></div>'
     + list.map((t, i) => '<div class="q9r"><span class="q9n">' + (i + 1) + '</span><span class="q9t" title="' + esc(t) + '">' + esc(t) + '</span><span class="q9b">'
       + (st?.queuedList ? '<button data-act="qedit" data-i="' + i + '" title="Take it out of the line and put it back in the box to change it">Edit</button><button data-act="qdrop" data-i="' + i + '" title="Take it back: it is not sent" aria-label="Take it back">✕</button>' : '')

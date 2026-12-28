@@ -117,7 +117,9 @@
 .status .q9b { flex: none; display: flex; gap: 4px; }
 .status .q9b button { border: 1px solid var(--hair2); background: none; color: var(--dim); font: var(--t-meta)/18px var(--sans); border-radius: 6px; padding: 0 8px; cursor: pointer; }
 .status .q9b button:hover, .status .q9b button:focus-visible { color: var(--text); border-color: var(--accent-line, var(--hair2)); }
-.body.homepage .pframe.on .status:has(.q9) .q9 { margin: 0 -14px -7px; border-radius: 0; border-left: 0; border-right: 0; }
+/* on the home page the strip is the frame's own top: the card is its rows, a hair over it only under a line of the strip's */
+.body.homepage .pframe.on .status:has(.q9) .q9 { margin: 0 -14px -7px; border: 0; border-top: 1px solid var(--hair); border-radius: 0; }
+.body.homepage .pframe.on .status:has(.q9) .q9:first-child { margin-top: -7px; border-top: 0; }
 /* The chat box with the run's details on top, in one frame (4 Dec 2026, the owner, on the card's details row and the
    status line: "can we combine it at the chat box instead?"): what it does, the request's time, this step's tokens and
    speed, the first word, who answers and where, the context and the to-do; the line it had before, while it rests. */
