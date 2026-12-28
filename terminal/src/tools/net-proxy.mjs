@@ -5,7 +5,7 @@
 // registries and code hosts below, and the ones you add (`/permissions net add <site>`, settings.json "netAllow"). Any
 // other site gets a 403 that says why. The fence still closes every other way out; the proxy's own port is the one
 // local port it opens. Tools that ignore the proxy settings still cannot reach the internet.
-import { stateHome } from '../old-names.mjs';
+import { stateHome } from '../shared/state-home.mjs';
 import { createServer, request as httpRequest } from 'node:http';
 import { connect } from 'node:net';
 import { readFileSync } from 'node:fs';

@@ -1,6 +1,6 @@
-// The memory's save at quit when the model is off (/stop, or never started): nothing loads
-// after the window has gone. The save waits in a .wait file for the next /start in that folder,
-// which hands it to its own process on the model just loaded (AutoSave.runWaiting).
+// The memory's save at quit when the model is not connected (hearth not reached, no key yet): nothing connects
+// after the window has gone. The save waits in a .wait file for the next window in that folder to connect, which
+// hands it to its own process (AutoSave.runWaiting).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,9 +17,9 @@ function run(body) {
     const { readdirSync, readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
     const { join } = await import('node:path');
     const { AutoSave, waitingFor, runJob, jobsDir } = await import(${src('src/app/autosave.mjs')});
-    const { MODELS, DEFAULT_MODEL, scanServers } = await import(${src('../models/index.mjs')});
+    const { URL_MODEL, MODELS } = await import(${src('../models/index.mjs')});
     const repo = ${JSON.stringify(repo)};
-    const model = MODELS[DEFAULT_MODEL];
+    const model = URL_MODEL;
     const agent = { cwd: repo, memory: {}, model, url: 'http://127.0.0.1:0', ctx: 32768, slots: null, lessons: [{ request: 'fix the legend', kind: 'fix', outcome: 'passed', files: ['legend.js'] }], messages: [{ role: 'system', content: 'x' }, { role: 'user', content: 'fix the legend' }, { role: 'assistant', content: 'Fixed.' }] };
     const files = () => { try { return readdirSync(jobsDir()).sort(); } catch { return []; } };
     const out = {};
@@ -33,14 +33,14 @@ function run(body) {
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
 
-test('quitting with the model off keeps the save for the next /start, and /start hands it over on the model just loaded', () => {
+test('quitting with the model off keeps the save for the next connect, and a connect hands it over on that model', () => {
   const out = run(`
     const save = new AutoSave({ agent });
     out.handed = save.leave({ stopAfter: true, modelOff: true });
     out.afterQuit = files();
     out.waiting = waitingFor(repo).length;
     out.elsewhere = waitingFor(join(repo, 'other')).length;
-    // The next window here: /start has loaded the model.
+    // The next window here: its server answers.
     agent.url = 'http://127.0.0.1:17600'; agent.slots = { main: 0, side: 1 };
     out.ran = save.runWaiting();
     out.afterStart = files();
@@ -58,40 +58,32 @@ test('quitting with the model off keeps the save for the next /start, and /start
   expect(out.job).toEqual({ url: 'http://127.0.0.1:17600', slot: 1, stopAfter: false, review: true, lessons: 1 }); // the window keeps its model
 });
 
-test('a save handed over at quit never loads the model itself: if it has gone, the save waits for /start', async () => {
+test('on hearth the waiting save is handed over as a hearth job: it connects again itself, and no address or key is written', () => {
+  const out = run(`
+    const save = new AutoSave({ agent });
+    save.leave({ modelOff: true });
+    agent.model = MODELS.hearth; agent.url = 'http://127.0.0.1:17600/v1'; agent.slots = null;
+    agent.remoteConf = { source: 'hearth', kind: 'openai', address: 'https://customers.hearth.monster/api/v1', keyId: 'hearth' };
+    out.ran = save.runWaiting();
+    const job = JSON.parse(readFileSync(join(jobsDir(), files()[0]), 'utf8'));
+    out.job = { url: job.url, remote: job.remote, model: job.model, slot: job.slot };
+    out.text = readFileSync(join(jobsDir(), files()[0]), 'utf8');
+  `);
+  expect(out.ran).toBe(1);
+  expect(out.job).toEqual({ url: null, remote: { source: 'hearth', kind: 'openai', address: 'https://customers.hearth.monster/api/v1', keyId: 'hearth' }, model: 'hearth', slot: null });
+  expect(out.text).not.toMatch(/hc_|17600/);
+});
+
+test('a save handed over at quit never starts a model itself: with its server gone, the save waits for the next connect', async () => {
   const out = run(`
     mkdirSync(jobsDir(), { recursive: true });
     const file = join(jobsDir(), '1-1.json');
     writeFileSync(file, JSON.stringify({ cwd: repo, home: null, url: 'http://127.0.0.1:17600', remote: false, model: model.id, slot: 1, ctx: 32768, stopAfter: true, review: true, ask: false, lessons: agent.lessons, messages: agent.messages }));
     out.result = await runJob(file);
     out.files = files();
-    out.servers = scanServers().length;
   `);
   expect(out.result).toBe(null);
   expect(out.files).toEqual(['1-1.wait']);
-  expect(out.servers).toBe(0); // nothing was started
-});
-
-// The audit of 18 Nov 2026: a copy registered but not answering (or an https `hearth serve`, or one ending as it was
-// found) made ModelServer.start load a copy of its own for the save. Only a copy that answers is joined.
-test('a save handed over at quit joins only a copy that answers: one that does not leaves the save waiting, nothing loaded', async () => {
-  const out = run(`
-    const { spawn } = await import('node:child_process');
-    // a registered "server" that is alive but answers nothing on its port
-    const fake = spawn('sleep', ['30'], { stdio: 'ignore' });
-    mkdirSync(join(process.env.HEARTH_CODE_HOME, 'servers'), { recursive: true });
-    writeFileSync(join(process.env.HEARTH_CODE_HOME, 'servers', '17991.json'), JSON.stringify({ pid: fake.pid, owner: process.pid, port: 17991, ctx: 8192, slots: 1, model: model.file, linger: 60 }));
-    mkdirSync(jobsDir(), { recursive: true });
-    const file = join(jobsDir(), '1-1.json');
-    writeFileSync(file, JSON.stringify({ cwd: repo, home: null, url: 'http://127.0.0.1:17991', remote: false, model: model.id, slot: 1, ctx: 32768, stopAfter: false, review: true, ask: false, lessons: agent.lessons, messages: agent.messages }));
-    out.result = await runJob(file);
-    out.files = files();
-    out.servers = scanServers().map((e) => e.port);
-    fake.kill();
-  `);
-  expect(out.result).toBe(null);
-  expect(out.files).toEqual(['1-1.wait']);
-  expect(out.servers).toEqual([17991]); // nothing else was started
 });
 
 // A job file still being written does not parse yet: it is left for its writer, and an old broken one does not stop the

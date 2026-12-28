@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { FakeEmbedder } from './fake-embedder.mjs';
 
-let search, recall, memoryDirs, applyChanges, rankFiles, CodeIndex, serverArgs, RERANKERS, DEFAULT_RERANKER;
+let search, recall, memoryDirs, applyChanges, rankFiles, CodeIndex;
 beforeAll(async () => {
   process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-search-home-'));
   search = await import('../src/agent/search.mjs');
@@ -16,7 +16,7 @@ beforeAll(async () => {
   ({ memoryDirs, applyChanges } = await import('../src/agent/facts.mjs'));
   ({ rankFiles } = await import('../src/agent/rank.mjs'));
   ({ CodeIndex } = await import('../src/tools/codeindex.mjs'));
-  ({ serverArgs, RERANKERS, DEFAULT_RERANKER } = await import('../../models/index.mjs'));
+
 });
 
 // A stand-in reranker: scores a text by the words it likes, and counts its calls.
@@ -129,44 +129,14 @@ test('the Context and Helpers lines say how the pieces were chosen, only when th
   expect(contextHead({ items, tokens: 40, ms: 50, chosen: 'by meaning + words, reranked' })).toBe('· 1 brought along · by meaning + words, reranked · 1 skipped · +40 tokens');
 });
 
-test('the reranker runs in the engine\'s reranking mode, on its own server', () => {
-  const m = RERANKERS[DEFAULT_RERANKER];
-  expect(m.kind).toBe('rerank');
-  const args = serverArgs(m, { port: 17611 });
-  expect(args).toContain('--rerank');
-  expect(args.slice(args.indexOf('-c'), args.indexOf('-c') + 2)).toEqual(['-c', String(m.ctx)]);
-  expect(args).not.toContain('--jinja');
-  expect(args).not.toContain('--ctx-checkpoints');
-  expect(args).not.toContain('--cache-ram');
-});
 
-test('the reranker: with too little memory free it stays off and says why; a server that is gone is started again; one another window uses is left running', async () => {
-  const { Reranker } = await import('../../models/index.mjs');
-  const m = RERANKERS[DEFAULT_RERANKER];
-  await expect(new Reranker(m).start({ free: () => 0.5e9 })).rejects.toThrow('only 0.5 GB of memory is free and it needs about 1.2 GB');
-  // its server gone: the call fails, and the next one starts (or shares) a server again
-  const r = new Reranker(m);
-  r.server = { url: 'http://127.0.0.1:1', port: 1 };
-  await expect(r.scores('q', ['a'])).rejects.toThrow();
-  expect(r.server).toBe(null);
-  // turned off while another window uses it: it is kept for that window
-  let asked = null;
-  const shared = new Reranker(m);
-  shared.server = { port: 17655, stop: async (o) => { asked = o; } };
-  await shared.stop({ keep: false, others: () => [process.pid, 999999] });
-  expect(asked).toEqual({ keep: true });
-  const own = new Reranker(m);
-  own.server = { port: 17656, stop: async (o) => { asked = o; } };
-  await own.stop({ keep: false, others: () => [process.pid] });
-  expect(asked).toEqual({ keep: false }); // no one else on it: stopped, its memory handed back
-});
 
 test('the code search hands back the index it searched, so Embedder Off saved mid-request cannot pull it away', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
-  const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+  const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
   const d = mkdtempSync(join(tmpdir(), 'hearth-code-search-mid-'));
   writeFileSync(join(d, 'billing.mjs'), '// Money in.\nexport function invoiceTotal(lines) {\n  return lines.reduce((s, l) => s + l.amount, 0);\n}\n');
-  const agent = new Agent({ url: 'http://127.0.0.1:1', model: MODELS[DEFAULT_MODEL], cwd: d, system: 's', helpers: ['rag'], embedder: new FakeEmbedder(), indexDir: mkdtempSync(join(tmpdir(), 'hearth-code-search-mid-maps-')) });
+  const agent = new Agent({ url: 'http://127.0.0.1:1', model: URL_MODEL, cwd: d, system: 's', helpers: ['rag'], embedder: new FakeEmbedder(), indexDir: mkdtempSync(join(tmpdir(), 'hearth-code-search-mid-maps-')) });
   await agent.codeSearch().build();
   const found = await agent.findCode('the invoice total', undefined);
   agent.codeIndex = null; // what applySearch does for Embedder Off

@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, rmSync, chmodSync, openSync, closeSync, readFile
 import { join, extname } from 'node:path';
 import { homedir } from 'node:os';
 
-import { installedApp } from '../old-names.mjs';
+import { installedApp } from '../shared/state-home.mjs';
 import { execFile, spawn } from 'node:child_process';
 import UI_PAGE from './ui.html' with { type: 'text' };
 import { withChat } from './chat/index.mjs';

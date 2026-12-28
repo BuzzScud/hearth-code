@@ -66,7 +66,6 @@ export function appBridge(self) {
         ...(self.opts.way ? ['--way', self.opts.way] : []),
         ...(self.opts.ctx ? ['--ctx', String(self.opts.ctx)] : []),
         ...(['low', 'medium', 'high', 'extra'].includes(level) ? ['--effort', level] : []),
-        ...(!self.opts.url && !self.remoteRef.current.on && self.serverRef.current?.port ? ['--start'] : []),
         RESTARTED_PROMPT,
       ];
       // The tool's answer lands in the conversation first (agent-step), then the window leaves: once (a quit or another
@@ -81,9 +80,6 @@ export function appBridge(self) {
           try { self.saveNow(); } catch {}
           self.onRestart?.(args);
           self.setLeaving(true);
-          const srv = self.serverRef.current;
-          self.serverRef.current = null;
-          await srv?.stop({ keep: true }).catch(() => {});
         } finally { self.exit(); }
       }, 400);
       return { ok: true };

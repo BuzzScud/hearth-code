@@ -1,4 +1,4 @@
-// Building blocks shared by the three designs, in Claude Code's visual language.
+// Building blocks of the screen, in Claude Code's visual language.
 import React from 'react';
 import { Box, Text } from 'ink';
 import { C, spinGlyph, fmtSecs, fmtTok } from './theme.mjs';
@@ -34,10 +34,6 @@ export function Tips() {
       <Text color={C.dim}>  3. shift+tab switches between manual, accept edits, plan and auto</Text>
     </Box>
   );
-}
-
-export function UserMsg({ text }) {
-  return <Row mark="&gt;" markColor={C.dim}><Text color={C.dim}>{text}</Text></Row>;
 }
 
 export function Row({ mark = '⏺', markColor, children }) {
@@ -96,31 +92,6 @@ export function testCounts(lines) {
   return pass ? { pass: Number(pass[1]), fail: Number(fail?.[1] ?? 0) } : null;
 }
 
-export function ToolResult({ item, diffWidth }) {
-  const r = item.result;
-  if (item.tool === 'Read') return <Result><Text>Read <Text bold>{r.lineCount}</Text> lines <Text color={C.dim}>(ctrl+o to expand)</Text></Text></Result>;
-  if (item.tool === 'Update') {
-    const parts = [r.additions && plural(r.additions, 'addition'), r.removals && plural(r.removals, 'removal')].filter(Boolean).join(' and ');
-    return (
-      <Result>
-        <Text>Updated <Text bold>{item.arg}</Text> with {parts}</Text>
-        <Diff hunk={r.hunk} width={diffWidth} />
-      </Result>
-    );
-  }
-  if (item.tool === 'Bash') {
-    const shown = r.lines.slice(0, 3);
-    const more = r.lines.length - shown.length;
-    return (
-      <Result>
-        {shown.map((l, i) => <Text key={i} wrap="truncate-end">{l}</Text>)}
-        {more > 0 ? <Text color={C.dim}>… +{more} lines (ctrl+o to expand)</Text> : null}
-      </Result>
-    );
-  }
-  return null;
-}
-
 export function Todos({ items, title = 'Update Todos' }) {
   return (
     <Box flexDirection="column">
@@ -140,18 +111,6 @@ export function Spinner({ t, verb, secs, tokens, note }) {
       <Text>
         <Text color={C.accent}>{spinGlyph(t)} {verb}…</Text>
         <Text color={C.dim}> ({fmtSecs(secs)} · ↓ {fmtTok(tokens)} tokens{note ? ` · ${note}` : ''} · esc to interrupt)</Text>
-      </Text>
-    </Box>
-  );
-}
-
-export function InputBox({ text, width, placeholder = 'Try "write a test for main()"' }) {
-  return (
-    <Box borderStyle="round" borderColor={C.border} paddingX={1} width={width}>
-      <Text>
-        &gt; {text}
-        <Text inverse>{text ? ' ' : placeholder[0]}</Text>
-        {text ? null : <Text color={C.dim}>{placeholder.slice(1)}</Text>}
       </Text>
     </Box>
   );

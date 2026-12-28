@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fenceBlocked, sandboxAvailable } from '../src/tools/sandbox.mjs';
 import { execute } from '../src/agent/tools.mjs';
 import { Agent } from '../src/agent/agent.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 
 test('what the fence turned away is told from what a command printed', () => {
   expect(fenceBlocked('cat: /Users/x/.zshrc: Operation not permitted')).toMatch(/turned it away/);
@@ -21,7 +21,7 @@ test('what the fence turned away is told from what a command printed', () => {
 
 test('who is asked: never in Plan or Don\'t ask, never a helper, never with nobody there', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'fence-'));
-  const mk = (o) => new Agent({ url: 'http://127.0.0.1:9', model: MODELS[DEFAULT_MODEL], cwd, system: 'x', ...o });
+  const mk = (o) => new Agent({ url: 'http://127.0.0.1:9', model: URL_MODEL, cwd, system: 'x', ...o });
   expect(mk({ ask: async () => ({ choice: 'yes' }), mode: 'ask' }).outsideAsker()).toBeFunction();
   expect(mk({ ask: async () => ({ choice: 'yes' }), mode: 'plan' }).outsideAsker()).toBe(null);
   expect(mk({ ask: async () => ({ choice: 'yes' }), mode: 'dontask' }).outsideAsker()).toBe(null);
@@ -34,7 +34,7 @@ test('who is asked: never in Plan or Don\'t ask, never a helper, never with nobo
 test('the question carries the reason, and only a yes counts', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'fence-'));
   const asked = [];
-  const agent = new Agent({ url: 'http://127.0.0.1:9', model: MODELS[DEFAULT_MODEL], cwd, system: 'x', mode: 'ask', ask: async (q) => { asked.push(q); return { choice: asked.length === 1 ? 'no' : 'yes' }; } });
+  const agent = new Agent({ url: 'http://127.0.0.1:9', model: URL_MODEL, cwd, system: 'x', mode: 'ask', ask: async (q) => { asked.push(q); return { choice: asked.length === 1 ? 'no' : 'yes' }; } });
   const ask = agent.outsideAsker();
   expect(await ask('cat ~/.zshrc', 'the sandbox turned it away')).toBe(false);
   expect(await ask('cat ~/.zshrc', 'the sandbox turned it away')).toBe(true);

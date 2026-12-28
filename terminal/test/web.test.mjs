@@ -126,8 +126,8 @@ test('searchWeb: Brave’s and Tavily’s forms give the same results; a wrong k
 
 const { execute, toolDefs, parseArgs, display } = await import('../src/agent/tools.mjs');
 // The 44 tools added 19 Dec 2026 (file ops, git, terminal, debugging), after Jobs on every way.
-const { FILE_TOOL_DEFS, GIT_TOOL_DEFS, SHELL_TOOL_DEFS, DEBUG_TOOL_DEFS, WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF } = await import('../src/agent/tools-defs.mjs');
-const EXTRA_TOOL_NAMES = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF].map((d) => d.name);
+const { FILE_TOOL_DEFS, GIT_TOOL_DEFS, SHELL_TOOL_DEFS, DEBUG_TOOL_DEFS, WATCH_TOOL_DEFS, PLAN_TOOL_DEF, SKILL_TOOL_DEF } = await import('../src/agent/tools-defs.mjs');
+const EXTRA_TOOL_NAMES = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, PLAN_TOOL_DEF, SKILL_TOOL_DEF].map((d) => d.name);
 // The stand-in site runs on this Mac, which WebFetch reads only when the request names it (the audit, 18 Nov 2026):
 // these tests are about reading a page, so it may (the guard has its own test below).
 process.env.HEARTH_CODE_FETCH_LOCAL = 'on';
@@ -205,71 +205,8 @@ test('who is asked: a search and each new site ask first, in every mode; a rule 
 });
 
 // ---- on the Claude API: Anthropic's own web tools ------------------------------------------------
-const { startFakeAnthropic } = await import('./fake-anthropic.mjs');
-const { claudeParams } = await import('../src/agent/claude.mjs');
 const { streamChat } = await import('../src/agent/client.mjs');
 const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
 const drain = async (it) => { const out = []; for await (const ev of it) out.push(ev); return out; };
 const webSchemas = (way) => toolDefs(way, { search: 'claude', fetch: true }).map((d) => ({ type: 'function', function: d }));
 
-// Every saved search on the Claude API kept an empty query and no sources (27 Oct 2026, the window's timeline round): the
-// real API sends a search's input whole with its block, and the app waited for pieces of it that never came.
-test('a search on Anthropic’s side keeps its query and its sources, its input in pieces or whole with the block', async () => {
-  const results = [{ url: 'https://bun.sh/blog', title: 'Bun blog', age: 'October 2, 2026' }, { url: 'https://github.com/oven-sh/bun', title: 'oven-sh/bun' }];
-  const fake = await startFakeAnthropic([
-    { search: { query: 'bun latest version', results, whole: true }, text: 'Bun 1.3.' },
-    { search: { query: 'bun release notes', results }, text: 'Notes.' },
-  ]);
-  setEndpoint(fake.url, { key: fake.key, kind: 'claude', model: 'claude-opus-5-5' });
-  try {
-    const ask = async () => (await drain(streamChat({ url: fake.url, messages: [{ role: 'system', content: 'sys' }, { role: 'user', content: 'what is the latest bun?' }], tools: webSchemas(), thinking: false }))).find((e) => e.type === 'server');
-    const sources = [{ title: 'Bun blog', url: 'https://bun.sh/blog', age: 'October 2, 2026' }, { title: 'oven-sh/bun', url: 'https://github.com/oven-sh/bun', age: null }];
-    const whole = await ask();
-    expect(whole.args).toEqual({ query: 'bun latest version' });
-    expect(whole.view).toEqual({ kind: 'websearch', count: 2, service: 'Anthropic', query: 'bun latest version', sources });
-    const pieces = await ask();
-    expect(pieces.args).toEqual({ query: 'bun release notes' });
-    expect(pieces.view).toMatchObject({ query: 'bun release notes', sources });
-  } finally { dropEndpoint(fake.url); await fake.close(); }
-});
-
-test('on the Claude API WebSearch and WebFetch go as Anthropic’s web tools (the newer ones where the model takes them); the other tools stay as they are', () => {
-  const names = (model) => claudeParams({ model, messages: [{ role: 'user', content: 'hi' }], tools: webSchemas(), maxTokens: 100 }).tools.map((t) => t.type ?? t.name);
-  // The app's tools by name (the 46 of 19 Dec 2026 are behind the Mcp door since 24 Dec; the agent gives them to Claude by name, door: true).
-  expect(names('claude-opus-5-5')).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', 'Remote', 'PlanMode', 'Skill', 'web_search_20260209', 'web_fetch_20260209']);
-  expect(claudeParams({ model: 'claude-opus-5-5', messages: [{ role: 'user', content: 'hi' }], tools: toolDefs('app', { search: 'claude', fetch: true }, { door: true }).map((d) => ({ type: 'function', function: d })), maxTokens: 100 }).tools.map((t) => t.type ?? t.name)).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', ...EXTRA_TOOL_NAMES, 'web_search_20260209', 'web_fetch_20260209']);
-  expect(names('claude-haiku-4-5').slice(-2)).toEqual(['web_search_20250305', 'web_fetch_20250910']);
-  const p = claudeParams({ model: 'claude-opus-5-5', messages: [{ role: 'user', content: 'hi' }], tools: webSchemas(), maxTokens: 100 });
-  // Called direct: no eager_input_streaming on a server tool, and no code execution (whose sandbox tools the model would see).
-  expect(p.tools.at(-2)).toEqual({ type: 'web_search_20260209', name: 'web_search', max_uses: 5, allowed_callers: ['direct'] });
-  expect(p.tools.at(-1)).toEqual({ type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 5, allowed_callers: ['direct'] });
-  expect(claudeParams({ model: 'claude-haiku-4-5', messages: [{ role: 'user', content: 'hi' }], tools: webSchemas(), maxTokens: 100 }).tools.some((t) => t.allowed_callers)).toBe(false);
-  expect(claudeParams({ model: 'claude-opus-5-5', messages: [{ role: 'user', content: 'hi' }], tools: webSchemas(), maxTokens: 100, drop: new Set(['web']) }).tools.some((t) => t.type)).toBe(false);
-});
-
-test('a search done on Anthropic’s side shows as a step; a paused reply goes on; the whole reply (searches and all) goes back unchanged next time', async () => {
-  const fake = await startFakeAnthropic([
-    { search: { query: 'bun latest version', results: [{ url: 'https://bun.sh/blog', title: 'Bun blog' }, { url: 'https://github.com/oven-sh/bun', title: 'oven-sh/bun' }] }, stop: 'pause_turn' },
-    { fetch: { url: 'https://bun.sh/blog', text: 'Bun 1.3 is out.' }, text: 'Bun 1.3 is the latest.' },
-    { text: 'You are welcome.' },
-  ]);
-  setEndpoint(fake.url, { key: fake.key, kind: 'claude', model: 'claude-opus-5-5' });
-  try {
-    const messages = [{ role: 'system', content: 'sys' }, { role: 'user', content: 'what is the latest bun?' }];
-    const evs = await drain(streamChat({ url: fake.url, messages, tools: webSchemas(), thinking: false }));
-    const steps = evs.filter((e) => e.type === 'server');
-    expect(steps.map((e) => [e.name, e.view.kind, e.view.count ?? e.view.url])).toEqual([['WebSearch', 'websearch', 2], ['WebFetch', 'fetched', 'https://bun.sh/blog']]);
-    expect(steps[0].args).toEqual({ query: 'bun latest version' });
-    expect(evs.filter((e) => e.type === 'text').map((e) => e.text).join('')).toBe('Bun 1.3 is the latest.');
-    expect(evs.at(-1).type).toBe('done');
-    // The pause: the second request carries the first part back as the assistant's turn, and nothing else new.
-    const second = fake.seen.filter((x) => x.path.startsWith('/v1/messages'))[1].body;
-    expect(second.messages.at(-1).role).toBe('assistant');
-    expect(second.messages.at(-1).content.map((b) => b.type)).toEqual(['server_tool_use', 'web_search_tool_result']);
-    // Next time, the reply goes back whole: its searches, its page and its text, as they came.
-    messages.push({ role: 'assistant', content: 'Bun 1.3 is the latest.' }, { role: 'user', content: 'thanks' });
-    await drain(streamChat({ url: fake.url, messages, tools: webSchemas(), thinking: false }));
-    const third = fake.seen.filter((x) => x.path.startsWith('/v1/messages'))[2].body;
-    expect(third.messages[1].content.map((b) => b.type)).toEqual(['server_tool_use', 'web_search_tool_result', 'server_tool_use', 'web_fetch_tool_result', 'text']);
-  } finally { dropEndpoint(fake.url); await fake.close(); }
-});

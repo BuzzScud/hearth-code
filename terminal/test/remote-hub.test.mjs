@@ -49,8 +49,9 @@ function inChild(body, { settings = null, record = null } = {}) {
     const { writeFileSync, readFileSync, existsSync } = await import('node:fs');
     const settings = ${JSON.stringify(settings)};
     if (settings) writeFileSync(${JSON.stringify(join(home, 'settings.json'))}, JSON.stringify(settings).replaceAll('SVC', SVC));
-    const { startWeightsServer } = await import(${src('src/app/weights.mjs')});
-    const s = startWeightsServer({ path: null, docsDir: null, port: 0, cwd: ${JSON.stringify(base)} });
+    writeFileSync(${JSON.stringify(join(home, 'remote-keys.json'))}, JSON.stringify({ hearth: 'hc_test-remote-hub-0123456789' }), { mode: 0o600 });
+    const { startHub } = await import(${src('src/app/hub-server.mjs')});
+    const s = startHub({ port: 0, cwd: ${JSON.stringify(base)} });
     const base = s.url.replace(/\\/$/, '');
     const get = async (p) => (await fetch(base + p)).json();
     const post = async (p, body, headers = {}) => { const r = await fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); return { status: r.status, ...(await r.json()) }; };
@@ -66,8 +67,8 @@ function inChild(body, { settings = null, record = null } = {}) {
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
 
-const OLLAMA = { source: 'openai', kind: 'openai', address: 'SVC', connect: 'http', model: 'qwen3-coder-next:latest', key: false, contexts: { 'qwen3-coder-next:latest': 65536 } };
-const SAVED = { remote: { ...OLLAMA, use: true }, remotes: { openai: OLLAMA, claude: { source: 'claude', kind: 'claude', connect: 'https', model: 'claude-opus-5-5', key: false } } };
+const OLLAMA = { source: 'hearth', kind: 'openai', address: 'SVC', connect: 'http', model: 'qwen3-coder-next:latest', key: true, keyEnd: '6789', keyId: 'hearth', contexts: { 'qwen3-coder-next:latest': 65536 } };
+const SAVED = { remote: { ...OLLAMA, use: true }, remotes: { hearth: OLLAMA } };
 
 test('nothing saved with /remote: the page says how to connect one, and the hub serves it as its Remote tab', () => {
   const o = inChild(`
@@ -80,13 +81,12 @@ test('nothing saved with /remote: the page says how to connect one, and the hub 
   expect(o.hub).toContain('<button data-tab="remote">Remote</button>');
 });
 
-test('an Ollama service: its models by category, biggest first, each with what it is good at; Claude saved without a key is not ready', () => {
+test('an Ollama service: its models by category, biggest first, each with what it is good at', () => {
   const o = inChild(`out.data = await get('/remote.json');`, { settings: SAVED });
   const d = o.data;
   expect(d.state).toBe('ok');
   expect(d.server).toBe('Ollama 0.32.12');
-  expect(d.services.map((s) => [s.id, s.ready, s.inUse])).toEqual([['claude', false, false], ['openai', true, true]]);
-  expect(d.services[0].problem).toContain('needs an API key');
+  expect(d.services.map((s) => [s.id, s.ready, s.inUse])).toEqual([['hearth', true, true]]); // hearth, the one service (28 Dec 2026)
   expect(d.services.some((s) => 'profile' in s)).toBe(false); // the saved set-up (and its key) stays on the hub's side
   // By what each is for, biggest first; loaded or not does not move a card.
   expect(d.groups.map((x) => [x.id, x.ids])).toEqual([
@@ -106,9 +106,9 @@ test('an Ollama service: its models by category, biggest first, each with what i
 test('one model in full: its settings, template, license and build facts (no tokenizer lists), the context the app asks for, and the tests on it', () => {
   const o = inChild(`
     await get('/remote.json');
-    out.q = await get('/remote/model.json?service=openai&id=' + encodeURIComponent('qwen3-coder-next:latest'));
-    out.g = await get('/remote/model.json?service=openai&id=' + encodeURIComponent('gpt-oss:120b'));
-    out.none = await get('/remote/model.json?service=openai&id=nope');
+    out.q = await get('/remote/model.json?service=hearth&id=' + encodeURIComponent('qwen3-coder-next:latest'));
+    out.g = await get('/remote/model.json?service=hearth&id=' + encodeURIComponent('gpt-oss:120b'));
+    out.none = await get('/remote/model.json?service=hearth&id=nope');
   `, { settings: SAVED, record: [{ id: 'tasks:1', at: '2026-10-01T22:59:00Z', kind: 'tasks', name: 'Big-model mode: off vs on', model: 'remote:qwen3-coder-next:latest', passed: 22, total: 28, secs: 2198, result: 'fail', note: 'off 26 of 28' }, { id: 'tasks:2', at: '2026-10-01T10:00:00Z', kind: 'tasks', name: 'Practice', model: 'qwen', passed: 3, total: 3, secs: 9, result: 'pass' }] });
   expect(o.q.inUse).toBe(true);
   expect(o.q.detail.params).toEqual({ stop: ['<|im_end|>'], temperature: '0.7', top_k: '20' });
@@ -119,7 +119,6 @@ test('one model in full: its settings, template, license and build facts (no tok
   expect(o.q.detail.loaded.ctx).toBe(65536);
   expect([o.q.runsAt, o.q.runsAtFrom]).toEqual([65536, 'your /effort setting']);
   expect(o.q.big).toBe(true);
-  expect(o.q.runs.map((r) => r.name)).toEqual(['Big-model mode: off vs on']); // only the runs on this model
   expect(o.g.levels.map((l) => l.label)).toEqual(['Low', 'Medium', 'High']); // gpt-oss: three steps
   expect(o.g.runsAt).toBe(32768); // not loaded, no /effort setting: the app's safe start
   expect(o.none.error).toContain('no such model');
@@ -131,14 +130,14 @@ test('Try it runs the app\'s own try-out in the background and keeps it where /m
     // words:7b's try is held until both presses are answered: on a busy Mac it had ended before the second arrived.
     let letGo; const held = new Promise((r) => { letGo = r; });
     const pf = await fakeOllama({ hold: { model: 'words:7b', until: held } });
-    const svc = { source: 'openai', kind: 'openai', address: pf.url, connect: 'http', model: 'coder:30b', key: false };
-    writeFileSync(home + '/settings.json', JSON.stringify({ remote: { ...svc, use: true }, remotes: { openai: svc } }));
+    const svc = { source: 'hearth', kind: 'openai', address: pf.url, connect: 'http', model: 'coder:30b', key: true, keyEnd: '6789', keyId: 'hearth' };
+    writeFileSync(home + '/settings.json', JSON.stringify({ remote: { ...svc, use: true }, remotes: { hearth: svc } }));
     const { readTryouts } = await import(${JSON.stringify(join(import.meta.dir, '../src/app/tryouts.mjs'))});
     const { endpointOf } = await import(${JSON.stringify(join(import.meta.dir, '../../models/index.mjs'))});
     await get('/remote.json');
-    const tryOne = async (id) => { const r = await post('/remote/try', { service: 'openai', id }); await until(async () => !(await get('/remote.json')).models.find((m) => m.id === id).busy); return r; };
+    const tryOne = async (id) => { const r = await post('/remote/try', { service: 'hearth', id }); await until(async () => !(await get('/remote.json')).models.find((m) => m.id === id).busy); return r; };
     out.start = await tryOne('coder:30b');
-    out.again = await Promise.all([post('/remote/try', { service: 'openai', id: 'words:7b' }), post('/remote/try', { service: 'openai', id: 'words:7b' })]);
+    out.again = await Promise.all([post('/remote/try', { service: 'hearth', id: 'words:7b' }), post('/remote/try', { service: 'hearth', id: 'words:7b' })]);
     out.heldBusy = (await get('/remote.json')).models.find((m) => m.id === 'words:7b').busy?.what;
     letGo();
     await until(async () => !(await get('/remote.json')).models.find((m) => m.id === 'words:7b').busy);
@@ -148,13 +147,13 @@ test('Try it runs the app\'s own try-out in the background and keeps it where /m
     out.kept = readTryouts(pf.url);
     out.steps = out.kept['coder:30b'].steps.map((x) => x.text);
     out.endpointLeft = Boolean(endpointOf(pf.url));
-    await post('/remote/unload', { service: 'openai', id: 'coder:30b' });
+    await post('/remote/unload', { service: 'hearth', id: 'coder:30b' });
     await until(async () => !(await get('/remote.json')).models.find((m) => m.id === 'coder:30b').loaded);
-    await post('/remote/load', { service: 'openai', id: 'tiny:3b' });
+    await post('/remote/load', { service: 'hearth', id: 'tiny:3b' });
     await until(async () => (await get('/remote.json')).models.find((m) => m.id === 'tiny:3b').loaded);
     out.loaded = (await get('/remote.json')).models.filter((m) => m.loaded).map((m) => m.id).sort();
-    out.foreign = await post('/remote/load', { service: 'openai', id: 'tiny:3b' }, { origin: 'https://example.com' });
-    out.unknown = await post('/remote/try', { service: 'openai', id: 'not-there' });
+    out.foreign = await post('/remote/load', { service: 'hearth', id: 'tiny:3b' }, { origin: 'https://example.com' });
+    out.unknown = await post('/remote/try', { service: 'hearth', id: 'not-there' });
     await pf.close();
   `, { settings: SAVED });
   expect(o.start).toEqual({ status: 200, ok: true, started: 'try' });
@@ -174,18 +173,17 @@ test('Tune: a model’s /tune rows with every step’s words; a save keeps the m
   const o = inChild(`
     await get('/remote.json');
     const q = 'qwen3-coder-next:latest';
-    out.before = (await get('/remote/model.json?service=openai&id=' + encodeURIComponent(q))).tune;
-    out.gpt = (await get('/remote/model.json?service=openai&id=' + encodeURIComponent('gpt-oss:120b'))).tune;
+    out.before = (await get('/remote/model.json?service=hearth&id=' + encodeURIComponent(q))).tune;
+    out.gpt = (await get('/remote/model.json?service=hearth&id=' + encodeURIComponent('gpt-oss:120b'))).tune;
     const values = Object.fromEntries(out.before.rows.map((r) => [r.id, r.value]));
-    out.save = await post('/remote/tune', { service: 'openai', id: q, values: { ...values, temperature: 0.6, presence: 0, topK: 20, steps: 120, context: 131072 }, notes: '  Read each file once.  ' });
+    out.save = await post('/remote/tune', { service: 'hearth', id: q, values: { ...values, temperature: 0.6, presence: 0, topK: 20, steps: 120, context: 131072 }, notes: '  Read each file once.  ' });
     out.file = JSON.parse(readFileSync(home + '/settings.json', 'utf8'));
-    out.again = await post('/remote/tune', { service: 'openai', id: q, values: out.save.tune.rows.reduce((o, r) => ({ ...o, [r.id]: r.value }), {}), notes: 'Read each file once.' });
-    out.off = await post('/remote/tune', { service: 'openai', id: q, values: { temperature: 0.55 } });
-    out.foreign = await post('/remote/tune', { service: 'openai', id: q, values: { temperature: 0.2 } }, { origin: 'https://example.com' });
-    out.level = await post('/remote/tune', { service: 'openai', id: 'gpt-oss:120b', values: {}, level: out.gpt.levels.at(-1).id });
-    out.reset = await post('/remote/tune', { service: 'openai', id: q, reset: true });
+    out.again = await post('/remote/tune', { service: 'hearth', id: q, values: out.save.tune.rows.reduce((o, r) => ({ ...o, [r.id]: r.value }), {}), notes: 'Read each file once.' });
+    out.off = await post('/remote/tune', { service: 'hearth', id: q, values: { temperature: 0.55 } });
+    out.foreign = await post('/remote/tune', { service: 'hearth', id: q, values: { temperature: 0.2 } }, { origin: 'https://example.com' });
+    out.level = await post('/remote/tune', { service: 'hearth', id: 'gpt-oss:120b', values: {}, level: out.gpt.levels.at(-1).id });
+    out.reset = await post('/remote/tune', { service: 'hearth', id: q, reset: true });
     out.fileAfter = JSON.parse(readFileSync(home + '/settings.json', 'utf8'));
-    out.test = await post('/remote/tune-test', { service: 'openai', id: q });
   `, { settings: { ...SAVED, remote: { ...OLLAMA, use: false } } });
   const ids = o.before.rows.map((r) => r.id);
   expect(ids).toEqual(['preset', 'temperature', 'presence', 'topP', 'topK', 'repeatPenalty', 'thinkTime', 'replyTokens', 'steps', 'tries', 'look', 'context']);
@@ -194,12 +192,12 @@ test('Tune: a model’s /tune rows with every step’s words; a save keeps the m
   expect(o.before.rows.find((r) => r.id === 'temperature').steps.map((x) => x.show)).toEqual(['its own', '0', '0.2', '0.4', '0.6', '0.7', '1']);
   expect(o.before.rows.find((r) => r.id === 'temperature').steps[1].note).toContain('steadier');
   expect(Object.keys(o.before.presets)).toEqual(['coding', 'own', 'steady']);
-  expect(o.before).toMatchObject({ notes: '', own: false, canTest: false, inUse: false });
-  expect(o.gpt.levels.map((v) => v.label)).toEqual(['Low', 'Medium', 'High']);
+  expect(o.before).toMatchObject({ notes: '', own: false, inUse: false });
+  expect(o.gpt.levels.map((v) => v.label)).toEqual(['Off', 'Low', 'Medium', 'High', 'Extra high']); // hearth's own levels
   // the save: only the rows moved, for it alone, in both copies of the service; its context; its instructions trimmed
   expect(o.save.status).toBe(200);
   expect(o.save.said).toBe('Temperature its own → 0.6 · Presence penalty its own → 0 · Steps per request 80 → 120 · Top-k its own → 20 · Context 64k → 128k (from its next load) · its own instructions'); // the app's row order, as the window says it
-  for (const svc of [o.file.remote, o.file.remotes.openai]) {
+  for (const svc of [o.file.remote, o.file.remotes.hearth]) {
     expect(svc.tuned['qwen3-coder-next:latest']).toEqual({ limits: { temperature: 0.6, presence: 0, topK: 20, steps: 120 }, notes: 'Read each file once.' });
     expect(svc.contexts['qwen3-coder-next:latest']).toBe(131072);
   }
@@ -209,16 +207,14 @@ test('Tune: a model’s /tune rows with every step’s words; a save keeps the m
   expect(o.off.status).toBe(400);
   expect(o.off.error).toContain('Temperature: 0.55 is not one of its steps');
   expect(o.foreign.status).toBe(403);
-  expect(o.level.said).toBe('Thinking High');
-  expect(o.file.remotes.openai.tuned['gpt-oss:120b']).toBe(undefined);
+  expect(o.level.said).toBe('Thinking Extra high'); // the top one: hearth's
+  expect(o.file.remotes.hearth.tuned['gpt-oss:120b']).toBe(undefined);
   // Use shared: its rows and its context go, its instructions stay (as in the window)
   expect(o.reset.said).toContain('follows the shared settings again');
-  expect(o.fileAfter.remotes.openai.tuned['qwen3-coder-next:latest']).toEqual({ notes: 'Read each file once.' });
-  expect(o.fileAfter.remotes.openai.contexts['qwen3-coder-next:latest']).toBe(undefined);
-  expect(o.fileAfter.remotes.openai.tuned['gpt-oss:120b']).toEqual({ level: 'high' });
+  expect(o.fileAfter.remotes.hearth.tuned['qwen3-coder-next:latest']).toEqual({ notes: 'Read each file once.' });
+  expect(o.fileAfter.remotes.hearth.contexts['qwen3-coder-next:latest']).toBe(undefined);
+  expect(o.fileAfter.remotes.hearth.tuned['gpt-oss:120b']).toEqual({ level: 'extra' });
   // the Arena tests a model of the service /remote is on: this one is not in use
-  expect(o.test.status).toBe(409);
-  expect(o.test.error).toContain('connect this one with /remote first');
 });
 
 test('a service that stops answering: the list it gave last time, with its time, and the reason in plain words', () => {
@@ -226,7 +222,7 @@ test('a service that stops answering: the list it gave last time, with its time,
     out.first = await get('/remote.json');
     fake.stop(true); await Bun.sleep(100);
     out.down = await get('/remote.json');
-    out.seen = existsSync(home + '/remote-seen/openai.json');
+    out.seen = existsSync(home + '/remote-seen/hearth.json');
   `, { settings: SAVED });
   expect(o.first.state).toBe('ok');
   expect(o.seen).toBe(true);

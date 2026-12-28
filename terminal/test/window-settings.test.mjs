@@ -52,7 +52,7 @@ test('every row of /settings has its own settings on its page: something to read
 
 test('a switch, a helper and a hook flip, are kept in settings.json and show it at once', async () => {
   const on = (a, name) => a.groups.flatMap((g) => g.rows).find((r) => r.name === name).on;
-  for (const [name, key] of [['meters', 'meters'], ['mouse', 'mouse'], ['autostart', 'modelAtStart'], ['subagents', 'subagents'], ['alone', 'alone']]) {
+  for (const [name, key] of [['meters', 'meters'], ['mouse', 'mouse'], ['subagents', 'subagents'], ['alone', 'alone']]) { // (Model at start went with this Mac's model, 28 Dec 2026)
     for (const v of [true, false]) { const a = await change(name, `flip:${name}`, v); expect([name, v, on(a, name), blocks(a)[0].rows[0].on, json('settings.json')[key]]).toEqual([name, v, v, v, v]); expect(a.said.text).not.toBe(''); }
   }
   const h = await change('helpers', 'helper:rag', false);

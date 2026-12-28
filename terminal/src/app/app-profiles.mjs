@@ -4,7 +4,6 @@
 // its next step (8 Oct 2026, the owner: "what if it's mid response working for an hour and I want to
 // switch to another model?").
 // Its functions are put on App by profilesPart(self), as the other parts are.
-import { CLAUDE_MODELS } from '../../../models/index.mjs';
 import { readProfiles, writeProfiles, openProfiles, profileStepRows, listRows, stepUse, serverOf, sameServer, serverWord, validProfileName, SPILL_STEPS, spillWord, groupsNow, MAIN_PROFILE, profilesSaved, withMain, withRoles, helpersAway, remoteOfMain } from './profiles.mjs';
 import { saveSettings } from './store.mjs';
 import { ProfileRouter, serverKey } from './profile-router.mjs';
@@ -23,9 +22,8 @@ export function profilesPart(self) {
   const data = () => readProfiles(self.settings, self.agent.helperJobs);
   const save = (d) => { writeProfiles(d); applyProfiles(); return d; };
   const now = () => ({ url: self.agent.url, model: self.agent.modelName() });
-  // The window's models a profile row can step through: the Claude API's, else its service's.
-  const modelsOf = (server) => (server?.kind === 'claude' ? CLAUDE_MODELS.map((m) => m.id)
-    : (sameServer(server, serverOf(self.settings.remote)) ? self.catalog?.models ?? [] : router.pool.get(serverKey(server))?.catalog ?? []).map((m) => m.id));
+  // The window's models a profile row can step through: its service's.
+  const modelsOf = (server) => (sameServer(server, serverOf(self.settings.remote)) ? self.catalog?.models ?? [] : router.pool.get(serverKey(server))?.catalog ?? []).map((m) => m.id);
 
   // ---- /profiles ----------------------------------------------------------------------------------
 
@@ -76,7 +74,7 @@ export function profilesPart(self) {
   const editProfile = (name, back) => {
     const p = back.data.profiles[name];
     const entry = sameServer(p?.server, serverOf(self.settings.remote)) ? self.catalog?.models?.find((m) => m.id === p?.model) : null;
-    if (!entry) { self.flash(`${name} is on ${p?.server?.kind === 'claude' ? 'the Claude API' : 'another server'}: ←→ on its row picks its model`, 3500); return; }
+    if (!entry) { self.flash(`${name} is on another server: ←→ on its row picks its model`, 3500); return; }
     self.openOwnSettings(entry, { back, profile: profileRows(name, back.data, false) });
   };
 
@@ -124,7 +122,7 @@ export function profilesPart(self) {
   // a profile that can take a conversation: not an embedder, not a model that only looks at pictures.
   const profileRows = (name, d, isNew) => {
     const p = d.profiles[name] ?? {};
-    const can = (n) => { const m = self.catalog?.models?.find((x) => x.id === d.profiles[n].model); return d.profiles[n].server?.kind === 'claude' || !m || Boolean(m.tools && !m.embedding); };
+    const can = (n) => { const m = self.catalog?.models?.find((x) => x.id === d.profiles[n].model); return !m || Boolean(m.tools && !m.embedding); };
     const backups = [null, ...Object.keys(d.profiles).filter((n) => n !== name && can(n))];
     return { name, isNew, data: d, backups, backup: Math.max(0, backups.indexOf(p.backup ?? null)), spills: SPILL_STEPS, spill: Math.max(0, SPILL_STEPS.indexOf(p.spillAfter ?? 30)) };
   };

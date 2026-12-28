@@ -17,7 +17,7 @@ const { Agent } = await import('../src/agent/agent.mjs');
 const L = await import('../src/app/loops.mjs');
 const W = await import('../src/app/loops-words.mjs');
 const { cardsOf } = await import('../src/window/bridge-loops.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, endpointOf } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, endpointOf, URL_MODEL } = await import('../../models/index.mjs');
 
 test('a model asked for on one server first, then anywhere: one plain name and a server as the door writes it; anything else is left alone', () => {
   expect(withServer('hearth-4.0', 'boreas')).toBe('hearth-4.0@boreas,hearth-4.0');
@@ -37,7 +37,7 @@ test('the servers on the menu: the ones that answered this model\'s own steps on
     row('2026-12-24T09:50:00Z', 'hearth-9b', 'eris-seats', 'a side job'), row('2026-12-24T09:55:00Z', 'hearth-9b', 'eris-seats'), // another model, and a side job
     row('2026-12-24T09:56:00Z', 'hearth-4.0', null), row('2026-12-24T09:57:00Z', 'hearth-4.0', 'not a server!'), 'not json', '',
   ].join('\n'));
-  expect(serversSeen({ file, model: 'hearth-4.0 · staff.example.invalid', fresh: true })).toEqual([{ id: 'boreas', name: 'Boreas', at: '2026-12-24T09:40:00Z' }, { id: 'box-2', name: 'Box 2', at: '2026-12-24T09:30:00Z' }, { id: 'draco', name: 'Draco', at: '2026-12-24T09:00:00Z' }, { id: 'cygnus', name: 'Cygnus', at: '2026-12-24T01:00:00Z' }]);
+  expect(serversSeen({ file, model: 'hearth-4.0 · customers.hearth.monster', fresh: true })).toEqual([{ id: 'boreas', name: 'Boreas', at: '2026-12-24T09:40:00Z' }, { id: 'box-2', name: 'Box 2', at: '2026-12-24T09:30:00Z' }, { id: 'draco', name: 'Draco', at: '2026-12-24T09:00:00Z' }, { id: 'cygnus', name: 'Cygnus', at: '2026-12-24T01:00:00Z' }]);
   expect(serversSeen({ file, fresh: true }).map((s) => s.id)).toEqual(['eris-seats', 'boreas', 'box-2', 'draco', 'cygnus']);
   expect(serversSeen({ file: join(home, 'none.jsonl'), model: 'hearth-4.0', fresh: true })).toEqual([]);
 });
@@ -47,7 +47,7 @@ function world() {
   const w = { t: Date.UTC(2026, 11, 24, 8), runs: [] };
   w.m = new L.Loops({
     home: join(home, `w${Math.random().toString(36).slice(2)}`), pid: 93000 + Math.floor(Math.random() * 900), folder: home, name: 'desk', now: () => w.t,
-    status: () => ({ on: true, name: 'hearth-4.0 · staff.example.invalid', where: 'its service', limit: 3, mode: 'auto', servers: [{ id: 'boreas', name: 'Boreas', at: 'x' }, { id: 'box-2', name: 'Box 2', at: 'y' }] }),
+    status: () => ({ on: true, name: 'hearth-4.0 · customers.hearth.monster', where: 'its service', limit: 3, mode: 'auto', servers: [{ id: 'boreas', name: 'Boreas', at: 'x' }, { id: 'box-2', name: 'Box 2', at: 'y' }] }),
     start: (spec) => { const h = { spec, sent: [] }; w.runs.push(h); return { on() {}, send: (x) => h.sent.push(x), kill() {} }; },
   });
   w.go = (ms) => { w.t += ms; w.m.tick(); };
@@ -105,7 +105,7 @@ test('its steps ask for the server first and anywhere after; another server answ
   const dir = mkdtempSync(join(tmpdir(), 'hearth-code-server-run-'));
   try {
     setEndpoint(door.url, { remote: true, kind: 'openai', ollama: true, hearth: true, hearthSizes: [], thinks: true, tools: true, model: 'hearth-4.0', numCtx: 131072, free: true });
-    const a = new Agent({ url: door.url, model: { ...MODELS[DEFAULT_MODEL], remote: { model: 'hearth-4.0' } }, cwd: dir, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 131072, subagents: false });
+    const a = new Agent({ url: door.url, model: { ...URL_MODEL, remote: { model: 'hearth-4.0' } }, cwd: dir, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 131072, subagents: false });
     const notes = [];
     a.on('note', (e) => { if (e.server) notes.push(e.text); });
     // Auto, as before: the plain name
@@ -131,5 +131,5 @@ test('its steps ask for the server first and anywhere after; another server answ
   } finally { dropEndpoint?.(door.url); await door.close(); }
   // off hearth there is no server to ask for
   const other = 'http://127.0.0.1:9/not-hearth';
-  try { setEndpoint(other, { remote: true, kind: 'openai', ollama: true, hearth: false, model: 'qwen', numCtx: 4096 }); const b = new Agent({ url: other, model: { ...MODELS[DEFAULT_MODEL], remote: { model: 'qwen' } }, cwd: dir, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 4096 }); expect([b.setServer('boreas'), endpointOf(other).prefer]).toEqual([false, undefined]); } finally { dropEndpoint?.(other); }
+  try { setEndpoint(other, { remote: true, kind: 'openai', ollama: true, hearth: false, model: 'qwen', numCtx: 4096 }); const b = new Agent({ url: other, model: { ...URL_MODEL, remote: { model: 'qwen' } }, cwd: dir, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 4096 }); expect([b.setServer('boreas'), endpointOf(other).prefer]).toEqual([false, undefined]); } finally { dropEndpoint?.(other); }
 });

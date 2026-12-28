@@ -319,14 +319,14 @@ test('Its steps: each run is told them, and one that says it finished a step tic
 test('a real agent waits between two of its steps while it is held, its web switch holds for its helpers too, and its steps can be changed', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
-  const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+  const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
   const { writeFileSync } = await import('node:fs');
   const d = mkdtempSync(join(tmpdir(), 'hearth-code-hold-')); writeFileSync(join(d, 'a.mjs'), '1');
   let n = 0;
   const fake = await startFakeServer([], { route: () => (n++ < 3 ? { tool: { name: 'Read', args: { path: 'a.mjs', offset: n } } } : { text: 'Done.' }) });
   try {
-    const s = side(), agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
+    const s = side(), agent = new Agent({ url: fake.url, model: URL_MODEL, cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
     s.io.watch(agent, { conn: { web: false, screen: true, browser: false } });
     expect(agent.connectorsNow()).toMatchObject({ web: false, screen: true, browser: false });
     agent.once('tool', () => s.say({ t: 'hold', on: true }));

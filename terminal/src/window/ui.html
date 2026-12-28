@@ -1270,7 +1270,7 @@ const SHOWN_NAMES = [
   [/^(?:qwen4:35b-a3b\b|arie(?:[-\s]?1\.1)?$|hearth[-\s]?4(?:\.0)?$)/i, 'hearth 4.0'],
 ];
 const shownModel = (m) => { const s = String(m ?? '').trim(); for (const [re, n] of SHOWN_NAMES) if (re.test(s)) return n; return m; };
-// The model's own name, without the server a remote one carries ("hearth-4.0 · staff.example.invalid" → "hearth 4.0"):
+// The model's own name, without the server a remote one carries ("hearth-4.0 · customers.hearth.monster" → "hearth 4.0"):
 // the title-bar button and the menu's head say the model; the menu's second line says where it runs.
 const modelOnly = (n) => { const s = String(n ?? '').split(' · ')[0].trim(); return s ? shownModel(s) : n; };
 function connectedName(st, none = 'hearth code') { return shownModel(st?.served?.model) || shownModel(st?.modelName) || none; }
@@ -2211,7 +2211,7 @@ function pickMode(k) { openModeMenu(false); if (k && k !== S.last?.mode) send({ 
 function homeHtml(st) {
   const h = new Date().getHours();
   // The folder and the model, as the title bar's button says it (24 Dec 2026, the owner's picks: the line said "hearth-4.0 ·
-  // staff.example.invalid · high effort", the service's own name with its address; the thinking level is in the title bar).
+  // customers.hearth.monster · high effort", the service's own name with its address; the thinking level is in the title bar).
   return '<div class="home">' + LOGO + '<div><div class="ttl">' + (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + '</div><div class="sub">in ' + esc(st.start?.cwd || st.cwdShort) + ' · ' + esc(modelOnly(st.start?.model || st.modelName)) + '</div></div></div>';
 }
 // The third: only in a git folder (24 Dec 2026, the owner's pick: ~/Desktop offered "Review my changes" with no git to read them from).

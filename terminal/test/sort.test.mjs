@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { routeByRules, isSmallTalk } from '../src/flows/index.mjs';
 import { needsClarifying, cleanChoices, wantsWhere } from '../src/flows/clarify.mjs';
 import { isQuit, isFollowUp, isCommand, isPageRequest, sortLine } from '../src/flows/words.mjs';
@@ -38,7 +38,7 @@ function sortOf(text, { hasPrior = false } = {}) {
 }
 const cleanOptions = (list, question = '') => cleanChoices(list, question).map((c) => c.label);
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const project = () => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-sort-')), 'project'); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 
 // One conversation against the scripted model: each message is sent in turn.
@@ -172,7 +172,7 @@ test('what a request protects decides it, not the verbs: everything kept is a qu
   expect(routeByRules('Add a read-only flag to the database connection in db.mjs.')?.kind).toBe('change');
   // The hard tasks that protect one thing are changes (every Edit of them was turned away as a question).
   for (const n of ['31-hard-refactor-dedupe', '36-hard-perf']) {
-    const t = readFileSync(join(import.meta.dir, '..', '..', 'models', 'evals', 'bench', 'tasks', n, 'task.txt'), 'utf8');
+    const t = readFileSync(join(import.meta.dir, '..', 'test-projects', n, 'task.txt'), 'utf8');
     expect([n, routeByRules(t)?.kind]).toEqual([n, 'change']);
   }
 });

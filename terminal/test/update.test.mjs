@@ -792,32 +792,6 @@ test('the rename: the old window moved to its new name, the old Terminal lines l
   expect(readFileSync(join(bin, 'hearth'), 'utf8')).toBe('#!/bin/sh\necho the other hearth\n');
 });
 
-// A Mac as it was before the rename: the folder ~/.agentic-coder, the program app/agentic-coder with its stamps, and
-// switches by their old names (the hourly login item gives AGENTIC_ON_OPEN and AGENTIC_REPO). One start moves the
-// folder and the program to their new names, leaves links by the old ones, and builds nothing it already had.
-test('the rename: a Mac from before moves its folder and program once, links left; old switches still work', () => {
-  const { local, other } = github();
-  const c = launcherOn(local);
-  const user = c.user;
-  const stamp = readFileSync(`${c.app}.commit`, 'utf8');
-  renameSync(join(user, '.hearth-code'), join(user, '.agentic-coder'));
-  const oldApp = join(user, '.agentic-coder', 'app', 'agentic-coder');
-  renameSync(join(user, '.agentic-coder', 'app', 'hearth-code'), oldApp);
-  for (const s of ['commit', 'bun']) renameSync(join(user, '.agentic-coder', 'app', `hearth-code.${s}`), `${oldApp}.${s}`);
-  // An update waits on GitHub: an old AGENTIC_NO_UPDATE still means start the app as it is.
-  commit(other, { 'README.md': 'new words\n' }, 'words'); git(other, 'push', '-q', 'origin', 'main');
-  expect(c.run({ AGENTIC_NO_UPDATE: '1' }).out.trim()).toBe('APP RAN x');
-  expect(lstatSync(join(user, '.agentic-coder')).isSymbolicLink()).toBe(true);
-  expect(readlinkSync(join(user, '.agentic-coder'))).toBe('.hearth-code');
-  expect(readlinkSync(join(user, '.hearth-code', 'app', 'agentic-coder'))).toBe('hearth-code');
-  expect(readFileSync(`${c.app}.commit`, 'utf8')).toBe(stamp); // its stamp came with it: nothing built again
-  expect(existsSync(join(user, '.hearth-code', 'app', 'agentic-coder.commit'))).toBe(false);
-  // The next start, no old switch: it pulls the update, and only pages changed, so the app is not built again.
-  const r = c.run();
-  expect(r.out).toContain('Pulled 1 update');
-  expect(r.out).not.toContain('updated to main');
-  expect(r.out).toContain('APP RAN x');
-});
 
 test("the build uses the folder's packages when main's package files are the folder's, else installs its own", () => {
   const { local, other } = github();

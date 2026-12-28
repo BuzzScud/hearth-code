@@ -127,7 +127,7 @@ export class Agent extends EventEmitter {
     this.wayChosen = wayOf(way);
     this.way = this.lean ? 'model' : this.wayChosen;
     this.hooks = hooksOn(hooks ?? []);
-    // /web: { search: 'off' | 'brave' | 'tavily', fetch, claude } (null: no web tools, as in a practice run).
+    // /web: { search: 'off' | 'brave' | 'tavily', fetch } (null: no web tools, as in a practice run).
     this.web = web;
     // The sub agents switch (4 Dec 2026, the owner: "a toggle … named "sub agents" so when we toggle it on or off, hearth knows
     // to use sub agents to help with the work or not"): settings.json "subagents", flipped by the pill beside the mode, the
@@ -484,11 +484,9 @@ export class Agent extends EventEmitter {
   // HEARTH_CODE_SCREEN=off: never offered (the web's runs: a person on another computer must not see this Mac's screen).
   screenOn() { return process.platform === 'darwin' && this.screen !== false && process.env.HEARTH_CODE_SCREEN !== 'off' && !this.isHelper && this.pictureReads(); }
   // The web tools on offer (/web): WebSearch with a search service, WebFetch with reading pages.
-  // On the Claude API both are Anthropic's own (claude.mjs), unless /web's Claude row is off.
   webTools() {
     const w = this.web;
     if (!w) return null;
-    if (endpointOf(this.url)?.kind === 'claude') return w.claude === false ? null : { search: 'claude', fetch: true };
     return { search: w.search && w.search !== 'off' ? w.search : null, fetch: w.fetch !== false };
   }
   // Whether one of the app's checks runs (way.mjs HOOKS): always on App, when switched on on Model.
@@ -923,11 +921,6 @@ export class Agent extends EventEmitter {
       if (j.monitor) return `monitor ${j.id} (${j.label}) ${j.lines.length ? `saw:\n${j.lines.join('\n')}` : 'saw nothing new'}${j.end ? `\nIt ended by itself: ${j.end} (${j.matches} match${j.matches === 1 ? '' : 'es'} in all).` : ''}`;
       // A background agent's news is its report (tools/jobs.mjs startAgent).
       if (j.agent) return `background agent ${j.agent} (${j.id}) ended after ${took(j.ended - j.started)}. ${j.report}`;
-      // A task handed to another Mac's hearth code (tools/remote.mjs): its answer, and its last steps.
-      if (j.kind === 'task') {
-        const steps = this.jobs.tail(j, 8);
-        return `the task you handed to ${j.machine} (${j.id}) ended after ${took(j.ended - j.started)}, exit code ${j.code ?? '?'}.${steps.length ? ` Its last steps there:\n${steps.join('\n')}\n` : ' '}${j.report}`;
-      }
       const last = this.jobs.tail(j, lines);
       return `background job ${j.id} (${j.command}) ended by itself: exit code ${j.code ?? '?'} after ${took(j.ended - j.started)}.${last.length ? ` Its last lines:\n${last.join('\n')}` : ''}`;
     }).join('\n\n');

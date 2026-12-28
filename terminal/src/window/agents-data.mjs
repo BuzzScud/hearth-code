@@ -7,7 +7,6 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'n
 import { join } from 'node:path';
 import { stepView } from './view.mjs';
 import { sessionsDirOf } from '../app/store.mjs';
-import { openHere } from '../app/conv-sync.mjs';
 import { ctxParts } from '../app/ctx-parts.mjs';
 import { HOME } from '../../../models/index.mjs';
 
@@ -144,8 +143,7 @@ export function savedReader({ folder, home = HOME, dir = sessionsDirOf(realOf(fo
         }
         list.sort((a, b) => (b.since ?? 0) - (a.since ?? 0));
       }
-      const others = new Set(openHere({ home })); elsewhere = list.filter((x) => !mine.has(x.session) && others.has(x.session)).length;
-      return { list: list.filter((x) => !mine.has(x.session) && !others.has(x.session)).slice(0, MOST), elsewhere };
+      return { list: list.filter((x) => !mine.has(x.session)).slice(0, MOST), elsewhere };
     },
   };
 }

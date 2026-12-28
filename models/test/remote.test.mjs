@@ -12,8 +12,7 @@ import { createServer } from 'node:http';
 // A throwaway home before the models part is loaded (it reads HEARTH_CODE_HOME once): nothing here reaches the real ~/.hearth-code.
 process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-remote-home-'));
 process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
-const { parseAddress, isPrivateHost, directUrl, remoteLabel, remoteProblem, remoteRisk, sshArgs, openTunnel, probe, pickRemoteModel, pickHearthModel, hearthModelsOf, connectRemote, endpointOf, authHeaders, remoteModel, GENERIC_REMOTE, validSshDest, validKey, keyEnd, warmUp, serveArgs, lanAddresses, serverArgs, MODELS, HOME } = await import('../index.mjs');
-const { serveHosts, relayTo } = await import('../runtime/serve.mjs');
+const { parseAddress, isPrivateHost, directUrl, remoteLabel, remoteProblem, remoteRisk, probe, pickRemoteModel, pickHearthModel, hearthModelsOf, connectRemote, endpointOf, authHeaders, remoteModel, GENERIC_REMOTE, validKey, keyEnd, serverArgs, HOME } = await import('../index.mjs');
 test('the tests run in a throwaway home', () => { expect([join(homedir(), '.hearth-code'), join(homedir(), '.agentic-coder')]).not.toContain(HOME); });
 
 // A stand-in remote: /health open, the rest behind `key` (as llama-server
@@ -51,15 +50,14 @@ test('an address: an IP, a name, a port, a whole https address with a path (its 
   expect(parseAddress('')).toBe(null);
 });
 
-test('where the calls go: llama.cpp on 8080 unless a port is given; https from the Connect row or the address; the label is short', () => {
-  expect(directUrl(R({ address: '192.168.1.40' }))).toBe('http://192.168.1.40:8080');
+test('where the calls go: the port given, else the address\'s own; https from the Connect row or the address; the label is short', () => {
+  expect(directUrl(R({ address: '192.168.1.40' }))).toBe('http://192.168.1.40');
   expect(directUrl(R({ address: '192.168.1.40', port: 9000 }))).toBe('http://192.168.1.40:9000');
   expect(directUrl(R({ address: 'gpu.example', connect: 'https', kind: 'openai' }))).toBe('https://gpu.example');
   expect(directUrl(R({ address: 'https://api.example.com/api/v1', kind: 'openai' }))).toBe('https://api.example.com/api');
   expect(directUrl(R({ address: '::1', port: 8081 }))).toBe('http://[::1]:8081');
   expect(remoteLabel(R({ address: '192.168.1.40' }))).toBe('192.168.1.40');
   expect(remoteLabel(R({ address: '192.168.1.40', port: 9000 }))).toBe('192.168.1.40:9000');
-  expect(remoteLabel(R({ address: 'studio', connect: 'ssh' }))).toBe('studio (ssh)');
 });
 
 test('private addresses (home, Tailscale, .local, a bare name) are told from the internet; open http is allowed and not warned', () => {
@@ -70,19 +68,12 @@ test('private addresses (home, Tailscale, .local, a bare name) are told from the
   expect(remoteRisk(R({ address: '192.168.1.40' }))).toBe(null);
   expect(remoteRisk(R({ address: '203.0.113.9', connect: 'https' }))).toBe(null);
   expect(remoteRisk(R({ address: 'https://203.0.113.9' }))).toBe(null);
-  expect(remoteRisk(R({ address: 'user@203.0.113.9', connect: 'ssh' }))).toBe(null);
 });
 
-test('what stops a remote before anything is sent: no address, a bad one, a bad port, an ssh address that is an option', () => {
+test('what stops a remote before anything is sent: no address, a bad one, a bad port', () => {
   expect(remoteProblem(R({}))).toBe('it has no address yet');
   expect(remoteProblem(R({ address: 'ftp://x' }))).toMatch(/not an IP/);
   expect(remoteProblem(R({ address: '10.0.0.5', port: 70000 }))).toMatch(/port/);
-  expect(remoteProblem(R({ address: '-oProxyCommand=touch /tmp/x', connect: 'ssh' }))).toMatch(/SSH address/);
-  expect(validSshDest('me@studio')).toBe(true);
-  expect(validSshDest('orbit')).toBe(true);
-  expect(validSshDest('a b')).toBe(false);
-  expect(validSshDest('-oBatchMode')).toBe(false); // an ssh option, not an address: only the leading-dash rule stops this one
-  expect(remoteProblem(R({ address: 'me@studio', connect: 'ssh' }))).toBe(null);
 });
 
 test('a key is one printable line; only a long one shows its end', () => {
@@ -121,8 +112,8 @@ test('each service keeps its key under its own name (a key saved before Run on s
   // HEARTH_CODE_REMOTE_KEY stands in for any remote's key, never a web search service's
   expect(run({ HEARTH_CODE_REMOTE_KEY: 'from-env-key' })).toEqual({ claude: 'from-env-key', old: 'from-env-key', machine: 'from-env-key', search: null });
   const { sourceOf, keyIdOf, REMOTE_SOURCES } = await import('../index.mjs');
-  expect(REMOTE_SOURCES).toEqual(['claude', 'machine', 'openai', 'hearth']);
-  expect([sourceOf({ kind: 'claude' }), sourceOf({ kind: 'openai' }), sourceOf({ kind: 'llama' }), sourceOf({ kind: 'openai', source: 'machine' })]).toEqual(['claude', 'openai', 'machine', 'machine']);
+  expect(REMOTE_SOURCES).toEqual(['hearth']);
+  expect([sourceOf({ kind: 'openai', source: 'hearth' }), sourceOf({ kind: 'openai' }), sourceOf({ kind: 'llama' })]).toEqual(['hearth', 'openai', 'machine']);
   expect([keyIdOf({ key: true }), keyIdOf({ keyId: 'claude' })]).toEqual(['default', 'claude']);
   // connecting reads the key under the remote's own name (saved here only in a throwaway home:
   // run in one process after a file that loaded the models part first, HOME can be the real one)
@@ -132,38 +123,8 @@ test('each service keeps its key under its own name (a key saved before Run on s
   saveKey('test-machine-0123456789', 'machine');
   const c = await connectRemote(R({ source: 'machine', keyId: 'machine', address: fake.url, kind: 'llama', key: true, keyEnd: '6789' }));
   expect(endpointOf(fake.url)).toMatchObject({ key: 'test-machine-0123456789' });
-  expect(c.model.remote).toEqual({ kind: 'llama', label: `127.0.0.1:${fake.port}`, source: 'machine', model: 'Qwen3.5-9B-MTP-UD-Q5_K_XL.gguf', ollama: null, mine: true, here: true }); // at 127.0.0.1: on this Mac
+  expect(c.model.remote).toEqual({ kind: 'llama', label: `127.0.0.1:${fake.port}`, source: 'machine', model: 'Qwen3.5-9B-MTP-UD-Q5_K_XL.gguf', ollama: null, mine: false, here: false });
   c.stop();
-  await fake.close();
-});
-
-test('the ssh command: no password prompt, fails when the port cannot be forwarded, local end on this Mac only, the address after --', () => {
-  const a = sshArgs({ dest: 'me@studio', remotePort: 8080, localPort: 17650 });
-  expect(a).toEqual(expect.arrayContaining(['-N', 'BatchMode=yes', 'ExitOnForwardFailure=yes', '-L', '127.0.0.1:17650:127.0.0.1:8080']));
-  expect(a.slice(-2)).toEqual(['--', 'me@studio']);
-});
-
-// A fake ssh: reads -L 127.0.0.1:<local>:<host>:<port> and forwards that port, as ssh would.
-function fakeSsh(dir, { fail = null } = {}) {
-  const file = join(dir, fail ? 'ssh-fail' : 'ssh');
-  const body = fail
-    ? `#!/bin/sh\necho "${fail}" >&2\nexit 255\n`
-    : `#!/usr/bin/env bun\nimport { createServer, connect } from 'node:net';\nconst l = process.argv[process.argv.indexOf('-L') + 1].split(':');\ncreateServer((c) => { const u = connect(Number(l[3]), l[2]); c.pipe(u); u.pipe(c); c.on('error', () => {}); u.on('error', () => {}); }).listen(Number(l[1]), l[0]);\n`;
-  writeFileSync(file, body);
-  chmodSync(file, 0o755);
-  return file;
-}
-
-test('the SSH tunnel: opened on a free local port, the model reached through it, closed after; a refused ssh says why', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'hearth-code-ssh-'));
-  const fake = await startFakeServer([], { props: true });
-  const t = await openTunnel({ dest: 'me@studio', remotePort: fake.port, ssh: fakeSsh(dir) });
-  expect(t.port).toBeGreaterThanOrEqual(17650);
-  expect((await fetch(`${t.url}/health`)).ok).toBe(true);
-  t.stop();
-  await new Promise((r) => setTimeout(r, 300));
-  await expect(fetch(`${t.url}/health`)).rejects.toThrow();
-  await expect(openTunnel({ dest: 'me@studio', remotePort: fake.port, ssh: fakeSsh(dir, { fail: 'me@studio: Permission denied (publickey).' }) })).rejects.toThrow('ssh to me@studio stopped: me@studio: Permission denied (publickey).');
   await fake.close();
 });
 
@@ -266,7 +227,7 @@ test('connecting registers the address with its key and kind (every call then ca
   const fake = await startFakeServer([], { key: 'test-right-0123456789', props: true });
   const c = await connectRemote(R({ address: fake.url, kind: 'llama', key: true, keyEnd: '6789' }), { key: 'test-right-0123456789' });
   expect(c).toMatchObject({ url: fake.url, ctx: 32768, slots: 2 });
-  expect(c.model).toMatchObject({ id: 'remote', base: 'qwen', name: `${MODELS.qwen.name} · 127.0.0.1:${fake.port}`, bytes: 0, remote: { kind: 'llama' } });
+  expect(c.model).toMatchObject({ id: 'remote', name: `Qwen3.5-9B-MTP-UD-Q5_K_XL.gguf · 127.0.0.1:${fake.port}`, bytes: 0, remote: { kind: 'llama' } });
   expect(endpointOf(fake.url)).toMatchObject({ remote: true, kind: 'llama', key: 'test-right-0123456789' });
   expect(authHeaders(`${fake.url}/`)).toEqual({ authorization: 'Bearer test-right-0123456789' });
   c.stop();
@@ -274,78 +235,6 @@ test('connecting registers the address with its key and kind (every call then ca
   await expect(connectRemote(R({ address: fake.url, key: true }), { key: 'sk-wrong' })).rejects.toThrow('the API key was not accepted');
   await expect(connectRemote(R({ address: '' }))).rejects.toThrow('The remote is not set up: it has no address yet. Open /remote');
   await fake.close();
-});
-
-test('a remote runs with our settings when it serves one of our models, else with plain ones; the form’s Context wins', () => {
-  const ours = remoteModel(R({ address: '10.0.0.5' }), { file: '/x/Qwen3.5-9B-MTP-UD-Q5_K_XL.gguf', ctx: 65536, slots: 2 });
-  expect(ours).toMatchObject({ base: 'qwen', sampling: MODELS.qwen.sampling, thinkingLevels: MODELS.qwen.thinkingLevels, maxCtx: 65536, slots: 2, draft: null });
-  const other = remoteModel(R({ address: 'https://api.example.com/v1', kind: 'openai', context: 16384 }), { model: 'some/model', ctx: 131072 });
-  expect(other).toMatchObject({ id: 'remote', name: 'some/model · api.example.com', sampling: {}, thinkingLevels: GENERIC_REMOTE.thinkingLevels, maxCtx: 16384 });
-});
-
-test('the warm-up on a remote llama.cpp reads the instructions into its memory and saves nothing on its disk; an OpenAI-compatible one is not warmed', async () => {
-  const fake = await startFakeServer([], { props: true });
-  const c = await connectRemote(R({ address: fake.url }));
-  const route = [];
-  const orig = globalThis.fetch;
-  globalThis.fetch = async (u, init) => {
-    route.push(String(u).replace(fake.url, ''));
-    if (String(u).endsWith('/apply-template')) return new Response(JSON.stringify({ prompt: 'SYSTEM\nMARK here\u0001USER\u0001' }), { status: 200 });
-    return orig(u, init);
-  };
-  try {
-    const r = await warmUp({ url: c.url, model: c.model, system: 'x', tools: [], thinking: false, sessionMark: 'MARK' });
-    expect(r).toEqual({ restored: false, remote: true });
-    expect(route).toEqual(['/apply-template', '/completion']);
-  } finally { globalThis.fetch = orig; c.stop(); }
-  const o = await connectRemote(R({ address: fake.url, kind: 'openai' }));
-  const before = fake.seen.length;
-  expect(await warmUp({ url: o.url, model: o.model, system: 'x', tools: [], thinking: false, sessionMark: 'MARK' })).toEqual({ restored: false, skipped: true });
-  expect(fake.seen.length).toBe(before);
-  o.stop();
-  await fake.close();
-});
-
-test('hearth serve: this Mac and its Tailscale address behind its key (every address only when asked), https with a certificate; the addresses others use', () => {
-  // llama-server itself listens on this Mac only; another address passes its connections on (serveHosts, relayTo)
-  expect(serveArgs({ keyFile: '/k' })).toEqual({ host: '127.0.0.1', keyFile: '/k', https: false, args: ['--api-key-file', '/k'] });
-  expect(serveArgs({ keyFile: '/k', host: '0.0.0.0' }).host).toBe('0.0.0.0');
-  expect(serveArgs({ local: true, keyFile: '/k', cert: '/c.pem', certKey: '/k.pem' })).toEqual({ host: '127.0.0.1', keyFile: '/k', https: true, args: ['--api-key-file', '/k', '--ssl-cert-file', '/c.pem', '--ssl-key-file', '/k.pem'] });
-  const a = serverArgs(MODELS.qwen, { ctx: 32768, port: 8080, host: '0.0.0.0' });
-  expect(a[a.indexOf('--host') + 1]).toBe('0.0.0.0');
-  expect(serverArgs(MODELS.qwen, { ctx: 32768, port: 17600 })[serverArgs(MODELS.qwen, { ctx: 32768, port: 17600 }).indexOf('--host') + 1]).toBe('127.0.0.1');
-  const ifaces = { lo0: [{ address: '127.0.0.1', family: 'IPv4', internal: true }], en0: [{ address: '192.168.1.40', family: 'IPv4', internal: false }, { address: 'fe80::1', family: 'IPv6', internal: false }], utun4: [{ address: '100.101.12.7', family: 'IPv4', internal: false }], en5: [{ address: '169.254.3.3', family: 'IPv4', internal: false }] };
-  expect(lanAddresses(ifaces)).toEqual([{ address: '192.168.1.40', where: 'en0, this network' }, { address: '100.101.12.7', where: 'Tailscale' }]);
-  // where it listens: Tailscale's address and this Mac, never the home network unless asked
-  expect(serveHosts({ ifaces })).toEqual({ llama: '127.0.0.1', relays: ['100.101.12.7'], wide: false });
-  expect(serveHosts({ ifaces: { en0: ifaces.en0 } })).toEqual({ llama: '127.0.0.1', relays: [], wide: false }); // no Tailscale: this Mac only
-  expect(serveHosts({ ifaces, local: true })).toEqual({ llama: '127.0.0.1', relays: [], wide: false });
-  expect(serveHosts({ ifaces, host: '0.0.0.0' })).toEqual({ llama: '0.0.0.0', relays: [], wide: true });
-  expect(serveHosts({ ifaces, host: '192.168.1.40' })).toEqual({ llama: '127.0.0.1', relays: ['192.168.1.40'], wide: false });
-});
-
-test('hearth serve passes another address\'s connections on to the model on this Mac, byte for byte', async () => {
-  const { createServer } = await import('node:http');
-  const inner = createServer((q, s) => s.end(`seen ${q.url}`));
-  await new Promise((r) => inner.listen(0, '127.0.0.1', r));
-  const port = inner.address().port;
-  const relay = await relayTo('::1', port); // the same port on another address of this Mac
-  try {
-    expect(await (await fetch(`http://[::1]:${port}/health`)).text()).toBe('seen /health');
-  } finally { relay.close(); inner.close(); }
-});
-
-test('hearth serve’s key: made once, readable by you only, kept across starts; --new-key replaces it', () => {
-  const home = mkdtempSync(join(tmpdir(), 'hearth-code-serve-'));
-  const run = (fresh) => JSON.parse(spawnSync('bun', ['-e', `const m = await import(${JSON.stringify(join(import.meta.dir, '..', 'runtime', 'serve.mjs'))}); console.log(JSON.stringify(m.serveKey({ fresh: ${fresh} })));`], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: home } }).stdout);
-  const first = run(false);
-  expect(first.made).toBe(true);
-  expect(first.key).toMatch(/^ac-[A-Za-z0-9_-]{32}$/);
-  expect(run(false)).toEqual({ key: first.key, made: false });
-  const again = run(true);
-  expect(again.key).not.toBe(first.key);
-  expect(readFileSync(join(home, 'serve.key'), 'utf8')).toBe(`${again.key}\n`);
-  expect(statSync(join(home, 'serve.key')).mode & 0o777).toBe(0o600);
 });
 
 test('a server on another address answering 401 to everything but /health (llama-server --api-key) is told apart from a wrong kind', async () => {

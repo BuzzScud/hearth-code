@@ -21,9 +21,9 @@ const { CheckNode, MadeNode, cmdShown } = await import('../src/app/rail.jsx');
 const { startFakeServer } = await import('./fake-server.mjs');
 const { runInPty, emulate } = await import('./pty.mjs');
 const { T, setup, quit } = await import('./app-setup.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const remote = { ...local, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' } };
 let dir;
 beforeEach(() => {

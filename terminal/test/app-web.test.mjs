@@ -60,7 +60,7 @@ test('/web: pick Brave Search, paste its key, Test with it, Save; then the model
   const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_FETCH_LOCAL: 'on', HEARTH_CODE_SEARCH_URL: siteUrl, HEARTH_CODE_REMOTE_KEYSTORE: 'file' }, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/web' }, { key: 'enter' }, { wait: 'What the model may do on the web' },
     { key: 'right' }, { wait: 'Brave’s own web index' }, { key: 'down' }, { sleep: 200 }, { type: 'test-brave-key-123456' }, { sleep: 300 }, { key: 'enter' }, { wait: '••••3456' },
-    { key: 'down' }, { sleep: 100 }, { key: 'down' }, { sleep: 100 }, { key: 'down' }, { sleep: 200 }, { key: 'enter' }, { wait: '✔ it works' }, { sleep: 200 }, { snapshot: 'tested' },
+    { key: 'down' }, { sleep: 100 }, { key: 'down' }, { sleep: 200 }, { key: 'enter' }, { wait: '✔ it works' }, { sleep: 200 }, { snapshot: 'tested' }, // down to Read pages, then Test
     { key: 'down' }, { sleep: 200 }, { key: 'enter' }, { wait: 'Web saved: search with Brave Search' },
     { type: 'hello' }, { key: 'enter' }, { wait: 'Ready.' },
     { type: 'find the thing 4.2 notes' }, { key: 'enter' }, { wait: 'Web search' }, { sleep: 200 }, { snapshot: 'ask' }, { key: '1' },
@@ -71,7 +71,7 @@ test('/web: pick Brave Search, paste its key, Test with it, Save; then the model
   const ask = r.snapshots.ask.replace(/\s+/g, ' ');
   for (const line of ['Web search', '“thing 4.2 notes”', 'goes to Brave Search', 'Search the web for this?', "Yes, and don't ask again for web searches this session"]) expect(ask).toContain(line);
   const saved = JSON.parse(readFileSync(join(home, 'settings.json'), 'utf8')).web;
-  expect(saved).toEqual({ search: 'brave', fetch: true, claude: true, keys: { brave: { end: '3456' } } });
+  expect(saved).toEqual({ search: 'brave', fetch: true, keys: { brave: { end: '3456' } } });
   expect(JSON.stringify(saved)).not.toContain('test-brave-key'); // the key is not in settings.json
   expect(JSON.parse(readFileSync(join(home, 'remote-keys.json'), 'utf8'))['search-brave']).toBe('test-brave-key-123456');
   const searched = fake.requests.filter((q) => q.stream).at(-1);

@@ -242,14 +242,10 @@ test('a click finds the task row, or a row of an open one, by its rows up from t
 });
 
 test('the real window: a reply’s steps as a task row; the pointer resting on it keeps the mouse, a click opens it and its row, ctrl+o closes it; resting on the reply’s words gives Terminal the mouse; /steps open shows every step, kept', async () => {
-  const { ENGINE, MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs'); // inside the test: an early import would fix HOME for later files
-  const D = MODELS[DEFAULT_MODEL];
+  const { URL_MODEL } = await import('../../models/index.mjs'); // inside the test: an early import would fix HOME for later files
+  const D = URL_MODEL;
   const { cwd, env, base } = setup();
   const home = join(base, 'home');
-  mkdirSync(join(home, 'engine', ENGINE.tag), { recursive: true });
-  mkdirSync(join(home, 'models'), { recursive: true });
-  symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(home, 'engine', ENGINE.tag, 'llama-server'));
-  writeFileSync(join(home, 'models', D.file), 'stand-in');
   const fake = await startFakeServer([
     { reasoning: 'I will read the export first to see how it builds its rows.', tool: { name: 'Read', args: { path: 'export.mjs' } } },
     { reasoning: 'Now the folder, to find its tests.', tool: { name: 'List', args: { path: '.' } } },

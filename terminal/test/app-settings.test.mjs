@@ -7,98 +7,73 @@ import { startFakeServer } from './fake-server.mjs';
 import { runInPty, rowChanged } from './pty.mjs';
 import { T, setup, quit, quitTyped } from './app-setup.mjs';
 import { COMMANDS, SETTINGS, IN_SETTINGS, TYPED_ONLY, WHEN_ROOM, REMOTE_ONLY, matchCommands } from '../src/app/commands.mjs';
-import { helpData, cliHelpText, setupModels } from '../src/app/help.mjs';
+import { helpData, cliHelpText } from '../src/app/help.mjs';
 
 const CLI = join(import.meta.dir, '..', 'src', 'cli.jsx');
 // Each ↓ waits for the menu's ❯ to move (pty.mjs `until`), not a fixed 60 ms: on a busy Mac two keys that close
 // together reached the app as one, and the menu stopped a row short of Stats (18 Nov 2026).
 const down = (n) => Array.from({ length: n }, () => ({ key: 'down', until: rowChanged }));
 
-test('hearth setup --model names every other model in /model, from the model list: none is left out when one is added', () => {
-  const all = { a: { id: 'a', name: 'Alpha 9B' }, q: { id: 'q', name: 'Qwen 9B' }, k: { id: 'k', name: 'K 7B' }, b: { id: 'b', name: 'B 27B' } };
-  const models = setupModels(all, 'q');
-  expect(models.map((m) => m.id)).toEqual(['q', 'a', 'k', 'b']); // the default first: it is plain `hearth setup`
-  const row = helpData({ models }).cli.usage.find(([c]) => c.startsWith('hearth setup --model'));
-  expect(row).toEqual(['hearth setup --model a', 'the same for another model in /model (a: Alpha 9B, k: K 7B, b: B 27B)']);
-  expect(cliHelpText({ version: '0', modelName: 'Qwen 9B', lingerMins: 30, models })).toContain('a: Alpha 9B, k: K 7B, b: B 27B');
-  expect(helpData().cli.usage.find(([c]) => c.startsWith('hearth setup --model'))).toEqual(['hearth setup --model <id>', 'the same for another model in /model']);
-});
-
-test('the / menu holds 18 commands and /settings the other 20; every one is still a command, and the Help page lists both parts', () => {
+test('the / menu holds 18 commands and /settings 15 more; every one is still a command, and the Help page lists both parts', () => {
   // Where a side question can be taken (a remote, a server with a second lane): the 18, /btw among them.
   const menu = matchCommands('/', { side: true }).map((c) => c.name);
-  expect(menu).toEqual(['help', 'clear', 'compact', 'btw', 'agents', 'effort', 'mode', 'math', 'design', 'rewind', 'resume', 'model', 'start', 'stop', 'remote', 'test', 'settings', 'exit']);
-  // On this Mac's own model /btw is off (3 Oct 2026, the owner's pick: only on a remote): it leaves
-  // the menu, and its row goes to /jumptomac, which fits the 18 there.
+  expect(menu).toEqual(['help', 'status', 'clear', 'compact', 'btw', 'agents', 'effort', 'mode', 'design', 'rewind', 'resume', 'model', 'remote', 'loop', 'mcp', 'jobs', 'settings', 'exit']);
+  // /btw is off where no second model or lane can take it (3 Oct 2026, only on a remote): it leaves the menu and
+  // the next of the when-there-is-room rows takes its place.
   expect([...REMOTE_ONLY]).toEqual(['btw']);
   const here = matchCommands('/').map((c) => c.name);
-  expect(here).toEqual(['help', 'clear', 'compact', 'agents', 'effort', 'mode', 'math', 'design', 'rewind', 'resume', 'model', 'start', 'stop', 'remote', 'jumptomac', 'test', 'settings', 'exit']);
+  expect(here).toEqual(['help', 'status', 'clear', 'compact', 'agents', 'effort', 'mode', 'design', 'skills', 'rewind', 'resume', 'model', 'remote', 'loop', 'mcp', 'jobs', 'settings', 'exit']);
   expect(matchCommands('/btw')).toEqual([]);
   expect(matchCommands('/btw', { side: true }).map((c) => c.name)).toEqual(['btw']);
   expect(COMMANDS.some((c) => c.name === 'btw')).toBe(true); // typed in full it runs, and says where it works
-  expect([...IN_SETTINGS]).toEqual(['permissions', 'meters', 'mouse', 'autostart', 'helpers', 'subagents', 'alone', 'hooks', 'rules', 'instructions', 'memory', 'web', 'weights', 'docs', 'arena', 'tests', 'stats', 'doctor', 'init', 'update']);
-  expect(SETTINGS.map((g) => g.group)).toEqual(['Setup', 'Pages · the hub in the browser', 'Tools']);
+  expect([...IN_SETTINGS]).toEqual(['permissions', 'meters', 'mouse', 'helpers', 'subagents', 'alone', 'hooks', 'rules', 'instructions', 'memory', 'web', 'stats', 'doctor', 'init', 'update']);
+  expect(SETTINGS.map((g) => g.group)).toEqual(['Setup', 'Tools']);
   for (const n of IN_SETTINGS) {
     expect(COMMANDS.some((c) => c.name === n)).toBe(true); // typed in full it still runs
     expect(menu).not.toContain(n);
   }
-  // On an Ollama service /profiles takes the place of /start and /stop (it took /subagents' row, 8 Oct 2026): 17, so /jumptomac fits as the 18th.
+  // On an Ollama-style service: /tune and /profiles come in.
   const onService = matchCommands('/', { service: true, side: true, remote: true }).map((c) => c.name);
-  expect(onService).toEqual(['help', 'clear', 'compact', 'btw', 'agents', 'effort', 'mode', 'math', 'design', 'rewind', 'resume', 'model', 'profiles', 'remote', 'jumptomac', 'test', 'settings', 'exit']); // 18: /jumptomac fits there
+  expect(onService).toEqual(['help', 'clear', 'compact', 'btw', 'agents', 'effort', 'mode', 'design', 'rewind', 'resume', 'model', 'tune', 'profiles', 'remote', 'loop', 'mcp', 'settings', 'exit']);
   expect(COMMANDS.some((c) => c.name === 'subagents')).toBe(true);
-  // /agents took /morning's row (2 Oct 2026): /morning is typed only, and still a command on /help
-  // /subagents too (8 Oct 2026): typed, it opens /profiles on its AIs group; and /home (8 Oct 2026), the start page's look
-  // /browser (19 Dec 2026): the chat's Browser connector, which the window's + menu shows; typed in the terminal
-  expect([...TYPED_ONLY]).toEqual(['morning', 'home', 'archive', 'delete', 'archived', 'browser']); // /subagents went to /settings (4 Dec 2026): the Sub agents row
-  // /jumptomac (3 Oct 2026): in the whole menu where a 19th row fits (a window taller than 80 × 24),
-  // and in any window once its name is typed; typed only, nobody saw it.
-  // /loop (3 Oct 2026; /loops had a row after it until 9 Oct 2026, when /loop became the one command) follows it, then /mcp
-  // and /jobs: one free row shows /jumptomac, four all of them.
-  // /status (18 Oct 2026) after them: where it shows, it is the row under /help (/calc's, which went with the
-  // calculator link that day). /bot, then /steps (9 Oct 2026).
-  // /tune (27 Oct 2026) after /jumptomac, on an Ollama service only (tune.test.mjs).
-  // /skills (28 Oct 2026) after /status.
-  // /plugins (19 Nov 2026) after /steps; /key (19 Nov 2026), on the Claude API only (claude-keys.test.mjs).
-  // /context and /connections (7 Dec 2026), then /powers (17 Dec 2026), then /machines (19 Dec 2026) last, the first to go.
-  expect([...WHEN_ROOM]).toEqual(['jumptomac', 'tune', 'bonsai', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'key', 'context', 'connections', 'powers', 'machines', 'logout']);
-  expect(matchCommands('/pl').map((c) => c.name)).toEqual(['plugins']);
-  expect(matchCommands('/', { room: 20 }).map((c) => c.name)).toEqual(['help', 'clear', 'compact', 'agents', 'effort', 'mode', 'math', 'design', 'rewind', 'resume', 'model', 'start', 'stop', 'remote', 'jumptomac', 'loop', 'mcp', 'test', 'settings', 'exit']);
-  expect(matchCommands('/', { room: 19 }).map((c) => c.name)).not.toContain('mcp');
-  expect(matchCommands('/', { room: 21 }).map((c) => c.name)).toContain('mcp'); // a fourth free row is /mcp's
-  expect(matchCommands('/loop').map((c) => c.name)).toEqual(['loop']); // /loops typed in full still opens the board
-  expect(matchCommands('/mc').map((c) => c.name)).toEqual(['mcp']);
-  expect(menu).not.toContain('jumptomac');
+  expect([...TYPED_ONLY]).toEqual(['home', 'archive', 'delete', 'archived', 'browser']);
+  // The when-there-is-room rows, in the order they come in as the window grows (the last is the first to go).
+  expect([...WHEN_ROOM]).toEqual(['tune', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'context', 'connections', 'powers', 'logout']);
+  const rows = (room) => matchCommands('/', { room }).map((c) => c.name);
+  for (const room of [18, 19, 20, 21, 22, 23]) expect(rows(room)).toHaveLength(room);
+  expect(rows(19).filter((n) => !rows(18).includes(n))).toEqual(['bot']); // one more row: the next of them
+  expect(rows(20).filter((n) => !rows(19).includes(n))).toEqual(['steps']);
+  expect(rows(21).filter((n) => !rows(20).includes(n))).toEqual(['plugins']);
+  for (const [q, names] of [['/pl', ['plugins']], ['/loop', ['loop']], ['/mc', ['mcp']], ['/sta', ['status']], ['/j', ['jobs']], ['/jo', ['jobs']], ['/se', ['settings']], ['/te', ['remote', 'steps', 'context']]]) {
+    expect([q, matchCommands(q).map((c) => c.name)]).toEqual([q, names]); // typed, each shows in any window (the / menu's order)
+  }
   const tall = matchCommands('/', { room: 49, side: true }).map((c) => c.name);
-  expect(tall).toEqual(['help', 'status', 'clear', 'compact', 'btw', 'agents', 'effort', 'mode', 'math', 'design', 'skills', 'plugins', 'rewind', 'resume', 'model', 'start', 'stop', 'logout', 'remote', 'jumptomac', 'loop', 'mcp', 'jobs', 'steps', 'bot', 'test', 'settings', 'context', 'connections', 'powers', 'machines', 'exit']);
-  expect(COMMANDS.some((c) => c.name === 'calc')).toBe(false); // taken out with the calculator link (18 Oct 2026)
-  expect(matchCommands('/', { room: 21 }).map((c) => c.name)).not.toContain('status'); // the fifth free row is /status's
-  expect(matchCommands('/', { room: 22 }).map((c) => c.name)).toContain('status');
-  expect(matchCommands('/sta').map((c) => c.name)).toEqual(['status', 'start']); // typed, it shows in any window (the / menu's order)
-  expect(matchCommands('/j').map((c) => c.name)).toEqual(['jumptomac', 'jobs']);
-  expect(matchCommands('/jo').map((c) => c.name)).toEqual(['jobs']);
-  expect(matchCommands('/jump').map((c) => c.name)).toEqual(['jumptomac']);
-  expect(menu.length + IN_SETTINGS.size + 2 + TYPED_ONLY.size + WHEN_ROOM.size).toBe(COMMANDS.length); // nothing lost, nothing in both (+ /profiles, on a remote only, and /usage, on the Claude API only)
-  // /profiles on any remote (the Claude API too), under /model; not on this Mac's own model
+  expect(tall).toEqual(['help', 'status', 'clear', 'compact', 'btw', 'agents', 'effort', 'mode', 'design', 'skills', 'plugins', 'rewind', 'resume', 'model', 'logout', 'remote', 'loop', 'mcp', 'jobs', 'steps', 'bot', 'settings', 'context', 'connections', 'powers', 'exit']);
+  for (const gone of ['calc', 'math', 'start', 'stop', 'test', 'tests', 'arena', 'weights', 'docs', 'bonsai', 'key', 'jumptomac', 'machines', 'morning', 'autostart']) {
+    expect([gone, COMMANDS.some((c) => c.name === gone)]).toEqual([gone, false]); // taken out with what they ran (28 Dec 2026)
+  }
+  // Nothing lost, nothing in both: every command is in the tallest menu on a hearth service, in /settings, or typed only.
+  const all = matchCommands('/', { room: 99, side: true, remote: true, service: true, hearth: true }).map((c) => c.name);
+  expect([...all, ...IN_SETTINGS, ...TYPED_ONLY].sort()).toEqual(COMMANDS.map((c) => c.name).sort());
+  // /profiles on a remote only, under /model; /usage on hearth only
   expect(matchCommands('/', { side: true, remote: true }).map((c) => c.name)).toContain('profiles');
   expect(menu).not.toContain('profiles');
   expect(matchCommands('/doc')).toEqual([]); // half a hidden name finds nothing
-  expect(matchCommands('/se').map((c) => c.name)).toEqual(['settings']);
-  expect(matchCommands('/te').map((c) => c.name)).toEqual(['test', 'remote', 'steps', 'context']); // /tests (the record) is in /settings; remote, steps and context hold "te"
   const h = helpData();
   expect(h.commands.filter((c) => c.settings).map((c) => c.name).sort()).toEqual([...IN_SETTINGS].sort());
   expect(h.settings.flatMap((g) => g.names)).toEqual([...IN_SETTINGS]);
 });
 
-test('/settings: three groups, a value on every row, enter runs the row (Stats), Status bar opens its own menu, esc closes, and the hidden names still run typed in full', async () => {
+test('/settings: two groups, a value on every row, enter runs the row (Stats), Status bar opens its own menu, esc closes, and the hidden names still run typed in full', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
   const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' },
     { type: '/se' }, { wait: 'Everything else in one menu' }, { key: 'enter' }, { wait: 'enter opens it' }, { sleep: 200 }, { snapshot: 'menu' },
-    ...down(15), { key: 'down', until: /❯ Stats\s/ }, { snapshot: 'stats' }, { key: 'enter' }, { wait: 'writing speed' },
+    ...down(10), { key: 'down', until: /❯ Stats\s/ }, { snapshot: 'stats' }, { key: 'enter' }, { wait: 'writing speed' },
     { type: '/settings' }, { key: 'enter' }, { wait: 'enter opens it' }, { sleep: 150 }, { key: 'down', until: rowChanged }, { key: 'enter' }, { wait: 'Kept for next time' }, { sleep: 150 }, { snapshot: 'meters' }, { key: 'esc' }, { wait: 'Kept the status bar as off' },
     { type: '/settings' }, { key: 'enter' }, { wait: 'enter opens it' }, { sleep: 150 }, { key: 'up', until: /❯ Update\s/ }, { snapshot: 'wrapped' }, { key: 'esc' }, { sleep: 300 }, { snapshot: 'closed' },
-    { type: '/doctor' }, { sleep: 250 }, { snapshot: 'typed' }, { key: 'enter' }, { wait: 'free memory' },
+    { type: '/doctor' }, { sleep: 250 }, { snapshot: 'typed' }, { key: 'enter' }, { wait: 'model server' },
     { type: '/do' }, { key: 'enter' }, { wait: 'Unknown command /do' },
     ...quitTyped,
   ] });
@@ -110,23 +85,22 @@ test('/settings: three groups, a value on every row, enter runs the row (Stats),
   expect(top).toBeGreaterThanOrEqual(0);
   const m = all.slice(top).join('\n');
   expect(m).toContain('Everything not in the / menu. Each still works typed in full, like /doctor.');
-  for (const g of ['Setup', 'Pages', 'Tools']) expect(m).toMatch(new RegExp(`^\\s{2}${g}\\s`, 'm'));
+  for (const g of ['Setup', 'Tools']) expect(m).toMatch(new RegExp(`^\\s{2}${g}\\s`, 'm'));
+  expect(m).not.toMatch(/^\s{2}Pages\s/m); // the hub's model pages went with this Mac's models (28 Dec 2026)
   expect(m).toMatch(/❯ Permissions\s+0 saved · manual\s/); // the first row of Setup
   expect(m).toMatch(/^\s{2}Setup\s+│\s+Permissions$/m); // its card beside the list, from the top
   expect(m).toContain('what runs without asking, what never runs');
   expect(m).toMatch(/Status bar\s+off\s/);
   expect(m).toMatch(/Mouse\s+on\s/); // on unless turned off
-  expect(m).toMatch(/Model at start\s+off · \/start loads it/);
   expect(m).toMatch(/Helpers\s+\d of 4 on\s/);
   expect(m).toMatch(/Sub agents\s+on\s/); // the sub agents switch, on unless turned off (4 Dec 2026)
   expect(m).toMatch(/Hooks\s+all run: App decides/);
-  expect(m).toMatch(/Test record\s+no runs yet\s/); // a fresh home has no test record
-  expect(m).toMatch(/Arena\s+\d+ tests? · \d+ runs?\s/);
+  for (const gone of ['Model at start', 'Test record', 'Arena', 'Weights', 'Docs']) expect(m).not.toContain(gone);
   expect(m).toMatch(/Update\s+\d+\.\d+\.\d+ · nothing new/);
   expect(m).toMatch(/Web\s+no search · pages on/);
   // every row has something in its value column: no blank cell
   const rows = m.split('\n').filter((l) => /^\s{2}(❯ | {2})[A-Z]/.test(l));
-  expect(rows).toHaveLength(20); // Working alone (16 Dec 2026)
+  expect(rows).toHaveLength(15);
   for (const l of rows) expect(l).toMatch(/^\s{2}(❯ | {2})\S[\w ]*?\s{2,}\S/);
   expect(r.snapshots.stats).toMatch(/❯ Stats\s/);
   expect(r.snapshots.meters).toMatch(/2\. Off.*✔ in use/);
@@ -141,22 +115,22 @@ test('/settings in the smallest window (80 × 24): the whole menu shows, its rul
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
   const r = await runInPty({ cwd, env, cols: 80, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [
-    // 18 rows at this height (Model at start, 30 Sep 2026): every row shows, the rule on top to the last row
+    // every row shows at this height, the rule on top to the last row
     { wait: '? for shortcuts' }, { type: '/settings' }, { key: 'enter' }, { wait: 'Update' }, { sleep: 300 }, { snapshot: 'menu' }, { key: 'esc' }, { sleep: 300 },
     // with the status bar on there is one line less: the menu's own line goes, its rule stays on screen
     { type: '/meters on' }, { key: 'enter' }, { wait: 'Status bar on' },
-    { type: '/settings' }, { key: 'enter' }, { wait: 'Test record' }, { sleep: 300 }, { snapshot: 'bar' }, { key: 'esc' }, { sleep: 300 },
+    { type: '/settings' }, { key: 'enter' }, { wait: 'Update' }, { sleep: 300 }, { snapshot: 'bar' }, { key: 'esc' }, { sleep: 300 },
     ...quit,
   ] });
   await fake.close();
   const screen = r.snapshots.menu.trimEnd().split('\n').slice(-24).join('\n');
   expect(screen).toMatch(/^\s{2}── Settings · /m); // its top is on screen
   expect(screen).toMatch(/Update\s/);
-  expect(screen).toMatch(/Model at start\s/);
+  expect(screen).toMatch(/Permissions\s/);
   const vb = r.terms.bar.buffer.active; // the window as it is, 24 rows
   const bar = Array.from({ length: 24 }, (_, i) => vb.getLine(vb.baseY + i)?.translateToString(true) ?? '').join('\n');
   expect(bar).toMatch(/^\s{2}── Settings · /m);
-  expect(bar).not.toContain('Everything not in the / menu'); // its line goes when the status bar takes one
+  expect(bar).toContain('Everything not in the / menu'); // 15 rows: its line still fits beside the status bar
   expect(bar).toMatch(/Update\s/);
   expect(bar).toMatch(/ctx .* of 32k/); // the status bar under it
 }, T);
@@ -173,26 +147,21 @@ function hubLine(args, env) {
   });
 }
 
-test('hearth hub [tab]: --help lists it once instead of six words; each tab opens, the old words still work, an unknown tab says which exist', async () => {
+test('hearth hub [tab]: --help lists it once instead of one word each; each tab opens, the old words still work, an unknown tab says which exist', async () => {
   const { env } = setup();
   const help = spawnSync('bun', [CLI, '--help'], { encoding: 'utf8', env: { ...process.env, ...env } }).stdout;
   expect(help).toContain('hearth hub [tab]');
-  for (const w of ['weights', 'docs', 'arena', 'tests', 'instructions', 'battle', 'memory']) expect(help).not.toMatch(new RegExp(`^  coding ${w}\\s`, 'm'));
-  expect(await hubLine(['hub', 'arena'], env)).toBe('arena');
-  expect(await hubLine(['hub', 'tests'], env)).toBe('arena'); // the Tests tab is the Arena now (with the record up)
-  expect(await hubLine(['hub', 'builder'], env)).toBe('builder');
-  expect(await hubLine(['hub', 'docs'], env)).toBe('harness');
-  expect(await hubLine(['hub', 'Battle'], env)).toBe('arena'); // and so is the Battle tab
-  expect(await hubLine(['tests'], env)).toBe('arena'); // the old word
-  expect(await hubLine(['memory'], env)).toBe('memory');
+  for (const w of ['instructions', 'memory']) expect(help).not.toMatch(new RegExp(`^  hearth ${w}\\s`, 'm'));
+  for (const tab of ['help', 'remote', 'memory', 'instructions', 'profiles']) expect(await hubLine(['hub', tab], env)).toBe(tab);
+  expect(await hubLine(['hub', 'Memory'], env)).toBe('memory'); // any case
+  expect(await hubLine(['hub'], env)).toBe('help'); // none named: Help
+  expect(await hubLine(['memory'], env)).toBe('memory'); // the old word
+  expect(await hubLine(['instructions'], env)).toBe('instructions');
   const bad = spawnSync('bun', [CLI, 'hub', 'notes'], { encoding: 'utf8', env: { ...process.env, ...env } });
   expect(bad.status).toBe(1);
-  expect(bad.stderr).toContain('hearth hub: no tab called notes. Tabs: weights, docs, harness, structure, flow, arena, tests, builder, battle, remote, bonsai, profiles, memory, instructions, help.');
-  // The Calculator tab went with the calculator link (18 Oct 2026).
-  expect(spawnSync('bun', [CLI, 'hub', 'calc'], { encoding: 'utf8', env: { ...process.env, ...env } }).stderr).toContain('hearth hub: no tab called calc.');
-  const noModel = spawnSync('bun', [CLI, 'hub'], { encoding: 'utf8', env: { ...process.env, ...env } }); // weights is the default, and this home has no model file
-  expect(noModel.status).toBe(1);
-  expect(noModel.stderr).toContain('open another tab (hearth hub docs)');
+  expect(bad.stderr).toContain('hearth hub: no tab called notes. Tabs: help, remote, memory, instructions, profiles, map, command.');
+  // The model pages went with this Mac's models (28 Dec 2026), as the Calculator tab went with the calculator link (18 Oct 2026).
+  for (const gone of ['weights', 'arena', 'tests', 'docs', 'bonsai', 'calc']) expect(spawnSync('bun', [CLI, 'hub', gone], { encoding: 'utf8', env: { ...process.env, ...env } }).stderr).toContain(`hearth hub: no tab called ${gone}.`);
 }, T);
 
 // The audit of 18 Nov 2026: a settings.json that did not parse was read as the defaults, and the window's first save (the

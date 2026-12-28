@@ -8,12 +8,8 @@ import { connect } from 'node:net';
 import React from 'react';
 import { renderToString } from 'ink';
 import { printedOf, ItemFrame, PanelArea, panelOpen } from '../app/screen.jsx';
-import { usageChip, textOf } from '../app/usage-bar.mjs';
 import { usageShown, useShown } from '../app/hearth-usage-card.mjs';
 import { ctxWord } from '../app/remote-models.mjs';
-import { pressureWord, used as macUsed, memOf } from '../app/mac-memory.mjs';
-import { macWatch } from '../app/mac-watch.mjs';
-import { gib } from '../../../models/index.mjs';
 import { AgentsView } from '../app/agents-view.jsx';
 import { LoopsView } from '../app/loops-view.jsx';
 import { knownOf } from '../app/start.jsx';
@@ -23,10 +19,9 @@ import { shortName, sizeLine } from '../app/attach.mjs';
 import { wbTurn, wbAct } from './bridge-wb.mjs';
 import { callWords } from './call-words.mjs';
 import { setAct } from './bridge-settings.mjs';
-import { menuModels, menuEfforts, menuLocal, menuHealth } from '../app/model-menu.mjs';
+import { menuModels, menuEfforts, menuHealth } from '../app/model-menu.mjs';
 import { ctxParts, ctxHistory } from '../app/ctx-parts.mjs';
 import { forgetService } from '../app/saved-services.mjs';
-import { sharedLine, takeOverId } from '../app/app-shared.mjs';
 import { attachFeed, readFeedLine } from '../agent/feed.mjs';
 import { copyToClipboard } from '../app/clipboard.mjs';
 import { withUndo } from '../app/edit-input.mjs';
@@ -123,7 +118,6 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   const send = (msg) => { const line = `${JSON.stringify(msg)}\n`; if (open) sock.write(line); else if (msg?.t !== 'state') { pendingWrites.push(line); if (pendingWrites.length > PENDING_MAX) pendingWrites.shift(); } };
   // A word for the page from the app (the Loops page's buttons): shown there as a toast.
   const said = (text, warn = false) => { if (text) send({ t: 'said', text: String(text).slice(0, 300), warn: Boolean(warn) }); };
-  const watch = macWatch({ send, said });
   // The link to the window comes back by itself (9 Dec 2026, the owner: the question box "looks frozen" after a while
   // away). Before, a link that closed stayed closed: every redraw after it waited in pendingWrites for ever and the
   // window kept showing its last picture, a question box that took no answer among it. Now it is dialled again
@@ -201,8 +195,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       // the app's one gate (app-run.mjs canStartTurn: a reply, a ! command, /agents), which says why itself
       if (self.canStartTurn ? !self.canStartTurn() : self.agent?.busy) { if (!self.canStartTurn) self.flash?.('Wait for hearth code to finish, or press esc first'); return; }
       if (self.holdRef) self.holdRef.current = false;
-      // Ask first's yes in the window's own card (a conversation open on the other Mac): taken over, then opened.
-      if (m.takeOver) takeOverId(self, m.id); else self.resumeSession?.(m.id);
+      self.resumeSession?.(m.id);
     }
     // /connections' cards, its fix, a check, the key field (panels-connections.mjs connectionsAct)
     else if (typeof m.do === 'string' && m.do.startsWith('conn-')) self.connectionsAct?.(m);
@@ -269,8 +262,6 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       if (self.agent?.sendElsewhere?.()) self.setLive?.((l) => ({ ...l, elsewhere: null }));
       else self.flash?.('It has started answering: too late to send it elsewhere (esc stops it)');
     }
-    // the memory menu: opened, an app quit, a conversation closed, Activity Monitor (mac-watch.mjs)
-    else if (typeof m.do === 'string' && m.do.startsWith('mem-')) watch.act(m).catch(() => {});
     // the Settings pop-up (bridge-settings.mjs)
     else if (typeof m.do === 'string' && m.do.startsWith('set-')) setAct(self, m, send);
     // the workbench's review, undo and commit message (bridge-wb.mjs), answered as { t: 'wbx-ai', id }
@@ -371,8 +362,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       sideOf = { items: app.items, files: [...files.values()].reverse(), todos };
     }
     const { files, todos } = sideOf;
-    let usageText = null, usage = null;
-    try { usageText = app.usage ? textOf(usageChip(app.usage)) : null; usage = usageOf(app.usage); } catch { usageText = null; usage = null; }
+    const usageText = null, usage = null;
     let meter = null;
     try { meter = meterOf(app); } catch { meter = null; }
     return {
@@ -396,8 +386,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       input: { value: app.input?.value ?? '', cursor: app.input?.cursor ?? 0 }, inputSeq: app.input?.seq ?? 0, tray: trayOf(app.tray), placeholder: app.placeholder ?? '', inputMode: app.inputMode ?? 'prompt', argHint: app.argHint ?? null,
       menu: app.menu ? { kind: app.menu.kind, index: app.menu.index ?? 0, items: (app.menu.items ?? []).slice(0, 60).map((x) => ({ label: x.label, desc: x.desc ?? '' })) } : null,
       perm, panel, full,
-      // the model button's menu (model-menu.mjs) and the Chats list's "Shared with M2" line (app-shared.mjs)
-      models: menuHealth(menuModels(self?.settings, self?.model), { state: app.modelState?.state, ctx: app.ctx, firstWordMs: live.firstTokenAt && live.stepStart ? live.firstTokenAt - live.stepStart : null }), local: menuLocal(self?.model), ...menuEfforts(self?.model, self?.agent?.thinking, self?.agent?.effort), shared: sharedLine(self?.settings),
+      // the model button's menu (model-menu.mjs)
+      models: menuHealth(menuModels(self?.settings, self?.model), { state: app.modelState?.state, ctx: app.ctx, firstWordMs: live.firstTokenAt && live.stepStart ? live.firstTokenAt - live.stepStart : null }), local: [], ...menuEfforts(self?.model, self?.agent?.thinking, self?.agent?.effort), shared: null,
       mode: app.mode, subagents: app.subagents !== false, subagentsAt: rulesNow()['atOnce.side'], subagentsPicks: AT_ONCE_PICKS, conn: connOf(self), modelName: app.modelName, modelOff: Boolean(app.modelOff), starting: Boolean(app.starting), cwd: app.cwd, cwdShort: app.cwdShort,
       model: modelNowOf(app.modelState),
       hold: Boolean(app.hold), start: app.hold ? { model: app.start?.model, effort: effortWords(knownOf(app.start).effort), cwd: app.start?.cwd, git: app.start?.git ?? null, recent: (app.start?.recent ?? []).slice(0, 12).map((r) => ({ id: r.id, title: String(r.title ?? '').replace(/\s+/g, ' ').slice(0, 140), updated: r.updated ?? null, turns: r.turns ?? 0, ...(r.mac ? { mac: r.mac } : {}), ...(r.openOn ? { openOn: r.openOn } : {}) })), convs: (app.start?.recent ?? []).length, theirs: (app.start?.recent ?? []).filter((r) => r.mac).length, memory: app.start?.memory ?? null } : null,
@@ -410,8 +400,6 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       stats: { ctxUsed: app.stats?.ctxUsed ?? null, ctx: app.ctx ?? null },
       // what fills the context and how it grew, for the model menu's Context view (ctx-parts.mjs)
       ...ctxDetailOf(self, app),
-      // this Mac's memory for the window's box (mac-memory.mjs memOf); between redraws each reading comes as 'mem'
-      mem: memOf(app.mac),
       // the last reply's changed files, for the workbench's review (bridge-wb.mjs)
       wbTurn: working ? null : wbTurn(self),
       // how the last request ended and the last problem since your last message, for the tab's colour (server.mjs alertOf)
@@ -449,10 +437,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   // The agent's event feed (agent/feed.mjs) beside the screen's state: each event as { t: 'feed', e }, so the window can
   // draw from the agent's own events rather than the terminal's drawing. → a function that stops it.
   const feed = (agent) => attachFeed(agent, (line) => { const e = readFeedLine(line); if (e) send({ t: 'feed', e }); });
-  // A new reading of this Mac's memory (panels-machine.mjs, every 5 s): to the window's box at once, without a redraw.
-  // Only while the link is up: the next state carries the newest anyway.
-  const mem = (m) => { if (open) watch.reading(m).catch(() => {}); };
-  return { publish, feed, mem, close: () => { closed = true; clearTimeout(redial); try { sock.end(); } catch {} }, get open() { return open; } };
+  return { publish, feed, close: () => { closed = true; clearTimeout(redial); try { sock.end(); } catch {} }, get open() { return open; } };
 }
 
 // How the conversation stands since your last message (10 Dec 2026, the owner: "red for when there is an error or issue
@@ -473,28 +458,6 @@ export function outcomeOf(items) {
   return { end, fault };
 }
 
-// The Claude API's usage for the title bar's pill beside the model (12 Oct 2026): the footer's words ("$43.16 left",
-// usageChip) and its tone, and the numbers of the /usage card (claude-usage.mjs usageNow). null off the Claude API.
-export function usageOf(u) {
-  if (!u) return null;
-  const tone = u.capped ? 'bad' : u.low ? 'bad' : u.pace?.beforeReset ? 'warn' : null;
-  const lim = (p) => (p ? { limit: p.limit, remaining: p.remaining, reset: p.reset } : null);
-  return {
-    text: textOf(usageChip(u)), tone, capped: Boolean(u.capped), modelName: u.modelName ?? null,
-    left: u.left, cap: u.cap, spent: u.spent, own: Boolean(u.ownLimit), tier: u.tier ?? null, tierCap: u.tierCap ?? null,
-    balance: u.balance ? { usd: u.balance.usd, at: u.balance.at, since: u.balance.since, days: u.balance.days, stale: u.balance.stale } : null,
-    month: u.monthName, resetsOn: u.resetsOn, today: u.today?.usd ?? 0, window: u.window ?? 0, last14: u.last14 ?? [],
-    perDay: u.pace?.perDay ?? 0, runsOut: u.pace?.runsOut ?? null, beforeReset: Boolean(u.pace?.beforeReset),
-    source: { kind: u.source?.kind ?? 'meter', usd: u.source?.usd ?? null, at: u.source?.at ?? null, since: u.source?.since ?? 0, days: u.source?.days ?? null, stale: Boolean(u.source?.stale) },
-    limits: u.limits ? { at: u.limits.at, requests: lim(u.limits.requests), input: lim(u.limits.input), output: lim(u.limits.output) } : null,
-    // the account of the key in use (claude-usage.mjs): being checked (a new key), its id's end, and this month's
-    // dollars from before accounts were kept, not counted
-    account: u.account ? { pending: Boolean(u.account.pending), orgEnd: u.account.orgEnd ?? null, earlier: u.account.earlier ?? 0, name: u.account.name ?? '', own: Boolean(u.account.own) } : null,
-    // your keys by name (app-claude-keys.mjs), for the account box left of the model: never a key, only its last four
-    keys: (u.keys ?? []).map((k) => ({ n: k.n, id: k.id, name: k.name ?? '', end: k.end ?? '', orgEnd: k.orgEnd ?? null, month: k.month ?? null, inUse: Boolean(k.inUse), checking: Boolean(k.checking) })),
-  };
-}
-
 // Context and memory for the same pill on a model that costs nothing (12 Oct 2026, the owner: "ensure remote models
 // from another service show context and memory here / same for local models / since those are free"): how full the
 // conversation's context is, and the memory: the Mac's for a model on this Mac (and what the model holds), the
@@ -504,17 +467,16 @@ export function usageOf(u) {
 // stands in): none is said then.
 export function meterOf(app) {
   const ms = app?.modelState;
-  if (!ms || app.usage) return null;
+  if (!ms) return null;
   const st = app.stats ?? {};
   const unsure = ms.remote && (ms.state === 'connecting' || ms.state === 'loading');
   const ctx = unsure ? null : app.ctx ?? st.ctx ?? null, ctxUsed = st.ctxUsed ?? null;
   const sv = ms.remote && app.server?.loaded ? app.server : null;
-  const m = !ms.remote && app.mac ? app.mac : null;
   return {
     remote: Boolean(ms.remote), state: ms.state ?? 'on', name: ms.name ?? app.modelName ?? null, where: ms.where ?? null,
     ctx, ctxUsed, pct: ctx && ctxUsed != null ? Math.min(100, Math.max(0, Math.round((ctxUsed / ctx) * 100))) : null, ctxWord: ctxWord(ctx),
     modelGb: ms.gb ?? null,
-    mac: m ? { used: gib(macUsed(m)), total: gib(m.total), pressure: pressureWord(m) } : null,
+    mac: null,
     gpu: sv ? { size: sv.size ?? null, vram: sv.vram ?? null, pct: sv.gpuPct ?? null, until: sv.until ?? null, ms: sv.ms ?? null } : null,
     tps: st.tps ?? null, ttft: st.ttft ?? null, speeds: (st.speeds ?? []).slice(-8),
     // /context's meter and sizes (7 Dec 2026, "A1 · Meter"): the pop-up changes the window with them (act ctx-set).

@@ -7,7 +7,7 @@ import { saveSettings } from './store.mjs';
 
 export function panelsWeb(self, own) {
   // ---- /web: what the model may do on the web (web-form.mjs, tools/web.mjs) ----
-  const openWebPicker = () => self.setPicker(openWebForm(self.settings.web, { claude: self.model.remote?.kind === 'claude' }));
+  const openWebPicker = () => self.setPicker(openWebForm(self.settings.web));
   const runWebTest = (pk) => {
     const id = (self.remoteRef.current.tests = (self.remoteRef.current.tests ?? 0) + 1);
     self.setPicker({ ...pk, test: { running: true, id }, error: null });

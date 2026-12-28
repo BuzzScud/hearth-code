@@ -30,11 +30,5 @@ export function panelsHelpers(self, own) {
   const serviceOf = (pk) => ({ ...pk.sv, catalog: self.catalog, version: self.catalog?.version ?? self.model.remote?.ollama ?? null, inUse: self.model.remote?.model ?? null, used: self.agent.ctxUsed ?? 0, tried: readTryouts(self.settings.remote?.address) });
   // The screen's part of it: the list.
   const serviceProps = (pk) => ({ service: serviceOf(pk) });
-  // A model on this Mac picked while on a remote: back to this Mac with it (the remote stays saved, off).
-  const pickHere = (picked) => {
-    self.localModelRef.current = picked;
-    self.settings.remote = saveUse(self.settings.remote ?? DEFAULT_REMOTE, false, { model: picked.id }).remote;
-    self.useLocal({ note: `Now on ${picked.name}, on this Mac. /remote turns the remote back on.` });
-  };
-  return { subagentsKey, applyHelpers, serviceOf, serviceProps, pickHere };
+  return { subagentsKey, applyHelpers, serviceOf, serviceProps };
 }

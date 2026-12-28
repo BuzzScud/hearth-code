@@ -1,5 +1,5 @@
-// hearth status and /status (18 Oct 2026, with "main, always"): which hearth code runs here and on the other
-// Macs, put against GitHub's main; each row that is not main says what happens next (app/status.mjs).
+// hearth status and /status (18 Oct 2026, with "main, always"): which hearth code runs here, put against GitHub's
+// main; each row that is not main says what happens next (app/status.mjs).
 import { test, expect } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync } from 'node:fs';
@@ -31,20 +31,20 @@ function setup() {
   writeFileSync(`${window}.tree`, git(repo, 'rev-parse', `${main}:terminal/app/window`));
   return { base, repo, main, launcher, window, put };
 }
-const opts = (s, more = {}) => ({ repo: s.repo, built: s.main, launcher: s.launcher, window: s.window, door: () => ({ on: true, running: true, port: 7790 }), macs: () => [], fetch: false, rust: false, windowOff: false, env: {}, quiet: () => ({ count: 0, last: null }), ...more });
+const opts = (s, more = {}) => ({ repo: s.repo, built: s.main, launcher: s.launcher, window: s.window, fetch: false, rust: false, windowOff: false, env: {}, quiet: () => ({ count: 0, last: null }), ...more });
 const byName = (r) => Object.fromEntries(r.rows.map((x) => [x.what, x]));
 
 test("everything as GitHub's main: each row says so", async () => {
   const s = setup();
   const r = await statusRows(opts(s));
   expect(r.head).toBe(`hearth code against GitHub's main (${s.main.slice(0, 7)}):`);
-  expect(r.rows.map((x) => [x.mark, x.what])).toEqual([['✓', 'This app'], ['✓', 'hearth command'], ['✓', 'Window'], ['✓', 'Door'], ['✓', 'This folder']]);
+  expect(r.rows.map((x) => [x.mark, x.what])).toEqual([['✓', 'This app'], ['✓', 'hearth command'], ['✓', 'Window'], ['✓', 'This folder']]); // (the door and the other Macs went on 28 Dec 2026)
   const text = statusText(r);
   expect(text).toContain(`  ✓ This app        GitHub's main (${s.main.slice(0, 7)})`);
   expect(text).toContain("  ✓ hearth command  main's launcher");
 });
 
-test('what is not main says what happens next: an older app, an older launcher and window, the folder\'s own change, the other Macs', async () => {
+test('what is not main says what happens next: an older app, an older launcher and window, the folder\'s own change', async () => {
   const s = setup();
   const old = s.main;
   // GitHub's main moves on: the app's code, the window and the launcher.
@@ -58,19 +58,13 @@ test('what is not main says what happens next: an older app, an older launcher a
   git(s.repo, 'checkout', '-q', 'main');
   git(s.repo, 'merge', '-q', '--ff-only', 'gh');
   s.put('terminal/src/app/a.mjs', 'export const a = "mine";\n'); // the folder's own change, not pushed
-  const asked = [];
-  const version = async (host) => { asked.push(host); return host === 'work-mac' ? { commit: main } : host === 'mini' ? { commit: null } : { why: 'no key for its door kept here yet' }; };
-  const r = await statusRows(opts(s, { built: old, door: () => ({ on: false }), macs: () => ['work-mac', 'mini', 'studio'], version }));
+  const r = await statusRows(opts(s, { built: old }));
   const by = byName(r);
   expect(by['This app']).toMatchObject({ mark: '!', text: `${old.slice(0, 7)}, behind GitHub's main (${main.slice(0, 7)}): it updates at its next start` });
   expect(by['hearth command']).toMatchObject({ mark: '!', text: "not main's launcher yet: the next start puts main's in its place" });
   expect(by.Window).toMatchObject({ mark: '!', text: 'behind main: the next start builds it again from main once Rust is installed (rustup.rs)' });
-  expect(by.Door).toMatchObject({ mark: '·', text: 'off (hearth door on lets your other Macs in)' });
   expect(by['This folder']).toMatchObject({ mark: '!', text: `${s.repo.replace(process.env.HOME, '~')}: 1 file of the app changed; the app has them once they are pushed to main` });
-  expect(asked).toEqual(['work-mac', 'mini', 'studio']);
-  expect(by['work-mac']).toMatchObject({ mark: '✓', text: `GitHub's main (${main.slice(0, 7)})` });
-  expect(by.mini).toMatchObject({ mark: '!', text: 'an older hearth code (no version)' });
-  expect(by.studio).toMatchObject({ mark: '·', text: 'no key for its door kept here yet' });
+  expect(Object.keys(by)).toEqual(['This app', 'hearth command', 'Window', 'This folder']);
 });
 
 test('run from the folder, with no window and no hearth command: said plainly', async () => {

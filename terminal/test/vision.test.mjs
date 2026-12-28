@@ -15,8 +15,7 @@ const media = await import('../src/tools/media.mjs');
 const { droppedFiles, openAIMessages, keptImages, KEEP_IMAGES } = await import('../src/agent/images.mjs');
 const { execute, needsSight } = await import('../src/agent/tools.mjs');
 const { textPdf } = media;
-const { claudeParams } = await import('../src/agent/claude.mjs');
-const { MODELS, HOME, withVision, visionPath, needBytes, serverArgs, visionBytes } = await import('../../models/index.mjs');
+const { MODELS, HOME, withVision, visionPath, needBytes, serverArgs, visionBytes, URL_MODEL } = await import('../../models/index.mjs');
 
 test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
@@ -95,22 +94,6 @@ test('only the latest pictures go with a request; an older one becomes a line; a
   expect(openAIMessages(plain)).toBe(plain); // nothing to do: the same array
 });
 
-test('on the Claude API: your pictures as image blocks, a tool result’s inside it, an older one as a line', () => {
-  const p = [1, 2, 3, 4].map(pic);
-  const messages = [
-    { role: 'user', content: 'look', images: [p[0], p[1]] },
-    { role: 'assistant', content: '', tool_calls: [{ id: 't1', type: 'function', function: { name: 'Read', arguments: '{"path":"p3.png"}' } }] },
-    { role: 'tool', tool_call_id: 't1', content: 'attached', images: [p[2]] },
-    { role: 'user', content: 'and this', images: [p[3]] },
-  ];
-  const r = claudeParams({ model: 'claude-opus-5-5', messages, maxTokens: 100 });
-  expect(r.messages[0].content).toEqual([{ type: 'text', text: 'look' }, { type: 'text', text: '[a picture shown earlier: p1.png (10×10)]' }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'DATA2' } }]);
-  const result = r.messages[2].content[0];
-  expect(result.type).toBe('tool_result');
-  expect(result.content).toEqual([{ type: 'text', text: 'attached' }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'DATA3' } }]);
-  expect(r.messages[2].content.at(-1)).toEqual({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'DATA4' } });
-});
-
 test.skipIf(needs('pictures', media.mediaTool))('Read of a picture: shown to the model when it can see, explained when it cannot; Read of a PDF: its text by page, find, a page as a picture', async () => {
   const proj = join(dir, 'proj');
   mkdirSync(proj, { recursive: true });
@@ -169,19 +152,3 @@ test.skipIf(needs('pictures', media.mediaTool))('on a server that reads pictures
   expect(blind.images).toBeUndefined();
 });
 
-test('the vision add-on: each model has one but K2 Horizon (text only); loaded only with vision on (--mmproj, when its file is here), and counted in the memory then', () => {
-  for (const m of Object.values(MODELS).filter((x) => x.vision)) expect([m.id, Boolean(m.vision.url && m.vision.sha256?.length === 64 && m.vision.bytes > 1e8)]).toEqual([m.id, true]);
-  expect(Object.values(MODELS).filter((x) => !x.vision).map((x) => x.id)).toEqual(['k2']); // a picture with it asks to hand that message to one that can see (App.jsx)
-  const q = MODELS.qwen;
-  expect(visionBytes(q)).toBe(0);
-  expect(visionBytes(withVision(q))).toBe(q.vision.bytes + q.vision.computeBytes);
-  expect(needBytes(withVision(q), 32768) - needBytes(q, 32768)).toBe(q.vision.bytes + q.vision.computeBytes);
-  expect(serverArgs(q, { ctx: 32768, port: 1 })).not.toContain('--mmproj');
-  expect(serverArgs(withVision(q), { ctx: 32768, port: 1 })).not.toContain('--mmproj'); // its file is not in this home
-  mkdirSync(join(HOME, 'models'), { recursive: true });
-  writeFileSync(visionPath(q), 'stand-in');
-  const a = serverArgs(withVision(q), { ctx: 32768, port: 1 });
-  expect(a[a.indexOf('--mmproj') + 1]).toBe(visionPath(q));
-  expect(a[a.indexOf('--image-min-tokens') + 1]).toBe('1024'); // Qwen misread small pictures at the engine's own size
-  expect(q.vision.file).not.toBe(q.vision.url.split('/').pop()); // repos call it mmproj-F16.gguf; kept under the model's own name here
-});

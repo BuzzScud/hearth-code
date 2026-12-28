@@ -14,9 +14,9 @@ const { prepare } = await import('../src/agent/tools.mjs');
 const { CASES_ASK, casesOf, caseProbe, untested, isTestPath, isProsePath, onlyProse, casesFromList, arityIn, gapCases, reviewWrong, reviewBack, signSample } = await import('../src/agent/cases.mjs');
 const { MODEL_HOOKS } = await import('../src/agent/way.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
-const remote = { ...MODELS[DEFAULT_MODEL], remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' } };
+const remote = { ...URL_MODEL, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' } };
 let dir;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'hearth-code-cases-'));
@@ -111,7 +111,7 @@ test('twice back with cases still untested, then the answer stands with a line n
 test('no case check on this Mac, or in a project with no tests', async () => {
   const fake = await startFakeServer([{ tool: { name: 'Write', args: { path: 'more.mjs', content: 'export const g = 1;\n' } } }, { text: 'Done.' }]);
   try {
-    const a = agentOn(fake.url, { model: MODELS[DEFAULT_MODEL] });
+    const a = agentOn(fake.url, { model: URL_MODEL });
     await a.send('add g');
     expect(results(a).some((t) => t.includes(CASES_ASK))).toBe(false);
   } finally { await fake.close(); }

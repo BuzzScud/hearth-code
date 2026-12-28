@@ -5,7 +5,6 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { heldRows, holdRoom, stepRuns, printedAt, pieceAt } from './screen.jsx';
-import { takeOver } from './app-shared.mjs';
 import { runWords, rowWords } from './task-rows.jsx';
 import { homeItems } from './home-looks.jsx';
 import { homeNav, itemAt, lookOf } from './home-nav.mjs';
@@ -165,7 +164,6 @@ export function keysPart(self) {
     self.setHomeFocus(null);
     if (it.kind === 'conv') { if (!self.canStartTurn()) return; self.holdRef.current = false; self.resumeSession(it.id); return; }
     if (it.id === 'new') { self.flash('Type what you want in the box below, then press enter', 2500); return; }
-    if (it.id === 'start') { self.toggleFnRef.current('home'); return; }
     if (it.id === 'mode') { self.setMode(nextMode(self.S.current.mode)); return; }
     const slash = { model: '/model', resume: '/resume', init: '/init', settings: '/settings', look: '/home', helpers: '/profiles', memory: '/memory', archive: '/archive', delete: '/delete', archived: '/archived' }[it.id];
     if (slash) self.runSlash(slash);
@@ -392,33 +390,15 @@ export function keysPart(self) {
     // On a service, s fills in the suggested values, and the last row puts the model back on the shared settings.
     if (cur.picker?.kind === 'limits') { limitsKeys(cur, ch, key); return; }
     // A choice menu (/mode, /meters, /mouse): ↑↓ or a number, enter picks, esc goes back unchanged
-    // /jumptomac alone: the box of your Macs (jump-box.mjs).
-    if (cur.picker?.kind === 'jump') { self.jumpBoxKey(cur.picker, ch, key); return; }
     if (cur.picker?.kind === 'choice') { choiceKeys(cur, ch, key); return; }
     // /rewind: ↑↓ a message, enter shows what would go back; then ↑↓ or a
     // number picks what to put back, esc goes back to the list.
     if (cur.picker?.kind === 'rewind') { rewindKeys(cur, ch, key); return; }
-    // /usage: r asks Anthropic for the limits now (one tiny request) and its bill; s the month's spend as the
-    // Console shows it, k an Admin key, each typed in the card's last row (enter saves, esc goes back); esc, enter
-    // or q closes it. (b your balance and l your limit went on 19 Nov 2026: no "left" is shown.)
-    // On hearth (pk.hearth): r asks hearth again, p opens Usage and plan in your browser.
+    // /usage on hearth: r asks hearth again, p opens Usage and plan in your browser.
     if (cur.picker?.kind === 'usage') {
       const pk = cur.picker;
-      if (pk.hearth) {
-        if (ch === 'r' && !pk.asking) self.openMonth();
-        else if (ch === 'p') { self.setPicker(null); self.openPlans(); }
-        else if (key.escape || key.return || ch === 'q' || (key.ctrl && ch === 'c')) self.setPicker(null);
-        return;
-      }
-      if (pk.editing) {
-        if (key.return) self.saveUsageEdit(pk.editing);
-        else if (key.escape || (key.ctrl && ch === 'c')) self.setPicker({ ...pk, editing: null });
-        else self.setPicker({ ...pk, editing: editField(pk.editing, ch, key) });
-        return;
-      }
-      const id = { s: 'spent', k: 'key' }[ch];
-      if (ch === 'r' && !pk.asking) self.askUsage();
-      else if (id) self.setPicker({ ...pk, editing: { id, value: '', cursor: 0 } });
+      if (ch === 'r' && !pk.asking) self.openMonth();
+      else if (ch === 'p') { self.setPicker(null); self.openPlans(); }
       else if (key.escape || key.return || ch === 'q' || (key.ctrl && ch === 'c')) self.setPicker(null);
       return;
     }
@@ -477,12 +457,10 @@ export function keysPart(self) {
       else if (key.escape || (key.ctrl && ch === 'c')) self.setPicker(null);
       else if (key.return) {
         const id = pk.items[pk.index].key;
-        // Ask first (app-shared.mjs): Take it over, or Cancel.
-        if (id === 'cancel' || String(id).startsWith('take:')) { self.setPicker(null); if (id !== 'cancel') takeOver(self, id); return; }
-        // A line about another Mac (still looking, or not reached) opens nothing; a conversation there moves here first.
+        if (id === 'cancel') { self.setPicker(null); return; }
         if (String(id).startsWith('note:')) return;
         self.setPicker(null);
-        if (String(id).startsWith('mac:')) self.resumeFromMac(id); else self.resumeSession(id);
+        self.resumeSession(id);
       }
       return;
     }

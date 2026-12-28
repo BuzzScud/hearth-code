@@ -5,11 +5,9 @@ import { Box, Text, useCursor } from 'ink';
 import { cursorCell, rowText, selection, promptTextWidth } from './edit-input.mjs';
 import { C } from '../ui/theme.mjs';
 import { modeLabel, MODE_SHORT } from '../ui/parts.jsx';
-import { pressureWord, footerLabel, macChip } from './mac-memory.mjs';
 import { gaugesOf, gaugeLine, fitRemote, widthOf } from './remote-footer.mjs';
-import { usagePanel, usageChip, textOf as segsText } from './usage-bar.mjs';
+import { textOf as segsText } from './card-pieces.mjs';
 import { cornerChip, hearthCard, useWords } from './hearth-usage-card.mjs';
-import { PRESSURE_COLOR } from './screen-items.jsx';
 
 // The / menu's rows at most (the whole menu; the rest is in /settings): 18 still fits an 80 × 24 window.
 export const MENU_ROWS = 18;
@@ -68,13 +66,11 @@ export function footerParts(app) {
   // start waits for.
   const tip = app.tip ?? null;
   const left = notice ?? (app.inputMode === 'bash' ? '! shell mode: runs the command yourself' : tip ? `※ Tip: ${tip}` : '? for shortcuts');
-  // The update and weights badges share the lower right with the mode label; so does "⇄ on <this
-  // Mac>" while another Mac has a window on this session (App.jsx).
+  // The update badge shares the lower right with the mode label.
   // (Loops made in this window come first: "↻ 2 loops · 1 needs you", App.jsx.)
-  const badges = [app.loopsBadge, app.shareBadge, app.updateBadge, app.weightsBadge].filter(Boolean).join('  ');
+  const badges = [app.loopsBadge, app.updateBadge].filter(Boolean).join('  ');
   if (app.modelState?.remote) return remoteParts(app, left, badges);
-  // The Mac's memory, live, after the model's label.
-  const mac = app.mac ? footerLabel(app.mac) : '';
+  const mac = '';
   const modeText = MODE_SHORT[mode] ?? '';
   const room = width - 4 - Math.min(left.length, 15) - 2;
   const labels = modelLabels(app.modelState);
@@ -109,24 +105,19 @@ function wholeTip(app, left, right) {
   return left.length + 2 + right.length <= app.width - 4 ? left : '? for shortcuts';
 }
 
-// On a remote (remote-footer.mjs): this Mac's own memory as a chip ("● Mac 73% · 11.7/16 GB") in the room
-// left over, and no cost meter (/meters has it). Once the first answer has a speed, gauges take the left side,
-// unless a note, a tip or shell mode is there; the right is the model, where it runs and the mode. On the Claude
-// API the model's name goes alone, then the key's name or "paused" (usageChip; no dollars since 19 Nov 2026).
-// The words after the model's name: on the Claude API the key's name or "paused" (usage-bar.mjs usageChip); on hearth what is left
-// on your account (hearth-usage-card.mjs), shorter in a narrow window; nothing on any other model.
-const chipOf = (app) => (app.usage ? usageChip(app.usage) : app.month ? cornerChip(app.month, app.width >= 100 ? Infinity : app.width >= 80 ? 24 : 0) : []);
+// On a remote (remote-footer.mjs): no cost meter (/meters has it). Once the first answer has a speed, gauges take the
+// left side, unless a note, a tip or shell mode is there; the right is the model, where it runs and the mode.
+// The words after the model's name: on hearth what is left on your account (hearth-usage-card.mjs), shorter in a
+// narrow window; nothing on any other model.
+const chipOf = (app) => (app.month ? cornerChip(app.month, app.width >= 100 ? Infinity : app.width >= 80 ? 24 : 0) : []);
 function remoteParts(app, left, badges) {
   const { width, mode } = app;
   const ms = app.modelState;
   const modeText = MODE_SHORT[mode] ?? '';
   const labels = modelLabels(ms);
   const chip = segsText(chipOf(app));
-  const near = (app.usage || chip) && ms.state === 'on' ? labels[1] : labels[0];
-  // The memory chip (this Mac's own memory, 20 Dec 2026) rides the right side while it fits; when room is
-  // tight it is the first to go, ahead of the gauges' bars and the model's name. Counted as drawn, its dot
-  // in front (FooterRows), so the label's cells for a click stay right.
-  const full = app.mac ? macChip(app.mac) : '';
+  const near = chip && ms.state === 'on' ? labels[1] : labels[0];
+  const full = '';
   // What this conversation has spent ("this chat 12K", useWords; a staff key's day before it) after the account's words: like the memory chip only in the room
   // that is left, never shortening the label or the gauges or cutting a note on the left, and kept ahead of the chip.
   let chat = useWords(app.month, app.spent);
@@ -156,15 +147,14 @@ function remoteParts(app, left, badges) {
 }
 
 const WHITE = 'ansi256(255)'; // the start page's white (start.jsx)
-// A row of usage-bar.mjs's pieces ({ t, fg, bg, b }, colours as xterm-256 numbers), one cell each.
+// A row of card-pieces.mjs's pieces ({ t, fg, bg, b }, colours as xterm-256 numbers), one cell each.
 function Segs({ segs }) {
   return <Text wrap="truncate-end">{segs.map((s, i) => <Text key={i} color={`ansi256(${s.fg})`} backgroundColor={s.bg == null ? undefined : `ansi256(${s.bg})`} bold={s.b}>{s.t}</Text>)}</Text>;
 }
 // /usage (app-slash.mjs): the card over the prompt, live while it is open; esc closes it.
 export function UsagePanel({ app }) {
   if (app.picker?.hearth) return <Box flexDirection="column" width={app.width}>{hearthCard(app.month, app.width, { asking: app.picker.asking, chat: app.spent, parts: { read: app.spentIn, reused: app.spentReused, wrote: app.spentOut } }).map((r, i) => <Segs key={i} segs={r} />)}</Box>;
-  if (!app.usage) return null;
-  return <Box flexDirection="column" width={app.width}>{usagePanel(app.usage, app.width, { now: app.now, live: app.usageLive, asking: app.picker?.asking, edit: app.picker?.editing }).map((r, i) => <Segs key={i} segs={r} />)}</Box>;
+  return null;
 }
 // The gauges' tones (remote-footer.mjs) as colours.
 const TONE = { dim: C.dim, value: WHITE, live: C.accent, bar: C.accentDim, warn: C.warn, bad: C.bad };
@@ -194,7 +184,6 @@ function FooterRows({ app, border }) {
     p.label ? <Text color={down ? C.bad : C.dim}><Text color={dot}>{p.label[0]}</Text>{named ? <><Text> </Text><Text color={WHITE}>{ms.name}</Text>{p.label.slice(2 + ms.name.length)}</> : p.label.slice(1)}</Text> : null,
     ms?.remote && chipOf(app).length ? <Text>{chipOf(app).map((x, i) => <Text key={i} color={`ansi256(${x.fg})`} bold={x.b}>{x.t}</Text>)}</Text> : null,
     p.chat ? <Text color={C.dim}>{p.chat}</Text> : null,
-    p.mac ? <Text color={C.dim}><Text color={PRESSURE_COLOR[pressureWord(app.mac)]}>●</Text> {p.mac}</Text> : null,
     p.badges ? <Text color={C.accent}>{p.badges}</Text> : null,
     modeLabel(mode, { short: true }),
   ].filter(Boolean);

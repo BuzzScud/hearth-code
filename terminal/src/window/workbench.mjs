@@ -4,7 +4,7 @@
 // ask: the folder's files, one file read and saved, a search of every file, git's state and its few changes, a quick
 // check of one file, and a real shell for the terminal pane. Everything stays inside the window's folder (`inside`), and
 // nothing here is offered to the model: these are the person's own hands, as Finder and Terminal are.
-import { stateHome } from '../old-names.mjs';
+import { stateHome } from '../shared/state-home.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync, openSync, readSync, closeSync, watch } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';

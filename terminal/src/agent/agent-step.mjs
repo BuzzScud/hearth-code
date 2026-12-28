@@ -408,7 +408,7 @@ export class StepPart {
     if (d.decision === 'check') {
       this.emit('auto-check', { id, name: call.name, ...shown });
       // Checked by a model of its own when there is one (auto-check.mjs checkerUse): not the one that wants the step.
-      const use = checkerUse({ claude: endpointOf(this.url)?.kind === 'claude', main: this.modelName(), review: this.helperUse('review') });
+      const use = checkerUse({ review: this.helperUse('review') });
       const r = await autoCheck({ url: this.url, model: this.model, slot: this.slots?.side, request: this.turn?.request ?? '', name: call.name, args, cwd: this.cwd, signal, use });
       if (signal?.aborted) return { text: 'Interrupted.', stop: 'interrupted' };
       this.emit('note', { text: `Auto ${r.run ? 'let it run' : 'asks you'}: ${r.reason} (${(r.ms / 1000).toFixed(1)} s${r.by ? `, checked by ${r.by}` : ''})`, tone: 'dim', auto: { run: r.run, failed: Boolean(r.failed), by: r.by ?? null } });
@@ -423,7 +423,7 @@ export class StepPart {
     if (d.decision === 'deny') {
       this.emit('tool', { id, name: call.name, ...shown, view: { kind: 'denied', message: d.reason }, error: true });
       const where = args.path ?? /^(.+?) is outside the project folder/.exec(String(d.reason))?.[1];
-      return { text: `Not allowed: ${d.reason}. ${this.noteNames(where) ? "If the note that came with the request answers it, answer from the note now; do not look for the files it names." : 'Do something else.'}`, error: true };
+      return { text: `Not allowed: ${d.reason}. Do something else.`, error: true };
     }
     // Edits on auto-accept: the first one of a message is shown as a plan first (not in Bypass, where nothing asks).
     if (d.decision !== 'ask' && (call.name === 'Edit' || call.name === 'Write') && this.turn && !this.turn.planOk && this.confirmPlan && this.mode !== 'bypass' && this.mode !== DONT_ASK && this.hook('plan')) {
@@ -510,8 +510,6 @@ export class StepPart {
     if (ownCopy && !out.error) out.text += `\n${copyNote(ownCopy)}`;
     // The model asked the App tool for the restart itself: the end of the turn does not ask again (agent-work.mjs).
     if (out.restarted && this.turn) this.turn.restarted = true;
-    // A command the fence stopped, in a message a note of Claude's came with: back to the note.
-    if (out.error && /outside the project folder/.test(String(out.text)) && String(args.command ?? args.path ?? '').split(/[\s'"]+/).some((w) => w.includes('/') && this.noteNames(w))) out.text += ' If the note that came with the request answers it, answer from the note now.';
     if (readKey && !out.error) {
       Object.assign(out, { readKey, mtime });
       // An outline, or one part of a long file: a repeat of the same Read moves on (see above).

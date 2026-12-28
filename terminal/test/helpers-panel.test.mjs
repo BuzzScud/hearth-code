@@ -12,7 +12,7 @@ const { helpersTo, PROFILES_FILE } = await import('../src/app/profiles.mjs');
 const { useHelperModel } = await import('../src/app/subagents-cmd.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt, HELPER_LINE } = await import('../src/agent/prompt.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
 const t0 = 1_000_000;
 
@@ -72,7 +72,7 @@ test('/subagents <model>: written to profiles.json on the conversation\'s server
 
 test('the Agent tool and its line come when the helpers run on another model, once a conversation; never with subagents off', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
-  const model = { ...MODELS[DEFAULT_MODEL], remote: { model: 'bonsai-2:9b' } };
+  const model = { ...URL_MODEL, remote: { model: 'bonsai-2:9b' } };
   const make = (o = {}) => new Agent({ url: 'http://127.0.0.1:9', model, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'app', instructions: 'local', ...o });
   let to = { model: 'bonsai-2:4b' };
   const router = { active: () => true, helper: () => to };
@@ -106,7 +106,7 @@ test('a helper says how it goes: its model, each step, and how it ended', async 
     { text: 'It is in a.mjs, line 1.' },
   ]);
   try {
-    const a = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'model', thinking: false, verify: false, hooks: [], mode: 'edits', confirmPlan: false, checkIns: false });
+    const a = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'model', thinking: false, verify: false, hooks: [], mode: 'edits', confirmPlan: false, checkIns: false });
     const seen = [], tools = [];
     a.on('helper', (e) => seen.push(e));
     a.on('tool', (t) => tools.push(t));
@@ -153,14 +153,14 @@ test('a helper says how it goes: its model, each step, and how it ended', async 
 test('helpers on another model of the conversation’s own Ollama service name it on each call; the conversation’s model stays', async () => {
   // 28 Oct 2026, the Bonsai helpers check: moved there by its profile, a helper connected 2B at 9B's address, and the
   // conversation went on on 2B. No model runs here: the helper's send is stood in for.
-  const { setEndpoint, dropEndpoint, endpointOf } = await import('../../models/index.mjs');
+  const { setEndpoint, dropEndpoint, endpointOf, URL_MODEL } = await import('../../models/index.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
   writeFileSync(join(cwd, 'a.mjs'), 'export const parse = (s) => JSON.parse(s);\n'); // what its report cites
   const url = 'http://127.0.0.1:9';
   const other = 'http://127.0.0.2:9';
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, model: 'bonsai-2:9b' });
   setEndpoint(other, { remote: true, kind: 'openai', ollama: true, model: 'qwen3.6' });
-  const model = { ...MODELS[DEFAULT_MODEL], remote: { model: 'bonsai-2:9b' } };
+  const model = { ...URL_MODEL, remote: { model: 'bonsai-2:9b' } };
   const send = Agent.prototype.send;
   const helpers = [];
   Agent.prototype.send = async function (...a) {
@@ -195,13 +195,13 @@ test('helpers on another model of the conversation’s own Ollama service name i
 
 test('a helper on the smaller model: short instructions, thinking as the conversation, its report checked and sent back once', async () => {
   // 28 Oct 2026, the owner's picks after the Bonsai helpers check. No model runs: the helper's send is stood in for.
-  const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+  const { setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
   const { SMALL_HELPER } = await import('../src/agent/agent-said.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
   writeFileSync(join(cwd, 'panel.mjs'), '// The panel.\nexport const KEEP_DONE_MS = 6000;\n');
   const url = 'http://127.0.0.1:9';
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, model: 'bonsai-2:9b' });
-  const model = { ...MODELS[DEFAULT_MODEL], remote: { model: 'bonsai-2:9b' } };
+  const model = { ...URL_MODEL, remote: { model: 'bonsai-2:9b' } };
   const send = Agent.prototype.send;
   const seen = [];
   const reports = ['It is `saveRow` in panel.mjs:9.', 'KEEP_DONE_MS, panel.mjs:2: 6 seconds.'];
@@ -232,13 +232,13 @@ test('a helper on the smaller model: short instructions, thinking as the convers
 });
 
 test('a question with helpers on the smaller model is searched by a helper first; a request for work is not', async () => {
-  const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+  const { setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
   // a project past the six-file line (since 27 Dec 2026 this path asks the same Sent first settings as hearth's)
   mkdirSync(join(cwd, '.git')); for (let i = 0; i < 8; i++) writeFileSync(join(cwd, `f${i}.mjs`), `export const f${i} = ${i};\n`);
   const url = 'http://127.0.0.1:9';
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, model: 'bonsai-2:9b' });
-  const model = { ...MODELS[DEFAULT_MODEL], remote: { model: 'bonsai-2:9b' } };
+  const model = { ...URL_MODEL, remote: { model: 'bonsai-2:9b' } };
   const run = Agent.prototype.runHelper;
   const asked = [];
   Agent.prototype.runHelper = async function (id, args) { asked.push(args); return { text: `The explore helper's report (1 step, 2 s, on bonsai-2:2b):\nparse is in a.mjs:1.` }; };
@@ -263,7 +263,7 @@ test('a question with helpers on the smaller model is searched by a helper first
 });
 
 test('the helpers’ model is loaded ahead at the size its calls name, after the conversation’s own', async () => {
-  const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+  const { setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
   const got = [];
   const server = Bun.serve({ port: 0, async fetch(req) { got.push({ path: new URL(req.url).pathname, body: await req.json() }); return Response.json({ done: true }); } });
   const url = `http://127.0.0.1:${server.port}`;
@@ -271,7 +271,7 @@ test('the helpers’ model is loaded ahead at the size its calls name, after the
   const was = process.env.HEARTH_CODE_WARM_HELPER;
   try {
     const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
-    const a = new Agent({ url, model: { ...MODELS[DEFAULT_MODEL], remote: { model: 'bonsai-2:9b' } }, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'app', instructions: 'local' });
+    const a = new Agent({ url, model: { ...URL_MODEL, remote: { model: 'bonsai-2:9b' } }, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'app', instructions: 'local' });
     a.router = { active: () => true, helper: () => ({ url, model: 'bonsai-2:2b' }) };
     a.warmHelper(); // off in the tests (test-env.mjs)
     await Bun.sleep(100);
@@ -306,7 +306,7 @@ test('a helper that only reads is not sent back for saying it is done with no fi
   ]);
   try {
     // The check that sends "done" with nothing changed back (said-done), switched on: the helper takes its parent's.
-    const a = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'model', thinking: false, verify: false, hooks: ['said-done'], mode: 'edits', confirmPlan: false, checkIns: false });
+    const a = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'model', thinking: false, verify: false, hooks: ['said-done'], mode: 'edits', confirmPlan: false, checkIns: false });
     const ended = [];
     a.on('helper', (e) => { if (e.done) ended.push(e); });
     await a.send('where is parse defined? use a helper');

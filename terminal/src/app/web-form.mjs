@@ -11,25 +11,23 @@ export const WEB_ROWS = [
   { id: 'search', label: 'Search', type: 'choice' },
   { id: 'key', label: 'API key', type: 'secret' },
   { id: 'fetch', label: 'Read pages', type: 'choice' },
-  { id: 'claude', label: 'Claude API', type: 'choice' },
   { id: 'test', label: 'Test', type: 'action' },
   { id: 'save', label: 'Save', type: 'action' },
 ];
-const DEFAULT_WEB = { search: 'off', fetch: true, claude: true, keys: {} };
-const CHOICES = { search: ['off', ...SEARCH_PROVIDERS], fetch: [true, false], claude: [true, false] };
+const DEFAULT_WEB = { search: 'off', fetch: true, keys: {} };
+const CHOICES = { search: ['off', ...SEARCH_PROVIDERS], fetch: [true, false] };
 const WORDS = {
   search: (v) => (v === 'off' ? 'Off' : PROVIDER_NAMES[v] ?? v),
   fetch: (v) => (v ? 'On' : 'Off'),
-  claude: (v) => (v ? 'Its own web tools' : 'Off'),
 };
 export { searchKey, searchKeyId };
 // What settings.json keeps ("web"), with the defaults filled in.
 export const webSettings = (saved) => ({ ...DEFAULT_WEB, ...(saved ?? {}), keys: { ...(saved?.keys ?? {}) } });
 
 // The form as it opens. key: null = the saved key stays; '' = none; a string = a new one, saved with Save.
-export function openWebForm(saved, { claude = false } = {}) {
+export function openWebForm(saved) {
   const values = webSettings(saved);
-  return { kind: 'web', index: 0, values, saved: { ...values, keys: { ...values.keys } }, key: null, editing: null, test: null, error: null, claude };
+  return { kind: 'web', index: 0, values, saved: { ...values, keys: { ...values.keys } }, key: null, editing: null, test: null, error: null };
 }
 
 // ←→ on a choice row, clamped at the ends. Another search service: its own key (a typed one is dropped).
@@ -63,12 +61,10 @@ export function webRowNote(form, id) {
   const v = form.values;
   const t = form.test && !form.test.running ? form.test : null;
   const store = keyStore() === 'keychain' ? 'Keychain' : 'private key file';
-  const claude = form.claude && v.claude ? ' · on the Claude API now: Claude uses its own instead' : '';
   switch (id) {
-    case 'search': return v.search === 'off' ? `the model cannot search the web; it can still read a page${claude}` : `${v.search === 'brave' ? 'Brave’s own web index' : 'a search made for AI agents'} · your searches go to ${PROVIDER_NAMES[v.search]}${claude}`;
+    case 'search': return v.search === 'off' ? `the model cannot search the web; it can still read a page` : `${v.search === 'brave' ? 'Brave’s own web index' : 'a search made for AI agents'} · your searches go to ${PROVIDER_NAMES[v.search]}`;
     case 'key': return v.search === 'off' ? 'pick a search service first' : `from ${PROVIDER_KEYS[v.search]} · enter to type or paste · kept in the ${store}${form.key !== null ? ' · • not saved yet' : ''}`;
-    case 'fetch': return v.fetch ? `the model may read a web page you or a search names; each site asks you first${claude}` : 'no web page is read';
-    case 'claude': return v.claude ? 'with /remote on the Claude API: Claude searches and reads pages on Anthropic’s side, billed to its key, without asking here' : 'with /remote on the Claude API: no web search or pages at all';
+    case 'fetch': return v.fetch ? `the model may read a web page you or a search names; each site asks you first` : 'no web page is read';
     case 'test': return form.test?.running ? `searching ${PROVIDER_NAMES[v.search] ?? ''} with the key…` : t ? t.steps.map((s) => `${s.ok ? '✔' : '✗'} ${s.text}`).join(' · ') : v.search === 'off' ? 'nothing to check with Search off' : 'one search, with the key as it is now';
     case 'save': return 'keeps all of it, for every folder';
     default: return '';
@@ -92,7 +88,7 @@ export function toWebSettings(form) {
     if (form.key) keys[v.search] = { end: keyEnd(form.key) };
     else delete keys[v.search];
   }
-  return { search: v.search, fetch: Boolean(v.fetch), claude: Boolean(v.claude), keys };
+  return { search: v.search, fetch: Boolean(v.fetch), keys };
 }
 
 // Test: one search with the key as it is now (typed, or the saved one), before anything is saved.

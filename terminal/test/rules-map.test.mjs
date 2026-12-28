@@ -1,6 +1,6 @@
-// CLAUDE.md imports AGENTS-DETAILS-MAP.md, not the whole AGENTS-DETAILS.md (about 80k tokens): the map must stay in step
-// with the file it maps, and this app must still read the file itself through the map (its map with the rules, its
-// matching parts with each request), as it did when CLAUDE.md imported it.
+// A CLAUDE.md may import the map of a long rules file (rulesMap) instead of the whole file: this app still reads the file
+// itself through the map (its map with the rules, its matching parts with each request), as it would the file.
+// (This repo's own AGENTS-DETAILS.md and its map went on 28 Dec 2026: its CLAUDE.md imports AGENTS.md alone.)
 import { test, expect } from 'bun:test';
 import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,14 +9,8 @@ import { rulesMap, importedFiles, MAP_MARK } from '../src/agent/rule-imports.mjs
 
 const ROOT = join(import.meta.dir, '..', '..');
 
-test('AGENTS-DETAILS-MAP.md is the map of AGENTS-DETAILS.md as it is now (bun run rules-map)', () => {
-  const now = rulesMap('AGENTS-DETAILS.md', readFileSync(join(ROOT, 'AGENTS-DETAILS.md'), 'utf8'));
-  expect(readFileSync(join(ROOT, 'AGENTS-DETAILS-MAP.md'), 'utf8')).toBe(now);
-});
-
-test('CLAUDE.md imports the map, and the map is small', () => {
-  expect(readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8').trim().split('\n')).toEqual(['@AGENTS.md', '@AGENTS-DETAILS-MAP.md']);
-  expect(readFileSync(join(ROOT, 'AGENTS-DETAILS-MAP.md'), 'utf8').length).toBeLessThan(12_000);
+test('this repo\'s CLAUDE.md imports AGENTS.md alone', () => {
+  expect(readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8').trim().split('\n')).toEqual(['@AGENTS.md']);
 });
 
 test('this app follows the map to the file it maps', () => {

@@ -4,18 +4,19 @@
 // when it runs:
 //   - only between 1 and 6 in the morning, on power, after 30 minutes with
 //     no key or mouse (it never wakes the Mac: a sleeping Mac runs nothing);
-//   - not while a hearth code window is open or a test run has the model;
+//   - not while a hearth code window is open;
 //   - it stops the moment a hearth code window starts.
 // --now skips the clock, the power and the idle check (not the others).
 // It is started by the Mac's own scheduler (launchd), once an hour in those
 // hours; `hearth memory-review --install` sets that up and --uninstall
 // removes it. Nothing is installed unless you run that.
-import { stateHome, dropOldItem } from '../old-names.mjs';
+import { stateHome } from '../shared/state-home.mjs';
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, appendFileSync, rmSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { HOME, LOG_DIR, MODELS, DEFAULT_MODEL, ModelServer, scanServers, liveUsers, chooseContext, Embedder, embedderReady, modelById } from '../../../models/index.mjs';
+import { HOME, LOG_DIR, MODELS, DEFAULT_MODEL, HEARTH_REMOTE, connectRemote, modelById } from '../../../models/index.mjs';
+import { openWindows } from './copies.mjs';
 import { saveLessons, tidyDue } from '../agent/lessons.mjs';
 import { memoryDirs } from '../agent/facts.mjs';
 import { loadSettings } from './store.mjs';
@@ -34,20 +35,17 @@ const say = (text) => { try { mkdirSync(LOG_DIR, { recursive: true }); appendFil
 export function look() {
   const run = (cmd, args) => { const r = spawnSync(cmd, args, { encoding: 'utf8', timeout: 5000 }); return `${r.stdout ?? ''}`; };
   const idle = /"HIDIdleTime"\s*=\s*(\d+)/.exec(run('/usr/sbin/ioreg', ['-c', 'IOHIDSystem', '-d', '4']));
-  const servers = scanServers();
   return {
     hour: new Date().getHours(),
     onPower: /AC Power/.test(run('/usr/bin/pmset', ['-g', 'batt'])),
     idleMins: idle ? Number(idle[1]) / 1e9 / 60 : 0,
-    windows: servers.reduce((n, s) => n + (s.users?.length ?? (s.owner ? 1 : 0)), 0),
-    bench: /\b(evals\/bench|run-night|evals\/tools\/(soak|speed|reread))/.test(run('/bin/ps', ['-axo', 'command='])),
+    windows: openWindows(),
   };
 }
 
 // Why not now, or null when it may run.
 export function whyNot(s, { now = false } = {}) {
   if (s.windows) return 'a hearth code window is open';
-  if (s.bench) return 'a test run has the model';
   if (now) return null;
   if (!HOURS.includes(s.hour)) return `it is not between ${HOURS[0]} and ${HOURS.at(-1) + 1} in the morning`;
   if (!s.onPower) return 'the Mac runs on its battery';
@@ -76,8 +74,7 @@ export function sessionsToRead({ sessionsDir = join(process.env.HEARTH_CODE_HOME
   return out.sort((a, b) => String(a.updated).localeCompare(String(b.updated)));
 }
 
-// The review. url: a server that is already there (tests); otherwise the
-// model is started, and stopped again when the review is done.
+// The review. url: a server that is already there (tests); otherwise hearth, as /remote saved it.
 export async function review({ now = false, url = null, model = null, state = look(), stillAlone = null, today = new Date().toISOString().slice(0, 10) } = {}) {
   const no = whyNot(state, { now });
   if (no) { say(`not now: ${no}`); return { ran: false, why: no }; }
@@ -88,17 +85,16 @@ export async function review({ now = false, url = null, model = null, state = lo
     return { ran: true, read: 0, added: 0, tidied: tidied.length };
   }
   model ??= modelById(loadSettings().model) ?? MODELS[DEFAULT_MODEL];
-  let server = null;
-  let slot;
+  let remote = null;
+  const slot = undefined;
   if (!url) {
-    server = new ModelServer(model);
-    const st = await server.start({ ctx: chooseContext(model, {}).ctx, share: false });
-    url = server.url;
-    if (st.slots > 1) slot = 1;
+    try { remote = await connectRemote(loadSettings().remote?.use ? loadSettings().remote : HEARTH_REMOTE); } catch (e) { say(`hearth did not answer: ${e.message}`); return { ran: false, why: 'hearth did not answer' }; }
+    url = remote.url;
+    model = remote.model;
   }
-  // A window that opened since: it gets the model, the review stops.
-  const alone = stillAlone ?? (() => !server || liveUsers(server.port).filter((p) => p !== process.pid).length === 0) ;
-  const embedder = embedderReady() ? new Embedder() : null;
+  // A window that opened since: the review stops, so the two never save the same conversation.
+  const alone = stillAlone ?? (() => openWindows() === 0);
+  const embedder = null;
   const st = readState();
   st.projects ??= {};
   const out = { ran: true, read: 0, added: 0, replaced: 0, retired: 0, stopped: false, lines: [] };
@@ -131,8 +127,7 @@ export async function review({ now = false, url = null, model = null, state = lo
     // Only the last 400 conversations are kept in mind.
     st.sessions = Object.fromEntries(Object.entries(st.sessions).slice(-400));
     writeFileSync(stateFile(), JSON.stringify(st, null, 1));
-    await embedder?.stop({ keep: false }).catch(() => {});
-    await server?.stop().catch(() => {});
+    remote?.stop();
   }
   return out;
 }
@@ -149,14 +144,12 @@ export function install({ bin = join(stateHome(), 'app', 'hearth-code') } = {}) 
   mkdirSync(join(plist(), '..'), { recursive: true });
   writeFileSync(plist(), plistText(bin));
   const uid = String(process.getuid());
-  dropOldItem('memory-review'); // its name until 20 Dec 2026: one item is left, by the new name
   spawnSync('/bin/launchctl', ['bootout', `gui/${uid}/${LABEL}`], { encoding: 'utf8' });
   const r = spawnSync('/bin/launchctl', ['bootstrap', `gui/${uid}`, plist()], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`the scheduler did not take it: ${(r.stderr || r.stdout).trim()}`);
   return plist();
 }
 export function uninstall() {
-  dropOldItem('memory-review');
   spawnSync('/bin/launchctl', ['bootout', `gui/${String(process.getuid())}/${LABEL}`], { encoding: 'utf8' });
   const was = existsSync(plist());
   rmSync(plist(), { force: true });

@@ -580,8 +580,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
       { id: 'c3', title: 'Got it: you picked option 1, so I will check recent work', updated: ago(8), turns: 2 },
       { id: 'c4', title: '[Image #1] why are sub agents failing? can you look ? and check?', updated: ago(13), turns: 2, mac: 'work-mac' },
     ];
-    const start = (git) => ({ model: 'hearth-4.0 · staff.example.invalid', effort: 'high effort', cwd: '~/Desktop', git, recent, convs: 367, theirs: 116, memory: { you: 39, project: 169 } });
-    await p.say({ ...base, order: [], items: {}, hold: true, modelName: 'hearth-4.0 · staff.example.invalid', cwdShort: '~/Desktop', start: start('not a git repository') }); // as the app says it of a folder with no git (prompt.mjs gitSummary)
+    const start = (git) => ({ model: 'hearth-4.0 · customers.hearth.monster', effort: 'high effort', cwd: '~/Desktop', git, recent, convs: 367, theirs: 116, memory: { you: 39, project: 169 } });
+    await p.say({ ...base, order: [], items: {}, hold: true, modelName: 'hearth-4.0 · customers.hearth.monster', cwdShort: '~/Desktop', start: start('not a git repository') }); // as the app says it of a folder with no git (prompt.mjs gitSummary)
     const read = () => p.js(`(() => { const r = (e) => e.getBoundingClientRect(), q = (s) => [...document.querySelectorAll(s)]; const box = r(document.getElementById('pframe')), row = r(document.querySelector('.hstarts')), last = q('.hstart').map(r).sort((a, b) => b.right - a.right)[0], grid = r(document.querySelector('.hgrid'));
       const words = q('.hses .t').map((t) => { const n = [...t.childNodes].find((x) => x.nodeType === 3); const g = document.createRange(); g.selectNodeContents(n); return Math.round(g.getBoundingClientRect().left); });
       return { sub: document.querySelector('.home .sub').textContent, starts: q('.hstart').map((b) => b.textContent), ends: [Math.round(box.right - last.right), Math.round(box.left - row.left), Math.round(grid.right - last.right)], rows: new Set(q('.hstart').map((b) => Math.round(r(b).top))).size, words, marks: q('.hses .t .pic').map((m) => (m.classList.contains('chat') ? 'chat' : 'picture')), titles: q('.hses .t').map((t) => t.textContent), head: document.querySelector('.hfold .hhd').textContent, facts: q('.hfact').map((e) => e.textContent), sideways: document.documentElement.scrollWidth > innerWidth }; })()`);
@@ -598,10 +598,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(`document.getElementById('ptext').value`)).toBe('Give me a short tour of this project: what it does, how it runs, where things are.');
     await p.js(`(() => { const t = document.getElementById('ptext'); t.value = ''; t.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     // nothing said of git at all (an older app): the same four
-    await p.say({ ...base, order: [], items: {}, hold: true, modelName: 'hearth-4.0 · staff.example.invalid', cwdShort: '~/Desktop', start: start(null) });
+    await p.say({ ...base, order: [], items: {}, hold: true, modelName: 'hearth-4.0 · customers.hearth.monster', cwdShort: '~/Desktop', start: start(null) });
     expect((await read()).starts).toEqual(['Fix a bug', 'Refactor a file', 'Explain this project', 'Make a page']);
     // in a repo: all six; and at every size the row ends where the box and the cards end, with nothing sideways
-    await p.say({ ...base, order: [], items: {}, hold: true, modelName: 'hearth-4.0 · staff.example.invalid', cwdShort: '~/Desktop', start: start('branch main, no uncommitted changes') });
+    await p.say({ ...base, order: [], items: {}, hold: true, modelName: 'hearth-4.0 · customers.hearth.monster', cwdShort: '~/Desktop', start: start('branch main, no uncommitted changes') });
     for (const [w, h] of [[1340, 860], [1803, 890], [1100, 760], [900, 860]]) {
       await p.on('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await Bun.sleep(80);
       const at = await read();
@@ -620,19 +620,19 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 // The + menu in the text-field box (20 Dec 2026, main's + for this chat's connectors met the box that became a real text
 // field): the + and the Browser chip have a slot of their own, so the field is never drawn again for them. On Home the
 // words run across the box with the + and Send on a row under them; in a chat the +, the words and Send share one line.
-// The title-bar button says the model only ("hearth-4.0 · staff.example.invalid" → "hearth 4.0"); its tip keeps the server.
+// The title-bar button says the model only ("hearth-4.0 · customers.hearth.monster" → "hearth 4.0"); its tip keeps the server.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the box keeps its field with the + beside it, Home puts the + and Send under the words, and the button says the model only', async () => {
   const p = await openPage();
   try {
     const conn = { browser: false, screen: false, web: false, browserApp: 'Safari', browsers: ['Safari'], sees: true };
-    await p.say({ ...base, order: [], items: {}, hold: true, conn, modelName: 'hearth-4.0 · staff.example.invalid', start: { model: 'Stand-in', cwd: '~/project', recent: [], convs: 0, memory: { you: 0, project: 0 } } });
+    await p.say({ ...base, order: [], items: {}, hold: true, conn, modelName: 'hearth-4.0 · customers.hearth.monster', start: { model: 'Stand-in', cwd: '~/project', recent: [], convs: 0, memory: { you: 0, project: 0 } } });
     const at = () => p.js(`(() => { const r = (s) => { const e = document.querySelector(s); if (!e || !e.offsetParent) return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), b: Math.round(b.bottom), r: Math.round(b.right) }; }; return { home: document.getElementById('body').classList.contains('homepage'), text: r('#ptext'), plus: r('#pconn .plus'), send: r('#pbar .send') }; })()`);
     const home = await at();
     expect(home.home).toBe(true);
     expect(home.plus.l).toBe(home.text.l); // the words start where the + does: nothing pushes them in
     expect(home.plus.t).toBeGreaterThanOrEqual(home.text.b); // the + and Send under the words
     expect(Math.abs((home.plus.t + home.plus.b) - (home.send.t + home.send.b))).toBeLessThanOrEqual(2);
-    expect(await p.js(`[document.getElementById('mbname').textContent, document.getElementById('mbtn').title.startsWith('hearth-4.0 · staff.example.invalid')]`)).toEqual(['hearth 4.0', true]);
+    expect(await p.js(`[document.getElementById('mbname').textContent, document.getElementById('mbtn').title.startsWith('hearth-4.0 · customers.hearth.monster')]`)).toEqual(['hearth 4.0', true]);
     // the field keeps what is typed while a state with the + comes and goes (the slot is drawn, never the field)
     await p.click('#ptext');
     await p.type('hello');
@@ -897,136 +897,6 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 19 Nov 2026, the owner: "can we add a feature to add multiple api keys? adding a small info box to the left of the api
-// to say what acct name it is?" The account box left of the model, its list of keys, and what each part sends.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the account box left of the model names the key in use; its list switches, names, adds and removes', async () => {
-  const p = await openPage();
-  try {
-    const keys = [
-      { n: 1, id: 'claude', name: 'Personal', end: 'FwAA', orgEnd: '284a', month: 1.66, inUse: true, checking: false },
-      { n: 2, id: 'claude-2', name: 'Work', end: '9Qk2', orgEnd: 'c0de', month: 0, inUse: false, checking: false },
-    ];
-    const usage = { spent: 1.66, cap: null, resetsOn: Date.UTC(2026, 11, 1), month: 'November', today: 1.66, window: 0, last14: Array(14).fill(0), modelName: 'Opus 5.5', account: { pending: false, orgEnd: '284a', earlier: 60.01, name: 'Personal', own: false }, keys };
-    const sent = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
-    await p.say({ ...base, usage });
-    // 19 Dec 2026 (the owner: "make a new dropdown and combine it all"): the account box left of the model is a row of the
-    // title bar's one menu: the key's name, its end and its month; its list one step in, with ← Back to the menu
-    const keysOpen = () => p.js(`Boolean(document.getElementById('kpop'))`);
-    const openKeys = async () => { if (await keysOpen()) return; if (!(await p.js(`Boolean(document.getElementById('mdrop'))`))) await p.click('#mbtn'); await p.click('#mdrop [data-kview]'); };
-    await p.click('#mbtn');
-    expect(await p.js(`document.querySelector('#mdrop [data-kview]').textContent`)).toBe('KeyPersonal••••FwAA$1.66 this monthSwitch');
-    expect(await p.js(`[Boolean(document.getElementById('pill')), document.getElementById('aslot').offsetParent]`)).toEqual([false, null]);
-    // its list: a row a key, the one in use ticked, never a key, the month of each account
-    await p.click('#mdrop [data-kview]');
-    expect(await p.js(`[...document.querySelectorAll('#kpop [data-kuse]')].map((r) => r.textContent)`)).toEqual(['✓Personal$1.66key ••••FwAAaccount …284aName', 'Work$0.00key ••••9Qk2account …c0deNameRemove']);
-    expect(await p.js(`document.getElementById('kpop').textContent`)).toContain('$60.01 from earlier this month came before keys were told apart: not counted.');
-    const pop = await p.js(`(() => { const k = document.getElementById('kpop').getBoundingClientRect(), b = document.getElementById('mbtn').getBoundingClientRect(); return { left: k.left >= 0, below: k.top > b.bottom, right: k.right <= innerWidth }; })()`);
-    expect(pop).toEqual({ left: true, below: true, right: true });
-    // ← Back: the menu again
-    await p.click('#kpop [data-kback]');
-    expect([await keysOpen(), await p.js(`Boolean(document.getElementById('mdrop'))`)]).toEqual([false, true]);
-    await p.click('#mbtn');
-    // a row switches (the app asks which windows); the one in use does nothing
-    await openKeys();
-    await p.click('#kpop [data-kuse="claude"]');
-    expect(sent()).not.toContain('/key use');
-    await openKeys();
-    await p.click('#kpop [data-kuse="claude-2"]');
-    expect(sent()).toContain('/key use claude-2\r');
-    expect(await keysOpen()).toBe(false);
-    // Name: typed in its row, enter sends it; esc leaves it as it was
-    await openKeys();
-    await p.click('#kpop [data-kname="claude"]');
-    expect(await p.js(`document.activeElement.id`)).toBe('krn');
-    await p.js(`(() => { const i = document.getElementById('krn'); i.value = 'Home'; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-    await p.say({ ...base, usage: { ...usage, today: 1.67 } }); // the app's state changes while it is typed: the name stays
-    expect(await p.js(`document.getElementById('krn')?.value`)).toBe('Home');
-    await p.press('Enter', 13);
-    expect(sent()).toContain('/key name claude Home\r');
-    // Add another key and Remove: the app's own row and question (the page never holds a key)
-    await openKeys();
-    await p.click('#kpop [data-kadd]');
-    expect(sent()).toContain('/key add\r');
-    await openKeys();
-    await p.click('#kpop [data-kdel="claude-2"]');
-    expect(sent()).toContain('/key remove claude-2\r');
-    // esc closes the list
-    await openKeys();
-    await p.press('Escape', 27);
-    expect(await keysOpen()).toBe(false);
-    // a new key being checked: amber, "checking…", on its row
-    await p.say({ ...base, usage: { ...usage, account: { ...usage.account, pending: true }, keys: [keys[0], { ...keys[1], inUse: true, checking: true }].map((k, i) => (i === 0 ? { ...k, inUse: false } : k)) } });
-    if (!(await p.js(`Boolean(document.getElementById('mdrop'))`))) await p.click('#mbtn');
-    expect(await p.js(`[document.querySelector('#mdrop [data-kview]').textContent, document.querySelector('#mdrop [data-kview] .tg').className]`)).toEqual(['KeyWork••••9Qk2checking…Switch', 'tg chk']);
-    await p.click('#mbtn');
-    // down to the narrowest window (900 wide, main.rs): nothing overlaps, nothing scrolls sideways
-    await p.say({ ...base, usage });
-    for (const width of [1340, 1000, 900]) {
-      await p.on('Emulation.setDeviceMetricsOverride', { width, height: 860, deviceScaleFactor: 1, mobile: false });
-      await p.js(`fitBar()`);
-      await Bun.sleep(150);
-      const fit = await p.js(`(() => { const L = document.querySelector('.tb .l').lastElementChild.getBoundingClientRect(), R = document.querySelector('.tb .r').firstElementChild.getBoundingClientRect(), m = document.getElementById('mbtn').getBoundingClientRect(); return { gapLeft: m.left - L.right, gapRight: R.left - m.right, sideways: document.documentElement.scrollWidth > innerWidth }; })()`);
-      expect({ width, ...fit, cls: await p.js(`document.getElementById('tb').className`) }).toEqual({ width, gapLeft: expect.any(Number), gapRight: expect.any(Number), sideways: false, cls: expect.any(String) });
-      expect([width, fit.gapLeft >= 8, fit.gapRight >= 8]).toEqual([width, true, true]);
-    }
-    // off the Claude API (no keys): no Key row
-    await p.say({ ...base, usage: null });
-    await p.click('#mbtn');
-    expect(await p.js(`document.querySelector('#mdrop [data-kview]')`)).toBeNull();
-    expect(p.errors).toEqual([]);
-  } finally { await p.close(); }
-}, 60_000);
-
-// 20 Nov 2026, the owner: "can we add the ability to switch to a hearth api key here? … does it automatically have its
-// tools?", picked "Add it, and bring hearth's tools". hearth's key in the same list: a row that switches to it, its tools
-// (which its key does not bring) a row that signs in, and on hearth the box names it and the list goes back to Claude.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the account list switches to hearth\'s key and brings its tools; on hearth the box says so and goes back to Claude', async () => {
-  const p = await openPage();
-  try {
-    const keys = [{ n: 1, id: 'claude', name: 'Personal', end: 'FwAA', orgEnd: '284a', month: 1.66, inUse: true, checking: false }];
-    const usage = { spent: 1.66, cap: null, resetsOn: Date.UTC(2026, 11, 1), month: 'November', today: 1.66, window: 0, last14: Array(14).fill(0), modelName: 'Opus 5.5', account: { pending: false, orgEnd: '284a', earlier: 0, name: 'Personal', own: false }, keys };
-    const sent = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
-    // the key list is one step into the title bar's one menu (19 Dec 2026): its Key row opens it
-    const openKeys = async () => { if (await p.js(`Boolean(document.getElementById('kpop'))`)) return; if (!(await p.js(`Boolean(document.getElementById('mdrop'))`))) await p.click('#mbtn'); await p.click('#mdrop [data-kview]'); };
-    // on Claude, no hearth key yet: Add hearth's API, Bring hearth's tools
-    await p.say({ ...base, usage, acct: { on: false, hearth: null, tools: null, claude: { name: 'Personal', end: 'FwAA' } } });
-    await openKeys();
-    expect(await p.js(`[...document.querySelectorAll('#kpop .add')].map((b) => b.textContent)`)).toEqual(['＋ Add hearth’s API', '＋ Bring hearth’s tools', '＋ Add a Claude API key']);
-    await p.click('#kpop [data-ktools]');
-    expect(sent()).toContain('/remote hearth tools\r');
-    // its key saved: a row of the list, by its last four, that switches to it
-    await p.say({ ...base, usage, acct: { on: false, hearth: { end: 'h9Zq' }, tools: null, claude: { name: 'Personal', end: 'FwAA' } } });
-    await openKeys();
-    expect(await p.js(`document.querySelector('#kpop .it[data-khearth]').textContent`)).toBe('hearthmodelkey ••••h9Zqhearth’s API');
-    await p.click('#kpop .it[data-khearth]');
-    expect(sent()).toContain('/remote hearth\r');
-    // on hearth, with its 57 tools: the box names it; the list ticks it, counts its tools and goes back to Claude
-    await p.say({ ...base, usage: null, acct: { on: true, hearth: { end: 'h9Zq' }, tools: { name: 'hearth', state: 'connected', count: 57 }, claude: { name: 'Personal', end: 'FwAA' } } });
-    await p.click('#mbtn');
-    expect(await p.js(`document.querySelector('#mdrop [data-kview]').textContent`)).toBe('Keyhearth••••h9Zq57 toolsSwitch');
-    await p.click('#mdrop [data-kview]');
-    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('← BackAPI keys · 2 of 3click one to switch'); // one step into the menu: ← Back to it
-    expect(await p.js(`document.querySelector('#kpop .it[data-khearth]').getAttribute('aria-checked')`)).toBe('true');
-    expect(await p.js(`document.querySelector('#kpop .kt').textContent`)).toBe('hearth’s tools · 57 tools here');
-    expect(await p.js(`document.querySelector('#kpop [data-ktools]')`)).toBe(null);
-    // the one in use does nothing; Claude's row goes back
-    const before = sent();
-    await p.click('#kpop .it[data-khearth]');
-    expect(sent()).toBe(before);
-    await openKeys();
-    await p.click('#kpop [data-kclaude]');
-    expect(sent()).toContain('/remote claude\r');
-    // nothing scrolls sideways, at the narrowest window too
-    await p.on('Emulation.setDeviceMetricsOverride', { width: 900, height: 860, deviceScaleFactor: 1, mobile: false });
-    await openKeys();
-    expect(await p.js(`(() => { const k = document.getElementById('kpop').getBoundingClientRect(); return { sideways: document.documentElement.scrollWidth > innerWidth, inside: k.right <= innerWidth }; })()`)).toEqual({ sideways: false, inside: true });
-    expect(p.errors).toEqual([]);
-  } finally { await p.close(); }
-}, 60_000);
-
-// The window's first seconds on a model on the service (18 Oct 2026, the owner, from pictures of the real window taken
-// as it opened): it said Ready with a green dot for the ~12 s the model was still loading there, "ctx 17% of 32k" until
-// it jumped to "2% of 256k", and "on effort". The states are the bridge's own (meterOf, modelNowOf, effortWords with start.jsx knownOf).
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a model still loading on the service is not Ready, shows no context size yet, and the greeting names it as the title bar does', async () => {
   const p = await openPage();
   try {
@@ -2029,9 +1899,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   const p = await openPage();
   try {
     const cards = [
-      { id: 'hearth', group: 'model', title: 'hearth', tag: '••8CfY', state: 'bad', big: 'Refused its key', line: 'staff.example.invalid · hearth', says: 'Reached in 101 ms, but the API key was not accepted', hint: 'It answered, so the address is right: only the key is wrong.', fix: { label: 'Paste a new key', kind: 'key', at: 'hearth → Tools → API → Keys' }, jobs: ['Main conversation', '/btw'], inUse: true },
+      { id: 'hearth', group: 'model', title: 'hearth', tag: '••8CfY', state: 'bad', big: 'Refused its key', line: 'customers.hearth.monster · hearth', says: 'Reached in 101 ms, but the API key was not accepted', hint: 'It answered, so the address is right: only the key is wrong.', fix: { label: 'Paste a new key', kind: 'key', at: 'hearth → Tools → API → Keys' }, jobs: ['Main conversation', '/btw'], inUse: true },
       { id: 'claude', group: 'model', title: 'Claude API', tag: '••FwAA', state: 'ok', big: 'Working', line: 'api.anthropic.com · claude-opus-5-5', says: 'answered in 240 ms', fix: null, jobs: [], inUse: false },
-      { id: 'mcp:hearth', group: 'tools', title: 'hearth', tag: 'MCP', state: 'ok', big: '58 tools', line: 'staff.example.invalid', says: '45 only read · 13 may change things · each asks first', fix: null, jobs: [], inUse: false },
+      { id: 'mcp:hearth', group: 'tools', title: 'hearth', tag: 'MCP', state: 'ok', big: '58 tools', line: 'customers.hearth.monster', says: '45 only read · 13 may change things · each asks first', fix: null, jobs: [], inUse: false },
     ];
     const jobs = [{ id: 'main', label: 'Main conversation', service: 'hearth', model: 'hearth' }, { id: 'btw', label: '/btw', service: 'hearth', model: 'hearth-2b' }];
     const board = { cards, jobs, sum: { bad: 1, ok: 2, off: 0, busy: 0, unknown: 0 }, index: 0, view: 'board', keyFor: null, typed: 0, note: null };
@@ -2077,8 +1947,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const { windowView } = await import('../src/app/context-window.mjs');
     const sizes = async () => p.js(`[...document.querySelectorAll('.cwseg button')].map((b) => [b.firstChild.textContent, b.disabled, b.className])`);
     const show = async (ctx, limit, used, cleanAt) => {
-      const win = windowView({ ctx, used, cleanAt, limit, service: 'staff.example.invalid', hearth: true });
-      const meter = { remote: true, state: 'on', name: 'hearth', where: 'staff.example.invalid', ctx, ctxUsed: used, pct: win.pct, ctxWord: win.sizes.find((x) => x.on)?.word, win };
+      const win = windowView({ ctx, used, cleanAt, limit, service: 'customers.hearth.monster', hearth: true });
+      const meter = { remote: true, state: 'on', name: 'hearth', where: 'customers.hearth.monster', ctx, ctxUsed: used, pct: win.pct, ctxWord: win.sizes.find((x) => x.on)?.word, win };
       await p.say({ ...base, meter });
     };
     // hearth's default, 128k: every size to it can be picked, 256k is past what hearth takes
@@ -2330,74 +2200,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 90_000);
 
-// 14 Dec 2026 (the owner: "update the agentic coder ui too, so i can choose between api or a local model on the mac"):
-// 16 Dec 2026, the hearth code to-do's #3 (the owner's picks: 3 keys in total, any mix of hearth and Claude; at 3, "+ Add"
-// asks which to swap out; /model and /connections whole inside the top pop-up with ← back).
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: every key in one list, 3 at most, a 4th swaps one out; on hearth a Claude key switches back on it', async () => {
-  const p = await openPage();
-  try {
-    const sent = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
-    // the key list is one step into the title bar's one menu (19 Dec 2026): its Key row opens it, with ← Back to the menu
-    const openKeys = async () => { if (await p.js(`Boolean(document.getElementById('kpop'))`)) return; if (!(await p.js(`Boolean(document.getElementById('mdrop'))`))) await p.click('#mbtn'); await p.click('#mdrop [data-kview]'); };
-    const claudeKeys = [{ id: 'claude', name: 'Personal', end: 'FwAA', saved: true }, { id: 'claude-2', name: 'Work', end: '9Qk2', saved: false }];
-    const acct = { on: true, hearth: { end: 'h9Zq' }, tools: { name: 'hearth', state: 'connected', count: 57 }, claude: { name: 'Personal', end: 'FwAA' }, claudeKeys };
-    await p.say({ ...base, usage: null, acct });
-    await openKeys();
-    // on hearth: hearth's row, then BOTH Claude keys (before, only the saved one), 3 of 3
-    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('← BackAPI keys · 3 of 3click one to switch');
-    expect(await p.js(`[...document.querySelectorAll('#kpop [data-kuse]')].map((r) => r.querySelector('.l').textContent)`)).toEqual(['Personal', 'Work']);
-    expect(await p.js(`document.querySelector('#kpop .it[data-khearth]').getAttribute('aria-checked')`)).toBe('true');
-    // the saved one can't be removed; the other can
-    expect(await p.js(`[...document.querySelectorAll('#kpop [data-kdel]')].map((b) => b.dataset.kdel)`)).toEqual(['claude-2']);
-    // a Claude key from hearth: it becomes the Claude API's key, then the window goes back to the Claude API
-    await p.click('#kpop [data-kuse="claude-2"]');
-    expect(sent()).toContain('/key use claude-2\r/remote claude\r');
-    // at 3, Add asks which to swap out: only a key not in use and not the saved one
-    await openKeys();
-    expect(await p.js(`document.querySelector('#kpop [data-kadd]')`)).toBe(null);
-    await p.click('#kpop [data-kswap]');
-    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('← BackAPI keys · 3 of 3pick one to swap out');
-    expect(await p.js(`[...document.querySelectorAll('#kpop [data-kswapout]')].map((r) => r.dataset.kswapout)`)).toEqual(['claude-2']);
-    // ← Back goes back to the list
-    await p.click('#kpop [data-kswapback]');
-    expect(await p.js(`Boolean(document.querySelector('#kpop [data-kswap]'))`)).toBe(true);
-    await p.click('#kpop [data-kswap]');
-    await p.click('#kpop [data-kswapout="claude-2"]');
-    expect(sent()).toContain('/key remove claude-2\r');
-    expect(sent()).not.toContain('/key add');
-    // once the app has removed it (the question answered there), the new key's row opens: on the Claude API first
-    await p.say({ ...base, usage: null, acct: { ...acct, claudeKeys: [claudeKeys[0]] } });
-    await Bun.sleep(100);
-    expect(sent()).toMatch(/\/key remove claude-2\r.*\/remote claude\r\/key add\r$/s);
-    // under 3: "+ Add a Claude API key" (from hearth: the Claude API first)
-    await openKeys();
-    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('← BackAPI keys · 2 of 3click one to switch');
-    await p.click('#kpop [data-kadd]');
-    expect(sent()).toMatch(/\/remote claude\r\/key add\r$/);
-    // on the Claude API with 2 keys and hearth's: one list of 3, the month beside each Claude key
-    const keys = [
-      { n: 1, id: 'claude', name: 'Personal', end: 'FwAA', orgEnd: '284a', month: 1.66, inUse: true, checking: false },
-      { n: 2, id: 'claude-2', name: 'Work', end: '9Qk2', orgEnd: 'c0de', month: 0, inUse: false, checking: false },
-    ];
-    const usage = { spent: 1.66, cap: null, resetsOn: Date.UTC(2026, 11, 1), month: 'November', today: 1.66, window: 0, last14: Array(14).fill(0), modelName: 'Opus 5.5', account: { pending: false, orgEnd: '284a', earlier: 0, name: 'Personal', own: false }, keys };
-    await p.say({ ...base, usage, acct: { ...acct, on: false } });
-    await openKeys();
-    expect(await p.js(`document.querySelector('#kpop .hd').textContent`)).toBe('← BackAPI keys · 3 of 3click one to switch');
-    expect(await p.js(`[...document.querySelectorAll('#kpop [data-kuse]')].map((r) => r.querySelector('.m').textContent)`)).toEqual(['$1.66', '$0.00']);
-    expect(await p.js(`Boolean(document.querySelector('#kpop [data-kswap]'))`)).toBe(true);
-    await p.press('Escape', 27);
-    await p.on('Emulation.setDeviceMetricsOverride', { width: 900, height: 860, deviceScaleFactor: 1, mobile: false });
-    await openKeys();
-    expect(await p.js(`(() => { const k = document.getElementById('kpop').getBoundingClientRect(); return { sideways: document.documentElement.scrollWidth > innerWidth, inside: k.right <= innerWidth }; })()`)).toEqual({ sideways: false, inside: true });
-    expect(p.errors).toEqual([]);
-  } finally { await p.close(); }
-}, 60_000);
-
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: /model and /connections open whole inside the model pop-up, with ← Back; the prompt stays below', async () => {
   const p = await openPage();
   try {
     const sent = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
-    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth', where: 'staff.example.invalid', on: true }];
+    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth', where: 'customers.hearth.monster', on: true }];
     await p.say({ ...base, models, local: [], efforts: [], effortLevel: null });
     // the menu opens from the model's button in the title bar's middle (18 Dec 2026, the owner: the middle pill moved into the menu)
     await p.click('[data-act="modelmenu"]');
@@ -2406,7 +2213,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(sent()).toContain('/model\r');
     expect(await p.js(`Boolean(document.getElementById('mdrop'))`)).toBe(true);
     // the app's panel arrives: drawn inside the pop-up, not in the prompt's place
-    const rows = ['Pick a model', '❯ hearth 4.0   staff.example.invalid', '  hearth 3.0   staff.example.invalid'].map((t) => [[t, null, null, 0]]);
+    const rows = ['Pick a model', '❯ hearth 4.0   customers.hearth.monster', '  hearth 3.0   customers.hearth.monster'].map((t) => [[t, null, null, 0]]);
     await p.say({ ...base, models, local: [], efforts: [], effortLevel: null, panel: { kind: 'model', rows } });
     expect(await p.js(`document.querySelector('#mdrop.mpanel .hd').textContent`)).toContain('Every model and its settings');
     expect(await p.js(`document.querySelector('#mdrop.mpanel #panel').textContent`)).toContain('hearth 4.0');
@@ -2449,7 +2256,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the model menu is two panes — the list, and the model clicked with its readings; Use switches, × asks first, the Context view, one size, all aligned', async () => {
   const p = await openPage();
   try {
-    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'staff.example.invalid', on: true, st: 'online', ms: 420, ctx: '256k' }, { id: 'claude', word: 'claude', name: 'claude-opus-5-5', where: 'Claude API', on: false, ctx: '1M' }];
+    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'customers.hearth.monster', on: true, st: 'online', ms: 420, ctx: '256k' }, { id: 'claude', word: 'claude', name: 'claude-opus-5-5', where: 'Claude API', on: false, ctx: '1M' }];
     const local = [
       { id: 'bonsai25', name: 'Bonsai 2.5 27B', by: 'Prism ML', gb: '7.5 GB', ready: true, write: 13.8, read: 53, on: false, setup: null },
       { id: 'qwen', name: 'Qwen3.5 9B', by: 'Qwen', gb: '6.9 GB', ready: false, write: 18.1, read: 190, on: false, setup: 'hearth setup --model qwen' },
@@ -2466,7 +2273,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const right = () => p.js(`[document.querySelector('#mdrop .pvh .mnm')?.textContent, document.querySelector('#mdrop .pvh .tag')?.textContent ?? null]`);
     await p.click('[data-act="modelmenu"]');
     // the model in use: its name and state in the head, the button's effort; four readings
-    expect(await p.js(`[document.getElementById('pillname').textContent, document.querySelector('#mdrop .pvh .msub').textContent, document.getElementById('mbeff').textContent]`)).toEqual(['hearth 4.0', 'Ready · staff.example.invalid', 'High']);
+    expect(await p.js(`[document.getElementById('pillname').textContent, document.querySelector('#mdrop .pvh .msub').textContent, document.getElementById('mbeff').textContent]`)).toEqual(['hearth 4.0', 'Ready · customers.hearth.monster', 'High']);
     expect(await p.js(`[...document.querySelectorAll('#mdrop .facts .fv')].map((e) => e.textContent)`)).toEqual(['hearth', '256k', '420 ms', '79.1k']);
     // the list: two groups; only what can be used here (Qwen's file is not on this Mac: All models has it); the one in use
     // ticked with the cursor on it; × on a saved service that is not in use, never on a model file
@@ -2569,13 +2376,13 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   const p = await openPage();
   try {
     const { windowView } = await import('../src/app/context-window.mjs');
-    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'staff.example.invalid', on: true, st: 'online', ms: 420, ctx: '128k' }, { id: 'claude', word: 'claude', name: 'claude-opus-5-5', where: 'Claude API', on: false, ctx: '1M' }];
+    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'customers.hearth.monster', on: true, st: 'online', ms: 420, ctx: '128k' }, { id: 'claude', word: 'claude', name: 'claude-opus-5-5', where: 'Claude API', on: false, ctx: '1M' }];
     const efforts = [{ id: 'low', label: 'Low' }, { id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }];
     const parts = [['rules', 'Instructions', 7600], ['notes', 'Project notes', 2800], ['you', 'Your messages', 10800], ['think', 'Its thinking', 15300], ['said', 'Its replies', 1000], ['calls', 'Its tool calls', 4300], ['results', 'Tool results', 37300]];
     const ctxParts = { total: 79100, counted: true, parts: parts.map(([id, label, tokens]) => ({ id, label, note: '', tokens })), tools: [], biggest: [] };
     const stateOf = (ctx, limit) => {
-      const win = windowView({ ctx, used: 79100, cleanAt: Math.round(ctx * 0.9), limit, service: 'staff.example.invalid', hearth: true });
-      return { ...base, modelName: 'hearth-4.0', models, local: [], efforts, effortLevel: 'high', ctxParts, stats: { ctx, ctxUsed: 79100 }, meter: { remote: true, state: 'on', name: 'hearth', where: 'staff.example.invalid', ctx, ctxUsed: 79100, pct: win.pct, ctxWord: Math.round(ctx / 1024) + 'k', win } };
+      const win = windowView({ ctx, used: 79100, cleanAt: Math.round(ctx * 0.9), limit, service: 'customers.hearth.monster', hearth: true });
+      return { ...base, modelName: 'hearth-4.0', models, local: [], efforts, effortLevel: 'high', ctxParts, stats: { ctx, ctxUsed: 79100 }, meter: { remote: true, state: 'on', name: 'hearth', where: 'customers.hearth.monster', ctx, ctxUsed: 79100, pct: win.pct, ctxWord: Math.round(ctx / 1024) + 'k', win } };
     };
     const sizes = () => p.js(`[...document.querySelectorAll('#mdrop [data-ctxsize]')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : '') + (b.disabled ? ' x' : '') + (b.classList.contains('under') ? ' !' : ''))`);
     const note = () => p.js(`document.querySelector('#mdrop .szn')?.textContent ?? null`);
@@ -2630,58 +2437,37 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 
 // 12 Dec 2026 (the owner: "when i click on the middle button, i want it to bring up a dropdown menu too" and "make it so
 // the 2 agentic coders share conversations"): the model button opens a menu of the saved models and the efforts, a pick
-// typed as /remote and /effort are; the Chats list tags the other Mac's conversations, says it is shared, and asks first
+// typed as /remote and /effort are. (The Chats list's other-Mac tags went with the sharing between Macs, 28 Dec 2026.)
 // before taking over one open in a window there.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the model button opens its menu, and a pick runs /remote or /effort; the other Mac\'s chats are tagged and one open there asks first', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the model button opens its menu, and a pick runs /remote or /effort', async () => {
   const p = await openPage();
-  const { noteTheirOpen } = await import('../src/app/conv-sync.mjs');
   try {
-    saveSession(p.folder, 'conv-m2', { title: 'Fix the login page', messages: [{ role: 'user', content: 'a' }], mac: 'M2' });
-    noteTheirOpen('M2', ['conv-tax']);
-    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth', where: 'staff.example.invalid', on: true }, { id: 'claude', word: 'claude', name: 'claude-opus-5-5', where: 'Claude API', on: false }];
-    await p.say({ ...base, models, efforts: [{ id: 'low', label: 'Low' }, { id: 'high', label: 'High' }], effortLevel: 'high', shared: { with: 'M2', me: 'M4', ok: true, why: null } });
+    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth', where: 'customers.hearth.monster', on: true }, { id: 'coder', word: 'coder', name: 'coder:30b', where: 'hearth', on: false }];
+    await p.say({ ...base, models, efforts: [{ id: 'low', label: 'Low' }, { id: 'high', label: 'High' }], effortLevel: 'high' });
     const sent = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
     const menu = () => p.js(`(() => { const m = document.getElementById('mdrop'); return m ? [...m.querySelectorAll('.it[data-model]')].map((i) => i.querySelector('.l').textContent + (i.getAttribute('aria-checked') === 'true' ? ' ✓' : '')) : null; })()`);
     expect(await menu()).toBe(null);
     await p.click('[data-act="modelmenu"]');
-    expect(await menu()).toEqual(['hearth ✓', 'Claude Opus 5.5']);
+    expect(await menu()).toEqual(['hearth ✓', 'coder:30b']);
     // it hangs under the model's button, centred on it (18 Dec 2026: the menu's anchor is the middle's button)
     expect(await p.js(`(() => { const m = document.getElementById('mdrop').getBoundingClientRect(), b = document.getElementById('mbtn').getBoundingClientRect(); return m.top >= b.bottom && Math.abs((m.left + m.right) / 2 - (b.left + b.right) / 2) < 2; })()`)).toBe(true);
     expect(await p.js(`[...document.querySelectorAll('#mdrop [data-effort]')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : ''))`)).toEqual(['Low', 'High*']);
     // a click on a row shows it on the right and sends nothing (20 Dec 2026, the owner: "change the menu and metrics when i
     // click on the card"); its Use switches
-    await p.click('.it[data-model="claude"]');
-    expect([sent(), await p.js(`document.querySelector('#mdrop .pvh .mnm').textContent`)]).toEqual(['', 'Claude Opus 5.5']);
-    await p.click('#mdrop .btn.go[data-model="claude"]');
-    expect([sent(), await menu()]).toEqual(['/remote claude\r', null]);
+    await p.click('.it[data-model="coder"]');
+    expect([sent(), await p.js(`document.querySelector('#mdrop .pvh .mnm').textContent`)]).toEqual(['', 'coder:30b']);
+    await p.click('#mdrop .btn.go[data-model="coder"]');
+    expect([sent(), await menu()]).toEqual(['/remote coder\r', null]);
     // the one in use changes nothing; an effort is run and the menu stays
     await p.click('[data-act="modelmenu"]');
     await p.click('.it[data-model="hearth"]');
-    expect(sent()).toBe('/remote claude\r');
+    expect(sent()).toBe('/remote coder\r');
     await p.click('[data-act="modelmenu"]');
     await p.click('[data-effort="low"]');
-    expect(sent()).toBe('/remote claude\r/effort low\r');
+    expect(sent()).toBe('/remote coder\r/effort low\r');
     expect(await p.js(`document.querySelector('#mdrop [data-effort="low"]').classList.contains('on')`)).toBe(true);
     await p.press('Escape', 27);
     expect(await menu()).toBe(null);
-    // the Chats list: shared with M2, M2's tagged, the one open there marked; a click on it asks first, Cancel does nothing
-    await p.click('[data-act="side"]');
-    expect(await p.js(`document.querySelector('.side .shared').textContent`)).toBe('Shared with M2 · up to date');
-    const rows = () => p.js(`[...document.querySelectorAll('.side .row[data-resume]')].map((r) => r.dataset.resume + ':' + (r.querySelector('.mtag')?.textContent ?? ''))`);
-    expect((await rows()).sort()).toEqual(['conv-docs:', 'conv-m2:M2', 'conv-tax:● open on M2']);
-    await p.click('.side .row[data-openon]');
-    expect(await p.js(`document.querySelector('.take h3').textContent`)).toBe('Open on M2 right now');
-    expect(await p.js(`document.querySelector('.take').textContent.includes('says it continued on M4')`)).toBe(true);
-    const resumes = () => p.got().filter((m) => m.from === 'socket' && m.do === 'resume').map((m) => `${m.id}${m.takeOver ? ' take' : ''}`);
-    await p.click('[data-take="no"]');
-    expect([resumes(), await p.js(`Boolean(document.querySelector('.take'))`)]).toEqual([[], false]);
-    await p.click('.side .row[data-openon]');
-    await p.click('[data-take="yes"]');
-    expect(resumes()).toEqual(['conv-tax take']);
-    // M2's own (not open there) simply opens
-    await p.click('[data-act="side"]');
-    await p.click('.side .row[data-resume="conv-m2"]');
-    expect(resumes()).toEqual(['conv-tax take', 'conv-m2']);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 90_000);
@@ -2741,8 +2527,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   try {
     const parts = [['rules', 'Instructions', 14300], ['notes', 'Project notes', 4900], ['you', 'Your messages', 15100], ['think', 'Its thinking', 15600], ['said', 'Its replies', 1100], ['calls', 'Its tool calls', 2100], ['results', 'Tool results', 53300]];
     const ctxParts = { total: 106400, counted: true, parts: parts.map(([id, label, tokens]) => ({ id, label, note: '', tokens })), tools: [], biggest: [] };
-    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'staff.example.invalid', on: true, st: 'online', ms: 420, ctx: '128k' }];
-    const stateOf = (more) => ({ ...base, modelName: 'hearth-4.0', models, local: [], ctxParts, stats: { ctx: 131072, ctxUsed: 106400 }, meter: { remote: true, state: 'on', name: 'hearth', where: 'staff.example.invalid', ctx: 131072, ctxUsed: 106400, pct: 81, ctxWord: '128k', win: null }, ...more });
+    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'customers.hearth.monster', on: true, st: 'online', ms: 420, ctx: '128k' }];
+    const stateOf = (more) => ({ ...base, modelName: 'hearth-4.0', models, local: [], ctxParts, stats: { ctx: 131072, ctxUsed: 106400 }, meter: { remote: true, state: 'on', name: 'hearth', where: 'customers.hearth.monster', ctx: 131072, ctxUsed: 106400, pct: 81, ctxWord: '128k', win: null }, ...more });
     const button = () => p.js(`(() => { const b = [...document.querySelectorAll('#mdrop .nrow button.mini')].find((e) => e.dataset.run === '/compact' || e.disabled && /Compact/.test(e.textContent)); return b ? b.textContent + (b.disabled ? ' (off)' : '') : null; })()`);
     const strip = () => p.js(`document.getElementById('status').textContent`);
     const typed = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');

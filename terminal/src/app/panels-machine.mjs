@@ -1,26 +1,9 @@
-// The window's panels, the machine: memory, the service's models, saving the session (app-panels.mjs puts the parts together).
+// The window's panels, the service's models and saving the session (app-panels.mjs puts the parts together).
 // Moved from app-panels.mjs word for word; a name from another part is read through own.
-import { preloadOllama, endpointOf, macMemory, ollamaPs, OPEN_KEEP, OPEN_KEEP_MS } from '../../../models/index.mjs';
+import { preloadOllama, endpointOf, ollamaPs, OPEN_KEEP, OPEN_KEEP_MS } from '../../../models/index.mjs';
 import { saveSession, lastSessionSave, noteSessionSave } from './store.mjs';
-import { shouldSave } from './app-shared.mjs';
-import { windowBridge } from '../window/bridge.mjs';
 
 export function panelsMachine(self, own) {
-  const readMacMemory = () => {
-    if (!self.opts.macMem) return;
-    const id = setInterval(() => {
-      // Read on a remote too (20 Dec 2026, the owner: "a machine memory monitoring tool… that measures the machine's
-      // memory"): the window's memory box and the remote footer's chip show this Mac's own memory wherever the model runs.
-      const m = macMemory();
-      if (!m) return;
-      const prev = self.macRef.current;
-      self.macRef.current = m;
-      // the window's box takes every reading as it comes; the terminal is drawn again only for a new pressure, as before
-      windowBridge?.mem?.(m);
-      if (!prev || prev.level !== m.level) self.redrawMac((n) => n + 1);
-    }, Number(process.env.HEARTH_CODE_MAC_EVERY) || 5000); // ms; the tests read it faster
-    return () => clearInterval(id);
-  };
   const readServicePs = () => {
     self.psRef.current = null;
     if (!self.psConn) return;
@@ -57,7 +40,7 @@ export function panelsMachine(self, own) {
 
   const saveNowFn = () => {
     const s = self.sessionRef.current;
-    if (!s.title || !shouldSave(self)) return;
+    if (!s.title) return;
     // lessons: what happened in each turn, for the memory's review at night.
     const slimImages = (m) => (m.images ? { ...m, images: m.images.map(({ data, ...rest }) => rest) } : m);
     // What was pushed but not drawn yet (pushFn adds it a moment later, and s.items follows only after the render).
@@ -73,5 +56,5 @@ export function panelsMachine(self, own) {
       noteSessionSave(why);
     }
   };
-  return { readMacMemory, readServicePs, saveNowFn };
+  return { readServicePs, saveNowFn };
 }

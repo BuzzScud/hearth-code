@@ -8,10 +8,10 @@ import { join } from 'node:path';
 import { startFakeServer } from './fake-server.mjs';
 import { runInPty } from './pty.mjs';
 import { T, setup, quit, quitTyped, seedTrust } from './app-setup.mjs';
-import { ENGINE, MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 
 // The stand-in plays the default model (its file name and its name on screen).
-const D = MODELS[DEFAULT_MODEL];
+const D = URL_MODEL;
 const DN = D.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // its name inside a pattern
 
 test('the page in the middle of the window, the prompt box on the last lines, space under it', async () => {
@@ -32,36 +32,6 @@ test('the page in the middle of the window, the prompt box on the last lines, sp
   expect(footer - 4 - keys).toBeGreaterThan(3);
 }, T);
 
-test('start-up says what it waits for; a message typed meanwhile is sent when ready; the next start restores', async () => {
-  const { cwd, env, base } = setup();
-  const home = join(base, 'home');
-  mkdirSync(join(home, 'engine', ENGINE.tag), { recursive: true });
-  mkdirSync(join(home, 'models'), { recursive: true });
-  symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(home, 'engine', ENGINE.tag, 'llama-server'));
-  writeFileSync(join(home, 'models', D.file), 'stand-in');
-  // "✓ model" shows only while the instructions are taken in (2.5 s with the stand-in), and a busy run's
-  // look at the screen can take longer than that: then the step was never seen and the wait ran out
-  // (3 Oct 2026). The stand-in takes 9 s here, so there is time to see it and to type into it.
-  const first = await runInPty({ cwd, env: { ...env, FAKE_LLAMA_WARM_MS: '9000' }, args: ['--no-flows'], timeoutMs: 75_000, steps: [
-    { wait: '✓ model', ms: 45_000 }, { type: 'hello' }, { key: 'enter' },
-    { wait: 'sends as soon as the model is ready' }, { snapshot: 'queued' },
-    { wait: 'Hello from the stand-in model.', ms: 45_000 }, ...quit,
-  ] });
-  expect(first.snapshots.queued).toMatch(new RegExp(`${DN}[\\s│]+✓ model ─ [◐◓◑◒] (instructions|reading) \\d+s`)); // the start page's steps under the model's name, live while it loads
-  expect(first.snapshots.queued).toContain('⏵ Queued: hello');
-  // Live while it loaded, then printed once, ready: one start page in the whole scrollback.
-  expect(first.text.match(/Pick up where you left off/g)).toHaveLength(1);
-  expect(first.text).toMatch(/● ready · effort \w+ · \d+k/);
-  expect(readdirSync(join(home, 'slots')).filter((f) => f.startsWith('warm-'))).toHaveLength(1);
-  const second = await runInPty({ cwd, env, args: ['--no-flows'], timeoutMs: 60_000, steps: [
-    { wait: 'restoring', ms: 45_000 }, { wait: '? for shortcuts', ms: 45_000 },
-    { type: 'hello' }, { key: 'enter' }, { wait: 'Hello from the stand-in model.', ms: 45_000 }, ...quit,
-  ] });
-  expect(second.text).toContain('Hello from the stand-in model.');
-}, 240_000);
-
-// The safety check is a menu: ❯ on "Yes" first, the arrows move it, enter
-// picks. Here it is moved down to No and back up to Yes before enter.
 test('a folder not yet trusted gets the safety check first; arrows + enter say yes, and it is remembered', async () => {
   const base = mkdtempSync(join(tmpdir(), 'hearth-code-e2e-'));
   const cwd = join(base, 'demo-project');
@@ -160,11 +130,14 @@ test('typed in the home folder, enter through the safety check: typing reaches t
   cpSync(join(import.meta.dir, '..', 'demo-project'), repo, { recursive: true });
   mkdirSync(join(repo, 'terminal', 'src'), { recursive: true });
   writeFileSync(join(repo, 'terminal', 'src', 'cli.jsx'), '');
-  const env = { HOME: home, HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo }; // no trust seeded, no model
+  const env = { HOME: home, HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo }; // no trust seeded, no hearth key
+  // A new user: the safety check, then hearth asks for its key (esc puts it off), then typing reaches the box.
   const r = await runInPty({ cwd: home, env, args: ['--no-flows'], steps: [
     { wait: 'Quick safety check' }, { sleep: 200 }, { key: 'enter' },
+    { wait: 'hearth has no key' }, { sleep: 300 }, { snapshot: 'key' }, { key: 'esc' },
     { wait: '? for shortcuts' }, { sleep: 1000 }, { type: 'hello there' }, { wait: '> hello there' }, { snapshot: 'typed' }, ...quitTyped,
   ] });
+  expect(r.snapshots.key).toContain('Paste its key');
   expect(r.text).not.toContain('Where should it work?'); // picked by itself: the home folder (9 Dec 2026)
   expect(r.snapshots.typed).toContain('> hello there');
   expect(Object.keys(JSON.parse(readFileSync(join(base, 'home', 'trust.json'), 'utf8')))).toHaveLength(1);

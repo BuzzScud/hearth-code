@@ -9,7 +9,7 @@ import { toolSchemas } from '../agent/tools.mjs';
 import { wayPrompt } from '../agent/way.mjs';
 import { TOP, recall, recallNotes, looksLikeEvent } from '../agent/recall.mjs';
 import { memoryDirs, readFacts } from '../agent/facts.mjs';
-import { MODELS, DEFAULT_MODEL, thinkingKwargs, effortBudget, Embedder, embedderReady, EMBEDDERS, DEFAULT_EMBEDDER, Reranker, rerankerReady, RERANKERS, localAuth } from '../../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, thinkingKwargs, effortBudget } from '../../../models/index.mjs';
 import { loadSettings, saveSettings } from './store.mjs';
 import { readLimits } from './limits.mjs';
 import { howChosen } from '../agent/search.mjs';
@@ -99,33 +99,8 @@ export function promptParts(prompt, sources) {
 // template, whether the tools sit before "This session" (kept on disk with the
 // rest) or after it. Tests replace measure.
 export const tokenHooks = {
-  async measure(texts, { prompt, tools, state = instructionHome(), signal = AbortSignal.timeout(1500) } = {}) {
-    let server = null;
-    try {
-      for (const f of readdirSync(join(state, 'servers')).filter((x) => x.endsWith('.json'))) {
-        const s = JSON.parse(readFileSync(join(state, 'servers', f), 'utf8'));
-        if (s.port && s.model && !/bge|rerank|embed|minilm/i.test(s.model)) { server = s; break; }
-      }
-    } catch {}
-    if (!server) return null;
-    const by = server.model.replace(/\.gguf$/i, '');
-    // `hearth serve` running here asks for its key (models/runtime/serve.mjs).
-    let auth = {};
-    try { if (server.serve?.keyFile) auth = { authorization: `Bearer ${readFileSync(server.serve.keyFile, 'utf8').split('\n')[0].trim()}` }; } catch {}
-    // Else this Mac's own key for its servers (models/runtime/local-key.mjs).
-    if (!auth.authorization) auth = localAuth(`http://127.0.0.1:${server.port}`);
-    const post = async (path, body) => (await fetch(`http://127.0.0.1:${server.port}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...auth }, body: JSON.stringify(body), signal })).json();
-    try {
-      const counts = await Promise.all(texts.map(async (content) => (await post('/tokenize', { content })).tokens.length));
-      let toolsKept = null;
-      try {
-        const t = (await post('/apply-template', { messages: [{ role: 'system', content: prompt }, { role: 'user', content: 'hi' }], tools })).prompt;
-        const tool = t.indexOf(tools[0].function.description.slice(0, 40)), mark = t.indexOf(SESSION_MARK);
-        if (tool >= 0 && mark >= 0) toolsKept = tool < mark ? 'disk' : 'folder';
-      } catch {}
-      return { counts, by, toolsKept };
-    } catch { return { counts: null, by, busy: true }; } // up, but it did not answer in time (it may be writing a reply)
-  },
+  // No model server runs on this Mac to count them exactly: the estimate is used (tests replace this).
+  async measure() { return null; },
 };
 
 export function instructionsData(cwd, home, { folder } = {}) {
@@ -181,15 +156,11 @@ async function withTokens(data) {
   return data;
 }
 
-// The small matching model, as the agent uses it. It is not started until the first search; the model server
-// then keeps it loaded for 30 minutes and shares it with any other window. Tests replace this.
-let embedder;
-let reranker;
+// The search as the agent does it: by words (no matching model runs on this Mac). Tests replace these.
 export const recallHooks = {
-  embedder: () => (embedder ??= embedderReady() ? new Embedder() : null),
-  // /effort's Search rows as the app saved them, and the reranker they name (started at its first use).
+  embedder: () => null,
   search: (cwd) => readLimits(loadSettings(cwd), MODELS[DEFAULT_MODEL]),
-  reranker: (id) => (reranker?.model?.id === id ? reranker : (reranker = RERANKERS[id] && rerankerReady(RERANKERS[id]) ? new Reranker(RERANKERS[id]) : null)),
+  reranker: () => null,
 };
 
 // "Try a request": which saved facts would be attached to it, found the way the agent finds them.
@@ -197,14 +168,13 @@ export const recallHooks = {
 async function tryRequest(cwd, text) {
   const request = String(text ?? '').trim().slice(0, 1000);
   if (!request) throw Object.assign(new Error('Type a request first.'), { status: 400 });
-  const model = EMBEDDERS[DEFAULT_EMBEDDER];
-  // Found the way the agent finds them: with /effort's Search rows (Embedder, Retriever, Reranker).
+  // Found the way the agent finds them.
   const s = recallHooks.search(cwd);
-  const off = s.embedder === 'off';
-  const r = await recall(cwd, request, { embedder: off ? null : recallHooks.embedder(), retriever: s.retriever, reranker: s.reranker !== 'off' ? recallHooks.reranker(s.reranker) : null, signal: AbortSignal.timeout(60_000), mark: false, near: 3 });
-  const rows = off ? 'Embedder is Off in /effort, so by words.' : r.chosen && (r.chosen.order === 'hybrid' || r.chosen.reranked) ? `/effort's Search rows: chosen ${howChosen(r.chosen, r.how)}.` : null;
+  const embedder = recallHooks.embedder();
+  const r = await recall(cwd, request, { embedder, retriever: s.retriever, reranker: recallHooks.reranker(s.reranker), signal: AbortSignal.timeout(60_000), mark: false, near: 3 });
+  const rows = r.chosen && (r.chosen.order === 'hybrid' || r.chosen.reranked) ? `Chosen ${howChosen(r.chosen, r.how)}.` : null;
   const row = (f) => ({ kind: f.kind, text: f.text.replace(/\s+/g, ' ').slice(0, 240), close: f.close });
-  return { request, how: r.how, ms: r.ms, note: [rows, r.note].filter(Boolean).join(' ') || null, cut: r.how === 'meaning' ? model.cut : null,
+  return { request, how: r.how, ms: r.ms, note: [rows, r.note].filter(Boolean).join(' ') || null, cut: r.how === 'meaning' ? embedder?.model?.cut ?? null : null,
     attached: r.facts.map(row), near: (r.near ?? []).map(row), goesAlong: recallNotes(r.facts), design: designTry(cwd, request), skill: skillTry(request) };
 }
 

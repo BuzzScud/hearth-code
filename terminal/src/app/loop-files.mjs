@@ -17,8 +17,7 @@
 //   - Mode: ask · Cap: none · Steps: as /effort · Ask first: off
 //   - Page check: {page}                                      ← the page checked in a hidden browser before each run,
 //                                                               its findings above the message (· who can use it: and that)
-//   - Factory check: {numbers} · {goal}                       ← hearth's Code Factory read by the app before each run (factory-look.mjs)
-//   - Card: tests                                             ← its card on the Loops page: tests · fixing · pr · page · report · factory
+//   - Card: tests                                             ← its card on the Loops page: tests · fixing · pr · page · report
 //                                                               (left out: the one that fits its kind)
 //   - Picture: RUN the tests › READ what fails › FIND why › TELL you  ← the four boxes in the wizard's picture
 //   - Asks: page = <its ready answer>                         ← a {page} in the message, and its ready answer
@@ -31,7 +30,7 @@ import { HOME } from '../../../models/index.mjs';
 
 // The ready-made ones, read once: under Bun with literal paths, so the one-file app carries them inside it (as
 // prompt-files.mjs does with TOOLS.md); under Node (the bench's scripts import the app's parts) from the disk.
-const SHIPPED_IDS = ['watch-the-tests', 'fix-until-green', 'build-and-lint-guard', 'flaky-test-hunter', 'watch-ci', 'release-watch', 'dev-server-check', 'log-watcher', 'work-digest', 'docs-keeper', 'layout-watch', 'polish-until-clean', 'theme-guard', 'accessibility-pass', 'design-review', 'watch-a-pull-request', 'audit-test-loop', 'audit-checks-loop', 'audit-scan-loop', 'watch-the-factory'];
+const SHIPPED_IDS = ['watch-the-tests', 'fix-until-green', 'build-and-lint-guard', 'flaky-test-hunter', 'watch-ci', 'release-watch', 'dev-server-check', 'log-watcher', 'work-digest', 'docs-keeper', 'layout-watch', 'polish-until-clean', 'theme-guard', 'accessibility-pass', 'design-review', 'watch-a-pull-request', 'audit-test-loop', 'audit-checks-loop', 'audit-scan-loop'];
 async function shippedText() {
   if (typeof Bun === 'undefined') return SHIPPED_IDS.map((id) => { try { return readFileSync(new URL(`../../rules/loops/${id}.md`, import.meta.url), 'utf8'); } catch { return ''; } });
   try {
@@ -55,7 +54,6 @@ async function shippedText() {
       import('../../rules/loops/audit-test-loop.md', { with: { type: 'text' } }),
       import('../../rules/loops/audit-checks-loop.md', { with: { type: 'text' } }),
       import('../../rules/loops/audit-scan-loop.md', { with: { type: 'text' } }),
-      import('../../rules/loops/watch-the-factory.md', { with: { type: 'text' } }),
     ])).map((m) => m.default);
     // Inside the one-file app the import gives the embedded file's path.
     return texts.map((t) => (t.startsWith('/$bunfs/') ? readFileSync(t, 'utf8') : t));
@@ -108,14 +106,14 @@ export function parseLoopFile(text, { id = null } = {}) {
       // whether it never stops, and how it works over the window's settings (loops-words.mjs OWN_KEYS); only what the file says
       ...(field('never stop') ? { never: /^(on|yes|true)$/i.test(field('never stop')) } : {}),
       ...Object.fromEntries([['effort', 'thinking'], ['agents', 'sub agents'], ['wait', 'questions wait'], ['longest', 'longest run']].filter(([, w]) => field(w)).map(([k, w]) => [k, field(w)])),
-      ...(field('page check') ? { check: field('page check') } : field('factory check') ? { check: `factory: ${field('factory check')}` } : {}),
+      ...(field('page check') ? { check: field('page check') } : {}),
       ...(field('card') ? { card: field('card').toLowerCase() } : {}),
       // what it may run by itself (27 Dec 2026): the tests · the build · gh run list
       ...(field('allows') ? { allows: field('allows') } : {}),
     },
     picture: pictureOf(field('picture')),
-    // The blanks: the message's, and its check's (the factory's numbers are only in the check).
-    fills: fillsIn(`${message}\n${field('page check')}\n${field('factory check')}`).map((key) => ({ key, value: answers[key] ?? '' })),
+    // The blanks: the message's, and its check's.
+    fills: fillsIn(`${message}\n${field('page check')}`).map((key) => ({ key, value: answers[key] ?? '' })),
     message,
   };
 }
@@ -139,7 +137,7 @@ export function loopFileText(l) {
     ...[['effort', 'Thinking'], ['agents', 'Sub agents'], ['wait', 'Questions wait'], ['longest', 'Longest run']].filter(([k]) => f[k] !== undefined && f[k] !== null && f[k] !== 'as the window').map(([k, w]) => `- ${w}: ${f[k]}`),
     ...(f.card ? [`- Card: ${f.card}`] : []),
     ...(f.allows ? [`- Allows: ${Array.isArray(f.allows) ? f.allows.join(' · ') : f.allows}`] : []),
-    ...(f.check ? [/^factory:/i.test(f.check) ? `- Factory check: ${f.check.replace(/^factory:\s*/i, '')}` : `- Page check: ${f.check}`] : []),
+    ...(f.check ? [`- Page check: ${f.check}`] : []),
     ...(l.picture ? [`- Picture: ${pictureText(l.picture)}`] : []),
     ...(asks ? [`- Asks: ${asks}`] : []),
     '',

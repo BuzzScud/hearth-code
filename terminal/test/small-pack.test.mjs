@@ -6,10 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const project = () => { const d = mkdtempSync(join(tmpdir(), 'pack-')); writeFileSync(join(d, 'a.js'), 'export const a = 1;\n'); return d; };
 
 async function run(way) {

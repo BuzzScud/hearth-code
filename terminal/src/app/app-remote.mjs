@@ -2,10 +2,8 @@
 // their settings, the loops' badge, the jump box.
 // The functions are the App's own, moved here word for word: the App's names (and App.jsx's) are read through
 // self, which App makes at each render, so a function sees the values of the render that made it.
-import { hostname, homedir } from 'node:os';
-import { existsSync } from 'node:fs';
-import { SESSION_MARK } from '../agent/prompt.mjs';
-import { remoteModel, remoteRisk, connectRemote, remoteLabel, warmUp, modelById, MODELS, DEFAULT_MODEL, DEFAULT_REMOTE, saveKey, removeKey, sourceOf, keyIdOf, ollamaCatalog, unloadOllama, authHeaders, OPEN_KEEP, isOutOfMemory, setEndpoint, endpointOf, preloadOllama, ollamaModel, floorCtx, modelPath, thinkingLevel, editedModels } from '../../../models/index.mjs';
+import { homedir } from 'node:os';
+import { remoteModel, remoteRisk, connectRemote, remoteLabel, modelById, MODELS, DEFAULT_MODEL, DEFAULT_REMOTE, saveKey, removeKey, sourceOf, keyIdOf, ollamaCatalog, unloadOllama, authHeaders, OPEN_KEEP, isOutOfMemory, setEndpoint, endpointOf, preloadOllama, ollamaModel, floorCtx, thinkingLevel } from '../../../models/index.mjs';
 import { windowSpend } from '../agent/spend.mjs';
 import { modelsInUseOn, updateWindow } from './copies.mjs';
 import { kindWord, openForm, startEdit, rowsOf as remoteRows, savePlan, formWarning, sourceWord, testForm, withTest, connectionChanged, openModelPick, readyRemote, remotesOf, remoteChoices } from './remote-form.mjs';
@@ -15,8 +13,6 @@ import { tryOut } from '../agent/tryout.mjs';
 import { readTryouts, saveTryout } from './tryouts.mjs';
 import { saveSettings, loadSettings, recentFolders, saveService, saveUse } from './store.mjs';
 import { followSaved } from './saved-services.mjs';
-import { askJump, DETACH_LABEL } from './sessions.mjs';
-import { openJumpBox as jumpBox, jumpKey } from './jump-box.mjs';
 import { Loops } from './loops.mjs';
 import { loopsLine } from './loops-draw.mjs';
 import { handOffLoops, handOver, backgroundNow, bringBack } from './loops-keeper.mjs';
@@ -26,12 +22,9 @@ import { menuEfforts } from './model-menu.mjs';
 import { noted } from '../quiet.mjs';
 import { lendLoops } from '../shared/doors.mjs';
 import { loopDoor } from './loop-door.mjs';
-import { redsOf } from './factory-look.mjs';
 import { modelWithLimits } from './limits.mjs';
 import { IDLE, remoteConfOf, windowRemote } from './app-common.mjs';
 import { remoteNote } from './start-notes.jsx';
-import { readServers } from './mcp-store.mjs';
-import { offerHearthTools } from './hearth-tools.mjs';
 
 export function remotePart(self) {
   // scope: 'all' makes the model Main (every window follows), 'window' runs only this window there
@@ -42,8 +35,6 @@ export function remotePart(self) {
     self.remoteRef.current.pendingScope = null;
     // The service this window tries now (windowRemote): "Try again" and a reconnect come back here.
     self.remoteRef.current.tried = remoteConfOf(r);
-    const before = { model: self.model, server: self.serverRef.current };
-    if (!self.model.remote) self.localModelRef.current = self.model;
     const was = self.remoteRef.current.conn;
     const wasConf = self.agent.remoteConf;
     self.remoteRef.current.conn = null;
@@ -59,18 +50,6 @@ export function remotePart(self) {
     try { conn = await connectRemote(r, { serviceSize: true }); } catch (e) {
       self.remoteRef.current.why = e.message;
       self.setStarting(false);
-      if (before.server && !before.model.remote) {
-        self.remoteRef.current.on = false;
-        self.setModel(before.model);
-        self.setRemoteState(null);
-        // Kept, but off: the next start does not try a remote that just failed.
-        if (self.settings.remote?.use) {
-          saveSettings((now) => (now.remote?.use && sourceOf(now.remote) === sourceOf(r) ? { remote: { ...now.remote, use: false } } : {}));
-          self.settings.remote = { ...self.settings.remote, use: false };
-        }
-        self.push({ type: 'note', text: `The remote at ${remoteLabel(r)} did not answer, so nothing changed: ${e.message}. Still on ${before.model.name}, on this Mac; the remote is saved but off (/remote to fix it and try again).`, tone: 'error' });
-        return false;
-      }
       self.setRemoteState('down');
       self.push({ type: 'note', text: `The remote model at ${remoteLabel(r)} did not answer: ${e.message}.`, tone: 'error' });
       self.openChoice('remote-down');
@@ -78,20 +57,11 @@ export function remotePart(self) {
     }
     self.remoteRef.current.conn = conn;
     self.remoteRef.current.why = null;
-    // The Claude API key this connection sends (app-claude-keys.mjs): a window's own key stays its own only while
-    // it is the one connected with.
-    self.remoteRef.current.keyIn = r.kind === 'claude' && r.key ? keyIdOf(r) : null;
-    if (self.remoteRef.current.ownKey !== self.remoteRef.current.keyIn) self.remoteRef.current.ownKey = null;
     self.lendConn(r, conn);
     // The service this window connected with (never its key): its memory save after you close it goes
     // there too, not to whichever service another window saved since (autosave.mjs).
     self.agent.remoteConf = remoteConfOf(r);
-    self.serverRef.current = null;
-    // The Mac's own model is let go: back on this Mac, it is off until /start.
-    self.wantRef.current = false;
     self.setModelOff(false);
-    await before.server?.stop().catch(() => {});
-    self.setRamGb(null);
     self.memoryNote.current = null;
     const m = conn.model;
     self.setModel(m);
@@ -105,7 +75,6 @@ export function remotePart(self) {
     self.setStartPhase('reading');
     // The MCP tools go into what the model reads ahead, when every server has settled (agent.mjs mcpTake).
     await self.agent.mcpTake({ settled: true }).catch(() => {});
-    try { await warmUp({ sessionMark: SESSION_MARK, url: conn.url, model: m, system: self.agent.messages[0].content, tools: self.agent.tools(), thinking: self.agent.thinking, effort: self.agent.effort, slot: self.agent.slots?.main, onPhase: self.setStartPhase }); } catch {}
     self.setStarting(false);
     // The conversation's profile follows (app-profiles.mjs): else the router moved it back at the next step.
     // Helper profiles rematch onto this server's models from the list (role, capabilities, or the name).
@@ -116,50 +85,23 @@ export function remotePart(self) {
     // Where it runs now, and the helpers that stay where they are (start-notes.jsx): the start page's rows
     // while it is up, else one note (the owner's pick, 9 Oct 2026; before, two notes of a paragraph each).
     const label = m.remote?.label ?? '';
-    const said = { kind: 'remote', name: m.name, model: label ? m.name.replace(` · ${label}`, '') : m.name, label, claude: r.kind === 'claude', where: kindWord(r.kind), ms: conn.info.ms ?? null, helpers: main.away };
+    const said = { kind: 'remote', name: m.name, model: label ? m.name.replace(` · ${label}`, '') : m.name, label, where: kindWord(r.kind), ms: conn.info.ms ?? null, helpers: main.away };
     self.sayStart(said, { type: 'note', tone: 'dim', text: remoteNote(said) });
     if (main.note) self.push(main.note);
     self.setRemoteState('on');
+    // A save that waited for hearth (the window closed while it was not connected) runs on it now.
+    self.autoRef.current?.runWaiting();
     // A model still loading on the service: a waiting message goes once it has (preloadRemote).
     const loading = preloadRemote(conn);
     refreshCatalog(conn);
     const risk = remoteRisk(r);
     if (risk) self.push({ type: 'note', text: `⚠ ${risk}.`, tone: 'warn' });
-    // On hearth's API: its key is the model only, so its own tools are asked about (hearth-tools.mjs), not at a start.
-    if (!atStart && sourceOf(r) === 'hearth' && self.mcpHub && offerHearthTools({ servers: readServers().servers, settings: self.settings })) setTimeout(() => self.openChoice('hearth-tools'), 300);
     const q = self.queuedRef.current;
     if (q && loading) { /* sent by preloadRemote */ }
     else if (q) { self.queuedRef.current = null; self.setQueued(null); setTimeout(() => self.remoteFnRef.current.send?.(q), 50); }
     // At the start, as after a start here: the last window's second look is asked about, then (first use here) what is written is read.
     else if (atStart) setTimeout(() => { self.autoRef.current.atStart(); }, 3000).unref?.();
     return true;
-  };
-  // Back to the model on this Mac: the tunnel closes. The model loads here only when you ask for
-  // it (load: "Use … on this Mac for now", or /autostart on); otherwise it is off until /start.
-  const useLocal = async ({ note, load = false } = {}) => {
-    if (self.S.current.live !== IDLE || self.agent.busy) { self.push({ type: 'note', text: 'hearth code is in the middle of a reply. Let it finish (or press esc), then switch.', tone: 'warn' }); return; }
-    self.remoteRef.current.on = false;
-    const was = self.remoteRef.current.conn;
-    self.remoteRef.current.conn = null;
-    self.remoteRef.current.rematchRoles = false;
-    self.setRemoteState(null); self.setCatalog(null);
-    await leaveService(was);
-    const back = self.localModelRef.current ?? modelById(self.settings.model) ?? MODELS[DEFAULT_MODEL];
-    self.localModelRef.current = null;
-    self.agent.slots = null;
-    self.agent.remoteConf = null;
-    if (!load && !self.wantRef.current && !self.loadsAtOpen()) {
-      self.agent.url = 'http://127.0.0.1:0';
-      self.setModel(back);
-      self.relimit(back);
-      self.agent.model = modelWithLimits(back, self.limitsRef.current);
-      self.setModelOff(true);
-      self.push({ type: 'note', text: `${note ?? `Back on ${back.name}, on this Mac.`} The model is off: /start loads it.`, tone: 'dim' });
-      return;
-    }
-    self.wantRef.current = true;
-    self.setModelOff(false);
-    await self.switchModel(back, () => note ?? `Back on ${back.name}, on this Mac.`);
   };
   // The remote stopped answering in the middle of a reply: connect again once
   // (a new tunnel, say). If it cannot be reached, the reply stops and you are asked.
@@ -183,10 +125,10 @@ export function remotePart(self) {
     }
   };
   // The form opens on the service in use in this window (This Mac when none is),
-  // or on `source`; ask: a row to start typing in (/remote claude with no key yet).
+  // or on `source`; ask: a row to start typing in (/remote hearth with no key yet).
   const openRemoteForm = ({ source = null, ask = null } = {}) => {
     followSaved(self.settings);
-    const f = openForm(self.settings, { on: Boolean(self.remoteRef.current.on), source, mac: self.sharedRef.current });
+    const f = openForm(self.settings, { on: Boolean(self.remoteRef.current.on), source });
     if (!ask) { self.setPicker(f); return; }
     self.setPicker({ ...startEdit({ ...f, index: remoteRows(f).findIndex((r) => r.id === ask) }, ask), ask });
   };
@@ -196,7 +138,7 @@ export function remotePart(self) {
   const bg = { at: 0, open: 0, needs: 0 };
   const loopsBadgeOf = (m) => {
     if (Date.now() - bg.at >= 2000) { bg.at = Date.now(); try { Object.assign(bg, backgroundNow()); } catch { /* the count of this window's own */ } }
-    const open = m.open.length + bg.open, need = m.needsYou.length + m.stuck.length + m.ready.length + m.reds.length + bg.needs;
+    const open = m.open.length + bg.open, need = m.needsYou.length + m.stuck.length + m.ready.length + bg.needs;
     return open ? `↻ ${open} loop${open === 1 ? '' : 's'}${need ? ` · ${need} needs you` : ''}` : null;
   };
   // (servers: the ones that answered this model lately, for a loop's own Server; hearth's door names them with each answer, activity.mjs)
@@ -205,9 +147,9 @@ export function remotePart(self) {
     if (self.loopsRef.current) return self.loopsRef.current;
     self.loopsRef.current = new Loops({
       folder: self.agent.cwd, name: process.env.HEARTH_CODE_IN_HOST || self.agent.cwd.split('/').filter(Boolean).pop() || 'this window',
-      // Whether a run can start now, and how it reaches the model this window uses: the service /remote is
-      // on, the server given with --url, or the copy loaded on this Mac (then one run at a time, and none
-      // while this window itself is answering). Nothing loads for a loop: with the model off, they wait.
+      // Whether a run can start now, and how it reaches the model this window uses: hearth, or the server given with
+      // --url (then one run at a time, and none while this window itself is answering). With hearth not connected
+      // they wait.
       status: () => {
         const a = self.agentRef.current;
         const name = a?.model?.name ?? 'the model';
@@ -215,15 +157,15 @@ export function remotePart(self) {
         const how = howNow(a); // its thinking levels and the sub agents switch, for the Loops page's controls
         if (self.remoteRef.current?.on) return { on: true, name, where: 'its service', limit: 3, mode, flows: self.opts.flows, ...how };
         const url = self.opts.url ?? null;
-        if (!url && !self.serverRef.current?.port) return { ...how, on: false, why: self.S.current.starting ? 'the model is loading' : 'the model is off', name, where: 'this Mac', limit: 1, mode };
-        if (self.S.current.live !== IDLE || a?.busy) return { ...how, on: false, why: 'this window is answering', name, where: 'this Mac', limit: 1, mode };
-        return { on: true, name, where: 'this Mac', limit: 1, mode, url, slots: self.opts.slots, local: !url, flows: self.opts.flows, ...how };
+        if (!url) return { ...how, on: false, why: 'hearth is not connected', name, where: 'hearth', limit: 1, mode };
+        if (self.S.current.live !== IDLE || a?.busy) return { ...how, on: false, why: 'this window is answering', name, where: 'the server given with --url', limit: 1, mode };
+        return { on: true, name, where: 'the server given with --url', limit: 1, mode, url, slots: self.opts.slots, local: false, flows: self.opts.flows, ...how };
       },
       spend: () => windowSpend().usd,
       // The setup wizard's Where (9 Oct 2026): this window's folder, then your recent projects (not your home folder).
       places: () => recentFolders().map((r) => r.folder).filter((f) => f !== homedir()),
-      // Start turns the model on (the owner's pick, 9 Oct 2026): this Mac's copy, as /start; --url has nothing to load.
-      wake: self.opts.url ? null : () => { self.startFnRef.current?.(); },
+      // Start connects hearth again (as /remote's Connect does); --url has nothing to connect.
+      wake: self.opts.url ? null : () => { self.remoteFnRef.current?.reconnect?.(); },
       // The window closes and its loops go on (loops-keeper.mjs), where a run reaches the model without it: a service, or --url.
       reach: () => {
         const a = self.agentRef.current;
@@ -284,13 +226,6 @@ export function remotePart(self) {
         seen.asked.add(key);
         self.push({ type: 'note', text: `↻ Loop ${l.id} (${l.name}): run ${l.ready.n} is ready and waits for your go. In /loop, press Go or Skip; or /loop ${l.id} go · /loop ${l.id} skip.`, tone: 'warn' });
       }
-      // A check failed in the factory a loop watches: it changes nothing itself, so it says so and waits for your word.
-      for (const l of m.reds) for (const p of redsOf(l.factory.look, l.handled)) {
-        const key = `${l.id}-red-${p.n}-${p.head}`;
-        if (seen.asked.has(key)) continue;
-        seen.asked.add(key);
-        self.push({ type: 'note', text: `↻ Loop ${l.id} (${l.name}) needs you: #${p.n} ${p.why}${p.fail?.test ? `: ${p.fail.test}` : ''}. The Loops page has Fix it, Rerun once, Leave it, or your own words.`, tone: 'warn' });
-      }
       for (const l of m.loops) {
         if (l.state !== 'done' || seen.ended.has(l.id)) continue;
         seen.ended.add(l.id);
@@ -325,14 +260,6 @@ export function remotePart(self) {
   // Several models and none named: the list opens (a coder highlighted); enter
   // picks one and the check runs again. This Mac: back to the model here.
   const connectForm = (pk) => {
-    if (pk.source === 'here') {
-      if (self.remoteRef.current.on && busyNow()) { self.setPicker({ ...pk, error: 'hearth code is busy (a reply, or a model starting): switch when it is done.' }); return; }
-      if (!keepForm(pk, { connect: true })) return;
-      self.setPicker(null);
-      if (self.remoteRef.current.on) useLocal();
-      else self.push({ type: 'note', text: 'Already on this Mac. The remotes stay saved: Run on (or /remote claude) switches.', tone: 'dim' });
-      return;
-    }
     if (formWarning({ ...pk, tried: true })?.tone === 'error') { self.setPicker({ ...pk, tried: true, error: null }); return; }
     if (busyNow()) { self.setPicker({ ...pk, error: 'hearth code is busy (a reply, or a model starting). Nothing was saved: connect again when it is done.' }); return; }
     const id = (self.remoteRef.current.tests = (self.remoteRef.current.tests ?? 0) + 1);
@@ -368,7 +295,7 @@ export function remotePart(self) {
   // Save only: kept, not connected. The note says where the window stays (this Mac by its name when
   // another Mac shows it), then, when the service has what Connect needs, the app asks whether to
   // connect now (the owner's pick, 3 Oct 2026: "Another service saved" read as something else using it).
-  const remoteWord = (src) => (src === 'machine' ? 'computer' : src === 'openai' ? 'service' : src === 'hearth' ? 'hearth' : 'claude');
+  const remoteWord = (src) => (src === 'machine' ? 'computer' : src === 'openai' ? 'service' : 'hearth');
   const saveOnlyForm = (pk) => {
     const plan = keepForm(pk, { connect: false });
     if (!plan) return;
@@ -378,49 +305,20 @@ export function remotePart(self) {
     const label = r?.address ? remoteLabel(r) : '';
     const stays = inUse ? 'The changes are used from the next Connect or start.'
       : self.remoteRef.current.on ? `This window is still on ${sourceWord(sourceOf(self.settings.remote))} (${remoteLabel(self.settings.remote)}).`
-        : `This window is still on ${self.sharedRef.current ?? 'this Mac'}’s own model, which is ${self.modelOff ? 'off' : 'on'}.`;
+        : 'This window is not connected yet.';
     self.push({ type: 'note', text: `Saved: ${sourceWord(pk.source)}${label ? ` (${label}${r.key ? ' · with a key' : ''})` : r?.key ? ' (with a key)' : ''}. ${stays}`, tone: 'dim' });
     if (!readyRemote(r) || busyNow()) { self.push({ type: 'note', text: `/remote ${remoteWord(pk.source)} connects it any time.`, tone: 'dim' }); return; }
-    self.savedAskRef.current = { source: pk.source, label: label || sourceWord(pk.source), again: inUse, model: r.kind === 'claude' ? null : r.model || null };
+    self.savedAskRef.current = { source: pk.source, label: label || sourceWord(pk.source), again: inUse, model: r.model || null };
     self.openChoice('remote-saved');
   };
   // /jumptomac: the window that typed it goes to that Mac's sessions (door.mjs viewJumping); the keeper
   // sends it. The save question for a Mac reached for the first time is asked there, once its door answers.
-  const jumpTo = async (mac) => {
-    const r = await askJump(process.env.HEARTH_CODE_IN_HOST, mac);
-    self.push({ type: 'note', text: r.ok ? `Jumping to ${mac}. This session keeps running here; ${DETACH_LABEL} there comes back to it.` : `Could not jump: ${r.text}`, tone: r.ok ? 'dim' : 'warn' });
-  };
-  // /jumptomac alone: the box opens on the saved Macs at once; what Tailscale says of them comes a moment later.
-  const openJumpBox = async () => {
-    const door = await import('./door.mjs');
-    const settingsNow = loadSettings();
-    self.setPicker(jumpBox({ saved: door.savedMacs(settingsNow), last: settingsNow.lastMac ?? null, here: self.sharedRef.current ?? hostname().split('.')[0] }));
-    const ts = await door.tailscaleMacs().catch(() => null);
-    // As an update of the box shown (it may not be drawn yet when the answer comes at once).
-    self.setPicker((p) => (p?.kind === 'jump' ? { ...p, ts, here: ts?.self || p.here } : p));
-  };
-  // A key in the box: jumpKey says what it means; jumping, forgetting and closing happen here.
-  const jumpBoxKey = async (pk, ch, key) => {
-    const r = jumpKey(pk, ch, key);
-    if (r.bad) { self.push({ type: 'note', text: r.bad, tone: 'warn' }); self.setPicker(r.box); return; }
-    if (r.close) { self.setPicker(null); self.push({ type: 'note', text: 'Stayed here.', tone: 'dim' }); return; }
-    if (r.offline) { self.setPicker(null); self.push({ type: 'note', text: `${r.offline} is offline on Tailscale${r.ago ? ` (it last saw it ${r.ago})` : ''}. Wake it, or check Tailscale there, then /jumptomac again.`, tone: 'warn' }); return; }
-    if (r.forget) {
-      const { forgetMac } = await import('./door.mjs');
-      forgetMac(r.forget);
-      self.setPicker(r.box);
-      self.push({ type: 'note', text: `Forgot ${r.forget}: /jumptomac no longer lists it as saved. Its key stays in the Keychain, so adding it again asks for none.`, tone: 'dim' });
-      return;
-    }
-    if (r.jump) { self.setPicker(null); await jumpTo(r.jump); return; }
-    self.setPicker(r.box);
-  };
-  // /remote claude, /remote computer, /remote service, /remote hearth: straight to that saved
+  // /remote hearth: straight to that saved
   // service; one not set up yet opens the form on it, typing in its first row (the key's, for hearth).
   const remoteTo = (source) => {
     followSaved(self.settings);
     const r = remotesOf(self.settings)[source];
-    if (!readyRemote(r)) { openRemoteForm({ source, ask: source === 'claude' || source === 'hearth' ? 'key' : 'address' }); return; }
+    if (!readyRemote(r)) { openRemoteForm({ source, ask: source === 'hearth' ? 'key' : 'address' }); return; }
     // "Already on" is about this window's own service (windowRemote), not the saved one: a window that started on Main
     // while the saved set-up points elsewhere (9 Dec 2026: the start no longer asks) still moves there.
     const here = windowRemote(self);
@@ -429,7 +327,7 @@ export function remotePart(self) {
     useRemote(self.settings.remote);
   };
   // The models a connect already knows, from /v1/models (ids, or rows with role and capabilities) or the Claude API.
-  const catalogOf = (conn, r) => catalogFromList(r?.kind === 'claude' ? (conn?.info?.models ?? []) : (conn?.info?.modelRows?.length ? conn.info.modelRows : (conn?.info?.models ?? [])));
+  const catalogOf = (conn) => catalogFromList(conn?.info?.modelRows?.length ? conn.info.modelRows : (conn?.info?.models ?? []));
   // An Ollama service's list (ollama.mjs), read in the background: after a connect, and as /model opens.
   // When the richer list lands, helper profiles rematch again (idempotent) unless this window is on its own.
   const refreshCatalog = (conn = self.remoteRef.current.conn) => {
@@ -617,17 +515,15 @@ export function remotePart(self) {
     const before = self.remoteRef.current.conn;
     const r = { ...(windowRemote(self) ?? self.settings.remote), model: id };
     const conn = await connectRemote(r, { serviceSize: true });
-    // The same address (http): its endpoint now names the new model. A tunnel of its own (ssh): the old one closes.
+    // The same address: its endpoint now names the new model.
     if (before && before.url !== conn.url) before.stop();
     self.remoteRef.current.conn = conn;
     self.remoteRef.current.why = null;
     self.lendConn(r, conn);
     self.agent.remoteConf = remoteConfOf(r);
     const src = sourceOf(r);
-    // A Claude API key of this window's own (app-claude-keys.mjs) stays this window's: the next start is on the saved one.
-    const own = self.remoteRef.current.ownKey && r.kind === 'claude' && self.settings.remotes?.claude;
-    const saved = saveService(src, (p) => ({ ...p, model: id }), { remote: own ? { ...r, keyId: own.keyId, keyEnd: own.keyEnd } : r });
-    self.settings.remote = own ? { ...saved.remote, keyId: r.keyId, keyEnd: r.keyEnd } : saved.remote;
+    const saved = saveService(src, (p) => ({ ...p, model: id }), { remote: r });
+    self.settings.remote = saved.remote;
     self.settings.remotes = saved.remotes;
     const m = conn.model;
     self.setModel(m);
@@ -662,28 +558,20 @@ export function remotePart(self) {
     preloadRemote(conn, { back });
     refreshCatalog(conn);
   };
-  // /model: the model list and the thinking level in one picker. Each model's edited copy, when
-  // one is saved, is one more row after the models, and each service set up in /remote one more
-  // (Claude API, the other computer, another service). On an Ollama service it is the service's
-  // own list instead (remote-models.mjs), read again as it opens; this Mac's models and the other
-  // services follow it, and enter on one of its models opens that model's own settings first
-  // (openOwnSettings). Elsewhere its Effort starts from the one you chose, whatever the model in use allows.
-  // A model whose file is not on this Mac is left out of both lists (3 Oct 2026, the owner's pick: the
-  // models were removed to free the disk); its settings stay in its model.mjs, and once
-  // hearth setup --model <id> brings the file back it is listed again. The one in use always is.
-  const onThisMac = (m) => existsSync(modelPath(m));
+  // /model: on hearth, its own list (remote-models.mjs), read again as it opens; enter on one of its models opens that
+  // model's own settings first (openOwnSettings). Before hearth answers: hearth's entry and its Effort.
   const openModelPicker = () => {
     const conn = self.remoteRef.current.conn;
     if (self.model.remote && conn?.info?.ollama) {
       refreshCatalog(conn);
-      const last = self.localModelRef.current ?? modelById(self.settings.model);
-      const sv = { title: sourceWord(self.model.remote.source), hearth: self.model.remote.source === 'hearth', where: self.model.remote.label, ms: conn.info.ms ?? null, mac: [...Object.values(MODELS).filter(onThisMac), ...editedModels()], services: remoteChoices(self.settings).filter((x) => x.source !== self.model.remote.source), lastLocal: last?.name ?? null };
+      const sv = { title: sourceWord(self.model.remote.source), hearth: self.model.remote.source === 'hearth', where: self.model.remote.label, ms: conn.info.ms ?? null, mac: [], services: [] };
       self.setPicker({ ...openService({ inUse: self.model.remote.model }), sv });
       return;
     }
     const lvNow = thinkingLevel(self.model, self.agent.thinking, self.agent.effort);
-    const models = [...Object.values(MODELS).filter((m) => m.id === self.model.id || onThisMac(m)), ...editedModels(), ...remoteChoices(self.settings)];
-    self.setPicker({ kind: 'model', models, index: Math.max(0, models.findIndex((m) => (self.model.remote ? m.source === self.model.remote.source : m.id === self.model.id))), levelId: lvNow.id, on: Boolean(lvNow.effort) });
+    const models = remoteChoices(self.settings);
+    if (!models.length) { openRemoteForm({ source: 'hearth', ask: 'key' }); return; }
+    self.setPicker({ kind: 'model', models, index: Math.max(0, models.findIndex((m) => m.source === self.model.remote?.source)), levelId: lvNow.id, on: Boolean(lvNow.effort) });
   };
-  return { useRemote, useLocal, reconnect, openRemoteForm, busyNow, loopsBadgeOf, loopsOf, tickLoops, connectForm, remoteWord, saveOnlyForm, jumpTo, openJumpBox, jumpBoxKey, remoteTo, refreshCatalog, serviceCtx, onService, setServiceCtx, usedHere, noteModels, preloadRemote, switchService, openModelPicker };
+  return { useRemote, reconnect, openRemoteForm, busyNow, loopsBadgeOf, loopsOf, tickLoops, connectForm, remoteWord, saveOnlyForm, remoteTo, refreshCatalog, serviceCtx, onService, setServiceCtx, usedHere, noteModels, preloadRemote, switchService, openModelPicker };
 }

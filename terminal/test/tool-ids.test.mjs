@@ -10,10 +10,9 @@ process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-ids-hom
 process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { freshIds, pairedResults, uniqueIds } = await import('../src/agent/tool-ids.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
-const { claudeParams } = await import('../src/agent/claude.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const remote = { ...local, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' } };
 const big = (word, lines = 60) => Array.from({ length: lines }, (_, i) => `${word} line ${i + 1}, long enough to count for something`).join('\n');
 // A step as hearth's seats sent it: every call named call_0.
@@ -67,12 +66,3 @@ test('the memory\'s tidy on a conversation where every call is call_0: different
   expect(outs[3]).toContain('screen run two line 60');
 });
 
-test('the Claude API gets every tool_use id once, each result answering its own call', () => {
-  const messages = [{ role: 'user', content: 'go' }, ...step('grep -n a x.mjs', 'one'), ...step('grep -n b y.mjs', 'two')];
-  const p = claudeParams({ model: { id: 'claude-opus-5-5', remote: { kind: 'claude', model: 'claude-opus-5-5' } }, messages, tools: [], maxTokens: 1000 });
-  const uses = p.messages.flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((b) => b.type === 'tool_use').map((b) => b.id);
-  const results = p.messages.flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((b) => b.type === 'tool_result').map((b) => b.tool_use_id);
-  expect(uses.length).toBe(2);
-  expect(new Set(uses).size).toBe(2);
-  expect(results).toEqual(uses);
-});

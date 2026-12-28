@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { routeByRules, isCodeProject } from '../src/flows/index.mjs';
 import { fileHints, isTestFile } from '../src/flows/localize.mjs';
 import { checkInText } from '../src/flows/fix.mjs';
@@ -17,7 +17,7 @@ import { startFakeServer } from './fake-server.mjs';
 import { SETUP_THINK_CAP } from '../src/flows/llm.mjs';
 import { STEP_DOWN_CAP, THINK_BUDGET_SECS } from '../src/agent/agent.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const copy = (name) => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-flow-')), 'project'); cpSync(join(import.meta.dir, name), d, { recursive: true }); return d; };
 
 async function run(cwd, prompt, replies, { answer = 'yes', mode = 'ask', slots, testTimeoutMs, thinking = false, more = {} } = {}) {

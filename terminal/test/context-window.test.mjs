@@ -31,7 +31,7 @@ test('a size typed: 32k, 48K, 65536; too small, too big, or not a size', () => {
 });
 
 test('the meter on hearth at 64k: used, to go before the cleanup, the sizes past its limit not offered', () => {
-  const v = windowView({ ctx: 65536, used: 6965, cleanAt: 40550, limit: 65536, service: 'staff.example.invalid', hearth: true });
+  const v = windowView({ ctx: 65536, used: 6965, cleanAt: 40550, limit: 65536, service: 'customers.hearth.monster', hearth: true });
   expect(v).toMatchObject({ pct: 11, left: 33585, limit: 65536 });
   expect(v.sizes.map((s) => [s.word, s.ok, s.note, s.on])).toEqual([
     ['16k', true, 'fastest', false], ['32k', true, 'faster', false], ['64k', true, 'hearth’s most', true],
@@ -45,7 +45,7 @@ test('the meter on hearth at 64k: used, to go before the cleanup, the sizes past
 });
 
 test('the meter on hearth at 128k, its default: every size to 128k can be picked, 256k is past what hearth takes', () => {
-  const v = windowView({ ctx: 131072, used: 40776, cleanAt: 114278, limit: 131072, service: 'staff.example.invalid', hearth: true });
+  const v = windowView({ ctx: 131072, used: 40776, cleanAt: 114278, limit: 131072, service: 'customers.hearth.monster', hearth: true });
   expect(v).toMatchObject({ pct: 31, left: 73502, limit: 131072 });
   expect(v.sizes.map((s) => [s.word, s.ok, s.note, s.on])).toEqual([
     ['16k', true, 'fastest', false], ['32k', true, 'faster', false], ['64k', true, 'faster', false],
@@ -63,7 +63,7 @@ test('the meter on hearth at 128k, its default: every size to 128k can be picked
 // /api/show says so for a key set to 256k (that evening, for the owner's own key); every size to 256k can be picked, and a
 // service's most that is no round size (a model that holds 200,000) is one of the sizes, in its place.
 test('the sizes go as far as the server says: 256k on a 256k key, and a most that is no round size', () => {
-  const v = windowView({ ctx: 131072, used: 79100, cleanAt: 117965, limit: 262144, service: 'staff.example.invalid', hearth: true });
+  const v = windowView({ ctx: 131072, used: 79100, cleanAt: 117965, limit: 262144, service: 'customers.hearth.monster', hearth: true });
   expect(v.sizes.map((s) => [s.word, s.ok, s.on])).toEqual([['16k', true, false], ['32k', true, false], ['64k', true, false], ['128k', true, true], ['256k', true, false]]);
   expect(v.sizes.at(-1).note).toBe('hearth’s most');
   expect(sizeProblem(262144, 262144, 'hearth')).toBe(null);

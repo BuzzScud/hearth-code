@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
 test('a message sent as the reply before it ends waits for that one to finish, and gets its own reply', async () => {
@@ -16,7 +16,7 @@ test('a message sent as the reply before it ends waits for that one to finish, a
   const fake = await startFakeServer([{ text: 'Once upon a time.' }, { text: 'You are welcome.' }]);
   // /rewind's copy at the end of a message, as slow as on a busy Mac
   const rewind = { begin: async () => ({ id: 1 }), finish: () => new Promise((r) => setTimeout(r, 150)), moved: () => {} };
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, mode: 'edits', flows: false, verify: false, confirmPlan: false, checkIns: false, rewind });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, mode: 'edits', flows: false, verify: false, confirmPlan: false, checkIns: false, rewind });
   const ends = [];
   const settled = [];
   agent.on('settled', (l) => settled.push(l.request));

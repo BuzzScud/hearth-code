@@ -156,27 +156,3 @@ export async function* recorded(stream, { model, url, who, messages, tools = 0, 
 
 // ---- reading it back (the hub) ----
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
-// The requests under way now, oldest first; a file left by a process that is gone is removed.
-export function activeRequests({ model = null } = {}) {
-  const out = [];
-  for (const f of safe(() => readdirSync(nowDir())) ?? []) {
-    if (!f.endsWith('.json')) continue;
-    const st = safe(() => JSON.parse(readFileSync(join(nowDir(), f), 'utf8')));
-    if (!st) continue;
-    if (!alive(st.pid)) { safe(() => rmSync(join(nowDir(), f), { force: true })); continue; }
-    if (model && st.model !== model) continue;
-    out.push(st);
-  }
-  return out.sort((a, b) => a.started - b.started);
-}
-// The newest finished requests, newest first.
-export function recentRequests({ model = null, limit = 40 } = {}) {
-  const text = safe(() => readFileSync(logFile(), 'utf8')) ?? '';
-  const out = [];
-  const lines = text.trim().split('\n');
-  for (let i = lines.length - 1; i >= 0 && out.length < limit; i--) {
-    const r = safe(() => JSON.parse(lines[i]));
-    if (r && (!model || r.model === model)) out.push(r);
-  }
-  return out;
-}

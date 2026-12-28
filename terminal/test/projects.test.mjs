@@ -8,8 +8,8 @@ import { findProjects, projectsNamed } from '../src/agent/projects.mjs';
 function home() {
   const root = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
   const project = (rel) => { mkdirSync(join(root, rel), { recursive: true }); writeFileSync(join(root, rel, 'package.json'), '{}'); };
-  project('Desktop/OTHER-PROJECT');
-  project('Desktop/OTHER-PROJECT/desks/chart'); // part of OTHER-PROJECT, not a project of its own
+  project('Desktop/SHOP2026');
+  project('Desktop/SHOP2026/desks/chart'); // part of SHOP2026, not a project of its own
   project('Desktop/hearth-code');
   project('Library/Caches/tool'); // never searched
   project('.hidden/app'); // never searched
@@ -19,16 +19,16 @@ function home() {
 
 test('projects are found a few levels down, not inside another project or the Mac\'s folders', () => {
   const root = home();
-  expect(findProjects(root).map((p) => p.slice(root.length + 1)).sort()).toEqual(['Desktop/OTHER-PROJECT', 'Desktop/hearth-code']);
+  expect(findProjects(root).map((p) => p.slice(root.length + 1)).sort()).toEqual(['Desktop/SHOP2026', 'Desktop/hearth-code']);
 });
 
 test('a request names a project by its folder name or a path into it', () => {
   const root = home();
   const projects = findProjects(root);
   const named = (t) => projectsNamed(t, projects, root).map((p) => p.slice(root.length + 1));
-  expect(named('fix the chart bug in OTHER-PROJECT')).toEqual(['Desktop/OTHER-PROJECT']);
+  expect(named('fix the chart bug in SHOP2026')).toEqual(['Desktop/SHOP2026']);
   expect(named('why is hearth code slow to start?')).toEqual(['Desktop/hearth-code']);
-  expect(named('look at Desktop/OTHER-PROJECT/desks/chart/index.html')).toEqual(['Desktop/OTHER-PROJECT']);
+  expect(named('look at Desktop/SHOP2026/desks/chart/index.html')).toEqual(['Desktop/SHOP2026']);
   expect(named('fix the bug')).toEqual([]);
 });
 
@@ -48,7 +48,7 @@ test('in the home folder hearth code answers from what it knows; in a project it
   const { homedir } = await import('node:os');
   expect(isHomeFolder(homedir())).toBe(true);
   expect(isHomeFolder(join(homedir(), 'Desktop'))).toBe(true);
-  expect(isHomeFolder(join(homedir(), 'Desktop', 'OTHER-PROJECT'))).toBe(false);
+  expect(isHomeFolder(join(homedir(), 'Desktop', 'SHOP2026'))).toBe(false);
   const at = (cwd) => systemPrompt({ cwd, git: 'test', tests: null });
   expect(at(homedir()).slice(at(homedir()).indexOf(SESSION_MARK))).toContain("Here: the user's home folder, not a project.");
   expect(at(home())).not.toContain("the user's home folder, not a project");

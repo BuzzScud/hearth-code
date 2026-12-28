@@ -3,7 +3,7 @@
 // says once that they trust it. A yes covers the folder and everything
 // inside it, and is kept in ~/.hearth-code/trust.json. Saying yes to
 // "Work in <project>?" mid-session counts too (src/app/App.jsx).
-import { stateHome } from '../old-names.mjs';
+import { stateHome } from '../shared/state-home.mjs';
 import { readFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { join, resolve, sep, dirname, basename } from 'node:path';
 import { homedir } from 'node:os';

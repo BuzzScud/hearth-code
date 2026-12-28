@@ -15,7 +15,6 @@ test('when it may run: at night, on power, the Mac idle, no window open and no t
   expect(whyNot({ ...ok, onPower: false })).toBe('the Mac runs on its battery');
   expect(whyNot({ ...ok, idleMins: 4.4 })).toBe('the Mac was used 4 minutes ago');
   expect(whyNot({ ...ok, windows: 1 })).toBe('a hearth code window is open');
-  expect(whyNot({ ...ok, bench: true })).toBe('a test run has the model');
   // --now skips the clock, the power and the idle check, never the other two
   expect(whyNot({ hour: 14, onPower: false, idleMins: 0, windows: 0, bench: false }, { now: true })).toBe(null);
   expect(whyNot({ ...ok, windows: 2 }, { now: true })).toBe('a hearth code window is open');
@@ -44,11 +43,11 @@ function inChild(body, files = () => {}, { save = 'auto' } = {}) {
     const { review, sessionsToRead } = await import(${src('src/app/review.mjs')});
     const { startFakeServer } = await import(${src('test/fake-server.mjs')});
     const { memoryDirs, readFacts, applyChanges } = await import(${src('src/agent/facts.mjs')});
-    const { MODELS, DEFAULT_MODEL } = await import(${src('../models/index.mjs')});
+    const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import(${src('../models/index.mjs')});
     const { AutoSave, pendingFor } = await import(${src('src/app/autosave.mjs')});
     const repo = ${JSON.stringify(repo)};
     const dirs = memoryDirs(repo);
-    const model = MODELS[DEFAULT_MODEL];
+    const model = URL_MODEL;
     const night = { hour: 3, onPower: true, idleMins: 60, windows: 0, bench: false };
     const out = {};
     ${body}

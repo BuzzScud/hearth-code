@@ -12,11 +12,11 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { startFakeServer } from './fake-server.mjs';
 import { runInPty } from './pty.mjs';
-import { T, setup, quit, ON_REMOTE } from './app-setup.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { T, setup, quit, ON_REMOTE, onHearth } from './app-setup.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 
 // The model on this Mac in these tests is the default one (its file, name and size).
-const D = MODELS[DEFAULT_MODEL];
+const D = URL_MODEL;
 const DN = D.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // its name inside a pattern
 const DGB = `${(D.bytes / 1e9).toFixed(1)} GB`;
 
@@ -30,62 +30,6 @@ const NO_ENV_KEYS = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KE
 // A row of the form on the screen (its label at the start of a line in the box).
 const hasRow = (screen, label) => new RegExp(`│ [ ❯] ${label}\\s`).test(screen);
 
-test('/remote: Run on My other computer, its rows filled in (a pasted key); a Connect that fails changes nothing, the next one saves and switches, and only the key’s end is in settings', async () => {
-  const { cwd, env, base } = setup();
-  const here = await startFakeServer([]);
-  const remote = await startFakeServer([{ text: 'Hello from the remote.' }], { key: KEY, props: true });
-  let afterFail = 'unread';
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS }, args: ['--url', here.url, '--no-flows'], steps: [
-    { wait: '? for shortcuts' },
-    { type: '/remote' }, { key: 'enter' }, { wait: 'Remote model' }, { sleep: 150 }, { snapshot: 'form' },
-    ...right(2), { sleep: 100 }, { snapshot: 'computer' }, // Run on: My other computer
-    ...down(1), { type: '127.0.0.1' }, { sleep: 80 }, { key: 'enter' }, { sleep: 80 }, // Address (enter: on to Reach by)
-    ...down(1), { key: `\x1b[200~test-wrong-0123456789\n\x1b[201~` }, { sleep: 150 }, { snapshot: 'typingKey' }, { key: 'enter' }, { sleep: 80 }, // API key, pasted (enter: on to More)
-    ...right(1), { sleep: 100 }, // More opens (→: with an address, enter connects)
-    ...down(1), { type: String(remote.port) }, { sleep: 80 }, { key: 'enter' }, { sleep: 80 }, { snapshot: 'more' }, // Port
-    ...down(4), { key: 'enter' }, { wait: 'it did not work' }, { sleep: 150 }, { snapshot: 'failed' }, // Connect (past Memory sent): the wrong key
-    { fn: () => { afterFail = existsSync(join(base, 'home', 'settings.json')) ? settingsOf(base).remote ?? null : null; } },
-    ...up(7), { key: `\x1b[200~${KEY}\x1b[201~` }, { sleep: 150 }, { key: 'enter' }, { sleep: 80 }, // API key again
-    ...down(6), { key: 'enter' }, { wait: ON_REMOTE }, { sleep: 200 }, { snapshot: 'on' }, // Connect
-    { type: 'hello' }, { key: 'enter' }, { wait: 'Hello from the remote.' },
-    { type: '/doctor' }, { key: 'enter' }, { wait: 'Doctor · on a remote model' }, { sleep: 150 }, { snapshot: 'doctor' },
-    ...quit,
-  ] });
-  await here.close();
-  await remote.close();
-  const form = r.snapshots.form;
-  expect(form).toMatch(/Run on\s+◀ This Mac\s+▶/);
-  expect(form).toMatch(/Switch\s+in use now/);
-  for (const row of ['Address', 'API key', 'Connect', 'Save only']) expect(hasRow(form, row)).toBe(false); // This Mac has nothing to fill in
-  const computer = r.snapshots.computer;
-  expect(computer).toMatch(/Run on\s+◀ My other computer\s+▶/);
-  for (const row of ['Address', 'Reach by', 'API key', 'More']) expect(hasRow(computer, row)).toBe(true);
-  expect(computer).toMatch(/│ [ ❯]\s+Connect\s+Save only\s/); // one row: Connect · Save only
-  for (const row of ['Port', 'Server', 'Context']) expect(hasRow(computer, row)).toBe(false); // behind More
-  expect(computer).not.toContain('Not ready'); // nothing tried yet
-  expect(r.snapshots.typingKey).toContain(`${'•'.repeat('test-wrong-0123456789'.length)}`);
-  expect(r.snapshots.typingKey).not.toContain('test-wrong-0123456789');
-  expect(r.snapshots.more).toMatch(new RegExp(`Port\\s+${remote.port}`));
-  expect(r.snapshots.more).toMatch(/Server\s+◀ llama\.cpp\s+▶/);
-  expect(r.snapshots.failed).toMatch(/Connect\s+Save only\s+✗ it did not work/);
-  expect(r.snapshots.failed).toContain('the API key was not accepted');
-  expect(afterFail).toBe(null); // nothing saved by a Connect that did not work
-  expect(r.snapshots.on).toContain(`On the remote: Qwen3.5 9B · 127.0.0.1:${remote.port} · llama.cpp`);
-  expect(r.snapshots.on.replace(/\s+/g, ' ')).toMatch(/llama\.cpp · answered in \d+ ms/); // one line now (start-notes.jsx remoteNote)
-  expect(r.snapshots.doctor).toContain('in the key file (••••6789)');
-  // the chat went to the remote with the key; nothing went there with the right key but /health and the checks
-  const chats = remote.seen.filter((x) => x.path === '/v1/chat/completions' && x.auth === `Bearer ${KEY}`);
-  expect(chats.length).toBeGreaterThan(0);
-  expect(here.requests.filter((b) => JSON.stringify(b).includes('hello')).length).toBe(0);
-  // saved: the computer's set-up, its key's end, its key under its own name in a file readable by you only
-  const saved = { source: 'machine', address: '127.0.0.1', port: remote.port, connect: 'http', kind: 'llama', model: '', context: 0, key: true, keyEnd: '6789', keyId: 'machine' };
-  const s = settingsOf(base);
-  expect(s.remote).toEqual({ ...saved, use: true });
-  expect(s.remotes).toEqual({ machine: saved });
-  expect(readFileSync(join(base, 'home', 'settings.json'), 'utf8')).not.toContain(KEY);
-  expect(JSON.parse(readFileSync(join(base, 'home', 'remote-keys.json'), 'utf8'))).toEqual({ machine: KEY });
-  expect(statSync(join(base, 'home', 'remote-keys.json')).mode & 0o777).toBe(0o600);
-}, T);
 
 test('a remote saved as on is used from the start: nothing loads on this Mac, the first message goes there with its key', async () => {
   const { cwd, env, base } = setup();
@@ -95,39 +39,35 @@ test('a remote saved as on is used from the start: nothing loads on this Mac, th
   const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file' }, args: ['--no-flows'], steps: [
     { wait: ON_REMOTE, ms: 20_000 }, { sleep: 200 }, { snapshot: 'on' },
     { type: 'hi' }, { key: 'enter' }, { wait: 'Straight to the remote.' },
-    { type: '/model' }, { key: 'enter' }, { wait: 'Pick the model' }, { sleep: 150 }, { snapshot: 'model' }, { key: 'esc' },
     ...quit,
   ] });
   await remote.close();
   expect(r.snapshots.on).not.toContain('Could not start the model');
   expect(r.snapshots.on).not.toContain('hearth setup');
-  expect(r.snapshots.model).toMatch(/My other computer · 127\.0\.0\.1:\d+\s+llama\.cpp · another computer\s+✔ in use/);
   expect(remote.seen.some((x) => x.path === '/v1/chat/completions' && x.auth === `Bearer ${KEY}`)).toBe(true);
 }, T);
 
-test('a remote that does not answer at the start: nothing loads here; it says why and asks (again, this Mac, or the form)', async () => {
+test('hearth not answering at the start: it says why and asks (again, or /connections, on its card)', async () => {
   const { cwd, env, base } = setup();
   const free = createServer();
   await new Promise((ok) => free.listen(0, '127.0.0.1', ok));
   const port = free.address().port;
   await new Promise((ok) => free.close(ok));
-  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { use: true, address: '127.0.0.1', port, connect: 'http', kind: 'llama', model: '', context: 0, key: false, keyEnd: '' } }));
+  onHearth(base, `http://127.0.0.1:${port}`);
   const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file' }, args: ['--no-flows'], steps: [
     { wait: 'The remote model is not answering', ms: 20_000 }, { sleep: 200 }, { snapshot: 'asked' },
     // 7 Dec 2026: the last choice opens /connections (its card opens this service's /remote form).
-    { key: '3' }, { wait: 'Who does what' }, { sleep: 300 }, { snapshot: 'board' }, { key: 'enter' }, { wait: 'Remote model' }, { sleep: 150 }, { snapshot: 'form' }, { key: 'esc' }, { wait: 'Remote kept as it was.' },
+    { key: '2' }, { wait: 'Who does what' }, { sleep: 300 }, { snapshot: 'board' }, { key: 'esc' }, { sleep: 300 },
     ...quit,
   ] });
   const asked = r.snapshots.asked;
-  expect(asked).toContain('Nothing is listening at that address and port. Nothing loads on this Mac unless you pick it.');
+  expect(asked).toContain('Nothing is listening at that address and port.');
   expect(asked).toContain('Try again');
-  expect(asked).toMatch(new RegExp(`Use ${DN} on this Mac for now`)); // the model on this Mac: the default
+  expect(asked).not.toContain('on this Mac for now'); // no model here to fall back on (28 Dec 2026)
   expect(asked).toContain('Open /connections');
   expect(r.snapshots.board).toContain('Connections');
-  expect(r.snapshots.board).toMatch(/Not answering|Checking/); // its card, the cursor on it (it needs you)
-  expect(r.snapshots.form).toMatch(/Run on\s+◀ My other computer\s+▶/);
-  expect(r.snapshots.form).toMatch(/Address\s+127\.0\.0\.1/);
-  expect(r.snapshots.form).toMatch(new RegExp(`More\\s+▸\\s+port ${port}`)); // behind More, named on it
+  expect(r.snapshots.board).toMatch(/● hearth · this window/); // its card, the cursor on it (it needs you)
+  expect(r.snapshots.board).toContain(`127.0.0.1:${port}`);
 }, T);
 
 test('the remote goes away in the middle: it tries to connect again once, then the reply stops and it asks what to do', async () => {
@@ -150,21 +90,6 @@ test('the remote goes away in the middle: it tries to connect again once, then t
   await remote.close();
 }, T);
 
-test('hearth -p follows /remote: the answer comes from the remote; --local would run here instead', async () => {
-  const { cwd, env, base } = setup();
-  const remote = await startFakeServer([{ text: 'Printed from the remote.' }], { key: KEY, props: true });
-  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { use: true, address: '127.0.0.1', port: remote.port, connect: 'http', kind: 'llama', model: '', context: 0, key: true, keyEnd: '6789' } }));
-  writeFileSync(join(base, 'home', 'remote-keys.json'), JSON.stringify({ default: KEY }), { mode: 0o600 });
-  const cli = join(import.meta.dir, '..', 'src', 'cli.jsx');
-  const run = (args) => new Promise((ok) => { const p = Bun.spawn(['bun', cli, ...args], { cwd, env: { ...process.env, ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1' }, stdout: 'pipe', stderr: 'pipe' }); Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]).then(([out, err, code]) => ok({ out, err, code })); });
-  const r = await run(['-p', 'hello', '--no-flows']);
-  expect(r.out.trim()).toBe('Printed from the remote.');
-  expect(r.err).toContain(`· On the remote model: Qwen3.5 9B · 127.0.0.1:${remote.port}`);
-  expect(remote.seen.some((x) => x.path === '/v1/chat/completions' && x.auth === `Bearer ${KEY}`)).toBe(true);
-  const local = await run(['-p', 'hello', '--no-flows', '--local']);
-  expect(local.err).toContain('hearth setup'); // no model here: it tried this Mac, not the remote
-  await remote.close();
-}, T);
 
 test('hearth -p on an Ollama service: a model that can think thinks unless you say otherwise; one that cannot is not asked; its own Effort, or --no-think, wins', async () => {
   const { fakeOllama } = await import('./fake-ollama.mjs');
@@ -188,124 +113,8 @@ test('hearth -p on an Ollama service: a model that can think thinks unless you s
   await srv.close();
 }, T);
 
-test('/remote with Run on: Claude API: a key, a model from the list, its address behind More; Connect, and the reply comes through Anthropic’s Messages API with the key in x-api-key', async () => {
-  const { startFakeAnthropic } = await import('./fake-anthropic.mjs');
-  const { cwd, env, base } = setup();
-  const here = await startFakeServer([]);
-  const claude = await startFakeAnthropic([{ text: 'ready' }, { thinking: 'A short hello will do.', text: 'Hello from Claude.' }]);
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS }, args: ['--url', here.url, '--no-flows'], steps: [
-    { wait: '? for shortcuts' },
-    { type: '/remote' }, { key: 'enter' }, { wait: 'Remote model' }, { sleep: 150 },
-    ...right(1), { sleep: 100 }, { snapshot: 'claude' }, // Run on: Claude API
-    ...down(1), { key: `\x1b[200~${claude.key}\x1b[201~` }, { sleep: 150 }, { key: 'enter' }, { sleep: 80 }, // API key (enter: on to Model)
-    ...right(1), { sleep: 100 }, { snapshot: 'model' }, // Model: Opus 5.5 → Sonnet 5.5
-    ...down(1), ...right(1), { sleep: 100 }, // More opens (→: with a key, enter connects)
-    ...down(1), { type: claude.url }, { sleep: 80 }, { key: 'enter' }, { sleep: 80 }, // Address: the stand-in (enter: on to Context)
-    ...down(2), { key: 'enter' }, { wait: ON_REMOTE }, { sleep: 200 }, { snapshot: 'on' }, // Connect (past Memory sent)
-    { type: 'hello' }, { key: 'enter' }, { wait: 'Hello from Claude.' }, { sleep: 200 },
-    ...quit,
-  ] });
-  await here.close();
-  await claude.close();
-  const c = r.snapshots.claude;
-  expect(c).toMatch(/Run on\s+◀ Claude API\s+▶/);
-  expect(c).toMatch(/Model\s+◀ Opus 5\.5\s+▶/);
-  for (const row of ['Reach by', 'Port', 'Server', 'Address']) expect(hasRow(c, row)).toBe(false); // the Claude API has none of these (its address is behind More)
-  expect(r.snapshots.model).toMatch(/Model\s+◀ Sonnet 5\.5\s+▶\s+•\s+quicker, half the price/);
-  expect(r.snapshots.on.replace(/\s+/g, ' ')).toContain(`On the remote: claude-sonnet-5-5 · 127.0.0.1:${claude.port} · Claude API`);
-  const posts = claude.seen.filter((s) => s.path.startsWith('/v1/messages'));
-  expect(posts.length).toBeGreaterThanOrEqual(2);
-  expect(posts[0].body).toMatchObject({ model: 'claude-sonnet-5-5', messages: [{ role: 'user', content: 'Reply with the single word: ready' }] }); // Connect's check
-  expect(claude.seen.every((s) => s.key === claude.key)).toBe(true);
-  const chat = posts.at(-1).body;
-  expect(chat).toMatchObject({ model: 'claude-sonnet-5-5', stream: true });
-  expect(chat.system).toContain('hearth code');
-  expect(chat.tools.length).toBeGreaterThan(3);
-  expect(settingsOf(base).remote).toMatchObject({ use: true, source: 'claude', kind: 'claude', model: 'claude-sonnet-5-5', key: true, keyId: 'claude' });
-  expect(JSON.parse(readFileSync(join(base, 'home', 'remote-keys.json'), 'utf8'))).toEqual({ claude: claude.key });
-}, T);
 
-test('/remote claude with no key yet asks only for it, then Connect; the computer keeps its own key; /model lists both and switches back', async () => {
-  const { startFakeAnthropic } = await import('./fake-anthropic.mjs');
-  const { cwd, env, base } = setup();
-  const remote = await startFakeServer([{ text: 'From the computer.' }, { text: 'The computer again.' }], { key: KEY, props: true });
-  const claude = await startFakeAnthropic([{ text: 'ready' }, { text: 'From Claude.' }]);
-  // the computer saved before Run on (its key under "default"); the Claude API saved with the stand-in's address and no key
-  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({
-    remote: { use: true, address: '127.0.0.1', port: remote.port, connect: 'http', kind: 'llama', model: '', context: 0, key: true, keyEnd: '6789' },
-    remotes: { claude: { source: 'claude', address: claude.url, port: null, connect: 'http', kind: 'claude', model: 'claude-opus-5-5', context: 0, key: false, keyEnd: '', keyId: 'claude' } },
-  }));
-  writeFileSync(join(base, 'home', 'remote-keys.json'), JSON.stringify({ default: KEY }), { mode: 0o600 });
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS }, args: ['--no-flows'], steps: [
-    { wait: ON_REMOTE, ms: 20_000 }, { sleep: 200 },
-    { type: 'one' }, { key: 'enter' }, { wait: 'From the computer.' }, { sleep: 200 },
-    { type: '/remote claude' }, { key: 'enter' }, { wait: 'Remote model' }, { sleep: 150 }, { snapshot: 'asked' },
-    { key: `\x1b[200~${claude.key}\x1b[201~` }, { sleep: 150 }, { key: 'enter' }, { sleep: 100 }, { snapshot: 'ready' }, // the key; enter: on to Connect
-    { key: 'enter' }, { wait: 'On the remote: claude-opus-5-5' }, { sleep: 200 },
-    { type: 'two' }, { key: 'enter' }, { wait: 'From Claude.' }, { sleep: 200 },
-    { type: '/model' }, { key: 'enter' }, { wait: 'Pick the model' }, { sleep: 150 }, { snapshot: 'model' },
-    ...down(12), { key: 'enter' }, { wait: 'On the remote: Qwen' }, { sleep: 200 }, // the last row: the computer
-    { type: 'three' }, { key: 'enter' }, { wait: 'The computer again.' }, { sleep: 200 },
-    ...quit,
-  ] });
-  await remote.close();
-  await claude.close();
-  expect(r.snapshots.asked).toMatch(/Run on\s+◀ Claude API\s+▶/);
-  expect(r.snapshots.asked).toMatch(/API key\s+█?\s*0 characters/); // typing in the key row straight away
-  expect(r.snapshots.ready).toMatch(/❯\s+Connect\s+Save only\s+checks the key and asks for one word/);
-  expect(r.snapshots.model).toMatch(/Claude API · Opus 5\.5\s+Anthropic · billed to your key\s+✔ in use/);
-  expect(r.snapshots.model).toMatch(/My other computer · 127\.0\.0\.1:\d+\s+llama\.cpp · another computer/);
-  // each key under its own name: the computer's where it was, Claude's under "claude"
-  expect(JSON.parse(readFileSync(join(base, 'home', 'remote-keys.json'), 'utf8'))).toEqual({ default: KEY, claude: claude.key });
-  expect(remote.seen.filter((x) => x.path === '/v1/chat/completions').every((x) => x.auth === `Bearer ${KEY}`)).toBe(true);
-  expect(claude.seen.every((x) => x.key === claude.key)).toBe(true);
-  expect(settingsOf(base).remote).toMatchObject({ use: true, source: 'machine', keyId: 'default' });
-}, T);
 
-test('/model: k on the Claude API row opens its form typing in the API key; a new key pasted there replaces the old one', async () => {
-  const { startFakeAnthropic } = await import('./fake-anthropic.mjs');
-  const { cwd, env, base } = setup();
-  const here = await startFakeServer([]);
-  const claude = await startFakeAnthropic([{ text: 'ready' }]);
-  // the Claude API saved with an old key that no longer works
-  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({
-    remotes: { claude: { source: 'claude', address: claude.url, port: null, connect: 'http', kind: 'claude', model: 'claude-opus-5-5', context: 0, key: true, keyEnd: '0000', keyId: 'claude' } },
-  }));
-  writeFileSync(join(base, 'home', 'remote-keys.json'), JSON.stringify({ claude: 'test-old-key-0000' }), { mode: 0o600 });
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS }, args: ['--url', here.url, '--no-flows'], steps: [
-    { wait: '? for shortcuts' },
-    { type: '/model' }, { key: 'enter' }, { wait: 'Pick the model' }, { sleep: 150 }, { snapshot: 'local' },
-    { key: 'down', until: /❯ Claude API/ }, { sleep: 100 }, { snapshot: 'claude' },
-    { type: 'k' }, { wait: 'Remote model' }, { sleep: 150 }, { snapshot: 'form' },
-    { key: `\x1b[200~${claude.key}\x1b[201~` }, { sleep: 150 }, { key: 'enter' }, { sleep: 100 },
-    { key: 'enter' }, { wait: 'On the remote: claude-opus-5-5' }, { sleep: 200 },
-    // /remote key (the usage card's Change API key): the service in use, typing in its key row
-    { type: '/remote key' }, { key: 'enter' }, { wait: 'Remote model' }, { sleep: 150 }, { snapshot: 'cmd' },
-    { key: 'escape' }, { sleep: 100 }, { key: 'escape' }, { sleep: 200 },
-    ...quit,
-  ] });
-  // On this Mac, /remote key opens the Claude API's key row too.
-  const r2 = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS }, args: ['--url', here.url, '--no-flows'], steps: [
-    { wait: '? for shortcuts' },
-    { type: '/remote here' }, { key: 'enter' }, { sleep: 300 },
-    { type: '/remote key' }, { key: 'enter' }, { wait: 'Remote model' }, { sleep: 150 }, { snapshot: 'cmd' },
-    { key: 'escape' }, { sleep: 100 }, { key: 'escape' }, { sleep: 200 },
-    ...quit,
-  ] });
-  await here.close();
-  await claude.close();
-  expect(r2.text).toMatch(/Back on .*, on this Mac\.|Already on the model on this Mac/); // r2's /remote key was on this Mac
-  for (const s of [r.snapshots.cmd, r2.snapshots.cmd]) {
-    expect(s).toMatch(/Run on\s+◀ Claude API\s+▶/);
-    expect(s).toMatch(/API key\s+█?\s*0 characters/);
-  }
-  expect(r.snapshots.local).toContain('↑↓ model · ←→ effort · enter to save · esc to cancel'); // a model on this Mac: no k
-  expect(r.snapshots.claude).toContain('↑↓ model · ←→ effort · k API key · enter to save · esc to cancel');
-  expect(r.snapshots.form).toMatch(/Run on\s+◀ Claude API\s+▶/);
-  expect(r.snapshots.form).toMatch(/API key\s+█?\s*0 characters/); // typing in the key row straight away
-  expect(JSON.parse(readFileSync(join(base, 'home', 'remote-keys.json'), 'utf8'))).toEqual({ claude: claude.key });
-  expect(claude.seen.every((x) => x.key === claude.key)).toBe(true);
-}, T);
 
 // An Ollama-like server: no llama.cpp /health, an open /v1/models with several models.
 const ollama = () => new Promise((ok) => {
@@ -317,30 +126,6 @@ const ollama = () => new Promise((ok) => {
   srv.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${srv.address().port}`, close: () => new Promise((d) => { srv.closeAllConnections?.(); srv.close(d); }) }));
 });
 
-test('/remote Another service: Connect lists the models, a coder is highlighted, enter on another name connects with that one', async () => {
-  const { cwd, env, base } = setup();
-  const here = await startFakeServer([]);
-  const srv = await ollama();
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS }, args: ['--url', here.url, '--no-flows'], steps: [
-    { wait: '? for shortcuts' },
-    { type: '/remote' }, { key: 'enter' }, { wait: 'Remote model' }, { sleep: 150 },
-    ...right(3), { sleep: 100 }, // Run on: Another service
-    ...down(1), { type: srv.url }, { sleep: 80 }, { key: 'enter' }, { sleep: 80 }, // Address (enter: on to API key)
-    ...down(3), { key: 'enter' }, { wait: 'has 3 models' }, { sleep: 150 }, { snapshot: 'list' }, // Connect → the list
-    { key: 'down' }, { sleep: 80 }, { key: 'enter' }, { wait: ON_REMOTE }, { sleep: 200 }, { snapshot: 'on' },
-    ...quit,
-  ] });
-  await here.close();
-  await srv.close();
-  const list = r.snapshots.list;
-  expect(list).toMatch(/has 3 models/);
-  expect(list).toContain('llava:latest');
-  expect(list).toContain('coder:30b');
-  expect(list).toContain('tiny:3b');
-  expect(list).toMatch(/coder:30b\s+suggested/);
-  expect(r.snapshots.on).toMatch(/On the remote: tiny:3b/);
-  expect(settingsOf(base).remote).toMatchObject({ use: true, source: 'openai', kind: 'openai', model: 'tiny:3b', key: false });
-}, T);
 
 // A fuller Ollama: its own API too (/api/version, /api/tags, /api/ps, /api/show, /api/generate,
 // /api/chat streamed a JSON object a line, saying which model answered and how many replies so far).
@@ -409,9 +194,6 @@ test('on an Ollama service: the footer names the model and where it runs; /model
   const srv = await fullOllama();
   const r0 = { source: 'openai', address: srv.url, port: null, connect: 'http', kind: 'openai', model: 'tiny:3b', context: 0, key: false, keyEnd: '', keyId: 'openai' };
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { openai: r0 } }));
-  // This Mac's group lists only the models whose file is here: a stand-in for Qwen's.
-  mkdirSync(join(base, 'home', 'models'), { recursive: true });
-  writeFileSync(join(base, 'home', 'models', MODELS.qwen.file), 'stand-in');
   const where = `127.0.0.1:${srv.port}`;
   let loadsAtMenu = -1;
   const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS }, args: ['--no-flows'], timeoutMs: 50_000, steps: [
@@ -435,13 +217,13 @@ test('on an Ollama service: the footer names the model and where it runs; /model
   // the footer: the model, where it runs
   expect(s.start).toMatch(new RegExp(`● tiny:3b on ${where.replace('.', '\\.')}`));
   // /model: the service's list, the one in use marked, what each can do; the chat-only model and this Mac folded
-  expect(s.list).toContain('/model · 1 of 3: model  · Another service');
+  expect(s.list).toContain('/model · 1 of 3: model  · An OpenAI-compatible server');
   expect(s.list).toMatch(/Ollama 0\.32\.12/);
   expect(s.list).toMatch(/❯ tiny:3b\s+3\.2B\s+Q4_K_M\s+128k\s+tools\s+2\.0 GB\s+not tried\s+✔ in use/);
   expect(s.list).toMatch(/Can run the agent/);
   expect(s.list).toMatch(/coder:30b\s+30\.5B MoE\s+Q4_K_M\s+256k\s+tools\s+18\.6 GB/);
   expect(s.list).toMatch(/▸ Chat only\s+1 on the service/);
-  expect(s.list).toMatch(/▸ This Mac\s+1 model\b/); // the models whose file is on this Mac: Qwen's stand-in only
+  expect(s.list).not.toContain('This Mac'); // no models on this Mac (28 Dec 2026): no group for them
   expect(s.list).not.toContain('embed:latest');
   expect(s.filtered).toMatch(/Filter\s+coder/);
   expect(s.filtered).toMatch(/❯ coder:30b/);
@@ -620,7 +402,7 @@ test('/model on a service: a model’s own settings come first (Thinking Off · 
     // laguna's come back in its menu; esc goes back a step (to which profile, then the list), esc again closes it, nothing switched
     { type: '/model' }, { key: 'enter' }, { wait: 'Loaded on the service' }, { sleep: 200 },
     { type: 'laguna' }, { sleep: 150 }, { key: 'enter' }, { wait: '2 of 3' }, { sleep: 150 }, { key: 'up' }, { sleep: 150 }, { key: 'enter' }, { wait: 'laguna-s-2.1:latest · its own settings' }, { sleep: 200 }, { snapshot: 'again' },
-    { key: 'esc' }, { wait: '2 of 3' }, { sleep: 200 }, { key: 'esc' }, { wait: '1 of 3: model  · Another service' }, { sleep: 200 }, { snapshot: 'list' }, { key: 'esc' }, { sleep: 100 }, { key: 'esc' }, { sleep: 200 },
+    { key: 'esc' }, { wait: '2 of 3' }, { sleep: 200 }, { key: 'esc' }, { wait: '1 of 3: model  · An OpenAI-compatible server' }, { sleep: 200 }, { snapshot: 'list' }, { key: 'esc' }, { sleep: 100 }, { key: 'esc' }, { sleep: 200 },
     ...quit,
   ] });
   await srv.close();
@@ -696,13 +478,15 @@ test('Connect on a service that is slow to answer: the line says what was found,
     req.resume();
   });
   await new Promise((r) => slow.listen(0, '127.0.0.1', r));
-  const svc = { source: 'openai', address: `http://127.0.0.1:${slow.address().port}`, connect: 'http', kind: 'openai', model: 'slow-model', key: false };
-  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remotes: { openai: svc } }));
+  // hearth, saved at the slow stand-in's address with a key in the key file (the form's Connect wants one)
+  const svc = { source: 'hearth', address: `http://127.0.0.1:${slow.address().port}`, connect: 'http', kind: 'openai', model: 'slow-model', key: true, keyEnd: '6789', keyId: 'hearth' };
+  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remotes: { hearth: svc } }));
+  writeFileSync(join(base, 'home', 'remote-keys.json'), JSON.stringify({ hearth: KEY }), { mode: 0o600 });
   const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS }, args: ['--url', here.url, '--no-flows'], timeoutMs: 60_000, steps: [
     { wait: '? for shortcuts' },
     { type: '/remote' }, { key: 'enter' }, { wait: 'Remote model' }, { sleep: 150 },
-    ...right(3), { sleep: 150 }, { snapshot: 'service' }, // Run on: Another service, as saved
-    ...down(5), { sleep: 100 }, { key: 'enter' }, // Connect
+    { snapshot: 'service' }, // Run on: hearth, as saved
+    ...down(4), { sleep: 100 }, { key: 'enter' }, // Connect
     { wait: 'esc stops', ms: 10_000 }, { sleep: 2300 }, { snapshot: 'waiting' },
     { key: 'esc' }, { sleep: 2500 },
     { fn: () => { if (!dropped) throw new Error('the request was not stopped when the form closed'); } },
@@ -711,10 +495,10 @@ test('Connect on a service that is slow to answer: the line says what was found,
   await here.close();
   slow.closeAllConnections?.();
   slow.close();
-  expect(r.snapshots.service).toMatch(/Run on\s+◀ Another service/);
+  expect(r.snapshots.service).toMatch(/Run on\s+◀ hearth/);
   expect(r.snapshots.service).toContain('slow-model');
   const line = r.snapshots.waiting.split('\n').find((l) => l.includes('esc stops')) ?? '';
-  expect(line).toMatch(/✔ reached in \d+ ms · ✔ model slow-model.* · asking it for one word… [2-5] s · esc stops/);
+  expect(line).toMatch(/✔ reached in \d+ ms · the key was accepted · ✔ model slow-model.* · asking it for one word… [2-5] s · esc stops/);
   expect(r.snapshots.waiting).toMatch(/Connect\s+Save only\s+checking…/);
   expect(dropped).toBe(true);
   expect(r.code).toBe(0);

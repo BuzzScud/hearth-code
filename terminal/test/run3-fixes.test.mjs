@@ -15,14 +15,14 @@ process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { desktopDefault } = await import('../src/agent/tools.mjs');
-const { topicOf, chasedQuestion, claudeText } = await import('../src/agent/claude-notes.mjs');
+const { topicOf } = await import('../src/agent/agent-memory.mjs');
 const { wantsQuestions, questionLines, askedQuestions, pageWrongQuestion } = await import('../src/agent/questions.mjs');
 const { partFor, nearParts } = await import('../src/agent/ladder.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
 const { FakeEmbedder } = await import('./fake-embedder.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const REQUEST = 'can you analyze the link : http://203.0.113.9:60011/index.html . i want you to learn everything you can about the math and formulas. Investigate the codebase and outline the best implementation approach, step-by-step (from the most comprehensive to the simplest). Ask me up to 5 clarifying questions about my specific requirements, user flow constraints, and edge cases to ensure we have a flawless implementation';
 let dir;
 beforeEach(() => {
@@ -35,42 +35,9 @@ beforeEach(() => {
 });
 const agentOn = (url, extra = {}) => new Agent({ url, model, cwd: dir, system: systemPrompt({ cwd: dir, git: 'none' }), memory: false, flows: false, verify: false, mode: 'bypass', confirmPlan: false, way: 'model', hooks: [], ...extra });
 
-test('notes are matched on what a request is about, marked as earlier, and a note\'s question taken for it is caught', () => {
+test('the memory is searched on what a request is about: a long pasted request down to its own words', () => {
   expect(topicOf(REQUEST)).toBe('can you analyze the link : http://203.0.113.9:60011/index.html . i want you to learn everything you can about the math and formulas.');
   expect(topicOf('Investigate the codebase and outline the best implementation approach.')).toBe('Investigate the codebase and outline the best implementation approach.'); // nothing else: as it was
-  const note = 'Asked 30 Sep 2026: "how does agentic coder models update memory?" then "can we improve this?"';
-  expect(chasedQuestion('The user wants to know "how does agentic coder models update memory?" based on the notes.', note, REQUEST)).toBe('how does agentic coder models update memory?');
-  expect(chasedQuestion('The user wants to know "what formulas does the page use?"', note, REQUEST)).toBe('');
-  expect(claudeText([{ id: 'n', name: 'n', type: 'project', part: note }])).toContain('a question or a request a note quotes was asked then, not now, so do not take it up');
-});
-
-test('with notes after it, the request comes again at the end; a request for questions gets the Ask note', async () => {
-  const notes = mkdtempSync(join(tmpdir(), 'hearth-code-run3-notes-'));
-  writeFileSync(join(notes, 'MEMORY.md'), '# notes\n- [Calculator math](calc-math.md) — the formulas of the calculator page and how they are checked\n');
-  writeFileSync(join(notes, 'calc-math.md'), '---\nname: calc-math\ndescription: The math and formulas of the calculator page, how they are checked\nmetadata:\n  type: project\n---\n\nAsked 30 Sep 2026: "how does agentic coder models update memory?" The calculator formulas are checked against the exports.\n');
-  const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-you-'));
-  const fake = await startFakeServer([{ text: 'Here is the outline.' }]);
-  try {
-    const a = agentOn(fake.url, { memory: { embedder: new FakeEmbedder(), home, save: false, claude: { dir: notes, store: mkdtempSync(join(tmpdir(), 'hearth-code-run3-store-')) } }, home });
-    await a.send(REQUEST);
-    const sent = fake.requests.find((r) => r.stream).messages.find((m) => m.role === 'user').content;
-    expect(sent).toContain("(From Claude's notes.");
-    expect(sent).toContain(`(This message's request, the one to answer; what is above it is background: "${REQUEST.slice(0, 60)}`);
-    expect(sent.lastIndexOf("This message's request")).toBeGreaterThan(sent.lastIndexOf('how does agentic coder models update memory'));
-    expect(sent).toContain('The request asks for questions. Put them to the user with the Ask tool, never as text');
-  } finally { await fake.close(); }
-});
-
-test('a note\'s question taken for the request: the next step brings the request back, once', () => {
-  const a = agentOn('http://127.0.0.1:9');
-  a.claudeSaid = 'From Claude\'s notes. Asked 30 Sep 2026: "how does agentic coder models update memory?"';
-  a.turn = { request: REQUEST, task: REQUEST };
-  const notes = [];
-  a.on('note', (n) => notes.push(n.text));
-  const line = a.noteChaseDue('The user wants to know "how does agentic coder models update memory?"');
-  expect(line).toStartWith('(The question "how does agentic coder models update memory?" is quoted in Claude\'s notes from an earlier conversation; it is not this request, so leave it. This message\'s request: "can you analyze the link');
-  expect(notes[0]).toContain("It took a question from Claude's notes for your request");
-  expect(a.noteChaseDue('The user wants to know "how does agentic coder models update memory?"')).toBe('');
 });
 
 test('questions asked for go through Ask: up to 5; written as text they go back once; an Ask beside a question in the text is kept', async () => {

@@ -12,7 +12,6 @@
 // still stops them (signal).
 import { thinkingKwargs, thinkingLevel, endpointOf, authHeaders, isOutOfMemory, hearthList, keyListRefusal, refusalOf } from '../../../models/index.mjs';
 import { rulesNow } from '../shared/subagent-rules.mjs';
-import { streamClaude } from './claude.mjs';
 import { openAIMessages, ollamaMessages } from './images.mjs';
 import { splitThink } from './think-tags.mjs';
 import { withBusyRetry, retryAfterHeader, isBusy, isHearthDown, pause } from './busy.mjs';
@@ -96,7 +95,7 @@ const endpointFor = (url, use) => {
   const ep = endpointOf(url);
   if (!ep || !use) return ep;
   const { url: _u, profile: _p, spill: _s, ...u } = use;
-  return ep.ollama ? { ...ep, ...u } : u.model && (ep.kind === 'claude' || ep.kind === 'openai') ? { ...ep, model: u.model } : ep;
+  return ep.ollama ? { ...ep, ...u } : u.model && ep.kind === 'openai' ? { ...ep, model: u.model } : ep;
 };
 
 // The conversation's profile, for the calls the agent makes on its model without naming one (a summary,
@@ -234,7 +233,7 @@ async function* streamOne(args) {
   const once = () => watched((sig) => {
     const a = { ...args, signal: sig };
     const tags = args.model?.thinkTags;
-    if (!tags?.length || ep?.kind === 'claude') return streamRaw(a);
+    if (!tags?.length) return streamRaw(a);
     return splitThink(streamRaw(a), tags, { thinking: Boolean(args.thinking) });
   }, args.signal, ep?.label ?? 'The model server', { whole: Boolean(ep?.hearth) });
   if (!ep?.remote) { yield* once(); return; }
@@ -322,8 +321,6 @@ const whyStopped = (signal, stopWhy) => {
 };
 async function* streamRaw({ url, messages, tools, toolChoice = 'auto', thinking, effort, model, sampling, maxTokens, thinkCap, slot, signal, extra, parallel = false, use, conversation, what, subagents, onServed, onWriting, stopWhy }) {
   const ep = endpointFor(url, use);
-  // The Claude API speaks its own Messages API (claude.mjs).
-  if (ep?.kind === 'claude') { yield* streamClaude({ url, ep, messages, tools, toolChoice, thinking, effort, maxTokens, signal, extra, parallel, onServed }); return; }
   // On an Ollama service each request is recorded as it goes, for the hub's Bonsai tab (agent/activity.mjs):
   // your conversation's steps carry it (`conversation`), a side job its name (`what`, flows/llm.mjs).
   if (ep?.ollama) {

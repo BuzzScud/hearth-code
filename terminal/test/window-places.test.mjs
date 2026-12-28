@@ -140,15 +140,16 @@ test('a tab not shown falls asleep (its app ends, its tab stays), the Agents boa
   ws.close();
 }, 40_000);
 
-test('the Command Center: one rail entry in the place of the Set up and Lab sections, its page on the hub, the ten still reachable from ⌘K and its cards', async () => {
+test('the Command Center: one rail entry in the place of the Set up and Lab sections, its page on the hub, the four still reachable from ⌘K and its cards', async () => {
   const src = readFileSync(join(import.meta.dir, '..', 'src', 'window', 'places.js'), 'utf8');
   const rail = src.slice(src.indexOf('const RAIL = ['), src.indexOf('const MOVED = ['));
   expect(rail).toContain("{ id: 'p:command', ic: 'cmd', tx: 'Command Center'");
   expect(rail).not.toContain("sec: 'Set up'");
   expect(rail).not.toContain("sec: 'Lab'");
-  for (const id of ['p:profiles', 'p:instructions', 'p:harness', 'p:remote', 'p:arena', 'p:flow', 'p:builder', 'p:bonsai', 'p:hub', "'/connections'"]) expect(rail).not.toContain(id);
+  for (const id of ['p:profiles', 'p:instructions', 'p:remote', "'/connections'"]) expect(rail).not.toContain(id);
   const moved = src.slice(src.indexOf('const MOVED = ['), src.indexOf('const END = ['));
-  for (const id of ['p:profiles', 'p:instructions', 'p:harness', 'p:remote', 'p:arena', 'p:flow', 'p:builder', 'p:bonsai', 'p:hub', "'/connections'"]) expect(moved).toContain(id);
+  for (const id of ['p:profiles', 'p:instructions', 'p:remote', "'/connections'"]) expect(moved).toContain(id);
+  for (const id of ['p:harness', 'p:arena', 'p:flow', 'p:builder', 'p:bonsai', 'p:hub']) expect(src).not.toContain(`'${id}'`); // the model pages went (28 Dec 2026)
   expect(src).toContain('[...RAIL, ...MOVED, ...END]'); // ⌘K
   // its badge: the page's count of cards that need attention, and the page opened unseen at the start
   expect(rail).toContain("badge: 'command'");
@@ -159,7 +160,7 @@ test('the Command Center: one rail entry in the place of the Set up and Lab sect
   expect(PAGES.command).toBe('/command');
   const { CARDS } = await import('../src/app/command-hub.mjs');
   // each card opens the place its old rail entry opened
-  expect(CARDS.map((c) => c.place)).toEqual(['/connections', 'p:profiles', 'p:instructions', 'p:harness', 'p:remote', 'p:arena', 'p:flow', 'p:builder', 'p:bonsai', 'p:hub']);
+  expect(CARDS.map((c) => c.place)).toEqual(['/connections', 'p:profiles', 'p:instructions', 'p:remote']);
 });
 
 test('Memory like the Command Center (25 Dec 2026): its rail entry has a badge, the count of facts near taken out that its page sends, and the page is opened unseen at the start', () => {

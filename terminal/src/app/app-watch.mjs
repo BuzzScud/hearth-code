@@ -1,5 +1,5 @@
 // What the window keeps an eye on in the background (App.jsx, moved here on 13 Oct 2026 so each file can be read
-// whole): your saved services (servicesWatch), the memory the model really uses (ramWatch), text selected in the
+// whole): your saved services (servicesWatch), text selected in the
 // prompt copied as you select it (copySelection), what the memory saved since the last window (savedSinceNote) and a
 // permissions file that cannot be read (permissionsNote).
 // self is the App's names, read at the moment a function uses them (app-common.mjs liveView); App.jsx runs each in
@@ -57,8 +57,7 @@ export function watchPart(self) {
     const tick = savedWatch(self.settings);
     const say = (lines, tone) => { for (const text of lines) self.push({ type: 'note', text, tone }); };
     // Then the model in use's own settings, which the hub's Remote › Tune may have changed (followOwn above).
-    // And the Claude API key another window saved for every window (app-claude-keys.mjs followKey).
-    const t = setInterval(() => { say(tick(), 'warn'); followOwn(); self.followKey(); }, 2000);
+    const t = setInterval(() => { say(tick(), 'warn'); followOwn(); }, 2000);
     t.unref?.();
     const first = setTimeout(() => {
       say(repairNow(), 'warn');
@@ -69,15 +68,6 @@ export function watchPart(self) {
     }, 1500);
     first.unref?.();
     return () => { clearInterval(t); clearTimeout(first); };
-  };
-  // Memory the model really uses (for the Live thinking meter line).
-  const ramWatch = () => {
-    const model = self.model;
-    // A copy shared with another window is measured too (its process is that window's).
-    const read = () => { const s = self.serverRef.current; if (s?.port && (s.child || s.shared)) self.setRamGb((s.footprintBytes() + model.bytes) / 1e9); };
-    const id = setInterval(read, 5000);
-    const first = setTimeout(read, 1500);
-    return () => { clearInterval(id); clearTimeout(first); };
   };
   // Text selected in the prompt goes to the clipboard a moment after the selection stops changing.
   const copySelection = () => {
@@ -101,5 +91,5 @@ export function watchPart(self) {
     const r = rulesFor(self.cwd);
     if (r.broken) self.push({ type: 'note', text: `~/.hearth-code/permissions.json cannot be read (${r.broken}), so none of your saved rules apply until it is fixed or deleted.`, tone: 'warn' });
   };
-  return { servicesWatch, ramWatch, copySelection, savedSinceNote, permissionsNote };
+  return { servicesWatch, copySelection, savedSinceNote, permissionsNote };
 }

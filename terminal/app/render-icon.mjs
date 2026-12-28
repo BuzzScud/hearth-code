@@ -1,16 +1,15 @@
 // Renders the logo (app/icon.svg, and icon-small.svg for 32 pixels and under) to every picture of it: icon-1024.png and
 // icon.icns (all the sizes macOS uses), the window's own (window/icons), and the browser tab's and a phone's home screen's
-// (src/ui/logo-png.mjs, kept as text so the built app carries them). Needs Playwright (borrowed from OTHER-PROJECT's node_modules).
-import { homedir } from 'node:os';
+// (src/ui/logo-png.mjs, kept as text so the built app carries them). Needs Playwright (from another project's node_modules).
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
-// Playwright is borrowed from another project on this Mac: set PLAYWRIGHT_FROM
-// to that project's package.json (default: ~/Desktop/OTHER-PROJECT).
-const require = createRequire(process.env.PLAYWRIGHT_FROM ?? join(homedir(), 'Desktop', 'OTHER-PROJECT', 'package.json'));
+// Playwright is borrowed from another project on this Mac: set PLAYWRIGHT_FROM to that project's package.json
+// (default: this repo's own, where `npm i -D playwright` puts it for a moment).
+const require = createRequire(process.env.PLAYWRIGHT_FROM ?? join(here, '..', '..', 'package.json'));
 const { chromium } = require('playwright');
 const big = readFileSync(join(here, 'icon.svg'), 'utf8'), small = readFileSync(join(here, 'icon-small.svg'), 'utf8');
 const b = await chromium.launch();

@@ -7,10 +7,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const project = () => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-perms-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 const bash = (command) => ({ tool: { name: 'Bash', args: { command, description: 'x' } } });
 const write = (path, content = 'x\n') => ({ tool: { name: 'Write', args: { path, content } } });

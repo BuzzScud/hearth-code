@@ -6,7 +6,7 @@ import { test, expect, afterAll } from 'bun:test';
 import { createServer } from 'node:http';
 import { fetchUsage, usageFrom, outOfTokens, isHearthSite, hearthUsed, HEARTH_AGENT } from '../src/agent/hearth-usage.mjs';
 import { cornerWords, cornerChip, hearthCard, usageShown, standOf, tok, pctWord, whenWords, chatWords, todayWords, useWords, useShown } from '../src/app/hearth-usage-card.mjs';
-import { textOf } from '../src/app/usage-bar.mjs';
+import { textOf } from '../src/app/card-pieces.mjs';
 import { isBusy } from '../src/agent/busy.mjs';
 import { streamChat } from '../src/agent/client.mjs';
 import { matchCommands } from '../src/app/commands.mjs';
@@ -169,13 +169,12 @@ test('a request to hearth: named as hearth code, one try when the tokens are gon
   expect(moved).toBe(1);
 });
 
-test('hearth\'s site by its address, and /usage in the menu on hearth as on the Claude API', () => {
-  expect(['https://customers.hearth.monster/api', 'https://staff.example.invalid/door', 'https://hearth.monster.example.com', 'nope'].map(isHearthSite)).toEqual([true, true, false, false]);
+test('hearth\'s site by its address, and /usage in the menu on hearth only', () => {
+  expect(['https://customers.hearth.monster/api', 'https://customers.hearth.monster/api', 'https://hearth.monster.example.com', 'nope'].map(isHearthSite)).toEqual([true, true, false, false]);
   const names = (o) => matchCommands('/us', o).map((c) => c.name);
   expect(names({ remote: true, side: true })).not.toContain('usage');
   expect(names({ remote: true, side: true, hearth: true })).toContain('usage');
-  expect(names({ remote: true, side: true, claude: true })).toContain('usage');
-  // /key stays the Claude API's
+  // /key (the Claude API's keys) is gone with the Claude API
   expect(matchCommands('/key', { remote: true, side: true, hearth: true }).map((c) => c.name)).not.toContain('key');
 });
 

@@ -10,16 +10,15 @@ import { startTip, START_MIN, START_BIG } from './start.jsx';
 import { lookOf } from './home-looks.jsx';
 import { loadTimes, startLeft, typicalStart } from './start-times.mjs';
 import { MIN_COLS, MIN_ROWS } from './window.mjs';
-import { MODELS, DEFAULT_MODEL, thinkingLevel, readEditedAll, modelById, HOME, remoteLabel, remoteModel, withVision, visionPath, authHeaders } from '../../../models/index.mjs';
-import { usageNow, adminKey } from '../agent/claude-usage.mjs';
+import { MODELS, DEFAULT_MODEL, thinkingLevel, modelById, HOME, remoteLabel, remoteModel, authHeaders } from '../../../models/index.mjs';
 import { MOUSE_ON, MOUSE_OFF, MOTION_ON, MOTION_OFF, isMouseText } from './mouse.mjs';
 import { botAllowed } from './bot-layer.jsx';
 import { stepsOf } from './rail.jsx';
 import { COMMANDS } from './commands.mjs';
 import { sayMemory } from './memory-start.mjs';
 import { AutoSave, saveModeOf } from './autosave.mjs';
+import { remotesOf, readyRemote } from './remote-form.mjs';
 import { loadSettings, saveSettings, newSessionId, loadHistory, firstMode, keepsLastMode, settingsProblem, onSettingsRefused, sessionsDirOf } from './store.mjs';
-import { readRecord as sessionRecord } from './sessions.mjs';
 import { runReader } from './loops-board.mjs';
 import { drawBoard as drawLoops } from './loops-draw.mjs';
 import { Rewind } from './rewind.mjs';
@@ -41,9 +40,6 @@ import { slashPart } from './app-slash.mjs';
 import { appBridge } from './app-self.mjs';
 import { keysPart } from './app-keys.mjs';
 import { usagePart } from './app-usage.mjs';
-import { claudeKeysPart } from './app-claude-keys.mjs';
-import { hearthAccount } from './hearth-tools.mjs';
-import { hearthTasks } from './hearth-tasks.mjs';
 import { watchPart } from './app-watch.mjs';
 import { promptMenu } from './app-menu.mjs';
 import { windowBridge } from '../window/bridge.mjs';
@@ -56,12 +52,12 @@ export function App({ opts, win, onRestart }) {
   // The App's names the functions in its parts use (app-model.mjs and the others beside this file), read at
   // the moment a function uses them, from this render (app-common.mjs liveView).
   const self = liveView({
-    MCP_EXTRAS: () => MCP_EXTRAS, adminRef: () => adminRef, copiedRef: () => copiedRef, claudeModel: () => claudeModel, hasAdmin: () => hasAdmin, setSpend: () => setSpend, setUsage: () => setUsage, S: () => S, abortRef: () => abortRef, agent: () => agent, agentRef: () => agentRef,
+    MCP_EXTRAS: () => MCP_EXTRAS, copiedRef: () => copiedRef, setSpend: () => setSpend, S: () => S, abortRef: () => abortRef, agent: () => agent, agentRef: () => agentRef,
     agentsKey: () => agentsKey, agentsRef: () => agentsRef, agentsSize: () => agentsSize, aliveRef: () => aliveRef,
     answerRef: () => answerRef, applyChoice: () => applyChoice, applyKeep: () => applyKeep, botPointer: () => botPointer, setBotOn: () => setBotOn,
     stepsView: () => stepsView, setSteps: () => setSteps, toggleGroup: () => toggleGroup, setOpenGroups: () => setOpenGroups, liveBoxRef: () => liveBoxRef,
     applyRewind: () => applyRewind, arrowsRef: () => arrowsRef, askBtw: () => askBtw, askCopyBack: () => askCopyBack,
-    askedAtOpen: () => askedAtOpen, autoRef: () => autoRef, battleRef: () => battleRef, btwRef: () => btwRef,
+    askedAtOpen: () => askedAtOpen, autoRef: () => autoRef, btwRef: () => btwRef,
     bumpLists: () => bumpLists, busyNow: () => busyNow, catalog: () => catalog, chatOnlyRef: () => chatOnlyRef,
     chooseRewind: () => chooseRewind, closeBtw: () => closeBtw, columns: () => columns, connectForm: () => connectForm,
     copyAsk: () => copyAsk, copyRef: () => copyRef, cwd: () => cwd, mode: () => mode, ctx: () => ctx, userHooksRef: () => userHooksRef, hookNoteRef: () => hookNoteRef, doPutBack: () => doPutBack, doctor: () => doctor,
@@ -71,66 +67,59 @@ export function App({ opts, win, onRestart }) {
     folds: () => folds, footerRef: () => footerRef, heldNotes: () => heldNotes, histIdx: () => histIdx,
     historyRef: () => historyRef, holdRef: () => holdRef, setHomeLook: () => setHomeLook, homeFocusRef: () => homeFocusRef, setHomeFocus: () => setHomeFocus, hooksKeys: () => hooksKeys, hooksList: () => hooksList,
     input: () => input, interrupt: () => interrupt, items: () => items, itemsRef: () => itemsRef,
-    jobWakeRef: () => jobWakeRef, jumpBoxKey: () => jumpBoxKey, jumpTo: () => jumpTo, lastCheck: () => lastCheck,
+    jobWakeRef: () => jobWakeRef, lastCheck: () => lastCheck,
     limitsRef: () => limitsRef, loadFnRef: () => loadFnRef, loadRef: () => loadRef,
-    loadedOnce: () => loadedOnce, loadsAtOpen: () => loadsAtOpen, localModelRef: () => localModelRef,
-    loopsBadgeOf: () => loopsBadgeOf, loopsKey: () => loopsKey, loopsPaste: () => loopsPaste, loopsOf: () => loopsOf, loopsRef: () => loopsRef,
+    loadedOnce: () => loadedOnce, loadsAtOpen: () => loadsAtOpen,     loopsBadgeOf: () => loopsBadgeOf, loopsKey: () => loopsKey, loopsPaste: () => loopsPaste, loopsOf: () => loopsOf, loopsRef: () => loopsRef,
     loopsSeen: () => loopsSeen, loopsSegsKey: () => loopsSegsKey, loopsSize: () => loopsSize, loopsUi: () => loopsUi,
-    macRef: () => macRef, mcpHub: () => mcpHub, mcpKeys: () => mcpKeys, mcpLists: () => mcpLists, mcpRef: () => mcpRef,
+    mcpHub: () => mcpHub, mcpKeys: () => mcpKeys, mcpLists: () => mcpLists, mcpRef: () => mcpRef,
     mcpSigning: () => mcpSigning, mcpTests: () => mcpTests, measure: () => measure,
-    memoryForRestart: () => memoryForRestart, memoryNote: () => memoryNote, menu: () => menu, menuIdx: () => menuIdx,
+    memoryNote: () => memoryNote, menu: () => menu, menuIdx: () => menuIdx,
     model: () => model, modelOff: () => modelOff, modelOffNow: () => modelOffNow, mouse: () => mouse,
     mouseRef: () => mouseRef, onRestart: () => onRestart, onService: () => onService,
     openAgentsTree: () => openAgentsTree, openChoice: () => openChoice, openEffortLimits: () => openEffortLimits,
-    openHub: () => openHub, openJumpBox: () => openJumpBox, openLoops: () => openLoops,
+    openHub: () => openHub, openLoops: () => openLoops,
     ctxWindowNow: () => ctxWindowNow, setContextWindow: () => setContextWindow, contextCommand: () => contextCommand, contextKeys: () => contextKeys,
     openConnections: () => openConnections, connectionsKeys: () => connectionsKeys, connectionsPaste: () => connectionsPaste, connectionsAct: () => connectionsAct, boardNow: () => boardNow, checkConnections: () => checkConnections, connRef: () => connRef,
-    openMcpPicker: () => openMcpPicker, connectHearthTools: () => connectHearthTools, openModelPicker: () => openModelPicker, openOwnSettings: () => openOwnSettings,
+    openMcpPicker: () => openMcpPicker, openModelPicker: () => openModelPicker, openOwnSettings: () => openOwnSettings,
     openPermissions: () => openPermissions, openRemoteForm: () => openRemoteForm, openRewind: () => openRewind,
-    openSettings: () => openSettings, settingsNow: () => settingsNow, askUsage: () => askUsage, saveUsageEdit: () => saveUsageEdit, hearthUrl: () => hearthUrl, setMonth: () => setMonth, monthRef: () => monthRef, askMonth: () => askMonth, openMonth: () => openMonth, openPlans: () => openPlans, tokensChoice: () => tokensChoice, keyCommand: () => keyCommand, keyChoice: () => keyChoice, applyKeyChoice: () => applyKeyChoice, addPasted: () => addPasted, followKey: () => followKey, keysNow: () => keysNow, openProfilesPanel: () => openProfilesPanel, profilesKey: () => profilesKey, openProfileStep: () => openProfileStep, profileStepKey: () => profileStepKey, saveProfileStep: () => saveProfileStep, applyProfiles: () => applyProfiles, onRoute: () => onRoute, lendConn: () => lendConn, closeProfiles: () => closeProfiles, mainToRemote: () => mainToRemote, rolesToRemote: () => rolesToRemote, windowToRemote: () => windowToRemote, mainMoves: () => mainMoves, mainNow: () => mainNow, ownLevel: () => ownLevel, openWebPicker: () => openWebPicker,
+    openSettings: () => openSettings, settingsNow: () => settingsNow, hearthUrl: () => hearthUrl, setMonth: () => setMonth, monthRef: () => monthRef, askMonth: () => askMonth, openMonth: () => openMonth, openPlans: () => openPlans, tokensChoice: () => tokensChoice, openProfilesPanel: () => openProfilesPanel, profilesKey: () => profilesKey, openProfileStep: () => openProfileStep, profileStepKey: () => profileStepKey, saveProfileStep: () => saveProfileStep, applyProfiles: () => applyProfiles, onRoute: () => onRoute, lendConn: () => lendConn, closeProfiles: () => closeProfiles, mainToRemote: () => mainToRemote, rolesToRemote: () => rolesToRemote, windowToRemote: () => windowToRemote, mainMoves: () => mainMoves, mainNow: () => mainNow, ownLevel: () => ownLevel, openWebPicker: () => openWebPicker,
     opts: () => opts, othersRef: () => othersRef, pageRef: () => pageRef, pastedRef: () => pastedRef,
-    pendingContext: () => pendingContext, pendingSaveRef: () => pendingSaveRef, pickHere: () => pickHere,
+    pendingContext: () => pendingContext, pendingSaveRef: () => pendingSaveRef, 
     pickLevel: () => pickLevel, pickLevels: () => pickLevels, pre: () => pre, preloadRemote: () => preloadRemote,
     psConn: () => psConn, psRef: () => psRef, push: () => push, queuedRef: () => queuedRef, quit: () => quit, quittingRef: () => quittingRef,
-    busyNote: () => busyNote, canStartTurn: () => canStartTurn, tasksRef: () => tasksRef,
-    compactAfterRef: () => compactAfterRef, setCompactAfter: () => setCompactAfter,
-    railOn: () => railOn, ramGb: () => ramGb, recentRef: () => recentRef, convActionRef: () => convActionRef, redrawMac: () => redrawMac,
-    redrawPs: () => redrawPs, refreshCatalog: () => refreshCatalog, relimit: () => relimit,
+    busyNote: () => busyNote, canStartTurn: () => canStartTurn,     compactAfterRef: () => compactAfterRef, setCompactAfter: () => setCompactAfter,
+    railOn: () => railOn, recentRef: () => recentRef, convActionRef: () => convActionRef,     redrawPs: () => redrawPs, refreshCatalog: () => refreshCatalog, relimit: () => relimit,
     remoteAtStart: () => remoteAtStart, remoteFnRef: () => remoteFnRef, remoteRef: () => remoteRef,
     remoteTo: () => remoteTo, remoteWord: () => remoteWord, renewRef: () => renewRef, restartRef: () => restartRef,
-    resumeSession: () => resumeSession, resumeFromMac: () => resumeFromMac, rewindArmed: () => rewindArmed, rewindRef: () => rewindRef, rows: () => rows,
+    resumeSession: () => resumeSession, rewindArmed: () => rewindArmed, rewindRef: () => rewindRef, rows: () => rows,
     runShell: () => runShell, runSlash: () => runSlash, runWebTest: () => runWebTest,
     saveEffortLimits: () => saveEffortLimits, saveNow: () => saveNow, saveOnlyForm: () => saveOnlyForm,
     saveOwnLevel: () => saveOwnLevel, saveOwnSettings: () => saveOwnSettings, keepOwnSettings: () => keepOwnSettings,
     saveWeb: () => saveWeb, savedAskRef: () => savedAskRef, sayEffort: () => sayEffort,
-    seeingModels: () => seeingModels, sendPrompt: () => sendPrompt, seq: () => seq, sayStart: () => sayStart, serverRef: () => serverRef,
-    serviceCtx: () => serviceCtx, serviceOf: () => serviceOf, sessionRef: () => sessionRef,
+    sendPrompt: () => sendPrompt, seq: () => seq, sayStart: () => sayStart,     serviceCtx: () => serviceCtx, serviceOf: () => serviceOf, sessionRef: () => sessionRef,
     sessionTokens: () => sessionTokens, setAgentsState: () => setAgentsState, setAgentsView: () => setAgentsView,
-    setAnswerWait: () => setAnswerWait, setBattle: () => setBattle, setBtw: () => setBtw, setCatalog: () => setCatalog,
-    setCtx: () => setCtx, setCwd: () => setCwd, setEditedSaved: () => setEditedSaved,
-    setEffortState: () => setEffortState, setInCopy: () => setInCopy, setInput: () => setInput,
+    setAnswerWait: () => setAnswerWait, setBtw: () => setBtw, setCatalog: () => setCatalog,
+    setCtx: () => setCtx, setCwd: () => setCwd,     setEffortState: () => setEffortState, setInCopy: () => setInCopy, setInput: () => setInput,
     setItems: () => setItems, setLeaving: () => setLeaving, setLive: () => setLive, setLoopsBadge: () => setLoopsBadge,
     setLoopsOn: () => setLoopsOn, setLoopsSegs: () => setLoopsSegs, setLoopsTick: () => setLoopsTick,
     setMenuClosedFor: () => setMenuClosedFor, setMenuIndex: () => setMenuIndex, setMeters: () => setMeters, setSubagentsOn: () => setSubagentsOn,
     setMode: () => setMode, setModeState: () => setModeState, setModel: () => setModel, setModelOff: () => setModelOff,
     setMouse: () => setMouse, setNotice: () => setNotice, setOwn: () => setOwn, setPerm: () => setPerm,
     setPicker: () => setPicker, setPlaceholder: () => setPlaceholder, setPopup: () => setPopup,
-    setQueued: () => setQueued, setRamGb: () => setRamGb, setRemoteState: () => setRemoteState,
+    setQueued: () => setQueued, setRemoteState: () => setRemoteState,
     setServiceCtx: () => setServiceCtx, setShowShortcuts: () => setShowShortcuts, setStartPhase: () => setStartPhase,
     setStartTook: () => setStartTook, setStartedAt: () => setStartedAt, setStarting: () => setStarting,
     setStats: () => setStats, setThinking: () => setThinking, setThinkingState: () => setThinkingState,
     setTip: () => setTip, setWaiting: () => setWaiting, setHandedBack: () => setHandedBack, settings: () => settings,
-    sharedRef: () => sharedRef, sharedValues: () => sharedValues, showShortcuts: () => showShortcuts,
+    sharedValues: () => sharedValues, showShortcuts: () => showShortcuts,
     sideMemo: () => sideMemo, signinOpen: () => signinOpen, start: () => start, startAgents: () => startAgents,
-    startClicks: () => startClicks, startCopy: () => startCopy, startFnRef: () => startFnRef, starting: () => starting,
-    stats: () => stats, stopFnRef: () => stopFnRef, submit: () => submit, switchBackRef: () => switchBackRef,
-    switchModel: () => switchModel, switchService: () => switchService, thinking: () => thinking,
-    timeDone: () => timeDone, timeLoad: () => timeLoad, timeLoaded: () => timeLoaded, timeWarmed: () => timeWarmed,
-    tapRef: () => tapRef, timesRef: () => timesRef, timing: () => timing, toggleArmed: () => toggleArmed, toggleFnRef: () => toggleFnRef,
+    startClicks: () => startClicks, startCopy: () => startCopy, starting: () => starting,
+    stats: () => stats, submit: () => submit, 
+    switchService: () => switchService, thinking: () => thinking,
+        tapRef: () => tapRef, timesRef: () => timesRef, timing: () => timing, toggleArmed: () => toggleArmed, toggleFnRef: () => toggleFnRef,
     trayRef: () => trayRef, tty: () => tty, turnSpend: () => turnSpend, update: () => update, updateNow: () => updateNow,
-    updateRef: () => updateRef, useLocal: () => useLocal, useRemote: () => useRemote,
-    visionWaitRef: () => visionWaitRef, waitForBattle: () => waitForBattle, waitForOthers: () => waitForOthers,
-    waitRef: () => waitRef, wantRef: () => wantRef, weightsRef: () => weightsRef, width: () => width, win: () => win,
+    updateRef: () => updateRef, useRemote: () => useRemote,
+        waitRef: () => waitRef, wantRef: () => wantRef, weightsRef: () => weightsRef, width: () => width, win: () => win,
   }, { seq: (v) => { seq = v; } });
   const { exit } = useApp();
   const inkSize = useWindowSize();
@@ -158,21 +147,16 @@ export function App({ opts, win, onRestart }) {
   // Read once, as the window opens (a useState initializer: an argument to useRef would be worked out again at every
   // render, every streamed token). The object is the window's own and changes in place.
   const [settings] = useState(() => loadSettings(opts.cwd));
-  // /remote on (and no --url or --local): the model on another machine. Until
-  // it answers, `model` is a stand-in named after it.
-  const remoteAtStart = !opts.url && !opts.local && Boolean(settings.remote?.use);
-  // The model on this Mac loads when you type /start, not as the window opens (the user's pick,
-  // 30 Sep 2026), so a window you only look around in takes none of the Mac's memory.
-  // /autostart on (settings.json "modelAtStart"), --start or HEARTH_CODE_MODEL_AT_START=on load it at once.
-  // wantRef: this window wants the model loaded (/start sets it, /stop clears it).
+  // hearth (and no --url): the model runs there. Until it answers, `model` is a stand-in named after it.
+  const remoteAtStart = !opts.url && Boolean(settings.remote?.use);
+  // wantRef: this window wants the model (it connects as the window opens).
   const wantRef = useRef(null);
-  const envAtStart = process.env.HEARTH_CODE_MODEL_AT_START; // on or off: wins over /autostart (the tests set it)
-  const loadsAtOpen = () => Boolean(opts.load) || (envAtStart ? /^(on|1|true|yes)$/i.test(envAtStart) : settings.modelAtStart === true);
-  wantRef.current ??= !opts.url && !remoteAtStart && loadsAtOpen();
-  // The model on this Mac is off: nothing loaded, nothing loading (the start page, the footer and /stats say so).
-  const [modelOff, setModelOff] = useState(!opts.url && !remoteAtStart && !wantRef.current);
-  // Nothing to talk to: the model on this Mac is off (no --url server, no remote in use).
-  const modelOffNow = () => !wantRef.current && !opts.url && !remoteRef.current?.on;
+  const loadsAtOpen = () => true;
+  wantRef.current ??= !opts.url && !remoteAtStart;
+  // Nothing connected yet (the start page, the footer and /stats say so).
+  const [modelOff, setModelOff] = useState(false);
+  // Nothing to talk to: no --url server and hearth not connected.
+  const modelOffNow = () => !opts.url && !remoteRef.current?.on;
   const aliveRef = useRef(true); // false once the window has closed
   const loadRef = useRef(0); // bumped by every load, switch and /stop: only the newest one goes on
   // The model can change while the window is open (/model switches to the
@@ -184,9 +168,6 @@ export function App({ opts, win, onRestart }) {
   limitsRef.current ??= readLimits(settings, model);
   // --way starts this window that way; the /effort panel shows it (and a save there keeps it).
   if (opts.way && !limitsRef.wayGiven) { limitsRef.wayGiven = true; limitsRef.current = { ...limitsRef.current, way: opts.way }; }
-  // What the Weights tab has saved (each model's edited copy, by model): feeds
-  // the weights badge in the lower right.
-  const [editedSaved, setEditedSaved] = useState(readEditedAll);
   // New hearth code code on main since this start: the "Update available" badge,
   // and /update, which restarts this window on it.
   const [update, setUpdate] = useState(null);
@@ -221,7 +202,7 @@ export function App({ opts, win, onRestart }) {
   const [, setLoopsTick] = useState(0);
   const loopsUi = useRef(null);
   const loopsSize = useRef(null); // the window's size before /loops grew it
-  const { pickLevels, pickLevel, waitForBattle, waitForOthers, modelKey, timeLoad, timeLoaded, timeWarmed, timeDone, listOtherWindows, pushFn, fold, flashFn, setModeFn, openHub, switchModel, openChoice, startCopy, askCopyBack, doPutBack, relimit, applyKeep, saveOwnLevel, setOwn, ownLevel } = modelPart(self);
+  const { pickLevels, pickLevel, listOtherWindows, pushFn, fold, flashFn, setModeFn, openHub, openChoice, startCopy, askCopyBack, doPutBack, relimit, applyKeep, saveOwnLevel, setOwn, ownLevel } = modelPart(self);
   // The prompt's text, kept current as each key lands (15 Dec 2026): React's state changes only at the next draw, so on a
   // busy Mac an enter that arrived in its own read before that draw read an empty box and sent nothing (resize.test's
   // "text and enter arriving together", flaky 3 times that week). The key handler reads inputNow (S.current.input).
@@ -246,9 +227,6 @@ export function App({ opts, win, onRestart }) {
   // (the user's pick, 28 Sep). `waiting` is the line on the start screen.
   const [waiting, setWaiting] = useState(null);
   const waitRef = useRef(null);
-  // A run in the Arena (the hub's Arena tab: a battle, or a test on one model) holds the memory: only one model fits, so the
-  // start waits until it is over and says so. `battle` is the line on the screen.
-  const [battle, setBattle] = useState(null);
   const [stats, setStats] = useState({});
   const [ctx, setCtx] = useState(opts.ctx ?? 32768);
   const [starting, setStarting] = useState(!opts.url && !modelOff);
@@ -291,7 +269,6 @@ export function App({ opts, win, onRestart }) {
   // Quitting or restarting: the terminal's cursor leaves the prompt box for the
   // line under it, so what is printed after the app goes there, not into the box.
   const [leaving, setLeaving] = useState(false);
-  const [ramGb, setRamGb] = useState(null);
   const [meters, setMeters] = useState(Boolean(settings.meters)); // the status bar under the prompt (off, like Claude Code)
   const [subagentsOn, setSubagentsOn] = useState(settings.subagents !== false); // the sub agents switch, for the window's pill
   // /steps (task-rows.jsx): grouped, the model's lines and their steps as task rows, open (every step, the default
@@ -346,17 +323,10 @@ export function App({ opts, win, onRestart }) {
   // say it (the owner's pick, 4 Oct 2026: "add the total tokens … i cant see it").
   const sessionTokens = useRef(0);
   const [spend, setSpend] = useState('');
-  // The cost meter, "$ left" and /usage (app-usage.mjs): the footer's words after each answer and every 15 s, and the
-  // Claude API's usage worked out again whenever anything spends; read at once, for the first frame.
-  const { spendWatch, usageWatch, askUsage, saveUsageEdit, hearthUrl, monthWatch, askMonth, openMonth, openPlans, tokensChoice } = usagePart(self);
-  // Several Claude API keys by name (app-claude-keys.mjs): /key, the window's account box, every window following.
-  const { keyCommand, keyChoice, applyKeyChoice, addPasted, followKey, keysNow } = claudeKeysPart(self);
+  // The cost meter and /usage (app-usage.mjs): the footer's words after each answer and every 15 s; what is left on
+  // your hearth account.
+  const { spendWatch, hearthUrl, monthWatch, askMonth, openMonth, openPlans, tokensChoice } = usagePart(self);
   useEffect(spendWatch, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const claudeModel = model.remote?.kind === 'claude' ? model.remote.model : null;
-  const adminRef = useRef(null); // an Admin key is kept (the Keychain is read once, and again after k in /usage)
-  const hasAdmin = () => { if (adminRef.current == null) adminRef.current = Boolean(adminKey()); return adminRef.current; };
-  const [usage, setUsage] = useState(() => (claudeModel ? usageNow({ model: claudeModel, admin: hasAdmin() }) : null));
-  useEffect(usageWatch, [claudeModel]); // eslint-disable-line react-hooks/exhaustive-deps
   // Several windows in one project (copies.mjs): this window's own copy (null: the folder itself),
   // the other windows found there as it opened, and the changes last asked about.
   const copyRef = useRef(null);
@@ -375,21 +345,16 @@ export function App({ opts, win, onRestart }) {
   const push = useCallback(pushFn, []);
   // Your services stay saved, the model's memory, text copied as you select it, a permissions file that cannot be
   // read (app-watch.mjs): each in the background, as before.
-  const { servicesWatch, ramWatch, copySelection, savedSinceNote, permissionsNote } = watchPart(self);
+  const { servicesWatch, copySelection, savedSinceNote, permissionsNote } = watchPart(self);
   useEffect(servicesWatch, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const serverRef = useRef(null);
   const restartRef = useRef(null);
   // The remote in use (/remote): its connection ({ url, stop, … } from
   // connectRemote), why it last failed, and the model on this Mac to go back to.
   const remoteRef = useRef({ conn: null, why: null, on: remoteAtStart });
-  const tasksRef = useRef(null); // hearth's Orchestrate tasks (hearth-tasks.mjs)
-  // /connections' last checks and the door (panels-connections.mjs).
+  // /connections' last checks (panels-connections.mjs).
   const connRef = useRef(null);
-  // This Mac's name while a window on another Mac shows this one (sharedOn below), else null.
-  const sharedRef = useRef(null);
   // The service Save only just kept, for its "Connect now?" question: { source, label, again }.
   const savedAskRef = useRef(null);
-  const localModelRef = useRef(null);
   const remoteFnRef = useRef({});
   // The remote as the footer tells it (connecting · on · loading: a model loading on the service ·
   // reconnecting · down), and an Ollama service's list of models for /model (ollama.mjs), read
@@ -411,7 +376,6 @@ export function App({ opts, win, onRestart }) {
   const visionWaitRef = useRef(null);
   // A model that cannot look at pictures (K2 Horizon) handed one message to a
   // model that can: the one to load again once that reply is over.
-  const switchBackRef = useRef(null);
   const abortRef = useRef(null);
   const historyRef = useRef(null);
   if (historyRef.current === null) historyRef.current = loadHistory(cwd); // read once, not at every render
@@ -459,7 +423,7 @@ export function App({ opts, win, onRestart }) {
 
   // Everything the key handler needs, always current.
   const S = useRef({});
-  S.current = { input, perm, picker, popup, menuIndex, mode, starting, live, queued, tooSmall, meters, mouse, btw, answerWait, remoteState, agentsView, agentsState, loopsOn, model, catalog, homeLook, botOn, steps, usage };
+  S.current = { input, perm, picker, popup, menuIndex, mode, starting, live, queued, tooSmall, meters, mouse, btw, answerWait, remoteState, agentsView, agentsState, loopsOn, model, catalog, homeLook, botOn, steps };
   // The prompt's text as the keys left it, not as the last draw had it (inputNow above).
   Object.defineProperty(S.current, 'input', { get: () => inputNow.current, enumerable: true });
   const flash = useCallback(flashFn, []);
@@ -504,7 +468,7 @@ export function App({ opts, win, onRestart }) {
     if (startedIn.from === 'last' && startedIn.mode !== 'ask') sayStart({ kind: 'mode', mode: startedIn.mode, word: modeWord(startedIn.mode) }, { type: 'note', text: `Started in ${modeWord(startedIn.mode)}, as the last window left it · shift+tab changes it`, tone: startedIn.mode === 'bypass' ? 'warn' : 'dim' });
     sayMemory({ sayStart, push });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const { useRemote, useLocal, reconnect, openRemoteForm, busyNow, loopsBadgeOf, loopsOf, tickLoops, connectForm, remoteWord, saveOnlyForm, jumpTo, openJumpBox, jumpBoxKey, remoteTo, refreshCatalog, serviceCtx, onService, setServiceCtx, usedHere, noteModels, preloadRemote, switchService, openModelPicker } = remotePart(self);
+  const { useRemote, reconnect, openRemoteForm, busyNow, loopsBadgeOf, loopsOf, tickLoops, connectForm, remoteWord, saveOnlyForm, remoteTo, refreshCatalog, serviceCtx, onService, setServiceCtx, usedHere, noteModels, preloadRemote, switchService, openModelPicker } = remotePart(self);
 
   // Loops (/loop, loops.mjs): made in this window and ended with it. Each run is a process of its
   // own; the board (/loops) is this window's own screen, and a line above the prompt keeps them in sight.
@@ -529,11 +493,11 @@ export function App({ opts, win, onRestart }) {
     const one = (name) => [`url = ${q(`${conn.url.replace(/\/+$/, '')}/api/generate`)}`, `header = ${q('Content-Type: application/json')}`, ...Object.entries(head).map(([k, v]) => `header = ${q(`${k}: ${v}`)}`), `data = ${q(JSON.stringify({ model: name, keep_alive: 0 }))}`, 'output = "/dev/null"'].join('\n');
     try { spawnSync('curl', ['-s', '-Z', '--connect-timeout', '1', '-m', '2', '-K', '-'], { input: names.map(one).join('\nnext\n'), timeout: 2500, stdio: ['pipe', 'ignore', 'ignore'] }); } catch { /* the service lets them go by itself later */ }
   };
-  const { applyHelpers, serviceOf, serviceProps, pickHere, openWebPicker, runWebTest, saveWeb, offerList, openMcpPicker, mcpKeys, hooksList, hooksKeys, mcpNews, seeingModels, needVision, openSettings, settingsNow, openRewind, chooseRewind, applyRewind, openPermissions, memoryForRestart, openEffortLimits, openOwnSettings, fillSuggested, sharedValues, saveOwnSettings, keepOwnSettings, applyChoice, sayEffort, saveEffortLimits, setThinkingFn, readMacMemory, readServicePs, saveNowFn, connectHearthTools, openConnections, connectionsKeys, connectionsPaste, connectionsAct, boardNow, checkConnections, ctxWindowNow, setContextWindow, contextCommand, contextKeys } = panelsPart(self);
+  const { applyHelpers, serviceOf, serviceProps, openWebPicker, runWebTest, saveWeb, offerList, openMcpPicker, mcpKeys, hooksList, hooksKeys, mcpNews, needVision, openSettings, settingsNow, openRewind, chooseRewind, applyRewind, openPermissions, openEffortLimits, openOwnSettings, fillSuggested, sharedValues, saveOwnSettings, keepOwnSettings, applyChoice, sayEffort, saveEffortLimits, setThinkingFn, readServicePs, saveNowFn, openConnections, connectionsKeys, connectionsPaste, connectionsAct, boardNow, checkConnections, ctxWindowNow, setContextWindow, contextCommand, contextKeys } = panelsPart(self);
   const { openProfilesPanel, profilesKey, openProfileStep, profileStepKey, saveProfileStep, followProfiles, applyProfiles, onRoute, lendConn, closeProfiles, mainToRemote, rolesToRemote, windowToRemote, mainMoves, mainNow } = profilesPart(self);
   followProfilesRef.current = followProfiles;
   useEffect(() => { applyHelpers(catalog); }, [catalog, model]);
-  remoteFnRef.current = { ...remoteFnRef.current, useRemote, useLocal, reconnect, openForm: openRemoteForm, to: remoteTo };
+  remoteFnRef.current = { ...remoteFnRef.current, useRemote, reconnect, openForm: openRemoteForm, to: remoteTo };
 
   // ---- /mcp: your MCP servers (mcp-form.mjs keeps the picker, mcp-store.mjs the files, tools/mcp.mjs runs them) ----
   // The Level 1 rows: sign-in in the browser, and Anthropic's connector on the Claude API.
@@ -548,32 +512,12 @@ export function App({ opts, win, onRestart }) {
   const [, bumpLists] = useState(0);
   const mcpTests = useRef(0);
   useEffect(mcpNews, []);
-  // After the reply of a model that took one message with a picture: the model you
-  // had comes back (the conversation stays). true when it switched.
-  remoteFnRef.current.switchBack = async () => {
-    const back = switchBackRef.current;
-    if (!back) return false;
-    switchBackRef.current = null;
-    await switchModel(back, () => `Back on ${back.name}.`);
-    return true;
-  };
-  remoteFnRef.current.needVision = needVision;
-  // The model read a picture (or a scanned page) by itself while not looking at pictures:
-  // the same reload, in the middle of its reply, when the add-on is here (else Read says
-  // to ask you to attach it, which offers the download).
-  // Whether this model on this Mac can turn its vision on (the Screen tool is offered then too).
-  agent.mayLook = () => !model.remote && !opts.url && Boolean(model.vision) && existsSync(visionPath(model));
+  agent.mayLook = () => false;
   agent.screen = settings.screen !== false;
   agent.browserApp = settings.browser || 'Safari'; // the Browser connector's browser (+ menu, /browser chrome)
   agent.alone = settings.alone === true; // Working alone is opt-in (17 Dec 2026): "alone": true (or /alone on) lets it answer its own questions in Bypass on hearth; by default every question comes to you (agent.mjs aloneOn)
   // Tools on demand (agent/tool-groups.mjs): "auto" unless settings.json's "toolsOnDemand" says "on" or "off".
   agent.toolsOnDemand = settings.toolsOnDemand ?? 'auto';
-  agent.visionOn = async () => {
-    if (!agent.mayLook()) return false;
-    push({ type: 'note', text: `${model.name} wants to look at a picture: turning on its vision (a reload of about 20 s, the conversation stays).`, tone: 'dim' });
-    await switchModel(withVision(model), () => `${model.name} can look at pictures now: it stays on for this window.`, { midTurn: true });
-    return Boolean(agentRef.current?.canSee);
-  };
   askRef.current = (p) => new Promise((resolve) => {
     // Not over something you are doing: typing, or another menu open. Asked
     // again at the next pause.
@@ -594,30 +538,6 @@ export function App({ opts, win, onRestart }) {
     return () => clearInterval(id);
   }, [starting, live.phase, btwMoving, usageOpen]);
 
-  // The Mac's memory for the footer, read every 5 s (a few ms). A new figure is
-  // drawn with the next redraw (a key, a spinner), not with one of its own: that
-  // would rewrite the bottom of the window every few seconds while nothing else
-  // moves, and Terminal drops a highlight whose rows are drawn again, so text
-  // there could not be copied (1 Oct 2026). A new pressure colour is drawn at once.
-  const macRef = useRef(opts.macMem ?? null);
-  const [, redrawMac] = useState(0);
-  useEffect(readMacMemory, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const mac = macRef.current;
-  // In a background session that another Mac has a window on (through the door, door.mjs): this
-  // Mac's name, lower right, so the window there says where its keys go. The session's record
-  // says who is in it (sessions.mjs): read when a window joins, which redraws, and every 2 s.
-  const [sharedOn, setSharedOn] = useState(null);
-  // Kept for the /remote form and its notes, which name this Mac ("work-mac") while it is shown elsewhere.
-  sharedRef.current = sharedOn;
-  useEffect(() => {
-    const name = process.env.HEARTH_CODE_IN_HOST;
-    if (!name) return;
-    const read = () => { const on = sessionRecord(name)?.shared?.mac ?? null; setSharedOn((was) => (was === on ? was : on)); };
-    read();
-    const id = setInterval(read, 2000);
-    return () => clearInterval(id);
-  }, [redraw]);
-
   // The service's GPU memory for the footer's gauge and /meters (remote-footer.mjs): Ollama's
   // /api/ps as the model comes up on the service and every 30 s after. As with the Mac's memory, a
   // new figure waits for the next redraw, so Terminal keeps a highlight (1 Oct 2026); a spill onto
@@ -630,66 +550,33 @@ export function App({ opts, win, onRestart }) {
   const psKey = psConn ? `${psConn.url} ${model.remote.model}` : null;
   useEffect(readServicePs, [psKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(ramWatch, [model]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveNow = useCallback(saveNowFn, [agent, cwd]);
 
   // Keep a copy of what was shown, for /resume.
   useEffect(() => { sessionRef.current.items = items.filter((it) => it.type !== 'welcome'); }, [items]);
   // Leaving (quit, /update's restart): once, and no keys meanwhile (app-run.mjs quitFn, app-keys.mjs onKey).
   const quittingRef = useRef(false);
-  const { busyNoteFn: busyNote, canStartTurnFn: canStartTurn, sendPromptFn, agentEvents, arenaTick, loadModel, windowOpens, stopModel, startModel, toggleModel, resumeSession, resumeFromMac, resumeAtStart, jobWake, cleanUpAtStart, quitFn, updateNowFn, interruptFn, closeBtwFn, askBtwFn, runShellFn, doctorFn, openAgentsTree, openLoops, loopsKey, loopsPaste, startAgents, agentsKey } = runPart(self);
+  const { busyNoteFn: busyNote, canStartTurnFn: canStartTurn, sendPromptFn, agentEvents, loadModel, windowOpens, toggleModel, resumeSession, resumeAtStart, jobWake, cleanUpAtStart, quitFn, updateNowFn, interruptFn, closeBtwFn, askBtwFn, runShellFn, doctorFn, openAgentsTree, openLoops, loopsKey, loopsPaste, startAgents, agentsKey } = runPart(self);
   const sendPrompt = useCallback(sendPromptFn, [agent, cwd, push]);
 
   hookNoteRef.current = (text, tone) => push({ type: 'note', text, tone: tone ?? 'dim' });
   jobWakeRef.current = jobWake;
   useEffect(cleanUpAtStart, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(agentEvents, [agent, push, saveNow, sendPrompt]);
-  // hearth's Orchestrate tasks (hearth-tasks.mjs): asked for only while this window runs on hearth, sent once it's free.
-  const sendTaskRef = useRef(sendPrompt);
-  sendTaskRef.current = sendPrompt;
-  useEffect(() => {
-    const t = hearthTasks({
-      urlOf: () => (remoteRef.current.conn?.hearth ? remoteRef.current.conn.url : null),
-      headersOf: (u) => authHeaders(u),
-      busy: () => busyNote() || (queuedRef.current ? 'a message waits' : null),
-      send: (text) => sendTaskRef.current(text),
-      say: (text) => push({ type: 'note', text, tone: 'dim' }),
-    });
-    tasksRef.current = t;
-    return () => t.stop();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // The Arena wants the memory (it runs Gemma and Qwen one model at a time): once no
-  // reply is running, this window lets its model go, and loads it again by itself when the
-  // battle is over. A message sent meanwhile waits in line and goes once the model is back.
-  const battleRef = useRef({ released: false });
-  battleRef.current.switchModel = switchModel;
-  battleRef.current.sendPrompt = sendPrompt;
   remoteFnRef.current.send = sendPrompt;
-  battleRef.current.model = model;
-  useEffect(arenaTick, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Load the model on this Mac: at the window's start when it loads then (/autostart on, --start),
-  // and on /start. stillOn() turns false when the window closes or /stop comes first: the load
-  // then ends quietly (a server /stop stopped mid-load fails its start, and that is not said).
+  // Connect to hearth as the window opens (app-run.mjs loadModel).
   const loadedOnce = useRef(false);
   const loadFnRef = useRef(null);
   loadFnRef.current = loadModel;
   const askedAtOpen = useRef(false);
   useEffect(windowOpens, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const stopFnRef = useRef(null);
-  stopFnRef.current = stopModel;
-  const startFnRef = useRef(null);
-  startFnRef.current = startModel;
-  // ctrl+t, or a click on the model's label in the footer (/mouse on): off → /start, loading or
-  // loaded → /stop. In the middle of a reply it asks first: the same again within 2 s stops the
-  // reply and unloads the model.
+  // ctrl+t, or a click on the model's label in the footer (/mouse on): the model list.
   const toggleArmed = useRef(0);
   const toggleFnRef = useRef(null);
   toggleFnRef.current = toggleModel;
   useEffect(savedSinceNote, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(permissionsNote, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // /weights: the viewer's little server, started once per window and closed with it.
+  // The hub's little server, started once per window and closed with it.
   const weightsRef = useRef(null);
   useEffect(resumeAtStart, []); // eslint-disable-line react-hooks/exhaustive-deps
   const quit = useCallback(quitFn, [exit, saveNow, agent]);
@@ -700,7 +587,7 @@ export function App({ opts, win, onRestart }) {
   const runShell = useCallback(runShellFn, [cwd, push]);
   const doctor = useCallback(doctorFn, [agent, columns, rows, model, opts.url, push, starting]);
   const { runSlashFn } = slashPart(self);
-  const runSlash = useCallback(runSlashFn, [agent, askBtw, closeBtw, cwd, doctor, flash, meters, model, opts.url, push, quit, ramGb, sendPrompt, setMode, setThinking, stats, update, updateNow, win]);
+  const runSlash = useCallback(runSlashFn, [agent, askBtw, closeBtw, cwd, doctor, flash, meters, model, opts.url, push, quit, sendPrompt, setMode, setThinking, stats, update, updateNow, win]);
   const { submitFn, onPaste, onTerminalReply, flushArrows, onKey } = keysPart(self);
   const submit = useCallback(submitFn, [agent, cwd, push, quit, runShell, runSlash, sendPrompt]);
 
@@ -708,7 +595,7 @@ export function App({ opts, win, onRestart }) {
   const inputMode = input.value.startsWith('!') ? 'bash' : 'prompt';
   let menu = null;
   const btwShown = Boolean(btw && !perm && !answerWait);
-  if (!perm && !picker && !btwShown && input.value !== menuClosedFor) menu = promptMenu(self, { inputMode, claudeModel, offerList, filesRef });
+  if (!perm && !picker && !btwShown && input.value !== menuClosedFor) menu = promptMenu(self, { inputMode, offerList, filesRef });
   const menuIdx = menu ? Math.min(menuIndex, menu.items.length - 1) : 0;
   useEffect(() => { setMenuIndex(0); setMenuClosedFor((v) => (v === input.value ? v : null)); }, [input.value]);
   usePaste(onPaste);
@@ -789,13 +676,14 @@ export function App({ opts, win, onRestart }) {
     onKey(ch, key);
   });
 
-  // Items added some other way (a resumed conversation, /clear) or a resize:
-  // measure after the frame, then draw once more with the space right.
+  // Items added some other way (a resumed conversation, /clear), a resize, or the other look of the start page (/home:
+  // the start notes are drawn in its rows, so their height is the look's): measure after the frame, then draw once
+  // more with the space right. Unmeasured, a held page let go of its hold at the next render.
   useEffect(() => {
     let on = true;
     queueMicrotask(() => { try { if (on && primeRows(itemsRef.current, measure.current)) bumpRows((n) => n + 1); } catch {} });
     return () => { on = false; };
-  }, [items, width]);
+  }, [items, width, homeLook]);
   // Held until your first message (sendPrompt lets it go). Let go for good, printed as it is, when
   // what came under it, the / menu or the shortcuts would leave it fewer than START_MIN rows, or when a
   // panel, pop-up or question opens (the page and a tall panel would not fit together).
@@ -823,12 +711,12 @@ export function App({ opts, win, onRestart }) {
   // Which profile the conversation is on, once profiles route it (9 Oct 2026, the owner's pick): a switch back is seen.
   // On a service of its own (/remote's "Just this window"): "this window" too.
   const profileTag = model.remote && agent.router?.active() ? ((agent.pinned && agent.pinned.model === agent.modelName()) || agent.router.own ? 'this window' : agent.routeName ?? null) : null;
-  const modelState = opts.url ? null : model.remote ? { remote: true, state: remoteState ?? 'connecting', name: remoteName, where: model.remote.label, gb: remoteGb, profile: profileTag } : modelOff ? { state: 'off' } : starting ? { state: 'loading', name: model.name } : { state: 'on', name: model.name, gb: ramGb };
+  const modelState = opts.url ? null : model.remote ? { remote: true, state: remoteState ?? 'connecting', name: remoteName, where: model.remote.label, gb: remoteGb, profile: profileTag } : modelOff ? { state: 'off' } : starting ? { state: 'loading', name: model.name } : { state: 'on', name: model.name };
   // The start notes' item as drawn (sayStart), looked for once a list of items, not at every render.
   const startSaidNow = useMemo(() => items.find((x) => x.type === 'startnotes')?.said ?? null, [items]);
   // What primeRows needs to measure items as they are printed. The tip (startTip) is on the page while
   // it has room for its Try rows, else on the footer.
-  const start = { model: model.name, effort: thinkingLevel(model, thinking, effort).label.toLowerCase(), ctx, cwd: short(cwd), git: opts.start?.git, notes: opts.start?.notes ?? [], also: opts.start?.also ?? [], recent: recentRef.current, now: startedAt, off: modelOff, took: startTook, typical: typicalStart(timesRef.current[modelKey(model)]), room: pageRoom, look: homeLook, mode: modeWord(mode), local: !model.remote && !opts.url, svc: modelState, tip, news: opts.start?.news, places: opts.start?.places, folders: opts.start?.folders, memory: opts.start?.memory, running: opts.start?.running, said: startSaidNow, modeId: mode };
+  const start = { model: model.name, effort: thinkingLevel(model, thinking, effort).label.toLowerCase(), ctx, cwd: short(cwd), git: opts.start?.git, notes: opts.start?.notes ?? [], also: opts.start?.also ?? [], recent: recentRef.current, now: startedAt, off: modelOff, took: startTook, typical: null, room: pageRoom, look: homeLook, mode: modeWord(mode), local: !model.remote && !opts.url, svc: modelState, tip, news: opts.start?.news, places: opts.start?.places, folders: opts.start?.folders, memory: opts.start?.memory, running: opts.start?.running, said: startSaidNow, modeId: mode };
   const tipOnPage = homeLook === 'launcher' && Boolean(tip) && pageRoom - 2 >= START_BIG; // the Menu leaves it on the footer
   measure.current = { width, modelName: model.name, cwdShort: short(cwd), loaded: opts.loaded ?? '', start, view: stepsView };
   itemsRef.current = items;
@@ -898,32 +786,23 @@ export function App({ opts, win, onRestart }) {
     btw: btwShown ? btw : null, btwWaiting: Boolean(btw && !btwShown), argHint, leaving,
     botOn, botAllowed: botHere, botPointer, stepsView, liveBoxRef,
     items, live, perm, picker, popup, input, mode, width, pageRef, rows: rows ?? 40, columns: columns ?? 100, tooSmall, redraw, cwd, cwdShort: short(cwd), loaded: opts.loaded ?? '', start, hold: holdRef.current, homeFocus: holdRef.current ? homeFocus : null, walk: holdRef.current && !/^(off|0|false|no)$/i.test(process.env.HEARTH_CODE_BOT_WALK ?? '') && !starting && !modelOff ? walkStep : null, tip: tipOnPage ? null : tip,
-    // The Claude API's usage (usage-bar.mjs): the bar under the footer, and /usage; the shine runs while a reply does.
-    usage: claudeModel ? usage : null, usageLive: live.phase === 'working',
     // On hearth, what is left on your account (hearth-usage-card.mjs): the footer's corner, the window's, and /usage.
     month: monthAt ? month : null,
-    // The account box's hearth rows (hearth-tools.mjs): hearth's saved key, whether this window runs on it, its tools.
-    acct: (() => { try { return hearthAccount({ settings, source: model.remote?.source ?? null, hub: mcpHub }); } catch { return null; } })(),
-    modelName: model.name, modelOff, modelState, gauges, gaugeList: settings.footer?.remote, server: model.remote ? server : null, now, spinner: spinStyle(process.env.HEARTH_CODE_SPINNER), stats: { ...stats, ctxUsed: stats.ctxUsed ?? agent.ctxUsed }, ctx, ramGb, mac, meters, starting, startedAt, notice, queued, compactAfter: Boolean(compactAfter), showShortcuts, placeholder,
+    // The account box's hearth rows: hearth's saved key, and whether this window runs on it.
+    acct: (() => { try { const h = remotesOf(settings).hearth; return { on: model.remote?.source === 'hearth', hearth: readyRemote(h) ? { end: h.keyEnd ?? '' } : null, tools: null, claude: null, claudeKeys: [] }; } catch { return null; } })(),
+    modelName: model.name, modelOff, modelState, gauges, gaugeList: settings.footer?.remote, server: model.remote ? server : null, now, spinner: spinStyle(process.env.HEARTH_CODE_SPINNER), stats: { ...stats, ctxUsed: stats.ctxUsed ?? agent.ctxUsed }, ctx, meters, starting, startedAt, notice, queued, compactAfter: Boolean(compactAfter), showShortcuts, placeholder,
     inputMode, menu: menu ? { ...menu, index: menuIdx } : null, waitingForYou: !!perm, thinking,
-    thinkingLabel: thinkingLevel(model, thinking, effort).label.toLowerCase(), thinkingLevels: model.thinkingLevels ?? [], ctxWin: (() => { try { return ctxWindowNow(); } catch { return null; } })(), board: picker?.kind === 'connections' ? (() => { try { return boardNow(); } catch (e) { return { error: e.message }; } })() : null, ...(picker?.kind === 'model' ? { pickLevels: pickLevels(picker), pickLevelId: pickLevel(picker).id } : {}), ...(picker?.kind === 'service' ? serviceProps(picker) : {}), ...(picker?.kind === 'profiles' || picker?.kind === 'profile-step' || picker?.own?.profile ? { profilesCtx: { models: catalog?.models ?? [], busy: agent.busy, where: model.remote?.label ?? '' } } : {}), ...(picker?.kind === 'subagents' ? { subagents: { models: catalog?.models ?? [], main: model.remote?.model ?? null, where: model.remote?.label ?? '' } } : {}), startPhase, startLeft: startLeftNow, waiting, battle, remoteSource: model.remote?.source ?? null,
-    // The weights badge, lower right: edited weights saved and waiting, in
-    // use, or newer ones saved than the copy loaded now.
+    thinkingLabel: thinkingLevel(model, thinking, effort).label.toLowerCase(), thinkingLevels: model.thinkingLevels ?? [], ctxWin: (() => { try { return ctxWindowNow(); } catch { return null; } })(), board: picker?.kind === 'connections' ? (() => { try { return boardNow(); } catch (e) { return { error: e.message }; } })() : null, ...(picker?.kind === 'model' ? { pickLevels: pickLevels(picker), pickLevelId: pickLevel(picker).id } : {}), ...(picker?.kind === 'service' ? serviceProps(picker) : {}), ...(picker?.kind === 'profiles' || picker?.kind === 'profile-step' || picker?.own?.profile ? { profilesCtx: { models: catalog?.models ?? [], busy: agent.busy, where: model.remote?.label ?? '' } } : {}), ...(picker?.kind === 'subagents' ? { subagents: { models: catalog?.models ?? [], main: model.remote?.model ?? null, where: model.remote?.label ?? '' } } : {}), startPhase, startLeft: startLeftNow, waiting,  remoteSource: model.remote?.source ?? null,
     updateBadge: updateText(update),
-    shareBadge: sharedOn ? `⇄ on ${sharedOn}` : null,
     // The /remote form's title, right side: where this window runs now.
     // 7 Dec 2026: a window set to a service that is not answering said "this window runs on this Mac · its own model is on".
-    remoteWhere: remoteRef.current.on && remoteRef.current.conn ? `this window runs on ${remoteLabel(settings.remote)} · ${model.remote?.model ?? model.name}` : remoteRef.current.on && settings.remote ? `this window is set to ${remoteLabel(settings.remote)} · ${remoteState === 'down' ? 'not answering' : 'connecting…'}` : `this window runs on ${sharedOn ?? 'this Mac'} · its own model is ${modelOff ? 'off' : 'on'}`,
+    remoteWhere: remoteRef.current.on && remoteRef.current.conn ? `this window runs on ${remoteLabel(settings.remote)} · ${model.remote?.model ?? model.name}` : remoteRef.current.on && settings.remote ? `this window is set to ${remoteLabel(settings.remote)} · ${remoteState === 'down' ? 'not answering' : 'connecting…'}` : `this window runs on ${'this Mac'}`,
     // Loops made in this window (/loop): how many are open, and whether one waits for you.
     loopsBadge,
     // The sub agents switch (panels-settings.mjs applyChoice): the window's pill beside the mode shows it and flips it.
     subagents: subagentsOn,
     // The footer's right side starts with these (screen.jsx footerParts): this window's own copy, the cost meter.
     spend: [inCopy ? 'own copy' : '', spend].filter(Boolean).join(' · '),
-    weightsBadge: model.edited
-      ? (editedSaved[model.edited.base] && editedSaved[model.edited.base].saved !== model.edited.saved ? '✱ newer edits saved · /model to reload'
-        : `✱ on edited weights (${model.edited.edits.length} edit${model.edited.edits.length === 1 ? '' : 's'})`)
-      : (Object.keys(editedSaved).length ? '✱ edited weights ready · /model to switch' : null),
   };
   // Where the footer drew the model's label, for a click on it (onMouse); an open menu takes the footer's place.
   footerRef.current = app.menu?.items?.length ? null : footerParts(app);

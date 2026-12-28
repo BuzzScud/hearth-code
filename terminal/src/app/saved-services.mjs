@@ -13,11 +13,11 @@
 //                   else uses it; saving the service again (/remote) clears the mark (remote-form.mjs savePlan)
 import { existsSync, readFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { HOME, REAL_HOME, isRealHome, REMOTE_SOURCES, DEFAULT_CLAUDE_MODEL, sourceOf, keyIdOf, keyEnd, readKey, removeKey } from '../../../models/index.mjs';
+import { HOME, REAL_HOME, isRealHome, REMOTE_SOURCES, HEARTH_REMOTE, sourceOf, keyIdOf, keyEnd, readKey, removeKey } from '../../../models/index.mjs';
 import { loadSettings, saveSettings, readCopies, SETTINGS_FILE, writeWhole } from './store.mjs';
 
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const WORD = { claude: 'Claude API', openai: 'other service', machine: 'other computer', hearth: 'hearth' };
+const WORD = { openai: 'other service', machine: 'other computer', hearth: 'hearth' };
 
 // A service removed on purpose: marked in settings.json's removedServices (source → when) while settings.json has no
 // set-up for it. A set-up saved again makes the mark meaningless, and savePlan clears it.
@@ -33,7 +33,7 @@ export function clearRemoved(settings, sources = []) {
 // saved service forgotten on this Mac. Never the one in use. Its key goes from the Keychain (or the key file) only when
 // no other set-up and no Claude key of the list uses it; profiles that named it are left as they are. Answers
 // { ok, name } or { ok: false, why }.
-const NAME = { claude: 'the Claude API', openai: 'the other service', machine: 'the service on this computer', hearth: 'hearth' };
+const NAME = { openai: 'the other service', machine: 'the service on this computer', hearth: 'hearth' };
 export function forgetService(self, source, { save = saveSettings, dropKey = removeKey } = {}) {
   if (!REMOTE_SOURCES.includes(source)) return { ok: false, why: 'Not a saved service' };
   const inUse = self?.model?.remote ? sourceOf(self.model.remote) : null;
@@ -98,7 +98,7 @@ export function savedWatch(mine, { file = SETTINGS_FILE } = {}) {
 // settings: settings.json as it is; profiles: profiles.json ({ profiles }); copies: store.mjs readCopies('settings'),
 // the newest first; keyOf(id): the key kept under that id, or null. Answers { patch, said }: what to save (null when
 // nothing) and a line for each thing done or found.
-export function repairServices({ settings = {}, profiles = null, copies = [], keyOf = () => null, claudeModel = DEFAULT_CLAUDE_MODEL }) {
+export function repairServices({ settings = {}, profiles = null, copies = [], keyOf = () => null }) {
   const remotes = { ...(settings.remotes ?? {}) };
   const said = [];
   let changed = false;
@@ -107,15 +107,15 @@ export function repairServices({ settings = {}, profiles = null, copies = [], ke
     if (remotes[s] || removedOnPurpose(settings, s)) continue;
     const profile = used.find((p) => p.server.source === s);
     const key = keyOf(s);
-    // Still used by a profile, or its key still kept: lost, not removed. (A Claude key alone is enough to use it.)
-    if (!profile && !(key && s === 'claude')) continue;
+    // Still used by a profile, or its key still kept: lost, not removed.
+    if (!profile && !(key && s === 'hearth')) continue;
     const backup = copies.find((c) => c.data?.remotes?.[s])?.data.remotes[s];
     let back = backup ?? null;
     if (!back && profile) {
       const k = keyOf(profile.server.keyId ?? s);
-      back = { source: s, address: profile.server.address ?? '', port: profile.server.port ?? null, connect: profile.server.connect ?? (s === 'claude' ? 'https' : 'http'), kind: profile.server.kind, model: profile.model ?? '', context: 0, key: Boolean(k), keyEnd: keyEnd(k), keyId: profile.server.keyId ?? s };
+      back = { source: s, address: profile.server.address ?? '', port: profile.server.port ?? null, connect: profile.server.connect ?? 'https', kind: profile.server.kind, model: profile.model ?? '', context: 0, key: Boolean(k), keyEnd: keyEnd(k), keyId: profile.server.keyId ?? s };
     }
-    if (!back) back = { source: 'claude', address: '', port: null, connect: 'https', kind: 'claude', model: claudeModel, context: 0, key: true, keyEnd: keyEnd(key), keyId: 'claude' };
+    if (!back) { const { use: _use, ...fresh } = HEARTH_REMOTE; back = { ...fresh, key: true, keyEnd: keyEnd(key) }; }
     remotes[s] = back;
     changed = true;
     said.push(`Brought back the ${WORD[s]} set-up${back.address ? ` (${back.address})` : ''}: settings.json had lost it${backup ? '; taken from its last backup' : profile ? '; taken from your profiles' : '; its key was still kept'}.`);

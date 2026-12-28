@@ -17,7 +17,7 @@ const { prepare, execute } = await import('../src/agent/tools.mjs');
 const { cutEnds } = await import('../src/agent/tools-web.mjs');
 const { RESULT_SMALL, BASH_SMALL } = await import('../src/agent/agent-said.mjs');
 const { LONG_CHAT, markLong, clearLong, longChatsWords } = await import('../src/agent/long-chats.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
 const pic = (n) => ({ path: `~/Desktop/shot-${n}.png`, mime: 'image/png', data: `data-${n}`, w: 1280, h: 800 });
 const shown = (msg) => (Array.isArray(msg.content) ? msg.content.filter((p) => p.type === 'image_url').length : 0);
@@ -46,7 +46,7 @@ test('a picture left out once stays a line: a later picture and a trim that take
 });
 
 test("a chat's own messages carry the marks through the step that sends them", () => {
-  const a = new Agent({ url: 'http://127.0.0.1:1', model: MODELS[DEFAULT_MODEL], cwd: realpathSync(tmpdir()), system: 'x', memory: false, flows: false, thinking: false });
+  const a = new Agent({ url: 'http://127.0.0.1:1', model: URL_MODEL, cwd: realpathSync(tmpdir()), system: 'x', memory: false, flows: false, thinking: false });
   a.messages.push({ role: 'user', content: 'see', images: [pic(1), pic(2), pic(3), pic(4)] });
   openAIMessages(a.withTurnNotes(a.messages));
   expect(a.messages[1].images.filter((i) => i.dropped).length).toBe(1);
@@ -55,7 +55,7 @@ test("a chat's own messages carry the marks through the step that sends them", (
 test('on hearth a tool result is small as it comes in; a file you attach and other services keep the old room', () => {
   const HEARTH = 'http://127.0.0.1:7/steady';
   setEndpoint(HEARTH, { remote: true, kind: 'openai', ollama: true, hearth: true, model: 'hearth' });
-  const make = (url) => new Agent({ url, model: { ...MODELS[DEFAULT_MODEL], remote: { model: 'hearth' } }, cwd: realpathSync(tmpdir()), system: 'x', ctx: 131072, memory: false, flows: false, thinking: false });
+  const make = (url) => new Agent({ url, model: { ...URL_MODEL, remote: { model: 'hearth' } }, cwd: realpathSync(tmpdir()), system: 'x', ctx: 131072, memory: false, flows: false, thinking: false });
   try {
     const h = make(HEARTH);
     expect(h.maxResultChars).toBe(30_000); // what a file you attach still keeps
@@ -133,7 +133,7 @@ test('on hearth the third long chat is told once a conversation; a short chat, a
     const now = Date.now();
     markLong('x:1', { tokens: 90_000, now });
     markLong('x:2', { tokens: 90_000, now });
-    const make = (url, o = {}) => Object.assign(new Agent({ url, model: { ...MODELS[DEFAULT_MODEL], remote: { model: 'hearth' } }, cwd: realpathSync(tmpdir()), system: 'x', ctx: 131072, memory: false, flows: false, thinking: false }), o);
+    const make = (url, o = {}) => Object.assign(new Agent({ url, model: { ...URL_MODEL, remote: { model: 'hearth' } }, cwd: realpathSync(tmpdir()), system: 'x', ctx: 131072, memory: false, flows: false, thinking: false }), o);
     const said = (a) => { const out = []; a.on('note', (e) => out.push(e.text)); return out; };
     const long = make(HEARTH, { turn: {} });
     const notes = said(long);

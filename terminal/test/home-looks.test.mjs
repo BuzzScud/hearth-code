@@ -3,6 +3,7 @@
 // its items in place between the model's states, and is worked from the keyboard (tab, the arrows, enter,
 // esc) and the mouse (homeItems). The app tests run with the Launcher (pty.mjs); these set the Menu.
 import { test, expect } from 'bun:test';
+import { startFakeServer } from './fake-server.mjs';
 import React from 'react';
 import { renderToString } from 'ink';
 import { existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { join } from 'node:path';
 import { HomePage, homeItems, homeNav, itemAt, actionsOf, HOME_LOOKS, lookOf, nextLook } from '../src/app/home-looks.jsx';
 import { StartPage, recentRows } from '../src/app/start.jsx';
 import { runInPty } from './pty.mjs';
-import { setup, quit } from './app-setup.mjs';
+import { setup, quit, onHearth } from './app-setup.mjs';
 
 const h = React.createElement;
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
@@ -51,13 +52,10 @@ test('the Launcher is the page as it was, letter for letter, and its conversatio
   expect(items.every((it) => it.kind === 'conv')).toBe(true);
 });
 
-test('what the page offers: a new conversation, the model on this Mac (start, starting, stop), the model list, the mode, all conversations, archive and delete, the archived ones, /init without AGENTS.md, settings, the Launcher', () => {
-  expect(actionsOf({ ...START, off: true }).map((a) => a.id)).toEqual(['new', 'start', 'model', 'mode', 'resume', 'archive', 'delete', 'archived', 'settings', 'look']);
-  expect(actionsOf({ ...START, off: true }).find((a) => a.id === 'start').label).toBe('Start the model');
-  expect(actionsOf(START, LOADING, 0).find((a) => a.id === 'start').label).toBe('Starting ◐ 12s');
-  expect(actionsOf(START).find((a) => a.id === 'start').label).toBe('Stop the model');
-  expect(actionsOf({ ...START, local: false }).map((a) => a.id)).not.toContain('start'); // a remote or --url: nothing to load here
-  expect(actionsOf({ ...START, recent: [], notes: ['memory'] }).map((a) => a.id)).toEqual(['new', 'start', 'model', 'mode', 'archived', 'init', 'settings', 'look']);
+test('what the page offers: a new conversation, the model list, the mode, all conversations, archive and delete, the archived ones, /init without AGENTS.md, settings, the Launcher', () => {
+  expect(actionsOf({ ...START, off: true }).map((a) => a.id)).toEqual(['new', 'model', 'mode', 'resume', 'archive', 'delete', 'archived', 'settings', 'look']);
+  for (const s of [{ ...START, off: true }, START]) expect(actionsOf(s, LOADING, 0).map((a) => a.id)).not.toContain('start'); // the model runs on hearth: nothing to load here
+  expect(actionsOf({ ...START, recent: [], notes: ['memory'] }).map((a) => a.id)).toEqual(['new', 'model', 'mode', 'archived', 'init', 'settings', 'look']);
   expect(actionsOf({ ...START, mode: 'plan' }).find((a) => a.id === 'mode').label).toBe('Mode · plan');
 });
 
@@ -79,7 +77,7 @@ test('the Menu fills its room exactly, never wider than the window, and its item
     expect(new Set(items.map((it) => it.key)).size).toBe(items.length);
   }
   // a short window has no box: a conversation, then the actions, as many as fit
-  expect(homeItems({ ...START, room: 6 }, 80).map((it) => it.key)).toEqual(['conv:a', 'act:new', 'act:start', 'act:model']);
+  expect(homeItems({ ...START, room: 6 }, 80).map((it) => it.key)).toEqual(['conv:a', 'act:new', 'act:model', 'act:mode']);
   expect(draw({ start: { ...START, room: 30 }, width: 120 }, 120).join('\n')).toContain('╭');
 });
 
@@ -124,18 +122,16 @@ test('with no conversations the Menu says so, and its actions are still there', 
   expect(draw({ start: s, width: 120 }, 120).join('\n')).toContain('No conversations here yet.');
   const items = homeItems(s, 120);
   expect(items.some((it) => it.kind === 'conv')).toBe(false);
-  expect(items.map((it) => it.id)).toEqual(['new', 'start', 'model', 'mode', 'archived', 'settings', 'look']);
+  expect(items.map((it) => it.id)).toEqual(['new', 'model', 'mode', 'archived', 'settings', 'look']);
 });
 
 test('the real window opens on the Menu: tab picks, the arrows move, enter does it, esc gives the keys back; /home switches to the Launcher and back, and is kept', async () => {
-  const { ENGINE, MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs'); // inside the test: an early import would fix HOME for later files
-  const D = MODELS[DEFAULT_MODEL];
+  const { URL_MODEL } = await import('../../models/index.mjs'); // inside the test: an early import would fix HOME for later files
+  const D = URL_MODEL;
   const { cwd, env, base } = setup();
   const home = join(base, 'home');
-  mkdirSync(join(home, 'engine', ENGINE.tag), { recursive: true });
-  mkdirSync(join(home, 'models'), { recursive: true });
-  symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(home, 'engine', ENGINE.tag, 'llama-server'));
-  writeFileSync(join(home, 'models', D.file), 'stand-in');
+  const fake = await startFakeServer([], { props: true });
+  onHearth(base, fake.url); // a start on a remote holds the page live, as a real one does
   const sessions = join(home, 'sessions', realpathSync(cwd).replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-100));
   mkdirSync(sessions, { recursive: true });
   for (const [id, title, hours] of [['s1', 'Add a --since flag to export.mjs', 1], ['s2', 'Why does toCsv drop the header?', 5]]) {
@@ -143,19 +139,20 @@ test('the real window opens on the Menu: tab picks, the arrows move, enter does 
   }
   // HEARTH_CODE_HOME_LOOK empty: the window's own default (pty.mjs sets the Launcher for the other tests)
   const r = await runInPty({ cwd, env: { ...env, FAKE_LLAMA_LOAD_MS: '500', HEARTH_CODE_HOME_LOOK: '' }, cols: 120, rows: 36, args: ['--no-flows'], timeoutMs: 90_000, steps: [
-    { wait: 'tab to pick from this page', ms: 30_000 }, { waitGone: 'loading · ctrl+t stop', ms: 30_000 }, { sleep: 300 }, { snapshot: 'menu' },
+    { wait: 'tab to pick from this page', ms: 30_000 }, { sleep: 300 }, { snapshot: 'menu' },
     { key: 'tab' }, { wait: '↵ opens conversation 1 again' }, { snapshot: 'one' },
     { key: 'down' }, { wait: '↵ opens conversation 2 again' }, { snapshot: 'two' },
     { key: 'esc' }, { wait: 'tab to pick from this page' },
-    { key: 'tab' }, { sleep: 100 }, { key: 'down' }, { sleep: 100 }, { key: 'down' }, { sleep: 100 }, { key: 'down' }, { sleep: 100 }, { key: 'down' }, { sleep: 100 }, { key: 'down' },
+    { key: 'tab' }, { sleep: 100 }, { key: 'down' }, { sleep: 100 }, { key: 'down' }, { sleep: 100 }, { key: 'down' }, { sleep: 100 }, { key: 'down' },
     { wait: '↵ switches to the next mode' }, { key: 'enter' }, { wait: 'Mode · accept edits' }, { snapshot: 'mode' },
     { type: '/home' }, { sleep: 200 }, { key: 'enter' }, { wait: 'Pick up where you left off' }, { sleep: 300 }, { snapshot: 'launcher' },
     { type: '/home' }, { sleep: 200 }, { key: 'enter' }, { wait: 'tab to pick from this page' }, { sleep: 300 },
     { key: 'tab' }, { wait: '↵ opens conversation 1 again' }, { key: 'enter' }, { wait: 'resumed: Add a --since flag' }, { sleep: 300 }, { snapshot: 'opened' },
     ...quit,
   ] });
+  await fake.close();
   expect(r.snapshots.menu).toContain('PICK UP');
-  expect(r.snapshots.menu).toContain('Stop the model');
+  expect(r.snapshots.menu).not.toContain('Stop the model'); // the model runs on hearth: nothing to load or unload here
   expect(r.snapshots.one).toMatch(/❯ {2}1 {2}Add a --since flag/);
   expect(r.snapshots.two).toMatch(/❯ {2}2 {2}Why does toCsv/);
   expect(r.snapshots.mode).toContain('⏵⏵ accept edits │'); // the footer says it too
@@ -169,21 +166,19 @@ test('the real window opens on the Menu: tab picks, the arrows move, enter does 
 // The home page's archive and delete: /archive moves a conversation into archive/, /delete removes it,
 // and /archived brings an archived one back (store.mjs).
 test('the Menu: /archive moves a conversation into archive/, /delete removes it, and /archived brings it back', async () => {
-  const { ENGINE, MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
-  const D = MODELS[DEFAULT_MODEL];
+  const { URL_MODEL } = await import('../../models/index.mjs');
+  const D = URL_MODEL;
   const { cwd, env, base } = setup();
   const home = join(base, 'home');
-  mkdirSync(join(home, 'engine', ENGINE.tag), { recursive: true });
-  mkdirSync(join(home, 'models'), { recursive: true });
-  symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(home, 'engine', ENGINE.tag, 'llama-server'));
-  writeFileSync(join(home, 'models', D.file), 'stand-in');
+  const fake = await startFakeServer([], { props: true });
+  onHearth(base, fake.url); // a start on a remote holds the page live, as a real one does
   const sessions = join(home, 'sessions', realpathSync(cwd).replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-100));
   mkdirSync(sessions, { recursive: true });
   for (const [id, title, hours] of [['s1', 'Add a --since flag to export.mjs', 1], ['s2', 'Why does toCsv drop the header?', 5]]) {
     writeFileSync(join(sessions, `${id}.json`), JSON.stringify({ id, title, updated: new Date(Date.now() - hours * 3600e3).toISOString(), messages: [{ role: 'user', content: title }, { role: 'assistant', content: `Answer to ${id}.` }] }));
   }
   const r = await runInPty({ cwd, env: { ...env, FAKE_LLAMA_LOAD_MS: '500', HEARTH_CODE_HOME_LOOK: '' }, cols: 120, rows: 36, args: ['--no-flows'], timeoutMs: 90_000, steps: [
-    { wait: 'tab to pick from this page', ms: 30_000 }, { waitGone: 'loading · ctrl+t stop', ms: 30_000 }, { sleep: 300 },
+    { wait: 'tab to pick from this page', ms: 30_000 }, { sleep: 300 },
     // /archive: the picker (s1 first), enter picks it, the confirmation has yes already picked, enter archives it.
     { type: '/archive' }, { sleep: 150 }, { key: 'enter' },
     { wait: 'Archive a conversation', ms: 5_000 }, { sleep: 150 },
@@ -208,6 +203,7 @@ test('the Menu: /archive moves a conversation into archive/, /delete removes it,
     { sleep: 300 }, { snapshot: 'restored' },
     ...quit,
   ] });
+  await fake.close();
   expect(r.snapshots.both).toContain('No conversations here yet.');
   expect(r.snapshots.restored).toContain('Add a --since flag');
   expect(existsSync(join(sessions, 's1.json'))).toBe(true); // brought back from the archive

@@ -11,7 +11,7 @@ const serverNowSrc = /^function serverNow\(st\) \{[\s\S]*?^\}$/m.exec(page)?.[0]
 const serverNow = new Function(`${doorName}\n${serverNameSrc}\n${serverNowSrc}\nreturn serverNow;`)();
 
 test('it names the server hearth answered on, and follows the last answer', () => {
-  const hearth = { models: [{ id: 'hearth', where: 'staff.example.invalid', on: true }], model: { remote: true } };
+  const hearth = { models: [{ id: 'hearth', where: 'customers.hearth.monster', on: true }], model: { remote: true } };
   expect(serverNow({ ...hearth, served: { model: 'qwen4:35b-a3b', door: 'boreas' } }).name).toBe('Boreas');
   expect(serverNow({ ...hearth, served: { model: 'qwen4:35b-a3b', door: 'cygnus' } }).name).toBe('Cygnus');
   expect(serverNow({ ...hearth, served: { model: 'qwen4:35b-a3b', door: 'atlas-seats' } }).name).toBe('Atlas');

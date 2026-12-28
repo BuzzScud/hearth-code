@@ -14,9 +14,9 @@ process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-subagen
 
 const { Agent } = await import('../src/agent/agent.mjs');
 const { SUBAGENTS_OFF, SUBAGENTS_TIP, HEARTH_HELPERS_NOTE, HEARTH_HELPERS_OFF_NOTE } = await import('../src/agent/agent-notes.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 let dir;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'hearth-code-subagents-switch-'));
@@ -251,7 +251,7 @@ test('the real window: /subagents off and on, kept in settings.json; the Sub age
     { wait: '? for shortcuts' },
     { type: '/subagents off' }, { key: 'enter' }, { wait: 'Sub agents off' }, { sleep: 150 }, { fn: () => { seen.off = saved(); } },
     { type: '/settings' }, { key: 'enter' }, { wait: 'enter opens it' }, { sleep: 150 }, { snapshot: 'menu' },
-    ...Array.from({ length: 5 }, () => ({ key: 'down', until: rowChanged })), { snapshot: 'row' }, { key: 'enter' }, { wait: 'Sub agents on' }, { sleep: 150 },
+    ...Array.from({ length: 4 }, () => ({ key: 'down', until: rowChanged })), { snapshot: 'row' }, { key: 'enter' }, { wait: 'Sub agents on' }, { sleep: 150 }, // down: Status bar, Mouse, Helpers, Sub agents
     { fn: () => { seen.on = saved(); } },
     // how many at once (27 Dec 2026): /subagents 6 keeps 6 side by side and in the background; a number past 8 is refused in words
     { type: '/subagents 6' }, { key: 'enter' }, { wait: 'up to 6 helpers' }, { sleep: 150 }, { snapshot: 'six' }, { fn: () => { seen.six = rules(); } },

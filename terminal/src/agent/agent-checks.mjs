@@ -13,7 +13,6 @@ import { lostNames } from '../flows/blocks.mjs';
 import { complete } from '../flows/llm.mjs';
 import { DRIFT_EVERY, DRIFT_NUDGES, driftCheck, nudgeText, recentSteps } from './drift.mjs';
 import { lookFacts, lookOn, lookText, ownSteps, secondLook } from './second-look.mjs';
-import { chasedQuestion } from './claude-notes.mjs';
 import { reviewChange } from './helper-models.mjs';
 import { refutedMissing } from './helper-proof.mjs';
 import { MODEL_TOOL_LINES, offeredToolLines, GUIDES_FIRST, GUIDES_WHEN_STUCK } from './way.mjs';
@@ -109,20 +108,6 @@ export class ChecksPart {
     const line = planReminder(this.todos);
     if (line) t.planAt = t.steps ?? 0;
     return line;
-  }
-
-  // A question from Claude's notes taken for the request (claude-notes.mjs chasedQuestion): once a message,
-  // the line that sets it right, with the request (4 Oct 2026: a quoted 30 Sep question was worked on for
-  // 20 minutes in place of the request).
-  noteChaseDue(said) {
-    const t = this.turn;
-    if (!t || t.noteChased || !this.claudeSaid) return '';
-    const q = chasedQuestion(said, this.claudeSaid, t.task ?? t.request);
-    if (!q) return '';
-    t.noteChased = true;
-    const words = String(t.task ?? t.request ?? '').split('\n\n(')[0].replace(/\s+/g, ' ').trim();
-    this.emit('note', { text: `It took a question from Claude's notes for your request ("${q.length > 80 ? `${q.slice(0, 79)}…` : q}"); set it right.`, tone: 'warn' });
-    return `(The question "${q}" is quoted in Claude's notes from an earlier conversation; it is not this request, so leave it. This message's request: "${words.length > 600 ? `${words.slice(0, 599)}…` : words}". Work on that.)`;
   }
 
   // The app's own count, with each step's result, when the request asks how many steps or tool calls it took (13 Dec

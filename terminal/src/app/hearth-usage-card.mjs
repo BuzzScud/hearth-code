@@ -4,8 +4,8 @@
 //   - Plenty left: quiet. Under a fifth: amber, with when the tokens start again. None: red.
 //   - The words are the website's: "starts again" for a month that comes back by itself, "paid until" for one paid by hand
 //     (Bitcoin), "ends" for a pass or a trial.
-// A row is a list of { t, fg, bg, b }, as usage-bar.mjs's.
-import { piece as S, exact, widthOf, TONES as C } from './usage-bar.mjs';
+// A row is a list of { t, fg, bg, b }, as card-pieces.mjs's.
+import { piece as S, exact, widthOf, TONES as C } from './card-pieces.mjs';
 
 const LOW = 0.2;
 const WARN = C.warn, BAD = C.bad;

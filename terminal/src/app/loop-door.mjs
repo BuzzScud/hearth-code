@@ -7,7 +7,6 @@ import { setupFields } from './loops-setup.mjs';
 import { findByName } from './loop-files.mjs';
 import { readSentence, rulesOf, everyWord, longLived, money, modeName, cardOf, stopWords } from './loops-words.mjs';
 import { schedWords } from './loop-when.mjs';
-import { readWatch } from './factory-look.mjs';
 
 // A loop of the Library with its blanks answered, as the engine takes it: { fields, trust } or { error }.
 export function fieldsFrom(entry, fills = {}, state = {}) {
@@ -20,13 +19,9 @@ export function fieldsFrom(entry, fills = {}, state = {}) {
   return { fields: setupFields(su, state), trust: entry.from === 'project' && entry.trusted === false ? entry.file : null };
 }
 
-// When it ends, said short: "until #2562 #2563 are shipped", "after 5 runs", "at 18:30", "until 5 Jan", and the 24 hours a loop
-// has that runs more than once a day.
+// When it ends, said short: "after 5 runs", "at 18:30", "until 5 Jan", and the 24 hours a loop has that runs more than once a day.
 export function endsWords(rules) {
-  const w = rules.check?.factory ? readWatch(rules.check.factory) : null;
   const out = [];
-  if (w?.numbers) out.push(`until ${w.numbers.map((n) => `#${n}`).join(' ')} ${w.numbers.length === 1 ? 'is' : 'are'} ${w.goal === 'shipped' ? 'shipped' : 'Ready'}`);
-  else if (w) out.push(`until all open ones are ${w.goal === 'shipped' ? 'shipped' : 'Ready'}`);
   if (rules.until) out.push('until its job is done');
   if (rules.maxRuns) out.push(`${rules.maxRuns} run${rules.maxRuns === 1 ? '' : 's'} at most`);
   if (rules.stopAt) out.push(/^\d+ [A-Z][a-z]{2}$/.test(stopWords(rules.stopAt)) ? `until ${stopWords(rules.stopAt)}` : `ends ${stopWords(rules.stopAt)} at the latest`);
@@ -58,32 +53,6 @@ function propose(loops, a = {}) {
   if (read.error) return { error: `${read.error}.` };
   const r = read.rules;
   return { fields, trust, card: { name: r.name, about, every: r.until ? 'until done' : r.sched ? schedWords(r.sched) : r.every ? `every ${everyWord(r.every)}` : 'at its own pace', ends: endsWords(r), mode: modeName(r.mode), steps: r.picture ?? null, message: r.message.slice(0, 400), changes: r.check?.factory ? 'It changes nothing by itself' : ['edits', 'auto', 'bypass'].includes(r.mode) ? `It can change files (${modeName(r.mode)})` : 'It asks before it changes anything', card: cardOf(r), stays: state.model?.where !== 'this Mac' } };
-}
-
-// A message that asks to watch the Code Factory, as the Loop tool's arguments, or null: "watch the factory until 2562 ships",
-// "monitor the code factory every 10 min", "keep an eye on the factory". The app offers the loop itself then (app-run.mjs
-// offerFactory): asked in the owner's words, hearth 4.0 looked first, said it would start one, and ended without doing it, after
-// three minutes. A question about it, or a long message with other work in it, goes to the model.
-export function factoryAsk(text) {
-  const t = String(text ?? '').trim();
-  if (t.length > 220 || t.includes('\n') || t.startsWith('/') || /^(how|what|why|when|who|can (you|we) (explain|tell)|is|are|did|does)\b/i.test(t) || /\?\s*$/.test(t)) return null;
-  if (!/\b(watch|monitor|follow|track|keep (an eye|watch|watching|checking|looking|track|tabs))\b/i.test(t) || !/\b(code )?factory\b/i.test(t)) return null;
-  if (/\b(don'?t|do not|stop|never)\s+(watch|monitor|follow|track)/i.test(t)) return null;
-  const numbers = [...new Set([...t.matchAll(/(?:^|[\s#,])(\d{3,6})\b(?!\s*(?:min|m\b|s\b|sec|h\b|hour|am\b|pm\b|:))/gi)].map((m) => m[1]))];
-  const f = readSentence(t).fields ?? {};
-  return {
-    loop: 'Watch the factory', values: { numbers: numbers.length ? numbers.join(', ') : 'all open', goal: /\b(ship|ships|shipped|merge|merges|merged|live|deploy|deploys|deployed|released?)\b/i.test(t) ? 'shipped' : 'ready' },
-    ...(f.every && f.every !== 'own pace' && f.every !== 'until done' ? { every: f.every } : {}), ...(f.stopAt && f.stopAt !== 'none' ? { until: f.stopAt } : f.runs && f.runs !== 'no limit' ? { until: `${f.runs} runs` } : {}),
-  };
-}
-// The same after "Change it…": what the new words say goes over what the first ones said. null: they say nothing it can read.
-export function factoryChange(args, words) {
-  const n = factoryAsk(`watch the factory ${String(words ?? '').trim().replace(/[?\n]+/g, ' ')}`);
-  if (!n) return null;
-  const numbers = n.values.numbers !== 'all open' || /\ball\b/i.test(words) ? n.values.numbers : null;
-  const goal = n.values.goal === 'shipped' ? 'shipped' : /\bready\b/i.test(words) ? 'ready' : null;
-  if (!numbers && !goal && !n.every && !n.until) return null;
-  return { ...args, values: { numbers: numbers ?? args.values.numbers, goal: goal ?? args.values.goal }, ...(n.every ? { every: n.every } : {}), ...(n.until ? { until: n.until } : {}) };
 }
 
 // loopsOf(): this window's loops, made at their first use.

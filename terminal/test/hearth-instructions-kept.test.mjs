@@ -15,7 +15,7 @@ process.env.HEARTH_CODE_WARM_NEXT = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { systemNews, SYSTEM_NEWS_MAX } = await import('../src/agent/agent-said.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 const { fakeOllama } = await import('./fake-ollama.mjs');
 
 const closing = [];
@@ -30,7 +30,7 @@ async function twoMessages({ hearth, more = RULE }) {
   closing.push(() => fake.close?.());
   setEndpoint(fake.url, { remote: true, kind: 'ollama', ollama: true, tools: true, model: 'coder:30b', label: 'svc', ...(hearth ? { hearth: true } : {}) });
   closing.push(() => dropEndpoint(fake.url));
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, flows: false, verify: false, confirmPlan: false, way: 'model', memory: false, mode: 'bypass', ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, flows: false, verify: false, confirmPlan: false, way: 'model', memory: false, mode: 'bypass', ask: async () => ({ choice: 'yes' }) });
   agent.refreshNotes(); // the instructions as the folder has them, before the first message
   const said = [];
   agent.on('note', (e) => said.push(e.text));

@@ -78,7 +78,7 @@ test('the groups: 15 can run the agent, 4 chat only, 4 helpers (pictures, embedd
 });
 
 test('/remote Connect on an Ollama service: the groups, the suggestion highlighted, ←→ picks a copy and enter takes it', () => {
-  let form = openForm({ remotes: { openai: { source: 'openai', address: 'http://203.0.113.7:60009', kind: 'openai', model: '' } } }, { source: 'openai' });
+  let form = openForm({ remotes: { hearth: { source: 'hearth', address: 'http://203.0.113.7:60009', kind: 'openai', model: '' } } }, { source: 'hearth' });
   form = { ...form, test: { ok: false, needModel: true, models: NAMES, catalog: { version: '0.32.12', models: SERVICE } } };
   const p = openModelPick(form, NAMES, { tried: {} });
   expect(p.pick.groups.map((g) => g.text)).toEqual(['Loaded on the service', 'Can run the agent', 'Chat only', 'Helpers']);
@@ -87,8 +87,8 @@ test('/remote Connect on an Ollama service: the groups, the suggestion highlight
   expect(p.pick.models).not.toContain('laguna-xs-2.1:bf16');
   let q = { ...p, pick: { ...p.pick, index: p.pick.models.indexOf('laguna-xs-2.1:latest') } };
   q = moveCopy(q, 1);
-  expect(commitPick(q).profiles.openai.model).toBe('laguna-xs-2.1:bf16');
-  expect(commitPick(p).profiles.openai.model).toBe('qwen3-coder-next:latest');
+  expect(commitPick(q).profiles.hearth.model).toBe('laguna-xs-2.1:bf16');
+  expect(commitPick(p).profiles.hearth.model).toBe('qwen3-coder-next:latest');
   expect(movePick(p, 1).pick.index).toBe(1);
 });
 

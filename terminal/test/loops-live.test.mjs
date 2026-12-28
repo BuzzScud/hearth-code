@@ -182,7 +182,7 @@ test('the engine holds what is live with the run, and a thought over and a step\
 test('a real sub agent says what it does now: thinking, the step under way, writing; and its last step once that is done', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
-  const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+  const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-live-helper-'));
   writeFileSync(join(cwd, 'last.txt'), 'rapportd 718 *:49156 (LISTEN)\n');
   const fake = await startFakeServer([
@@ -192,7 +192,7 @@ test('a real sub agent says what it does now: thinking, the step under way, writ
     { text: 'One thing listens: rapportd.' },
   ]);
   try {
-    const a = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'model', thinking: true, verify: false, hooks: [], mode: 'edits', confirmPlan: false, checkIns: false });
+    const a = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'model', thinking: true, verify: false, hooks: [], mode: 'edits', confirmPlan: false, checkIns: false });
     const seen = [];
     a.on('helper', (e) => seen.push(e));
     await a.send('what listens? use a helper');

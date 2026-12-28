@@ -26,5 +26,3 @@ export const STEPS = [
 
 export const stepsOf = (stageId) => STEPS.filter((s) => s.stage === stageId);
 const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a.join(''));
-// How the two counts meet, in words: “It sorts” is Sort and Ask; “It works” is Recall and Work.
-export const stagesInWords = () => STAGES.filter((g) => stepsOf(g.id).length > 1).map((g) => `“${g.name}” is ${list(stepsOf(g.id).map((s) => s.name))}`).join('; ');

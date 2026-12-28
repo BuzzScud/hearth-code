@@ -13,11 +13,11 @@ import { CodeIndex, partsOf, sameAsIndexed, pack, unpack } from '../src/tools/co
 import { repoMap } from '../src/tools/repomap.mjs';
 import { questionFor, FIX_QUESTION } from '../src/flows/clarify.mjs';
 import { syntaxError, pageScriptError } from '../src/agent/tools.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
-const TASKS = join(import.meta.dir, '..', '..', 'models', 'evals', 'bench', 'tasks');
+const model = URL_MODEL;
+const TASKS = join(import.meta.dir, '..', 'test-projects');
 const tmp = (name) => mkdtempSync(join(tmpdir(), `hearth-code-helpers-${name}-`));
 const copyTask = (name) => { const d = join(tmp(name), 'project'); cpSync(join(TASKS, name, 'project'), d, { recursive: true }); return d; };
 const copyFixture = (name) => { const d = join(tmp(name), 'project'); cpSync(join(import.meta.dir, name), d, { recursive: true }); return d; };

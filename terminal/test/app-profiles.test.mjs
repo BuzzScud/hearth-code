@@ -71,33 +71,3 @@ test('/profiles is in the / menu on a service, /subagents opens it; a profile ch
   await svc.close();
 }, T * 3);
 
-test('on the Claude API (this Mac\'s set-up): ←→ on Main in /profiles picks another Claude model, saved at once, and the next message asks for it', async () => {
-  const { startFakeAnthropic } = await import('./fake-anthropic.mjs');
-  const { cwd, env, base } = setup();
-  const claude = await startFakeAnthropic([{ text: 'From the first model.' }, { text: 'From the second model.' }]); // no warm-up on the Claude API
-  const r0 = { source: 'claude', address: claude.url, port: null, connect: 'http', kind: 'claude', model: 'claude-opus-5-5', context: 0, key: true, keyEnd: '6789', keyId: 'claude' };
-  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { claude: r0 } }));
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, HEARTH_CODE_REMOTE_KEY: 'test-anthropic-key-0123456789' }, args: ['--no-flows'], timeoutMs: 90_000, steps: [
-    { wait: ON_REMOTE, ms: 25_000 }, { sleep: 500 },
-    // greetings: answered in a sentence with no tools (no look-first), the conversation's profile all the same
-    { type: 'hello' }, { key: 'enter' }, { wait: 'From the first model.', ms: 20_000 }, { sleep: 300 },
-    { type: '/profiles' }, { key: 'enter' }, { wait: 'Profiles' }, { sleep: 300 }, { snapshot: 'panel' },
-    { key: 'right' }, { sleep: 600 }, { snapshot: 'stepped' }, { key: 'esc' },
-    { wait: 'Main: claude-opus-5-5 → claude-sonnet-5-5.', ms: 10_000 }, { sleep: 300 },
-    { type: 'thanks' }, { key: 'enter' }, { wait: 'From the second model.', ms: 20_000 }, { sleep: 400 }, { snapshot: 'after' },
-    ...quit,
-  ] });
-  const asked = claude.seen.filter((x) => x.path.startsWith('/v1/messages') && x.body?.stream).map((x) => x.body.model);
-  // Main is the Claude API's own profile: one profile, the model the window had
-  expect(r.snapshots.panel).toMatch(/Main\s+◀ claude-opus-5-5\s+▶\s+Claude API/);
-  expect(r.snapshots.stepped).toMatch(/Main\s+◀ claude-sonnet-5-5\s+▶\s+Claude API/);
-  expect(JSON.parse(readFileSync(join(base, 'home', 'profiles.json'), 'utf8')).profiles.Main.model).toBe('claude-sonnet-5-5');
-  expect(asked.at(-2)).toBe('claude-opus-5-5');
-  expect(asked.at(-1)).toBe('claude-sonnet-5-5');
-  // the footer, inside the prompt box: the model, and no dollars after it (19 Nov 2026: no "$ left", usageChip); then what the chat spent (26 Dec 2026)
-  const tail = r.snapshots.after.trimEnd().split('\n');
-  expect(tail.at(-1)).toMatch(/^╰─+╯$/);
-  expect(tail.at(-2)).toMatch(/(Sonnet 5\.5|claude-sonnet-5-5)( · this chat \d+(\.\d)?[KM]?)( · ● Mac \d+% · [\d.]+\/\d+ GB)? │$/);
-  expect(tail.at(-2)).not.toContain('$');
-  await claude.close();
-}, T * 2);

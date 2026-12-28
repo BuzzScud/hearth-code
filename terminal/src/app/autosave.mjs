@@ -20,7 +20,7 @@ import { mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, statSync }
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
-import { HOME, ModelServer, LINGER_SECS, stopIdleServers, runningServer, modelById, MODELS, DEFAULT_MODEL, Embedder, embedderReady, readRecord, connectRemote, endpointOf } from '../../../models/index.mjs';
+import { HOME, modelById, MODELS, DEFAULT_MODEL, connectRemote, endpointOf } from '../../../models/index.mjs';
 import { loadSettings } from './store.mjs';
 import { saveLessons, seedMemory, worthSaving, saveLine, proposeSave, applySave, shownOf, rememberDeclined } from '../agent/lessons.mjs';
 // normText: one any-language matcher for facts (the audit, 18 Nov 2026: a-z only made every non-Latin fact the same).
@@ -228,8 +228,7 @@ export class AutoSave {
     const ac = new AbortController();
     this.abort = ac;
     const a = this.agent;
-    let record = [];
-    try { record = readRecord().filter((r) => r.kind === 'bug' || r.kind === 'tasks'); } catch { /* no record yet */ }
+    const record = [];
     this.running = seedMemory({ url: a.url, model: a.model, slot: a.slots?.side, cwd: a.cwd, home: a.memory.home, sessionsDir: this.sessionsDir, record, signal: ac.signal, embedder: a.memory.embedder, confirm: this.ask })
       .then((out) => { if (out?.added?.length) this.say(`Memory: ${out.added.length} fact${out.added.length === 1 ? '' : 's'} from what was done here before · /memory shows them`); return out; })
       .catch(() => null)
@@ -240,14 +239,14 @@ export class AutoSave {
   // The window closes: what is unsaved goes to a process of its own.
   // stopAfter: the model is stopped once the save is done (unless another
   // window still uses it). given: the server was given with --url. modelOff: nothing is loaded (/stop, or never
-  // started), so the save is kept as a .wait file for the next /start here
-  // (runWaiting): nothing loads after you quit. Answers true when a save was handed over.
+  // connected), so the save is kept as a .wait file for the next window here that connects
+  // (runWaiting): nothing connects after you quit. Answers true when a save was handed over.
   leave({ stopAfter = false, modelOff = false, given = false } = {}) {
     this.cancel();
     const a = this.agent;
     // The second look reads every turn again, saved or not (practice turns never).
     if (!this.on || !worthSaving(a.lessons, { again: true })) return false;
-    if (modelOff && !a.model?.remote) {
+    if (modelOff) {
       try {
         mkdirSync(JOBS(), { recursive: true });
         writeFileSync(join(JOBS(), `${Date.now()}-${process.pid}.wait`), JSON.stringify({ at: new Date().toISOString(), cwd: a.cwd, home: a.memory.home ?? null, model: a.model.id, review: true, ask: Boolean(this.ask), lessons: a.lessons.filter((l) => !l.practice), messages: slim(a.messages) }));
@@ -270,16 +269,17 @@ export class AutoSave {
     } catch { return false; }
   }
 
-  // The model has loaded (/start): the saves that waited for it here (the window closed while
-  // it was off) go to their own process, on this model, which stays this window's to stop.
+  // hearth has connected (or a server given with --url answers): the saves that waited for it here (the window closed
+  // while it was not connected) go to their own process, which connects again itself on a remote.
   runWaiting() {
     const a = this.agent;
     if (!this.on || !a.url || /:0$/.test(a.url)) return 0;
+    const remote = a.model?.remote ? (a.remoteConf ?? true) : false;
     let n = 0;
     for (const w of waitingFor(a.cwd)) {
       try {
         const file = w.file.replace(/\.wait$/, '.json');
-        writeFileSync(file, JSON.stringify({ ...w.job, url: a.url, remote: false, model: a.model.id, slot: a.slots?.side ?? null, ctx: a.ctx, stopAfter: false }));
+        writeFileSync(file, JSON.stringify({ ...w.job, url: remote ? null : a.url, remote, model: a.model.id, slot: a.slots?.side ?? null, ctx: a.ctx, stopAfter: false }));
         rmSync(w.file, { force: true });
         const [cmd, ...args] = self();
         spawn(cmd, [...args, 'memory-save', file], { detached: true, stdio: 'ignore', env: { ...process.env, HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_SPEND_PID: String(process.pid) } }).unref();
@@ -290,7 +290,7 @@ export class AutoSave {
   }
 }
 
-// The saves kept for the next /start in this folder (leave with modelOff); one older than two weeks is let go.
+// The saves kept for the next connect in this folder (leave with modelOff); one older than two weeks is let go.
 export function waitingFor(cwd) {
   const out = [];
   try {
@@ -312,17 +312,12 @@ export function jobRemote(job) {
 }
 
 // A model server on this Mac that answers its health check (3 s at most).
-async function answers(port) {
-  try { return (await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(3000) })).ok; } catch { return false; }
-}
-
 // `hearth memory-save <job>`: the save handed over by a window that closed.
-// It keeps the model loaded while it works, leaves what it saved for the
-// next start to show, and never prints: nobody is watching.
+// It runs on the window's service, leaves what it saved for the next start to show, and never prints: nobody is
+// watching. A job with no service (the window had none connected) waits for the next start here (a .wait file).
 export async function runJob(file) {
   const job = JSON.parse(readFileSync(file, 'utf8'));
   let model = modelById(job.model) ?? MODELS[DEFAULT_MODEL];
-  let server = null;
   let url = job.url;
   let remote = null;
   if (job.remote) {
@@ -330,41 +325,18 @@ export async function runJob(file) {
     url = remote.url;
     model = remote.model;
     if (remote.slots < 2) job.slot = null;
-  } else if (!job.given) try {
-    // Only a model still loaded is used: if it has gone meanwhile, the save waits for the next
-    // /start here (a .wait file, as when the window closed with the model off). Nothing loads for it.
-    // The ctx given never decides (start() joins a running copy of the same file at whatever size it runs), but start()
-    // loads a copy of its own when the one found cannot be joined: it did not answer, it is a `hearth serve` over https,
-    // it lacks a vision add-on the model wants, or it ended a moment ago. So it is joined only when it can be, and a
-    // copy start() loaded all the same is stopped at once (the audit of 18 Nov 2026: a second copy, or one after the
-    // window's had gone, could load for a save).
-    const waitForStart = () => {
-      writeFileSync(file.replace(/\.json$/, '.wait'), JSON.stringify({ at: new Date().toISOString(), cwd: job.cwd, home: job.home ?? null, model: job.model, review: job.review, ask: job.ask, lessons: job.lessons, messages: job.messages }));
-      rmSync(file, { force: true });
-      return null;
-    };
-    const running = runningServer(model);
-    if (!running || running.serve?.https || (model.visionOn && !running.vision) || !(await answers(running.port))) return waitForStart();
-    // The model this window left loaded: using it keeps it from being stopped.
-    const s = new ModelServer(model);
-    const st = await s.start({ ctx: job.ctx ?? 16384, lingerSecs: LINGER_SECS });
-    if (!st.shared) { await s.stop().catch(() => {}); return waitForStart(); }
-    server = s;
-    url = s.url;
-    if (st.slots < 2) job.slot = null;
-  } catch { /* it could not be joined: job.url is used as it is */ }
+  } else if (!job.given) {
+    writeFileSync(file.replace(/\.json$/, '.wait'), JSON.stringify({ at: new Date().toISOString(), cwd: job.cwd, home: job.home ?? null, model: job.model, review: job.review, ask: job.ask, lessons: job.lessons, messages: job.messages }));
+    rmSync(file, { force: true });
+    return null;
+  }
   // given: a server given by hand (--url) is used as it is.
   let out = null;
-  let embedder = null;
   try {
-    embedder = embedderReady() ? new Embedder() : null;
-    out = await keepOrSave({ file, job, url, model, embedder });
+    out = await keepOrSave({ file, job, url, model, embedder: null });
   } finally {
     rmSync(file, { force: true });
-    await embedder?.stop({ keep: true }).catch(() => {});
-    await server?.stop({ keep: true }).catch(() => {});
     remote?.stop();
-    if (job.stopAfter) { try { stopIdleServers(); } catch { /* it stops on its own later */ } }
   }
   return out;
 }

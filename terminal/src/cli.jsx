@@ -1,13 +1,11 @@
 #!/usr/bin/env bun
-// coding — a Claude Code-style coding agent that runs a local hearth code model.
-// First: the old names (AGENTIC_*, ~/.agentic-coder) read as the new ones, before any file reads a switch.
-import './start-names.mjs';
+// hearth — a Claude Code-style coding agent for the terminal, running on hearth.
 import React from 'react';
 import { render, renderToString } from 'ink';
 import { App } from './app/App.jsx';
 import { primeRows } from './app/screen.jsx';
 import { TerminalWindow, MIN_COLS } from './app/window.mjs';
-import { HOME, MODELS, DEFAULT_MODEL, macMemory, ModelServer, chooseContext, contextCheck, otherCopies, hasDraft, setup, stopIdleServers, scanServers, LINGER_SECS, modelPath, modelById, serve, SERVE_PORT, connectRemote, remoteRisk, remoteLabel, withVision, visionPath, thinkingLevel, localAuth } from '../../models/index.mjs';
+import { HOME, MODELS, DEFAULT_MODEL, modelById, connectRemote, remoteRisk, remoteLabel, thinkingLevel, HEARTH_REMOTE, URL_MODEL } from '../../models/index.mjs';
 import { readLimits, modelWithLimits, OWN_ROWS, ownOf } from './app/limits.mjs';
 import { runHeadless } from './headless.mjs';
 import { createInterface } from 'node:readline';
@@ -38,7 +36,6 @@ import { setRulesSource } from './shared/subagent-rules.mjs';
 import { helpersFrom } from './app/helpers.mjs';
 import { hooksFrom, leanFrom } from './agent/way.mjs';
 import { memoryOn, saveModeOf } from './app/autosave.mjs';
-import { claudeOn } from './agent/claude-notes.mjs';
 import { openMemory } from './agent/facts.mjs';
 import { repairMemory } from './app/memory-start.mjs';
 import { isTrusted, saveTrust } from './app/trust.mjs';
@@ -46,7 +43,7 @@ import { rulesFor } from './app/perm-store.mjs';
 import { webSettings } from './app/web-form.mjs';
 import { modeWord } from './app/perms.mjs';
 
-import { VERSION, cliHelpText, setupModels } from './app/help.mjs';
+import { VERSION, cliHelpText } from './app/help.mjs';
 import { noted } from './quiet.mjs';
 // How sub agents work, as the Sub agents page saved it for this Mac (settings.json "subagentRules"; shared/subagent-rules.mjs): read
 // as it is needed, by the chat, a loop's run and their helpers, so a change counts within 2 s and needs no restart.
@@ -75,7 +72,7 @@ async function ensureTrusted(cwd) {
   return false;
 }
 
-const HELP = cliHelpText({ version: VERSION, modelName: MODELS[DEFAULT_MODEL].name, lingerMins: LINGER_SECS / 60, models: setupModels(MODELS, DEFAULT_MODEL) });
+const HELP = cliHelpText({ version: VERSION, modelName: MODELS[DEFAULT_MODEL].name });
 
 function parse(argv) {
   const o = { cwd: process.cwd() };
@@ -107,8 +104,6 @@ function parse(argv) {
     else if (a === '--way') o.way = String(val() ?? '').toLowerCase() === 'model' ? 'model' : 'app';
     // --lean: the lean harness for this run (agent/way.mjs): the model decides, none of the app's checks.
     else if (a === '--lean') o.lean = true;
-    // --local: this run uses the model on this Mac even when /remote is on.
-    else if (a === '--local') o.local = true;
     // --start: the model loads as the window opens (otherwise it waits for /start; /autostart on keeps that).
     else if (a === '--start') o.load = true;
     // --folder <path>: work there, not where coding was typed (a restart after /update passes it).
@@ -133,14 +128,6 @@ function parse(argv) {
   return o;
 }
 
-if (process.argv[2] === 'stop') {
-  const r = stopIdleServers();
-  const gb = (e) => `the model on port ${e.port}`;
-  if (r.stopped.length) process.stdout.write(`Stopped ${r.stopped.map(gb).join(', ')}; its memory is free.\n`);
-  if (r.inUse.length) process.stdout.write(`Still in use by an open hearth code window: ${r.inUse.map(gb).join(', ')}. Quit that window first.\n`);
-  if (!r.stopped.length && !r.inUse.length) process.stdout.write('No model is loaded.\n');
-  process.exit(0);
-}
 // The save a closed window handed over (app/autosave.mjs). Nobody watches it.
 if (process.argv[2] === 'memory-save') {
   const { runJob } = await import('./app/autosave.mjs');
@@ -159,113 +146,19 @@ if (process.argv[2] === 'memory-review') {
     process.exit(0);
   } catch (e) { process.stderr.write(`hearth memory-review: ${e.message}\n`); process.exit(1); }
 }
-// hearth hub [tab]: the hub in the browser, on one of its tabs (weights when
-// none is named). The old one-word forms (coding docs, coding tests…) still work. The Arena is
-// the Tests tab and the Battle tab as one (30 Sep 2026): either name opens it, tests with the record up.
-const HUB_TABS = { weights: 'weights', docs: 'harness', harness: 'harness', structure: 'structure', flow: 'flow', arena: 'arena', tests: 'arena&record=1', builder: 'builder', battle: 'arena', remote: 'remote', bonsai: 'bonsai', profiles: 'profiles', memory: 'memory', instructions: 'instructions', help: 'help' };
-const OLD_HUB = ['weights', 'docs', 'arena', 'tests', 'battle', 'memory', 'instructions'];
+// hearth hub [tab]: the hub in the browser, on one of its tabs (help when none is named). The old one-word forms
+// (hearth memory, hearth instructions) still work.
+const HUB_TABS = { help: 'help', remote: 'remote', memory: 'memory', instructions: 'instructions', profiles: 'profiles', map: 'map', command: 'command' };
+const OLD_HUB = ['memory', 'instructions'];
 if (process.argv[2] === 'hub' || OLD_HUB.includes(process.argv[2])) {
-  const name = process.argv[2] === 'hub' ? (process.argv[3] ?? 'weights').toLowerCase() : process.argv[2];
+  const name = process.argv[2] === 'hub' ? (process.argv[3] ?? 'help').toLowerCase() : process.argv[2];
   if (!HUB_TABS[name]) { process.stderr.write(`hearth hub: no tab called ${name}. Tabs: ${Object.keys(HUB_TABS).join(', ')}.\n`); process.exit(1); }
-  const { existsSync } = await import('node:fs');
-  const path = modelPath(MODELS[DEFAULT_MODEL]);
-  // The Weights tab shows every model in /model whose file is on this Mac.
-  const here = Object.values(MODELS).filter((m) => m.format !== 'mlx' && existsSync(modelPath(m)));
-  if (name === 'weights' && !here.length) { process.stderr.write(`hearth hub: no model file is here yet (${path}). Run hearth setup first, or open another tab (hearth hub docs).\n`); process.exit(1); }
-  const { startWeightsServer } = await import('./app/weights.mjs');
-  const s = startWeightsServer({ path, cwd: process.cwd() });
+  const { startHub } = await import('./app/hub-server.mjs');
+  const s = startHub({ cwd: process.cwd() });
   const url = `${s.url}?tab=${HUB_TABS[name]}`;
-  process.stdout.write(`hearth code hub: ${here.length ? `the weights of ${here.map((m) => m.name).join(' and ')}` : 'no model file yet'}, and the pages in ${s.docsDir ? s.docsDir.replace(process.env.HOME, '~') : 'no DOCS folder (not found)'} at ${url}\nThe page reads the files through this window. Press ctrl+c to close it.\n`);
+  process.stdout.write(`hearth code hub: ${url} (ctrl+c stops it)\n`);
   if (!process.env.HEARTH_CODE_NO_OPEN) Bun.spawn(['open', url], { stdout: 'ignore', stderr: 'ignore' });
   process.on('SIGINT', () => { s.stop(); process.exit(0); });
-  await new Promise(() => {});
-}
-// hearth morning [today|yesterday|YYYY-MM-DD] [--plain]: the morning brief from
-// any shell. It joins a loaded model (on its side slot) or starts one just for
-// this and stops it after; --plain skips the model and writes plain words.
-if (process.argv[2] === 'morning') {
-  const { runMorning } = await import('./morning/index.mjs');
-  const { complete } = await import('./flows/llm.mjs');
-  const a = process.argv.slice(3);
-  const day = a.find((x) => /^(today|yesterday|\d{4}-\d{2}-\d{2})$/.test(x)) ?? 'auto';
-  const say = (t) => process.stderr.write(`${t}\n`);
-  const model = modelById(loadSettings(process.cwd()).model) ?? MODELS[DEFAULT_MODEL];
-  let server = null, url = null, slot;
-  if (!a.includes('--plain')) {
-    try {
-      // Only one copy of the 27B fits the GPU (two made a Compute error on 26 Sep):
-      // a copy another window is still loading is waited for and then shared, and
-      // a copy running outside hearth code's list means plain words, not a second copy.
-      const loading = scanServers().find((e) => e.model === model.file);
-      if (loading) {
-        const t0 = Date.now();
-        let said = false;
-        while (Date.now() - t0 < 180_000) {
-          try { if ((await fetch(`http://127.0.0.1:${loading.port}/health`)).ok) break; } catch (e) { noted('cli fetch', e); }
-          if (!said) { say('· Waiting for the model another window is loading'); said = true; }
-          await Bun.sleep(1000);
-        }
-      } else if (Bun.spawnSync(['pgrep', '-f', `llama-server.*${model.file}`]).stdout.toString().trim()) {
-        throw new Error('another copy of the model is running outside hearth code, and two do not fit');
-      }
-      server = new ModelServer(model);
-      const st = await server.start({ ctx: chooseContext(model, { want: 16_384 }).ctx, helper: false });
-      slot = st.shared && st.slots > 1 ? 1 : 0;
-      url = server.url;
-      say(st.shared ? '· Using the model already loaded' : '· Loaded the model for this brief');
-    } catch (e) { say(`· The model could not start (${e.message}), so the words will be plain`); server = null; }
-  }
-  const stop = async () => { await server?.stop(); };
-  process.on('SIGINT', async () => { await stop(); process.exit(130); });
-  try {
-    await runMorning({ day, complete: url ? complete : undefined, url, model, slot, onStep: (kind, text) => say(kind === 'done' ? text : `· ${text}`) });
-    await stop();
-    process.exit(0);
-  } catch (e) {
-    say(`hearth morning: ${e.message}`);
-    await stop();
-    process.exit(1);
-  }
-}
-// hearth serve: this machine's model for another machine's /remote (models/runtime/serve.mjs).
-// --port N (8080) · --local (this machine only, for an SSH tunnel) · --ctx 32k ·
-// --model gemma|qwen · --https cert.pem key.pem · --new-key
-// hearth web …: hearth code Web, the page, the backend and the tools server (terminal/src/web/main.mjs).
-if (process.argv[2] === 'web') {
-  const { webCommand } = await import('./web/main.mjs');
-  await webCommand(process.argv.slice(3));
-}
-// hearth calc …: the calculator link was taken out (18 Oct 2026). A Mac that ran it as its own background service
-// still has a login item that starts `hearth calc run`: this takes that item away and ends cleanly (web/calc-gone.mjs).
-if (process.argv[2] === 'calc') {
-  const { calcGone } = await import('./web/calc-gone.mjs');
-  process.exit(calcGone());
-}
-if (process.argv[2] === 'serve') {
-  const a = process.argv.slice(3);
-  const at = (f) => a.indexOf(f);
-  const val = (f) => (at(f) >= 0 ? a[at(f) + 1] : undefined);
-  // How many values each switch takes; anything else is a word it does not know.
-  const TAKES = { '--port': 1, '--ctx': 1, '--model': 1, '--https': 2, '--local': 0, '--new-key': 0, '--host': 1, '--key': 0 };
-  const odd = [];
-  for (let i = 0; i < a.length; i++) { if (a[i] in TAKES) i += TAKES[a[i]]; else if (a[i] !== '-h' && a[i] !== '--help') odd.push(a[i]); }
-  if (odd.length || a.includes('-h') || a.includes('--help')) {
-    process.stdout.write(`hearth serve: this machine's model for /remote on another machine.\n  --port N          where it listens (${SERVE_PORT})\n  --local           this machine only: reach it with an SSH tunnel\n  --ctx 32k         the context (else what fits in memory)\n  --model ${Object.keys(MODELS).join('|')}\n  --https cert.pem key.pem   https with your certificate (tailscale cert makes one)\n  --new-key         make a new API key (the old one stops working)\n\n  --host ADDR       where it listens: this Mac and its Tailscale address by default; 0.0.0.0 opens it to every network (plain http: only on a network you trust)\n  --key             show the API key again`);
-    process.exit(odd.length ? 2 : 0);
-  }
-  const ctxText = val('--ctx');
-  const ctx = ctxText ? (/^\d+k$/i.test(ctxText) ? Number.parseInt(ctxText, 10) * 1024 : Number(ctxText)) : null;
-  const port = Number(val('--port') ?? SERVE_PORT);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) { process.stderr.write('hearth serve: --port takes a number from 1 to 65535\n'); process.exit(2); }
-  let s = null;
-  const stop = async () => { await s?.stop().catch(() => {}); process.exit(0); };
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
-  process.on('SIGHUP', stop);
-  try {
-    s = await serve({ modelId: val('--model') ?? modelById(loadSettings(process.cwd()).model)?.base ?? modelById(loadSettings(process.cwd()).model)?.id ?? DEFAULT_MODEL, port, local: a.includes('--local'), ctx, cert: val('--https'), certKey: at('--https') >= 0 ? a[at('--https') + 2] : undefined, newKey: a.includes('--new-key') , ...(val('--host') ? { host: val('--host') } : {}), showKey: a.includes('--key') });
-    s.server.on('crash', ({ code, signal }) => { process.stderr.write(`hearth serve: the model stopped (code ${code ?? signal}); see ~/.hearth-code/logs/server.log\n`); process.exit(1); });
-  } catch (e) { process.stderr.write(`hearth serve: ${e.message}\n`); await s?.stop().catch(() => {}); process.exit(1); }
   await new Promise(() => {});
 }
 // coding window [--folder <path>] [app arguments]: the app in its own window, with no terminal needed (the window's
@@ -289,48 +182,29 @@ if (process.argv[2] === 'session-host') {
   delete env.HEARTH_CODE_HOST_SPEC;
   try { process.exit((await runHost(spec, env)) ?? 0); } catch (e) { process.stderr.write(`hearth session-host: ${e.message}\n`); process.exit(1); }
 }
-// The menu of sessions (hearth attach, and a window sent to another Mac with /jumptomac).
+// The menu of sessions (hearth attach).
 const pickSession = async (rows, title, more = {}) => { process.stderr.write(`${title}\n`); return pickOnTerminal(rows, { hint: 'Enter to open · Esc to leave', ...more }); };
-// hearth sessions [mac]: what runs in the background here, or on another Mac (through its door).
-// hearth attach [name] · hearth attach <mac> [name]: open one in this window; ctrl+b leaves it again.
+// hearth sessions: what runs in the background here. hearth attach [name]: open one in this window; ctrl+b leaves it again.
 if (process.argv[2] === 'sessions' || process.argv[2] === 'attach') {
   const { listBackground, describe, viewSession, localConnect, DETACH_LABEL } = await import('./app/sessions.mjs');
-  const a = process.argv.slice(3);
-  const at = a.indexOf('--port');
-  const port = at >= 0 ? Number(a[at + 1]) : undefined;
-  const [first, second] = a.filter((x, i) => at < 0 || (i !== at && i !== at + 1));
+  const [first] = process.argv.slice(3);
   const list = listBackground();
   const say = (t) => process.stdout.write(`${t}\n`);
-  const pick = pickSession;
-  const remote = async (host, name, listOnly) => {
-    const { attachRemote, DOOR_PORT } = await import('./app/door.mjs');
-    try { return await attachRemote({ host, name, port: port || DOOR_PORT, pick, listOnly }); } catch (e) {
-      process.stderr.write(`${e.message}\n`);
-      // hearth attach <name>: a name that is no session here was taken for another Mac's. In case it was a
-      // slip of a session's name, say what does run here.
-      if (!listOnly) process.stderr.write(`${list.length ? `If you meant a session on this Mac, these run here: ${list.map((s) => s.name).join(', ')}.` : 'No session runs in the background on this Mac either.'} hearth sessions lists them.\n`);
-      return 1;
-    }
-  };
   if (process.argv[2] === 'sessions') {
-    if (first) process.exit(await remote(first, null, true));
-    if (!list.length) say(`Nothing runs in the background here. ${DETACH_LABEL} in a coding window sends it there; hearth --bg starts one.`);
+    if (!list.length) say(`Nothing runs in the background here. ${DETACH_LABEL} in a hearth window sends it there; hearth --bg starts one.`);
     for (const s of list) say(`  ${describe(s)}`);
     process.exit(0);
   }
-  const here = first ? list.find((s) => s.name === first) : null;
-  if (first && !here) process.exit(await remote(first, second, false));
-  let target = here;
+  let target = first ? list.find((s) => s.name === first) : null;
+  if (first && !target) { process.stderr.write(`No background session called ${first} here.${list.length ? ` These run here: ${list.map((s) => s.name).join(', ')}.` : ''}\n`); process.exit(1); }
   if (!target) {
-    if (!list.length) { say(`Nothing runs in the background here. ${DETACH_LABEL} in a coding window sends it there; hearth --bg starts one. Another Mac's: hearth attach <its name>`); process.exit(0); }
-    const i = list.length === 1 ? 0 : await pick(list.map((s) => describe(s)), 'Background sessions on this Mac');
+    if (!list.length) { say(`Nothing runs in the background here. ${DETACH_LABEL} in a hearth window sends it there; hearth --bg starts one.`); process.exit(0); }
+    const i = list.length === 1 ? 0 : await pickSession(list.map((s) => describe(s)), 'Background sessions on this Mac');
     if (i === null) process.exit(0);
     target = list[i];
   }
-  const { viewJumping } = await import('./app/door.mjs');
-  // The window the door opened by itself (door.mjs windowFileText) says so: it shows the session, and the size stays the other Mac's.
-  const hello = process.env.HEARTH_CODE_DOOR_WINDOW === '1' ? { mirror: true } : {};
-  process.exit(await viewJumping({ connect: localConnect(target), name: target.name, hello }, { pick }));
+  const r = await viewSession({ connect: localConnect(target), name: target.name });
+  process.exit(typeof r === 'number' ? r : 0);
 }
 // hearth loops [pid]: the loop board of a coding window, from another terminal (/loop makes the loops and shows this board in that window).
 if (process.argv[2] === 'loops') {
@@ -356,25 +230,11 @@ if (process.argv[2] === 'pr') {
   const { prCommand } = await import('./app/pr-checks.mjs');
   process.exit(await prCommand(process.argv.slice(3)));
 }
-// hearth status: which hearth code runs here and on your other Macs, against GitHub's main (app/status.mjs).
+// hearth status: which hearth code runs here, against GitHub's main (app/status.mjs).
 if (process.argv[2] === 'status') {
   const { statusRows, statusText } = await import('./app/status.mjs');
   const s = await statusRows();
   process.stdout.write(`${statusText(s)}\n`);
-  process.exit(0);
-}
-// hearth machines [name <nickname> [machine]]: your other machines for the Remote tool, each checked (app/machines-panel.mjs,
-// 19 Dec 2026); name gives one a nickname the tools know it by.
-if (process.argv[2] === 'machines') {
-  const a = process.argv.slice(3);
-  const { machinesRows, machinesText, nameMachine } = await import('./app/machines-panel.mjs');
-  if (a[0] === 'name') {
-    const r = await nameMachine(a[1] ?? null, a[2] ?? null).catch((e) => ({ ok: false, text: e.message }));
-    process.stdout.write(`${r.text}\n`);
-    process.exit(r.ok ? 0 : 1);
-  }
-  const p = await machinesRows();
-  process.stdout.write(`${machinesText(p)}\ncoding machines name <nickname> <machine> gives one a nickname the Remote tool knows it by.\n`);
   process.exit(0);
 }
 // hearth powers [signing <key> [here]]: what it can do from this folder, each checked; signing points git at a key you
@@ -405,25 +265,10 @@ if (process.argv[2] === 'send') {
   process.stdout.write(`${r.ok ? r.said : `Not sent: ${r.why}`}\n`);
   process.exit(r.ok ? 0 : 1);
 }
-// hearth door [on|off|new-key]: let your other Macs open the sessions here, over Tailscale, with a key (app/door.mjs).
-if (process.argv[2] === 'door') {
-  const { doorCli, runDoor } = await import('./app/door.mjs');
-  if (process.argv[3] === 'run') { await runDoor(); process.exit(0); }
-  process.exit(await doorCli(process.argv.slice(3)));
-}
 // hearth connect [address]: use a model on another machine, with no model downloaded here (terminal/src/app/connect-cli.mjs).
 if (process.argv[2] === 'connect') {
   const { connectCli } = await import('./app/connect-cli.mjs');
   process.exit(await connectCli(process.argv.slice(3), { settings: loadSettings(process.cwd()) }));
-}
-// hearth setup [--model <id>]: the default model, or the one named (its file and its engine).
-if (process.argv[2] === 'setup') {
-  const a = process.argv.slice(3);
-  const at = a.indexOf('--model');
-  const want = at >= 0 ? a[at + 1] : undefined;
-  if (at >= 0 && !MODELS[want]) { process.stderr.write(`hearth setup: no model "${want ?? ''}". The models: ${Object.keys(MODELS).join(', ')}\n`); process.exit(1); }
-  // --accept-license: a model whose runtime has a license of its own (Bonsai 2 27B ConstantKV) is set up without asking.
-  try { await setup({ ...(want ? { modelId: want } : {}), accept: a.includes('--accept-license') }); process.exit(0); } catch (e) { process.stderr.write(`\ncoding setup: ${e.message}\n`); process.exit(1); }
 }
 
 const opts = parse(process.argv.slice(2));
@@ -436,7 +281,6 @@ if (opts.bg) {
   const { canHost, startHost, OLD_BUN } = await import('./app/sessions.mjs');
   if (!canHost()) { process.stderr.write(`hearth --bg: ${OLD_BUN()}\n`); process.exit(1); }
   const args = process.argv.slice(2).filter((a) => a !== '--bg');
-  if (opts.prompt && !opts.load) args.push('--start');
   try {
     const rec = await startHost({ folder: opts.cwd, args, cols: process.stdout.columns || 120, rows: process.stdout.rows || 40 });
     process.stdout.write(`Started in the background: ${rec.name}. Open it with: hearth attach ${rec.name}\n`);
@@ -451,9 +295,8 @@ if (!opts.print) {
   const { seedCopy } = await import('./app/saved-services.mjs');
   if (seedCopy()) process.env.HEARTH_CODE_SEEDED = '1';
 }
-// The model picked last time (kept by /model) — the edited copy included,
-// when its file and manifest are still there.
-opts.modelId = (modelById(opts.modelId) ?? modelById(loadSettings(opts.cwd).model) ?? MODELS[DEFAULT_MODEL]).id;
+// The model named with --model; else, on a server given with --url, that server's (URL_MODEL); else hearth.
+opts.modelId = (modelById(opts.modelId) ?? (opts.url ? URL_MODEL : null) ?? modelById(loadSettings(opts.cwd).model) ?? MODELS[DEFAULT_MODEL]).id;
 
 if (opts.print) {
   // A loop's run: its message and what "always" already covers come from the window that started it.
@@ -479,8 +322,6 @@ if (opts.print) {
     }
     // A loop with a page check (rules/loops "- Page check: {page}"): the page is opened in a hidden browser
     // first, and what it found goes above the message, so the model starts from the real page, not a guess.
-    // A loop that watches the Code Factory ("- Factory check: …"): read once its MCP servers are up, below.
-    if (spec.check?.factory && opts.prompt) loop.factory = spec.check;
     if (spec.check?.page && opts.prompt) {
       const { checkPage, pageCheckNote } = await import('./flows/layoutcheck.mjs');
       loop.check = { ...spec.check, run: () => checkPage(spec.check.page, { cwd: opts.cwd, access: Boolean(spec.check.access) }) };
@@ -499,14 +340,13 @@ if (opts.print) {
   // The limits /effort saved: the context and thinking cap for the server, the rest for the agent.
   let limits = readLimits(settings, modelById(opts.modelId) ?? MODELS[DEFAULT_MODEL]);
   const model = modelWithLimits(modelById(opts.modelId) ?? MODELS[DEFAULT_MODEL], limits);
-  let server = null;
   let url = opts.url;
   let ctx = opts.ctx ?? (limits.context || undefined);
   let slots = url && opts.slots > 1 ? { main: 0, side: 1 } : undefined;
-  // The remote /remote saved, when it is on (--local runs on this Mac instead).
+  // hearth, as /remote saved it (or as a new set-up starts), unless --url names a server.
   let remote = null;
   let runModel = model;
-  // Pictures named in the prompt (a dragged path, or @shot.png): the model starts with its vision add-on.
+  // Pictures named in the prompt (a dragged path, or @shot.png).
   const { droppedFiles } = await import('./agent/images.mjs');
   const media = await import('./tools/media.mjs');
   const { existsSync } = await import('node:fs');
@@ -515,8 +355,11 @@ if (opts.print) {
   const images = picPaths.map((p) => media.preparedImage(p));
   let canSee = false;
   let helperJobs = null;
-  if (!url && !opts.local && settings.remote?.use) {
-    try { remote = await connectRemote(settings.remote); } catch (e) { process.stderr.write(`coding: the remote model at ${remoteLabel(settings.remote)} did not answer: ${e.message}. hearth -p --local runs on this Mac.\n`); process.exit(1); }
+  if (!url) {
+    // The remote /remote has on, as the window uses it; else hearth as saved; else hearth as a new set-up starts.
+    const saved = settings.remote?.use ? settings.remote : settings.remotes?.hearth ? { ...HEARTH_REMOTE, ...settings.remotes.hearth, use: true } : HEARTH_REMOTE;
+    try { remote = await connectRemote(saved); } catch (e) { process.stderr.write(`hearth: hearth did not answer at ${remoteLabel(saved)}: ${e.message}. /remote in the app (or hearth connect) sets its key.\n`); process.exit(1); }
+    settings.remote = saved;
     const risk = remoteRisk(settings.remote);
     process.stderr.write(`· On the remote model: ${remote.model.name}${risk ? ` · ⚠ ${risk}` : ''}\n`);
     url = remote.url;
@@ -547,64 +390,17 @@ if (opts.print) {
     }
   }
   // A llama.cpp server given with --url says whether it can look at pictures.
-  if (url && !remote && images.length) { try { canSee = Boolean((await (await fetch(`${url.replace(/\/+$/, '')}/props`, { headers: localAuth(url), signal: AbortSignal.timeout(3000) })).json())?.modalities?.vision); } catch { canSee = false; } }
-  if (!url) {
-    const thinkOn = opts.thinking ?? settings.thinking ?? model.thinkingDefault ?? true;
-    const c = chooseContext(model, { effort: thinkOn ? opts.effort ?? settings.effort : undefined });
-    ctx ??= c.ctx;
-    // Another copy of the model loaded (a practice-test run, a speed test): a
-    // script never waits, so it starts anyway and says so.
-    for (const o of otherCopies(model)) process.stderr.write(`· ${o.who} (port ${o.port ?? '?'}, ${(o.bytes / 1e9).toFixed(1)} GB) still has ${model.name} loaded, so both may be slow\n`);
-    // A context you picked is used as asked; said when it does not fit. A
-    // copy already loaded is shared (server.start), so nothing loads to check.
-    if (!opts.ctx && limits.context && !scanServers().some((e) => e.model === model.file)) {
-      const chk = contextCheck(model, ctx, { draft: hasDraft(model) });
-      if (!chk.fits) process.stderr.write(`· ${chk.note}\n`);
-    }
-    const seeing = images.length && model.vision && existsSync(visionPath(model));
-    if (images.length && !seeing) process.stderr.write(`· ${model.vision ? `${model.name}'s vision add-on is not here (hearth setup gets it)` : `${model.name} cannot look at pictures`}: the prompt goes without them\n`);
-    server = new ModelServer(seeing ? withVision(model) : model);
-    const st = await server.start({ ctx, helper: ctx === c.ctx ? c.helper : undefined });
-    canSee = Boolean(server.vision);
-    if (st.slots > 1) slots = { main: 0, side: 1 };
-    url = server.url;
-  }
+  if (url && !remote && images.length) { try { canSee = Boolean((await (await fetch(`${url.replace(/\/+$/, '')}/props`, { signal: AbortSignal.timeout(3000) })).json())?.modalities?.vision); } catch { canSee = false; } }
   // Your MCP servers (app/mcp-start.mjs), started now so their tools are there for the request.
   const { openMcp } = await import('./app/mcp-start.mjs');
   const mcp = openMcp(opts.cwd);
   if (mcp?.broken) process.stderr.write(`· MCP: ${mcp.broken}\n`);
   if (mcp?.project?.servers.length && mcp.project.answer !== 'yes') process.stderr.write(`· MCP: this project's own servers (.agentic/mcp.json) are not started: say yes to them in the app first\n`);
   mcp?.hub.on('state', ({ name, state, error }) => { if (state === 'failed' || state === 'signin') process.stderr.write(`· MCP: ${name} is not running: ${error}\n`); });
-  // The Code Factory, read by the app (app/factory-look.mjs): what you pressed on the card is done first, exactly as pressed,
-  // then the look goes above the message, with what changed since the last one.
-  if (loop?.factory) {
-    const { readFactory, directFactory, sinceLook, factoryNote, FACTORY_READS } = await import('./app/factory-look.mjs');
-    const { factory: watch, prev = null, direct = null } = loop.factory;
-    loop.io.factory('start');
-    const hub = mcp?.hub ?? null;
-    const did = direct ? await directFactory(hub, direct, { signal: loop.io.signal }) : null;
-    const look = hub ? await readFactory(hub, watch, { prev, signal: loop.io.signal }) : { error: 'MCP is turned off here' };
-    const since = look.error ? [] : sinceLook(prev, look);
-    loop.io.factory('look', { ...(look.error ? { error: look.error } : { look, since }), ...(did ? { did: { ok: did.ok, card: did.card, n: direct.n, what: direct.what } } : {}) });
-    if (!look.error) loop.io.readsFrom(look.server, FACTORY_READS);
-    opts.prompt = `${factoryNote(look, { since, first: !prev, did })}\n\n${opts.prompt}`;
-    // Nothing to do but say what changed: one plain answer (agent/plain.mjs). With words of yours to carry out, a full run.
-    loop.plain = !loop.factory.told;
-  }
-  const stop = async () => { remote?.stop(); await mcp?.hub.stopAll().catch(() => {}); return server?.stop(); };
+  const stop = async () => { remote?.stop(); await mcp?.hub.stopAll().catch(() => {}); };
   process.on('SIGINT', async () => { await stop(); process.exit(130); });
   try {
-    // A picture (or a scanned PDF) the model reads by itself: the model reloads with its add-on, once.
-    const visionOn = server && !server.vision && model.vision && existsSync(visionPath(model)) ? async (agent) => {
-      process.stderr.write(`· turning on ${model.name}'s vision for a picture it reads\n`);
-      await server.stop();
-      server = new ModelServer(withVision(model));
-      const st = await server.start({ ctx });
-      agent.url = server.url;
-      agent.canSee = Boolean(server.vision);
-      if (st.slots > 1) agent.slots = { main: 0, side: 1 };
-      return agent.canSee;
-    } : null;
+    const visionOn = null;
     // --mode for a plain run too (18 Oct 2026): it was read and then left out, so `hearth -p … --mode bypass` ran in
     // Manual, its commands offline, with no word of it. A loop's run gets its mode with the loop's own parts below.
     const { modeOf } = await import('./agent/permissions.mjs');
@@ -612,16 +408,7 @@ if (opts.print) {
     if (!loop && opts.mode && !asked) process.stderr.write(`· --mode ${opts.mode} is not a mode (auto, manual, edits, plan, bypass, dontask): the run goes on as if it were not given\n`);
     if (asked === 'dontask') process.stderr.write("· Don't ask: file changes in the project go through; anything that would ask is refused (/permissions allow lets a command run)\n");
     let printed = false;
-    let plain = null;
-    if (loop?.plain) {
-      const { plainAnswer } = await import('./agent/plain.mjs');
-      plain = await plainAnswer({ url, model: runModel, prompt: opts.prompt, signal: loop.io.signal, onNote: (text) => loop.io.event('note', { text }) });
-      loop.io.event('assistant', { text: plain.finalText, final: true });
-      // A note typed meanwhile is work after all: the full run takes it.
-      const told = loop.io.steering();
-      if (told.length) { opts.prompt = `${opts.prompt}\n\n(A note from the user for this run: ${told.join('\n')})`; plain = null; }
-    }
-    const r = plain ?? await runHeadless({
+    const r = await runHeadless({
       images, canSee, visionOn, userHooks: true,
       prompt: opts.prompt, cwd: opts.cwd, url, model: runModel, ctx: ctx ?? 32768,
       thinking: opts.thinking ?? settings.thinking ?? model.thinkingDefault ?? true, effort: opts.effort ?? settings.effort, autoApprove: !!opts.yes, flows: opts.flows, slots, warm: !!slots, limits,
@@ -645,7 +432,7 @@ if (opts.print) {
       // The memory: facts brought back, and what the run taught saved before it ends.
       // Saved only when Memory save is auto (or HEARTH_CODE_MEMORY_SAVE=on): with "ask" nobody is here to be asked, and
       // "off" is off (18 Nov 2026, the audit: hearth -p saved whatever the setting said).
-      memory: memoryOn(settings) ? { save: saveModeOf(settings) === 'auto', claude: claudeOn(settings) ? settings.claudeNotes ?? true : false } : false,
+      memory: memoryOn(settings) ? { save: saveModeOf(settings) === 'auto', claude: false } : false,
       // hearth code's questions: asked on the terminal when there is one; otherwise unanswered.
       answers: process.stdin.isTTY && !loop ? askOnTerminal : null,
       // A loop's run: its window's mode, its questions answered on the loop board, a note typed there sent
@@ -706,11 +493,9 @@ if (opts.print) {
   // The app runs in a background session and this window shows it (app/sessions.mjs), so
   // ctrl+b can leave it running. Not inside a session already, and not where this Bun cannot.
   if (!process.env.HEARTH_CODE_IN_HOST && process.stdout.isTTY) {
-    const { sessionsOn, hostThisWindow } = await import('./app/sessions.mjs');
+    const { sessionsOn, hostThisWindow, viewSession } = await import('./app/sessions.mjs');
     if (sessionsOn()) {
-      // The window can jump to another Mac's sessions and come back (/jumptomac, door.mjs).
-      const { viewJumping } = await import('./app/door.mjs');
-      const code = await hostThisWindow({ folder: opts.cwd, args: process.argv.slice(2), view: (v) => viewJumping(v, { pick: pickSession }) });
+      const code = await hostThisWindow({ folder: opts.cwd, args: process.argv.slice(2), view: (v) => viewSession(v) });
       if (code !== null) process.exit(code);
     }
   }
@@ -788,9 +573,6 @@ if (opts.print) {
   // its live part stays a line short of the window (screen.jsx), so a start
   // page held live still ends on the last line.
   if (process.stdout.isTTY) process.stdout.write(`${'\n'.repeat(process.stdout.rows || 24)}\x1b[2;1H`);
-  // The Mac's memory as the window opens, printed beside the welcome box.
-  // The Mac's memory for the footer's live line (App.jsx reads it again every 5 s).
-  try { opts.macMem = macMemory(); } catch { opts.macMem = null; }
   // Measure the welcome before the first frame, so the space above the
   // prompt box is right from the start (App measures everything after it).
   try {

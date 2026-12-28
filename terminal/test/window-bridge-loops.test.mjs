@@ -271,7 +271,7 @@ test("the state carries this window's loops and the box's count for the Loops pa
   bridge.close(); srv.close();
 });
 // ---- the bento board's page (21 Dec 2026): words, the form, the Library, set days -------------------------------------------
-test('a loop from one line of words: its days and time read out of them, a choice of yours over them, the factory\'s own loop', () => {
+test('a loop from one line of words: its days and time read out of them, a choice of yours over them', () => {
   const { m } = window();
   const p = page({ loopsOf: () => m, loopsBadgeOf: () => null, setLoopsBadge: () => {}, setLoopsTick: () => {} }, m);
   p.start({ text: 'run the tests every weekday at 9 and tell me what broke' });
@@ -283,9 +283,6 @@ test('a loop from one line of words: its days and time read out of them, a choic
   // until it is done, with only tests to run: a task that says when it is done, 20 runs at most
   p.start({ text: 'run the tests until they all pass', every: 'until done' });
   expect(m.loops.at(-1)).toMatchObject({ kind: 'task', until: true, maxRuns: 20 });
-  // the factory, asked for in words: the Library's loop, with its look at the factory
-  p.start({ text: 'watch the factory until 2562 ships' });
-  expect(m.loops.at(-1)).toMatchObject({ name: 'Watch the factory', check: { factory: '2562 · shipped' } });
   expect(p.said.filter(([, warn]) => warn)).toEqual([]);
   p.start({ text: 'web every 10 min' });
   expect(p.said.at(-1)).toEqual([expect.stringMatching(/^Say what to read/), true]);

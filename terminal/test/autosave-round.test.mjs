@@ -16,11 +16,11 @@ function inChild(body, { save = 'auto' } = {}) {
   const script = `
     const { startFakeServer } = await import(${src('test/fake-server.mjs')});
     const { memoryDirs, readFacts } = await import(${src('src/agent/facts.mjs')});
-    const { MODELS, DEFAULT_MODEL, setEndpoint } = await import(${src('../models/index.mjs')});
+    const { MODELS, DEFAULT_MODEL, setEndpoint, URL_MODEL } = await import(${src('../models/index.mjs')});
     const { AutoSave } = await import(${src('src/app/autosave.mjs')});
     const repo = ${JSON.stringify(repo)};
     const dirs = memoryDirs(repo);
-    const model = MODELS[DEFAULT_MODEL];
+    const model = URL_MODEL;
     const lesson = () => ({ request: 'fix the legend', kind: null, outcome: 'passed', reason: 'done', files: ['legend.js'], tries: [], findings: [], warnings: [], recalled: [] });
     const agentOn = (url, o = {}) => ({ url, model, cwd: repo, memory: {}, way: 'model', slots: null, busy: false, lessons: [lesson()], messages: [{ role: 'user', content: 'fix the legend' }], sideUse: () => undefined, ...o });
     const out = {};

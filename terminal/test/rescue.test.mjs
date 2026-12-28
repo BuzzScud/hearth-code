@@ -8,12 +8,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { testTitles, onlyOldTestsFail } from '../src/flows/rescue.mjs';
 import { execute } from '../src/agent/tools.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 
 test('testTitles finds JS and Python test names', () => {
   expect(testTitles("import { test } from 'node:test';\ntest('total doubles', () => {});\nit(`adds up`, () => {});")).toEqual(['total doubles', 'adds up']);

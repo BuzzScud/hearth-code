@@ -62,7 +62,7 @@ test('"don\'t ask again" remembers what the command runs, and covers it again wi
 test('commands stay inside the project folder', () => {
   const cwd = `${homedir()}/Desktop/hearth-code/demo-project`;
   const out = {
-    'cd ~/Desktop/OTHER-PROJECT && git status': '~/Desktop/OTHER-PROJECT', 'cat ~/.ssh/id_ed25519': '~/.ssh/id_ed25519', 'cd': '~', 'ls && cd': '~',
+    'cd ~/Desktop/SHOP2026 && git status': '~/Desktop/SHOP2026', 'cat ~/.ssh/id_ed25519': '~/.ssh/id_ed25519', 'cd': '~', 'ls && cd': '~',
     'cd .. && ls': '..', 'ls ../..': '../..', 'cat $HOME/.zshrc': '$HOME/.zshrc', 'find . -newer /tmp': '/tmp', 'ls ~/Desktop/24\\ SEP\\ CODE/': '~/Desktop/24 SEP CODE/',
     "node -e \"require('fs').readFileSync('/Users/x/a')\"": '/Users/x/a', 'find / -name x': '/', 'ls /opt/homebrew/var/postgresql@16': '/opt/homebrew/var/postgresql@16', 'cat /usr/local/var/log/x.log': '/usr/local/var/log/x.log',
   };
@@ -70,7 +70,7 @@ test('commands stay inside the project folder', () => {
   for (const [cmd, word] of Object.entries(out)) expect([cmd, outsidePath(cmd, cwd)]).toEqual([cmd, word]);
   for (const cmd of fine) expect([cmd, outsidePath(cmd, cwd)]).toEqual([cmd, null]);
   // Refused in every mode, before "don't ask again" and read-only shortcuts.
-  for (const mode of ['ask', 'edits', 'plan']) expect(decide('Bash', { command: 'cd ~/Desktop/OTHER-PROJECT && git status' }, { mode, cwd }).decision).toBe('deny');
+  for (const mode of ['ask', 'edits', 'plan']) expect(decide('Bash', { command: 'cd ~/Desktop/SHOP2026 && git status' }, { mode, cwd }).decision).toBe('deny');
   expect(decide('Bash', { command: 'ls ~' }, { mode: 'ask', cwd, allowedPrefixes: new Set(['ls ~']) }).decision).toBe('deny');
   expect(decide('Bash', { command: 'git status' }, { mode: 'ask', cwd }).decision).toBe('allow');
   expect(decide('Read', { path: '/x' }, { mode: 'ask', inside: false }).decision).toBe('deny');

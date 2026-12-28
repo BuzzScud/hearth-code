@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { isMemoryRequest, memoryFile, digest } from '../src/agent/memory.mjs';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
 test('which messages ask to save to memory', () => {
@@ -54,7 +54,7 @@ test('"update memory" with the memory off: says so, asks the model nothing, writ
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-mem-agent-'));
   const fake = await startFakeServer([{ text: '{"add":["Likes self-contained HTML files on the Desktop"],"drop":[]}' }]);
   const asked = [];
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'ask', flows: true, ask: async (req) => { asked.push(req); return { choice: 'no' }; } });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'ask', flows: true, ask: async (req) => { asked.push(req); return { choice: 'no' }; } });
   const said = []; agent.on('assistant', (e) => said.push(e.text));
   agent.messages.push({ role: 'user', content: 'make notes.html on my Desktop, self-contained' }, { role: 'assistant', content: 'Done: ~/Desktop/notes.html.' });
   const reason = await agent.send('update memory');

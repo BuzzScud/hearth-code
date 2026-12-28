@@ -17,7 +17,7 @@
 //   "github":   { "url": "https://…/mcp", "auth": "key" }           auth: none · key · oauth
 //   "files":    { "command": "npx", "args": ["-y", "some-server", "."], "env": { "MODE": "ro" } }
 // ("read": ["~/code/my-server"] lets a sandboxed program read a folder outside the project: its own.)
-import { stateHome } from '../old-names.mjs';
+import { stateHome } from '../shared/state-home.mjs';
 import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';

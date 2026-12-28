@@ -1,97 +1,46 @@
-// The slash commands of the model: /start, /stop, /autostart, /model, /tune, /profiles, /subagents, /usage, /key, /logout, /stats, /doctor (app-slash.mjs sends each its own).
-// Moved word for word out of runSlashFn's switch: the same cases, in the same order.
-import { stateHome } from '../old-names.mjs';
-import { remoteLabel } from '../../../models/index.mjs';
+// The slash commands of the model: /model, /tune, /profiles, /subagents, /alone, /usage, /logout, /stats, /doctor (app-slash.mjs
+// sends each its own).
+import { remoteLabel, removeKey, keyIdOf, sourceOf } from '../../../models/index.mjs';
 import { kindWord } from './remote-form.mjs';
 import { showLimit } from './limits.mjs';
-import { openTune, saveTuneNotes, startTuneTest } from './tune-cmd.mjs';
 import { useHelperModel } from './subagents-cmd.mjs';
-import { existsSync, mkdirSync, openSync, closeSync } from 'node:fs';
-import { spawn } from 'node:child_process';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
-import { modelPath, serverBinOf, engineOf, MODELS, DEFAULT_MODEL, sourceOf } from '../../../models/index.mjs';
+import { openTune, saveTuneNotes } from './tune-cmd.mjs';
 import { saveSettings } from './store.mjs';
-import { localByWord, GETTING } from './model-menu.mjs';
-import { selfCommand } from './sessions.mjs';
 import { readServers } from './mcp-store.mjs';
 import { signedIn, signOut } from './mcp-auth.mjs';
-import { dropSavedKey } from './claude-keys.mjs';
-import { dropHearthKey } from './hearth-tools.mjs';
 
-// /model <name>: straight to a model on this Mac (the window's model menu sends it; 14 Dec 2026). From a remote it
-// comes back to this Mac with that model (pickHere: the remote stays saved, off); here a different model restarts
-// the model server in place, as a pick in /model does. One whose file or engine is not here says how to get it.
-export function useLocalModel(self, word) {
-  const picked = localByWord(word);
-  if (!picked) { self.push({ type: 'note', text: `/model: no model "${word}" on this Mac's list. The models: ${Object.values(MODELS).map((m) => `${m.id} (${m.name})`).join(', ')}.`, tone: 'warn' }); return false; }
-  const missing = [!existsSync(modelPath(picked)) && `downloads it (${(picked.bytes / 1e9).toFixed(1)} GB)`, picked.engine && !existsSync(serverBinOf(picked)) && (engineOf(picked).python ? 'sets up its Python (a few minutes)' : 'builds its model server (about 3 minutes)')].filter(Boolean);
-  if (missing.length) { self.push({ type: 'note', text: `${picked.name} is not ready on this Mac yet: hearth setup --model ${picked.id} ${missing.join(' and ')}. Then pick it again.`, tone: 'warn' }); return false; }
-  if (self.model.remote) { self.pickHere(picked); return true; }
-  if (picked.id === self.model.id) { self.push({ type: 'note', text: `Already on ${picked.name}, on this Mac.`, tone: 'dim' }); return true; }
-  saveSettings({ model: picked.id });
-  self.switchModel(picked);
-  return true;
-}
-
-// /model <name> get: the menu's Get (16 Dec 2026, the owner's pick "Dimmed, with a Get button"). It runs
-// `hearth setup --model <id>` behind the conversation (a download of gigabytes outlasts a typed !command's 2 minutes),
-// its output in ~/.hearth-code/logs/setup-<id>.log, and says when it is done. The menu's row says "getting…" while it
-// runs (model-menu.mjs GETTING). It stops with the app, as every program the app starts does.
-export function getLocalModel(self, word, { run = spawn, command = selfCommand(), here = existsSync } = {}) {
-  const picked = localByWord(word);
-  if (!picked) { self.push({ type: 'note', text: `/model: no model "${word}" on this Mac's list.`, tone: 'warn' }); return false; }
-  if (GETTING.has(picked.id)) { self.push({ type: 'note', text: `${picked.name} is still being set up: its log is ${GETTING.get(picked.id).replace(homedir(), '~')}.`, tone: 'dim' }); return true; }
-  const ready = here(modelPath(picked)) && (!picked.engine || here(serverBinOf(picked)));
-  if (ready) { self.push({ type: 'note', text: `${picked.name} is already on this Mac: pick it to use it.`, tone: 'dim' }); return true; }
-  const logs = join(process.env.HEARTH_CODE_HOME ?? stateHome(), 'logs');
-  mkdirSync(logs, { recursive: true });
-  const log = join(logs, `setup-${picked.id}.log`), out = openSync(log, 'w');
-  let child;
-  try { child = run(command[0], [...command.slice(1), 'setup', '--model', picked.id], { stdio: ['ignore', out, out], env: process.env }); }
-  catch (e) { closeSync(out); self.push({ type: 'note', text: `Could not start the setup of ${picked.name}: ${e?.message ?? e}`, tone: 'warn' }); return false; }
-  closeSync(out);
-  GETTING.set(picked.id, log);
-  self.push({ type: 'note', text: `Getting ${picked.name} (${(picked.bytes / 1e9).toFixed(1)} GB) in the background: hearth setup --model ${picked.id}. Its log: ${log.replace(homedir(), '~')}.`, tone: 'dim' });
-  child.on('exit', (code) => {
-    GETTING.delete(picked.id);
-    self.push(code === 0 ? { type: 'note', text: `${picked.name} is ready on this Mac: pick it in the model menu, or /model ${picked.id}.`, tone: 'ok' }
-      : { type: 'note', text: `The setup of ${picked.name} stopped (exit ${code}): ${log.replace(homedir(), '~')} says why.`, tone: 'warn' });
+// hearth's key out of the Keychain, and its set-up kept without it. true when there was one.
+export function dropHearthKey() {
+  let had = false;
+  saveSettings((now) => {
+    const h = now.remotes?.hearth;
+    const r = now.remote && sourceOf(now.remote) === 'hearth' ? now.remote : null;
+    if (!h?.key && !r?.key) return {};
+    had = true;
+    try { removeKey(keyIdOf(h?.key ? h : r)); } catch { /* it was not in the Keychain any more */ }
+    const put = (x) => ({ ...x, key: false, keyEnd: '' });
+    return {
+      ...(h ? { remotes: { ...now.remotes, hearth: put(h) } } : {}),
+      ...(r ? { remote: put(r) } : {}),
+    };
   });
-  child.on('error', () => {});
-  return true;
+  return had;
 }
 
-export const MODEL_COMMANDS = ['start', 'stop', 'autostart', 'model', 'tune', 'profiles', 'subagents', 'alone', 'usage', 'key', 'logout', 'stats', 'doctor'];
+export const MODEL_COMMANDS = ['model', 'tune', 'profiles', 'subagents', 'alone', 'usage', 'logout', 'stats', 'doctor'];
 
 export function slashModel(self) {
   return async (cmd, arg, busy, line) => {
     switch (cmd) {
-      case 'start':
-        self.startFnRef.current();
-        break;
-      case 'stop':
-        await self.stopFnRef.current();
-        break;
-      case 'autostart': {
-        if (!arg.trim()) { self.openChoice('autostart'); break; }
-        self.applyChoice('autostart', /^(on|yes|true)$/i.test(arg.trim()) ? 'on' : 'off');
-        break;
-      }
       case 'model': {
-        const get = /^(.+?)\s+get$/i.exec(arg.trim());
-        if (get) { getLocalModel(self, get[1]); break; }
-        if (arg.trim()) { useLocalModel(self, arg.trim()); break; }
         self.openModelPicker();
         break;
       }
-      // /tune: the panel (tune-cmd.mjs openTune); /tune notes <text> or off: the model's own instructions;
-      // /tune test: its settings on the Arena's three short tasks (t in the panel does the same after saving).
+      // /tune: the panel (tune-cmd.mjs openTune); /tune notes <text> or off: the model's own instructions.
       case 'tune': {
         const m = /^notes?(?:\s+([\s\S]*))?$/i.exec(arg.trim());
         if (m && !m[1]?.trim()) { const notes = (self.limitsRef.current.notes ?? ''); self.push({ type: 'note', text: notes ? `${self.model.remote?.model ?? self.model.name}’s own instructions: ${notes}` : 'No instructions of its own: /tune notes <what it should do> gives it some.', tone: 'dim' }); break; }
         if (m) { saveTuneNotes(self, m[1]); break; }
-        if (/^test$/i.test(arg.trim())) { await startTuneTest(self); break; }
         openTune(self);
         break;
       }
@@ -120,25 +69,11 @@ export function slashModel(self) {
       case 'usage': {
         // On hearth: what is left on your account this month, and where it went (app-usage.mjs openMonth).
         if (self.hearthUrl()) { await self.openMonth(); break; }
-        // The Claude API's usage (claude-usage.mjs, usage-bar.mjs): a card over the prompt, esc closes it.
-        if (self.model.remote?.kind !== 'claude') { self.push({ type: 'note', text: `/usage shows what the Claude API has cost; this window runs on ${self.model.remote ? self.model.remote.label : 'this Mac'}. On hearth it shows what is left on your account. /remote claude connects it.`, tone: 'dim' }); break; }
-        // /usage spent 112.40 (off takes it out) · /usage key opens the card to paste an Admin key. (/usage balance and
-        // /usage limit went on 19 Nov 2026, the owner: "remove the balance overall": no "left" is shown.)
-        const [what, ...rest] = arg.trim().split(/\s+/);
-        if (/^(balance|limit)$/i.test(what ?? '')) { self.push({ type: 'note', text: '/usage no longer keeps a balance or a limit: hearth code shows only what was spent. The Console’s Billing page has your balance.', tone: 'dim' }); break; }
-        if (/^spent$/i.test(what ?? '') && rest.length) { self.saveUsageEdit({ id: what.toLowerCase(), value: rest.join(' ') }); break; }
-        if (/^(spent|key)$/i.test(what ?? '')) { self.setPicker({ kind: 'usage', asking: false, editing: { id: what.toLowerCase(), value: '', cursor: 0 } }); break; }
-        self.setPicker({ kind: 'usage', asking: false });
+        self.push({ type: 'note', text: `/usage shows what is left on your hearth account; this window runs on ${self.model.remote ? self.model.remote.label : 'a server given with --url'}. /remote hearth connects it.`, tone: 'dim' });
         break;
       }
-      // /key (19 Nov 2026): your Claude API keys, by name (app-claude-keys.mjs).
-      case 'key':
-        self.keyCommand(arg);
-        break;
-      // /logout (20 Dec 2026): sign out of every account at once — the MCP servers signed in at an address
-      // (hearth's tools and any other; mcp-auth.mjs, the same as /mcp's o), hearth's key and the Claude API
-      // key in use (dropHearthKey, dropSavedKey). A window running on one of them comes back to a model on
-      // this Mac when one is ready here.
+      // /logout: sign out of every account at once — the MCP servers signed in at an address (mcp-auth.mjs, the same
+      // as /mcp's o) and hearth's key (dropHearthKey). The window keeps the connection it has until it restarts.
       case 'logout': {
         if (busy) { self.flash('Wait for hearth code to finish, or press esc first'); break; }
         const done = [];
@@ -152,33 +87,21 @@ export function slashModel(self) {
           done.push(s.name);
         }
         if (dropHearthKey()) done.push('hearth');
-        const k = dropSavedKey();
-        if (k) done.push(k.name ? `the Claude API key “${k.name}”` : `the Claude API key ••••${k.end || '????'}`);
-        if (!done.length) { self.push({ type: 'note', text: 'You are signed in nowhere: no signed-in MCP server, no hearth key and no Claude API key.', tone: 'dim' }); break; }
-        // A window on hearth or the Claude API comes back to this Mac with a model that is ready here
-        // (pickHere says so itself); without one, it keeps the connection it loaded until it restarts.
-        const src = sourceOf(self.settings.remote);
-        if (src === 'claude' || src === 'hearth') {
-          const back = [self.localModelRef?.current, MODELS[self.settings.model], MODELS[DEFAULT_MODEL]].find((m) => m && existsSync(modelPath(m)));
-          if (back) self.pickHere(back);
-          else self.push({ type: 'note', text: 'No model is ready on this Mac yet: this window keeps the connection it loaded until it restarts. /model picks one once it is here.', tone: 'warn' });
-        }
-        self.push({ type: 'note', text: `Signed out of ${done.join(', ')}. Sign in again: /mcp for a server's sign-in, /remote for an API key.`, tone: 'ok' });
+        if (!done.length) { self.push({ type: 'note', text: 'You are signed in nowhere: no signed-in MCP server and no hearth key.', tone: 'dim' }); break; }
+        self.push({ type: 'note', text: `Signed out of ${done.join(', ')}. Sign in again: /mcp for a server's sign-in, /remote for hearth's key. This window keeps its connection until it restarts.`, tone: 'ok' });
         break;
       }
       case 'stats':
         self.push({ type: 'panel', title: 'Stats', pad: 20, rows: [
-          ['model', `${self.model.name}${self.model.edited ? ` · ${self.model.edited.edits.length} edit${self.model.edited.edits.length === 1 ? '' : 's'} · saved ${new Date(self.model.edited.saved).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}`],
+          ['model', self.model.name],
           ['context used', `${(self.stats.ctxUsed ?? self.agent.ctxUsed).toLocaleString()} of ${self.agent.ctx.toLocaleString()} tokens`],
           ['writing speed', self.stats.tps ? `${self.stats.tps.toFixed(1)} tokens/s (last reply)` : '—'],
           ['reading speed', self.stats.pps ? `${Math.round(self.stats.pps)} tokens/s (last long read)` : '—'],
           ['written so far', `${(self.stats.outTokens ?? 0).toLocaleString()} tokens in ${self.stats.requests ?? 0} replies`],
-          ['memory', `${self.ramGb ? `${self.ramGb.toFixed(1)} GB` : '—'}${self.memoryNote.current ? ` · ${self.memoryNote.current}` : ''}`],
-          ['pictures', self.agent.canSee ? 'on: it can look at pictures' : self.model.vision ? 'off: turns on when you attach one (ctrl+v, a dragged file, @file.png)' : 'this model cannot look at pictures'],
-          ['search', `embedder ${showLimit('embedder', self.limitsRef.current.embedder)} · retriever ${showLimit('retriever', self.limitsRef.current.retriever).toLowerCase()} · reranker ${showLimit('reranker', self.limitsRef.current.reranker)}${self.agent.reranker?.last ? ` (last ${(self.agent.reranker.last.ms / 1000).toFixed(1)} s for ${self.agent.reranker.last.pieces})` : ''} · /effort moves them`],
+          ['memory', self.memoryNote.current ?? '—'],
+          ['pictures', self.agent.canSee ? 'on: it can look at pictures' : 'this model cannot look at pictures'],
           ['limits', `context ${showLimit('context', self.limitsRef.current.context)} · thinking cap ${showLimit('thinking', self.limitsRef.current.thinking)} · ${self.limitsRef.current.tries} tries · ${self.limitsRef.current.steps} steps · /effort moves them`],
-          ['loaded', self.modelOffNow() ? 'no: the model is off · /start loads it' : self.model.remote || self.opts.url ? 'not by hearth code' : `yes · until /stop or you quit${self.settings.modelAtStart ? ' · loads as a window opens (/autostart)' : ''}`],
-          ['server', self.model.remote ? `remote ${remoteLabel(self.settings.remote)} · ${kindWord(self.settings.remote?.kind)}${self.remoteRef.current.conn ? '' : ' · not connected'}` : self.serverRef.current?.port ? `port ${self.serverRef.current.port} · restarts ${self.serverRef.current.restarts}` : self.opts.url ?? (self.modelOffNow() ? 'off' : '—')],
+          ['server', self.model.remote ? `${remoteLabel(self.settings.remote)} · ${kindWord(self.settings.remote?.kind)}${self.remoteRef.current.conn ? '' : ' · not connected'}` : self.opts.url ?? '—'],
         ] });
         break;
       case 'doctor':

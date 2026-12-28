@@ -7,11 +7,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { saveLessons, savePrompt, lessonText, worthSaving, knownAlready, fromTask, saveLine, writtenBefore, seedMemory, saysHow, practiceWork, isTestPrompt, SAVE_SEEN, MAX_FACTS } from '../src/agent/lessons.mjs';
 import { memoryDirs, applyChanges, readFacts, readState, undoLast } from '../src/agent/facts.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 import { FakeEmbedder } from './fake-embedder.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const place = () => {
   const home = mkdtempSync(join(tmpdir(), 'hearth-code-lessons-'));
   const repo = join(home, 'work', 'repo');
@@ -51,13 +51,14 @@ test('when there is something to learn: a result, a correction, or the user sayi
 });
 
 test("work on the tests' own starter files is practice: never worth saving, and a save of only that asks the model nothing", async () => {
-  // A Battle prompt pasted into the app started in the home folder (29 Sep 2026).
-  const w01 = turn({ request: 'w01 · Fix a futures roll that stays in the old year', outcome: 'passed', files: ['Desktop/hearth-code/models/evals/battle/work28/w01-contract-roll/project/contracts.mjs'] });
+  // A practice project's task pasted into the app started in the home folder (29 Sep 2026, then on the Battle's tasks;
+  // the practice projects are terminal/test-projects and terminal/demo-project since 28 Dec 2026).
+  const w01 = turn({ request: 'w01 · Fix a futures roll that stays in the old year', outcome: 'passed', files: ['Desktop/hearth-code/terminal/test-projects/22-vague-fix-the-bug/project/contracts.mjs'] });
   expect(practiceWork(w01, '/Users/me')).toBe(true);
-  expect(practiceWork(turn({ files: ['answer.mjs'] }), '/Users/me/hearth-code/models/evals/battle/new28/n01-date/solution')).toBe(true);
-  expect(practiceWork(turn({ files: ['stats.mjs'] }), '/Users/me/hearth-code/models/evals/bench/tasks/10-fix-off-by-one/project')).toBe(true);
-  // The arena's and the bench's own code is real work, and so is any other project.
-  expect(practiceWork(turn({ files: ['models/evals/battle/runner.mjs', 'models/evals/bench/run.mjs'] }), '/Users/me/hearth-code')).toBe(false);
+  expect(practiceWork(turn({ files: ['answer.mjs'] }), '/Users/me/hearth-code/terminal/test-projects/5-question/project')).toBe(true);
+  expect(practiceWork(turn({ files: ['stats.mjs'] }), '/Users/me/hearth-code/terminal/demo-project')).toBe(true);
+  // The tests' own code is real work, and so is any other project.
+  expect(practiceWork(turn({ files: ['terminal/test/flows.test.mjs', 'terminal/src/flows/fix.mjs'] }), '/Users/me/hearth-code')).toBe(false);
   expect(practiceWork(passed, '/Users/me/work/repo')).toBe(false);
   expect(worthSaving([{ ...w01, practice: true }])).toBe(false);
   expect(worthSaving([{ ...w01, practice: true }, passed])).toBe(true);

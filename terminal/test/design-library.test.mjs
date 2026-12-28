@@ -16,7 +16,7 @@ const D = await import('../src/agent/design.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 const { contrastOf } = await import('../src/flows/layoutcheck.mjs');
 
 const put = (root, rel, text) => { mkdirSync(join(root, rel, '..'), { recursive: true }); writeFileSync(join(root, rel), text); };
@@ -239,7 +239,7 @@ test('diagrams, slide decks and posters are page requests; "the presentation lay
 
 test('a page asked for and none written: sent back once to write it, not to search an empty folder', async () => {
   const proj = mkdtempSync(join(tmpdir(), 'hearth-code-library-page-'));
-  const remote = { ...MODELS[DEFAULT_MODEL], remote: { model: 'big-coder' } };
+  const remote = { ...URL_MODEL, remote: { model: 'big-coder' } };
   const fake = await startFakeServer([
     { text: 'Main thing: a file card\nSize: 380 px\nParts: icon, name\nLook: warm paper\nStates: none\nPhone: full width' },
     { tool: { name: 'Write', args: { path: 'file-card.html', content: '<!doctype html><html><head><meta charset="utf-8"><title>f</title></head><body><p>Report.pdf</p></body></html>' } } },
@@ -258,7 +258,7 @@ test('a page asked for and none written: sent back once to write it, not to sear
 
 test('"save the design to your memory": answered and done, never sent back to write a page', async () => {
   const proj = mkdtempSync(join(tmpdir(), 'hearth-code-library-nopage-'));
-  const remote = { ...MODELS[DEFAULT_MODEL], remote: { model: 'big-coder' } };
+  const remote = { ...URL_MODEL, remote: { model: 'big-coder' } };
   const fake = await startFakeServer([
     { text: 'Saved: the design is in my memory.' },
     { tool: { name: 'Write', args: { path: 'design.html', content: '<!doctype html><title>d</title><p>a page nobody asked for</p>' } } },
@@ -292,7 +292,7 @@ test('a call written as text with its tag cut short (<Search> for <function=Sear
   expect(toolCallInText('Let me look:\n\n<Search>\n<parameter=pattern>\nfile-card\n</parameter>\n</function>')).toEqual({ name: 'Search', args: '{"pattern":"file-card"}', before: 'Let me look:' });
   expect(toolCallInText('<div class="card">\n<p>Report.pdf</p>\n</div>')).toBe(null); // a page is no call
   const proj = mkdtempSync(join(tmpdir(), 'hearth-code-library-textcall-'));
-  const remote = { ...MODELS[DEFAULT_MODEL], remote: { model: 'big-coder' } };
+  const remote = { ...URL_MODEL, remote: { model: 'big-coder' } };
   const fake = await startFakeServer([
     { text: '<Write>\n<parameter=path>\nfile-card.html\n</parameter>\n<parameter=content>\n<!doctype html><html><head><meta charset="utf-8"><title>f</title></head><body><p>Report.pdf</p></body></html>\n</parameter>\n</function>' },
     { text: 'Made file-card.html.' },

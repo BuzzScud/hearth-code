@@ -11,7 +11,6 @@ import { readFileSync } from 'node:fs';
 import { loadSettings, saveSettings } from './store.mjs';
 import { PROFILES_FILE, profilesSaved, groupsNow, rowsOf, inheritedOf, writeProfiles, SPILL_STEPS, serverWord, remoteOfMain } from './profiles.mjs';
 import { readMeters } from '../agent/profile-meters.mjs';
-import { CLAUDE_MODELS } from '../../../models/index.mjs';
 
 const noStore = { 'cache-control': 'no-store' };
 const json = (body, status = 200) => Response.json(body, { status, headers: noStore });
@@ -27,9 +26,8 @@ export function profilesHub({ cwd = process.cwd() } = {}) {
     if (!d || !profilesSaved()) return { saved: false, remote: Boolean(s.remote?.use) };
     const groups = groupsNow();
     const rows = rowsOf(groups).map((r) => ({ key: r.key, group: r.group, label: r.label, note: r.note, own: d.uses[r.key] ?? null, uses: d.uses[r.key] ?? inheritedOf(r, d).name }));
-    const profiles = Object.entries(d.profiles).map(([name, p]) => ({ name, model: p.model, server: serverWord(p.server), source: p.server?.source ?? (p.server?.kind === 'claude' ? 'claude' : 'openai'), backup: p.backup ?? null, spillAfter: p.spillAfter ?? 0,
-      // the Claude API's models are known here (no key, no network), as /profiles has them
-      ...(p.server?.kind === 'claude' ? { models: CLAUDE_MODELS.map((m) => m.id) } : {}) }));
+    const profiles = Object.entries(d.profiles).map(([name, p]) => ({ name, model: p.model, server: serverWord(p.server), source: p.server?.source ?? 'openai', backup: p.backup ?? null, spillAfter: p.spillAfter ?? 0,
+    }));
     return { saved: true, profiles, groups: groups.map((g) => ({ id: g.id, label: g.label, note: g.note })), rows, meters: readMeters(), spills: SPILL_STEPS };
   };
   // Saved, and /remote's set-up follows a change of Main, so a window starts where Main is (profiles.mjs remoteOfMain).

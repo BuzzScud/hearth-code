@@ -473,7 +473,7 @@ test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('in a real bro
 
 test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('the agent: a page request brings the cards; the page it wrote is checked, sent back once, and checked again after the fix', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
-  const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+  const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
   const cwd = join(tmpdir(), `hearth-code-design-agent-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
@@ -485,7 +485,7 @@ test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('the agent: a 
     { text: 'The grid now wraps on a phone and the date is darker.' },
   ], { route: planRoute });
   const notes = [];
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: true, check: true } });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: true, check: true } });
   agent.on('note', (e) => notes.push(e.text));
   const keep = { d: process.env.HEARTH_CODE_DESIGN, l: process.env.HEARTH_CODE_LAYOUT };
   process.env.HEARTH_CODE_DESIGN = 'on'; process.env.HEARTH_CODE_LAYOUT = 'on';
@@ -514,7 +514,7 @@ test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('the agent: a 
 // Qwen, 30 Sep: "Changed the button text to meet the 4.5:1 contrast", and it was 4.1:1.
 test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('the agent: a "fix" the layout check does not agree with ends the turn with a "Still broken" line, after the answer', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
-  const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+  const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
   const cwd = join(tmpdir(), `hearth-code-design-still-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
@@ -529,7 +529,7 @@ test.skipIf(needs('chrome', () => chrome) || needs('ci-browser'))('the agent: a 
     { text: 'Darkened the date again; it meets 4.5:1 now.' },
   ]);
   const seen = [];
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: false, check: true } });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: false, check: true } });
   agent.on('note', (e) => seen.push({ type: 'note', text: e.text }));
   agent.on('assistant', (e) => { if (e.final) seen.push({ type: 'answer', text: e.text }); });
   const keep = process.env.HEARTH_CODE_LAYOUT;

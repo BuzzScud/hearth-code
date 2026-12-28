@@ -12,7 +12,7 @@ export const MODE_OPTIONS = [
   { id: 'ask', label: 'Manual', note: 'Always asks before making changes' },
   { id: 'edits', label: 'Accept edits', note: 'Automatically accepts file edits; commands still ask' },
   { id: 'plan', label: 'Plan', note: 'Reads and searches, then replies with a plan' },
-  { id: 'bypass', label: 'Bypass permissions', note: 'Never asks; no sandbox and nothing blocked but your never-list, as Claude Code\'s bypass mode. On the Claude API and hearth it also drives its own app' },
+  { id: 'bypass', label: 'Bypass permissions', note: 'Never asks; no sandbox and nothing blocked but your never-list, as Claude Code\'s bypass mode.' },
 ];
 
 // Keys, grouped the way you meet them. [keys, what they do]
@@ -29,7 +29,7 @@ export const KEYS = [
     ['ctrl+f', 'open what the prompt has attached full size, in Quick Look (← → between several); a click on a card opens that one'],
     ['!', 'run a shell command yourself, e.g. !ls'],
     ['?', 'show or hide the short list of shortcuts (on an empty prompt)'],
-    ['ctrl+b', 'send this window to the background: the session keeps running with no window; hearth attach opens it again, here or from another Mac (hearth door on)'],
+    ['ctrl+b', 'send this window to the background: the session keeps running with no window; hearth attach opens it again'],
   ] },
   { group: 'Moving and deleting in the text', rows: [
     ['← →', 'move one character'],
@@ -44,7 +44,7 @@ export const KEYS = [
     ['shift + ↑ ↓', 'select a line up or down; past the first or last line it reaches the start or end, so from the end shift+↑ selects everything'],
     ['click · drag · double click · triple click', 'put the cursor there · highlight · take the word · highlight the whole prompt, delete clears it (hold fn for Terminal’s own highlight; /mouse off gives the mouse back to Terminal); a click on the model’s label in the footer starts or stops it'],
     ['drag over the conversation', 'Terminal’s own highlight, as in Claude Code: the pointer resting on the text, a click on it or a scroll gives Terminal the mouse; ⌘C copies; any key or paste gives it back to the box'],
-    ['ctrl+t', 'start or stop the model on this Mac: the footer’s label says which, and how much memory it holds; on a remote model, open the model list'],
+    ['ctrl+t', 'open the model list'],
     ['(selecting)', 'selected text is copied to the clipboard at once: “copied N chars to clipboard” (not the whole prompt selected with option + a or a triple click)'],
     ['delete · typing · paste', 'with text selected: remove it · replace it · replace it'],
     ['← → · esc', 'with text selected: jump to its start or end · keep the text, drop the selection'],
@@ -56,7 +56,7 @@ export const KEYS = [
     ['esc', 'stop hearth code; then say what to do instead'],
     ['ctrl+o', 'expand the last long output, summary or Context line; press again for the one before'],
     ['type and enter', 'queue your next message; it sends when hearth code is free'],
-    ['/btw question', 'a quick side question: answered in a panel from the conversation so far, never added to it. Only on a remote (/remote): the lowest model there answers when the service has it ready, else the main one, and the panel says who answered; asked while the main model writes on a service that takes one request at a time, it answers when that reply ends. Off on this Mac’s own model'],
+    ['/btw question', 'a quick side question: answered in a panel from the conversation so far, never added to it. On hearth: the lowest model there answers when the service has it ready, else the main one, and the panel says who answered; asked while the main model writes on a service that takes one request at a time, it answers when that reply ends. Off on this Mac’s own model'],
   ] },
   { group: 'The /btw panel', rows: [
     ['↑ ↓', 'scroll a long answer'],
@@ -80,49 +80,36 @@ export const KEYS = [
   ] },
 ];
 
-// The models for the setup line, from the model list (passed in, so Help itself imports no models): the default first.
-export const setupModels = (all, defaultId) => [all[defaultId], ...Object.values(all).filter((m) => m.id !== defaultId)].filter(Boolean).map((m) => ({ id: m.id, name: m.name }));
 
-// `coding …` from a terminal. lingerMins: how long a model left by a closed window stays loaded.
-// models: the ones in /model ({ id, name }, the default first), for the setup line.
-function cliRows(lingerMins = 30, models = []) {
-  const others = models.slice(1);
+// `hearth …` from a terminal.
+function cliRows() {
   return {
     usage: [
-      ['hearth', 'start in the current folder (coding, its old name, still works)'],
+      ['hearth', 'start in the current folder'],
       ['hearth "fix the tests"', 'start and send a first prompt'],
       ['hearth -p "question"', 'answer once and exit (changes are refused unless --yes; commands you allowed in /permissions run)'],
       ['hearth -p --agents "request"', "the request through /agents' six stages with no screen: the first answer to each question; --yes allows the stop list"],
       ['hearth -c', 'continue the last conversation in this folder'],
-      ['hearth connect [address]', 'terminal only: use a model on another machine or an API (asks for the address and key, checks them, saves them); nothing is downloaded'],
-      ['hearth setup', 'download the model and runtime (if missing) and check them'],
-      [`hearth setup --model ${others[0]?.id ?? '<id>'}`, `the same for another model in /model${others.length ? ` (${others.map((m) => `${m.id}: ${m.name}`).join(', ')})` : ''}`],
-      ['hearth stop', `free the memory of a model no window uses (one left by a window that crashed stays loaded up to ${lingerMins} min)`],
-      ['hearth serve', 'this machine’s model for /remote on another machine, behind an API key (--local: for an SSH tunnel; --host 0.0.0.0 opens it to every network; --port, --ctx, --model, --https cert key, --new-key, --key shows the key)'],
+      ['hearth connect', 'terminal only: save your hearth API key (asks for it, checks it, keeps it in the Keychain)'],
       ['hearth --bg ["prompt"]', 'start in the background, with no window (a prompt is worked on at once); ctrl+b in any window sends it there too'],
-      ['hearth status', "which hearth code runs here and on your other Macs, against GitHub's main: this app, the hearth command, the window, the door and this folder (/status in the app)"],
+      ['hearth status', "which hearth code runs here, against GitHub's main: this app, the hearth command, the window and this folder (/status in the app)"],
       ['hearth powers', 'what it can do from this folder, each checked: signed commits, the ssh agent and servers, git push, the sign-in, pull requests and Send (/powers in the app; signing <key> [here] points git at a key you have)'],
       ['hearth send', "push this branch, open its pull request on the repo's own host (GitHub or Gitea) and add the repo's labels (git config agentic.send.base / agentic.send.labels); --title, --body, --base, --label. Commits nothing"],
-      ['hearth machines', 'your other machines for the Remote tool: online or not on Tailscale, whether ssh gets in, their door and hearth code (/machines in the app; name <nickname> <machine> gives one a nickname)'],
       ['hearth pr <number>', "a Gitea pull request's checks, run by run: each part on the newest commit, how often it passed, and each failed test said as real or once (clash <number>: when it does not merge cleanly, each clash's three sides and why each side changed the file; guard <number> --hold <branch start>: before a push, in the same command; watch <number> --need a,b: waits, looking every minute at most)"],
-      ['hearth sessions [mac]', 'what runs in the background on this Mac, or on another Mac through its door'],
-      ['hearth attach [name]', 'open a background session in this window (ctrl+b leaves it running); hearth attach <mac> opens one on another Mac or starts one there, in a folder you pick; that Mac shows it in a window too, and a lost link comes back by itself'],
-      ['hearth door on|off', 'let your other Macs open the sessions here, over Tailscale only, with a key (type it in Terminal; after a restart a Terminal window opens to start it again; start starts it, new-key makes a new key, key shows it)'],
+      ['hearth sessions', 'what runs in the background on this Mac'],
+      ['hearth attach [name]', 'open a background session in this window (ctrl+b leaves it running)'],
       ['hearth loops', 'the loop board of a coding window, in another terminal: a card per loop made with /loop (what it is doing now, its last run, its next, your last note) with its buttons (←→ picks one, enter presses it), what happened, and a box to tell it what to do. Typing always goes in the box; tab (or ^N) opens the Library: the ready-made loops, the ones you kept, + New loop; esc closes it and the loops go on. /loop in the app shows the same board in its own window'],
-      ['hearth hub [tab]', 'the hub in the browser (ctrl+c here closes it), on a tab: weights (the default), docs, arena (tests opens it on the record), builder (the Arena with the Test builder open over it), remote (the models on the services saved with /remote), memory, instructions, help'],
+      ['hearth hub [tab]', 'the hub in the browser (ctrl+c here closes it), on a tab: help (the default), remote, memory, instructions, profiles, map, command'],
       ['hearth memory-review', 'read the day’s conversations again and tidy the memory (--install runs it at night, --status says if it would run now)'],
-      ['hearth morning', 'the morning brief on your repos, opened in the browser (--plain: no model)'],
     ],
     options: [
       ['--effort low|medium|high|extra', 'how much the model thinks before it acts (default: low = answers straight away)'],
       ['--think / --no-think', 'the old names: --effort medium / --effort low'],
-      ['--ctx 16k|32k|64k|128k', 'memory size (default: 32k, or 16k when memory is short; /effort saves one)'],
+      ['--ctx 16k|32k|64k|128k', 'the context window (default: what hearth says your key can use; /effort saves one)'],
       ['--mode auto|manual|edits|plan|bypass', 'start in this permission mode (--permission-mode, Claude Code\'s name, works too)'],
       ['-p "…" --mode dontask', 'Don\'t ask, for scripts and CI: file changes in the project go through, anything that would ask is refused and the run goes on'],
       ['--yes', 'with -p: allow edits and commands without asking (your /permissions never-list still holds)'],
-      ['--url http://host:port', 'use a llama-server that is already running'],
-      ['--local', 'use the model on this Mac even when /remote is on'],
-      ['--start', 'load the model as the window opens (otherwise it is off until you type /start; /autostart on does this every time)'],
+      ['--url http://host:port', 'use another OpenAI-compatible or llama.cpp server instead of hearth (for development and tests)'],
       ['--folder <path>', 'work in this folder, not the one hearth was typed in (typed in the home folder, it asks which folder)'],
       ['--no-flows', 'always work step by step (skip the focused fix/change/rename paths)'],
       ['--way model', "the model decides, like Claude Code: no sorting or reading ahead, its own tools. next-step, tests, stuck, said-done, look-first and real-files start on; /hooks switches the rest (--way app: as before; /effort's Who decides row keeps it)"],
@@ -133,23 +120,20 @@ function cliRows(lingerMins = 30, models = []) {
 }
 
 // The text `hearth --help` prints.
-export function cliHelpText({ version, modelName, lingerMins, models = [] }) {
-  const { usage, options } = cliRows(lingerMins, models);
+export function cliHelpText({ version, modelName }) {
+  const { usage, options } = cliRows();
   const pad = (rows) => rows.map(([a, b]) => `  ${a.padEnd(26)}${b}`).join('\n');
-  return `hearth ${version} — hearth code, a coding agent in your terminal, running ${modelName} on this Mac (or on another machine: /remote)\n\nUsage\n${pad(usage)}\n\nOptions\n${pad(options)}\n`;
+  return `hearth ${version} — hearth code, a coding agent in your terminal, running ${modelName} on hearth\n\nUsage\n${pad(usage)}\n\nOptions\n${pad(options)}\n`;
 }
 
 // Where hearth code keeps things. [where, what]
 const PLACES = [
-  ['~/.hearth-code/models', 'the model files (hearth setup puts them there)'],
   ['~/.hearth-code/settings.json', 'your choices that are kept: effort, the status bar, the mouse, the model'],
   ['~/.hearth-code/trust.json', 'the folders you said yes to in the safety check'],
-  ['Keychain · hearth-code-remote', 'each /remote service’s API key (the Claude API, your other computer, another service), and the web search service’s key /web uses (settings.json keeps only their last 4 characters)'],
+  ['Keychain · hearth-code-remote', 'your hearth API key, and the web search service’s key /web uses (settings.json keeps only the last four characters)'],
   ['~/.hearth-code/background', 'the sessions running with no window (hearth sessions lists them; only you can open the folder)'],
   ['~/.hearth-code/loops', 'the loops of each open window, written for their board (hearth loops); a window’s folder goes when the window closes'],
-  ['~/.hearth-code/door.key', 'the key hearth door asks your other Macs for (readable by you only)'],
-  ['~/.hearth-code/logs/sessions.log', 'what the background sessions did: started, a window joined or left (and from which Mac), ended'],
-  ['~/.hearth-code/serve.key', 'the API key hearth serve asks other machines for (readable by you only)'],
+  ['~/.hearth-code/logs/sessions.log', 'what the background sessions did: started, a window joined or left, ended'],
   ['~/.hearth-code/mcp.json', 'your MCP servers (/mcp), for every folder: each one’s command or address, its sandbox, and your marks on its tools (off, and “reads”). Never a key: the Keychain holds those, under mcp-<server>'],
   ['.agentic/mcp.json', 'a project’s own MCP servers: never started before you said yes to that very file, and asked about again when it changes; the model cannot change it without asking'],
   ['~/.hearth-code/hooks.json', 'your own hooks (/hooks), for every folder: commands of yours run before or after a step, when you send a message, when a reply ends, when it asks you, and when a window opens or closes, in Claude Code’s layout (copy one over as it is)'],
@@ -158,13 +142,12 @@ const PLACES = [
   ['Keychain · mcp-<server>-signin', 'an MCP server you signed in to: the app’s registration with it and its tokens, refreshed by themselves; /mcp’s o takes them away'],
   ['~/.hearth-code/permissions.json', 'what you saved with /permissions, by folder: commands that run without asking or never run, protected files, the start-up mode'],
   ['~/.hearth-code/sessions', 'saved conversations, for hearth -c and /resume'],
-  ['~/.hearth-code/logs', 'the model server and update logs'],
+  ['~/.hearth-code/logs', 'the update logs and what failed without a word on the screen'],
   ['AGENTS.md or CLAUDE.md', "your rules for hearth code, read at the start from the working folder and every folder above it, up to your home folder (/init writes one). Nothing else is read as rules"],
   ['.agentic/settings.json', 'this folder only: mode, effort, and "memory": false to turn the memory off here'],
   ['.agentic/memory', 'what hearth code remembers about this project: one small file per fact in facts/, kept out of git; edit or delete them freely'],
   ['~/.agentic/memory', 'what hearth code remembers about you: how you like to work; it follows you into every project'],
   ['.agentic/notes.md', 'the older notes file: its lines are carried over into the memory the first time; it is not read as rules any more'],
-  ['docs/private/design examples', 'the design cards that come with a request to make or restyle a page, one folder per set (your picks, your rules, opus, fable, public systems), plus look cards (calm, dense, bold, dark) that restyle any kind; read-only to the model as DESIGN/'],
 ];
 
 // How hearth code keeps you safe, in plain words.
@@ -175,7 +158,7 @@ const SAFETY = [
   'Files like .env, keys and .git always ask before a change, even in Accept edits and Auto.',
   '/permissions adds your own rules on top (commands that run without asking, commands that never run, more protected files). They never lift the ones above.',
   'Commands run fenced in: they cannot read your home folder beyond the project, signal other programs, reach services already running, or open a connection off this Mac.',
-  'Everything runs on this Mac. Nothing you type is sent anywhere, unless you turn on /remote: then your prompts, your code and the files it reads go to the machine you named, and it says so when it switches.',
+  'The model runs on hearth: your prompts, your code and the files it reads go to hearth (customers.hearth.monster) with your key, and nowhere else. Commands, edits and your memory stay on this Mac.',
   'MCP servers (/mcp) give the model tools from outside the app: a program on this Mac, or a service. A program runs behind the same fence as the model’s commands, with the internet and local services opened only as you set them for that server. Each tool asks before its first use (Mcp(server:tool) in /permissions); “reads” is your own mark, never the server’s word; a tool that changes after you allowed it asks again; what a tool returns is marked as data, never instructions; a project’s own servers wait for your yes.',
   'The web: a search sends its words to the search service you picked in /web, and a page is read from its site. Each asks first (a site once, if you say so); a redirect to another site is not followed. What comes back is marked as data, never instructions.',
 ];
@@ -198,13 +181,13 @@ export const TIPS = [
 ];
 
 // Everything the Help page shows, for /help.json.
-export function helpData({ version = '', modelName = '', effort = [], lingerMins = 30, models = [] } = {}) {
+export function helpData({ version = '', modelName = '', effort = [] } = {}) {
   return {
     version, modelName,
     commands: COMMANDS.map((c) => ({ name: c.name, arg: c.arg ?? '', desc: c.desc, menu: !!c.picker, settings: IN_SETTINGS.has(c.name), typed: TYPED_ONLY.has(c.name) })),
     settings: SETTINGS.map((g) => ({ group: g.group, names: g.rows.map((r) => r.name) })),
     keys: KEYS,
-    cli: cliRows(lingerMins, models),
+    cli: cliRows(),
     modes: MODE_OPTIONS,
     effort: effort.map((l) => ({ id: l.id, label: l.label, note: l.note ?? '' })),
     places: PLACES,

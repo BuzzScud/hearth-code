@@ -7,7 +7,7 @@
 // starts in. A folder's rules cover it and everything inside it, like its trust.
 // tests: "outside" or "inside": where the project's tests run in Bypass (5 Dec 2026, tools/outside.mjs); outside, each
 // run asks first.
-import { stateHome } from '../old-names.mjs';
+import { stateHome } from '../shared/state-home.mjs';
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { homedir } from 'node:os';

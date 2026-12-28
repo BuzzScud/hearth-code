@@ -17,13 +17,13 @@ const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { judge, checkRule } = await import('../src/agent/permissions.mjs');
 const { groupsOffered } = await import('../src/agent/tool-groups.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 const L = await import('../src/tools/lsp.mjs');
 const B = await import('../src/tools/browser.mjs');
 const D = await import('../src/tools/database.mjs');
 const { findChrome } = await import('../src/flows/layoutcheck.mjs');
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const scratch = (name) => realpathSync(mkdtempSync(join(tmpdir(), `hearth-code-cbd-${name}-`)));
 afterAll(() => { L.stopAll(); B.closeBrowser(); });
 

@@ -7,14 +7,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { needsClarifying, FIX_QUESTION, FIX_QUESTION_NO_TESTS } from '../src/flows/clarify.mjs';
 import { runHeadless } from '../src/headless.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const project = () => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-ask-')), 'project'); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
-const plainFolder = () => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-ask-')), 'notes'); cpSync(join(import.meta.dir, '..', '..', 'models', 'evals', 'bench', 'tasks', '18-writing-noncode-folder', 'project'), d, { recursive: true }); return d; };
+const plainFolder = () => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-ask-')), 'notes'); cpSync(join(import.meta.dir, '..', 'test-projects', '18-writing-noncode-folder', 'project'), d, { recursive: true }); return d; };
 
 async function run(prompt, replies, { flows = false, answer, cwd = project() } = {}) {
   const fake = await startFakeServer(replies);
@@ -187,7 +187,7 @@ test('without a screen, the answers hook replies and every question is recorded'
 
 test('hearth -p follows /effort\'s Search rows: the saved retriever is used, Embedder Off leaves every search to words', async () => {
   const { defaultLimits } = await import('../src/app/limits.mjs');
-  const model = MODELS[DEFAULT_MODEL];
+  const model = URL_MODEL;
   const fake = await startFakeServer([{ text: 'Hello.' }]);
   const r = await runHeadless({ prompt: 'hello', cwd: project(), url: fake.url, model, thinking: false, ctx: 32768, limits: { ...defaultLimits(model), embedder: 'off', retriever: 'hybrid' } });
   expect(r.search).toEqual({ embedder: 'off', retriever: 'hybrid', reranker: 'off' });

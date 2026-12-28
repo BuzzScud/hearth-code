@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir, homedir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { startWeightsServer } from '../src/app/weights.mjs';
+import { startHub } from '../src/app/hub-server.mjs';
 import { mapData, describe, importsOf, listFiles } from '../src/app/map-hub.mjs';
 
 const put = (root, files) => { for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(join(root, f)), { recursive: true }); writeFileSync(join(root, f), text); } };
@@ -65,22 +65,40 @@ test('describe and importsOf: the top comment, a #! line skipped; a path that is
   expect(importsOf('a/x.mjs', "import './b'; import y from './c'; import z from './gone.mjs'; import fs from 'node:fs';", has)).toEqual({ to: ['a/b.mjs', 'a/c/index.mjs'], pkgs: ['node:fs'] });
 });
 
-test("hearth code's own map: its flow chart, the seam's links, the Arena's tasks as one note each, no home path", () => {
+test("hearth code's own map: its flow chart, the seam's links, no home path; nothing here is big enough to fold", () => {
   const d = mapData(mkdtempSync(join(tmpdir(), 'hearth-code-map-other-')), { of: 'agentic' });
   expect(d.of).toBe('agentic');
   expect(d.flow).toBe('agentic');
   expect(d.folderIsAgentic).toBe(false);
   expect(d.edges).toContainEqual(['terminal/src/agent/agent.mjs', 'models/index.mjs']);
-  expect(d.edges).toContainEqual(['terminal/src/app/weights.mjs', 'terminal/src/app/map-hub.mjs']);
+  expect(d.edges).toContainEqual(['terminal/src/app/hub-server.mjs', 'terminal/src/app/map-hub.mjs']);
   expect(d.edges.some(([a, b]) => a.startsWith('terminal/') && b.startsWith('models/') && b !== 'models/index.mjs')).toBe(false); // the seam rule, seen from the map
-  expect(d.bulk.map((b) => b.id)).toEqual(expect.arrayContaining(['models/evals/battle/work28', 'models/evals/battle/new28', 'models/evals/bench/tasks']));
+  expect(d.bulk).toEqual([]); // the Arena's task folders went (28 Dec 2026); the practice projects are under 100 files
   expect(d.nodes.length).toBeGreaterThan(500);
   expect(JSON.stringify(d)).not.toContain(homedir() + '/');
 });
 
+test('a folder of task data (100 files or more in 20 folders or more) is one note, not a dot for each file', () => {
+  const root = mkdtempSync(join(tmpdir(), 'hearth-code-map-bulk-'));
+  mkdirSync(join(root, 'src'), { recursive: true });
+  writeFileSync(join(root, 'src', 'a.mjs'), "import './b.mjs';\n");
+  writeFileSync(join(root, 'src', 'b.mjs'), '// b\n');
+  for (let i = 1; i <= 25; i++) {
+    mkdirSync(join(root, 'bench', 'tasks', `t${i}`), { recursive: true });
+    for (let j = 1; j <= 5; j++) writeFileSync(join(root, 'bench', 'tasks', `t${i}`, `f${j}.mjs`), 'x\n');
+  }
+  const d = mapData(root);
+  expect(d.bulk).toEqual([{ id: 'bench/tasks', count: 125 }]);
+  expect(d.nodes.map((n) => n.id).sort()).toEqual(['src/a.mjs', 'src/b.mjs']);
+  // 19 folders of 5 files: not task data, every file its own dot
+  const few = mkdtempSync(join(tmpdir(), 'hearth-code-map-few-'));
+  for (let i = 1; i <= 19; i++) { mkdirSync(join(few, 'tasks', `t${i}`), { recursive: true }); for (let j = 1; j <= 6; j++) writeFileSync(join(few, 'tasks', `t${i}`, `f${j}.mjs`), 'x\n'); }
+  expect(mapData(few).bulk).toEqual([]);
+});
+
 test('the hub serves the page and its data; the window has it in its rail under Code; the page\'s script parses and loads nothing from outside', async () => {
   const root = project();
-  const s = startWeightsServer({ path: null, docsDir: null, port: 0, cwd: root });
+  const s = startHub({ port: 0, cwd: root });
   try {
     const base = s.url.replace(/\/$/, '');
     const r = await fetch(base + '/map');

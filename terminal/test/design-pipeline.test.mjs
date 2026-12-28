@@ -22,7 +22,7 @@ const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { findChrome } = await import('../src/flows/layoutcheck.mjs');
 const { REVIEW_SHEET } = await import('../src/agent/helper-models.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
 const card = (name, words, extra = '') => `# ${name}\n- For: ${name.toLowerCase()}\n- Words: ${words}\n${extra}\n## Look\n- Colours: \`--bg:#fff\`\n\n## Do\n- One thing.\n`;
 const piece = (name, words) => `<!--\n# ${name}\n- For: ${name.toLowerCase()}\n- Words: ${words}\n-->\n<div class="bg-surface p-4">${name}</div>\n`;
@@ -118,7 +118,7 @@ test('a kept page: a card in your picks with the page beside it, found by what i
   mkdirSync(join(CARDS, 'your picks'));
 });
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const PAGE = (body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pass</title>
 <style>:root{color-scheme:light dark}body{margin:0;font-family:system-ui,sans-serif;background:#ffffff;color:#1c1b18}@media (prefers-color-scheme:dark){body{background:#15161a;color:#f2f2f2}}main{max-width:400px;margin:24px auto;padding:16px}button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#1f66bd;color:#ffffff}</style></head>
 <body><main>${body}</main></body></html>`;

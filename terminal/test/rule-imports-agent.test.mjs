@@ -9,7 +9,7 @@ process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-rule-impo
 const { systemPrompt, projectNotes, notesRoom } = await import('../src/agent/prompt.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
 test('a request brings the parts of the long import it is about; a subfolder\'s rules come with the first read there', async () => {
   const home = mkdtempSync(join(tmpdir(), 'rule-imports-agent-'));
@@ -25,7 +25,7 @@ test('a request brings the parts of the long import it is about; a subfolder\'s 
   try {
     const notes = projectNotes(proj, notesRoom(), { memory: false, home }).text;
     expect(notes).toContain('- The tab strip (');
-    const a = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: proj, system: systemPrompt({ cwd: proj, git: 'none', notes }), memory: false, flows: false, verify: false, way: 'app', hooks: [], mode: 'edits', checkIns: false, confirmPlan: false });
+    const a = new Agent({ url: fake.url, model: URL_MODEL, cwd: proj, system: systemPrompt({ cwd: proj, git: 'none', notes }), memory: false, flows: false, verify: false, way: 'app', hooks: [], mode: 'edits', checkIns: false, confirmPlan: false });
     a.look = 'off';
     a.memory = { home }; // where the rules' home is, for the test (no memory is read or saved: recall is off)
     a.memory.recall = false;

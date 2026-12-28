@@ -621,37 +621,13 @@ export const WATCH_TOOL_DEFS = [
     }, required: ['action'] },
   },
 ];
-// Your other machines (the owner's ask, 19 Dec 2026: "tools to talk to another machine? like my m4 and m2? over
-// tailscale?"; picks "1 · Full", "Both" ssh and the door, "Read freely, ask to change"): tools/remote.mjs.
-export const REMOTE_TOOL_DEF = {
-  name: 'Remote',
-  description: "Your other machines, over Tailscale and ssh with this Mac's saved keys. action machines: who they are (nicknames such as m2, online or not; check: true tries ssh on each). run: a command there (cwd: the folder there; at most timeout seconds, 600 at most, and stopping it here stops it there). read / write: a file there (~/… is its home; read numbers its lines, offset and limit page it). copy: a file or a folder between here and there, from → to, the far side written machine:path (\"m2:~/notes.txt\"). job: a command there in the background, a job here that Jobs, WaitFor and Monitor work on, and whose end you are told. task: hand a whole task to that Mac's hearth code (prompt, folder there, mode plan, auto, edits or bypass): it works there on its own, a job here, and its answer comes to you when it ends. What only reads (machines, read, a command that only reads or runs tests, a task in plan mode) goes through; anything that changes something there asks the user each time. Not for this machine: use Bash and the other tools here.",
-  parameters: { type: 'object', properties: {
-    action: { type: 'string', enum: ['machines', 'run', 'read', 'write', 'copy', 'job', 'task'] },
-    machine: str('The machine: its nickname (m2), its name, or an address'),
-    command: str('run, job: the command to run there'),
-    cwd: str('run, job, read, write: the folder there to work in (~/… is its home)'),
-    path: str('read, write: the file there'),
-    offset: { type: 'integer', description: 'read: the first line, from 1' },
-    limit: { type: 'integer', description: 'read: how many lines (default 400)' },
-    content: str('write: the whole text of the file'),
-    append: { type: 'boolean', description: 'write: add to the end instead of replacing it' },
-    from: str('copy: what to copy: a path here, or machine:path'),
-    to: str('copy: where it goes: machine:path, or a path here'),
-    prompt: str('task: the task, as the user would write it to hearth code there'),
-    folder: str('task: the project folder on that machine where it works'),
-    mode: { type: 'string', enum: ['plan', 'auto', 'edits', 'bypass'], description: 'task: its permission mode there (default auto; plan only reads)' },
-    timeout: { type: 'integer', description: 'run: seconds it may take (default 120, at most 600)' },
-    check: { type: 'boolean', description: 'machines: try ssh on each' },
-  }, required: ['action'] },
-};
 // Behind the Mcp door (24 Dec 2026, the owner's pick "12 by name, 46 behind the Mcp door"): the file, git, terminal, debugging
 // and waiting tools are lines in the Mcp tool (shared/mcp-names.mjs mcpToolDef), not definitions in every request: reached
 // through it in two steps or by name in one (agent-mcp.mjs doorStep), and the list never moves. Measured 24 Dec: 67 tools a
 // request, 14k of a 70k-token prompt; these 46 got 3 calls in 437. door: true lists them with the rest (defOf, the Claude API, the hubs).
 export const DOOR_TOOL_DEFS = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS];
 export const DOOR_TOOLS = new Set(DOOR_TOOL_DEFS.map((d) => d.name));
-export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false, loops = null, door = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...(door ? DOOR_TOOL_DEFS : []), REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : []), ...(loops ? [loopToolDef(loops)] : [])];
+export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false, loops = null, door = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...(door ? DOOR_TOOL_DEFS : []), PLAN_TOOL_DEF, SKILL_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : []), ...(loops ? [loopToolDef(loops)] : [])];
 export const toolSchemas = (way = 'app', web = null, opts = {}) => toolDefs(way, web, opts).map((d) => ({ type: 'function', function: d }));
 
 // Other agents' names for a tool here that takes the same arguments (Claude Code's Glob, Grep and

@@ -17,7 +17,7 @@ async function startHub() {
   mkdirSync(join(repo, '.git'), { recursive: true });
   const src = (p) => JSON.stringify(join(import.meta.dir, '..', p));
   const script = `
-    const { startWeightsServer } = await import(${src('src/app/weights.mjs')});
+    const { startHub } = await import(${src('src/app/hub-server.mjs')});
     const { memoryDirs, applyChanges, openMemory, changeTrust } = await import(${src('src/agent/facts.mjs')});
     const repo = ${JSON.stringify(repo)};
     const dirs = memoryDirs(repo);
@@ -31,7 +31,7 @@ async function startHub() {
     changeTrust(dirs.project, [note.id], +1, 'the task passed its check');
     changeTrust(dirs.project, [mistake.id], -2, 'you corrected it');
     applyChanges(dirs.project, { retire: [{ id: old.id, reason: 'the server moved' }] });
-    const s = startWeightsServer({ path: null, docsDir: null, port: 0, cwd: repo });
+    const s = startHub({ port: 0, cwd: repo });
     console.log('HUB ' + s.url);
     setInterval(() => {}, 1000);
   `;
@@ -84,8 +84,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the groups, each card's count and dot: amber where a fact is one failed task from being taken out, grey when empty
     const cards = `[...document.querySelectorAll('.card')].map((c) => [c.closest('.group').querySelector('h2').firstChild.textContent.trim(), c.dataset.v, c.querySelector('.c-n')?.textContent ?? null, c.querySelector('.c-dot').className.replace('c-dot', '').trim()])`;
     expect(await b.js(cards)).toEqual([
-      ['Facts', 'you', '3', 'ok'], ['Facts', 'project', '3', 'warn'],
-      ['Kinds', 'rules', '3', 'ok'], ['Kinds', 'pinned', '0', ''], ['Kinds', 'worked', '0', ''], ['Kinds', 'failed', '0', ''], ['Kinds', 'mistake', '1', 'warn'], ['Kinds', 'recipe', '1', 'ok'],
+      ['Facts', 'you', '2', 'ok'], ['Facts', 'project', '3', 'warn'], // the two first rules (three until 28 Dec 2026)
+      ['Kinds', 'rules', '2', 'ok'], ['Kinds', 'pinned', '0', ''], ['Kinds', 'worked', '0', ''], ['Kinds', 'failed', '0', ''], ['Kinds', 'mistake', '1', 'warn'], ['Kinds', 'recipe', '1', 'ok'],
       ['History', 'changes', expect.stringMatching(/^\d+$/), 'ok'], ['History', 'retired', '1', ''], ['History', 'about', null, ''],
     ]);
     expect(await b.js(`document.querySelector('.card[data-v="project"] .c-state').textContent`)).toContain('1 near taken out');

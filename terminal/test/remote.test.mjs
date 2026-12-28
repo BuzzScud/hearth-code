@@ -17,7 +17,7 @@ process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 delete process.env.ANTHROPIC_API_KEY;
 const { streamChat, openaiBody, refusedField } = await import('../src/agent/client.mjs');
 const { decide, complete } = await import('../src/flows/llm.mjs');
-const { setEndpoint, dropEndpoint, MODELS, GENERIC_REMOTE, HOME } = await import('../../models/index.mjs');
+const { setEndpoint, dropEndpoint, MODELS, GENERIC_REMOTE, HOME, URL_MODEL } = await import('../../models/index.mjs');
 const { openForm, rowsOf, moveRow, startEdit, editField, pasteField, commitEdit, toProfile, formWarning, connectionChanged, showValue, rowNote, rowChanged, modelChoices, savePlan, remotesOf, remoteChoices, withTest, openModelPick, movePick, commitPick, closePick } = await import('../src/app/remote-form.mjs');
 test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
@@ -27,7 +27,7 @@ test('a remote llama.cpp gets the same body as this Mac’s, with its key in the
   const fake = await startFakeServer([{ text: 'hi' }], { key: 'test-remote-0123456789' });
   setEndpoint(fake.url, { remote: true, kind: 'llama', key: 'test-remote-0123456789', model: 'x.gguf', label: 'box' });
   try {
-    const evs = await drain(streamChat({ url: fake.url, messages: [{ role: 'user', content: 'hi' }], model: MODELS.qwen, sampling: MODELS.qwen.sampling, thinking: false, maxTokens: 50, slot: 1 }));
+    const evs = await drain(streamChat({ url: fake.url, messages: [{ role: 'user', content: 'hi' }], model: URL_MODEL, sampling: URL_MODEL.sampling, thinking: false, maxTokens: 50, slot: 1 }));
     expect(evs.filter((e) => e.type === 'text').map((e) => e.text).join('')).toBe('hi');
     const body = fake.requests.at(-1);
     expect(body).toMatchObject({ model: 'coding', cache_prompt: true, id_slot: 1, top_k: 20, chat_template_kwargs: { enable_thinking: false } });
@@ -39,7 +39,7 @@ test('llama.cpp timings.cache_n is copied onto usage.cached_tokens', async () =>
   const fake = await startFakeServer([{ text: 'hi' }], { key: 'test-remote-0123456789', cache: 38000 });
   setEndpoint(fake.url, { remote: true, kind: 'llama', key: 'test-remote-0123456789', model: 'x.gguf', label: 'box' });
   try {
-    const evs = await drain(streamChat({ url: fake.url, messages: [{ role: 'user', content: 'hi' }], model: MODELS.qwen, sampling: MODELS.qwen.sampling, thinking: false, maxTokens: 50, slot: 1 }));
+    const evs = await drain(streamChat({ url: fake.url, messages: [{ role: 'user', content: 'hi' }], model: URL_MODEL, sampling: URL_MODEL.sampling, thinking: false, maxTokens: 50, slot: 1 }));
     const d = evs.find((e) => e.type === 'done');
     expect(d.timings.cache_n).toBe(38000);
     expect(d.usage.cached_tokens).toBe(38000);
@@ -283,7 +283,7 @@ test('a key the remote does not take: the error says so and points to /remote', 
   const fake = await startFakeServer([], { key: 'test-right-0123456789' });
   setEndpoint(fake.url, { remote: true, kind: 'llama', key: 'test-wrong-0123456789', label: 'box' });
   try {
-    await expect(drain(streamChat({ url: fake.url, messages: [], model: MODELS.qwen, sampling: {}, maxTokens: 5 }))).rejects.toThrow('the remote model (box) did not accept the API key (401); change it in /remote');
+    await expect(drain(streamChat({ url: fake.url, messages: [], model: URL_MODEL, sampling: {}, maxTokens: 5 }))).rejects.toThrow('the remote model (box) did not accept the API key (401); change it in /remote');
   } finally { dropEndpoint(fake.url); await fake.close(); }
 });
 
@@ -304,78 +304,49 @@ test('a quick pick is not tried on an OpenAI-compatible remote (no template, tok
 const labels = (f) => rowsOf(f).map((r) => r.label);
 const at = (f, id) => ({ ...f, index: rowsOf(f).findIndex((r) => r.id === id) });
 
-test('the form opens on This Mac with only Run on and Switch; → walks the services, each with only its rows, and More opens the rest', () => {
-  let f = openForm({});
-  expect(labels(f)).toEqual(['Run on', 'Switch']);
-  expect([showValue(f, 'source'), showValue(f, 'go')]).toEqual(['This Mac', 'in use now']);
-  expect(moveRow(f, 'source', -1)).toBe(f); // stops at the end
-  f = moveRow(f, 'source', 1);
-  expect(showValue(f, 'source')).toBe('Claude API');
+// Since 28 Dec 2026 the form is hearth's alone: the Run on row names it, and This Mac, the Claude API, another computer
+// and another service are gone with what ran them.
+test('the form is hearth\'s: Run on, its key and its model, More with the rest; nothing else on the Run on row', () => {
+  const f = openForm({});
   expect(labels(f)).toEqual(['Run on', 'API key', 'Model', 'More', 'Connect']); // Connect · Save only: one row
-  expect([showValue(f, 'model'), showValue(f, 'key')]).toEqual(['Opus 5.5', 'none']);
+  expect([showValue(f, 'source'), showValue(f, 'key'), showValue(f, 'model')]).toEqual(['hearth', 'none', 'hearth-4.0']);
+  expect(moveRow(f, 'source', 1)).toBe(f);
+  expect(moveRow(f, 'source', -1)).toBe(f);
+  expect(rowNote(f, 'key')).toContain('your hearth API key (hc_…, from hearth’s API page)');
   expect(rowNote(f, 'more')).toBe('address, context, memory sent, clean up at');
-  f = moveRow(f, 'more', 1);
-  expect(labels(f)).toEqual(['Run on', 'API key', 'Model', 'More', 'Address', 'Context', 'Memory sent', 'Clean up at', 'Connect']);
-  expect(showValue(f, 'address')).toBe('api.anthropic.com');
-  f = moveRow(f, 'source', 1);
-  expect(showValue(f, 'source')).toBe('My other computer');
-  expect(f.more).toBe(false); // another service: More folded again
-  expect(labels(f)).toEqual(['Run on', 'Address', 'Reach by', 'API key', 'More', 'Connect']);
-  expect(rowNote(f, 'more')).toBe('port, server, model, context, memory sent, clean up at');
-  f = moveRow(moveRow(f, 'connect', 1), 'connect', 1);
-  expect(showValue(f, 'connect')).toBe('SSH tunnel');
-  expect(rowNote(f, 'address')).toBe('user@host, or a name from ~/.ssh/config');
-  f = moveRow(f, 'source', 1);
-  expect(showValue(f, 'source')).toBe('Another service');
-  expect(labels(f)).toEqual(['Run on', 'Address', 'API key', 'Model', 'More', 'Connect']);
+  const more = moveRow(f, 'more', 1);
+  expect(labels(more)).toEqual(['Run on', 'API key', 'Model', 'More', 'Address', 'Context', 'Memory sent', 'Clean up at', 'Connect']);
+  expect(showValue(more, 'address')).toBe('https://customers.hearth.monster/api/v1');
   // nothing typed yet: no "Not ready" until a Connect was tried
   expect(formWarning(f)).toBe(null);
-  expect(formWarning({ ...f, tried: true })).toEqual({ tone: 'error', text: 'Not ready: it has no address yet.' });
 });
 
-test('each service keeps its own rows: flipping Run on loses nothing typed; the Claude Model row steps through its list, and any other the key lists', () => {
-  let f = moveRow(moveRow(openForm({}), 'source', 1), 'source', 1); // My other computer
-  f = commitEdit({ ...startEdit(at(f, 'address'), 'address'), editing: { id: 'address', value: '192.168.1.40', cursor: 12 } });
-  expect(f.index).toBe(rowsOf(f).findIndex((r) => r.id === 'connect')); // enter keeps it and goes to the next row
-  f = moveRow(f, 'source', -1); // Claude API
-  f = commitEdit({ ...startEdit(at(f, 'key'), 'key'), editing: { id: 'key', value: 'test-claude-0123456789wxyz', cursor: 26 } });
+test('the key: typed, shown by its last four, kept for Connect; the model from what Connect lists, or picked from the list', () => {
+  let f = commitEdit({ ...startEdit(at(openForm({}), 'key'), 'key'), editing: { id: 'key', value: 'hc_test-0123456789wxyz', cursor: 22 } });
   expect(showValue(f, 'key')).toBe('••••••••wxyz');
   expect(rowChanged(f, 'key')).toBe(true);
-  expect(modelChoices(f)).toEqual(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5-1', 'claude-haiku-4-5']);
-  f = moveRow(f, 'model', 1);
-  expect([showValue(f, 'model'), rowNote(f, 'model')]).toEqual(['Sonnet 5.5', 'quicker, half the price · $2 / $10']);
-  f = moveRow(moveRow(moveRow(f, 'model', 1), 'model', 1), 'model', 1);
-  expect(showValue(f, 'model')).toBe('Haiku 4.5'); // stops at the end
-  f = withTest(f, { ok: false, steps: [], models: ['claude-opus-4-8', 'claude-haiku-4-5'] }, 1);
-  expect(modelChoices(f).at(-1)).toBe('claude-opus-4-8');
-  expect(showValue(moveRow(f, 'model', 1), 'model')).toBe('claude-opus-4-8');
-  f = moveRow(f, 'source', 1); // back to the computer: its address is still there, the Claude key still waits
-  expect(showValue(f, 'address')).toBe('192.168.1.40');
-  expect(f.keys.claude).toBe('test-claude-0123456789wxyz');
-  // an OpenAI-compatible server with one model, none named: that one
-  let o = moveRow(f, 'source', 1);
-  o = withTest(o, { ok: true, steps: [], models: ['only-one'] }, 2);
-  expect(showValue(o, 'model')).toBe('only-one');
-  // several models, Connect picked one: the Model row takes that name
-  o = withTest(moveRow(f, 'source', 1), { ok: true, steps: [], models: ['llava:latest', 'coder:7b'], model: 'coder:7b' }, 2);
-  expect(showValue(o, 'model')).toBe('coder:7b');
-  // several models and none named: the list opens on a coder; enter takes it; down then enter takes the next
-  let p = withTest(moveRow(f, 'source', 1), { ok: false, needModel: true, steps: [], models: ['llava:latest', 'coder:7b', 'tiny:3b'] }, 3);
+  expect(rowsOf(f)[f.index].id).toBe('model'); // enter keeps it and goes to the next row
+  expect(toProfile(f)).toMatchObject({ source: 'hearth', key: true, keyEnd: 'wxyz', keyId: 'hearth' });
+  // Connect named one of several: the Model row takes it, and steps through what it listed
+  const t = withTest(f, { ok: true, steps: [], models: ['hearth-4.0', 'hearth-lite'], model: 'hearth-4.0' }, 1);
+  expect(modelChoices(t)).toEqual(['hearth-4.0', 'hearth-lite']);
+  expect(showValue(moveRow(t, 'model', 1), 'model')).toBe('hearth-lite');
+  // several and none named: the list opens on the one to suggest; enter takes it; down then enter the next
+  let p = withTest(f, { ok: false, needModel: true, steps: [], models: ['hearth-lite', 'hearth-4.0', 'hearth-2b'] }, 2);
   p = openModelPick(p, p.test.models);
-  expect(p.pick.models).toEqual(['llava:latest', 'coder:7b', 'tiny:3b']);
-  expect(p.pick.models[p.pick.index]).toBe('coder:7b');
-  expect(p.pick.suggested).toBe('coder:7b');
-  expect(showValue(commitPick(p), 'model')).toBe('coder:7b');
+  expect(p.pick.models).toEqual(['hearth-lite', 'hearth-4.0', 'hearth-2b']);
+  expect(p.pick.models[p.pick.index]).toBe('hearth-4.0');
+  expect(showValue(commitPick(p), 'model')).toBe('hearth-4.0');
   expect(commitPick(p).pick).toBe(null);
-  expect(showValue(commitPick(movePick(p, 1)), 'model')).toBe('tiny:3b');
+  expect(showValue(commitPick(movePick(p, 1)), 'model')).toBe('hearth-2b');
   expect(closePick(p).pick).toBe(null);
   expect(showValue(closePick(p), 'go')).toBe('pick a model');
-  expect(rowNote(p, 'model')).toMatch(/enter opens the list · ←→ picks one of the 3 it has/);
 });
 
-test('editing a row: typed and pasted text at the cursor; a key loses its spaces and breaks, a port keeps its digits; a whole https address sets Reach by', () => {
-  let f = moveRow(moveRow(moveRow(openForm({}), 'source', 1), 'source', 1), 'source', 1); // Another service
+test('editing a row: typed and pasted text at the cursor; a key loses its spaces and breaks, a port keeps its digits', () => {
+  let f = moveRow(openForm({}), 'more', 1);
   f = startEdit(at(f, 'address'), 'address');
+  f = { ...f, editing: { id: 'address', value: '', cursor: 0 } };
   for (const ch of 'gpu.example') f = { ...f, editing: editField(f.editing, ch, {}) };
   f = { ...f, editing: editField(f.editing, '', { backspace: true }) };
   f = { ...f, editing: editField(f.editing, '', { leftArrow: true }) };
@@ -383,18 +354,15 @@ test('editing a row: typed and pasted text at the cursor; a key loses its spaces
   expect(f.editing).toMatchObject({ value: 'gpu.exampXl', cursor: 10 });
   f = { ...f, editing: editField(f.editing, 'u', { ctrl: true }) };
   expect(f.editing.value).toBe('l');
-  f = { ...f, editing: pasteField({ id: 'address', value: '', cursor: 0 }, 'http://192.168.1.9:11434\n') };
+  f = { ...f, editing: pasteField({ id: 'address', value: '', cursor: 0 }, 'https://hearth.example/api/v1\n') };
   f = commitEdit(f);
-  expect(f.profiles.openai).toMatchObject({ address: 'http://192.168.1.9:11434', connect: 'http' });
-  expect(rowNote(f, 'more')).toBe('reach by Home network (http)'); // a row behind More that differs is named on it
-  const k = pasteField({ id: 'key', value: '', cursor: 0 }, '  sk-abc\n def  ');
-  expect(k.value).toBe('sk-abcdef');
+  expect(f.profiles.hearth).toMatchObject({ address: 'https://hearth.example/api/v1', connect: 'https' });
+  const k = pasteField({ id: 'key', value: '', cursor: 0 }, '  hc_abc\n def  ');
+  expect(k.value).toBe('hc_abcdef');
   expect(pasteField({ id: 'port', value: '', cursor: 0 }, ' 90a80 ').value).toBe('9080');
   // the key starts empty; enter on an empty key = no key
-  let g = openForm({ remote: { use: true, address: '10.0.0.5', kind: 'llama', key: true, keyEnd: 'abcd' } }, { on: true });
-  expect(showValue(g, 'source')).toBe('My other computer');
-  g = commitEdit(startEdit(at(g, 'key'), 'key'));
-  expect(g.keys.machine).toBe('');
+  let g = commitEdit(startEdit(at(openForm({}), 'key'), 'key'));
+  expect(g.keys.hearth).toBe('');
   expect(showValue(g, 'key')).toBe('none');
   expect(toProfile(g)).toMatchObject({ key: false, keyEnd: '' });
   // /web's form (one set of values, one key) edits the same way, the cursor staying on its row
@@ -402,70 +370,39 @@ test('editing a row: typed and pasted text at the cursor; a key loses its spaces
   expect(w).toMatchObject({ key: 'test-brave-0123', index: 1, editing: null });
 });
 
-test('a remote saved before Run on opens as its service, its key under the old name; Connect with a new key saves it under the service and lets the old name go', () => {
+test('a remote saved before hearth only (another computer, here) is not one of the form\'s: it opens on hearth, with nothing of it', () => {
   const old = { use: true, address: '10.0.0.5', port: null, connect: 'http', kind: 'llama', model: '', context: 0, key: true, keyEnd: '3f9a' };
-  expect(remotesOf({ remote: old }).machine).toMatchObject({ source: 'machine', address: '10.0.0.5', key: true });
-  expect(remotesOf({ remote: old }).claude).toBe(null);
-  let f = openForm({ remote: old }, { on: true });
-  expect([showValue(f, 'source'), showValue(f, 'key')]).toEqual(['My other computer', '••••••••3f9a']);
-  expect(toProfile(f).keyId).toBe('default'); // still found where it was
-  // Save only, nothing changed: the computer kept as it was, still in use
-  let plan = savePlan(f, { remote: old });
-  expect(plan.keys).toEqual([]);
-  expect(plan.remote).toMatchObject({ source: 'machine', address: '10.0.0.5', use: true, keyId: 'default' });
-  // a new key for it, and Connect: saved under "machine", the old entry removed
-  f = commitEdit({ ...startEdit(at(f, 'key'), 'key'), editing: { id: 'key', value: 'test-new-0123456789abcd', cursor: 23 } });
-  plan = savePlan(f, { remote: old }, { connect: true });
-  expect(plan.keys).toEqual([{ op: 'save', id: 'machine', key: 'test-new-0123456789abcd', source: 'machine' }, { op: 'remove', id: 'default' }]);
-  expect(plan.remotes.machine).toMatchObject({ keyId: 'machine', keyEnd: 'abcd' });
-  expect(JSON.stringify(plan.remotes) + JSON.stringify(plan.remote)).not.toContain('test-new');
+  expect(remotesOf({ remote: old })).toEqual({ hearth: null });
+  const f = openForm({ remote: old }, { on: true });
+  expect([showValue(f, 'source'), showValue(f, 'key'), showValue({ ...f, more: true }, 'address')]).toEqual(['hearth', 'none', 'https://customers.hearth.monster/api/v1']);
 });
 
-test('Connect and Save only: what is kept, and which remote is in use next', () => {
-  const machine = { source: 'machine', address: '10.0.0.5', port: null, connect: 'http', kind: 'llama', model: '', context: 0, key: false, keyEnd: '', keyId: 'machine' };
-  const settings = { remote: { ...machine, use: true }, remotes: { machine } };
-  let f = moveRow(openForm(settings, { on: true }), 'source', -1); // Claude API, from the computer in use
-  f = commitEdit({ ...startEdit(at(f, 'key'), 'key'), editing: { id: 'key', value: 'test-claude-0123456789wxyz', cursor: 26 } });
-  // Save only: the Claude API kept with its key; the window stays on the computer
-  let plan = savePlan(f, settings);
-  expect(plan.remotes.claude).toMatchObject({ source: 'claude', kind: 'claude', model: 'claude-opus-5-5', key: true, keyEnd: 'wxyz', keyId: 'claude' });
-  expect(plan.remotes.machine).toEqual(machine);
-  expect(plan.remote).toEqual({ ...machine, use: true });
-  expect(rowNote({ ...f, action: 'save' }, 'go')).toBe('keeps it, without connecting · this window stays on My other computer');
-  // Connect: the Claude API in use next
-  plan = savePlan(f, settings, { connect: true });
-  expect(plan.remote).toMatchObject({ source: 'claude', use: true, key: true });
-  expect(connectionChanged(settings.remote, plan.remote, true)).toBe(true);
-  // This Mac + Switch: the remotes kept, the last one off
-  plan = savePlan(moveRow(f, 'source', -1), settings, { connect: true });
-  expect(plan.remote).toMatchObject({ source: 'machine', use: false });
-  expect(Object.keys(plan.remotes).sort()).toEqual(['claude', 'machine']);
-  // Save only with no remote on: the one saved becomes the one /remote on finds
-  plan = savePlan(f, { remotes: { machine } });
-  expect(plan.remote).toMatchObject({ source: 'claude', use: false });
-  // /model's rows: each service ready to switch to
-  expect(remoteChoices({ remotes: { machine, claude: plan.remotes.claude, openai: { source: 'openai', kind: 'openai', address: '' } } }).map((r) => r.name)).toEqual(['Claude API · Opus 5.5', 'My other computer · 10.0.0.5']);
+test('Connect and Save only: what is kept, and which remote is in use next; the key goes to the Keychain, never to settings.json', () => {
+  const f = commitEdit({ ...startEdit(at(openForm({}), 'key'), 'key'), editing: { id: 'key', value: 'hc_test-0123456789wxyz', cursor: 22 } });
+  // Connect: hearth in use next, its key to be saved
+  let plan = savePlan(f, {}, { connect: true });
+  expect(plan.remote).toMatchObject({ source: 'hearth', use: true, key: true, keyEnd: 'wxyz' });
+  expect(plan.keys).toEqual([{ op: 'save', id: 'hearth', key: 'hc_test-0123456789wxyz', source: 'hearth' }]);
+  expect(JSON.stringify(plan.remotes) + JSON.stringify(plan.remote)).not.toContain('hc_test');
+  // Save only with nothing in use: kept, not switched on
+  plan = savePlan(f, {});
+  expect(plan.remote).toMatchObject({ source: 'hearth', use: false });
+  // in use already: Save only keeps it in use, Connect too (and says it changed the connection)
+  const on = { remote: { ...toProfile(f), use: true }, remotes: { hearth: toProfile(f) } };
+  const g = openForm(on, { on: true });
+  expect(savePlan(moveRow(g, 'go', 1), on).remote).toMatchObject({ source: 'hearth', use: true });
+  expect(savePlan(moveRow(g, 'go', 1), on).keys).toEqual([]); // nothing typed: no key to save
+  plan = savePlan(g, on, { connect: true });
+  expect(connectionChanged(on.remote, plan.remote, true)).toBe(true);
+  // /model's rows: hearth, ready to switch to
+  expect(remoteChoices(on).map((r) => r.name)).toEqual(['hearth · hearth-4.0']);
 });
 
-test('a Claude key: its ID (apikey_…) pasted for the key stops Connect and says where the real one is; another kind of key is worth a word; a proxy’s keys are its own', () => {
-  const claude = (key, address = '') => {
-    const f = { ...moveRow(openForm({}), 'source', 1), keys: { claude: key, machine: null, openai: null } };
-    return address ? { ...f, profiles: { ...f.profiles, claude: { ...f.profiles.claude, address } } } : f;
-  };
-  expect(formWarning(claude('apikey_01TestTestTestTestTestAMMp'))).toEqual({ tone: 'error', text: 'That is the key’s ID (apikey_…), not the key. Make a key in console.anthropic.com → API keys and copy the sk-ant-… it shows once.' });
-  expect(formWarning(claude('test-other-0123456789'))).toEqual({ tone: 'warn', text: 'A Claude API key starts with sk-ant-, and this one does not.' });
-  expect(formWarning(claude(['sk', 'ant', 'api03', 'x'.repeat(24)].join('-')))).toBe(null); // the real shape (built here, so no key-like text sits in the file)
-  expect(formWarning(claude('apikey_01TestTestTestTestTestAMMp', 'http://127.0.0.1:9000'))).toBe(null); // a proxy's address: its own keys
-  expect(formWarning(claude(null))).toBe(null); // no key typed: nothing to say before Connect
-});
-
-test('the warning under the form: a key with a space; Claude needs no address; open http is not warned', () => {
-  const on = (r) => openForm({ remote: { use: true, ...r } }, { on: true });
-  expect(formWarning({ ...on({ kind: 'claude', key: true }), tried: true })).toBe(null);
-  expect(formWarning(on({ address: '203.0.113.9' }))).toBe(null);
-  expect(formWarning(on({ address: '203.0.113.9', key: true }))).toBe(null);
-  expect(formWarning(on({ address: '192.168.1.40' }))).toBe(null);
-  expect(formWarning({ ...on({ address: '10.0.0.5' }), keys: { claude: null, machine: 'has space', openai: null } }).tone).toBe('error');
+test('the warning under the form: a key with a space; nothing to say before a Connect', () => {
+  const f = openForm({});
+  expect(formWarning(f)).toBe(null);
+  expect(formWarning({ ...f, keys: { hearth: 'has space' } })).toEqual({ tone: 'error', text: 'The API key has a space or a line break in it: paste it again.' });
+  expect(formWarning({ ...f, keys: { hearth: 'hc_test-0123456789wxyz' } })).toBe(null);
 });
 
 test('the agent connects again only when the connection broke: a server that answers with an error (its words saying "terminated") is not reconnected to', async () => {
@@ -484,7 +421,7 @@ test('the agent connects again only when the connection broke: a server that ans
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-reconnect-'));
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   let waits = 0;
-  const agent = new Agent({ url, model: MODELS.qwen, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, ask: async () => ({ choice: 'yes' }), waitForServer: async () => { waits++; } });
+  const agent = new Agent({ url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, ask: async () => ({ choice: 'yes' }), waitForServer: async () => { waits++; } });
   const notes = [];
   agent.on('note', (n) => notes.push(n));
   try {
@@ -507,7 +444,7 @@ const dropsAgent = async (url) => {
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-drops-'));
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   let waits = 0;
-  const agent = new Agent({ url, model: MODELS.qwen, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, ask: async () => ({ choice: 'yes' }), waitForServer: async () => { waits++; } });
+  const agent = new Agent({ url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, ask: async () => ({ choice: 'yes' }), waitForServer: async () => { waits++; } });
   const notes = [];
   agent.on('note', (n) => notes.push(n));
   return { agent, notes, waits: () => waits };
@@ -590,82 +527,42 @@ test('while Connect checks: the line says what was found, what it waits for and 
   expect(showValue({ ...form, test: waiting }, 'go')).toBe('checking…');
 });
 
-test('Memory sent (3 Oct 2026): one row behind More saves settings.json "memoryToRemote" for every service: only to my own Macs (the default) · to every service · none', () => {
-  let f = moveRow(moveRow(openForm({}), 'source', 1), 'source', 1); // My other computer
-  f = moveRow(f, 'more', 1);
+test('Memory sent (3 Oct 2026): one row behind More saves settings.json "memoryToRemote": the project\'s (the default) · all of it · none', () => {
+  let f = moveRow(openForm({}), 'more', 1);
   expect(labels(f)).toContain('Memory sent');
-  expect(showValue(f, 'memory')).toBe('only to my own Macs');
-  expect(rowNote(f, 'memory')).toBe('facts about you go whole only to hearth serve on your own computer; any other service gets the project’s');
+  expect(showValue(f, 'memory')).toBe('the project’s');
+  expect(rowNote(f, 'memory')).toBe('the project’s facts go with a conversation; facts about you stay on this Mac');
   expect(rowChanged(f, 'memory')).toBe(false);
   expect(savePlan(f, {}).memoryToRemote).toBeUndefined(); // nothing changed: nothing written
   f = moveRow(f, 'memory', 1);
-  expect([showValue(f, 'memory'), rowNote(f, 'memory'), rowChanged(f, 'memory')]).toEqual(['to every service', 'every service gets every fact, about you too', true]);
+  expect([showValue(f, 'memory'), rowNote(f, 'memory'), rowChanged(f, 'memory')]).toEqual(['all of it', 'every fact goes with a conversation, about you too', true]);
   f = moveRow(f, 'memory', 1);
   expect([showValue(f, 'memory'), rowNote(f, 'memory')]).toEqual(['none', 'no memory goes with the first step of a conversation']);
   expect(moveRow(f, 'memory', 1).memory).toBe('none'); // stops at the end
   expect(savePlan(f, {}).memoryToRemote).toBe('none');
   expect(rowNote(moveRow(f, 'more', -1), 'more')).toBe('memory sent none');
-  // a saved choice opens as it was, on every service's form
-  const g = moveRow(openForm({ memoryToRemote: 'all' }), 'source', 1);
-  expect([showValue(g, 'memory'), rowChanged(g, 'memory')]).toEqual(['to every service', false]);
+  // a saved choice opens as it was
+  const g = openForm({ memoryToRemote: 'all' });
+  expect([showValue(g, 'memory'), rowChanged(g, 'memory')]).toEqual(['all of it', false]);
 });
 
-test('enter connects once a service has what Connect needs; Connect · Save only share the last row; Save only names this Mac when another Mac shows it', async () => {
+test('enter connects once hearth has what Connect needs (its key); Connect · Save only share the last row', async () => {
   const { formReady } = await import('../src/app/remote-form.mjs');
-  const service = { source: 'openai', address: 'http://203.0.113.7:60009', port: null, connect: 'http', kind: 'openai', model: 'qwen3-coder:30b', context: 0, key: false, keyEnd: '', keyId: 'openai' };
-  // This Mac: enter switches back, from any row
-  expect(formReady(openForm({}))).toBe(true);
-  // a fresh service has no address yet: enter edits its rows, as before
-  const fresh = moveRow(moveRow(moveRow(openForm({}), 'source', 1), 'source', 1), 'source', 1);
-  expect(showValue(fresh, 'source')).toBe('Another service');
+  // no key yet: not ready (its door turns every call away without one); enter edits the rows, as before
+  const fresh = openForm({});
   expect(formReady(fresh)).toBe(false);
-  // the saved one (as in the owner's window: saved, not in use): ready, on Connect, and the hint says what it does
-  let f = moveRow(moveRow(moveRow(openForm({ remote: { ...service, use: false }, remotes: { openai: service } }), 'source', 1), 'source', 1), 'source', 1);
+  const f = { ...fresh, keys: { ...fresh.keys, hearth: 'hc_test0123456789' } };
   expect(formReady(f)).toBe(true);
   expect(f.action).toBe('connect');
-  expect(rowNote(f, 'go')).toBe('checks it answers, saves it, then this window uses qwen3-coder:30b there');
-  // → on the last row picks Save only, ← Connect again; This Mac has only Switch there
-  f = moveRow(f, 'go', 1);
-  expect(f.action).toBe('save');
-  expect(rowNote(f, 'go')).toBe('keeps it, without connecting · this Mac stays on its own model');
-  expect(moveRow(f, 'go', -1).action).toBe('connect');
-  expect(moveRow(openForm({}), 'go', 1).action).toBe('connect');
-  // shown on another Mac through the door: this Mac by its name
-  const away = moveRow(moveRow(moveRow(moveRow(openForm({ remotes: { openai: service } }, { mac: 'work-mac' }), 'source', 1), 'source', 1), 'source', 1), 'go', 1);
-  expect(rowNote(away, 'go')).toBe('keeps it, without connecting · work-mac stays on its own model');
-  // the Claude API is ready with a key typed in the form, not before
-  const claude = moveRow(openForm({}), 'source', 1);
-  const noEnv = process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_API_KEY;
-  try {
-    expect(formReady(claude)).toBe(false);
-    expect(formReady({ ...claude, keys: { ...claude.keys, claude: 'sk-ant-test-0123456789' } })).toBe(true);
-  } finally { if (noEnv !== undefined) process.env.ANTHROPIC_API_KEY = noEnv; }
+  expect(rowNote(f, 'go')).toBe('checks it answers, saves it, then this window uses hearth-4.0 there');
+  // → on the last row picks Save only, ← Connect again
+  const save = moveRow(f, 'go', 1);
+  expect(save.action).toBe('save');
+  expect(rowNote(save, 'go')).toBe('keeps it, without connecting · nothing connects yet');
+  expect(moveRow(save, 'go', -1).action).toBe('connect');
+  // saved and in use: ready from the start, its key kept where it was
+  const on = { remote: { ...toProfile(f), use: true }, remotes: { hearth: toProfile(f) } };
+  expect(formReady(openForm(on, { on: true }))).toBe(true);
+  expect(rowNote(moveRow(openForm(on, { on: true }), 'go', 1), 'go')).toBe('keeps it · Connect uses it now');
 });
 
-test('/remote hearth: its own service after Another service, address and model filled in, only its key to type, the other service kept', async () => {
-  const { formReady } = await import('../src/app/remote-form.mjs');
-  const service = { source: 'openai', address: 'http://203.0.113.7:60009', port: null, connect: 'http', kind: 'openai', model: 'qwen3-coder:30b', context: 0, key: false, keyEnd: '', keyId: 'openai' };
-  const settings = { remotes: { openai: service } };
-  let f = openForm(settings, { source: 'hearth' });
-  expect(showValue(f, 'source')).toBe('hearth');
-  // the last service on the Run on row: → stays on it
-  expect(showValue(moveRow(moveRow(moveRow(moveRow(openForm(settings), 'source', 1), 'source', 1), 'source', 1), 'source', 1), 'source')).toBe('hearth');
-  expect(moveRow(f, 'source', 1)).toBe(f);
-  expect(rowsOf(f).map((r) => r.id)).toEqual(['source', 'key', 'model', 'more', 'go']);
-  // hearth 4.0 (22 Dec 2026, the owner: "only show hearth 4.0")
-  expect(showValue(f, 'model')).toBe('hearth-4.0');
-  expect(showValue({ ...f, more: true }, 'address')).toBe('https://staff.example.invalid/door/v1');
-  expect(rowNote(f, 'key')).toContain('hk_… from hearth → Tools → API');
-  // no key yet: not ready (its door turns every call away without one)
-  expect(formReady(f)).toBe(false);
-  f = { ...f, keys: { ...f.keys, hearth: 'hk_test0123456789' } };
-  expect(formReady(f)).toBe(true);
-  const plan = savePlan(f, settings, { connect: true });
-  expect(plan.remotes.hearth).toMatchObject({ source: 'hearth', kind: 'openai', connect: 'https', address: 'https://staff.example.invalid/door/v1', model: 'hearth-4.0', key: true, keyId: 'hearth' });
-  expect(plan.remotes.openai).toMatchObject({ address: service.address, model: service.model });
-  expect(plan.keys).toEqual([{ op: 'save', id: 'hearth', key: 'hk_test0123456789', source: 'hearth' }]);
-  expect(plan.remote).toMatchObject({ source: 'hearth', use: true });
-  // saved: /model lists it by its model, and its row says it is hearth's
-  const choices = remoteChoices({ remotes: { ...settings.remotes, hearth: plan.remotes.hearth } });
-  expect(choices.map((c) => c.name)).toEqual(['Another service · qwen3-coder:30b', 'hearth · hearth-4.0']);
-});

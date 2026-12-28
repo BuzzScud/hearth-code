@@ -2,13 +2,13 @@
 // over every window. Each window keeps one small file a day, spend/<day>/<pid>.json, so the total
 // adds up the windows you closed too, and no two windows ever write the same file.
 // The price: the service's own figure for the answer (OpenRouter's usage.cost), else its price
-// list (the model list's pricing, the Claude models' prices), dollars a million tokens. A service
+// list (the model list's pricing), dollars a million tokens. A service
 // of your own (Ollama, llama.cpp, an address on your network) is free and counts nothing; one
 // whose price is not known counts the tokens sent and back instead.
 import { EventEmitter } from 'node:events';
 import { readFileSync, writeFileSync, appendFileSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
-import { HOME, CLAUDE_HOST } from '../../../models/index.mjs';
+import { HOME } from '../../../models/index.mjs';
 
 export const spendEvents = new EventEmitter();
 export const spendDir = () => join(process.env.HEARTH_CODE_HOME ?? HOME, 'spend');
@@ -17,9 +17,8 @@ export const dayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth
 
 // Dollars for one answer: null when its price is not known.
 // usage: { prompt_tokens, completion_tokens, cached_tokens?, cache_write_tokens?, cost? }; price: { in, out, hit? } $ a million.
-// Read from the prompt cache costs the price's hit (a tenth of input when it names none); written to it (the
-// Claude API's cache_creation_input_tokens) a quarter more than plain input. Until 7 Oct 2026 a write was counted
-// as plain input, so the meter read low; until 9 Oct a hit on Opus 5.5 was a tenth, not its 5%, so it read high.
+// Read from the prompt cache costs the price's hit (a tenth of input when it names none); written to it a quarter
+// more than plain input.
 export function costOf(usage, price) {
   if (!usage) return null;
   if (Number.isFinite(usage.cost)) return usage.cost;
@@ -66,35 +65,23 @@ export function recordSpend(ep, usage, { dir = spendDir(), pid = process.env.HEA
     const file = join(day, `${pid}.json`);
     let kept = {};
     try { kept = JSON.parse(readFileSync(file, 'utf8')); } catch {}
-    // Each service's own dollars too (byService), and the Claude API's whatever its address (byKind), so
-    // /usage counts only the Claude API's against its cap. A file from before keeps its one service's.
+    // Each service's own dollars too (byService), and by kind of service (byKind). A file from before keeps its one service's.
     const label = ep.label ?? null;
     const by = { ...(kept.byService ?? (kept.service && kept.usd ? { [kept.service]: kept.usd } : {})) };
-    const kinds = { ...(kept.byKind ?? (kept.service === CLAUDE_HOST && kept.usd ? { claude: kept.usd } : {})) };
+    const kinds = { ...(kept.byKind ?? {}) };
     if (label && usd) by[label] = (by[label] ?? 0) + usd;
     if (ep.kind && usd) kinds[ep.kind] = (kinds[ep.kind] ?? 0) + usd;
     // The prompt cache's tokens and savings by kind of service too (since 13 Oct 2026): /usage's CACHE row.
     const caches = { ...(kept.cacheByKind ?? {}) };
     if (ep.kind && cache) caches[ep.kind] = addCache(caches[ep.kind], cache);
-    // The Claude API's dollars by the account (organization) the reply named (since 19 Nov 2026, claude-usage.mjs):
-    // a key of another account starts its own month. What byKind.claude holds beyond these came before.
-    const org = ep.kind === 'claude' && usage.org ? String(usage.org) : null;
-    const orgs = { ...(kept.claudeByOrg ?? {}) };
-    if (org && usd) orgs[org] = (orgs[org] ?? 0) + usd;
     const next = {
       usd: (kept.usd ?? 0) + (usd ?? 0),
       tokensIn: (kept.tokensIn ?? 0) + (usd == null ? usage.prompt_tokens ?? 0 : 0),
       tokensOut: (kept.tokensOut ?? 0) + (usd == null ? usage.completion_tokens ?? 0 : 0),
-      service: label, byService: by, byKind: kinds, ...(Object.keys(orgs).length ? { claudeByOrg: orgs } : {}), ...(Object.keys(caches).length ? { cacheByKind: caches } : {}), updated: now.toISOString(),
+      service: label, byService: by, byKind: kinds, ...(Object.keys(caches).length ? { cacheByKind: caches } : {}), updated: now.toISOString(),
     };
     writeFileSync(`${file}.tmp`, JSON.stringify(next));
     renameSync(`${file}.tmp`, file);
-    // The Claude API's answers one by one, with their moment ("<ms> <usd>" a line, <pid>.claude), so what
-    // was spent after Anthropic's bill was read (or the month's total typed in) can be added to it
-    // (claudeSince, claude-usage.mjs). Since 13 Oct 2026 the line goes on with the answer's tokens sent, read
-    // from the cache and written to it ("<ms> <usd> <sent> <hit> <wrote>"), so each step's cache can be looked at.
-    // Since 19 Nov 2026 a line ends with its account, "org=<id>" (claudeSince counts one account's).
-    if (ep.kind === 'claude' && usd) appendFileSync(join(day, `${pid}.claude`), `${now.getTime()} ${usd}${cache ? ` ${cache.sent} ${cache.hit} ${cache.wrote}` : ''}${org ? ` org=${org}` : ''}\n`);
   } catch { /* the meter only shows less */ }
   spendEvents.emit('change', { usd });
   return usd;
@@ -114,77 +101,6 @@ export function todaySpend({ dir = spendDir(), now = new Date() } = {}) {
     } catch {}
   }
   return { usd, windows };
-}
-
-// One day's dollars over every window: { usd, windows }, of one kind of service (byKind: 'claude') or one
-// service by its label. A file from before byKind and byService (7 Oct 2026) counts whole when its one
-// service is that one (the Claude API's: api.anthropic.com).
-// org (the Claude API's only): that account's dollars alone; untagged: the Claude dollars of no account (from
-// before 19 Nov 2026), whatever org asks.
-export function daySpend(day, { kind = null, service = kind === 'claude' ? CLAUDE_HOST : null, org = null } = {}, { dir = spendDir() } = {}) {
-  let usd = 0, windows = 0, untagged = 0;
-  let files = [];
-  try { files = readdirSync(join(dir, day)).filter((f) => f.endsWith('.json')); } catch {}
-  for (const f of files) {
-    try {
-      const j = JSON.parse(readFileSync(join(dir, day, f), 'utf8'));
-      const v = kind && j.byKind ? j.byKind[kind] ?? 0 : !kind && j.byService ? j.byService[service] ?? 0 : j.service === service ? j.usd ?? 0 : 0;
-      const tagged = kind === 'claude' ? Object.values(j.claudeByOrg ?? {}).reduce((a, b) => a + b, 0) : 0;
-      if (kind === 'claude') untagged += Math.max(0, v - tagged);
-      const mine = org && kind === 'claude' ? j.claudeByOrg?.[org] ?? 0 : v;
-      if (mine > 0) { usd += mine; windows++; }
-    } catch {}
-  }
-  return kind === 'claude' ? { usd, windows, untagged } : { usd, windows };
-}
-// A day's Claude dollars by account, over every window (the key list's months, /key): { <org>: usd }.
-export function dayByOrg(day, { dir = spendDir() } = {}) {
-  const out = {};
-  let files = [];
-  try { files = readdirSync(join(dir, day)).filter((f) => f.endsWith('.json')); } catch {}
-  for (const f of files) {
-    try { for (const [org, usd] of Object.entries(JSON.parse(readFileSync(join(dir, day, f), 'utf8')).claudeByOrg ?? {})) out[org] = (out[org] ?? 0) + (Number(usd) || 0); } catch {}
-  }
-  return out;
-}
-
-// The prompt cache over one day's windows, of one kind of service: { sent, hit, wrote, saved } (zeros when
-// nothing was kept: before 13 Oct 2026, or no answer that day).
-export function dayCache(day, { kind = 'claude' } = {}, { dir = spendDir() } = {}) {
-  let out = { sent: 0, hit: 0, wrote: 0, saved: 0 };
-  let files = [];
-  try { files = readdirSync(join(dir, day)).filter((f) => f.endsWith('.json')); } catch {}
-  for (const f of files) {
-    try {
-      const c = JSON.parse(readFileSync(join(dir, day, f), 'utf8')).cacheByKind?.[kind];
-      if (c) out = addCache(out, { sent: c.sent ?? 0, hit: c.hit ?? 0, wrote: c.wrote ?? 0, saved: c.saved ?? 0 });
-    } catch {}
-  }
-  return out;
-}
-
-// The Claude API's dollars of this Mac's windows answered after `ms` (to now): their lines in each day's
-// <pid>.claude since that day (recordSpend). Before 9 Oct 2026 there were none: nothing is counted then.
-// org: that account's lines only (a line from before 19 Nov 2026 names none, and is not counted then).
-export function claudeSince(ms, { dir = spendDir(), now = new Date(), org = null } = {}) {
-  let usd = 0;
-  const from = new Date(ms);
-  for (let d = new Date(from.getFullYear(), from.getMonth(), from.getDate()); d <= now; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
-    const day = join(dir, dayOf(d));
-    let files = [];
-    try { files = readdirSync(day).filter((f) => f.endsWith('.claude')); } catch {}
-    for (const f of files) {
-      let text = '';
-      try { text = readFileSync(join(day, f), 'utf8'); } catch {}
-      for (const line of text.split('\n')) {
-        const parts = line.split(' ');
-        const [t, v] = parts.map(Number);
-        if (org && parts.at(-1) !== `org=${org}`) continue;
-        if (t > ms && Number.isFinite(v)) usd += v;
-      }
-    }
-  }
-  return usd;
 }
 
 // Dollars as the footer shows them: cents, or to a tenth of a cent below a cent.

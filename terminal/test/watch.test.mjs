@@ -15,7 +15,7 @@ const { Jobs } = await import('../src/tools/jobs.mjs');
 const { decide } = await import('../src/agent/permissions.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
 
 const dir = () => realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-watch-')));
@@ -267,7 +267,7 @@ test('a monitor\'s matches after the reply wake the agent once, as a job\'s end 
     { tool: { name: 'Monitor', args: { action: 'start', source: 'file', path: 'server.log', pattern: 'error' } } },
     { text: 'Watching the log.' },
   ]);
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'ask', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'ask', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
   agent.monitors.flushMs = 100;
   const waits = [];
   agent.on('jobs-waiting', (e) => waits.push(e));

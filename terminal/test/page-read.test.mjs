@@ -20,9 +20,9 @@ const { lookFacts } = await import('../src/agent/second-look.mjs');
 const { toolUseFor } = await import('../src/agent/prompt-files.mjs');
 const { MODEL_HOOKS } = await import('../src/agent/way.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 let dir;
 beforeEach(() => {
   process.env.HEARTH_CODE_SCRIPTS_DIR = mkdtempSync(join(tmpdir(), 'hearth-code-scripts-'));

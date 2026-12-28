@@ -16,11 +16,11 @@ const { execute } = await import('../src/agent/tools.mjs');
 const { fenceHint, netHint } = await import('../src/tools/sandbox.mjs');
 const { firstMode } = await import('../src/app/store.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 const { runInPty } = await import('./pty.mjs');
 const { T, setup, quit } = await import('./app-setup.mjs');
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const URL = 'http://203.0.113.9:60011/api/docs';
 
 test('a command that reaches for a web page outside Bypass is told to call WebFetch with that address', () => {

@@ -128,10 +128,12 @@ test.skipIf(!S.canHost())('through the keeper: enter through the safety check, t
   writeFileSync(join(repo, 'terminal', 'src', 'cli.jsx'), '');
   const appHome = join(base, 'home');
   homes.push(appHome);
-  const env = { ...QUIET, HOME: home, HEARTH_CODE_HOME: appHome, HEARTH_CODE_REPO: repo }; // no trust seeded, no model
+  const env = { ...QUIET, HOME: home, HEARTH_CODE_HOME: appHome, HEARTH_CODE_REPO: repo }; // no trust seeded, no hearth key
   const seen = {};
+  // A new user: the safety check, then hearth asks for its key (esc puts it off), then typing reaches the box.
   const r = await runInPty({ cwd: home, env, args: ['--no-flows'], steps: [
     { wait: 'Quick safety check', ms: 30_000 }, { sleep: 200 }, { key: 'enter' },
+    { wait: 'hearth has no key', ms: 30_000 }, { sleep: 300 }, { key: 'esc' },
     { wait: '? for shortcuts', ms: 30_000 }, { fn: () => { seen.record = records(appHome); } }, { sleep: 1000 },
     { type: 'hello there' }, { wait: '> hello there' }, { snapshot: 'typed' }, ...quitTyped,
   ] });
@@ -197,23 +199,3 @@ test.skipIf(!S.canHost())('through the keeper: /mouse on, and a drag in the prom
   } finally { await fake.close(); }
 }, T);
 
-test.skipIf(!S.canHost())('through the keeper: /remote, → to a saved service, ↑ lands on Connect and enter connects (the owner’s keys of 3 Oct)', async () => {
-  const { cwd, env, home } = keeperEnv();
-  const { fakeOllama } = await import('./fake-ollama.mjs');
-  const svc = await fakeOllama();
-  const saved = { source: 'openai', address: svc.url, port: null, connect: 'http', kind: 'openai', model: 'coder:30b', context: 0, key: false, keyEnd: '', keyId: 'openai' };
-  writeFileSync(join(home, 'settings.json'), JSON.stringify({ remote: { ...saved, use: false }, remotes: { openai: saved } }));
-  const seen = {};
-  try {
-    const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_MODEL_AT_START: 'off', HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
-      { wait: '? for shortcuts', ms: 30_000 }, noteRecord(home, seen), { sleep: 300 },
-      { type: '/remote' }, { key: '\r' }, { wait: 'Remote model' }, { sleep: 200 },
-      { key: '\x1b[C' }, { sleep: 100 }, { key: '\x1b[C' }, { sleep: 100 }, { key: '\x1b[C' }, { sleep: 200 },
-      { key: '\x1b[A' }, { sleep: 250 }, { snapshot: 'up' },
-      { key: '\r' }, { wait: ON_REMOTE, ms: 20_000 }, { sleep: 300 }, { snapshot: 'on' }, ...quit,
-    ] });
-    expect(r.snapshots.up).toMatch(/❯\s+Connect\s+Save only/);
-    expect(r.snapshots.on.replace(/\s+/g, ' ')).toContain('On the remote: coder:30b');
-    await ranInKeeper(home, seen);
-  } finally { await svc.close(); }
-}, T);

@@ -13,10 +13,10 @@ process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-hearth-
 const { Agent } = await import('../src/agent/agent.mjs');
 const { watched } = await import('../src/agent/client.mjs');
 const { prepare, parseArgs, HEARTH_WRITE_DEF } = await import('../src/agent/tools.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 const { fakeOllama } = await import('./fake-ollama.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 let dir;
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'hearth-code-hearth-see-')); });
 
@@ -386,11 +386,11 @@ test('a file cut off at the limit on hearth is built in parts with Write and app
 
 // 3 Dec 2026, the owner: "there shouldnt be a limit on the time it takes to do things": hearth runs a request until it is done.
 test('a window on hearth starts with no step limit; another service keeps its own', async () => {
-  const { remoteModel, HEARTH_STEPS } = await import('../../models/index.mjs');
+  const { remoteModel, HEARTH_STEPS, URL_MODEL } = await import('../../models/index.mjs');
   const { LIMITS } = await import('../src/app/limits.mjs');
   expect(HEARTH_STEPS).toBe(0);
   const steps = LIMITS.find((l) => l.id === 'steps');
-  const onHearth = remoteModel({ source: 'hearth', kind: 'openai', address: 'https://staff.example.invalid/door/v1', model: 'hearth' }, { model: 'hearth' });
+  const onHearth = remoteModel({ source: 'hearth', kind: 'openai', address: 'https://customers.hearth.monster/api/v1', model: 'hearth' }, { model: 'hearth' });
   expect(onHearth.startSteps).toBe(0);
   expect(steps.def(onHearth)).toBe(0);
   expect(steps.show(steps.def(onHearth))).toBe('no limit');

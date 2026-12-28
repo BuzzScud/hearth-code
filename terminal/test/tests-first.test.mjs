@@ -10,7 +10,7 @@ process.env.HEARTH_CODE_TESTS_FIRST_MS = '1500';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { slowRun, noteSlow, slowFile, SLOW_DAYS } = await import('../src/agent/tests-first.mjs');
-const { MODELS, DEFAULT_MODEL, HOME } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, HOME, URL_MODEL } = await import('../../models/index.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
 
 const tmp = (name) => mkdtempSync(join(tmpdir(), `hearth-code-tests-first-${name}-`));
@@ -19,7 +19,7 @@ const fixture = () => { const d = join(tmp('fix'), 'project'); cpSync(join(impor
 async function send(cwd, prompt, { testsFirst } = {}) {
   const fake = await startFakeServer([{ text: 'Done.' }]);
   const events = [];
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, mode: 'edits', flows: false, maxTries: 2, confirmPlan: false, helpers: 'tests', indexDir: tmp('index'), ask: async () => ({ choice: 'yes' }), ...(testsFirst === undefined ? {} : { testsFirst }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, mode: 'edits', flows: false, maxTries: 2, confirmPlan: false, helpers: 'tests', indexDir: tmp('index'), ask: async () => ({ choice: 'yes' }), ...(testsFirst === undefined ? {} : { testsFirst }) });
   for (const t of ['tool', 'note', 'context']) agent.on(t, (e) => events.push({ type: t, ...e }));
   await agent.send(prompt);
   await fake.close();

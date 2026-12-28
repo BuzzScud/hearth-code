@@ -76,9 +76,6 @@ export class AnswerPart {
         return 'continue';
       }
     }
-    // An answer to a question from Claude's notes in place of the request: back once with the request.
-    const chasedNow = !this.turn.noteChased ? this.noteChaseDue(`${turn.reasoning ?? ''}\n${text}`) : '';
-    if (chasedNow) { this.messages.push({ role: 'user', content: auto(chasedNow.replace(/^\(|\)$/g, '')) }); return 'continue'; }
     // The page the request names, never tried (Look before answering): the answer goes back once, with the
     // tool to use; the second time a line under it says the page was not read. Before a question to the user ends the
     // message, as the ssh one (18 Oct 2026): "Could you paste the page's text?" with nothing tried had ended it.

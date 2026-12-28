@@ -5,7 +5,7 @@ import { dirname } from 'node:path';
 import { helpersEnv, helperRows, changeHelpers } from './helpers.mjs';
 import { changeHooks, leanEnv } from '../agent/way.mjs';
 import { DONT_ASK, modeOf } from '../agent/permissions.mjs';
-import { thinkingLevel, embedderReady, Embedder } from '../../../models/index.mjs';
+import { thinkingLevel } from '../../../models/index.mjs';
 import { MODE_OPTIONS } from './help.mjs';
 import { memoryDirs, healthLine, health, undoSave, readFacts, readLog, heldTidy, tidyHeld, keepHeld } from '../agent/facts.mjs';
 import { heldWords } from '../agent/lessons.mjs';
@@ -15,8 +15,6 @@ const whyShort = (why) => { const n = /^not used in (\d+)/.exec(why)?.[1]; retur
 import { repairYou, repairWords, memoryStatus, statusWords } from '../agent/memory-home.mjs';
 import { memoryPlaces } from './memory-start.mjs';
 import { rulesList, ALWAYS_MAX, changeRules, looksLikeEvent } from './rules.mjs';
-import { notesCount, notesDir } from '../agent/claude-notes.mjs';
-import { packState } from '../agent/claude-pack.mjs';
 import { saveSettings } from './store.mjs';
 import { INIT_PROMPT, short } from './app-common.mjs';
 import { skillsCommand } from './skills-cmd.mjs';
@@ -111,13 +109,7 @@ export function slashSetup(self) {
           sections.push({ title, where: short(dir), facts: facts.slice(0, 8).map((f) => ({ id: f.id, kind: f.kind, always: f.always, pinned: f.pinned, trust: f.trust, used: f.used, text: f.text.replace(/\s+/g, ' ') })), more: Math.max(0, facts.length - 8) });
         }
         // Claude's notes are not hearth code's to change: only how many there are, and where.
-        let claude = null;
-        if (self.agent.memory.claude) {
-          const c = notesCount(self.agent.memory.claude === true ? notesDir() : notesDir({ setting: self.agent.memory.claude }));
-          // From the pack (claude-pack.mjs): when it was built, and how many of Claude's notes changed since.
-          if (c.dir) claude = { used: c.used, where: tilde(c.dir), leftOut: c.leftOut.length, pack: packState(dirname(c.dir)) };
-        }
-        if (status.state === 'broken') sections.unshift({ title: 'About you', where: tilde(status.dir), missing: `its folder is gone: ${tilde(status.dir)} points at ${tilde(status.target)}. Facts about you are kept and saved once it is back.`, facts: [], more: 0 });
+        const claude = null;
         if (!sections.length && !claude) { self.push({ type: 'note', text: 'Nothing saved yet. After a task hearth code shows what it would remember and asks; "/update memory" or "remember that …" saves at once.', tone: 'dim' }); break; }
         const last = [dirs.you, dirs.project].filter(Boolean).flatMap((d) => readLog(d)).filter((l) => l.what !== 'trust').sort((x, y) => String(y.at).localeCompare(String(x.at)))[0];
         const at = last ? new Date(last.at) : null;
@@ -166,7 +158,6 @@ export function slashSetup(self) {
             self.agent.helpers = r.on;
             saveSettings({ helpers: [...r.on] });
             // The code search needs the small model, which the memory may not have started.
-            if (r.on.has('rag') && !self.agent.embedder && embedderReady() && self.limitsRef.current.embedder !== 'off') self.agent.embedder = new Embedder();
           }
           self.push({ type: 'note', text: r.text, tone: r.tone ?? 'dim' });
           break;

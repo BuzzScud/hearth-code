@@ -1,7 +1,6 @@
 // /logout (20 Dec 2026, the owner: "can we add a /logout command to hearth code, so it can log out the acct?",
 // "All sign-ins"): one command signs out of every account — the MCP servers signed in at an address (hearth's
-// tools and any other, mcp-auth.mjs), hearth's key (dropHearthKey) and the Claude API key in use (dropSavedKey).
-// A window running on hearth or the Claude API comes back to a model on this Mac when one is ready.
+// tools and any other, mcp-auth.mjs) and hearth's key (dropHearthKey). The window keeps its connection until it restarts.
 import { test, expect, beforeEach } from 'bun:test';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,8 +8,7 @@ import { join } from 'node:path';
 process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 delete process.env.HEARTH_CODE_REMOTE_KEY;
 const { HOME, readKey, saveSecret, readSecret } = await import('../../models/index.mjs');
-const { dropSavedKey } = await import('../src/app/claude-keys.mjs');
-const { dropHearthKey } = await import('../src/app/hearth-tools.mjs');
+const { dropHearthKey } = await import('../src/app/slash-model.mjs');
 const { serverOf, readServers, mcpFile } = await import('../src/app/mcp-store.mjs');
 const { signedIn } = await import('../src/app/mcp-auth.mjs');
 const { loadSettings } = await import('../src/app/store.mjs');
@@ -20,12 +18,9 @@ const { slashPart } = await import('../src/app/app-slash.mjs');
 const FILE = join(HOME, 'settings.json');
 const KEYS = join(HOME, 'remote-keys.json');
 // Stand-in keys in the real shape, built here so no key-like text sits in the file (the repo check's secrets scan).
-const sk = (...rest) => ['sk', 'ant', ...rest].join('-');
-const hk = (...rest) => ['hk', ...rest].join('-');
-const A = sk('api03', 'stand', 'in', 'key', 'for', 'account', 'a', 'AAAA');
-const HK = hk('stand-in-key-for-account-a');
-const CLAUDE = { source: 'claude', address: '', port: null, connect: 'https', kind: 'claude', model: 'claude-opus-5-5', context: 0, key: true, keyEnd: 'AAAA', keyId: 'claude' };
-const HEARTH = { source: 'hearth', address: 'https://staff.example.invalid/door/v1', port: null, connect: 'https', kind: 'openai', model: '', context: 0, key: true, keyEnd: 'a-a', keyId: 'hearth' };
+const hc = (...rest) => ['hc', ...rest].join('_');
+const HK = hc('stand-in-key-for-account-a');
+const HEARTH = { source: 'hearth', address: 'https://customers.hearth.monster/api/v1', port: null, connect: 'https', kind: 'openai', model: '', context: 0, key: true, keyEnd: 'nt-a', keyId: 'hearth' };
 const file = () => JSON.parse(readFileSync(FILE, 'utf8'));
 
 const signInto = (server) => saveSecret(JSON.stringify({ tokens: { access_token: 'stand-in-token' }, at: Date.now() }), `${server.keyId}-signin`, `hearth code MCP sign-in · ${server.name}`);
@@ -52,19 +47,6 @@ beforeEach(() => {
   rmSync(mcpFile(), { force: true });
 });
 
-test('dropSavedKey takes the Claude API key in use out of the Keychain, the list and the saved set-up', () => {
-  writeFileSync(KEYS, JSON.stringify({ claude: A }));
-  writeFileSync(FILE, JSON.stringify({ remote: { ...CLAUDE, use: true }, remotes: { claude: CLAUDE } }));
-  expect(readKey('claude')).toBe(A);
-  const removed = dropSavedKey();
-  expect(removed).toMatchObject({ id: 'claude', end: 'AAAA' });
-  expect(readKey('claude')).toBe(null);
-  expect(file().claudeKeys).toEqual([]);
-  expect(file().remotes.claude.key).toBe(false);
-  expect(file().remote.key).toBe(false);
-  expect(dropSavedKey()).toBe(null); // nothing left: null, and nothing written twice
-});
-
 test('dropHearthKey takes hearth’s key out of the Keychain and the saved set-up, and says when none was saved', () => {
   writeFileSync(KEYS, JSON.stringify({ hearth: HK }));
   writeFileSync(FILE, JSON.stringify({ remote: { ...HEARTH, use: true }, remotes: { hearth: HEARTH } }));
@@ -76,16 +58,15 @@ test('dropHearthKey takes hearth’s key out of the Keychain and the saved set-u
   expect(dropHearthKey()).toBe(false);
 });
 
-test('/logout signs out of a signed-in MCP server, the hearth key and the Claude API key, and a window on the Claude API notes the missing model', async () => {
+test('/logout signs out of a signed-in MCP server and the hearth key, and says where to sign in again', async () => {
   const gh = serverOf('github', { url: 'https://example.test/mcp', auth: 'oauth' });
   writeFileSync(mcpFile(), `${JSON.stringify({ servers: { github: { url: 'https://example.test/mcp', auth: 'oauth' } } }, null, 2)}\n`);
-  writeFileSync(KEYS, JSON.stringify({ claude: A, hearth: HK })); // first: the sign-in and the keys share the key file
+  writeFileSync(KEYS, JSON.stringify({ hearth: HK })); // first: the sign-in and the keys share the key file
   signInto(gh);
-  writeFileSync(FILE, JSON.stringify({ remote: { ...CLAUDE, use: true }, remotes: { claude: CLAUDE, hearth: HEARTH } }));
+  writeFileSync(FILE, JSON.stringify({ remote: { ...HEARTH, use: true }, remotes: { hearth: HEARTH } }));
   expect(signedIn(serverOf('github', { url: 'https://example.test/mcp', auth: 'oauth' }))).toBe(true);
-  const self = window({ settings: loadSettings() }); // the window's own view: on the Claude API
+  const self = window({ settings: loadSettings() }); // the window's own view: on hearth
   await self.runSlashFn('/logout');
-  expect(readKey('claude')).toBe(null);
   expect(readKey('hearth')).toBe(null);
   expect(readSecret(`${gh.keyId}-signin`)).toBe(null);
   expect(readServers().servers).toHaveLength(1); // the server itself stays; only its sign-in goes
@@ -95,10 +76,9 @@ test('/logout signs out of a signed-in MCP server, the hearth key and the Claude
   const text = notes(self);
   expect(text).toContain('Signed out of github');
   expect(text).toContain('hearth');
-  expect(text).toContain('the Claude API key');
-  expect(text).toContain('No model is ready on this Mac yet'); // the window was on the Claude API
+  expect(text).toContain('/remote for hearth\'s key');
+  expect(text).toContain('This window keeps its connection until it restarts');
   expect(self.picked).toBe(null);
-  expect(file().remotes.claude.key).toBe(false);
   expect(file().remotes.hearth.key).toBe(false);
 });
 

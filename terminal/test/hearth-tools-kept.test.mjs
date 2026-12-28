@@ -23,7 +23,7 @@ const { onDemandOf } = await import('../src/agent/tool-groups.mjs');
 const { requestHits } = await import('../src/agent/mcp.mjs');
 const { McpHub } = await import('../src/tools/mcp.mjs');
 const store = await import('../src/app/mcp-store.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 const { fakeOllama } = await import('./fake-ollama.mjs');
 
 const closing = [];
@@ -43,7 +43,7 @@ async function talk({ hearth, setting = 'auto' }) {
   closing.push(() => fake.close?.());
   setEndpoint(fake.url, { remote: true, kind: 'ollama', ollama: true, tools: true, model: 'coder:30b', label: 'svc', ...(hearth ? { hearth: true } : {}) });
   closing.push(() => dropEndpoint(fake.url));
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, flows: false, verify: false, confirmPlan: false, way: 'model', web: { search: 'off', fetch: true }, mcp: hub, mode: 'bypass', ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, flows: false, verify: false, confirmPlan: false, way: 'model', web: { search: 'off', fetch: true }, mcp: hub, mode: 'bypass', ask: async () => ({ choice: 'yes' }) });
   agent.toolsOnDemand = setting;
   await agent.send('Read the file notes.txt');
   agent.canSee = true;
@@ -139,7 +139,7 @@ test('on hearth nothing is tidied between messages, however full; a forced read-
     a.ctxUsed = Math.round(a.cleanCap * share) - a.messages.slice(-2).reduce((n, m) => n + tokensOf(m.content), 0);
     a.turn = { requestMsg: a.messages[0] };
   };
-  const make = () => new Agent({ url, model: { ...MODELS[DEFAULT_MODEL], remote: { model: 'hearth' } }, cwd: realpathSync(tmpdir()), system: 'x', ctx: 100000, thinking: false, memory: false });
+  const make = () => new Agent({ url, model: { ...URL_MODEL, remote: { model: 'hearth' } }, cwd: realpathSync(tmpdir()), system: 'x', ctx: 100000, thinking: false, memory: false });
   const dropped = (a) => a.messages.filter((m) => String(m.content).startsWith('[older output removed')).length;
   // Not yet within TIDY_EARLY of the request's line, the reply's room counted (66%, and 70%): nothing changes, nothing to
   // read ahead.

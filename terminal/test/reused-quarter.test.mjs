@@ -12,7 +12,7 @@ const { setEndpoint } = await import('../../models/index.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { HEARTH_REUSED_SHARE, hearthCounted } = await import('../src/agent/hearth-usage.mjs');
 const { hearthCard, partsWords, useShown, tok } = await import('../src/app/hearth-usage-card.mjs');
-const { textOf } = await import('../src/app/usage-bar.mjs');
+const { textOf } = await import('../src/app/card-pieces.mjs');
 const { skillsList } = await import('../src/agent/prompt-files.mjs');
 
 const HEARTH = 'https://reused-test.hearth.monster/door';

@@ -13,9 +13,9 @@ const { openMemory, applyChanges, memoryDirs, factsInFull } = await import('../s
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL, HOME, remoteModel } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, HOME, remoteModel, URL_MODEL } = await import('../../models/index.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 // A model on your own other computer: the memory goes whole (3 Oct 2026: only there, by default).
 const remote = { ...local, remote: { model: 'big-coder', mine: true } };
 const git = (cwd, ...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' });
@@ -64,8 +64,8 @@ test('the step: the memory, git (branch, changed files, the last commits) and th
   expect(r.body).not.toContain('first: the cart'); // older than the last 15
   expect(r.body).toContain('At the top of the folder:\nsrc/  README.md');
   expect(r.view).toMatchObject({ kind: 'opening', title: 'Reading all memory files' });
-  expect(r.view.lines[0]).toMatch(/^4 facts about you · 1 about this project/); // the three first rules, plus the one the test saved
-  expect(r.view.facts).toEqual({ read: 5, all: 5 }); // how many of them are here in full (the window's row, 21 Dec 2026)
+  expect(r.view.lines[0]).toMatch(/^3 facts about you · 1 about this project/); // the two first rules, plus the one the test saved
+  expect(r.view.facts).toEqual({ read: 4, all: 4 }); // how many of them are here in full (the window's row, 21 Dec 2026)
   expect(r.view.lines[1]).toBe(`git: main, 1 changed · last ${OPENING_COMMITS} commits`);
   // No memory (a practice run): where the project stands, under its own title.
   const bare = openingRead(repo, { memory: null, home });
@@ -149,10 +149,10 @@ test('/compact on a short remote chat makes no call to the service; a longer one
   } finally { fake.close(); }
 });
 
-// What the opening read sends of the memory (3 Oct 2026, the fix plan's Part 4): facts about you go in
-// full only to your own other computer (hearth serve at a private address or over SSH); any other
-// service gets the project's facts in full and none about you. settings.json "memoryToRemote":
-// mine (the default) · all · none. Each is checked on a pretend service that keeps what it was sent.
+// What the opening read sends of the memory (3 Oct 2026, the fix plan's Part 4): a service (hearth) gets the
+// project's facts in full and none about you (facts about you went in full only to a computer of your own, until
+// those went on 28 Dec 2026). settings.json "memoryToRemote": mine (the default) · all · none. Each is checked on a
+// pretend service that keeps what it was sent.
 const service = (r) => ({ ...local, remote: remoteModel({ use: true, port: null, connect: 'http', model: 'big-coder', context: 0, key: false, keyEnd: '', ...r }).remote });
 const sentTo = async (model) => {
   const fake = await startFakeServer([], { delayMs: 0 });
@@ -188,16 +188,6 @@ test('an Ollama service, even on the home network, gets the project\'s facts in 
   expect(service({ source: 'claude', kind: 'claude', connect: 'https', address: '' }).remote.mine).toBe(false);
 });
 
-test('your own other computer (hearth serve at a private address, Tailscale or over SSH) gets the memory whole', async () => {
-  const mine = service({ source: 'machine', kind: 'llama', address: '127.0.0.1:8080' });
-  expect(mine.remote.mine).toBe(true);
-  expect(service({ source: 'machine', kind: 'llama', address: '100.101.102.103' }).remote.mine).toBe(true);
-  expect(service({ source: 'machine', kind: 'llama', connect: 'ssh', address: 'me@studio' }).remote.mine).toBe(true);
-  const r = await sentTo(mine);
-  expect(r.opening).toContain(YOU);
-  expect(r.opening).toContain(PROJECT);
-  expect(r.label).toBe('Reading all memory files');
-});
 
 test('memoryToRemote "all" sends everything everywhere (as before); "none" sends no memory block at all', async () => {
   const ollama = service({ source: 'openai', kind: 'openai', address: '192.168.1.20:11434' });

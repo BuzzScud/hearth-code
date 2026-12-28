@@ -7,14 +7,14 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { parseBlocks, applyBlocks, guardChange } from '../src/flows/blocks.mjs';
 import { planFiles } from '../src/flows/multi.mjs';
 import { startFakeServer } from './fake-server.mjs';
 import { SETUP_THINK_CAP } from '../src/flows/llm.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
-const TASKS = join(import.meta.dir, '..', '..', 'models', 'evals', 'bench', 'tasks');
+const model = URL_MODEL;
+const TASKS = join(import.meta.dir, '..', 'test-projects');
 const copyTask = (name) => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-multi-')), 'project'); cpSync(join(TASKS, name, 'project'), d, { recursive: true }); return d; };
 const check = (name, cwd) => spawnSync('/bin/zsh', [join(TASKS, name, 'check.sh')], { cwd, encoding: 'utf8', timeout: 60_000 });
 

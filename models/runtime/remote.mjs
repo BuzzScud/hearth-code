@@ -1,40 +1,23 @@
-// A model on another machine (/remote): its address, its API key, the SSH
-// tunnel when it is reached that way, and a check that it answers. The
-// terminal keeps the remote in use in settings.json ("remote"), one saved
-// set-up per service ("remotes": claude, machine, openai), and each one's key
-// in the macOS Keychain under its own name (keyIdOf); every call to a model
-// server asks endpointOf(url) for the key and the kind of server, so the rest
-// of the app keeps passing a plain url.
-//   kind 'llama':  llama.cpp's llama-server (`hearth serve` on the other
-//                  machine, or one you started): everything works as it does
-//                  on this Mac, the thinking switch and the side slot included.
-//   kind 'openai': any OpenAI-compatible server (vLLM, Ollama, LM Studio,
-//                  OpenRouter, OpenAI…): only the standard fields are sent.
-//   kind 'claude': the Claude API, through Anthropic's Messages API and its
-//                  official SDK (claude.mjs); the address defaults to Anthropic's.
-//   connect 'http' | 'https' | 'ssh': 'ssh' opens `ssh -L` to the machine and
-//                  talks to the model through it (no port open to the network).
-import { spawn, spawnSync } from 'node:child_process';
+// hearth, the service hearth code runs on (/remote): its address, your API key, and a check that it answers.
+// The terminal keeps the service in use in settings.json ("remote", with its set-up under "remotes"), and the
+// key in the macOS Keychain under its own name (keyIdOf); every call to the model asks endpointOf(url) for the
+// key and the kind of server, so the rest of the app keeps passing a plain url.
+//   kind 'openai': an OpenAI-compatible server. hearth is one; its door also answers Ollama's own calls
+//                  (/api/show, /api/ps: ollama.mjs), which say what the model can do and the window it holds.
+//   kind 'llama':  a llama.cpp server given with --url (a developer's own server, the tests' stand-in).
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
-import { createConnection } from 'node:net';
 import { basename, join } from 'node:path';
-import { HOME, MODELS, isRealHome } from '../registry.mjs';
-import { localAuth } from './local-key.mjs';
-import { CLAUDE_HOST, CLAUDE_CTX, CLAUDE_MODELS, claudeProbe } from './claude.mjs';
+import { HOME, isRealHome } from '../registry.mjs';
 import { ollamaModel, ollamaPs, ollamaCtx, floorCtx, isOutOfMemory, OPEN_KEEP } from './ollama.mjs';
 
-export const REMOTE_KINDS = ['llama', 'openai', 'claude'];
-// The address used: what was typed, or Anthropic's for a Claude API remote left blank.
-const addressOf = (r) => String(r?.address ?? '').trim() || (r?.kind === 'claude' ? CLAUDE_HOST : '');
-export const CONNECTS = ['http', 'https', 'ssh'];
-// What a remote is, as /remote's Run on row names it: the Claude API, another
-// computer running llama.cpp (hearth serve), another OpenAI-compatible service, or
-// hearth (19 Nov 2026, the owner: "i want to be able to add hearth as an api, i can
-// only add claude"): hearth's own OpenAI-compatible door, its address and model filled
-// in, so only its key (hk_…, from hearth's Tools → API page) is typed, and the other
-// service keeps its own set-up.
-export const REMOTE_SOURCES = ['claude', 'machine', 'openai', 'hearth'];
-export const HEARTH_ADDRESS = 'https://staff.example.invalid/door/v1';
+export const REMOTE_KINDS = ['llama', 'openai'];
+const addressOf = (r) => String(r?.address ?? '').trim();
+export const CONNECTS = ['http', 'https'];
+// What a remote is: hearth, its address and model filled in, so only its key (hc_…, from hearth's API page) is
+// typed. A server given with --url is 'machine' (llama.cpp) or 'openai' by its kind (sourceOf).
+export const REMOTE_SOURCES = ['hearth'];
+export const HEARTH_ADDRESS = 'https://customers.hearth.monster/api/v1';
 // hearth 4.0 (22 Dec 2026, the owner: "remove hearth from the list and only show hearth 4.0", hearth code too): new set-ups start on it,
 // and a saved "hearth" goes on in it once the door no longer lists plain hearth (findHearthModel).
 export const HEARTH_MODEL = 'hearth-4.0';
@@ -234,12 +217,10 @@ const HEARTH_LEVELS = [
 export const HEARTH_THINK = 2048;
 export const hearthAbilities = (o) => (o ? { ...o, known: true, chat: true, tools: true, thinking: true } : o);
 // A remote saved before the Run on row has no source: its kind says which.
-export const sourceOf = (r) => (REMOTE_SOURCES.includes(r?.source) ? r.source : r?.kind === 'claude' ? 'claude' : r?.kind === 'openai' ? 'openai' : 'machine');
+export const sourceOf = (r) => (REMOTE_SOURCES.includes(r?.source) ? r.source : r?.kind === 'openai' ? 'openai' : 'machine');
 // The name its key is kept under: its service's (a key saved before is under 'default').
 export const keyIdOf = (r) => r?.keyId || 'default';
-// llama-server's own default port (and `hearth serve`'s).
-export const SERVE_PORT = 8080;
-export const DEFAULT_REMOTE = { use: false, address: '', port: null, connect: 'http', kind: 'llama', model: '', context: 0, key: false, keyEnd: '' };
+export const DEFAULT_REMOTE = { use: false, address: '', port: null, connect: 'https', kind: 'openai', model: '', context: 0, key: false, keyEnd: '' };
 
 // ---- the address -------------------------------------------------------------------------------
 
@@ -276,33 +257,12 @@ export function isPrivateHost(host) {
   return h === '::1' || /^f[cd][0-9a-f]{2}:/.test(h) || /^fe80:/.test(h);
 }
 
-// The owner's own other computer: hearth serve (llama.cpp) reached at a private address or over SSH.
-// Facts about the user go in full only there (terminal opening.mjs); an Ollama service on the home
-// network, any OpenAI-compatible service and the Claude API are someone else's machine (3 Oct 2026).
-export const ownMachine = (r) => r?.kind === 'llama' && (r.connect === 'ssh' || isPrivateHost(parseAddress(addressOf(r))?.host ?? ''));
-// A service on this very Mac (an Ollama started here, at localhost:11434): its model is not on another
-// machine, and the remote instructions say so (terminal prompt.mjs). Over SSH it is another machine.
-export const onThisMac = (r) => r?.kind !== 'claude' && r?.connect !== 'ssh' && /^(localhost|127(\.\d{1,3}){3}|::1)$/i.test(parseAddress(addressOf(r))?.host ?? '');
-// Models on a service with settings of their own, by the name the service knows them by (27 Oct 2026, the
-// owner's picks for Bonsai 2 9B on this Mac's Ollama). rules: the instructions it gets when settings.json
-// "instructions" is auto (terminal prompt-files.mjs rulesSetOf): the local set, written for the small models
-// on this Mac, where every other model on a service gets the remote set ("Only Bonsai switches"; on the remote
-// set it tried the design guide as DESIGN.md three times in one run and never read it). steps: /effort's
-// default Steps per request (terminal limits.mjs; at 40 its notes page ran out of steps at 11 minutes, at 120
-// it finished in 36). A row saved in /effort still wins.
-export const OWN_REMOTES = [{ match: /^bonsai-2(\.5)?(:|$)/i, rules: 'local', steps: 120 }];
-
-// An SSH destination as ssh takes it: a name from ~/.ssh/config, host or
-// user@host (a port goes in the config). Never an option ("-o…").
-export const validSshDest = (dest) => /^(?:[A-Za-z0-9._-]+@)?[A-Za-z0-9._:[\]-]+$/.test(String(dest ?? '')) && !String(dest).startsWith('-');
-
 // Where the calls go for a remote reached directly (http/https); null when the address is not usable.
 export function directUrl(r) {
   const a = parseAddress(addressOf(r));
   if (!a) return null;
-  // The Claude API is https only (an http:// typed in full, a local stand-in say, is taken as typed).
-  const scheme = a.scheme ?? (r.connect === 'https' || r.kind === 'claude' ? 'https' : 'http');
-  const port = a.port ?? r.port ?? (r.kind === 'llama' && !a.scheme ? SERVE_PORT : null);
+  const scheme = a.scheme ?? (r.connect === 'https' ? 'https' : 'http');
+  const port = a.port ?? r.port ?? null;
   const host = a.host.includes(':') ? `[${a.host}]` : a.host;
   return `${scheme}://${host}${port ? `:${port}` : ''}${a.path}`;
 }
@@ -311,21 +271,15 @@ export function directUrl(r) {
 export function remoteLabel(r) {
   const address = addressOf(r);
   if (!address) return 'no address';
-  if (r.connect === 'ssh' && r.kind !== 'claude') return `${address} (ssh)`;
   const a = parseAddress(address);
   if (!a) return address;
   const port = a.port ?? r.port;
-  return `${a.host}${port && port !== SERVE_PORT ? `:${port}` : ''}`;
+  return `${a.host}${port ? `:${port}` : ''}`;
 }
 
 // What is wrong with a remote before anything is sent: one plain sentence, or null.
 export function remoteProblem(r) {
   if (!addressOf(r)) return 'it has no address yet';
-  if (r.kind === 'claude' && r.connect === 'ssh') return 'the Claude API is reached over https, not an SSH tunnel (Connect: https)';
-  if (r.connect === 'ssh') {
-    if (!validSshDest(r.address.trim())) return 'the SSH address should be a name from ~/.ssh/config, host or user@host';
-    return null;
-  }
   const a = parseAddress(addressOf(r));
   if (!a) return 'the address is not an IP, a name or an http(s) address';
   if (r.port != null && !(Number.isInteger(r.port) && r.port > 0 && r.port < 65536)) return 'the port should be a number from 1 to 65535';
@@ -349,7 +303,7 @@ export function dropEndpoint(url) { ENDPOINTS.delete(norm(url)); }
 export const endpointOf = (url) => (url ? ENDPOINTS.get(norm(url)) ?? null : null);
 export function authHeaders(url) {
   const key = endpointOf(url)?.key;
-  return key ? { authorization: `Bearer ${key}` } : localAuth(url);
+  return key ? { authorization: `Bearer ${key}` } : {};
 }
 // A call to a model server with its key, when it has one.
 export function modelFetch(url, path, init = {}) {
@@ -380,31 +334,16 @@ export const keyStore = () => {
 // for every process it starts), never with the key file asked for, and not with HEARTH_CODE_YOUR_KEYS=off.
 export const readsYours = () => keyStore() === 'file' && hasKeychain() && !process.env.HEARTH_CODE_REMOTE_KEYSTORE
   && process.env.NODE_ENV !== 'test' && process.env.HEARTH_CODE_YOUR_KEYS !== 'off';
-// Its entries were under agentic-coder-remote until 20 Dec 2026 (the app was Agentic Coder): one found only there is
-// copied to the new name the first time it is read, so nothing is typed in again; the old entry stays (an older copy of
-// the app on this Mac reads it, and it is the way back). removeKey takes out both.
-const OLD_SERVICE = 'agentic-coder-remote';
-const findIn = (service, id, run) => {
-  const r = run(SECURITY, ['find-generic-password', '-a', id, '-s', service, '-w'], { encoding: 'utf8', timeout: 10_000 });
-  return r.status === 0 ? r.stdout.replace(/\n$/, '') || null : null;
-};
 export const fromKeychain = (id, run = spawnSync) => {
-  const now = findIn(SERVICE, id, run);
-  if (now !== null) return now;
-  const old = findIn(OLD_SERVICE, id, run);
-  if (old !== null) {
-    const q = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-    run(SECURITY, ['-i'], { input: `add-generic-password -U -a ${q(id)} -s ${q(SERVICE)} -l ${q('hearth code')} -w ${q(old)}\n`, encoding: 'utf8', timeout: 10_000 });
-  }
-  return old;
+  const r = run(SECURITY, ['find-generic-password', '-a', id, '-s', SERVICE, '-w'], { encoding: 'utf8', timeout: 10_000 });
+  return r.status === 0 ? r.stdout.replace(/\n$/, '') || null : null;
 };
 const fromFile = (id) => { try { return JSON.parse(readFileSync(keyFile(), 'utf8'))[id] ?? null; } catch { return null; } };
 // A key the server can take in a header: printable, no spaces or line breaks.
 export const validKey = (key) => typeof key === 'string' && /^[\x21-\x7e]{1,4096}$/.test(key);
 
-// HEARTH_CODE_REMOTE_KEY stands in for any remote's key (not a web search service's, an MCP server's, nor the
-// Claude Admin key /usage reads the bill with).
-const envKey = (id) => (process.env.HEARTH_CODE_REMOTE_KEY && !/^(search|mcp)-|^claude-admin$/.test(String(id)) ? process.env.HEARTH_CODE_REMOTE_KEY : null);
+// HEARTH_CODE_REMOTE_KEY stands in for the service's key (not a web search service's, nor an MCP server's).
+const envKey = (id) => (process.env.HEARTH_CODE_REMOTE_KEY && !/^(search|mcp)-/.test(String(id)) ? process.env.HEARTH_CODE_REMOTE_KEY : null);
 export function readKey(id = 'default') {
   if (envKey(id)) return envKey(id);
   if (keyStore() === 'keychain') return fromKeychain(id);
@@ -432,7 +371,7 @@ export function saveKey(key, id = 'default', label = 'hearth code remote model')
 }
 
 export function removeKey(id = 'default') {
-  if (keyStore() === 'keychain') { for (const s of [SERVICE, OLD_SERVICE]) spawnSync(SECURITY, ['delete-generic-password', '-a', id, '-s', s], { stdio: 'ignore', timeout: 10_000 }); return; }
+  if (keyStore() === 'keychain') { spawnSync(SECURITY, ['delete-generic-password', '-a', id, '-s', SERVICE], { stdio: 'ignore', timeout: 10_000 }); return; }
   try {
     const all = JSON.parse(readFileSync(keyFile(), 'utf8'));
     delete all[id];
@@ -470,49 +409,6 @@ export function readSecret(id) {
 
 // The end of a key, for the form (••••3f9a): enough to tell two keys apart.
 export const keyEnd = (key) => (key && key.length >= 12 ? key.slice(-4) : '');
-
-// ---- the SSH tunnel -----------------------------------------------------------------------------
-
-const TUNNEL_PORTS = [17650, 17699];
-// No password prompt (the window cannot show one): a key or the ssh agent,
-// as `ssh <dest>` in Terminal would use. The tunnel ends when this app does.
-export function sshArgs({ dest, remotePort, localPort }) {
-  return ['-N', '-T', '-o', 'ExitOnForwardFailure=yes', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10',
-    '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3',
-    '-L', `127.0.0.1:${localPort}:127.0.0.1:${remotePort}`, '--', dest];
-}
-
-const portOpen = (port) => new Promise((resolve) => {
-  const sock = createConnection({ port, host: '127.0.0.1' });
-  sock.once('connect', () => { sock.destroy(); resolve(true); });
-  sock.once('error', () => resolve(false));
-});
-
-// Opens `ssh -L` to the remote; answers { url, port, stop() } once the
-// local end takes connections, or throws with what ssh said.
-export async function openTunnel({ dest, remotePort = SERVE_PORT, ssh = 'ssh', timeoutMs = 20_000 }) {
-  if (!validSshDest(dest)) throw new Error('the SSH address should be a name from ~/.ssh/config, host or user@host');
-  let localPort = TUNNEL_PORTS[0];
-  while (await portOpen(localPort)) { localPort++; if (localPort > TUNNEL_PORTS[1]) throw new Error(`no free port for the tunnel between ${TUNNEL_PORTS.join(' and ')}`); }
-  const child = spawn(ssh, sshArgs({ dest, remotePort, localPort }), { stdio: ['ignore', 'ignore', 'pipe'] });
-  let said = '';
-  child.stderr.on('data', (d) => { said = `${said}${d}`.slice(-600); });
-  let exited = null;
-  child.once('exit', (code) => { exited = code ?? 1; });
-  child.once('error', (e) => { exited = 1; said = e.message; });
-  const t0 = Date.now();
-  while (Date.now() - t0 < timeoutMs) {
-    if (exited !== null) throw new Error(`ssh to ${dest} stopped: ${said.trim().split('\n').filter(Boolean).at(-1) ?? `code ${exited}`}`);
-    if (await portOpen(localPort)) break;
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  if (exited === null && !(await portOpen(localPort))) { child.kill(); throw new Error(`ssh to ${dest} did not connect in ${Math.round(timeoutMs / 1000)} s`); }
-  // The tunnel ends with this app; a stopped one takes its exit hook with it (a reconnect makes a new one).
-  const onExit = () => { try { child.kill('SIGTERM'); } catch {} };
-  process.once('exit', onExit);
-  const stop = () => { process.off('exit', onExit); onExit(); };
-  return { url: `http://127.0.0.1:${localPort}`, port: localPort, child, stop, alive: () => exited === null };
-}
 
 // ---- the check ----------------------------------------------------------------------------------
 
@@ -633,7 +529,6 @@ export async function probe({ url, kind = 'llama', key = null, model = '', numCt
   const steps = [];
   const out = { ok: false, steps, ctx: null, slots: 1, models: [], model: model || null, file: null, ms: null, error: null, needModel: false, vision: kind !== 'llama' };
   const fail = (text) => { steps.push({ ok: false, text }); out.error = text; return out; };
-  if (kind === 'claude') return claudeProbe({ url, key, model, reply, signal, timeoutMs, why });
   const t0 = Date.now();
   try {
     if (kind === 'llama') {
@@ -835,10 +730,6 @@ export function remoteLevels(o) {
   return [{ ...low, label: 'Off' }, { ...high, label: 'On', note: 'thinks first: this model has no steps, only on or off' }];
 }
 
-// Whether a model can think at all: a level that thinks, or no levels said (it is asked, and one that
-// cannot answers without it).
-const canThink = (m) => (m?.thinkingLevels?.length ? m.thinkingLevels.some((l) => l.effort) : true);
-
 // Big-model mode (1 Oct 2026, the user's pick): a model on an Ollama service
 // with 30B parameters or more (by its total, so Qwen3.6 35B-A3B counts) that
 // can call tools reads files 400 lines at a time and has more steps, tries and
@@ -869,26 +760,17 @@ export function bigWay(o, ways = BIG_WAYS) {
 // The profile for an Ollama model's entry (ollama.mjs), or null.
 export const bigHarness = (o, ways = BIG_WAYS) => (o?.known && o.chat && o.tools && paramsB(o.params) >= BIG_PARAMS ? { ...BIG_HARNESS, way: bigWay(o, ways) } : null);
 
-// The settings the agent runs a remote with: the matching model's here when
-// the server runs one of ours (by its file, else its name), else GENERIC_REMOTE
-// (with an Ollama model's own effort levels). Its name says where it runs; it
-// takes no memory on this Mac. remote.model: the name the server knows it by.
+// The settings the agent runs a remote with: GENERIC_REMOTE (with an Ollama-style model's own effort levels), or
+// hearth's. Its name says where it runs. remote.model: the name the server knows it by.
 export function remoteModel(r, info = {}) {
-  const file = info.file ? basename(info.file) : null;
-  const name = String(info.model ?? r?.model ?? '').toLowerCase();
-  const ours = Object.values(MODELS);
-  const base = (file && ours.find((m) => m.file === file))
-    ?? (name && ours.find((m) => name.includes(m.file.toLowerCase().replace(/\.gguf$/, '')) || name === m.id))
-    ?? null;
   const where = remoteLabel(r);
-  const ctx = r?.context || (r?.kind === 'claude' && info.ctx ? Math.min(info.ctx, CLAUDE_CTX) : info.ctx) || null;
+  const ctx = r?.context || info.ctx || null;
   const hearth = sourceOf(r) === 'hearth';
   // hearth's door said "completion" only: still a model that thinks and uses tools (hearthAbilities). hearth -p
   // reads thinkingDefault and thinkingEffort here, so this cannot wait on connectRemote having patched ollama first
   // ("hearth@atlas" on a completion-only door sent think: false on every step, 20 Nov 2026).
   const o = hearth ? (hearthAbilities(info.ollama) ?? { known: true, chat: true, tools: true, thinking: true }) : (info.ollama ?? null);
-  const common = { id: 'remote', remote: { kind: r?.kind ?? 'llama', label: where, source: sourceOf(r), model: info.model || r?.model || null, ollama: o?.version ?? null, mine: ownMachine(r), here: onThisMac(r) }, bytes: 0, draft: null, slots: info.slots ?? 1 };
-  if (base) return { ...base, ...common, base: base.id, name: `${base.name} · ${where}`, maxCtx: ctx ?? base.maxCtx, thinkingDefault: hearth || canThink(base) };
+  const common = { id: 'remote', remote: { kind: r?.kind ?? 'llama', label: where, source: sourceOf(r), model: info.model || r?.model || null, ollama: o?.version ?? null, mine: false, here: false }, bytes: 0, draft: null, slots: info.slots ?? 1 };
   // On, at the model's own level (gpt-oss: Medium, its maker's default; its High is slow and can loop),
   // unless the service says it cannot think.
   // hearth's 27b starts on Medium (the owner's pick, 20 Nov 2026: today's speed, now said on every call): its High is xhigh.
@@ -897,13 +779,12 @@ export function remoteModel(r, info = {}) {
   // An Ollama model's longest context is its own (/effort's Context row goes up to it).
   // A big one carries big-model mode (bigHarness).
   const harness = bigHarness(o);
-  const own = OWN_REMOTES.find((x) => x.match.test(name));
   // hearth: 80 steps (21 Nov 2026): it thinks about a minute a step and builds a big file in parts, so a page takes about
   // twice the steps it did; at 40 the measured run stopped while it checked its finished page.
   // hearth: the model decides each step, as hearth 3.0's does (22 Nov 2026, the owner's pick "The model, like 3.0"): /effort's
   // Who decides starts on Model there (startWay, limits.mjs), and what /effort saved still wins. Back on App for a night (22
   // Nov), then the owner, 23 Nov 2026: "hearth 3.0 is the new default for hearth and agentic coder".
-  const mine = own ? { ...(own.rules ? { rules: own.rules } : {}), ...(own.steps ? { startSteps: own.steps } : {}) } : hearth ? { startSteps: HEARTH_STEPS, startWay: 'model' } : {};
+  const mine = hearth ? { startSteps: HEARTH_STEPS, startWay: 'model' } : {};
   return { ...GENERIC_REMOTE, ...levels, ...common, ...(harness ? { harness } : {}), ...mine, name: `${info.model || r?.model || 'Remote model'} · ${where}`, maxCtx: o?.ctx || ctx || GENERIC_REMOTE.maxCtx };
 }
 
@@ -922,58 +803,71 @@ export const ollamaCtxOf = (r, model) => Number(r?.contexts?.[model]) || Number(
 // else the server's, else 32k.
 // serviceSize: a cold Ollama model is left to load at the service's own size, which the caller
 // then reads and pins (the app's preloadRemote); without it, the request names the floor.
-export async function connectRemote(r, { signal, ssh = 'ssh', key = undefined, serviceSize = false } = {}) {
+export async function connectRemote(r, { signal, key = undefined, serviceSize = false } = {}) {
   const problem = remoteProblem(r);
   if (problem) throw new Error(`The remote is not set up: ${problem}. Open /remote`);
   const secret = key === undefined ? (r.key ? readKey(keyIdOf(r)) : null) : key;
   if (r.key && !secret) throw new Error('The remote\'s API key is missing from the Keychain. Enter it again in /remote');
-  let tunnel = null;
-  let url;
-  if (r.connect === 'ssh' && r.kind !== 'claude') {
-    tunnel = await openTunnel({ dest: r.address.trim(), remotePort: r.port ?? SERVE_PORT, ssh });
-    url = tunnel.url;
-  } else url = directUrl(r);
-  try {
-    const info = await probe({ url, kind: r.kind, key: secret, model: r.model, numCtx: r.kind === 'openai' ? ollamaCtxOf(r, r.model) : null, signal, hearth: sourceOf(r) === 'hearth' });
-    if (!info.ok) throw new Error(info.error);
-    // hearth (HEARTH_CTX above): its 27b thinks and takes tools whatever an older door says, it works in the window its door
-    // says at most (hearthWindowOf), and its small models are the sizes its door lists (none on a door from before them:
-    // no helper goes there).
-    const hearth = sourceOf(r) === 'hearth';
-    const hearthWindow = hearth ? hearthWindowOf(info.ollama) : null;
-    if (hearth && info.ollama) {
-      info.ollama = hearthAbilities(info.ollama);
-      if (info.ollama.loadedCtx) info.ollama.loadedCtx = Math.min(info.ollama.loadedCtx, hearthWindow);
-    }
-    const door = hearth ? await hearthSizesOf(url, secret, signal) : null;
-    const model = remoteModel(r, info);
-    const o = info.ollama ?? null;
-    // Every request names the context, so the model is never loaded again behind the agent's back:
-    // its own (or /remote's), else the size it is loaded at now, else the least the agent works in
-    // (floorCtx). Before, a cold model (hearth -p, the bench) was named nothing and loaded at the
-    // service's own 4k while the agent planned for 32k, and one loaded at 4k stayed at 4k.
-    const loadedOk = o?.loaded && o.loadedCtx >= floorCtx(o) ? o.loadedCtx : null;
-    const numCtx0 = o ? ollamaCtxOf(r, info.model) || loadedOk || (serviceSize && !o.loaded ? null : floorCtx(o)) : null;
-    // hearth: its door picks the copy and its window, so the room is the door's own: the size picked here (/context, the ctx
-    // pop-up) when there is one, else what its door says this key can use (hearthWindow; HEARTH_CTX when it says nothing),
-    // never past it. Until 14 Dec 2026 the default was held at HEARTH_CTX even when the door said more (the M2 planned
-    // 128k on keys the door gave 200,000); the owner's pick: "Always the door's".
-    const numCtx = hearth && o ? Math.min(ollamaCtxOf(r, info.model) || hearthWindow, hearthWindow) : numCtx0;
-    // Claude: the server's own (1M today), kept to CLAUDE_CTX unless the form asks for more.
-    const ctx = numCtx || r.context || (r.kind === 'claude' ? Math.min(info.ctx ?? CLAUDE_CTX, CLAUDE_CTX) : info.ctx) || 32_768;
-    // price: dollars a million tokens, in and out (the cost meter, terminal spend.mjs); free: a service of your own.
-    const price = r.kind === 'claude' ? CLAUDE_MODELS.find((m) => m.id === info.model)?.price ?? null : info.price ?? null;
-    const free = !price && (Boolean(o) || r.kind === 'llama' || isPrivateHost(parseAddress(r.address ?? '')?.host ?? ''));
-    // OPEN_KEEP: the service keeps the model while the window is open (it asks again before that runs
-    // out, and lets it go as it closes), not Ollama's 5 idle minutes (the user's pick, 2 Oct 2026).
-    setEndpoint(url, { remote: true, kind: r.kind, key: secret, model: info.model ?? 'coding', label: remoteLabel(r), price, free, ...(o ? { ollama: true, numCtx, thinks: o.thinking, tools: o.tools, family: o.family, keepAlive: OPEN_KEEP } : {}), ...(hearth ? { hearth: true, hearthSizes: door?.sizes ?? [], hearthSideJobs: door?.sideJobs ?? null, hearthIds: info.listed ?? [], hearthWindow } : {}) });
-    return {
-      // vision: it can take a picture (a llama.cpp server says so; OpenAI-compatible and Claude: yes)
-      url, ctx, numCtx, slots: r.kind === 'llama' ? info.slots : 1, model, info, tunnel, vision: info.vision !== false, hearth,
-      stop: () => { dropEndpoint(url); tunnel?.stop(); },
-    };
-  } catch (e) {
-    tunnel?.stop();
-    throw e;
+  const url = directUrl(r);
+  const info = await probe({ url, kind: r.kind, key: secret, model: r.model, numCtx: r.kind === 'openai' ? ollamaCtxOf(r, r.model) : null, signal, hearth: sourceOf(r) === 'hearth' });
+  if (!info.ok) throw new Error(info.error);
+  // hearth (HEARTH_CTX above): its 27b thinks and takes tools whatever an older door says, it works in the window its door
+  // says at most (hearthWindowOf), and its small models are the sizes its door lists (none on a door from before them:
+  // no helper goes there).
+  const hearth = sourceOf(r) === 'hearth';
+  const hearthWindow = hearth ? hearthWindowOf(info.ollama) : null;
+  if (hearth && info.ollama) {
+    info.ollama = hearthAbilities(info.ollama);
+    if (info.ollama.loadedCtx) info.ollama.loadedCtx = Math.min(info.ollama.loadedCtx, hearthWindow);
   }
+  const door = hearth ? await hearthSizesOf(url, secret, signal) : null;
+  const model = remoteModel(r, info);
+  const o = info.ollama ?? null;
+  // Every request names the context, so the model is never loaded again behind the agent's back:
+  // its own (or /remote's), else the size it is loaded at now, else the least the agent works in
+  // (floorCtx). Before, a cold model (hearth -p, the bench) was named nothing and loaded at the
+  // service's own 4k while the agent planned for 32k, and one loaded at 4k stayed at 4k.
+  const loadedOk = o?.loaded && o.loadedCtx >= floorCtx(o) ? o.loadedCtx : null;
+  const numCtx0 = o ? ollamaCtxOf(r, info.model) || loadedOk || (serviceSize && !o.loaded ? null : floorCtx(o)) : null;
+  // hearth: its door picks the copy and its window, so the room is the door's own: the size picked here (/context, the ctx
+  // pop-up) when there is one, else what its door says this key can use (hearthWindow; HEARTH_CTX when it says nothing),
+  // never past it. Until 14 Dec 2026 the default was held at HEARTH_CTX even when the door said more (the M2 planned
+  // 128k on keys the door gave 200,000); the owner's pick: "Always the door's".
+  const numCtx = hearth && o ? Math.min(ollamaCtxOf(r, info.model) || hearthWindow, hearthWindow) : numCtx0;
+  const ctx = numCtx || r.context || info.ctx || 32_768;
+  // price: dollars a million tokens, in and out (the cost meter, terminal spend.mjs); free: a service of your own.
+  const price = info.price ?? null;
+  const free = !price && (Boolean(o) || r.kind === 'llama' || isPrivateHost(parseAddress(r.address ?? '')?.host ?? ''));
+  // OPEN_KEEP: the service keeps the model while the window is open (it asks again before that runs
+  // out, and lets it go as it closes), not Ollama's 5 idle minutes (the user's pick, 2 Oct 2026).
+  setEndpoint(url, { remote: true, kind: r.kind, key: secret, model: info.model ?? 'coding', label: remoteLabel(r), price, free, ...(o ? { ollama: true, numCtx, thinks: o.thinking, tools: o.tools, family: o.family, keepAlive: OPEN_KEEP } : {}), ...(hearth ? { hearth: true, hearthSizes: door?.sizes ?? [], hearthSideJobs: door?.sideJobs ?? null, hearthIds: info.listed ?? [], hearthWindow } : {}) });
+  return {
+    // vision: it can take a picture (a llama.cpp server says so; OpenAI-compatible: yes)
+    url, ctx, numCtx, slots: r.kind === 'llama' ? info.slots : 1, model, info, vision: info.vision !== false, hearth,
+    stop: () => { dropEndpoint(url); },
+  };
 }
+
+// ---- the model ----------------------------------------------------------------------------------
+
+// hearth, as a new set-up starts: its address and model, the key kept under 'hearth' (typed once in /remote or
+// `hearth connect`). The app runs on it; nothing runs on this Mac.
+export const HEARTH_REMOTE = { use: true, source: 'hearth', kind: 'openai', address: HEARTH_ADDRESS, port: null, connect: 'https', model: HEARTH_MODEL, context: 0, key: true, keyEnd: '', keyId: 'hearth' };
+// The model list: hearth's model, as the app knows it before it connects (Connect fills in what the door says).
+const HEARTH_ENTRY = { ...remoteModel(HEARTH_REMOTE, { model: HEARTH_MODEL }), id: 'hearth', name: 'hearth 4.0', by: 'hearth' };
+export const MODELS = { hearth: HEARTH_ENTRY };
+export const DEFAULT_MODEL = 'hearth';
+// A server given with --url (llama.cpp's, or one that speaks OpenAI's API): not hearth, so the app knows only what the
+// server says. The tests run the app on one (a stand-in), and anyone with a server of their own can too.
+export const URL_MODEL = {
+  id: 'server', name: 'Model server', by: 'the server given with --url', maxCtx: 262_144, slots: 2,
+  sampling: { temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0 },
+  thinkingSampling: { temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0 },
+  thinkingDefault: false, thinkingEffort: 'high',
+  thinkingLevels: [
+    { id: 'low', label: 'Low', effort: null, note: 'answers straight away (fastest)' },
+    { id: 'high', label: 'High', effort: 'high', note: 'thinks first; stopped at 4,096 tokens' },
+  ],
+  thinkingBudget: 4096,
+};
+export const modelById = (id) => (String(id ?? '') === URL_MODEL.id ? URL_MODEL : MODELS[String(id ?? '')] ?? null);

@@ -19,7 +19,7 @@
 // ~/.hearth-code/background, a folder only you can open. Windows talk to the
 // host in frames: one byte for the kind, four for the length, then the bytes.
 import net from 'node:net';
-import { installedApp } from '../old-names.mjs';
+import { installedApp } from '../shared/state-home.mjs';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, unlinkSync, chmodSync, renameSync, lstatSync, openSync, closeSync, statSync } from 'node:fs';
@@ -51,10 +51,6 @@ export const DETACH_LABEL = 'ctrl+b';
 // is the paste itself, each path swapped for the saved copy's before the app reads it (attach.mjs
 // then makes the chip). A window sends them only to a host whose DRAWN says `files`.
 export const F = { HELLO: 1, INPUT: 2, SIZE: 3, LEAVE: 4, END: 5, PING: 6, JUMP: 7, FILE: 8, PASTE: 9, OUTPUT: 10, ENDED: 11, NOTE: 12, LIST: 13, NAMED: 14, PONG: 15, DRAWN: 16 };
-// What a window and a door say they speak (v in their hello, list and named). 2: the check-in,
-// a folder for a new session, opening the same session again after a lost link. One without it
-// is an app from before 3 Oct 2026: it is served as before.
-export const PROTO = 2;
 const MAX_FRAME = 8 * 1024 * 1024;
 // Before a window has said hello (and, through the door, given its key) a frame is a few hundred bytes: one bigger
 // than this is not ours, so a socket that has not said who it is cannot make this Mac hold 8 MB for it (18 Nov 2026).
@@ -718,20 +714,4 @@ export async function hostThisWindow({ folder, args, view = viewSession }) {
     return null; // the caller runs the app in the window itself, as before
   }
   return view({ connect: localConnect(rec), name: rec.name, owner: true, fresh: true });
-}
-
-// The app, asking its own host to send the window it was typed in to another Mac (/jumptomac).
-// name: the session it runs in (HEARTH_CODE_IN_HOST). Answers { ok, text }.
-export function askJump(name, mac, { timeoutMs = 3000 } = {}) {
-  return new Promise((resolve) => {
-    const rec = readRecord(name);
-    if (!rec?.socket) { resolve({ ok: false, text: 'this session has no host' }); return; }
-    const sock = net.connect(rec.socket);
-    const done = (r) => { clearTimeout(t); try { sock.destroy(); } catch {} resolve(r); };
-    const t = setTimeout(() => done({ ok: false, text: 'the host did not answer' }), timeoutMs);
-    const read = frameReader((kind, body) => { if (kind === F.NOTE) done({ ok: Boolean(json(body).ok), text: json(body).text ?? '' }); });
-    sock.on('connect', () => sock.write(frame(F.JUMP, { mac })));
-    sock.on('data', (c) => { try { read(c); } catch { done({ ok: false, text: 'the host answered something odd' }); } });
-    sock.on('error', (e) => done({ ok: false, text: e.message }));
-  });
 }

@@ -9,12 +9,12 @@ import { spawnSync } from 'node:child_process';
 import { Agent, AUTO, planReminder } from '../src/agent/agent.mjs';
 import { execute, toolSchemas } from '../src/agent/tools.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { partsFor, wholeSmallProject, nameScore, nameWords, namesIn } from '../src/flows/explain.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
-const TASKS = join(import.meta.dir, '..', '..', 'models', 'evals', 'bench', 'tasks');
+const model = URL_MODEL;
+const TASKS = join(import.meta.dir, '..', 'test-projects');
 const demo = () => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-step3-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 const copyTask = (name) => { const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-step3-')), 'project'); cpSync(join(TASKS, name, 'project'), d, { recursive: true }); return d; };
 

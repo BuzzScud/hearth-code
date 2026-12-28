@@ -10,10 +10,10 @@ import { answerSaid, sketchOf, askedQuestions, fileSaid, planSaid, changesSaid, 
 import { parseArgs, TOOL_DEFS } from '../src/agent/tools.mjs';
 import { permissionOptions } from '../src/app/screen.jsx';
 import { cleanChoices } from '../src/flows/clarify.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const project = () => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-questions-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 
 test('a choice is a string or { label, about, recommended }; "(recommended)" in a label counts too', () => {

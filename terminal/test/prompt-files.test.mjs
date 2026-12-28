@@ -15,11 +15,11 @@ const { wayPrompt, MODEL_TOOL_LINES, ONE_AT_A_TIME } = await import('../src/agen
 const { prepare, execute } = await import('../src/agent/tools.mjs');
 const { filesData, saveFile, validateFile, trySkill, AGENTS_STARTER } = await import('../src/app/prompt-files-hub.mjs');
 const { instructionsData } = await import('../src/app/instructions-hub.mjs');
-const { startWeightsServer } = await import('../src/app/weights.mjs');
+const { startHub } = await import('../src/app/hub-server.mjs');
 const { sortLine } = await import('../src/flows/words.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL, HOME } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, HOME, URL_MODEL } = await import('../../models/index.mjs');
 
 const SOURCE = new URL('../rules/', import.meta.url).pathname;
 // The Tool use lines as shipped: the ones from before, and since 30 Sep evening four more (run only the test
@@ -293,7 +293,7 @@ test('AGENTS.md says when this folder\'s CLAUDE.md is what is read today, and wh
 
 test('the hub: files.json, save and undo over HTTP; another site is refused; a folder it was never used in is not written', async () => {
   writeFileSync(join(proj, 'AGENTS.md'), '# Before\n');
-  const s = startWeightsServer({ path: null, docsDir: null, port: 0, cwd: proj, instructionsHome: state });
+  const s = startHub({ port: 0, cwd: proj, instructionsHome: state });
   const post = (route, data, extra = {}) => fetch(s.url + route, { method: 'POST', headers: { 'content-type': 'application/json', ...extra }, body: JSON.stringify(data) });
   try {
     const page = await (await fetch(`${s.url}instructions`)).text();
@@ -330,7 +330,7 @@ test('the hub: files.json, save and undo over HTTP; another site is refused; a f
 test('the agent: a skill\'s steps go with the request and the focused paths are skipped; Model gets the matched skill too; a save between messages is read', async () => {
   writeFileSync(join(proj, 'cart.mjs'), 'export const total = (xs) => xs.reduce((a, b) => a + b, 0);\n');
   writeFileSync(join(proj, 'package.json'), '{"type":"module","scripts":{"test":"node --test"}}');
-  const model = MODELS[DEFAULT_MODEL];
+  const model = URL_MODEL;
   const fake = await startFakeServer([], { delayMs: 0, route: (req) => (req.tools?.length ? (req.messages.some((m) => m.role === 'tool') ? { text: 'Done.' } : { tool: { name: 'Read', args: { path: 'SKILLS/write-a-test' } } }) : { text: '{}' }) });
   try {
     const agent = new Agent({ url: fake.url, model, cwd: proj, system: systemPrompt({ cwd: proj, git: 'none' }), memory: false, flows: true, mode: 'edits', verify: false });
@@ -365,7 +365,7 @@ test('the agent: a skill\'s steps go with the request and the focused paths are 
 });
 
 test('a read fence refuses Edit, and the file stays as it was', async () => {
-  const model = MODELS[DEFAULT_MODEL];
+  const model = URL_MODEL;
   writeFileSync(join(rules, 'SKILLS.md'), '## Look only\n- Words: look only\n- About: read, do not edit\n- Fence: read\n\n1. Read it.\n');
   writeFileSync(join(proj, 'cart.mjs'), 'export const n = 1;\n');
   const fake = await startFakeServer([

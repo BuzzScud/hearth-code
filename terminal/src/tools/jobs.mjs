@@ -127,27 +127,6 @@ export class Jobs {
     return { job };
   }
 
-  // A job that runs on another machine (the Remote tool's job and task, tools/remote.mjs, 19 Dec 2026): a job like a
-  // command's, so Jobs, WaitFor and Monitor read it, its end is news with its exit code and last lines, and a stop ends it
-  // there too. run(signal, put) → { code, report? }: put(text) adds what it printed, as it comes. kind 'task': its news is
-  // the other machine's answer (report), as an agent's is.
-  startTask(run, { command, description = '', kind = 'remote', machine = '' } = {}) {
-    const busy = this.running();
-    if (commands(busy).length >= MAX_RUNNING) return { error: `${commands(busy).length} background jobs are running already, the most there may be: ${commands(busy).map((j) => j.id).join(', ')}. Stop one with Jobs (its id and "stop": true) first.` };
-    const n = ++this.n;
-    const controller = new AbortController();
-    const job = { n, id: `job${n}`, command, description, kind, machine, started: Date.now(), ended: null, code: null, out: '', seen: 0, dropped: 0, stopped: null, controller, report: '' };
-    this.all.push(job);
-    live.add(this);
-    hookExit();
-    const put = (d) => this.append(job, String(d ?? ''));
-    Promise.resolve()
-      .then(() => (controller.signal.aborted ? { code: 130, report: 'It was stopped before it started.' } : run(controller.signal, put)))
-      .then((r) => { job.report = String(r?.report ?? ''); job.code = Number.isInteger(r?.code) ? r.code : 1; }, (e) => { job.report = `It stopped: ${e?.message ?? e}`; job.code = 1; })
-      .finally(() => { job.ended = Date.now(); if (!this.running().length) live.delete(this); this.onEnd?.(job); });
-    return { job };
-  }
-
   // Text a job printed, kept as a command's is (the newest KEEP_CHARS; what fell off is counted).
   append(job, d) {
     job.out += d;

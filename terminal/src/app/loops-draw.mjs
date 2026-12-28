@@ -8,7 +8,6 @@
 // drawBoard(state, ui, { cols, rows, now, linesOf }) → rows of [text, style] pieces, each row exactly
 // `cols` wide. state: what the window wrote (loops.mjs snapshot). linesOf(loop, n) → that run's lines.
 // Plain data in, rows out: tested on its own (loops.test.mjs).
-import { countsLine } from './factory-look.mjs';
 import { everyWord as secsWord, limitWords, modeName, whenShort } from './loops.mjs';
 import { schedWords } from './loop-when.mjs';
 import { HUE } from '../ui/theme.mjs';
@@ -170,8 +169,6 @@ function lastWords(l) {
   if (!r) return ['no run yet', 'faint'];
   if (r.undone) return [`↶ run ${r.n} put back${r.undone.put?.length ? `: ${r.undone.put.join(', ')}` : ''}`, 'dim'];
   if (r.redo) return [`↺ run ${r.n}: ${r.summary}`, 'dim'];
-  // A loop on the Code Factory: its counts, as the app read them (factory-look.mjs).
-  if (r.counts) return [`${r.counts.failed ? '✗' : '✓'} run ${r.n}: ${countsLine(r.counts)}`, r.counts.failed ? 'bad' : 'ok'];
   return [`${r.ok ? '✓' : '✗'} run ${r.n}: ${r.summary}`, r.ok ? 'ok' : 'bad'];
 }
 // When it runs next, or what it waits for.

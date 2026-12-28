@@ -5,17 +5,16 @@
 import { pane } from './settings-pane.mjs';
 import { homedir } from 'node:os';
 import { primeRows } from './screen.jsx';
-import { saveTime, loadTimes } from './start-times.mjs';
-import { isHomeFolder, SESSION_MARK } from '../agent/prompt.mjs';
-import { thinkingLevel, battleHold, otherCopies, freeAfterQuit, serverProcesses, availableBytes, modelById, MODELS, DEFAULT_MODEL, remoteLabel, modelPath, liveUsers, stopIdleServers, chooseContext, ModelServer, LINGER_SECS, warmUp, contextCheck, hasDraft, setEndpoint, endpointOf, OPEN_KEEP, sourceOf } from '../../../models/index.mjs';
+import { isHomeFolder } from '../agent/prompt.mjs';
+import { thinkingLevel, modelById, MODELS, DEFAULT_MODEL, remoteLabel, setEndpoint, endpointOf, OPEN_KEEP, sourceOf } from '../../../models/index.mjs';
 import { copyAt, registerWindow, projectOf, othersIn, keptCopies, unregisterWindow, copyChanges, removeCopy, makeCopy, changeLines, putBack } from './copies.mjs';
-import { startWeightsServer } from './weights.mjs';
+import { startHub } from './hub-server.mjs';
 import { MODE_OPTIONS } from './help.mjs';
 import { loadSettings, saveService } from './store.mjs';
 import { startModeFor } from './perm-store.mjs';
 import { modeWord } from './perms.mjs';
 import { modelWithLimits, readLimits, OWN_ROWS, ownOf, limitChanges, applyLimits } from './limits.mjs';
-import { tildeOf, IDLE, exited, BIG_WORDS, windowRemote } from './app-common.mjs';
+import { tildeOf, IDLE, BIG_WORDS, windowRemote } from './app-common.mjs';
 import { troubleOf, HEARTH_KEYS_AT } from './connections.mjs';
 
 export function modelPart(self) {
@@ -25,63 +24,6 @@ export function modelPart(self) {
   const pickModelOf = (pk) => { const m = pk.models[pk.index]; return m?.thinkingLevels ? m : self.model; };
   const pickLevels = (pk) => pickModelOf(pk).thinkingLevels ?? [];
   const pickLevel = (pk) => thinkingLevel(pickModelOf(pk), pk.on, pk.levelId);
-  const waitForBattle = async (stillOn = () => true) => {
-    let h = battleHold();
-    if (!h) return;
-    self.setBattle(h); self.setStartPhase('waiting');
-    await new Promise((resolve) => {
-      const tick = setInterval(() => {
-        if (!stillOn()) { clearInterval(tick); resolve(); return; }
-        h = battleHold();
-        if (h) self.setBattle(h); else { clearInterval(tick); resolve(); }
-      }, 3000);
-    });
-    self.setBattle(null); self.setStartPhase('loading');
-  };
-  // Waits while another copy of the model is loaded outside the app windows. Returns what is free
-  // once the servers that quit meanwhile give their memory back (freeAfterQuit, from the last look
-  // while they ran), 0 when it did not wait or none quit.
-  const waitForOthers = async (m, stillOn = () => true) => {
-    let others = otherCopies(m);
-    if (!others.length) return 0;
-    const look = () => ({ free: availableBytes(), servers: serverProcesses() });
-    let last = look();
-    const who = (list) => list.map((o) => `${o.who} (port ${o.port ?? '?'}, ${(o.bytes / 1e9).toFixed(1)} GB)`).join(' and ');
-    self.setWaiting(who(others));
-    self.setStartPhase('waiting');
-    await new Promise((resolve) => {
-      const done = () => { clearInterval(tick); self.waitRef.current = null; resolve(); };
-      const tick = setInterval(() => {
-        if (!stillOn()) return done();
-        others = otherCopies(m);
-        if (others.length) { self.setWaiting(who(others)); last = look(); } else done();
-      }, 3000);
-      self.waitRef.current = { go: () => { self.push({ type: 'note', text: `Starting anyway: ${who(others)} still has ${m.name} loaded, so both may be slow.`, tone: 'warn' }); done(); } };
-    });
-    self.setWaiting(null);
-    self.setStartPhase('loading');
-    return freeAfterQuit(last, serverProcesses());
-  };
-  const modelKey = (m) => m.id ?? m.file ?? m.name;
-  const timeLoad = (m, cold) => { self.timing.current = { id: modelKey(m), loadAt: Date.now(), warmAt: null, cold }; };
-  const timeLoaded = (st) => {
-    const t = self.timing.current;
-    if (!t) return;
-    t.cold = !st?.shared;
-    if (t.cold) saveTime(t.id, 'load', (Date.now() - t.loadAt) / 1000);
-    t.warmAt = Date.now();
-  };
-  const timeWarmed = (res) => {
-    const t = self.timing.current;
-    if (t?.warmAt && res && !res.skipped && !res.remote && !res.fallback) saveTime(t.id, res.restored ? 'restore' : 'read', (Date.now() - t.warmAt) / 1000);
-  };
-  const timeDone = () => {
-    const t = self.timing.current;
-    if (!t) return;
-    self.setStartTook((Date.now() - t.loadAt) / 1000);
-    self.timesRef.current = loadTimes();
-    self.timing.current = null;
-  };
   const listOtherWindows = () => {
     if (process.env.HEARTH_CODE_WINDOWS === 'off') return undefined;
     // A moment after the window opens (git is asked which project this is): nothing typed meanwhile waits on it.
@@ -180,19 +122,6 @@ export function modelPart(self) {
       return { title: 'Start-up mode', blurb: `What hearth code starts in for ${self.agent.cwd.replace(homedir(), '~')}, saved for this folder; /mode and shift+tab change this conversation, and with nothing saved a window starts in the mode the last one was left in.${now}`, what: 'startmode', current: st?.here ? st.mode : 'reset', options: [...MODE_OPTIONS, { id: 'reset', label: 'Not saved', note: 'use the one saved above it or for every folder, else the last window\'s mode' }] };
     }
     if (id === 'mode') return { title: 'Mode', blurb: 'How hearth code asks before it changes things. For this conversation; shift+tab switches too.', what: 'mode', current: self.agent.mode, options: MODE_OPTIONS };
-    if (id === 'vision-get') {
-      const gb = ((self.model.vision?.bytes ?? 0) / 1e9).toFixed(2);
-      return { title: `Look at the picture? ${self.model.name} needs its vision add-on`, blurb: `A one-time download of ${gb} GB (then kept with the model). It loads only in windows where you attach a picture.`, what: 'the picture', current: null, options: [
-        { id: 'get', label: `Download it (${gb} GB) and look`, note: 'then the model reloads once with it (about 20 s)' },
-        { id: 'skip', label: 'Send without the picture', note: 'the message goes now, with a line saying a picture was attached' },
-      ] };
-    }
-    if (id === 'vision-switch') {
-      return { title: `${self.model.name} cannot look at pictures`, blurb: `Hand this message to a model that can? Only one model fits in memory, so it loads in ${self.model.name}'s place (about 20–40 s), answers, and ${self.model.name} comes back after (the conversation stays).`, what: 'the picture', current: null, options: [
-        ...self.seeingModels().map((m) => ({ id: `use:${m.id}`, label: `${m.name} for this message`, note: `it looks at the picture, then ${self.model.name} again` })),
-        { id: 'skip', label: 'Send without the picture', note: `${self.model.name} answers, with a line saying a picture was attached` },
-      ] };
-    }
     // Two windows in one project (copies.mjs): asked as a window opens there, and when its copy changed files.
     if (id === 'same-folder') {
       const o = self.othersRef.current[0];
@@ -230,20 +159,8 @@ export function modelPart(self) {
         { id: 'later', label: 'Not now', note: `it stays saved: /remote ${self.remoteWord(a.source)} connects it any time` },
       ] };
     }
-    // A Claude API key switched to (/key use, the window's account box): this window only, or every window; a key
-    // to remove, yes or no (app-claude-keys.mjs).
-    if (id === 'key-scope' || id === 'key-remove') return self.keyChoice(id);
     // A reply that ended because your hearth account has no tokens left (app-usage.mjs): a plan, or wait?
     if (id === 'hearth-tokens') return self.tokensChoice();
-    // On hearth's API now, without hearth's own tools (hearth-tools.mjs): bring them too?
-    if (id === 'hearth-tools') {
-      // (A question asked this way shows its title and each choice's note, not a blurb: what it means goes in those.)
-      return { ask: true, title: 'hearth’s key brings its model only. Bring hearth’s own tools too?', blurb: '', what: 'hearth’s tools', current: null, escWord: 'not now', options: [
-        { id: 'connect', label: 'Sign in and add them', recommended: true, note: 'your conversations, people, notes, reports, the Code Factory…: a sign-in in your browser, where you pick Read or Change for each job; they join at your next message, in every folder' },
-        { id: 'later', label: 'Not now', note: 'asked again at the next switch to hearth; /remote hearth tools any time' },
-        { id: 'never', label: 'Never ask', note: 'hearth stays the model only; /remote hearth tools still adds them' },
-      ] };
-    }
     // A connect that would move Main (9 Oct 2026, the owner's pick): this window only, or every window.
     if (id === 'remote-scope') {
       const r = self.remoteRef.current.pendingScope ?? {};
@@ -265,25 +182,21 @@ export function modelPart(self) {
       ] };
     }
     if (id === 'remote-down') {
-      const local = self.localModelRef.current ?? modelById(self.settings.model) ?? MODELS[DEFAULT_MODEL];
       const why = self.remoteRef.current.why ?? 'it did not answer';
       const r = windowRemote(self, { tried: true }) ?? self.settings.remote;
       const where = remoteLabel(r);
       const t = troubleOf(why);
-      const useLocal = { id: 'local', label: `Use ${local.name} on this Mac for now`, note: `loads it here (about ${Math.round((local.bytes ?? 7e9) / 1e9)} GB); the remote stays on for next time` };
       // 7 Dec 2026: a key the service refused said "not answering", with Try again first and no way to paste a new key.
       if (t.kind === 'key') {
-        const name = sourceOf(r) === 'hearth' ? 'hearth' : sourceOf(r) === 'claude' ? 'The Claude API' : 'The service';
+        const name = sourceOf(r) === 'hearth' ? 'hearth' : 'The service';
         return { title: `${name} ${t.big === 'Refused its key' ? 'refused its key' : t.big === 'Its key is missing' ? 'has no key in the Keychain' : 'needs a key'} · ${where}`, blurb: `${why[0].toUpperCase()}${why.slice(1)}. ${/not accepted/.test(why) ? 'It answered, so the address is right: only the key is wrong. ' : ''}Nothing changes until a new key works.`, what: 'the remote', current: null, options: [
           { id: 'newkey', label: t.fix, note: sourceOf(r) === 'hearth' ? `make one at ${HEARTH_KEYS_AT}` : 'checked first, kept only when it works' },
-          useLocal,
           { id: 'retry', label: 'Try again', note: 'if the key was put right on the service' },
           { id: 'edit', label: 'Open /connections', note: 'every service, key and tool, and how each is' },
         ] };
       }
-      return { title: `The remote model is not answering · ${where}`, blurb: `${why[0].toUpperCase()}${why.slice(1)}. Nothing loads on this Mac unless you pick it.`, what: 'the remote', current: null, options: [
+      return { title: `The remote model is not answering · ${where}`, blurb: `${why[0].toUpperCase()}${why.slice(1)}.`, what: 'the remote', current: null, options: [
         { id: 'retry', label: 'Try again', note: 'connect to it again' },
-        useLocal,
         { id: 'edit', label: 'Open /connections', note: 'every service and how each is; enter on it changes its address, key or how it connects' },
       ] };
     }
@@ -295,7 +208,6 @@ export function modelPart(self) {
         { id: 'switch', label: `Switch to ${m?.id ?? 'it'} anyway`, note: 'it answers in words only; its settings come next' },
       ] };
     }
-    if (id === 'autostart') return { title: 'Model at start', blurb: `Whether ${self.model.name} loads as a window opens. Off, it waits for /start, so a window you only look around in takes none of the Mac's memory. Kept for next time.`, what: 'the model at start', current: self.settings.modelAtStart ? 'on' : 'off', options: [{ id: 'off', label: 'Off', note: 'the model loads when you type /start' }, { id: 'on', label: 'On', note: 'the model loads as soon as a window opens' }] };
     if (id === 'mouse') return { title: 'Mouse in the prompt box', blurb: 'Drag over the text you are typing to highlight it: copied at once, delete removes it, typing replaces it. A click on the model’s label in the footer starts or stops it. The conversation’s text stays Terminal’s, as in Claude Code: rest the pointer on it, then drag. Kept for next time.', what: 'the mouse', current: self.S.current.mouse ? 'on' : 'off', options: [{ id: 'on', label: 'On', note: 'click, drag to highlight, double click for a word, triple click for the whole prompt, click the model’s label' }, { id: 'off', label: 'Off', note: 'the mouse stays Terminal’s; option+click and ctrl+t still work' }] };
     return { title: 'Status bar', blurb: 'Model, speed, memory and effort on one line under the prompt. Kept for next time.', what: 'the status bar', current: self.S.current.meters ? 'on' : 'off', options: [{ id: 'on', label: 'On', note: 'show it under the prompt' }, { id: 'off', label: 'Off', note: 'hide it; /stats has the numbers' }] };
   };
@@ -303,109 +215,13 @@ export function modelPart(self) {
   // window, closed with it. Answers { server, url } or null after a warning.
   // extra: more of the hub's address (/test: run=1, the model and test to pick).
   const openHub = (tab, extra = {}) => {
-    // The hub always serves and edits the ORIGINAL model file: each save
-    // rebuilds the copy from a fresh clone of it plus the whole edit list.
-    const base = MODELS[self.model.edited ? self.model.edited.base : DEFAULT_MODEL] ?? MODELS[DEFAULT_MODEL];
-    const onEdits = (e) => {
-      if (e.kind === 'save') {
-        self.setEditedSaved((all) => ({ ...all, [e.saved.base]: e.saved }));
-        const n = e.saved.edits.length;
-        self.push({ type: 'note', text: `Saved ${MODELS[e.saved.base]?.name ?? self.model.name} · edited — ${n} edit${n === 1 ? '' : 's'}. Pick it in /model to run on it. The original file is untouched.`, tone: 'dim' });
-      } else { self.setEditedSaved((all) => { const rest = { ...all }; delete rest[e.base]; return rest; }); self.push({ type: 'note', text: `${MODELS[e.base]?.name ? `${MODELS[e.base].name}’s` : 'The'} edited copy was removed. The original was never touched.`, tone: 'dim' }); }
-    };
     // The design style picked on the Instructions page: this window uses it from the next page request, as /design style does.
     const onDesign = (next) => { self.settings.design = next; if (self.agentRef.current) self.agentRef.current.designSaved = next; };
-    try { self.weightsRef.current ??= startWeightsServer({ path: modelPath(base), onEdits, onDesign, cwd: self.cwd }); } catch (e) { self.push({ type: 'note', text: `Could not start the hub: ${e.message}`, tone: 'warn' }); return null; }
+    try { self.weightsRef.current ??= startHub({ onDesign, cwd: self.cwd }); } catch (e) { self.push({ type: 'note', text: `Could not start the hub: ${e.message}`, tone: 'warn' }); return null; }
     const more = Object.entries(extra).filter(([, v]) => v != null && v !== '').map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
     const url = `${self.weightsRef.current.url}?tab=${tab}${more}`;
     if (!process.env.HEARTH_CODE_NO_OPEN) Bun.spawn(['open', url], { stdout: 'ignore', stderr: 'ignore' });
     return { server: self.weightsRef.current, url };
-  };
-  // /model picked a different set of weights: only the model server restarts;
-  // the window, the conversation and the history all stay. About 40 s: the
-  // new weights never reuse a saved warm-up, so the instructions are re-read.
-  // /effort uses it too, to restart on a new context or thinking cap (`done` is its note).
-  // midTurn: the model asked for it in the middle of its reply (vision for a picture it read).
-  const switchModel = async (next, done, { midTurn = false } = {}) => {
-    if (self.S.current.live !== IDLE && !midTurn) { self.push({ type: 'note', text: 'hearth code is in the middle of a reply. Let it finish (or press esc), then switch.', tone: 'warn' }); return; }
-    // The model is off (not started yet, or /stop): the pick is kept and nothing loads; /start loads it.
-    if (self.modelOffNow() && !midTurn) {
-      self.setModel(next);
-      relimit(next);
-      self.agent.model = modelWithLimits(next, self.limitsRef.current);
-      self.push({ type: 'note', text: `${done ? 'It applies' : `${next.name} is picked; it loads`} when you type /start. The model is off, so nothing loads now.`, tone: 'dim' });
-      return;
-    }
-    const cur = self.serverRef.current;
-    // Only one 27B fits in memory, so nobody else may be on the old server.
-    const others = cur?.port ? liveUsers(cur.port).filter((p) => p !== process.pid) : [];
-    if (others.length) { self.push({ type: 'note', text: `Another hearth code window is using ${self.model.name}. Close it first, then switch.`, tone: 'warn' }); return; }
-    self.setModel(next);
-    self.setStarting(true); self.setStartPhase('loading'); self.setStartedAt(Date.now());
-    // /stop while it switches calls the switch off (stopModel bumps loadRef): it ends quietly.
-    const my = ++self.loadRef.current;
-    const stillOn = () => self.loadRef.current === my && !self.modelOffNow();
-    try {
-      const oldPid = cur?.child?.pid ?? cur?.shared?.pid;
-      const mem = self.memoryForRestart(); // before the old server stops: what it gives back counts as free
-      await cur?.stop();
-      stopIdleServers(); // a server we only attached to (kept loaded earlier) is freed too
-      // Wait for the old one to really exit: two 27Bs never fit side by side.
-      if (oldPid && !(await exited(oldPid))) throw new Error('the old model server did not stop');
-      await waitForBattle(stillOn);
-      const back = await waitForOthers(next, stillOn);
-      if (!stillOn()) return;
-      const fixed = self.limitsRef.current.context;
-      const available = Math.max(mem.free, back, availableBytes());
-      const c = fixed ? { ctx: fixed, reason: null } : chooseContext(next, { effort: self.agent.thinking ? self.agent.effort : undefined, available });
-      // A context you picked is checked on a restart too: used as asked, said when it does not fit.
-      if (fixed) {
-        const chk = contextCheck(next, fixed, { draft: hasDraft(next), available, search: mem.search(self.limitsRef.current) });
-        c.reason = chk.note;
-        if (!chk.fits) self.push({ type: 'note', text: chk.note, tone: 'warn' });
-      }
-      self.memoryNote.current = c.reason ?? null;
-      timeLoad(next, true);
-      const srv = new ModelServer(modelWithLimits(next, self.limitsRef.current));
-      self.serverRef.current = srv;
-      // A server that stopped once it was up is started again; one that stopped while it loaded is this start's own
-      // failure (said below): restarting that loaded the model again up to three times, behind a window that said it was off.
-      let up = false;
-      srv.on('crash', ({ code, signal }) => {
-        if (!up) return;
-        if (srv.restarts >= 3) { self.push({ type: 'note', text: `The model server keeps stopping (code ${code ?? signal}). See ~/.hearth-code/logs/server.log, then restart hearth code.`, tone: 'error' }); return; }
-        self.push({ type: 'note', text: `The model server stopped (code ${code ?? signal}); restarting it.`, tone: 'warn' });
-        self.restartRef.current = srv.restart().then(() => { self.push({ type: 'note', text: 'The model server is back.', tone: 'dim' }); }).catch((e) => self.push({ type: 'note', text: e.message, tone: 'error' })).finally(() => { self.restartRef.current = null; });
-      });
-      const st = await srv.start({ ctx: c.ctx, lingerSecs: LINGER_SECS, helper: c.helper });
-      up = true;
-      timeLoaded(st);
-      self.agent.url = srv.url;
-      self.agent.canSee = Boolean(srv.vision);
-      relimit(next);
-      self.agent.model = modelWithLimits(next, self.limitsRef.current);
-      self.agent.ctx = st.ctx ?? c.ctx; self.setCtx(self.agent.ctx);
-      self.agent.syncRules(); // rules that follow the Context are read again before the warm-up below
-      if (st.slots > 1) self.agent.slots = { main: 0, side: 1 };
-      self.setStartPhase('reading');
-      // The MCP tools go into what the model reads ahead, when every server has settled (agent.mjs mcpTake).
-      await self.agent.mcpTake({ settled: true }).catch(() => {});
-      timeWarmed(await warmUp({ sessionMark: SESSION_MARK, url: srv.url, model: next, system: self.agent.messages[0].content, tools: self.agent.tools(), thinking: self.agent.thinking, effort: self.agent.effort, slot: self.agent.slots?.main, helper: srv.draft, onPhase: self.setStartPhase }));
-      timeDone();
-      const n = next.edited?.edits.length ?? 0;
-      if (done) self.push({ type: 'note', text: done(self.agent.ctx), tone: 'dim' });
-      else self.push({ type: 'note', text: next.edited ? `Now on ${next.name} (${n} edit${n === 1 ? '' : 's'}). Pick ${MODELS[next.edited.base].name} in /model to go back.` : `Now on ${next.name}.`, tone: 'dim' });
-      if (!stillOn()) return;
-    } catch (e) {
-      if (!stillOn()) return;
-      // The old server is stopped and the new one did not start: nothing is loaded, as after a /start that failed
-      // (app-run.mjs loadModel). Before (the audit of 18 Nov 2026) the footer went on saying the model was on.
-      self.serverRef.current = null; self.wantRef.current = false;
-      self.setStarting(false); self.setModelOff(true);
-      self.push({ type: 'note', text: done ? `Could not restart ${next.name}: ${e.message}. /start tries again, or /effort.` : `Could not switch: ${e.message}. /start loads ${next.name}, or pick a model in /model.`, tone: 'error' });
-      return;
-    }
-    self.setStarting(false);
   };
   const openChoice = (id) => { const c = choiceMenu(id); self.setPicker({ kind: 'choice', id, ...c, index: Math.max(0, c.options.findIndex((o) => o.id === c.current)) }); };
 
@@ -519,5 +335,5 @@ export function modelPart(self) {
     self.settings.remote = put(self.settings.remote);
     self.settings.remotes = saved.remotes;
   };
-  return { pickLevels, pickLevel, waitForBattle, waitForOthers, modelKey, timeLoad, timeLoaded, timeWarmed, timeDone, listOtherWindows, pushFn, fold, flashFn, setModeFn, openHub, switchModel, openChoice, startCopy, askCopyBack, doPutBack, relimit, applyKeep, saveOwnLevel, setOwn, ownLevel };
+  return { pickLevels, pickLevel, listOtherWindows, pushFn, fold, flashFn, setModeFn, openHub, openChoice, startCopy, askCopyBack, doPutBack, relimit, applyKeep, saveOwnLevel, setOwn, ownLevel };
 }

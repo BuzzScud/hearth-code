@@ -15,14 +15,14 @@ function inChild(body) {
   mkdirSync(join(repo, '.git'), { recursive: true });
   const src = (p) => JSON.stringify(join(import.meta.dir, '..', p));
   const script = `
-    const { startWeightsServer } = await import(${src('src/app/weights.mjs')});
+    const { startHub } = await import(${src('src/app/hub-server.mjs')});
     const { memoryDirs, applyChanges, readFacts, openMemory, changeTrust } = await import(${src('src/agent/facts.mjs')});
     const repo = ${JSON.stringify(repo)};
     const dirs = memoryDirs(repo);
     openMemory(repo);
     const [a, b] = applyChanges(dirs.project, { add: [{ kind: 'project', text: 'Run the tests with bun run test.' }, { kind: 'recipe', text: 'Add a page about hearth code.', steps: ['build it', 'save it in DOCS'] }] }, { batch: 'earlier' }).added;
     changeTrust(dirs.project, [a.id], +1, 'the task passed its check');
-    const s = startWeightsServer({ path: null, docsDir: null, port: 0, cwd: repo });
+    const s = startHub({ port: 0, cwd: repo });
     const get = async (p) => (await fetch(s.url.replace(/\\/$/, '') + p)).json();
     const post = async (p, body, headers = {}) => { const r = await fetch(s.url.replace(/\\/$/, '') + p, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); return { status: r.status, ...(await r.json()) }; };
     const out = {};

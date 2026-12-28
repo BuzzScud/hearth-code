@@ -89,20 +89,20 @@ test('your own words answer the question they were typed for, and no other', () 
   expect(answers.length).toBe(1);
 });
 
-test("today's closed chats: this folder's, by their last row, none that a window has open; a changed file is read again", () => {
+test("today's closed chats: this folder's, by their last row, none this window has open; a changed file is read again", () => {
   const home = mkdtempSync(join(tmpdir(), 'agents-home-')), dir = join(home, 'chats'); mkdirSync(dir); mkdirSync(join(home, 'open'));
   const now = Date.now(), at = Math.max(now - 1000, new Date(now).setHours(0, 0, 0, 0)), old = now - 3 * 86400e3;
   const put = (id, t, title = id) => writeFileSync(join(dir, `${id}.json`), JSON.stringify({ id, title, items: [{ key: 'd', type: 'done', reason: 'done', secs: 0, at: t }], messages: [] }));
   put('mine', at); put('closed', at); put('there', at); put('copied', old); put('yesterday', old);
   utimesSync(join(dir, 'yesterday.json'), old / 1000, old / 1000);
   writeFileSync(join(dir, 'broken.json'), '{"id":');
-  writeFileSync(join(home, 'open', `${process.pid}.json`), JSON.stringify({ id: 'there' }));
   const r = savedReader({ folder: dir, home, dir });
   const a = r.today(new Set(['mine']), now);
-  expect([a.list.map((x) => x.session), a.elsewhere]).toEqual([['closed'], 1]);
+  // (a chat another window had open was left out too, until 28 Dec 2026: the shared conversations that marked them went)
+  expect(a.list.map((x) => x.session).sort()).toEqual(['closed', 'there']);
   put('closed', at, 'Renamed'); utimesSync(join(dir, 'closed.json'), now / 1000 + 5, now / 1000 + 5);
   expect(r.today(new Set(), now + 1000).list.map((x) => x.title)).toContain('closed'); // looked through every 4 s
-  expect(r.today(new Set(), now + 5000).list.map((x) => x.title).sort()).toEqual(['Renamed', 'mine']);
+  expect(r.today(new Set(), now + 5000).list.map((x) => x.title).sort()).toEqual(['Renamed', 'mine', 'there']);
   expect(savedReader({ folder: dir, home, dir: join(home, 'none') }).today(new Set())).toEqual({ list: [], elsewhere: 0 });
 });
 

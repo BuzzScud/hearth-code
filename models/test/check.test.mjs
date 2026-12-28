@@ -1,4 +1,4 @@
-// `bun run check` (models/evals/tools/check.mjs): what it calls a secret, a
+// `bun run check` (tools/check.mjs): what it calls a secret, a
 // file that stays out of git, a new place the code connects to, and a code
 // file nothing uses. The samples are put together while the test runs, so
 // this file holds nothing the check itself would find.
@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { findSecrets, looksMadeUp, realMail, riskyName, hostsIn, newHosts, listensWide, buildsCode, unusedFiles, isShipped, publicAddresses, KNOWN_ADDRESSES, visibility, localCopyDiff, suiteEnv, namedModelFiles, bigFiles, unusedCode, READ_LINES, READ_TOKENS, HAND_RUN, flakyTests, FLAKY_DAYS } from '../evals/tools/check.mjs';
+import { findSecrets, looksMadeUp, realMail, riskyName, hostsIn, newHosts, listensWide, buildsCode, unusedFiles, isShipped, publicAddresses, KNOWN_ADDRESSES, visibility, localCopyDiff, suiteEnv, bigFiles, unusedCode, READ_LINES, READ_TOKENS, HAND_RUN, flakyTests, FLAKY_DAYS } from '../../tools/check.mjs';
 
 const real = 'Zk3vQ9xT7mB2nL5cR8wY1dF6hJ4s';
 const what = (text) => findSecrets(text).map((s) => s.what);
@@ -49,7 +49,7 @@ test('files that stay out of git are known by name', () => {
 test('a place the code names for the first time is reported; the known ones are not', () => {
   const port = '${port}';
   expect(hostsIn(`fetch(\`http://127.0.0.1:${port}/health\`); see https://GitHub.com/x and https://api.github.com/y.`)).toEqual(['127.0.0.1', 'github.com', 'api.github.com']);
-  expect(newHosts('https://huggingface.co/a http://127.0.0.1:1 https://github.com')).toEqual([]);
+  expect(newHosts('https://customers.hearth.monster/api http://127.0.0.1:1 https://github.com')).toEqual([]);
   expect(newHosts('https://stats.elsewhere.io/collect')).toEqual(['stats.elsewhere.io']);
 });
 
@@ -79,14 +79,14 @@ test('a code file nothing uses is found; one a script or a test names is not', (
     put(['terminal', 'scripts', 'demo.mjs'], '// runs tool.mjs by hand\n'),
     put(['terminal', 'index.mjs'], 'export const d = 4;\n'),
     put(['models', 'index.mjs'], 'export const e = 5;\n'),
-    put(['models', 'evals', 'probe.mjs'], 'export const f = 6;\n'),
+    put(['tools', 'probe.mjs'], 'export const f = 6;\n'),
   ];
   expect(unusedFiles(dir, files)).toEqual([files[3]]);
   expect(isShipped(files[8])).toBe(false);
 });
 
 test('the check finds nothing in its own source or in this test', () => {
-  for (const f of [join(import.meta.dir, '..', 'evals', 'tools', 'check.mjs'), import.meta.path]) expect([f, findSecrets(readFileSync(f, 'utf8'))]).toEqual([f, []]);
+  for (const f of [join(import.meta.dir, '..', '..', 'tools', 'check.mjs'), import.meta.path]) expect([f, findSecrets(readFileSync(f, 'utf8'))]).toEqual([f, []]);
 });
 
 // The addresses are put together here, so this file holds none the check would find.
@@ -147,13 +147,6 @@ test('the check runs the unit tests with colours off by NO_COLOR alone, never wi
 });
 
 
-test('a model\'s picture add-on is a file the code uses', async () => {
-  const { MODELS, modelPath, draftPath, visionPath } = await import('../index.mjs');
-  const names = namedModelFiles(MODELS, { modelPath, draftPath, visionPath }).map((f) => f.split('/').pop());
-  for (const m of Object.values(MODELS).filter((x) => x.vision)) expect(names).toContain(m.vision.file);
-  expect(names).toContain('mmproj-qwen3.5-9b-F16.gguf');
-});
-
 test('a file too big for a model to read whole is named, with its size', () => {
   const dir = mkdtempSync(join(tmpdir(), 'hearth-code-check-'));
   const put = (parts, text) => { const p = join(dir, ...parts); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); return parts.join('/'); };
@@ -161,7 +154,7 @@ test('a file too big for a model to read whole is named, with its size', () => {
     put(['terminal', 'src', 'long.mjs'], 'const a = 1;\n'.repeat(READ_LINES + 5)),
     put(['terminal', 'src', 'wide.mjs'], `const s = '${'x'.repeat(READ_TOKENS * 4)}';\n`),
     put(['terminal', 'src', 'small.mjs'], 'const a = 1;\n'),
-    put(['models', 'evals', 'long-bench.mjs'], 'const a = 1;\n'.repeat(READ_LINES + 5)), // not the app
+    put(['tools', 'long-bench.mjs'], 'const a = 1;\n'.repeat(READ_LINES + 5)), // not the app
   ];
   expect(bigFiles(dir, files).map((x) => x.file).sort()).toEqual([files[0], files[1]].sort());
   expect(bigFiles(dir, files).find((x) => x.file === files[0]).lines).toBe(READ_LINES + 6);
@@ -174,22 +167,21 @@ test('code nothing uses, by whole words: an export only its file uses, a name us
     put(['terminal', 'src', 'a.mjs'], 'export const shared = 1;\nexport const mine = 2;\nconst dead = 3;\nconst spread = () => ({});\nexport const total = mine + { ...spread() };\n'),
     put(['terminal', 'src', 'b.mjs'], "import { shared, total } from './a.mjs';\nconsole.log(shared, total);\n"),
     put(['terminal', 'test', 'a.test.mjs'], 'mine;\n'), // a test's use counts
-    put(['models', 'evals', 'tools', 'probe.mjs'], '// a probe\n'),
-    put(['models', 'evals', 'tools', 'run-me.mjs'], '// run by the next one\n'),
-    put(['models', 'evals', 'tools', 'runner.mjs'], "spawn('node', ['models/evals/tools/run-me.mjs']);\n"),
-    put(['models', 'evals', 'bench', 'tasks', '01', 'project', 'x.mjs'], 'export const frozen = 1;\n'), // a practice project: not the app
-    put(['package.json'], '{"scripts": {"go": "node models/evals/tools/runner.mjs"}}'),
+    put(['tools', 'probe.mjs'], '// a probe\n'),
+    put(['tools', 'run-me.mjs'], '// run by the next one\n'),
+    put(['tools', 'runner.mjs'], "spawn('node', ['tools/run-me.mjs']);\n"),
+    put(['tools', 'bench', 'tasks', '01', 'project', 'x.mjs'], 'export const frozen = 1;\n'), // a practice project: not the app
+    put(['package.json'], '{"scripts": {"go": "node tools/runner.mjs"}}'),
   ];
   const r = unusedCode(dir, files);
   expect(r.exports).toEqual([]); // mine: a test uses it; total and shared: b.mjs
   expect(r.names).toEqual(['terminal/src/a.mjs: dead']); // spread is used, as ...spread()
-  expect(r.scripts).toEqual(['models/evals/tools/probe.mjs']);
+  expect(r.scripts).toEqual(['tools/probe.mjs']);
   // An export only its own file uses is named as one.
   writeFileSync(join(dir, files[2]), '// no use\n');
   expect(unusedCode(dir, files).exports).toEqual(['terminal/src/a.mjs: mine']);
   // A script run by hand is left alone on purpose.
-  expect(HAND_RUN).toContain('models/evals/tools/long-task-page.mjs');
-  expect(HAND_RUN).toContain('models/evals/tools/maps-leftovers.mjs');
+  expect(HAND_RUN).toEqual([]);
 });
 
 // 6 Dec 2026: "email addresses: ink@7.1.1.patch in AGENTS-DETAILS.md, …" stood in every check. A package at its version

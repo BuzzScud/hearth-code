@@ -30,13 +30,11 @@ const DAYS_KEPT = 400; // the days of use a folder's state.json keeps
 const INDEX_LINES = 40;
 const LINE_CHARS = 90;
 
-// The rules the user gave directly (26 Sep 2026, and 21 Dec 2026): they hold everywhere, from the
-// first start, and are read in full at every start (always).
+// Two rules that hold everywhere from the first start, read in full at every start (always).
 export const FIRST_FACTS = [
-  { kind: 'you', always: true, from: 'what you asked for on 26 Sep 2026', text: 'When you are stuck, ask the user what to do instead of guessing or stopping.' },
-  { kind: 'you', always: true, from: 'what you asked for on 26 Sep 2026', text: 'Before you change anything, say in one plain, simple sentence what you are going to do.' },
-  { kind: 'you', always: true, from: 'what you asked for on 21 Dec 2026', text: 'Every time a task is finished, automatically update memory with what was done and what remains, without being asked.' },
-];
+  { kind: 'you', always: true, from: 'hearth code\'s defaults', text: 'When you are stuck, ask the user what to do instead of guessing or stopping.' },
+  { kind: 'you', always: true, from: 'hearth code\'s defaults', text: 'Before you change anything, say in one plain, simple sentence what you are going to do.' },
+]
 
 // Where the memory lives for a folder. In the home folder there is no
 // project, only what holds for you.
@@ -447,7 +445,7 @@ const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.venv',
 // The names in a project (five folders deep, about 4,000 entries at most),
 // read on the first question: looking through the project for each fact
 // that names a file cost 2 to 14 ms a fact on every request (measured on
-// hearth-code and OTHER-PROJECT, 30 Sep 2026).
+// hearth-code and SHOP2026, 30 Sep 2026).
 export function fileNames(root) {
   let set = null;
   const read = () => {
@@ -630,8 +628,7 @@ export function healthLine(h) {
 // First use: the two rules go into your own memory, and the lines of an
 // older notes file (.agentic/notes.md, from "update memory") become facts.
 // Each happens once; a fact you removed afterwards does not come back.
-// rules: more lines that always hold, saved once as well (the app passes
-// what was boiled down from Claude's notes, claude-rules.mjs).
+// rules: more lines that always hold, saved once as well.
 export function openMemory(cwd, { home = homedir(), today = day(), rules = null } = {}) {
   const dirs = memoryDirs(cwd, home);
   const did = { first: [], notes: [], rules: [] };
@@ -642,7 +639,7 @@ export function openMemory(cwd, { home = homedir(), today = day(), rules = null 
       writeState(dirs.you, { first: today });
     }
     if (rules?.length && !readState(dirs.you).rules) {
-      did.rules = applyChanges(dirs.you, { add: rules }, { batch: 'claude-rules', today, why: "from Claude's notes" }).added;
+      did.rules = applyChanges(dirs.you, { add: rules }, { batch: 'rules', today, why: 'given at the start' }).added;
       writeState(dirs.you, { rules: today });
     }
   });

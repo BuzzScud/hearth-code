@@ -7,9 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { TOK_PER, tokFor } from '../src/agent/agent-said.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 
-const make = () => new Agent({ url: 'http://127.0.0.1:9', model: MODELS[DEFAULT_MODEL], cwd: mkdtempSync(join(tmpdir(), 'tok-')), system: 'You help.', flows: false });
+const make = () => new Agent({ url: 'http://127.0.0.1:9', model: URL_MODEL, cwd: mkdtempSync(join(tmpdir(), 'tok-')), system: 'You help.', flows: false });
 
 test('before any count it is the old guess; after one it is the server\'s', () => {
   const a = make();

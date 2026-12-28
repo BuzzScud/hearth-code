@@ -11,8 +11,6 @@ const SHARED = {
   busy: { parts: ['agent-memory', 'agent-model', 'agent-start', 'agent-work'], why: 'a reply, a memory save or the warm-up is running' },
   carried: { parts: ['agent-notes', 'agent-step', 'agent-work', 'small-pack'], why: 'what a focused path hands the step-by-step way, taken once' },
   changedOld: { parts: ['agent-model', 'agent-room'], why: 'a cleanup changed old text; the next reply says why it was read again' },
-  claudeCame: { parts: ['agent-memory', 'agent-work'], why: 'per message: Claude\'s notes came with the request' },
-  claudeSaid: { parts: ['agent-memory', 'agent-work'], why: 'per message: what of Claude\'s notes was said' },
   desktopAsked: { parts: ['agent-notes', 'agent-step'], why: 'the Desktop question asked once a conversation' },
   keptWrite: { parts: ['agent-lost-writes', 'agent-room', 'agent-step'], why: 'a cut Write kept in parts, until it is whole' },
   lastHelpers: { parts: ['agent-read', 'agent-work'], why: 'per message: what the helpers brought (/helpers)' },

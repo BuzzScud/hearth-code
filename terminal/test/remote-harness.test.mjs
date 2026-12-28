@@ -14,9 +14,9 @@ const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { parseArgs } = await import('../src/agent/tools.mjs');
 const { squeezeTests, SQUEEZE_FROM } = await import('../src/tools/run.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const remote = { ...local, remote: { model: 'big-coder' } };
 let proj;
 beforeEach(() => {
@@ -227,7 +227,7 @@ test('HEARTH_CODE_OWN_START: on for every model of an Ollama service unless set;
   const svc = await fakeOllama();
   const keep = process.env.HEARTH_CODE_OWN_START;
   try {
-    const { connectRemote } = await import('../../models/index.mjs');
+    const { connectRemote, URL_MODEL } = await import('../../models/index.mjs');
     const { streamChat } = await import('../src/agent/client.mjs');
     const first = async (model) => {
       const g = await connectRemote({ source: 'openai', kind: 'openai', connect: 'http', address: svc.url, model, context: 0, key: false });
