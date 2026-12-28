@@ -521,7 +521,19 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(`[document.getElementById('top').textContent, document.querySelector('.modes .modeb').textContent, document.querySelector('.modes .modeb').title]`)).toEqual(['', 'Manual', 'Manual: asks before each change · shift+tab cycles']);
     // While it works, a message sent waits for the next step, and the status line says so.
     await p.say({ ...base, live: { phase: 'working', turnStart: Date.now(), tokens: 3 }, queued: 'also check the README' });
-    expect(await p.js(`document.getElementById('status').textContent`)).toContain('⏵ Queued: also check the README');
+    expect(await p.js(`document.getElementById('status').textContent`)).toContain('Waiting to send · 1· goes to hearth code when this step ends1also check the README');
+    // 28 Dec 2026, the owner's pick "1 · Card over the box": a card on the box's top, a row each in full (before: one sand
+    // line cut at 60 letters, two messages run together with "·"); Edit and ✕ on each send which one, by place and words
+    const long = 'and run the linter after the tests pass so we know nothing else broke, then tell me what changed';
+    await p.say({ ...base, live: { phase: 'working', turnStart: Date.now(), tokens: 3 }, queued: 'also check the README · ' + long, queuedList: ['also check the README', long] });
+    const card = await p.js(`(() => { const c = document.querySelector('#status .q9'), box = document.getElementById('prompt').getBoundingClientRect(), r = c.getBoundingClientRect(); return { head: c.querySelector('.q9h').textContent, rows: [...c.querySelectorAll('.q9t')].map((e) => e.textContent), buttons: [...c.querySelectorAll('.q9b button')].map((e) => e.textContent), touches: Math.abs(r.bottom - box.top) <= 2, inside: r.left >= box.left && r.right <= box.right, old: document.getElementById('status').textContent.includes('⏵ Queued') }; })()`);
+    expect(card).toEqual({ head: 'Waiting to send · 2· goes to hearth code when this step ends', rows: ['also check the README', long], buttons: ['Edit', '✕', 'Edit', '✕'], touches: true, inside: true, old: false });
+    await p.click('#status .q9 [data-act="qdrop"]', 1);
+    await p.click('#status .q9 [data-act="qedit"]', 0);
+    expect(p.got().filter((m) => m.from === 'socket' && /^queued-/.test(m.do ?? '')).map((m) => [m.do, m.i, m.text])).toEqual([['queued-drop', 1, long], ['queued-edit', 0, 'also check the README']]);
+    // a / command waits for the reply's end, and the card says so
+    await p.say({ ...base, live: { phase: 'working', turnStart: Date.now(), tokens: 3 }, queued: '/compact', queuedList: ['/compact'] });
+    expect(await p.js(`document.querySelector('#status .q9h').textContent`)).toBe('Waiting to send · 1· runs when the reply ends');
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
@@ -1049,7 +1061,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await card()).toContain('its size shows once the model has loaded on the service');
     // A message typed meanwhile: queued, and says what it waits for
     await p.say({ ...at('loading'), queued: 'fix the tax rounding' });
-    expect((await seen()).status).toContain('⏵ Queued: fix the tax rounding · sends when it is ready');
+    expect((await seen()).status).toContain('Waiting to send · 1· sends when it is ready1fix the tax rounding');
     // Loaded: the size the service runs it at with its GPU, the pill's dot plain; home has no "Ready" row over the box
     // (6 Dec 2026, "1 · Tidy": the greeting names the model), so nothing says it is still loading
     await p.say(at('on', { server: { loaded: true, size: 26.1e9, vram: 26.1e9, gpuPct: 100, until: null, ms: 40 } }));
@@ -2746,7 +2758,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await button()).toBe('Cancel compact');
     // a refusal while it works is drawn too (before: the strip kept only a queued message, so nothing showed)
     await p.say(stateOf({ live: working, notice: 'Wait for hearth code to finish, or press esc first', queued: 'also check the README' }));
-    expect(await strip()).toBe('⏵ Queued: also check the README' + 'Wait for hearth code to finish, or press esc first');
+    expect(await strip()).toBe('Wait for hearth code to finish, or press esc first' + 'Waiting to send · 1· goes to hearth code when this step ends1also check the README');
     // the summary being written: the button says so and is not pressed again; solid, not faded
     await p.say(stateOf({ live: { ...working, verb: 'Compacting' } }));
     expect(await button()).toBe('Compacting (off)');

@@ -228,6 +228,17 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     // The box's Stop while it works (19 Dec 2026): the reply stops, as esc does then. Never esc itself: an open / menu
     // or a highlight takes an esc first.
     else if (m.do === 'stop') { if (self.agent?.busy || self.S?.current?.live?.phase === 'working') self.interrupt?.(); }
+    // A message waiting its turn (28 Dec 2026, the owner's pick "1 · Card over the box", with Edit and ✕; ui.html
+    // queuedCardHtml): ✕ takes it back, Edit takes it back and puts its words in the box, before what is typed there. Only
+    // while it still waits at that place with those words: one sent meanwhile is never the one taken, nor its neighbour.
+    else if ((m.do === 'queued-drop' || m.do === 'queued-edit') && Number.isInteger(m.i) && typeof m.text === 'string') {
+      const list = self.queuedRef?.list;
+      if (Array.isArray(list) && list[m.i] === m.text) {
+        list.splice(m.i, 1);
+        self.setQueued?.();
+        if (m.do === 'queued-edit') self.setInput?.((p) => { const value = p.value ? m.text + '\n' + p.value : m.text; return { ...withUndo(p, { value, cursor: m.text.length, anchor: null }), seq: p.seq ?? 0 }; });
+      }
+    }
     // A message from the Agents page (21 Dec 2026): sent as one typed here and entered, so it waits its turn while a reply is
     // under way; what is half typed in this chat's own box stays there. A command (/ or !) belongs in the chat itself.
     else if (m.do === 'say' && typeof m.text === 'string' && m.text.trim()) {
@@ -390,7 +401,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       mode: app.mode, subagents: app.subagents !== false, subagentsAt: rulesNow()['atOnce.side'], subagentsPicks: AT_ONCE_PICKS, conn: connOf(self), modelName: app.modelName, modelOff: Boolean(app.modelOff), starting: Boolean(app.starting), cwd: app.cwd, cwdShort: app.cwdShort,
       model: modelNowOf(app.modelState),
       hold: Boolean(app.hold), start: app.hold ? { model: app.start?.model, effort: effortWords(knownOf(app.start).effort), cwd: app.start?.cwd, git: app.start?.git ?? null, recent: (app.start?.recent ?? []).slice(0, 12).map((r) => ({ id: r.id, title: String(r.title ?? '').replace(/\s+/g, ' ').slice(0, 140), updated: r.updated ?? null, turns: r.turns ?? 0, ...(r.mac ? { mac: r.mac } : {}), ...(r.openOn ? { openOn: r.openOn } : {}) })), convs: (app.start?.recent ?? []).length, theirs: (app.start?.recent ?? []).filter((r) => r.mac).length, memory: app.start?.memory ?? null } : null,
-      queued: app.queued?.length ? app.queued.join(' · ') : null, notice: app.notice ?? null, tip: app.tip ?? null, usageText, usage, meter, month: usageShown(app.month), use: useShown(app.month, { tokens: app.spent, in: app.spentIn, out: app.spentOut, reused: app.spentReused }), acct: app.acct ?? null, files, todos, spend: app.spend ?? '', loopsBadge: app.loopsBadge ?? null,
+      queued: app.queued?.length ? app.queued.join(' · ') : null, queuedList: app.queued?.length ? [...app.queued] : null, notice: app.notice ?? null, tip: app.tip ?? null, usageText, usage, meter, month: usageShown(app.month), use: useShown(app.month, { tokens: app.spent, in: app.spentIn, out: app.spentOut, reused: app.spentReused }), acct: app.acct ?? null, files, todos, spend: app.spend ?? '', loopsBadge: app.loopsBadge ?? null,
       // the background commands still running (tools/jobs.mjs shownAll), for the chip over the message box once the reply
       // has ended (27 Dec 2026, the owner: "yes, a chip over the box")
       jobs: self?.agent?.jobs?.shownAll?.() ?? [],

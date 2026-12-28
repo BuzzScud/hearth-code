@@ -387,6 +387,37 @@ test("a message from the Agents page is sent as typed here (act 'say'); what is 
   bridge.close(); srv.close();
 });
 
+// 28 Dec 2026, the owner's pick "1 · Card over the box", with Edit and ✕: the messages typed while it works go to the window
+// as a list, and a row's ✕ takes that one back, its Edit puts it back in the box; a click on a row that has moved on does nothing.
+test("the messages waiting their turn go to the window as a list; act 'queued-drop' takes one back and 'queued-edit' puts it in the box, only while it still waits there", async () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'window-queued-')), 'b.sock');
+  let conn = null, got = '';
+  const srv = net.createServer((s) => { conn = s; s.on('data', (d) => { got += d; }); });
+  await new Promise((r) => srv.listen(path, r));
+  const bridge = makeBridge(path, 'k');
+  const queuedRef = { list: ['also check the README', 'and run the linter', 'and the docs'] };
+  let prompt = { value: 'half typed', cursor: 4, seq: 3 }, drawn = 0;
+  const self = { queuedRef, setQueued: () => { drawn++; }, setInput: (next) => { prompt = typeof next === 'function' ? next(prompt) : next; }, agent: { busy: true }, S: { current: { live: { phase: 'working' } } } };
+  bridge.publish({ items: [], live: { phase: 'working' }, input: prompt, mode: 'ask', width: 100, columns: 100, rows: 30, stepsView: { steps: 'grouped', open: new Set() }, queued: [...queuedRef.list] }, self);
+  for (let i = 0; i < 40 && !conn; i++) await Bun.sleep(25);
+  for (let i = 0; i < 40 && !got.includes('queuedList'); i++) await Bun.sleep(25);
+  const st = got.split('\n').filter((l) => l.includes('"queuedList"')).map((l) => JSON.parse(l)).at(-1);
+  expect([st.queuedList, st.queued]).toEqual([['also check the README', 'and run the linter', 'and the docs'], 'also check the README · and run the linter · and the docs']);
+  const act = async (m) => { conn.write(`${JSON.stringify({ t: 'act', ...m })}\n`); await Bun.sleep(80); };
+  // ✕ on the second: it goes, the others keep their order, the box is untouched
+  await act({ do: 'queued-drop', i: 1, text: 'and run the linter' });
+  expect([queuedRef.list, drawn, prompt.value]).toEqual([['also check the README', 'and the docs'], 1, 'half typed']);
+  // a click on a row that moved on (its place now holds other words, or nothing): nothing happens
+  await act({ do: 'queued-drop', i: 1, text: 'and run the linter' });
+  await act({ do: 'queued-edit', i: 5, text: 'and the docs' });
+  expect([queuedRef.list, drawn]).toEqual([['also check the README', 'and the docs'], 1]);
+  // Edit on the first: out of the line and into the box, before what was typed, the cursor at its end, the box's count kept
+  await act({ do: 'queued-edit', i: 0, text: 'also check the README' });
+  expect(queuedRef.list).toEqual(['and the docs']);
+  expect(prompt).toMatchObject({ value: 'also check the README\nhalf typed', cursor: 21, seq: 3 });
+  bridge.close(); srv.close();
+});
+
 test("the box's words reach the app with their count, and the key after them: act 'input'; its Stop: act 'stop'", async () => {
   const dir = mkdtempSync(join(tmpdir(), 'window-box-'));
   const path = join(dir, 'b.sock');

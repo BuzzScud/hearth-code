@@ -1503,6 +1503,22 @@ function jobsChipHtml(st) {
   return '<div class="jobs9">' + js.map((j) => '<span class="jc9" title="' + esc(j.id + (j.about ? ' · ' + j.about : '') + ': a background command, running until it ends, is stopped or the window closes') + '"><i></i><span class="jb">' + esc(j.id) + '</span>'
     + (j.about ? '<span class="ab">' + esc(j.about) + '</span>' : '') + '<span class="tm">· running <b>' + esc(mmssOf(nowMs() - (j.started ?? nowMs())) || '0 s') + '</b></span></span>').join('') + '</div>';
 }
+// The messages typed while it works (28 Dec 2026, the owner: "when an answer goes into a que, can you make it look better?",
+// picked "1 · Card over the box" and "Yes, Edit and ✕"; ~/notes/hearth code queued message 28 Dec): before, one
+// sand line over the box cut at 60 letters, two messages run together with "·". Now a card on the box's top: how many
+// wait and when they go, then each in full (two lines at most) with Edit (back into the box) and ✕ (taken back). when:
+// what they wait for. A message reaches the model at its next step; a / or ! command waits for the reply to end.
+const steerable = (t) => Boolean(t && t.trim()) && !/^[/!]/.test(t.trim());
+function queuedCardHtml(st, when) {
+  const list = st?.queuedList ?? (st?.queued ? [st.queued] : []);
+  if (!list.length) return '';
+  const working = (st.live?.phase ?? 'idle') === 'working';
+  const words = when || (working ? (list.every(steerable) ? 'goes to hearth code when this step ends' : list.some(steerable) ? 'messages go when this step ends, commands when the reply ends' : 'runs when the reply ends') : 'sends when hearth code is free');
+  return '<div class="q9" id="q9"><div class="q9h"><i class="q9d"></i><b>Waiting to send · ' + list.length + '</b><span class="q9w">· ' + esc(words) + '</span></div>'
+    + list.map((t, i) => '<div class="q9r"><span class="q9n">' + (i + 1) + '</span><span class="q9t" title="' + esc(t) + '">' + esc(t) + '</span><span class="q9b">'
+      + (st?.queuedList ? '<button data-act="qedit" data-i="' + i + '" title="Take it out of the line and put it back in the box to change it">Edit</button><button data-act="qdrop" data-i="' + i + '" title="Take it back: it is not sent" aria-label="Take it back">✕</button>' : '')
+      + '</span></div>').join('') + '</div>';
+}
 function statusHtml(L) {
   // A question open below: the reply waits for you, so no timer runs over "↓ 0 tokens" as if it were stuck.
   if (L.phase === 'working' && S.last?.perm) return '<div class="ln one warn"><span class="g ac">✻ Waiting for your answer</span><span class="sp"></span>' + (L.turnStart ? '<span class="clk">' + mmssOf(nowMs() - L.turnStart) + '</span><span class="dt">·</span>' : '') + '<span class="esc">esc</span></div>';
@@ -1511,18 +1527,19 @@ function statusHtml(L) {
     // the working line is the reply box's header (liveBarHtml, 19 Dec 2026): the strip over the chat box keeps what waits its
     // turn (a message, a /compact asked for while it works) and what the app says (22 Dec 2026: "Wait for hearth code to
     // finish…" was never drawn while a reply ran, so a refused click looked like nothing happened)
-    const waits = [st?.compactAfter ? '⏵ Compact after this reply' : '', st?.queued ? '⏵ Queued: ' + st.queued.slice(0, 60) : ''].filter(Boolean);
-    if (!waits.length && !st?.notice) return '';
-    return '<div class="ln">' + waits.map((w) => '<span style="color:var(--sand)">' + esc(w) + '</span>').join('') + '<span class="r">' + esc(st?.notice || '') + '</span></div>';
+    const waits = [st?.compactAfter ? '⏵ Compact after this reply' : ''].filter(Boolean), card = queuedCardHtml(st);
+    if (!waits.length && !st?.notice) return card;
+    return '<div class="ln">' + waits.map((w) => '<span style="color:var(--sand)">' + esc(w) + '</span>').join('') + '<span class="r">' + esc(st?.notice || '') + '</span></div>' + card;
   }
   // At rest (14 Dec 2026, the chat redesign): Ready is the line under the box's, and the last answer's time and tool calls are
   // its box's; the strip shows only what has to be said (a model loading or off, a message queued, a notice).
   const now = modelNow(st), note = st.notice || (!st.queued && now.hint) || '', jobs = jobsChipHtml(st);
   if (now.words === 'Ready' && !st.queued && !note) return jobs;
+  const card = queuedCardHtml(st, now.wait);
+  if (card && now.words === 'Ready' && !note) return jobs + card;
   return jobs + '<div class="ln"><span class="dot' + (now.dot ? ' ' + now.dot : '') + '"></span><span' + (now.real ? ' title="' + esc(now.real) + '"' : '') + '>' + esc(now.words) + '</span>'
     + (st.served && !now.real ? '<span>· ' + whereHtml(st) + '</span>' : '') // getting ready: the server is the row under the box's
-    + (st.queued ? '<span style="color:var(--sand)">⏵ Queued: ' + esc(st.queued.slice(0, 60)) + (now.wait ? ' · ' + now.wait : '') + '</span>' : '')
-    + '<span class="r">' + esc(note) + '</span></div>';
+    + '<span class="r">' + esc(note) + '</span></div>' + card;
 }
 // A picture you attached, drawn as itself from the window server (server.mjs /pic serves only the files the app named);
 // a click shows it full size (data-pic). One the browser cannot draw keeps its name.
@@ -3402,6 +3419,8 @@ document.addEventListener('click', (e) => {
   if (act === 'browser-app') { const c = S.last?.conn, i = c?.browsers?.indexOf(c.browserApp) ?? -1; if (c?.browsers?.length > 1) send({ t: 'act', do: 'browser-app', app: c.browsers[(i + 1) % c.browsers.length] }); return; }
   if (act === 'send') { const ta = ptField(); if (ta?.value.trim()) { sendPrompt('\r'); ta.value = ''; growPrompt(ta); syncReady(); ta.focus(); } else ta?.focus(); return; }
   if (act === 'stop') { send({ t: 'act', do: 'stop' }); return; }
+  // a waiting message's Edit and ✕ (queuedCardHtml): the app takes it only while it still waits there with these words
+  if (act === 'qedit' || act === 'qdrop') { const i = Number(t.closest('[data-act]').dataset.i), text = S.last?.queuedList?.[i]; if (typeof text === 'string') send({ t: 'act', do: act === 'qedit' ? 'queued-edit' : 'queued-drop', i, text }); if (act === 'qedit') ptField()?.focus(); return; }
   if (act === 'copycmd') {
     // no clipboard (a page opened as a file may have none) or a refused write: the word is selected for ⌘C instead
     const b = t.closest('[data-act]');
