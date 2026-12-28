@@ -2750,3 +2750,62 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
+
+// A background job waited on (27 Dec 2026, the owner: "when its running a job, can we design it to look better?", picked
+// "1 · One line" and "yes, a chip over the box"; notes/hearth code job strip 27 Dec): the header names the job and
+// what it is, with a bar across the wait and its time left going down, instead of "Jobs job1"; narrow, the tag stays; once
+// the reply has ended, a chip over the box says the job still runs, and it is not there while a reply runs.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a job waited on says which job, what it is and the time left; after the reply a chip says it still runs', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000, raw = turnRaw(t0), from = Date.now() - 60_000;
+    const job = { id: 'job1', about: '30-minute Claude session watch', started: Date.now() - 540_000, act: 'wait', wait: 600, from };
+    const working = (j, more = {}) => ({ ...base, ...turnState(raw.slice(0, 7), true), ...more, live: { phase: 'working', turnStart: t0, stepStart: from, tokens: 3, running: { label: 'Jobs', arg: 'job1', job: j } } });
+    await p.say(working(job));
+    const BAR1 = `(() => { const b = document.querySelector('.th8.lv1'); return b ? { verb: b.querySelector('.vg8 > span').textContent, tag: b.querySelector('.jb8')?.textContent ?? null, about: b.querySelector('.jd8')?.offsetParent ? b.querySelector('.jd8').textContent : null, cells: [...b.querySelectorAll('.c8')].filter((c) => c.offsetParent).map((c) => c.textContent), fill: parseFloat(b.querySelector('.jw8 i')?.style.width ?? 'NaN'), over: b.scrollWidth - b.clientWidth } : null; })()`;
+    let one = null;
+    for (let i = 0; i < 20 && !one?.tag; i++) { await Bun.sleep(100); one = await p.js(BAR1); }
+    expect(one.verb).toBe('Waiting on');
+    expect(one.tag).toBe('job1');
+    expect(one.about).toBe('30-minute Claude session watch');
+    expect(one.cells[0]).toBe('');
+    expect(one.cells[1]).toMatch(/^(9:0\d|8:5\d) left$/);
+    expect(one.fill).toBeGreaterThan(9);
+    expect(one.fill).toBeLessThan(12);
+    expect(one.over).toBeLessThanOrEqual(1);
+    await Bun.sleep(1300);
+    expect((await p.js(BAR1)).cells[1]).not.toBe(one.cells[1]);
+    // narrow: the bar and what it is go first; the tag and the time left stay
+    await p.on('Emulation.setDeviceMetricsOverride', { width: 760, height: 860, deviceScaleFactor: 1, mobile: false });
+    await Bun.sleep(600);
+    const narrow = await p.js(BAR1);
+    expect([narrow.tag, narrow.about, narrow.cells.length, narrow.over <= 1]).toEqual(['job1', null, 1, true]);
+    await p.on('Emulation.setDeviceMetricsOverride', { width: 1340, height: 860, deviceScaleFactor: 1, mobile: false });
+    // a look and a stop: their own verbs, no bar
+    await p.say(working({ ...job, act: 'look', wait: 0 }));
+    await Bun.sleep(400);
+    expect(await p.js(BAR1)).toMatchObject({ verb: 'Checking on', tag: 'job1', cells: [] });
+    await p.say(working({ ...job, act: 'stop', wait: 0 }));
+    await Bun.sleep(400);
+    expect(await p.js(BAR1)).toMatchObject({ verb: 'Stopping', tag: 'job1', cells: [] });
+    // while a reply runs, no chip, though the job runs
+    const jobs = [{ id: 'job1', about: '30-minute Claude session watch', started: Date.now() - 600_000 }];
+    const CHIP = `[...document.querySelectorAll('#status .jc9')].filter((c) => c.offsetParent).map((c) => c.textContent)`;
+    await p.say(working(job, { jobs }));
+    await Bun.sleep(400);
+    expect(await p.js(CHIP)).toEqual([]);
+    // the reply over, the job still running: its chip, its clock going on
+    await p.say({ ...base, ...turnState(raw, false), jobs });
+    let chip = [];
+    for (let i = 0; i < 20 && !chip.length; i++) { await Bun.sleep(100); chip = await p.js(CHIP); }
+    expect(chip).toHaveLength(1);
+    expect(chip[0]).toMatch(/^job130-minute Claude session watch· running 10:0\d$/);
+    await Bun.sleep(1200);
+    expect((await p.js(CHIP))[0]).not.toBe(chip[0]);
+    // the job ended: no chip
+    await p.say({ ...base, ...turnState(raw, false), jobs: [] });
+    await Bun.sleep(400);
+    expect(await p.js(CHIP)).toEqual([]);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);

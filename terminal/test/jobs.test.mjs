@@ -5,7 +5,7 @@ import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Jobs, MAX_RUNNING, capLines, took } from '../src/tools/jobs.mjs';
+import { Jobs, MAX_RUNNING, capLines, took, aboutOf, jobStep } from '../src/tools/jobs.mjs';
 import { runCommand } from '../src/tools/run.mjs';
 import { execute, parseArgs, secsOf, toolSchemas, longRun, MAX_TIMEOUT_SECS } from '../src/agent/tools.mjs';
 import { decide } from '../src/agent/permissions.mjs';
@@ -358,5 +358,59 @@ test('a note typed while it works that went with a picture rides on the step', a
   const pic = msgs.find((m) => m.role === 'user' && Array.isArray(m.content) && m.content.some((p) => p?.type === 'image_url' && p.image_url?.url === 'data:image/png;base64,AAAA'));
   expect(pic).toBeTruthy();
   expect(steered).toEqual(['look at [Image #1] too']);
+  rmSync(d, { recursive: true, force: true });
+}, 20_000);
+
+// The header while a Jobs call runs (27 Dec 2026, the owner: "when its running a job, can we design it to look better?",
+// picked "1 · One line"): which job, what it is in a few words, and what the call does, never only "Jobs job1".
+test('a Jobs call says which job, what it is and how long it waits; nothing for the list, an unknown or ended job', async () => {
+  expect(aboutOf({ description: 'Run 30-minute Claude session watch', command: '/tmp/claude-watch.sh' })).toBe('30-minute Claude session watch');
+  expect(aboutOf({ description: 'Start the dev server', command: 'npm run dev' })).toBe('dev server');
+  expect(aboutOf({ description: '', command: 'npm run dev\necho done' })).toBe('npm run dev');
+  expect(aboutOf({ description: 'Runner warm-up', command: 'x' })).toBe('Runner warm-up');
+  expect(aboutOf({ description: 'x'.repeat(100), command: 'x' })).toHaveLength(80);
+  const jobs = new Jobs({ firstMs: 100 });
+  const { job } = await jobs.start('sleep 5', { cwd: tmpdir(), sandbox: false, description: 'Run 30-minute Claude session watch' });
+  try {
+    const base = { id: 'job1', about: '30-minute Claude session watch', started: job.started };
+    expect(jobStep(jobs, { id: 'job1', wait: 600 }, { now: 5 })).toEqual({ ...base, act: 'wait', wait: 600, from: 5 });
+    expect(jobStep(jobs, { id: 'Job 1', wait: '9000' }, { now: 5 })).toEqual({ ...base, act: 'wait', wait: 600, from: 5 });
+    expect(jobStep(jobs, { id: 'job1' }, { now: 5 })).toEqual({ ...base, act: 'look', wait: 0, from: 5 });
+    expect(jobStep(jobs, { id: 'job1', stop: 'true', wait: 30 }, { now: 5 })).toEqual({ ...base, act: 'stop', wait: 0, from: 5 });
+    expect(jobStep(jobs, {})).toBe(null);
+    expect(jobStep(jobs, { id: 'job7', wait: 60 })).toBe(null);
+    expect(jobStep(null, { id: 'job1' })).toBe(null);
+    expect(jobs.shownAll()).toEqual([base]);
+  } finally { jobs.stopAll({ now: true }); }
+  expect(await until(() => job.ended)).toBeTruthy();
+  expect(jobStep(jobs, { id: 'job1', wait: 60 })).toBe(null);
+  expect(jobs.shownAll()).toEqual([]);
+}, 20_000);
+
+// Through a real reply: the step a Jobs call makes carries the job (the header's "Waiting on job1 …"); a Bash step, the
+// list and a job that is not there carry none.
+test('a Jobs step in a reply carries which job, what it is and its wait', async () => {
+  const d = dir();
+  writeFileSync(join(d, 'package.json'), '{"name":"x"}\n');
+  const { agent, fake } = await agentIn(d, [
+    { tool: { name: 'Bash', args: { command: 'sleep 0.8; echo sampled', background: true, description: 'Run the sample watch' } } },
+    { tool: { name: 'Jobs', args: { id: 'job1', wait: 5 } } },
+    { tool: { name: 'Jobs', args: {} } },
+    { tool: { name: 'Jobs', args: { id: 'job9' } } },
+    { text: 'It sampled.' },
+  ]);
+  const steps = [];
+  agent.on('tool-running', (e) => steps.push({ label: e.label, arg: e.arg, job: e.job ?? null }));
+  const t0 = Date.now();
+  await agent.send('Watch it once.');
+  await fake.close();
+  expect(steps.map((s) => s.label)).toEqual(['Bash', 'Jobs', 'Jobs', 'Jobs']);
+  expect(steps[0].job).toBe(null);
+  const { job } = steps[1];
+  expect(job).toMatchObject({ id: 'job1', about: 'sample watch', act: 'wait', wait: 5 });
+  expect(job.from).toBeGreaterThanOrEqual(t0);
+  expect(job.started).toBeLessThanOrEqual(job.from);
+  expect([steps[2].job, steps[3].job]).toEqual([null, null]);
+  agent.jobs.stopAll({ now: true });
   rmSync(d, { recursive: true, force: true });
 }, 20_000);

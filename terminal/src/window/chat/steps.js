@@ -244,6 +244,10 @@
     // (display() labels a helper's call Explore, Lookup, Agent or its own kind, in small letters)
     const ran = String(L.running?.label ?? '').toLowerCase();
     if (hw && (!L.running || ['agent', 'explore', 'lookup'].includes(ran) || hw.kinds.some((k) => String(k).toLowerCase() === ran))) return { key: 'live', k: 'helpers', since: hw.since, hp: hw, verb: [helperVerb(hw), ''] };
+    // a background job waited on, looked at or stopped (27 Dec 2026, the owner: "when its running a job, can we design it to
+    // look better?", picked "1 · One line"): which job and what it does, not the tool's name ("Jobs job1"); the header
+    // says what the job is and the wait's time left (ui.html barParts). Still a tool step, so the box under it is as before.
+    if (L.running?.label === 'Jobs' && L.running.job?.id) { const j = L.running.job; return { key: 'live', k: 'tool', since, cmd: null, job: j, verb: [j.act === 'wait' ? 'Waiting on' : j.act === 'stop' ? 'Stopping' : 'Checking on', j.id] }; }
     if (L.running) { const lb = L.running.label ?? ''; return { key: 'live', k: 'tool', since, cmd: lb === 'Bash' ? L.running.arg ?? '' : null, verb: [lb === 'Bash' ? (TESTY.test(L.running.arg) ? 'Testing' : 'Running') : LABEL_VERB[lb] ?? lb, L.running.arg ?? ''] }; }
     if (L.task) return { key: 'live', k: 'tool', since, verb: ['Working', L.task] };
     // waiting in hearth's line, the service reading what is new (its time known), or only waiting

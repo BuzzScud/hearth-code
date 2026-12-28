@@ -229,6 +229,15 @@
 .th8.lv .wt8 { display: block; margin-left: -2px; color: var(--ch-body); font-weight: 400; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 44ch; }
 .th8.lv .wt8.f { font: var(--t-code, 12.5px) var(--mono); }
 .th8.lv1 > .vg8 { flex: 0 1 auto; min-width: 0; }
+/* a background job by its id, a tag that never gives way, and what it is beside it (27 Dec 2026, the owner's pick
+   "1 · One line"; ui.html jobWhat); the bar across the wait is a short one */
+.th8.lv .jb8 { flex: none; font: 500 var(--t-meta, 12px)/18px var(--mono); color: var(--text, #e6e6ea); background: var(--raise2, #29292d); border: 1px solid var(--hair2, rgba(255,255,255,.12)); border-radius: 5px; padding: 0 6px; margin-left: -4px; }
+.th8.lv .jd8 { max-width: 21ch; }
+.th8.lv .mtr.jw8 { width: 44px; }
+/* short of room, what the job is gives way before the to-do (only it shrinks while it is shown: up to its whole width,
+   more than the to-do's title can grow past the fit's measure, 160 px to 34ch), and the bar and its time left read as one */
+.th8w:not(.f1) .th8.lv1:has(.jd8) > .todo8 { flex-shrink: 0; }
+.th8.lv .cells:has(.jw8) { gap: 8px; }
 .cd7.bare .tm7 { color: var(--faint); font-size: var(--t-meta); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* the helpers at work: a row each, in the rows' grid; its mark turns while it works; its last step under it */
 .cd7.bare.hps, #items > .bx .cd7.bare.hps { display: block; padding: 0; margin: 0 0 6px; }

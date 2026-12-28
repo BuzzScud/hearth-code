@@ -91,6 +91,16 @@
 .status .v { color: var(--text); } .status .ac { color: var(--accent); font-weight: 600; } .status .r { margin-left: auto; color: var(--faint); }
 .status[hidden] { display: none; }
 .status .ln { display: flex; align-items: center; gap: 4px 14px; white-space: nowrap; overflow: hidden; min-width: 0; }
+/* the background commands still running after the reply (27 Dec 2026, the owner: "yes, a chip over the box"; ui.html
+   jobsChipHtml): a chip each, its dot beating while it runs */
+.status .jobs9 { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; flex: none; max-width: 100%; }
+.status .jc9 { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 12px 0 10px; border: 1px solid var(--hair2); border-radius: 13px; background: var(--raise); color: var(--faint); font: var(--t-meta) var(--sans); white-space: nowrap; min-width: 0; font-variant-numeric: tabular-nums; }
+.status .jc9 i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; animation: jc9 1.6s ease-in-out infinite; }
+@keyframes jc9 { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .status .jc9 i { animation: none; } }
+.status .jc9 .jb { font: 500 var(--t-meta) var(--mono); color: var(--text); flex: none; }
+.status .jc9 .ab { color: var(--ch-body); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 32ch; }
+.status .jc9 .tm { flex: none; } .status .jc9 b { color: var(--text); font-weight: 500; }
 /* The chat box with the run's details on top, in one frame (4 Dec 2026, the owner, on the card's details row and the
    status line: "can we combine it at the chat box instead?"): what it does, the request's time, this step's tokens and
    speed, the first word, who answers and where, the context and the to-do; the line it had before, while it rests. */

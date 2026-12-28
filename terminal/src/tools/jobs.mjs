@@ -195,6 +195,13 @@ export class Jobs {
     }
   }
 
+  // What the window says about job (27 Dec 2026, the owner's pick "1 · One line": the strip said "Jobs job1" through a
+  // 10-minute wait): its id, what it is in a few words, and when it started.
+  shown(job) { return { id: job.id, about: aboutOf(job), started: job.started }; }
+
+  // The commands still running, for the chip over the message box once a reply has ended (helpers are not commands).
+  shownAll() { return commands(this.running()).map((j) => this.shown(j)); }
+
   // One line about job: "job1 · running 2 min 5 s · npm run dev".
   line(job, now = Date.now()) {
     const state = !job.ended ? `running ${took(now - job.started)}`
@@ -202,4 +209,24 @@ export class Jobs {
         : `ended, exit code ${job.code ?? '?'} after ${took(job.ended - job.started)}`;
     return `${job.id} · ${state} · ${job.command}`;
   }
+}
+
+// What a job is, in a few words: the Bash call's own description without its "Run" or "Start" ("Run 30-minute Claude
+// session watch" → "30-minute Claude session watch"), else the command's first line.
+export function aboutOf(job) {
+  const said = String(job.description ?? '').replace(/\s+/g, ' ').trim().replace(/^(?:run|start|launch)\s+(?:the\s+)?(?=\S)/i, '');
+  const text = said || String(job.command ?? '').split('\n')[0].trim();
+  return text.length > 80 ? `${text.slice(0, 79)}…` : text;
+}
+
+// The job a Jobs call is about, for the step's header while it runs (agent-step.mjs 'tool-running'): which job, what it
+// is, and what the call does: waits up to wait seconds (the tool's own rule, at most max), looks once, or stops it. null
+// for the list, a job that is not there or has ended, and a helper.
+export function jobStep(jobs, args = {}, { max = 600, now = Date.now() } = {}) {
+  const id = String(args?.id ?? '').trim();
+  const job = id && jobs ? jobs.get(id) : null;
+  if (!job || job.ended || job.agent) return null;
+  const stop = args.stop === true || args.stop === 'true';
+  const wait = stop ? 0 : Math.min(max, Math.max(0, Math.round(Number(args.wait) || 0)));
+  return { ...jobs.shown(job), act: stop ? 'stop' : wait ? 'wait' : 'look', wait, from: now };
 }

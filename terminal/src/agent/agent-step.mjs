@@ -3,7 +3,8 @@
 // saved are in agent-lost-writes.mjs (moved out 4 Dec 2026).
 // Its methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x() is the agent's own.
 import { PROVIDER_NAMES, searchKey } from '../tools/web.mjs';
-import { onlyLooks, WHOLE_MAX, arrivedNote, desktopDefault, display, execute, needsSight, normalizeArgs, parseArgs, patchOps, plainFetch, plainRead, prepare, resolvePath, syntaxError, toolNameOf } from './tools.mjs';
+import { onlyLooks, WHOLE_MAX, MAX_TIMEOUT_SECS, arrivedNote, desktopDefault, display, execute, needsSight, normalizeArgs, parseArgs, patchOps, plainFetch, plainRead, prepare, resolvePath, syntaxError, toolNameOf } from './tools.mjs';
+import { jobStep } from '../tools/jobs.mjs';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { repoMap } from '../tools/repomap.mjs';
 import { decide, DONT_ASK, isReadOnly, offerFor, refusedAsk, testRunOf } from './permissions.mjs';
@@ -486,7 +487,9 @@ export class StepPart {
       }
     }
     const t0 = Date.now();
-    this.emit('tool-running', { id, name: call.name, ...shown });
+    // a Jobs call says which job, what it is and how long it waits, for the header while it runs (jobs.mjs jobStep)
+    const job = call.name === 'Jobs' ? jobStep(this.jobs, args, { max: MAX_TIMEOUT_SECS, now: t0 }) : null;
+    this.emit('tool-running', { id, name: call.name, ...shown, ...(job ? { job } : {}) });
     let out;
     const aside = call.name === 'Bash' && this.turn?.question && !isReadOnly(args.command);
     // /rewind: the text before the model's edit, and a copy around its commands.

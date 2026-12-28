@@ -315,7 +315,7 @@ export function runPart(self) {
         if (add.length) self.push(...add);
         self.setLive((l) => ({ ...l, thinking: null, text: null, writing: null }));
       }),
-      on('tool-running', ({ label, arg, say }) => { toolAt = Date.now(); self.setLive((l) => ({ ...l, running: { label, arg, ...(say ? { say } : {}) }, writing: null })); }),
+      on('tool-running', ({ label, arg, say, job }) => { toolAt = Date.now(); self.setLive((l) => ({ ...l, running: { label, arg, ...(say ? { say } : {}), ...(job ? { job } : {}) }, writing: null })); }),
       on('tool', (ev) => {
         const end = Date.now();
         calls++;

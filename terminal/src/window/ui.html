@@ -1394,6 +1394,15 @@ function barParts(L) {
     // are its own row under the header (steps.js helperRowsHtml); one clock, the request's
     c.push([num(hp.n) + ' helper' + (hp.n === 1 ? '' : 's'), '', 0]);
     c.push([num(kTok(hp.tokens)) + ' tokens', '', 2]);
+  } else if (ls.k === 'tool' && ls.job) {
+    // a background job (27 Dec 2026, the owner's pick "1 · One line", notes/hearth code job strip 27 Dec): while
+    // the model waits on it, a bar across the wait it asked for and the time left; the wait ends sooner when the job ends
+    // or you write. The job's tag and what it is sit beside the verb (jobWhat). A look or a stop has no cells.
+    const j = ls.job, end = j.act === 'wait' && j.wait > 0 && j.from ? j.from + j.wait * 1000 : null;
+    if (end) {
+      c.push(['<span class="mtr jw8"><i style="width:' + (Math.min(1, Math.max(0, (t - j.from) / (j.wait * 1000))) * 100).toFixed(1) + '%"></i></span>', '44px', 1]);
+      c.push([num(mmssOf(end - t) || '0 s') + ' left', '58px', 0]);
+    }
   } else if (ls.k === 'tool' && !ls.cmd) {
     // a step with nothing to show in the box (a file read, a search): what it is on is said beside the verb (what8)
   } else if (ls.k === 'tool') {
@@ -1406,11 +1415,14 @@ function barParts(L) {
   const cells = c.map(cellHtml8).join('');
   // what the verb is on, in the verb's own size beside it: the file it reads or edits, the pattern it searches (20 Dec
   // 2026, "its all matching, styles match, text is uniform": before, a cell like the numbers)
-  const what = q ? '' : ls.k === 'writing' || (ls.k === 'tool' && !ls.cmd) ? whatOf(ls) : '';
+  const what = q ? '' : ls.k === 'tool' && ls.job ? jobWhat(ls.job) : ls.k === 'writing' || (ls.k === 'tool' && !ls.cmd) ? whatOf(ls) : '';
   if (q) return { glyph, verb: q.verb, kind: 'q' + ls.k + (q.about ? 'a' : '') + (q.slow ? 's' : ''), slow: q.slow, t, cells, parts: c, tip: q.tip, what };
   return { glyph, verb: ls.verb[0], kind: ls.k + (hp ? 'h' : ''), slow: false, t, cells, parts: c, what };
 }
 const cellHtml8 = ([h, w, p]) => '<span class="c8 p' + p + '"' + (w ? ' style="--w:' + w + '"' : '') + '>' + h + '</span>';
+// a background job: its id as a tag that never gives way, then what it is (the Bash call's description), which goes first
+// when the window is narrow (.wt8, fitBar8's f1)
+const jobWhat = (j) => '<span class="jb8">' + esc(j.id) + '</span>' + (j.about ? '<span class="wt8 jd8" title="' + esc(j.about) + '">' + esc(j.about) + '</span>' : '');
 // what a step is on, said short: a file by its name (the whole path on hover), a pattern in quotes, else its words
 function whatOf(ls) {
   const a = String(ls.verb[1] ?? '').trim();
@@ -1482,6 +1494,15 @@ function fitBar8(el) {
   el.classList.remove('ms');
 }
 window.fitBar8 = fitBar8;
+// The background commands still running once the reply has ended (27 Dec 2026, the owner: "yes, a chip over the box"):
+// ● job1 what it is · running 9:03, one chip each (the app runs 4 at most), gone when the job ends. Its clock goes on
+// each second (the tick under putStatus).
+function jobsChipHtml(st) {
+  const js = (st?.jobs ?? []).filter((j) => j?.id).slice(0, 4);
+  if (!js.length) return '';
+  return '<div class="jobs9">' + js.map((j) => '<span class="jc9" title="' + esc(j.id + (j.about ? ' · ' + j.about : '') + ': a background command, running until it ends, is stopped or the window closes') + '"><i></i><span class="jb">' + esc(j.id) + '</span>'
+    + (j.about ? '<span class="ab">' + esc(j.about) + '</span>' : '') + '<span class="tm">· running <b>' + esc(mmssOf(nowMs() - (j.started ?? nowMs())) || '0 s') + '</b></span></span>').join('') + '</div>';
+}
 function statusHtml(L) {
   // A question open below: the reply waits for you, so no timer runs over "↓ 0 tokens" as if it were stuck.
   if (L.phase === 'working' && S.last?.perm) return '<div class="ln one warn"><span class="g ac">✻ Waiting for your answer</span><span class="sp"></span>' + (L.turnStart ? '<span class="clk">' + mmssOf(nowMs() - L.turnStart) + '</span><span class="dt">·</span>' : '') + '<span class="esc">esc</span></div>';
@@ -1496,9 +1517,9 @@ function statusHtml(L) {
   }
   // At rest (14 Dec 2026, the chat redesign): Ready is the line under the box's, and the last answer's time and tool calls are
   // its box's; the strip shows only what has to be said (a model loading or off, a message queued, a notice).
-  const now = modelNow(st), note = st.notice || (!st.queued && now.hint) || '';
-  if (now.words === 'Ready' && !st.queued && !note) return '';
-  return '<div class="ln"><span class="dot' + (now.dot ? ' ' + now.dot : '') + '"></span><span' + (now.real ? ' title="' + esc(now.real) + '"' : '') + '>' + esc(now.words) + '</span>'
+  const now = modelNow(st), note = st.notice || (!st.queued && now.hint) || '', jobs = jobsChipHtml(st);
+  if (now.words === 'Ready' && !st.queued && !note) return jobs;
+  return jobs + '<div class="ln"><span class="dot' + (now.dot ? ' ' + now.dot : '') + '"></span><span' + (now.real ? ' title="' + esc(now.real) + '"' : '') + '>' + esc(now.words) + '</span>'
     + (st.served && !now.real ? '<span>· ' + whereHtml(st) + '</span>' : '') // getting ready: the server is the row under the box's
     + (st.queued ? '<span style="color:var(--sand)">⏵ Queued: ' + esc(st.queued.slice(0, 60)) + (now.wait ? ' · ' + now.wait : '') + '</span>' : '')
     + '<span class="r">' + esc(note) + '</span></div>';
@@ -2854,6 +2875,12 @@ setInterval(() => {
   putStatus(statusHtml(L));
   window.tlBarTick?.();
 }, 250);
+// a background command running after the reply: its chip's clock, each second (jobsChipHtml); not on the home page
+setInterval(() => {
+  const st = S.last;
+  if (!st?.jobs?.length || st.live?.phase === 'working' || frame !== 'main' || document.body.classList.contains('homepage')) return;
+  putStatus(statusHtml(st.live || {}));
+}, 1000);
 // The usage card open while nothing else redraws: its ages ("read 6 s ago") and the limits refilling ("full in
 // 12s") go on each second (19 Nov 2026, the owner: "ensure that everything stays up to date"); only a change is drawn.
 setInterval(() => { if (S.usageCard && S.last?.usage) renderDrops(); }, 1000);
