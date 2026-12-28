@@ -624,9 +624,18 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(chat.home).toBe(false);
     expect(chat.plus.r).toBeLessThan(chat.text.l); // the +, then the words, then Send, on one line
     expect(chat.send.l).toBeGreaterThan(chat.text.r - 1);
-    // the + opens this chat's connectors; esc closes them
+    // the + opens this chat's connectors; a switch's click tells the app, and the open menu shows the app's answer
+    // (27 Dec 2026, the owner: "the broswer doesnt toggle on and off": the menu kept the switch it was drawn with)
     await p.click('#pconn .plus');
     expect(await p.js(`Boolean(document.getElementById('cpop'))`)).toBe(true);
+    const sw = () => p.js(`[...document.querySelectorAll('#cpop .row')].map((r) => r.dataset.conn + ':' + r.querySelector('.sw').classList.contains('on'))`);
+    const connActs = () => p.got().filter((m) => m.from === 'socket' && m.t === 'act' && m.do === 'conn').map((m) => [m.key, m.on]);
+    expect(await sw()).toEqual(['browser:true', 'screen:false', 'web:false']);
+    await p.click('#cpop [data-conn="browser"]');
+    await p.say({ ...base, conn: { ...conn, browser: false }, input: { value: 'hello', cursor: 5 }, inputSeq: 99 });
+    await p.click('#cpop [data-conn="web"]');
+    await p.say({ ...base, conn: { ...conn, browser: false, web: true }, input: { value: 'hello', cursor: 5 }, inputSeq: 99 });
+    expect([connActs(), await sw()]).toEqual([[['browser', false], ['web', true]], ['browser:false', 'screen:false', 'web:true']]);
     await p.press('Escape', 27);
     expect(await p.js(`Boolean(document.getElementById('cpop'))`)).toBe(false);
     expect(p.errors).toEqual([]);

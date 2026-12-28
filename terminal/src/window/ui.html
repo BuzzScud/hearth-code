@@ -2811,7 +2811,9 @@ function render() {
   window.railWho?.();
   window.LP?.fresh();
   renderUsage(st);
-  if (S.usageCard || S.find || S.modeMenu || S.subMenu || S.modelMenu || S.keyMenu || S.useCard) renderDrops();
+  // The + menu too (27 Dec 2026, the owner: "the broswer doesnt toggle on and off"): its switches are the app's, so a
+  // click flipped Browser in the app and the chip came, but the open menu kept the switch it was drawn with.
+  if (S.usageCard || S.find || S.modeMenu || S.subMenu || S.modelMenu || S.keyMenu || S.useCard || S.connMenu) renderDrops();
   if (S.side) renderSide();
   // Before the app draws as data (the folder question, the safety check): its own screen, as drawn.
   if (!st) return frameOf('screen', '<div class="screen">' + (S.screen ? runsHtml(S.screen.rows) : '<span style="color:var(--faint)">Starting hearth code…</span>') + '</div>');
