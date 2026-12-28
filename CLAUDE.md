@@ -1,2 +1,1 @@
 @AGENTS.md
-@AGENTS-DETAILS-MAP.md
