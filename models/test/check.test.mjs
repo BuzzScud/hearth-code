@@ -184,9 +184,9 @@ test('code nothing uses, by whole words: an export only its file uses, a name us
   expect(HAND_RUN).toEqual([]);
 });
 
-// 6 Dec 2026: "email addresses: ink@7.1.1.patch in AGENTS-DETAILS.md, …" stood in every check. A package at its version
-// and a file named after an @ have an address's shape and are none. The real ones here are put together from two halves,
-// so this file holds no address for the check to find.
+// "email addresses: ink@7.1.1.patch in AGENTS-DETAILS.md, …" stood in every check. A package at its version and a file
+// named after an @ have an address's shape and are none. The real ones here are put together from two halves, so this
+// file holds no address for the check to find.
 test('an email address is one someone reads mail at: not a package at a version, a file name or a stand-in of the tests', () => {
   const at = (name, where) => [name, where].join('@');
   for (const a of [at('ink', '7.1.1.patch'), at('react', '19.3.0'), at('n', 'AGENTS-DETAILS.md'), at('logo', '2x.png'), at('ann', 'x.io'), at('u1', 'x.com'), at('a', 'b.co'),
@@ -208,4 +208,12 @@ test('the tests that were flaky in the last days are a look line, most often fir
   expect(r.mark).toBe('look');
   expect(r.text).toBe(`2 tests failed in a full run and passed alone in the last ${FLAKY_DAYS} days (the runs passed)`);
   expect(r.more).toEqual(['app-settings.test.mjs › /settings  2 times, last 2026-11-18', 'app-effort.test.mjs › /effort  once, last 2026-11-17']);
+});
+
+test('a copy holding the history from before the public scrub is refused; the rewritten one is fine', async () => {
+  const { notOldHistory, OLD_ROOTS } = await import('../../tools/check.mjs');
+  const old = await notOldHistory(async (...a) => ({ code: a[2] === OLD_ROOTS[1] ? 0 : 1 }));
+  expect(old.mark).toBe('wrong');
+  expect((await notOldHistory(async () => ({ code: 1 }))).mark).toBe('fine');
+  expect((await notOldHistory(async () => ({ code: 128 }))).mark).toBe('fine'); // the commit is not known here at all
 });

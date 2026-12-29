@@ -30,8 +30,8 @@ const SHAPES = [
   ['a Hugging Face token', /\bhf_[A-Za-z0-9]{30,}/g],
   ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:\\n|\s)*[A-Za-z0-9+/=]{40,}/g],
   ['a broker setting', /\b(?:PROJECTX|TOPSTEP)_[A-Z]{2,}\w*/g],
-  // hearth code's own keys (18 Nov 2026): the door's (acd-) and coding serve's (ac-), 24 random bytes in base64url;
-  // a web API key (acw_) and a web run's token (acr_), letters and digits.
+  // hearth code's own keys: the door's (acd-) and coding serve's (ac-), 24 random bytes in base64url; a web API key
+  // (acw_) and a web run's token (acr_), letters and digits.
   ['a hearth code key', /\b(?:acd?-[A-Za-z0-9_-]{32}|acw_[A-Za-z0-9]{32}|acr_[A-Za-z0-9]{40})(?![A-Za-z0-9_-])/g],
   ['a password or key written out', /\b(?:api[_-]?key|secret|passwd|password|auth[_-]?token)["']?\s*[:=]\s*["']([^"'\s]{12,})["']/gi],
 ];
@@ -92,13 +92,12 @@ const LISTENS_WIDE_OK = [];
 export const buildsCode = (text) => /\beval\s*\(|\bnew Function\s*\(/.test(text);
 
 // ---- a server's address ------------------------------------------------------------------------
-// A public internet address (1.2.3.4, with or without :port) written in a file or a commit message
-// names a real machine to anyone who reads the repo (3 Oct 2026: a shared model service's address
-// was in two pages and a commit message). This Mac, the home network, Tailscale and link-local
-// addresses name nothing a stranger can reach, and the ranges kept for documentation are made up.
-// Numbers that only look like one are left alone: a version (Chrome/120.0.0.0, v1.2.3.4), and the
-// drawing numbers of a page's pictures (an SVG path's d="…").
-// An address a test made up, or one that is public knowledge, is listed here on purpose.
+// A public internet address (1.2.3.4, with or without:port) written in a file or a commit message
+// names a real machine to anyone who reads the repo. This Mac, the home network, Tailscale and
+// link-local addresses name nothing a stranger can reach, and the ranges kept for documentation
+// are made up. Numbers that only look like one are left alone: a version (Chrome/120.0.0.0,
+// v1.2.3.4), and the drawing numbers of a page's pictures (an SVG path's d="…"). An address a test
+// made up, or one that is public knowledge, is listed here on purpose.
 // 100.63.255.255: the address just below Tailscale's range, in the door's test of where its key may go.
 export const KNOWN_ADDRESSES = ['1.2.3.4', '1.1.1.1', '8.8.8.8', '8.8.4.4', '9.9.9.9', '164.92.10.7', '172.32.0.1', '100.128.0.1', '100.63.255.255'];
 const DRAWN = /\b(?:d|points|transform|viewBox|values|keyTimes|keySplines|stroke-dasharray)=(?:"[^"]*"|'[^']*')/g;
@@ -143,9 +142,9 @@ export function unusedFiles(dir, files) {
     .filter((f) => { const name = f.split('/').pop(); return !texts.some(([g, t]) => g !== f && t.includes(name)); });
 }
 
-// ---- what a model can read, and code nothing uses (the clean-up plan of 30 Sep, stage 6) ----------
-// A file past either limit is more than a model reads whole: Qwen on this Mac holds 32k tokens at once,
-// and a file of ~20k tokens leaves no room for the rest (3 Oct 2026: App.jsx was ~73k, agent.mjs ~66k).
+// ---- what a model can read, and code nothing uses (the clean-up plan of 30 Sep, stage 6) ---------- A
+// file past either limit is more than a model reads whole: Qwen on this Mac holds 32k tokens at once,
+// and a file of ~20k tokens leaves no room for the rest.
 export const READ_LINES = 1000;
 export const READ_TOKENS = 20_000;
 const tokensIn = (text) => Math.ceil(text.length / 3.6);
@@ -237,9 +236,17 @@ async function sameAsGitHub({ offline }) {
   return notes.length ? look(`${branch} ${head}, GitHub main ${theirs.out.trim()}`, notes) : fine(`${branch} ${head} is exactly what GitHub has`);
 }
 
-// The repo is public on purpose (the owner's choice, 28 Sep 2026): a stranger reading it is the
-// expected answer, so it is fine, not a red line every push is made past. Private again, the line
-// says so until PUBLIC_SINCE is set to null; with null, a public repo is wrong, as before.
+// The history before the public scrub (28 Dec 2026) was rewritten on GitHub. A copy that still holds its first commits
+// would bring it back with a push: clone the repo again instead. OLD_ROOTS: that history's first commits.
+export const OLD_ROOTS = ['629737115e3f642a52fe96053cd22b9ebb175d55', '606ea5fd7c17ab8136e20f49eb8187ca06b3af79'];
+export async function notOldHistory(ask = git) {
+  for (const c of OLD_ROOTS) if ((await ask('merge-base', '--is-ancestor', c, 'HEAD')).code === 0) return wrong('this copy holds the history from before 28 Dec 2026, which GitHub no longer has: clone the repo again and never push from this copy');
+  return fine('the history is the one GitHub has');
+}
+
+// The repo is public on purpose: a stranger reading it is the expected answer, so it is fine, not
+// a red line every push is made past. Private again, the line says so until PUBLIC_SINCE is set
+// to null; with null, a public repo is wrong, as before.
 const PUBLIC_SINCE = '28 Sep 2026';
 // What a stranger's request for the repo says about it: status is GitHub's answer without a login.
 export function visibility(status, repo, since = PUBLIC_SINCE) {
@@ -261,10 +268,10 @@ async function whoCanRead({ offline }) {
 // Addresses no one can own: the example domains kept for docs and tests (with their
 // subdomains), and one-letter stand-ins such as a@b.co in a test's cases.
 const madeUpMail = (a) => /@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$|\.(?:test|example|invalid|localhost)$/i.test(a) || /^[a-z]@(?:[a-z]\.)+[a-z]{2,3}$/i.test(a);
-// What only has an address's shape (6 Dec 2026: every check said "email addresses" for a package at its version and a
-// file named after an @): ink@7.1.1.patch, react@19.3.0, @AGENTS-DETAILS.md after a letter, a picture or a script by name.
-// And the addresses someone really reads mail at that are public on purpose, with the stand-ins x.com and x.io of the tests.
-// (.md is also a country's domain, so a name ending in it is a file only when it has capitals: n@AGENTS-DETAILS.md.)
+// What only has an address's shape: ink@7.1.1.patch, react@19.3.0, @AGENTS-DETAILS.md after a letter, a picture or a script
+// by name. And the addresses someone really reads mail at that are public on purpose, with the stand-ins x.com and x.io of
+// the tests. (.md is also a country's domain, so a name ending in it is a file only when it has capitals:
+// n@AGENTS-DETAILS.md.)
 const NOT_MAIL = /@\d+(?:\.\d+)+(?:[.-][\w.-]*)?$|\.(?:png|jpg|svg|mjs|js|html|json|patch)$/i, FILE_MD = /@[^@]*[A-Z][^@]*\.md$/;
 const KNOWN_MAIL = /@(?:example\.com|x\.com|x\.io|users\.noreply\.github\.com|anthropic\.com)$|^git@github\.com$/;
 export const realMail = (a) => !KNOWN_MAIL.test(a) && !madeUpMail(a) && !NOT_MAIL.test(a) && !FILE_MD.test(a);
@@ -392,8 +399,8 @@ async function packages({ offline }) {
     const ci = await run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline'], { cwd: tmp, timeout: 120_000 });
     if (ci.code !== 0) notes.push('a fresh copy could not be fetched from npm to compare with');
     else {
-      // A package the repo patches (bun's patchedDependencies: patches/ink@7.1.1.patch, 9 Oct 2026) gets the same
-      // patch on npm's copy, so the patch is the only difference allowed; bun marks a patched copy with a .bun-tag file.
+      // A package the repo patches (bun's patchedDependencies: patches/ink@7.1.1.patch) gets the same patch on npm's
+      // copy, so the patch is the only difference allowed; bun marks a patched copy with a.bun-tag file.
       const patched = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).patchedDependencies ?? {};
       for (const [spec, file] of Object.entries(patched)) {
         const name = spec.slice(0, spec.lastIndexOf('@'));
@@ -455,7 +462,7 @@ async function installedApp() {
   const bad = [], notes = [];
   for (const f of [app, launcher]) if (statSync(f).mode & 0o022) bad.push(`${tilde(f)} can be changed by other accounts on this Mac (chmod 755 "${tilde(f)}")`);
   const have = readFileSync(launcher, 'utf8');
-  // An installed launcher from before 3 Oct 2026 also read the app's old name (until bun run install-cli).
+  // An installed launcher from also read the app's old name (until bun run install-cli).
   const repo = /^REPO="\$\{HEARTH_CODE_REPO:-\$\{BONSAI_REPO:-(.*)\}\}"$/m.exec(have)?.[1] ?? /^REPO="\$\{HEARTH_CODE_REPO:-([^$]*)\}"$/m.exec(have)?.[1];
   if (!repo) bad.push(`${tilde(launcher)} is not hearth code's launcher`);
   else if (resolve(repo) !== resolve(root)) notes.push(`the installed app is built from another folder's git: ${tilde(repo)}`);
@@ -547,7 +554,7 @@ async function unitTests() {
 }
 
 // The tests that failed in a full run and passed alone (run-suite.mjs keeps them in flaky.jsonl) in the last
-// FLAKY_DAYS: worth a look, though each of those runs passed (18 Nov 2026, the audit).
+// FLAKY_DAYS: worth a look, though each of those runs passed.
 export const FLAKY_DAYS = 7;
 export function flakyTests({ now = Date.now(), file } = {}) {
   const recent = readFlaky({ since: now - FLAKY_DAYS * 864e5, ...(file ? { file } : {}) });
@@ -570,7 +577,7 @@ export async function check({ fast = false, tests = true, offline = false, say =
   // Everything but the unit tests runs at once; the lines come in this order.
   const safe = (name, job) => [name, Promise.resolve().then(() => job(opts)).catch((e) => look('this check could not run', [String(e.message ?? e).slice(0, 200)]))];
   const list = [
-    safe('Same as GitHub', sameAsGitHub), safe('Who can read it', whoCanRead), safe('No secrets in the files', secretsInFiles), safe('Only files that belong', filesThatBelong),
+    safe('Same as GitHub', sameAsGitHub), safe('Not the old history', () => notOldHistory()), safe('Who can read it', whoCanRead), safe('No secrets in the files', secretsInFiles), safe('Only files that belong', filesThatBelong),
     safe('No secrets in the history', history), safe('No server addresses', addresses), safe('Packages', packages), safe('Where the code connects', connections), safe('No leftover code', leftovers),
     safe('Files a model can read', readable), safe('The installed app', installedApp), safe('No home folder', noHomeFolder), safe('Only on this Mac', onlyOnThisMac),
     safe('Flaky tests', () => flakyTests()),
