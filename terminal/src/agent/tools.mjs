@@ -741,7 +741,7 @@ async function appTool(args, env, max) {
   const app = env.app;
   const err = (message, text = message) => ({ text, error: true, view: { kind: 'error', message } });
   const now = env.permissionsNow?.();
-  if (!now?.self && !now?.own) return err('the App tool runs only in Bypass permissions on the Claude API or on hearth', 'The App tool is not available: it runs only while the user runs hearth code in Bypass permissions on the Claude API or on hearth. Tell the user what you wanted to do, and they can do it.');
+  if (!now?.self && !now?.own) return err('the App tool runs only in Bypass permissions on hearth', 'The App tool is not available: it runs only while the user runs hearth code in Bypass permissions on hearth. Tell the user what you wanted to do, and they can do it.');
   if (!app) return err('no window to drive here', 'The App tool has no window to drive here (a helper, or a run without the terminal). Do it another way, or tell the user.');
   const action = String(args.action ?? '').trim();
   if (action === 'command') {

@@ -851,52 +851,6 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 // The Usage card on the Claude API (19 Nov 2026, the owner): a Change API key button runs /remote key, which opens
 // the form of the service in use typing in its key row.
 // Since 19 Nov 2026 (the owner: "remove the balance overall from the agentic coder") the pill shows only at the cap.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the Usage card’s Change API key runs /remote key', async () => {
-  const p = await openPage();
-  try {
-    const usage = { spent: 27.68, cap: null, resetsOn: Date.UTC(2026, 11, 1), month: 'November', today: 15.28, window: 0.55, last14: Array(14).fill(0), modelName: 'Opus 5.5', capped: true };
-    await p.say({ ...base, usage });
-    // the card opens from the title bar's one button: its menu's Details (19 Dec 2026, one button, one menu)
-    await p.click('#mbtn');
-    await p.click('#mdrop [data-act="usage"]');
-    expect(await p.js(`Boolean(document.getElementById('mdrop'))`)).toBe(false); // the menu gave way to the card
-    expect(await p.js(`[...document.querySelectorAll('#ucard button')].map((b) => b.textContent)`)).toEqual(['Open /usage', 'Change API key']);
-    await p.click('#ucard [data-run="/remote key"]');
-    expect(p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('')).toContain('/remote key\r');
-    expect(await p.js(`Boolean(document.getElementById('ucard'))`)).toBe(false); // the card closes
-    expect(p.errors).toEqual([]);
-  } finally { await p.close(); }
-}, 60_000);
-
-// 19 Nov 2026, the owner: "i just changed the api key but my $ amount stayed the same". The open card follows the
-// account of the key in use: a new key's is checked, then its own month shows, the older dollars named. And later that
-// day, on "$168.88 left of $200": "remove the balance overall": no dollars beside the model, only "paused" at the cap.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: no dollars beside the model; the open Usage card follows a new API key’s own account', async () => {
-  const p = await openPage();
-  try {
-    const old = { spent: 42.1, cap: null, resetsOn: Date.UTC(2026, 11, 1), month: 'November', today: 29.7, window: 0, last14: Array(14).fill(0), modelName: 'Opus 5.5', account: null };
-    await p.say({ ...base, usage: old });
-    expect(await p.js(`document.getElementById('mbctx').textContent`)).toBe(''); // nothing beside the model below the cap
-    expect(await p.js(`document.querySelector('.tb').textContent`)).not.toMatch(/\$|left of/);
-    await p.say({ ...base, usage: { ...old, capped: true } });
-    expect(await p.js(`document.getElementById('mbctx').textContent`)).toBe('paused'); // the one button says it (19 Dec 2026)
-    await p.click('#mbtn');
-    await p.click('#mdrop [data-act="usage"]');
-    expect(await p.js(`document.getElementById('ucard').textContent`)).not.toContain('account:');
-    await p.say({ ...base, usage: { ...old, capped: true, spent: 0, today: 0, account: { pending: true, orgEnd: null, earlier: 0 } } });
-    expect(await p.js(`document.getElementById('ucard').textContent`)).toContain('checking which account the new key belongs to');
-    await p.say({ ...base, usage: { ...old, capped: true, spent: 1.25, today: 1.25, account: { pending: false, orgEnd: '2222', earlier: 42.1 } } });
-    const card = await p.js(`document.getElementById('ucard').textContent`);
-    expect(card).toContain('$1.25 spent');
-    expect(card).toContain('organization …2222');
-    expect(card).toContain('$42.10 earlier this month came before keys were told apart: not counted');
-    expect(card).not.toMatch(/ left of|balance|your limit/);
-    expect(await p.js(`document.getElementById('mbctx').textContent`)).toBe('paused');
-    expect(await p.js(`document.documentElement.scrollWidth <= innerWidth`)).toBe(true);
-    expect(p.errors).toEqual([]);
-  } finally { await p.close(); }
-}, 60_000);
-
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a model still loading on the service is not Ready, shows no context size yet, and the greeting names it as the title bar does', async () => {
   const p = await openPage();
   try {

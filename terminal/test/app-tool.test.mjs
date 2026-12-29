@@ -64,7 +64,7 @@ test('on hearth the App tool runs every command it runs with self, /permissions,
 test('outside self, or with no window to drive, the tool refuses and says so', async () => {
   const off = await run({ action: 'command', command: '/mode auto' }, env({ permissionsNow: () => ({ mode: 'bypass', self: false }) }));
   expect(off.error).toBe(true);
-  expect(off.text).toContain('Bypass permissions on the Claude API');
+  expect(off.text).toContain("Bypass permissions on hearth");
   const alone = await run({ action: 'command', command: '/mode auto' }, env({ app: null }));
   expect(alone.error).toBe(true);
   expect(alone.text).toContain('no window to drive');

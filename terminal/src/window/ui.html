@@ -86,14 +86,7 @@ button { font: inherit; color: inherit; }
    keeps only the dot and the caret — the way into the menu */
 .mbtn { height: 28px; border-radius: 14px; border: 1px solid var(--hair2); background: var(--raise); color: var(--dim); padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .mbtn:hover, .mbtn.open { border-color: rgba(255,255,255,.24); color: var(--text); }
-.abox { height: 28px; border-radius: 14px; border: 1px solid var(--hair2); background: var(--raise); color: var(--dim); padding: 0 10px 0 12px; display: inline-flex; align-items: center; gap: 6px; font: var(--t-meta) var(--sans); white-space: nowrap; cursor: pointer; }
-.abox:hover, .abox.open { border-color: rgba(255,255,255,.24); color: var(--text); }
-.abox .nm { color: var(--text); font-weight: 500; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
-.abox .id { color: var(--faint); font: var(--t-meta) var(--mono); } .abox .cv { color: var(--faint); font-size: 10px; }
-.abox.checking { color: var(--warn); border-color: rgba(255,175,95,.4); background: rgba(255,175,95,.07); } .abox.checking .nm { color: var(--warn); }
-.abox .wdot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); animation: apulse 1.2s ease-in-out infinite; }
 @keyframes apulse { 50% { opacity: .35; } }
-.tb.f3 .abox .id { display: none; } .tb.f4 .abox .nm { max-width: 64px; }
 /* a narrow window: the buttons' words go before anything overlaps (fitBar), then the pills get shorter */
 .tb.f1 .seg .tx, .tb.f1 .bb .k { display: none; } .tb.f1 .seg button { padding: 0 9px; }
 .tb.f2 .l .tx { display: none; } .tb.f2 .l .bb { padding: 0 9px; }
@@ -124,7 +117,7 @@ button { font: inherit; color: inherit; }
 .upill.warn { color: var(--warn); border-color: rgba(255,175,95,.4); background: rgba(255,175,95,.07); } .upill.warn b { color: var(--warn); }
 .upill.bad { color: var(--bad); border-color: rgba(255,107,107,.45); background: rgba(255,107,107,.08); } .upill.bad b { color: var(--bad); }
 .upill.warn:hover, .upill.warn.open { border-color: rgba(255,175,95,.7); } .upill.bad:hover, .upill.bad.open { border-color: rgba(255,107,107,.75); }
-/* the fuel line: what is left of the cap from the left, then today's spend, then what went before today */
+/* the fuel line: a bar from the left (ctxBar: the context used) */
 .fuel { position: relative; display: flex; height: 6px; border-radius: 4px; background: #2e2e33; overflow: hidden; flex-shrink: 0; }
 .fuel i { display: block; height: 100%; flex-shrink: 0; }
 .fuel .left.blue { background: linear-gradient(90deg, #005f87, #0087af 45%, #5fafff 85%, #87d7ff); }
@@ -297,18 +290,6 @@ button { font: inherit; color: inherit; }
 .mpop .mback { font: 600 var(--t-meta) var(--sans); color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--hair2); border-radius: 8px; padding: 2px 9px; margin-right: 10px; cursor: pointer; }
 .pill .eff { color: var(--dim); font-weight: 400; } .pill .eff:empty { display: none; }
 /* the keys under the account box (the mode menu's look): one row a key, its account and month; ✓ the one in use */
-.kpop { width: 380px; max-width: calc(100vw - 28px); }
-.kpop .it { grid-template-columns: 16px minmax(0, 1fr) auto; }
-.kpop .it .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kpop .it .l.un { color: var(--dim); font-style: italic; }
-.kpop .it .c { grid-column: 1; }
-.kpop .it .m { grid-row: 1; grid-column: 3; text-align: right; color: var(--text); font-size: var(--t-meta); font-variant-numeric: tabular-nums; }
-.kpop .it .d { grid-column: 2 / 4; display: flex; gap: 10px; flex-wrap: wrap; font: var(--t-meta) var(--mono); }
-.kpop .it .d .acts { margin-left: auto; font-family: var(--sans); display: flex; gap: 10px; }
-.kpop .lk { background: none; border: 0; padding: 0; color: var(--accent); font: var(--t-meta) var(--sans); cursor: pointer; } .kpop .lk.del { color: var(--dim); } .kpop .lk.del:hover { color: var(--bad); }
-.kpop .add { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; background: none; color: var(--accent); font: var(--t-step) var(--sans); border-radius: 8px; cursor: pointer; text-align: left; } .kpop .add:hover { background: var(--accent-bg); }
-.kpop input.rn { height: 24px; border-radius: 6px; border: 1px solid var(--accent-line); background: var(--win); color: var(--text); padding: 0 8px; font: var(--t-step) var(--sans); width: 100%; min-width: 0; }
-.kpop .ft { line-height: 1.45; }
-.kpop .kt { padding: 8px 10px; color: var(--dim); font: var(--t-meta) var(--sans); }
 /*chat:ask*/
 .panel { border: 1px solid var(--hair2); border-radius: 12px; background: var(--card); padding: 8px 10px; margin: 8px 0 10px; max-height: 62vh; overflow: auto; }
 /* /connections (7 Dec 2026, the owner's pick "B · Like phone widgets"): the board as cards, the one that needs you red
@@ -548,7 +529,6 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 #mdrop .mrow .go { flex: none; display: inline-flex; align-items: center; gap: 3px; color: var(--faint); }
 #mdrop .mrow .go svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #mdrop .mrow.click:hover .go { color: var(--text); }
-.kpop .hd .mback { margin-right: 8px; }
 /* The model menu, redesigned 20 Dec 2026: the button opened up on top (a lighter band), the list to switch under it */
 #mdrop.m2 { width: 360px; }
 #mdrop.m2 .mic { width: 32px; height: 32px; border-radius: 9px; background: var(--raise2); display: grid; place-items: center; flex: none; }
@@ -2137,7 +2117,7 @@ function panesHtml(efs, lv, q, rows) {
     if (sel.on) {
       const c = ctxNow(st), used = st?.ctxParts?.total ?? st?.stats?.ctxUsed ?? 0;
       pane = { head, body: mmFactsHtml([...mmFacts(sel, st), ['In this chat', kTok(used), c ? c.pct + '% of ' + c.of : 'tokens so far']])
-        + '<div class="ctl">' + (efs.length > 1 ? '<div class="nrow"><span class="k">Effort</span>' + mmEffortHtml(efs, lv) + '</div>' : '') + sizeRowHtml(st) + ctxRowParts(st) + monthRowHtml(st) + '</div>', foot: keyRowHtml(st) };
+        + '<div class="ctl">' + (efs.length > 1 ? '<div class="nrow"><span class="k">Effort</span>' + mmEffortHtml(efs, lv) + '</div>' : '') + sizeRowHtml(st) + ctxRowParts(st) + monthRowHtml(st) + '</div>' };
     } else {
       pane = { head, body: cmpHtml(sel, rows.find((m) => m.on && m.side !== 'mac') ?? rows.find((m) => m.on) ?? null, st),
         foot: '<span class="fnote">Your next message goes to it. This chat stays as it is.</span><button class="btn go" ' + mmPick(sel) + '>Use ' + esc(mmName(sel)) + '<kbd>↵</kbd></button>' };
@@ -2157,22 +2137,12 @@ function monthRowHtml(st) {
   return '<div class="nrow"><span class="k">Usage</span><button class="cm" data-run="/usage" title="Where this month’s tokens went"><span class="cbar"><i class="' + (m.tone || '') + '" style="width:' + Math.max(m.pct ? 2 : 0, m.pct) + '%"></i></span><span class="cn"><b class="' + (m.tone || '') + '">' + esc(m.left) + ' left</b> of ' + esc(m.tokens) + '</span>' + MM_GO + '</button></div>';
 }
 function ctxRowHtml(st) {
-  const c = ctxNow(st), card = Boolean(st?.usage || st?.meter);
-  const why = st?.usage ? 'This month’s usage, the limits and your key' : 'The model’s meter and the context’s sizes';
-  if (st?.usage?.capped) return '<div class="nrow"><span class="k">Usage</span><button class="cm" data-act="usage" title="' + why + '"><b class="bad">Paused at the cap</b>' + MM_GO + '</button></div>';
-  if (!c) return card ? '<div class="nrow"><span class="k">Context</span><button class="cm" data-act="usage" title="' + why + '">' + (st?.usage ? 'Usage and your key' : 'Its meter and sizes') + MM_GO + '</button></div>' : '';
+  const c = ctxNow(st), card = Boolean(st?.meter);
+  const why = 'The model’s meter and the context’s sizes';
+  if (!c) return card ? '<div class="nrow"><span class="k">Context</span><button class="cm" data-act="usage" title="' + why + '">' + 'Its meter and sizes' + MM_GO + '</button></div>' : '';
   const meter = '<span class="cbar"><i class="' + (c.tone || '') + '" style="width:' + Math.max(2, c.pct) + '%"></i></span><span class="cn"><b class="' + (c.tone || '') + '">' + esc(c.used || c.pct + '%') + '</b>' + (c.used ? ' of ' + esc(c.of) : '') + '</span>';
   return '<div class="nrow"><span class="k">Context</span>' + (card ? '<button class="cm" data-act="usage" title="' + why + '">' + meter + MM_GO + '</button>' : '<span class="cm">' + meter + '</span>')
     + compactBtn('mini', 'Compact') + '</div>';
-}
-const keysThere = (st) => Boolean(st?.usage?.keys?.length || st?.acct?.on || st?.acct?.hearth || st?.acct?.claude);
-function keyRowHtml(st) {
-  const acct = st?.acct, u = st?.usage;
-  let name = '', id = '', tag = '';
-  if (acct?.on && acct.hearth) { name = 'hearth'; id = '••••' + acct.hearth.end; if (acct.tools?.state === 'connected') tag = acct.tools.count + ' tools'; }
-  else { const k = (u?.keys || []).find((x) => x.inUse); if (k || acct?.claude?.name) { name = k?.name || acct?.claude?.name || 'Claude key'; id = k ? '••••' + k.end : ''; if (k?.checking) tag = 'checking…'; else if (k?.month != null) tag = money(k.month) + ' this month'; } }
-  if (!name) return '';
-  return '<div class="mrow click" data-kview="1" role="button" tabindex="0" title="Your API keys: switch, name or add one"><span class="k">Key</span><span class="v"><b>' + esc(name) + '</b><span class="mono">' + esc(id) + '</span>' + (tag ? '<span class="tg' + (tag === 'checking…' ? ' chk' : '') + '">' + esc(tag) + '</span>' : '') + '</span><span class="go"><span class="gw">Switch</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg></span></div>';
 }
 // The effort word the button shows after the model's name ("hearth-4.0 · High"), the menu's pick at once.
 function effortLabel(st) { const efs = st?.efforts ?? [], id = S.effortNow ?? st?.effortLevel, e = efs.find((l) => l.id === id); return efs.length > 1 && e ? e.label : ''; }
@@ -2279,25 +2249,10 @@ function homeAfterHtml(st) {
     + '<div class="hfact"><span class="hi">' + ic16(FACT_IC.chats) + '</span><span class="k">Chats</span><span class="v">' + chats + '</span></div></section></div>';
 }
 // ---- the pill beside the model (12 Oct 2026, the owner's pick "2 · Gauge + card") --------------------------------
-// On the Claude API, "paused" at the cap and nothing else (no "$ left" since 19 Nov 2026, usagePill), the numbers
-// /usage's (bridge.mjs usageOf). On a model that costs nothing (another service, this Mac), the context and
-// the memory instead (bridge.mjs meterOf). A click drops a card under it with the rest.
-const dayOf = (ms, utc) => new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', ...(utc ? { timeZone: 'UTC' } : {}) });
+// The context and the model's memory (bridge.mjs meterOf). A click drops a card under it with the rest. (The Claude
+// API's spend pill, its card and the key box left with the Claude API, 28 Dec 2026.)
 const tok = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : Number(n).toLocaleString('en-US'));
 const agoMs = (ms) => (ms < 90e3 ? Math.max(1, Math.round(ms / 1e3)) + ' s ago' : ms < 5400e3 ? Math.round(ms / 60e3) + ' min ago' : ms < 129600e3 ? Math.round(ms / 3600e3) + ' h ago' : Math.round(ms / 86400e3) + ' days ago');
-function fuelHtml(u, w, live) {
-  if (u.capped) return '<span class="fuel" style="width:' + w + 'px;background:rgba(255,107,107,.55)"></span>';
-  if (u.cap == null) return '';
-  const left = Math.max(0, Math.min(1, u.left / u.cap)), today = Math.max(0, Math.min(1 - left, Math.min(u.spent, u.today) / u.cap));
-  const ramp = left > 0.5 ? 'blue' : left > 0.2 ? 'amber' : 'red';
-  return '<span class="fuel' + (live ? ' live' : '') + '" style="width:' + w + '"><i class="left ' + ramp + '" style="width:' + (left * 100).toFixed(2) + '%"></i>' + (today > 0 ? '<i class="today" style="width:max(2px,' + (today * 100).toFixed(2) + '%)"></i>' : '') + '</span>';
-}
-// No dollars beside the model since 19 Nov 2026 (the owner, on "$168.88 left of $200": "the amount is wrong", then
-// "remove the balance overall from the agentic coder"): the pill shows only "paused" at the cap; /usage has the rest.
-function usagePill(u, live) {
-  if (!u.capped) return '';
-  return '<span class="upill bad' + (S.usageCard ? ' open' : '') + '" data-act="usage">' + fuelHtml(u, '54px', live) + '<span><b>paused</b></span></span>';
-}
 // A free model's pill: the context used (amber at 70%, red at 85%: the footer's and the memory warning's points),
 // then the memory (the Mac's in Activity Monitor's pressure colours; the service's GPU, amber while part of the model
 // spills onto its CPU).
@@ -2330,36 +2285,6 @@ function ctxPill(st) {
   if (!ctx || used == null) return '';
   const pct = Math.max(0, Math.min(100, Math.round((used / ctx) * 100))), tone = ctxTone(pct);
   return '<span class="upill free plain' + (tone ? ' ' + tone : '') + '" title="The context this conversation uses">' + ctxBar(pct, '44px') + '<span>ctx <b' + (tone ? ' class="' + tone + '"' : '') + '>' + pct + '%</b><span class="of"> of ' + Math.round(ctx / 1024) + 'k</span></span></span>';
-}
-function usageCardHtml(u, live) {
-  const now = Date.now() - S.skew;
-  // The month's dollars spent, never what is "left" (19 Nov 2026, the owner: "remove the balance overall").
-  const head = u.capped ? '<span class="big bad">paused</span><span> · back ' + dayOf(u.resetsOn, true) + ' (UTC)</span>' : '<span class="big">' + money(u.spent) + '</span><span> spent</span>';
-  const pace = u.capped ? '<div class="ln bad">■ The month’s limit is used: the Claude API answers again on ' + dayOf(u.resetsOn, true) + ', or raise it in the Console</div>' : '';
-  const max = Math.max(...u.last14, 0.01), total = u.last14.reduce((a, b) => a + b, 0);
-  const bars = '<svg width="168" height="18" style="align-self:center">' + u.last14.map((v, i) => { const h = v > 0 ? Math.max(3, (v / max) * 16) : 1.5; return '<rect x="' + i * 12 + '" y="' + (17 - h) + '" width="9" height="' + h + '" rx="1.5" fill="' + (i === 13 ? '#ffd75f' : v > 0 ? '#d7af00' : '#3a3a40') + '"/>'; }).join('') + '</svg>';
-  let minute = '';
-  if (u.limits) {
-    const parts = ['requests', 'input', 'output'].filter((k) => u.limits[k]).map((k) => { const p = u.limits[k], full = p.reset <= now, rem = full ? p.limit : p.remaining; return { k, rem, limit: p.limit, frac: rem / p.limit, secs: full ? 0 : Math.ceil((p.reset - now) / 1000) }; });
-    minute = parts.map((p) => '<div class="ln"><span class="lbl" style="letter-spacing:0;text-transform:none;font-weight:400;color:var(--dim)">' + p.k + '</span><span class="meter"><i style="width:' + (p.frac * 100).toFixed(1) + '%"></i></span><span class="r v">' + tok(p.rem) + ' of ' + tok(p.limit) + (p.k === 'requests' ? '' : ' tokens') + (p.secs ? ' <span style="color:var(--faint)">· full in ' + p.secs + 's</span>' : '') + '</span></div>').join('');
-  } else minute = '<div class="ln" style="color:var(--faint)">nothing yet: a reply brings them, or r in /usage asks now</div>';
-  const s = u.source || { kind: 'meter' };
-  const plus = s.since > 0.005 ? ' + ' + money(s.since) + ' this Mac since' : ' + this Mac since';
-  const src = s.kind === 'bill' ? 'spent: Anthropic’s bill, read ' + agoMs(now - s.at) + plus : s.kind === 'typed' ? 'spent: the ' + money(s.usd) + ' you typed ' + agoMs(now - s.at) + plus + ' · other Macs after it not counted' : 'spent: this Mac’s meter only · /usage, then s types the Console’s figure';
-  // Whose dollars these are (19 Nov 2026): the account of the key in use; a new key's while it is checked.
-  const a = u.account;
-  const acct = a?.pending ? '<br><span class="warn">account: checking which account the new key belongs to · nothing counted until it answers</span>'
-    : a?.orgEnd ? '<br>account: organization …' + esc(a.orgEnd) + ', the key in use’s · only its dollars count' + (a.earlier > 0.005 ? '<br>' + money(a.earlier) + ' earlier this month came before keys were told apart: not counted' : '') : '';
-  return '<div class="ucard" id="ucard"><div class="hd">Usage <span class="m">· Claude API · ' + esc(u.modelName || '') + '</span><span class="r">resets ' + dayOf(u.resetsOn, true) + ' (UTC)</span></div>'
-    + '<div class="ln"><span class="lbl">This month</span><span>' + esc(u.month) + '</span><span class="r">' + head + '</span></div>'
-    + (u.capped ? '<div style="margin:8px 0 6px">' + fuelHtml(u, '100%', live).replace('class="fuel', 'style="height:8px;border-radius:4px" class="fuel') + '</div>' : '')
-    + '<div class="ln" style="white-space:nowrap"><span class="v">' + money(u.spent) + ' spent</span></div>'
-    + pace
-    + '<div class="sec"><div class="ln"><span class="lbl">Today</span><span class="v">' + money(u.today) + '</span><span>on this Mac · this window ' + money(u.window) + '</span></div>'
-    + '<div class="ln"><span class="lbl">14 days</span>' + bars + '<span class="r v">' + money(total) + '</span></div></div>'
-    + '<div class="sec"><div class="ln"><span class="lbl">This minute</span><span>Anthropic’s limits · they refill all the time</span></div>' + minute + '</div>'
-    + '<div class="src">' + esc(src) + acct + (u.limits ? '<br>limits from Anthropic’s last reply, ' + agoMs(now - u.limits.at) : '') + '</div>'
-    + '<div class="acts"><button class="bb" data-run="/usage">Open /usage</button><button class="bb" data-run="/remote key">Change API key</button><span class="k">r refresh · s the Console’s figure · k Admin key</span></div></div>';
 }
 // The context window's meter and sizes (panels-context.mjs ctxWindowNow): a click on a size changes it (act ctx-set).
 function ctxWinHtml(v) {
@@ -2408,120 +2333,19 @@ function meterCardHtml(m) {
 }
 function renderUsage(st) {
   const slot = document.getElementById('uslot');
-  const u = st?.usage, m = st?.meter;
-  // The usage's place always holds something (18 Dec 2026): the paused pill, the model's meter, the context, or a plain
+  const m = st?.meter;
+  // The usage's place always holds something (18 Dec 2026): the model's meter, the context, or a plain
   // spacer, so the middle keeps its shape and the menu's placement has something to centre on.
-  const h = (u ? usagePill(u, st.live?.phase === 'working') : m ? meterPill(m) : '') || ctxPill(st) || '<span class="uspacer" aria-hidden="true"></span>';
+  const h = (m ? meterPill(m) : '') || ctxPill(st) || '<span class="uspacer" aria-hidden="true"></span>';
   const real = !h.includes('uspacer');
-  // The account box left of the model: on the Claude API with a key of the list (bridge.mjs usageOf keys).
-  const aslot = document.getElementById('aslot'), ah = accountBoxHtml(u, st?.acct);
-  let moved = false;
-  if (aslot.dataset.h !== ah) { aslot.dataset.h = ah; aslot.innerHTML = ah; moved = true; }
-  if (slot.dataset.h !== h) { slot.dataset.h = h; slot.innerHTML = h; moved = true; }
-  if (moved) fitBar();
+  if (slot.dataset.h !== h) { slot.dataset.h = h; slot.innerHTML = h; fitBar(); }
   paintButton(st);
   if (!real && S.usageCard) { S.usageCard = false; renderDrops(); }
-  if (S.keyMenu && !keysThere(st)) { S.keyMenu = false; S.keyRename = null; renderDrops(); }
-}
-// ---- the account box (19 Nov 2026, the owner: "add multiple api keys … a small info box to the left of the api to say
-// what acct name it is"): the key in use's name (yours, /key name) and the end of the account's ID Anthropic gives it;
-// amber while a new key is checked. A click lists your keys: a row switches (the app asks: this window or every
-// window), Name names it in place, Remove asks in the app, Add another key opens the app's row that hides the key.
-// The page never holds a key: the rows are names, the keys' last four and the accounts' ends.
-function accountBoxHtml(u, acct) {
-  const attrsOf = () => ' role="button" tabindex="0" data-act="keys" aria-haspopup="menu" aria-expanded="' + (S.keyMenu ? 'true' : 'false') + '"';
-  // On hearth's API (20 Nov 2026, the owner: "can we add the ability to switch to a hearth api key here?"): its key's end.
-  if (acct?.on && acct.hearth) return '<span class="abox' + (S.keyMenu ? ' open' : '') + '"' + attrsOf() + ' title="hearth · key ••••' + esc(acct.hearth.end) + (acct.tools?.state === 'connected' ? ' · with hearth’s tools' : '') + '"><span class="nm">hearth</span><span class="id">••••' + esc(acct.hearth.end) + '</span><span class="cv">▾</span></span>';
-  const named = acct?.claude?.name || '';
-  // Off the Claude API and no name yet: no box (19 Nov 2026); the model menu's way in stays in the middle on its own.
-  if (!u) return '';
-  const k = (u.keys || []).find((x) => x.inUse);
-  if (!k && !named) return '';
-  const a = u?.account || {};
-  const attrs = ' role="button" tabindex="0" data-act="keys" aria-haspopup="menu" aria-expanded="' + (S.keyMenu ? 'true' : 'false') + '"';
-  const name = esc(k?.name || named || 'Account');
-  if (a.pending || k?.checking) return '<span class="abox checking' + (S.keyMenu ? ' open' : '') + '"' + attrs + ' title="Checking which account the key belongs to"><span class="wdot"></span><span class="nm">' + name + '</span><span class="id">checking…</span><span class="cv">▾</span></span>';
-  const org = a.orgEnd || k?.orgEnd;
-  const title = (k?.name || named || 'No name yet') + (org ? ' · account …' + org : '') + (k ? ' · key ••••' + k.end : '') + (a.own ? ' · this window only' : '');
-  return '<span class="abox' + (S.keyMenu ? ' open' : '') + '"' + attrs + ' title="' + esc(title) + '"><span class="nm">' + name + '</span>' + (org ? '<span class="id">…' + esc(org) + '</span>' : '') + '<span class="cv">▾</span></span>';
-}
-// hearth's part of the list (hearth-tools.mjs hearthAccount): its key, a row that switches to it (or adds it), and its
-// tools, which its key does not bring: a row that signs in to them (/remote hearth tools), or how many came.
-function hearthRowsHtml(acct, on) {
-  const h = acct?.hearth;
-  const row = h ? '<div class="it' + (on ? ' cur' : '') + '" role="menuitemradio" tabindex="0" aria-checked="' + Boolean(on) + '" data-khearth="1"><span class="c">' + (on ? '✓' : '') + '</span><span class="l">hearth</span><span class="m"><span style="color:var(--faint)">model</span></span>'
-      + '<span class="d"><span>key ••••' + esc(h.end || '????') + '</span><span>hearth’s API</span></span></div>'
-    : '<button class="add" data-khearth="1">＋ Add hearth’s API</button>';
-  const t = acct?.tools;
-  const tools = t?.state === 'connected' ? '<div class="kt">hearth’s tools · ' + t.count + ' tool' + (t.count === 1 ? '' : 's') + ' here</div>'
-    : '<button class="add" data-ktools="1">＋ ' + (t ? 'Sign in to hearth’s tools' : 'Bring hearth’s tools') + '</button>';
-  return row + tools;
 }
 // Every saved key in one list (16 Dec 2026, the to-do's #3, the owner's picks: "3 keys in total, any mix of hearth and
 // Claude"; at 3, "+ Add" stays and asks which key to swap out). Claude's keys with their month when on the Claude API, the
 // names and ends the app sends when on hearth (hearth-tools.mjs hearthAccount claudeKeys), and hearth's one key.
 const KEY_MAX = 3;
-function allKeysOf(u, acct) {
-  const onHearth = Boolean(acct?.on);
-  // (an app from before sends only the saved one: a row that goes back to it, as before)
-  const claude = onHearth ? (acct?.claudeKeys ?? (acct?.claude ? [{ id: '', name: acct.claude.name, end: acct.claude.end, saved: true, back: true }] : [])).map((k) => ({ ...k, kind: 'claude', inUse: false, month: null }))
-    : (u?.keys ?? []).map((k) => ({ ...k, kind: 'claude' }));
-  return { claude, hearth: acct?.hearth ? { end: acct.hearth.end, inUse: onHearth } : null, total: claude.length + (acct?.hearth ? 1 : 0) };
-}
-function claudeRowHtml(k, onHearth) {
-  if (k.back) return '<div class="it" role="menuitemradio" tabindex="0" aria-checked="false" data-kclaude="1"><span class="c"></span><span class="l' + (k.name ? '' : ' un') + '">' + esc(k.name || 'No name yet') + '</span><span class="m"><span style="color:var(--faint)">Claude</span></span>'
-    + '<span class="d"><span>key ••••' + esc(k.end || '????') + '</span><span>Claude API</span></span></div>';
-  const renaming = S.keyRename === k.id;
-  const label = renaming ? '<input class="rn" id="krn" maxlength="40" placeholder="A name, like Work" aria-label="Name for the key ending ' + esc(k.end) + '" value="' + esc(S.krnValue ?? k.name) + '">'
-    : '<span class="l' + (k.name ? '' : ' un') + '">' + esc(k.name || 'No name yet') + '</span>';
-  const month = k.checking ? '<span style="color:var(--warn)">checking</span>' : k.month != null ? money(k.month) : '<span style="color:var(--faint)">Claude</span>';
-  const removable = !k.inUse && !k.saved;
-  return '<div class="it' + (k.inUse ? ' cur' : '') + '" role="menuitemradio" tabindex="0" aria-checked="' + Boolean(k.inUse) + '" data-kuse="' + esc(k.id) + '"><span class="c">' + (k.inUse ? '✓' : '') + '</span>' + label + '<span class="m">' + month + '</span>'
-    + '<span class="d"><span>key ••••' + esc(k.end || '????') + '</span><span>' + (k.orgEnd ? 'account …' + esc(k.orgEnd) : onHearth ? 'Claude API' + (k.saved ? ' · its key' : '') : 'account not known yet') + '</span>'
-    + '<span class="acts"><button class="lk" data-kname="' + esc(k.id) + '">' + (renaming ? 'Done' : 'Name') + '</button>' + (removable ? '<button class="lk del" data-kdel="' + esc(k.id) + '">Remove</button>' : '') + '</span></span></div>';
-}
-function keyMenuHtml(u, acct) {
-  const all = allKeysOf(u, acct), onHearth = Boolean(acct?.on);
-  const head = '<div class="mpop kpop" id="kpop" role="menu"><div class="hd">' + (S.keyBack ? '<button class="mback" data-kback="1">← Back</button>' : '') + 'API keys · ' + all.total + ' of ' + KEY_MAX + '<span>' + (S.keySwap ? 'pick one to swap out' : 'click one to switch') + '</span></div>';
-  // At 3, "+ Add" first asks which to swap out: a Claude key not in use (hearth's one key changes in /remote hearth).
-  if (S.keySwap) {
-    const out = all.claude.filter((k) => !k.inUse && !k.saved);
-    return head + (out.length ? out.map((k) => '<div class="it" role="menuitem" tabindex="0" data-kswapout="' + esc(k.id) + '"><span class="c"></span><span class="l' + (k.name ? '' : ' un') + '">' + esc(k.name || 'No name yet') + '</span><span class="m"><span style="color:var(--faint)">swap out</span></span><span class="d"><span>key ••••' + esc(k.end || '????') + '</span><span>Claude API</span></span></div>').join('')
-      : '<div class="it more"><span class="c"></span><span class="l">Every key here is in use: switch first, then swap.</span></div>')
-      + '<div class="sep"></div><button class="add" data-kswapback="1">← Back</button>'
-      + '<div class="ft">The one you pick is removed (the app asks first), then the new key’s row opens. hearth’s key changes in /remote hearth.</div></div>';
-  }
-  const rows = all.claude.map((k) => claudeRowHtml(k, onHearth)).join('');
-  const add = all.total >= KEY_MAX ? '<button class="add" data-kswap="1">＋ Add a key · ' + KEY_MAX + ' is the most, so one swaps out</button>'
-    : '<button class="add" data-kadd="1">＋ Add a Claude API key</button>';
-  const earlier = !onHearth && u?.account?.earlier > 0.005 ? ' ' + money(u.account.earlier) + ' from earlier this month came before keys were told apart: not counted.' : '';
-  return head + (onHearth ? hearthRowsHtml(acct, true) + (rows ? '<div class="sep"></div>' + rows : '') : rows + '<div class="sep"></div>' + hearthRowsHtml(acct, false))
-    + '<div class="sep"></div>' + add
-    + '<div class="ft">' + (onHearth ? 'hearth’s key is its model only: hearth code keeps its own tools. A Claude key switches back to the Claude API on it.' : 'Each key counts only its own account’s dollars, this month on this Mac. Switching asks: this window, or every window.' + earlier) + '</div></div>';
-}
-// Under the box, its left edge with the box's, inside the window.
-function placeKeyMenu() {
-  const pop = document.getElementById('kpop'), b = document.getElementById('mbtn');
-  if (!pop || !b) return;
-  const r = b.getBoundingClientRect();
-  pop.style.left = Math.max(14, Math.min(r.left + r.width / 2 - pop.offsetWidth / 2, innerWidth - pop.offsetWidth - 14)) + 'px';
-  pop.style.top = (r.bottom + 6) + 'px';
-}
-function openKeyMenu(on) {
-  S.keyMenu = on; if (!on) S.keyBack = false;
-  S.keyRename = null; S.krnValue = null; S.keySwap = false;
-  if (on) { S.find = false; S.folderMenu = false; S.usageCard = false; S.memCard = false; if (S.modeMenu) openModeMenu(false); }
-  renderUsage(S.last);
-  renderDrops();
-}
-// A key's name, as typed in its row: sent as /key name <id> <name> ("-" takes the name out).
-function saveKeyName() {
-  const id = S.keyRename, v = (document.getElementById('krn')?.value ?? S.krnValue ?? '').replace(/\s+/g, ' ').trim();
-  const k = (S.last?.usage?.keys || []).find((x) => x.id === id);
-  openKeyMenu(false);
-  if (!k || v === (k.name || '')) return;
-  run('/key name ' + id + ' ' + (v || '-'));
-}
 // This Mac's memory (20 Dec 2026): each reading the app takes (bridge.mjs 'mem', every 5 s; what is using it and how it
 // moved come with it, mac-watch.mjs), and a state's copy. Quiet ("—", grey) once no reading came for 30 s.
 const MEM_STALE_MS = 30_000;
@@ -2717,10 +2541,9 @@ function fitBar() {
   const apart = () => {
     const l = L.lastElementChild.getBoundingClientRect().right, r = R.firstElementChild.getBoundingClientRect().left;
     const u = document.querySelector('#uslot > *')?.getBoundingClientRect();
-    const a = document.querySelector('#aslot .abox')?.getBoundingClientRect();
     const m = document.getElementById('mbtn')?.getBoundingClientRect();
     const k = document.getElementById('memb')?.getBoundingClientRect();
-    const left = [a, u, m].filter((e) => e && e.width).reduce((x, e) => Math.min(x, e.left), innerWidth);
+    const left = [u, m].filter((e) => e && e.width).reduce((x, e) => Math.min(x, e.left), innerWidth);
     const right = [u, m, k].filter((e) => e && e.width).reduce((x, e) => Math.max(x, e.right), 0);
     return l + 8 <= left && (right ? right + 8 <= r : left <= r);
   };
@@ -2810,12 +2633,6 @@ const atEnd = (c) => !c || c.scrollHeight - c.scrollTop - c.clientHeight < 40;
 // Scrolled up from the newest: a button back to it (the conversation stops following then, chat/steps.js chatStay).
 function backButton() { const b = document.getElementById('back'); if (b) b.hidden = chatStay.on || atEnd(document.getElementById('convo')); }
 function render() {
-  // A key swapped out at 3 (keyMenuHtml): once the app removed it, the new key's row opens (on hearth, on the Claude API first).
-  if (S.afterSwap && S.last) {
-    const n = allKeysOf(S.last.usage, S.last.acct).claude.length;
-    if (n < S.afterSwap.from) { const was = S.afterSwap; S.afterSwap = null; if (was.hearth) run('/remote claude'); run('/key add'); }
-    else if (Date.now() - S.afterSwap.at > 120000) S.afterSwap = null;
-  }
   // another conversation just came in (a new one, or another tab): where the box was and the chat left, looked at before
   // the draw, for the glide after it (glideTo)
   let glide = null;
@@ -2838,7 +2655,7 @@ function render() {
   renderUsage(st);
   // The + menu too (27 Dec 2026, the owner: "the broswer doesnt toggle on and off"): its switches are the app's, so a
   // click flipped Browser in the app and the chip came, but the open menu kept the switch it was drawn with.
-  if (S.usageCard || S.find || S.modeMenu || S.subMenu || S.modelMenu || S.keyMenu || S.useCard || S.connMenu) renderDrops();
+  if (S.usageCard || S.find || S.modeMenu || S.subMenu || S.modelMenu || S.useCard || S.connMenu) renderDrops();
   if (S.side) renderSide();
   // Before the app draws as data (the folder question, the safety check): its own screen, as drawn.
   if (!st) return frameOf('screen', '<div class="screen">' + (S.screen ? runsHtml(S.screen.rows) : '<span style="color:var(--faint)">Starting hearth code…</span>') + '</div>');
@@ -2908,9 +2725,6 @@ setInterval(() => {
   if (!st?.jobs?.length || st.live?.phase === 'working' || frame !== 'main' || document.body.classList.contains('homepage')) return;
   putStatus(statusHtml(st.live || {}));
 }, 1000);
-// The usage card open while nothing else redraws: its ages ("read 6 s ago") and the limits refilling ("full in
-// 12s") go on each second (19 Nov 2026, the owner: "ensure that everything stays up to date"); only a change is drawn.
-setInterval(() => { if (S.usageCard && S.last?.usage) renderDrops(); }, 1000);
 
 // A search box drawn again keeps its caret (15 Oct 2026, the window audit: the box was made anew at each letter with its
 // caret at the start, so "tax" came out "xat" and found nothing). focus: put the caret in it even if it was elsewhere.
@@ -2949,24 +2763,18 @@ function renderSide() {
 function renderDrops() {
   let h = '';
   if (S.folderMenu) h += '<div class="drop atrail" style="width:360px"><div class="lbl" style="padding:4px 8px 6px">This window works in</div><div class="row static"><span class="t" style="font-family:var(--mono)">' + esc(S.folder) + '</span></div><div class="row" tabindex="0" role="button" data-act="reveal"><span class="t">Show in Finder</span></div><div class="row" tabindex="0" role="button" data-act="other"><span class="t">Open another folder…</span><span class="a">a new window</span></div></div>';
-  if (S.usageCard && S.last?.usage) h += usageCardHtml(S.last.usage, S.last.live?.phase === 'working');
-  else if (S.usageCard && S.last?.meter) h += meterCardHtml(S.last.meter);
+  if (S.usageCard && S.last?.meter) h += meterCardHtml(S.last.meter);
   if (S.modeMenu && S.last) h += modeMenuHtml();
   if (S.subMenu && S.last) h += subMenuHtml();
   if (S.useCard && S.last?.use) h += useCardHtml(S.last.use);
   if (S.connMenu && S.last?.conn) h += connMenuHtml(S.last.conn);
   if (S.modelMenu && S.last) h += modelMenuHtml();
   if (S.memCard && S.mem) h += memCardHtml(S.mem);
-  if (S.keyMenu && keysThere(S.last)) h += keyMenuHtml(S.last?.acct?.on ? null : S.last.usage, S.last?.acct);
   if (S.take) h += takeCardHtml(S.take);
   if (S.toast) h += '<div class="toast">' + esc(S.toast) + '</div>';
   if (h !== dropsHtml) {
     dropsHtml = h;
-    // A key being named keeps its caret, as the search box does (the list is drawn again when the app's state changes).
-    const field = S.keyRename && S.keyMenu ? 'krn' : 'none';
-    const opening = field === 'krn' ? S.krnOpening : false;
-    S.krnOpening = false;
-    keepField(field, () => { drops.innerHTML = h; }, opening);
+    drops.innerHTML = h;
   }
   placeCard();
   placeModeMenu();
@@ -2974,7 +2782,6 @@ function renderDrops() {
   placeUseCard();
   placeConnMenu();
   placeModelMenu();
-  placeKeyMenu();
   placeMemCard();
 }
 // Your other Mac's mark on a conversation it has too: its name, or "● open on M2" while a window there has it open.
@@ -3183,22 +2990,14 @@ addEventListener('keydown', (e) => {
   if (window.palKey?.(e)) return;
   // a tab being moved: esc puts it back where it was
   if (tabDrag?.on) { if (e.key === 'Escape') { e.preventDefault(); tabDragEnd(true); } return; }
-  // The keys' list (keyMenuHtml): Enter saves a name being typed, esc drops it, then closes the list; Enter or space on a
-  // row switches to it, and on the box opens the list.
   const fo = document.activeElement;
   // the title bar's one button, from the keyboard: Enter or space opens its menu
   // (only while it is shut: open, the menu's own keys have them, enter picks the row the cursor is on)
   if ((e.key === 'Enter' || e.key === ' ') && fo?.id === 'mbtn' && !e.metaKey && !S.modelMenu) { e.preventDefault(); openModelMenu(true); return; }
   // the memory box beside it: Enter or space opens and closes its card
   if ((e.key === 'Enter' || e.key === ' ') && fo?.id === 'memb' && !e.metaKey) { e.preventDefault(); openMemCard(!S.memCard); return; }
-  if (S.keyMenu && fo?.id === 'krn') {
-    if (e.key === 'Enter') { e.preventDefault(); saveKeyName(); }
-    else if (e.key === 'Escape') { e.preventDefault(); S.keyRename = null; S.krnValue = null; renderDrops(); }
-    return;
-  }
   if (S.take && e.key === 'Escape') { e.preventDefault(); S.take = null; renderDrops(); return; }
-  if (S.keyMenu && e.key === 'Escape') { e.preventDefault(); openKeyMenu(false); document.getElementById('mbtn')?.focus(); return; }
-  if ((e.key === 'Enter' || e.key === ' ') && !e.metaKey && (fo?.dataset?.kuse || fo?.dataset?.khearth || fo?.dataset?.kclaude || fo?.dataset?.act === 'keys' || fo?.dataset?.resume)) { e.preventDefault(); fo.click(); return; } // a chat on home, picked by its keys too
+  if ((e.key === 'Enter' || e.key === ' ') && !e.metaKey && (fo?.dataset?.resume)) { e.preventDefault(); fo.click(); return; } // a chat on home, picked by its keys too
   // /connections' key field: Enter checks and saves the key, Escape goes back to the board.
   if (fo?.id === 'ckey') {
     if (e.key === 'Enter') { e.preventDefault(); const v = fo.value.trim(); if (v) { send({ t: 'act', do: 'conn-key', key: v }); fo.value = ''; } return; }
@@ -3328,7 +3127,6 @@ window.agenticDropped = (paths) => {
 };
 document.addEventListener('input', (e) => {
   // Both keep the box's caret where it was (keepField).
-  if (e.target.id === 'krn') { S.krnValue = e.target.value; return; }
   if (e.target.id === 'sq') { S.q = e.target.value; renderSide(); }
 });
 // The live part is drawn again as the reply streams, up to 30 times a second, so a row pressed there is mostly gone by
@@ -3368,8 +3166,6 @@ document.addEventListener('click', (e) => {
   { const row = !S.mForget && t.closest('#mdrop.panes .it[data-i]'); if (row) { S.ctxView = false; if (+row.dataset.i !== S.modelCur) { S.modelCur = +row.dataset.i; renderDrops(); } return; } }
   if (t.closest('#mdrop [data-mforget-no]')) { S.mForget = null; renderDrops(); return; }
   { const fy = t.closest('#mdrop [data-mforget-yes]'); if (fy && S.mForget) { const m = menuRows().find((x) => x.id === S.mForget.id && x.side === S.mForget.side); S.mForget = null; if (m) { send({ t: 'act', do: 'model-forget', id: m.id, side: m.side }); } renderDrops(); return; } }
-  { const kv = t.closest('[data-kview]'); if (kv) { openModelMenu(false); openKeyMenu(true); S.keyBack = true; renderDrops(); return; } }
-  if (t.closest('[data-kback]')) { openKeyMenu(false); openModelMenu(true); return; }
   // the mode's pop-up closes on a click anywhere outside it (its own button toggles it)
   if (S.modeMenu && !t.closest('#mpop') && !t.closest('[data-act="modes"]')) openModeMenu(false);
   if (S.subMenu && !t.closest('#spop') && !t.closest('[data-act="subat"]')) openSubMenu(false);
@@ -3388,20 +3184,6 @@ document.addEventListener('click', (e) => {
   if (S.modelMenu && t.closest('#mdrop [data-run]')) openModelMenu(false);
   if (t.closest('#picfull')) { closePicFull(); return; }
   const pic = t.closest('[data-pic]'); if (pic) { picFull(pic.dataset.pic); return; }
-  // The account box and its keys (accountBoxHtml): a click outside closes the list (a name being typed is dropped).
-  if (S.keyMenu && !t.closest('#kpop') && !t.closest('[data-act="keys"]')) openKeyMenu(false);
-  const kn = t.closest('[data-kname]'); if (kn) { if (S.keyRename === kn.dataset.kname) saveKeyName(); else { S.keyRename = kn.dataset.kname; S.krnValue = null; S.krnOpening = true; renderDrops(); } return; }
-  const kd = t.closest('[data-kdel]'); if (kd) { openKeyMenu(false); run('/key remove ' + kd.dataset.kdel); return; }
-  if (t.closest('[data-kadd]')) { openKeyMenu(false); if (S.last?.acct?.on) run('/remote claude'); run('/key add'); return; }
-  if (t.closest('[data-kswap]')) { S.keySwap = true; renderDrops(); return; }
-  if (t.closest('[data-kswapback]')) { S.keySwap = false; renderDrops(); return; }
-  const ksw = t.closest('[data-kswapout]'); if (ksw) { const n = allKeysOf(S.last?.usage, S.last?.acct).claude.length; openKeyMenu(false); S.afterSwap = { from: n, at: Date.now(), hearth: Boolean(S.last?.acct?.on) }; run('/key remove ' + ksw.dataset.kswapout); return; }
-  if (t.closest('[data-khearth]')) { openKeyMenu(false); if (!S.last?.acct?.on) run('/remote hearth'); return; }
-  if (t.closest('[data-ktools]')) { openKeyMenu(false); run('/remote hearth tools'); return; }
-  if (t.closest('[data-kclaude]')) { openKeyMenu(false); run('/remote claude'); return; }
-  if (t.closest('#krn')) return;
-  const ku = t.closest('[data-kuse]'); if (ku) { const k = allKeysOf(S.last?.usage, S.last?.acct).claude.find((x) => x.id === ku.dataset.kuse); openKeyMenu(false); if (k && !k.inUse) { run('/key use ' + k.id); if (S.last?.acct?.on) run('/remote claude'); } return; }
-  if (t.closest('[data-act="keys"]')) { openKeyMenu(!S.keyMenu); return; }
   // /connections: a card (its own panel, or its fix), the board's buttons, the key field's Check & save.
   { const fx = t.closest('[data-cfix]'); if (fx) { send({ t: 'act', do: 'conn-card', id: fx.dataset.cfix, open: true }); return; } }
   { const ca = t.closest('[data-cact]'); if (ca) { const k = document.getElementById('ckey'); if (ca.dataset.cact === 'conn-key') { const v = (k?.value || '').trim(); if (!v) { k?.focus(); return; } send({ t: 'act', do: 'conn-key', key: v }); k.value = ''; } else send({ t: 'act', do: ca.dataset.cact }); return; } }

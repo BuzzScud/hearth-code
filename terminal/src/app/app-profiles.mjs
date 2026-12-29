@@ -29,7 +29,7 @@ export function profilesPart(self) {
 
   // /profiles (and /subagents, which it took the place of: on its AIs group).
   const openProfilesPanel = ({ group = null } = {}) => {
-    if (!self.settings.remote?.use) { self.push({ type: 'note', text: 'Profiles are for models on /remote (a service, the Claude API, your other computer): connect one first, then /profiles.', tone: 'warn' }); return; }
+    if (!self.settings.remote?.use) { self.push({ type: 'note', text: 'Profiles are for models on /remote (hearth or another service): connect one first, then /profiles.', tone: 'warn' }); return; }
     const groups = groupsNow();
     const pk = openProfiles(data(), { groups });
     const tab = Math.max(0, groups.findIndex((g) => g.id === group));
