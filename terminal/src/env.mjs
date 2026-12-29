@@ -93,7 +93,7 @@ export const SWITCHES = {
   HEARTH_CODE_REPO: { for: 'process', about: 'Where hearth code\'s code lives (the launcher sets it).' },
   HEARTH_CODE_RESTART_FILE: { for: 'process', about: 'The arguments a restart starts with.' },
   HEARTH_CODE_REWIND: { for: 'you', about: 'off: no /rewind copies.' },
-  HEARTH_CODE_RULE_IMPORTS: { for: 'old', about: 'off: @imports in AGENTS.md / CLAUDE.md are not followed.' },
+  HEARTH_CODE_RULE_IMPORTS: { for: 'old', about: 'off: @imports in AGENTS.md are not followed.' },
   HEARTH_CODE_RULES_DIR: { for: 'tests', about: 'The rules folder (TOOLS.md, SKILLS.md, guides).' },
   HEARTH_CODE_SANDBOX: { for: 'you', about: '0: no sandbox for commands (never in normal use).' },
   HEARTH_CODE_SCREEN: { for: 'you', about: 'off: the Screen tool is never offered.' },

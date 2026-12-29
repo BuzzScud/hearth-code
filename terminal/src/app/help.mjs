@@ -142,7 +142,7 @@ const PLACES = [
   ['~/.hearth-code/permissions.json', 'what you saved with /permissions, by folder: commands that run without asking or never run, protected files, the start-up mode'],
   ['~/.hearth-code/sessions', 'saved conversations, for hearth -c and /resume'],
   ['~/.hearth-code/logs', 'the update logs and what failed without a word on the screen'],
-  ['AGENTS.md or CLAUDE.md', "your rules for hearth code, read at the start from the working folder and every folder above it, up to your home folder (/init writes one). Nothing else is read as rules"],
+  ['AGENTS.md', "your rules for hearth code, read at the start from the working folder and every folder above it, up to your home folder (/init writes one). Nothing else is read as rules"],
   ['.agentic/settings.json', 'this folder only: mode, effort, and "memory": false to turn the memory off here'],
   ['.agentic/memory', 'what hearth code remembers about this project: one small file per fact in facts/, kept out of git; edit or delete them freely'],
   ['~/.agentic/memory', 'what hearth code remembers about you: how you like to work; it follows you into every project'],

@@ -366,7 +366,7 @@ export class WorkPart {
           const looking = !out.error && c.name !== 'Agent' && (LOOK_TOOLS.has(c.name) || (c.name === 'Bash' && isReadOnly(String(parseArgs('Bash', c.args).args?.command ?? ''))));
           this.turn.looksInRow = looking ? (this.turn.looksInRow ?? 0) + 1 : 0;
           const helperTip = looking && !this.isHelper && remindAt(rulesFor(this), this.turn.looksInRow) && canOf(this).costlySteps && this.agentsOn() ? SUBAGENTS_TIP : ''; // (the 3rd and the 8th until 24 Dec 2026: the Sub agents page's reminders)
-          // A subfolder's own AGENTS.md or CLAUDE.md, once a conversation, with the first file read or changed there (rule-imports.mjs nestedRules)
+          // A subfolder's own AGENTS.md, once a conversation, with the first file read or changed there (rule-imports.mjs nestedRules)
           let rulesThere = '';
           if (!out.error && ['Read', 'Edit', 'Write'].includes(c.name) && process.env.HEARTH_CODE_RULE_IMPORTS !== 'off') {
             try { const a = parseArgs(c.name, c.args).args ?? {}; rulesThere = nestedRules(a.path ?? a.file_path, this.turn.workFolder ?? this.cwd, (this.rulesNested ??= new Set())); } catch { rulesThere = ''; }

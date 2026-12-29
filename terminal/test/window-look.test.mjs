@@ -333,7 +333,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The style audit of (~/notes/ac style audit 17 Dec): the muted grey had turned into itself (--mute:
+// The style audit: the muted grey had turned into itself (--mute:
 // var(--mute), so every mark meant to be quiet showed as bright as the words), the menus' 9 px ▾ read as a dot beside
 // the · separator, "Open all" / "Close all" and the mode buttons were 15-20 px tall, words were down to 9.5 px,
 // unstyled text fell back to mono, and answers ran ~150 letters a line.

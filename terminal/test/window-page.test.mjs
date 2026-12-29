@@ -1018,7 +1018,7 @@ const LIVE = `(() => { const l = document.querySelector('.ch7.live .l7.live'); r
 // The strip at the chat box: its rows, and the bar over the reply's steps. The strip over the chat box, its parts joined by " | ".
 const STRIP = `[...document.querySelectorAll('#pframe.on #status .ln')].map((l) => [...l.children].map((c) => c.textContent.trim()).filter(Boolean).join(' | '))`;
 const BAR = `[...document.querySelectorAll('.th8')].map((b) => b.textContent)`;
-// The reply box's header while it works (~/notes/ac chat ui polish 19 Dec): the strip over the box and the step
+// The reply box's header while it works: the strip over the box and the step
 // under way's own line became this one line over the reply's steps: the verb, its numbers, the to-do, the calls, the clock
 // and esc, each a part (HEAD). The step under way is a card of what it writes, runs or reads, its time on the right (CARD:
 // its words, its time). Its parts are read in that order whatever their place: the start of a request draws the clock
@@ -2691,7 +2691,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// A background job waited on (notes/hearth code job strip 27 Dec): the header names the job and what it is, with a
+// A background job waited on: the header names the job and what it is, with a
 // bar across the wait and its time left going down, instead of "Jobs job1"; narrow, the tag stays; once the reply has
 // ended, a chip over the box says the job still runs, and it is not there while a reply runs.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a job waited on says which job, what it is and the time left; after the reply a chip says it still runs', async () => {
@@ -2719,7 +2719,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.on('Emulation.setDeviceMetricsOverride', { width: 760, height: 860, deviceScaleFactor: 1, mobile: false });
     await Bun.sleep(600);
     const narrow = await p.js(BAR1);
-    expect([narrow.tag, narrow.about, narrow.cells.length, narrow.over <= 1]).toEqual(['job1', '30-minute Claude session watch', 2, true]);
+    expect([narrow.tag, narrow.about, narrow.cells.length, narrow.over <= 1]).toEqual(['job1', '30-minute session watch', 2, true]);
     await p.on('Emulation.setDeviceMetricsOverride', { width: 1340, height: 860, deviceScaleFactor: 1, mobile: false });
     // a look and a stop: their own verbs, no bar
     await p.say(working({ ...job, act: 'look', wait: 0 }));

@@ -478,7 +478,7 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
     }
     this.messages = [this.messages[0], ...opening,
       // "Nothing is saved anywhere else": after its notes the model once went
-      // looking for them on disk (ls ~/.claude/sessions, chart bug, 27 Sep).
+      // looking for them on disk.
       { role: 'assistant', content: `My memory filled up, so I wrote down where I am. My notes (all of them are here; nothing is saved anywhere else):\n${summary.trim()}${facts}${plan}${cases}${this.seenSoFar()}` },
       { role: 'user', content: auto(held
         ? 'Those are your own notes, and they may be imperfect. Pick up from them. The output of your last step follows; read it, then take the next step with the tools. Do not start the investigation over and do not re-read what the notes already answer.'

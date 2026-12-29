@@ -602,7 +602,7 @@ export class Agent extends EventEmitter {
     this.setSystem(next);
     this.ledger.swap(before, this.messages[0].content);
   }
-  // The prompt files as they are now: the rules files (AGENTS.md or CLAUDE.md, whole, without
+  // The prompt files as they are now: the rules files (AGENTS.md, whole, without
   // the memory), TOOLS.md's Tool use lines and SKILLS.md's list (prompt-files.mjs). A change to
   // any of them, saved in the hub or anywhere else, is read before the next message. With them
   // the set this model gets, and on the remote set HARNESS.md and the guides' list.

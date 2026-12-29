@@ -45,9 +45,8 @@ test('a group runs its own command: /help opens the Help page', async () => {
 test('the panels put together give the App every name it had, each a function', async () => {
   const { panelsPart } = await import(join(app, 'app-panels.mjs'));
   const p = panelsPart({});
-  // 35: connectHearthTools 41: /connections' six 45: /context's four 46: settingsNow 41: with the Claude keys, this Mac's model, the
-  // door and hearth's staff tools gone
-  expect(Object.keys(p).length).toBe(41);
+  // 40: with the Claude keys, this Mac's model, the door, hearth's staff tools and the web search test gone
+  expect(Object.keys(p).length).toBe(40);
   expect(Object.entries(p).filter(([, v]) => typeof v !== 'function').map(([k]) => k)).toEqual([]);
 });
 

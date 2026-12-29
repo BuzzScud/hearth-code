@@ -41,7 +41,7 @@ function kindOf(path, cwd, home, by = null) {
   return { kind: 'parent', label: `rules for every folder under ${dir.replace(home, '~')}` };
 }
 
-// AGENTS.md (or CLAUDE.md) and nothing else, from the working folder up to the home folder, the way Claude Code reads CLAUDE.md (its lines are
+// AGENTS.md and nothing else, from the working folder up to the home folder (its lines are
 // carried over into the memory the first time, facts.mjs openMemory); then what the memory holds (facts.mjs): the rules that always apply and one
 // line per fact. memory: false leaves the memory out (practice runs, tests). sources: each file as the model gets it (whole, part or left out, and
 // its kind), then the memory; the hub's Project context tab shows them. The AGENTS.md of each folder up from here, and what it imports with `@path`
@@ -214,8 +214,7 @@ export const WORK_HABITS = `Work habits
 - When memory fills, the app keeps notes and you keep going. Do not rush to finish.
 - A remembered fact can be out of date: check that a file or name still exists before you rely on it.`;
 
-// Which notes win, said once above them (Claude Code says its CLAUDE.md files
-// override its defaults). The app's blocks hold whatever the notes say.
+// Which notes win, said once above them. The app's blocks hold whatever the notes say.
 export const NOTES_RANK = "These are the user's and this project's own rules. When they disagree with the working instructions above, they win, except the Rules the app enforces (blocked folders and commands). The user's words in this conversation win over both.";
 
 // The user's calendar day, not UTC's: after 8 pm in New York the UTC date is already tomorrow.

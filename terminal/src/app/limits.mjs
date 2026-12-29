@@ -148,7 +148,7 @@ export const LIMITS = [
     show: (v) => (v ? `${v.toLocaleString()} chars` : 'auto'),
     note: (v, e) => {
       const room = v || rulesRoomFor(e.values.context || e.ctxNow || 32768);
-      return `${v ? '' : `follows Context: ${room.toLocaleString()} chars · `}AGENTS.md / CLAUDE.md: ~${mins(room / CHARS_PER_TOKEN / READ_TPS)} to read at start, once`;
+      return `${v ? '' : `follows Context: ${room.toLocaleString()} chars · `}AGENTS.md: ~${mins(room / CHARS_PER_TOKEN / READ_TPS)} to read at start, once`;
     },
   },
   {

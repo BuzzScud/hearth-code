@@ -651,7 +651,7 @@ function jobsChipHtml(st) {
   return '<div class="jobs9">' + js.map((j) => '<span class="jc9" title="' + esc(j.id + (j.about ? ' · ' + j.about : '') + ': a background command, running until it ends, is stopped or the window closes') + '"><i></i><span class="jb">' + esc(j.id) + '</span>'
     + (j.about ? '<span class="ab">' + esc(j.about) + '</span>' : '') + '<span class="tm">· running <b>' + esc(mmssOf(nowMs() - (j.started ?? nowMs())) || '0 s') + '</b></span></span>').join('') + '</div>';
 }
-// The messages typed while it works (~/notes/hearth code queued message 28 Dec): before, one sand line over the box
+// The messages typed while it works: before, one sand line over the box
 // cut at 60 letters, two messages run together with "·". Now a card on the box's top: how many wait and when they go, then
 // each in full (two lines at most) with Edit (back into the box) and ✕ (taken back). when: what they wait for. The messages
 // at the front reach the model at its next step (app-agent.mjs steering takes them in order up to the first / or ! command);

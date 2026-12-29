@@ -1179,7 +1179,7 @@ test('from a project, a new file asked for on the Desktop is written right there
   expect(existsSync(join(desk, 'stray.md'))).toBe(false);
 });
 
-// in Bypass from ~/projects/hearth-code: a design page written straight to../../ (the Desktop; Bypass
+// in Bypass from ~/Desktop/projects/my-app: a design page written straight to../../ (the Desktop; Bypass
 // opens every folder, so not through the Desktop's opening) counted as a change in the project, and the whole
 // suite ran for it, failed in the fence and was cut off at 2 minutes.
 test('in Bypass, a file written outside the project does not run its tests; a file in it still does', async () => {
