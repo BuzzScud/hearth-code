@@ -248,7 +248,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
       // a long file says its parts, not its own path again
       expect.stringMatching(/^Read \| oct docs\/long\/notes\.md \| 900 linesits outline\d+ KB \| its parts: Part 1 · Part 2 · Part 3/),
       'Read | cart.mjs | 2 lines44 bytes | export const total = 1;',
-      'Ran | bun test loops | 18 passedexit 0 | Ran 18 tests across 4 files.',
+      // a command that worked says no "exit 0" (28 Dec 2026, the chat clean-up): only a failure's exit code is said
+      'Ran | bun test loops | 18 passed | Ran 18 tests across 4 files.',
     ]);
     expect(got[1]).toEndWith(' | 146 tokens | ');
     // a long thought shows three lines, the rest a press away; a line under a row stays one line; nothing hangs out sideways

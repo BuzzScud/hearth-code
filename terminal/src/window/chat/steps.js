@@ -325,7 +325,9 @@
   const CUT_MARK = /^… (\d+) lines cut …$/;
   function detailHtml(d) {
     if (d.k === 'think') return '<div class="dt"><div class="prose md">' + md(String(d.text).replace(/^[ \t]+/gm, '')) + '</div></div>';
-    if (d.k === 'check') return '<div class="dt"><div class="prose">' + esc(d.text) + '</div></div>';
+    // a check opened (28 Dec 2026, the owner's pick "One line, click for more"): its page whole, then every finding on a
+    // line of its own; shown whole, none cut
+    if (d.k === 'check') return '<div class="dt">' + (d.page ? '<div class="cmd pg7">' + esc(d.page) + '</div>' : '') + (d.problems?.length ? '<div class="out fnd7">' + d.problems.map((x) => '<div>' + esc(x) + '</div>').join('') + (d.more ? '<div class="gap">… ' + d.more + ' more: double-click for all of them</div>' : '') + '</div>' : '<div class="prose">' + esc(d.text) + '</div>') + '</div>';
     if (d.k === 'said' || d.k === 'note') return '<div class="dt"><div class="prose">' + esc(d.text) + '</div></div>';
     if (d.k === 'machine') return '<div class="dt">' + (d.notes ?? []).map((n) => '<div class="memo"><span class="chip7">' + esc(n.from) + ' · ' + n.tokens + ' tokens</span> ' + esc(n.text) + '</div>').join('') + (d.design?.length ? '<div class="memo"><span class="chip7">design cards</span> ' + d.design.map(esc).join(', ') + '</div>' : '') + '</div>';
     if (d.k === 'diff') return '<div class="dt"><div class="diff">' + (d.hunk ?? []).map(([t, o, n, x]) => '<div class="' + (t === '+' ? 'add' : t === '-' ? 'del' : '') + '"><span class="n">' + (t === '-' ? o ?? '' : n ?? '') + '</span><span class="t">' + esc(x) + '</span></div>').join('') + (d.more ? '<div><span class="n"></span><span class="t dim">… ' + d.more + ' more lines</span></div>' : '') + '</div></div>';
@@ -373,6 +375,15 @@
   // a tool that answers in words (the Browser, an MCP tool) comes as an 'answer' too; only Ask's is your answer
   const asked = (d) => d.k === 'answer' && (!d.label || d.label === 'Ask');
   const toolSays = (d) => d.k === 'answer' && !asked(d);
+  // A command that starts by going to a folder ("cd ~/worktrees/x && grep …", 28 Dec 2026, the owner's pick "Command + folder
+  // tag"): the row says the command, and the folder by its name in a faint tag after it; the opened row has it whole.
+  // The folder the chat works in says nothing, so it has no tag.
+  function cdOf(arg) {
+    const a = String(arg ?? ''), m = /^\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|]+)\s*(?:&&|;)\s*/.exec(a);
+    if (!m || !a.slice(m[0].length).trim()) return { cmd: a, dir: '' };
+    const path = m[1].replace(/^["']|["']$/g, '').replace(/\/+$/, ''), here = String(S.last?.cwdShort ?? '').replace(/\/+$/, '');
+    return { cmd: a.slice(m[0].length), dir: path === here || path === '.' ? '' : path.split('/').pop() || path };
+  }
   const CHECK_NAME = { 'Layout check': 'Layout', 'Design look': 'Design', 'Page check': 'Page', 'Second look': 'Reviewed' };
   // a step's name and what it was on
   function ccOf(d) {
@@ -380,7 +391,7 @@
     if (failed(d)) return [d.label || 'Error', d.arg && d.arg !== d.message ? d.arg : ''];
     switch (d.k) {
       case 'diff': return [d.created ? 'Wrote' : 'Edited', d.path];
-      case 'bash': case 'job': return ['Ran', d.arg];
+      case 'bash': case 'job': return ['Ran', cdOf(d.arg).cmd];
       // the plan: its to-dos the first time, then the one it ticked off or moved to (todoPrev, set by draw)
       case 'todos': { const prev = todoPrev.get(d), items = d.items ?? [];
         if (!prev) return ['Planned', items.map((t) => t.text).join(' · ')];
@@ -396,7 +407,7 @@
       case 'websearch': return ['Web search', d.query ? '“' + d.query + '”' : ''];
       case 'fetched': return ['Fetched', d.url];
       case 'computer': return [d.verb || 'Computer', [d.what, d.detail].filter(Boolean).join(' · ')];
-      case 'check': return [CHECK_NAME[d.title] ?? d.title, d.page];
+      case 'check': return [CHECK_NAME[d.title] ?? d.title, base(d.page)];
       case 'think': return ['Thought', plain(d.text)];
       // "." is the folder it works in: its name says which (21 Dec 2026)
       case 'list': return ['Listed', (!d.arg || d.arg === '.') && d.where ? d.where : d.arg];
@@ -446,7 +457,9 @@
     if (d.k === 'list') return [namesOf(d.content, d.count ?? 0)];
     if (d.found != null) return [d.found ? namesOf(d.content, d.found) : ['Nothing matches', lookedIn(d)].filter(Boolean).join(' · ')];
     if (d.k === 'diff') { const h = d.hunk ?? [], x = h.find((l) => l[0] === '+' && SAYS.test(l[3]) && !HEADER.test(l[3].trim())) ?? h.find((l) => l[0] === '-' && SAYS.test(l[3])); return x ? [{ line: x[0] === '-' ? x[1] : x[2], add: x[0] === '+', text: x[3].trim() }] : []; }
-    if (d.k === 'bash') return [[...(d.head ?? []), ...(d.tail ?? [])].filter((l) => SAYS.test(l)).pop()?.trim() ?? ''];
+    // a command: its first line that says something (28 Dec 2026: the last line, which two searches can share, read as the
+    // same answer twice); a test run: its last, the count
+    if (d.k === 'bash') { const ls = [...(d.head ?? []), ...(d.tail ?? [])].filter((l) => SAYS.test(l) && !/^… \d+ lines cut …$/.test(l)); return [((d.tests ? ls.pop() : ls[0]) ?? '').trim()]; }
     return [];
   }
   const infoHtml = (ls) => { const on = ls.filter(Boolean); return on.length ? '<div class="sub7 inf7"><span class="k">⎿</span><span class="v">' + on.map((l) => '<span class="i7">' + (typeof l === 'string' ? esc(cut(l, 240)) : (l.line ? 'line ' + l.line + ' · ' : '') + '<span class="' + (l.add ? 'add' : 'del') + '">' + (l.add ? '+ ' : '− ') + esc(cut(l.text, 200)) + '</span>') + '</span>').join('') + '</span></div>' : ''; };
@@ -455,10 +468,10 @@
   function rightOf(d) {
     if (failed(d)) return '';
     if (d.k === 'diff') return '<span class="add">+' + d.add + '</span> <span class="del">−' + d.del + '</span>';
-    if (d.tests) return d.tests.failed ? d.tests.failed + ' failed' : d.tests.passed + ' passed' + more('exit ' + (d.code ?? 0));
+    if (d.tests) return d.tests.failed ? d.tests.failed + ' failed' : d.tests.passed + ' passed' + (d.code ? more('exit ' + d.code) : '');
     if ((d.k === 'bash' || d.k === 'job') && d.code) return 'exit ' + d.code;
     if (d.k === 'job') return 'in the background';
-    if (d.k === 'bash') return (d.n ? plural(d.n, 'line') : 'no output') + more('exit 0');
+    if (d.k === 'bash') return d.n ? plural(d.n, 'line') : 'no output'; // a failure says its exit code; a command that worked, nothing more
     if (d.k === 'think') return d.tokens ? plural(d.tokens, 'token') : '';
     if (d.k === 'todos') { const items = d.items ?? [], done = items.filter((t) => t.done).length; return todoPrev.get(d) ? done + ' of ' + items.length + ' done' : plural(items.length, 'to-do'); }
     if (d.k === 'opening') return !d.facts ? '' : d.facts.read < d.facts.all ? d.facts.read + ' of ' + plural(d.facts.all, 'fact') : plural(d.facts.all, 'fact');
@@ -482,12 +495,12 @@
   // what the app's read before the first step holds, whole, in the line under its row (21 Dec 2026: on the right it was cut at
   // "Clau…" with half the row empty); the facts are counted on the right
   const openingWords = (d) => { const t = (d.lines ?? []).join(' · ').replace(/\b(\d+) left out\b/, '$1 did not fit'); return d.facts ? t.replace(/^(\d+) facts? about/, '$1 about') : t; };
-  const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'opening' ? esc(openingWords(d)) : d.k === 'agent' && (d.trail?.length || d.log?.length) ? 'did: ' + esc(trailSum(d.trail ?? trailOf({ log: d.log }).list)) : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
+  const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'opening' ? esc(openingWords(d)) : d.k === 'agent' && (d.trail?.length || d.log?.length) ? 'did: ' + esc(trailSum(d.trail ?? trailOf({ log: d.log }).list)) : d.k === 'check' && d.problems?.length ? '<span class="one7">' + esc(d.problems[0]) + '</span>' + (d.problems.length + (d.more ?? 0) > 1 ? '<span class="mo7">+' + (d.problems.length - 1 + (d.more ?? 0)) + ' more</span>' : '') : d.tests?.failed ? failsOf(d) : '';
   // a row; a click opens what it holds, the next one closes it, and the pointer over it does nothing (21 Dec 2026, the
   // owner: "remove the hover over the row to open it? allow click to open the row and click to close it / every row")
   function ccHtml(key, d, name, arg, n) {
     const tone = toneOf(d), sub = under(d), right = rightOf(d) + (n > 1 && d.k === 'diff' ? ' <small>' + n + ' edits</small>' : n > 1 && failed(d) ? ' <small>×' + n + '</small>' : '');
-    return '<div class="l7' + (tone ? ' ' + tone : '') + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">' + MARK[tone] + '</span><span class="nm">' + esc(name) + '</span><span class="ar' + (d.k === 'bash' || d.k === 'job' || d.k === 'diff' || LOOK.has(d.k) || d.found != null ? ' mono' : '') + '">' + (isMcp(d) && mcpOf(d.label) ? '<span class="mcp7">' + esc(mcpOf(d.label).tool) + '</span>' : '') + esc(cut(arg, d.k === 'think' ? 600 : 220)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (d.ms != null ? dur(d.ms) : '') + '</span></div>'
+    return '<div class="l7' + (tone ? ' ' + tone : '') + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">' + MARK[tone] + '</span><span class="nm">' + esc(name) + '</span><span class="ar' + (d.k === 'bash' || d.k === 'job' || d.k === 'diff' || LOOK.has(d.k) || d.found != null ? ' mono' : '') + '">' + (isMcp(d) && mcpOf(d.label) ? '<span class="mcp7">' + esc(mcpOf(d.label).tool) + '</span>' : '') + ((d.k === 'bash' || d.k === 'job') && cdOf(d.arg).dir ? '<span class="cm7">' + esc(cut(arg, 220)) + '</span><span class="dir7">' + esc(cdOf(d.arg).dir) + '</span>' : esc(cut(arg, d.k === 'think' ? 600 : 220))) + '</span><span class="rs7">' + right + '</span><span class="du">' + (d.ms != null ? dur(d.ms) : '') + '</span></div>'
       + (sub ? '<div class="sub7"><span class="k">⎿</span><span class="v">' + sub + '</span></div>' : infoHtml(infoOf(d)))
       + (opened.has(key) ? detBox(key, d) : '');
   }

@@ -326,3 +326,12 @@
 .det7.all .hl9s, .det7.all .hrep9 { max-height: none; overflow: visible; }
 .cd7.all .tail7, .cd7.all .code7 { max-height: none; }
 .det7.all .hs9 .ar { white-space: normal; overflow-wrap: anywhere; }
+/* Rows say it once (28 Dec 2026, the chat clean-up): a command's folder as a faint tag after it ("Command + folder tag");
+   a check's first finding on one line, how many more beside it, all of them when opened ("One line, click for more") */
+.l7 .ar:has(> .dir7) { display: flex; align-items: baseline; } .l7 .ar > .cm7 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.l7 .ar .dir7 { flex: none; margin-left: 10px; padding: 0 6px; border-radius: 4px; background: var(--raise2); color: var(--faint); font: var(--t-meta) var(--sans); }
+.sub7 .v:has(> .one7) { display: flex; gap: 8px; min-width: 0; flex: 1; }
+.sub7 .one7 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub7 .mo7 { flex: none; color: var(--mute); }
+.dt .cmd.pg7::before { content: ''; }
+.dt .out.fnd7 div { white-space: pre-wrap; overflow-wrap: anywhere; padding: 2px 10px; font-family: var(--sans); }

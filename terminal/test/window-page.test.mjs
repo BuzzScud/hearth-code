@@ -1654,6 +1654,39 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// Rows say it once and say what matters (28 Dec 2026, the owner's screenshot of the chat; picks "Command + folder tag" and
+// "One line, click for more"): a command run in another folder says the command, the folder by its name in a tag, and
+// under it its first line (two searches ending on the same line read as the same answer); no "exit 0" when it worked; a
+// check names its page by the file, says its first finding on one line and how many more, and opens on all of them.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a Ran row drops its cd for a folder tag and says its first line; a check row is one line, all findings when opened', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000;
+    const findings = ['focus (1/5): The page shows a placeholder/empty state ("Start hearth code to use this window") instead of the planned dashboard with a greeting banner, status cards, and an activity list: the entire main content is missing.', 'spacing (2/5): The single centered card is isolated with no surrounding layout.', 'alignment (3/5): with only one element there is no meaningful alignment.', 'contrast (3/5): the planned status tags and accent colours are absent.'];
+    const raw = [
+      { key: 'u2', type: 'user', text: 'check for errors', cards: [] },
+      { key: 'b7', rail: true, type: 'tool', label: 'Bash', arg: 'cd ~/worktrees/subagents-redesign-1228 && grep -n "\\.ms\\b" terminal/src/window/ui.html', view: { kind: 'bash', code: 0, lines: ['1784:function syncReady() {', '2199:function pickLocal(id) {'] }, at: t0 + 1000, ms: 40 },
+      { key: 'b8', rail: true, type: 'tool', label: 'Bash', arg: 'cd ~/Desktop && ls', view: { kind: 'bash', code: 0, lines: ['a', 'b'] }, at: t0 + 2000, ms: 40 },
+      { key: 'c7', rail: true, type: 'note', tone: 'dim', text: 'UI design: 4 to change', check: { title: 'Design look', page: '../worktrees/subagents-redesign-1228/terminal/src/window/ui.html', problems: findings, bad: '4 to change', sent: true, secs: 18 }, at: t0 + 3000 },
+      { key: 'd7', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 3, at: t0 + 4000, steps: 3, calls: 3 },
+    ];
+    await p.say({ ...base, ...turnState(raw, false), cwdShort: '~/Desktop' });
+    await p.click('[data-all7="open"]');
+    await p.click('[data-all7="close"]'); await p.click('[data-all7="open"]');
+    for (const k of ['b7', 'b8', 'c7']) if (await p.js(`Boolean(document.querySelector('.l7.op[data-r7="${k}"]'))`)) await p.click(`.l7[data-r7="${k}"]`);
+    const row = (k) => p.js(`(() => { const r = document.querySelector('.l7[data-r7="${k}"]'), s = r.closest('.s7') ?? r.parentElement, sub = s.querySelector('.sub7 .v'); return { cmd: (r.querySelector('.ar .cm7') ?? r.querySelector('.ar')).textContent, tag: r.querySelector('.ar .dir7')?.textContent ?? null, right: r.querySelector('.rs7').textContent, under: sub?.textContent ?? null, underLines: sub ? Math.round(sub.getBoundingClientRect().height / parseFloat(getComputedStyle(sub).lineHeight || '18')) : 0, tagShown: r.querySelector('.ar .dir7') ? r.querySelector('.ar .dir7').getBoundingClientRect().right <= r.querySelector('.ar').getBoundingClientRect().right + 0.5 : null }; })()`);
+    expect(await row('b7')).toMatchObject({ cmd: 'grep -n "\\.ms\\b" terminal/src/window/ui.html', tag: 'subagents-redesign-1228', right: '2 lines', under: '1784:function syncReady() {', tagShown: true });
+    // the chat's own folder: no tag
+    expect(await row('b8')).toMatchObject({ cmd: 'ls', tag: null, right: '2 lines' });
+    const c = await row('c7');
+    expect(c).toMatchObject({ cmd: 'ui.html', right: '4 to changesent back to fix', under: findings[0] + '+3 more', underLines: 1 });
+    // opened: the page whole, every finding on a line of its own
+    await p.click('.l7[data-r7="c7"]');
+    expect(await p.js(`(() => { const d = document.querySelector('.l7[data-r7="c7"]').closest('.s7').querySelector('.det7'); return [d.querySelector('.pg7').textContent, [...d.querySelectorAll('.fnd7 > div')].map((e) => e.textContent)]; })()`)).toEqual(['../worktrees/subagents-redesign-1228/terminal/src/window/ui.html', findings]);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // A double-click on a row shows everything in it (28 Dec 2026, the owner: "ensure i can double click and see everything in
 // that row, i want to be able to see everything hearth code is doing / writing / testing"): the window asks the app for
 // that step whole (act 'step-full'), and the row opens on all of it, long lines wrapped; one press still opens the short
