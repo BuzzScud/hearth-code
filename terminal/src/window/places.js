@@ -117,7 +117,7 @@
     const f = $('railfolder'), m = $('railmodel'); if (!f) return;
     const folder = S.folder || '', name = folder === '~' ? 'Home' : folder.split('/').filter(Boolean).pop() || folder;
     if (f.textContent !== name) f.textContent = name;
-    const tip = (folder || 'This window’s folder') + ' · show it in Finder, or open another folder';
+    const tip = (folder || 'This window’s folder') + ' · move the window to another folder, or show it in Finder';
     const who = f.closest('.who'); if (who && who.title !== tip) who.title = tip;
   }
   // The badges: Agents (how many work, amber when one waits on you), Review (files not committed), Git (behind, or a

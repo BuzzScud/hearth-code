@@ -4,9 +4,10 @@
 // clickable did nothing, and every redraw rebuilt the whole conversation (17 ms on 1,050 items while an answer
 // streamed, and a selection in an earlier answer was lost).
 import { test, expect } from 'bun:test';
-import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, basename } from 'node:path';
+import { HOME } from '../../models/index.mjs';
 import { runWindow } from '../src/window/server.mjs';
 import { meterOf, modelNowOf, effortWords, askBoxOf } from '../src/window/bridge.mjs';
 import { useShown } from '../src/app/hearth-usage-card.mjs';
@@ -709,7 +710,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.press('Escape', 27);
     // off: the words say so, Off is ticked, and the number it had picked turns them on again
     await p.say({ ...base, ...picks, subagents: false, subagentsAt: 8 });
-    expect(await p.js(pill)).toBe('Off · works alone');
+    expect(await p.js(pill)).toBe('Off'); // one word since 29 Dec: "works alone" is its hover note
     await p.click('.subsw .atb');
     expect((await p.js(menu)).rows[0]).toBe('Off ✓ <');
     await p.click('#spop [data-subat="8"]');
@@ -779,8 +780,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const row = () => p.js(`(() => { const r = document.querySelector('.modes'); return { text: r.textContent, buttons: r.querySelectorAll('button').length, mode: r.querySelector('.modeb').className }; })()`);
     // the sub agents switch beside the mode: on unless the app says off at rest Ready is this row's, each thing said
     // once; shift+tab is the button's tip the server in use left of the folder: This Mac for a model here the switch's
-    // number is a button of its own (how many at once): three buttons
-    expect(await row()).toEqual({ text: 'Ready·Bypass·Sub agents4 at onceThis Mac·~/project', buttons: 3, mode: 'chip modeb bypass' });
+    // number is a button of its own (how many at once), and since 29 Dec the folder is one too: four buttons
+    expect(await row()).toEqual({ text: 'Ready·Bypass·Sub agents4 at onceThis Mac·~/project', buttons: 4, mode: 'chip modeb bypass' });
     expect(await p.js(`[document.getElementById('ptext').placeholder, document.querySelector('.send').title]`)).toEqual(['Ask anything', 'Send ⏎ · new line ⇧⏎']);
     const modes = () => p.got().filter((m) => m.from === 'socket' && m.do === 'mode').map((m) => m.mode);
     const pop = () => p.js(`(() => { const m = document.getElementById('mpop'); return m ? [...m.querySelectorAll('.it')].map((i) => i.querySelector('.l').textContent + (i.querySelector('.c').textContent ? ' ✓' : '') + (i.classList.contains('cur') ? ' <' : '')) : null; })()`);
@@ -818,7 +819,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(subs()).toEqual([false]);
     await p.say({ ...base, mode: 'edits', subagents: false });
     // the words say what it means now; only the switch clicks
-    expect(await p.js(`[document.querySelector('.subsw').textContent, document.querySelector('.subsw').className, document.querySelector('.subsw .sw').getAttribute('aria-checked')]`)).toEqual(['Sub agentsOff · works alone', 'subsw', 'false']);
+    expect(await p.js(`[document.querySelector('.subsw').textContent, document.querySelector('.subsw').className, document.querySelector('.subsw .sw').getAttribute('aria-checked')]`)).toEqual(['Sub agentsOff', 'subsw', 'false']);
     await p.click('.subsw .nm');
     expect(subs()).toEqual([false]); // its words take no click ("only allow the toggle to be clicked")
     await p.click('[data-act="subagents"]');
@@ -2827,6 +2828,51 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('[data-jcx="job2"]');
     expect(acts('job-dismiss').map((m) => m.id)).toEqual(['job2']);
     expect(await p.js(`Boolean(document.getElementById('jcard'))`)).toBe(false);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// The folder button (29 Dec, "1 · Tidy row"; before, the row's folder was words that took no click): its picker lists the
+// folders worked in lately with their branch; a folder moves the window there (server.mjs moveTo), the page loads itself
+// again and says where it is now, with Switch back.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the folder button opens its picker, a folder moves the window there, and Switch back returns', async () => {
+  const p = await openPage({ env: { HEARTH_CODE_FOLDERS_TEMP: '1' } });
+  try {
+    const other = mkdtempSync(join(tmpdir(), 'window-page-other-'));
+    mkdirSync(join(other, '.git')); writeFileSync(join(other, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    appendFileSync(join(HOME, 'history.jsonl'), `${JSON.stringify({ cwd: other, text: 'hi', at: new Date().toISOString() })}\n`);
+    const until = async (expr) => { for (let i = 0; i < 100; i++) { if (await p.js(`(() => { try { return Boolean(${expr}); } catch { return false; } })()`)) return true; await Bun.sleep(80); } return false; };
+    await p.say({ ...base, cwdShort: p.folder });
+    // the folder is a button: its name bright, the folders over it shortened
+    expect(await p.js(`[document.querySelector('.modes .fchip .fu').textContent, document.querySelector('.modes .fchip .mf').textContent, document.querySelector('.modes .fchip').dataset.act]`)).toEqual(['/…/', basename(p.folder), 'folder']);
+    await p.click('.modes .fchip');
+    expect(await until(`document.querySelector('#fpop [data-fgo]')`)).toBe(true);
+    const rows = () => p.js(`[...document.querySelectorAll('#fpop .frow')].map((r) => [r.querySelector('.nm').textContent, r.querySelector('.br')?.textContent ?? null, r.classList.contains('now')])`);
+    const shown = await rows();
+    expect(shown[0]).toEqual([basename(p.folder), null, true]); // this window's folder first, ticked
+    expect(shown).toContainEqual([basename(other), 'main', false]);
+    // over its button, inside the window
+    expect(await p.js(`(() => { const b = document.querySelector('.modes .fchip').getBoundingClientRect(), r = document.getElementById('fpop').getBoundingClientRect(); return [Math.round(r.right) === Math.round(b.right), r.bottom <= b.top, r.top >= 0]; })()`)).toEqual([true, true, true]);
+    await p.press('Escape', 27);
+    expect(await p.js(`Boolean(document.getElementById('fpop'))`)).toBe(false);
+    // a folder: the window moves there; the page loads itself again and says so
+    await p.click('.modes .fchip');
+    expect(await until(`document.querySelector('#fpop [data-fgo]')`)).toBe(true);
+    const at = await p.js(`[...document.querySelectorAll('#fpop [data-fgo]')].findIndex((r) => r.querySelector('.nm').textContent === ${JSON.stringify(basename(other))})`);
+    await p.click('#fpop [data-fgo]', at);
+    expect(await until(`document.querySelector('.fmoved')`)).toBe(true);
+    await p.say({ ...base, cwdShort: other });
+    expect(await until(`document.querySelector('.modes .fchip .mf')?.textContent === ${JSON.stringify(basename(other))}`)).toBe(true);
+    expect(await until(`document.querySelector('.modes .fchip .fb')?.textContent === 'main'`)).toBe(true);
+    expect(await p.js(`document.querySelector('.fmoved').textContent`)).toBe(`Now working in ${other}· your chats in ${p.folder} are saved in ChatsSwitch back✕`);
+    // Switch back: the folder it came from, and the line says so
+    await p.click('[data-act="fback"]');
+    expect(await until(`document.querySelector('.fmoved')?.textContent.startsWith(${JSON.stringify('Now working in ' + p.folder)})`)).toBe(true);
+    await p.say({ ...base, cwdShort: p.folder });
+    expect(await until(`document.querySelector('.modes .fchip .mf')?.textContent === ${JSON.stringify(basename(p.folder))}`)).toBe(true);
+    // ✕ hides the line
+    await p.click('[data-act="fmovedx"]');
+    expect(await p.js(`Boolean(document.querySelector('.fmoved'))`)).toBe(false);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);

@@ -45,9 +45,16 @@ function connect() {
       if (!m.state && m.ready === false && S.last) { if (S.ahead !== m.active) drawAhead(m); }
       else { const ahead = S.ahead === m.active ? S.aheadKind : null; S.ahead = null; S.fillIn = ahead === 'chat'; const was = S.shownTab; S.shownTab = m.active; if (m.state?.mem) gotMem(m.state.mem); S.items = m.state?.items ?? {}; S.order = m.state?.order ?? []; S.steps = m.state?.steps ?? {}; S.last = m.state; S.folder = m.folder; wantScreen(); if (was !== m.active) { S.jumpNext = true; S.swap = was != null; PT.sent = 0; PT.force = true; } render(); fit(); }
       window.WBHOST?.state?.(m, true);
+      // the folder's branch and the picker's list (loadFolders); just after a move, the line that says so (movedHtml)
+      if (m.folder && m.folder !== S.foldersFor) {
+        S.foldersFor = m.folder; S.folders = null; loadFolders();
+        try { const v = JSON.parse(sessionStorage.getItem('hc-moved') || 'null'); sessionStorage.removeItem('hc-moved'); S.moved = v && v.to === m.folder && Date.now() - v.at < 60_000 ? v : null; if (S.moved && S.last) render(); } catch {}
+      }
     }
     else if (m.t === 'mem') { if (m.apps) S.memApps = m.apps; if (m.past) S.memPast = m.past; if (m.swapUp != null) S.memSwapUp = m.swapUp; gotMem(m.mem); }
     else if (m.t === 'state') { if (m.start) S.homeSeen = m.start; window.WBHOST?.state?.(m, false); if (m.mem) gotMem(m.mem); Object.assign(S.items, m.items); if (m.steps) Object.assign(S.steps, m.steps); if (m.order) { S.order = m.order; const keep = new Set(m.order); for (const k of Object.keys(S.items)) if (!keep.has(k)) delete S.items[k]; } S.last = m; S.skew = Date.now() - m.now; if (m.live?.tps) S.tps = [...S.tps.slice(-40), m.live.tps]; wantScreen(); render(); }
+    // the window moved to another folder (server.mjs moveTo): the page loads itself again for it, and says where it is now
+    else if (m.t === 'moved') { try { sessionStorage.setItem('hc-moved', JSON.stringify({ from: m.from, to: m.folder, at: Date.now() })); } catch {} location.reload(); return; }
     // server.mjs resets when an app dials: a tab the page drew ahead has nothing of the app's to clear, so it stays
     // (S.ahead); an app started again (/update) clears as before
     else if (m.t === 'reset') { if (S.ahead == null) { S.items = {}; S.order = []; S.steps = {}; S.last = null; wantScreen(); render(); } }

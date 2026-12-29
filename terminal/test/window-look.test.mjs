@@ -161,8 +161,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(look.purple).toEqual([]);
     // at rest the strip is gone and the line under the box says Ready, the mode and where, each once
     expect(look.status).toBe(true);
-    // the mode, the sub agents switch and where; the model's name is the title bar's one button now
-    expect(look.modes).toBe('Ready·Bypass·Sub agentsOff · works aloneThis Mac·~/Desktop');
+    // the mode, the sub agents switch and where; the model's name is the title bar's one button now. Since 29 Dec Off is one
+    // word ("works alone" is its hover note) and the folder is a button
+    expect(look.modes).toBe('Ready·Bypass·Sub agentsOffThis Mac·~/Desktop');
     // Open all left the view at its bar, where it was pressed; back at the newest, the app notes open from the foot
     await p.click('#back');
     await p.click('[data-apps7]');

@@ -42,6 +42,7 @@ export const SWITCHES = {
   HEARTH_CODE_FETCH_EVERY: { for: 'tests', about: 'How often (ms) the update check fetches main.' },
   HEARTH_CODE_FETCH_LOCAL: { for: 'you', about: 'on: WebFetch may read this Mac and the home network unasked.' },
   HEARTH_CODE_FIRST_WORD_SECS: { for: 'you', about: 'How long a model may take to its first word.' },
+  HEARTH_CODE_FOLDERS_TEMP: { for: 'tests', about: '1: the folder button\'s picker lists temporary folders too (the tests\' folders all are).' },
   HEARTH_CODE_FORM_CHECK: { for: 'old', about: 'off: the layout check fills no forms.' },
   HEARTH_CODE_HANGUP_GRACE_MS: { for: 'tests', about: 'How long the app may take to close after its terminal goes.' },
   HEARTH_CODE_HEARTH_LOOK_MS: { for: 'tests', about: 'How often a hearth outage is looked at again.' },

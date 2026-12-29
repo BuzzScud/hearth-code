@@ -61,6 +61,7 @@ import { VtScreen } from './vt.mjs';
 import { cellRows } from './view.mjs';
 import { selfCommand } from '../app/sessions.mjs';
 import { listSessions, loadSettings, saveSettings } from '../app/store.mjs';
+import { recentFolders, folderAsked } from './folders.mjs';
 import { chipless } from '../app/home-nav.mjs';
 import { TAB_ICON, PHONE_ICON } from '../ui/logo-png.mjs';
 import { sayNotice } from './notices.mjs';
@@ -272,7 +273,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   }
   // Welcome (welcome.mjs, welcome-page.js): sign in to hearth and trust the folder, in the window's own look, before the
   // conversation. welcome: the tests' and previews' stand-ins for need, open, connect and trust.
-  const wl = welcome ?? realWelcome(folder);
+  let wl = welcome ?? realWelcome(folder);
   let wlNeed = { key: false, trust: false };
   try { wlNeed = { key: false, trust: false, ...wl.need() }; } catch (e) { noted('server welcome need', e); }
   const wlOn = () => wlNeed.key || wlNeed.trust;
@@ -298,7 +299,8 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     if (!wlOn()) {
       wlShown = false;
       // the one that waited behind Welcome ends (it saves first) and leaves the tab strip at once, so one tab shows
-      const old = active, fresh = makeRun([], { first: true });
+      // after a move (moveTo) the window's own arguments (a --resume, a first prompt) belong to the folder it left
+      const old = active, fresh = makeRun([], { first: !movedOnce, bare: movedOnce });
       endRun(old);
       runs.delete(old.id);
       showRun(fresh);
@@ -320,7 +322,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   // The Agents page's look at every tab (places.mjs /places/agents): asked for each second while the page shows, so the tab
   // strip's message stays small and sent only when a tab changes. What each holds is agents-data.mjs's: a tab awake from
   // what the window has of it, one asleep from its saved file; closed: today's chats no window has open.
-  const saved = savedReader({ folder });
+  let saved = savedReader({ folder });
   function agentsOf() {
     const now = Date.now(), mine = new Set();
     const tabs = [...runs.values()].map((r) => {
@@ -358,7 +360,8 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     if (alert?.kind === 'error' && !run.alert.seen) noteStop(run);
   }
   // first: the window's own arguments (a --resume, a first prompt) though it is not the first run (Welcome's restart)
-  function makeRun(more = [], { first = false } = {}) {
+  // bare: a new chat whatever the window was started with (no -c, no --continue): the one a move starts
+  function makeRun(more = [], { first = false, bare = false } = {}) {
     const id = nextId++;
     const sockPath = join(dir, id === 1 ? `${process.pid}.sock` : `${process.pid}-${id}.sock`);
     try { rmSync(sockPath, { force: true }); } catch {}
@@ -432,7 +435,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
       }, 50);
     };
     // command: what runs in the pretend terminal instead of the app (the tests' stand-in).
-    const own = [...(id === 1 || first ? args : tabArgs(args)).filter((a) => a !== '--terminal'), ...more];
+    const own = [...(id === 1 || first ? args : tabArgs(args)).filter((a) => a !== '--terminal' && !(bare && /^(?:-c|--continue)$/.test(a))), ...more];
     // a new chat, not a saved one: the page draws its start page before the app does (ui.html drawAhead)
     run.fresh = !own.some((a) => /^(?:-c|--continue|--resume(?:=.*)?)$/.test(a));
     run.proc = Bun.spawn(command ?? appCommand(own, env), {
@@ -568,16 +571,48 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   // a look every minute (a quarter of the sleep time at most) for a tab to put to sleep
   const sleepTimer = SLEEP_MS ? setInterval(() => { const now = Date.now(); for (const r of [...runs.values()]) if (r !== active && canSleep(r, now, SLEEP_MS)) sleepRun(r); }, Math.max(1000, Math.min(60_000, SLEEP_MS / 4))) : null;
   sleepTimer?.unref?.();
-  // The rail's places (places.mjs): the board's data, Review, Git, ⌘K's files and commands, the hub's pages.
-  const places = makePlaces({ folder, env, agents: () => agentsOf() });
-
-  // The workbench (workbench.mjs): the terminal pane's shells, each closed with the page that opened it, and a note to
-  // the page when files change under the folder (the model's edits show in the tree and the open tabs).
-  const shells = makeShells({ folder, env, data: (id, text) => sendAll({ t: 'wbx-term', id, data: text }), ended: (id, code) => sendAll({ t: 'wbx-term', id, ended: true, code }) });
-  const watcher = watchFolder(folder, (paths) => sendAll({ t: 'wbx-fs', paths }));
-  // The workbench's tests and debugger (workbench-run.mjs, workbench-debug.mjs): what they print and do goes to every page.
-  const testRuns = makeTestRuns({ folder, env, send: sendAll });
-  const debug = makeDebugger({ folder, env, send: sendAll });
+  // What works on the folder, made again when the window moves to another one (moveTo).
+  let places, shells, watcher, testRuns, debug;
+  function folderParts() {
+    // The rail's places (places.mjs): the board's data, Review, Git, ⌘K's files and commands, the hub's pages.
+    places = makePlaces({ folder, env, agents: () => agentsOf() });
+    // The workbench (workbench.mjs): the terminal pane's shells, each closed with the page that opened it, and a note to
+    // the page when files change under the folder (the model's edits show in the tree and the open tabs).
+    shells = makeShells({ folder, env, data: (id, text) => sendAll({ t: 'wbx-term', id, data: text }), ended: (id, code) => sendAll({ t: 'wbx-term', id, ended: true, code }) });
+    watcher = watchFolder(folder, (paths) => sendAll({ t: 'wbx-fs', paths }));
+    // The workbench's tests and debugger (workbench-run.mjs, workbench-debug.mjs): what they print and do goes to every page.
+    testRuns = makeTestRuns({ folder, env, send: sendAll });
+    debug = makeDebugger({ folder, env, send: sendAll });
+  }
+  folderParts();
+  // The window moves to another folder (the folder button's picker, ui-draw.js folderPickHtml): each chat in it saves and
+  // ends as a closed tab's does (the Chats list keeps it), one new chat starts in the new folder, and what works on the
+  // folder starts again there. The page is told (moved) and loads itself again. A folder not trusted yet asks Welcome's
+  // yes first, as at a start.
+  let movedOnce = false;
+  function moveTo(to) {
+    const at = folderAsked(to);
+    if (!at) return { ok: false, why: 'That folder is not there' };
+    if (at === folder) return { ok: true, same: true, folder: tilde(at) };
+    if (wlShown) return { ok: false, why: 'Sign in first, then move the window' };
+    const from = folder, old = [...runs.values()];
+    folder = at;
+    movedOnce = true;
+    try { shells.closeAll(); watcher.close(); testRuns.stopAll(); debug.stopAll(); places.stop(); } catch (e) { noted('server move stop', e); }
+    folderParts();
+    saved = savedReader({ folder });
+    wl = welcome ?? realWelcome(folder);
+    try { wlNeed = { key: false, trust: false, ...wl.need() }; } catch (e) { wlNeed = { key: false, trust: false }; noted('server welcome need', e); }
+    wlShown = wlOn();
+    // the new chat is the one shown before the others end, so none of them hands the window to a neighbour of its own
+    const fresh = makeRun([], { bare: true });
+    showRun(fresh);
+    for (const r of old) { endRun(r); runs.delete(r.id); }
+    pushTabs();
+    sendAll({ t: 'moved', from: tilde(from), folder: tilde(at) });
+    if (open && host) hostOut(`hearth-window-title hearth code — ${tilde(folder)}\n`);
+    return { ok: true, folder: tilde(at), from: tilde(from) };
+  }
   // The browser preview's own key: a page of the folder shown in the workbench gets this one in its address, never the
   // window's (with which the page could drive the conversation).
   const siteKey = randomBytes(18).toString('hex');
@@ -624,6 +659,22 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
           another(at, []);
           resolve(Response.json({ ok: true, folder: tilde(at) }));
         }));
+      }
+      // The folder button's picker: this window's folder and the ones worked in lately (folders.mjs); a pick moves the
+      // window there (moveTo), or ?pick=1 asks the Mac's own dialog first; open-folder opens one in a window of its own.
+      if (u.pathname === '/folders') { let r = { now: null, list: [] }; try { r = recentFolders({ current: folder, ...(env.HEARTH_CODE_FOLDERS_TEMP === '1' ? { skip: [] } : {}) }); } catch (e) { noted('server folders', e); } return Response.json(r, { headers: { 'cache-control': 'no-store' } }); }
+      if (u.pathname === '/move') {
+        if (u.searchParams.get('pick') !== '1') return Response.json(moveTo(u.searchParams.get('to')));
+        return new Promise((resolve) => execFile('osascript', ['-e', 'POSIX path of (choose folder with prompt "Move this window to which folder?")'], (err, out) => {
+          const at = String(out ?? '').trim();
+          resolve(Response.json(err || !at ? { ok: false } : moveTo(at)));
+        }));
+      }
+      if (u.pathname === '/open-folder') {
+        const at = folderAsked(u.searchParams.get('at'));
+        if (!at) return Response.json({ ok: false, why: 'That folder is not there' });
+        try { another(at, []); } catch { return Response.json({ ok: false }, { status: 500 }); }
+        return Response.json({ ok: true, folder: tilde(at) });
       }
       if (u.pathname === '/new-window') {
         // Another window on this folder, beside this one: a new conversation, or a saved one (?resume=<id>).

@@ -459,3 +459,20 @@ export function addHistory(cwd, text) {
   mkdirSync(HOME, { recursive: true });
   appendFileSync(HISTORY, `${JSON.stringify({ cwd, text, at: new Date().toISOString() })}\n`);
 }
+// The folders messages were sent from, newest first, each once with the time of its last message (the window's folder
+// button, window/folders.mjs). Only the newest 6,000 lines are read.
+export function historyFolders(max = 40) {
+  const out = new Map();
+  try {
+    const lines = readFileSync(HISTORY, 'utf8').trim().split('\n');
+    for (let i = lines.length - 1; i >= Math.max(0, lines.length - 6000) && out.size < max; i--) {
+      let h; try { h = JSON.parse(lines[i]); } catch { continue; }
+      if (typeof h?.cwd === 'string' && h.cwd && !out.has(h.cwd)) out.set(h.cwd, typeof h.at === 'string' ? h.at : null);
+    }
+  } catch {}
+  return [...out].map(([cwd, at]) => ({ cwd, at }));
+}
+// How many chats a folder has saved (listSessions without reading them).
+export function chatCount(cwd) {
+  try { return readdirSync(join(SESSIONS, slug(cwd))).filter((f) => f.endsWith('.json')).length; } catch { return 0; }
+}

@@ -21,7 +21,7 @@ function statusHtml(L) {
   }
   // At rest: Ready is the line under the box's, and the last answer's time and tool calls are its box's; the strip shows only
   // what has to be said (a model loading or off, a message queued, a notice).
-  const now = modelNow(st), note = st.notice || (!st.queued && now.hint) || '', jobs = jobsChipHtml(st);
+  const now = modelNow(st), note = st.notice || (!st.queued && now.hint) || '', jobs = (typeof movedHtml === 'function' ? movedHtml() : '') + jobsChipHtml(st); // the moved line is the window's own (not the chat package's)
   if (now.words === 'Ready' && !st.queued && !note) return jobs;
   const card = queuedCardHtml(st, now.wait);
   if (card && now.words === 'Ready' && !note) return jobs + card;
@@ -124,10 +124,11 @@ function subMenuOf(st) {
   const picks = Array.isArray(st?.subagentsPicks) && st.subagentsPicks.length ? st.subagentsPicks : [2, 4, 6, 8];
   return [[0, 'Off', 'The model works alone'], ...[...new Set([...picks, subAtOf(st)])].sort((a, b) => a - b).map((k) => [k, k + ' at once', SUB_WORDS[k] ?? 'Set on the Sub agents page'])];
 }
-// The words on the number's button; a tight row hides the .lg part, which leaves "4", "Off" or "● 6".
+// The words on the number's button; a tight row hides the .lg part, which leaves "4", "Off" or "● 6". Off is one word since
+// the 29 Dec redesign ("1 · Tidy row"): "works alone" is its hover note's.
 function subWords(st) {
   const on = st.subagents !== false, hs = st.live?.helpers ?? [], wait = hs.filter((h) => h.waiting).length, n = hs.length - wait, at = subAtOf(st);
-  if (!on) return 'Off<span class="lg"> · works alone</span>';
+  if (!on) return 'Off';
   if (n || wait) return '<i class="pdot"></i>' + n + '<span class="lg"> working' + (wait ? ' · <span class="wt">' + wait + ' waiting</span>' : '') + '</span>';
   return '<b>' + at + '</b><span class="lg"> at once</span>';
 }
@@ -222,7 +223,7 @@ function syncPrompt(st) {
 // The field's words to the app; with a key, the key goes after them (act 'input' carries it, so the two never cross).
 function sendPrompt(key = null) {
   const ta = ptField(); if (!ta) return;
-  if (key === '\r' && ta.value.trim()) chatStay.latest(); // a message sent: back to the newest, where it goes
+  if (key === '\r' && ta.value.trim()) { chatStay.latest(); S.moved = null; } // a message sent: back to the newest, where it goes (and the moved line goes)
   PT.sent = ++PT.seq;
   send({ t: 'act', do: 'input', value: ta.value, cursor: ta.selectionEnd ?? ta.value.length, seq: PT.seq, ...(key ? { key } : {}) });
   document.querySelector('#pbar .send:not(.stop)')?.classList.toggle('ready', Boolean(ta.value.trim()));
@@ -343,9 +344,111 @@ const SEND_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" s
 // model's name left the row: the title bar's one button says it.
 function modesHtml(st) {
   const rest = (st.live?.phase ?? 'idle') !== 'working' && !st.queued && modelNow(st).words === 'Ready';
-  const folder = st.cwdShort || S.folder || '~';
   return '<div class="modes">' + (rest ? '<span class="rdy"><span class="dot"></span>Ready</span><span class="sep">·</span>' : '') + modeChipHtml(st) + '<span class="sep">·</span>' + subSwitchHtml(st)
-    + (st.loopsBadge ? '<span class="sep">·</span><span class="lb" style="color:var(--accent)">' + esc(st.loopsBadge) + '</span>' : '') + '<span class="sp"></span>' + useChipHtml(st) + serverHtml(st) + '<span class="mf" title="' + esc(folder) + '">' + esc(folder) + '</span></div>';
+    + (st.loopsBadge ? '<span class="sep">·</span><span class="lb" style="color:var(--accent)">' + esc(st.loopsBadge) + '</span>' : '') + '<span class="sp"></span>' + useChipHtml(st) + serverHtml(st) + folderChipHtml(st) + '</div>';
+}
+// The folder this window works in, as a button (29 Dec, "1 · Tidy row"; before, the row's last words, which took no click):
+// its name bright, the folders over it faint (~/…/ when deep), its git branch. A click opens the picker (folderPickHtml).
+const FOLDER_IC = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5a1 1 0 0 1 1-1h3l1.5 1.5h4.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/></svg>';
+const HOME_IC = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h8V6.5"/></svg>';
+const BRANCH_IC = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="3.5" r="1.5"/><circle cx="5" cy="12.5" r="1.5"/><circle cx="11" cy="5.5" r="1.5"/><path d="M5 5v6M11 7c0 2.5-6 2-6 4"/></svg>';
+const NEWWIN_IC = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 8 8M6.5 3.5h-3v9h9v-3"/></svg>';
+const FINDER_IC = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M8 2.5v11M5.5 6v1M10.5 6v1M5.5 10.5c1.5 1 3.5 1 5 0"/></svg>';
+// ['~/…/', 'hearth-code'] for ~/Desktop/PROJECTS/hearth-code; ['~/', 'Desktop']; ['', '~']
+function folderSplit(short) {
+  const s = String(short || '~').replace(/(.)\/+$/, '$1');
+  if (s === '~' || s === '/') return ['', s];
+  const i = s.lastIndexOf('/'), up = s.slice(0, i + 1), name = s.slice(i + 1) || s;
+  return [up.split('/').filter(Boolean).length > 2 ? (up.startsWith('~') ? '~/…/' : '/…/') : up, name];
+}
+function folderChipHtml(st) {
+  const folder = st.cwdShort || S.folder || '~', [up, name] = folderSplit(folder), now = S.folders?.now;
+  const br = now && now.short === folder ? now.branch : null, open = S.folderMenu && S.folderFrom !== 'rail';
+  return '<button class="chip fchip' + (open ? ' open' : '') + '" data-act="folder" aria-haspopup="menu" aria-expanded="' + Boolean(open) + '" title="' + esc(folder) + ' · the folder this window works in · click to move the window">'
+    + FOLDER_IC + (up ? '<span class="fu">' + esc(up) + '</span>' : '') + '<span class="mf">' + esc(name) + '</span>' + (br ? '<span class="fb">' + BRANCH_IC + esc(br) + '</span>' : '') + '<span class="car"></span></button>';
+}
+// When a folder was last worked in, in words: today, yesterday, 27 Dec.
+function folderWhen(iso) {
+  const d = new Date(iso || ''), t = new Date();
+  if (!iso || isNaN(d)) return '';
+  const days = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : d.getDate() + ' ' + d.toLocaleString('en-US', { month: 'short' });
+}
+function folderRowHtml(f, i, here) {
+  const meta = [f.short, f.chats + ' chat' + (f.chats === 1 ? '' : 's'), folderWhen(f.last)].filter(Boolean).join(' · ');
+  return '<div class="frow' + (here ? ' now' : i === S.fCur ? ' cur' : '') + '"' + (here ? '' : ' role="menuitem" data-fgo="' + i + '"') + ' title="' + esc(f.path || f.short) + '">'
+    + '<span class="ic">' + (f.short === '~' ? HOME_IC : FOLDER_IC) + '</span><span class="n"><span class="nm">' + esc(f.name) + '</span>' + (f.branch ? '<span class="br">' + esc(f.branch) + '</span>' : '') + '</span><span class="p">' + esc(meta) + '</span>'
+    + '<span class="m">' + (here ? '<span class="tick">✓</span>' : '<button class="nwb" data-fnew="' + i + '" title="Open ' + esc(f.short) + ' in a new window; this one stays">' + NEWWIN_IC + 'New window</button>') + '</span></div>';
+}
+// The picker (29 Dec): this window's folder, the folders worked in lately (server.mjs /folders, folders.mjs), then any other
+// folder through the Mac's own dialog, and Finder. A click moves this window there: every chat in it saves and ends, a new
+// one starts there (server.mjs moveTo). With a chat still working it asks first. ↑↓ enter, ⌘enter a new window, esc.
+function folderPickHtml() {
+  const F = S.folders, list = F?.list ?? [], short = S.folder || '~';
+  const here = F?.now ?? { short, name: short === '~' ? 'Home' : folderSplit(short)[1], chats: 0, last: null, branch: null };
+  const busy = (S.tabs ?? []).filter((t) => t.state === 'work').length, ask = S.fAsk === 'pick' ? { name: 'the folder you choose' } : S.fAsk != null ? list[S.fAsk] : null;
+  let h = '<div class="mpop fpick" id="fpop" role="menu" aria-label="This window works in"><div class="hd">This window works in<span>⌘O</span></div>' + folderRowHtml(here, -1, true);
+  if (ask) h += '<div class="fask"><b>' + (busy === 1 ? 'A chat is' : busy + ' chats are') + ' still working.</b> Moving stops ' + (busy === 1 ? 'it' : 'them') + '; every chat stays saved in Chats.'
+    + '<div class="fbt"><button data-act="fno">Cancel</button><button class="go" data-act="fyes">' + (S.fAsk === 'pick' ? 'Choose a folder' : 'Move to ' + esc(ask.name)) + '</button></div></div>';
+  h += '<div class="lb2">Switch to</div>' + (!F ? '<div class="fnone">Looking for your folders…</div>' : list.length ? list.map((f, i) => folderRowHtml(f, i, false)).join('') : '<div class="fnone">No other folders yet: choose one below</div>');
+  return h + '<div class="sep"></div><div class="act" role="menuitem" tabindex="0" data-act="fchoose"><span class="ic">' + FOLDER_IC + '</span><span>Choose a folder…</span><kbd>⌘O</kbd></div>'
+    + '<div class="act" role="menuitem" tabindex="0" data-act="reveal"><span class="ic">' + FINDER_IC + '</span><span>Show in Finder</span><span></span></div>'
+    + '<div class="ft">A click moves this window there; your chats stay saved · ⌘enter: a new window</div></div>';
+}
+function loadFolders() {
+  if (typeof T === 'undefined' || !T) return;
+  fetch('/folders?t=' + T).then((r) => r.json()).then((r) => {
+    S.folders = r;
+    if (S.fCur >= (r.list?.length ?? 0)) S.fCur = 0;
+    if (S.folderMenu) renderDrops();
+    if (S.last && put('modes', modesHtml(S.last))) fitModes();
+  }).catch(() => {});
+}
+function openFolderPick(on, from = 'row') {
+  S.folderMenu = on; S.fAsk = null;
+  if (on) { S.folderFrom = from; S.fCur = 0; S.find = false; S.usageCard = false; S.memCard = false; S.useCard = false; S.subMenu = false; if (S.modeMenu) openModeMenu(false); if (S.modelMenu) openModelMenu(false); if (S.connMenu) openConnMenu(false); renderUsage(S.last); loadFolders(); }
+  renderDrops();
+  if (S.last && put('modes', modesHtml(S.last))) fitModes();
+}
+// A row's folder: this window moves there, or (fresh) a new window opens on it and this one stays.
+function folderGo(i, fresh) {
+  const f = S.folders?.list?.[i]; if (!f) return;
+  if (fresh) {
+    openFolderPick(false);
+    fetch('/open-folder?t=' + T + '&at=' + encodeURIComponent(f.path)).then((r) => r.json()).then((r) => toast(r.ok ? 'Opening ' + r.folder + ' in a new window' : r.why || 'That folder could not be opened')).catch(() => {});
+    return;
+  }
+  if ((S.tabs ?? []).some((t) => t.state === 'work') && S.fAsk !== i) { S.fAsk = i; renderDrops(); return; }
+  folderMove('to=' + encodeURIComponent(f.path));
+}
+function folderChoose() {
+  if ((S.tabs ?? []).some((t) => t.state === 'work') && S.fAsk !== 'pick') { if (!S.folderMenu) openFolderPick(true); S.fAsk = 'pick'; renderDrops(); return; }
+  folderMove('pick=1');
+}
+function folderAskYes() { if (S.fAsk === 'pick') folderChoose(); else if (S.fAsk != null) folderGo(S.fAsk, false); }
+// The move itself (server.mjs moveTo); the page loads itself again when it is done (ui-line.js 'moved').
+function folderMove(q) {
+  openFolderPick(false);
+  fetch('/move?t=' + T + '&' + q).then((r) => r.json()).then((r) => { if (!r.ok && r.why) toast(r.why); }).catch(() => {});
+}
+// The picker stands over the folder button, its right edge with the button's (beside the rail's folder button when it
+// was opened there), inside the window.
+function placeFolderPick() {
+  const pop = document.getElementById('fpop'); if (!pop) return;
+  const rail = S.folderFrom === 'rail', b = rail ? document.querySelector('#rail [data-act="folder"]') : document.querySelector('.modes .fchip');
+  const top = document.getElementById('tb')?.getBoundingClientRect().bottom ?? 44;
+  if (!b || !b.offsetParent) { Object.assign(pop.style, { left: 'auto', right: '12px', top: (top + 8) + 'px', bottom: 'auto' }); return; }
+  const r = b.getBoundingClientRect();
+  if (rail) { Object.assign(pop.style, { right: 'auto', left: Math.max(8, Math.min(r.right + 8, innerWidth - pop.offsetWidth - 8)) + 'px', top: 'auto', bottom: Math.max(8, innerHeight - r.bottom) + 'px' }); return; }
+  pop.style.right = 'auto'; pop.style.left = Math.max(8, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
+  if (r.top - 6 - pop.offsetHeight >= top + 8) { pop.style.top = 'auto'; pop.style.bottom = (innerHeight - r.top + 6) + 'px'; }
+  else { pop.style.bottom = 'auto'; pop.style.top = (r.bottom + 6) + 'px'; }
+}
+// After a move: where the window works now, the folder it left and the way back, over the box until your first message.
+function movedHtml() {
+  const m = S.moved; if (!m) return '';
+  return '<div class="ln fmoved"><span class="dot"></span><span>Now working in <b>' + esc(m.to) + '</b></span><span class="fm2">· your chats in ' + esc(m.from) + ' are saved in Chats</span>'
+    + '<span class="r"><button class="lk" data-act="fback">Switch back</button><button class="fx" data-act="fmovedx" title="Hide this line" aria-label="Hide this line">✕</button></span></div>';
 }
 function modeMenuHtml() {
   const m = S.last?.mode;

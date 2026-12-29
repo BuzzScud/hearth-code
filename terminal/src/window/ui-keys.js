@@ -247,6 +247,15 @@ addEventListener('keydown', (e) => {
     if (/^[1-9]$/.test(e.key) && Number(e.key) <= n && !e.ctrlKey && !e.altKey) { e.preventDefault(); pickSubAt(menu[Number(e.key) - 1][0]); return; }
     openSubMenu(false);
   }
+  // The folder picker (folderPickHtml): ↑↓ choose, enter moves the window there, ⌘enter opens it in a new window, esc
+  // closes (or takes back its question). ⌘O asks the Mac's own dialog for any other folder.
+  if (S.folderMenu) {
+    const n = S.folders?.list?.length ?? 0;
+    if (e.key === 'Escape') { e.preventDefault(); if (S.fAsk != null) { S.fAsk = null; renderDrops(); } else openFolderPick(false); return; }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.metaKey) { e.preventDefault(); if (n) { S.fCur = (S.fCur + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; renderDrops(); } return; }
+    if (e.key === 'Enter') { e.preventDefault(); if (S.fAsk != null && !e.metaKey) folderAskYes(); else if (n) folderGo(S.fCur, e.metaKey); return; }
+  }
+  if (e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o') { e.preventDefault(); folderChoose(); return; }
   if (S.modeMenu && !e.metaKey) {
     const n = MODE_MENU.length;
     if (e.key === 'Escape') { e.preventDefault(); openModeMenu(false); return; }
@@ -382,15 +391,21 @@ document.addEventListener('click', (e) => {
   { const cc = t.closest('[data-ccard]'); if (cc) { send({ t: 'act', do: 'conn-card', id: cc.dataset.ccard, open: true }); return; } }
   // the ctx pop-up's sizes: the window changes at once (bridge.mjs act ctx-set)
   { const cs = t.closest('[data-ctxset]'); if (cs) { if (!cs.disabled && !cs.classList.contains('on')) send({ t: 'act', do: 'ctx-set', n: Number(cs.dataset.ctxset) }); return; } }
+  { const fn = t.closest('#fpop [data-fnew]'); if (fn) { folderGo(Number(fn.dataset.fnew), true); return; } }
+  { const fg = t.closest('#fpop [data-fgo]'); if (fg) { folderGo(Number(fg.dataset.fgo), e.metaKey); return; } }
   const runBtn = t.closest('[data-run]'); if (runBtn) { if (S.usageCard) { S.usageCard = false; renderUsage(S.last); renderDrops(); } if (runBtn.closest('#rail')) window.placeGo?.('chat'); return run(runBtn.dataset.run); }
   const act = t.closest('[data-act]')?.dataset.act;
   if (act === 'side') { S.side = !S.side; if (S.side) loadSessions().then(renderSide); renderSide(); return; }
   if (act === 'find') { S.folderMenu = false; renderDrops(); window.palToggle?.(); return; }
-  if (act === 'folder') { S.folderMenu = !S.folderMenu; S.find = false; S.usageCard = false; S.memCard = false; renderUsage(S.last); renderDrops(); return; }
+  if (act === 'folder') { const from = t.closest('#rail') ? 'rail' : 'row'; openFolderPick(!(S.folderMenu && S.folderFrom === from), from); return; }
+  if (act === 'fchoose') { folderChoose(); return; }
+  if (act === 'fyes') { folderAskYes(); return; }
+  if (act === 'fno') { S.fAsk = null; renderDrops(); return; }
+  if (act === 'fback') { if (S.moved) folderMove('to=' + encodeURIComponent(S.moved.from)); return; }
+  if (act === 'fmovedx') { S.moved = null; render(); return; }
   if (act === 'mem') { openMemCard(!S.memCard); return; }
   if (act === 'usage') { if (S.modelMenu) openModelMenu(false); S.memCard = false; S.usageCard = !S.usageCard; S.find = false; S.folderMenu = false; renderUsage(S.last); renderDrops(); return; }
   if (act === 'reveal') { fetch('/reveal?t=' + T); S.folderMenu = false; renderDrops(); return; }
-  if (act === 'other') { S.folderMenu = false; renderDrops(); fetch('/other-folder?t=' + T).then((r) => r.json()).then((r) => { if (r.ok) toast('Opening ' + r.folder + ' in a new window'); }); return; }
   if (act === 'modes') { openModeMenu(!S.modeMenu); return; }
   if (act === 'usechip') { openUseCard(!S.useCard); return; }
   if (act === 'modelmenu') { openModelMenu(!S.modelMenu); return; }
@@ -446,7 +461,7 @@ document.addEventListener('click', (e) => {
   const opt = t.closest('[data-opt]'); if (opt && S.last?.perm) { send({ t: 'act', do: 'pick', id: pid, row: Number(opt.dataset.opt) }); return; }
   const pr = t.closest('[data-prow]'); if (pr && S.last?.panel) { const ch = panelChoices(S.last.panel.rows), to = ch ? ch.rows.indexOf(Number(pr.dataset.prow)) : -1; if (to < 0) return; const d = to - ch.rows.indexOf(ch.at); if (d === 0) keys('\r'); else moveThen(d, ''); return; }
   const mi = t.closest('[data-menu]'); if (mi && S.last?.menu) { moveThen(Number(mi.dataset.menu) - S.last.menu.index, '\t'); return; }
-  if ((S.find || S.folderMenu || S.usageCard || S.memCard) && !t.closest('.drop') && !t.closest('.ucard') && !t.closest('[data-act="folder"]')) { S.find = false; S.folderMenu = false; S.usageCard = false; if (S.memCard) openMemCard(false); renderUsage(S.last); renderDrops(); }
+  if ((S.find || S.folderMenu || S.usageCard || S.memCard) && !t.closest('.drop') && !t.closest('#fpop') && !t.closest('.ucard') && !t.closest('[data-act="folder"]')) { S.find = false; S.folderMenu = false; S.usageCard = false; if (S.memCard) openMemCard(false); renderUsage(S.last); renderDrops(); }
   // The Chats side bar too, on a click outside it (the conversation, the prompt): as Search and the folder menu.
   if (S.side && !t.closest('#side')) { S.side = false; S.q = ''; renderSide(); }
 });
@@ -456,7 +471,7 @@ document.addEventListener('scroll', (e) => { const c = e.target; if (c?.id !== '
 // The pretend terminal is as wide as the conversation, so what the app draws itself fits the window.
 let fitTimer = null;
 function fit() { clearTimeout(fitTimer); fitTimer = setTimeout(() => { const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;visibility:hidden;font:13px var(--mono)'; probe.textContent = 'M'.repeat(100); document.body.append(probe); const cw = probe.getBoundingClientRect().width / 100; probe.remove(); send({ t: 'resize', cols: Math.floor(((document.getElementById('body')?.clientWidth || innerWidth) - 60) / cw), rows: Math.floor((innerHeight - 52) / 18) }); }, 150); }
-addEventListener('resize', () => { fit(); fitBar(); fitModes(); placeCard(); placeModeMenu(); placeSubMenu(); placeConnMenu(); placeMemCard(); placeRail(); });
+addEventListener('resize', () => { fit(); fitBar(); fitModes(); placeCard(); placeModeMenu(); placeSubMenu(); placeFolderPick(); placeConnMenu(); placeMemCard(); placeRail(); });
 placeRail();
 // The footer is fitted again whenever the conversation's column changes width, not only the window.
 new ResizeObserver(() => fitModes()).observe(body);

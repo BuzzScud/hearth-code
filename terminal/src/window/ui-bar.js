@@ -504,7 +504,7 @@ function renderSide() {
 }
 function renderDrops() {
   let h = '';
-  if (S.folderMenu) h += '<div class="drop atrail" style="width:360px"><div class="lbl" style="padding:4px 8px 6px">This window works in</div><div class="row static"><span class="t" style="font-family:var(--mono)">' + esc(S.folder) + '</span></div><div class="row" tabindex="0" role="button" data-act="reveal"><span class="t">Show in Finder</span></div><div class="row" tabindex="0" role="button" data-act="other"><span class="t">Open another folder…</span><span class="a">a new window</span></div></div>';
+  if (S.folderMenu) h += folderPickHtml();
   if (S.usageCard && S.last?.meter) h += meterCardHtml(S.last.meter);
   if (S.modeMenu && S.last) h += modeMenuHtml();
   if (S.subMenu && S.last) h += subMenuHtml();
@@ -522,6 +522,7 @@ function renderDrops() {
   placeModeMenu();
   placeSubMenu();
   placeUseCard();
+  placeFolderPick();
   placeConnMenu();
   placeModelMenu();
   placeMemCard();

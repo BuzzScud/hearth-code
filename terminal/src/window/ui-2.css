@@ -403,3 +403,45 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 .hfold .hfact .v small { display: inline; margin: 0 0 0 6px; color: var(--faint); font-size: var(--t-meta); } .hfold .hfact .v small::before { content: '·'; margin-right: 6px; color: var(--dot-off); }
 @media (max-width: 760px) { .hgrid { grid-template-columns: minmax(0, 1fr); } }
 
+/* The folder button and its picker (29 Dec, "1 · Tidy row"): the row's last part is a button now (ui-draw.js folderChipHtml);
+   a click opens the folders to move the window to (folderPickHtml); after a move one line over the box says so (movedHtml). */
+.modes .fchip { gap: 6px; max-width: 40ch; flex-shrink: 3; min-width: 0; }
+.modes .fchip .fu { color: var(--faint); font-weight: 400; }
+.modes .fchip .fu + .mf { margin-left: -6px; }
+.modes .fchip .mf { color: var(--text); max-width: 22ch; min-width: 3ch; }
+.modes .fchip .fb { display: inline-flex; align-items: center; gap: 3px; color: var(--faint); font: var(--t-tiny) var(--mono); }
+.modes .fchip .fb svg { width: 11px; height: 11px; }
+/* a narrow row: the folder gives way before the server's name (its folders over it, its branch, its caret, then its icon) */
+.modes.tight .fchip .fu, .modes.tight .fchip .fb, .modes.tight .fchip .car { display: none; } .modes.tight .fchip .mf { margin-left: 0; } .modes.nouse .fchip > svg { display: none; }
+.mpop.fpick { width: 470px; }
+.fpick .lb2 { color: var(--label); font: 600 10.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 8px 10px 4px; }
+.fpick .frow { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+.fpick .frow:hover, .fpick .frow.cur { background: rgba(255,255,255,.06); }
+.fpick .frow.now { cursor: default; } .fpick .frow.now:hover { background: none; }
+.fpick .frow .ic { grid-row: 1 / span 2; color: var(--dim); display: grid; place-items: center; } .fpick .frow.now .ic { color: var(--accent); }
+.fpick svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.fpick .frow .n { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text); font-size: var(--t-step); }
+.fpick .frow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fpick .frow .br { flex: none; font: var(--t-tiny) var(--mono); color: var(--ok); border: 1px solid rgba(79,181,154,.35); border-radius: 5px; padding: 0 5px; }
+.fpick .frow .p { grid-column: 2; color: var(--faint); font-size: var(--t-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fpick .frow .m { grid-row: 1 / span 2; grid-column: 3; display: flex; align-items: center; } .fpick .frow .tick { color: var(--accent); }
+.fpick .nwb { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border: 1px solid var(--hair2); border-radius: 6px; background: transparent; color: var(--faint); font: var(--t-tiny) var(--sans); cursor: pointer; }
+.fpick .nwb:hover { color: var(--text); border-color: rgba(255,255,255,.28); background: rgba(255,255,255,.04); }
+.fpick .nwb svg { width: 11px; height: 11px; stroke-width: 1.6; }
+.fpick .act { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 8px; cursor: pointer; color: var(--text); font-size: var(--t-step); }
+.fpick .act:hover, .fpick .act:focus-visible { background: rgba(255,255,255,.06); outline: none; } .fpick .act .ic { color: var(--dim); display: grid; place-items: center; } .fpick .act svg { width: 14px; height: 14px; }
+.fpick kbd { font: var(--t-tiny) var(--mono); color: var(--faint); border: 1px solid var(--hair2); border-radius: 4px; padding: 0 4px; background: var(--raise); }
+.fpick .fnone { padding: 8px 10px; color: var(--faint); font-size: var(--t-meta); }
+.fpick .fask { margin: 6px 4px 2px; padding: 9px 10px; border: 1px solid rgba(255,175,95,.35); border-radius: 8px; background: rgba(255,175,95,.07); color: var(--dim); font-size: var(--t-meta); line-height: 1.45; }
+.fpick .fask b { color: var(--warn); font-weight: 600; }
+.fpick .fbt { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.fpick .fbt button { height: 24px; padding: 0 10px; border: 1px solid var(--hair2); border-radius: 7px; background: var(--raise2); color: var(--text); font: var(--t-meta) var(--sans); cursor: pointer; }
+.fpick .fbt button.go { background: var(--accent); border-color: var(--accent); color: var(--ch-on-accent, #0b1a2b); font-weight: 600; }
+.status .ln.fmoved { display: flex; align-items: center; gap: 8px; color: var(--faint); font-size: var(--t-meta); }
+.status .ln.fmoved .dot { background: var(--accent); width: 7px; height: 7px; }
+.status .ln.fmoved b { color: var(--text); font: 500 11.5px var(--mono); }
+.status .ln.fmoved .fm2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status .ln.fmoved .r { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.status .ln.fmoved .lk { border: 0; background: none; padding: 0; color: var(--accent); font: var(--t-meta) var(--sans); cursor: pointer; }
+.status .ln.fmoved .lk:hover { text-decoration: underline; }
+.status .ln.fmoved .fx { border: 0; background: none; padding: 0 2px; color: var(--faint); font-size: 11px; cursor: pointer; } .status .ln.fmoved .fx:hover { color: var(--text); }

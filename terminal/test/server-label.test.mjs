@@ -28,7 +28,7 @@ test('another service says its address, a model on this Mac says This Mac, and n
   expect(serverNow({})).toBe(null);
 });
 
-// the usage chip stands between the spacer and the server: the server is still just before the folder
+// the usage chip stands between the spacer and the server: the server is still just before the folder (a button since 29 Dec)
 test('the row under the box draws the server just before the folder', () => {
-  expect(page).toContain(`'<span class="sp"></span>' + useChipHtml(st) + serverHtml(st) + '<span class="mf"`);
+  expect(page).toContain(`'<span class="sp"></span>' + useChipHtml(st) + serverHtml(st) + folderChipHtml(st) + '</div>'`);
 });
