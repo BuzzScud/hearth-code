@@ -87,12 +87,11 @@ export function suggestModel(models = [], tried = {}) {
 
 // The picker as it opens: on the model in use, no filter, the folds shut.
 export function openService({ inUse }) {
-  return { kind: 'service', at: inUse ? `m:${inUse}` : null, filter: '', open: { chat: false, mac: false, helpers: false } };
+  return { kind: 'service', at: inUse ? `m:${inUse}` : null, filter: '', open: { chat: false, helpers: false } };
 }
 
-// The rows, top to bottom. sv: { catalog, inUse, mac (this Mac's models),
-// services (other saved services, as /model rows), lastLocal (its name) }.
-// A row with an id can be picked: m:<model>, fold:chat, fold:mac, local:<id>, svc:<source>.
+// The rows, top to bottom. sv: { catalog, inUse, services (other saved services, as /model rows) }.
+// A row with an id can be picked: m:<model>, fold:chat, svc:<source>.
 export function serviceRows(pk, sv) {
   const rows = [];
   const gap = () => { if (rows.length) rows.push({ kind: 'blank' }); };
@@ -125,11 +124,6 @@ export function serviceRows(pk, sv) {
     }
   }
   if (q) return rows;
-  if (sv.mac?.length) {
-    if (rows.at(-1)?.kind !== 'fold') gap();
-    rows.push({ kind: 'fold', id: 'fold:mac', open: pk.open.mac, text: 'This Mac', note: `${sv.mac.length} model${sv.mac.length === 1 ? '' : 's'}${sv.lastLocal ? ` · ${sv.lastLocal} was in use last` : ''}` });
-    if (pk.open.mac) rows.push(...sv.mac.map((m) => ({ kind: 'local', id: `local:${m.id}`, m })));
-  }
   rows.push(...(sv.services ?? []).map((s) => ({ kind: 'service', id: `svc:${s.source}`, s })));
   return rows;
 }

@@ -566,7 +566,6 @@ export function ServicePicker({ app }) {
     if (r.kind === 'note') return <Text key={k} color={C.dim} wrap="truncate-end">  {r.text}</Text>;
     if (r.kind === 'head') return <Text key={k} wrap="truncate-end"><Text bold>{r.text}</Text><Text color={C.dim}>  {r.note}</Text></Text>;
     if (r.kind === 'fold') return <Text key={k} wrap="truncate-end">{mark}<Text color={C.dim}>{r.open ? '▾ ' : '▸ '}</Text><Text bold color={on ? C.accent : undefined}>{r.text}</Text><Text color={C.dim}>  {r.note}</Text></Text>;
-    if (r.kind === 'local') return <Text key={k} wrap="truncate-end">{mark}<Text color={on ? C.accent : undefined} bold={on}>{r.m.name.padEnd(nameW)}</Text><Text color={C.dim}>{(r.m.bytes / 1e9).toFixed(1)} GB · on this Mac</Text></Text>;
     if (r.kind === 'service') return <Text key={k} wrap="truncate-end">{mark}<Text color={on ? C.accent : undefined} bold={on}>{r.s.name.padEnd(nameW)}</Text><Text color={C.dim}>{remoteRowDesc(r.s)}</Text></Text>;
     const m = r.m;
     return (

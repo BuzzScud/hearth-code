@@ -27,12 +27,12 @@ const MM_SPEED = (ms) => (ms == null ? '' : ms < 1000 ? ms + ' ms' : (ms / 1000)
 // the right all about the model clicked (or reached with ↑↓) before you switch: where it runs, its context, how fast its
 // first word came; for the one in use its effort, context and key there, and the Context view (what fills it, how it grew).
 const mmSearchHtml = (q, words = 'Switch model…') => '<div class="mq"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span class="qt' + (q ? '' : ' ph') + '">' + (q ? esc(q) + '<i></i>' : words) + '</span><kbd>esc</kbd></div>';
-const mmPick = (m) => (m.side === 'mac' ? 'data-local' : 'data-model') + '="' + esc(m.id) + '"';
+const mmPick = (m) => 'data-model="' + esc(m.id) + '"';
 const mmEffortHtml = (efs, lv) => (efs.length > 1 ? '<span class="seg">' + efs.map((l) => '<button data-effort="' + esc(l.id) + '" class="' + (l.id === lv ? 'on' : '') + '">' + esc(l.label) + '</button>').join('') + '</span>' : '');
 function mmFacts(m, st) {
-  const sv = st?.served, here = m.side === 'mac' || mmHere(m);
+  const sv = st?.served, here = mmHere(m);
   const runs = m.id === 'hearth' ? (m.on && sv?.door ? serverName(sv.door) : 'hearth') : here ? 'This Mac' : 'Your server';
-  const how = m.id === 'hearth' ? 'via hearth' : here ? (m.side === 'mac' ? 'its own engine' : 'a service here') : m.where;
+  const how = m.id === 'hearth' ? 'via hearth' : here ? 'a service here' : m.where;
   const ctx = m.on ? ctxNow(st)?.of ?? m.ctx : m.ctx, z = m.on ? ctxSizesOf(st) : null;
   return [['Runs on', runs, how], ['Context', ctx || '—', z && z.sizes.length > 1 ? 'your size · up to ' + Math.round(z.limit / 1024) + 'k' : ctx ? 'what it can hold' : 'known once used'], ['First word', m.ms != null ? MM_SPEED(m.ms) : '—', m.ms != null ? (m.on ? 'last reply' : 'when last used') : 'not used yet']];
 }
@@ -162,19 +162,19 @@ function cmpHtml(sel, cur, st) {
   return '<table class="cmp"><thead><tr><th></th><th>' + esc(mmName(sel)) + '</th><th>' + (cur ? esc(mmName(cur)) + ' · in use' : '') + '</th></tr></thead><tbody>'
     + rows.map(([k, a, b]) => '<tr><td class="ck">' + k + '</td>' + cell(a) + cell(b) + '</tr>').join('') + '</tbody></table>';
 }
-// The model in use when the list has no row for it (a model on this Mac that /model runs, a set-up not saved): its view
-// still says how it is doing and holds the effort, the context and the key.
+// The model in use when the list has no row for it (a set-up not saved): its view still says how it is doing and holds
+// the effort, the context and the key.
 function nowRow(st) {
   if (!st) return null;
   const remote = Boolean(st.model?.remote);
-  return { id: '_now', side: remote ? 'api' : 'mac', on: true, name: modelOnly(S.modelName ?? st.modelName ?? 'hearth code'), where: remote ? (st.model?.where || 'its service') : 'This Mac', ms: null, ctx: null };
+  return { id: '_now', side: 'api', on: true, name: modelOnly(S.modelName ?? st.modelName ?? 'hearth code'), where: remote ? (st.model?.where || 'its service') : 'hearth', ms: null, ctx: null };
 }
 function panesHtml(efs, lv, q, rows) {
   const st = S.last, sel = rows[S.modelCur] ?? rows.find((m) => m.on) ?? (S.modelQ ? null : nowRow(st));
   let list = '', i = 0;
-  for (const [grp, title] of [['api', 'Online'], ['mac', 'This Mac']]) {
-    const g = rows.filter((m) => m.grp === grp);
-    if (g.length) list += '<div class="grp">' + title + '</div>' + g.map((m) => '<div class="it' + (i === S.modelCur ? ' cur' : '') + (m.on ? ' on' : '') + '" role="menuitemradio" aria-checked="' + Boolean(m.on) + '" data-i="' + i++ + '" ' + mmPick(m) + '><span class="ic' + (m.id === 'hearth' && m.side !== 'mac' ? ' hearth' : '') + '">' + mmIcon(m) + '</span><span class="l">' + esc(mmName(m)) + '</span><span class="c">' + (m.on ? MM_TICK : m.side === 'mac' ? '' : '<button class="x" data-mforget="' + (i - 1) + '" title="Remove ' + esc(mmName(m)) + '…" aria-label="Remove ' + esc(mmName(m)) + '"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>') + '</span></div>').join('');
+  {
+    const g = rows;
+    if (g.length) list += g.map((m) => '<div class="it' + (i === S.modelCur ? ' cur' : '') + (m.on ? ' on' : '') + '" role="menuitemradio" aria-checked="' + Boolean(m.on) + '" data-i="' + i++ + '" ' + mmPick(m) + '><span class="ic' + (m.id === 'hearth' && m.side !== 'mac' ? ' hearth' : '') + '">' + mmIcon(m) + '</span><span class="l">' + esc(mmName(m)) + '</span><span class="c">' + (m.on ? MM_TICK : m.side === 'mac' ? '' : '<button class="x" data-mforget="' + (i - 1) + '" title="Remove ' + esc(mmName(m)) + '…" aria-label="Remove ' + esc(mmName(m)) + '"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>') + '</span></div>').join('');
   }
   if (!rows.length) list += '<div class="none">' + (q ? 'No model matches “' + esc(q) + '”' : 'No model saved yet') + '</div>';
   let pane = null;
@@ -185,14 +185,14 @@ function panesHtml(efs, lv, q, rows) {
     const now = modelNow(st), pdot = S.modelDot ? ' ' + S.modelDot : '';
     // the server that answered last, when hearth's door named it (bridge.mjs served), else where it runs
     const line = sel.on ? [now.real ?? now.words, st?.served?.door ? 'on ' + serverName(st.served.door) : mmPlace(sel)].join(' · ') : mmPlace(sel);
-    const head = '<span class="mic' + (sel.id === 'hearth' && sel.side !== 'mac' ? ' hearth' : '') + '">' + mmIcon(sel) + '</span><span class="mtx"><span class="mnm"' + (sel.on ? ' id="pillname" title="' + esc(S.modelTip ?? mmName(sel)) + '"' : '') + '>' + esc(mmName(sel)) + '</span><span class="msub">' + (sel.on ? '<i class="dot' + pdot + '" id="pilldot"></i>' : '') + '<span>' + esc(line) + '</span></span></span>'
+    const head = '<span class="mic' + (sel.id === 'hearth' ? ' hearth' : '') + '">' + mmIcon(sel) + '</span><span class="mtx"><span class="mnm"' + (sel.on ? ' id="pillname" title="' + esc(S.modelTip ?? mmName(sel)) + '"' : '') + '>' + esc(mmName(sel)) + '</span><span class="msub">' + (sel.on ? '<i class="dot' + pdot + '" id="pilldot"></i>' : '') + '<span>' + esc(line) + '</span></span></span>'
       + '<span class="tag' + (sel.on ? ' on' : '') + '">' + (sel.on ? 'In use' : 'Not in use') + '</span>';
     if (sel.on) {
       const c = ctxNow(st), used = st?.ctxParts?.total ?? st?.stats?.ctxUsed ?? 0;
       pane = { head, body: mmFactsHtml([...mmFacts(sel, st), ['In this chat', kTok(used), c ? c.pct + '% of ' + c.of : 'tokens so far']])
         + '<div class="ctl">' + (efs.length > 1 ? '<div class="nrow"><span class="k">Effort</span>' + mmEffortHtml(efs, lv) + '</div>' : '') + sizeRowHtml(st) + ctxRowParts(st) + monthRowHtml(st) + '</div>' };
     } else {
-      pane = { head, body: cmpHtml(sel, rows.find((m) => m.on && m.side !== 'mac') ?? rows.find((m) => m.on) ?? null, st),
+      pane = { head, body: cmpHtml(sel, rows.find((m) => m.on) ?? null, st),
         foot: '<span class="fnote">Your next message goes to it. This chat stays as it is.</span><button class="btn go" ' + mmPick(sel) + '>Use ' + esc(mmName(sel)) + '<kbd>↵</kbd></button>' };
     }
   }
@@ -239,8 +239,7 @@ function openModelMenu(on) {
 }
 function pickModel(id) { const m = (S.last?.models ?? []).find((x) => x.id === id); openModelMenu(false); if (m && !m.on) run('/remote ' + m.word); }
 // A model on this Mac: /model <id> switches to it (from a remote too); one not here yet is got: /model <id> get.
-function pickLocal(id) { const m = (S.last?.local ?? []).find((x) => x.id === id); openModelMenu(false); if (m && !m.on) run('/model ' + m.id + (m.ready ? '' : ' get')); }
-function pickRow(m) { if (m) (m.side === 'mac' ? pickLocal : pickModel)(m.id); }
+function pickRow(m) { if (m) pickModel(m.id); }
 function pickEffort(l) { if (l !== (S.effortNow ?? S.last?.effortLevel) && run('/effort ' + l)) { S.effortNow = l; render(); renderDrops(); } }
 function openModeMenu(on) {
   S.modeMenu = on;

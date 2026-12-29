@@ -394,19 +394,16 @@ const MM_ICON = {
 const MM_TICK = '<svg class="mk" viewBox="0 0 16 16" aria-label="in use"><path d="M3.5 8.5l3 3 6-7"/></svg>';
 // The menu, redesigned (20 Dec 2026, the owner: "redesign this … show me an improved design"): its top is the title-bar
 // button opened up, in the button's order (the model in use with how it is doing, its effort, its context); under it the
-// list to switch, in two groups by where a model runs (Online · This Mac, a service at localhost included); then the
-// key and the links. A model of /model's list whose file is not on this Mac is left out (the owner, 20 Dec 2026: "dont
-// show models that are not on the users machine"): All models still lists it, with Get.
+// list to switch: hearth's models; then the key and the links.
 MM_ICON.hearth = '<svg viewBox="0 0 16 16"><path d="M8 1.8c.5 2.3 3.8 3.7 3.8 7.1a3.8 3.8 0 0 1-7.6 0c0-1.6.8-2.7 1.7-3.5.1 1.3.7 2.1 1.5 2.4-.4-2.4.2-4.3.6-6Z"/></svg>';
 const mmHere = (m) => /^this Mac\b/i.test(String(m?.where ?? ''));
 // A model's name as the window says it
 const mmPretty = (n) => shownModel(n);
 // One name for the model in use, the same as the button's ("hearth 4.0", not "hearth" in the list and "hearth 4.0" on top)
-const mmName = (m) => mmPretty(m.on && m.side !== 'mac' && S.last?.served?.model ? S.last.served.model : m.name);
-const mmIcon = (m) => (m.side === 'mac' || mmHere(m) ? MM_ICON.mac : m.id === 'hearth' ? MM_ICON.hearth : MM_ICON.srv);
+const mmName = (m) => mmPretty(m.on && S.last?.served?.model ? S.last.served.model : m.name);
+const mmIcon = (m) => (mmHere(m) ? MM_ICON.mac : m.id === 'hearth' ? MM_ICON.hearth : MM_ICON.srv);
 // Where it runs, in a few words: hearth · the server that answered · a server's own address
 function mmPlace(m) {
-  if (m.side === 'mac') return m.getting ? 'Setting up on this Mac…' : 'This Mac' + (m.gb ? ' · ' + m.gb : '');
   if (mmHere(m)) return 'This Mac';
   if (m.id === 'hearth') return m.on && S.last?.served?.door ? 'hearth · ' + serverName(S.last.served.door) : m.where;
   return m.where;
@@ -414,9 +411,8 @@ function mmPlace(m) {
 function menuRows() {
   const q = String(S.modelQ ?? '').toLowerCase().trim();
   const hit = (m) => !q || [m.name, mmPretty(m.name), m.where, m.id].some((x) => String(x ?? '').toLowerCase().includes(q));
-  const all = [...(S.last?.models ?? []).map((m) => ({ ...m, side: 'api' })), ...(S.last?.local ?? []).filter((m) => m.ready || m.getting || m.on).map((m) => ({ ...m, side: 'mac' }))];
-  // the rows in the order they are drawn (↑↓ and enter walk this list): Online first, then This Mac
-  return all.filter(hit).map((m) => ({ ...m, grp: m.side === 'mac' || mmHere(m) ? 'mac' : 'api' })).sort((x, y) => (x.grp === y.grp ? 0 : x.grp === 'api' ? -1 : 1));
+  // the rows in the order they are drawn (↑↓ and enter walk this list)
+  return (S.last?.models ?? []).map((m) => ({ ...m, side: 'api' })).filter(hit);
 }
 function modelMenuHtml() {
   if (menuPanelOn()) { S.menuPanelSeen = true; return menuPanelHtml(); }

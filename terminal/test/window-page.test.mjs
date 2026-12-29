@@ -2233,15 +2233,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   const p = await openPage();
   try {
     const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'customers.hearth.monster', on: true, st: 'online', ms: 420, ctx: '256k' }, { id: 'gpu', word: 'gpu', name: 'coder:30b', where: 'gpu.lan:60009', on: false, ctx: '1M' }];
-    const local = [
-      { id: 'bonsai25', name: 'Bonsai 2.5 27B', by: 'Prism ML', gb: '7.5 GB', ready: true, write: 13.8, read: 53, on: false, setup: null },
-      { id: 'qwen', name: 'Qwen3.5 9B', by: 'Qwen', gb: '6.9 GB', ready: false, write: 18.1, read: 190, on: false, setup: 'hearth setup --model qwen' },
-    ];
     const efforts = [{ id: 'low', label: 'Low' }, { id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }];
     const parts = [['rules', 'Instructions', 7600], ['notes', 'Project notes', 2800], ['you', 'Your messages', 10800], ['think', 'Its thinking', 15300], ['said', 'Its replies', 1000], ['calls', 'Its tool calls', 4300], ['results', 'Tool results', 37300]];
     const ctxParts = { total: 79100, counted: true, parts: parts.map(([id, label, tokens]) => ({ id, label, note: '', tokens })), tools: [{ label: 'Files read', n: 11, tokens: 19400 }, { label: 'Commands', n: 36, tokens: 12600 }], biggest: [{ tool: 'Read', arg: 'window/server.mjs', tokens: 3600 }] };
     const ctxHistory = { points: [2000, 9000, 30000, 52000, 79100], asks: [0, 3], cleanAt: 117965 };
-    const state = { ...base, modelName: 'hearth-4.0', models, local, efforts, effortLevel: 'high', stats: { ctx: 262144, ctxUsed: 79100 } };
+    const state = { ...base, modelName: 'hearth-4.0', models, efforts, effortLevel: 'high', stats: { ctx: 262144, ctxUsed: 79100 } };
     await p.say(state);
     const sent = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
     const rows = () => p.js(`[...document.querySelectorAll('#mdrop .it')].map((i) => i.querySelector('.l').textContent + (i.getAttribute('aria-checked') === 'true' ? ' ✓' : ''))`);
@@ -2251,10 +2247,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the model in use: its name and state in the head, the button's effort; four readings
     expect(await p.js(`[document.getElementById('pillname').textContent, document.querySelector('#mdrop .pvh .msub').textContent, document.getElementById('mbeff').textContent]`)).toEqual(['hearth 4.0', 'Ready · customers.hearth.monster', 'High']);
     expect(await p.js(`[...document.querySelectorAll('#mdrop .facts .fv')].map((e) => e.textContent)`)).toEqual(['hearth', '256k', '420 ms', '79.1k']);
-    // the list: two groups; only what can be used here (Qwen's file is not on this Mac: All models has it); the one in use
-    // ticked with the cursor on it; × on a saved service that is not in use, never on a model file
-    expect(await p.js(`[...document.querySelectorAll('#mdrop .grp')].map((g) => g.textContent)`)).toEqual(['Online', 'This Mac']);
-    expect(await rows()).toEqual(['hearth 4.0 ✓', 'coder:30b', 'Bonsai 2.5 27B']);
+    // the list: hearth's models and the saved services, no groups; the one in use ticked with the cursor on it; × on a
+    // saved service that is not in use
+    expect(await p.js(`[...document.querySelectorAll('#mdrop .grp')].map((g) => g.textContent)`)).toEqual([]);
+    expect(await rows()).toEqual(['hearth 4.0 ✓', 'coder:30b']);
     expect(await p.js(`[document.querySelector('#mdrop .it.cur')?.dataset.model, Boolean(document.querySelector('#mdrop .it[data-model="gpu"] .x')), Boolean(document.querySelector('#mdrop .it[data-model="hearth"] .x')), Boolean(document.querySelector('#mdrop .it[data-local] .x'))]`)).toEqual(['hearth', true, false, false]);
     // a click on a row shows it and sends nothing; beside the one in use, row by row; Use (or enter) switches
     await p.click('#mdrop .it[data-model="gpu"] .l');
@@ -2277,14 +2273,14 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('#mdrop .it[data-model="hearth"] .l');
     expect(await lay()).toEqual({ size: '880x458', head: [45, 45, 0], lefts: [0], rights: [0], values: [74] });
     // typing filters (the keys go nowhere else), backspace takes one off, esc clears, then closes
-    await p.type('bon');
-    expect([await text('#mdrop .mq .qt'), await rows()]).toEqual(['bon', ['Bonsai 2.5 27B']]);
+    await p.type('cod');
+    expect([await text('#mdrop .mq .qt'), await rows()]).toEqual(['cod', ['coder:30b']]);
     await p.press('Backspace', 8);
-    expect(await text('#mdrop .mq .qt')).toBe('bo');
+    expect(await text('#mdrop .mq .qt')).toBe('co');
     await p.type('x');
-    expect(await text('#mdrop .none')).toBe('No model matches “box”');
+    expect(await text('#mdrop .none')).toBe('No model matches “cox”');
     await p.press('Escape', 27);
-    expect([await text('#mdrop .mq .qt'), (await rows()).length]).toEqual(['Switch model…', 3]);
+    expect([await text('#mdrop .mq .qt'), (await rows()).length]).toEqual(['Switch model…', 2]);
     expect(sent()).toBe('');
     // ←→: the effort, and the title bar's button with it at once
     await p.press('ArrowLeft', 37);
@@ -2320,24 +2316,6 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('#mdrop [data-ctxback]');
     expect(await p.js(`Boolean(document.querySelector('#mdrop.ctxv'))`)).toBe(false);
     await p.press('Escape', 27);
-    // a model on this Mac while it is got: listed, said so; ↓ and enter on the list: /model <id>
-    await p.say({ ...state, effortLevel: 'medium', local: local.map((m) => (m.id === 'qwen' ? { ...m, getting: true } : m)) });
-    await p.click('[data-act="modelmenu"]');
-    expect(await rows()).toEqual(['hearth 4.0 ✓', 'coder:30b', 'Bonsai 2.5 27B', 'Qwen3.5 9B']);
-    await p.click('#mdrop .it[data-local="qwen"] .l');
-    expect(await text('#mdrop .pvh .msub')).toBe('Setting up on this Mac…');
-    await p.click('#mdrop .it[data-model="hearth"] .l');
-    await p.press('ArrowDown', 40);
-    await p.press('ArrowDown', 40);
-    await p.press('Enter', 13);
-    expect([sent().endsWith('/model bonsai25\r'), await p.js(`Boolean(document.getElementById('mdrop'))`)]).toEqual([true, false]);
-    // on Bonsai: the tick moves there; enter on the one in use sends nothing
-    const before = sent();
-    await p.say({ ...base, modelName: 'Bonsai 2.5 27B', models: models.map((m) => ({ ...m, on: false, st: undefined })), local: local.map((m) => ({ ...m, on: m.id === 'bonsai25' })), efforts, effortLevel: 'medium' });
-    await p.click('[data-act="modelmenu"]');
-    expect(await rows()).toEqual(['hearth 4.0', 'coder:30b', 'Bonsai 2.5 27B ✓']);
-    await p.press('Enter', 13);
-    expect(sent()).toBe(before);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 90_000);

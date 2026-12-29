@@ -29,7 +29,7 @@ const MODELS = [
   M('deepseek-coder-v2:16b', { family: 'deepseek2', params: '15.7B', quant: 'Q4_0', bytes: 8.9e9, ctx: 163840, tools: false }),
   M('embeddinggemma:latest', { family: 'gemma3', chat: false, tools: false, embedding: true }),
 ];
-const SV = { catalog: { version: '0.32.12', models: MODELS }, inUse: 'Qwen3.6:35B-A3B', title: 'Another service', where: '203.0.113.7:60009', mac: [{ id: 'gemma', name: 'Gemma 4 12B QAT', bytes: 6.7e9 }, { id: 'qwen', name: 'Qwen3.5 9B', bytes: 6.9e9 }], services: [{ source: 'claude', name: 'Claude API · Opus 5.5', kind: 'claude' }], lastLocal: 'Qwen3.5 9B', used: 0 };
+const SV = { catalog: { version: '0.32.12', models: MODELS }, inUse: 'Qwen3.6:35B-A3B', title: 'Another service', where: '203.0.113.7:60009', services: [{ source: 'gpu', name: 'GPU box · coder:30b', kind: 'openai' }], used: 0 };
 const ids = (rows) => rows.filter((r) => r.id).map((r) => r.id);
 const text = (rows) => rows.map((r) => (r.kind === 'blank' ? '' : r.kind === 'head' || r.kind === 'note' || r.kind === 'fold' ? r.text : r.id));
 
@@ -41,20 +41,19 @@ test('the groups: loaded ones first (the one in use at the top), then those that
   expect(g.chatOnly.map((m) => m.id)).toEqual(['deepseek-coder-v2:16b', 'phi4:latest']);
 });
 
-test('the rows: two sections, then a fold for the chat-only models, one for the helpers, a fold for this Mac, the other services; the folds open with enter', () => {
+test('the rows: two sections, then a fold for the chat-only models, one for the helpers, the other services; the folds open with enter', () => {
   const pk = openService({ inUse: 'Qwen3.6:35B-A3B', levelId: 'high', on: true });
   const rows = serviceRows(pk, SV);
   expect(text(rows)).toEqual([
     'Loaded on the service', 'm:Qwen3.6:35B-A3B', 'm:llama3.2:3b', '',
     'Can run the agent', 'm:qwen2.5-coder:14b', 'm:qwen3-coder:30b', 'm:laguna-s-2.1:latest', 'm:gpt-oss:120b', '',
-    'Chat only', 'Helpers', 'This Mac', 'svc:claude',
+    'Chat only', 'Helpers', 'svc:gpu',
   ]);
   expect(rows.find((r) => r.id === 'fold:helpers').note).toBe('2 on the service · pictures, search, small jobs · /profiles gives them a job');
   expect(rows.find((r) => r.id === 'fold:chat').note).toBe('2 on the service · no tools, so no file reads, edits or commands');
-  expect(rows.find((r) => r.id === 'fold:mac').note).toBe('2 models · Qwen3.5 9B was in use last');
   expect(atRow(pk, rows).id).toBe('m:Qwen3.6:35B-A3B'); // it opens on the model in use
-  const open = toggleFold(toggleFold(pk, 'fold:chat'), 'fold:mac');
-  expect(ids(serviceRows(open, SV)).slice(-8)).toEqual(['fold:chat', 'm:deepseek-coder-v2:16b', 'm:phi4:latest', 'fold:helpers', 'fold:mac', 'local:gemma', 'local:qwen', 'svc:claude']);
+  const open = toggleFold(pk, 'fold:chat');
+  expect(ids(serviceRows(open, SV)).slice(-5)).toEqual(['fold:chat', 'm:deepseek-coder-v2:16b', 'm:phi4:latest', 'fold:helpers', 'svc:gpu']);
   expect(ids(serviceRows(toggleFold(pk, 'fold:helpers'), SV))).toEqual(expect.arrayContaining(['m:functiongemma:latest', 'm:embeddinggemma:latest']));
   expect(serviceRows(toggleFold(open, 'fold:chat'), SV).some((r) => r.id === 'm:phi4:latest')).toBe(false);
 });

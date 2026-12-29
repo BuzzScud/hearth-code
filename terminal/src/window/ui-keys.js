@@ -372,7 +372,6 @@ document.addEventListener('click', (e) => {
   { const cn = t.closest('#cpop [data-conn]'); if (cn) { const k = cn.dataset.conn; send({ t: 'act', do: 'conn', key: k, on: !S.last?.conn?.[k] }); return; } }
   if (S.modelMenu && !t.closest('#mdrop')) openModelMenu(false);
   const mget = t.closest('#mdrop [data-get]'); if (mget) { openModelMenu(false); run('/model ' + mget.dataset.get + ' get'); return; }
-  const loc = t.closest('#mdrop [data-local]'); if (loc) { pickLocal(loc.dataset.local); return; }
   const mdl = t.closest('[data-model]'); if (mdl) { pickModel(mdl.dataset.model); return; }
   const eff = t.closest('[data-effort]'); if (eff) { pickEffort(eff.dataset.effort); return; }
   if (S.modelMenu && t.closest('[data-mback]')) { menuBack(); return; }
