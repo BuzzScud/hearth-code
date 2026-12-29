@@ -222,8 +222,11 @@ export function pickerKeysPart(self) {
     const step = key.rightArrow ? 1 : -1;
     const at = pk.index - off - shown.length; // 0 Backup, 1 Spill after
     const svc = Boolean(pk.own) || self.onService();
-    if (key.upArrow) self.setPicker({ ...pk, index: (pk.index + rows - 1) % rows });
-    else if (key.downArrow || key.tab) self.setPicker({ ...pk, index: (pk.index + 1) % rows });
+    // ↑↓ move from the menu as it is now, not as it was last drawn: two presses before a redraw (the app busy just after the
+    // menu opened) both count, where the second used to undo the first
+    const moveBy = (d) => self.setPicker((p) => (p?.kind === 'limits' ? { ...p, index: (p.index + rows + d) % rows } : p));
+    if (key.upArrow) moveBy(-1);
+    else if (key.downArrow || key.tab) moveBy(1);
     else if ((key.leftArrow || key.rightArrow) && pr && at === 0) self.setPicker({ ...pk, own: { ...pk.own, profile: { ...pr, backup: Math.max(0, Math.min(pr.backups.length - 1, pr.backup + step)) } } });
     else if ((key.leftArrow || key.rightArrow) && pr && at === 1) self.setPicker({ ...pk, own: { ...pk.own, profile: { ...pr, spill: Math.max(0, Math.min(pr.spills.length - 1, pr.spill + step)) } } });
     else if ((key.leftArrow || key.rightArrow) && off && pk.index === 0) self.setPicker({ ...pk, level: Math.max(0, Math.min(levels.length - 1, pk.level + step)) });
