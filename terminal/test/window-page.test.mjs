@@ -1719,6 +1719,51 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// Nothing in the chat is cut through its letters (28 Dec 2026, the owner: "ensure text does not get cut off or anything
+// else"): a busy chat, done and at work, at a wide, a middling and a narrow width. A line that must stay one line ends in
+// "…" (the row's whole words are a double-click away); nothing is clipped without it, and nothing runs off to the side.
+const CLIPPED = `(() => {
+  const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const out = [];
+  for (const e of document.querySelectorAll('#items *')) {
+    if (!vis(e) || !e.textContent.trim() || e.matches('svg, svg *, .mtr, .mtr *, .bx8, .bx8 *, pre, .dt, .dt *, .hl9s, .tail7, .tail7 *, .code7, .code7 *')) continue;
+    const cs = getComputedStyle(e), clips = cs.overflowX !== 'visible';
+    if (clips && e.scrollWidth > e.clientWidth + 1 && cs.textOverflow !== 'ellipsis') out.push((e.className || e.tagName) + ': ' + e.textContent.trim().slice(0, 40));
+  }
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push('page sideways');
+  return out;
+})()`;
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: nothing in a busy chat is cut through its letters, done or at work, wide or narrow', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 600_000;
+    const long = 'Fix the pages that dispatched window events before the page was ready, and test them on a phone';
+    const raw = [
+      { key: 'u3', type: 'user', text: '[Image #1] analyze the image // can we clean up and improve the hearth code chat ui / text?', cards: [] },
+      { key: 't3', rail: true, type: 'text', text: 'Looking at the window first.', at: t0 + 500 },
+      { key: 'b3', rail: true, type: 'tool', label: 'Bash', arg: 'cd ~/worktrees/subagents-redesign-1228 && grep -n "\\.ms\\b\\|\'ms\'\\|classList.*ms\\|ready" terminal/src/window/ui.html terminal/src/window/subagents.js terminal/src/window/places.js', view: { kind: 'bash', code: 0, lines: ['2199:function pickLocal(id) { const m = (S.last?.local ?? []).find((x) => x.id === id); openModelMenu(false); if (m && !m.on) run(\'/model \' + m.id + (m.ready ? \'\' : \' get\')); }'] }, at: t0 + 1000, ms: 40 },
+      { key: 'k3', rail: true, type: 'thinking', text: 'The automatic note is asking me to fix a specific problem: ".ms .ready" — the script is putting the class .ms and .ready on the page, but there is no style that specifies them. ' .repeat(3), secs: 55, tokens: 184, at: t0 + 2000 },
+      { key: 'c3', rail: true, type: 'note', tone: 'dim', text: 'UI design: 4 to change', check: { title: 'Design look', page: '../worktrees/subagents-redesign-1228/terminal/src/window/ui.html', problems: ['focus (1/5): The page shows a placeholder/empty state ("Start hearth code to use this window") instead of the planned Hearth dashboard with greeting banner, status cards, and activity list: the entire main content is missing.', 'spacing (2/5): no surrounding layout structure.'], bad: '4 to change', sent: true, secs: 18 }, at: t0 + 3000 },
+      { key: 'l3', rail: true, type: 'note', tone: 'dim', text: 'Layout check: 1 problem', check: { page: '../worktrees/subagents-redesign-1228/terminal/src/window/ui.html', problems: ['The script puts the class .ms, .ready on the page, but no style names them, so that change shows nothing. Add the style it is for.'], sent: true, secs: 0.6 }, at: t0 + 3100 },
+      { key: 'a3', rail: true, type: 'text', text: '**subagents.css** — added the styles for the chips, the card wall, the step meters, the `window-loops` and `window` tests, and http://127.0.0.1:47951/?t=3a685de3be507ee0946a77a513e2d7e10f3b (click "Today").\n\n```\ngit commit -m "feat(window): The Sub agents page is the helpers — every helper of every saved chat as a card, its meter against the limit"\n```', at: t0 + 4000 },
+    ];
+    const todos = [{ text: 'Read', status: 'done' }, { text: 'Find', status: 'done' }, { text: long, status: 'in_progress' }, ...[4, 5, 6, 7].map((n) => ({ text: 'Step ' + n, status: 'pending' }))];
+    const done = [...raw, { key: 'd3', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 7498, at: t0 + 5000, steps: 125, calls: 125 }];
+    for (const [name, st] of [['done', { ...base, ...turnState(done, false), cwdShort: '~/Desktop' }], ['working', { ...base, ...turnState(raw, true), todos, cwdShort: '~/Desktop', live: { phase: 'working', turnStart: Date.now() - 6_401_000, stepStart: Date.now() - 45_000, tokens: 43_200, waiting: true, whole: false, readSecs: 12, readTok: 42_000, elsewhere: 'hearth' } }]]) {
+      await p.say(st);
+      if (name === 'done') await p.click('[data-all7="open"]');
+      for (const w of [1340, 900, 640]) {
+        await p.on('Emulation.setDeviceMetricsOverride', { width: w, height: 860, deviceScaleFactor: 1, mobile: false });
+        await Bun.sleep(400);
+        await p.js(`(() => { const el = document.querySelector('#items > .th8w.live8'); if (el) window.fitBar8(el); })()`);
+        expect([name, w, await p.js(CLIPPED)]).toEqual([name, w, []]);
+      }
+    }
+    await p.on('Emulation.setDeviceMetricsOverride', { width: 1340, height: 860, deviceScaleFactor: 1, mobile: false });
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 90_000);
+
 // A double-click on a row shows everything in it (28 Dec 2026, the owner: "ensure i can double click and see everything in
 // that row, i want to be able to see everything hearth code is doing / writing / testing"): the window asks the app for
 // that step whole (act 'step-full'), and the row opens on all of it, long lines wrapped; one press still opens the short
