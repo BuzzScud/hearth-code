@@ -11,7 +11,7 @@ const home = homedir();
 const results = [];
 const proj = join(home, 'Desktop', 'SHOP2026');
 mkdirSync(join(proj, 'desks/chart'), { recursive: true });
-writeFileSync(join(proj, 'package.json'), '{"name":"other-project"}');
+writeFileSync(join(proj, 'package.json'), '{"name":"shop"}');
 writeFileSync(join(proj, 'AGENTS.md'), 'MARKER-PROJECT-RULES: house rules for SHOP2026');
 writeFileSync(join(proj, 'desks/chart/index.html'), '<div class="hud"><div id="sym-menu"></div></div>');
 writeFileSync(join(home, 'AGENTS.md'), 'MARKER-HOME-RULES');

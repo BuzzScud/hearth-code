@@ -279,7 +279,7 @@ export class Agent extends EventEmitter {
   // "the agentic coder is waiting too long"). hearth's models write the tools at the very top of the prompt, so any
   // change to them (the Screen tool coming and going with the model's vision, the App tool with the mode, a helper's
   // file, hearth's sizes in the Agent tool) had the server read the whole conversation again: 3-5 minutes for 50k
-  // tokens on Atlas's seats, where a step that kept its place read in 1-5 s. There every tool is offered from the first
+  // tokens on hearth's seats, where a step that kept its place read in 1-5 s. There every tool is offered from the first
   // step (tool-groups.mjs onDemandOf); a change you make in /mcp, or a group added with "toolsOnDemand": "on", still
   // changes it, once. A tool kept in the list is still judged when it runs (permissions.mjs: the App tool out of Bypass
   // is refused there).
@@ -507,7 +507,7 @@ export class Agent extends EventEmitter {
   // in HEARTH_JOBS goes to its size there (the door's list takes whichever is free, client.mjs), unless its profile sends
   // it to hearth already (a size picked in /profiles). A profile pointing elsewhere (another service, this Mac) is left
   // aside while the conversation is on hearth: those had not answered, so every such job ran on the 27b in its steps' place.
-  // A model named with its server (hearth@atlas, 21 Nov 2026, the hearth fit audit): the run is held on that server, so
+  // A model named with its server (hearth@<server>, 21 Nov 2026, the hearth fit audit): the run is held on that server, so
   // every job stays on that model there, a side job each (use.side): the sizes' lists end in plain "hearth", and the
   // small sizes live on other servers (hearth Lite's 9b answers customers on one of them), so a held run's side jobs
   // and its second opinion had left the server it named.

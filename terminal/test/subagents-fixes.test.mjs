@@ -87,7 +87,7 @@ test('fault 1 · in a folder that is not a project no helpers search first, and 
 }, 60_000);
 
 // The owner's own messages that sent helpers first in the audit (their words, cut): the follow-ups and the ones about no code send none.
-const NONE = ['update memory and stop here', 'stop here and update memory', 'DID YOU FIX IT?', 'can we fix all 9? how?', 'how many containers is hydra runnign right now?',
+const NONE = ['update memory and stop here', 'stop here and update memory', 'DID YOU FIX IT?', 'can we fix all 9? how?', 'how many containers is the server runnign right now?',
   'create a html report of all of this and add it to my desktop please', 'ANALYZE MY MAC , THEN CLAUDE CODE / WHAT ACCOUNTS ARE SET UP?', '[Image #1]  what is this?',
   'i need you to study this entire site / and make sure that we understand everything. we need to look at all pages and report on it all'];
 const SOME = ['Fix the API monitoring modal that is being cut off on the right side.', 'do we use "qwen3-embedding:0.6b" at all in hearth ? the repo ? check',

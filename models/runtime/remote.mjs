@@ -85,7 +85,7 @@ export function hearthModelsOf(ids = []) {
   }
   return out;
 }
-// A name with its server (hearth@atlas-seats, the door's modelRef) keeps the server (21 Nov 2026, the hearth fit audit:
+// A name with its server (hearth@<server>, the door's modelRef) keeps the server (21 Nov 2026, the hearth fit audit:
 // Connect gave back plain "hearth", so a run named for one server went wherever the door sent it).
 // The same model under another spelling (15 Dec 2026, the "update memory" 404 on arie 1.1): the window's "arie 1.1", the door's
 // "arie-1.1" and the file's qwen4:35b-a3b are one model. By its folded name, else by the name the screen gives it (SHOWN_NAMES).
@@ -119,7 +119,7 @@ export function pickHearthModel(ids = [], preferred = '') {
 // runs beside the conversation's step, as before. Until then each size asked for itself, then the other sizes, then hearth.
 // Then the 9b (16 Dec 2026, the owner: side jobs to the 9b, never hearth 3.0): every size's job asks for hearth's 9b, then the
 // conversation's own model (hearthList): when the 9b's seats are busy, too small for the job (32,768 each) or not on the key,
-// the door gives it to hearth 4.0. Until then each went to hearth's 27b, which waited minutes in line behind other tools on Cygnus.
+// the door gives it to hearth 4.0. Until then each went to hearth's 27b, which waited minutes in line behind other tools on one of hearth's servers.
 export const HEARTH_ORDER = {
   'hearth-2b': ['hearth-9b'],
   'hearth-4b': ['hearth-9b'],
@@ -137,12 +137,12 @@ export const HEARTH_ORDER = {
 // names the 9b. hearth-4b stays in HEARTH_SIZES and HEARTH_ORDER only so an older door's list still reads.
 export const HEARTH_JOBS = { side: 'hearth-9b', btw: 'hearth-9b', review: 'hearth-9b', helpers: 'hearth-9b', worker: 'hearth-9b', lookup: 'hearth-9b' };
 // /btw on hearth (13 Dec 2026, the owner: "Bonsai 2 4b" for side questions, "add it to posidean too, as seats"): the one job
-// that may leave hearth 3.0. Atlas runs bonsai-2:4b in 2 seats of 32,768 for it, and the door is asked for this list, first
+// that may leave hearth 3.0. one hearth server ran bonsai-2:4b in 2 seats of 32,768 for it, and the door is asked for this list, first
 // choice first: the 4b, else (both seats busy, or the 4b gone) hearth's own 27b. As a list it passes hearthList untouched, so
 // HEARTH_ORDER keeps every other job on hearth 3.0. Measured that day on the live door, a 3,157-token side question: first word
 // 0.9-5.7 s, whole answer 3-8 s on the 4b; the 27b, asked the old way, first tried a 2b that was gone for 8 s and asked again.
 // 16 Dec 2026: then the 9b, never the 27b (the conversation's own model is added after them, hearthList). Later that day the 4b
-// left hearth (the owner: "remove the 4b and just use the 9b instead, in its place"): the 9b alone, 6 seats on Atlas.
+// left hearth (the owner: "remove the 4b and just use the 9b instead, in its place"): the 9b alone, 6 seats on that server.
 export const HEARTH_BTW = 'hearth-9b';
 // The window /btw's call names on hearth: the 9b's seats hold 32,768 each.
 export const HEARTH_BTW_CTX = 32_768;
@@ -154,7 +154,7 @@ export const HEARTH_HELPERS = { general: 'worker', explore: 'helpers', lookup: '
 // ids: every name the door listed for this key at Connect (ep.hearthIds). With them, a name the key can't use is left out of
 // the list, and when none is left the call goes to own, the conversation's own model (15 Dec 2026, the owner's "update memory"
 // on arie 1.1: the memory save, a side job, asked for hearth's 27b, and a key made for arie and the small models answered
-// 404 "This key is for arie 1.1 and hearth's small models" after every answer). A name with its server (hearth@atlas)
+// 404 "This key is for arie 1.1 and hearth's small models" after every answer). A name with its server (hearth@<server>)
 // counts by its name; arie 1.1's spellings count as one (sameModel).
 const onKey = (name, ids) => { const base = String(name).replace(/@[^@]*$/, ''); return ids.some((id) => sameModel(id, base)); };
 export function hearthList(model, sizes = HEARTH_SIZES, { ids = [], own = null } = {}) {
@@ -188,7 +188,7 @@ export function keyListRefusal(status, text, asked) {
 }
 // What hearth's 27b does: thinks and uses tools. An older door said "completion" only, for every model.
 // hearth's levels (its door takes off, low, medium and high; its High is the model's xhigh), by the connection, not the
-// model's name ("hearth@atlas" is hearth too: matched by name, it fell to the generic Off/On and ran with no thinking).
+// model's name ("hearth@<server>" is hearth too: matched by name, it fell to the generic Off/On and ran with no thinking).
 // Extra high (22 Dec 2026, the owner: "does qwen 4 / hearth 4.0 have an extra mode?", then "add extra high everywhere and ensure it
 // all aligns"; picks "5 buttons, Extra = xhigh" and "8,192 tokens"): hearth 4.0's model, Qwen 4, has four levels of its own (off,
 // low, high and xhigh) and no medium, so Medium and High both reached its high and nothing reached its xhigh. Now:
@@ -768,7 +768,7 @@ export function remoteModel(r, info = {}) {
   const hearth = sourceOf(r) === 'hearth';
   // hearth's door said "completion" only: still a model that thinks and uses tools (hearthAbilities). hearth -p
   // reads thinkingDefault and thinkingEffort here, so this cannot wait on connectRemote having patched ollama first
-  // ("hearth@atlas" on a completion-only door sent think: false on every step, 20 Nov 2026).
+  // ("hearth@<server>" on a completion-only door sent think: false on every step, 20 Nov 2026).
   const o = hearth ? (hearthAbilities(info.ollama) ?? { known: true, chat: true, tools: true, thinking: true }) : (info.ollama ?? null);
   const common = { id: 'remote', remote: { kind: r?.kind ?? 'llama', label: where, source: sourceOf(r), model: info.model || r?.model || null, ollama: o?.version ?? null, mine: false, here: false }, bytes: 0, draft: null, slots: info.slots ?? 1 };
   // On, at the model's own level (gpt-oss: Medium, its maker's default; its High is slow and can loop),

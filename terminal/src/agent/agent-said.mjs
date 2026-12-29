@@ -63,7 +63,7 @@ export const BETWEEN_LATE = 0.08;
 // '' when no line changed; null when too much did.
 export const SYSTEM_NEWS_MAX = 6000;
 // A tool list changed mid-conversation on hearth (agent-room.mjs fitContext, topBefore): the notes come first when the
-// conversation is this many tokens longer than a restart from them would be (about 100 s of reading on Atlas's seats).
+// conversation is this many tokens longer than a restart from them would be (about 100 s of reading on hearth's seats).
 export const TOP_NOTES_GAIN = 20_000;
 export function systemNews(was, now, max = SYSTEM_NEWS_MAX) {
   const a = String(was ?? '').split('\n');

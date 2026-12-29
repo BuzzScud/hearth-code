@@ -30,7 +30,7 @@ export const IDLE_SECS = 60;
 //   agents   sub agents, true or false; null: as the window has it
 //   wait     minutes a question waits for you before it is skipped, 0 at once; null: the usual (ASK_WAIT); FOR_ME: for ever
 //   longest  minutes a run may take; null: no limit
-//   server   the server its runs ask for first, by the id hearth's door gives it (boreas, atlas-seats); null: Auto, the door's
+//   server   the server its runs ask for first, by the id hearth's door gives it (for example boreas); null: Auto, the door's
 //            own pick. A preference, never a hold: a step goes elsewhere when that server is busy or away, and says so (24 Dec 2026)
 // A question waits this long on every loop, then is skipped and kept for you (24 Dec 2026, the owner's pick "Wait 2 min, then
 // skip": a loop on set days had asked "May it run: ps …" at 3:50 AM and waited 6 h 52 min for the yes). Until then only a loop

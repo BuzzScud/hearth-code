@@ -176,7 +176,7 @@ export function sideMessages({ messages, question, now, room }) {
 // share of the main one's memory, but a long copy is slow to read.
 export const SIDE_COPY = 12_000;
 // On hearth (13 Dec 2026): the copy the 4b reads, kept short so it answers in seconds (a 3,157-token copy: 0.9-5.7 s to
-// its first word on Atlas's seats); the newest parts are kept, as everywhere.
+// its first word on hearth's seats); the newest parts are kept, as everywhere.
 export const HEARTH_SIDE_COPY = 4_000;
 // How long the lowest model may take over its first word, the one time a session it is tried cold.
 const TRY_MS = 8000;
