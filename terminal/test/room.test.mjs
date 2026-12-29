@@ -42,7 +42,7 @@ test('each row says what it comes to and what it costs, following the Context wh
   expect(showLimit('rulesRoom', 12000)).toBe('12,000 chars');
   expect(showLimit('upFront', 45000)).toBe('45,000 chars');
   const env = (values, ctxNow) => ({ model, values, ctxNow });
-  expect(limitNote('rulesRoom', env({ ...defaultLimits(model), context: 0 }, 16384))).toMatch(/^follows Context: 12,000 chars · AGENTS\.md \/ CLAUDE\.md: ~\d+ s to read at start, once$/);
+  expect(limitNote('rulesRoom', env({ ...defaultLimits(model), context: 0 }, 16384))).toMatch(/^follows Context: 12,000 chars · AGENTS\.md: ~\d+ s to read at start, once$/);
   expect(limitNote('rulesRoom', env({ ...defaultLimits(model), context: 131072 }))).toContain('follows Context: 36,000 chars');
   expect(limitNote('upFront', env({ ...defaultLimits(model), context: 0 }, 16384))).toContain('follows Context: 22,000 chars');
   // a moved value names itself, and a window it would fill half of says so

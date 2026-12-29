@@ -20,9 +20,9 @@ test('AGENTS.md keeps its headings, so a cut drops whole sections and names them
   for (const h of ['Commands', 'Hard rules', 'Where things go']) expect(heads).toContain(h);
 });
 
-// hearth code follows CLAUDE.md's imports too. This repo's CLAUDE.md imports AGENTS.md alone (its long AGENTS-DETAILS.md
-// went), so both apps read the same rules: AGENTS.md, whole.
-test('CLAUDE.md is AGENTS.md: Claude Code and hearth code read the same rules, whole, with room to spare', () => {
+// This repo's rules are AGENTS.md alone (its long AGENTS-DETAILS.md went); its CLAUDE.md, for working on the repo
+// with other tools, only points at it. hearth code reads AGENTS.md, whole.
+test('the repo\'s rules are AGENTS.md, read whole with room to spare; CLAUDE.md only points at it', () => {
   expect(existsSync(join(root, 'AGENTS-DETAILS.md'))).toBe(false);
   expect(read('AGENTS.md')).not.toContain('AGENTS-DETAILS');
   expect(read('CLAUDE.md').trim().split('\n')).toEqual(['@AGENTS.md']);

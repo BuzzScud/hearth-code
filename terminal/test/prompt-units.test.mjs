@@ -18,7 +18,7 @@ test('the instructions start the same in every project and on every day (so the 
   expect(b.slice(b.indexOf(SESSION_MARK))).toContain('Use tabs.');
 });
 
-test('only AGENTS.md or CLAUDE.md is read as rules: a private notes.md beside them is left alone', () => {
+test('only AGENTS.md is read as rules: a private notes.md beside them is left alone', () => {
   const dir = mkdtempSync(join(tmpdir(), 'hearth-code-notes-'));
   writeFileSync(join(dir, 'AGENTS.md'), 'Run the tests with npm test.');
   for (const d of ['.agentic']) {
