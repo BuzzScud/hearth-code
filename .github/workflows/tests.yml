@@ -47,7 +47,7 @@ jobs:
           fetch-depth: 0
       - name: Not the old history
         run: |
-          for c in 629737115e3f642a52fe96053cd22b9ebb175d55 606ea5fd7c17ab8136e20f49eb8187ca06b3af79; do
+          for c in 606ea5fd7c17ab8136e20f49eb8187ca06b3af79; do
             if git merge-base --is-ancestor "$c" HEAD 2>/dev/null; then echo "This push holds the history from before 28 Dec 2026: clone the repo again."; exit 1; fi
           done
           echo "the history is the rewritten one"

@@ -212,7 +212,7 @@ test('the tests that were flaky in the last days are a look line, most often fir
 
 test('a copy holding the history from before the public scrub is refused; the rewritten one is fine', async () => {
   const { notOldHistory, OLD_ROOTS } = await import('../../tools/check.mjs');
-  const old = await notOldHistory(async (...a) => ({ code: a[2] === OLD_ROOTS[1] ? 0 : 1 }));
+  const old = await notOldHistory(async (...a) => ({ code: a[2] === OLD_ROOTS[0] ? 0 : 1 }));
   expect(old.mark).toBe('wrong');
   expect((await notOldHistory(async () => ({ code: 1 }))).mark).toBe('fine');
   expect((await notOldHistory(async () => ({ code: 128 }))).mark).toBe('fine'); // the commit is not known here at all

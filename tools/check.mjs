@@ -237,8 +237,9 @@ async function sameAsGitHub({ offline }) {
 }
 
 // The history before the public scrub (28 Dec 2026) was rewritten on GitHub. A copy that still holds its first commits
-// would bring it back with a push: clone the repo again instead. OLD_ROOTS: that history's first commits.
-export const OLD_ROOTS = ['629737115e3f642a52fe96053cd22b9ebb175d55', '606ea5fd7c17ab8136e20f49eb8187ca06b3af79'];
+// would bring it back with a push: clone the repo again instead. OLD_ROOTS: that history's first commit of its own (GitHub's
+// Initial commit, LICENSE and README, came through the rewrite unchanged, so it cannot tell the two apart).
+export const OLD_ROOTS = ['606ea5fd7c17ab8136e20f49eb8187ca06b3af79'];
 export async function notOldHistory(ask = git) {
   for (const c of OLD_ROOTS) if ((await ask('merge-base', '--is-ancestor', c, 'HEAD')).code === 0) return wrong('this copy holds the history from before 28 Dec 2026, which GitHub no longer has: clone the repo again and never push from this copy');
   return fine('the history is the one GitHub has');
