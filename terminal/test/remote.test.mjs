@@ -365,9 +365,6 @@ test('editing a row: typed and pasted text at the cursor; a key loses its spaces
   expect(g.keys.hearth).toBe('');
   expect(showValue(g, 'key')).toBe('none');
   expect(toProfile(g)).toMatchObject({ key: false, keyEnd: '' });
-  // /web's form (one set of values, one key) edits the same way, the cursor staying on its row
-  const w = commitEdit({ ...startEdit({ values: { search: 'brave' }, key: null, index: 1 }, 'key'), editing: { id: 'key', value: 'test-brave-0123', cursor: 15 } });
-  expect(w).toMatchObject({ key: 'test-brave-0123', index: 1, editing: null });
 });
 
 test('a remote saved before hearth only (another computer, here) is not one of the form\'s: it opens on hearth, with nothing of it', () => {

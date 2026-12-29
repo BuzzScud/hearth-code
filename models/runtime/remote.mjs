@@ -341,15 +341,15 @@ const fromFile = (id) => { try { return JSON.parse(readFileSync(keyFile(), 'utf8
 // A key the server can take in a header: printable, no spaces or line breaks.
 export const validKey = (key) => typeof key === 'string' && /^[\x21-\x7e]{1,4096}$/.test(key);
 
-// HEARTH_CODE_REMOTE_KEY stands in for the service's key (not a web search service's, nor an MCP server's).
-const envKey = (id) => (process.env.HEARTH_CODE_REMOTE_KEY && !/^(search|mcp)-/.test(String(id)) ? process.env.HEARTH_CODE_REMOTE_KEY : null);
+// HEARTH_CODE_REMOTE_KEY stands in for the service's key (not an MCP server's).
+const envKey = (id) => (process.env.HEARTH_CODE_REMOTE_KEY && !/^mcp-/.test(String(id)) ? process.env.HEARTH_CODE_REMOTE_KEY : null);
 export function readKey(id = 'default') {
   if (envKey(id)) return envKey(id);
   if (keyStore() === 'keychain') return fromKeychain(id);
   return fromFile(id) ?? (readsYours() ? fromKeychain(id) : null);
 }
 
-// label: what Keychain Access shows for it (the web search keys have their own).
+// label: what Keychain Access shows for it (an MCP server's key has its own).
 export function saveKey(key, id = 'default', label = 'hearth code remote model') {
   if (!validKey(key)) throw new Error('an API key is one line of letters, digits and symbols, with no spaces');
   if (keyStore() === 'keychain') {

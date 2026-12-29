@@ -112,14 +112,9 @@ test('your own hooks: added, tested, changed, switched off and removed from the 
   expect(rowsOf(a, 'yours')).toEqual([]);
 }, 30_000);
 
-test('web, rules, memory and instructions are changed in place; a key is kept, never sent back', async () => {
-  let a = await change('web', 'web-search', 'brave');
-  expect(json('settings.json').web.search).toBe('brave');
-  a = await change('web', 'web-key', 'not-a-real-key-0000wxyz');
-  expect([a.said.bad, JSON.stringify(got).includes('not-a-real-key'), JSON.stringify(a.pane).includes('ends in')]).toEqual([false, false, true]);
-  expect((await change('web', 'web-key', 'two words')).said.bad).toBe(true);
-  a = await change('web', 'web:fetch', false);
-  expect(json('settings.json').web).toMatchObject({ search: 'brave', fetch: false });
+test('web, rules, memory and instructions are changed in place', async () => {
+  let a = await change('web', 'web:fetch', false);
+  expect(json('settings.json').web).toEqual({ fetch: false });
   a = await change('rules', 'rule-add', 'Always say which file you changed.');
   const r = rowsOf(a, 'always').find((x) => x.label.startsWith('Always say which file'));
   a = await change('rules', r.sw, false);

@@ -27,8 +27,7 @@ import { rulesList, changeRules } from '../app/rules.mjs';
 import { saveModeOf } from '../app/autosave.mjs';
 import { MODE_OPTIONS, VERSION } from '../app/help.mjs';
 import { INIT_PROMPT } from '../app/app-common.mjs';
-import { openWebForm, testWebForm, webSettings } from '../app/web-form.mjs';
-import { PROVIDER_NAMES, PROVIDER_KEYS, SEARCH_PROVIDERS } from '../tools/web.mjs';
+import { openWebForm, webSettings } from '../app/web-form.mjs';
 import { taking } from '../app/settings-pane.mjs';
 import { AT_ONCE_PICKS, rulesNow } from '../shared/subagent-rules.mjs';
 
@@ -162,12 +161,10 @@ const PANES = {
     ].filter(Boolean) };
   },
   web: (self) => {
-    const w = webSettings(self.settings.web), k = w.keys[w.search];
-    return page(head('Search with'),
-      { t: 'pick', id: 'web-search', value: w.search, options: [{ v: 'off', label: 'Off', note: 'it cannot search, but can still read a page' }, ...SEARCH_PROVIDERS.map((p) => ({ v: p, label: PROVIDER_NAMES[p], note: `${p === 'brave' ? 'Brave’s own web index' : 'a search made for AI agents'} · needs its key, from ${PROVIDER_KEYS[p]}` }))] },
-      w.search !== 'off' ? [head(`${PROVIDER_NAMES[w.search]} key`, k ? `saved · ends in ${k.end ?? ''}` : 'none yet'), { t: 'field', id: 'web-key', placeholder: k ? 'paste a new key to change it' : 'paste the key', button: 'Save', secret: true }, rows([{ label: 'Test the key', what: 'one search', act: [{ id: 'web-test', label: 'Test' }, ...(k ? [{ id: 'web-key-del', label: 'Remove the key', sure: true }] : [])] }])] : [],
+    const w = webSettings(self.settings.web);
+    return page(
       head('Pages'),
-      rows([{ label: 'Read web pages', what: 'a page you or a search names; each site asks you first', on: w.fetch, sw: 'web:fetch' }]));
+      rows([{ label: 'Read web pages', what: 'a page you or the model names; each site asks you first', on: w.fetch, sw: 'web:fetch' }]));
   },
 
   // ---- the pages ---------------------------------------------------------------------------------
@@ -209,11 +206,9 @@ function permAt(self, kind, n, words) {
   if (l[n - 1]?.text === words) return n;
   return l.findIndex((e) => e.text === words) + 1;
 }
-function web(self, change, key = null) {
-  if (key && !validKey(key)) return warn('The key has a space or a line break in it: paste it again.');
-  const f = openWebForm(self.settings.web), t = text(taking(() => self.saveWeb({ ...f, values: { ...f.values, ...change }, key })));
-  if (!t) self.setPicker(null); // the key could not be kept: its form says so in the chat, here the pop-up does
-  return t ? { text: t } : warn('Nothing was saved: the key could not be kept on this Mac.');
+function web(self, change) {
+  const f = openWebForm(self.settings.web), t = text(taking(() => self.saveWeb({ ...f, values: { ...f.values, ...change } })));
+  return t ? { text: t } : warn('Nothing was saved.');
 }
 export async function doIn(self, id, value, view = {}) {
   const [what, ...rest] = String(id).split(':'), tail = rest.join(':'), busy = Boolean(self.agent.busy), wait = warn('Wait for the reply to finish first.');
@@ -290,11 +285,7 @@ export async function doIn(self, id, value, view = {}) {
       if (tail === 'general' || tail === 'planning') { const now = readInstructions(); saveInstructions({ ...now.sections, [tail]: String(value) }, now.revision); } else { const f = filesData(self.cwd).files[tail]; saveFile(tail, self.cwd, String(value), f.revision); }
       return { text: 'Saved. It counts from your next task.' };
     }
-    case 'web-search': return web(self, { search: value });
     case 'web': return web(self, { [tail]: Boolean(value) });
-    case 'web-key': return String(value).trim() ? web(self, {}, String(value).trim()) : warn('Paste the key first.');
-    case 'web-key-del': return web(self, {}, '');
-    case 'web-test': { const r = await testWebForm(openWebForm(self.settings.web)); return { text: r.steps.map((s) => s.text).join(' · '), tone: r.ok ? 'dim' : 'warn' }; }
     case 'update-look': { const u = await self.updateRef?.current?.check?.(); return { text: u ? 'There is new code.' : 'Nothing newer on main.' }; }
     default: return {};
   }

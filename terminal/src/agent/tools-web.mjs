@@ -1,10 +1,10 @@
-// The web tools and the plain commands read as tools (tools.mjs): logins and walls, WebSearch,
+// The web tools and the plain commands read as tools (tools.mjs): logins and walls,
 // WebFetch, where a new file goes by default, and a cat or curl taken as Read or WebFetch.
 // Moved from tools.mjs word for word.
 import { isAbsolute, dirname, join, basename } from 'node:path';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { lookup } from 'node:dns/promises';
-import { webUrl, fetchPage, searchWeb, PROVIDER_NAMES } from '../tools/web.mjs';
+import { webUrl, fetchPage } from '../tools/web.mjs';
 import { resolvePath, wallLine } from './tools-paths.mjs';
 
 export const cut = (s, max) => (s.length > max ? `${s.slice(0, max)}\n… (cut: ${s.length - max} more characters)` : s);
@@ -48,20 +48,6 @@ export function wallOf(page, url, request = '') {
   return null;
 }
 const kb = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-
-// WebSearch: env.web = { search: 'brave' | 'tavily', key: () => the key }.
-export async function webSearch(args, env) {
-  const w = env.web ?? {};
-  let found;
-  try { found = await searchWeb(args.query, { provider: w.search, key: w.key?.(), signal: env.signal }); } catch (e) {
-    if (env.signal?.aborted) throw e;
-    return { text: `The search did not work: ${e.message}.`, error: true, view: { kind: 'error', message: e.message } };
-  }
-  const service = PROVIDER_NAMES[w.search] ?? w.search;
-  if (!found.length) return { text: `No results for "${args.query}" (${service}). Try other words.`, view: { kind: 'websearch', count: 0, service, query: args.query, sources: [] } };
-  const body = found.map((r, i) => `${i + 1}. ${r.title || '(no title)'}\n   ${r.url}${r.age ? ` · ${r.age}` : ''}${r.snippet ? `\n   ${r.snippet}` : ''}`).join('\n');
-  return { text: `${found.length} results for "${args.query}" (${service}). ${UNTRUSTED} WebFetch a result to read it.\n\n${body}`, view: { kind: 'websearch', count: found.length, service, content: body, query: args.query, sources: found.map((r) => ({ title: r.title ?? '', url: r.url, age: r.age ?? null })) } };
-}
 
 // Where a new file goes when the request does not say (4 Oct 2026, the owner's rule: "default to always
 // writing to the desktop unless the user says otherwise"; their picks: pages and documents always, any

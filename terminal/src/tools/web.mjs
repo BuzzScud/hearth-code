@@ -3,25 +3,13 @@
 //     links; no scripts, styling or menus. A PDF comes back as its text, a
 //     picture as a picture. A redirect is followed on the same site only: to
 //     another site it says where, so the site you allowed is the one read.
-//   searchWeb: a search through a search service with your API key (/web):
-//     Brave Search or Tavily. The key is kept in the Keychain, as /remote's.
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pdfText, preparedImage } from './media.mjs';
-import { readKey } from '../../../models/index.mjs';
 
 const FETCH_TIMEOUT = 20_000;
 const FETCH_MAX_BYTES = 5 * 1024 * 1024;
-const SEARCH_COUNT = 8;
-export const SEARCH_PROVIDERS = ['brave', 'tavily'];
-export const PROVIDER_NAMES = { brave: 'Brave Search', tavily: 'Tavily' };
-// Where each service answers, and where you get a key.
-const PROVIDER_HOSTS = { brave: 'https://api.search.brave.com', tavily: 'https://api.tavily.com' };
-export const PROVIDER_KEYS = { brave: 'api-dashboard.search.brave.com', tavily: 'app.tavily.com' };
-// A service's key: in the Keychain beside /remote's (its own entry), or HEARTH_CODE_SEARCH_KEY (a script, a test).
-export const searchKeyId = (provider) => `search-${provider}`;
-export const searchKey = (provider) => process.env.HEARTH_CODE_SEARCH_KEY || (SEARCH_PROVIDERS.includes(provider) ? readKey(searchKeyId(provider)) : null);
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) HearthCode/1.0 Safari/605.1.15';
 
 // "x:" is a scheme when "//" follows, or it is one that never has it ("localhost:3000" is a site and a port).
@@ -149,38 +137,4 @@ export async function fetchPage(address, { signal, timeoutMs = FETCH_TIMEOUT, ma
   if (type.includes('html') || (!type && /^\s*<(!doctype html|html)\b/i.test(raw))) return { ...base, ...htmlText(raw, url.href) };
   if (!type || type.startsWith('text/') || /json|xml|javascript|yaml|csv|markdown/.test(type)) return { ...base, title: '', text: raw.replace(/\r\n?/g, '\n') };
   return { ...base, title: '', text: '', other: true };
-}
-
-// ---- a search -----------------------------------------------------------------------------------
-
-const clean = (s) => inline(s ?? '');
-// The results, the same for every service: [{ title, url, snippet, age? }].
-export async function searchWeb(query, { provider, key, count = SEARCH_COUNT, signal, timeoutMs = FETCH_TIMEOUT } = {}) {
-  if (!SEARCH_PROVIDERS.includes(provider)) throw new Error('no search service is set: pick one in /web');
-  if (!key) throw new Error(`no API key for ${PROVIDER_NAMES[provider]}: add it in /web`);
-  const q = String(query ?? '').trim();
-  if (!q) throw new Error('nothing to search for');
-  // HEARTH_CODE_SEARCH_URL: a stand-in service (the tests).
-  const host = (process.env.HEARTH_CODE_SEARCH_URL || PROVIDER_HOSTS[provider]).replace(/\/+$/, '');
-  const timeout = AbortSignal.timeout(timeoutMs);
-  const both = signal ? AbortSignal.any([signal, timeout]) : timeout;
-  let res;
-  try {
-    res = provider === 'brave'
-      ? await fetch(`${host}/res/v1/web/search?q=${encodeURIComponent(q)}&count=${count}`, { signal: both, headers: { accept: 'application/json', 'x-subscription-token': key } })
-      : await fetch(`${host}/search`, { method: 'POST', signal: both, headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify({ query: q, max_results: count }) });
-  } catch (e) {
-    if (signal?.aborted) throw e;
-    throw new Error(timeout.aborted ? `${PROVIDER_NAMES[provider]} did not answer in ${Math.round(timeoutMs / 1000)} s` : `${PROVIDER_NAMES[provider]} could not be reached (${e.cause?.code ?? e.message})`);
-  }
-  const body = await res.text();
-  if (res.status === 401 || res.status === 403) throw new Error(`${PROVIDER_NAMES[provider]} did not accept the API key (${res.status}): change it in /web`);
-  if (res.status === 429) throw new Error(`${PROVIDER_NAMES[provider]} says too many searches for now (429): wait a little, or check the key's plan`);
-  if (!res.ok) throw new Error(`${PROVIDER_NAMES[provider]} answered ${res.status}: ${body.replace(/\s+/g, ' ').slice(0, 160)}`);
-  let data;
-  try { data = JSON.parse(body); } catch { throw new Error(`${PROVIDER_NAMES[provider]} did not answer in JSON`); }
-  const list = provider === 'brave'
-    ? (data.web?.results ?? []).map((r) => ({ title: clean(r.title), url: r.url, snippet: clean(r.description), ...(r.age ? { age: clean(r.age) } : {}) }))
-    : (data.results ?? []).map((r) => ({ title: clean(r.title), url: r.url, snippet: clean(r.content).slice(0, 400) }));
-  return list.filter((r) => r.url).slice(0, count);
 }

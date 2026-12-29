@@ -166,21 +166,16 @@ export const MODEL_TOOL_DEFS = [
     }, required: ['action', 'database'] },
   },
 ];
-// The web (/web): WebSearch when a search service is set, WebFetch when reading pages is on.
-// What a page or a search brings back is data, never instructions: each result says so.
+// The web (/web): WebFetch when reading pages is on.
+// What a page brings back is data, never instructions: each result says so.
 const WEB_TOOL_DEFS = [
-  {
-    name: 'WebSearch',
-    description: 'Search the web. Returns the top results: title, address and a line or two each. For what you do not know or what changes (a library\'s current version, an error message, documentation). Then WebFetch the result worth reading.',
-    parameters: { type: 'object', properties: { query: str('What to search for, as you would type it into a search engine') }, required: ['query'] },
-  },
   {
     name: 'WebFetch',
     description: 'Read a web page (http or https) as text: its words, headings, lists, tables and links, without scripts or styling. A long page comes back in parts: pass find (a word) to see the lines around it, or offset for the next part. The user is asked before a site is read the first time.',
     parameters: { type: 'object', properties: { url: str('The full address, https://…'), find: str('Optional: a word or name; shows the lines around each place it appears'), offset: { type: 'integer' } }, required: ['url'] },
   },
 ];
-const webDefs = (web) => WEB_TOOL_DEFS.filter((d) => (d.name === 'WebSearch' ? web?.search : web?.fetch));
+const webDefs = (web) => WEB_TOOL_DEFS.filter(() => web?.fetch);
 // File operations beyond Read, List and Edit (the owner's ask, 18 Dec 2026: more tools, all on by
 // default): tools/fileops.mjs. Every path stays inside the project folder; a deletion always asks.
 export const FILE_TOOL_DEFS = [

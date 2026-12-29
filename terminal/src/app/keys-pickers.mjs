@@ -197,7 +197,7 @@ export function pickerKeysPart(self) {
     else if (key.return && ready) { if (!pk.test?.running) self.connectForm(pk); }
     else if (key.return && !web && row.id === 'model' && modelChoices(pk).length > 1) self.setPicker(openModelPick(pk));
     else if (key.return && text) self.setPicker(startEdit(pk, row.id));
-    else if (key.return && web) (row.id === 'test' ? self.runWebTest : self.saveWeb)(pk);
+    else if (key.return && web) self.saveWeb(pk);
     else if (key.return && row.id === 'more') self.setPicker({ ...pk, more: !pk.more });
     else if (key.return && row.id === 'go' && pk.action === 'save') self.saveOnlyForm(pk);
     else if (key.return && row.id === 'go') { if (!pk.test?.running) self.connectForm(pk); }

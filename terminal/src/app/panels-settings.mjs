@@ -6,7 +6,6 @@ import { HOOKS } from '../agent/way.mjs';
 import { sourceOf } from '../../../models/index.mjs';
 import { copyDiff } from './copies.mjs';
 import { webSettings } from './web-form.mjs';
-import { PROVIDER_NAMES } from '../tools/web.mjs';
 import { browserOf, installedBrowsers } from '../tools/computer.mjs';
 import { SETTINGS } from './commands.mjs';
 import { VERSION, MODE_OPTIONS } from './help.mjs';
@@ -49,7 +48,7 @@ export function panelsSettings(self, own) {
       alone: self.agent.alone === true ? 'on' : 'off',
       hooks: self.agent.way === 'app' ? 'all run: App decides' : `${self.agent.hooks.size} of ${HOOKS.length} on`,
       permissions: settingsValue(self.agent.cwd),
-      web: (() => { const w = webSettings(self.settings.web); return `${w.search === 'off' ? 'no search' : PROVIDER_NAMES[w.search]} · pages ${w.fetch ? 'on' : 'off'}`; })(),
+      web: (() => { const w = webSettings(self.settings.web); return `pages ${w.fetch ? 'on' : 'off'}`; })(),
       rules: dirs ? n(rulesList(dirs).always.length, 'rule') : 'memory off here',
       instructions: ins ? `${steps(ins.sections.general)} general · ${steps(ins.sections.planning)} planning` : 'could not read',
       memory: dirs ? `${facts(dirs.you)} about you · ${facts(dirs.project)} here` : 'off here',

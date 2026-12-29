@@ -94,7 +94,7 @@ export function App({ opts, win, onRestart }) {
     remoteAtStart: () => remoteAtStart, remoteFnRef: () => remoteFnRef, remoteRef: () => remoteRef,
     remoteTo: () => remoteTo, remoteWord: () => remoteWord, renewRef: () => renewRef, restartRef: () => restartRef,
     resumeSession: () => resumeSession, rewindArmed: () => rewindArmed, rewindRef: () => rewindRef, rows: () => rows,
-    runShell: () => runShell, runSlash: () => runSlash, runWebTest: () => runWebTest,
+    runShell: () => runShell, runSlash: () => runSlash,
     saveEffortLimits: () => saveEffortLimits, saveNow: () => saveNow, saveOnlyForm: () => saveOnlyForm,
     saveOwnLevel: () => saveOwnLevel, saveOwnSettings: () => saveOwnSettings, keepOwnSettings: () => keepOwnSettings,
     saveWeb: () => saveWeb, savedAskRef: () => savedAskRef, sayEffort: () => sayEffort,
@@ -495,7 +495,7 @@ export function App({ opts, win, onRestart }) {
     const one = (name) => [`url = ${q(`${conn.url.replace(/\/+$/, '')}/api/generate`)}`, `header = ${q('Content-Type: application/json')}`, ...Object.entries(head).map(([k, v]) => `header = ${q(`${k}: ${v}`)}`), `data = ${q(JSON.stringify({ model: name, keep_alive: 0 }))}`, 'output = "/dev/null"'].join('\n');
     try { spawnSync('curl', ['-s', '-Z', '--connect-timeout', '1', '-m', '2', '-K', '-'], { input: names.map(one).join('\nnext\n'), timeout: 2500, stdio: ['pipe', 'ignore', 'ignore'] }); } catch { /* the service lets them go by itself later */ }
   };
-  const { applyHelpers, serviceOf, serviceProps, openWebPicker, runWebTest, saveWeb, offerList, openMcpPicker, mcpKeys, hooksList, hooksKeys, mcpNews, needVision, openSettings, settingsNow, openRewind, chooseRewind, applyRewind, openPermissions, openEffortLimits, openOwnSettings, fillSuggested, sharedValues, saveOwnSettings, keepOwnSettings, applyChoice, sayEffort, saveEffortLimits, setThinkingFn, readServicePs, saveNowFn, openConnections, connectionsKeys, connectionsPaste, connectionsAct, boardNow, checkConnections, ctxWindowNow, setContextWindow, contextCommand, contextKeys } = panelsPart(self);
+  const { applyHelpers, serviceOf, serviceProps, openWebPicker, saveWeb, offerList, openMcpPicker, mcpKeys, hooksList, hooksKeys, mcpNews, needVision, openSettings, settingsNow, openRewind, chooseRewind, applyRewind, openPermissions, openEffortLimits, openOwnSettings, fillSuggested, sharedValues, saveOwnSettings, keepOwnSettings, applyChoice, sayEffort, saveEffortLimits, setThinkingFn, readServicePs, saveNowFn, openConnections, connectionsKeys, connectionsPaste, connectionsAct, boardNow, checkConnections, ctxWindowNow, setContextWindow, contextCommand, contextKeys } = panelsPart(self);
   const { openProfilesPanel, profilesKey, openProfileStep, profileStepKey, saveProfileStep, followProfiles, applyProfiles, onRoute, lendConn, closeProfiles, mainToRemote, rolesToRemote, windowToRemote, mainMoves, mainNow } = profilesPart(self);
   followProfilesRef.current = followProfiles;
   useEffect(() => { applyHelpers(catalog); }, [catalog, model]);

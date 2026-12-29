@@ -105,16 +105,16 @@ test('each service keeps its key under its own name (a key saved before Run on s
   const home = mkdtempSync(join(tmpdir(), 'hearth-code-remote-'));
   const remote = JSON.stringify(join(import.meta.dir, '..', 'runtime', 'remote.mjs'));
   const script = `const m = await import(${remote});
-    m.saveKey('test-claude-0123456789', 'claude'); m.saveKey('test-old-0123456789');
-    console.log(JSON.stringify({ claude: m.readKey('claude'), old: m.readKey(), machine: m.readKey('machine'), search: m.readKey('search-brave') }));`;
+    m.saveKey('test-second-0123456789', 'second'); m.saveKey('test-old-0123456789');
+    console.log(JSON.stringify({ second: m.readKey('second'), old: m.readKey(), machine: m.readKey('machine'), mcp: m.readKey('mcp-files') }));`;
   const run = (env) => JSON.parse(spawnSync('bun', ['-e', script], { encoding: 'utf8', env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_REMOTE_KEYSTORE: 'file', ...env } }).stdout.trim());
-  expect(run({ HEARTH_CODE_REMOTE_KEY: '' })).toEqual({ claude: 'test-claude-0123456789', old: 'test-old-0123456789', machine: null, search: null });
-  // HEARTH_CODE_REMOTE_KEY stands in for any remote's key, never a web search service's
-  expect(run({ HEARTH_CODE_REMOTE_KEY: 'from-env-key' })).toEqual({ claude: 'from-env-key', old: 'from-env-key', machine: 'from-env-key', search: null });
+  expect(run({ HEARTH_CODE_REMOTE_KEY: '' })).toEqual({ second: 'test-second-0123456789', old: 'test-old-0123456789', machine: null, mcp: null });
+  // HEARTH_CODE_REMOTE_KEY stands in for any remote's key, never an MCP server's
+  expect(run({ HEARTH_CODE_REMOTE_KEY: 'from-env-key' })).toEqual({ second: 'from-env-key', old: 'from-env-key', machine: 'from-env-key', mcp: null });
   const { sourceOf, keyIdOf, REMOTE_SOURCES } = await import('../index.mjs');
   expect(REMOTE_SOURCES).toEqual(['hearth']);
   expect([sourceOf({ kind: 'openai', source: 'hearth' }), sourceOf({ kind: 'openai' }), sourceOf({ kind: 'llama' })]).toEqual(['hearth', 'openai', 'machine']);
-  expect([keyIdOf({ key: true }), keyIdOf({ keyId: 'claude' })]).toEqual(['default', 'claude']);
+  expect([keyIdOf({ key: true }), keyIdOf({ keyId: 'second' })]).toEqual(['default', 'second']);
   // connecting reads the key under the remote's own name (saved here only in a throwaway home:
   // run in one process after a file that loaded the models part first, HOME can be the real one)
   if ([join(homedir(), '.hearth-code'), join(homedir(), '.agentic-coder')].includes(HOME)) throw new Error('not in a throwaway home: the key would land in the real one');

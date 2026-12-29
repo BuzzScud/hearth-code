@@ -101,8 +101,6 @@ export const SWITCHES = {
   HEARTH_CODE_SCREEN: { for: 'you', about: 'off: the Screen tool is never offered.' },
   HEARTH_CODE_SCREEN_FAKE: { for: 'tests', about: 'A folder standing in for the screen.' },
   HEARTH_CODE_SCRIPTS_DIR: { for: 'tests', about: 'This window\'s folder of scripts.' },
-  HEARTH_CODE_SEARCH_KEY: { for: 'you', about: 'The web search service\'s key, in place of the Keychain\'s.' },
-  HEARTH_CODE_SEARCH_URL: { for: 'tests', about: 'A stand-in web search service.' },
   HEARTH_CODE_SECOND_LOOK: { for: 'tests', about: 'off: no second look at an answer.' },
   HEARTH_CODE_SEED: { for: 'you', about: 'off: no saved services are seeded.' },
   HEARTH_CODE_SEEDED: { for: 'process', about: 'Set once the saved services were seeded.' },

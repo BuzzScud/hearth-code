@@ -37,7 +37,7 @@ import { permissionsTable, runsGitPush, runsTests, splitCommand } from './permis
 import { APP_NOT, PART_DEFAULT, PART_MAX, WHOLE_MAX, oldSteps } from './tools-defs.mjs';
 import { findEdit, stripLineNumbers, syntaxError } from './tools-edit.mjs';
 import { missing, notThere, resolvePath, settlePath } from './tools-paths.mjs';
-import { cut, cutEnds, webFetch, webSearch } from './tools-web.mjs';
+import { cut, cutEnds, webFetch } from './tools-web.mjs';
 // The biggest file Read and List read into memory (18 Nov 2026, the audit).
 const READ_WHOLE_MAX = 50_000_000;
 import { writeWhole } from './write-whole.mjs';
@@ -553,7 +553,6 @@ export async function execute(name, args, prepared, env) {
       if (!r.ok) return { text: `Not sent: ${r.why}`, error: true, view: { kind: 'error', message: r.why.split('\n')[0] } };
       return { text: `Sent. ${r.said}\nGive the user this link and stop.`, view: { kind: 'app', what: r.pr ? `pull request #${r.pr.number}` : `pushed ${r.branch}`, lines: [r.said] } }; // drawn as the App tool's
     }
-    case 'WebSearch': return webSearch(args, env);
     case 'WebFetch': return webFetch(args, env, max);
     case 'LSP': {
       const r = await lspTool(args, { cwd: env.cwd, signal: env.signal });

@@ -38,7 +38,7 @@ export const COMMANDS = [
   { name: 'logout', desc: 'Sign out of every account: the signed-in MCP servers and the hearth key' },
   { name: 'remote', desc: 'hearth: your key, its model and how it connects; Connect checks it first', arg: '[hearth|key|on]', picker: true },
   { name: 'loop', desc: 'A message sent again by itself: every so often, on set days (every weekday at 9), or until its job is done. Alone: your loops, or a page to set one up; with words: /loop run the tests every 10 min until 6pm', arg: '[what it should do, how often, when it stops]' },
-  { name: 'web', desc: 'What the model may do on the web: search with Brave Search or Tavily (your API key), read pages (each site asks first); Test checks the key', picker: true },
+  { name: 'web', desc: 'What the model may do on the web: read pages (each site asks first)', picker: true },
   { name: 'mcp', desc: 'Your MCP servers: tools from programs on this Mac and services on the internet (GitHub, a database, your own scripts); add one, Test it, switch its tools on or off and mark the ones that only read; each tool asks before its first use' },
   { name: 'jobs', desc: 'The commands the model runs in the background (a dev server, a long test run): each one, how long it has run, its last lines; /jobs stop <id|all> stops them', arg: '[stop <id|all>]' },
   { name: 'home', desc: 'The start page as the Menu (one list of conversations and actions) or the Launcher (the logo); alone: the other one', arg: '[menu|launcher]' },

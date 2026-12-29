@@ -127,7 +127,7 @@ export class Agent extends EventEmitter {
     this.wayChosen = wayOf(way);
     this.way = this.lean ? 'model' : this.wayChosen;
     this.hooks = hooksOn(hooks ?? []);
-    // /web: { search: 'off' | 'brave' | 'tavily', fetch } (null: no web tools, as in a practice run).
+    // /web: { fetch } (null: no web tools, as in a practice run).
     this.web = web;
     // The sub agents switch (4 Dec 2026, the owner: "a toggle … named "sub agents" so when we toggle it on or off, hearth knows
     // to use sub agents to help with the work or not"): settings.json "subagents", flipped by the pill beside the mode, the
