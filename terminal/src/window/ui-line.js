@@ -227,8 +227,14 @@ const LOGO = '<svg class="logo" viewBox="1.6 1.9 16.8 16.1" width="58" height="5
 // Markdown, drawn whole (14 Dec 2026, the chat redesign: an answer's "1." and "2." read "1." twice, because the blank line
 // between them closed the list; tables came out as their pipes). A list stays open over blank lines when the next line
 // goes on with it, and a numbered one starts where its first number says; a table is a table; *words* are slanted.
+// 28 Dec 2026, the chat clean-up (the owner's screenshot: "window-loops" split over two lines, a preview's address that
+// could not be clicked): a short `code` stays on one line (nw), a web address is a link that opens in a new tab, as a web
+// search's sources do; # is a heading a size up from ## and ###.
+const LINK = /\bhttps?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g;
 function md(text) {
-  const inline = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<i>$2</i>');
+  // the addresses are taken out first (each a mark no text has), the words drawn, then they go back as links
+  const words = (t) => { const us = []; const h = esc(String(t).replace(LINK, (u) => '\u0000' + (us.push(u) - 1) + '\u0000')).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<i>$2</i>'); return h.replace(/\u0000(\d+)\u0000/g, (_, i) => '<a href="' + esc(us[i]) + '" target="_blank" rel="noopener">' + esc(us[i]) + '</a>'); };
+  const inline = (t) => String(t).split(/(`[^`]+`)/).map((x, i) => (i % 2 ? '<code' + (x.length <= 42 ? ' class="nw"' : '') + '>' + esc(x.slice(1, -1)) + '</code>' : words(x))).join('');
   const lines = String(text).split('\n'); const out = []; let list = null, code = null, table = null;
   const close = () => { if (list) { out.push('</' + list + '>'); list = null; } };
   const closeTable = () => { if (table) { out.push('<table>' + table.map((r, i) => '<tr>' + r.map((c) => (i ? '<td>' : '<th>') + inline(c.trim()) + (i ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</table>'); table = null; } };
@@ -236,12 +242,12 @@ function md(text) {
     const line = lines[i];
     if (/^```/.test(line)) { if (code) { out.push('<pre>' + esc(code.join('\n')) + '</pre>'); code = null; } else { close(); closeTable(); code = []; } continue; }
     if (code) { code.push(line); continue; }
-    const b = line.match(/^\s*(?:[•\-*])\s+(.*)$/), n = line.match(/^\s*(\d+)[.)]\s+(.*)$/), h = line.match(/^#{1,4}\s+(.*)$/);
+    const b = line.match(/^\s*(?:[•\-*])\s+(.*)$/), n = line.match(/^\s*(\d+)[.)]\s+(.*)$/), h = line.match(/^(#{1,4})\s+(.*)$/);
     if (b || n) { closeTable(); const kind = b ? 'ul' : 'ol'; if (list !== kind) { close(); out.push(kind === 'ol' ? '<ol start="' + n[1] + '">' : '<ul>'); list = kind; } out.push('<li>' + inline(b ? b[1] : n[2]) + '</li>'); continue; }
     if (!line.trim()) { const next = lines.slice(i + 1).find((x) => x.trim()); if (list && next && (list === 'ol' ? /^\s*\d+[.)]\s/ : /^\s*[•\-*]\s/).test(next)) continue; close(); closeTable(); continue; }
     if (/^\|.*\|\s*$/.test(line)) { close(); if (!/^\|[\s:|-]+\|\s*$/.test(line)) (table ??= []).push(line.trim().slice(1, -1).split('|')); continue; }
     close(); closeTable();
-    if (h) out.push('<h3>' + inline(h[1]) + '</h3>');
+    if (h) out.push(h[1].length === 1 ? '<h2>' + inline(h[2]) + '</h2>' : '<h3>' + inline(h[2]) + '</h3>');
     else out.push('<p>' + inline(line) + '</p>');
   }
   if (code) out.push('<pre>' + esc(code.join('\n')) + '</pre>');

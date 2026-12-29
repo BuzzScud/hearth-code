@@ -1687,6 +1687,38 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// The answer's text (28 Dec 2026, the owner's screenshot): a short `name` never splits over two lines ("window–" / "loops"),
+// a web address is a link, a long line in a code block wraps inside it instead of running off to the side.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: an answer keeps short code whole, links its addresses and wraps long code lines', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000;
+    const words = 'Checked: all four subagents test files pass, and the ' + Array.from({ length: 12 }, (_, i) => '`window-loops-' + i + '`').join(' and ') + ' tests have the same failures before and after.';
+    const answer = words + '\n\nThe preview is still running at http://127.0.0.1:47951/?t=3a68 (click "Today").\n\n```\ncd ~/worktrees/subagents-redesign-1228\ngit commit -m "feat(window): The Sub agents page is the helpers: every helper of every saved chat as a card, its meter against the limit"\n```';
+    const raw = [
+      { key: 'u2', type: 'user', text: 'is it done?', cards: [] },
+      { key: 'b6', rail: true, type: 'tool', label: 'Bash', arg: 'bun test', view: { kind: 'bash', code: 0, lines: [' 38 pass', ' 0 fail'] }, at: t0 + 1000, ms: 900 },
+      { key: 'a6', rail: true, type: 'text', text: answer, at: t0 + 2000 },
+      { key: 'd6', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 3, at: t0 + 3000, steps: 1, calls: 1 },
+    ];
+    await p.say({ ...base, ...turnState(raw, false) });
+    const look = (w) => p.js(`(() => {
+      document.getElementById('items').style.width = '${w}px';
+      const r = [...document.querySelectorAll('.reply')].at(-1);
+      return {
+        chips: r.querySelectorAll('code.nw').length,
+        split: [...r.querySelectorAll('code.nw')].filter((c) => c.getClientRects().length > 1).length,
+        link: r.querySelector('a')?.getAttribute('href') ?? null,
+        tab: r.querySelector('a')?.target ?? null,
+        sideways: [...r.querySelectorAll('pre')].some((e) => e.scrollWidth > e.clientWidth + 1),
+      };
+    })()`);
+    for (const w of [1000, 700, 520]) expect([w, await look(w)]).toEqual([w, { chips: 12, split: 0, link: 'http://127.0.0.1:47951/?t=3a68', tab: '_blank', sideways: false }]);
+    await p.js(`document.getElementById('items').style.width = ''`);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // A double-click on a row shows everything in it (28 Dec 2026, the owner: "ensure i can double click and see everything in
 // that row, i want to be able to see everything hearth code is doing / writing / testing"): the window asks the app for
 // that step whole (act 'step-full'), and the row opens on all of it, long lines wrapped; one press still opens the short
