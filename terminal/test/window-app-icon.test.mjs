@@ -262,3 +262,30 @@ test('a pasted key is checked as hearth connect checks it, and kept only when he
   expect(ok.ok).toBe(true);
   expect(kept).toEqual(['hc_taken_123']);
 });
+
+test("Welcome's fresh conversation gets the window's own arguments: the chat it was opened on, a first prompt", async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'window-welcome-args-'));
+  const stand = standIn(dir);
+  const argsLog = join(dir, 'args.log');
+  const launcher = join(dir, 'launcher.sh');
+  writeFileSync(launcher, `#!/bin/sh\necho "$*" >> ${JSON.stringify(argsLog)}\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(stand)}\n`);
+  chmodSync(launcher, 0o755);
+  const welcome = { need: () => ({ key: false, trust: true }), open: () => {}, connect: async () => ({ ok: true }), trust: () => {} };
+  const hostIn = new PassThrough();
+  let said = '';
+  const done = runWindow({ folder: dir, args: ['--resume', 'conv-1'], env: { ...process.env, HEARTH_CODE_WINDOW_HOST: '1', HEARTH_CODE_LAUNCHER: launcher }, hostIn, hostOut: (t) => { said += t; }, say: () => {}, welcome });
+  for (let i = 0; i < 120 && !said.includes('hearth-window-url'); i++) await Bun.sleep(25);
+  const url = /^hearth-window-url (\S+)$/m.exec(said)[1];
+  const got = [];
+  const ws = new WebSocket(url.replace('http://', 'ws://').replace('/?', '/ws?'));
+  ws.onmessage = (e) => got.push(JSON.parse(e.data));
+  for (let i = 0; i < 120 && !got.some((m) => m.t === 'welcome'); i++) await Bun.sleep(25);
+  const lines = () => { try { return readFileSync(argsLog, 'utf8').trim().split('\n').filter(Boolean); } catch { return []; } };
+  for (let i = 0; i < 200 && lines().length < 1; i++) await Bun.sleep(25); // the first one has started (behind Welcome)
+  ws.send(JSON.stringify({ t: 'welcome', do: 'trust' }));
+  for (let i = 0; i < 200 && lines().length < 2; i++) await Bun.sleep(25);
+  expect(lines()).toEqual(['--resume conv-1', '--resume conv-1']);
+  ws.close();
+  hostIn.end();
+  expect([0, 129]).toContain(await done); // through a launcher (a shell) its hang-up ends it with 129
+}, 20_000);

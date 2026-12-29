@@ -296,7 +296,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     if (!wlOn()) {
       wlShown = false;
       // the one that waited behind Welcome ends (it saves first) and leaves the tab strip at once, so one tab shows
-      const old = active, fresh = makeRun();
+      const old = active, fresh = makeRun([], { first: true });
       endRun(old);
       runs.delete(old.id);
       showRun(fresh);
@@ -355,7 +355,8 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     markSeen(run);
     if (alert?.kind === 'error' && !run.alert.seen) noteStop(run);
   }
-  function makeRun(more = []) {
+  // first: the window's own arguments (a --resume, a first prompt) though it is not the first run (Welcome's restart)
+  function makeRun(more = [], { first = false } = {}) {
     const id = nextId++;
     const sockPath = join(dir, id === 1 ? `${process.pid}.sock` : `${process.pid}-${id}.sock`);
     try { rmSync(sockPath, { force: true }); } catch {}
@@ -429,7 +430,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
       }, 50);
     };
     // command: what runs in the pretend terminal instead of the app (the tests' stand-in).
-    const own = [...(id === 1 ? args : tabArgs(args)).filter((a) => a !== '--terminal'), ...more];
+    const own = [...(id === 1 || first ? args : tabArgs(args)).filter((a) => a !== '--terminal'), ...more];
     // a new chat, not a saved one: the page draws its start page before the app does (ui.html drawAhead)
     run.fresh = !own.some((a) => /^(?:-c|--continue|--resume(?:=.*)?)$/.test(a));
     run.proc = Bun.spawn(command ?? appCommand(own, env), {
