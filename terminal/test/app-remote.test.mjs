@@ -482,7 +482,7 @@ test('Connect on a service that is slow to answer: the line says what was found,
   const svc = { source: 'hearth', address: `http://127.0.0.1:${slow.address().port}`, connect: 'http', kind: 'openai', model: 'slow-model', key: true, keyEnd: '6789', keyId: 'hearth' };
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remotes: { hearth: svc } }));
   writeFileSync(join(base, 'home', 'remote-keys.json'), JSON.stringify({ hearth: KEY }), { mode: 0o600 });
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS }, args: ['--url', here.url, '--no-flows'], timeoutMs: 60_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS }, url: here.url, args: ['--no-flows'], timeoutMs: 60_000, steps: [
     { wait: '? for shortcuts' },
     { type: '/remote' }, { key: 'enter' }, { wait: 'Remote model' }, { sleep: 150 },
     { snapshot: 'service' }, // Run on: hearth, as saved

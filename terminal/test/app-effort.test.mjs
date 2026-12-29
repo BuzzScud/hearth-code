@@ -30,7 +30,7 @@ const TO_8K = ['1,024', '2,048', '4,096', '8,192'].map((n) => ({ key: 'right', u
 test('/effort: Effort and every limit with its cost, ←→ moves one, enter saves it for next time, Reset all puts them back', async () => {
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Welcome' },
     { type: '/effort' }, { key: 'enter' }, { wait: 'Reset all' }, { sleep: 150 }, { snapshot: 'panel' },
     // Effort is the first row; down to Tries per fix, up one step (8 → 12), and Steps down one (40 → 20)
@@ -61,10 +61,10 @@ test('/effort: Effort and every limit with its cost, ←→ moves one, enter sav
   expect(settingsOf(base).limits).toEqual({});
 }, T);
 
-test('/effort with a server given by --url: a new thinking cap is saved, and it says to restart that server', async () => {
+test('/effort with a stand-in server: a new thinking cap is saved, and it says to restart that server', async () => {
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Welcome' },
     { type: '/effort' }, { key: 'enter' }, { wait: 'Reset all' },
     ...PAST_SEARCH, { key: 'down', until: at('Context') }, { key: 'down', until: at('Thinking cap') }, ...TO_8K, { key: 'enter' }, { wait: 'restart it yourself' },
@@ -78,7 +78,7 @@ test('/effort with a server given by --url: a new thinking cap is saved, and it 
 test('/effort: High and two limits save with ONE enter; the Thinking cap wakes up on High and the note names the new cap', async () => {
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([{ text: 'Hi.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Welcome' },
     { type: '/effort' }, { key: 'enter' }, { wait: 'moves a row' }, { sleep: 150 }, { snapshot: 'low' },
     // Effort → High (Thinking cap stops being dimmed), Thinking cap → 8,192, Tries → 12
@@ -105,7 +105,7 @@ test('Reset all puts Effort back to its default too, and Effort alone saves with
   const { cwd, env, base } = setup();
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ thinking: true, effort: 'high', limits: { tries: 16 } }));
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Welcome' },
     // saved High + 16 tries → Reset all
     { type: '/effort' }, { key: 'enter' }, { wait: 'Reset all' }, { sleep: 150 }, { snapshot: 'saved' },
@@ -130,7 +130,7 @@ test('Reset all puts Effort back to its default too, and Effort alone saves with
 test('/increase is gone: not in the "/" menu, and typing it is an unknown command; /effort is the one place', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Welcome' },
     { type: '/in' }, { sleep: 250 }, { snapshot: 'menu' },
     { type: 'crease' }, { key: 'enter' }, { wait: 'Unknown command /increase' },
@@ -146,7 +146,7 @@ test('saved limits are read at start: /stats lists them', async () => {
   const { cwd, env, base } = setup();
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ limits: { tries: 16, steps: 80 } }));
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Welcome' }, { type: '/stats' }, { key: 'enter' }, { wait: '/effort moves them' },
     ...quit,
   ] });

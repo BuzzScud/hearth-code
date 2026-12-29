@@ -784,7 +784,7 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
   // A new tab takes the window's switches, not its first message (20 Dec 2026: `hearth code` typed "code" into every tab)
   expect(tabArgs(['code'])).toEqual([]);
   expect(tabArgs(['--mode', 'bypass', 'code', '--local', 'fix', 'the', 'bug'])).toEqual(['--mode', 'bypass', '--local']);
-  expect(tabArgs(['--url', 'http://x', '--resume', 'abc', 'code'])).toEqual(['--url', 'http://x']);
+  expect(tabArgs(['--slots', '2', '--resume', 'abc', 'code'])).toEqual(['--slots', '2']);
   expect(tabArgs(['--effort', 'high', '--ctx', '64k'])).toEqual(['--effort', 'high', '--ctx', '64k']);
 
   const dir = mkdtempSync(join(tmpdir(), 'window-tabs-'));

@@ -247,7 +247,7 @@ test('the real window: /subagents off and on, kept in settings.json; the Sub age
   const saved = () => { try { return JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'settings.json'), 'utf8')).subagents; } catch { return undefined; } };
   const rules = () => { try { return JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'settings.json'), 'utf8')).subagentRules ?? {}; } catch { return undefined; } };
   const seen = {};
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' },
     { type: '/subagents off' }, { key: 'enter' }, { wait: 'Sub agents off' }, { sleep: 150 }, { fn: () => { seen.off = saved(); } },
     { type: '/settings' }, { key: 'enter' }, { wait: 'enter opens it' }, { sleep: 150 }, { snapshot: 'menu' },

@@ -138,7 +138,7 @@ test('while it writes a file, the rail says which and how many lines so far', as
   const { cwd, env } = setup();
   const content = Array.from({ length: 80 }, (_, i) => `<p>line ${i + 1} of the page</p>`).join('\n');
   const fake = await startFakeServer([{ tool: { name: 'Write', args: { path: 'page.html', content } } }], { delayMs: 12 });
-  const r = await runInPty({ cwd, env, cols: 120, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, cols: 120, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'make a page with 80 lines' }, { key: 'enter' },
     { wait: '✎ Writing  page.html' }, { sleep: 600 }, { snapshot: 'writing' }, { key: 'esc' }, { wait: 'Interrupted' }, ...quit,
   ] });
@@ -195,7 +195,7 @@ test('a Write cut off at the reply limit leaves no Writing row behind; its whole
     { text: 'Saved the first part.' }, { text: '{"done": true, "missing": ""}' },
   ], { delayMs: 4 });
   // The saved part goes through the usual Write, so it asks as ever.
-  const r = await runInPty({ cwd, env, cols: 120, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, cols: 120, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'make card.html' }, { key: 'enter' },
     { wait: 'saving its first 30 lines' }, { wait: 'Create file' }, { key: 'enter' }, { wait: 'Saved the first part.' }, { sleep: 400 }, { snapshot: 'after' }, ...quit,
   ] });

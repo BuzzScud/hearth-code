@@ -16,7 +16,7 @@ test('SIGHUP: the app ends by itself within the grace, and its run ends with it'
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([]);
   let pid = null;
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_HANGUP_GRACE_MS: '1500' }, args: ['--url', fake.url, '--no-flows'], timeoutMs: T, steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_HANGUP_GRACE_MS: '1500' }, url: fake.url, args: ['--no-flows'], timeoutMs: T, steps: [
     { wait: '? for shortcuts' },
     // The pid is the shell's that exec'd the app (pty.mjs), so it is the app's own.
     { fn: ({ pid: appPid }) => { pid = appPid(); expect(pid).toBeGreaterThan(0); expect(isAlive(pid)).toBe(true); process.kill(pid, 'SIGHUP'); } },
@@ -39,7 +39,7 @@ test('the test process killed outright: its app in the pseudo-terminal ends anyw
   writeFileSync(script, `const { runInPty } = await import(${JSON.stringify(join(import.meta.dir, 'pty.mjs'))});
 const { writeFileSync } = await import('node:fs');
 const s = JSON.parse(process.env.DRIVE);
-await runInPty({ cwd: s.cwd, env: s.env, args: ['--url', s.url, '--no-flows'], timeoutMs: 120_000, steps: [
+await runInPty({ cwd: s.cwd, env: s.env, url: s.url, args: ['--no-flows'], timeoutMs: 120_000, steps: [
   { wait: '? for shortcuts' },
   { fn: ({ pid }) => { writeFileSync(s.pidFile, String(pid())); return new Promise(() => {}); } },
 ] });

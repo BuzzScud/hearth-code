@@ -47,7 +47,7 @@ test.skipIf(!S.canHost())('through the keeper: a message gets its reply, ctrl+c 
   const fake = await startFakeServer([{ text: 'Hello from KEEPER-REPLY.' }]);
   const seen = {};
   try {
-    const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+    const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
       { wait: '? for shortcuts', ms: 30_000 }, noteRecord(home, seen), { type: 'say hello' }, { key: 'enter' },
       { wait: 'KEEPER-REPLY', ms: 20_000 }, { sleep: 400 }, { snapshot: 'replied' }, ...quit,
     ] });
@@ -65,7 +65,7 @@ test.skipIf(!S.canHost() || needs('pictures', mediaTool))('through the keeper: a
   const fake = await startFakeServer([{ text: 'DROP-REPLY.' }], { vision: true });
   const seen = {};
   try {
-    const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+    const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
       { wait: '? for shortcuts', ms: 30_000 }, noteRecord(home, seen), { sleep: 300 }, { type: 'what does it say ' },
       { key: PASTE(shot.replace(/ /g, '\\ ')) }, { wait: 'drop shot.png' }, { sleep: 400 }, { snapshot: 'box' },
       { key: '\r' }, { wait: 'DROP-REPLY', ms: 20_000 }, { sleep: 300 }, ...quit,
@@ -85,7 +85,7 @@ test.skipIf(!S.canHost())('through the keeper: a paste of two lines lands whole 
   const seen = {};
   const pasted = 'first line of the paste, with a comma\nsecond line: the end';
   try {
-    const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+    const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
       { wait: '? for shortcuts', ms: 30_000 }, noteRecord(home, seen), { sleep: 300 },
       { key: PASTE(pasted) }, { sleep: 400 }, { snapshot: 'box' }, { key: '\r' }, { wait: 'PASTE-REPLY', ms: 20_000 }, { sleep: 300 }, ...quit,
     ] });
@@ -102,7 +102,7 @@ test.skipIf(!S.canHost())('through the keeper: /clear wipes the screen and shows
   const fake = await startFakeServer([{ text: 'The answer is PINEAPPLE-42.' }]);
   const seen = {};
   try {
-    const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+    const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
       { wait: '? for shortcuts', ms: 30_000 }, noteRecord(home, seen), { type: 'what is two plus two' }, { key: 'enter' },
       { wait: 'PINEAPPLE-42', ms: 20_000 }, { sleep: 800 }, { snapshot: 'before' },
       { type: '/clear' }, { key: 'enter' }, { sleep: 1500 }, { snapshot: 'cleared' }, ...quit,
@@ -172,7 +172,7 @@ test.skipIf(!S.canHost())('through the keeper: /mouse on, and a drag in the prom
   const picked = P.slice(P.indexOf('charlie'), P.indexOf('golf'));
   const seen = {};
   try {
-    const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, args: ['--url', fake.url, '--no-flows'], steps: [
+    const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, url: fake.url, args: ['--no-flows'], steps: [
       { wait: '? for shortcuts', ms: 30_000 }, noteRecord(home, seen), { sleep: 300 },
       { type: '/mouse on' }, { key: 'enter' }, { wait: 'Mouse on' },
       { type: P }, { sleep: 400 },

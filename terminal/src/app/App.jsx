@@ -149,7 +149,7 @@ export function App({ opts, win, onRestart }) {
   // Read once, as the window opens (a useState initializer: an argument to useRef would be worked out again at every
   // render, every streamed token). The object is the window's own and changes in place.
   const [settings] = useState(() => loadSettings(opts.cwd));
-  // hearth (and no --url): the model runs there. Until it answers, `model` is a stand-in named after it.
+  // hearth (and no stand-in server): the model runs there. Until it answers, `model` is a stand-in named after it.
   const remoteAtStart = !opts.url && Boolean(settings.remote?.use);
   // wantRef: this window wants the model (it connects as the window opens).
   const wantRef = useRef(null);
@@ -157,7 +157,7 @@ export function App({ opts, win, onRestart }) {
   wantRef.current ??= !opts.url && !remoteAtStart;
   // Nothing connected yet (the start page, the footer and /stats say so).
   const [modelOff, setModelOff] = useState(false);
-  // Nothing to talk to: no --url server and hearth not connected.
+  // Nothing to talk to: no stand-in server and hearth not connected.
   const modelOffNow = () => !opts.url && !remoteRef.current?.on;
   const aliveRef = useRef(true); // false once the window has closed
   const loadRef = useRef(0); // bumped by every load, switch and /stop: only the newest one goes on
@@ -259,7 +259,7 @@ export function App({ opts, win, onRestart }) {
   // The start page (start.jsx): the tip under the prompt box until your first message, the
   // conversations it lists, and whether it is still held live (until your first message, so it
   // follows the model: off, loading after /start, connecting to a remote, ready; and so its bot can
-  // walk, 7 Oct 2026, a start on a remote is held too). With --url it is printed at once.
+  // walk, 7 Oct 2026, a start on a remote is held too). With a stand-in server it is printed at once.
   const [tip, setTip] = useState(() => startTip(opts.start));
   const recentRef = useRef(opts.start?.recent ?? []);
   // The conversation being archived or deleted (the home page's rows, app-keys.mjs): its id and label, kept
@@ -454,7 +454,7 @@ export function App({ opts, win, onRestart }) {
   // What the start says (start-notes.jsx; 9 Oct 2026, the owner's pick "2 · In the page"): the mode the last
   // window left, where the model runs, where the helpers run. While the start page is up they are one item,
   // made again as each part comes; the Menu shows it in its rows, the Launcher as one line under it. Once the
-  // page has gone (your first message, a panel opened, or --url), a part comes as the note it is given.
+  // page has gone (your first message, a panel opened, or a stand-in server), a part comes as the note it is given.
   const startSaid = useRef({});
   function sayStart(part, note) {
     if (!holdRef.current) { if (note) push(note); return; }
@@ -695,7 +695,7 @@ export function App({ opts, win, onRestart }) {
   // The rows the start page may use (start.jsx StartPage, start.room): the window less the prompt box,
   // the footer, their gaps and the line the app starts under (6: cli.jsx) and the page's own blank line; held, less what
   // sits under it too (the notes, the / menu, the shortcuts), so it shrinks to make room and stays
-  // live. Printed at once (a start on a remote, or --url), it keeps rows for the notes that come after
+  // live. Printed at once (a start on a remote, or a stand-in server), it keeps rows for the notes that come after
   // it, a line and a gap each: the mode the last window left, and on a remote where it runs, its
   // Big-model mode and its load. Once printed it keeps the room it was shown with, until the window
   // changes size.

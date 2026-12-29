@@ -5,7 +5,7 @@
 // loops` shows and steers them. One process does it for every window that closes: it looks at the post every 2 s, and one is
 // started only when none is there. It ends once they have all ended, and leaves their last state for the Loops page (3 days, or
 // Clear).
-// Only where a run reaches its model without the window: a service (/remote) or a server given with --url. A model loaded on
+// Only where a run reaches its model without the window: a service (/remote) or a stand-in server. A model loaded on
 // this Mac goes with the window, and so do its loops, as before. HEARTH_CODE_LOOPS_KEEP=off: as before everywhere.
 //
 // Set days (the same day: "schdule loops"): a loop for every Monday has to be there on Monday. Where its process went with it

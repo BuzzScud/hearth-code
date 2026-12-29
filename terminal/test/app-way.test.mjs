@@ -13,7 +13,7 @@ test('--way model: no sorting line, the model reads two files in one reply, /eff
     { tools: [{ name: 'Read', args: { path: 'export.mjs' } }, { name: 'Read', args: { path: 'export.test.mjs' } }] },
     { text: 'toCsv in export.mjs makes the CSV: a header row, then one line per trade. main() calls it; the tests check both.' },
   ]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--way', 'model'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--way', 'model'], steps: [
     { wait: '? for shortcuts' }, { type: "Which function makes the CSV in this project? Don't change any files." }, { key: 'enter' },
     { wait: 'toCsv in export.mjs makes the CSV' }, { sleep: 300 }, { snapshot: 'answer' },
     { type: '/effort' }, { key: 'enter' }, { wait: 'Reset all' }, { sleep: 200 }, { snapshot: 'effort' }, { key: 'esc' }, { sleep: 300 },

@@ -17,7 +17,7 @@ test('while a reply works, /resume, ! and /update memory wait; two messages type
   // about 8 s of answer: time to type everything below while it is still being written
   const slow = `Slow answer begins. ${'and it goes on '.repeat(50)}Slow answer ends.`;
   const fake = await startFakeServer([{ text: slow }, { text: 'Second answer.' }, { text: 'Third answer.' }], { delayMs: 60 });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], timeoutMs: 75_000, steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], timeoutMs: 75_000, steps: [
     { wait: '? for shortcuts' },
     { type: 'start the slow one' }, { key: 'enter' }, { wait: 'Slow answer begins.' },
     { type: '/resume' }, { key: 'enter' }, { wait: 'Wait for hearth code to finish' }, { snapshot: 'resume' }, { sleep: 300 },
@@ -49,7 +49,7 @@ test('a ! line stops with esc, and a message typed while it runs goes once it ha
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'Answer after the shell.' }]);
   let stopAt = 0, stoppedAt = 0;
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' },
     { type: '!sleep 30' }, { key: 'enter' }, { wait: 'esc to interrupt' },
     { type: 'hello after' }, { key: 'enter' }, { wait: '⏵ Queued: hello after' }, { snapshot: 'queued' },
@@ -70,7 +70,7 @@ test('a second quit while the first one works does nothing: your SessionEnd hook
   mkdirSync(env.HEARTH_CODE_HOME, { recursive: true });
   writeFileSync(join(env.HEARTH_CODE_HOME, 'hooks.json'), JSON.stringify({ hooks: { SessionEnd: [{ hooks: [{ type: 'command', command: `echo started >> '${log}'; sleep 1` }] }] } }));
   const fake = await startFakeServer([]);
-  await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 300 },
     // ctrl+d on an empty prompt quits; twice, as a key held a moment too long
     { key: '\x04' }, { sleep: 150 }, { key: '\x04' }, { sleep: 150 }, { key: '\x04' },
@@ -86,7 +86,7 @@ test('a saved conversation without its messages is said and not opened: the wind
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, '2026-11-18T10-00-00-000Z.json'), JSON.stringify({ title: 'a file with no messages', items: [], cwd, id: '2026-11-18T10-00-00-000Z', updated: '2026-11-18T10:00:00.000Z' }));
   const fake = await startFakeServer([{ text: 'Still here.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' },
     { type: '/resume' }, { key: 'enter' }, { wait: 'Resume a conversation' }, { sleep: 200 }, { key: 'enter' },
     { wait: 'Could not open that conversation: its file holds no messages' },

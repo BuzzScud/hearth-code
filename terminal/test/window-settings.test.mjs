@@ -29,8 +29,8 @@ beforeAll(async () => {
   e = setup(); fake = await startFakeServer([]);
   let url = null;
   const { HEARTH_CODE_HELPERS: _h, HEARTH_CODE_HOOKS: _k, ...env } = process.env; // the test run sets these; here the switches decide
-  done = runWindow({ folder: e.cwd, open: false, command: [process.execPath, join(import.meta.dir, '..', 'src', 'cli.jsx'), '--url', fake.url ?? `http://127.0.0.1:${fake.port}`], onUrl: (u) => { url = u; }, say: () => {}, another: () => {},
-    env: { ...env, ...e.env, NODE_ENV: 'test', HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_LAST_MODE: 'on', HEARTH_CODE_WINDOW_NOTIFY: 'off' } });
+  done = runWindow({ folder: e.cwd, open: false, command: [process.execPath, join(import.meta.dir, '..', 'src', 'cli.jsx')], onUrl: (u) => { url = u; }, say: () => {}, another: () => {},
+    env: { ...env, ...e.env, HEARTH_CODE_DEV_URL: fake.url ?? `http://127.0.0.1:${fake.port}`, NODE_ENV: 'test', HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_LAST_MODE: 'on', HEARTH_CODE_WINDOW_NOTIFY: 'off' } });
   await until(() => url);
   ws = new WebSocket(url.replace('http://', 'ws://').replace('/?', '/ws?'));
   ws.onmessage = (ev) => { const m = JSON.parse(ev.data); got.push(m); const st = m.t === 'hello' ? m.state : m.t === 'state' ? m : null; if (st) { last = st; if (st.order) chat = st.order; } };

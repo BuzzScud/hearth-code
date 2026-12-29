@@ -10,7 +10,7 @@ import { T, setup, quit } from './app-setup.mjs';
 test('/clear wipes the screen and the scrollback, shows the start page again, and the next message starts with nothing of the old one', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'The answer is PINEAPPLE-42.' }, { text: 'Hello, SECOND-REPLY here.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'what is two plus two' }, { key: 'enter' },
     { wait: 'PINEAPPLE-42' }, { sleep: 800 }, { snapshot: 'before' },
     { type: '/clear' }, { key: 'enter' }, { sleep: 1200 }, { snapshot: 'cleared' },

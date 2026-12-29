@@ -152,7 +152,7 @@ test('the footer on a remote: the model and where it runs, then shorter in a nar
   // 56 columns: the whole label does not fit, the address goes and the model's name stays; the memory chip goes first
   const narrow = footerParts({ mode: 'ask', notice: null, width: 56, modelState: ms('on'), mac });
   expect([narrow.label, narrow.mac]).toEqual(['● Qwen3.6:35B-A3B', '']);
-  // a server given with --url still has no label
+  // a stand-in server still has no label
   expect(modelLabels(null)).toEqual([]);
 });
 

@@ -60,11 +60,11 @@ test('the window keeps the mode it is left in, and the next one starts in it wit
   const { cwd, env, base } = setup();
   const on = { ...env, HEARTH_CODE_LAST_MODE: 'on' };
   const fake = await startFakeServer([]);
-  await runInPty({ cwd, env: on, args: ['--url', fake.url, '--no-flows'], steps: [
+  await runInPty({ cwd, env: on, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/mode bypass' }, { key: 'enter' }, { wait: '⏵⏵ bypass │' }, { sleep: 300 }, ...quit,
   ] });
   expect(JSON.parse(readFileSync(join(base, 'home', 'settings.json'), 'utf8')).lastMode).toBe('bypass');
-  const r = await runInPty({ cwd, env: on, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: on, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'as the last window left it' }, { wait: '⏵⏵ bypass │' }, { key: 'shiftTab' }, { sleep: 300 }, ...quit,
   ] });
   await fake.close();

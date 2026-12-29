@@ -75,7 +75,8 @@ async function ensureTrusted(cwd) {
 const HELP = cliHelpText({ version: VERSION, modelName: MODELS[DEFAULT_MODEL].name });
 
 function parse(argv) {
-  const o = { cwd: process.cwd() };
+  // HEARTH_CODE_DEV_URL: a stand-in server for the tests and development (hearth code runs on hearth only).
+  const o = { cwd: process.cwd(), ...(process.env.HEARTH_CODE_DEV_URL ? { url: process.env.HEARTH_CODE_DEV_URL } : {}) };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -95,8 +96,9 @@ function parse(argv) {
     // --permission-mode: Claude Code's name for the same flag (dontAsk, acceptEdits, bypassPermissions…).
     else if (a === '--mode' || a === '--permission-mode') o.mode = val();
     else if (a === '--yes' || a === '-y') o.yes = true;
-    else if (a === '--url') o.url = val();
-    // --slots 2: the server given with --url keeps two slots (llama-server -np 2), so
+    // --url is gone: hearth code runs on hearth only. Refused by name, so it is never sent as a message.
+    else if (a === '--url') { val(); o.urlGone = true; }
+    // --slots 2: the stand-in server (HEARTH_CODE_DEV_URL) keeps two slots (llama-server -np 2), so
     // side jobs (sorting, the memory's save) get their own and leave the conversation's alone.
     else if (a === '--slots') o.slots = Number(val());
     else if (a === '--no-flows') o.flows = false;
@@ -273,6 +275,7 @@ if (process.argv[2] === 'connect') {
 
 const opts = parse(process.argv.slice(2));
 if (opts.help) { process.stdout.write(HELP); process.exit(0); }
+if (opts.urlGone) { process.stderr.write('hearth code runs on hearth only: --url is not taken.\n'); process.exit(2); }
 if (opts.version) { process.stdout.write(`${VERSION}\n`); process.exit(0); }
 // hearth --bg: the app starts in a session with no window (app/sessions.mjs); a first
 // prompt is worked on at once, so the model loads with it.
@@ -295,7 +298,7 @@ if (!opts.print) {
   const { seedCopy } = await import('./app/saved-services.mjs');
   if (seedCopy()) process.env.HEARTH_CODE_SEEDED = '1';
 }
-// The model named with --model; else, on a server given with --url, that server's (URL_MODEL); else hearth.
+// The model named with --model; else, on a stand-in server, that server's (URL_MODEL); else hearth.
 opts.modelId = (modelById(opts.modelId) ?? (opts.url ? URL_MODEL : null) ?? modelById(loadSettings(opts.cwd).model) ?? MODELS[DEFAULT_MODEL]).id;
 
 if (opts.print) {
@@ -343,7 +346,7 @@ if (opts.print) {
   let url = opts.url;
   let ctx = opts.ctx ?? (limits.context || undefined);
   let slots = url && opts.slots > 1 ? { main: 0, side: 1 } : undefined;
-  // hearth, as /remote saved it (or as a new set-up starts), unless --url names a server.
+  // hearth, as /remote saved it (or as a new set-up starts), unless a stand-in server is set.
   let remote = null;
   let runModel = model;
   // Pictures named in the prompt (a dragged path, or @shot.png).
@@ -389,7 +392,7 @@ if (opts.print) {
       process.stderr.write(`· Side jobs on ${settings.webHelper.model}\n`);
     }
   }
-  // A llama.cpp server given with --url says whether it can look at pictures.
+  // A llama.cpp stand-in server says whether it can look at pictures.
   if (url && !remote && images.length) { try { canSee = Boolean((await (await fetch(`${url.replace(/\/+$/, '')}/props`, { signal: AbortSignal.timeout(3000) })).json())?.modalities?.vision); } catch { canSee = false; } }
   // Your MCP servers (app/mcp-start.mjs), started now so their tools are there for the request.
   const { openMcp } = await import('./app/mcp-start.mjs');

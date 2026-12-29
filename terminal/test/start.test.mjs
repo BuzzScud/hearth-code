@@ -364,7 +364,7 @@ test('"startFolder" never moves hearth -p (a loop\'s run, a script) nor the wind
   const cli = join(import.meta.dir, '..', 'src', 'cli.jsx');
   const folderOf = async (extra) => {
     const fake = await startFakeServer([{ text: 'Here.' }]);
-    const p = Bun.spawn(['bun', cli, '-p', 'where are you?', '--url', fake.url, '--no-flows'], { cwd: project, env: { ...process.env, HEARTH_CODE_HOME: home, HEARTH_CODE_MEMORY_SAVE: 'off', ...extra }, stdout: 'pipe', stderr: 'pipe' });
+    const p = Bun.spawn(['bun', cli, '-p', 'where are you?', '--no-flows'], { cwd: project, env: { ...process.env, HEARTH_CODE_DEV_URL: fake.url, HEARTH_CODE_HOME: home, HEARTH_CODE_MEMORY_SAVE: 'off', ...extra }, stdout: 'pipe', stderr: 'pipe' });
     await p.exited;
     await fake.close();
     const sent = JSON.stringify(fake.requests[0] ?? {});
@@ -377,7 +377,7 @@ test('"startFolder" never moves hearth -p (a loop\'s run, a script) nor the wind
 test('the real app: the tip on the page under Try until the first message, the footer "? for shortcuts"', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'Hello there.' }]);
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, rows: 43, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, rows: 43, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Tip  /init writes an AGENTS.md' }, { sleep: 300 }, { snapshot: 'before' },
     { type: 'hi' }, { key: 'enter' }, { wait: 'Hello there.' }, { wait: '? for shortcuts' }, { sleep: 300 }, { snapshot: 'after' }, ...quit,
   ] });
@@ -406,7 +406,7 @@ test('a window too narrow for a tip leaves it out whole, never cut; one it fits 
   // In the real window: 80 × 24, the smallest it draws, has room for it whole (since the memory chip beside it went, 28 Dec 2026).
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const w = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, cols: 80, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [{ wait: 'Tip: /init' }, { sleep: 400 }, { snapshot: 'narrow' }, ...quit] });
+  const w = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, cols: 80, rows: 24, url: fake.url, args: ['--no-flows'], steps: [{ wait: 'Tip: /init' }, { sleep: 400 }, { snapshot: 'narrow' }, ...quit] });
   await fake.close();
   const footer = w.snapshots.narrow.split('\n').find((l) => l.includes('Tip: /init'));
   expect(footer).toContain('※ Tip: /init writes an AGENTS.md with notes about this project');
@@ -531,7 +531,7 @@ test('the real app: /resume 2 opens the conversation the page numbers 2; the / m
     [{ type: 'divider', text: 'resumed: the one before' }, { type: 'note', text: 'Started in bypass permissions, as the last window left it · shift+tab changes it', tone: 'warn' }],
     [{ type: 'note', text: lean, tone: 'dim' }, { type: 'note', text: lean, tone: 'dim' }]);
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, rows: 40, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, rows: 40, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'The one before' }, { sleep: 300 }, { snapshot: 'page' },
     { type: '/' }, { sleep: 500 }, { snapshot: 'menu' }, { key: 'backspace' }, { sleep: 300 },
     { type: '/resume 2' }, { key: 'enter' }, { wait: 'The answer before.' }, { sleep: 300 }, { snapshot: 'end' },

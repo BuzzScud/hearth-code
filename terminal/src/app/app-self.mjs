@@ -61,7 +61,6 @@ export function appBridge(self) {
       const args = [
         '--resume', s.id,
         ...folderArgs(self.cwd, self.opts.cwd),
-        ...(self.opts.url ? ['--url', self.opts.url] : []),
         ...(self.opts.flows === false ? ['--no-flows'] : []),
         ...(self.opts.way ? ['--way', self.opts.way] : []),
         ...(self.opts.ctx ? ['--ctx', String(self.opts.ctx)] : []),

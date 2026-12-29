@@ -238,7 +238,7 @@ export class AutoSave {
 
   // The window closes: what is unsaved goes to a process of its own.
   // stopAfter: the model is stopped once the save is done (unless another
-  // window still uses it). given: the server was given with --url. modelOff: nothing is loaded (/stop, or never
+  // window still uses it). given: a stand-in server is used. modelOff: nothing is loaded (/stop, or never
   // connected), so the save is kept as a .wait file for the next window here that connects
   // (runWaiting): nothing connects after you quit. Answers true when a save was handed over.
   leave({ stopAfter = false, modelOff = false, given = false } = {}) {
@@ -269,7 +269,7 @@ export class AutoSave {
     } catch { return false; }
   }
 
-  // hearth has connected (or a server given with --url answers): the saves that waited for it here (the window closed
+  // hearth has connected (or a stand-in server answers): the saves that waited for it here (the window closed
   // while it was not connected) go to their own process, which connects again itself on a remote.
   runWaiting() {
     const a = this.agent;
@@ -330,7 +330,7 @@ export async function runJob(file) {
     rmSync(file, { force: true });
     return null;
   }
-  // given: a server given by hand (--url) is used as it is.
+  // given: a stand-in server is used as it is.
   let out = null;
   try {
     out = await keepOrSave({ file, job, url, model, embedder: null });

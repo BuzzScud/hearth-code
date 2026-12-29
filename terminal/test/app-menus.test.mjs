@@ -15,7 +15,7 @@ const DN = D.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // its name inside a p
 test('slash menu, /help, ? shortcuts, ! shell, history, shift+tab and @files', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'Hi there.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Welcome' },
     { type: '/' }, { wait: 'Open the Help page in the browser' }, { type: 'he' }, { wait: '> /he' }, { key: 'enter' }, { wait: 'esc or enter to close' }, { key: 'esc' }, // enter once the box shows /he (a busy Mac drew it late)
     { type: '?' }, { wait: '\\ + enter for a new line' }, { key: 'esc' },
@@ -39,7 +39,7 @@ test('slash menu, /help, ? shortcuts, ! shell, history, shift+tab and @files', a
 test('/effort alone opens the Effort and limits panel: ←→ moves Effort, enter saves it, esc goes back unchanged, "/eff" + enter opens it too', async () => {
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([{ text: 'Hi.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/effort' }, { key: 'enter' },
     { wait: 'moves a row' }, { sleep: 200 }, { snapshot: 'menu' },
     { key: 'right', until: /❯ Effort\s+◀ High/ }, { snapshot: 'moved' }, { key: 'enter' }, { wait: 'Effort is high' },
@@ -69,7 +69,7 @@ test('/effort alone opens the Effort and limits panel: ←→ moves Effort, ente
 test('/mode and /meters alone open the same kind of menu: the one in use marked, a pick applies it, esc keeps it', async () => {
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/mode' }, { key: 'enter' }, // the start page is drawn before the app takes keys
     { wait: 'How hearth code asks before it changes things' }, { sleep: 200 }, { snapshot: 'mode' },
     { key: 'down', until: rowChanged }, { key: 'enter' }, { wait: 'Mode is accept edits' }, { wait: '⏵⏵ accept edits │' },
@@ -101,10 +101,10 @@ test('/mode and /meters alone open the same kind of menu: the one in use marked,
 }, T);
 
 test('/effort sets the level for the next message and keeps it; the old names still work; --effort on the command line', async () => {
-  // (The /model list of the models on this Mac went on 28 Dec 2026: a server given with --url is the one model here.)
+  // (The /model list of the models on this Mac went on 28 Dec 2026: a stand-in server is the one model here.)
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([{ text: 'Hi.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/effort high' }, { key: 'enter' }, { wait: 'Effort is high' }, { sleep: 300 }, { snapshot: 'after' },
     { type: 'hi' }, { key: 'enter' }, { wait: 'Hi.' },
     // the old names still work: /think, and "off" for low
@@ -122,7 +122,7 @@ test('/effort sets the level for the next message and keeps it; the old names st
   expect(saved.effort).toBe('high'); // …and /effort on would bring back High
   // --effort on the command line sets the level for this run
   const fake2 = await startFakeServer([{ text: 'Hello.' }]);
-  const r2 = await runInPty({ cwd, env, args: ['--url', fake2.url, '--no-flows', '--effort', 'high'], steps: [
+  const r2 = await runInPty({ cwd, env, url: fake2.url, args: ['--no-flows', '--effort', 'high'], steps: [
     { wait: '? for shortcuts' }, { type: 'hi' }, { key: 'enter' }, { wait: 'Hello.' }, ...quit,
   ] });
   await fake2.close();
@@ -131,18 +131,18 @@ test('/effort sets the level for the next message and keeps it; the old names st
 }, T);
 
 
-test('"/" menu like Claude Code: the commands of a window on a server given with --url (no /btw there; the rest are in /settings), the footer makes room, tab fills in', async () => {
+test('"/" menu like Claude Code: the commands of a window on a stand-in server (no /btw there; the rest are in /settings), the footer makes room, tab fills in', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
   // An 80 × 24 window holds 19 rows (9 Oct 2026: the box's edge on the window's last line gives the menu one row
   // more), /exit the last, nothing scrolls; typing /j finds /jobs.
-  const small = await runInPty({ cwd, env, cols: 80, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [
+  const small = await runInPty({ cwd, env, cols: 80, rows: 24, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/' }, { wait: 'Open the Help page in the browser' }, { sleep: 200 }, { snapshot: 'all' },
     { type: 'j' }, { wait: '/jobs' }, { sleep: 200 }, { snapshot: 'j' },
     ...quitTyped,
   ] });
   // The tests' own window (155 × 43): every command the / menu holds here.
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/' }, { wait: 'Open the Help page in the browser' }, { sleep: 200 }, { snapshot: 'all' },
     { type: 'model' }, { wait: 'Pick the model and its effort' }, { sleep: 200 }, { snapshot: 'mo' },
     { key: 'tab' }, { sleep: 300 }, { snapshot: 'tab' },
@@ -183,7 +183,7 @@ test('shift + arrows select text in the prompt: copied at once, delete removes i
   const clip = join(base, 'clipboard.txt'); // stands in for the Mac clipboard
   const fake = await startFakeServer([]);
   const SL = '\x1b[1;2D', SU = '\x1b[1;2A'; // what Terminal.app sends for shift+← and shift+↑
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'hello world' }, { sleep: 150 },
     ...Array.from({ length: 5 }, () => [{ key: SL }, { sleep: 40 }]).flat(),
     { wait: 'copied 5 chars to clipboard' }, { snapshot: 'selected' },
@@ -205,7 +205,7 @@ test('shift + arrows select text in the prompt: copied at once, delete removes i
 test('/meters shows the status bar; off by default, like Claude Code', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'Hi.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Pick up where you left off' }, { sleep: 300 }, { snapshot: 'off' },
     { type: '/meters on' }, { key: 'enter' }, { wait: 'Status bar on' }, { sleep: 300 }, { snapshot: 'on' },
     { type: '/meters off' }, { key: 'enter' }, { wait: 'Status bar off' }, { sleep: 300 }, { snapshot: 'offAgain' },
@@ -248,7 +248,7 @@ test('/resume\'s list goes round: ↑ from the first is the last, ↓ from the l
     writeFileSync(join(dir, `${id}.json`), JSON.stringify({ title, messages: [{ role: 'system', content: 'x' }, { role: 'user', content: title }], items: [], cwd, id, updated }));
   }
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' },
     { type: '/resume' }, { key: 'enter' }, { wait: 'Resume a conversation' }, { sleep: 200 },
     { key: 'up' }, { wait: '❯ the older one' }, { snapshot: 'up' },

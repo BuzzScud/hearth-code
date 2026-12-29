@@ -31,7 +31,7 @@ test('esc twice: pick a message, put its files and the conversation back; the me
   const { cwd, env } = setup();
   let again = false;
   const fake = await startFakeServer(makeBoth, { route: (q) => (lastUser(q).includes('and a second message') ? { text: 'Second answer.' } : again && lastUser(q).includes(MSG) ? { text: 'Sent again.' } : null) });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows', '--mode', 'edits'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows', '--mode', 'edits'], steps: [
     { wait: '? for shortcuts' }, { type: MSG }, { key: 'enter' },
     { wait: 'Go ahead?' }, { sleep: 200 }, { key: 'enter' },
     { wait: 'Do you want to proceed?' }, { sleep: 200 }, { key: 'enter' },
@@ -77,7 +77,7 @@ test('/rewind, files only: the conversation stays, the model is told with the ne
     { tool: { name: 'Write', args: { path: 'b.txt', content: 'b\n' } } },
     { text: 'Wrote a.txt and b.txt.' },
   ], { route: (q) => (lastUser(q).endsWith('ok?') ? { text: 'Noted.' } : null) });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows', '--mode', 'edits'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows', '--mode', 'edits'], steps: [
     { wait: '? for shortcuts' }, { type: 'write a and b' }, { key: 'enter' }, { wait: 'Go ahead?' }, { sleep: 200 }, { key: 'enter' }, { wait: 'Wrote a.txt and b.txt.' }, ...check(env, 1),
     { fn: () => writeFileSync(join(cwd, 'b.txt'), 'b, edited by hand\n') },
     { type: '/rewind' }, { sleep: 200 }, { key: 'enter' }, { wait: 'Put the files the model changed' }, { sleep: 150 },
@@ -103,7 +103,7 @@ test('/rewind, files only: the conversation stays, the model is told with the ne
 test('esc twice with nothing sent yet says so; with text in the prompt it still clears the prompt', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 200 }, { key: 'esc' }, { sleep: 150 }, { key: 'esc' }, { wait: 'Nothing to rewind yet' },
     { type: 'draft' }, { sleep: 150 }, { key: 'esc' }, { sleep: 150 }, { key: 'esc' }, { sleep: 300 }, { snapshot: 'cleared' },
     ...quitTyped,

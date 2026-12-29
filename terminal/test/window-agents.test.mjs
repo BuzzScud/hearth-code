@@ -144,7 +144,7 @@ test('the real app: a message and an answer from the page reach a chat that is n
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ tool: { name: 'Bash', args: { command: 'echo hi', description: 'Say hi in the shell' } } }, { tool: { name: 'Ask', args: { question: 'Which colour?', options: ['Red', 'Blue'] } } }, { text: 'Green it is.' }], { route: (r) => (JSON.stringify(r).includes('paint the door') ? null : { text: 'ok' }) });
   let url = null;
-  const done = runWindow({ folder: cwd, open: false, command: [process.execPath, join(import.meta.dir, '..', 'src', 'cli.jsx'), '--url', fake.url, '--no-flows', '--mode', 'bypass'], env: { ...process.env, ...env, HEARTH_CODE_WINDOW_NOTIFY: 'off', HEARTH_CODE_MEMORY_SAVE: 'off' }, onUrl: (u) => { url = u; }, say: () => {}, another: () => {} });
+  const done = runWindow({ folder: cwd, open: false, command: [process.execPath, join(import.meta.dir, '..', 'src', 'cli.jsx'), '--no-flows', '--mode', 'bypass'], env: { ...process.env, ...env, HEARTH_CODE_DEV_URL: fake.url, HEARTH_CODE_WINDOW_NOTIFY: 'off', HEARTH_CODE_MEMORY_SAVE: 'off' }, onUrl: (u) => { url = u; }, say: () => {}, another: () => {} });
   let a = null;
   const until = async (f) => { for (let i = 0; i < 300; i++) { if (url) { a = await (await fetch(url.replace('/?', '/places/agents?'))).json(); if (f(a)) return true; } await Bun.sleep(100); } return false; };
   expect(await until((x) => x.tabs[0]?.state === 'idle')).toBe(true);

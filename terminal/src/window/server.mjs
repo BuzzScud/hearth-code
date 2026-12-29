@@ -204,7 +204,7 @@ export function withoutResume(args) {
 // What a new tab runs (20 Dec 2026, the owner: "when I open a new tab it automatically inputs the text 'code'"): the
 // window's switches, not its first message. A window started as `hearth <prompt>` keeps that prompt for its first tab
 // alone; a new tab is a new conversation. The window's own --resume stays out too (a resumed tab's comes with it).
-const TAB_VALUED = new Set(['--effort', '--ctx', '--mode', '--permission-mode', '--url', '--slots', '--way', '--layout', '--model']);
+const TAB_VALUED = new Set(['--effort', '--ctx', '--mode', '--permission-mode', '--slots', '--way', '--layout', '--model']);
 export function tabArgs(args) {
   const out = [];
   for (let i = 0; i < args.length; i++) {

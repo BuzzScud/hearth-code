@@ -31,7 +31,7 @@ async function settle(t, c, r) { t.resize(c, r); await sleep(150); await t.idle(
 test.skipIf(needs('python3'))('shrink, grow, drag and height-only resizes each end in one clean screen', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: LONG }], { delayMs: 2 });
-  const t = openTerm({ cwd, env, cols: 155, rows: 43, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env, cols: 155, rows: 43, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts'); await t.type('hi'); t.key('enter'); await t.waitFor('no dependencies'); await t.idle();
     for (const [c, r] of [[80, 24], [200, 50], [120, 24], [155, 43]]) { await settle(t, c, r); await clean(t, `${c}×${r}`); }
@@ -48,7 +48,7 @@ test.skipIf(needs('python3'))('shrink, grow, drag and height-only resizes each e
 test.skipIf(needs('python3'))('below 80×24 a note replaces the screen and keys wait; it all comes back', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'Hi.' }], { delayMs: 2 });
-  const t = openTerm({ cwd, env, cols: 100, rows: 30, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env, cols: 100, rows: 30, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts');
     await settle(t, 70, 20);
@@ -65,7 +65,7 @@ test.skipIf(needs('python3'))('below 80×24 a note replaces the screen and keys 
 test.skipIf(needs('python3'))('esc closes the "/" menu first and keeps hearth code working; the next esc stops it', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ reasoning: 'Thinking it over at length. '.repeat(400) }], { delayMs: 10 });
-  const t = openTerm({ cwd, env, cols: 120, rows: 36, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env, cols: 120, rows: 36, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts'); await t.type('think'); t.key('enter'); await t.waitFor('esc to interrupt');
     await t.type('/'); await t.waitFor('/help');
@@ -80,7 +80,7 @@ test.skipIf(needs('python3'))('esc closes the "/" menu first and keeps hearth co
 test.skipIf(needs('python3'))('text and enter arriving together (a busy app) still send the message', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'Got it.' }], { delayMs: 2 });
-  const t = openTerm({ cwd, env, cols: 100, rows: 30, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env, cols: 100, rows: 30, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts');
     t.key('explain the tests\r'); // one write: the app reads it as one chunk
@@ -92,7 +92,7 @@ test.skipIf(needs('python3'))('text and enter arriving together (a busy app) sti
 test.skipIf(needs('python3'))('in /loop\'s wizard too: text and enter arriving together still go on to the next step', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const t = openTerm({ cwd, env, cols: 124, rows: 40, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env, cols: 124, rows: 40, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts');
     t.key('/loop'); await sleep(200); t.key('\r');
@@ -107,7 +107,7 @@ test.skipIf(needs('python3'))('in /loop\'s wizard too: text and enter arriving t
 test.skipIf(needs('python3'))('the footer fits narrow windows: the right side drops words, never runs into "? for shortcuts"; the mode is its short name at every width', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const t = openTerm({ cwd, cols: 80, rows: 24, env, args: ['--url', fake.url, '--mode', 'edits'] });
+  const t = openTerm({ cwd, cols: 80, rows: 24, env, url: fake.url, args: ['--mode', 'edits'] });
   try {
     await t.waitFor('? for shortcuts'); await t.idle();
     const footer = (await t.lines()).map((l) => l.text).find((l) => l.includes('? for shortcuts'));
@@ -137,7 +137,7 @@ test.skipIf(needs('python3'))('a long reply being written never spills into the 
   // Paragraphs with blank lines between them: rendered taller than their source lines.
   const reply = ['FIRST-LINE-MARKER: I checked the file four ways.', ...Array.from({ length: 30 }, (_, i) => `Paragraph ${i + 1} of the answer, long enough to wrap once at eighty columns in a small window like this one.`)].join('\n\n');
   const fake = await startFakeServer([{ text: reply }], { delayMs: 3 });
-  const t = openTerm({ cwd, cols: 80, rows: 24, env, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, cols: 80, rows: 24, env, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts'); await t.idle();
     await t.type('explain it'); t.key('enter');
@@ -166,7 +166,7 @@ test.skipIf(needs('python3') || !canHost())('through the keeper: shrinking and g
   const { cwd, env } = setup();
   const records = () => { try { return readdirSync(join(env.HEARTH_CODE_HOME, 'background')).filter((f) => f.endsWith('.json')); } catch { return []; } };
   const fake = await startFakeServer([{ text: LONG }], { delayMs: 2 });
-  const t = openTerm({ cwd, env: { ...env, HEARTH_CODE_SESSIONS: 'on' }, cols: 155, rows: 43, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env: { ...env, HEARTH_CODE_SESSIONS: 'on' }, cols: 155, rows: 43, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts'); await t.type('hi'); t.key('enter'); await t.waitFor('no dependencies'); await t.idle();
     expect(records()).toEqual(['demo-project-1.json']); // the app is in a keeper

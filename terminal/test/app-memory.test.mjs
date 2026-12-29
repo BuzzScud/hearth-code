@@ -18,7 +18,7 @@ test('facts come back with the request that fits them; /memory shows both memori
   const m = memories(base, cwd);
   applyChanges(m.project, { add: [{ kind: 'project', text: 'The flags are read in export.mjs, in main().' }, { kind: 'worked', text: 'Worked: the rows print as JSON once main() checks argv for --json.' }] }, { batch: 'earlier' });
   const fake = await startFakeServer([{ text: 'In main(), from argv.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Pick up where you left off' }, { snapshot: 'welcome' },
     { type: 'where are the flags read in export.mjs?' }, { key: 'enter' }, { wait: 'In main(), from argv.' }, { sleep: 200 }, { snapshot: 'asked' },
     { key: 'ctrlO' }, { wait: 'ctrl+o again opens the one before' }, { key: 'ctrlO' }, { wait: 'The flags are read in export.mjs' }, { sleep: 200 }, { snapshot: 'listed' },
@@ -57,7 +57,7 @@ test('what a task taught is saved after the window closed, and the next start sa
   const saved = { add: [{ kind: 'worked', text: 'Worked: export.mjs prints the rows as JSON when argv includes --json.', turn: 1 }, { kind: 'failed', text: 'Failed: nothing failed here, so this must be refused.', turn: 1 }], drop: [] };
   const fake = await startFakeServer(demoReplies, { route: (json) => (isSave(json) ? { text: JSON.stringify(saved) } : null) });
   const on = { ...env, HEARTH_CODE_MEMORY_SAVE: 'on' };
-  const first = await runInPty({ cwd, env: on, args: ['--url', fake.url, '--no-flows'], steps: [
+  const first = await runInPty({ cwd, env: on, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'add a --json flag to export.mjs' }, { key: 'enter' },
     { wait: 'Do you want to make this edit' }, { sleep: 200 }, { key: 'enter' },
     { wait: 'export.test.mjs?' }, { sleep: 200 }, { type: '2' },
@@ -74,7 +74,7 @@ test('what a task taught is saved after the window closed, and the next start sa
   const asked = fake.requests.find(isSave);
   expect(asked.messages[1].content).toContain('Turn 1 (change): "add a --json flag to export.mjs" → the check passed');
   expect(asked.messages[1].content).toContain('changed: export.mjs, export.test.mjs');
-  const second = await runInPty({ cwd, env: on, args: ['--url', fake.url, '--no-flows'], steps: [{ wait: 'Memory, saved when you last quit: 1 saved' }, { snapshot: 'start' }, ...quit] });
+  const second = await runInPty({ cwd, env: on, url: fake.url, args: ['--no-flows'], steps: [{ wait: 'Memory, saved when you last quit: 1 saved' }, { snapshot: 'start' }, ...quit] });
   await fake.close();
   expect(second.snapshots.start).toContain('Worked: export.mjs prints the rows as JSON when argv includes --json.');
   expect(readdirSync(jobs)).toEqual([]); // said once
@@ -97,7 +97,7 @@ test('asking first: after a task the facts are listed, Save keeps them', async (
   const { cwd, env, base } = setup();
   const m = memories(base, cwd);
   const fake = await startFakeServer(demoReplies, { route: (json) => (isSave(json) ? { text: JSON.stringify(learned) } : null) });
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_MEMORY_SAVE: 'ask' }, args: ['--url', fake.url, '--no-flows', '--slots', '2'], timeoutMs: 60_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_MEMORY_SAVE: 'ask' }, url: fake.url, args: ['--no-flows', '--slots', '2'], timeoutMs: 60_000, steps: [
     ...task, { wait: 'Remember for next time?', ms: 30_000 }, { sleep: 200 }, { snapshot: 'asked' },
     { key: 'enter' }, { wait: /Memory: noted[\s\S]{0,160}?1 saved/ }, ...quit,
   ] });
@@ -112,7 +112,7 @@ test('asking first: Skip (esc) keeps nothing, and quitting does not save on its 
   const { cwd, env, base } = setup();
   const m = memories(base, cwd);
   const fake = await startFakeServer(demoReplies, { route: (json) => (isSave(json) ? { text: JSON.stringify(learned) } : null) });
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_MEMORY_SAVE: 'ask' }, args: ['--url', fake.url, '--no-flows', '--slots', '2'], timeoutMs: 60_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_MEMORY_SAVE: 'ask' }, url: fake.url, args: ['--no-flows', '--slots', '2'], timeoutMs: 60_000, steps: [
     ...task, { wait: 'Remember for next time?', ms: 30_000 }, { sleep: 200 }, { key: 'esc' }, { wait: /Memory: noted[\s\S]{0,160}?not saved \(you said no\)/ }, ...quit,
   ] });
   await fake.close();
@@ -134,13 +134,13 @@ test('the second look when the window closes: what is new is kept, and the next 
   const more = { add: [{ kind: 'you', text: 'When a change adds a flag, add a test for it and run the tests before saying it is done.' }], drop: [] };
   const fake = await startFakeServer(demoReplies, { route: (json) => (isSave(json) ? { text: JSON.stringify(JSON.stringify(json.messages).includes('read again') ? more : learned) } : null) });
   const e = { ...env, HEARTH_CODE_MEMORY_SAVE: 'ask' };
-  const args = ['--url', fake.url, '--no-flows', '--slots', '2'];
-  await runInPty({ cwd, env: e, args, timeoutMs: 60_000, steps: [...task, { wait: 'Remember for next time?', ms: 30_000 }, { sleep: 200 }, { key: 'enter' }, { wait: /Memory: noted[\s\S]{0,160}?1 saved/ }, ...quit] });
+  const args = ['--no-flows', '--slots', '2'];
+  await runInPty({ cwd, env: e, url: fake.url, args, timeoutMs: 60_000, steps: [...task, { wait: 'Remember for next time?', ms: 30_000 }, { sleep: 200 }, { key: 'enter' }, { wait: /Memory: noted[\s\S]{0,160}?1 saved/ }, ...quit] });
   const jobs = join(base, 'home', 'memory-jobs');
   for (let i = 0; i < 150 && !(existsSync(jobs) && readdirSync(jobs).some((f) => f.endsWith('.pending'))); i++) await new Promise((r) => setTimeout(r, 100));
   expect(readdirSync(jobs).filter((f) => f.endsWith('.pending'))).toHaveLength(1);
   expect(readFacts(m.you).map((f) => f.text)).not.toContain(more.add[0].text); // kept, not saved
-  const next = await runInPty({ cwd, env: e, args, timeoutMs: 60_000, steps: [
+  const next = await runInPty({ cwd, env: e, url: fake.url, args, timeoutMs: 60_000, steps: [
     { wait: 'Learned last time, read again when the window closed', ms: 20_000 }, { sleep: 200 }, { snapshot: 'asked' },
     { key: 'enter' }, { wait: 'Memory: 1 saved' }, ...quit,
   ] });
@@ -154,7 +154,7 @@ test('/update memory saves at once (it does not restart the app); /update memory
   const { cwd, env, base } = setup();
   const m = memories(base, cwd);
   const fake = await startFakeServer([], { route: (json) => (isSave(json) ? { text: JSON.stringify({ add: [{ kind: 'you', text: 'Tests in this project run with bun test.' }], drop: [] }) } : null) });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/update memory tests here run with bun test' }, { key: 'enter' },
     { wait: 'Saved to memory:' }, { sleep: 200 }, ...quit,
   ] });
@@ -168,7 +168,7 @@ test('"remember that …" saves at once into the new memory, and "memory": false
   const { cwd, env, base } = setup();
   const m = memories(base, cwd);
   const fake = await startFakeServer([], { route: (json) => (isSave(json) ? { text: JSON.stringify({ add: [{ kind: 'you', text: 'Pages are delivered as one self-contained HTML file.' }], drop: [] }) } : null) });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'remember that I want pages as one self-contained HTML file' }, { key: 'enter' },
     { wait: 'Saved to memory:' }, { sleep: 200 }, ...quit,
   ] });
@@ -177,7 +177,7 @@ test('"remember that …" saves at once into the new memory, and "memory": false
   expect(JSON.stringify(fake.requests.find(isSave))).toContain('The user now says: remember that I want pages as one self-contained HTML file');
   expect(existsSync(join(cwd, '.bonsai', 'notes.md'))).toBe(false); // not the old notes file
   // off: nothing is read, brought back or saved
-  const off = await runInPty({ cwd, env: { ...env, HEARTH_CODE_NO_MEMORY: '1' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const off = await runInPty({ cwd, env: { ...env, HEARTH_CODE_NO_MEMORY: '1' }, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'what is a self-contained HTML file?' }, { key: 'enter' }, { wait: 'Done.' },
     { type: '/memory' }, { key: 'enter' }, { wait: 'The memory is off here' }, ...quit,
   ] });
@@ -197,7 +197,7 @@ test('a held clear-out: /memory lists what would go, /memory keep keeps it all, 
   for (let i = 0; i < 40; i++) noteDay(project, new Date(Date.parse('2025-01-02') + i * 86_400_000).toISOString().slice(0, 10));
   expect(tidy(project, { today: '2025-03-01', hold: true }).held).toHaveLength(5);
   const fake = await startFakeServer([{ text: 'Fine.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' },
     { type: '/memory' }, { key: 'enter' }, { wait: '/memory keep keeps them' }, { sleep: 200 }, { snapshot: 'held' },
     { type: '/memory keep' }, { key: 'enter' }, { wait: '5 facts kept' }, { sleep: 200 }, { snapshot: 'kept' },

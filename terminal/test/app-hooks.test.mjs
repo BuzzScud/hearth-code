@@ -14,7 +14,7 @@ test('/hooks: add a hook in the form, test it, save it; it stops the next comman
     { tool: { name: 'Bash', args: { command: 'ls', description: 'List files' } } },
     { text: 'Your hook stopped the command, so I did not run it.' },
   ]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--way', 'model', '--mode', 'bypass'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--way', 'model', '--mode', 'bypass'], steps: [
     { wait: '? for shortcuts' }, { type: '/hooks' }, { key: 'enter' }, { wait: '+ Add a hook' }, { sleep: 200 }, { snapshot: 'list' },
     { key: 'enter' }, { wait: 'Add a hook' }, { sleep: 150 },
     { key: 'down' }, { sleep: 150 }, { type: 'Bash' }, { sleep: 300 }, { key: 'enter' }, { sleep: 150 },

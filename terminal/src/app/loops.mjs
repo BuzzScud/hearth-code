@@ -92,14 +92,14 @@ export function sendCommand(home, pid, cmd) {
 }
 
 // ---- one run, as a process -----------------------------------------------------------------------
-// spec: { folder, prompt, mode, url, slots, local, flows, allow, owner, steps, rewind, resume }. Answers { send, kill, on, pid }.
+// spec: { folder, prompt, mode, url (a stand-in server: HEARTH_CODE_DEV_URL), slots, flows, allow, owner, steps, rewind, resume }. Answers { send, kill, on, pid }.
 // resume: a transcript file (HEARTH_CODE_TRANSCRIPT's) whose conversation the run carries on (the web's follow-ups).
 export function startRun(spec, { self = selfCommand(), env = process.env } = {}) {
-  const args = ['-p', '--loop-events', '--mode', spec.mode ?? 'ask', ...(spec.url ? ['--url', spec.url, ...(spec.slots > 1 ? ['--slots', String(spec.slots)] : [])] : spec.local ? ['--local'] : []), ...(spec.flows === false ? ['--no-flows'] : [])];
+  const args = ['-p', '--loop-events', '--mode', spec.mode ?? 'ask', ...(spec.url && spec.slots > 1 ? ['--slots', String(spec.slots)] : []), ...(spec.flows === false ? ['--no-flows'] : [])];
   const child = spawn(self[0], [...self.slice(1), ...args], {
     cwd: spec.folder, stdio: ['pipe', 'pipe', 'pipe'],
     // The memory is read, never saved to, by a run nobody watches; what it costs counts under its window.
-    env: { ...env, HEARTH_CODE_LOOP_SPEC: JSON.stringify({ prompt: spec.prompt, allow: spec.allow ?? [], ...(spec.once?.length ? { once: spec.once } : {}), ...(spec.effort ? { effort: spec.effort } : {}), ...(spec.agents != null ? { agents: spec.agents } : {}), ...(spec.helpersFirst === false ? { helpersFirst: false } : {}), ...(spec.server ? { server: spec.server } : {}), ...(spec.conn ? { conn: spec.conn } : {}), steps: spec.steps ?? null, rewind: spec.rewind ?? null, ...(spec.resume ? { resume: spec.resume } : {}), ...(spec.check ? { check: spec.check } : {}), ...(spec.confirm ? { confirm: true } : {}), ...(spec.testsFirst === false ? { testsFirst: false } : {}), ...(spec.unattended ? { unattended: true } : {}), ...(spec.allows?.length ? { allows: spec.allows } : {}) }), HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_SPEND_PID: String(spec.owner ?? process.pid), HEARTH_CODE_OPEN: 'off' },
+    env: { ...env, ...(spec.url ? { HEARTH_CODE_DEV_URL: spec.url } : {}), HEARTH_CODE_LOOP_SPEC: JSON.stringify({ prompt: spec.prompt, allow: spec.allow ?? [], ...(spec.once?.length ? { once: spec.once } : {}), ...(spec.effort ? { effort: spec.effort } : {}), ...(spec.agents != null ? { agents: spec.agents } : {}), ...(spec.helpersFirst === false ? { helpersFirst: false } : {}), ...(spec.server ? { server: spec.server } : {}), ...(spec.conn ? { conn: spec.conn } : {}), steps: spec.steps ?? null, rewind: spec.rewind ?? null, ...(spec.resume ? { resume: spec.resume } : {}), ...(spec.check ? { check: spec.check } : {}), ...(spec.confirm ? { confirm: true } : {}), ...(spec.testsFirst === false ? { testsFirst: false } : {}), ...(spec.unattended ? { unattended: true } : {}), ...(spec.allows?.length ? { allows: spec.allows } : {}) }), HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_SPEND_PID: String(spec.owner ?? process.pid), HEARTH_CODE_OPEN: 'off' },
   });
   const fns = [];
   let carry = '', err = '', ended = false;

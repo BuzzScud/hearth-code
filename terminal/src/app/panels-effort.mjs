@@ -146,7 +146,7 @@ export function panelsEffort(self, own) {
     const way = changes.some((c) => c.id === 'way') ? ` ${next.way === 'model' ? 'The model decides from the next message: no sorting, no reading ahead, the checks only as /hooks switches them' : 'The app decides again from the next message'}; that reply reads the instructions again, once.` : '';
     const forIt = svc && ownMoved.length ? (reset ? ` ${self.model.remote.model} follows the shared settings again.` : ` Kept for ${self.model.remote.model} alone${touched.size ? ' (Who decides and the search for every model)' : ''}.`) : '';
     if (!restart) { self.push({ type: 'note', text: `Saved: ${list}. In use from the next step; kept for next time.${forIt}${way}`, tone: 'dim' }); return; }
-    if (self.opts.url) { self.agent.model = modelWithLimits(self.model, next); self.push({ type: 'note', text: `Saved: ${list}. The model server was given with --url, so restart it yourself for the context or thinking cap to take effect.`, tone: 'warn' }); return; }
+    if (self.opts.url) { self.agent.model = modelWithLimits(self.model, next); self.push({ type: 'note', text: `Saved: ${list}. The model server is a stand-in, so restart it yourself for the context or thinking cap to take effect.`, tone: 'warn' }); return; }
     if (self.model.remote) { self.agent.model = modelWithLimits(self.model, next); self.push({ type: 'note', text: `Saved: ${list}. The model runs on the remote: its context is set there (hearth serve --ctx, or /remote's Context row), and the new cap is asked for with each reply.`, tone: 'dim' }); return; }
     self.agent.model = modelWithLimits(self.model, next);
     self.push({ type: 'note', text: `Saved: ${list}. In use from the next step; kept for next time.${way}`, tone: 'dim' });

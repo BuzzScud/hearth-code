@@ -14,7 +14,7 @@ test('a question with answers to pick, the line that says where the request went
     { text: 'It exports toCsv and main.' },
     { text: 'I cannot reach the Desktop from this folder.' },
   ]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: [], steps: [
     { wait: '? for shortcuts' }, { type: 'api' }, { key: 'enter' },
     { wait: 'What do you want to do with the API?' }, { sleep: 200 }, { snapshot: 'asking' }, { type: '1' },
     { wait: 'It exports toCsv and main.' }, { sleep: 200 }, { snapshot: 'sorted' },
@@ -38,7 +38,7 @@ test('a question with answers to pick, the line that says where the request went
 test('thanks get the quick reply and no line', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'You’re welcome.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: [], steps: [
     { wait: '? for shortcuts' }, { type: 'its perfect , thank you' }, { key: 'enter' },
     { wait: 'You’re welcome.' }, { sleep: 200 }, { snapshot: 'thanks' }, ...quit,
   ] });

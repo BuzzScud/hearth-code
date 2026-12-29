@@ -78,9 +78,6 @@ bun run build              # the one-file app, dist/hearth-code
 bun run install-cli        # put the launcher at ~/.local/bin and build the app from GitHub's main
 ```
 
-`--url http://host:port` points the app at another OpenAI-compatible or llama.cpp server instead of
-hearth: that is what the tests use.
-
 ## Two parts
 
 | Part | Folder | What it is |

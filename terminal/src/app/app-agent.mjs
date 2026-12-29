@@ -107,7 +107,7 @@ export function makeAgent(self) {
     },
     waiting: () => steerable(queuedRef.current),
     url: opts.url ?? 'http://127.0.0.1:0', model: modelWithLimits(model, limitsRef.current), cwd,
-    // a server given with --url and --slots 2 has a side slot for the save and the sorting
+    // a stand-in server with --slots 2 has a side slot for the save and the sorting
     ...(opts.url && opts.slots > 1 ? { slots: { main: 0, side: 1 } } : {}),
     system: systemPrompt({ cwd, notes: notes.text, git: gitSummary(cwd) }),
     thinking, effort, ctx, mode, flows: opts.flows !== false,

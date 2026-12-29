@@ -32,7 +32,7 @@ export const shortcutsOf = (remote) => (remote ? REMOTE_SHORTCUTS : SHORTCUTS);
 export const shortcutRows = (remote) => shortcutsOf(remote).length + 1;
 
 // The model's label on the footer's right, longest first (a narrow window takes a shorter one).
-// modelState: { state: off · loading · on, name, gb }; null for a server given with --url.
+// modelState: { state: off · loading · on, name, gb }; null for a stand-in server.
 // ctrl+t switches it, and so does a click on it (/mouse on).
 // A remote (remote: true): the model and where it runs, as it connects, loads there,
 // reconnects or stops answering; a click on it opens /model.

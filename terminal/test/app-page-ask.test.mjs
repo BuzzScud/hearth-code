@@ -17,7 +17,7 @@ test('a saved page asks "is it right?" before any check; Looks good ends the tur
     { tool: { name: 'Bash', args: { command: 'ls -l invoice.html' } } }, // its own check: never asked for
     { text: 'never sent' },
   ]);
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_MEMORY_SAVE: 'off' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_MEMORY_SAVE: 'off' }, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'Build a self-contained HTML file for an invoice snapshot' }, { key: 'enter' },
     { wait: 'Do you want to' }, { type: '1' }, // the Write's own permission
     { wait: 'Have a look' }, { sleep: 200 }, { snapshot: 'asking' }, { type: '1' },

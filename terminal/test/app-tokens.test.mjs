@@ -18,7 +18,7 @@ test('the Musing line counts the tokens a try is writing', async () => {
   // slowly, so the screen can be read while it is being written.
   const fake = await startFakeServer([{ text: `\`\`\`js\n${fixed}\`\`\`` }],
     { delayMs: 60, chunk: 4, route: (json) => (json.response_format ? { text: '{"function": "toCsv"}' } : null) });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: [], steps: [
     { wait: '? for shortcuts' }, { type: 'fix the failing test' }, { key: 'enter' },
     { wait: 'writing… ' }, { sleep: 600 }, { snapshot: 'writing' },
     { sleep: 2500 }, ...quit,

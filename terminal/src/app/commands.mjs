@@ -105,7 +105,7 @@ const SERVICE_MENU = new Set(['tune']);
 // 80 × 24 window holds, the last of them going first; found in any window once its name is typed.
 export const WHEN_ROOM = new Set(['tune', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'context', 'connections', 'powers', 'logout']);
 // /btw works only where another model, or a second lane, can take the question while the main one
-// works: on a remote (3 Oct 2026, the owner's pick), or a server given with --url --slots 2. On
+// works: on a remote (3 Oct 2026, the owner's pick), or a stand-in server with --slots 2. On
 // this Mac's own model it is not in the menu; typed in full it says where it works.
 export const REMOTE_ONLY = new Set(['btw']);
 

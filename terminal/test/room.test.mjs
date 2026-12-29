@@ -10,7 +10,7 @@ import { Agent } from '../src/agent/agent.mjs';
 import { LIMITS, defaultLimits, readLimits, limitsToSave, moveLimit, showLimit, limitNote, applyLimits } from '../src/app/limits.mjs';
 import { MODELS, URL_MODEL } from '../../models/index.mjs';
 
-const model = URL_MODEL; // the plain model of a server given with --url (this Mac's own until 28 Dec 2026)
+const model = URL_MODEL; // the plain model of a stand-in server (this Mac's own until 28 Dec 2026)
 const row = (id) => LIMITS.find((l) => l.id === id);
 
 test('the auto amounts are a share of the Context: rules never under 12,000, files 45,000 at 32k', () => {

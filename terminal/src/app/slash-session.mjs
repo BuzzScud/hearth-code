@@ -55,9 +55,9 @@ export function slashSession(self) {
         const rm = self.remoteRef.current.on ? self.model.remote : null;
         if (!rm && !self.opts.url) { self.push({ type: 'note', text: '/btw works on a remote model: /remote connects one (the lowest model there answers the side question when it is ready). On this Mac’s own model it is off.', tone: 'warn' }); break; }
         if (self.modelOffNow()) { self.push({ type: 'note', text: 'The model is off: /start loads it, then ask again.', tone: 'dim' }); break; }
-        // A llama server (your other computer, or one given with --url): without a side lane the
+        // A llama.cpp stand-in server: without a side lane the
         // question would take the conversation's lane and throw away its reading.
-        if ((!rm || rm.kind === 'llama') && self.agent.slots?.side === undefined) { self.push({ type: 'note', text: '/btw needs the model server\'s side lane, and this one has a single lane (with --url, add --slots 2).', tone: 'warn' }); break; }
+        if ((!rm || rm.kind === 'llama') && self.agent.slots?.side === undefined) { self.push({ type: 'note', text: '/btw needs the model server\'s side lane, and this one has a single lane (a stand-in server takes --slots 2).', tone: 'warn' }); break; }
         self.askBtw(arg);
         break;
       }

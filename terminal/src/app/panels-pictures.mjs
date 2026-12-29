@@ -10,7 +10,7 @@ export function panelsPictures(self) {
     // hearth's door reads pictures itself (abilities readsPictures); the message goes now, picture and all.
     if (self.model.remote && endpointOf(self.agent.url)?.hearth) return false;
     if (self.model.remote) { self.push({ type: 'note', text: `The model at ${remoteLabel(self.settings.remote)} cannot look at pictures. The message goes with a line saying so.`, tone: 'warn' }); return false; }
-    if (self.opts.url) { self.push({ type: 'note', text: 'The model server given with --url is not looking at pictures. The message goes with a line saying so.', tone: 'warn' }); return false; }
+    if (self.opts.url) { self.push({ type: 'note', text: 'The stand-in model server is not looking at pictures. The message goes with a line saying so.', tone: 'warn' }); return false; }
     return false;
   };
   return { needVision };

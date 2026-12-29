@@ -24,7 +24,7 @@ const look = { tool: { name: 'Screen', args: { app: 'TextEdit' } } };
 test.skipIf(needs('pictures', media.mediaTool))('a model that sees asks to look at TextEdit once; "for this session" lets it look, the picture goes with the next request; /screen lists it', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([look, { text: 'Your note says SHIP FRIDAY.' }, look, { text: 'Still SHIP FRIDAY.' }], { vision: true });
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_SCREEN_FAKE: screenFolder(true) }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_SCREEN_FAKE: screenFolder(true) }, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'what does my TextEdit note say?' }, { key: 'enter' },
     { wait: 'Let the model look at TextEdit?' }, { sleep: 200 }, { snapshot: 'ask' }, { type: '2' },
     { wait: 'Your note says SHIP FRIDAY.' }, { sleep: 300 }, { snapshot: 'done' },
@@ -45,7 +45,7 @@ test.skipIf(needs('pictures', media.mediaTool))('a model that sees asks to look 
 test.skipIf(needs('pictures', media.mediaTool))('without Screen Recording nothing is asked: the model is told it cannot look and the window says /screen setup', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([look, { text: 'I cannot see your screen yet.' }], { vision: true });
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_SCREEN_FAKE: screenFolder(false) }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_SCREEN_FAKE: screenFolder(false) }, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'what does my TextEdit note say?' }, { key: 'enter' },
     { wait: 'I cannot see your screen yet.' }, { sleep: 300 }, { snapshot: 'done' },
     ...quit,
@@ -59,7 +59,7 @@ test.skipIf(needs('pictures', media.mediaTool))('without Screen Recording nothin
 test('the five modes from the keyboard: /mode 1 is Auto, /mode 5 Bypass (red, with what still holds), shift+tab leaves Bypass for Manual', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/mode 1' }, { key: 'enter' }, { wait: '⏵⏵ auto │' }, { sleep: 200 }, { snapshot: 'auto' },
     { type: '/mode bypass' }, { key: 'enter' }, { wait: '⏵⏵ bypass │' }, { sleep: 200 }, { snapshot: 'bypass' },
     { key: 'shiftTab' }, { waitGone: '⏵⏵ bypass │' }, { sleep: 200 }, { snapshot: 'manual' },

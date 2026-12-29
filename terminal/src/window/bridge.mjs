@@ -472,7 +472,7 @@ export function outcomeOf(items) {
 // from another service show context and memory here / same for local models / since those are free"): how full the
 // conversation's context is, and the memory: the Mac's for a model on this Mac (and what the model holds), the
 // service's GPU for one on Ollama (its /api/ps, as the footer's gauge). null on the Claude API (its pill is the month's
-// dollars, usageOf) and with --url.
+// dollars, usageOf) and with a stand-in server.
 // A model on a service has no context size of its own until it has loaded there (App.jsx: the 32k planned for
 // stands in): none is said then.
 export function meterOf(app) {
@@ -496,7 +496,7 @@ export function meterOf(app) {
 
 // How the model stands, for the window's status line and the dot in its title bar (18 Oct 2026, the owner: the window
 // said Ready for the ~12 s a model on the service was still loading, where the terminal's footer said so): App.jsx's
-// modelState, null with --url.
+// modelState, null with a stand-in server.
 export function modelNowOf(ms) {
   if (!ms) return null;
   return { remote: Boolean(ms.remote), state: ms.state ?? 'on', name: ms.name ?? null, where: ms.where ?? null, gb: ms.gb ?? null };

@@ -86,7 +86,7 @@ test('the mouse is on from the start (/mouse off gives it back); /mouse on: a dr
   const P = 'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa';
   const picked = P.slice(P.indexOf('charlie'), P.indexOf('november'));
   const seen = {};
-  const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 300 },
     { fn: ({ raw }) => { seen.start = last(raw(), MOUSE_ON, MOUSE_OFF); } }, // on from the start (7 Oct 2026)
     { type: '/mouse off' }, { key: 'enter' }, { wait: 'Mouse off' }, { sleep: 200 },
@@ -185,7 +185,7 @@ test('the mouse while hearth code answers: a drag still lands on its letters wit
   const P = 'alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa';
   const picked = P.slice(P.indexOf('charlie'), P.indexOf('november'));
   const seen = {};
-  const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 300 },
     { type: '/mouse on' }, { key: 'enter' }, { wait: 'Mouse on' },
     { type: 'tell me a long story' }, { key: 'enter' }, { wait: 'Sentence number 3' },
@@ -224,7 +224,7 @@ test('the conversation’s text is Terminal’s, as in Claude Code: the pointer 
   const seen = {}, at = {};
   const mouseNow = (name) => ({ fn: ({ raw }) => { seen[name] = last(raw(), MOUSE_ON, MOUSE_OFF); } });
   const rest = { sleep: REST_MS + 350 };
-  const r = await runInPty({ cwd, cols: 80, rows: 24, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, cols: 80, rows: 24, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 300 },
     { type: 'say something' }, { key: 'enter' }, { wait: 'alpha bravo charlie' }, { waitGone: 'esc to interrupt' }, { sleep: 600 },
     { fn: async (t) => {
@@ -277,7 +277,7 @@ test.skipIf(needs('pictures', mediaTool))('a click on a card in the tray over th
   const ql = join(base, 'quicklook.txt');
   const fake = await startFakeServer([]);
   const seen = {};
-  const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, HEARTH_CODE_TEST_QUICKLOOK: ql }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, cols: 80, rows: 24, env: { ...env, HEARTH_CODE_TEST_QUICKLOOK: ql }, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 300 }, { type: 'look ' },
     { key: `\x1b[200~${shot.replace(/ /g, '\\ ')}\x1b[201~` }, { wait: 'Screenshot 10.12 AM' }, { sleep: 300 }, { snapshot: 'tray' },
     { fn: async (t) => {

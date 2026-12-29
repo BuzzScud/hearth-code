@@ -91,7 +91,7 @@ test('/helpers in the app: the four listed, one switched off and kept in setting
   delete process.env.HEARTH_CODE_HELPERS; // the tests set it (test-env.mjs); here /helpers decides
   let r;
   try {
-    r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+    r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
       { wait: 'Welcome' },
       { type: '/helpers' }, { key: 'enter' }, { wait: 'Light checks' }, { sleep: 150 }, { snapshot: 'list' },
       { type: '/helpers off oracle' }, { key: 'enter' }, { wait: 'Kept for next time' }, { sleep: 100 },
@@ -112,7 +112,7 @@ test('/helpers in the app: the four listed, one switched off and kept in setting
 test('/helpers with HEARTH_CODE_HELPERS set: it says that the variable decides, and changes nothing', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_HELPERS: 'named' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_HELPERS: 'named' }, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Welcome' },
     { type: '/helpers' }, { key: 'enter' }, { wait: 'Light checks' }, { sleep: 150 }, { snapshot: 'list' },
     { type: '/helpers on 3' }, { key: 'enter' }, { wait: 'so it decides' },

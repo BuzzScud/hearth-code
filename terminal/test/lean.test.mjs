@@ -195,7 +195,7 @@ test('hearth -p and the benches: lean runs say so', async () => {
 test('/hooks lean and /hooks full in the window', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'ok' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--way', 'model'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--way', 'model'], steps: [
     { wait: '? for shortcuts' },
     { type: '/hooks lean' }, { key: 'enter' }, { wait: 'Lean harness on' }, { sleep: 200 },
     { type: '/hooks' }, { key: 'enter' }, { wait: 'Hooks ·' }, { sleep: 200 }, { snapshot: 'lean' }, { key: 'esc' }, { sleep: 300 },

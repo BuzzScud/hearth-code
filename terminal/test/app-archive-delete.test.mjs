@@ -8,7 +8,7 @@ import { setup, quit } from './app-setup.mjs';
 test('/archive asks, then puts the conversation away; /archived brings it back; /delete asks with No first', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'First answer.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], timeoutMs: 60_000, steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], timeoutMs: 60_000, steps: [
     { wait: '? for shortcuts' },
     { type: 'hello there' }, { key: 'enter' }, { wait: 'First answer.' }, { waitGone: 'esc to interrupt' }, { sleep: 400 },
     { type: '/archive' }, { key: 'enter' }, { wait: 'Archive a conversation' }, { snapshot: 'picker' },

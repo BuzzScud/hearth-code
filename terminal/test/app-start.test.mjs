@@ -17,7 +17,7 @@ const DN = D.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // its name inside a p
 test('the page in the middle of the window, the prompt box on the last lines, space under it', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, rows: 43, args: ['--url', fake.url], steps: [{ wait: '? for shortcuts' }, { sleep: 400 }, { snapshot: 'start' }, ...quit] });
+  const r = await runInPty({ cwd, env, rows: 43, url: fake.url, args: [], steps: [{ wait: '? for shortcuts' }, { sleep: 400 }, { snapshot: 'start' }, ...quit] });
   await fake.close();
   const lines = r.snapshots.start.split('\n');
   while (lines.length < 43) lines.push('');
@@ -38,7 +38,7 @@ test('a folder not yet trusted gets the safety check first; arrows + enter say y
   cpSync(join(import.meta.dir, '..', 'demo-project'), cwd, { recursive: true });
   const env = { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_MODEL_AT_START: 'on' }; // no trust seeded
   const fake = await startFakeServer([{ text: 'Hello.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Quick safety check' }, { sleep: 200 }, { snapshot: 'menu' }, { key: 'down' }, { sleep: 100 }, { snapshot: 'onNo' }, { key: 'up' }, { sleep: 100 }, { key: 'enter' },
     { wait: 'Pick up where you left off' }, ...quit,
   ] });
@@ -70,7 +70,7 @@ test('safety check: typing 2 picks No at once and nothing is read; 1 still says 
   expect(existsSync(join(a.base, 'home', 'trust.json'))).toBe(false);
   const b = mk();
   const fake = await startFakeServer([{ text: 'Hello.' }]);
-  const yes = await runInPty({ cwd: b.cwd, env: b.env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const yes = await runInPty({ cwd: b.cwd, env: b.env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Quick safety check' }, { sleep: 200 }, { type: '1' }, { wait: 'Pick up where you left off' }, ...quit,
   ] });
   await fake.close();
@@ -95,7 +95,7 @@ test('typed in the home folder: no question; it starts in the last folder worked
   const a = mk();
   writeFileSync(join(a.base, 'home', 'last-folder'), `${a.repo}/`); // as the Dock app writes it
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd: a.home, env: a.env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd: a.home, env: a.env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 300 }, { snapshot: 'start' },
     { type: 'hello there' }, { wait: '> hello there' }, ...quitTyped,
   ] });
@@ -109,7 +109,7 @@ test('typed in the home folder: no question; it starts in the last folder worked
   const b = mk();
   writeFileSync(join(b.base, 'home', 'last-folder'), join(b.home, 'gone'));
   const fake2 = await startFakeServer([]);
-  const r2 = await runInPty({ cwd: b.home, env: b.env, args: ['--url', fake2.url, '--no-flows'], steps: [
+  const r2 = await runInPty({ cwd: b.home, env: b.env, url: fake2.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { sleep: 300 }, { snapshot: 'start' }, ...quit,
   ] });
   await fake2.close();
@@ -152,7 +152,7 @@ test('hearth -p: a question with choices is an arrow menu, "Type an answer" take
     { tool: { name: 'Ask', args: { question: 'A test as well?', options: ['with a test', 'without a test'] } } },
     { text: 'trades.json, indented by 4, named --json.' },
   ]);
-  const r = await runInPty({ cwd, env, args: ['-p', 'do the thing', '--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['-p', 'do the thing', '--no-flows'], steps: [
     { wait: 'Which file should change?' }, { sleep: 200 }, { snapshot: 'menu' }, { key: 'down' }, { sleep: 100 }, { snapshot: 'down' }, { key: 'enter' },
     { wait: 'Pretty or one line?' }, { sleep: 200 }, { type: '3' }, { wait: '>' }, { type: 'indented by 4' }, { key: 'enter' },
     { wait: 'What should the flag be called?' }, { sleep: 200 }, { type: '--json' }, { key: 'enter' },

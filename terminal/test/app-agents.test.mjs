@@ -18,7 +18,7 @@ test('a helper while it works and after: its steps on one line, then one step; c
     { text: 'The export is in export.mjs.' },
     { text: 'The helper found it: export.mjs.' },
   ], { delayMs: 25 });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'where is the export written? use a helper' }, { key: 'enter' },
     { wait: 'find the export code · 1 step · List(.)' }, { snapshot: 'working' },
     { wait: 'The helper found it: export.mjs.' }, { sleep: 300 }, { snapshot: 'done' },

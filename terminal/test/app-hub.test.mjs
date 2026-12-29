@@ -20,7 +20,7 @@ test('/help: a box in the middle says the Help page opened in the browser; the p
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
   let served = null;
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_NO_OPEN: '1' }, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_NO_OPEN: '1' }, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/help' }, { key: 'enter' }, { wait: 'esc or enter to close' }, { sleep: 200 }, { snapshot: 'box' },
     { fn: async ({ text }) => { const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(text)[0]; served = { data: await (await fetch(url + 'help.json')).json(), page: await (await fetch(url + 'help')).text(), hub: await (await fetch(url + '?tab=help')).text() }; } },
     { key: 'esc' }, { sleep: 300 }, { snapshot: 'closed' },
@@ -67,7 +67,7 @@ test('/help: a box in the middle says the Help page opened in the browser; the p
 test('/instructions opens a working editor in the hub without a downloaded model', async () => {
  const {cwd, env} = setup(); const fake = await startFakeServer([]); let data;
  try {
-  const r = await runInPty({cwd,env:{...env,HEARTH_CODE_NO_OPEN:'1'},args:['--url',fake.url,'--no-flows'],steps:[
+  const r = await runInPty({cwd,env:{...env,HEARTH_CODE_NO_OPEN:'1'},url: fake.url, args:['--no-flows'],steps:[
    {wait:'? for shortcuts'}, {type:'/instructions'}, {key:'enter'}, {wait:'Instructions opened at http://127.0.0.1:'},
    {fn:async ({text}) => { const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(text)[0]; data = await (await fetch(url+'instructions.json')).json(); }}, ...quit,
   ]});

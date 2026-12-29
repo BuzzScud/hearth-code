@@ -147,8 +147,8 @@ export function remotePart(self) {
     if (self.loopsRef.current) return self.loopsRef.current;
     self.loopsRef.current = new Loops({
       folder: self.agent.cwd, name: process.env.HEARTH_CODE_IN_HOST || self.agent.cwd.split('/').filter(Boolean).pop() || 'this window',
-      // Whether a run can start now, and how it reaches the model this window uses: hearth, or the server given with
-      // --url (then one run at a time, and none while this window itself is answering). With hearth not connected
+      // Whether a run can start now, and how it reaches the model this window uses: hearth, or the stand-in server of
+      // HEARTH_CODE_DEV_URL (then one run at a time, and none while this window itself is answering). With hearth not connected
       // they wait.
       status: () => {
         const a = self.agentRef.current;
@@ -158,15 +158,15 @@ export function remotePart(self) {
         if (self.remoteRef.current?.on) return { on: true, name, where: 'its service', limit: 3, mode, flows: self.opts.flows, ...how };
         const url = self.opts.url ?? null;
         if (!url) return { ...how, on: false, why: 'hearth is not connected', name, where: 'hearth', limit: 1, mode };
-        if (self.S.current.live !== IDLE || a?.busy) return { ...how, on: false, why: 'this window is answering', name, where: 'the server given with --url', limit: 1, mode };
-        return { on: true, name, where: 'the server given with --url', limit: 1, mode, url, slots: self.opts.slots, local: false, flows: self.opts.flows, ...how };
+        if (self.S.current.live !== IDLE || a?.busy) return { ...how, on: false, why: 'this window is answering', name, where: 'the stand-in server', limit: 1, mode };
+        return { on: true, name, where: 'the stand-in server', limit: 1, mode, url, slots: self.opts.slots, flows: self.opts.flows, ...how };
       },
       spend: () => windowSpend().usd,
       // The setup wizard's Where (9 Oct 2026): this window's folder, then your recent projects (not your home folder).
       places: () => recentFolders().map((r) => r.folder).filter((f) => f !== homedir()),
-      // Start connects hearth again (as /remote's Connect does); --url has nothing to connect.
+      // Start connects hearth again (as /remote's Connect does); a stand-in server has nothing to connect.
       wake: self.opts.url ? null : () => { self.remoteFnRef.current?.reconnect?.(); },
-      // The window closes and its loops go on (loops-keeper.mjs), where a run reaches the model without it: a service, or --url.
+      // The window closes and its loops go on (loops-keeper.mjs), where a run reaches the model without it: a service, or a stand-in server.
       reach: () => {
         const a = self.agentRef.current;
         const url = self.opts.url ?? null;

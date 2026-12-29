@@ -25,6 +25,7 @@ export const SWITCHES = {
   HEARTH_CODE_CLIPBOARD: { for: 'tests', about: 'A file written in place of the clipboard.' },
   HEARTH_CODE_COMMAND: { for: 'process', about: 'Set inside a command the app runs (a test, a script).' },
   HEARTH_CODE_DEBUG_TRIES: { for: 'tests', about: 'A file each focused-path try is written to.' },
+  HEARTH_CODE_DEV_URL: { for: 'tests', about: 'A stand-in model server (OpenAI-compatible or llama.cpp) in place of hearth, for the tests and development.' },
   HEARTH_CODE_DESIGN: { for: 'you', about: 'on|off: the design examples with page requests (/design).' },
   HEARTH_CODE_DESIGN_BRIEF: { for: 'you', about: 'on|off: /design plan.' },
   HEARTH_CODE_DESIGN_BRIEF_MS: { for: 'you', about: 'ms: how long the page plan may take before it is skipped (default 25000).' },

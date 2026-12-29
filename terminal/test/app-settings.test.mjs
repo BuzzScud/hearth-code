@@ -67,7 +67,7 @@ test('the / menu holds 18 commands and /settings 15 more; every one is still a c
 test('/settings: two groups, a value on every row, enter runs the row (Stats), Status bar opens its own menu, esc closes, and the hidden names still run typed in full', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' },
     { type: '/se' }, { wait: 'Everything else in one menu' }, { key: 'enter' }, { wait: 'enter opens it' }, { sleep: 200 }, { snapshot: 'menu' },
     ...down(10), { key: 'down', until: /❯ Stats\s/ }, { snapshot: 'stats' }, { key: 'enter' }, { wait: 'writing speed' },
@@ -114,7 +114,7 @@ test('/settings: two groups, a value on every row, enter runs the row (Stats), S
 test('/settings in the smallest window (80 × 24): the whole menu shows, its rule to the last row', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, cols: 80, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, cols: 80, rows: 24, url: fake.url, args: ['--no-flows'], steps: [
     // every row shows at this height, the rule on top to the last row
     { wait: '? for shortcuts' }, { type: '/settings' }, { key: 'enter' }, { wait: 'Update' }, { sleep: 300 }, { snapshot: 'menu' }, { key: 'esc' }, { sleep: 300 },
     // with the status bar on there is one line less: the menu's own line goes, its rule stays on screen
@@ -174,7 +174,7 @@ test('a settings.json that cannot be read is said as the window opens, and its f
   const broken = '{ "remotes": { "ollama": { "url": "http://10.0.0.9:11434" } }, "limits": { "steps": 40 },, }\n';
   writeFileSync(file, broken);
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_LAST_MODE: 'on' }, args: ['--url', fake.url, '--no-flows', '--mode', 'edits'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_LAST_MODE: 'on' }, url: fake.url, args: ['--no-flows', '--mode', 'edits'], steps: [
     { wait: '? for shortcuts' }, { wait: 'cannot be read' }, { sleep: 300 }, { snapshot: 'open' },
     { key: '\x1b[Z' }, { sleep: 400 }, // shift+tab: the mode changes, a save more
     ...quit,

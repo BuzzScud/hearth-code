@@ -14,7 +14,7 @@ const story = `Once upon a time ${'the tests ran and ran, '.repeat(70)}The end.`
 test('/btw mid-reply: answered in the panel on the side lane, esc closes it without stopping the main job, nothing enters the conversation', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: story }, { text: 'You are welcome.' }], { delayMs: 25, route: (j) => (isSide(j) ? { text: '**A guess:** about one more minute.' } : null) });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows', '--slots', '2'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows', '--slots', '2'], steps: [
     { wait: 'Welcome' },
     { type: 'tell me a story' }, { key: 'enter' }, { wait: 'Once upon a time' },
     { type: '/btw ' }, { wait: '[question]' }, { snapshot: 'hint' },
@@ -58,7 +58,7 @@ test('/btw when idle: c copies the answer, f sends the question and answer with 
   const { cwd, env, base } = setup();
   const clip = join(base, 'clipboard.txt');
   const fake = await startFakeServer([{ text: 'Hi.' }, { text: 'Noted.' }], { route: (j) => (isSide(j) ? { text: 'You asked me to say hi.' } : null) });
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, args: ['--url', fake.url, '--no-flows', '--slots', '2'], steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_CLIPBOARD: clip }, url: fake.url, args: ['--no-flows', '--slots', '2'], steps: [
     { wait: 'Welcome' },
     { type: 'say hi' }, { key: 'enter' }, { wait: 'Hi.' }, { waitGone: 'esc to interrupt' },
     { type: '/btw what did I ask?' }, { key: 'enter' }, { wait: 'f to send to main' },
@@ -84,7 +84,7 @@ test("a question from the main job wins the panel's place; the answer comes back
     { text: `Let me think about it. ${'Still thinking. '.repeat(40)}`, tool: { name: 'Bash', args: { command: 'touch made-by-btw-test.txt', description: 'Make a file' } } },
     { text: 'Made it.' },
   ], { delayMs: 25, route: (j) => (isSide(j) ? { text: 'It is about to make a file.' } : null) });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows', '--slots', '2'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows', '--slots', '2'], steps: [
     { wait: 'Welcome' },
     { type: 'make the file' }, { key: 'enter' }, { wait: 'Let me think' },
     { type: '/btw what now?' }, { key: 'enter' }, { wait: 'about to make a file' },
@@ -105,13 +105,13 @@ test('/btw says so and sends nothing when there is no room, no side lane, or no 
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
   // a pool too small for a side question next to the conversation
-  const small = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows', '--slots', '2', '--ctx', '2048'], steps: [
+  const small = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows', '--slots', '2', '--ctx', '2048'], steps: [
     { wait: 'Welcome' }, { type: '/btw eta?' }, { key: 'enter' }, { wait: 'No room for a side question right now' }, { snapshot: 'noroom' },
     { key: 'esc' }, { sleep: 200 }, { type: '/btw' }, { key: 'enter' }, { wait: 'Ask the question after it' },
     ...quitTyped,
   ] });
-  // a server given with --url and one lane
-  const single = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  // a stand-in server with one lane
+  const single = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'Welcome' }, { type: '/btw eta?' }, { key: 'enter' }, { wait: 'has a single lane' },
     ...quit,
   ] });
@@ -120,5 +120,5 @@ test('/btw says so and sends nothing when there is no room, no side lane, or no 
   expect(small.snapshots.noroom).toContain('No room for a side question right now');
   expect(small.snapshots.noroom).toContain('Esc to close');
   expect(small.text).toContain('Ask the question after it: /btw what are you doing right now?');
-  expect(single.text).toContain('with --url, add --slots 2');
+  expect(single.text).toContain('a stand-in server takes --slots 2');
 }, T);

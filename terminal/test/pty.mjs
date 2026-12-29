@@ -46,7 +46,9 @@ const screenEnd = (text, n = 10) => text.split('\n').map((l) => l.trimEnd()).fil
 const marked = (s) => s.split('\n').filter((l) => l.includes('❯')).join('\n');
 export const rowChanged = (before, now) => marked(before) !== marked(now);
 
-export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = [], env = {}, timeoutMs = 30_000, bin = process.env.HEARTH_CODE_BIN }) {
+// url: the stand-in model server the app talks to in place of hearth (HEARTH_CODE_DEV_URL).
+export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = [], env = {}, url = null, timeoutMs = 30_000, bin = process.env.HEARTH_CODE_BIN }) {
+  if (url) env = { ...env, HEARTH_CODE_DEV_URL: url };
   const out = join(cwd, '..', `pty-${Date.now()}.log`);
   const exe = bin ? `'${bin}'` : `bun ${join(root, 'src/cli.jsx')}`;
   // The shell inside script(1) writes the name of its terminal (the app's) to a file first, so the

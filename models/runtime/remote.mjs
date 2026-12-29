@@ -4,7 +4,7 @@
 // key and the kind of server, so the rest of the app keeps passing a plain url.
 //   kind 'openai': an OpenAI-compatible server. hearth is one; its door also answers Ollama's own calls
 //                  (/api/show, /api/ps: ollama.mjs), which say what the model can do and the window it holds.
-//   kind 'llama':  a llama.cpp server given with --url (a developer's own server, the tests' stand-in).
+//   kind 'llama':  a llama.cpp server: the stand-in of HEARTH_CODE_DEV_URL (the tests, development).
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -15,7 +15,7 @@ export const REMOTE_KINDS = ['llama', 'openai'];
 const addressOf = (r) => String(r?.address ?? '').trim();
 export const CONNECTS = ['http', 'https'];
 // What a remote is: hearth, its address and model filled in, so only its key (hc_…, from hearth's API page) is
-// typed. A server given with --url is 'machine' (llama.cpp) or 'openai' by its kind (sourceOf).
+// typed. A stand-in server (HEARTH_CODE_DEV_URL) is 'machine' (llama.cpp) or 'openai' by its kind (sourceOf).
 export const REMOTE_SOURCES = ['hearth'];
 export const HEARTH_ADDRESS = 'https://customers.hearth.monster/api/v1';
 // hearth 4.0 (22 Dec 2026, the owner: "remove hearth from the list and only show hearth 4.0", hearth code too): new set-ups start on it,
@@ -856,10 +856,10 @@ export const HEARTH_REMOTE = { use: true, source: 'hearth', kind: 'openai', addr
 const HEARTH_ENTRY = { ...remoteModel(HEARTH_REMOTE, { model: HEARTH_MODEL }), id: 'hearth', name: 'hearth 4.0', by: 'hearth' };
 export const MODELS = { hearth: HEARTH_ENTRY };
 export const DEFAULT_MODEL = 'hearth';
-// A server given with --url (llama.cpp's, or one that speaks OpenAI's API): not hearth, so the app knows only what the
+// A stand-in server (HEARTH_CODE_DEV_URL) (llama.cpp's, or one that speaks OpenAI's API): not hearth, so the app knows only what the
 // server says. The tests run the app on one (a stand-in), and anyone with a server of their own can too.
 export const URL_MODEL = {
-  id: 'server', name: 'Model server', by: 'the server given with --url', maxCtx: 262_144, slots: 2,
+  id: 'server', name: 'Model server', by: 'the stand-in server', maxCtx: 262_144, slots: 2,
   sampling: { temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0 },
   thinkingSampling: { temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0 },
   thinkingDefault: false, thinkingEffort: 'high',

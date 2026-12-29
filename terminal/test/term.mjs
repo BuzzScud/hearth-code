@@ -16,7 +16,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // No CI: with CI set (hearth code's own commands set it) Ink draws only the last frame, and the colour
 // library draws 16 colours (see pty.mjs withoutCi).
-export function openTerm({ cwd, cols = 155, rows = 43, args = [], env = {}, bin = process.env.HEARTH_CODE_BIN }) {
+// url: the stand-in model server the app talks to in place of hearth (HEARTH_CODE_DEV_URL).
+export function openTerm({ cwd, cols = 155, rows = 43, args = [], env = {}, url = null, bin = process.env.HEARTH_CODE_BIN }) {
+  if (url) env = { ...env, HEARTH_CODE_DEV_URL: url };
   const argv = bin ? [bin, ...args] : ['bun', join(root, 'src/cli.jsx'), ...args];
   const child = spawn('python3', [join(root, 'test/pty-shim.py'), String(cols), String(rows), ...argv], { cwd, env: withoutCi({ ...process.env, TERM: 'xterm-256color', TERM_PROGRAM: 'Apple_Terminal', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_CLAUDE_NOTES: 'off', HEARTH_CODE_TIPS: 'off', HEARTH_CODE_MEMORY_LINE: 'off', HEARTH_CODE_BOT_WALK: 'off', HEARTH_CODE_BOT: 'off', HEARTH_CODE_STEPS: 'open', HEARTH_CODE_HOME_LOOK: 'launcher', HEARTH_CODE_FETCH_EVERY: '0', ...env }), stdio: ['pipe', 'pipe', 'ignore'], detached: true });
   const term = new Terminal({ cols, rows, scrollback: 10000, allowProposedApi: true });

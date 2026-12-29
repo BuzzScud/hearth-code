@@ -446,7 +446,7 @@ export function runPart(self) {
 
   // ctrl+t (and a click on the model): the model list; nothing loads on this Mac.
   const toggleModel = () => {
-    if (self.opts.url) { self.flash('This window uses a model server given with --url: nothing here to pick', 3000); return; }
+    if (self.opts.url) { self.flash('This window uses a stand-in model server: nothing here to pick', 3000); return; }
     self.openModelPicker();
   };
 
@@ -590,7 +590,6 @@ export function runPart(self) {
     self.onRestart?.([
       ...(s.title ? ['--resume', s.id] : []),
       ...folderArgs(self.cwd, self.opts.cwd),
-      ...(self.opts.url ? ['--url', self.opts.url] : []),
       ...(self.opts.flows === false ? ['--no-flows'] : []),
       ...(self.opts.way ? ['--way', self.opts.way] : []),
       ...(self.opts.ctx ? ['--ctx', String(self.opts.ctx)] : []),
@@ -679,7 +678,7 @@ export function runPart(self) {
     const ok = (b) => (b ? '✓' : '✗');
     // Your MCP servers (/mcp), one row each: connected with its tools, off, or why it is not running and where its log is.
     const mcpRows = (self.mcpHub?.status() ?? []).map((s) => [`${s.state === 'connected' ? '✓' : s.state === 'off' || s.state === 'starting' ? '·' : '✗'} mcp ${s.name}`.slice(0, 21), s.state === 'connected' ? `${s.tools} tool${s.tools === 1 ? '' : 's'} · ${s.version ?? s.era ?? ''} · ${s.where}` : s.state === 'off' ? 'off · /mcp switches it on' : s.state === 'starting' ? 'starting…' : `${s.error ?? s.state} · its log: ${short(mcpLogFile(s.name))}`]);
-    // Where the model is, how it connects, how it answered (or the server given with --url).
+    // Where the model is, how it connects, how it answered (or the stand-in server).
     if (self.opts.url) { self.push({ type: 'panel', title: 'Doctor', pad: 22, rows: [[`${ok(Boolean(self.agent.url))} model server`, self.opts.url], [`${ok(true)} terminal`, `${process.env.TERM_PROGRAM ?? 'unknown'} · ${process.env.COLORTERM === 'truecolor' ? 'true colour' : '256 colours'} · ${self.columns}×${self.rows}`], ...mcpRows] }); return; }
     {
       const c = self.remoteRef.current.conn;

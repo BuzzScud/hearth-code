@@ -13,7 +13,7 @@ test('a background job that ends after the reply wakes the model; /jobs lists it
     { text: 'Started the tests in the background.' },
     { text: 'The background tests passed.' },
   ]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--mode', 'bypass'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--mode', 'bypass'], steps: [
     { wait: '? for shortcuts' }, { type: 'Run the tests in the background.' }, { key: 'enter' },
     { wait: 'Started the tests in the background.' }, { sleep: 200 }, { snapshot: 'started' },
     { wait: 'The background tests passed.', ms: 20_000 }, { sleep: 300 }, { snapshot: 'woke' },

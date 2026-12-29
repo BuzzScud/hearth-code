@@ -256,7 +256,7 @@ test('the real window: a reply’s steps as a task row; the pointer resting on i
   let runRow = null, partRow = null, openRow = null;
   const seen = {};
   const mouseNow = (name) => ({ fn: ({ raw }) => { seen[name] = raw().lastIndexOf(MOUSE_ON) > raw().lastIndexOf(MOUSE_OFF) ? 'app' : 'Terminal'; } });
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_STEPS: 'grouped' }, args: ['--url', fake.url, '--no-flows'], cols: 120, rows: 40, timeoutMs: 90_000, steps: [
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_STEPS: 'grouped' }, url: fake.url, args: ['--no-flows'], cols: 120, rows: 40, timeoutMs: 90_000, steps: [
     { wait: '? for shortcuts' }, { sleep: 300 },
     { type: 'what does this project do?' }, { key: 'enter' }, { wait: 'It turns trades into CSV rows.', ms: 30_000 }, { sleep: 800 }, { snapshot: 'closed' },
     // the screen text is the whole buffer; the window is its last 40 rows (Terminal counts them from 1)

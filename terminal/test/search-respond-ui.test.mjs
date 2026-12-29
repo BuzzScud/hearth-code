@@ -133,7 +133,7 @@ test('the page check and the second look draw as checks; a long command shows it
 test('in the window: the Made lines under the answer', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ tool: { name: 'Write', args: { path: 'made-here.txt', content: 'hi there\n' } } }, { text: 'Wrote it.' }]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows', '--mode', 'bypass'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows', '--mode', 'bypass'], steps: [
     { wait: '? for shortcuts' }, { type: 'write made-here.txt' }, { key: 'enter' }, { wait: 'Wrote it.' }, { wait: 'Made' }, { sleep: 300 }, ...quit,
   ] });
   await fake.close();
@@ -162,7 +162,7 @@ test('in the window: a click on a Recent activity row of the start page opens th
     await new Promise((res) => setTimeout(res, 50));
     write(`\x1b[<0;${at.col};${at.row}m`);
   };
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: 'cart total that rounded down' }, { wait: 'click one, or /resume' }, { sleep: 300 },
     { fn: (t) => click(t, 'cart total that rounded down') }, { wait: 'resumed: the cart total that rounded down' }, { sleep: 300 }, { snapshot: 'end' },
     ...quit,

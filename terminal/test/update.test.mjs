@@ -171,7 +171,7 @@ test.skipIf(needs('python3'))('the real app shows the badge in the lower right w
   mkdirSync(join(base, 'home'), { recursive: true });
   writeFileSync(join(base, 'home', 'trust.json'), JSON.stringify({ [cwd]: new Date().toISOString() }));
   const fake = await startFakeServer([{ text: 'Hello.' }]);
-  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo, HEARTH_CODE_UPDATE_EVERY: '300' }, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo, HEARTH_CODE_UPDATE_EVERY: '300' }, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts');
     await new Promise((r) => setTimeout(r, 700));
@@ -222,7 +222,7 @@ test.skipIf(needs('python3'))('/update without the launcher (run from the source
   const repo = makeRepo();
   const { base, cwd } = trustedProject();
   const fake = await startFakeServer([{ text: 'Hello.' }]);
-  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo, HEARTH_CODE_UPDATE_EVERY: '300', HEARTH_CODE_RESTART_FILE: '' }, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo, HEARTH_CODE_UPDATE_EVERY: '300', HEARTH_CODE_RESTART_FILE: '' }, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts');
     await t.type('/update'); t.key('enter');
@@ -242,7 +242,7 @@ test.skipIf(needs('python3'))("/update in an app built from main: up to date nam
   put(repo, 'terminal/src/app/a.mjs', 'export const a = "mine";\n');
   const { base, cwd } = trustedProject();
   const fake = await startFakeServer([{ text: 'Hello.' }]);
-  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo, HEARTH_CODE_BUILT_COMMIT: built, HEARTH_CODE_UPDATE_EVERY: '300', HEARTH_CODE_FETCH_EVERY: '0', HEARTH_CODE_RESTART_FILE: '' }, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: repo, HEARTH_CODE_BUILT_COMMIT: built, HEARTH_CODE_UPDATE_EVERY: '300', HEARTH_CODE_FETCH_EVERY: '0', HEARTH_CODE_RESTART_FILE: '' }, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts');
     await t.type('/update'); t.key('enter');
@@ -282,7 +282,7 @@ async function updateThroughLauncher({ keeper = false } = {}) {
   chmodSync(launcher, 0o755);
   const fake = await startFakeServer([{ text: 'Hello from before the update.' }, { text: 'Hello from after.' }]);
   const env = { HOME: join(base, 'user'), HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_UPDATE_EVERY: '300', HEARTH_CODE_REPO: '', ...(keeper ? { HEARTH_CODE_SESSIONS: 'on' } : {}) };
-  const t = openTerm({ cwd, bin: launcher, env, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, bin: launcher, env, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts', 60_000);
     await t.type('hi'); t.key('enter');
@@ -437,12 +437,12 @@ test('the restart file is written fresh for you only; a link planted in its plac
   const keep = process.env.HEARTH_CODE_RESTART_FILE;
   try {
     process.env.HEARTH_CODE_RESTART_FILE = file;
-    leaveRestart(['--resume', 'abc', '--url', 'http://127.0.0.1:1\nevil']);
+    leaveRestart(['--resume', 'abc', '--folder', '/tmp/x\nevil']);
   } finally { if (keep === undefined) delete process.env.HEARTH_CODE_RESTART_FILE; else process.env.HEARTH_CODE_RESTART_FILE = keep; }
   expect(readFileSync(target, 'utf8')).toBe('keep me\n');
   expect(lstatSync(file).isSymbolicLink()).toBe(false);
   expect(statSync(file).mode & 0o777).toBe(0o600);
-  expect(readFileSync(file, 'utf8')).toBe('--resume\nabc\n--url\nhttp://127.0.0.1:1 evil\n');
+  expect(readFileSync(file, 'utf8')).toBe('--resume\nabc\n--folder\n/tmp/x evil\n');
 });
 
 test("commands hearth code runs do not see where the restart file goes", async () => {
@@ -460,7 +460,7 @@ test.skipIf(needs('python3'))('the real app asks GitHub on its own: a push from 
   const { local, other } = github();
   const { base, cwd } = trustedProject();
   const fake = await startFakeServer([{ text: 'Hello.' }]);
-  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: local, HEARTH_CODE_UPDATE_EVERY: '300', HEARTH_CODE_FETCH_EVERY: '400', HEARTH_CODE_RESTART_FILE: '' }, args: ['--url', fake.url, '--no-flows'] });
+  const t = openTerm({ cwd, env: { HEARTH_CODE_HOME: join(base, 'home'), HEARTH_CODE_REPO: local, HEARTH_CODE_UPDATE_EVERY: '300', HEARTH_CODE_FETCH_EVERY: '400', HEARTH_CODE_RESTART_FILE: '' }, url: fake.url, args: ['--no-flows'] });
   try {
     await t.waitFor('? for shortcuts');
     await new Promise((r) => setTimeout(r, 900));

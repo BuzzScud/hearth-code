@@ -10,5 +10,5 @@ hearth, the service hearth code runs on: where it is, your key, the check that i
 | `runtime/ollama.mjs` | What hearth's door says of its model in Ollama's own calls (`/api/show`, `/api/ps`): what it can do, the window it holds, whether it is loaded. |
 | `test/` | Unit tests of this part. |
 
-A server given with `--url` (an OpenAI-compatible or llama.cpp server) goes through the same client:
+A stand-in server (HEARTH_CODE_DEV_URL) (an OpenAI-compatible or llama.cpp server) goes through the same client:
 that is how the tests run the app without reaching hearth.

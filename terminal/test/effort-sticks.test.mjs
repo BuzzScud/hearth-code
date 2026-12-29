@@ -10,15 +10,15 @@ import { setup, quit } from './app-setup.mjs';
 test('High saved in /effort is still in use after closing and starting again', async () => {
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([{ text: 'Hi again.' }]);
-  const args = ['--url', fake.url, '--no-flows'];
-  await runInPty({ cwd, env, args, steps: [
+  const args = ['--no-flows'];
+  await runInPty({ cwd, env, url: fake.url, args, steps: [
     { wait: '? for shortcuts' }, { type: '/effort' }, { key: 'enter' }, { wait: 'moves a row' }, { sleep: 200 },
     { key: 'right' }, { sleep: 100 }, { key: 'enter' }, { wait: 'Effort is high' }, ...quit,
   ] });
   const saved = JSON.parse(readFileSync(join(base, 'home', 'settings.json'), 'utf8'));
   expect([saved.thinking, saved.effort]).toEqual([true, 'high']);
   // a second start, as if hours later
-  const b = await runInPty({ cwd, env, args, steps: [
+  const b = await runInPty({ cwd, env, url: fake.url, args, steps: [
     { wait: '? for shortcuts' }, { type: '/effort' }, { key: 'enter' }, { wait: 'moves a row' }, { sleep: 300 }, { snapshot: 'menu' }, { key: 'esc' }, { sleep: 200 },
     { type: 'hi' }, { key: 'enter' }, { wait: 'Hi again.' }, ...quit,
   ] });

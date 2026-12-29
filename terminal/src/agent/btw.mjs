@@ -236,7 +236,7 @@ export function hearthWho(model) {
 
 // Asks the side question and streams the answer. Answers { text, who } or { noRoom: true };
 // throws on a server error; an abort (esc closed the panel) ends it quietly with what was written.
-// remote: null on a model server with a side lane (this Mac's with --url --slots 2, or your other
+// remote: null on a model server with a side lane (a stand-in with --slots 2, or your other
 // computer's): the question goes down that lane, with a share of the one memory. On a service:
 // { kind, ollama, main, models (the service's list, when the app has it), picked (the
 // model /subagents names for side jobs), memo (kept by the app for the session: { tried }) }.

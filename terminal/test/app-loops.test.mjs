@@ -202,7 +202,7 @@ test('a loop\'s run keeps a half-fix when fewer tests fail and none fails newly;
     const { cwd, env } = sumProject();
     const fake = await startFakeServer(script(fixAdd));
     try {
-      const child = spawn(process.execPath, [cli, '-p', '--yes', '--no-flows', '--url', fake.url, 'Some tests fail. Fix sum.mjs.'], { cwd, env: { ...process.env, ...env, HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      const child = spawn(process.execPath, [cli, '-p', '--yes', '--no-flows', 'Some tests fail. Fix sum.mjs.'], { cwd, env: { ...process.env, ...env, HEARTH_CODE_DEV_URL: fake.url, HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off' }, stdio: ['ignore', 'pipe', 'pipe'] });
       let err = '';
       child.stderr.on('data', (d) => { err += d; });
       await new Promise((r) => child.on('exit', r));
@@ -228,7 +228,7 @@ test('/loop in the app: the Library with no loop yet, + New loop is the wizard, 
   const dir = join(env.HEARTH_CODE_HOME, 'loops');
   let whileOpen = [];
   try {
-    const app = runInPty({ cwd, env: E, args: ['--url', fake.url, '--no-flows'], cols: 124, rows: 40, timeoutMs: 120_000, steps: [
+    const app = runInPty({ cwd, env: E, url: fake.url, args: ['--no-flows'], cols: 124, rows: 40, timeoutMs: 120_000, steps: [
       { wait: '? for shortcuts' },
       // /loop with no loop yet: the Library, in this window; + New loop is the wizard; an unclear task is asked about;
       // esc goes back to the Library, and esc there is the chat again.

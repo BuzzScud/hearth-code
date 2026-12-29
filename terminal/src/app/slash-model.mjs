@@ -69,7 +69,7 @@ export function slashModel(self) {
       case 'usage': {
         // On hearth: what is left on your account this month, and where it went (app-usage.mjs openMonth).
         if (self.hearthUrl()) { await self.openMonth(); break; }
-        self.push({ type: 'note', text: `/usage shows what is left on your hearth account; this window runs on ${self.model.remote ? self.model.remote.label : 'a server given with --url'}. /remote hearth connects it.`, tone: 'dim' });
+        self.push({ type: 'note', text: `/usage shows what is left on your hearth account; this window runs on ${self.model.remote ? self.model.remote.label : 'a stand-in server'}. /remote hearth connects it.`, tone: 'dim' });
         break;
       }
       // /logout: sign out of every account at once — the MCP servers signed in at an address (mcp-auth.mjs, the same

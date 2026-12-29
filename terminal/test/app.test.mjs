@@ -15,7 +15,7 @@ import { T, setup, seedTrust, quit } from './app-setup.mjs';
 test('classic: the whole task, answering each question by key', async () => {
   const { cwd, env, base } = setup();
   const fake = await startFakeServer(demoReplies);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'add a --json flag to export.mjs' }, { key: 'enter' },
     { wait: 'Do you want to make this edit' }, { sleep: 200 }, { key: 'enter' },
     { wait: 'export.test.mjs?' }, { sleep: 200 }, { type: '2' },
@@ -41,7 +41,7 @@ test('hearth code asks: a number answers a one-answer question, or type the answ
     { tool: { name: 'Ask', args: { question: 'What should the flag be called?' } } },
     { text: 'Named it --json.' },
   ]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'do the thing' }, { key: 'enter' },
     { wait: 'Which file should change?' }, { sleep: 200 }, { snapshot: 'asking' }, { type: '1' },
     { wait: 'OK, export.mjs it is.' }, { type: 'add the flag' }, { key: 'enter' },
@@ -71,7 +71,7 @@ test('the question box, the Claude Code way: tabs, what each choice means under 
     } } },
     { text: 'Footer planned.' },
   ]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'add usage to the footer' }, { key: 'enter' },
     { wait: 'What should the footer show?' }, { sleep: 200 }, { snapshot: 'first' },
     { key: 'enter' }, { wait: 'Which pages should get it?' }, { sleep: 100 },
@@ -97,7 +97,7 @@ test('working: the live thinking line above the spinner, which shows time, token
   const { cwd, env } = setup();
   const slow = [{ reasoning: 'I should read export.mjs first to see how main builds its output, then decide where the flag goes. '.repeat(3), text: 'Done.' }];
   const fake = await startFakeServer(slow, { delayMs: 60, chunk: 3 });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'hello' }, { key: 'enter' }, { wait: '◇ thinking' }, { sleep: 1200 }, { snapshot: 'thinking' }, { key: 'esc' }, { wait: 'Interrupted' }, ...quit,
   ] });
   await fake.close();
@@ -112,7 +112,7 @@ test('working: the live thinking line above the spinner, which shows time, token
 test('a finished turn leaves its time behind, like Claude Code: "⠿ Worked for 2s · done 12:58 PM"', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'Hi there, how can I help you today with this project?' }], { delayMs: 40, chunk: 1 });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: 'hello' }, { key: 'enter' }, { wait: 'with this project?' }, { wait: '· done ' }, { sleep: 300 }, ...quit,
   ] });
   await fake.close();
@@ -124,7 +124,7 @@ test('long lines in finished steps wrap at the window edge, between words', asyn
   const { cwd, env } = setup();
   const long = 'This is a long answer that goes on well past the edge of an eighty column window so that it has to wrap onto the next line at a space.';
   const fake = await startFakeServer([{ text: long }]);
-  const r = await runInPty({ cwd, env, cols: 80, args: ['--url', fake.url, '--no-flows'], steps: [{ wait: '? for shortcuts' }, { type: 'hi' }, { key: 'enter' }, { wait: 'at a space.' }, ...quit] });
+  const r = await runInPty({ cwd, env, cols: 80, url: fake.url, args: ['--no-flows'], steps: [{ wait: '? for shortcuts' }, { type: 'hi' }, { key: 'enter' }, { wait: 'at a space.' }, ...quit] });
   await fake.close();
   const lines = r.text.split('\n').filter((l) => l.includes('long answer') || l.includes('onto the next'));
   expect(lines.length).toBeGreaterThan(0);
@@ -143,7 +143,7 @@ test('focused paths on screen: the plan, the try counter, the rename prompt and 
   const wrong = '```js\n' + src.replace('  return sorted[mid];', '  return (sorted[mid] + sorted[mid + 1]) / 2;') + '```';
   const right = '```js\n' + src.replace('  return sorted[mid];', '  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;') + '```';
   const fake = await startFakeServer([{ text: wrong }, { text: right }, { text: 'Averages the two middle values for an even count.' }], { delayMs: 4 });
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: [], steps: [
     { wait: 'Welcome' },
     { type: 'The tests fail. Find the bug and fix it.' }, { key: 'enter' },
     { wait: 'Do you want to make this edit to stats.mjs?' }, { snapshot: 'asking' }, { key: 'enter' },
@@ -163,7 +163,7 @@ test('focused paths on screen: the plan, the try counter, the rename prompt and 
 test('typing "exit" as a plain message quits, like /exit', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url], steps: [
+  const r = await runInPty({ cwd, env, url: fake.url, args: [], steps: [
     { wait: '? for shortcuts' }, { type: 'exit' }, { key: 'enter' }, { sleep: 400 },
   ] });
   await fake.close();

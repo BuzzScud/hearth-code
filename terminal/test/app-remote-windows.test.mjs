@@ -63,10 +63,10 @@ test('two windows in one folder: the second asks, works in its own copy, and ask
   const e = { ...env, HEARTH_CODE_MEMORY_SAVE: 'off' };
   const idle = await startFakeServer([]);
   const fake = await startFakeServer([{ tool: { name: 'Write', args: { path: 'notes.txt', content: 'from window 2\n' } } }, { text: 'Wrote notes.txt.' }]);
-  const one = runInPty({ cwd, env: e, args: ['--url', idle.url, '--no-flows'], timeoutMs: 60_000, steps: [{ wait: '? for shortcuts' }, { sleep: 9000 }, ...quit] });
+  const one = runInPty({ cwd, env: e, url: idle.url, args: ['--no-flows'], timeoutMs: 60_000, steps: [{ wait: '? for shortcuts' }, { sleep: 9000 }, ...quit] });
   await new Promise((r) => setTimeout(r, 2500));
   let copyDir = null, beforeBack = null, inTheCopy = null;
-  const two = await runInPty({ cwd, env: e, args: ['--url', fake.url, '--no-flows', '--mode', 'edits'], timeoutMs: 60_000, steps: [
+  const two = await runInPty({ cwd, env: e, url: fake.url, args: ['--no-flows', '--mode', 'edits'], timeoutMs: 60_000, steps: [
     { wait: 'Another window is already working in this folder' }, { sleep: 200 }, { snapshot: 'asked' },
     { key: 'enter' }, { wait: 'Working in your own copy now' }, { sleep: 300 }, { snapshot: 'moved' },
     { type: 'write notes.txt' }, { key: 'enter' }, { wait: 'Before I change anything' }, { sleep: 200 }, { key: 'enter' }, // the app's own go-ahead

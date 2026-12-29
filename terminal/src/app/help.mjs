@@ -109,7 +109,6 @@ function cliRows() {
       ['--mode auto|manual|edits|plan|bypass', 'start in this permission mode (--permission-mode, Claude Code\'s name, works too)'],
       ['-p "…" --mode dontask', 'Don\'t ask, for scripts and CI: file changes in the project go through, anything that would ask is refused and the run goes on'],
       ['--yes', 'with -p: allow edits and commands without asking (your /permissions never-list still holds)'],
-      ['--url http://host:port', 'use another OpenAI-compatible or llama.cpp server instead of hearth (for development and tests)'],
       ['--folder <path>', 'work in this folder, not the one hearth was typed in (typed in the home folder, it asks which folder)'],
       ['--no-flows', 'always work step by step (skip the focused fix/change/rename paths)'],
       ['--way model', "the model decides, like Claude Code: no sorting or reading ahead, its own tools. next-step, tests, stuck, said-done, look-first and real-files start on; /hooks switches the rest (--way app: as before; /effort's Who decides row keeps it)"],

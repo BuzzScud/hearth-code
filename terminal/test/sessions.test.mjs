@@ -123,7 +123,7 @@ test.skipIf(!S.canHost())('ctrl+b leaves the app running; hearth sessions lists 
   const { cwd, env } = sessionsEnv();
   const fake = await startFakeServer([]);
   try {
-    const a = await runInPty({ cwd, env, args: ['--url', fake.url], steps: [
+    const a = await runInPty({ cwd, env, url: fake.url, args: [], steps: [
       { wait: '? for shortcuts', ms: 30_000 }, { type: 'hello there' }, { sleep: 400 }, { key: CTRL_B },
       { wait: 'Still running in the background: demo-project-1' },
     ] });
@@ -134,7 +134,7 @@ test.skipIf(!S.canHost())('ctrl+b leaves the app running; hearth sessions lists 
     expect(records(env)).toEqual(['demo-project-1.json']);
 
     // A second one, so hearth attach must open the one named.
-    expect(coding(['--bg', '--url', fake.url], { cwd, env }).stdout).toContain('Started in the background: demo-project-2');
+    expect(coding(['--bg'], { cwd, env: { ...env, HEARTH_CODE_DEV_URL: fake.url } }).stdout).toContain('Started in the background: demo-project-2');
     const listed = coding(['sessions'], { cwd, env });
     expect(listed.stdout).toContain('demo-project-1 · ');
     expect(listed.stdout).toContain('demo-project-2 · ');
@@ -167,7 +167,7 @@ test.skipIf(!S.canHost())('two windows on one session: what one types shows in b
   const bTyped = new Promise((r) => { typed = r; });
   let b = null;
   try {
-    const a = await runInPty({ cwd, env, cols: 150, rows: 45, args: ['--url', fake.url], steps: [
+    const a = await runInPty({ cwd, env, cols: 150, rows: 45, url: fake.url, args: [], steps: [
       { wait: '? for shortcuts', ms: 30_000 },
       { fn: () => {
         b = runInPty({ cwd, env, cols: 100, rows: 30, args: ['attach', 'demo-project-1'], steps: [
@@ -198,14 +198,14 @@ test.skipIf(!S.canHost())('closing the window a session started in ends it, as c
   const fake = await startFakeServer([]);
   try {
     let host = null;
-    await runInPty({ cwd, env, args: ['--url', fake.url], steps: [
+    await runInPty({ cwd, env, url: fake.url, args: ['--ctx', '31744'], steps: [
       { wait: '? for shortcuts', ms: 30_000 },
       { fn: () => {
         host = JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'background', 'demo-project-1.json'), 'utf8')).pid;
         // The window's own program: the one started with these words that the host did not start
         // (from the code or the built app; the shell lines around it quote them, so they do not match).
         const app = spawnSync('pgrep', ['-P', String(host)], { encoding: 'utf8' }).stdout.trim().split('\n');
-        const all = spawnSync('pgrep', ['-f', '--', `--url ${fake.url}`], { encoding: 'utf8' }).stdout.trim().split('\n').filter(Boolean);
+        const all = spawnSync('pgrep', ['-f', '--', '--ctx 31744'], { encoding: 'utf8' }).stdout.trim().split('\n').filter(Boolean);
         const win = all.filter((p) => !app.includes(p));
         expect(win.length).toBe(1);
         process.kill(Number(win[0]), 'SIGHUP');
