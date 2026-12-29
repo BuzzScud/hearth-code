@@ -658,5 +658,6 @@ export const HEARTH_WRITE_DEF = {
   parameters: { type: 'object', properties: { path: str('File path'), content: str('The file content, or with append the next part'), append: { type: 'boolean', description: 'true adds content to the end of the file (one you wrote or read in this conversation) instead of replacing it' } }, required: ['path', 'content'] },
 };
 
-// A tool's definition, on either way (Read's own takes paths only on Model), the ones behind the Mcp door too.
-export const defOf = (name, way = 'app') => [...toolDefs(way, null, { door: true }), ...WEB_TOOL_DEFS, SCREEN_TOOL_DEF, COMPUTER_TOOL_DEF, AGENT_TOOL_DEF, APP_TOOL_DEF, SEND_TOOL_DEF].find((d) => d.name === name);
+// A tool's definition, on either way (Read's own takes paths only on Model), the ones behind the Mcp door too. Loop too:
+// without it here every Loop call was refused as "no tool called" from 21 to 29 Dec 2026 (test/loop-tool.test.mjs).
+export const defOf = (name, way = 'app') => [...toolDefs(way, null, { door: true }), ...WEB_TOOL_DEFS, SCREEN_TOOL_DEF, COMPUTER_TOOL_DEF, AGENT_TOOL_DEF, APP_TOOL_DEF, SEND_TOOL_DEF, loopToolDef()].find((d) => d.name === name);

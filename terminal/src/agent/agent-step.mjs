@@ -2,7 +2,7 @@
 // (Map, CodeSearch, Rename, TestFirst, Remember). Calls that came incomplete and files pasted instead of saved are
 // in agent-lost-writes.mjs (moved out). Its methods are put on Agent.prototype by agent.mjs, so this is the Agent:
 // every this.x is the agent's own.
-import { onlyLooks, WHOLE_MAX, MAX_TIMEOUT_SECS, arrivedNote, desktopDefault, display, execute, needsSight, normalizeArgs, parseArgs, patchOps, plainFetch, plainRead, prepare, resolvePath, syntaxError, toolNameOf } from './tools.mjs';
+import { onlyLooks, WHOLE_MAX, MAX_TIMEOUT_SECS, arrivedNote, desktopDefault, display, execute, needsSight, noToolText, normalizeArgs, parseArgs, patchOps, plainFetch, plainRead, prepare, resolvePath, syntaxError, toolNameOf } from './tools.mjs';
 import { jobStep } from '../tools/jobs.mjs';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { repoMap } from '../tools/repomap.mjs';
@@ -152,6 +152,9 @@ export class StepPart {
       if (reread?.call) { call = reread.call; parsed = parseArgs(call.name, call.args, this.way); }
     }
     if (call.name === 'Write') parsed = this.keepWrite(call, parsed);
+    // A name that is no tool: said with the tools this conversation was sent, not the way's short list (Loop, Agent, the
+    // web tools were missing from it).
+    if (parsed.error && /^There is no tool called/.test(parsed.error)) parsed = { ...parsed, error: noToolText(call.name, this.tools().map((t) => t.function?.name).filter(Boolean)) };
     // Still missing something: the model is told what did arrive, so a name it got wrong is not taken for text
     // lost on the way (arrivedNote), and whether a second read found it.
     if (parsed.error && parsed.missing) {

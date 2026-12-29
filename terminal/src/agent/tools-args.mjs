@@ -188,13 +188,17 @@ export function sentArgs(name, json) {
   } catch { return null; }
 }
 
+// A name that is no tool, said with the tools there are. agent-step.mjs says it again with the tools the conversation was
+// really sent (agent.mjs tools()): the list here is only the way's own, without Loop, Agent or the web tools.
+export const noToolText = (name, names, { mcp = names.includes('Mcp') } = {}) => `There is no tool called "${name}". The tools are: ${names.join(', ')}${mcp ? ', and the ones the Mcp tool lists' : ''}.`;
+
 // way: which tools there are ('app' as before; 'model' adds MODEL_TOOL_DEFS and Read's paths).
 export function parseArgs(name, json, way = 'app') {
   let raw;
   try { raw = json && json.trim() ? JSON.parse(json) : {}; } catch (e) { return { error: `The arguments were not valid JSON (${e.message}). Write the call again with a valid JSON object. If the content is long, do not resend it whole: Write a short skeleton of the file first, then add one section at a time with Edit.` }; }
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return { error: 'The arguments must be a JSON object.' };
   const def = defOf(name, way);
-  if (!def) return { error: `There is no tool called "${name}". The tools are: ${toolDefs(way).map((d) => d.name).join(', ')}, and the ones the Mcp tool lists.` };
+  if (!def) return { error: noToolText(name, toolDefs(way).map((d) => d.name), { mcp: true }) };
   // Read takes a list of paths on both ways: only Model's list of tools says so, but a big model sends
   // one on App too. A list sent as a string of JSON ('["a.mjs", "b.mjs"]') is read as the list it is.
   const args = normalizeArgs(name, raw, name === 'Read' ? 'model' : way);
