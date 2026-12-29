@@ -218,6 +218,10 @@ test("act 'step-full' answers with that step whole, and null for a step the chat
   const b1 = await whole('b1');
   expect([b1.d.k, b1.d.whole, b1.d.head.length, b1.d.head.at(-1)]).toEqual(['bash', true, 120, 'out 120']);
   expect((await whole('nope')).d).toBe(null);
+  // a row of the reply still at work: there too (its steps are the live part's, not yet printed)
+  bridge.publish({ items: TURN.slice(0, 7), live: { phase: 'working' }, input: { value: '', cursor: 0 }, mode: 'auto', modelName: 'Stand-in', width: 100, columns: 100, rows: 30, stepsView: { steps: 'grouped', open: new Set() } }, {});
+  await Bun.sleep(150);
+  expect((await whole('e1')).d).toMatchObject({ k: 'diff', whole: true, path: 'cart.mjs' });
   // the working card double-clicked (act 'live-all'): what it writes now comes whole, until the reply ends
   const thought = 'a'.repeat(5000), at = got.length;
   const working = { items, live: { phase: 'working', thinking: { text: thought } }, input: { value: '', cursor: 0 }, mode: 'auto', modelName: 'Stand-in', width: 100, columns: 100, rows: 30, stepsView: { steps: 'grouped', open: new Set() } };

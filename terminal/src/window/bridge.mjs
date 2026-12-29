@@ -109,6 +109,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   const itemViews = new WeakMap(); // item → { width, planIn, planOut, raws, v, key, json }
   // The last printed list as sent: the same list (no item came; a token streamed) needs no look at its items at all.
   let lastPrinted = null;
+  let stepRaws = null; // every step the last state named, the reply at work's too (heldView adds them): 'step-full' looks here
   let liveAll = false; // the working card double-clicked open: what it writes now goes whole (act 'live-all')
   // The side bar's lists, worked out again only when the items change.
   let sideOf = { items: null, files: [], todos: [] };
@@ -227,7 +228,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     // A row double-clicked (28 Dec 2026, the owner: "ensure i can double click and see everything in that row"): that step
     // whole (view.mjs stepWhole), to that row only; a step the chat no longer holds answers null, and the row says so.
     else if (m.do === 'step-full' && typeof m.key === 'string') {
-      const x = lastPrinted?.raws?.get(m.key);
+      const x = stepRaws?.get(m.key) ?? lastPrinted?.raws?.get(m.key);
       let d = null;
       try { d = x ? stepWhole(x) : null; } catch {}
       send({ t: 'step-full', key: m.key, d });
@@ -393,7 +394,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       t: 'state', now: Date.now(),
       order: order.join('\n') === sentOrder ? undefined : order, items: changed,
       held: working ? heldView(held, pc) : null,
-      steps: stepsOf(pc.raws),
+      steps: stepsOf((stepRaws = pc.raws)),
       live: { phase: live.phase ?? 'idle', verb: live.verb ?? null, turnStart: live.turnStart ?? null, stepStart: live.stepStart ?? null, tokens: live.tokens ?? 0, tps: live.liveTps ?? null, thinking: live.thinking ? String(live.thinking.text ?? live.thinking).slice(liveAll ? 0 : -1200) : null, text: live.text ? String(live.text).slice(liveAll ? 0 : -6000) : null, writing: w ? { path: wordsOf.out?.path ?? w.path ?? w.rel ?? null, pathDone: wordsOf.out?.path != null ? Boolean(wordsOf.out.pathDone) : true, name: w.name ?? null, tokens: w.tokens ?? 0, words: wordsOf.out } : null, running: live.running ? { label: live.running.label ?? null, arg: String(live.running.arg ?? '').slice(0, 300), ...(live.running.say ? { say: String(live.running.say).slice(0, 160) } : {}), ...(live.running.job ? { job: live.running.job } : {}) } : null, waiting: Boolean(live.waiting),
         // for the timeline's line under way (7 · Smooth): the thought's tokens (its pieces, or its length where it came in a
         // few, as the saved thought counts them) and start, the answer's start, what the app does between replies

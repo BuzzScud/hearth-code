@@ -232,9 +232,14 @@ const LOGO = '<svg class="logo" viewBox="1.6 1.9 16.8 16.1" width="58" height="5
 // search's sources do; # is a heading a size up from ## and ###.
 const LINK = /\bhttps?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g;
 function md(text) {
-  // the addresses are taken out first (each a mark no text has), the words drawn, then they go back as links
-  const words = (t) => { const us = []; const h = esc(String(t).replace(LINK, (u) => '\u0000' + (us.push(u) - 1) + '\u0000')).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<i>$2</i>'); return h.replace(/\u0000(\d+)\u0000/g, (_, i) => '<a href="' + esc(us[i]) + '" target="_blank" rel="noopener">' + esc(us[i]) + '</a>'); };
-  const inline = (t) => String(t).split(/(`[^`]+`)/).map((x, i) => (i % 2 ? '<code' + (x.length <= 42 ? ' class="nw"' : '') + '>' + esc(x.slice(1, -1)) + '</code>' : words(x))).join('');
+  // the `code` and the addresses are taken out first (each a mark no text has), the words drawn (**bold** round a `name`
+  // too), then they go back: the code as it was written, an address as a link
+  const inline = (t) => {
+    const keep = [], mark = (h) => '\u0000' + (keep.push(h) - 1) + '\u0000';
+    const s = String(t).replace(/`([^`]+)`/g, (_, c) => mark('<code' + (c.length <= 40 ? ' class="nw"' : '') + '>' + esc(c) + '</code>'))
+      .replace(LINK, (u) => mark('<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u) + '</a>'));
+    return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<i>$2</i>').replace(/\u0000(\d+)\u0000/g, (_, i) => keep[i]);
+  };
   const lines = String(text).split('\n'); const out = []; let list = null, code = null, table = null;
   const close = () => { if (list) { out.push('</' + list + '>'); list = null; } };
   const closeTable = () => { if (table) { out.push('<table>' + table.map((r, i) => '<tr>' + r.map((c) => (i ? '<td>' : '<th>') + inline(c.trim()) + (i ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</table>'); table = null; } };
@@ -638,8 +643,8 @@ function morph8(el, html) {
 window.morph8 = morph8;
 // The header at any width, decided once for each state, its parts, width and to-do (never four times a second, which made it
 // flicker between widths). One line while every part fits whole; else two (28 Dec 2026, the owner, on "Try ag" cut in half:
-// "ensure text does not get cut off", and picked "Wrap to 2 lines" over hiding parts): the verb, its bar and words, Try
-// again, esc and the clock on the first, the to-do whole and the steps under them. Nothing is hidden or cut. Measured with
+// "ensure text does not get cut off", and picked "Wrap to 2 lines" over hiding parts): what it does on the first (the verb,
+// its words and bar, Try again), the to-do whole, the steps, esc and the clock on the second. Nothing is hidden or cut. Measured with
 // every part at its whole width (before, the to-do's title was measured at 160 px and drawn at 34ch, so the middle part
 // was squeezed and clipped), with room for a number to grow a digit. The class sits on the bar's own element, so the
 // redraws keep it.

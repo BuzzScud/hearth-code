@@ -860,6 +860,8 @@
   window.tlLive = (L) => liveStepOf(L);
   // a step whole, as the app sent it for a row double-clicked (bridge.mjs 'step-full')
   window.tlWhole = (key, d) => { if (![...allOn].some((k) => (runKeys.get(k) ?? [k]).includes(key))) return; allGot.set(key, d || false); allSeq++; render(); };
+  // a row back to its short version or closed: what came whole is let go (a whole file can be large)
+  function dropAll(key) { allOn.delete(key); for (const k of runKeys.get(key) ?? [key]) allGot.delete(k); }
   function wantAll(key) {
     allOn.add(key); opened.add(key);
     for (const k of runKeys.get(key) ?? [key]) { allGot.delete(k); if (typeof send === 'function') send({ t: 'act', do: 'step-full', key: k }); }
@@ -1313,7 +1315,7 @@
       if (p.n >= 2 && lastUp?.key === r7) { const was = lastUp.was; lastUp = null; wholeOf(r7, p.el, p.box, was); }
       else {
         lastUp = { key: r7, was: opened.has(r7) && allOn.has(r7) ? 'whole' : opened.has(r7) ? 'short' : 'shut' };
-        byHand.add(r7); turned(r7, p.box, !opened.has(r7), () => { flip(opened, r7); if (!opened.has(r7)) allOn.delete(r7); });
+        byHand.add(r7); turned(r7, p.box, !opened.has(r7), () => { flip(opened, r7); if (!opened.has(r7)) dropAll(r7); });
       }
     }
     else if (o7) {
@@ -1339,7 +1341,7 @@
   function wholeOf(r7, el, box, was) {
     window.getSelection?.()?.removeAllRanges?.(); // a double-click also selects a word: not wanted here
     byHand.add(r7);
-    if (was === 'whole') return turned(r7, box, false, () => { opened.delete(r7); allOn.delete(r7); });
+    if (was === 'whole') return turned(r7, box, false, () => { opened.delete(r7); dropAll(r7); });
     const grp = el.classList.contains('grp');
     if (!grp && !el.matches('.l7:not(.say):not(.hp7), .gl7')) return turned(r7, box, true, () => opened.add(r7));
     turned(r7, box, true, () => {
@@ -1357,7 +1359,7 @@
     for (let round = 0; round < 3; round++) {
       const { ks, parts } = keysUnder();
       const before = opened.size;
-      for (const k of ks) open ? opened.add(k) : opened.delete(k);
+      for (const k of ks) { if (open) opened.add(k); else { opened.delete(k); dropAll(k); } }
       for (const k of parts) if (open) { shut.delete(k); unshut.add(k); } else { shut.add(k); unshut.delete(k); }
       // the bar stays where it was pressed (turned; 14 Dec 2026)
       render();

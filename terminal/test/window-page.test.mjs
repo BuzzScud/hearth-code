@@ -1693,7 +1693,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   const p = await openPage();
   try {
     const t0 = Date.now() - 60_000;
-    const words = 'Checked: all four subagents test files pass, and the ' + Array.from({ length: 12 }, (_, i) => '`window-loops-' + i + '`').join(' and ') + ' tests have the same failures before and after.';
+    const words = '**`subagents.js`** — restored. Checked: all four subagents test files pass, and the ' + Array.from({ length: 12 }, (_, i) => '`window-loops-' + i + '`').join(' and ') + ' tests have the same failures before and after.';
     const answer = words + '\n\nThe preview is still running at http://127.0.0.1:47951/?t=3a68 (click "Today").\n\n```\ncd ~/worktrees/subagents-redesign-1228\ngit commit -m "feat(window): The Sub agents page is the helpers: every helper of every saved chat as a card, its meter against the limit"\n```';
     const raw = [
       { key: 'u2', type: 'user', text: 'is it done?', cards: [] },
@@ -1706,6 +1706,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
       document.getElementById('items').style.width = '${w}px';
       const r = [...document.querySelectorAll('.reply')].at(-1);
       return {
+        boldCode: r.querySelectorAll('b > code.nw').length, stars: r.textContent.includes('**'),
         chips: r.querySelectorAll('code.nw').length,
         split: [...r.querySelectorAll('code.nw')].filter((c) => c.getClientRects().length > 1).length,
         link: r.querySelector('a')?.getAttribute('href') ?? null,
@@ -1713,7 +1714,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
         sideways: [...r.querySelectorAll('pre')].some((e) => e.scrollWidth > e.clientWidth + 1),
       };
     })()`);
-    for (const w of [1000, 700, 520]) expect([w, await look(w)]).toEqual([w, { chips: 12, split: 0, link: 'http://127.0.0.1:47951/?t=3a68', tab: '_blank', sideways: false }]);
+    for (const w of [1000, 700, 520]) expect([w, await look(w)]).toEqual([w, { boldCode: 1, stars: false, chips: 13, split: 0, link: 'http://127.0.0.1:47951/?t=3a68', tab: '_blank', sideways: false }]);
     await p.js(`document.getElementById('items').style.width = ''`);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
