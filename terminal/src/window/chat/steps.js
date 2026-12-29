@@ -30,6 +30,12 @@
   let todoPrev = new Map();
   // what is opened (a step, a source list), what is folded (a part, a long answer opened), kept for this window
   const opened = new Set(), shut = new Set(), unfolded = new Set(), unshut = new Set();
+  // shown WHOLE (28 Dec 2026, the owner: "ensure i can double click and see everything in that row, i want to be able to see
+  // everything hearth code is doing / writing / testing"): the rows double-clicked, what the app sent of each (bridge.mjs
+  // 'step-full'; false when the chat no longer holds it), and the working card (tailAll: what it writes now, all of it)
+  let allSeq = 0; // counts what came whole, so a part with a row shown whole draws again when it comes
+  const allOn = new Set(), allGot = new Map(), runKeys = new Map(); // runKeys: a row that is several steps (the same file changed again and again)
+  let tailAll = false;
   let tailOpen = true;
   try { tailOpen = localStorage.getItem('think-open') !== '0'; } catch {}
 
@@ -315,14 +321,20 @@
   // what opens under a step: the change with its line numbers, the command and what it printed (the failing lines red),
   // the thought as written, what the app gave the model
   const HOT = (l) => /\b(fail(ed|ures?|ing)?|errors?|✗|not ok|Traceback|exception)\b/i.test(l) && !/\b(fail(ed|ures?)?|errors?)\W{0,3}0\b|\b0\s+(fail(ed|ures?)?|errors?)\b/i.test(l);
+  // the app's own cut in a long command's output (tools/run.mjs: its first and last lines kept, this line between)
+  const CUT_MARK = /^… (\d+) lines cut …$/;
   function detailHtml(d) {
     if (d.k === 'think') return '<div class="dt"><div class="prose md">' + md(String(d.text).replace(/^[ \t]+/gm, '')) + '</div></div>';
-    if (d.k === 'check') return '<div class="dt"><div class="prose">' + esc(d.text) + '</div></div>';
+    // a check opened (28 Dec 2026, the owner's pick "One line, click for more"): its page whole, then every finding on a
+    // line of its own; shown whole, none cut
+    if (d.k === 'check') return '<div class="dt">' + (d.page ? '<div class="cmd pg7">' + esc(d.page) + '</div>' : '') + (d.problems?.length ? '<div class="out fnd7">' + d.problems.map((x) => '<div>' + esc(x) + '</div>').join('') + (d.more ? '<div class="gap">… ' + d.more + ' more: double-click for all of them</div>' : '') + '</div>' : '<div class="prose">' + esc(d.text) + '</div>') + '</div>';
     if (d.k === 'said' || d.k === 'note') return '<div class="dt"><div class="prose">' + esc(d.text) + '</div></div>';
     if (d.k === 'machine') return '<div class="dt">' + (d.notes ?? []).map((n) => '<div class="memo"><span class="chip7">' + esc(n.from) + ' · ' + n.tokens + ' tokens</span> ' + esc(n.text) + '</div>').join('') + (d.design?.length ? '<div class="memo"><span class="chip7">design cards</span> ' + d.design.map(esc).join(', ') + '</div>' : '') + '</div>';
     if (d.k === 'diff') return '<div class="dt"><div class="diff">' + (d.hunk ?? []).map(([t, o, n, x]) => '<div class="' + (t === '+' ? 'add' : t === '-' ? 'del' : '') + '"><span class="n">' + (t === '-' ? o ?? '' : n ?? '') + '</span><span class="t">' + esc(x) + '</span></div>').join('') + (d.more ? '<div><span class="n"></span><span class="t dim">… ' + d.more + ' more lines</span></div>' : '') + '</div></div>';
     if (d.k === 'bash' || d.k === 'job') {
-      const line = (l) => '<div' + (HOT(l) ? ' class="hot"' : '') + '>' + esc(l) + '</div>';
+      // the app's own cut, said with what it kept (hearth code got the lines around it, never these)
+      const at = (d.head ?? []).findIndex((l) => CUT_MARK.test(l));
+      const line = (l, i) => { const c = CUT_MARK.exec(l); return c ? '<div class="gap">… ' + plural(Number(c[1]), 'more line') + ' the command printed here ' + (Number(c[1]) === 1 ? 'was' : 'were') + ' not kept' + (d.whole && at >= 0 ? ': hearth code got the first ' + at + ' and the last ' + (d.head.length - at - 1) : '') + '</div>' : '<div' + (HOT(l) ? ' class="hot"' : '') + '>' + esc(l) + '</div>'; };
       const out = (d.head ?? []).map(line).join('') + ((d.tail ?? []).length ? (d.n > d.head.length + d.tail.length ? '<div class="gap">… ' + (d.n - d.head.length - d.tail.length) + ' lines between …</div>' : '') + d.tail.map(line).join('') : '');
       return '<div class="dt"><div class="cmd">' + esc(d.arg) + '</div>' + (d.n ? '<div class="out">' + out + '</div>' : '') + '</div>';
     }
@@ -365,6 +377,15 @@
   // a tool that answers in words (the Browser, an MCP tool) comes as an 'answer' too; only Ask's is your answer
   const asked = (d) => d.k === 'answer' && (!d.label || d.label === 'Ask');
   const toolSays = (d) => d.k === 'answer' && !asked(d);
+  // A command that starts by going to a folder ("cd ~/worktrees/x && grep …", 28 Dec 2026, the owner's pick "Command + folder
+  // tag"): the row says the command, and the folder by its name in a faint tag after it; the opened row has it whole.
+  // The folder the chat works in says nothing, so it has no tag.
+  function cdOf(arg) {
+    const a = String(arg ?? ''), m = /^\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|]+)\s*(?:&&|;)\s*/.exec(a);
+    if (!m || !a.slice(m[0].length).trim()) return { cmd: a, dir: '' };
+    const path = m[1].replace(/^["']|["']$/g, '').replace(/\/+$/, ''), here = String(S.last?.cwdShort ?? '').replace(/\/+$/, '');
+    return { cmd: a.slice(m[0].length), dir: path === here || path === '.' ? '' : path.split('/').pop() || path };
+  }
   const CHECK_NAME = { 'Layout check': 'Layout', 'Design look': 'Design', 'Page check': 'Page', 'Second look': 'Reviewed' };
   // a step's name and what it was on
   function ccOf(d) {
@@ -372,7 +393,7 @@
     if (failed(d)) return [d.label || 'Error', d.arg && d.arg !== d.message ? d.arg : ''];
     switch (d.k) {
       case 'diff': return [d.created ? 'Wrote' : 'Edited', d.path];
-      case 'bash': case 'job': return ['Ran', d.arg];
+      case 'bash': case 'job': return ['Ran', cdOf(d.arg).cmd];
       // the plan: its to-dos the first time, then the one it ticked off or moved to (todoPrev, set by draw)
       case 'todos': { const prev = todoPrev.get(d), items = d.items ?? [];
         if (!prev) return ['Planned', items.map((t) => t.text).join(' · ')];
@@ -388,7 +409,7 @@
       case 'websearch': return ['Web search', d.query ? '“' + d.query + '”' : ''];
       case 'fetched': return ['Fetched', d.url];
       case 'computer': return [d.verb || 'Computer', [d.what, d.detail].filter(Boolean).join(' · ')];
-      case 'check': return [CHECK_NAME[d.title] ?? d.title, d.page];
+      case 'check': return [CHECK_NAME[d.title] ?? d.title, base(d.page)];
       case 'think': return ['Thought', plain(d.text)];
       // "." is the folder it works in: its name says which (21 Dec 2026)
       case 'list': return ['Listed', (!d.arg || d.arg === '.') && d.where ? d.where : d.arg];
@@ -438,7 +459,9 @@
     if (d.k === 'list') return [namesOf(d.content, d.count ?? 0)];
     if (d.found != null) return [d.found ? namesOf(d.content, d.found) : ['Nothing matches', lookedIn(d)].filter(Boolean).join(' · ')];
     if (d.k === 'diff') { const h = d.hunk ?? [], x = h.find((l) => l[0] === '+' && SAYS.test(l[3]) && !HEADER.test(l[3].trim())) ?? h.find((l) => l[0] === '-' && SAYS.test(l[3])); return x ? [{ line: x[0] === '-' ? x[1] : x[2], add: x[0] === '+', text: x[3].trim() }] : []; }
-    if (d.k === 'bash') return [[...(d.head ?? []), ...(d.tail ?? [])].filter((l) => SAYS.test(l)).pop()?.trim() ?? ''];
+    // a command: its first line that says something (28 Dec 2026: the last line, which two searches can share, read as the
+    // same answer twice); a test run: its last, the count
+    if (d.k === 'bash') { const ls = [...(d.head ?? []), ...(d.tail ?? [])].filter((l) => SAYS.test(l) && !/^… \d+ lines cut …$/.test(l)); return [((d.tests ? ls.pop() : ls[0]) ?? '').trim()]; }
     return [];
   }
   const infoHtml = (ls) => { const on = ls.filter(Boolean); return on.length ? '<div class="sub7 inf7"><span class="k">⎿</span><span class="v">' + on.map((l) => '<span class="i7">' + (typeof l === 'string' ? esc(cut(l, 240)) : (l.line ? 'line ' + l.line + ' · ' : '') + '<span class="' + (l.add ? 'add' : 'del') + '">' + (l.add ? '+ ' : '− ') + esc(cut(l.text, 200)) + '</span>') + '</span>').join('') + '</span></div>' : ''; };
@@ -447,10 +470,10 @@
   function rightOf(d) {
     if (failed(d)) return '';
     if (d.k === 'diff') return '<span class="add">+' + d.add + '</span> <span class="del">−' + d.del + '</span>';
-    if (d.tests) return d.tests.failed ? d.tests.failed + ' failed' : d.tests.passed + ' passed' + more('exit ' + (d.code ?? 0));
+    if (d.tests) return d.tests.failed ? d.tests.failed + ' failed' : d.tests.passed + ' passed' + (d.code ? more('exit ' + d.code) : '');
     if ((d.k === 'bash' || d.k === 'job') && d.code) return 'exit ' + d.code;
     if (d.k === 'job') return 'in the background';
-    if (d.k === 'bash') return (d.n ? plural(d.n, 'line') : 'no output') + more('exit 0');
+    if (d.k === 'bash') return d.n ? plural(d.n, 'line') : 'no output'; // a failure says its exit code; a command that worked, nothing more
     if (d.k === 'think') return d.tokens ? plural(d.tokens, 'token') : '';
     if (d.k === 'todos') { const items = d.items ?? [], done = items.filter((t) => t.done).length; return todoPrev.get(d) ? done + ' of ' + items.length + ' done' : plural(items.length, 'to-do'); }
     if (d.k === 'opening') return !d.facts ? '' : d.facts.read < d.facts.all ? d.facts.read + ' of ' + plural(d.facts.all, 'fact') : plural(d.facts.all, 'fact');
@@ -474,14 +497,33 @@
   // what the app's read before the first step holds, whole, in the line under its row (21 Dec 2026: on the right it was cut at
   // "Clau…" with half the row empty); the facts are counted on the right
   const openingWords = (d) => { const t = (d.lines ?? []).join(' · ').replace(/\b(\d+) left out\b/, '$1 did not fit'); return d.facts ? t.replace(/^(\d+) facts? about/, '$1 about') : t; };
-  const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'opening' ? esc(openingWords(d)) : d.k === 'agent' && (d.trail?.length || d.log?.length) ? 'did: ' + esc(trailSum(d.trail ?? trailOf({ log: d.log }).list)) : d.k === 'check' && d.problems?.length ? d.problems.map(esc).join('<br>') + (d.more ? '<br>… ' + d.more + ' more' : '') : d.tests?.failed ? failsOf(d) : '';
+  const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'opening' ? esc(openingWords(d)) : d.k === 'agent' && (d.trail?.length || d.log?.length) ? 'did: ' + esc(trailSum(d.trail ?? trailOf({ log: d.log }).list)) : d.k === 'check' && d.problems?.length ? '<span class="one7">' + esc(d.problems[0]) + '</span>' + (d.problems.length + (d.more ?? 0) > 1 ? '<span class="mo7">+' + (d.problems.length - 1 + (d.more ?? 0)) + ' more</span>' : '') : d.tests?.failed ? failsOf(d) : '';
   // a row; a click opens what it holds, the next one closes it, and the pointer over it does nothing (21 Dec 2026, the
   // owner: "remove the hover over the row to open it? allow click to open the row and click to close it / every row")
   function ccHtml(key, d, name, arg, n) {
     const tone = toneOf(d), sub = under(d), right = rightOf(d) + (n > 1 && d.k === 'diff' ? ' <small>' + n + ' edits</small>' : n > 1 && failed(d) ? ' <small>×' + n + '</small>' : '');
-    return '<div class="l7' + (tone ? ' ' + tone : '') + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">' + MARK[tone] + '</span><span class="nm">' + esc(name) + '</span><span class="ar' + (d.k === 'bash' || d.k === 'job' || d.k === 'diff' || LOOK.has(d.k) || d.found != null ? ' mono' : '') + '">' + (isMcp(d) && mcpOf(d.label) ? '<span class="mcp7">' + esc(mcpOf(d.label).tool) + '</span>' : '') + esc(cut(arg, d.k === 'think' ? 600 : 220)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (d.ms != null ? dur(d.ms) : '') + '</span></div>'
+    return '<div class="l7' + (tone ? ' ' + tone : '') + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">' + MARK[tone] + '</span><span class="nm">' + esc(name) + '</span><span class="ar' + (d.k === 'bash' || d.k === 'job' || d.k === 'diff' || LOOK.has(d.k) || d.found != null ? ' mono' : '') + '">' + (isMcp(d) && mcpOf(d.label) ? '<span class="mcp7">' + esc(mcpOf(d.label).tool) + '</span>' : '') + ((d.k === 'bash' || d.k === 'job') && cdOf(d.arg).dir ? '<span class="cm7">' + esc(cut(arg, 220)) + '</span><span class="dir7">' + esc(cdOf(d.arg).dir) + '</span>' : esc(cut(arg, d.k === 'think' ? 600 : 220))) + '</span><span class="rs7">' + right + '</span><span class="du">' + (d.ms != null ? dur(d.ms) : '') + '</span></div>'
       + (sub ? '<div class="sub7"><span class="k">⎿</span><span class="v">' + sub + '</span></div>' : infoHtml(infoOf(d)))
-      + (opened.has(key) ? '<div class="det7">' + detailHtml(d) + '</div>' : '');
+      + (opened.has(key) ? detBox(key, d) : '');
+  }
+  // what a row opens on: the short version (one click), or all of it (a double-click), with how much that is
+  function detBox(key, d) {
+    if (!allOn.has(key)) return '<div class="det7">' + detailHtml(d) + '</div>';
+    const ks = runKeys.get(key) ?? [key], each = ks.map((k) => allGot.get(k));
+    const got = each.some((x) => x === undefined) ? undefined : each.every((x) => x === false) ? false : ks.length > 1 ? { ...d, hunk: each.flatMap((x, i) => (x || S.steps[ks[i]] || {}).hunk ?? []), more: 0 } : each[0];
+    const w = got || d;
+    const size = got === undefined ? 'getting all of it…' : got === false ? 'this is all the chat still holds' : wholeSize(w);
+    return '<div class="det7 all"><div class="all7"><b>Everything</b>' + (size ? '<span>' + esc(size) + '</span>' : '') + '</div>' + detailHtml(w) + '</div>';
+  }
+  // how much a whole step is, in its own terms
+  function wholeSize(d) {
+    if (d.k === 'bash' || d.k === 'job') return plural((d.head ?? []).filter((l) => !CUT_MARK.test(l)).length, 'line') + ' of output';
+    if (d.k === 'diff') return plural((d.hunk ?? []).length, 'line');
+    if (d.k === 'check') return plural((d.problems ?? []).length, 'finding');
+    if (d.k === 'agent' && Array.isArray(d.trail)) return plural(d.trail.length, 'step');
+    if (d.k === 'websearch') return plural((d.sources ?? []).length, 'source');
+    if (d.content?.length) return plural(d.content.length, 'line');
+    return '';
   }
   // what the model said inside a part (a line the plan moved past): its words, plain
   function sayHtml(key, text) {
@@ -496,7 +538,7 @@
     const name = r ? 'Read' : s ? 'Searched' : 'Listed';
     const words = [r ? plural(r, 'file') : '', s ? (r ? 'searched ' : '') + plural(s, 'pattern') : '', l ? (r || s ? 'listed ' : '') + plural(l, 'folder') : ''].filter(Boolean).join(', ');
     const key = 'g:' + k0, ms = group.reduce((x, [, d]) => x + (d.ms ?? 0), 0);
-    const inner = opened.has(key) ? '<div class="grp7">' + group.map(([k, d]) => { const [nm, ar] = ccOf(d); return '<div class="gl7" data-r7="' + esc(k) + '"><span class="nm">' + esc(nm) + '</span> <span class="ar">' + esc(cut(ar, 200)) + '</span></div>' + (opened.has(k) ? '<div class="det7">' + detailHtml(d) + '</div>' : ''); }).join('') + '</div>' : '';
+    const inner = opened.has(key) ? '<div class="grp7">' + group.map(([k, d]) => { const [nm, ar] = ccOf(d); return '<div class="gl7" data-r7="' + esc(k) + '"><span class="nm">' + esc(nm) + '</span> <span class="ar">' + esc(cut(ar, 200)) + '</span></div>' + (opened.has(k) ? detBox(k, d) : ''); }).join('') + '</div>' : '';
     const hits = group.reduce((x, [, d]) => x + (d.k === 'search' ? d.count ?? 0 : 0), 0), read = group.reduce((x, [, d]) => x + (d.k === 'read' || d.k === 'same' ? d.lines ?? 0 : 0), 0);
     const came = [s ? many(hits, 'match', 'matches') : '', read ? plural(read, 'line') : ''].filter(Boolean).join(' · ');
     // each of them, and what it came to, on the line under
@@ -535,14 +577,14 @@
       // its time on the right, in the rows' own time column (19 Dec 2026, the owner: "ensure the text box always shows the
       // time in the row too, on the right side")
       const code = body.startsWith('<div class="code7');
-      return '<div class="cd7 bare' + (code ? ' code' : '') + '"><div class="bb7">' + body + '</div><span class="du tm7" data-since="' + (ls.since ?? '') + '" title="This step so far">' + dur(now() - ls.since) + '</span></div>';
+      return '<div class="cd7 bare' + (code ? ' code' : '') + (tailAll ? ' all' : '') + '"><div class="bb7">' + body + '</div><span class="du tm7" data-since="' + (ls.since ?? '') + '" title="This step so far">' + dur(now() - ls.since) + '</span></div>';
     }
     const [vb, tg] = ls.verb;
     // the request is open while nothing has come: a dot that beats beside the time, so a long read is not a frozen screen
     const beat = ls.k === 'read' || ls.k === 'wait' ? '<span class="hb7' + (ls.over ? ' slow' : '') + '" title="The request is open: the server has it"></span>' : '';
     const line = '<div class="l7 live" data-tail7="1" style="--c:' + fam(ls) + '"><span class="b7 ac">' + (STILL.matches ? '✻' : GLYPHS[Math.floor(now() / 120) % GLYPHS.length]) + '</span><span class="nm vb">' + esc(vb) + '…</span>' + (tg ? '<span class="ar">' + esc(cut(tg, 160)) + '</span>' : '') + '<span class="mt">' + beat + dur(now() - ls.since) + '</span></div>';
     const body = tailOpen ? bodyHtml(ls) : '';
-    return '<div class="cd7">' + line + (body ? '<div class="bd7">' + body + '</div>' : '') + '</div>';
+    return '<div class="cd7' + (tailAll ? ' all' : '') + '">' + line + (body ? '<div class="bd7">' + body + '</div>' : '') + '</div>';
   }
   // The helpers at work, a row each (20 Dec 2026, the owner: "make sure i can see it all"): its mark turning while it
   // works, its kind, its task, its steps and its own time, in the rows' columns; under it, its last step in the rows' words
@@ -605,7 +647,7 @@
     const v = app ? 'App' : mc ? mc.server : STEP_DONE[t.label] ?? t.label, raw = String(t.arg ?? '');
     const a = SEARCHY.has(v) ? '“' + raw + '”' : app ? raw : shortPath(raw);
     const right = (bad ? '<span class="why9">' + esc(cut(t.error, 90)) + '</span>' : cameTo(t)) + (n > 1 ? '<small>×' + n + '</small>' : again ? '<small>again</small>' : '');
-    return '<div class="hs9' + (bad ? ' bad' : app ? ' app' : '') + '"><span class="b7">' + (bad ? MARK.bad : app ? MARK.warn : MARK['']) + '</span><span class="nm">' + esc(v) + '</span><span class="ar' + (app ? '' : ' mono') + '">' + (mc ? '<span class="mcp7">' + esc(mc.tool) + '</span>' : '') + esc(cut(a, 200)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (ms != null && ms >= 0 ? dur(ms) : '') + '</span></div>';
+    return '<div class="hs9' + (bad ? ' bad' : app ? ' app' : '') + '"><span class="b7">' + (bad ? MARK.bad : app ? MARK.warn : MARK['']) + '</span><span class="nm">' + esc(v) + '</span><span class="ar' + (app ? '' : ' mono') + '">' + (mc ? '<span class="mcp7">' + esc(mc.tool) + '</span>' : '') + esc(cut(a, 4000)) + '</span><span class="rs7">' + right + '</span><span class="du">' + (ms != null && ms >= 0 ? dur(ms) : '') + '</span></div>';
   }
   // [key, html] a row: keyed by where it starts, so a row that grows (×2, ×3) is written again in its place
   function trailRows(list, from, t0, live) {
@@ -760,7 +802,7 @@
   // what streams: its newest words, TAIL_LINES whole lines at most, starting at a whole word
   function tailHtml(d) {
     let t = d.k === 'said' || d.k === 'whole' ? String(d.text ?? '') : plain(d.text);
-    if (t.length > 3200) { t = t.slice(-3200); t = '… ' + t.slice(t.search(/\s/) + 1); }
+    if (t.length > 3200 && !tailAll) { t = t.slice(-3200); t = '… ' + t.slice(t.search(/\s/) + 1); }
     // (20 Dec 2026, "its all matching, styles match"): the answer streams in the answer's own look, its caret after its last word
     if (d.k === 'said' && typeof md === 'function') {
       const h = md(t), caret = '<span class="caret7"></span>', at = h.search(/<\/(p|li|td|th|h[1-6]|code)>(?![\s\S]*<\/(p|li|td|th|h[1-6]|code)>)/);
@@ -780,10 +822,10 @@
       const ls = w.text.text.split('\n'), first = w.text.lines - ls.length + 1;
       ls.forEach((x, i) => rows.push(['+', first + i, x]));
     } else if (w.kind === 'command' && w.text) {
-      return '<div class="code7"><div class="cmd7">' + esc(w.text.text.split('\n').slice(-TAIL_LINES).join('\n')) + '<span class="caret7"></span></div></div>';
+      return '<div class="code7"><div class="cmd7">' + esc(tailAll ? w.text.text : w.text.text.split('\n').slice(-TAIL_LINES).join('\n')) + '<span class="caret7"></span></div></div>';
     }
     if (!rows.length) return '';
-    const shown = rows.slice(-TAIL_LINES);
+    const shown = tailAll ? rows : rows.slice(-TAIL_LINES);
     return '<div class="code7 diff' + (w.kind === 'edit' ? ' nonum' : '') + '">' + shown.map(([m, n, x], i) => codeRow(m, n, x, i === shown.length - 1)).join('') + '</div>';
   }
   function bodyHtml(ls) {
@@ -816,6 +858,14 @@
     return strip + lines + warn;
   }
   window.tlLive = (L) => liveStepOf(L);
+  // a step whole, as the app sent it for a row double-clicked (bridge.mjs 'step-full')
+  window.tlWhole = (key, d) => { if (![...allOn].some((k) => (runKeys.get(k) ?? [k]).includes(key))) return; allGot.set(key, d || false); allSeq++; render(); };
+  // a row back to its short version or closed: what came whole is let go (a whole file can be large)
+  function dropAll(key) { allOn.delete(key); for (const k of runKeys.get(key) ?? [key]) allGot.delete(k); }
+  function wantAll(key) {
+    allOn.add(key); opened.add(key);
+    for (const k of runKeys.get(key) ?? [key]) { allGot.delete(k); if (typeof send === 'function') send({ t: 'act', do: 'step-full', key: k }); }
+  }
   // the working header's clock and numbers, four times a second (ui.html's tick), and back to the plain bar when it ends
   window.tlBarTick = () => {
     const el = document.querySelector('#items > .th8w.live8');
@@ -843,6 +893,7 @@
       while (j < ds.length && same(ds[j][1])) j++;
       const run = ds.slice(i, j).map(([, x]) => x), [nm, ar] = ccOf(d);
       const sum = run.length > 1 && d.k === 'diff' ? { ...d, add: run.reduce((s, x) => s + x.add, 0), del: run.reduce((s, x) => s + x.del, 0), ms: run.reduce((s, x) => s + (x.ms ?? 0), 0), hunk: run.flatMap((x) => x.hunk ?? []) } : d;
+      runKeys.set(k, ds.slice(i, j).map(([x]) => x));
       out.push([k, ccHtml(k, sum, nm, ar, run.length)]);
       if (d.k === 'websearch') {
         const all = opened.has(k + '#src'), n = (d.sources ?? []).length, show = all ? n : Math.min(n, 4);
@@ -945,7 +996,7 @@
   function place(box, el, prev) { if ((prev ? prev.nextSibling : box.firstChild) !== el) box.insertBefore(el, prev ? prev.nextSibling : box.firstChild); return el; }
   function partInto(el, p, n, t0, live, turn, quiet, closed) {
     // a finished part that nothing changed in is left as it is
-    const sig = live ? null : [p.key, p.keys.length, n, t0, closed, [...opened].join(','), p.keys.filter((k) => !S.steps[k]).length].join('|');
+    const sig = live ? null : [p.key, p.keys.length, n, t0, closed, [...opened].join(','), [...allOn].join(','), allSeq, p.keys.filter((k) => !S.steps[k]).length].join('|');
     if (sig && el.dataset.sig === sig) return;
     el.dataset.sig = sig ?? '';
     if (!el.firstChild) el.innerHTML = '<div class="hd7w"></div><div class="fold7"><div class="in7"><div class="tl7"></div><div class="live7"><div class="li7"></div></div></div></div>';
@@ -1060,6 +1111,7 @@
   function draw(list, st, box) {
     carryOpen();
     const working = st?.live?.phase === 'working';
+    if (!working) tailAll = false; // the working card's "all of it" lasts while it works (the app stops sending it whole then too)
     const held = working ? st.held : null;
     const blocks = [];
     for (const v of list) {
@@ -1229,7 +1281,7 @@
   // shows or hides what streams. What was pressed is kept from the press to the release, since the part under way is drawn
   // again five times a second in between; a drag, to highlight a row's words, opens nothing (21 Dec 2026: it did).
   const PRESS = '[data-r7],[data-o7],[data-fold7],[data-tail7],[data-apps7],[data-all7]';
-  let press = null;
+  let press = null, lastUp = null;
   document.addEventListener('pointerdown', (e) => {
     press = null;
     if (e.button !== 0 || e.ctrlKey) return;
@@ -1239,6 +1291,8 @@
     const el = e.target.closest(PRESS) ?? e.target.closest('.s7 > .sub7')?.parentElement.querySelector('[data-r7]');
     if (el) press = { el, x: e.clientX, y: e.clientY, data: { ...el.dataset }, box: el.closest('.s7, .hd7w, [data-k]'), part: el.closest('.ch7'), bar: el.closest('[data-turn]') };
   });
+  // how many presses in a row this one is (2: a double-click), as the Mac counts them; it comes with the mouse's own press
+  document.addEventListener('mousedown', (e) => { if (press) press.n = e.detail; });
   document.addEventListener('pointercancel', () => { press = null; });
   document.addEventListener('pointerup', (e) => {
     const p = press;
@@ -1255,7 +1309,15 @@
         if (turn) render();
         allRows(p.bar ?? p.el, open);
       });
-    } else if (r7) { byHand.add(r7); turned(r7, p.box, !opened.has(r7), () => flip(opened, r7)); }
+    } else if (r7) {
+      // the second press of a double-click (its count, at the Mac's own double-click speed, comes with the press): what
+      // the first press did is undone by wholeOf's choice; else one press opens or closes, as before
+      if (p.n >= 2 && lastUp?.key === r7) { const was = lastUp.was; lastUp = null; wholeOf(r7, p.el, p.box, was); }
+      else {
+        lastUp = { key: r7, was: opened.has(r7) && allOn.has(r7) ? 'whole' : opened.has(r7) ? 'short' : 'shut' };
+        byHand.add(r7); turned(r7, p.box, !opened.has(r7), () => { flip(opened, r7); if (!opened.has(r7)) dropAll(r7); });
+      }
+    }
     else if (o7) {
       const opening = Boolean(p.part?.classList.contains('shut'));
       byHand.add(o7);
@@ -1264,8 +1326,31 @@
       turned(o7, p.box, opening, () => { if (opening) { shut.delete(o7); unshut.add(o7); } else { shut.add(o7); unshut.delete(o7); } });
     } else if (fold7) turned('fold:' + fold7, p.box, !unfolded.has(fold7), () => flip(unfolded, fold7));
     else if (apps7) { const i = Number(apps7); turned('apps:' + i, p.box, !appsOpen.has(i), () => flip(appsOpen, i)); }
-    else if (tail7) { tailOpen = !tailOpen; try { localStorage.setItem('think-open', tailOpen ? '1' : '0'); } catch {} render(); }
+    else if (tail7) {
+      // a double-click on the working card: all it has written so far, not its last lines (the app sends it whole while
+      // this is on, bridge.mjs liveAll); again, back to its last lines
+      if (p.n >= 2 && lastUp?.key === '#tail') { lastUp = null; tailOpen = true; tailAll = !tailAll; if (typeof send === 'function') send({ t: 'act', do: 'live-all', on: tailAll }); }
+      else { lastUp = { key: '#tail' }; tailOpen = !tailOpen; }
+      try { localStorage.setItem('think-open', tailOpen ? '1' : '0'); } catch {}
+      render();
+    }
   });
+  // A double-click on a row (28 Dec 2026, the owner: "ensure i can double click and see everything in that row"). Its two
+  // presses opened and closed it (or closed and opened it), so it stands as it was (was); now a row opens on ALL of it
+  // (detBox), a group with all of its steps; a row that was shown whole closes; a line of words opens.
+  function wholeOf(r7, el, box, was) {
+    window.getSelection?.()?.removeAllRanges?.(); // a double-click also selects a word: not wanted here
+    byHand.add(r7);
+    if (was === 'whole') return turned(r7, box, false, () => { opened.delete(r7); dropAll(r7); });
+    const grp = el.classList.contains('grp');
+    if (!grp && !el.matches('.l7:not(.say):not(.hp7), .gl7')) return turned(r7, box, true, () => opened.add(r7));
+    turned(r7, box, true, () => {
+      if (!grp) return wantAll(r7);
+      allOn.add(r7); opened.add(r7); render();
+      const row = [...document.querySelectorAll('.l7.grp[data-r7]')].find((x) => x.dataset.r7 === r7);
+      for (const g of row?.parentElement?.querySelectorAll('.grp7 .gl7[data-r7]') ?? []) wantAll(g.dataset.r7);
+    });
+  }
   // Open all or Close all: every line of that reply's steps (its parts, up to the next reply), groups and their lines too:
   // a group opened shows lines of its own, so it is gone over again until nothing new opens.
   function allRows(btn, open) {
@@ -1274,7 +1359,7 @@
     for (let round = 0; round < 3; round++) {
       const { ks, parts } = keysUnder();
       const before = opened.size;
-      for (const k of ks) open ? opened.add(k) : opened.delete(k);
+      for (const k of ks) { if (open) opened.add(k); else { opened.delete(k); dropAll(k); } }
       for (const k of parts) if (open) { shut.delete(k); unshut.add(k); } else { shut.add(k); unshut.delete(k); }
       // the bar stays where it was pressed (turned; 14 Dec 2026)
       render();

@@ -60,6 +60,7 @@ function connect() {
     else if (m.t === 'feed') { (S.feed ??= []).push(m.e); if (S.feed.length > 2000) S.feed.shift(); if (m.e?.t === 'compacted' && m.e.from > 0 && m.e.to >= 0) toast('Freed ' + kTok(Math.max(0, m.e.from - m.e.to)) + ' · now ' + kTok(m.e.to) + (S.last?.meter?.ctxWord ? ' of ' + S.last.meter.ctxWord : '')); }
     else if (m.t === 'error') console.error('bridge:', m.text);
     else if (m.t === 'set' || m.t === 'set-ask') window.setxGot?.(m); // the Settings pop-up (settings.js)
+    else if (m.t === 'step-full') window.tlWhole?.(m.key, m.d); // a row double-clicked: its step whole (bridge.mjs 'step-full')
     else if (m.t === 'said') { if (!window.LP?.said(m.text, m.warn)) toast(m.text); } // what came of a click the app answers in words (bridge-loops.mjs: a loop's button)
   };
   ws.onopen = () => { S.down = false; S.tries = 0; downBar(); for (const m of S.held.splice(0)) ws.send(JSON.stringify(m)); ws.send(JSON.stringify({ t: 'focus', on: document.hasFocus() })); };
@@ -219,15 +220,26 @@ const fmtSecs = (s) => timeOf(Math.max(0, s) * 1000);
 const clock = (ms) => (ms ? new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
 const ago = (iso) => { const m = (Date.now() - Date.parse(iso)) / 60000; return !isFinite(m) ? '' : m < 60 ? Math.max(1, Math.round(m)) + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
 /*}chat:words*/
-// The logo (21 Dec 2026, the owner's pick "1 · Prompt house"; a pixel robot until then): the drawing in terminal/app/icon.svg,
-// without its tile (logo.test.mjs keeps the two the same).
-const LOGO = '<svg class="logo" viewBox="1.6 1.9 16.8 16.1" width="58" height="56" aria-hidden="true"><path d="M2.6 9.2 10 3l7.4 6.2V16a1 1 0 0 1-1 1H3.6a1 1 0 0 1-1-1Z" fill="none" stroke="#ededef" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.7 9.5 8.2 11.85 5.7 14.2" fill="none" stroke="#5fafff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path transform="translate(1.554 -0.586) scale(1.08)" d="M10 14.2c-1.3 0-2-.8-2-1.9 0-1.2 1.2-1.8 1.5-3 1.1.6 2.6 1.8 2.6 3.1 0 1-.8 1.8-2.1 1.8Z" fill="#5bd08a"/></svg>';
+// The logo (28 Dec 2026, the owner's flame, the same mark as the app icon and /Applications/Hearth; the "Prompt house"
+// until then): the drawing in terminal/app/icon.svg, without its tile (logo.test.mjs keeps the two the same).
+const LOGO = '<svg class="logo" viewBox="3.89 3.73 11.93 14.89" width="46.5" height="58" aria-hidden="true"><defs><linearGradient id="hearthFlame" gradientUnits="userSpaceOnUse" x1="0" y1="3.98" x2="0" y2="18.37"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#dc4a0a"/></linearGradient></defs><path d="M7.90 18.19 7.30 18.08 6.75 17.93 6.26 17.74 5.82 17.52 5.44 17.27 5.11 16.99 4.84 16.67 4.62 16.31 4.46 15.93 4.33 15.54 4.23 15.14 4.17 14.75 4.14 14.35 4.15 13.95 4.19 13.55 4.27 13.15 4.38 12.74 4.51 12.36 4.68 12.01 4.87 11.69 5.09 11.40 5.33 11.14 5.60 10.91 5.90 10.70 6.23 10.53 6.55 10.32 6.85 10.09 7.13 9.82 7.41 9.52 7.67 9.19 7.91 8.82 8.14 8.43 8.36 8.00 8.58 7.58 8.81 7.15 9.04 6.72 9.28 6.30 9.52 5.87 9.77 5.44 10.02 5.02 10.27 4.59 10.51 4.28 10.71 4.07 10.90 3.98 11.06 4.00 11.21 4.13 11.32 4.37 11.42 4.73 11.49 5.19 11.59 5.63 11.70 6.05 11.83 6.44 11.99 6.81 12.16 7.15 12.36 7.47 12.58 7.77 12.81 8.04 13.04 8.32 13.25 8.62 13.45 8.93 13.64 9.25 13.82 9.58 13.99 9.92 14.15 10.28 14.30 10.65 14.44 11.01 14.58 11.38 14.72 11.75 14.86 12.12 14.99 12.49 15.12 12.86 15.25 13.22 15.38 13.59 15.47 13.96 15.54 14.32 15.57 14.68 15.57 15.04 15.54 15.40 15.47 15.75 15.38 16.10 15.25 16.45 15.06 16.77 14.82 17.06 14.51 17.32 14.15 17.55 13.73 17.76 13.24 17.93 12.70 18.08 12.10 18.19 11.50 18.28 10.90 18.34 10.30 18.37 9.70 18.37 9.10 18.34 8.50 18.28Z" fill="url(#hearthFlame)"/><path d="M8.44 18.30 8.00 18.21 7.60 18.10 7.23 17.97 6.91 17.80 6.63 17.62 6.38 17.41 6.18 17.17 6.02 16.91 5.90 16.62 5.80 16.33 5.73 16.04 5.69 15.75 5.67 15.46 5.67 15.16 5.70 14.86 5.76 14.56 5.84 14.26 5.94 13.98 6.06 13.73 6.20 13.49 6.36 13.27 6.55 13.08 6.75 12.91 6.97 12.76 7.21 12.63 7.44 12.48 7.67 12.30 7.88 12.10 8.08 11.88 8.27 11.63 8.45 11.36 8.63 11.07 8.79 10.76 8.95 10.44 9.12 10.13 9.29 9.81 9.47 9.50 9.65 9.18 9.83 8.86 10.01 8.55 10.20 8.23 10.37 8.00 10.53 7.85 10.67 7.78 10.79 7.80 10.89 7.89 10.98 8.07 11.05 8.33 11.10 8.68 11.17 9.00 11.26 9.31 11.36 9.60 11.47 9.88 11.60 10.13 11.75 10.37 11.91 10.59 12.08 10.79 12.25 11.00 12.41 11.21 12.56 11.44 12.70 11.68 12.83 11.92 12.95 12.18 13.07 12.44 13.18 12.71 13.28 12.99 13.39 13.26 13.49 13.53 13.59 13.80 13.69 14.08 13.79 14.35 13.89 14.62 13.98 14.89 14.05 15.16 14.10 15.43 14.12 15.70 14.12 15.97 14.10 16.23 14.05 16.49 13.98 16.75 13.89 17.01 13.75 17.25 13.57 17.46 13.34 17.65 13.07 17.83 12.76 17.98 12.40 18.11 12.00 18.21 11.56 18.30 11.11 18.36 10.67 18.41 10.22 18.43 9.78 18.43 9.33 18.41 8.89 18.36Z" fill="#fbbf24"/><path d="M9.03 18.41 8.76 18.36 8.51 18.29 8.28 18.21 8.08 18.11 7.90 17.99 7.75 17.86 7.63 17.71 7.53 17.55 7.45 17.37 7.39 17.19 7.35 17.01 7.32 16.83 7.31 16.65 7.31 16.46 7.33 16.28 7.36 16.09 7.41 15.90 7.48 15.73 7.55 15.57 7.64 15.42 7.74 15.29 7.85 15.17 7.98 15.06 8.12 14.97 8.27 14.89 8.41 14.79 8.55 14.68 8.68 14.56 8.81 14.42 8.93 14.27 9.04 14.10 9.15 13.92 9.25 13.72 9.35 13.53 9.45 13.33 9.56 13.14 9.67 12.94 9.78 12.74 9.89 12.55 10.01 12.35 10.13 12.16 10.23 12.01 10.33 11.92 10.41 11.88 10.49 11.88 10.55 11.94 10.61 12.06 10.65 12.22 10.69 12.43 10.73 12.64 10.78 12.83 10.84 13.01 10.91 13.18 11.00 13.33 11.09 13.48 11.18 13.62 11.29 13.74 11.40 13.87 11.50 14.01 11.59 14.15 11.68 14.30 11.76 14.45 11.84 14.61 11.91 14.77 11.98 14.94 12.04 15.11 12.11 15.28 12.17 15.45 12.23 15.62 12.30 15.79 12.36 15.96 12.42 16.13 12.47 16.30 12.52 16.46 12.55 16.63 12.56 16.80 12.56 16.96 12.55 17.13 12.52 17.29 12.47 17.45 12.42 17.61 12.33 17.76 12.22 17.89 12.08 18.01 11.91 18.12 11.71 18.21 11.49 18.29 11.24 18.36 10.97 18.41 10.69 18.45 10.41 18.48 10.14 18.49 9.86 18.49 9.59 18.48 9.31 18.45Z" fill="#fde68a"/></svg>';
 /*chat:md{*/
 // Markdown, drawn whole (14 Dec 2026, the chat redesign: an answer's "1." and "2." read "1." twice, because the blank line
 // between them closed the list; tables came out as their pipes). A list stays open over blank lines when the next line
 // goes on with it, and a numbered one starts where its first number says; a table is a table; *words* are slanted.
+// 28 Dec 2026, the chat clean-up (the owner's screenshot: "window-loops" split over two lines, a preview's address that
+// could not be clicked): a short `code` stays on one line (nw), a web address is a link that opens in a new tab, as a web
+// search's sources do; # is a heading a size up from ## and ###.
+const LINK = /\bhttps?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g;
 function md(text) {
-  const inline = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<i>$2</i>');
+  // the `code` and the addresses are taken out first (each a mark no text has), the words drawn (**bold** round a `name`
+  // too), then they go back: the code as it was written, an address as a link
+  const inline = (t) => {
+    const keep = [], mark = (h) => '\u0000' + (keep.push(h) - 1) + '\u0000';
+    const s = String(t).replace(/`([^`]+)`/g, (_, c) => mark('<code' + (c.length <= 40 ? ' class="nw"' : '') + '>' + esc(c) + '</code>'))
+      .replace(LINK, (u) => mark('<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u) + '</a>'));
+    return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<i>$2</i>').replace(/\u0000(\d+)\u0000/g, (_, i) => keep[i]);
+  };
   const lines = String(text).split('\n'); const out = []; let list = null, code = null, table = null;
   const close = () => { if (list) { out.push('</' + list + '>'); list = null; } };
   const closeTable = () => { if (table) { out.push('<table>' + table.map((r, i) => '<tr>' + r.map((c) => (i ? '<td>' : '<th>') + inline(c.trim()) + (i ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</table>'); table = null; } };
@@ -235,12 +247,12 @@ function md(text) {
     const line = lines[i];
     if (/^```/.test(line)) { if (code) { out.push('<pre>' + esc(code.join('\n')) + '</pre>'); code = null; } else { close(); closeTable(); code = []; } continue; }
     if (code) { code.push(line); continue; }
-    const b = line.match(/^\s*(?:[•\-*])\s+(.*)$/), n = line.match(/^\s*(\d+)[.)]\s+(.*)$/), h = line.match(/^#{1,4}\s+(.*)$/);
+    const b = line.match(/^\s*(?:[•\-*])\s+(.*)$/), n = line.match(/^\s*(\d+)[.)]\s+(.*)$/), h = line.match(/^(#{1,4})\s+(.*)$/);
     if (b || n) { closeTable(); const kind = b ? 'ul' : 'ol'; if (list !== kind) { close(); out.push(kind === 'ol' ? '<ol start="' + n[1] + '">' : '<ul>'); list = kind; } out.push('<li>' + inline(b ? b[1] : n[2]) + '</li>'); continue; }
     if (!line.trim()) { const next = lines.slice(i + 1).find((x) => x.trim()); if (list && next && (list === 'ol' ? /^\s*\d+[.)]\s/ : /^\s*[•\-*]\s/).test(next)) continue; close(); closeTable(); continue; }
     if (/^\|.*\|\s*$/.test(line)) { close(); if (!/^\|[\s:|-]+\|\s*$/.test(line)) (table ??= []).push(line.trim().slice(1, -1).split('|')); continue; }
     close(); closeTable();
-    if (h) out.push('<h3>' + inline(h[1]) + '</h3>');
+    if (h) out.push(h[1].length === 1 ? '<h2>' + inline(h[2]) + '</h2>' : '<h3>' + inline(h[2]) + '</h3>');
     else out.push('<p>' + inline(line) + '</p>');
   }
   if (code) out.push('<pre>' + esc(code.join('\n')) + '</pre>');
@@ -571,7 +583,7 @@ function barParts(L) {
 }
 const cellHtml8 = ([h, w, p]) => '<span class="c8 p' + p + '"' + (w ? ' style="--w:' + w + '"' : '') + '>' + h + '</span>';
 // a background job: its id as a tag that never gives way, then what it is (the Bash call's description), which goes first
-// when the window is narrow (.wt8, fitBar8's f1)
+// when the window is narrow (.wt8; fitBar8 puts the header on two lines then)
 const jobWhat = (j) => '<span class="jb8">' + esc(j.id) + '</span>' + (j.about ? '<span class="wt8 jd8" title="' + esc(j.about) + '">' + esc(j.about) + '</span>' : '');
 // what a step is on, said short: a file by its name (the whole path on hover), a pattern in quotes, else its words
 function whatOf(ls) {
@@ -604,11 +616,12 @@ function liveBarHtml(calls, planned = true, rows = false) {
   const callsTx = calls ? '<span class="cl8">' + num(calls) + ' step' + (calls === 1 ? '' : 's') + '</span>' : '';
   const done = (x) => x.status === 'done' || x.status === 'completed', all = st?.todos ?? [];
   const items = planned || !all.every(done) ? all : [], at = items.findIndex((x) => !done(x));
-  const of = at < 0 ? '' : '<span class="of8">' + num(at + 1) + ' of ' + num(items.length) + '</span>';
-  const title = '<span class="tt8">' + esc(at < 0 ? 'All to-dos done' : items[at].text) + '</span>';
+  // every to-do done while it still works (checks, a fix they sent back): grey, so it never reads as the task under way
+  const of = '<span class="of8">' + (at < 0 ? num(items.length) + ' of ' + num(items.length) + ' done' : num(at + 1) + ' of ' + num(items.length)) + '</span>';
+  const title = at < 0 ? '' : '<span class="tt8">' + esc(items[at].text) + '</span>';
   const boxes = '<span class="bx8">' + items.slice(0, 12).map((x, i) => '<i class="' + (done(x) ? 'd' : i === at ? 'cur' : '') + '"></i>').join('') + '</span>';
   return '<div class="th8 lv lv1' + (w.slow ? ' warn' : '') + '" data-kind="' + w.kind + '">' + verb + '<span class="cells">' + w.cells + '</span>'
-    + (items.length ? '<span class="todo8">' + boxes + title + of + '</span>' : '') + callsTx + stop + clock + '</div>';
+    + '<i class="br8"></i>' + (items.length ? '<span class="todo8">' + boxes + title + of + '</span>' : '') + callsTx + stop + clock + '</div>';
 }
 window.liveBarOn = () => true;
 // Puts html into el changing only what changed when its shape is the same (the same elements in the same order): the
@@ -629,19 +642,24 @@ function morph8(el, html) {
 }
 window.morph8 = morph8;
 // The header at any width, decided once for each state, its parts, width and to-do (never four times a second, which made it
-// flicker between widths): the cells that go first (.p1), then the next (.p2), then the to-do. The classes sit on the bar's
-// own element, so the redraws keep them.
+// flicker between widths). One line while every part fits whole; else two (28 Dec 2026, the owner, on "Try ag" cut in half:
+// "ensure text does not get cut off", and picked "Wrap to 2 lines" over hiding parts): what it does on the first (the verb,
+// its words and bar, Try again), the to-do whole, the steps, esc and the clock on the second. Nothing is hidden or cut. Measured with
+// every part at its whole width (before, the to-do's title was measured at 160 px and drawn at 34ch, so the middle part
+// was squeezed and clipped), with room for a number to grow a digit. The class sits on the bar's own element, so the
+// redraws keep it.
 function fitBar8(el) {
-  const b = el?.querySelector('.th8.lv1');
+  const b = el?.querySelector('.th8.lv');
   if (!b) return;
   const todos = S.last?.todos ?? [];
-  const key = [b.closest('.th8')?.dataset.kind, b.closest('.th8')?.classList.contains('warn'), [...b.querySelectorAll('.c8, .else7')].length, b.querySelector('.wt8')?.textContent ?? '', todos.length, el.clientWidth, todos.findIndex((x) => x.status !== 'done' && x.status !== 'completed')].join('|');
+  const key = [b.dataset.kind, b.classList.contains('warn'), b.classList.contains('st8'), [...b.querySelectorAll('.c8, .else7')].length, b.querySelector('.wt8')?.textContent ?? '', b.querySelector('.tt8')?.textContent ?? '', todos.length, el.clientWidth, todos.findIndex((x) => x.status !== 'done' && x.status !== 'completed')].join('|');
   if (el.dataset.fit === key) return;
   el.dataset.fit = key;
-  el.classList.remove('f1', 'f2', 'f3'); el.classList.add('ms');
-  const over = () => b.scrollWidth > b.clientWidth + 1;
-  for (const k of ['f1', 'f2', 'f3']) { if (!over()) break; el.classList.add(k); }
+  el.classList.remove('two', 'f1', 'f2', 'f3'); el.classList.add('ms');
+  const r = b.getBoundingClientRect(), pad = parseFloat(getComputedStyle(b).paddingRight) || 0;
+  const end = Math.max(0, ...[...b.querySelectorAll('*')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().right));
   el.classList.remove('ms');
+  if (end > r.right - pad - 12) el.classList.add('two');
 }
 window.fitBar8 = fitBar8;
 // The background commands still running once the reply has ended (27 Dec 2026, the owner: "yes, a chip over the box"):

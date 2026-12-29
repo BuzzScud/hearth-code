@@ -29,7 +29,10 @@
 .reply pre, .reply code { font-family: var(--mono); font-size: var(--t-code); }
 .reply p { margin: 0 0 10px; } .reply ul, .reply ol { margin: 0 0 10px; padding-left: 22px; } .reply li { margin: 0 0 6px; padding-left: 2px; } .reply li::marker { color: var(--faint); } .reply i { color: var(--ch-code-text); }
 .reply code { background: var(--raise2); border-radius: 4px; padding: 1px 5px; color: var(--ch-code-text); }
-.reply pre { background: var(--ch-pre-bg); border: 1px solid var(--hair); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 0 0 9px; }
+.reply pre { background: var(--ch-pre-bg); border: 1px solid var(--hair); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 0 0 9px; white-space: pre-wrap; overflow-wrap: anywhere; } /* a long line wraps inside its box (28 Dec 2026: the commit command ran off the edge) */
+.reply code.nw { white-space: nowrap; } /* a short name stays whole ("window-loops", not "window–" / "loops") */
+.reply a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 2px; overflow-wrap: anywhere; }
+.reply h2 { font-size: calc(var(--t-say) + 3px); margin: 16px 0 6px; color: var(--ch-bold); }
 .reply b { color: var(--ch-bold); font-weight: 600; } .reply h1, .reply h2, .reply h3 { font-size: var(--t-say); margin: 14px 0 6px; color: var(--ch-bold); }
 .reply table { border-collapse: collapse; margin: 0 0 10px; font-size: var(--t-step); } .reply td, .reply th { border: 1px solid var(--hair2); padding: 3px 8px; text-align: left; }
 /* words wrap at about 95 letters (17 Dec 2026 style audit: at the full 1060 px a line ran to ~150); tables and code keep the column */

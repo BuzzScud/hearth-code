@@ -8,7 +8,7 @@ import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import net from 'node:net';
 import { VtScreen } from '../src/window/vt.mjs';
-import { viewItem, heldView, stepView, ansiRows, cellRows, xterm } from '../src/window/view.mjs';
+import { viewItem, heldView, stepView, stepWhole, ansiRows, cellRows, xterm } from '../src/window/view.mjs';
 import { windowWanted, runWindow, dropText, openWindowFree, sameKey, urlFromEnv } from '../src/window/server.mjs';
 import { droppedFiles, pathsOnly } from '../src/agent/images.mjs';
 import { makeBridge, windowKey, meterOf, modelNowOf, effortWords, helpersOf } from '../src/window/bridge.mjs';
@@ -175,6 +175,63 @@ test('the timeline: every step whole with its time, a reply in parts by its line
   const live = heldView(w.held, c2);
   expect(live.parts.map((p) => [p.title, p.keys, Boolean(p.now)])).toEqual([['Find the bug', ['p1', 'r1', 'k1'], false], ['Fix and test it', ['p2', 'e1'], true]]);
   expect([live.line, live.plan, live.now.words]).toEqual(['Looking at the cart first.', 'Fix and test it', 'Looking at the cart first.']);
+});
+
+// 28 Dec 2026, the owner: "ensure i can double click and see everything in that row, i want to be able to see everything
+// hearth code is doing / writing / testing": a step whole keeps all the app holds of it, where the state's copy is short.
+test('a step whole keeps every line the app holds: a command, a change, a file read, a search, a check, a thought', () => {
+  const long = (n, w = 300) => Array.from({ length: n }, (_, i) => 'line ' + (i + 1) + ' ' + 'x'.repeat(w));
+  const ran = { key: 'b1', type: 'tool', label: 'Bash', arg: 'cd ~/worktrees/a && bun test', view: { kind: 'bash', code: 0, lines: [...long(75), '… 412 lines cut …', ...long(75)] } };
+  expect([stepView(ran).head.length, stepView(ran).tail.length, stepView(ran).head[0].length]).toEqual([6, 18, 220]);
+  const w = stepWhole(ran);
+  expect([w.whole, w.n, w.head.length, w.tail.length, w.head[0].length, w.head[75]]).toEqual([true, 151, 151, 0, 307, '… 412 lines cut …']);
+  const edit = { key: 'e1', type: 'tool', label: 'Write', arg: 'a.mjs', view: { kind: 'diff', path: 'a.mjs', created: true, hunk: long(200).map((t, i) => ({ type: '+', text: t, newNo: i + 1 })) } };
+  expect([stepView(edit).hunk.length, stepView(edit).more]).toEqual([60, 140]);
+  expect([stepWhole(edit).hunk.length, stepWhole(edit).more, stepWhole(edit).hunk[199][3].length]).toEqual([200, 0, 309]);
+  const read = { key: 'r1', type: 'tool', label: 'Read', arg: 'a.md', view: { kind: 'read', lines: 90, total: 90, content: ['# A', '', ...long(88, 10)].join('\n') } };
+  expect([stepView(read).content.length, stepWhole(read).content.length, stepWhole(read).content[1]]).toEqual([30, 90, '']);
+  const found = { key: 's1', type: 'tool', label: 'Search', arg: 'x', view: { kind: 'search', count: 40, content: long(40, 5).map((l, i) => 'a.mjs:' + i + ': ' + l).join('\n') } };
+  expect([stepView(found).content.length, stepWhole(found).content.length]).toEqual([16, 40]);
+  const check = { key: 'c1', type: 'note', text: 'UI design: 9 to change', check: { title: 'Design look', page: 'ui.html', problems: long(9, 400) } };
+  expect([stepView(check).problems.length, stepView(check).more, stepView(check).problems[0].length]).toEqual([6, 3, 300]);
+  expect([stepWhole(check).problems.length, stepWhole(check).more, stepWhole(check).problems[0].length]).toEqual([9, 0, 407]);
+  const thought = { key: 'k1', type: 'thinking', text: 'a '.repeat(5000), tokens: 900 };
+  expect(stepWhole(thought).text.length).toBe(10000);
+});
+
+// …and the bridge sends it to the window for the row double-clicked, that step only; one it no longer holds: null.
+test("act 'step-full' answers with that step whole, and null for a step the chat does not hold", async () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'window-whole-')), 'b.sock');
+  let conn = null, got = '';
+  const srv = net.createServer((s) => { conn = s; s.on('data', (d) => { got += d; }); });
+  await new Promise((r) => srv.listen(path, r));
+  const bridge = makeBridge(path, 'k');
+  const out = Array.from({ length: 120 }, (_, i) => 'out ' + (i + 1));
+  const items = [...TURN.slice(0, 7), { ...TURN[7], view: { kind: 'bash', code: 0, lines: out } }];
+  bridge.publish({ items, live: { phase: 'idle' }, input: { value: '', cursor: 0 }, mode: 'auto', modelName: 'Stand-in', width: 100, columns: 100, rows: 30, stepsView: { steps: 'grouped', open: new Set() } }, {});
+  for (let i = 0; i < 40 && !conn; i++) await Bun.sleep(25);
+  for (let i = 0; i < 40 && !got.includes('"steps"'); i++) await Bun.sleep(25);
+  const state = got.split('\n').filter((l) => l.includes('"steps"')).map((l) => JSON.parse(l)).at(-1);
+  expect([state.steps.b1.head.length, state.steps.b1.tail.length]).toEqual([6, 18]);
+  const answer = (key) => got.split('\n').filter((l) => l.startsWith('{"t":"step-full"')).map((l) => JSON.parse(l)).find((m) => m.key === key);
+  const whole = async (key) => { conn.write(`${JSON.stringify({ t: 'act', do: 'step-full', key })}\n`); for (let i = 0; i < 40 && !answer(key); i++) await Bun.sleep(25); return answer(key); };
+  const b1 = await whole('b1');
+  expect([b1.d.k, b1.d.whole, b1.d.head.length, b1.d.head.at(-1)]).toEqual(['bash', true, 120, 'out 120']);
+  expect((await whole('nope')).d).toBe(null);
+  // a row of the reply still at work: there too (its steps are the live part's, not yet printed)
+  bridge.publish({ items: TURN.slice(0, 7), live: { phase: 'working' }, input: { value: '', cursor: 0 }, mode: 'auto', modelName: 'Stand-in', width: 100, columns: 100, rows: 30, stepsView: { steps: 'grouped', open: new Set() } }, {});
+  await Bun.sleep(150);
+  expect((await whole('e1')).d).toMatchObject({ k: 'diff', whole: true, path: 'cart.mjs' });
+  // the working card double-clicked (act 'live-all'): what it writes now comes whole, until the reply ends
+  const thought = 'a'.repeat(5000), at = got.length;
+  const working = { items, live: { phase: 'working', thinking: { text: thought } }, input: { value: '', cursor: 0 }, mode: 'auto', modelName: 'Stand-in', width: 100, columns: 100, rows: 30, stepsView: { steps: 'grouped', open: new Set() } };
+  const lastLive = async (from) => { for (let i = 0; i < 40 && !got.slice(from).includes('"live"'); i++) await Bun.sleep(25); return got.slice(from).split('\n').filter((l) => l.includes('"live"')).map((l) => JSON.parse(l)).at(-1).live; };
+  bridge.publish(working, {});
+  expect((await lastLive(at)).thinking.length).toBe(1200);
+  const at2 = got.length;
+  conn.write(`${JSON.stringify({ t: 'act', do: 'live-all', on: true })}\n`);
+  expect((await lastLive(at2)).thinking.length).toBe(5000);
+  bridge.close(); srv.close();
 });
 
 test('the bridge sends a step of the timeline once, and again only when it changed', async () => {

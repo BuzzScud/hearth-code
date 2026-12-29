@@ -18,7 +18,7 @@ import { updateWindow } from './copies.mjs';
 import { kindWord } from './remote-form.mjs';
 import { runCommand } from '../tools/run.mjs';
 import { listSessions, loadSession, findSession } from './store.mjs';
-import { weakTitle } from './home-nav.mjs';
+import { weakTitle, chipless } from './home-nav.mjs';
 import { pruneRewind } from './rewind.mjs';
 import { newUi as newLoopsUi, openFromChat as openLoopsFrom, showReply as loopsReply, handleKey as loopsHandleKey, handlePaste as loopsHandlePaste } from './loops-board.mjs';
 import { saveTrust } from './trust.mjs';
@@ -158,7 +158,7 @@ export function runPart(self) {
     if (self.pendingContext.current.length) { content = `${self.pendingContext.current.join('\n\n')}\n\n${content}`; self.pendingContext.current = []; }
     if (self.agent.mode === 'plan') content += '\n\n[Plan mode is on: only read and search. Do not change files or run commands that change anything. Reply with a short numbered plan, then stop.]';
     // The first message is the title; one too short to be a title ("1", "ok": home-nav.mjs weakTitle) only until a message has real words.
-    if (!self.sessionRef.current.title || (weakTitle(self.sessionRef.current.title) && !weakTitle(shown))) self.sessionRef.current.title = shown.slice(0, 80);
+    if (!self.sessionRef.current.title || (weakTitle(self.sessionRef.current.title) && !weakTitle(shown))) self.sessionRef.current.title = chipless(shown).slice(0, 80);
     sendToAgent(content, { shown, images: blind ? undefined : images, fromServer });
   };
   const sendToAgent = (content, { shown, images, fromServer = null }) => {

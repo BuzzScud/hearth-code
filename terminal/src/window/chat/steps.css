@@ -187,7 +187,7 @@
 .th8.lv1 > * { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; }
 .th8.lv .vg8 { gap: 10px; color: var(--accent, #5fafff); font-weight: 600; }
 .th8.lv .gl8 { display: inline-flex; justify-content: center; width: 14px; font-style: normal; }
-.th8.lv .cells { flex: 1 1 auto; min-width: 0; overflow: hidden; gap: var(--gap8); }
+.th8.lv .cells { flex: 1 0 auto; min-width: auto; gap: var(--gap8); } /* grows into the room, never squeezed: the to-do's words give way first */
 .th8.lv .c8 { flex: none; display: inline-flex; align-items: center; gap: 5px; min-width: var(--w, 0); white-space: nowrap; }
 .th8.lv .c8:has(.ln8) { flex: 0 1 auto; min-width: 0; }
 .th8.lv .ln8 { overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 46ch; }
@@ -199,7 +199,7 @@
 .th8.lv .bx8 { display: inline-flex; align-items: center; gap: 3px; flex: none; }
 .th8.lv .bx8 i { width: 9px; height: 9px; box-sizing: border-box; border-radius: 2px; border: 1.5px solid #4a4a52; }
 .th8.lv .bx8 i.d { background: var(--ok, #4fb59a); border-color: var(--ok, #4fb59a); } .th8.lv .bx8 i.cur { border-color: var(--accent, #5fafff); }
-.th8.lv .tt8 { display: block; color: var(--text, #e6e6ea); font-weight: 500; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 34ch; }
+.th8.lv .tt8 { display: block; color: var(--text, #e6e6ea); font-weight: 500; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .th8.lv .tt8.mute { color: var(--faint, #8b8b93); font-weight: 400; }
 .th8.lv .of8 { flex: none; }
 /* one line, the owner's pick (19 Dec 2026: "we will use design 1") */
@@ -208,9 +208,22 @@
    it), esc as the key it is, and the memory read's words whole under its row */
 .th8.lv1 > .clk8 { min-width: 56px; justify-content: flex-end; margin-left: calc(10px - var(--gap8)); }
 .th8.lv .esc8 { gap: 5px; } .th8.lv .esc8 kbd { font: var(--t-tiny, 11px)/16px var(--sans, -apple-system, BlinkMacSystemFont, "Inter", sans-serif); color: var(--dim, #a0a0a7); border: 1px solid var(--hair2, rgba(255,255,255,.12)); border-radius: 4px; padding: 0 5px; }
-/* the fit (the classes on the bar's own element): the drawings first, then the extra numbers, then the to-do */
-.th8w.f1 .c8.p1, .th8w.f2 .c8.p2, .th8w.f2 .esc8 .e2, .th8w.f3 .lv1 .todo8 { display: none; }
-.th8w.ms .th8.lv * { flex-shrink: 0 !important; } .th8w.ms .th8.lv .cells { flex: none; } .th8w.ms .tt8 { max-width: 160px; } .th8w.ms .ln8 { max-width: 30ch; }
+/* the fit (ui-line.js fitBar8; 28 Dec 2026, the owner's pick "Wrap to 2 lines"): measured with every part whole, then one
+   line, or two: what it does on the first (the verb, its words and bar, Try again); the to-do whole, in line with the verb's
+   words and wrapping in its own room, then the steps, esc and the clock on the right of the second. Nothing hidden, nothing
+   clipped: a part that still has no room goes to the next line. */
+.th8 .br8 { display: none; }
+.th8w.ms .th8.lv * { flex-shrink: 0 !important; } .th8w.ms .th8.lv .cells { flex: none; } .th8w.ms .th8.lv :is(.tt8, .wt8, .ln8, .jd8) { max-width: none; }
+.th8w.two .th8.lv1 { flex-wrap: wrap; height: auto; min-height: 38px; padding-top: 7px; padding-bottom: 7px; row-gap: 4px; }
+.th8w.two .th8.lv1 > .br8 { display: block; flex-basis: 100%; height: 0; }
+.th8w.two .th8.lv1 > .todo8 { flex: 1 1 0; min-width: 0; height: auto; min-height: 24px; margin-left: 24px; align-items: flex-start; }
+.th8w.two .th8.lv1 > .todo8 > * { line-height: 20px; } .th8w.two .th8.lv1 > .todo8 > .bx8 { height: 20px; }
+.th8w.two .th8.lv1 > .br8 + :is(.cl8, .esc8) { margin-left: auto; } /* no to-do: the rest on the right */
+.th8w.two .th8.lv1 > :is(.cl8, .esc8, .clk8) { align-self: flex-start; }
+.th8w.two .th8.lv :is(.tt8, .wt8, .ln8, .jd8) { max-width: none; overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+.th8w.two .th8.lv .cells { flex-wrap: wrap; row-gap: 4px; }
+.th8w.two .th8.lv.st8 { flex-wrap: wrap; height: auto; min-height: 38px; padding-top: 7px; padding-bottom: 7px; row-gap: 4px; }
+.th8w.two .th8.lv.st8 .pn8 { overflow: visible; flex-wrap: wrap; }
 /* the step under way while the header says what it does: what it writes, and its time on the right in the rows' own time
    column (the same grid as a row: mark 14, name 76 or the part's longest, words, result, time 56) */
 .cd7.bare, #items > .bx .cd7.bare { display: grid; grid-template-columns: 14px max(76px, min(var(--nmw, 0px), 40%)) minmax(0, 1fr) auto 56px; column-gap: 10px; align-items: start; margin: 2px 0 8px; padding: 0 var(--in, 14px); border: 0; border-radius: 0; background: none; overflow: visible; }
@@ -239,9 +252,7 @@
 .th8.lv .jb8 { flex: none; font: 500 var(--t-meta, 12px)/18px var(--mono); color: var(--text, #e6e6ea); background: var(--raise2, #29292d); border: 1px solid var(--hair2, rgba(255,255,255,.12)); border-radius: 5px; padding: 0 6px; margin-left: -4px; }
 .th8.lv .jd8 { max-width: 21ch; }
 .th8.lv .mtr.jw8 { width: 44px; }
-/* short of room, what the job is gives way before the to-do (only it shrinks while it is shown: up to its whole width,
-   more than the to-do's title can grow past the fit's measure, 160 px to 34ch), and the bar and its time left read as one */
-.th8w:not(.f1) .th8.lv1:has(.jd8) > .todo8 { flex-shrink: 0; }
+/* the bar and its time left read as one */
 .th8.lv .cells:has(.jw8) { gap: 8px; }
 .cd7.bare .tm7 { color: var(--faint); font-size: var(--t-meta); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* the helpers at work: a row each, in the rows' grid; its mark turns while it works; its last step under it */
@@ -289,8 +300,6 @@
    strip a few pixels tall) */
 #items > .bx.ch7.live:has(.hd7.none):not(:has(.s7:not(:empty))) { border-top-color: transparent; }
 #items > .ch7.live:has(.hd7.none):not(:has(.s7:not(:empty))) .fold7 { display: none; }
-/* a narrow header: what the verb is on goes first, as the file's cell did (ui.html fitBar8) */
-.th8w.f1 .th8.lv .wt8 { display: none; }
 /* More in each row (21 Dec 2026, the owner: "keep the current style and look and design, just add more info to the rows"): the
    line under a row says what it looked through and what came back, in the rows' faint 12 px, cut at the row's edge; a
    thought shows three lines, not one; a failure says why beside its words */
@@ -306,3 +315,25 @@
   .l7:not(.live):not(.say) .rs7 { grid-column: 3; grid-row: 2; padding-bottom: 2px; } .l7:not(.live):not(.say) .rs7:empty, .l7.faint .rs7 { display: none; }
   .l7:not(.live):not(.say) .du { grid-column: 4; grid-row: 1; }
 }
+/* A row shown whole (28 Dec 2026, the owner: "ensure i can double click and see everything in that row"; steps.js detBox):
+   "Everything" and how much it is, then all of it, long lines wrapped instead of running off to the side. Past 70% of the
+   window it scrolls inside the row, its scroll bar hidden as on every hearth page. The working card double-clicked: all it
+   has written so far, the chat following its newest line. */
+.det7.all { max-height: 70vh; overflow: auto; scrollbar-width: none; } .det7.all::-webkit-scrollbar { display: none; }
+.det7.all:has(> .dt.ag9) { max-height: none; overflow: visible; }
+.det7.all .all7 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 5px; font: var(--t-meta) var(--sans); color: var(--faint); }
+.det7.all .all7 b { color: var(--text); font-weight: 600; }
+.det7.all .dt .out div { white-space: pre-wrap; overflow-wrap: anywhere; }
+.det7.all .dt .diff .t { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.det7.all .hl9s, .det7.all .hrep9 { max-height: none; overflow: visible; }
+.cd7.all .tail7, .cd7.all .code7 { max-height: none; }
+.det7.all .hs9 .ar { white-space: normal; overflow-wrap: anywhere; }
+/* Rows say it once (28 Dec 2026, the chat clean-up): a command's folder as a faint tag after it ("Command + folder tag");
+   a check's first finding on one line, how many more beside it, all of them when opened ("One line, click for more") */
+.l7 .ar:has(> .dir7) { display: flex; align-items: baseline; } .l7 .ar > .cm7 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.l7 .ar .dir7 { flex: none; margin-left: 10px; padding: 0 6px; border-radius: 4px; background: var(--raise2); color: var(--faint); font: var(--t-meta) var(--sans); }
+.sub7 .v:has(> .one7) { display: flex; gap: 8px; min-width: 0; flex: 1; }
+.sub7 .one7 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub7 .mo7 { flex: none; color: var(--mute); }
+.dt .cmd.pg7::before { content: ''; }
+.dt .out.fnd7 div { white-space: pre-wrap; overflow-wrap: anywhere; padding: 2px 10px; font-family: var(--sans); }

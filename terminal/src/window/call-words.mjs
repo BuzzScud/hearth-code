@@ -80,7 +80,8 @@ export function partialStrings(json, open = null) {
 }
 
 // Its last lines and how many there are; null for none.
-export function lastLines(t, lines = KEEP_LINES, chars = KEEP_CHARS) {
+export function lastLines(t, lines = KEEP_LINES, chars = KEEP_CHARS) { return lastLinesOf(t, lines, chars); }
+function lastLinesOf(t, lines, chars) {
   if (t == null) return null;
   const all = String(t).split('\n');
   let text = all.slice(-lines).join('\n');
@@ -91,7 +92,10 @@ export function lastLines(t, lines = KEEP_LINES, chars = KEEP_CHARS) {
 // What the card shows of a call being written: an edit (old then new), a file's text, a command, or only its file.
 // pathDone: its path is whole (5 Dec 2026: the window's editor opened "termin", "workbench-" and a test file without its
 // .mjs as the model typed them, each a tab saying "is not there").
-export function callWords(name, args) {
+// keep: how much of each text to send, [lines, letters]; the window's working card asks for all of it on a double-click
+// (bridge.mjs liveAll, 28 Dec 2026: "i want to be able to see everything hearth code is … writing")
+export function callWords(name, args, keep = [KEEP_LINES, KEEP_CHARS]) {
+  const lastLines = (t) => lastLinesOf(t, ...keep);
   const open = new Set();
   const s = partialStrings(args, open);
   const pathKey = ['path', 'file_path', 'filePath'].find((k) => s[k] != null) ?? null;

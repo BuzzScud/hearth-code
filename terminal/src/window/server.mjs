@@ -59,6 +59,7 @@ import { VtScreen } from './vt.mjs';
 import { cellRows } from './view.mjs';
 import { selfCommand } from '../app/sessions.mjs';
 import { listSessions } from '../app/store.mjs';
+import { chipless } from '../app/home-nav.mjs';
 import { TAB_ICON } from '../ui/logo-png.mjs';
 import { sayNotice } from './notices.mjs';
 import { HOME } from '../../../models/index.mjs';
@@ -216,10 +217,10 @@ export function tabArgs(args) {
   }
   return out;
 }
-// A tab's title: the conversation's first message, else "New conversation".
+// A tab's title: the conversation's first message without its attachments' chips ([Image #1]), else "New conversation".
 export function titleOf(run) {
   const st = run?.st;
-  for (const k of st?.order ?? []) { const v = st.items[k]; if (v?.t === 'user' && v.text) return String(v.text).replace(/\s+/g, ' ').trim().slice(0, 60); }
+  for (const k of st?.order ?? []) { const v = st.items[k]; if (v?.t === 'user' && v.text) return chipless(String(v.text).replace(/\s+/g, ' ').trim()).slice(0, 60); }
   return 'New conversation';
 }
 

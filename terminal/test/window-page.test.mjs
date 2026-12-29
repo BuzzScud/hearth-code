@@ -12,7 +12,7 @@ import { meterOf, modelNowOf, effortWords, askBoxOf } from '../src/window/bridge
 import { useShown } from '../src/app/hearth-usage-card.mjs';
 import { askState, askKey } from '../src/app/app-ask.mjs';
 import { askedQuestions } from '../src/agent/questions.mjs';
-import { viewItem, heldView, stepView } from '../src/window/view.mjs';
+import { viewItem, heldView, stepView, stepWhole } from '../src/window/view.mjs';
 import { printedOf } from '../src/app/screen.jsx';
 import { knownOf } from '../src/app/start.jsx';
 import { saveSession } from '../src/app/store.mjs';
@@ -1504,7 +1504,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // a list of its own, all done: said
     const plan = { key: 'p9', rail: true, type: 'tool', label: 'TodoWrite', arg: '1 to-do', view: { kind: 'todos', items: [{ text: 'Push it', status: 'completed' }] }, at: t0 + 40_000, ms: 2 };
     await p.say({ ...base, ...turnState([...ask, ran, plan], true), todos: [{ text: 'Push it', status: 'completed' }], live: next });
-    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['All to-dos done', '2 steps']));
+    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['1 of 1 done', '2 steps']));
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
@@ -1609,6 +1609,222 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// Nothing in the working line is cut (28 Dec 2026, the owner's screenshot "Still thinking … taking longer than usual
+// [Try ag", "ensure text does not get cut off or anything else"; picked "Wrap to 2 lines"): a slow step with Try again and
+// a long to-do, at a wide, a middling and a narrow width. Every part shows whole, ends inside the line, and nothing is
+// clipped; short of room the to-do and the steps go to a second line, under the verb's words.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the working line never cuts Try again or the to-do, and goes to two lines when short of room', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000, long = 'Fix the pages that dispatched window events before the page was ready, and test them on a phone';
+    const todos = [{ text: 'Read the pages', status: 'done' }, { text: 'Find the bug', status: 'done' }, { text: long, status: 'in_progress' }, ...[4, 5, 6, 7].map((n) => ({ text: 'Step ' + n, status: 'pending' }))];
+    await p.say({ ...base, ...turnState(turnRaw(t0), true), todos, live: { phase: 'working', turnStart: Date.now() - 6_401_000, stepStart: Date.now() - 45_000, tokens: 30, waiting: true, whole: false, readSecs: 12, readTok: 42_000, elsewhere: 'hearth' } });
+    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['Still thinking', 'about the test results', 'taking longer than usual', 'Try again']));
+    const at = (w) => p.js(`(() => {
+      const el = document.querySelector('#items > .th8w.live8'); el.style.width = '${w}px'; window.fitBar8(el);
+      const h = el.querySelector('.th8.lv'), box = h.getBoundingClientRect();
+      const vis = (e) => e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden';
+      const parts = [...h.querySelectorAll('.vg8 > span, .cells > *, .tt8, .of8, .cl8, .clk8, .esc8')].filter(vis);
+      const tryAgain = h.querySelector('[data-else7]').getBoundingClientRect();
+      return {
+        words: parts.map((e) => e.textContent.trim()).filter(Boolean),
+        inside: parts.every((e) => { const r = e.getBoundingClientRect(); return r.left >= box.left - 0.5 && r.right <= box.right + 0.5; }),
+        cut: [...h.querySelectorAll('*')].some((e) => vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') || h.scrollWidth > h.clientWidth + 1,
+        tryAgain: Math.round(tryAgain.width) >= 50,
+        two: el.classList.contains('two'),
+      };
+    })()`);
+    const words = ['Still thinking', 'about the test results', 'taking longer than usual', 'Try again', long, '3 of 7', '5 steps', 'esc to stop', expect.stringMatching(/^1:46:4\d$/)];
+    for (const w of [1400, 1000, 760, 520]) {
+      const r = await at(w);
+      expect([w, r.words.filter((x) => x)]).toEqual([w, expect.arrayContaining(words)]);
+      expect([w, r.inside, r.cut, r.tryAgain]).toEqual([w, true, false, true]);
+    }
+    // the to-do this long does not fit beside the rest even at 1400: two lines; a short one fits on one
+    expect((await at(1400)).two).toBe(true);
+    await p.say({ ...base, ...turnState(turnRaw(t0), true), todos: todos.map((x) => (x.text === long ? { ...x, text: 'Fix it' } : x)), live: { phase: 'working', turnStart: Date.now() - 6_401_000, stepStart: Date.now() - 45_000, tokens: 30, waiting: true, whole: false, readSecs: 12, readTok: 42_000, elsewhere: 'hearth' } });
+    const short = await at(1400);
+    expect([short.two, short.inside, short.cut]).toEqual([false, true, false]);
+    // every to-do done while it still works: grey "7 of 7 done", never "All to-dos done" as if it were the task
+    await p.say({ ...base, ...turnState(turnRaw(t0), true), todos: todos.map((x) => ({ ...x, status: 'done' })), live: { phase: 'working', turnStart: Date.now() - 6_401_000, stepStart: Date.now() - 2_000, tokens: 30, waiting: true, whole: false, readSecs: 12, readTok: 42_000 } });
+    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['7 of 7 done']));
+    expect(await p.js(`document.querySelector('#items > .th8w.live8 .th8.lv').textContent`)).not.toMatch(/All to-dos done/);
+    await p.js(`document.querySelector('#items > .th8w.live8').style.width = ''`);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// Rows say it once and say what matters (28 Dec 2026, the owner's screenshot of the chat; picks "Command + folder tag" and
+// "One line, click for more"): a command run in another folder says the command, the folder by its name in a tag, and
+// under it its first line (two searches ending on the same line read as the same answer); no "exit 0" when it worked; a
+// check names its page by the file, says its first finding on one line and how many more, and opens on all of them.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a Ran row drops its cd for a folder tag and says its first line; a check row is one line, all findings when opened', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000;
+    const findings = ['focus (1/5): The page shows a placeholder/empty state ("Start hearth code to use this window") instead of the planned dashboard with a greeting banner, status cards, and an activity list: the entire main content is missing.', 'spacing (2/5): The single centered card is isolated with no surrounding layout.', 'alignment (3/5): with only one element there is no meaningful alignment.', 'contrast (3/5): the planned status tags and accent colours are absent.'];
+    const raw = [
+      { key: 'u2', type: 'user', text: 'check for errors', cards: [] },
+      { key: 'b7', rail: true, type: 'tool', label: 'Bash', arg: 'cd ~/worktrees/subagents-redesign-1228 && grep -n "\\.ms\\b" terminal/src/window/ui.html', view: { kind: 'bash', code: 0, lines: ['1784:function syncReady() {', '2199:function pickLocal(id) {'] }, at: t0 + 1000, ms: 40 },
+      { key: 'b8', rail: true, type: 'tool', label: 'Bash', arg: 'cd ~/Desktop && ls', view: { kind: 'bash', code: 0, lines: ['a', 'b'] }, at: t0 + 2000, ms: 40 },
+      { key: 'c7', rail: true, type: 'note', tone: 'dim', text: 'UI design: 4 to change', check: { title: 'Design look', page: '../worktrees/subagents-redesign-1228/terminal/src/window/ui.html', problems: findings, bad: '4 to change', sent: true, secs: 18 }, at: t0 + 3000 },
+      { key: 'd7', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 3, at: t0 + 4000, steps: 3, calls: 3 },
+    ];
+    await p.say({ ...base, ...turnState(raw, false), cwdShort: '~/Desktop' });
+    await p.click('[data-all7="open"]');
+    await p.click('[data-all7="close"]'); await p.click('[data-all7="open"]');
+    for (const k of ['b7', 'b8', 'c7']) if (await p.js(`Boolean(document.querySelector('.l7.op[data-r7="${k}"]'))`)) await p.click(`.l7[data-r7="${k}"]`);
+    const row = (k) => p.js(`(() => { const r = document.querySelector('.l7[data-r7="${k}"]'), s = r.closest('.s7') ?? r.parentElement, sub = s.querySelector('.sub7 .v'); return { cmd: (r.querySelector('.ar .cm7') ?? r.querySelector('.ar')).textContent, tag: r.querySelector('.ar .dir7')?.textContent ?? null, right: r.querySelector('.rs7').textContent, under: sub?.textContent ?? null, underLines: sub ? Math.round(sub.getBoundingClientRect().height / parseFloat(getComputedStyle(sub).lineHeight || '18')) : 0, tagShown: r.querySelector('.ar .dir7') ? r.querySelector('.ar .dir7').getBoundingClientRect().right <= r.querySelector('.ar').getBoundingClientRect().right + 0.5 : null }; })()`);
+    expect(await row('b7')).toMatchObject({ cmd: 'grep -n "\\.ms\\b" terminal/src/window/ui.html', tag: 'subagents-redesign-1228', right: '2 lines', under: '1784:function syncReady() {', tagShown: true });
+    // the chat's own folder: no tag
+    expect(await row('b8')).toMatchObject({ cmd: 'ls', tag: null, right: '2 lines' });
+    const c = await row('c7');
+    expect(c).toMatchObject({ cmd: 'ui.html', right: '4 to changesent back to fix', under: findings[0] + '+3 more', underLines: 1 });
+    // opened: the page whole, every finding on a line of its own
+    await p.click('.l7[data-r7="c7"]');
+    expect(await p.js(`(() => { const d = document.querySelector('.l7[data-r7="c7"]').closest('.s7').querySelector('.det7'); return [d.querySelector('.pg7').textContent, [...d.querySelectorAll('.fnd7 > div')].map((e) => e.textContent)]; })()`)).toEqual(['../worktrees/subagents-redesign-1228/terminal/src/window/ui.html', findings]);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// The answer's text (28 Dec 2026, the owner's screenshot): a short `name` never splits over two lines ("window–" / "loops"),
+// a web address is a link, a long line in a code block wraps inside it instead of running off to the side.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: an answer keeps short code whole, links its addresses and wraps long code lines', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000;
+    const words = '**`subagents.js`** — restored. Checked: all four subagents test files pass, and the ' + Array.from({ length: 12 }, (_, i) => '`window-loops-' + i + '`').join(' and ') + ' tests have the same failures before and after.';
+    const answer = words + '\n\nThe preview is still running at http://127.0.0.1:47951/?t=3a68 (click "Today").\n\n```\ncd ~/worktrees/subagents-redesign-1228\ngit commit -m "feat(window): The Sub agents page is the helpers: every helper of every saved chat as a card, its meter against the limit"\n```';
+    const raw = [
+      { key: 'u2', type: 'user', text: 'is it done?', cards: [] },
+      { key: 'b6', rail: true, type: 'tool', label: 'Bash', arg: 'bun test', view: { kind: 'bash', code: 0, lines: [' 38 pass', ' 0 fail'] }, at: t0 + 1000, ms: 900 },
+      { key: 'a6', rail: true, type: 'text', text: answer, at: t0 + 2000 },
+      { key: 'd6', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 3, at: t0 + 3000, steps: 1, calls: 1 },
+    ];
+    await p.say({ ...base, ...turnState(raw, false) });
+    const look = (w) => p.js(`(() => {
+      document.getElementById('items').style.width = '${w}px';
+      const r = [...document.querySelectorAll('.reply')].at(-1);
+      return {
+        boldCode: r.querySelectorAll('b > code.nw').length, stars: r.textContent.includes('**'),
+        chips: r.querySelectorAll('code.nw').length,
+        split: [...r.querySelectorAll('code.nw')].filter((c) => c.getClientRects().length > 1).length,
+        link: r.querySelector('a')?.getAttribute('href') ?? null,
+        tab: r.querySelector('a')?.target ?? null,
+        sideways: [...r.querySelectorAll('pre')].some((e) => e.scrollWidth > e.clientWidth + 1),
+      };
+    })()`);
+    for (const w of [1000, 700, 520]) expect([w, await look(w)]).toEqual([w, { boldCode: 1, stars: false, chips: 13, split: 0, link: 'http://127.0.0.1:47951/?t=3a68', tab: '_blank', sideways: false }]);
+    await p.js(`document.getElementById('items').style.width = ''`);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// Nothing in the chat is cut through its letters (28 Dec 2026, the owner: "ensure text does not get cut off or anything
+// else"): a busy chat, done and at work, at a wide, a middling and a narrow width. A line that must stay one line ends in
+// "…" (the row's whole words are a double-click away); nothing is clipped without it, and nothing runs off to the side.
+const CLIPPED = `(() => {
+  const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const out = [];
+  for (const e of document.querySelectorAll('#items *')) {
+    if (!vis(e) || !e.textContent.trim() || e.matches('svg, svg *, .mtr, .mtr *, .bx8, .bx8 *, pre, .dt, .dt *, .hl9s, .tail7, .tail7 *, .code7, .code7 *')) continue;
+    const cs = getComputedStyle(e), clips = cs.overflowX !== 'visible';
+    if (clips && e.scrollWidth > e.clientWidth + 1 && cs.textOverflow !== 'ellipsis') out.push((e.className || e.tagName) + ': ' + e.textContent.trim().slice(0, 40));
+  }
+  if (document.documentElement.scrollWidth > innerWidth + 1) out.push('page sideways');
+  return out;
+})()`;
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: nothing in a busy chat is cut through its letters, done or at work, wide or narrow', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 600_000;
+    const long = 'Fix the pages that dispatched window events before the page was ready, and test them on a phone';
+    const raw = [
+      { key: 'u3', type: 'user', text: '[Image #1] analyze the image // can we clean up and improve the hearth code chat ui / text?', cards: [] },
+      { key: 't3', rail: true, type: 'text', text: 'Looking at the window first.', at: t0 + 500 },
+      { key: 'b3', rail: true, type: 'tool', label: 'Bash', arg: 'cd ~/worktrees/subagents-redesign-1228 && grep -n "\\.ms\\b\\|\'ms\'\\|classList.*ms\\|ready" terminal/src/window/ui.html terminal/src/window/subagents.js terminal/src/window/places.js', view: { kind: 'bash', code: 0, lines: ['2199:function pickLocal(id) { const m = (S.last?.local ?? []).find((x) => x.id === id); openModelMenu(false); if (m && !m.on) run(\'/model \' + m.id + (m.ready ? \'\' : \' get\')); }'] }, at: t0 + 1000, ms: 40 },
+      { key: 'k3', rail: true, type: 'thinking', text: 'The automatic note is asking me to fix a specific problem: ".ms .ready" — the script is putting the class .ms and .ready on the page, but there is no style that specifies them. ' .repeat(3), secs: 55, tokens: 184, at: t0 + 2000 },
+      { key: 'c3', rail: true, type: 'note', tone: 'dim', text: 'UI design: 4 to change', check: { title: 'Design look', page: '../worktrees/subagents-redesign-1228/terminal/src/window/ui.html', problems: ['focus (1/5): The page shows a placeholder/empty state ("Start hearth code to use this window") instead of the planned Hearth dashboard with greeting banner, status cards, and activity list: the entire main content is missing.', 'spacing (2/5): no surrounding layout structure.'], bad: '4 to change', sent: true, secs: 18 }, at: t0 + 3000 },
+      { key: 'l3', rail: true, type: 'note', tone: 'dim', text: 'Layout check: 1 problem', check: { page: '../worktrees/subagents-redesign-1228/terminal/src/window/ui.html', problems: ['The script puts the class .ms, .ready on the page, but no style names them, so that change shows nothing. Add the style it is for.'], sent: true, secs: 0.6 }, at: t0 + 3100 },
+      { key: 'a3', rail: true, type: 'text', text: '**subagents.css** — added the styles for the chips, the card wall, the step meters, the `window-loops` and `window` tests, and http://127.0.0.1:47951/?t=3a685de3be507ee0946a77a513e2d7e10f3b (click "Today").\n\n```\ngit commit -m "feat(window): The Sub agents page is the helpers — every helper of every saved chat as a card, its meter against the limit"\n```', at: t0 + 4000 },
+    ];
+    const todos = [{ text: 'Read', status: 'done' }, { text: 'Find', status: 'done' }, { text: long, status: 'in_progress' }, ...[4, 5, 6, 7].map((n) => ({ text: 'Step ' + n, status: 'pending' }))];
+    const done = [...raw, { key: 'd3', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 7498, at: t0 + 5000, steps: 125, calls: 125 }];
+    for (const [name, st] of [['done', { ...base, ...turnState(done, false), cwdShort: '~/Desktop' }], ['working', { ...base, ...turnState(raw, true), todos, cwdShort: '~/Desktop', live: { phase: 'working', turnStart: Date.now() - 6_401_000, stepStart: Date.now() - 45_000, tokens: 43_200, waiting: true, whole: false, readSecs: 12, readTok: 42_000, elsewhere: 'hearth' } }]]) {
+      await p.say(st);
+      if (name === 'done') await p.click('[data-all7="open"]');
+      for (const w of [1340, 900, 640]) {
+        await p.on('Emulation.setDeviceMetricsOverride', { width: w, height: 860, deviceScaleFactor: 1, mobile: false });
+        await Bun.sleep(400);
+        await p.js(`(() => { const el = document.querySelector('#items > .th8w.live8'); if (el) window.fitBar8(el); })()`);
+        expect([name, w, await p.js(CLIPPED)]).toEqual([name, w, []]);
+      }
+    }
+    await p.on('Emulation.setDeviceMetricsOverride', { width: 1340, height: 860, deviceScaleFactor: 1, mobile: false });
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 90_000);
+
+// A double-click on a row shows everything in it (28 Dec 2026, the owner: "ensure i can double click and see everything in
+// that row, i want to be able to see everything hearth code is doing / writing / testing"): the window asks the app for
+// that step whole (act 'step-full'), and the row opens on all of it, long lines wrapped; one press still opens the short
+// version and closes; a double-click on a row shown whole closes it.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a double-click opens a row on everything in it, every line of a command and of a new file', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000;
+    const out = Array.from({ length: 150 }, (_, i) => 'out ' + (i + 1) + (i === 3 ? ' ' + 'w'.repeat(400) : ''));
+    const file = Array.from({ length: 200 }, (_, i) => ({ type: '+', text: 'const line' + (i + 1) + ' = ' + (i + 1) + ';', newNo: i + 1 }));
+    const raw = [
+      { key: 'u2', type: 'user', text: 'run it', cards: [] },
+      { key: 'b9', rail: true, type: 'tool', label: 'Bash', arg: 'bun run build', view: { kind: 'bash', code: 0, lines: out }, at: t0 + 1000, ms: 900 },
+      { key: 'w9', rail: true, type: 'tool', label: 'Write', arg: 'big.mjs', view: { kind: 'diff', path: 'big.mjs', created: true, hunk: file }, at: t0 + 2000, ms: 30 },
+      { key: 'd9', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 3, at: t0 + 3000, steps: 2, calls: 2 },
+    ];
+    await p.say({ ...base, ...turnState(raw, false) });
+    // a reply that ended long ago shows folded: Open all opens it for good, each row on its short version
+    await p.click('[data-all7="open"]');
+    const dbl = async (sel) => {
+      const at = await p.js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); const r = e.getBoundingClientRect(); return { x: r.x + 30, y: r.y + r.height / 2 }; })()`);
+      for (const n of [1, 2]) for (const type of ['mousePressed', 'mouseReleased']) await p.on('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: n });
+      await Bun.sleep(300);
+    };
+    const row = (k) => p.js(`(() => { const r = document.querySelector('.l7[data-r7="${k}"]'); const s = r?.closest('.s7') ?? r?.parentElement; const d = s?.querySelector('.det7'); if (!d) return { open: false }; return { open: true, all: d.classList.contains('all'), head: d.querySelector('.all7')?.textContent ?? null, lines: d.querySelectorAll('.out > div, .diff > div').length, sideways: [...d.querySelectorAll('.out, .diff')].some((e) => e.scrollWidth > e.clientWidth + 1) }; })()`);
+    const asked = () => p.got().filter((m) => m.from === 'socket' && m.t === 'act' && m.do === 'step-full').map((m) => m.key);
+    // one press closes it, the next opens the short version (its first 6 and last 18 lines and the gap), as before
+    await p.click('.l7[data-r7="b9"]');
+    expect(await row('b9')).toEqual({ open: false });
+    await p.click('.l7[data-r7="b9"]');
+    expect(await row('b9')).toMatchObject({ open: true, all: false, lines: 25 });
+    await p.click('.l7[data-r7="b9"]');
+    expect(await row('b9')).toEqual({ open: false });
+    // a double-click: the app is asked for it whole; till it comes, the short version and "getting all of it…"
+    await dbl('.l7[data-r7="b9"]');
+    expect(asked()).toEqual(['b9']);
+    expect(await row('b9')).toMatchObject({ open: true, all: true, head: 'Everythinggetting all of it…' });
+    // it comes (bridge.mjs answers with view.mjs stepWhole): all 150 lines, the long one wrapped, nothing to the side
+    await p.js(`window.tlWhole('b9', ${JSON.stringify(stepWhole(raw[1]))})`);
+    expect(await row('b9')).toEqual({ open: true, all: true, head: 'Everything150 lines of output', lines: 150, sideways: false });
+    // a double-click on it again: closed
+    await dbl('.l7[data-r7="b9"]');
+    expect(await row('b9')).toEqual({ open: false });
+    // a command past the app's 150 lines: its cut said in words, with what hearth code got around it
+    await p.js(`window.tlWhole('b9', ${JSON.stringify({ ...stepWhole(raw[1]), head: [...out.slice(0, 75), '… 412 lines cut …', ...out.slice(75)], n: 151 })})`);
+    await dbl('.l7[data-r7="b9"]');
+    await p.js(`window.tlWhole('b9', ${JSON.stringify({ ...stepWhole(raw[1]), head: [...out.slice(0, 75), '… 412 lines cut …', ...out.slice(75)], n: 151 })})`);
+    expect(await p.js(`document.querySelector('.l7[data-r7="b9"]').closest('.s7').querySelector('.det7.all .out .gap')?.textContent`)).toBe('… 412 more lines the command printed here were not kept: hearth code got the first 75 and the last 75');
+    expect((await row('b9')).head).toBe('Everything150 lines of output');
+    await dbl('.l7[data-r7="b9"]');
+    // a new file of 200 lines, open on its short version (60 lines and "… 140 more"): a double-click, all 200
+    expect(await row('w9')).toMatchObject({ open: true, all: false, lines: 61 });
+    await dbl('.l7[data-r7="w9"]');
+    await p.js(`window.tlWhole('w9', ${JSON.stringify(stepWhole(raw[2]))})`);
+    expect(await row('w9')).toEqual({ open: true, all: true, head: 'Everything200 lines', lines: 200, sideways: false });
+    expect(asked()).toEqual(['b9', 'b9', 'w9']); // each double-click asks again: a step shown whole is never an old copy
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // The step under way as a card and the details at the chat box (4 Dec 2026, the owner's picks: "Inline card (Claude
 // Code)", the words as the model writes them, every detail, "combine it at the chat box", times shown and every row opened
 // and closed, "ensure the model is always shown as what is connected"). The bridge's call words (call-words.mjs callWords).
@@ -1634,12 +1850,16 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // then "fix the top portion and make it look like the top"): its top line is the header it has when done, with no
     // second clock; the working bar is its last line, under what it writes
     expect(await p.js(BOX_ENDS)).toEqual({ top: ['th:', '4 steps', 'Open all', '·', 'Close all'], end: 'tl:', bar: true });
-    // a narrow column (the editor open beside it): the file and the speed go first, then the to-do and "to stop";
-    // the verb, the tokens, the calls, the clock and esc stay, and nothing is cut (19 Dec 2026, the header's fit)
+    // a narrow column (the editor open beside it): nothing goes and nothing is cut; short of room the to-do and the
+    // steps go to a second line (28 Dec 2026, the owner's pick "Wrap to 2 lines"; before, the file, the speed, the to-do
+    // and "to stop" were hidden in turn)
     const kept = (w) => p.js(`(() => { const el = document.querySelector('#items > .th8w.live8'); el.style.width = '${w}px'; window.fitBar8(el); const h = el.querySelector('.th8.lv'); const vis = (e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; const parts = [h.querySelector('.vg8 > span'), ...h.querySelectorAll('.cells > *, .tt8, .of8, .cl8, .clk8, .esc8 kbd, .esc8 .e2')].filter((e) => e && vis(e)).map((e) => e.textContent.trim()).filter(Boolean); return { r: parts.join(' | '), cut: [...h.querySelectorAll('*')].some((e) => vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') || h.scrollWidth > h.clientWidth + 1 }; })()`);
-    // (20 Dec 2026: the file sits beside the verb and goes first; the speed and "to stop" stay while they fit)
-    expect(await kept(640)).toEqual({ r: expect.stringMatching(/^Editing \| 418 tokens \| (41 tok\/s \| )?Fix and test it \| 2 of 2 \| 4 steps \| esc \| (to stop \| )?1:0\d$/), cut: false });
-    expect(await kept(420)).toEqual({ r: expect.stringMatching(/^Editing \| 418 tokens \| (41 tok\/s \| )?4 steps \| esc \| 1:0\d$/), cut: false });
+    const all = expect.stringMatching(/^Editing \| 418 tokens \| 41 tok\/s \| Fix and test it \| 2 of 2 \| 4 steps \| esc \| to stop \| 1:0\d$/);
+    const two = () => p.js(`document.querySelector('#items > .th8w.live8').classList.contains('two')`);
+    expect(await kept(900)).toEqual({ r: all, cut: false });
+    expect(await two()).toBe(false);
+    expect(await kept(420)).toEqual({ r: all, cut: false });
+    expect(await two()).toBe(true);
     await p.js(`document.querySelector('#items > .th8w.live8').style.width = ''`);
     expect(await p.js(`document.querySelector('#pframe.on > #bottom > #prompt') !== null`)).toBe(true);
     // the model that is connected, where the window names it, and what was asked for in the model menu's head
@@ -2542,11 +2762,12 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(one.over).toBeLessThanOrEqual(1);
     await Bun.sleep(1300);
     expect((await p.js(BAR1)).cells[1]).not.toBe(one.cells[1]);
-    // narrow: the bar and what it is go first; the tag and the time left stay
+    // narrow: nothing goes and nothing is cut, the to-do and the steps on a second line if need be (28 Dec 2026, the
+    // owner's pick "Wrap to 2 lines"; before, the bar and what the job is were hidden here)
     await p.on('Emulation.setDeviceMetricsOverride', { width: 760, height: 860, deviceScaleFactor: 1, mobile: false });
     await Bun.sleep(600);
     const narrow = await p.js(BAR1);
-    expect([narrow.tag, narrow.about, narrow.cells.length, narrow.over <= 1]).toEqual(['job1', null, 1, true]);
+    expect([narrow.tag, narrow.about, narrow.cells.length, narrow.over <= 1]).toEqual(['job1', '30-minute Claude session watch', 2, true]);
     await p.on('Emulation.setDeviceMetricsOverride', { width: 1340, height: 860, deviceScaleFactor: 1, mobile: false });
     // a look and a stop: their own verbs, no bar
     await p.say(working({ ...job, act: 'look', wait: 0 }));

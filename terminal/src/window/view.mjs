@@ -134,6 +134,38 @@ export function stepView(x) {
   if (v.kind === 'agent') return { ...d, task: tilde(short(x.arg ?? '', 200)), steps: v.steps ?? 0, reason: v.reason ?? null, tokens: v.tokens ?? null, ms: d.ms ?? (v.secs != null ? Math.round(v.secs * 1000) : null), content: lines(v.content, 40), ...(logLines.length ? { log: logLines } : {}), ...(x.call ? { call: String(x.call) } : {}), ...(trail ? { trail: trail.steps, trailFrom: trail.from, report: tilde(String(v.report ?? '')).slice(0, 20000) } : {}) };
   return d;
 }
+// A step WHOLE (28 Dec 2026, the owner: "ensure i can double click and see everything in that row, i want to be able to see
+// everything hearth code is doing / writing / testing"): what stepView keeps short, kept whole: every line of a command
+// that hearth code got (the app keeps up to 150, its own "… N lines cut …" in the middle past that), the whole file read,
+// every line of a change, every match, every finding of a check, the whole thought, a helper's every step and its whole
+// report, every source. Each line as it was, blank lines too. Sent only when a row is double-clicked (bridge.mjs
+// 'step-full'), never in the state.
+const allLines = (t) => String(t ?? '').replace(/\n$/, '').split('\n').map(tilde);
+export function stepWhole(x) {
+  const d = stepView(x);
+  if (x.type === 'note' && Array.isArray(x.check?.problems)) return { ...d, problems: x.check.problems.map((p) => tilde(String(p))), more: 0, text: tilde(String(x.text ?? '')) };
+  if (x.type === 'note') return { ...d, text: tilde(String(x.text ?? '')) };
+  if (x.type === 'machine') return { ...d, notes: (x.contexts ?? []).flatMap((c) => (c.items ?? []).map((i) => ({ from: i.from, text: tilde(String(i.text ?? '')), tokens: i.tokens ?? 0 }))) };
+  if (x.type !== 'tool') return x.text != null || x.label != null ? { ...d, text: tilde(String(x.text ?? x.label ?? '')) } : d;
+  const v = x.view ?? {}, w = { ...d, whole: true, arg: tilde(x.arg ?? ''), ...(x.say ? { say: tilde(String(x.say)) } : {}) };
+  switch (v.kind) {
+    case 'diff': return { ...w, hunk: (v.hunk ?? []).map((h) => [h.type, h.oldNo ?? null, h.newNo ?? null, tilde(String(h.text ?? ''))]), more: 0 };
+    case 'bash': case 'job': { const ls = (v.lines ?? []).map((l) => tilde(String(l))); return { ...w, n: ls.length, head: ls, tail: [] }; }
+    case 'read': case 'same': return { ...w, content: allLines(v.content) };
+    case 'search': case 'list': return { ...w, content: String(v.content ?? '').split('\n').filter(Boolean).map(tilde) };
+    case 'todos': return { ...w, items: (v.items ?? []).map((t) => ({ text: tilde(String(t.text ?? t.content ?? '')), done: t.status === 'done' || t.status === 'completed', now: t.status === 'in_progress' })) };
+    case 'answer': return { ...w, question: tilde(String(v.question ?? x.arg ?? '')), answer: tilde(String(v.text ?? '')), ...(v.found ? { content: (v.found.names ?? []).map((n) => tilde(String(n))) } : {}) };
+    case 'computer': return { ...w, what: String(v.what ?? ''), detail: String(v.detail ?? '') };
+    case 'error': return { ...w, message: tilde(String(v.message ?? '')), ...(v.why ? { why: tilde(String(v.why)) } : {}) };
+    case 'websearch': return { ...w, sources: (v.sources ?? []).map((r) => ({ title: String(r.title ?? ''), url: String(r.url ?? ''), age: r.age ?? null })) };
+    case 'opening': return { ...w, title: tilde(String(v.title ?? x.label ?? '')), lines: (v.lines ?? []).map((l) => tilde(String(l))) };
+    case 'agent': {
+      const trail = Array.isArray(v.trail) ? v.trail.map((t) => ({ at: Number.isFinite(t?.at) ? t.at : null, label: String(t?.label ?? 'Step'), arg: tilde(String(t?.arg ?? '')), ...(t?.kind ? { kind: String(t.kind) } : {}), ...(t?.error ? { error: t.error === true ? 'failed' : tilde(String(t.error)) } : {}), ...Object.fromEntries(['lines', 'total', 'count', 'code', 'out', 'add', 'del'].filter((k) => Number.isFinite(t?.[k])).map((k) => [k, t[k]])) })) : null;
+      return { ...w, task: tilde(String(x.arg ?? '')), content: allLines(v.content), ...(Array.isArray(v.log) ? { log: v.log.map((l) => tilde(String(l))) } : {}), ...(trail ? { trail, trailFrom: 0, report: tilde(String(v.report ?? '')) } : {}) };
+    }
+  }
+  return w;
+}
 const todoNow = (x) => (x?.type === 'tool' && x.view?.kind === 'todos' ? (x.view.items ?? []).find((t) => t.status !== 'done' && t.status !== 'completed')?.text ?? null : null);
 // The parts of a reply (the same pick): each line the model says starts one, and so does a move in its plan, the to-do
 // it works on (its own line names the part then). ctx carries the to-do from one item to the next and every step met.
