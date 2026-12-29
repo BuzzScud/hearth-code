@@ -8,7 +8,8 @@ import { join } from 'node:path';
 
 const home = join(mkdtempSync(join(tmpdir(), 'hearth-code-titles-')), 'home');
 process.env.HEARTH_CODE_HOME = home;
-const { weakTitle, betterTitle, titleOf } = await import('../src/app/home-nav.mjs');
+const { weakTitle, betterTitle, titleOf, chipless } = await import('../src/app/home-nav.mjs');
+const { titleOf: tabTitle } = await import('../src/window/server.mjs');
 const { saveSession, listSessions } = await import('../src/app/store.mjs');
 
 const BYPASS = "\n\n(Bypass permissions is on: you may do whatever the user's own Terminal can.)";
@@ -39,4 +40,14 @@ test('the lists of chats show the better title; the saved one is not changed', (
   const list = listSessions(cwd);
   expect(Object.fromEntries(list.map((s) => [s.id, [s.title, s.turns]]))).toEqual({ 'chat-1': ['Got it: you picked option 1.', 1], 'chat-2': ['analyze the errors and fix them', 1] });
   expect(titleOf(list.find((s) => s.id === 'chat-1'))).toBe('Got it: you picked option 1.');
+});
+
+// 28 Dec 2026, the owner's tab "[Image #1] analyze the image a…": an attachment's chip says nothing as a title
+test("a title leaves out its attachments' chips: the chat's title, the lists of chats and the window's tab", () => {
+  expect(chipless('[Image #1] analyze the image // can we clean up the chat?')).toBe('analyze the image // can we clean up the chat?');
+  expect(chipless('look at [PDF #2] and [File #3] please [Folder #4]')).toBe('look at and please');
+  expect(chipless('[Image #1]')).toBe('[Image #1]');
+  expect(weakTitle('[Image #1] [PDF #2] ok')).toBe(true);
+  expect(betterTitle('[Image #12] why is it cut off?')).toBe('why is it cut off?');
+  expect(tabTitle({ st: { order: ['u1'], items: { u1: { t: 'user', text: '[Image #1] analyze the image\nand fix it' } } } })).toBe('analyze the image and fix it');
 });
