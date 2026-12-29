@@ -18,7 +18,7 @@ const KEYS = '/plugins add <folder or git address> · on|off <name> · show <nam
 // The panel: every plugin, on or off, and what it brings. plugins: for the tests.
 export function pluginsPanel({ plugins = listPlugins() } = {}) {
   const rows = [];
-  if (!plugins.length) rows.push(['  None yet. A plugin is a folder with skills/, agents/, hooks or MCP servers (Claude Code\'s layout): /plugins add <folder or git address>.']);
+  if (!plugins.length) rows.push(['  None yet. A plugin is a folder with skills/, agents/, hooks or MCP servers: /plugins add <folder or git address>.']);
   for (const p of plugins) {
     const [head, ...parts] = pluginLines(p);
     rows.push([`${p.on ? '●' : '○'} ${head}`]);

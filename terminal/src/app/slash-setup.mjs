@@ -178,7 +178,7 @@ export function slashSetup(self) {
             if (!on) self.agent.setWay(self.limitsRef.current.way);
             self.settings.lean = saveSettings({ lean: on }).lean;
             self.push({ type: 'note', text: !changed ? `The ${on ? 'lean' : 'full'} harness is already on.` : on
-              ? "Lean harness on, like Claude Code's: the model decides every step and checks its own work. Off with it: the app's checks, Look first, the reminders of your request and its plan, and putting changes back after a failed test run. Permissions, your own hooks and the memory stay. /hooks full brings it all back. Kept for next time (settings.json)."
+              ? "Lean harness on: the model decides every step and checks its own work. Off with it: the app's checks, Look first, the reminders of your request and its plan, and putting changes back after a failed test run. Permissions, your own hooks and the memory stay. /hooks full brings it all back. Kept for next time (settings.json)."
               : "Full harness on: the app's checks, reminders and put-back run again from the next message. Kept for next time (settings.json).", tone: 'dim' });
             break;
           }

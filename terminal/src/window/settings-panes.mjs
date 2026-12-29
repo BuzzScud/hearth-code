@@ -110,7 +110,7 @@ const PANES = {
     const yours = a.userHooks?.yours ?? [], p = a.userHooks?.project, h = view.edit != null ? yours[view.edit] : null;
     return { tabs: [
       tab('checks', 'The app’s checks', HOOKS.filter(on).length, say(why),
-        rows([{ label: 'Lean harness', what: 'the model checks its own work, like Claude Code: every check below is off', on: Boolean(a.lean), sw: 'lean' }]),
+        rows([{ label: 'Lean harness', what: 'the model checks its own work: every check below is off', on: Boolean(a.lean), sw: 'lean' }]),
         rows(HOOKS.map((x, i) => ({ n: i + 1, label: x.label, what: x.what, on: on(x), sw: `hook:${x.id}`, locked: a.lean || env !== undefined || (all && !OPT_IN_HOOKS.has(x.id)) })))),
       tab('yours', 'Your own', yours.length, say('A command of yours, run at a moment you pick.'),
         rows(yours.map((x, i) => ({ label: x.command, mono: true, what: `${eventOf(x.event)?.label ?? x.event}${eventOf(x.event)?.tool ? ` · ${x.matcher && x.matcher !== '*' ? x.matcher : 'every step'}` : ''} · ${x.timeout ?? HOOK_SECS} s at most`, on: !x.off, sw: `yours:${i}`, act: [{ id: `hook-edit:${i}`, label: 'Edit' }, { id: `hook-del:${i}:${x.command}`, label: 'Remove', sure: true }] })), 'None yet.'),

@@ -39,7 +39,7 @@ export function leanFrom(settings = {}, env = process.env) {
   if (v) return /^(on|1|yes|true|lean)$/.test(v);
   return typeof settings.lean === 'boolean' ? settings.lean : LEAN_AUTO;
 }
-export const LEAN_AUTO_NOTE = "Lean harness on for this model, like Claude Code: the model decides every step and checks its own work; the app's checks and reminders are off (/hooks full brings them back).";
+export const LEAN_AUTO_NOTE = "Lean harness on for this model: the model decides every step and checks its own work; the app's checks and reminders are off (/hooks full brings them back).";
 export const LEAN_NOTE = "Lean harness: the app's checks, reminders and put-back are off (/hooks full brings them back).";
 export const LEAN_LINES = `Working on your own
 - The app's checks are off here: nothing runs the tests for you, reminds you of the request or your plan, or sends an answer back. Whatever these instructions say the app checks, you check yourself.

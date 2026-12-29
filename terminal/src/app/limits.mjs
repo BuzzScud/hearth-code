@@ -48,7 +48,7 @@ export const LIMITS = [
     // hearth 3.0's way, models/runtime/remote.mjs); the rest as before.
     def: (m) => m?.harness?.way ?? m?.startWay ?? 'app',
     show: (v) => (v === 'model' ? 'Model' : 'App'),
-    note: (v) => (v === 'model' ? 'it sorts, looks and saves for itself, like Claude Code · six checks start on (/hooks)' : 'the app sorts, reads ahead and checks, as before'),
+    note: (v) => (v === 'model' ? 'it sorts, looks and saves for itself · six checks start on (/hooks)' : 'the app sorts, reads ahead and checks, as before'),
   },
   {
     id: 'context', label: 'Context', restart: true,

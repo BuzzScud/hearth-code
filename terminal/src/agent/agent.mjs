@@ -539,7 +539,7 @@ export class Agent extends EventEmitter {
     this.ledger.swap(before, this.messages[0].content);
     this.emit('lean', next);
     return true;
-  }  // With nothing chosen (LEAN_AUTO), lean follows the model at each message: on for a Claude model, off for
+  }  // With nothing chosen (LEAN_AUTO), lean follows the model at each message: on for a hearth model, off for
   // any other (way.mjs leanForModel). A note says so when it comes on.
   // Off again, Who decides goes back to what /effort chose (the app's /hooks full does the same).
   leanNow() {

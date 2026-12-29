@@ -104,7 +104,7 @@ export function hookRowNote(form, id) {
   const v = form.values;
   switch (id) {
     case 'event': return eventOf(v.event)?.what ?? '';
-    case 'matcher': return "the tools' names: Bash, Edit|Write, mcp__shop__.* (Claude Code's names work too); empty for every step";
+    case 'matcher': return "the tools' names: Bash, Edit|Write, mcp__shop__.*; empty for every step";
     case 'command': return 'a zsh command, run in the project folder as you; the moment comes as JSON on stdin';
     case 'timeout': return 'stopped after this, and counted as an error';
     case 'test': return form.test?.running ? 'running it with a made-up moment…' : form.test ? '' : `once, now, with a made-up ${eventOf(v.event)?.label.toLowerCase()} moment`;

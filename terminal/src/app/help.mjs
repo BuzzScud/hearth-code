@@ -12,7 +12,7 @@ export const MODE_OPTIONS = [
   { id: 'ask', label: 'Manual', note: 'Always asks before making changes' },
   { id: 'edits', label: 'Accept edits', note: 'Automatically accepts file edits; commands still ask' },
   { id: 'plan', label: 'Plan', note: 'Reads and searches, then replies with a plan' },
-  { id: 'bypass', label: 'Bypass permissions', note: 'Never asks; no sandbox and nothing blocked but your never-list, as Claude Code\'s bypass mode.' },
+  { id: 'bypass', label: 'Bypass permissions', note: 'Never asks; no sandbox and nothing blocked but your never-list.' },
 ];
 
 // Keys, grouped the way you meet them. [keys, what they do]
@@ -43,7 +43,7 @@ export const KEYS = [
     ['shift + ← →', 'select, a character at a time (with option: a word at a time)'],
     ['shift + ↑ ↓', 'select a line up or down; past the first or last line it reaches the start or end, so from the end shift+↑ selects everything'],
     ['click · drag · double click · triple click', 'put the cursor there · highlight · take the word · highlight the whole prompt, delete clears it (hold fn for Terminal’s own highlight; /mouse off gives the mouse back to Terminal); a click on the model’s label in the footer starts or stops it'],
-    ['drag over the conversation', 'Terminal’s own highlight, as in Claude Code: the pointer resting on the text, a click on it or a scroll gives Terminal the mouse; ⌘C copies; any key or paste gives it back to the box'],
+    ['drag over the conversation', 'Terminal’s own highlight: the pointer resting on the text, a click on it or a scroll gives Terminal the mouse; ⌘C copies; any key or paste gives it back to the box'],
     ['ctrl+t', 'open the model list'],
     ['(selecting)', 'selected text is copied to the clipboard at once: “copied N chars to clipboard” (not the whole prompt selected with option + a or a triple click)'],
     ['delete · typing · paste', 'with text selected: remove it · replace it · replace it'],
@@ -106,12 +106,12 @@ function cliRows() {
       ['--effort low|medium|high|extra', 'how much the model thinks before it acts (default: low = answers straight away)'],
       ['--think / --no-think', 'the old names: --effort medium / --effort low'],
       ['--ctx 16k|32k|64k|128k', 'the context window (default: what hearth says your key can use; /effort saves one)'],
-      ['--mode auto|manual|edits|plan|bypass', 'start in this permission mode (--permission-mode, Claude Code\'s name, works too)'],
+      ['--mode auto|manual|edits|plan|bypass', 'start in this permission mode (--permission-mode works too)'],
       ['-p "…" --mode dontask', 'Don\'t ask, for scripts and CI: file changes in the project go through, anything that would ask is refused and the run goes on'],
       ['--yes', 'with -p: allow edits and commands without asking (your /permissions never-list still holds)'],
       ['--folder <path>', 'work in this folder, not the one hearth was typed in (typed in the home folder, it asks which folder)'],
       ['--no-flows', 'always work step by step (skip the focused fix/change/rename paths)'],
-      ['--way model', "the model decides, like Claude Code: no sorting or reading ahead, its own tools. next-step, tests, stuck, said-done, look-first and real-files start on; /hooks switches the rest (--way app: as before; /effort's Who decides row keeps it)"],
+      ['--way model', "the model decides: no sorting or reading ahead, its own tools. next-step, tests, stuck, said-done, look-first and real-files start on; /hooks switches the rest (--way app: as before; /effort's Who decides row keeps it)"],
       ['-v, --version', 'print the version'],
       ['-h, --help', 'this help'],
     ],
@@ -135,7 +135,7 @@ const PLACES = [
   ['~/.hearth-code/logs/sessions.log', 'what the background sessions did: started, a window joined or left, ended'],
   ['~/.hearth-code/mcp.json', 'your MCP servers (/mcp), for every folder: each one’s command or address, its sandbox, and your marks on its tools (off, and “reads”). Never a key: the Keychain holds those, under mcp-<server>'],
   ['.agentic/mcp.json', 'a project’s own MCP servers: never started before you said yes to that very file, and asked about again when it changes; the model cannot change it without asking'],
-  ['~/.hearth-code/hooks.json', 'your own hooks (/hooks), for every folder: commands of yours run before or after a step, when you send a message, when a reply ends, when it asks you, and when a window opens or closes, in Claude Code’s layout (copy one over as it is)'],
+  ['~/.hearth-code/hooks.json', 'your own hooks (/hooks), for every folder: commands of yours run before or after a step, when you send a message, when a reply ends, when it asks you, and when a window opens or closes'],
   ['.agentic/hooks.json', 'a project’s own hooks: never run before you said yes to that very file in /hooks (kept in ~/.hearth-code/hooks-state.json), and asked about again when it changes; the model cannot change it'],
   ['~/.hearth-code/logs/mcp-<server>.log', 'what an MCP server printed, and when it started, stopped or changed its tools'],
   ['Keychain · mcp-<server>-signin', 'an MCP server you signed in to: the app’s registration with it and its tokens, refreshed by themselves; /mcp’s o takes them away'],
@@ -152,7 +152,7 @@ const PLACES = [
 // How hearth code keeps you safe, in plain words.
 const SAFETY = [
   'The first time you start hearth code in a folder it asks whether you trust it. Nothing there is read before you say yes.',
-  'It asks before every edit and before commands that change things, unless you switch the mode. A git commit and a git push always ask (a push in Bypass on Claude runs); a push you say yes to may reach GitHub.',
+  'It asks before every edit and before commands that change things, unless you switch the mode. A git commit and a git push always ask; a push you say yes to may reach GitHub.',
   'Some commands are always refused: deleting folders wholesale, sudo, a force push, resetting git, stopping other programs or services.',
   'Files like .env, keys and .git always ask before a change, even in Accept edits and Auto.',
   '/permissions adds your own rules on top (commands that run without asking, commands that never run, more protected files). They never lift the ones above.',

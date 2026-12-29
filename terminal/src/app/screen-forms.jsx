@@ -130,7 +130,7 @@ export function HooksPicker({ app }) {
     return (
       <Box flexDirection="column" borderStyle="round" borderColor={C.accent} paddingX={1} width={app.width}>
         <Text bold>{pk.at === null ? 'Add a hook' : 'Your hook'}</Text>
-        <Text color={C.dim} wrap="truncate-end">A command of yours, run at the moment you pick, as Claude Code's hooks are. Nothing is kept until Save.</Text>
+        <Text color={C.dim} wrap="truncate-end">A command of yours, run at the moment you pick. Nothing is kept until Save.</Text>
         {ROWS.map((r, i) => {
           const on = i === Math.min(pk.formIndex, ROWS.length - 1);
           const e = pk.editing?.id === r.id ? pk.editing : null;
@@ -184,7 +184,7 @@ export function HooksPicker({ app }) {
         const i = win.start + k;
         const on = i === Math.min(pk.index, rows.length - 1);
         const mark = <Text color={C.accent} bold>{on ? '❯ ' : '  '}</Text>;
-        const head = i === 0 ? <Text color={C.dim} wrap="truncate-end">Your hooks · ~/.hearth-code/hooks.json, in Claude Code's layout{pk.off ? ' · off in this window (HEARTH_CODE_USER_HOOKS=off)' : ''}</Text>
+        const head = i === 0 ? <Text color={C.dim} wrap="truncate-end">Your hooks · ~/.hearth-code/hooks.json{pk.off ? ' · off in this window (HEARTH_CODE_USER_HOOKS=off)' : ''}</Text>
           : r.check && r.n === 1 ? <><Text> </Text><Text color={C.dim} wrap="truncate-end">The app's checks · on Model the ones on run; on App all of them but Stays on task</Text></> : null;
         let line;
         if (r.id === 'add') line = <Text>{mark}<Text color={on ? C.accent : C.dim} bold={on}>+ Add a hook</Text></Text>;

@@ -99,7 +99,7 @@ const dirty = () => sectionsDirty() || Object.keys(fileDraft).some(fileDirty);
 window.instructionsDirty = dirty;
 const titles = {general:'General instructions',planning:'Planning instructions',context:'Project context',preview:'Effective prompt preview',howto:'How to',agents:'AGENTS.md',tools:'TOOLS.md',skills:'SKILLS.md',remote:'Remote: HARNESS & guides'};
 const descriptions = {general:'Ground changes in evidence, preserve scope, and report what was actually verified.',planning:'Use a short plan for complex work. Define success, update the plan, and check the result.',context:'The notes files and the memory the model reads in the chosen folder: what kind each is, how much of it arrives, and which wins. Edit the original files to change them.',preview:'The real prompt with your draft inserted, what each part costs, and the other things the model receives: its tools, what is added to each request, and each model’s settings.',howto:'How it works · Hover or select a step to see what powers it and how to improve it.',
- agents:'The rules file of the folder you pick. hearth code reads it when it works in that folder or one below it, and Codex and Claude Code read it there too.',
+ agents:'The rules file of the folder you pick. hearth code reads it when it works in that folder or one below it, and other coding tools may read it there too.',
  tools:'The Tool use lines in every conversation. The tools themselves are built into the app; these lines say how to use them.',
  skills:'Steps for kinds of task. A request that uses a skill’s Words brings its steps, and every skill is listed so the model can open one the words missed.',
  remote:'For a model on another machine (/remote). HARNESS.md is its opening, how it works and its rules, in every conversation. Each guide is one line in its list, and the model reads the guide when the task fits.'};
@@ -167,15 +167,13 @@ function addedText(s) {
   ...r.facts.map(f => `   - (${f.kind}) ${f.text}`),
   ...(r.total > r.facts.length ? [`   … and ${r.total - r.facts.length} more`] : []),
   '',
-  '2. Claude Code’s notes about your work, when that source is on: up to four that fit, cut to the part that fits. Notes about sign-ins, servers and secrets are left out.',
+  '2. For a bug fix: the steps for its kind of bug (crash, wrong value, layout, data, speed…).',
   '',
-  '3. For a bug fix: the steps for its kind of bug (crash, wrong value, layout, data, speed…).',
+  '3. The math notes from ~/Desktop/MATH: only when you use /math.',
   '',
-  '4. The math notes from ~/Desktop/MATH: only when you use /math.',
+  '4. After a fix path has run its check: what the check and the browser found.',
   '',
-  '5. After a fix path has run its check: what the check and the browser found.',
-  '',
-  '6. A skill from SKILLS.md (tab 08) whose words the request uses: its steps, and the request goes step by step with them. When Who decides is Model (/effort), only the skills list is in the prompt and the model opens a skill itself.',
+  '5. A skill from SKILLS.md (tab 08) whose words the request uses: its steps, and the request goes step by step with them. When Who decides is Model (/effort), only the skills list is in the prompt and the model opens a skill itself.',
   '',
   'A focused call also gets its workflow’s own instructions after the shared block: “Current subtask (follow its output format): …”.'
  ].join('\n');
