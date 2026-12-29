@@ -1,4 +1,4 @@
-// Plugins (19 Nov 2026, agent/plugins.mjs, app/plugins-cmd.mjs): one folder in Claude Code's layout that brings
+// Plugins (19 Nov 2026, agent/plugins.mjs, app/plugins-cmd.mjs): one folder that brings
 // skills, helper agents, hooks and MCP servers, added with /plugins add, switched on and off as one, and
 // removed into plugins/.removed (nothing deleted). Each part reaches the place yours do.
 import { test, expect, beforeEach } from 'bun:test';
@@ -18,19 +18,18 @@ const { serversFor } = await import('../src/app/mcp-store.mjs');
 const { pluginsPanel, pluginsCommand } = await import('../src/app/plugins-cmd.mjs');
 const { HOME } = await import('../../models/index.mjs');
 
-// A plugin as Claude Code lays one out.
+// A plugin's folder.
 function makePlugin(name = 'review-kit', { more = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'hearth-code-plugin-src-'));
-  mkdirSync(join(root, '.claude-plugin'));
-  writeFileSync(join(root, '.claude-plugin', 'plugin.json'), JSON.stringify({ name, description: 'Review tools', version: '1.2.0' }));
+    writeFileSync(join(root, 'plugin.json'), JSON.stringify({ name, description: 'Review tools', version: '1.2.0' }));
   mkdirSync(join(root, 'skills', 'review-pr'), { recursive: true });
   writeFileSync(join(root, 'skills', 'review-pr', 'SKILL.md'), '---\nname: review-pr\ndescription: Review a pull request for real bugs\nwords: review the pr, review this pull request\n---\n\n1. Read the diff.\n2. List real bugs with file:line.\n');
   if (more) {
     mkdirSync(join(root, 'agents'));
     writeFileSync(join(root, 'agents', 'security-reviewer.md'), '---\nname: security-reviewer\ndescription: Looks for security holes\ntools: Read, Grep\npermissionMode: plan\n---\nFind security holes.\n');
     mkdirSync(join(root, 'hooks'));
-    writeFileSync(join(root, 'hooks', 'hooks.json'), JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'echo "$CLAUDE_PLUGIN_ROOT" > "${CLAUDE_PLUGIN_ROOT}/ran.txt"' }] }] } }));
-    writeFileSync(join(root, '.mcp.json'), JSON.stringify({ mcpServers: { 'kit-notes': { command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/server.mjs'] } } }));
+    writeFileSync(join(root, 'hooks', 'hooks.json'), JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'echo "$HEARTH_PLUGIN_ROOT" > "${HEARTH_PLUGIN_ROOT}/ran.txt"' }] }] } }));
+    writeFileSync(join(root, '.mcp.json'), JSON.stringify({ mcpServers: { 'kit-notes': { command: 'node', args: ['${HEARTH_PLUGIN_ROOT}/server.mjs'] } } }));
   }
   return root;
 }
@@ -43,7 +42,7 @@ beforeEach(() => {
   proj = mkdtempSync(join(tmpdir(), 'hearth-code-plugins-proj-'));
 });
 
-test("a plugin's folder read as Claude Code lays it out: its name, what it brings, ${CLAUDE_PLUGIN_ROOT} as its folder", () => {
+test("a plugin's folder: its name, what it brings, ${HEARTH_PLUGIN_ROOT} as its folder", () => {
   const src = makePlugin();
   expect(readManifest(src)).toMatchObject({ name: 'review-kit', description: 'Review tools', version: '1.2.0' });
   const parts = pluginParts(src);
@@ -51,7 +50,7 @@ test("a plugin's folder read as Claude Code lays it out: its name, what it bring
   expect(parts.agents.map((a) => a.name)).toEqual(['security-reviewer']);
   expect(parts.hooks).toBe(join(src, 'hooks', 'hooks.json'));
   expect(parts.servers['kit-notes']).toMatchObject({ command: 'node', args: [`${src}/server.mjs`], read: [src] });
-  expect(withRoot('a ${CLAUDE_PLUGIN_ROOT}/b $CLAUDE_PLUGIN_ROOT/c', '/r')).toBe('a /r/b /r/c');
+  expect(withRoot('a ${HEARTH_PLUGIN_ROOT}/b $HEARTH_PLUGIN_ROOT/c', '/r')).toBe('a /r/b /r/c');
 });
 
 test('/plugins add: a copy in the home, on; its skill, its helper, its hook and its server reach where yours do', async () => {
@@ -64,8 +63,8 @@ test('/plugins add: a copy in the home, on; its skill, its helper, its hook and 
   // the skill: listed with the rest, brought by its words, read-only from its plugin
   const skill = readSkills().find((s) => s.slug === 'review-pr');
   expect(skill).toMatchObject({ from: 'plugin', plugin: 'review-kit', about: 'Review a pull request for real bugs', words: ['review the pr', 'review this pull request'] });
-  // the helper: Claude Code's front matter, its mode kept
-  const helper = readHelperAgents('remote', { claude: null }).find((a) => a.kind === 'security-reviewer');
+  // the helper: its front matter, its mode kept
+  const helper = readHelperAgents('remote', {}).find((a) => a.kind === 'security-reviewer');
   expect(helper).toMatchObject({ from: 'plugin review-kit', tools: ['Read', 'Search'], mode: 'plan' });
   // the hook: its root in its command and its environment; it runs
   const hooks = pluginHooks();
@@ -86,7 +85,7 @@ test('/plugins off takes all it brings out, on brings it back; remove keeps its 
   expect(setPlugin('review-kit', false).ok).toBe(true);
   expect(activePlugins()).toEqual([]);
   expect(readSkills().some((s) => s.slug === 'review-pr')).toBe(false);
-  expect(readHelperAgents('remote', { claude: null }).some((a) => a.kind === 'security-reviewer')).toBe(false);
+  expect(readHelperAgents('remote', {}).some((a) => a.kind === 'security-reviewer')).toBe(false);
   expect(pluginHooks()).toEqual([]);
   expect(serversFor(proj).servers.some((s) => s.name === 'kit-notes')).toBe(false);
   expect(setPlugin('review-kit', true).ok).toBe(true);

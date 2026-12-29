@@ -60,7 +60,6 @@ export function prepare(name, args, env) {
     if (!p.inside && !env.outsideOk?.(name, p.abs)) return { error: `${args.path} is outside the project folder, which is not allowed.` };
     if (p.shelf) return { error: `${p.rel} is in ${p.shelf.what}, which are read-only here. Read them; never change them.` };
     if (readGuidePath(env.cwd, args.path, readGuides(env.rulesSet, { agents: env.agents, mcp: env.mcp }))) return { error: `${args.path} is one of the user's guides (terminal/rules/remote), which are read-only here. Read them; never change them.` };
-    if (NOTES_PATH.test(String(args.path ?? '').trim()) && !existsSync(resolvePath(env.cwd, String(args.path).trim().replace(/^\.\//, '').split('/')[0]).abs)) return { error: `${args.path} is one of Claude's notes, which are read-only here. Read them; never change them.` };
     let exists = existsSync(p.abs);
     if (!exists && name === 'Edit') {
       const fix = settlePath(env.cwd, args.path, { work: env.workFolder });
@@ -235,8 +234,6 @@ ${pages[args.page - 1] || '(no text on this page: a scan or a picture)'}`, view:
   return withScans({ text: `${note}${head}\n${cut(body, max)}${more}`, view: { kind: 'read', lines: part.length, total, content: body } });
 }
 
-// A path into the pack of Claude's notes: "NOTES", "NOTES/MAP.md", "NOTES/notes/<name>.md".
-const NOTES_PATH = /^(?:\.\/)?NOTES(?:\/|$)/;
 
 // One of the added tools' answer ({ text, error? }, as tools/fileops.mjs, git.mjs, shell.mjs and
 // debug.mjs answer) in the shape execute answers with, as the Database and LSP tools' are.
@@ -264,15 +261,6 @@ export async function execute(name, args, prepared, env) {
       if (/^(?:\.\/)?DESIGN(?:-GUIDE)?\.md$/i.test(String(args.path ?? '').trim()) && !existsSync(resolvePath(env.cwd, args.path).abs) && designGuide()) {
         const text = `${String(args.path).trim()} is not a file in this folder; this is the design guide the page checks score on:\n${designGuide()}`;
         return { text, view: { kind: 'read', lines: text.split('\n').length, total: text.split('\n').length, content: text } };
-      }
-      // "NOTES/…": the pack of Claude's notes (claude-pack.mjs) as this model may see it (Memory sent),
-      // when the project has no NOTES folder of its own: MAP.md, a topic, notes/<name>.md, history/<name>.md.
-      if (NOTES_PATH.test(String(args.path ?? '').trim()) && !existsSync(resolvePath(env.cwd, String(args.path).trim().replace(/^\.\//, '').split('/')[0]).abs)) {
-        const view = env.notes?.() ?? null;
-        const text = view ? view.file(args.path) : null;
-        if (text == null) return { text: view ? `No ${args.path} that you can open. NOTES/MAP.md lists the topics${view.sent === 'project' ? ' about this project (the notes about the user stay on their Mac)' : ''}, each topic its notes.` : "There are no Claude's notes to open here.", error: true, view: { kind: 'error', message: 'No such note' } };
-        const n = text.split('\n').length;
-        return { text: `${args.path}:\n${text}`, view: { kind: 'read', lines: n, total: n, content: text } };
       }
       const guide = readGuidePath(env.cwd, args.path, guides);
       if (guide?.error) return { text: guide.error, error: true, view: { kind: 'error', message: 'No such guide' } };

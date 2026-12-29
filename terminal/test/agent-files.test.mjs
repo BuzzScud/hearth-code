@@ -250,18 +250,15 @@ test("a helper in Claude Code's format: its front matter's name, description, to
   expect(parseHelperAgent('PLANNER', '# Planner\n\nUse it to plan.\n\n- Tools: look\n- Mode: plan\n- Isolation: worktree\n\n## Do\nPlan.\n')).toMatchObject({ mode: 'plan', isolation: 'worktree', tools: 'look' });
 });
 
-test("where helpers come from: the project's own first, then yours, then Claude Code's folder; a name is taken once", () => {
-  const claude = mkdtempSync(join(tmpdir(), 'hearth-code-claude-agents-'));
-  writeFileSync(join(claude, 'code-reviewer.md'), REVIEWER);
-  writeFileSync(join(claude, 'test-writer.md'), '---\nname: test-writer\ndescription: Claude\'s own\n---\nTheirs.\n');
+test("where helpers come from: the project's own (.agentic/agents) first, then yours; a .claude folder is not read", () => {
   writeFileSync(join(helpersDir(), 'TEST-WRITER.md'), WRITER);
+  mkdirSync(join(proj, '.agentic', 'agents'), { recursive: true });
+  writeFileSync(join(proj, '.agentic', 'agents', 'code-reviewer.md'), REVIEWER.replace('Reviews a change', 'The project reviews a change'));
   mkdirSync(join(proj, '.claude', 'agents'), { recursive: true });
-  writeFileSync(join(proj, '.claude', 'agents', 'code-reviewer.md'), REVIEWER.replace('Reviews a change', 'The project reviews a change'));
-  const list = readHelperAgents('remote', { cwd: proj, claude, plugins: [] });
+  writeFileSync(join(proj, '.claude', 'agents', 'other-reviewer.md'), REVIEWER.replace('code-reviewer', 'other-reviewer'));
+  const list = readHelperAgents('remote', { cwd: proj, plugins: [] });
   expect(list.map((a) => [a.kind, a.from ?? 'yours'])).toEqual([['code-reviewer', 'project'], ['test-writer', 'yours']]);
   expect(list[0].about).toContain('The project reviews');
-  // A test never sees Claude Code's real folder: with HEARTH_CODE_HOME set, none is read unless named.
-  expect(readHelperAgents('remote', { plugins: [] }).map((a) => a.kind)).toEqual(['test-writer']);
 });
 
 test("a helper's Mode makes it stricter, never more open than the conversation's", async () => {

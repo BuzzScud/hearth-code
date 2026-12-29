@@ -1,7 +1,7 @@
 // Working alone on hearth (25 Nov 2026, the owner: "can we give it more tools? more permissions? more skills? … i need
 // it to be able to do everything alone"). Their picks: its own settings and the App tool open in Bypass there, its own
-// questions answered by itself, 300 steps, thinking held by the clock (hearth-see.test.mjs), Claude's notes readable
-// (the facts about them still stay on this Mac). The push and stopping processes stay as they were.
+// questions answered by itself, 300 steps, thinking held by the clock (hearth-see.test.mjs).
+// The push and stopping processes stay as they were.
 // Since 21 Dec 2026 (the owner: "to ask you questions and wait for the answer in bypass. its answering for me right
 // now and thats wrong") answering its own questions is OPT-IN: "alone": true or /alone on; by default every question
 // comes to the user and waits, in Bypass as in every mode.
@@ -125,7 +125,7 @@ test('the note with a request says what is open on hearth, and that it works alo
   expect(elsewhere.tools).not.toContain('App');
 });
 
-test("Claude's notes: all of them may be seen on hearth, the project's own on another service, none when Memory sent is none", async () => {
+test("saved facts: all of them may be given on hearth, the project's own on another service, none when Memory sent is none", async () => {
   const { memorySent } = await import('../src/agent/opening.mjs');
   const url = 'http://127.0.0.1:9/alone-notes-a';
   const other = 'http://127.0.0.1:9/alone-notes-b';

@@ -15,8 +15,7 @@ test('a request brings the parts of the long import it is about; a subfolder\'s 
   const home = mkdtempSync(join(tmpdir(), 'rule-imports-agent-'));
   const proj = join(home, 'proj');
   mkdirSync(join(proj, 'web'), { recursive: true });
-  writeFileSync(join(proj, 'AGENTS.md'), '# Proj\nRun the tests.');
-  writeFileSync(join(proj, 'CLAUDE.md'), '@AGENTS.md\n@DETAILS.md');
+  writeFileSync(join(proj, 'AGENTS.md'), '# Proj\nRun the tests.\n@DETAILS.md');
   const filler = Array.from({ length: 60 }, (_, i) => `## Topic ${i}\n- **Item ${i}.** ${'plain filler words go here '.repeat(30)}`).join('\n\n');
   writeFileSync(join(proj, 'DETAILS.md'), `# Details\n\n${filler}\n\n## The tab strip\n- **Colours.** A stopped tab is red, one that waits on you yellow, a done one green.\n`);
   writeFileSync(join(proj, 'web', 'AGENTS.md'), 'Web: use pnpm here.');

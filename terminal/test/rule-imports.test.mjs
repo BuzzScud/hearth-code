@@ -1,7 +1,5 @@
-// The rules files read as Claude Code reads them (10 Dec 2026, the owner: "ensure it reads it all like claude code, at the
-// start of a message, for its instructions and everything else it needs to complete the task"): both AGENTS.md and
-// CLAUDE.md, their @imports five deep, a long import as its map with its parts brought by each request, a subfolder's
-// rules once a conversation, and the pack of Claude's notes built again when a note changed.
+// The rules files: AGENTS.md, its @imports five deep, a long import as its map with its parts brought by each request,
+// and a subfolder's rules once a conversation.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, utimesSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,26 +16,25 @@ test('what a rules file imports: @paths outside code, never a name', () => {
 
 test('imports five deep, each once, a loop stopped', () => {
   const d = tmp('imports');
-  writeFileSync(join(d, 'CLAUDE.md'), '@a.md');
-  for (let i = 0; i < 8; i++) writeFileSync(join(d, `${String.fromCharCode(97 + i)}.md`), `level ${i}\n@${String.fromCharCode(98 + i)}.md\n@CLAUDE.md`);
-  const got = importedFiles(join(d, 'CLAUDE.md'), '@a.md', { home: d });
+  writeFileSync(join(d, 'ROOT.md'), '@a.md');
+  for (let i = 0; i < 8; i++) writeFileSync(join(d, `${String.fromCharCode(97 + i)}.md`), `level ${i}\n@${String.fromCharCode(98 + i)}.md\n@ROOT.md`);
+  const got = importedFiles(join(d, 'ROOT.md'), '@a.md', { home: d });
   expect(got.length).toBe(IMPORT_DEPTH);
   expect(got.map((f) => f.text.split('\n')[0])).toEqual(['level 0', 'level 1', 'level 2', 'level 3', 'level 4']);
 });
 
-test('projectNotes: AGENTS.md and CLAUDE.md both, a small import whole, a long one as its map, the home rules never pushed out', () => {
+test('projectNotes: AGENTS.md, a small import whole, a long one as its map, the home rules never pushed out', () => {
   const home = tmp('rules-home');
   const proj = join(home, 'proj');
   mkdirSync(proj);
   writeFileSync(join(home, 'AGENTS.md'), '# Home\nAlways say which Mac.');
-  writeFileSync(join(proj, 'AGENTS.md'), '# Proj\nRun bun run test.');
-  writeFileSync(join(proj, 'CLAUDE.md'), '@AGENTS.md\n@STYLE.md\n@DETAILS.md');
+  writeFileSync(join(proj, 'AGENTS.md'), '# Proj\nRun bun run test.\n@STYLE.md\n@DETAILS.md');
   writeFileSync(join(proj, 'STYLE.md'), '# Style\nTwo spaces.');
   const details = ['# Details', ...Array.from({ length: 40 }, (_, i) => `## Part ${i}\n- **Thing ${i}.** ${'words about the tab colours and more '.repeat(40)} marker${i}`)].join('\n\n');
   writeFileSync(join(proj, 'DETAILS.md'), details);
   const n = projectNotes(proj, 12000, { memory: false, home });
   expect(n.sources.map((s) => [s.name, s.status])).toEqual([['~/proj/AGENTS.md', 'whole'], ['~/proj/STYLE.md', 'whole'], ['~/proj/DETAILS.md', 'map'], ['~/AGENTS.md', 'whole']]);
-  expect(n.text).toContain('From ~/proj/STYLE.md (imported by ~/proj/CLAUDE.md):\n# Style');
+  expect(n.text).toContain('From ~/proj/STYLE.md (imported by ~/proj/AGENTS.md):\n# Style');
   expect(n.text).toContain('- Part 39 (');
   expect(n.text).toContain('Always say which Mac.');
   expect(n.text.length).toBeLessThanOrEqual(12000);
@@ -51,7 +48,7 @@ test('projectNotes: AGENTS.md and CLAUDE.md both, a small import whole, a long o
 
 test('the parts of a long file that fit a request: two shared words or more, best first, in room, in the file\'s order', () => {
   const text = ['## Tabs', '- **Colours.** A tab turns red, yellow or green: red stopped, yellow waits, green done.', '- **Close.** ⌘W closes a tab.',
-    '## Memory', '- **Saving.** The memory saves after each round.', '- **Pack.** The pack of Claude notes is built again when a note changed.'].join('\n');
+    '## Memory', '- **Saving.** The memory saves after each round.', '- **Pack.** The pack of notes is built again when a note changed.'].join('\n');
   expect(sectionsFor(text, 'why is the tab red and not green?', 4000).map((s) => s.heading + ': ' + s.text.slice(0, 15))).toEqual(['Tabs: - **Colours.** ']);
   expect(sectionsFor(text, 'when is the pack of notes built again?', 4000).map((s) => s.heading)).toEqual(['Memory']);
   expect(sectionsFor(text, 'hello there', 4000)).toEqual([]);
@@ -65,11 +62,11 @@ test('a subfolder\'s own rules, once a conversation, with the first file read th
   const proj = join(home, 'proj');
   mkdirSync(join(proj, 'web', 'src'), { recursive: true });
   writeFileSync(join(proj, 'AGENTS.md'), 'top rules');
-  writeFileSync(join(proj, 'web', 'CLAUDE.md'), 'Web: use pnpm.\n@STYLE.md');
+  writeFileSync(join(proj, 'web', 'AGENTS.md'), 'Web: use pnpm.\n@STYLE.md');
   writeFileSync(join(proj, 'web', 'STYLE.md'), 'Web style: tabs.');
   const seen = new Set();
   const first = nestedRules('web/src/app.js', proj, seen, { home });
-  expect(first).toContain('From ~/proj/web/CLAUDE.md (the rules for ~/proj/web, read now that you work there):\nWeb: use pnpm.');
+  expect(first).toContain('From ~/proj/web/AGENTS.md (the rules for ~/proj/web, read now that you work there):\nWeb: use pnpm.');
   expect(first).toContain('Web style: tabs.');
   expect(first).not.toContain('top rules'); // the working folder's own came at the start
   expect(nestedRules('web/src/other.js', proj, seen, { home })).toBe('');

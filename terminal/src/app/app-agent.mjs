@@ -58,7 +58,7 @@ export function makeAgent(self) {
   agentRef.current = new Agent({
     userHooks: userHooksRef.current,
     // saveOff: "memorySave": "off" — the model's Remember saves nothing either (agent/way.mjs).
-    memory: remembers ? { embedder, claude: false, saveOff: saveModeOf(settings) === 'off' } : null,
+    memory: remembers ? { embedder, saveOff: saveModeOf(settings) === 'off' } : null,
     // Who decides (/effort's last row) and the app's checks switched on for when the model does (/hooks).
     way: limitsRef.current.way, hooks: hooksFrom(settings), lean: leanFrom(settings),
     // The web (/web): a search service and reading pages, each asked about first.

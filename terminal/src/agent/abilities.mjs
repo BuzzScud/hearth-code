@@ -53,8 +53,6 @@ export function abilitiesOf(ep) {
     // Every step is a whole trip to a busy shared server: guides are opened only when stuck (agent-checks.mjs), a run of
     // looks brings the tip to hand them to helpers (SUBAGENTS_TIP), and a small helper is told so (smallHelperPrompt).
     costlySteps: hearth,
-    // The owner's own server: all of Claude's notes may be seen there, as on this Mac (agent-memory.mjs notesSent).
-    ownServer: hearth,
     // /btw is one side job beside the conversation's step (btw.mjs), not a try of the smallest model first.
     btwBeside: hearth,
     // Side jobs ask for no thinking: the door takes no thinking cap, and a side job that thought used its whole reply

@@ -89,13 +89,10 @@ export function fileInfo(which, folder, { state } = {}) {
     revision: digest(disk), limit: FILE_LIMITS[which], undoCount: path ? (readHistory(state)[path] ?? []).length : 0,
   };
   if (which === 'agents') {
-    const claude = readText(join(folder, 'CLAUDE.md'));
-    const pointer = claude !== null && /^@AGENTS\.md\s*$/.test(claude.trim());
     // How the model gets it now: this folder's file among the rules files it reads (prompt.mjs projectNotes).
     const notes = projectNotes(folder, notesRoom(), { memory: false });
     const own = notes.sources.find((s) => s.path === path);
     return { ...base, text: disk ?? '', starter: AGENTS_STARTER, home: folder === home(), folder,
-      claude: claude === null ? null : { chars: claude.length, pointer, read: !disk && !pointer },
       room: notesRoom(), gets: own ? { status: own.status, left: own.left } : null,
       others: notes.sources.filter((s) => s.path !== path).map((s) => ({ name: s.name, label: s.label, chars: s.chars, status: s.status })) };
   }

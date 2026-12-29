@@ -15,7 +15,7 @@ import { MAP_DIR, projectFiles } from '../tools/codemap.mjs';
 import { applySave, knownAlready, practiceWork, saveLessons, saveLine } from './lessons.mjs';
 import { howChosen } from './search.mjs';
 import { mapsRead, memorySent, openingOn, openingRead } from './opening.mjs';
-import { CORRECTS, SMALL_CTX_NOTES, filesInAnswer, fullPathsIn, tokFor } from './agent-said.mjs';
+import { CORRECTS, filesInAnswer, fullPathsIn, tokFor } from './agent-said.mjs';
 import { canOf } from './abilities.mjs';
 import { ledgerOf } from './ledger.mjs';
 
@@ -184,9 +184,9 @@ export class MemoryPart {
     let r = null;
     // Facts about the user go in full only to the owner's own other computer (opening.mjs memorySent).
     const sent = memorySent(this.model);
-    // The maps go with it (opening.mjs mapsRead): the code map, and Claude's notes as Memory sent allows.
+    // The maps go with it (opening.mjs mapsRead): the code map.
     let maps = null;
-    try { maps = mapsRead(this.cwd, { ctx: this.ctx, request: text, notes: null }); } catch { /* left out */ }
+    try { maps = mapsRead(this.cwd, { ctx: this.ctx, request: text }); } catch { /* left out */ }
     try { r = openingRead(this.cwd, { memory: sent === 'none' ? null : this.memory, home: this.memory?.home ?? this.home, you: sent === 'all', maps }); } catch { return; }
     if (!r) return;
     const id = `opening_${Date.now()}`;
@@ -222,19 +222,16 @@ export class MemoryPart {
     }).concat(full);
   }
 
-  // What of Claude's notes this model may be given: all of them on this Mac and on the owner's own
-  // machine, else only those about this project, or none (opening.mjs memorySent, /remote's Memory sent).
-  // hearth is the owner's own service (25 Nov 2026, their pick "My notes, readable": its model spent four minutes
-  // guessing what "the M4 Cline" was, which the notes say): there all of Claude's notes may be seen, as on their own
-  // machine. The facts about them still follow Memory sent (giveOpening), and "none" still means none.
+  // Which saved facts this model may be given (recall's sent): all of them on this Mac and on hearth, else only those
+  // about this project, or none (opening.mjs memorySent, /remote's Memory sent).
   notesSent() {
     if (!this.model?.remote) return 'all';
     const sent = memorySent(this.model);
-    return sent === 'project' && canOf(this).ownServer ? 'all' : sent;
+    return sent === 'project' && canOf(this).kind === 'hearth' ? 'all' : sent;
   }
 
-  // The maps for a model of the local set (on this Mac): the code map (docs/map/MAP.md) and Claude's
-  // notes map, as much of each as its context has room for, once a conversation, as a step it did
+  // The maps for a model of the local set (on this Mac): the code map (docs/map/MAP.md), as much of it as its context
+  // has room for, once a conversation, as a step it did
   // not have to take, like the opening read (not counted as conversation: said()). A model of the
   // remote set gets them in its opening read (giveOpening).
   giveMaps(text = '') {
@@ -242,7 +239,7 @@ export class MemoryPart {
     // Once while it is in the conversation; trimmed away or summarized, it comes again.
     if (this.messages.some((m) => m.maps && !String(m.content).startsWith('[older output removed'))) return;
     let maps = null;
-    try { maps = mapsRead(this.cwd, { ctx: this.ctx, request: text, notes: null }); } catch { return; }
+    try { maps = mapsRead(this.cwd, { ctx: this.ctx, request: text }); } catch { return; }
     if (!maps) return;
     const body = `hearth code read these for you before your first step; do not read them again.\n\n${maps.parts.join('\n\n')}`;
     const id = `maps_${Date.now()}`;

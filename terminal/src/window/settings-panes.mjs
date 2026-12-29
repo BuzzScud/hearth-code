@@ -173,7 +173,7 @@ const PANES = {
   doctor: (self) => page(say('Checked just now.'), taking(() => { self.runSlash('/doctor'); }).filter((it) => it.type === 'panel').map((it) => rows(it.rows.map(([k, v]) => { const m = /^\s*([✓✗·])?\s*(.*)$/.exec(flat(k)); return { label: m[2].trim(), what: flat(v), tag: m[1] === '✓' ? 'fine' : m[1] === '✗' ? 'look here' : '', good: m[1] === '✓', bad: m[1] === '✗' }; }))), { t: 'btn', id: 'again', label: 'Check again' }),
   init: (self) => {
     const f = join(self.cwd, 'AGENTS.md'), here = existsSync(f);
-    const notes = ['AGENTS.md', 'CLAUDE.md', 'DESIGN.md', 'README.md'].map((n) => [n, existsSync(join(self.cwd, n)) ? `${(statSync(join(self.cwd, n)).size / 1024).toFixed(1)} KB · changed ${day(statSync(join(self.cwd, n)).mtimeMs)}` : 'not here']);
+    const notes = ['AGENTS.md', 'DESIGN.md', 'README.md'].map((n) => [n, existsSync(join(self.cwd, n)) ? `${(statSync(join(self.cwd, n)).size / 1024).toFixed(1)} KB · changed ${day(statSync(join(self.cwd, n)).mtimeMs)}` : 'not here']);
     return page(say(here ? 'The model reads this project’s AGENTS.md at every start.' : 'This project has no AGENTS.md yet: notes the model reads at every start.'),
       { t: 'btn', run: '/init', label: here ? 'Have the model improve it' : 'Have the model write it' },
       head('In this folder', tilde(self.cwd)), kv(notes),

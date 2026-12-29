@@ -21,7 +21,6 @@ export const SWITCHES = {
   HEARTH_CODE_CHECK_FIRST: { for: 'old', about: 'off: a fix does not check the page before it starts.' },
   HEARTH_CODE_CHECK_SECS: { for: 'tests', about: 'How long a side check may take before it is skipped.' },
   HEARTH_CODE_CHROME: { for: 'you', about: 'The Chrome the layout check runs.' },
-  HEARTH_CODE_CLAUDE_AGENTS: { for: 'tests', about: 'The folder of Claude Code agent files read as helpers (~/.claude/agents).' },
   HEARTH_CODE_CLIPBOARD: { for: 'tests', about: 'A file written in place of the clipboard.' },
   HEARTH_CODE_COMMAND: { for: 'process', about: 'Set inside a command the app runs (a test, a script).' },
   HEARTH_CODE_DEBUG_TRIES: { for: 'tests', about: 'A file each focused-path try is written to.' },

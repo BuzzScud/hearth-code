@@ -394,8 +394,7 @@ function renderFile() {
    : `Left out: the rules room (${num(f.room)} characters) is full before it.`;
   const others = f.others.length ? ` Also read here: ${f.others.map(o => o.name).join(', ')}.` : '';
   put($('file-note'), [['b', f.shown], ' · ', gets, others]);
-  if (f.home) warn.push('This is your AGENTS.md for every folder under ~: every project gets it, and Codex and Claude Code (through ~/CLAUDE.md) read it too.');
-  if (f.claude?.read) warn.push('This folder’s rules are in CLAUDE.md today, and hearth code reads that. Once AGENTS.md is saved here, it reads AGENTS.md and skips CLAUDE.md.');
+  if (f.home) warn.push('This is your AGENTS.md for every folder under ~: every project gets it.');
   if (text.length > f.room) warn.push(`Longer than the rules room (${num(f.room)} characters): Qwen gets the sections that fit, and is told which it did not get.`);
  } else {
   const where = [['b', f.shown ?? 'built into the app'], ' · in the repo: it ships with the app and is public on GitHub after a push.', f.set === 'remote' ? ' Remote set: for a model on another machine; with no file here, the local one stands in.' : ''];

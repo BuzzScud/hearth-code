@@ -111,8 +111,6 @@ export const LEAST_THINK = 512;
 // thought a median of 206 tokens but a p90 of 2,048: capping them here cuts about 38% of what it wrote, about a fifth of
 // each step's time, on servers every coding tool shares. HEARTH_CODE_THINK=old turns it off.
 export const ROUTINE_THINK = 512;
-// Claude's notes that go with a request in a memory of 16k or less (else claude-notes.mjs TOP).
-export const SMALL_CTX_NOTES = 2;
 // Its own thinking goes back with each step: the model's chat template shows
 // every earlier step's thinking, and without it each step looked as if it had
 // thought nothing, so it worked the cause out again (or lost it). The newest

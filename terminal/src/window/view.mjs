@@ -55,7 +55,7 @@ const taskOf = (task) => ({ label: TASKS[task]?.label ?? 'WORKING', color: hexOf
 // A step whole, as the window's timeline draws it (27 Oct 2026, the owner's pick "7 · Smooth" after five rounds of
 // designs, docs/private/design rounds/hearth-code-window-steps-v5-2026-10-27.html): what it was, on what, how it went,
 // when it started and how long it took, and what opens under it. Kept short: a change's first 60 lines, a command's
-// first 6 and last 18, 30 lines of a file, a thought whole. The app's own reading for the model (memory, Claude's notes,
+// first 6 and last 18, 30 lines of a file, a thought whole. The app's own reading for the model (memory,
 // design cards: type 'machine') is a step too.
 const flatAll = (list) => (list ?? []).flatMap((x) => (x.type === 'looks' ? x.list : [x]));
 const lines = (t, n) => String(t ?? '').split('\n').filter(Boolean).slice(0, n).map((l) => tilde(l).slice(0, 200));

@@ -1,13 +1,13 @@
 // Plugins (19 Nov 2026, as Claude Code's): one folder that brings skills, helper agents, hooks and MCP
 // servers together, added in one go and switched on or off as one. In Claude Code's own layout, so a
 // plugin written for it works here:
-//   .claude-plugin/plugin.json (or plugin.json)   { "name", "description", "version" }
+//   plugin.json                                    { "name", "description", "version" }
 //   skills/<skill>/SKILL.md                        a skill: its front matter's name and description
 //                                                  ("words:" too, when it has them), then its steps
 //   agents/<name>.md                               a helper agent (Claude Code's front matter, or ours)
 //   hooks/hooks.json (or hooks.json)               hooks, as Claude Code writes them
 //   .mcp.json (or mcp.json, or plugin.json's "mcpServers")   MCP servers
-// ${CLAUDE_PLUGIN_ROOT} in a hook's or a server's command is the plugin's folder.
+// ${HEARTH_PLUGIN_ROOT} in a hook's or a server's command is the plugin's folder.
 // Where they are kept, in the app's home (HEARTH_CODE_HOME's in a test, so a test never sees yours):
 //   ~/.hearth-code/plugins/<name>/        a copy of the plugin, made by /plugins add (a folder or a git address)
 //   ~/.hearth-code/plugins.json           which are on, where each came from and when
@@ -33,12 +33,12 @@ const dirs = (folder) => { try { return readdirSync(folder, { withFileTypes: tru
 
 // Its plugin.json: { name, description, version, mcpServers? }, the name from the folder when it gives none.
 export function readManifest(root) {
-  const m = readJson(firstFile(root, [join('.claude-plugin', 'plugin.json'), 'plugin.json']) ?? '') ?? {};
+  const m = readJson(firstFile(root, ['plugin.json']) ?? '') ?? {};
   return { name: nameOf(m.name || basename(root)), description: String(m.description ?? '').trim(), version: String(m.version ?? '').trim(), mcpServers: m.mcpServers && typeof m.mcpServers === 'object' && !Array.isArray(m.mcpServers) ? m.mcpServers : null };
 }
 
-// ${CLAUDE_PLUGIN_ROOT} (and $CLAUDE_PLUGIN_ROOT) as the plugin's folder, in a command or an argument.
-export const withRoot = (text, root) => String(text ?? '').replace(/\$\{CLAUDE_PLUGIN_ROOT\}|\$CLAUDE_PLUGIN_ROOT\b/g, root);
+// ${HEARTH_PLUGIN_ROOT} (and $HEARTH_PLUGIN_ROOT) as the plugin's folder, in a command or an argument.
+export const withRoot = (text, root) => String(text ?? '').replace(/\$\{HEARTH_PLUGIN_ROOT\}|\$HEARTH_PLUGIN_ROOT\b/g, root);
 
 // What a plugin brings: { skills: [{ slug, file, text }], agents: [{ name, file, text }], hooks: <file|null>, servers: { name: raw } }.
 export function pluginParts(root) {
@@ -61,7 +61,7 @@ export function pluginParts(root) {
   const servers = {};
   for (const [name, raw] of Object.entries(block && typeof block === 'object' ? block : {})) {
     if (!raw || typeof raw !== 'object') continue;
-    // Its folder in place of ${CLAUDE_PLUGIN_ROOT}; a sandboxed program may read its own folder.
+    // Its folder in place of ${HEARTH_PLUGIN_ROOT}; a sandboxed program may read its own folder.
     servers[name] = { ...raw, ...(raw.command !== undefined ? { command: withRoot(raw.command, root) } : {}), ...(Array.isArray(raw.args) ? { args: raw.args.map((a) => withRoot(a, root)) } : {}), read: [...(Array.isArray(raw.read) ? raw.read : []), root] };
   }
   return { skills, agents, hooks, servers };

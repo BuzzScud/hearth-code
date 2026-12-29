@@ -211,7 +211,7 @@ export function nestedRules(file, cwd, seen, { home = homedir(), room = 8000 } =
   const out = [];
   let left = room;
   for (const d of dirs) {
-    for (const name of ['AGENTS.md', 'CLAUDE.md']) {
+    for (const name of ['AGENTS.md']) {
       const p = join(d, name);
       if (seen.has(p)) continue;
       let text;

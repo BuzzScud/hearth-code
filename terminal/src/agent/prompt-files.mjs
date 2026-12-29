@@ -631,25 +631,21 @@ export function parseHelperAgent(name, text) {
   return { name, kind: name.toLowerCase(), about, tools, model: field('model') || 'main', ...(mode ? { mode } : {}), ...(isolation ? { isolation } : {}), body: at >= 0 ? t.slice(at).trim() : '' };
 }
 
-// The folders helper agents come from, first one wins a name (19 Nov 2026, as Claude Code: a project's own
-// first, then yours): the project's .agentic/agents and .claude/agents, your folder's agents/, Claude Code's
-// ~/.claude/agents (HEARTH_CODE_CLAUDE_AGENTS names another; none in a test, where HEARTH_CODE_HOME is set), then the
-// plugins you switched on (plugins.mjs). A project's helper is only words: its Mode can make it stricter, never
+// The folders helper agents come from, first one wins a name (a project's own first, then yours): the project's
+// .agentic/agents, your folder's agents/, then the plugins you switched on (plugins.mjs). A project's helper is only words: its Mode can make it stricter, never
 // more open, and its steps ask as yours do.
-const claudeAgentsDir = () => process.env.HEARTH_CODE_CLAUDE_AGENTS ?? (process.env.HEARTH_CODE_HOME ? null : join(homedir(), '.claude', 'agents'));
 function agentFiles(folder) {
   let names;
   try { names = readdirSync(folder, { withFileTypes: true }); } catch { return []; }
   return names.filter((e) => e.isFile() && /\.md$/i.test(e.name) && FILE_NAME.test(e.name.slice(0, -3))).map((e) => ({ name: e.name.slice(0, -3), file: join(folder, e.name) })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Your helper agents: none on the local set. from: where each came from (project, yours, claude, plugin <name>).
-export function readHelperAgents(set = 'local', { own = ownDir(), cwd = null, claude = claudeAgentsDir(), plugins = activePlugins() } = {}) {
+// Your helper agents: none on the local set. from: where each came from (project, yours, plugin <name>).
+export function readHelperAgents(set = 'local', { own = ownDir(), cwd = null, plugins = activePlugins() } = {}) {
   if (set !== 'remote') return [];
   const sources = [
-    ...(cwd ? [{ dir: join(cwd, '.agentic', 'agents'), from: 'project' }, { dir: join(cwd, '.claude', 'agents'), from: 'project' }] : []),
+    ...(cwd ? [{ dir: join(cwd, '.agentic', 'agents'), from: 'project' }] : []),
     { dir: join(own, AGENTS_FOLDER), from: 'yours', upper: true },
-    ...(claude ? [{ dir: claude, from: 'claude' }] : []),
   ];
   const out = [];
   const add = (a) => { if (a && a.body && !BUILT_IN_KINDS.includes(a.kind) && !out.some((x) => x.kind === a.kind)) out.push(a); };

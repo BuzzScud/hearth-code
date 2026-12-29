@@ -98,7 +98,7 @@ export function writeUserHooks(list, home = HOME) {
 }
 
 // The hooks of the plugins you switched on (plugins.mjs): each with its plugin's name and folder, which its
-// command gets as CLAUDE_PLUGIN_ROOT (and ${CLAUDE_PLUGIN_ROOT} in its words), as Claude Code gives it.
+// command gets as HEARTH_PLUGIN_ROOT (and ${HEARTH_PLUGIN_ROOT} in its words).
 // Adding a plugin was your yes to them. A file that cannot be read brings none.
 export function pluginHooks(home = HOME) {
   return activePlugins(home).flatMap((p) => {
@@ -159,7 +159,7 @@ export function toolInput(name, args = {}, cwd = '') {
 export function runHook(hook, input, { cwd, signal } = {}) {
   return new Promise((resolve) => {
     const t0 = Date.now();
-    const env = { ...process.env, HEARTH_CODE_PROJECT_DIR: cwd ?? '', CLAUDE_PROJECT_DIR: cwd ?? '', HEARTH_CODE_HOOK_EVENT: hook.event, ...(hook.root ? { CLAUDE_PLUGIN_ROOT: hook.root } : {}) };
+    const env = { ...process.env, HEARTH_CODE_PROJECT_DIR: cwd ?? '', HEARTH_CODE_HOOK_EVENT: hook.event, ...(hook.root ? { HEARTH_PLUGIN_ROOT: hook.root } : {}) };
     delete env.HEARTH_CODE_RESTART_FILE;
     let child;
     try { child = spawn(SHELL, ['-c', hook.command], { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: true }); } catch (e) { resolve({ code: 1, stdout: '', stderr: e.message, timedOut: false, ms: 0 }); return; }

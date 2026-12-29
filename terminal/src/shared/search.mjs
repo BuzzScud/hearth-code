@@ -1,6 +1,6 @@
 // The search settings (/effort's three Search rows) and the two steps they
 // can add to the searches the helpers run (the code search, Read first's file
-// ranking, the saved facts, Claude's notes):
+// ranking, the saved facts):
 //   embedder   'bge-m3' finds pieces by meaning (models/bge-m3); 'off' leaves
 //              every search to its own word matching, and the code search pauses.
 //   retriever  'meaning' orders the pieces by meaning alone (as before);

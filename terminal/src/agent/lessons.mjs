@@ -371,7 +371,7 @@ export function writtenBefore(cwd, { sessionsDir, record = [], agentsLimit = 600
     }
   }
   for (const r of record.slice(0, 6)) turns.push({ request: `${r.name}${r.note ? ` (${r.note})` : ''}`, kind: 'test run', outcome: r.result === 'pass' ? 'passed' : 'failed', reason: 'done', files: [], check: { cmd: r.name, ok: r.result === 'pass' }, tries: [], findings: [], warnings: [], recalled: [], summary: `${r.passed ?? '?'} of ${r.total ?? '?'} passed` });
-  for (const name of ['AGENTS.md', 'CLAUDE.md']) {
+  for (const name of ['AGENTS.md']) {
     const p = join(cwd, name);
     if (!existsSync(p)) continue;
     const text = readFileSync(p, 'utf8');

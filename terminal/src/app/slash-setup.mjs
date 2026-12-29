@@ -108,14 +108,12 @@ export function slashSetup(self) {
           if (!facts.length) continue;
           sections.push({ title, where: short(dir), facts: facts.slice(0, 8).map((f) => ({ id: f.id, kind: f.kind, always: f.always, pinned: f.pinned, trust: f.trust, used: f.used, text: f.text.replace(/\s+/g, ' ') })), more: Math.max(0, facts.length - 8) });
         }
-        // Claude's notes are not hearth code's to change: only how many there are, and where.
-        const claude = null;
-        if (!sections.length && !claude) { self.push({ type: 'note', text: 'Nothing saved yet. After a task hearth code shows what it would remember and asks; "/update memory" or "remember that …" saves at once.', tone: 'dim' }); break; }
+        if (!sections.length) { self.push({ type: 'note', text: 'Nothing saved yet. After a task hearth code shows what it would remember and asks; "/update memory" or "remember that …" saves at once.', tone: 'dim' }); break; }
         const last = [dirs.you, dirs.project].filter(Boolean).flatMap((d) => readLog(d)).filter((l) => l.what !== 'trust').sort((x, y) => String(y.at).localeCompare(String(x.at)))[0];
         const at = last ? new Date(last.at) : null;
         const when = at ? `${at.getDate()} ${at.toLocaleString('en-US', { month: 'short' })}, ${at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : null;
         // How it is doing: is it learning, and do the facts come with requests?
-        self.push({ type: 'memory', how: self.agent.memory.embedder ? 'meaning' : 'words', status: statusWords(status), warn: status.state === 'broken', sections, claude, health: healthLine(health(dirs)), last: when });
+        self.push({ type: 'memory', how: self.agent.memory.embedder ? 'meaning' : 'words', status: statusWords(status), warn: status.state === 'broken', sections, health: healthLine(health(dirs)), last: when });
         // What the daily tidy would take out, held back to ask first.
         const held = [dirs.you, dirs.project].filter(Boolean).flatMap((d) => heldTidy(d));
         if (held.length) self.push({ type: 'panel', title: `Memory · ${heldWords(held.length)}`, pad: 18, rows: [...held.map((p) => [whyShort(p.why), p.fact.text.replace(/\s+/g, ' ').slice(0, 110)]), ['Nothing is deleted either way: what goes stays under Taken out in /memory open']] });

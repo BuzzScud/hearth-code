@@ -283,14 +283,6 @@ test('saving TOOLS.md and SKILLS.md: what their readers need, the limits, and a 
   expect(readFileSync(join(proj, 'shared.md'), 'utf8')).toBe('# Shared, edited\n');
 });
 
-test('AGENTS.md says when this folder\'s CLAUDE.md is what is read today, and when it is the home folder\'s', () => {
-  writeFileSync(join(proj, 'CLAUDE.md'), '# Claude rules\n- Be brief.\n');
-  expect(filesData(proj).files.agents.claude).toEqual({ chars: 27, pointer: false, read: true });
-  writeFileSync(join(proj, 'CLAUDE.md'), '@AGENTS.md\n');
-  expect(filesData(proj).files.agents.claude.read).toBe(false);
-  expect(filesData(proj).files.agents.home).toBe(false);
-});
-
 test('the hub: files.json, save and undo over HTTP; another site is refused; a folder it was never used in is not written', async () => {
   writeFileSync(join(proj, 'AGENTS.md'), '# Before\n');
   const s = startHub({ port: 0, cwd: proj, instructionsHome: state });

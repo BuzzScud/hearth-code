@@ -97,7 +97,7 @@ test('/settings: two groups, a value on every row, enter runs the row (Stats), S
   expect(m).toMatch(/Hooks\s+all run: App decides/);
   for (const gone of ['Model at start', 'Test record', 'Arena', 'Weights', 'Docs']) expect(m).not.toContain(gone);
   expect(m).toMatch(/Update\s+\d+\.\d+\.\d+ · nothing new/);
-  expect(m).toMatch(/Web\s+no search · pages on/);
+  expect(m).toMatch(/Web\s+pages on/);
   // every row has something in its value column: no blank cell
   const rows = m.split('\n').filter((l) => /^\s{2}(❯ | {2})[A-Z]/.test(l));
   expect(rows).toHaveLength(15);

@@ -303,7 +303,7 @@ export function runPart(self) {
         // review: the Second opinion's findings, waiting under the answer (the window's card with Check these)
         self.push({ type: 'note', text, tone, at: Date.now(), ...(check ? { check } : {}), ...(review ? { review } : {}), ...(small ? { fold: true } : {}) });
       }),
-      // What came along with the request (memory, Claude's notes): one line; ctrl+o lists it.
+      // What came along with the request (memory): one line; ctrl+o lists it.
       on('context', (c) => { self.fold({ context: c }); if (self.railOn.current) addPre({ contexts: [...(self.pre.current?.contexts ?? []), c] }); else self.push({ type: 'context', ...c }); }),
       // Which path the request took, under the request.
       on('sorted', ({ text }) => { if (self.railOn.current) addPre({ sorted: text }); else self.push({ type: 'sorted', text }); }),

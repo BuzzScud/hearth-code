@@ -59,14 +59,13 @@ function topOf(cwd) {
   return { text: `${shown.join('  ')}${entries.length > shown.length ? `  … and ${entries.length - shown.length} more` : ''}`, count: entries.length };
 }
 
-// The maps (3 Oct 2026, ladder.mjs): the project's code map (docs/map/MAP.md, tools/codemap.mjs) and the
-// map of Claude's notes (claude-pack.mjs), as much of each as the model's context has room for
+// The maps (ladder.mjs): the project's code map (docs/map/MAP.md, tools/codemap.mjs), as much of it as the model's context has room for
 // (mapRoom: 32k the map lines, 128k and up the code map's part nearest the request too). The same for
 // every model: a model of the remote set gets them in its opening read, one of the local set as a step
-// of their own (agent.mjs giveMaps). notes: the pack as this model may see it (packView: Memory sent).
-// → { parts, lines, commands } or null when there is neither.
+// of their own (agent.mjs giveMaps).
+// → { parts, lines, commands } or null when there is none.
 const MAP_PATH = 'docs/map';
-export function mapsRead(cwd, { ctx = 32768, request = '', notes = null, home = homedir() } = {}) {
+export function mapsRead(cwd, { ctx = 32768, request = '', home = homedir() } = {}) {
   const room = mapRoom(ctx);
   const parts = [];
   const lines = [];
@@ -86,13 +85,6 @@ export function mapsRead(cwd, { ctx = 32768, request = '', notes = null, home = 
         lines.push(`and its part ${p.file}`);
       }
     }
-  }
-  const map = notes?.map?.() ?? null;
-  if (map) {
-    const topics = (map.match(/^- /gm) ?? []).length;
-    parts.push(`The map of Claude's notes (NOTES/MAP.md${notes.sent === 'project' ? ": only the topics about this project; Claude's notes about the user stay on their Mac" : ''})\n${fitLines(body(map), room.chars)}`);
-    commands.push('cat NOTES/MAP.md');
-    lines.push(`Claude's notes: ${topics} ${topics === 1 ? 'topic' : 'topics'}${notes.sent === 'project' ? ' about this project' : ''}`);
   }
   return parts.length ? { parts, lines, commands } : null;
 }

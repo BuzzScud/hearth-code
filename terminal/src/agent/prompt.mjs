@@ -49,9 +49,7 @@ function kindOf(path, cwd, home, by = null) {
 // fact. memory: false leaves the memory out (practice runs, tests).
 // sources: each file as the model gets it (whole, part or left out, and its
 // kind), then the memory; the hub's Project context tab shows them.
-// Since 10 Dec 2026 (the owner: "ensure it reads it all like claude code, at the start of a message"): both AGENTS.md and
-// CLAUDE.md in each folder, as Claude Code reads CLAUDE.md (before, a folder's AGENTS.md stopped the CLAUDE.md beside it
-// being read), and what they import with `@path` lines, five deep (rule-imports.mjs). An import that fits is read whole;
+// The AGENTS.md of each folder up from here, and what it imports with `@path` lines, five deep (rule-imports.mjs). An import that fits is read whole;
 // one too long for what is left of the room (AGENTS-DETAILS.md: 275 KB) comes as its map of headings, and its parts
 // that fit a request come with that request (agent-memory.mjs rememberRules). mapped: those files, for that.
 // HEARTH_CODE_RULE_IMPORTS=off reads as before.
@@ -63,15 +61,15 @@ export function projectNotes(cwd, maxChars = notesRoom(), { memory = true, home:
   const imports = labelled && process.env.HEARTH_CODE_RULE_IMPORTS !== 'off';
   const seenPaths = new Set();
   for (let i = 0; i < 8; i++) {
-    for (const name of ['AGENTS.md', 'CLAUDE.md']) {
+    for (const name of ['AGENTS.md']) {
       const p = join(dir, name);
       if (!existsSync(p) || seenPaths.has(p)) continue;
       let text;
       try { text = readFileSync(p, 'utf8').trim(); } catch { continue; }
       seenPaths.add(p);
-      // A CLAUDE.md that only points at AGENTS.md adds nothing; one made only of @imports adds its imports.
+      // One made only of @imports adds its imports.
       const own = text.split(/\r?\n/).filter((l) => !/^\s*@\S+\s*$/.test(l)).join('\n').trim();
-      if (own && !/^@AGENTS\.md\s*$/.test(text) && !found.some((f) => f.text === text)) found.push({ path: p, text });
+      if (own && !found.some((f) => f.text === text)) found.push({ path: p, text });
       if (!imports) break;
       for (const f of importedFiles(p, text, { home, already: seenPaths })) if (!found.some((g) => g.text === f.text)) found.push(f);
     }
