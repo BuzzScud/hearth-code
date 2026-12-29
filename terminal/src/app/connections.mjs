@@ -90,12 +90,10 @@ export function cardsOf({ settings, saved, profiles = null, live = {}, win = nul
     });
   }
   if (web) {
-    const on = web.search && web.search !== 'off';
-    const keyed = on && web.keys?.[web.search]?.end;
     cards.push({
-      id: 'web', group: 'web', title: 'Web search', tag: keyed ? `••${web.keys[web.search].end}` : '—', state: on ? (keyed ? 'ok' : 'bad') : 'off',
-      big: on ? (keyed ? 'On' : 'Needs a key') : 'Off', line: on ? String(web.search) : 'no search service',
-      says: `reading pages: ${web.fetch ? 'on, each site asks first' : 'off'}`, fix: on && !keyed ? { label: 'Paste its key', kind: 'web' } : null, jobs: [], inUse: false,
+      id: 'web', group: 'web', title: 'Web pages', tag: '—', state: web.fetch ? 'ok' : 'off',
+      big: web.fetch ? 'On' : 'Off', line: 'reading a page you or the model names',
+      says: web.fetch ? 'each site asks first' : 'no page is read', fix: null, jobs: [], inUse: false,
     });
   }
   cards.push({ id: 'add', group: 'add', title: '+ Add', tag: '', state: 'off', big: 'A new connection', line: 'a model service, or a tool server in /mcp', says: 'enter opens /remote’s form', fix: null, jobs: [], inUse: false });

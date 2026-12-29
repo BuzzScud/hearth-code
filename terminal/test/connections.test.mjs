@@ -1,5 +1,5 @@
 // /connections: the cards, what each says, who uses it, and what enter does. The set-up: hearth with a key it
-// refused, hearth's MCP server, web search off. (Since)
+// refused, hearth's MCP server, reading web pages on.
 import { test, expect } from 'bun:test';
 import { cardsOf, jobsOf, troubleOf, openBoard, moveBoard, enterOf, keyProblem, colsFor, sumWords, summaryOf } from '../src/app/connections.mjs';
 import { remotesOf } from '../src/app/remote-form.mjs';
@@ -16,7 +16,7 @@ const profiles = {
   uses: { 'ai:main': 'Main', 'ai:pictures': 'Vision', 'ai:btw': 'Fast', 'ai:side': 'Fast', 'ai:designWrite': 'Main', 'ai:designCheck': 'Vision' },
 };
 const mcp = [{ name: 'hearth', on: true, state: 'connected', tools: 58, off: 0, reads: 45, where: 'customers.hearth.monster' }];
-const web = { search: 'off', fetch: true, keys: {} };
+const web = { search: 'off', fetch: true };
 const refused = 'reached in 101 ms, but the API key was not accepted';
 const board = (more = {}) => cardsOf({ settings, saved: remotesOf(settings), profiles, mcp, web, ...more });
 
@@ -29,9 +29,9 @@ test('the owner’s set-up: hearth refused its key and holds its fix; the others
   // every job runs on hearth: the profiles name its models, and the ones no profile names are the window's own (hearth too)
   expect(h.jobs).toEqual(['Main conversation', '/btw', 'Side jobs', 'Pictures', 'Code search', 'Second opinion', 'UI design · writes', 'UI design · checks', '/agents', 'Helpers it starts']);
   expect(cards.find((c) => c.id === 'mcp:hearth')).toMatchObject({ state: 'ok', big: '58 tools', says: '45 only read · 13 may change things · each asks first' });
-  expect(cards.find((c) => c.id === 'web')).toMatchObject({ state: 'off', big: 'Off' });
-  expect(sum).toEqual({ bad: 1, ok: 1, off: 1, busy: 0, unknown: 0 });
-  expect(sumWords(sum)).toBe('1 needs you · 1 working · 1 off');
+  expect(cards.find((c) => c.id === 'web')).toMatchObject({ title: 'Web pages', state: 'ok', big: 'On' });
+  expect(sum).toEqual({ bad: 1, ok: 2, off: 0, busy: 0, unknown: 0 });
+  expect(sumWords(sum)).toBe('1 needs you · 2 working');
   // No key anywhere on a card: only its last four.
   expect(JSON.stringify(cards)).not.toMatch(/h[kc]_|sk-ant/);
 });
@@ -39,7 +39,7 @@ test('the owner’s set-up: hearth refused its key and holds its fix; the others
 test('once the new key works every card is fine, and checks in flight say so', () => {
   const ok = board({ win: { source: 'hearth', state: 'on' }, live: { hearth: { ok: true, ms: 312 } } });
   expect(ok.cards.find((c) => c.id === 'hearth')).toMatchObject({ state: 'ok', big: 'Working', fix: null, says: 'answered in 312 ms' });
-  expect(sumWords(ok.sum)).toBe('All working · 1 off');
+  expect(sumWords(ok.sum)).toBe('All working');
   const busy = board({ live: { hearth: { state: 'checking' } } });
   expect(busy.cards.find((c) => c.id === 'hearth')).toMatchObject({ state: 'busy', big: 'Checking…' });
 });

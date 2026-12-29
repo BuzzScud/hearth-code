@@ -7,7 +7,6 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { validKey } from '../../../models/index.mjs';
 import { PROTECTED, BLOCKED } from '../agent/permissions.mjs';
 import { NET_DEFAULT } from '../tools/net-proxy.mjs';
 import { screenAccessKnown, terminalApp } from '../tools/screen.mjs';

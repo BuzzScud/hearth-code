@@ -465,11 +465,11 @@ export class Agent extends EventEmitter {
   // "screen": false in settings.json leaves it out.
   // HEARTH_CODE_SCREEN=off: never offered (the web's runs: a person on another computer must not see this Mac's screen).
   screenOn() { return process.platform === 'darwin' && this.screen !== false && process.env.HEARTH_CODE_SCREEN !== 'off' && !this.isHelper && this.pictureReads(); }
-  // The web tools on offer (/web): WebSearch with a search service, WebFetch with reading pages.
+  // The web tools on offer (/web): WebFetch with reading pages.
   webTools() {
     const w = this.web;
     if (!w) return null;
-    return { search: w.search && w.search !== 'off' ? w.search : null, fetch: w.fetch !== false };
+    return { search: null, fetch: w.fetch !== false };
   }
   // Whether one of the app's checks runs (way.mjs HOOKS): always on App, when switched on on Model.
   // On the lean harness (way.mjs) none runs.
