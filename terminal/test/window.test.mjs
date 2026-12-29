@@ -13,6 +13,7 @@ import { windowWanted, runWindow, dropText, openWindowFree, sameKey, urlFromEnv 
 import { droppedFiles, pathsOnly } from '../src/agent/images.mjs';
 import { makeBridge, windowKey, meterOf, modelNowOf, effortWords, helpersOf } from '../src/window/bridge.mjs';
 import { printedOf } from '../src/app/screen.jsx';
+import { Jobs } from '../src/tools/jobs.mjs';
 import { HOME } from '../../models/index.mjs';
 
 // the user, with a screenshot of "Reading al… cat ~/.agentic/memory/facts/*.md …" and "Explore · 3 helpers · Search(run)":
@@ -485,6 +486,46 @@ test("the messages waiting their turn go to the window as a list; act 'queued-dr
   expect(queuedRef.list).toEqual(['and the docs']);
   expect(prompt).toMatchObject({ value: 'also check the README\nhalf typed', cursor: 21, seq: 3 });
   bridge.close(); srv.close();
+});
+
+// A job's chip clicked in the window: the app answers with the job, read without marking a line seen (and what its processes
+// do), each time it is asked; null for a job that is not there. Its Stop stops it as yours, and says so; its ✕ takes the chip
+// of one that ended off the list, never of one still running.
+test("the job card's acts: 'job-detail' answers with the job read without marking it seen, null for one not there; 'job-stop' stops it as yours; 'job-dismiss' takes an ended job's chip off", async () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'window-job-')), 'b.sock');
+  let conn = null, got = '';
+  const srv = net.createServer((s) => { conn = s; s.on('data', (d) => { got += d; }); });
+  await new Promise((r) => srv.listen(path, r));
+  const bridge = makeBridge(path, 'k');
+  const jobs = new Jobs({ firstMs: 300 });
+  const { job } = await jobs.start('echo copied part-01; sleep 6', { cwd: tmpdir(), sandbox: false, description: 'Copy the photos' });
+  const self = { agent: { jobs, busy: false }, S: { current: { live: { phase: 'idle' } } } };
+  try {
+    bridge.publish({ items: [], live: { phase: 'idle' }, input: { value: '', cursor: 0 }, mode: 'ask', width: 100, columns: 100, rows: 30, stepsView: { steps: 'grouped', open: new Set() } }, self);
+    for (let i = 0; i < 40 && !conn; i++) await Bun.sleep(25);
+    for (let i = 0; i < 40 && !got.includes('"jobsAll"'); i++) await Bun.sleep(25);
+    const st = got.split('\n').filter((l) => l.includes('"jobsAll"')).map((l) => JSON.parse(l)).at(-1);
+    expect(st.jobsAll).toEqual([{ id: 'job1', about: 'Copy the photos', started: job.started, ended: null, code: null, stopped: null, helper: false, pct: null }]);
+    const act = async (m, wait = 600) => { conn.write(`${JSON.stringify({ t: 'act', ...m })}\n`); await Bun.sleep(wait); };
+    const answers = () => got.split('\n').filter((l) => l.includes('"job-detail"')).map((l) => JSON.parse(l));
+    await act({ do: 'job-detail', id: 'job1' });
+    const d = answers().at(-1);
+    expect([d.id, d.d.lines, d.d.description, d.d.ended, d.d.activity?.procs.map((p) => p.name)]).toEqual(['job1', ['copied part-01'], 'Copy the photos', null, ['sleep']]);
+    // the model's next look still gets the line
+    expect(job.seen).toBe(0);
+    await act({ do: 'job-detail', id: 'job9' });
+    expect(answers().at(-1)).toEqual({ t: 'job-detail', id: 'job9', d: null });
+    // still running: its chip cannot be taken off
+    await act({ do: 'job-dismiss', id: 'job1' }, 100);
+    expect(job.dismissed).toBeUndefined();
+    await act({ do: 'job-stop', id: 'job1' }, 100);
+    expect(job.stopped).toBe('you');
+    for (let i = 0; i < 120 && !job.ended; i++) await Bun.sleep(25);
+    expect(job.ended).toBeTruthy();
+    expect(got.split('\n').filter((l) => l.includes('"said"')).map((l) => JSON.parse(l).text)).toEqual(['Stopping job1 (Copy the photos)']);
+    await act({ do: 'job-dismiss', id: 'job1' }, 100);
+    expect([job.dismissed, jobs.shownCard()]).toEqual([true, []]);
+  } finally { jobs.stopAll({ now: true }); bridge.close(); srv.close(); }
 });
 
 test("the box's words reach the app with their count, and the key after them: act 'input'; its Stop: act 'stop'", async () => {

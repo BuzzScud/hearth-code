@@ -3,7 +3,7 @@
 // or, once the reply is over, as a message of its own; one it stopped is not news.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { Jobs, MAX_RUNNING, capLines, took, aboutOf, jobStep } from '../src/tools/jobs.mjs';
 import { runCommand } from '../src/tools/run.mjs';
@@ -414,3 +414,44 @@ test('a Jobs step in a reply carries which job, what it is and its wait', async 
   agent.jobs.stopAll({ now: true });
   rmSync(d, { recursive: true, force: true });
 }, 20_000);
+
+// The window's job card (a chip over the message box clicked, bridge.mjs 'job-detail'): it reads a job without marking a
+// line seen, so the model's next look still gets them all; a job that ended keeps its chip until its ✕, one running never
+// loses it; a helper has a chip too, with its steps and, once it ended, its report.
+test("the job card reads a job without marking it seen; an ended job keeps its chip until it is removed, a running one can't be", async () => {
+  const jobs = new Jobs({ firstMs: 300 });
+  const { job } = await jobs.start('printf "one\\ntwo\\r2b\\n"; sleep 0.3; echo three; exit 2', { cwd: tmpdir(), sandbox: false, description: 'Run the sample' });
+  expect(await until(() => job.ended)).toBeTruthy();
+  const d = jobs.detail(job);
+  // as a terminal leaves it: "two" was drawn over by "2b"
+  expect(d.lines).toEqual(['one', '2b', 'three']);
+  expect([d.id, d.code, d.helper, d.description, d.printed, typeof d.lastOut, d.progress, d.report]).toEqual(['job1', 2, false, 'Run the sample', 17, 'number', null, null]);
+  expect(job.seen).toBe(0);
+  expect(jobs.look(job).lines).toEqual(['one', 'two', '2b', 'three']);
+  const { job: run } = await jobs.start('sleep 6', { cwd: tmpdir(), sandbox: false });
+  try {
+    expect(jobs.shownCard().map((x) => [x.id, Boolean(x.ended), x.code, x.helper])).toEqual([['job1', true, 2, false], ['job2', false, null, false]]);
+    expect(jobs.dismiss(run)).toBe(false);
+    expect(jobs.dismiss(job)).toBe(true);
+    expect(jobs.shownCard().map((x) => x.id)).toEqual(['job2']);
+    // the chip of a running command, as before, for a window that has no card
+    expect(jobs.shownAll().map((x) => x.id)).toEqual(['job2']);
+  } finally { jobs.stopAll({ now: true }); }
+});
+
+test('the job card: a folder under home is said with ~; the chips keep every running job, then the newest that ended; a helper has its steps and report', async () => {
+  const jobs = new Jobs({ firstMs: 200 });
+  const { job } = await jobs.start('true', { cwd: homedir(), sandbox: false });
+  expect(await until(() => job.ended)).toBeTruthy();
+  expect(jobs.detail(job).cwd).toBe('~');
+  // six at most: the running ones are never the ones left out
+  const fake = (n, ended) => ({ n, id: `job${n}`, command: 'x', out: '', started: 1, ended: ended ? 2 : null, code: ended ? 0 : null, dropped: 0 });
+  const many = new Jobs();
+  many.all = [fake(1, true), fake(2, false), fake(3, true), fake(4, true), fake(5, true), fake(6, true), fake(7, true), fake(8, true), fake(9, false)];
+  expect(many.shownCard().map((x) => x.id)).toEqual(['job2', 'job5', 'job6', 'job7', 'job8', 'job9']);
+  const { job: helper } = jobs.startAgent(async (signal, say) => { say('⏺ Read(cart.mjs)'); say('✗ Search(roundCents)'); return { text: 'It rounds with Math.floor.' }; }, { description: 'Find the rounding', name: 'agent1' });
+  expect(await until(() => helper.ended)).toBeTruthy();
+  const h = jobs.detail(helper);
+  expect([h.helper, h.lines, h.report, h.code, h.pid]).toEqual([true, ['⏺ Read(cart.mjs)', '✗ Search(roundCents)'], 'It rounds with Math.floor.', 0, null]);
+  expect(jobs.shownCard().find((x) => x.id === helper.id)).toMatchObject({ helper: true, about: 'Find the rounding' });
+});

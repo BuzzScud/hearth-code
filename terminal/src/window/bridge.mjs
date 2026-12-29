@@ -29,6 +29,7 @@ import { isQuit } from '../flows/words.mjs';
 import { loopsForWindow, loopAct, loopStart, loopAdopt, loopLibrary } from './bridge-loops.mjs';
 import { installedBrowsers } from '../tools/computer.mjs';
 import { AT_ONCE_PICKS, rulesNow } from '../shared/subagent-rules.mjs';
+import { activityOf } from '../tools/job-look.mjs';
 
 // The chat box's + menu: its switches as the app's choices (panels-settings.mjs applyChoice), and what it shows: the
 // chat's connectors (agent.mjs connectorsNow), the browsers on this Mac, and whether the model can use them (the
@@ -224,6 +225,20 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       try { d = x ? stepWhole(x) : null; } catch {}
       send({ t: 'step-full', key: m.key, d });
     }
+    // The job card (a chip clicked): the job's newest lines, how far it has got and what its processes do, read without
+    // marking anything seen (tools/jobs.mjs detail, job-look.mjs activityOf); its Stop (asked first in the card), its ✕
+    // when it has ended, and Ask, which sends the question as one typed here.
+    else if (m.do === 'job-detail' && typeof m.id === 'string') {
+      const jobs = self.agent?.jobs, job = jobs?.get(m.id);
+      if (!job) { send({ t: 'job-detail', id: m.id, d: null }); return; }
+      const d = jobs.detail(job);
+      activityOf(job).then((a) => send({ t: 'job-detail', id: m.id, d: { ...d, activity: a } }), () => send({ t: 'job-detail', id: m.id, d }));
+    }
+    else if (m.do === 'job-stop' && typeof m.id === 'string') {
+      const jobs = self.agent?.jobs, job = jobs?.get(m.id);
+      if (job && jobs.stop(job, 'you')) said(`Stopping ${job.id} (${job.description || job.command})`);
+    }
+    else if (m.do === 'job-dismiss' && typeof m.id === 'string') { const jobs = self.agent?.jobs; jobs?.dismiss(jobs.get(m.id)); if (last) publish(last, self); }
     else if (m.do === 'stop') { if (self.agent?.busy || self.S?.current?.live?.phase === 'working') self.interrupt?.(); }
     // A message waiting its turn (ui.html queuedCardHtml): ✕ takes it back, Edit takes it back and puts its words in the
     // box, before what is typed there. Only while it still waits at that place with those words: one sent meanwhile is
@@ -409,6 +424,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       // the background commands still running (tools/jobs.mjs shownAll), for the chip over the message box once the reply
       // has ended
       jobs: self?.agent?.jobs?.shownAll?.() ?? [],
+      // the job card's chips (tools/jobs.mjs shownCard): ended ones stay until their ✕, helpers too
+      jobsAll: self?.agent?.jobs?.shownCard?.() ?? [],
       // this window's loops, for the Loops page (bridge-loops.mjs)
       loops: loopsForWindow(self?.loopsRef?.current), loopsPid: process.pid,
       stats: { ctxUsed: app.stats?.ctxUsed ?? null, ctx: app.ctx ?? null },

@@ -93,16 +93,31 @@
 .status .v { color: var(--text); } .status .ac { color: var(--accent); font-weight: 600; } .status .r { margin-left: auto; color: var(--faint); }
 .status[hidden] { display: none; }
 .status .ln { display: flex; align-items: center; gap: 4px 14px; white-space: nowrap; overflow: hidden; min-width: 0; }
-/* the background commands still running after the reply (ui.html jobsChipHtml): a chip each, its dot beating while
-   it runs */
-.status .jobs9 { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; flex: none; max-width: 100%; }
-.status .jc9 { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 12px 0 10px; border: 1px solid var(--hair2); border-radius: 13px; background: var(--raise); color: var(--faint); font: var(--t-meta) var(--sans); white-space: nowrap; min-width: 0; font-variant-numeric: tabular-nums; }
-.status .jc9 i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; animation: jc9 1.6s ease-in-out infinite; }
+/* the background jobs after the reply (ui-line.js jobsChipHtml): a chip each, a ring that fills as the job goes (turning
+   while nothing says how far), a chip that ended saying how until its ✕; they wrap to a second line rather than hide; a
+   click opens the job's card (job-card.js) and lights its chip */
+.status:has(.jobs9) { overflow: visible; }
+.status .jobs9 { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; flex: none; max-width: 100%; }
+.status .jc9 { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px 0 9px; border: 1px solid var(--hair2); border-radius: 13px; background: var(--raise); color: var(--faint); font: var(--t-meta) var(--sans); white-space: nowrap; min-width: 0; font-variant-numeric: tabular-nums; cursor: pointer; }
+.status .jc9:not(.run) { padding: 0 4px 0 9px; gap: 4px; }
+.status .jc9 button { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.status .jc9:hover { border-color: rgba(255,255,255,.22); }
+.status .jc9.on { border-color: var(--accent-line); background: var(--accent-bg); }
+.status .jc9.bad { border-color: rgba(255,107,107,.35); }
+.status .jc9:focus-visible, .status .jc9 button:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+.status .jc9 .rg { flex: none; } .status .jc9 .rg .bg { fill: none; stroke: var(--raise2); stroke-width: 2.4; }
+.status .jc9 .rg .fg { fill: none; stroke: var(--ok); stroke-width: 2.4; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+.status .jc9 .rg.bad .fg { stroke: var(--bad); } .status .jc9 .rg.stopped .fg { stroke: var(--dot-off); }
+.status .jc9 .rg.spin { animation: jc9spin 1.4s linear infinite; }
+@keyframes jc9spin { to { transform: rotate(360deg); } }
+/* the beat the waiting message's dot keeps (.q9d) */
 @keyframes jc9 { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { .status .jc9 i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .status .jc9 .rg.spin { animation: none; } .status .jc9 .rg .fg { transition: none; } }
 .status .jc9 .jb { font: 500 var(--t-meta) var(--mono); color: var(--text); flex: none; }
 .status .jc9 .ab { color: var(--ch-body); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 32ch; }
-.status .jc9 .tm { flex: none; } .status .jc9 b { color: var(--text); font-weight: 500; }
+.status .jc9 .tm { flex: none; } .status .jc9 .tm.ok { color: var(--ok-soft); } .status .jc9 .tm.bad { color: var(--bad-soft); }
+.status .jc9 .jx { width: 20px; height: 20px; justify-content: center; border-radius: 6px; color: var(--faint); font-size: 11px; }
+.status .jc9 .jx:hover { background: var(--raise2); color: var(--text); }
 /* The messages typed while it works (ui.html queuedCardHtml): a card on the box's top edge, how many wait and when they go,
    then a row each in full with Edit and ✕ */
 .status:has(.q9) { flex-direction: column; align-items: stretch; gap: 6px; white-space: normal; overflow: visible; }

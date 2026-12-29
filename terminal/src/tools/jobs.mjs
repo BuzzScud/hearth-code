@@ -7,6 +7,8 @@
 import { startShell, signalCommand, looksFor, proxyFor } from './run.mjs';
 import { fenceHint } from './sandbox.mjs';
 import { rulesNow } from '../shared/subagent-rules.mjs';
+import { homedir } from 'node:os';
+import { screenLines, progressOf } from './job-look.mjs';
 
 // Commands running at once, at most: a fifth is refused with the list. Helpers in the background count on their own, against the
 // Sub agents number, so they never take a command's place.
@@ -74,6 +76,7 @@ export class Jobs {
     hookExit();
     const take = (d) => {
       job.out += d;
+      job.lastOut = Date.now();
       if (job.out.length > KEEP_CHARS) {
         const cut = job.out.length - KEEP_CHARS;
         job.out = job.out.slice(cut);
@@ -118,7 +121,7 @@ export class Jobs {
     const controller = new AbortController();
     const job = { n, id: `job${n}`, agent: name, command: `agent ${name}${description ? `: ${description}` : ''}`, description, started: Date.now(), ended: null, code: null, out: '', seen: 0, dropped: 0, stopped: null, controller, report: '' };
     this.all.push(job);
-    const say = (line) => { job.out += `${String(line)}\n`; };
+    const say = (line) => { job.out += `${String(line)}\n`; job.lastOut = Date.now(); };
     // Stopped before its run began (a stop right after the start): it ends at once, as stopped.
     Promise.resolve()
       .then(() => (controller.signal.aborted ? { text: 'It was stopped before it started.', error: true } : run(controller.signal, say)))
@@ -130,6 +133,7 @@ export class Jobs {
   // Text a job printed, kept as a command's is (the newest KEEP_CHARS; what fell off is counted).
   append(job, d) {
     job.out += d;
+    job.lastOut = Date.now();
     if (job.out.length > KEEP_CHARS) {
       const cut = job.out.length - KEEP_CHARS;
       job.out = job.out.slice(cut);
@@ -179,6 +183,28 @@ export class Jobs {
 
   // The commands still running, for the chip over the message box once a reply has ended (helpers are not commands).
   shownAll() { return commands(this.running()).map((j) => this.shown(j)); }
+
+  // The job card's chips: every job not removed with its chip's ✕ (one that ended stays, saying how), helpers too, each
+  // with how far it has got when its output says so. Six at most: every one still running, then the newest that ended.
+  shownCard(most = 6) {
+    const kept = this.all.filter((j) => !j.dismissed), ended = kept.filter((j) => j.ended);
+    const shown = new Set([...kept.filter((j) => !j.ended), ...ended.slice(Math.max(0, ended.length - Math.max(0, most - (kept.length - ended.length))))]);
+    return kept.filter((j) => shown.has(j)).map((j) => ({ ...this.shown(j), ended: j.ended, code: j.code, stopped: j.stopped, helper: Boolean(j.agent), pct: progressOf(j.out.slice(-4000))?.pct ?? null }));
+  }
+
+  // What the job card shows of job: its newest lines as a terminal leaves them, how far it has got, and the rest of what
+  // is known of it. Marks nothing seen: the model's next look still gets every line.
+  detail(job, max = 40) {
+    const recent = job.out.slice(-24_000);
+    const lines = screenLines(recent);
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    const home = homedir(), cwd = job.cwd ? (job.cwd === home || job.cwd.startsWith(home + '/') ? '~' + job.cwd.slice(home.length) : job.cwd) : null;
+    return { ...this.shown(job), command: job.command, description: job.description, cwd, pid: job.pid ?? null, helper: Boolean(job.agent), ended: job.ended, code: job.code, stopped: job.stopped,
+      lines: lines.slice(-max), more: Math.max(0, lines.length - max), printed: job.out.length + job.dropped, lastOut: job.lastOut ?? null, progress: progressOf(recent), report: job.agent && job.ended ? String(job.report ?? '').slice(0, 3000) : null };
+  }
+
+  // The chip of a job that ended, taken off with its ✕ (one still running keeps its chip).
+  dismiss(job) { if (!job?.ended) return false; job.dismissed = true; return true; }
 
   // One line about job: "job1 · running 2 min 5 s · npm run dev".
   line(job, now = Date.now()) {

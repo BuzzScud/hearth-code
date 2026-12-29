@@ -38,6 +38,8 @@ import LOOPS_CHAT_JS from './loops-chat.js' with { type: 'text' };
 import LOOPS_JS from './loops.js' with { type: 'text' };
 import APPS_JS from './apps-card.js' with { type: 'text' };
 import WELCOME_JS from './welcome-page.js' with { type: 'text' };
+import JOB_CARD_JS from './job-card.js' with { type: 'text' };
+import JOB_CARD_CSS from './job-card.css' with { type: 'text' };
 import { makeWhen } from '../app/loop-when.mjs';
 import PLACES_CSS from './places.css' with { type: 'text' };
 import { makePlaces, railOrder } from './places.mjs';
@@ -50,10 +52,10 @@ import { makeDebugger } from './workbench-debug.mjs';
 // (workbench.js and.css), then the window's own side of it (workbench-host.js). The rail, Review, Git, the hub's pages and ⌘K
 // (places.js and.css), moving the rail's pages (rail-move.js; the kept order goes into the page as it is served), the Agents page
 // (agents.js and.css), the Settings pop-up (settings.js and.css) and the Loops page (loops-kit.js, loops-plan.js, loops.js and.css) the
-// same way. How a loop's days and times are read is the app's own function, put in as it stands (app/loop-when.mjs), so the page and
+// same way, and the job card (job-card.js and.css: a job's chip over the message box clicked). How a loop's days and times are read is the app's own function, put in as it stands (app/loop-when.mjs), so the page and
 // /loop read words the same way.
 const LOOPS = `<script>\nwindow.LoopWhen = (${makeWhen.toString()})();\n</script>\n${[AGENT_RUN_JS, LOOPS_KIT_JS, LOOPS_PLAN_JS, LOOPS_CHAT_JS, LOOPS_JS].map((js) => `<script>\n${js}</script>`).join('\n')}`;
-const UI = withChat(UI_PAGE).replace('<!--places-->', () => `<style>\n${PLACES_CSS}</style>\n<style>\n${AGENTS_CSS}</style>\n<style>\n${SETTINGS_CSS}</style>\n<style>\n${LOOPS_CSS}</style>\n<style>\n${SUBAGENTS_CSS}</style>\n<script>\n${AGENTS_JS}</script>\n<script>\n${SUBAGENTS_JS}</script>\n<script>\n${SETTINGS_JS}</script>\n${LOOPS}\n<!--rail-order--><script>\n${RAIL_MOVE_JS}</script>\n<script>\n${PLACES_JS}</script>\n<script>\n${APPS_JS}</script>\n<script>\n${WELCOME_JS}</script>`)
+const UI = withChat(UI_PAGE).replace('<!--places-->', () => `<style>\n${PLACES_CSS}</style>\n<style>\n${AGENTS_CSS}</style>\n<style>\n${SETTINGS_CSS}</style>\n<style>\n${LOOPS_CSS}</style>\n<style>\n${SUBAGENTS_CSS}</style>\n<script>\n${AGENTS_JS}</script>\n<script>\n${SUBAGENTS_JS}</script>\n<script>\n${SETTINGS_JS}</script>\n${LOOPS}\n<!--rail-order--><script>\n${RAIL_MOVE_JS}</script>\n<script>\n${PLACES_JS}</script>\n<script>\n${APPS_JS}</script>\n<script>\n${WELCOME_JS}</script>\n<style>\n${JOB_CARD_CSS}</style>\n<script>\n${JOB_CARD_JS}</script>`)
   .replace('<!--workbench-->', () => `<style>\n${WB_CSS}</style>\n<script>\n${WB_ICONS_JS}</script>\n<script>\n${WB_KIT_JS}</script>\n<script>\n${WB_JS}</script>\n${[WB_AI_JS, WB_LANG_JS, WB_TESTS_JS, WB_DEBUG_JS, WB_WEB_JS].map((js) => `<script>\n${js}</script>`).join('\n')}\n<script>\n${WB_HOST_JS}</script>`);
 import { VtScreen } from './vt.mjs';
 import { cellRows } from './view.mjs';

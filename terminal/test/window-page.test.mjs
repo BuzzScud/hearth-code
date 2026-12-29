@@ -2739,13 +2739,94 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     let chip = [];
     for (let i = 0; i < 20 && !chip.length; i++) { await Bun.sleep(100); chip = await p.js(CHIP); }
     expect(chip).toHaveLength(1);
-    expect(chip[0]).toMatch(/^job130-minute session watch· running 10:0\d$/);
+    // its ring turns while nothing says how far it has got, then its id, what it is and its clock
+    expect(chip[0]).toMatch(/^job130-minute session watch10:0\d$/);
     await Bun.sleep(1200);
     expect((await p.js(CHIP))[0]).not.toBe(chip[0]);
     // the job ended: no chip
     await p.say({ ...base, ...turnState(raw, false), jobs: [] });
     await Bun.sleep(400);
     expect(await p.js(CHIP)).toEqual([]);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// A job's chip clicked: its card over the box, a pointer at the chip, what the app answers (bridge.mjs 'job-detail') drawn as
+// one sentence, a bar, four numbers and Now / Output / Details; Stop asks first; Esc takes back the question, then closes
+// the card, and never reaches the app as an Esc; Ask and Copy; a job that ended keeps its chip, saying how, until its ✕.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a job chip clicked opens its card; Stop asks first; Esc, Ask, Copy and an ended chip\'s ✕', async () => {
+  const p = await openPage();
+  try {
+    const now = Date.now();
+    const jobsAll = [
+      { id: 'job1', about: 'Copy the photos', started: now - 150_000, ended: null, code: null, stopped: null, helper: false, pct: 47 },
+      { id: 'job2', about: 'Copy with --info=progress2', started: now - 60_000, ended: now - 30_000, code: 1, stopped: null, helper: false, pct: null },
+    ];
+    const st = { ...base, jobsAll };
+    await p.say(st);
+    const CHIPS = `[...document.querySelectorAll('#status .jc9')].map((c) => c.textContent)`;
+    let chips = [];
+    for (let i = 0; i < 20 && chips.length < 2; i++) { await Bun.sleep(100); chips = await p.js(CHIPS); }
+    expect(chips[0]).toMatch(/^job1Copy the photos47% · 2:3\d$/);
+    expect(chips[1]).toBe('job2✕ failed · exit 1✕');
+    const acts = (what) => p.got().filter((m) => m.from === 'socket' && m.do === what);
+    const keys = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
+    await p.click('[data-jcchip="job1"]');
+    expect(acts('job-detail').map((m) => m.id)).toContain('job1');
+    expect(await p.js(`document.querySelector('#jcard .ld')?.textContent`)).toBe('Reading what it printed…');
+    const lines = ['part-09.bin', '  2621440 100%    1.20MB/s   00:00:02 (xfer#10, to-check=10/60)', 'part-10.bin', '  1048576  40%    1.10MB/s   00:00:01'];
+    const d1 = { id: 'job1', about: 'Copy the photos', started: now - 150_000, description: 'Copy the photos to the backup drive', command: 'rsync -a --progress photos/ /Volumes/Backup/photos/', cwd: '~/Pictures', pid: 4242, helper: false, ended: null, code: null, stopped: null, lines, more: 0, printed: 9000, lastOut: now,
+      progress: { from: 'rsync', pct: 17, rate: '1.10MB/s', left: null, files: { done: 10, total: 60 }, done: 1048576, filePct: 40 }, activity: { procs: [{ pid: 4242, cpu: 3.1, mem: 3_000_000, name: 'rsync' }, { pid: 4243, cpu: 1, mem: 2_000_000, name: 'rsync' }], cpu: 4.1, mem: 5_000_000, net: null } };
+    await p.say({ ...st, also: [{ t: 'job-detail', id: 'job1', d: d1 }] });
+    await Bun.sleep(300);
+    const card = await p.js(`(() => { const c = document.getElementById('jcard'), r = c.getBoundingClientRect(), chip = document.querySelector('#status .jc9.on').getBoundingClientRect();
+      return { verb: c.querySelector('.big b').textContent, says: c.querySelector('.big span').textContent, tiles: [...c.querySelectorAll('.tl')].map((t) => t.textContent), few: c.querySelector('.jcout.few').textContent, act: c.querySelector('.act').textContent,
+        lit: document.querySelector('#status .jc9.on [data-jcchip], #status .jc9.on')?.dataset.jcchip, above: r.bottom <= chip.top, width: Math.round(r.width), buttons: [...c.querySelectorAll('.ft .b')].map((b) => b.textContent) }; })()`);
+    expect(card).toMatchObject({ verb: 'Copying', lit: 'job1', above: true, act: 'rsync ×2 · 4.1% CPU · 4.8 MB memory', buttons: ['Ask hearth code', 'Copy output', 'Stop'] });
+    expect(card.says).toMatch(/^17% · file 11 of 60 · 1\.1 MB\/s · about \d+ min \d+ s left$/);
+    expect(card.tiles.slice(0, 2)).toEqual(['Done10 of 60 filesthis file 40%', 'Speed1.1 MB/s']);
+    expect(card.tiles[3]).toMatch(/^Left~\d+ min \d+ sfrom the files so far$/);
+    expect(card.few).toBe(lines.slice(-3).join('\n'));
+    expect(card.width).toBeLessThanOrEqual(600);
+    await p.click('[data-tab="out"]');
+    expect(await p.js(`document.querySelector('#jcard .jcout.all').textContent`)).toBe(lines.join('\n'));
+    await p.click('[data-tab="info"]');
+    expect(await p.js(`document.querySelector('#jcard .info').textContent`)).toContain('Commandrsync -a --progress photos/ /Volumes/Backup/photos/Folder~/Pictures');
+    // Stop asks first; Esc takes the question back and the card stays; the app never gets the Esc
+    await p.click('[data-jca="stop"]');
+    expect(await p.js(`document.querySelector('#jcard .ft .q').textContent`)).toBe('Stop job1? It stops partway: what it has done so far stays, the rest is not done.');
+    await p.press('Escape', 27);
+    expect(await p.js(`[Boolean(document.getElementById('jcard')), Boolean(document.querySelector('#jcard .ft .q'))]`)).toEqual([true, false]);
+    expect(acts('job-stop')).toEqual([]);
+    await p.click('[data-jca="stop"]');
+    await p.click('[data-jca="stop-yes"]');
+    expect(acts('job-stop').map((m) => m.id)).toEqual(['job1']);
+    await p.click('[data-jca="copy"]');
+    expect(acts('copy').at(-1).text).toBe(lines.join('\n'));
+    await p.press('Escape', 27);
+    expect(await p.js(`Boolean(document.getElementById('jcard'))`)).toBe(false);
+    expect(keys()).not.toContain('\x1b');
+    // Ask: the question goes as one typed, and the card closes
+    await p.click('[data-jcchip="job1"]');
+    await p.say({ ...st, also: [{ t: 'job-detail', id: 'job1', d: d1 }] });
+    await p.click('[data-jca="ask"]');
+    expect(acts('say').map((m) => m.text)).toEqual(['How is job1 going?']);
+    expect(await p.js(`Boolean(document.getElementById('jcard'))`)).toBe(false);
+    // a click outside closes it
+    await p.click('[data-jcchip="job1"]');
+    await p.click('#convo');
+    expect(await p.js(`Boolean(document.getElementById('jcard'))`)).toBe(false);
+    // an ended job: why it failed first (rsync's error heads its usage), its exit code, Remove instead of Stop
+    await p.click('[data-jcchip="job2"]');
+    const d2 = { id: 'job2', about: 'Copy with --info=progress2', started: now - 60_000, description: 'Copy with --info=progress2', command: 'rsync -a --info=progress2 photos/ copy/', cwd: '~/Pictures', pid: 4250, helper: false, ended: now - 30_000, code: 1, stopped: null, lines: ["rsync: unrecognized option `--info=progress2'", 'usage: rsync [-0468BCDEFHIKLOPRSTWVabcdghiklnopqrtuvxyz] [-e program]', '        source ... directory'], more: 0, printed: 1400, lastOut: now - 30_000, progress: null, activity: null };
+    await p.say({ ...st, also: [{ t: 'job-detail', id: 'job2', d: d2 }] });
+    await Bun.sleep(300);
+    expect(await p.js(`(() => { const c = document.getElementById('jcard'); return [c.querySelector('.big').textContent, c.querySelector('.tl').textContent, [...c.querySelectorAll('.ft .b')].map((b) => b.textContent)]; })()`))
+      .toEqual(["Failedexit 1 after 30 s: rsync: unrecognized option `--info=progress2'", 'Exit code1it went wrong', ['Ask hearth code', 'Copy output', 'Remove from the list']]);
+    // its chip's ✕: the chip goes from the list, its card with it
+    await p.click('[data-jcx="job2"]');
+    expect(acts('job-dismiss').map((m) => m.id)).toEqual(['job2']);
+    expect(await p.js(`Boolean(document.getElementById('jcard'))`)).toBe(false);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);

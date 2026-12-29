@@ -461,10 +461,11 @@ setInterval(() => {
   putStatus(statusHtml(L));
   window.tlBarTick?.();
 }, 250);
-// a background command running after the reply: its chip's clock, each second (jobsChipHtml); not on the home page
+// a background job running after the reply (a command or a helper): its chip's clock, each second (jobsChipHtml); not on the
+// home page
 setInterval(() => {
   const st = S.last;
-  if (!st?.jobs?.length || st.live?.phase === 'working' || frame !== 'main' || document.body.classList.contains('homepage')) return;
+  if (!(st?.jobsAll ?? st?.jobs ?? []).some((j) => !j.ended) || st.live?.phase === 'working' || frame !== 'main' || document.body.classList.contains('homepage')) return;
   putStatus(statusHtml(st.live || {}));
 }, 1000);
 

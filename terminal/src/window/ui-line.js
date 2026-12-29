@@ -60,6 +60,7 @@ function connect() {
     else if (m.t === 'error') console.error('bridge:', m.text);
     else if (m.t === 'set' || m.t === 'set-ask') window.setxGot?.(m); // the Settings pop-up (settings.js)
     else if (m.t === 'step-full') window.tlWhole?.(m.key, m.d); // a row double-clicked: its step whole (bridge.mjs 'step-full')
+    else if (m.t === 'job-detail') window.JobCard?.got(m.id, m.d); // a job chip clicked: what its card shows (bridge.mjs 'job-detail')
     else if (m.t === 'apps') window.appsCard?.(m); // the Add to Applications card (apps-card.js)
     else if (m.t === 'welcome') window.welcomePage?.(m); // sign in and trust the folder, first (welcome-page.js)
     else if (m.t === 'said') { if (!window.LP?.said(m.text, m.warn)) toast(m.text); } // what came of a click the app answers in words (bridge-loops.mjs: a loop's button)
@@ -645,13 +646,28 @@ function fitBar8(el) {
   if (end > r.right - pad - 12) el.classList.add('two');
 }
 window.fitBar8 = fitBar8;
-// The background commands still running once the reply has ended: ● job1 what it is · running 9:03, one chip each (the
-// app runs 4 at most), gone when the job ends. Its clock goes on each second (the tick under putStatus).
+// The background jobs once the reply has ended, a chip each (the app runs 4 commands at most, and its helpers): a ring that
+// fills as far as the job's output says it has got (it turns while nothing says), its id, what it is and its clock. One that
+// ended stays, saying how (✓ done · 29 s, ✕ failed · exit 1, ■ stopped), until its ✕. A click opens the job's card
+// (job-card.js); the chip of the open card is lit. Its clock goes on each second (the tick under putStatus). st.jobs, the
+// running commands alone, when the app sends no jobsAll.
+function jobRing(pct, s) {
+  const r = 6, c = 2 * Math.PI * r, f = s === 'run' ? pct ?? null : 100;
+  return '<svg class="rg ' + s + (f == null ? ' spin' : '') + '" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="' + r + '" class="bg"/><circle cx="8" cy="8" r="' + r + '" class="fg" stroke-dasharray="' + (f == null ? c * 0.28 : (c * f) / 100).toFixed(2) + ' ' + c.toFixed(2) + '" transform="rotate(-90 8 8)"/></svg>';
+}
 function jobsChipHtml(st) {
-  const js = (st?.jobs ?? []).filter((j) => j?.id).slice(0, 4);
+  const js = (st?.jobsAll ?? st?.jobs ?? []).filter((j) => j?.id).slice(-6);
   if (!js.length) return '';
-  return '<div class="jobs9">' + js.map((j) => '<span class="jc9" title="' + esc(j.id + (j.about ? ' · ' + j.about : '') + ': a background command, running until it ends, is stopped or the window closes') + '"><i></i><span class="jb">' + esc(j.id) + '</span>'
-    + (j.about ? '<span class="ab">' + esc(j.about) + '</span>' : '') + '<span class="tm">· running <b>' + esc(mmssOf(nowMs() - (j.started ?? nowMs())) || '0 s') + '</b></span></span>').join('') + '</div>';
+  const lit = window.JobCard?.openId?.(), stOf = (j) => (!j.ended ? 'run' : j.stopped ? 'stopped' : j.code === 0 ? 'ok' : 'bad');
+  const took = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s'; };
+  return '<div class="jobs9">' + js.map((j) => {
+    const s = stOf(j), on = j.id === lit ? ' on' : '', what = j.helper ? 'Sub agent · ' + (j.about || '') : j.about || '';
+    const tm = s === 'run' ? (j.pct != null ? j.pct + '% · ' : '') + mmssOf(nowMs() - (j.started ?? nowMs())) : s === 'ok' ? '✓ done · ' + took(j.ended - j.started) : s === 'bad' ? '✕ failed · exit ' + (j.code ?? '?') : '■ stopped';
+    const body = jobRing(j.pct, s) + '<span class="jb">' + esc(j.id) + '</span>' + (s === 'run' && what ? '<span class="ab">' + esc(what) + '</span>' : '') + '<span class="tm ' + s + '">' + esc(tm) + '</span>';
+    const tip = esc(j.id + (what ? ' · ' + what : '') + ': click to see what it is doing');
+    if (s === 'run') return '<button class="jc9 run' + on + '" data-jcchip="' + esc(j.id) + '" title="' + tip + '">' + body + '</button>';
+    return '<span class="jc9 ' + s + on + '"><button class="jcb" data-jcchip="' + esc(j.id) + '" title="' + tip + '">' + body + '</button><button class="jx" data-jcx="' + esc(j.id) + '" title="Remove from the list" aria-label="Remove ' + esc(j.id) + '">✕</button></span>';
+  }).join('') + '</div>';
 }
 // The messages typed while it works: before, one sand line over the box
 // cut at 60 letters, two messages run together with "·". Now a card on the box's top: how many wait and when they go, then
