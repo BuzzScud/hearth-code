@@ -460,4 +460,6 @@ addEventListener('resize', () => { fit(); fitBar(); fitModes(); placeCard(); pla
 placeRail();
 // The footer is fitted again whenever the conversation's column changes width, not only the window.
 new ResizeObserver(() => fitModes()).observe(body);
-connect();
+// Connected once every script of the page has run: the chat's (chat/steps.js chatStay), the places' and the job card's come
+// after this one, and a state that came in between was drawn without them ("Can't find variable: chatStay").
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', connect, { once: true }); else connect();
