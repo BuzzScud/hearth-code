@@ -432,6 +432,21 @@ test('the real app: the bot walks while the page waits, four steps a second; it 
   expect(band(r.snapshots.c)).toBe(band(r.snapshots.d)); // typing: it stands where it was
 }, 120_000);
 
+test('the real app: the bot walks for a while, then stands (28 Dec 2026: no redraws for good on a page left open)', async () => {
+  const { cwd, env, base } = setup();
+  const fake = await startFakeServer([], { props: true });
+  onHearth(base, fake.url);
+  const band = (t) => t.split('\n').slice(0, t.split('\n').findIndex((l) => l.includes('Welcome!'))).join('\n');
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_BOT_WALK: 'on', HEARTH_CODE_BOT_WALK_MS: '2000' }, rows: 48, args: ['--no-flows'], timeoutMs: 90_000, steps: [
+    { wait: '● ready ·', ms: 60_000 }, { sleep: 300 }, { snapshot: 'a' }, { sleep: 700 }, { snapshot: 'b' },
+    { sleep: 2500 }, { snapshot: 'c' }, { sleep: 1000 }, { snapshot: 'd' },
+    ...quitTypedSteps,
+  ] });
+  await fake.close();
+  expect(band(r.snapshots.a)).not.toBe(band(r.snapshots.b)); // it walks at first
+  expect(band(r.snapshots.c)).toBe(band(r.snapshots.d)); // then it stands
+}, 120_000);
+
 // The page keeps to the rows App gives it (start.room), the conversations numbered for /resume <n>.
 const MANY = {
   ...START,

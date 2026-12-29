@@ -81,9 +81,9 @@ test('Git reads the branch and its commits without a remote; ⌘K finds files; t
 });
 
 test('sleeping tabs: when, and never one that works, asks, has text typed, or cannot be picked up again', () => {
-  expect(sleepMs({})).toBe(20 * 60_000);
+  expect(sleepMs({})).toBe(5 * 60_000); // 5 minutes since 28 Dec 2026 (was 20)
   expect(sleepMs({ HEARTH_CODE_TAB_SLEEP_MIN: 'off' })).toBe(0);
-  expect(sleepMs({ HEARTH_CODE_TAB_SLEEP_MIN: '5' })).toBe(300_000);
+  expect(sleepMs({ HEARTH_CODE_TAB_SLEEP_MIN: '20' })).toBe(1_200_000);
   const run = (last, more = {}) => ({ since: 0, st: { items: { u: { t: 'user', text: 'fix it' } }, order: ['u'], last: { live: { phase: 'idle' }, input: { value: '' }, session: 's1', ...last } }, ...more });
   expect(canSleep(run({}), 60_000, 60_000)).toBe(true);
   expect(canSleep(run({}), 59_000, 60_000)).toBe(false);

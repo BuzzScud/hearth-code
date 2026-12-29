@@ -47,6 +47,8 @@ import { makeAgent } from './app-agent.mjs';
 import { noted } from '../quiet.mjs';
 export { remoteConfOf } from './app-common.mjs';
 let seq = 0;
+// How long the start page's bot walks before it stands (see walking, below): 10 s; HEARTH_CODE_BOT_WALK_MS for the tests.
+export const BOT_WALK_MS = Number(process.env.HEARTH_CODE_BOT_WALK_MS) > 0 ? Number(process.env.HEARTH_CODE_BOT_WALK_MS) : 10_000;
 
 export function App({ opts, win, onRestart }) {
   // The App's names the functions in its parts use (app-model.mjs and the others beside this file), read at
@@ -616,14 +618,17 @@ export function App({ opts, win, onRestart }) {
   const startShown = holdRef.current || (items[0]?.type === 'welcome' && !items.some((it) => it.type === 'user'));
   const startClicks = Boolean(startShown && (recentRef.current?.length || homeLook !== 'launcher')); // the Menu's actions take clicks too
   // The bot on the start page walks like Pac-Man (7 Oct 2026, the owner's ask) while the page is up
-  // and waiting: the model ready, nothing typed and nothing open. Four steps a second; it stops where
-  // it is the moment you type or open a menu. HEARTH_CODE_BOT_WALK=off keeps it standing (the tests).
+  // and waiting: the model ready, nothing typed and nothing open. Four steps a second for BOT_WALK_MS, then it
+  // stands (28 Dec 2026, the owner: "walk ~10 s then stand"; a page left open redrew 4 times a second for good,
+  // 3-8% of a core). It stops where it is the moment you type or open a menu, and walks again when the page
+  // waits again. HEARTH_CODE_BOT_WALK=off keeps it standing (the tests).
   const [walkStep, setWalkStep] = useState(0);
   const walking = holdRef.current && !/^(off|0|false|no)$/i.test(process.env.HEARTH_CODE_BOT_WALK ?? '') && !starting && !modelOff && !input.value && !menu && !picker && !popup && !perm && !btw && !leaving && !tooSmall;
   useEffect(() => {
     if (!walking) return undefined;
     const id = setInterval(() => setWalkStep((n) => n + 1), 250);
-    return () => clearInterval(id);
+    const stand = setTimeout(() => clearInterval(id), BOT_WALK_MS);
+    return () => { clearInterval(id); clearTimeout(stand); };
   }, [walking]);
   const mouseArmed = (mouse || startClicks) && !perm && !picker && !btwShown && !handedBack && !leaving && !tooSmall;
   const mouseRef = useRef({ armed: false, asked: null, waiting: [], origin: null, down: false, last: null, rest: null, told: false });
