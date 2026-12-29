@@ -495,7 +495,8 @@ test.skipIf(browser)('the Sub agents page loads from the sidebar, shows every se
     await p.js(`window.placeGo('subagents')`);
     expect(await p.until(`Boolean(document.querySelector('.sa-ctl .sa-row'))`)).toBe(true);
     expect(await p.text('.sa-head h2')).toBe('Sub agents On');
-    expect(await p.text('.sa-none b')).toBe('No run with sub agents yet'); // none saved in this home: nothing is drawn that did not happen
+    // none saved in this home: nothing is drawn that did not happen (the helpers' wall is the page's first view since e4459e48)
+    expect(await p.text('.sa-none b')).toBe('No helper has worked here yet');
     // every setting is a control, group by group
     expect(await p.js(`[...document.querySelectorAll('.sa-tabs button')].map((b) => b.textContent)`)).toEqual(GROUPS.map((g) => g.tab));
     const found = [];

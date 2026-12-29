@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { runWindow } from '../src/window/server.mjs';
+import { UI_PAGE } from '../src/window/ui-page.mjs';
 import { findChrome } from '../src/flows/layoutcheck.mjs';
 import { needs } from './needs.mjs';
 
@@ -352,9 +353,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   try {
     // served by the window server, as the app opens it: no start card
     expect(await p.js(`Boolean(document.querySelector('.alone'))`)).toBe(false);
-    // the page as it is on disk, from a server that is not the window's, with no word in the address (a page from http
-    // may not go to a file: address; protocol file: takes the same way in ui.html, ALONE)
-    const page = readFileSync(join(import.meta.dir, '..', 'src', 'window', 'ui.html'), 'utf8');
+    // the page, from a server that is not the window's, with no word in the address (a page from http may not go to a
+    // file: address; protocol file: takes the same way, ui-bar.js ALONE). The whole page (ui-page.mjs UI_PAGE): ui.html is
+    // only its frame since 71a43f54, its script in the files beside it
+    const page = UI_PAGE;
     const plain = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8' } }) });
     p.later = () => plain.stop(true);
     await p.js(`location.href = 'http://127.0.0.1:${plain.port}/ui.html'`).catch(() => {});
