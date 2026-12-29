@@ -15,9 +15,9 @@ import { complete } from '../src/flows/llm.mjs';
 import { pickFile } from '../src/flows/localize.mjs';
 import { runFlows } from '../src/flows/index.mjs';
 import { planFiles } from '../src/flows/multi.mjs';
-import { startWeightsServer } from '../src/app/weights.mjs';
+import { startHub } from '../src/app/hub-server.mjs';
 import { startFakeServer } from './fake-server.mjs';
-import { MODELS, DEFAULT_MODEL, EMBEDDERS, DEFAULT_EMBEDDER } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 let home, oldHome, oldRules;
 // The prompt files as shipped, but no skills: these tests are about the rest of the prompt (prompt-files.test.mjs has the skills).
 beforeEach(() => {
@@ -45,7 +45,7 @@ test('invalid input and corrupt files cannot silently replace saved policy', () 
 });
 test('hub saves, previews, undoes; rejects stale, cross-origin and oversized writes', async () => {
  writeFileSync(join(home,'AGENTS.md'), 'Use the project formatter.');
- const s = startWeightsServer({path:null,docsDir:null,port:0,cwd:home,instructionsHome:home});
+ const s = startHub({ port:0,cwd:home,instructionsHome:home});
  const post = (route, data, extra = {}) => fetch(s.url + route, {method:'POST',headers:{'content-type':'application/json',...extra},body:JSON.stringify(data)});
  try {
   const hub = await (await fetch(s.url)).text(); expect(hub).toContain('data-tab="instructions"');
@@ -65,7 +65,7 @@ test('hub saves, previews, undoes; rejects stale, cross-origin and oversized wri
 });
 test('a saved policy reaches the next task and focused JSON calls with project rules', async () => {
  writeFileSync(join(home, 'AGENTS.md'), 'Project policy: use local tests.');
- const model = MODELS[DEFAULT_MODEL], fake = await startFakeServer([{text:'Ready.'},{text:'{"files":["main.mjs"]}'}],{delayMs:0});
+ const model = URL_MODEL, fake = await startFakeServer([{text:'Ready.'},{text:'{"files":["main.mjs"]}'}],{delayMs:0});
  try {
   const agent = new Agent({url:fake.url,model,cwd:home,system:systemPrompt({cwd:home,notes:'Project policy: use local tests.',tests:null}),memory:false,flows:false,mode:'plan',verify:false});
   const before = agent.flowContext().instructions;
@@ -92,18 +92,22 @@ test('file selection receives shared instructions without breaking its constrain
  for (const n of ['left.mjs','right.mjs']) writeFileSync(join(home,n), 'export const answer = 42;');
  const fake = await startFakeServer([{text:'{"file":"right.mjs"}'}],{delayMs:0});
  try {
-  const file = await pickFile({cwd:home,url:fake.url,model:MODELS[DEFAULT_MODEL],instructions:'Use project evidence.',task:'fix the calculation',files:['left.mjs','right.mjs']});
+  const file = await pickFile({cwd:home,url:fake.url,model:URL_MODEL,instructions:'Use project evidence.',task:'fix the calculation',files:['left.mjs','right.mjs']});
   expect(file).toBe('right.mjs'); expect(fake.requests[0].messages[0].content).toContain('Use project evidence.');
  } finally { await fake.close(); }
 });
 
 test('the preview shows the rest of what the model receives: folder, the tools, memory, both models, what focused calls leave out', async () => {
  writeFileSync(join(home,'AGENTS.md'), 'Use the project formatter.');
- const s = startWeightsServer({path:null,docsDir:null,port:0,cwd:home,instructionsHome:home});
+ const s = startHub({ port:0,cwd:home,instructionsHome:home});
  try {
   const { sees, preview, focusedPreview } = await (await fetch(s.url+'instructions.json')).json();
   expect(sees.folder.path).toBe(home);
-  expect(sees.tools).toEqual(JSON.parse(JSON.stringify(toolSchemas())));
+  // the tools of the way the model in use starts with: on hearth the model decides (/effort's Who decides, agent/way.mjs)
+  const { readLimits } = await import('../src/app/limits.mjs');
+  const way = readLimits({}, MODELS[DEFAULT_MODEL]).way;
+  expect(way).toBe('model');
+  expect(sees.tools).toEqual(JSON.parse(JSON.stringify(toolSchemas(way))));
   expect(sees.models.map((m) => m.id).sort()).toEqual(Object.keys(MODELS).sort());
   expect(sees.recall.top).toBe(TOP); expect(sees.recall.example).toContain('From your memory');
   expect(sees.focusedLeftOut).toContain('Tool use');
@@ -134,13 +138,13 @@ test('Try a request shows which saved facts would be attached, with closeness, a
  recallHooks.embedder = () => new FakeEmbedder();
  // /effort's Search rows as saved: the defaults here, whatever this Mac's settings.json holds
  const { defaultLimits } = await import('../src/app/limits.mjs');
- const { MODELS: M, DEFAULT_MODEL: D } = await import('../../models/index.mjs');
+ const { MODELS: M, DEFAULT_MODEL: D, URL_MODEL } = await import('../../models/index.mjs');
  recallHooks.search = () => defaultLimits(M[D]);
- const s = startWeightsServer({path:null,docsDir:null,port:0,cwd:home,instructionsHome:home});
+ const s = startHub({ port:0,cwd:home,instructionsHome:home});
  const post = (data, extra = {}) => fetch(s.url + 'instructions/recall', {method:'POST',headers:{'content-type':'application/json',...extra},body:JSON.stringify(data)});
  try {
   const r = await (await post({request:'can you check the suite still passes'})).json();
-  expect(r.how).toBe('meaning'); expect(r.cut).toBe(EMBEDDERS[DEFAULT_EMBEDDER].cut);
+  expect(r.how).toBe('meaning'); expect(r.cut).toBe(new FakeEmbedder().model.cut); // the search model's own cut
   expect(r.attached.map((f) => f.text)).toEqual(['Run the tests with `node --test`.']); expect(r.attached[0].close).toBeGreaterThanOrEqual(r.cut);
   expect(r.near.length).toBe(1); expect(r.near[0].close).toBeLessThan(r.attached[0].close);
   expect(r.goesAlong).toContain('From your memory'); expect(r.goesAlong).toContain('node --test');
@@ -148,10 +152,15 @@ test('Try a request shows which saved facts would be attached, with closeness, a
   expect((await post({request:'   '})).status).toBe(400);
   expect((await post({request:'x'},{'sec-fetch-site':'cross-site'})).status).toBe(403);
   expect('near' in await recall(home, 'check the suite', { embedder: new FakeEmbedder(), mark: false })).toBe(false); // the agent's own call is unchanged
- // found the way the agent finds them: with Embedder Off in /effort, by words, and it says why
- recallHooks.search = () => ({ ...defaultLimits(M[D]), embedder: 'off' });
+ // found the way the agent finds them with no matching model (none runs on this Mac): by words
+ recallHooks.embedder = () => null;
  const w = await (await post({request:'where are the tests run, node test'})).json();
- expect(w.how).toBe('words'); expect(w.note).toContain('Embedder is Off in /effort');
+ expect(w.how).toBe('words'); expect(w.cut).toBe(null);
+ expect(w.attached.map((f) => f.text)).toContain('Run the tests with `node --test`.');
+ // a matching model that does not answer: by words, and it says why
+ recallHooks.embedder = () => new FakeEmbedder({ fail: true });
+ const f = await (await post({request:'where are the tests run, node test'})).json();
+ expect(f.how).toBe('words'); expect(f.note).toContain('did not answer');
  } finally { recallHooks.embedder = original; recallHooks.search = originalSearch; s.stop(); }
 });
 
@@ -179,7 +188,7 @@ test('the preview can be shown for another folder hearth code was used in, never
  writeFileSync(join(other, 'AGENTS.md'), 'Other rule.');
  writeFileSync(join(home, 'history.jsonl'), `${JSON.stringify({ cwd: other, text: 'hi' })}\n${JSON.stringify({ cwd: '/nowhere/gone', text: 'x' })}\n`);
  expect(knownFolders(home, { home, state: home }).map((f) => f.path)).toEqual([home, other]);
- const s = startWeightsServer({path:null,docsDir:null,port:0,cwd:home,instructionsHome:home});
+ const s = startHub({ port:0,cwd:home,instructionsHome:home});
  try {
   const there = await (await fetch(s.url + 'instructions.json?folder=' + encodeURIComponent(other))).json();
   expect(there.cwd).toBe(other); expect(there.hubFolder).toBe(home); expect(there.preview).toContain('Other rule.');
@@ -191,7 +200,7 @@ test('the preview can be shown for another folder hearth code was used in, never
 test('with a model server up, the parts are counted by its own tokenizer and its template says where the tools sit; without one, estimates', async () => {
  const original = tokenHooks.measure;
  tokenHooks.measure = async (texts) => ({ counts: texts.map((t) => t.length), by: 'Fake-9B', toolsKept: 'disk' });
- const s = startWeightsServer({path:null,docsDir:null,port:0,cwd:home,instructionsHome:home});
+ const s = startHub({ port:0,cwd:home,instructionsHome:home});
  try {
   const d = await (await fetch(s.url + 'instructions.json')).json();
   expect(d.cost.tokenizer).toBe('Fake-9B');
@@ -209,7 +218,7 @@ test('the design style is saved from the page like /design style and told to the
  const load = settingsHooks.load, save = settingsHooks.save;
  let settings = { design: { sets: ['opus', 'fable'] } };
  settingsHooks.load = () => settings; settingsHooks.save = (patch) => { saved.push(patch); settings = { ...settings, ...patch }; };
- const s = startWeightsServer({path:null,docsDir:null,port:0,cwd:home,instructionsHome:home,onDesign:(next) => told.push(next)});
+ const s = startHub({ port:0,cwd:home,instructionsHome:home,onDesign:(next) => told.push(next)});
  const post = (data) => fetch(s.url + 'instructions/design-style', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
  try {
   const r = await (await post({ style: 'mix' })).json();

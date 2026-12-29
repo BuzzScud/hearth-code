@@ -14,10 +14,10 @@ process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-hearth-
 
 const { Agent } = await import('../src/agent/agent.mjs');
 const { ALONE_NOTE, OWN_OPEN, BYPASS_OPEN } = await import('../src/agent/agent-said.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 const { fakeOllama } = await import('./fake-ollama.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const model = { ...local, remote: { model: 'coder:30b' } };
 let dir;
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'hearth-code-hearth-alone-')); });

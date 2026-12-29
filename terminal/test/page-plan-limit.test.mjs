@@ -12,7 +12,7 @@ const { Agent } = await import('../src/agent/agent.mjs');
 const { BRIEF_MAX_MS } = await import('../src/agent/agent-pages.mjs');
 const { BRIEF_SYSTEM } = await import('../src/agent/design.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
 const PLAN = { text: 'Main thing: the figure\nSize: a card 380 px wide, centred\nParts: title, figure, change\nLook: the theme\nStates: none\nPhone: full width' };
 const route = (j) => (j.messages?.[0]?.content === BRIEF_SYSTEM ? PLAN : null);
@@ -24,7 +24,7 @@ async function planWith(delayMs, limitMs) {
   process.env.HEARTH_CODE_DESIGN_BRIEF = 'on';
   process.env.HEARTH_CODE_DESIGN_BRIEF_MS = String(limitMs);
   const notes = [];
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: 'test', thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: 'test', thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }) });
   agent.on('note', (e) => notes.push(e.text));
   const t0 = Date.now();
   try {
@@ -55,7 +55,7 @@ test('the Stop button still stops it as a stop, not a skip', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-plan-limit-'));
   const fake = await startFakeServer([], { route, delayMs: 300, chunk: 6 });
   process.env.HEARTH_CODE_DESIGN_BRIEF = 'on';
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: 'test', thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: 'test', thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }) });
   const stop = new AbortController();
   setTimeout(() => stop.abort(), 300);
   try {

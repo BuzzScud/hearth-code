@@ -10,13 +10,11 @@ import { Agent } from '../agent/agent.mjs';
 import { helpersFrom } from './helpers.mjs';
 import { hooksFrom, leanFrom } from '../agent/way.mjs';
 import { UserHooks } from '../agent/user-hooks.mjs';
-import { systemPrompt, projectNotes, gitSummary, SESSION_MARK, notesRoom } from '../agent/prompt.mjs';
+import { systemPrompt, projectNotes, gitSummary, notesRoom } from '../agent/prompt.mjs';
 import { offerFor } from '../agent/permissions.mjs';
-import { warmUp, Embedder, embedderReady, endpointOf } from '../../../models/index.mjs';
+import { endpointOf } from '../../../models/index.mjs';
 import { webSettings } from './web-form.mjs';
 import { startMemory } from './memory-start.mjs';
-import { claudeOn } from '../agent/claude-notes.mjs';
-import { CLAUDE_RULES } from '../agent/claude-rules.mjs';
 import { memoryOn, saveModeOf } from './autosave.mjs';
 import { rulesFor } from './perm-store.mjs';
 import { modelWithLimits, applyLimits, applySearch } from './limits.mjs';
@@ -41,27 +39,26 @@ export function askLineOf(setPerm) {
 }
 
 export function makeAgent(self) {
-  const { opts, settings, cwd, model, mode, thinking, effort, ctx, limitsRef, userHooksRef, hookNoteRef, setPerm, queuedRef, setQueued, serverRef, restartRef, remoteRef, remoteFnRef, rewindRef, agentRef, mcpRef } = self;
+  const { opts, settings, cwd, model, mode, thinking, effort, ctx, limitsRef, userHooksRef, hookNoteRef, setPerm, queuedRef, setQueued, restartRef, remoteRef, remoteFnRef, rewindRef, agentRef, mcpRef } = self;
   const askLine = askLineFor(setPerm);
   // The memory (memory-start.mjs): its folder found again if it moved, your rules carried in at the first start;
   // its small model starts with the first request that needs it.
   const remembers = memoryOn(settings);
-  if (remembers) { try { startMemory(cwd, { rules: claudeOn(settings) ? CLAUDE_RULES : null }); } catch {} }
+  if (remembers) { try { startMemory(cwd); } catch {} }
   const notesChars = limitsRef.current.rulesRoom || notesRoom(ctx);
   const notes = projectNotes(cwd, notesChars, { memory: remembers });
   // The context helpers (agent/helpers.mjs): all on unless /helpers (in
   // settings.json) or HEARTH_CODE_HELPERS says otherwise. The small model that
   // compares meanings serves both the memory and the code search.
   const helpers = helpersFrom(settings);
-  // /effort's Embedder row Off: none, and every search goes by words.
-  const embedder = (remembers || helpers.has('rag')) && embedderReady() && limitsRef.current.embedder !== 'off' ? new Embedder() : null;
+  // No search model runs on this Mac: the memory and the code search go by words.
+  const embedder = null;
   // Your own hooks (user-hooks.mjs, /hooks): yours and, once you say yes, the project's. HEARTH_CODE_USER_HOOKS=off: none.
   if (userHooksRef.current === undefined) userHooksRef.current = process.env.HEARTH_CODE_USER_HOOKS === 'off' ? null : new UserHooks({ cwd, onNote: (text, tone) => hookNoteRef.current?.(text, tone) });
   agentRef.current = new Agent({
     userHooks: userHooksRef.current,
-    // "claudeNotes": false in settings.json leaves Claude's notes out; a path names another folder.
     // saveOff: "memorySave": "off" — the model's Remember saves nothing either (agent/way.mjs).
-    memory: remembers ? { embedder, claude: claudeOn(settings) ? settings.claudeNotes ?? true : false, saveOff: saveModeOf(settings) === 'off' } : null,
+    memory: remembers ? { embedder, claude: false, saveOff: saveModeOf(settings) === 'off' } : null,
     // Who decides (/effort's last row) and the app's checks switched on for when the model does (/hooks).
     way: limitsRef.current.way, hooks: hooksFrom(settings), lean: leanFrom(settings),
     // The web (/web): a search service and reading pages, each asked about first.
@@ -131,14 +128,7 @@ export function makeAgent(self) {
       askLine.push(entry);
     }), { together: true }),
     // A remote that stopped answering is connected again (a new tunnel, say); if it cannot be, the reply stops and you are asked.
-    waitForServer: async () => { if (remoteRef.current.on) await remoteFnRef.current.reconnect(); else if (restartRef.current) await restartRef.current; else if (serverRef.current) await serverRef.current.restart(); },
-    // A conversation that starts over from its notes: the instructions come
-    // back from their saved reading (a server hearth code started itself).
-    rewarm: async (signal) => {
-      const a = agentRef.current;
-      if (!serverRef.current || !a?.warmed || a.slots?.main === undefined) return;
-      await warmUp({ sessionMark: SESSION_MARK, url: a.url, model: a.model, system: a.messages[0].content, tools: a.tools(), thinking: a.thinking, effort: a.effort, slot: a.slots.main, helper: serverRef.current.draft, signal });
-    },
+    waitForServer: async () => { if (remoteRef.current.on) await remoteFnRef.current.reconnect(); else if (restartRef.current) await restartRef.current; },
   });
   // The Mac window gets the agent's event feed beside the screen (window/bridge.mjs feed); none without a window.
   windowBridge?.feed?.(agentRef.current);

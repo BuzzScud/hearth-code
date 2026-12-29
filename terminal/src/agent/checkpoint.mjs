@@ -4,7 +4,7 @@
 // sessions' own slug), one per folder: the next task in the folder writes over it, and /clear clears it. The
 // conversation's own save (/resume, after every step) is the way back; this is the record that survives a save
 // that never landed, and the plan a folder opened again can read at a glance.
-import { stateHome } from '../old-names.mjs';
+import { stateHome } from '../shared/state-home.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';

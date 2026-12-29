@@ -1,5 +1,5 @@
 // Started in a folder that is not a project (the home folder, say), hearth code can
-// go into the project a request names: "fix the chart bug in OTHER-PROJECT".
+// go into the project a request names: "fix the chart bug in SHOP2026".
 import { readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve, basename } from 'node:path';
@@ -9,7 +9,7 @@ import { isCodeProject } from '../flows/index.mjs';
 const SKIP = new Set(['Library', 'Applications', 'Pictures', 'Music', 'Movies', 'Public', 'node_modules', 'dist', 'build']);
 
 // Project folders under `root`, up to `depth` levels down. A project's own
-// subfolders are not searched (OTHER-PROJECT/desks/chart is part of OTHER-PROJECT).
+// subfolders are not searched (SHOP2026/desks/chart is part of SHOP2026).
 export function findProjects(root = homedir(), depth = 3) {
   const found = [];
   const walk = (dir, left) => {
@@ -29,11 +29,11 @@ export function findProjects(root = homedir(), depth = 3) {
 const words = (s) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
 // A folder name no sentence uses by chance: a digit, a dash, two words, capitals
-// (OTHER-PROJECT, hearth-code, Trading Lab). "prime" or "geometry" is an everyday word.
+// (SHOP2026, hearth-code, Weather Desk). "prime" or "geometry" is an everyday word.
 const distinctive = (name) => /[\d_\s-]/.test(name) || /[A-Z]/.test(name);
 
-// The projects a request names: a path into one (~/Desktop/OTHER-PROJECT/...), or
-// a folder name as a word ("OTHER-PROJECT", "coding code" for hearth-code). An
+// The projects a request names: a path into one (~/Desktop/SHOP2026/...), or
+// a folder name as a word ("SHOP2026", "coding code" for hearth-code). An
 // everyday word counts only when pointed at: "in prime", "the geometry folder".
 export function projectsNamed(text, projects, cwd = homedir()) {
   for (const m of text.matchAll(/(?:^|\s)((?:~\/|\/|[\w.-]+\/)[^\s'"`]*)/g)) {

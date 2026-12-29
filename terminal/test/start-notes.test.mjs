@@ -12,7 +12,6 @@ import { HomePage, homeItems, itemAt, actionsOf } from '../src/app/home-looks.js
 import { startLine, remoteNote, helpersWords } from '../src/app/start-notes.jsx';
 import { runInPty } from './pty.mjs';
 import { T, setup, quit, ON_REMOTE } from './app-setup.mjs';
-import { startFakeAnthropic } from './fake-anthropic.mjs';
 
 const h = React.createElement;
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
@@ -116,38 +115,3 @@ function ownerHome(base, claudeUrl) {
 const KEY = 'test-anthropic-key-0123456789';
 const ENV = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: KEY, ANTHROPIC_API_KEY: '', HEARTH_CODE_LAST_MODE: 'on' };
 
-test('the real window on the Menu: the rows say it and nothing is under the page; Helpers opens /profiles; the Launcher has the one line, kept above your first message', async () => {
-  for (const look of ['menu', 'launcher']) {
-    const { cwd, env, base } = setup();
-    const claude = await startFakeAnthropic([{ text: 'Answered by the Claude API.' }], { key: KEY });
-    ownerHome(base, claude.url);
-    const steps = look === 'menu'
-      ? [{ wait: 'Model · Claude API · ', ms: 25_000 }, { sleep: 800 }, { snapshot: 'start' },
-        { type: '/profiles' }, { key: 'enter' }, { wait: 'A profile is a server', ms: 10_000 }, { sleep: 300 }, { snapshot: 'profiles' }, { key: 'esc' }, { sleep: 300 }]
-      : [{ wait: ON_REMOTE, ms: 25_000 }, { sleep: 800 }, { snapshot: 'start' },
-        { type: 'hello' }, { key: 'enter' }, { wait: 'Answered by the Claude API.', ms: 20_000 }, { sleep: 800 }, { snapshot: 'after' }];
-    const r = await runInPty({ cwd, cols: 149, rows: 50, env: { ...env, ...ENV, HEARTH_CODE_HOME_LOOK: look }, args: ['--no-flows'], timeoutMs: 90_000, steps: [...steps, ...quit] });
-    await claude.close();
-    const s = r.snapshots;
-    // no paragraph of the start anywhere
-    for (const old of ['Started in bypass permissions', 'On the remote:', 'The helpers keep their own profiles']) expect(r.text).not.toContain(old);
-    if (look === 'menu') {
-      expect(s.start).toMatch(/Model · Claude API · \d+ ms\s+\/model/);
-      expect(s.start).toMatch(/Mode · bypass permissions · kept from the last window\s+shift\+tab/);
-      // Fast and Vision rematch onto Haiku, so no helpers are left on the service
-      expect(s.start).not.toMatch(/Helpers · \d+ models on the service/);
-      const lines = s.start.split('\n');
-      const box = lines.findLastIndex((l) => l.startsWith('╭'));
-      expect(lines[box - 2]).toContain('tab to pick from this page');
-      expect(lines[box - 1].trim()).toBe('');
-      expect(s.profiles).toContain('A profile is a server, a model and its settings by name.');
-      const d = JSON.parse(readFileSync(join(base, 'home', 'profiles.json'), 'utf8'));
-      expect(d.profiles.Vision).toMatchObject({ model: 'claude-haiku-4-5' });
-      expect(d.profiles.Fast).toMatchObject({ model: 'claude-haiku-4-5' });
-    } else {
-      expect(flat(s.start)).toMatch(/⏵⏵ bypass, kept from the last window · claude-opus-5-5 on the Claude API, \d+ ms/);
-      expect(flat(s.start)).not.toMatch(/helper models on the service/);
-      expect(flat(s.after)).toMatch(/claude-opus-5-5 on the Claude API, \d+ ms.*› hello/);
-    }
-  }
-}, T * 3);

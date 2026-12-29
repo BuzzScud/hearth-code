@@ -13,22 +13,20 @@
 //   POST /remote/tune    { service, id, values, level, notes, reset }   /tune's rows for a model on an Ollama service
 //                                           (27 Oct 2026): kept for it where the app keeps them ("tuned", "contexts");
 //                                           an open window on it takes them within 2 s (app-watch.mjs followOwn)
-//   POST /remote/tune-test { service, id }  its settings on the Arena's three short tasks (tune-test.mjs)
 // A try, a load and an unload run in the background (a big model takes minutes
 // to load); the model's `busy` says so until it is done, and the page asks again.
 // When a service cannot be reached, the list it gave last time is shown, with its time.
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  HOME, REMOTE_SOURCES, sourceOf, keyIdOf, readKey, directUrl, remoteLabel, remoteProblem, openTunnel, SERVE_PORT, probe,
+  HOME, REMOTE_SOURCES, sourceOf, keyIdOf, readKey, directUrl, remoteLabel, remoteProblem, probe,
   ollamaCatalog, ollamaDetail, preloadOllama, unloadOllama, ollamaCtxOf, COLD_CTX, isOutOfMemory,
-  remoteLevels, bigHarness, CLAUDE_MODELS, CLAUDE_HOST, claudeClient, claudeCaps, claudeName, readRecord, setEndpoint, endpointOf, dropEndpoint,
+  remoteLevels, bigHarness, setEndpoint, endpointOf, dropEndpoint,
   remoteModel, thinkingLevel,
 } from '../../../models/index.mjs';
 import { loadSettings, saveService } from './store.mjs';
 import { readLimits, shownLimits, tuneGroup, showLimit, limitNote, limitChanges, PRESETS, OWN_ROWS, ownOf, cleanNotes, NOTES_MAX } from './limits.mjs';
 import { suggestedFor } from './remote-suggested.mjs';
-import { lineTuneTest } from './tune-test.mjs';
 import { remotesOf, readyRemote, sourceWord } from './remote-form.mjs';
 import { specialtiesOf, categoryGroups } from './remote-specialties.mjs';
 import { readTryouts, saveTryout } from './tryouts.mjs';
@@ -57,7 +55,7 @@ export const countedRight = (said) => /\b1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 
 
 export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
   const seenDir = join(home, 'remote-seen');
-  const conns = new Map(); // service → { url, key, tunnel, sig }
+  const conns = new Map(); // service → { url, key, sig }
   const lists = new Map(); // service → the last list read, for /remote/model.json
   const busy = new Map(); // `${service}\0${id}` → { what, since }
   const last = new Map(); // `${service}\0${id}` → { what, ok, error, at } (the last load or unload)
@@ -71,32 +69,26 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
     const all = remotesOf(s);
     const inUse = s.remote?.use ? sourceOf(s.remote) : null;
     return REMOTE_SOURCES.filter((id) => all[id]).map((id) => ({
-      id, word: sourceWord(id), label: id === 'claude' ? 'Anthropic' : remoteLabel(all[id]), kind: all[id].kind,
-      model: all[id].model || null, inUse: id === inUse, ready: readyRemote(all[id]), problem: remoteProblem(all[id]) ?? (id === 'claude' && !readyRemote(all[id]) ? 'it needs an API key: paste one in /remote claude, or set ANTHROPIC_API_KEY' : null), profile: all[id],
+      id, word: sourceWord(id), label: remoteLabel(all[id]), kind: all[id].kind,
+      model: all[id].model || null, inUse: id === inUse, ready: readyRemote(all[id]), problem: remoteProblem(all[id]) ?? (!readyRemote(all[id]) ? 'it needs an API key: paste one in /remote hearth' : null), profile: all[id],
     }));
   }
 
-  // The service's address and key: an SSH tunnel is opened once and kept while the hub runs.
+  // The service's address and key, kept while the hub runs.
   async function connOf(sv) {
     const r = sv.profile;
     const sig = JSON.stringify([r.address, r.port, r.connect, r.kind, r.keyId]);
     const had = conns.get(sv.id);
     if (had?.sig === sig) return had;
-    had?.tunnel?.stop();
-    const key = r.key ? readKey(keyIdOf(r)) : sv.id === 'claude' ? process.env.ANTHROPIC_API_KEY ?? null : null;
+    const key = r.key ? readKey(keyIdOf(r)) : null;
     if (r.key && !key) throw new Error('its API key is missing from the Keychain: enter it again in /remote');
-    let tunnel = null;
-    let url;
-    if (r.kind === 'claude') url = r.address ? directUrl(r) : `https://${CLAUDE_HOST}`;
-    else if (r.connect === 'ssh') { tunnel = await openTunnel({ dest: r.address.trim(), remotePort: r.port ?? SERVE_PORT }); url = tunnel.url; }
-    else url = directUrl(r);
-    const c = { url, key, tunnel, sig };
+    const c = { url: directUrl(r), key, sig };
     conns.set(sv.id, c);
     return c;
   }
 
-  // Where a service's try-outs are kept (tryouts.mjs, by address): the Claude API by its host.
-  const triedOf = (sv) => readTryouts(sv.profile.address || (sv.profile.kind === 'claude' ? CLAUDE_HOST : ''));
+  // Where a service's try-outs are kept (tryouts.mjs, by address).
+  const triedOf = (sv) => readTryouts(sv.profile.address || '');
   // One card's facts, the same shape whatever the service is.
   const card = (sv, m, t) => ({ ...m, tried: t[m.id] ?? null, busy: busy.get(`${sv.id}\0${m.id}`) ?? null, last: last.get(`${sv.id}\0${m.id}`) ?? null, specialties: sv.ollama !== false ? specialtiesOf(m) : null });
 
@@ -104,15 +96,6 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
   async function readList(sv) {
     const c = await connOf(sv);
     const r = sv.profile;
-    if (r.kind === 'claude') {
-      const client = await claudeClient(c.url, c.key);
-      const page = await client.models.list({ limit: 100 }, { timeout: 10_000, maxRetries: 0 });
-      const models = (page.data ?? []).map((x) => {
-        const ours = CLAUDE_MODELS.find((m) => m.id === x.id);
-        return { id: x.id, name: x.display_name ?? claudeName(x.id), created: x.created_at ?? null, ctx: x.max_input_tokens ?? null, maxOut: x.max_tokens ?? null, price: ours?.price ?? null, note: ours?.note ?? null, kind: 'claude', known: true, chat: true, tools: true, vision: true, thinking: true };
-      });
-      return { server: 'Anthropic API', models, groups: [{ id: 'all', text: 'Models your key can use', ids: models.map((m) => m.id) }] };
-    }
     if (r.kind === 'openai') {
       const cat = await ollamaCatalog({ url: c.url, key: c.key, timeoutMs: 10_000 });
       // Cards by what each model is for, biggest first (categoryGroups); a loaded one keeps its mark.
@@ -175,8 +158,7 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
     if (!m) return bad('no such model on it', 404);
     const t = triedOf(sv);
     const base = card({ ...sv, ollama: Boolean(l.ollama) }, m, t);
-    const runs = readRecord().filter((x) => x?.model === `remote:${mid}`).slice(-12).reverse()
-      .map((x) => ({ at: x.at, name: x.name, passed: x.passed, total: x.total, secs: x.secs, result: x.result, note: x.note, page: x.page }));
+    const runs = [];
     const out = { service: { id, word: sv.word, label: sv.label, server: l.server }, model: base, runs, inUse: sv.inUse && sv.model === mid };
     if (l.ollama) {
       const r = sv.profile;
@@ -186,13 +168,13 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
       out.runsAtFrom = ollamaCtxOf(r, mid) ? 'your /effort setting' : m.loaded ? 'the context it is loaded at now' : 'the app\'s safe start (32k) until you set one in /effort';
       try { const c = await connOf(sv); out.detail = await ollamaDetail({ url: c.url, key: c.key, model: mid }); } catch (e) { out.detailError = plain(e); }
       out.tune = tuneOf(sv, mid, m, l);
-    } else if (sv.profile.kind === 'claude') out.caps = claudeCaps(mid);
+    }
     return json(out);
   }
 
   // /tune in the hub (27 Oct 2026): a model on an Ollama service as the app makes it (remoteModel), and its Tune
   // section: /tune's rows (TUNE_ROWS) with every step's words, its Thinking levels, its own instructions, Bonsai's
-  // and the others' suggested values, and whether the Arena can test it (a model of the service /remote is on).
+  // and the others' suggested values.
   const tuneModel = (sv, mid, m, l) => remoteModel(sv.profile, { model: mid, ollama: { version: String(l?.server ?? '').replace(/^Ollama /, '') || '?', ...m }, ctx: m.loadedCtx || m.ctx || null });
   const ctxOf = (sv, mid) => Number(sv.profile.contexts?.[mid]) || 0;
   function tuneOf(sv, mid, m, l) {
@@ -211,7 +193,7 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
       rows, presets: Object.fromEntries(Object.entries(PRESETS).map(([id, p]) => [id, p.values])),
       levels: levels.map((v) => ({ id: v.id, label: v.label, note: v.note ?? '', thinks: Boolean(v.effort) })), level: level?.id ?? null, think: Boolean(level?.effort),
       notes: cleanNotes(own?.notes), notesMax: NOTES_MAX, suggested: suggestedFor(mid, model), own: Boolean(own),
-      inUse: inUse && sv.model === mid, canTest: inUse, testWhy: inUse ? null : 'the Arena tests a model of the service /remote is connected to: connect this one with /remote first',
+      inUse: inUse && sv.model === mid,
     };
   }
   // A save: the rows that differ from what it has (kept with the ones it had), its Thinking, its instructions and
@@ -278,7 +260,7 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
     const c = await connOf(sv);
     const l = lists.get(sv.id);
     const m = l?.models?.find((x) => x.id === mid) ?? {};
-    const where = sv.profile.address || (sv.profile.kind === 'claude' ? CLAUDE_HOST : '');
+    const where = sv.profile.address || '';
     if (l?.ollama) {
       // The app's own try-out, through its own client. The address is registered for it only when
       // no window in this process has it (a hub opened from the app shares that window's), and
@@ -291,15 +273,10 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
         return { result: saveTryout(where, mid, { ok: r.ok, tokS: r.tokS ?? null, why: r.why, steps: r.steps, secs: r.secs }) };
       } finally { if (mine && endpointOf(c.url)?.hub) dropEndpoint(c.url); }
     }
-    // Claude, an OpenAI-style service, a llama.cpp server: no tool round here, a count to 20.
+    // An OpenAI-style service, a llama.cpp server: no tool round here, a count to 20.
     const t0 = Date.now();
     let said = '', tokens = null;
-    if (sv.profile.kind === 'claude') {
-      const client = await claudeClient(c.url, c.key);
-      const r = await client.messages.create({ model: mid, max_tokens: 1024, messages: [{ role: 'user', content: COUNT_ASK }], ...(claudeCaps(mid).effort ? { output_config: { effort: 'low' } } : {}) }, { timeout: 120_000 });
-      said = r.content.filter((b) => b.type === 'text').map((b) => b.text).join(' ');
-      tokens = r.usage?.output_tokens ?? null;
-    } else {
+    {
       const res = await fetch(`${c.url.replace(/\/+$/, '')}/v1/chat/completions`, {
         method: 'POST', headers: { 'content-type': 'application/json', ...(c.key ? { authorization: `Bearer ${c.key}` } : {}) }, signal: AbortSignal.timeout(5 * 60_000),
         body: JSON.stringify({ model: mid, messages: [{ role: 'user', content: COUNT_ASK }], max_tokens: 160, stream: false, ...(sv.profile.kind === 'llama' ? { chat_template_kwargs: { enable_thinking: false } } : {}) }),
@@ -329,18 +306,10 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
     const l = lists.get(sv.id);
     if (!mid || !l?.models?.some((m) => m.id === mid)) return bad('no such model on it (refresh the list)', 404);
     if (url.pathname === '/remote/try') return startJob(sv.id, mid, 'try', () => tryModel(sv, mid));
-    if (url.pathname === '/remote/tune' || url.pathname === '/remote/tune-test') {
+    if (url.pathname === '/remote/tune') {
       if (!l.ollama) return bad('/tune is for a model on an Ollama service', 400);
       const m = l.models.find((x) => x.id === mid);
-      if (url.pathname === '/remote/tune') return saveTune(sv, mid, m, l, body);
-      const t = tuneOf(sv, mid, m, l);
-      if (!t.canTest) return bad(t.testWhy, 409);
-      const values = Object.fromEntries(t.rows.map((r) => [r.id, r.value]));
-      if (t.notes) values.notes = t.notes;
-      try {
-        const r = await lineTuneTest({ source: sv.id, model: mid, values, ctx: values.context, think: t.think });
-        return json({ ok: true, tests: r.tests });
-      } catch (e) { return bad(`the test did not start: ${e.message}`, 409); }
+      return saveTune(sv, mid, m, l, body);
     }
     if (!l.ollama) return bad('only an Ollama service loads and unloads models on request', 400);
     if (url.pathname === '/remote/load') return startJob(sv.id, mid, 'load', async () => { const c = await connOf(sv); await preloadOllama({ url: c.url, key: c.key, model: mid, numCtx: ollamaCtxOf(sv.profile, mid) }); return {}; });
@@ -348,5 +317,5 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
     return bad('not found', 404);
   }
 
-  return { route, stop: () => { for (const c of conns.values()) c.tunnel?.stop(); conns.clear(); } };
+  return { route, stop: () => { conns.clear(); } };
 }

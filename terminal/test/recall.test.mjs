@@ -10,7 +10,7 @@ import { memoryDirs, applyChanges, readFacts, changeTrust } from '../src/agent/f
 import { digest } from '../src/agent/memory.mjs';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 import { demoReplies } from './demo-script.mjs';
 import { FakeEmbedder } from './fake-embedder.mjs';
@@ -111,7 +111,7 @@ test('what travels with the request says what each fact is, and that the files w
 async function converse(replies, said, { answer = 'yes', embedder = new FakeEmbedder(), abortAfterMs } = {}) {
   const { home, repo, project, you } = place();
   const fake = await startFakeServer(replies);
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: repo, system: systemPrompt({ cwd: repo, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, confirmPlan: false,
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd: repo, system: systemPrompt({ cwd: repo, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, confirmPlan: false,
     ask: async () => ({ choice: answer }), memory: { embedder, home } });
   const events = [];
   for (const t of ['note', 'memory', 'context', 'settled']) agent.on(t, (e) => events.push({ type: t, ...e }));
@@ -174,7 +174,7 @@ test('hearth code got stuck: the facts it used lose trust; you stop it: they los
 test('with no memory given, a conversation is as before: nothing brought back, nothing written', async () => {
   const { home, repo, project } = place();
   const fake = await startFakeServer([{ text: 'They pass.' }]);
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: repo, system: systemPrompt({ cwd: repo, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd: repo, system: systemPrompt({ cwd: repo, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, ask: async () => ({ choice: 'yes' }) });
   await agent.send('can you check the suite still passes');
   await fake.close();
   expect(fake.requests[0].messages.find((m) => m.role === 'user').content).toBe('can you check the suite still passes');

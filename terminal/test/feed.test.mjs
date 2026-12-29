@@ -8,7 +8,7 @@ import { EventEmitter } from 'node:events';
 import { FEED_TYPES, FEED_VERSION, attachFeed, feedLine, readFeedLine, feedData } from '../src/agent/feed.mjs';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
 test('every event the agent emits is in the feed', () => {
@@ -33,7 +33,7 @@ test('a whole turn on a stand-in model, as the feed tells it', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'feed-'));
   writeFileSync(join(cwd, 'a.js'), 'export const a = 1;\n');
   const fake = await startFakeServer([{ tool: { name: 'Read', args: { path: 'a.js' } } }, { text: 'a is 1.' }]);
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, mode: 'edits', flows: false, way: 'model', ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, mode: 'edits', flows: false, way: 'model', ask: async () => ({ choice: 'yes' }) });
   const lines = [];
   const stop = attachFeed(agent, (l) => lines.push(l));
   await agent.send('what is a?');

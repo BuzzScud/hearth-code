@@ -52,7 +52,7 @@ window.LX = (c) => {
 
   // ---- the Library -----------------------------------------------------------------------------------------------------------------------
   const lib = () => A.d?.library ?? [], entry = (id) => lib().find((e) => e.id === id) ?? null;
-  const WATCH = 'watch-the-factory watch-a-pull-request watch-ci watch-the-tests dev-server-check log-watcher release-watch'.split(' '), CHECK = 'accessibility-pass design-review layout-watch theme-guard build-and-lint-guard flaky-test-hunter audit-test-loop audit-checks-loop audit-scan-loop'.split(' ');
+  const WATCH = 'watch-a-pull-request watch-ci watch-the-tests dev-server-check log-watcher release-watch'.split(' '), CHECK = 'accessibility-pass design-review layout-watch theme-guard build-and-lint-guard flaky-test-hunter audit-test-loop audit-checks-loop audit-scan-loop'.split(' ');
   const groupOf = (e) => { const id = e.id.replace(/^ready:/, ''); return e.from !== 'ready' ? 'yours' : WATCH.includes(id) ? 'watch' : CHECK.includes(id) || e.kind === 'test' ? 'check' : 'fix'; };
   const inGroup = (g) => { const o = g === 'watch' ? WATCH : CHECK, at = (e) => { const i = o.indexOf(e.id.replace(/^ready:/, '')); return i < 0 ? 99 : i; }; return lib().filter((e) => groupOf(e) === g).sort((a, b) => at(a) - at(b)); };
   const eIcon = (e) => K.cardIcon(e.card, e.kind), stepsLine = (st) => `<span class="lbst">${st.map(([v], i) => `<span>${i ? '<i>›</i> ' : ''}${esc(v)}</span>`).join('')}</span>`;

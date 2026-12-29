@@ -9,7 +9,7 @@ const h = React.createElement;
 import { StartPage, knownOf, TrustPage, botPixels, botRows, botCells, botGlyph, greyOf, nameOf, PROMPT_PX, ago, titleOf, recentOf, gitWords, notesWords, startTip, tipsOn, TIPS, INIT_TIP, subjectOf, headline, recentRows, tidySubject, walkCells, blockWord, launcherPad } from '../src/app/start.jsx';
 import { startFakeServer } from './fake-server.mjs';
 import { runInPty } from './pty.mjs';
-import { setup, T, quit, quitTyped as quitTypedSteps } from './app-setup.mjs';
+import { setup, T, quit, quitTyped as quitTypedSteps, onHearth } from './app-setup.mjs';
 import { HUE, FLAME } from '../src/ui/theme.mjs';
 import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -397,60 +397,54 @@ test('the real app: the tip on the page under Try until the first message, the f
 // 80 × 24: the small page has no Try rows, so the tip stays on the footer, cut there.
 // A tip shows whole or not at all ("1 · Tidy", 9 Oct 2026: a cut tip read "ctrl+b sends this windo…"):
 // in a window too narrow for it "? for shortcuts" stands in, and the memory beside it stays whole.
-test('a narrow window leaves out a tip that does not fit whole, never the memory beside it; a wider one shows it whole', async () => {
+test('a window too narrow for a tip leaves it out whole, never cut; one it fits shows it whole', async () => {
+  // The footer's rule (screen-footer.jsx wholeTip): the tip whole, or not at all.
+  const { footerParts } = await import('../src/app/screen.jsx');
+  const tip = '/init writes an AGENTS.md with notes about this project';
+  for (const w of [50, 60]) expect(footerParts({ mode: 'ask', notice: null, width: w, modelState: null, gauges: null, tip }).left).toBe('? for shortcuts');
+  expect(footerParts({ mode: 'ask', notice: null, width: 110, modelState: null, gauges: null, tip }).left).toBe(`※ Tip: ${tip}`);
+  // In the real window: 80 × 24, the smallest it draws, has room for it whole (since the memory chip beside it went, 28 Dec 2026).
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const footerOf = (text) => text.split('\n').find((l) => l.includes('● Mac '));
-  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, cols: 80, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [{ wait: '● Mac ' }, { sleep: 400 }, { snapshot: 'narrow' }, { key: 'shiftTab' }, { wait: '⏵⏵ accept edits │' }, { sleep: 200 }, { snapshot: 'mode' }, ...quit] });
-  const w = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, cols: 110, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [{ wait: 'Tip: /init' }, { sleep: 400 }, { snapshot: 'wide' }, ...quit] });
+  const w = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, cols: 80, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [{ wait: 'Tip: /init' }, { sleep: 400 }, { snapshot: 'narrow' }, ...quit] });
   await fake.close();
-  for (const k of ['narrow', 'mode']) {
-    const footer = footerOf(r.snapshots[k]);
-    expect(footer).toMatch(/^│ \? for shortcuts\s{2,}● Mac \d+\.\d\/\d+ GB/); // no tip, the memory whole
-    expect(footer).not.toContain('…');
-    expect(footer.trimEnd().length).toBe(80);
-  }
-  expect(footerOf(w.snapshots.wide)).toContain('※ Tip: /init writes an AGENTS.md with notes about this project  ');
+  const footer = w.snapshots.narrow.split('\n').find((l) => l.includes('Tip: /init'));
+  expect(footer).toContain('※ Tip: /init writes an AGENTS.md with notes about this project');
+  expect(footer).not.toContain('…');
+  expect(footer.trimEnd().length).toBe(80);
 }, T);
 
-test('a panel opened while the model loads prints the page out of its way: whole, once, above the Starting line', async () => {
-  const { ENGINE, MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs'); // inside the test: an early import would fix HOME for later files
-  const D = MODELS[DEFAULT_MODEL]; // the stand-in plays the default model
-  const { cwd, env, base } = setup();
-  const home = join(base, 'home');
-  mkdirSync(join(home, 'engine', ENGINE.tag), { recursive: true });
-  mkdirSync(join(home, 'models'), { recursive: true });
-  symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(home, 'engine', ENGINE.tag, 'llama-server'));
-  writeFileSync(join(home, 'models', D.file), 'stand-in');
-  const r = await runInPty({ cwd, env: { ...env, FAKE_LLAMA_LOAD_MS: '9000' }, rows: 30, args: ['--no-flows'], timeoutMs: 90_000, steps: [
-    { wait: 'loading · ctrl+t stop', ms: 30_000 }, { type: '/effort' }, { key: 'enter' }, { wait: 'Reset all' }, { sleep: 300 }, { snapshot: 'panel' },
-    { key: 'esc' }, { wait: `Starting ${D.name}` }, { sleep: 300 }, { snapshot: 'closed' },
-    ...quit,
-  ] });
-  expect(r.snapshots.panel).toContain('Effort and limits');
-  expect(r.snapshots.closed).toContain(`Starting ${D.name}…`); // the old line carries the loading now
-  expect(r.text.match(/Pick up where you left off/g)).toHaveLength(1); // the page was printed once, whole
-}, 120_000);
 
 
 test('the real app: the bot walks while the page waits, four steps a second; it stops the moment you type', async () => {
-  const { ENGINE, MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs'); // inside the test: an early import would fix HOME for later files
-  const D = MODELS[DEFAULT_MODEL];
   const { cwd, env, base } = setup();
-  const home = join(base, 'home');
-  mkdirSync(join(home, 'engine', ENGINE.tag), { recursive: true });
-  mkdirSync(join(home, 'models'), { recursive: true });
-  symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(home, 'engine', ENGINE.tag, 'llama-server'));
-  writeFileSync(join(home, 'models', D.file), 'stand-in');
+  const fake = await startFakeServer([], { props: true });
+  onHearth(base, fake.url); // a start on a remote holds the page live, as a real one does
   const band = (t) => t.split('\n').slice(0, t.split('\n').findIndex((l) => l.includes('Welcome!'))).join('\n'); // the rows above the greeting
   const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_BOT_WALK: 'on' }, rows: 48, args: ['--no-flows'], timeoutMs: 90_000, steps: [
     { wait: '● ready ·', ms: 60_000 }, { sleep: 700 }, { snapshot: 'a' }, { sleep: 700 }, { snapshot: 'b' },
     { type: 'x' }, { sleep: 400 }, { snapshot: 'c' }, { sleep: 800 }, { snapshot: 'd' },
     ...quitTypedSteps,
   ] });
+  await fake.close();
   expect(band(r.snapshots.a)).toContain('·  ·'); // the dots in front of it
   expect(band(r.snapshots.a)).not.toBe(band(r.snapshots.b)); // it moved
   expect(band(r.snapshots.c)).toBe(band(r.snapshots.d)); // typing: it stands where it was
+}, 120_000);
+
+test('the real app: the bot walks for a while, then stands (28 Dec 2026: no redraws for good on a page left open)', async () => {
+  const { cwd, env, base } = setup();
+  const fake = await startFakeServer([], { props: true });
+  onHearth(base, fake.url);
+  const band = (t) => t.split('\n').slice(0, t.split('\n').findIndex((l) => l.includes('Welcome!'))).join('\n');
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_BOT_WALK: 'on', HEARTH_CODE_BOT_WALK_MS: '2000' }, rows: 48, args: ['--no-flows'], timeoutMs: 90_000, steps: [
+    { wait: '● ready ·', ms: 60_000 }, { sleep: 300 }, { snapshot: 'a' }, { sleep: 700 }, { snapshot: 'b' },
+    { sleep: 2500 }, { snapshot: 'c' }, { sleep: 1000 }, { snapshot: 'd' },
+    ...quitTypedSteps,
+  ] });
+  await fake.close();
+  expect(band(r.snapshots.a)).not.toBe(band(r.snapshots.b)); // it walks at first
+  expect(band(r.snapshots.c)).toBe(band(r.snapshots.d)); // then it stands
 }, 120_000);
 
 // The page keeps to the rows App gives it (start.room), the conversations numbered for /resume <n>.

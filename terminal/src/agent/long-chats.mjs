@@ -1,5 +1,5 @@
 // Long chats on hearth at the same time, on this Mac (20 Dec 2026, the owner's pick "Long chats no more than seats", from
-// the prompt-size report): hearth's fast servers (Boreas, Cygnus) have two seats each, and a seat holds one chat's
+// the prompt-size report): hearth's fast servers have two seats each, and a seat holds one chat's
 // reading. That morning three long chats of the M2's coder worked at once; they pushed each other off the fast seats onto
 // Draco and Box 2, which read each one again from the start (164-189 s before the first word, against under a second on
 // the seat that held it). Every window and tab on this Mac writes its long chat here while it works, and a third one is

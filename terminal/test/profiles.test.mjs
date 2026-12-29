@@ -16,7 +16,7 @@ const { streamChat, routeCalls } = await import('../src/agent/client.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
 const srv = (address, kind = 'openai') => ({ kind, source: kind === 'claude' ? 'claude' : 'openai', address, port: null, connect: 'http', keyId: kind });
 const SVC = srv('http://svc.example:60009');
@@ -115,7 +115,7 @@ test('the meters: each window its own file, added up over the windows; a spill c
 
 // ---- the router -------------------------------------------------------------------------------
 
-const modelObj = (name) => ({ ...MODELS[DEFAULT_MODEL], remote: { model: name, kind: 'openai' } });
+const modelObj = (name) => ({ ...URL_MODEL, remote: { model: name, kind: 'openai' } });
 // connectRemote's stand-in: the server's address is its url; its endpoint names the model asked for.
 const fakeConnect = (calls = []) => async (r) => {
   calls.push(`${r.address}|${r.model}`);
@@ -527,8 +527,8 @@ test('"Just this window": every job of the window follows its service, the file 
 // 7 Dec 2026: the owner's /profiles called hearth and a GPU server both "service", and warned that embeddinggemma:latest
 // "is not an embedding model" (its service's list did not have it).
 test('a server is named by what it is, and a model named for embedding is not called wrong', () => {
-  expect(serverWord({ kind: 'openai', source: 'hearth', address: 'https://staff.example.invalid/door/v1' })).toBe('hearth');
-  expect(serverWord({ kind: 'openai', source: 'openai', address: 'https://staff.example.invalid/door/v1' })).toBe('hearth');
+  expect(serverWord({ kind: 'openai', source: 'hearth', address: 'https://customers.hearth.monster/api/v1' })).toBe('hearth');
+  expect(serverWord({ kind: 'openai', source: 'openai', address: 'https://customers.hearth.monster/api/v1' })).toBe('hearth');
   expect(serverWord({ kind: 'openai', source: 'openai', address: 'http://203.0.113.200:60009' })).toBe('203.0.113.…');
   expect(serverWord({ kind: 'openai', source: 'openai', address: 'http://gpu.lan:60009' })).toBe('gpu.lan');
   expect(serverWord({ kind: 'claude' })).toBe('Claude API');

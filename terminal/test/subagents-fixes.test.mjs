@@ -16,9 +16,8 @@ const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { LIMIT_REPORT, namesCode } = await import('../src/agent/agent-said.mjs');
 const { checkReport, isProject } = await import('../src/agent/helper-proof.mjs');
 const SD = await import('../src/window/subagents-data.mjs');
-const { MODELS, DEFAULT_MODEL, GENERIC_REMOTE, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, GENERIC_REMOTE, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { startFakeAnthropic } = await import('./fake-anthropic.mjs');
 
 const D = R.DEFAULTS;
 const tmp = (name) => mkdtempSync(join(tmpdir(), `hearth-code-subfixes-${name}-`));
@@ -50,7 +49,7 @@ async function sentFirst(text, cwd, rules = {}) {
   const door = await fakeDoor();
   setEndpoint(door.url, { remote: true, kind: 'openai', ollama: true, hearth: true, hearthSizes: ['hearth-2b', 'hearth-4b', 'hearth-9b'], thinks: true, tools: true, model: 'hearth', numCtx: 131072, free: true });
   try {
-    const a = new Agent({ url: door.url, model: { ...MODELS[DEFAULT_MODEL], remote: { model: 'hearth' } }, cwd, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 131072, subagents: true });
+    const a = new Agent({ url: door.url, model: { ...URL_MODEL, remote: { model: 'hearth' } }, cwd, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 131072, subagents: true });
     a.subRules = { ...rules, 'explore.steps': 5 };
     const notes = [];
     a.on('note', (e) => notes.push(String(e.text)));
@@ -88,7 +87,7 @@ test('fault 1 · in a folder that is not a project no helpers search first, and 
 }, 60_000);
 
 // The owner's own messages that sent helpers first in the audit (their words, cut): the follow-ups and the ones about no code send none.
-const NONE = ['update memory and stop here', 'stop here and update memory', 'DID YOU FIX IT?', 'can we fix all 9? how?', 'how many containers is hydra runnign right now?',
+const NONE = ['update memory and stop here', 'stop here and update memory', 'DID YOU FIX IT?', 'can we fix all 9? how?', 'how many containers is the server runnign right now?',
   'create a html report of all of this and add it to my desktop please', 'ANALYZE MY MAC , THEN CLAUDE CODE / WHAT ACCOUNTS ARE SET UP?', '[Image #1]  what is this?',
   'i need you to study this entire site / and make sure that we understand everything. we need to look at all pages and report on it all'];
 const SOME = ['Fix the API monitoring modal that is being cut off on the right side.', 'do we use "qwen3-embedding:0.6b" at all in hearth ? the repo ? check',
@@ -112,7 +111,7 @@ test('fault 2 · only a message that names code sends helpers first: the owner�
 
 // ---- a helper's steps, on a pretend server that answers by who asks (fake-server.mjs route) ----
 function agentOn(fake, cwd, rules) {
-  const a = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, subagents: true, ask: async () => ({ choice: 'yes' }) });
+  const a = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, subagents: true, ask: async () => ({ choice: 'yes' }) });
   a.subRules = rules; a.jobs.firstMs = 100;
   return a;
 }
@@ -215,28 +214,6 @@ test('the page: a saved run in a folder that is no project shows its helpers fir
   expect(SD.forecast(run, { ...D, 'first.projectsOnly': false }).lanes.filter((l) => !l.main).every((l) => l.sent)).toBe(true);
 });
 
-test('fault 7 · on the Claude API at most “Side by side” helpers work at once; the rest start as one ends', async () => {
-  const most = async (side) => {
-    const d = folder(8);
-    const fake = await startFakeAnthropic([
-      { tools: [1, 2, 3, 4].map((i) => ({ name: 'Agent', args: { description: `part ${i}`, prompt: `Find part ${i} and report it with file:line.`, kind: 'explore' } })) },
-      ...[1, 2, 3, 4].map(() => ({ text: 'Found it at f1.mjs:1.', delayMs: 150 })),
-      { text: 'Done.' },
-    ]);
-    setEndpoint(fake.url, { remote: true, kind: 'claude', key: fake.key, model: 'claude-opus-5-5', label: 'claude' });
-    try {
-      const a = new Agent({ url: fake.url, model: { ...GENERIC_REMOTE, remote: { kind: 'claude' } }, cwd: d, system: systemPrompt({ cwd: d, git: 'test', tests: null }), thinking: false, mode: 'bypass', flows: false, verify: false, confirmPlan: false, checkIns: false, way: 'model', hooks: [], subagents: true, ask: async () => ({ choice: 'yes' }) });
-      a.subRules = { ...D, 'atOnce.side': side };
-      await a.send('hand the four parts to helpers');
-      const hs = fake.seen.filter((x) => x.path.startsWith('/v1/messages')).slice(1, 5);
-      expect(hs).toHaveLength(4);
-      return Math.max(...hs.map((h) => hs.filter((o) => o.at < h.end && o.end > h.at).length));
-    } finally { dropEndpoint(fake.url); await fake.close(); }
-  };
-  expect(await most(2)).toBe(2);
-  expect(await most(1)).toBe(1);
-  expect(await most(4)).toBe(4);
-}, 60_000);
 
 test('fault 9 · the single-helper path (a smaller model of the same service) asks the same Sent first settings', async () => {
   const url = 'http://127.0.0.1:9';
@@ -245,7 +222,7 @@ test('fault 9 · the single-helper path (a smaller model of the same service) as
   Agent.prototype.runHelper = async () => ({ text: 'The explore helper’s report (1 step, 2 s):\nparse is in f1.mjs:1.' });
   try {
     const ask = async (rules, cwd = folder(8)) => {
-      const a = new Agent({ url, model: { ...MODELS[DEFAULT_MODEL], remote: { model: 'bonsai-2:9b' } }, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'app', instructions: 'local' });
+      const a = new Agent({ url, model: { ...URL_MODEL, remote: { model: 'bonsai-2:9b' } }, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, way: 'app', instructions: 'local' });
       a.router = { active: () => true, helper: () => ({ url, model: 'bonsai-2:2b' }) };
       a.subRules = { ...D, ...rules };
       return a.handFirst('where is parse defined?', 'question');

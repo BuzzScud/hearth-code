@@ -49,7 +49,8 @@ test('the panels put together give the App every name it had, each a function', 
   // 41: /connections' six (7 Dec 2026: openConnections, connectionsKeys, connectionsPaste, connectionsAct, boardNow, checkConnections)
   // 45: /context's four (7 Dec 2026: ctxWindowNow, setContextWindow, contextCommand, contextKeys)
   // 46: settingsNow (21 Dec 2026: what /settings' rows hold now, for the window's Settings pop-up too)
-  expect(Object.keys(p).length).toBe(46);
+  // 41: 28 Dec 2026, with the Claude keys, this Mac's model, the door and hearth's staff tools gone
+  expect(Object.keys(p).length).toBe(41);
   expect(Object.entries(p).filter(([, v]) => typeof v !== 'function').map(([k]) => k)).toEqual([]);
 });
 

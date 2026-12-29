@@ -21,7 +21,6 @@ import { selfCommand } from './sessions.mjs';
 import { libraryOf, saveLoop, removeLoop, trustLoop } from './loop-files.mjs';
 import { nextOn } from './loop-when.mjs';
 import { BACK_OFF, CONNECTORS, PRIORITIES, readCap, readRuns, readSteps, readStopAt, IDLE_SECS, NEVER_LONGEST, OWN_KEYS, QUIET_MS, readEvery, readOwn, LOOP_MODES, MAX_HOURS, MAX_USD, RETRY_SECS, SELF_SECS, UNTIL_RUNS, confirmWords, describe, everyWord, isLoopCommand, limitWhy, longLived, loopCommand, loopNote, minSecs, pageWords, parseLoop, readCard, readEnding, readMarks, readPriority, rulesOf, sessionOf, stuckWhy, summaryOf, unconfirmedWords, whenShort , waitOf } from './loops-words.mjs';
-import { lookWords, redKey, redsOf } from './factory-look.mjs';
 import { noted } from '../quiet.mjs';
 import { serverName } from '../agent/activity.mjs';
 import { rulesNow } from '../shared/subagent-rules.mjs';
@@ -192,8 +191,6 @@ export class Loops {
   get needsYou() { return this.loops.filter((l) => l.current?.needs); }
   // The debugging loops that stopped getting closer and wait for you (stuckWhy).
   get stuck() { return this.loops.filter((l) => l.stuck && !l.current); }
-  // The loops watching the factory where a check failed and nothing was said about it yet (factory-look.mjs redsOf).
-  get reds() { return this.open.filter((l) => l.factory && redsOf(l.factory.look, l.handled).length); }
   // The loops whose next run waits for your go (Ask first).
   get ready() { return this.loops.filter((l) => l.ready && !l.current); }
   // The oldest question waiting.
@@ -213,7 +210,7 @@ export class Loops {
     const sched = parsed.sched ?? null;
     const l = { id: this.nextId++, kind: parsed.kind, name: parsed.name, message: parsed.message, every: sched ? null : parsed.every, until: sched ? false : parsed.until, sched, folder, mode: parsed.mode ?? mode, state: 'waiting', nextAt: sched ? nextOn(sched, t) : t + 1000, endsAt: this.endFrom(parsed, t), created: t, runs: [], current: null, note: null, queued: false, pauseAfter: false, allowed: [], doneWhy: null, gap: null, stuck: null,
       maxRuns: parsed.maxRuns ?? null, stopAt: parsed.stopAt ?? null, usdCap: parsed.usdCap ?? null, steps: parsed.steps ?? null, askFirst: Boolean(parsed.askFirst), unattended: Boolean(parsed.unattended), allows: parsed.allows ?? [], counted: 0, spent: 0, ready: null, go: false, lastNote: null, picture: parsed.picture ?? null, check: parsed.check ?? null,
-      card: parsed.card ?? null, factory: null, handled: [], direct: null, session: sessionOf(this.pid, this.nextId - 1),
+      card: parsed.card ?? null, session: sessionOf(this.pid, this.nextId - 1),
       marks: readMarks(parsed.marks), priority: readPriority(parsed.priority),
       never: Boolean(parsed.never), skips: [], once: [], trouble: null, saidDone: null, quiet: false,
       // its chat: what you said to it (talk), what holds for every run (standing), and what its runs may use (conn: only what you set)
@@ -290,7 +287,6 @@ export class Loops {
     this.line(l, run, 'user', l.message);
     this.line(l, run, 'loopnote', note);
     let prompt = `${l.message}\n\n${note}`;
-    const told = Boolean(l.note);
     if (l.note) {
       this.line(l, run, 'you', l.note);
       prompt = `${l.message}\n\n(A note from the user for this run: ${l.note})\n\n${note}`;
@@ -298,9 +294,7 @@ export class Loops {
       if (l.lastNote && !l.lastNote.read) l.lastNote.read = { start: run.n };
     }
     this.say(l, 'start', `run ${run.n}`, { n: run.n });
-    // The factory's check goes with the last look (what changed is worked out from it) and what you pressed on the card.
-    const check = !l.check ? null : l.check.factory ? { factory: l.check.factory, prev: l.factory?.look ?? null, direct: l.direct ?? null, told } : { ...l.check, after: Boolean(l.until) };
-    l.direct = null;
+    const check = !l.check ? null : { ...l.check, after: Boolean(l.until) };
     run.once = l.once ?? [];
     l.once = [];
     l.quiet = false;
@@ -341,8 +335,6 @@ export class Loops {
       run.page = { ...(run.page ?? {}), [ev.when === 'after' ? 'left' : 'found']: ev.skipped ? null : ev.count };
       this.line(l, run, 'page', pageWords(ev));
     }
-    // The look at the Code Factory (cli.jsx, factory-look.mjs): the card's numbers, and what changed since the last look.
-    else if (ev.t === 'factory') this.looked(l, run, ev);
     // A fixing loop's run said LOOP DONE: the app's own run of the tests (loop-run.mjs confirmDone).
     else if (ev.t === 'confirm') {
       if (ev.when === 'after') run.confirm = { command: ev.command ?? null, ok: Boolean(ev.ok), failed: ev.failed ?? null, failing: ev.failing ?? [], timedOut: Boolean(ev.timedOut), skipped: ev.skipped ?? null };
@@ -360,24 +352,6 @@ export class Loops {
       if (w === 0 || (w != null && (ev.auto || l.skips.some((s) => s.key === (ev.sig ?? ev.text))))) this.skip(l);
     } else if (ev.t === 'end') { this.finish(l, run, ev); return; }
     this.changed();
-  }
-
-  // One look at the factory, kept with the loop: { look, at, error, log: [{ at, n, text, kind }], did }.
-  looked(l, run, ev) {
-    if (ev.when === 'start') { run.step = 'Reading the factory'; return; }
-    const t = this.now();
-    const f = l.factory ?? { look: null, log: [] };
-    const log = [...f.log];
-    if (ev.did) {
-      log.push({ at: t, n: ev.did.n ?? null, text: ev.did.card, kind: ev.did.ok ? '' : 'bad' });
-      // What you pressed did not go through: that pull request waits for you again.
-      if (!ev.did.ok) l.handled = l.handled.filter((k) => !k.startsWith(`${ev.did.n}:`));
-    }
-    if (ev.look) for (const s of ev.since ?? []) log.push({ at: t, ...s });
-    l.factory = { look: ev.look ?? f.look, at: ev.look ? t : f.at ?? null, error: ev.error ?? null, first: f.first ?? t, log: log.slice(-12) };
-    if (ev.look) { run.counts = ev.look.counts; run.watched = Boolean(ev.look.done); }
-    run.step = 'Writing what changed';
-    this.line(l, run, 'check', lookWords(ev));
   }
 
   finish(l, run, ev) {
@@ -412,19 +386,14 @@ export class Loops {
     // A goal's steps it says it finished, ticked (you can untick one).
     if (ev.reason === 'done' && end.steps && l.marks) l.marks = l.marks.map((m, i) => (end.steps.includes(i + 1) ? { ...m, done: true } : m));
     // The job is done: the run said so, or a debugging loop's tests pass.
-    // A loop on the factory is done when the factory says so, whatever the run wrote.
-    if (l.check?.factory) { if (run.watched) { this.end(l, 'done', l.factory?.look?.goal === 'shipped' ? 'everything it watched is shipped' : 'everything it watched is Ready'); return; } end.done = false; }
     const checked = c && !c.skipped && c.ok ? ` and ${c.command} passes` : '';
     if (ev.reason === 'done' && ((end.done && !unconfirmed) || (l.until && l.kind === 'debug' && tests?.ok && !l.check))) { this.end(l, 'done', end.done ? `the run said its job is done${checked}` : `the tests pass after ${run.n} run${run.n === 1 ? '' : 's'}`); return; }
     const limit = limitWhy(l, this.now());
     if (limit) { this.end(l, 'done', limit); return; }
     l.gap = end.nextSecs;
-    // A button pressed on the factory's card during the run: the next one does it, right away.
-    const now = l.direct && l.again;
-    l.again = false;
-    l.nextAt = now ? run.endedAt + 500 : this.nextFrom(l, l.sched ? run.startedAt : run.endedAt, end.nextSecs);
+    l.nextAt = this.nextFrom(l, l.sched ? run.startedAt : run.endedAt, end.nextSecs);
     // Right after the last one, but not in circles: a run that answered at once and took no step had nothing to do.
-    if (l.every === 0 && !now && !run.stopped && !run.took && run.endedAt - run.startedAt < QUIET_MS) { l.quiet = true; l.nextAt = run.endedAt + IDLE_SECS * 1000; }
+    if (l.every === 0 && !run.stopped && !run.took && run.endedAt - run.startedAt < QUIET_MS) { l.quiet = true; l.nextAt = run.endedAt + IDLE_SECS * 1000; }
     // Not getting closer: it waits for you rather than trying the same thing again.
     const stuck = l.never ? null : stuckWhy(l);
     if (stuck) { l.pauseAfter = false; l.state = 'paused'; l.stuck = stuck; this.say(l, 'stuck', stuck); }
@@ -616,35 +585,6 @@ export class Loops {
     if (l.stuck) { l.stuck = null; l.state = 'waiting'; l.nextAt = this.now(); this.changed(); return `${l.name} runs again now, with your note`; }
     this.changed();
     return `${l.name} starts its next run with your note`;
-  }
-  // The factory card's buttons (21 Dec 2026, the owner: "tell me and i can direct it to fix it"): what is 'fix' (hearth's own
-  // fixer gets that pull request, with what failed), 'rerun' (its checks once more), 'leave' (nothing, until its next commit) or
-  // 'words' (yours, for the next run to do). fix and rerun are done by the app at the start of a run, now or right after this one.
-  direct(id, { what, n = null, text = '' } = {}) {
-    const l = this.loop(id);
-    if (!l?.check?.factory) return { error: 'That loop does not watch the factory' };
-    const p = (l.factory?.look?.prs ?? []).find((x) => x.n === Number(n)) ?? null;
-    const handled = () => { if (p) l.handled = [...l.handled.filter((k) => !k.startsWith(`${p.n}:`)), redKey(p)]; };
-    if (what === 'words') {
-      const words = String(text ?? '').trim();
-      if (!words) return { error: 'Type what to do first' };
-      const said = this.steer(id, p ? `About #${p.n}: ${words}` : words);
-      handled();
-      if (!l.current) this.runNow(id);
-      this.changed();
-      return { text: said ? `${l.name}: doing that now` : 'Not sent' };
-    }
-    if (['done', 'stopped'].includes(l.state)) return { error: `${l.name} has ended: Start again brings it back` };
-    if (!p || p.state !== 'failed') return { error: `#${n} has not failed at the last look: nothing to do` };
-    if (what === 'leave') { handled(); this.say(l, 'state', `#${p.n} left as it is`); this.changed(); return { text: `#${p.n} left as it is, until its next commit` }; }
-    if (what !== 'fix' && what !== 'rerun') return { error: 'Not something this card does' };
-    if (l.direct) return { error: `#${l.direct.n} goes first: press again after the next look` };
-    l.direct = { what, n: p.n, ...(what === 'fix' && p.fail ? { about: [`${p.fail.check ?? 'a check'} failed`, p.fail.test, p.fail.file, p.fail.line].filter(Boolean).join(' · ') } : {}) };
-    handled();
-    this.say(l, 'you', what === 'fix' ? `fix #${p.n}` : `run #${p.n}'s checks again`);
-    if (l.current) l.again = true; else this.runNow(id);
-    this.changed();
-    return { text: what === 'fix' ? `Sending #${p.n} to hearth to fix` : `Asking for #${p.n}'s checks to run again` };
   }
   // An ended loop taken off the list.
   clear(id) {
@@ -929,7 +869,6 @@ export class Loops {
     if (c.op === 'undo' && c.later && this.loop(c.id)?.current) return this.undoLater(c.id, c.n);
     if (c.op === 'undo') return this.undo(c.id, c.n ?? null).then((u) => ({ text: u.error ?? u.text, warn: Boolean(u.error) }));
     if (c.op === 'redo') { const d = this.redo(c.id, c.text, { putBack: c.putBack !== false }); return d.error ? { text: d.error, warn: true } : d.text; }
-    if (c.op === 'direct') { const d = this.direct(c.id, c); return d.error ? { text: d.error, warn: true } : d.text; }
     if (c.op === 'card') { const e = this.edit(c.id, { card: readCard(c.card) }); return e.error ? { text: e.error, warn: true } : 'Its card changed'; }
     // A goal's steps and priority (22 Dec 2026): ticked and set on the board, ended loops included — they are not its pace.
     if (c.op === 'marks') { const l = this.loop(c.id); if (!l) return { text: 'No such loop here', warn: true }; const marks = readMarks(c.marks); if (!marks) return { text: 'A step needs words', warn: true }; l.marks = marks; this.changed(); const left = marks.filter((m) => !m.done).length; return { text: `${l.name}: ${left ? `${left} step${left === 1 ? '' : 's'} left` : 'every step is done'}` }; }

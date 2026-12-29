@@ -28,3 +28,10 @@ export const quit = [{ sleep: 300 }, { key: 'ctrlC' }, { sleep: 200 }, { key: 'c
 // With text left in the prompt the first ctrl+c only clears it: one more, or
 // the app never quits and the run waits 8 s to be stopped.
 export const quitTyped = [...quit, { sleep: 200 }, { key: 'ctrlC' }];
+
+// The app on a stand-in for hearth: hearth saved in settings.json at the stand-in's address (a server started with
+// { props: true }), with no key. The window then starts as a real one does: connecting, its start page held live.
+export function onHearth(base, url, extra = {}) {
+  const r0 = { source: 'hearth', kind: 'llama', connect: 'http', address: url, port: null, model: '', context: 0, key: false, keyEnd: '', keyId: 'hearth' };
+  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { hearth: r0 }, ...extra }));
+}

@@ -14,9 +14,9 @@ const OLD = 'test-old-key-9876543210';
 const flat = (t) => t.replace(/\s+/g, ' ');
 
 function startedOn(base, port) {
-  const svc = { source: 'openai', address: `http://127.0.0.1:${port}`, port: null, connect: 'http', kind: 'openai', model: 'fake-model', context: 0, key: true, keyEnd: '3210', keyId: 'openai' };
-  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...svc, use: true }, remotes: { openai: svc } }));
-  writeFileSync(join(base, 'home', 'remote-keys.json'), JSON.stringify({ openai: OLD }), { mode: 0o600 });
+  const svc = { source: 'hearth', address: `http://127.0.0.1:${port}`, port: null, connect: 'http', kind: 'openai', model: 'fake-model', context: 0, key: true, keyEnd: '3210', keyId: 'hearth' };
+  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...svc, use: true }, remotes: { hearth: svc } }));
+  writeFileSync(join(base, 'home', 'remote-keys.json'), JSON.stringify({ hearth: OLD }), { mode: 0o600 });
 }
 
 test('a refused key: the start says not answering, the question says the key and offers a new one first; pasted on its card, it is checked, kept and connects', async () => {
@@ -36,12 +36,12 @@ test('a refused key: the start says not answering, the question says the key and
   ] });
   await svc.close();
   const s = r.snapshots;
-  expect(flat(s.asked)).toMatch(/The service refused its key · 127\.0\.0\.1:\d+/);
+  expect(flat(s.asked)).toMatch(/hearth refused its key · 127\.0\.0\.1:\d+/);
   expect(flat(s.asked)).toContain('It answered, so the address is right: only the key is wrong.');
   expect(flat(s.asked)).toMatch(/1\. Paste a new key/);
   expect(flat(s.asked)).toContain('Open /connections');
   expect(s.asked).not.toContain('● ready');
-  expect(flat(s.field)).toContain('Service · a new key');
+  expect(flat(s.field)).toContain('hearth · a new key');
   expect(flat(s.field)).toContain('Refused its key');
   expect(flat(s.empty)).toContain('paste the key, then enter');
   expect(s.pasted).toContain(`${KEY.length} characters`);
@@ -49,10 +49,10 @@ test('a refused key: the start says not answering, the question says the key and
   expect(flat(s.board)).toMatch(/Connections\s+All working/);
   expect(flat(s.board)).toContain('••6789');
   // Kept in the (file) keystore under the service's own id, its end in settings.json, the key itself nowhere else.
-  expect(JSON.parse(readFileSync(join(base, 'home', 'remote-keys.json'), 'utf8')).openai).toBe(KEY);
+  expect(JSON.parse(readFileSync(join(base, 'home', 'remote-keys.json'), 'utf8')).hearth).toBe(KEY);
   const settings = readFileSync(join(base, 'home', 'settings.json'), 'utf8');
   expect(settings).not.toContain(KEY);
-  expect(JSON.parse(settings).remote).toMatchObject({ source: 'openai', use: true, keyEnd: '6789' });
+  expect(JSON.parse(settings).remote).toMatchObject({ source: 'hearth', use: true, keyEnd: '6789' });
   expect(svc.seen.some((x) => x.path === '/v1/chat/completions' && x.auth === `Bearer ${KEY}`)).toBe(true);
 }, T);
 
@@ -61,7 +61,7 @@ test('/connections opens on the card that needs you; ←→ move, r checks again
   const svc = await startFakeServer([], { key: KEY, props: true });
   startedOn(base, svc.port);
   const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
-    { wait: 'refused its key', ms: 20_000 }, { sleep: 200 }, { key: '4' }, { wait: 'Who does what' }, { wait: /needs you/, ms: 10_000 }, { sleep: 300 }, { snapshot: 'board' },
+    { wait: 'refused its key', ms: 20_000 }, { sleep: 200 }, { key: '3' }, { wait: 'Who does what' }, { wait: /needs you/, ms: 10_000 }, { sleep: 300 }, { snapshot: 'board' },
     { key: 'right' }, { sleep: 200 }, { snapshot: 'right' },
     { key: 'r' }, { sleep: 200 }, { snapshot: 'again' },
     { key: 'esc' }, { sleep: 300 }, { snapshot: 'closed' },
@@ -72,7 +72,7 @@ test('/connections opens on the card that needs you; ←→ move, r checks again
   expect(flat(s.board)).toMatch(/Connections\s+1 needs you/);
   expect(flat(s.board)).toContain('Refused its key');
   expect(flat(s.board)).toContain('enter: Paste a new key');
-  expect(flat(s.board)).toContain('This Mac');
+  expect(flat(s.board)).not.toContain('This Mac'); // no model on this Mac: its card went (28 Dec 2026)
   expect(flat(s.board)).toContain('↑↓←→ cards · enter opens it or fixes it · r checks again');
   expect(flat(s.again)).toContain('Checking every service again');
   expect(s.closed).not.toContain('Who does what');

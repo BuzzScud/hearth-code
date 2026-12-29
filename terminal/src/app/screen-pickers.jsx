@@ -1,12 +1,10 @@
-// The pickers (screen.jsx): mode, a choice, /jump, /rewind, /settings and /effort with its
+// The pickers (screen.jsx): mode, a choice, /rewind, /settings and /effort with its
 // limits. Moved from screen.jsx word for word.
 import React from 'react';
 import { Box, Text } from 'ink';
 import { C } from '../ui/theme.mjs';
 import { wrap } from '../ui/parts.jsx';
 import { showLimit, limitNote, isDefault, effortNote, defaultLevelId, shownLimits, tuneGroup } from './limits.mjs';
-import { jumpRows, rowStatus, jumpInfo } from './jump-box.mjs';
-import { DETACH_LABEL } from './sessions.mjs';
 import { spillWord } from './profiles.mjs';
 import { NamedRule } from './screen-ask.jsx';
 import { memoryWarning } from './screen-live.jsx';
@@ -92,40 +90,6 @@ export function ChoicePicker({ app }) {
       })}
       <Text> </Text>
       <Text color={C.dim}>↑↓ to choose · enter to select · esc to go back</Text>
-    </Box>
-  );
-}
-
-// /jumptomac alone: "Jump to a Mac" (jump-box.mjs; Design 2 of the 3 Oct round): the saved Macs, the ones only
-// Tailscale knows, "+ Add a Mac", each with what Tailscale says, and the line under them.
-export function JumpPicker({ app }) {
-  const pk = app.picker;
-  const rows = jumpRows(pk);
-  const at = Math.min(pk.index, rows.length - 1);
-  const info = jumpInfo(pk);
-  const tone = { on: C.accent, off: C.dim, dim: C.dim };
-  return (
-    <Box flexDirection="column" borderStyle="round" borderColor={C.accent} paddingX={1} width={app.width}>
-      <Box justifyContent="space-between">
-        <Text bold>Jump to a Mac</Text>
-        <Text color={C.dim} wrap="truncate-start">{pk.here ? `from ${pk.here}` : ''}</Text>
-      </Box>
-      <Text color={C.dim} wrap="truncate-end">Its sessions open in this window; this one keeps running, and {DETACH_LABEL} there comes back.</Text>
-      <Text> </Text>
-      {rows.map((r, i) => {
-        const on = i === at;
-        const typing = r.add && pk.adding !== null;
-        return (
-          <Text key={r.name} wrap="truncate-end">
-            <Text color={on ? C.accent : undefined} bold={on}>{on ? '❯' : ' '} {r.name.padEnd(19)}</Text>
-            {typing ? <><Text>{pk.adding}</Text><Text inverse> </Text><Text>{'   '}</Text></> : null}
-            {rowStatus(pk, r).map((x, j) => <Text key={j} color={tone[x.tone]}>{x.text}</Text>)}
-          </Text>
-        );
-      })}
-      <Text> </Text>
-      <Box paddingX={2}><Text color={info.tone === 'warn' ? C.warn : C.dim} wrap="truncate-end">ⓘ  {info.text}</Text></Box>
-      <Text color={C.dim} wrap="truncate-end">{pk.adding !== null ? 'type the Mac’s Tailscale name · enter tries it · esc stops' : 'enter jumps · ↑↓ choose · ⌫ forgets a saved Mac · esc cancels'}</Text>
     </Box>
   );
 }

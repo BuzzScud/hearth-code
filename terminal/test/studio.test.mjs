@@ -161,7 +161,7 @@ test('read folded, edited for real: the model sees a one-line note where the CSS
 
 test('the agent: a page request gets the pieces in the example card\'s place; the page it writes gets its styles built, said to it in the same reply', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
-  const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+  const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
   const cwd = join(tmpdir(), `hearth-code-studio-agent-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
@@ -171,7 +171,7 @@ test('the agent: a page request gets the pieces in the example card\'s place; th
     { text: 'I made sales.html from the stat card.' },
   ], { route: planRoute });
   const notes = [];
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: true, check: false } });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: true, check: false } });
   agent.on('note', (e) => notes.push(e.text));
   const keep = { d: process.env.HEARTH_CODE_DESIGN, s: process.env.HEARTH_CODE_STUDIO, l: process.env.HEARTH_CODE_LAYOUT };
   process.env.HEARTH_CODE_DESIGN = 'on'; process.env.HEARTH_CODE_STUDIO = 'on'; process.env.HEARTH_CODE_LAYOUT = 'off';
@@ -203,12 +203,12 @@ test('the agent: a page request gets the pieces in the example card\'s place; th
 
 test('the agent: with the studio off, a page request gets the cards as before and nothing is built', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
-  const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+  const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
   const cwd = join(tmpdir(), `hearth-code-studio-off-${process.pid}`); rmSync(cwd, { recursive: true, force: true }); mkdirSync(cwd, { recursive: true });
   const fake = await startFakeServer([{ tool: { name: 'Write', args: { path: 'sales.html', content: PAGE } } }, { text: 'Done.' }], { route: planRoute });
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: true, check: false, studio: false } });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'edits', flows: false, verify: false, checkIns: false, ask: async () => ({ choice: 'yes' }), design: { auto: true, check: false, studio: false } });
   const keep = { d: process.env.HEARTH_CODE_DESIGN, s: process.env.HEARTH_CODE_STUDIO };
   process.env.HEARTH_CODE_DESIGN = 'on'; delete process.env.HEARTH_CODE_STUDIO;
   try { await agent.send('make a stat card widget page for my revenue'); } finally {

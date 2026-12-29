@@ -14,11 +14,11 @@ const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { parseArgs, toolNameOf, patchOps, desktopDefault } = await import('../src/agent/tools.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 const { fakeOllama } = await import('./fake-ollama.mjs');
 const { NOTES_ROOM } = await import('../src/agent/agent-said.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const remote = { ...local, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' }, harness: { read: { whole: 400 } } };
 let dir;
 beforeEach(() => {

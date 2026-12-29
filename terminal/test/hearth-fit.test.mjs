@@ -205,7 +205,7 @@ test("a refusal by hearth's door's count teaches the app its count; the notes st
   a.on('note', (e) => said.push(e.text));
   const chars = a.doorChars();
   // the door counted 61,940 of prompt: fewer characters a token than the app's 3
-  expect(await a.doorRefused('remote model server (staff.example.invalid) 413: {"error":"Over the model\'s context window (context_length_exceeded): That prompt is about 66,036 tokens with its reply; this key\'s longest is 65,536."}', null)).toBe(true);
+  expect(await a.doorRefused('remote model server (customers.hearth.monster) 413: {"error":"Over the model\'s context window (context_length_exceeded): That prompt is about 66,036 tokens with its reply; this key\'s longest is 65,536."}', null)).toBe(true);
   expect(a.doorPer).toBeCloseTo(chars / 61_940, 5);
   expect(said[0]).toBe("hearth's door counts this conversation as about 61,940 tokens, more than the app did: tidying to its count and asking again.");
   expect(notes).toBeGreaterThan(0);

@@ -76,7 +76,7 @@ const listed = (out) => (out ?? '').split('\0').filter(Boolean);
 // On this repo the time of a file's last commit alone let 230 practice
 // project files, all added on 29 Sep, push out a third of terminal/src.
 // Read again only after a new commit: on a big project the log is most of
-// the time here (0.3 s of OTHER-PROJECT's 0.4 s, 29 Sep), and the map is made
+// the time here (0.3 s of SHOP2026's 0.4 s, 29 Sep), and the map is made
 // several times a request.
 const worked = new Map(); // cwd → { head, score }
 function workedOn(cwd) {

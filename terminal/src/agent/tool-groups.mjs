@@ -38,7 +38,7 @@ export function onDemandOf(setting, ep, env = process.env) {
   // Not on hearth (3 Dec 2026, the owner: "the agentic coder is waiting too long", and to its window that day of the
   // groups: "add them all and ensure they are always on"). hearth's models write the tools at the very top of the
   // prompt, before the instructions and every message, so a group joining at the end of the list still moved all that
-  // came after it, and the server read the whole conversation again: 3 Dec 16:48 on Atlas's seats, 79 → 83 tools,
+  // came after it, and the server read the whole conversation again: 3 Dec 16:48 on hearth's seats, 79 → 83 tools,
   // 40k tokens from nothing in 175 s; at 19:13 and 19:18 an MCP server joined because "double check" matched its
   // check_tool. There every tool is offered from the first step (a big MCP server behind the Mcp tool, as everywhere),
   // and the list is kept for the conversation (agent.mjs tools). "on" still means on demand there.

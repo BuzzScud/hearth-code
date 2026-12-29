@@ -34,11 +34,11 @@
   };
   const PAGES = {
     memory: ['Memory', 'what hearth code remembers about you and this project'], profiles: ['Profiles', 'which server and model each AI, task type and skill uses'],
-    instructions: ['Instructions', 'AGENTS.md, TOOLS.md, SKILLS.md and the remote set'], harness: ['Harness', 'one harness, every model beside the others'],
-    remote: ['Remote models', 'the models on the services you connect to'], arena: ['Arena', 'run a test on one model, or battle two; the test record'],
-    flow: ['Flow', 'how a request moves through hearth code'], map: ['Map', 'every file of this folder as a flow chart, a graph and notes: what each does, what it links to'], builder: ['Test builder', 'make your own tests: easy, medium, hard'],
-    bonsai: ['Bonsai', 'Bonsai on this Mac, live'], help: ['Help', 'every command, key and setting'], hub: ['All docs', 'every page about hearth code: reports, diagrams, tests'],
-    command: ['Command Center', 'Set up and Lab on one page: every service, profile and test page, and how each is standing'],
+    instructions: ['Instructions', 'AGENTS.md, TOOLS.md, SKILLS.md and the remote set'],
+    remote: ['Remote models', 'the models on the services you connect to'],
+    map: ['Map', 'every file of this folder as a flow chart, a graph and notes: what each does, what it links to'],
+    help: ['Help', 'every command, key and setting'],
+    command: ['Command Center', 'Set up on one page: every service, profile and the instructions, and how each is standing'],
   };
   // Each place: id (a view of the window: chat, agents, review, git, p:<page>), act (ui.html's own: side, fold) or run
   // (a slash command the conversation draws: Loops, Connections, Settings).
@@ -61,8 +61,7 @@
   // agentic-coder-command-center-design-2026-12-12.html). Each is still a place: a card there opens it, and ⌘K finds it.
   const MOVED = [
     { run: '/connections', ic: 'conn', tx: 'Connections', why: 'Every service, key and tool, and how each is' },
-    { id: 'p:profiles', ic: 'prof', tx: 'Profiles' }, { id: 'p:instructions', ic: 'ins', tx: 'Instructions' }, { id: 'p:harness', ic: 'harn', tx: 'Harness' }, { id: 'p:remote', ic: 'remote', tx: 'Remote models' },
-    { id: 'p:arena', ic: 'arena', tx: 'Arena' }, { id: 'p:flow', ic: 'flow', tx: 'Flow' }, { id: 'p:builder', ic: 'build', tx: 'Test builder' }, { id: 'p:bonsai', ic: 'bonsai', tx: 'Bonsai' }, { id: 'p:hub', ic: 'docs', tx: 'All docs' },
+    { id: 'p:profiles', ic: 'prof', tx: 'Profiles' }, { id: 'p:instructions', ic: 'ins', tx: 'Instructions' }, { id: 'p:remote', ic: 'remote', tx: 'Remote models' },
   ];
   // The rail's foot (19 Dec 2026, the owner: "clean this up too"): Settings and Help, then the folder by its name with
   // the fold beside it as an icon (it took a whole row); the model's name and state left it: the title bar's one

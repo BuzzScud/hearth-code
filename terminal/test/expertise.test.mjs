@@ -115,7 +115,7 @@ test('MATH/ paths read from the folder and are never writable', () => {
 test('the notes come only with /math: not named in the instructions, never attached to an ordinary request', async () => {
   fresh();
   const { Agent } = await import('../src/agent/agent.mjs');
-  const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+  const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
   const cwd = join(tmpdir(), `hearth-code-math-plain-${process.pid}`); mkdirSync(cwd, { recursive: true });
   for (const at of [cwd, HOME, join(HOME, '..')]) {
@@ -124,7 +124,7 @@ test('the notes come only with /math: not named in the instructions, never attac
   }
   const fake = await startFakeServer([{ text: 'Sure.' }, { text: 'From your notes.' }]);
   const notes = [];
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'ask', flows: false, ask: async () => ({ choice: 'no' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'ask', flows: false, ask: async () => ({ choice: 'no' }) });
   agent.on('note', (e) => notes.push(e.text));
   // every word here names the fixture's clock-lattice area
   await agent.send('explain quadrant folding on the clock lattice');

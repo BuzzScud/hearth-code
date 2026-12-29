@@ -26,7 +26,7 @@ import { Footer, PromptBox, UsagePanel } from './screen-footer.jsx';
 import { HooksPicker, McpPicker, ModelPicker, Popup, RemotePicker, ServicePicker } from './screen-forms.jsx';
 import { ItemFrame, stepsDrawn } from './screen-items.jsx';
 import { LiveArea, MemoryWarning, Meters, StartIcon } from './screen-live.jsx';
-import { ChoicePicker, JumpPicker, LimitsPicker, RewindPicker, START_PHASE, SettingsPicker } from './screen-pickers.jsx';
+import { ChoicePicker, LimitsPicker, RewindPicker, START_PHASE, SettingsPicker } from './screen-pickers.jsx';
 import { permissionOptions } from './permission-options.mjs';
 export { menuHeight } from './screen-ask.jsx';
 export { answerRows, btwLayout } from './screen-btw.jsx';
@@ -166,8 +166,6 @@ export function PanelArea({ app }) {
       <ProfileStep app={app} />
     ) : app.picker?.kind === 'profiles' ? (
       <ProfilesPanel app={app} />
-    ) : app.picker?.kind === 'jump' ? (
-      <JumpPicker app={app} />
     ) : app.picker?.kind === 'choice' ? (
       <ChoicePicker app={app} />
     ) : app.picker?.kind === 'limits' ? (

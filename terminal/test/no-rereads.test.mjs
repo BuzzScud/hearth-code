@@ -24,7 +24,7 @@ const { streamChat } = await import('../src/agent/client.mjs');
 const { readAgain, rereadWords } = await import('../src/agent/timing.mjs');
 const { BETWEEN_LATE, LATE_AT, TIDY_EARLY } = await import('../src/agent/agent-said.mjs');
 const { doneCounts } = await import('../src/app/screen.jsx');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
 const tok = (x) => Math.round(JSON.stringify(x).length / 3.6);
 // A stand-in Ollama that keeps what it read, as a real one does: of each chat it reuses the messages that are the
@@ -51,7 +51,7 @@ function service(script = () => ({ content: 'ok' })) {
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${srv.address().port}`, seen, close: () => new Promise((d) => { srv.closeAllConnections?.(); srv.close(d); }) })));
 }
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const remote = { ...local, remote: { model: 'stand-in:27b', here: true } };
 const big = (word, lines = 120) => Array.from({ length: lines }, (_, i) => `${word} line ${i + 1} of the file, long enough to count for something`).join('\n');
 let n = 0;

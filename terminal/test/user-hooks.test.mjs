@@ -10,7 +10,7 @@ import { openHooksList, hookListRows, openHookForm, moveHookRow, toHook, hookWar
 import { protectedBy, ownBy } from '../src/agent/permissions.mjs';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
 const dir = (p = 'hearth-code-hooks-') => mkdtempSync(join(tmpdir(), p));
@@ -152,7 +152,7 @@ async function withHooks(list, replies, { mode = 'bypass', answer = 'yes' } = {}
   const notes = [];
   const asked = [];
   const userHooks = new UserHooks({ cwd, home, onNote: (t) => notes.push(t) });
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode, flows: false, way: 'model', hooks: [], verify: false, userHooks,
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode, flows: false, way: 'model', hooks: [], verify: false, userHooks,
     ask: async (req) => { asked.push(req.name); return { choice: answer }; } });
   const tools = [];
   agent.on('tool', (e) => tools.push(e));

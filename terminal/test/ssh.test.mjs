@@ -15,7 +15,7 @@ const { execute } = await import('../src/agent/tools.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
 const HOST = 'root@203.0.113.9';
 
@@ -353,7 +353,7 @@ test('a server the request names as an ssh command, and the line that goes with 
 
 // The run of 18 Oct 2026 on Qwen3.6, in Bypass, after the fence was fixed: thinking cut at 4.1k, then this reply.
 const SAID_NOT_RUN = `I'll run the SSH command to connect to the server.\n\n\`\`\`bash\nssh ${HOST}\n\`\`\`\n\nYou'll be prompted to enter your password. Once connected, you'll be logged into the remote server as the root user.`;
-const service = { ...MODELS[DEFAULT_MODEL], remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' }, replyTokens: 8192 };
+const service = { ...URL_MODEL, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' }, replyTokens: 8192 };
 const agentOn = (url, cwd, o = {}) => new Agent({ url, model: service, cwd, system: systemPrompt({ cwd, git: 'none' }), thinking: false, ctx: 131072, mode: 'bypass', flows: false, confirmPlan: false, memory: false, way: 'model', hooks: ['next-step'], ask: async () => ({ choice: 'yes' }), ...o });
 const ASK = `log in to the server: ssh ${HOST}, just run the command. the mac should go once you enter that into the terminal`;
 

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TAB_ICON, PHONE_ICON } from '../src/ui/logo-png.mjs';
 import { mayNotify, sayNotice, noticesApp, NOTICES_ID } from '../src/window/notices.mjs';
+import { UI_PAGE } from '../src/window/ui-page.mjs';
 
 const ROOT = join(import.meta.dir, '..', '..');
 const read = (p) => readFileSync(join(ROOT, p));
@@ -13,11 +14,9 @@ const text = (p) => read(p).toString('utf8');
 // The mark in the app icon: its house, ❯ and flame, as drawn.
 const MARK = /<g transform="[^"]*">(<path .*?)<\/g>/.exec(text('terminal/app/icon.svg'))[1];
 
-test('one logo: the window’s home page, the web page’s sign-in and title, and the Bench draw the app icon’s own mark', () => {
+test('one logo: the window’s home page draws the app icon’s own mark', () => {
   expect(MARK.match(/<path /g)).toHaveLength(3);
-  expect(text('terminal/src/window/ui.html').split(MARK)).toHaveLength(2);
-  expect(text('terminal/src/web/page.html').split(MARK)).toHaveLength(4);
-  expect(text('models/evals/tools/model-shootout-page.mjs').split(MARK)).toHaveLength(2);
+  expect(UI_PAGE.split(MARK)).toHaveLength(2); // ui.html with its parts put in (ui-page.mjs)
 });
 
 test('its pictures: the Mac’s icon is the window’s too, and the tab’s and phone’s are PNGs of their sizes', () => {

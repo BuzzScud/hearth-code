@@ -9,10 +9,10 @@ import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { parseArgs } from '../src/agent/tools.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const project = () => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-kept-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 const PAGE = ['<!doctype html>', '<html lang="en">', '<head><meta charset="utf-8"><title>Notes</title></head>', '<body>', ...Array.from({ length: 60 }, (_, i) => `<p>line ${i + 1}</p>`), '</body>', '</html>', ''].join('\n');
 const REQUEST = 'Create one self-contained HTML file called notes.html with a "+ New note" button.';
@@ -156,7 +156,7 @@ test('a request naming a project stays put: no "Work in?" question, no move', as
   const fake = await startFakeServer([{ text: 'Looked at it from here.' }]);
   try {
     const agent = new Agent({ url: fake.url, model, cwd: home, system: 'test', thinking: false, flows: false, verify: false, memory: false, ask: async (req) => { asked.push(String(req.args?.question ?? '')); return { choice: 'answer', text: 'here' }; } });
-    const reason = await agent.send('the chart bug in OTHER-PROJECT');
+    const reason = await agent.send('the chart bug in SHOP2026');
     expect(reason).toBe('done');
     expect(agent.cwd).toBe(home); // never moves, however the request names a project
     expect(asked.some((q) => /^Work in /.test(q))).toBe(false); // and never asks "Work in …?"

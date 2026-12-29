@@ -15,7 +15,7 @@ const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { findEdit, prepare, execute, TOOL_DEFS, normalizeArgs } = await import('../src/agent/tools.mjs');
 const { outsidePath, decide } = await import('../src/agent/permissions.mjs');
 const { nodeHint } = await import('../src/agent/scripts.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
 let dir;
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'hearth-code-better-tools-')); });
@@ -144,7 +144,7 @@ test('Edit, Write, Bash and TodoWrite each show one call as an example; Edit tak
 });
 
 test('Map, Rename, TestFirst and Remember are offered only where they can run, and the list holds for the conversation', () => {
-  const model = MODELS[DEFAULT_MODEL];
+  const model = URL_MODEL;
   const names = (a) => a.tools().map((t) => t.function.name);
   const on = (cwd, memory = false) => new Agent({ url: 'http://127.0.0.1:1', model, cwd, system: systemPrompt({ cwd, git: 'none' }), memory, flows: false, way: 'model', thinking: false, ctx: 32768 });
   const code = join(dir, 'code');

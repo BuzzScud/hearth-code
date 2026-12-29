@@ -7,10 +7,10 @@ import { test, expect } from 'bun:test';
 import { createServer } from 'node:http';
 import { decide } from '../src/flows/llm.mjs';
 import { modelSort, sortQuestion, KINDS, SORT_SYSTEM } from '../src/flows/index.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const letters = (s) => Array.from(s).map((c) => c.codePointAt(0));
 
 // chances: { kind: probability } for the letter each kind starts with.

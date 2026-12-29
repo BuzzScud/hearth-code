@@ -30,7 +30,7 @@ export const IDLE_SECS = 60;
 //   agents   sub agents, true or false; null: as the window has it
 //   wait     minutes a question waits for you before it is skipped, 0 at once; null: the usual (ASK_WAIT); FOR_ME: for ever
 //   longest  minutes a run may take; null: no limit
-//   server   the server its runs ask for first, by the id hearth's door gives it (boreas, atlas-seats); null: Auto, the door's
+//   server   the server its runs ask for first, by the id hearth's door gives it (for example boreas); null: Auto, the door's
 //            own pick. A preference, never a hold: a step goes elsewhere when that server is busy or away, and says so (24 Dec 2026)
 // A question waits this long on every loop, then is skipped and kept for you (24 Dec 2026, the owner's pick "Wait 2 min, then
 // skip": a loop on set days had asked "May it run: ps …" at 3:50 AM and waited 6 h 52 min for the yes). Until then only a loop
@@ -270,24 +270,19 @@ export function readSteps(text) {
 export function readCheck(text) {
   const t = String(text ?? '').trim();
   if (!t) return null;
-  // The Code Factory's check (rules/loops/watch-the-factory.md), its blanks answered: "factory: all open · ready" (factory-look.mjs readWatch).
-  const factory = /^factory:\s*(.*)$/i.exec(t);
-  if (factory) return { factory: factory[1].trim() || 'all open' };
   const page = t.replace(/\s*·.*$/, '').trim();
   return page ? { page, access: /·\s*(who can use it|access)/i.test(t) } : null;
 }
 // The cards of the Loops page (21 Dec 2026, the owner: "i want to make different loop cards"): a loop's file or its own
 // setting names one, else the one that fits what it does.
-export const CARDS = ['tests', 'fixing', 'pr', 'page', 'report', 'factory'];
+export const CARDS = ['tests', 'fixing', 'pr', 'page', 'report'];
 export const readCard = (text) => { const t = String(text ?? '').trim().toLowerCase(); return CARDS.includes(t) ? t : null; };
-// The factory card needs the factory's own numbers, so only a loop that reads the factory has it.
 export const cardOf = (l) => {
   const own = readCard(l?.card);
-  if (l?.check?.factory) return own ?? 'factory';
-  if (own && own !== 'factory') return own;
+  if (own) return own;
   return l?.check?.page ? 'page' : l?.kind === 'test' ? 'tests' : l?.kind === 'debug' ? 'fixing' : 'report';
 };
-export const checkWords = (c) => (c?.factory ? `factory: ${c.factory}` : c ? `${c.page}${c.access ? ' · who can use it' : ''}` : '');
+export const checkWords = (c) => (c ? `${c.page}${c.access ? ' · who can use it' : ''}` : '');
 // What a loop may run by itself (27 Dec 2026, the owner's pick "Ask + an Allows line"): in Ask mode a run nobody watches had every
 // test, build and `gh run list` skipped after its 2 minutes, so 15 of the 20 ready-made loops could not do their own job alone. Words:
 // "the tests", "the build", "the linter" (this folder's own commands: loop-run.mjs allowsCmds), or a command as typed (`gh run list`).

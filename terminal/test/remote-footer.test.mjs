@@ -12,30 +12,30 @@ process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-rf-home
 process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { gaugesOf, gaugeLine, dropOrder, spark, bar, meterWords, textOf, widthOf } = await import('../src/app/remote-footer.mjs');
 const { footerParts, shortcutsOf, shortcutRows } = await import('../src/app/screen.jsx');
-const { macChip, footerLabel: footerLabelOf } = await import('../src/app/mac-memory.mjs');
-const { HOME } = await import('../../models/index.mjs');
+const { HOME, URL_MODEL } = await import('../../models/index.mjs');
 test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
 const ms = (state = 'on') => ({ remote: true, state, name: 'gpt-oss:120b', where: '203.0.113.7:60009', gb: null });
 const G = { tps: 41, live: false, speeds: [41, 44, 39, 47, 43, 45, 40, 41], ttft: 1.2, ctxUsed: 49807, ctx: 131072, gpuPct: 100 };
+// The Mac's memory chip went with this Mac's models (28 Dec 2026): what a window passes for it shows nothing.
 const mac = { total: 16 * 2 ** 30, avail: 4.8 * 2 ** 30, level: 1 };
 const row = (width, o = {}) => footerParts({ mode: 'edits', notice: null, width, modelState: ms(), gauges: G, mac, ...o });
 const gaugesAt = (width, o) => textOf(row(width, o).gauges ?? []);
 
-test('gauges take the left side once there is a speed, each width keeping what fits; the Mac\'s memory only in the room they leave, the cost meter never', () => {
+test('gauges take the left side once there is a speed, each width keeping what fits; no memory chip, the cost meter never', () => {
   expect(gaugesAt(80)).toBe('↓41 tok/s  ctx ▰▰▱▱ 38%  GPU ▰▰▰▰ 100%');
   expect(gaugesAt(100)).toBe(`↓41 tok/s ${spark(G.speeds)}  ctx ▰▰▰▱▱▱▱▱ 38%  GPU ▰▰▰▰▰▰▰▰ 100%`);
   expect(gaugesAt(120)).toBe(`↓41 tok/s ${spark(G.speeds)}  1.2 s to first  ctx ▰▰▰▱▱▱▱▱ 38% of 128k  GPU ▰▰▰▰▰▰▰▰ 100%`);
   expect(row(120).label).toBe('● gpt-oss:120b');
   expect(row(160).label).toBe('● gpt-oss:120b on 203.0.113.7:60009'); // where it runs comes back with room
-  // and the memory chip with more room (20 Dec 2026), counted as drawn ("● Mac …"): still two cells clear of the gauges
+  // with more room: still two cells clear of the gauges, and no memory chip
   const wide = row(180);
-  expect(wide).toMatchObject({ label: '● gpt-oss:120b on 203.0.113.7:60009', mac: macChip(mac) });
+  expect(wide).toMatchObject({ label: '● gpt-oss:120b on 203.0.113.7:60009', mac: '' });
   expect(2 + widthOf(wide.gauges) + 2).toBeLessThan(wide.labelAt.from);
-  expect(wide.labelAt.from - 1 + [wide.label, `● ${wide.mac}`, '⏵⏵ accept edits'].join(' · ').length).toBe(180 - 2);
+  expect(wide.labelAt.from - 1 + [wide.label, '⏵⏵ accept edits'].join(' · ').length).toBe(180 - 2);
   for (const w of [56, 80, 100, 120, 160]) {
     const p = row(w, { spend: '$0.03 this window' });
-    // The gauges and the model keep their room: the memory chip is the first to go, so up to 160 columns it is not there.
+    // The gauges and the model keep their room.
     expect([p.mac, p.spend]).toEqual(['', '']);
     expect(2 + widthOf(p.gauges) + 2).toBeLessThan(p.labelAt.from); // two cells clear of the right side
     expect(p.labelAt.to - p.labelAt.from + 1).toBe(p.label.length); // where a click lands (/mouse on)
@@ -43,12 +43,12 @@ test('gauges take the left side once there is a speed, each width keeping what f
 });
 
 test('before the first answer, and with a note, a tip or shell mode, the left says what it says today; a service that is not answering shows no gauges', () => {
-  expect(row(100, { gauges: null })).toMatchObject({ left: '? for shortcuts', gauges: null, mac: macChip(mac) });
+  expect(row(100, { gauges: null })).toMatchObject({ left: '? for shortcuts', gauges: null, mac: '' });
   expect(row(100, { notice: 'copied 3 lines' })).toMatchObject({ left: 'copied 3 lines', gauges: null });
   expect(row(100, { tip: 'Hit shift+tab to switch mode' }).gauges).toBe(null);
   expect(row(100, { inputMode: 'bash' }).gauges).toBe(null);
   const down = footerParts({ mode: 'edits', notice: null, width: 100, modelState: ms('down'), gauges: G, mac });
-  expect(down).toMatchObject({ gauges: null, label: '✗ 203.0.113.7:60009 is not answering', mac: macChip(mac) });
+  expect(down).toMatchObject({ gauges: null, label: '✗ 203.0.113.7:60009 is not answering', mac: '' });
 });
 
 test('a spill onto the CPU: GPU in amber with "rest on CPU", the chart amber too, and GPU the last gauge to go', () => {
@@ -100,11 +100,11 @@ test('/meters on a remote: both speeds, the first token, GPU memory and how long
 test('the agent times what the footer shows: the first token, the service\'s own speed or one timed here when it sends none, the last 8 of the model in use', async () => {
   const { startFakeServer } = await import('./fake-server.mjs');
   const { Agent } = await import('../src/agent/agent.mjs');
-  const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+  const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-rf-'));
   const text = 'A reply long enough to be timed here. '.repeat(6);
-  const agentOn = (url) => new Agent({ url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'ask', flows: false, ask: async () => ({ choice: 'no' }) });
+  const agentOn = (url) => new Agent({ url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test', tests: null }), thinking: false, ctx: 32768, mode: 'ask', flows: false, ask: async () => ({ choice: 'no' }) });
   // the Claude API and OpenRouter send no speed: it is timed from the first token to the end
   const quiet = await startFakeServer([{ text }], { timings: false, delayMs: 10, chunk: 4 });
   try {
@@ -114,7 +114,7 @@ test('the agent times what the footer shows: the first token, the service\'s own
     expect(a.stats.tps).toBeGreaterThan(0);
     expect(a.stats.tps).not.toBe(41.9);
     expect(a.stats.speeds.length).toBeGreaterThanOrEqual(1);
-    expect(a.stats.speedsOf).toBe(MODELS[DEFAULT_MODEL].id);
+    expect(a.stats.speedsOf).toBe(URL_MODEL.id);
   } finally { await quiet.close(); }
   // llama.cpp and Ollama send their own; another model's speeds start a list of their own
   const own = await startFakeServer([{ text }, { text }]);
@@ -127,13 +127,13 @@ test('the agent times what the footer shows: the first token, the service\'s own
     a.stats.speeds = [1, 2, 3];
     await a.send('again');
     expect(a.stats.speeds.every((v) => v === 41.9)).toBe(true);
-    expect(a.stats.speedsOf).toBe(MODELS[DEFAULT_MODEL].id);
+    expect(a.stats.speedsOf).toBe(URL_MODEL.id);
   } finally { await own.close(); }
 });
 
 // What this chat has spent (26 Dec 2026, the owner: the usage counter goes in hearth code; hearth-usage-card.mjs chatWords): after
 // the model and the account's words, only in the room that is left. It never shortens the label or the gauges; the memory chip goes first.
-test('"this chat 38K" on the bottom line: in the room left over, never at the label\'s or the gauges\' cost, ahead of the Mac\'s memory', async () => {
+test('"this chat 38K" on the bottom line: in the room left over, never at the label\'s or the gauges\' cost', async () => {
   const spent = { spent: 38_400 };
   for (const w of [56, 80, 100, 120, 140, 160, 180, 220]) {
     const p = row(w, spent), was = row(w);
@@ -143,7 +143,7 @@ test('"this chat 38K" on the bottom line: in the room left over, never at the la
     expect(p.labelAt.from - 1 + [p.label, p.chat, p.mac && `● ${p.mac}`, '⏵⏵ accept edits'].filter(Boolean).join(' · ').length).toBe(w - 2);
   }
   expect([row(140, spent).chat, row(160, spent).chat, row(160, spent).mac]).toEqual(['', 'this chat 38K', '']);
-  expect(row(180, spent)).toMatchObject({ chat: 'this chat 38K', mac: macChip(mac) });
+  expect(row(180, spent)).toMatchObject({ chat: 'this chat 38K', mac: '' });
   // before the first answer (no gauges): the same rule
   expect([row(60, { ...spent, gauges: null }).chat, row(70, { ...spent, gauges: null }).chat]).toEqual(['', 'this chat 38K']);
   expect(row(60, { ...spent, gauges: null }).label).toBe(row(60, { gauges: null }).label);
@@ -152,13 +152,6 @@ test('"this chat 38K" on the bottom line: in the room left over, never at the la
   expect([row(100, { ...spent, notice: note }).chat, row(140, { ...spent, notice: note }).chat]).toEqual(['', 'this chat 38K']);
   // nothing spent: the footer as it was
   expect(row(180, { spent: 0 })).toEqual(row(180));
-  // a model on this Mac: the memory gives the count its place, and the label takes back the words the memory had cost it
-  const local = (w, o = {}) => footerParts({ mode: 'edits', notice: null, width: w, modelState: { state: 'on', name: 'Bonsai', gb: 5.4 }, mac, ...o });
-  expect(local(80)).toMatchObject({ label: '● Bonsai · ctrl+t stop', mac: footerLabelOf(mac) });
-  expect(local(80, spent)).toMatchObject({ label: '● Bonsai · ctrl+t stop', chat: 'this chat 38K', mac: '' });
-  expect(local(120, spent)).toMatchObject({ label: '● Bonsai · 5.4 GB · ctrl+t stop', chat: 'this chat 38K', mac: footerLabelOf(mac) });
-  expect(local(60, spent)).toMatchObject({ label: local(60).label, chat: '' });
-  expect([local(80, { ...spent, notice: note }).chat, local(120, { ...spent, notice: note }).chat]).toEqual(['', 'this chat 38K']);
   // as drawn on hearth: the plan's words, then the chat's
   const React = (await import('react')).default;
   const { renderToString } = await import('ink');

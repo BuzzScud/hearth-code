@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { SeenFiles, changedBlocks, changedNote, SHOW_MAX, printedFiles } from '../src/agent/seen.mjs';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
 const dir = () => mkdtempSync(join(tmpdir(), 'hearth-code-seen-'));
@@ -92,7 +92,7 @@ test('an Edit of a file changed since its Read is turned back with the change, t
   };
   const fake = await startFakeServer([{ tool: { name: 'Read', args: { path: 'billing.mjs' } } }, edit, edit, { text: 'Changed the rate to 0.09.' }], { route });
   const events = [];
-  const model = MODELS[DEFAULT_MODEL];
+  const model = URL_MODEL;
   const agent = new Agent({ url: fake.url, model, cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, way: 'model', hooks: [], verify: false,
     ask: async () => ({ choice: 'yes' }) });
   agent.on('tool', (e) => events.push(e));
@@ -119,7 +119,7 @@ test('its own Edits one after another need no new Read', async () => {
     { text: 'Done.' },
   ]);
   const events = [];
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
   agent.on('tool', (e) => events.push(e));
   await agent.send('Capitalise alpha and gamma in notes.txt.');
   await fake.close();
@@ -155,7 +155,7 @@ test('an Edit after a sed -n of the file lands, with no "Read it first"', async 
     { text: 'Done.' },
   ]);
   const events = [];
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
   agent.on('tool', (e) => events.push(e));
   await agent.send('Capitalise beta in notes.txt.');
   await fake.close();

@@ -10,9 +10,9 @@ import { join } from 'node:path';
 process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-copies-home-'));
 process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
 const { Agent } = await import('../src/agent/agent.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const remote = { ...local, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' } };
 const big = (word, lines = 120) => Array.from({ length: lines }, (_, i) => `${word} line ${i + 1} of the file, long enough to count for something`).join('\n');
 let n = 0;

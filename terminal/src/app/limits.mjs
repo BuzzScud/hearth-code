@@ -1,11 +1,9 @@
-// /effort (one panel): the effort and Who decides (agent/way.mjs), then the search's three rows
-// (Embedder, Retriever, Reranker: agent/search.mjs), then the limits you can move up and
-// down, in one place. Each row has the steps it moves through (numbers, or
-// named choices for the search's rows), its default, how it reads, and what a
-// value costs (said next to it in the panel). Saved as "limits" in
+// /effort (one panel): the effort and Who decides (agent/way.mjs), then the limits you can move up and
+// down, in one place. Each row has the steps it moves through (numbers, or named choices), its default,
+// how it reads, and what a value costs (said next to it in the panel). Saved as "limits" in
 // settings.json; only the ones moved off their default are kept, so a new
 // default reaches you.
-import { needBytes, hasDraft, thinkingLevel, effortBudget, loadedBytesOf, searchBytes, EMBEDDERS, RERANKERS, Embedder, embedderReady, Reranker, rerankerReady } from '../../../models/index.mjs';
+import { thinkingLevel, effortBudget } from '../../../models/index.mjs';
 import { SEARCH } from '../agent/search.mjs';
 import { rulesRoomFor, upFrontFor, CHARS_PER_TOKEN, SERVICE_REPLY } from '../agent/room.mjs';
 import { LOOK_STEPS, LOOK_BACKS, lookSecs, showLook } from '../agent/look.mjs';
@@ -17,8 +15,6 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 // Measured on this Mac for Gemma (28 Sep): reading ~130 tokens/s, writing ~13.
 const READ_TPS = 130;
 const WRITE_TPS = 13;
-
-const mb = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`);
 
 // Qwen3.6 on an Ollama service starts on its maker's values for precise coding (temperature 0.6, presence
 // penalty 0), not the service's own (its Modelfile: 1 and 1.5, the maker's for general chat). 8 Oct 2026, on
@@ -54,45 +50,9 @@ export const LIMITS = [
     show: (v) => (v === 'model' ? 'Model' : 'App'),
     note: (v) => (v === 'model' ? 'it sorts, looks and saves for itself, like Claude Code · six checks start on (/hooks)' : 'the app sorts, reads ahead and checks, as before'),
   },
-  // The search (group 'Search', shown first): which models find what goes
-  // along with a request. Measured 29 Sep (models/qwen3-reranker-0.6b/README.md).
-  {
-    id: 'embedder', label: 'Embedder', group: 'Search', choice: true,
-    steps: () => ['off', ...Object.keys(EMBEDDERS)],
-    def: () => (EMBEDDERS[SEARCH.embedder] ? SEARCH.embedder : 'off'),
-    show: (v) => (v === 'off' ? 'Off' : EMBEDDERS[v]?.name ?? v),
-    note: (v) => {
-      if (v === 'off') return 'words only: the code search (Oracle) pauses';
-      if (!embedderReady(EMBEDDERS[v])) return `⚠ not on this Mac: hearth setup downloads it (${mb(EMBEDDERS[v].bytes)})`;
-      return `finds pieces by meaning · ~${mb(loadedBytesOf(EMBEDDERS[v]))}`;
-    },
-  },
-  {
-    id: 'retriever', label: 'Retriever', group: 'Search', choice: true,
-    steps: () => ['meaning', 'hybrid'],
-    def: () => SEARCH.retriever,
-    show: (v) => (v === 'hybrid' ? 'Hybrid' : 'Meaning'),
-    note: (v, e) => {
-      if (e.values.embedder === 'off') return 'by words while Embedder is Off';
-      return v === 'hybrid' ? 'meaning + words, merged (RRF) · same results in the 29 Sep test' : 'by meaning alone';
-    },
-  },
-  {
-    id: 'reranker', label: 'Reranker', group: 'Search', choice: true,
-    steps: () => ['off', ...Object.keys(RERANKERS)],
-    def: () => SEARCH.reranker,
-    show: (v) => (v === 'off' ? 'Off' : RERANKERS[v]?.short ?? RERANKERS[v]?.name ?? v),
-    note: (v, e) => {
-      if (v === 'off') return 'the search’s own order';
-      const m = RERANKERS[v];
-      if (!rerankerReady(m)) return `⚠ not on this Mac: hearth setup downloads it (${mb(m.bytes)})`;
-      const last = e.lastRerank ? ` · last ${(e.lastRerank.ms / 1000).toFixed(1)} s` : '';
-      return `reads the best ${m.pool} with your request · ~2 s a search, ~${mb(loadedBytesOf(m))}${last}`;
-    },
-  },
   {
     id: 'context', label: 'Context', restart: true,
-    // 0 = auto: 32k, or 16k when memory is short (chooseContext). On an Ollama service it is
+    // 0 = auto: the server's own. On an Ollama service it is
     // each model's own (App.jsx keeps it by model): 8k up to the model's longest, auto the service's.
     steps: (m) => (m.remote?.ollama ? [0, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576] : [0, 16384, 32768, 65536, 131072, 262144]).filter((v) => !v || v <= (m.maxCtx ?? 32768)),
     def: () => 0,
@@ -101,15 +61,9 @@ export const LIMITS = [
       // A remote holds nothing of this Mac's memory: what this Mac would need says nothing there.
       // (switching: /model's menu for a model not in use yet, which loads at it as you switch.)
       if (e.model?.remote?.ollama) return v ? `${k(v)} on the service · ${e.model.remote.model} ${e.switching ? 'loads at this size as you switch' : 'loads again at this size; the chat stays'}` : `the service's own${e.ctxNow ? ` · ${k(e.ctxNow)} ${e.switching ? 'loaded now' : 'now'}` : ''}`;
-      if (e.model?.remote) return 'set where it runs: /remote’s Context row, or hearth serve --ctx there';
-      if (!v) return '32k, or 16k when memory is short';
-      // With the speed helper when it comes along, as the start checks (a test says which).
-      // The search models still to load count too, as the start's check counts them.
-      const search = e.searchBytes ? e.searchBytes(e.values) / 1e9 : 0;
-      const need = needBytes(e.model, v, { draft: e.draft ?? hasDraft(e.model) }) / 1e9 + search;
-      const free = e.freeBytes != null ? e.freeBytes / 1e9 : null;
-      const short = free != null && need > free;
-      return `${short ? '⚠ ' : ''}needs ${need.toFixed(1)} GB${search ? ` (${search.toFixed(1)} search)` : ''}${free != null ? ` of ${free.toFixed(1)} free` : ''} · a full re-read ~${mins((v * 0.78) / (e.pps || READ_TPS))}`;
+      if (e.model?.remote) return 'set where it runs: /remote’s Context row';
+      if (!v) return 'the server’s own';
+      return `a full re-read ~${mins((v * 0.78) / (e.pps || READ_TPS))}`;
     },
   },
   {
@@ -370,45 +324,7 @@ export const tuneGroup = (id) => (['preset', ...SAMPLING_ROWS].includes(id) ? 'H
 export function shownLimits(model, { own = false, tune = false } = {}) {
   if (tune) return TUNE_ROWS.map((id) => byId[id]);
   const svc = Boolean(model?.remote?.ollama);
-  return LIMITS.filter((l) => !l.tune && (svc ? !(l.id === 'thinking' || l.group === 'Search') : !l.model) && (!own || l.id === 'context' || OWN_ROWS.includes(l.id)));
-}
-
-// ---------- The Tests page's control panel (its Run tab) ----------
-// A run started there uses the tests' defaults (the app's, except Context: the tests run at 32k,
-// so results compare) with the rows you changed on top. The runner hands the changed rows to the
-// run as HEARTH_CODE_TEST_SETTINGS (JSON); the test runners, runHeadless and the test record read them.
-export const TEST_CTX = 32768;
-export const testDefaults = (model) => ({ ...defaultLimits(model), context: TEST_CTX });
-// The changed rows a run was given, or null.
-export function testSettings(env = process.env) {
-  let v = null;
-  try { v = JSON.parse(env.HEARTH_CODE_TEST_SETTINGS || 'null'); } catch { return null; }
-  return v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length ? v : null;
-}
-// All the limits of such a run on `model`: the tests' defaults, the changed rows on top (a value out
-// of a row's range is left at its default, as in settings.json). null when it was given none.
-export function testLimits(model, settings = testSettings()) {
-  if (!settings) return null;
-  const out = readLimits({ limits: settings }, model);
-  if (!out.context) out.context = TEST_CTX;
-  return out;
-}
-// What the Run tab's panel shows for each model: /effort's rows with their steps, how each reads
-// and what it costs (with `freeBytes` free for the run), the effort levels, and the tests' defaults.
-// Context's note depends on the Search rows (their models sit beside it): one per embedder × reranker.
-export function panelData(models, { freeBytes = null } = {}) {
-  const out = {};
-  for (const model of models) {
-    const defs = testDefaults(model);
-    const env = (values) => ({ model, values, freeBytes, effortOn: true, searchBytes: (v) => searchBytes([EMBEDDERS[v.embedder], RERANKERS[v.reranker]].filter(Boolean), () => false) });
-    const pairs = ['off', ...Object.keys(EMBEDDERS)].flatMap((em) => ['off', ...Object.keys(RERANKERS)].map((rr) => [em, rr]));
-    const rows = LIMITS.filter((l) => !l.model).map((l) => ({ id: l.id, label: l.label, group: l.group ?? 'Limits', def: defs[l.id],
-      steps: l.steps(model).filter((v) => !(l.id === 'context' && v === 0)).map((v) => ({ v, show: showLimit(l.id, v), note: limitNote(l.id, env({ ...defs, [l.id]: v })),
-        ...(l.id === 'context' ? { bySearch: Object.fromEntries(pairs.map(([em, rr]) => [`${em}|${rr}`, limitNote('context', env({ ...defs, context: v, embedder: em, reranker: rr }))])) } : {}) })) }));
-    const levels = (model.thinkingLevels ?? []).map((lv) => ({ id: lv.id, show: lv.label ?? lv.id, note: effortNote(lv, defs.thinking, model) }));
-    out[model.id] = { rows, levels, defs };
-  }
-  return out;
+  return LIMITS.filter((l) => !l.tune && (svc ? l.id !== 'thinking' : !l.model) && (!own || l.id === 'context' || OWN_ROWS.includes(l.id)));
 }
 
 // What goes into settings.json: only the limits moved off their default.
@@ -478,56 +394,18 @@ export function modelWithLimits(model, values) {
   return out;
 }
 
-// The search's rows (they take effect with the next message; no restart): the
-// embedder and the reranker are servers of their own, started at their first
-// use. Embedder Off takes it away from every search (they go by words, and
-// the code search pauses); back on, one is made again where the memory or
-// the code search uses it. A reranker turned off
-// is stopped, to hand its memory back. A model not on this Mac is left off.
-// → a note to show when a row could not take effect, else null.
-//   make, ready: how a model is made and whether its files are here (tests pass their own).
-export function applySearch(agent, values, { make = { embedder: (m) => new Embedder(m), reranker: (m) => new Reranker(m) }, ready = { embedder: embedderReady, reranker: rerankerReady } } = {}) {
-  const e = values.embedder;
-  if (e === 'off' || !EMBEDDERS[e]) {
-    if (agent.embedder || agent.ranker || agent.memory?.embedder) {
-      agent.embedder = null;
-      agent.ranker = null;
-      if (agent.memory) agent.memory.embedder = null;
-      agent.codeIndex = null;
-    }
-  } else if (!agent.embedder && (agent.memory || agent.helpers?.has?.('rag')) && ready.embedder(EMBEDDERS[e])) {
-    // Only where one is used (the memory, or the code search), as at start:
-    // with both off, the focused paths keep choosing their file by words.
-    const made = make.embedder(EMBEDDERS[e]);
-    agent.embedder = made;
-    agent.ranker = made;
-    if (agent.memory) agent.memory.embedder = made;
+// The search: by words, and by meaning when a service's own search model is set (/helpers, panels-helpers.mjs).
+// No search model runs on this Mac, so one left from an earlier set-up is taken away.
+export function applySearch(agent, values = {}) {
+  if (agent.embedder || agent.ranker || agent.memory?.embedder) {
+    agent.embedder = null;
+    agent.ranker = null;
+    if (agent.memory) agent.memory.embedder = null;
     agent.codeIndex = null;
   }
   agent.search = { ...(agent.search ?? {}), retriever: values.retriever ?? SEARCH.retriever };
-  const r = values.reranker;
-  if (!r || r === 'off' || !RERANKERS[r]) {
-    agent.reranker?.stop({ keep: false }).catch(() => {});
-    agent.reranker = null;
-    return null;
-  }
-  if (agent.reranker?.model?.id === r) return null;
-  agent.reranker?.stop({ keep: false }).catch(() => {});
   agent.reranker = null;
-  if (!ready.reranker(RERANKERS[r])) return `${RERANKERS[r].name} is not on this Mac yet, so the reranker stays off: run hearth setup (${mb(RERANKERS[r].bytes)}), then save it again in /effort.`;
-  agent.reranker = make.reranker(RERANKERS[r]);
   return null;
-}
-
-// The search models these values turn on, as applySearch picks them: the
-// embedder only where one is used (the memory, or the code search), the
-// reranker when it is on; each only when its file is on this Mac.
-export function searchModels(agent, values) {
-  const e = EMBEDDERS[values.embedder], r = RERANKERS[values.reranker];
-  return [
-    values.embedder !== 'off' && e && (agent.memory || agent.helpers?.has?.('rag')) && embedderReady(e) ? e : null,
-    values.reranker !== 'off' && r && rerankerReady(r) ? r : null,
-  ].filter(Boolean);
 }
 
 // The limits the agent reads while it works (they take effect at once).

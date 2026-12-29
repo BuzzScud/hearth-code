@@ -6,12 +6,11 @@ import { join } from 'node:path';
 import { startFakeServer } from './fake-server.mjs';
 import { runInPty, rowChanged } from './pty.mjs';
 import { T, setup, quit, quitTyped } from './app-setup.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 
 // The model on this Mac in these tests is the default one (its file, name and size).
-const D = MODELS[DEFAULT_MODEL];
+const D = URL_MODEL;
 const DN = D.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // its name inside a pattern
-const DGB = `${(D.bytes / 1e9).toFixed(1)} GB`;
 
 test('slash menu, /help, ? shortcuts, ! shell, history, shift+tab and @files', async () => {
   const { cwd, env } = setup();
@@ -101,14 +100,12 @@ test('/mode and /meters alone open the same kind of menu: the one in use marked,
   expect(saved.meters).toBe(true); // esc kept it on
 }, T);
 
-test('/model: the model list and the effort in one picker; the choice is used and kept; /effort and --effort', async () => {
+test('/effort sets the level for the next message and keeps it; the old names still work; --effort on the command line', async () => {
+  // (The /model list of the models on this Mac went on 28 Dec 2026: a server given with --url is the one model here.)
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([{ text: 'Hi.' }]);
   const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
-    { wait: '? for shortcuts' }, { type: '/model' }, { key: 'enter' },
-    { wait: 'Pick the model and its effort' }, { sleep: 200 }, { snapshot: 'picker' },
-    { key: 'right' }, { wait: 'High: thinks first' }, { sleep: 200 }, { key: 'enter' },
-    { wait: `${D.name} · effort high.` }, { sleep: 300 }, { snapshot: 'after' },
+    { wait: '? for shortcuts' }, { type: '/effort high' }, { key: 'enter' }, { wait: 'Effort is high' }, { sleep: 300 }, { snapshot: 'after' },
     { type: 'hi' }, { key: 'enter' }, { wait: 'Hi.' },
     // the old names still work: /think, and "off" for low
     // a level this model does not have is refused, and nothing changes
@@ -117,13 +114,6 @@ test('/model: the model list and the effort in one picker; the choice is used an
     ...quit,
   ] });
   await fake.close();
-  const picker = r.snapshots.picker;
-  expect(picker).toMatch(new RegExp(`❯ ${DN}\\s+${DGB} · on this Mac\\s+✔ in use`));
-  expect(picker).toMatch(/Effort\s+◀\s+Low\s+·\s+High\s+▶/);
-  expect(picker).not.toMatch(/Thinking\s+◀/);
-  expect(picker).toContain('Low: answers straight away (fastest)');
-  expect(picker).toContain('↑↓ model · ←→ effort · enter to save · esc to cancel');
-  expect(r.snapshots.after).toMatch(new RegExp(`${DN} · effort high\\.`)); // the note; no status bar by default
   const sent = fake.requests.find((q) => q.stream && q.tools);
   expect(sent.chat_template_kwargs).toEqual({ enable_thinking: true, reasoning_effort: 'high' });
   expect(r.text).toContain(`${D.name} has no medium effort: it has Low and High. Effort stays high.`);
@@ -140,52 +130,18 @@ test('/model: the model list and the effort in one picker; the choice is used an
   expect(fake2.requests.find((q) => q.stream && q.tools).chat_template_kwargs).toEqual({ enable_thinking: true, reasoning_effort: 'high' });
 }, T);
 
-test('/model: the Effort row is the highlighted model\'s own (K2 Horizon has Medium); the level you pick is kept while the cursor moves, and enter saves it', async () => {
-  const { cwd, env, base } = setup();
-  // /model lists only the models whose file is on this Mac (and the one in use): a stand-in for K2 Horizon.
-  const models = join(base, 'home', 'models'); mkdirSync(models, { recursive: true });
-  writeFileSync(join(models, MODELS.k2.file), 'stand-in');
-  const fake = await startFakeServer([]);
-  const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
-    { wait: '? for shortcuts' }, { type: '/model' }, { key: 'enter' }, { wait: 'Pick the model and its effort' }, { sleep: 200 },
-    // the model list: Qwen (in use), K2 Horizon
-    { key: 'down', until: /❯ K2 Horizon 7B/ }, { snapshot: 'k2' },
-    { key: 'right', until: /Medium: thinks in its faster mode first/ }, { snapshot: 'medium' },
-    { key: 'up', until: rowChanged }, { snapshot: 'qwen' },
-    { key: 'down', until: /❯ K2 Horizon 7B/ }, { snapshot: 'back' },
-    { key: 'enter' }, { wait: 'not ready on this Mac yet' }, { sleep: 300 },
-    ...quit,
-  ] });
-  await fake.close();
-  const effort = (s) => /Effort\s+◀\s+(.*?)\s+▶/.exec(s)?.[1].replace(/\s+/g, ' ');
-  const note = (s) => /(?:Low|Medium|High): [^│\n]*/.exec(s.split('Effort')[1] ?? '')?.[0].trim();
-  expect(r.snapshots.k2).toMatch(/❯ K2 Horizon 7B/); // a model is listed once its file is here…
-  expect(r.snapshots.k2).not.toMatch(/Gemma 4 12B|Bonsai|ConstantKV/); // …and the models that left the list are not
-  expect(effort(r.snapshots.k2)).toBe('Low · Medium · High'); // its own three levels, not Qwen's two
-  expect(note(r.snapshots.medium)).toMatch(/^Medium: thinks in its faster mode first/);
-  // Qwen has no Medium: it shows its nearest, High…
-  expect(effort(r.snapshots.qwen)).toBe('Low · High');
-  expect(note(r.snapshots.qwen)).toMatch(/^High: /);
-  // …and back on K2 Horizon the pick is still Medium: moving the cursor changes nothing.
-  expect(note(r.snapshots.back)).toMatch(/^Medium: /);
-  // Enter: the effort is saved (K2 Horizon's model server is not in this test's home, so it says how to get it and keeps Qwen).
-  expect(r.text).toContain('K2 Horizon 7B is not ready on this Mac yet: hearth setup --model k2');
-  const saved = JSON.parse(readFileSync(join(base, 'home', 'settings.json'), 'utf8'));
-  expect([saved.thinking, saved.effort]).toEqual([true, 'medium']);
-}, T);
 
-test('"/" menu like Claude Code: the 18 commands of a window on this Mac (no /btw there, /jumptomac in its row; the rest are in /settings), the footer makes room, tab fills in', async () => {
+test('"/" menu like Claude Code: the commands of a window on a server given with --url (no /btw there; the rest are in /settings), the footer makes room, tab fills in', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  // An 80 × 24 window holds the 18 and /loop (9 Oct 2026: the box's edge on the window's last line gives the
-  // menu one row more), /exit the last, nothing scrolls; typing /j leaves /jumptomac alone.
+  // An 80 × 24 window holds 19 rows (9 Oct 2026: the box's edge on the window's last line gives the menu one row
+  // more), /exit the last, nothing scrolls; typing /j finds /jobs.
   const small = await runInPty({ cwd, env, cols: 80, rows: 24, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/' }, { wait: 'Open the Help page in the browser' }, { sleep: 200 }, { snapshot: 'all' },
-    { type: 'j' }, { wait: '/jumptomac' }, { sleep: 200 }, { snapshot: 'j' },
+    { type: 'j' }, { wait: '/jobs' }, { sleep: 200 }, { snapshot: 'j' },
     ...quitTyped,
   ] });
-  // The tests' own window (155 × 43): the same 18, /jumptomac under /remote, and with its room
-  // /loop under that (3 Oct 2026: in the menu where another row fits; /loops had one after it until 9 Oct 2026), then /mcp.
+  // The tests' own window (155 × 43): every command the / menu holds here.
   const r = await runInPty({ cwd, env, args: ['--url', fake.url, '--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/' }, { wait: 'Open the Help page in the browser' }, { sleep: 200 }, { snapshot: 'all' },
     { type: 'model' }, { wait: 'Pick the model and its effort' }, { sleep: 200 }, { snapshot: 'mo' },
@@ -198,28 +154,23 @@ test('"/" menu like Claude Code: the 18 commands of a window on this Mac (no /bt
   const all = names(small.snapshots.all);
   expect(all).toHaveLength(19);
   expect(all.at(-1)).toBe('/exit'); // the last one shows too: nothing scrolls
-  expect(all).toContain('/jumptomac');
   expect(all).not.toContain('/btw'); // a side question is for a remote: not listed here
-  expect(all.filter((n) => /^\/loops?$/.test(n))).toEqual(['/loop']); // room for /loop at 80 × 24, not /loops: typed, it is found
-  expect(all).not.toContain('/mcp'); // 80 × 24 has no row for it: typed in full it opens
+  expect(all.filter((n) => /^\/loops?$/.test(n))).toEqual(['/loop']); // /loop, not /loops: typed, the board is found
+  expect(all.slice(0, 2)).toEqual(['/help', '/status']); // which hearth code runs, the row under /help
+  expect(all).not.toContain('/plugins'); // 80 × 24 has no row for it: typed, it is found
   expect(small.snapshots.all).toMatch(/❯ \/help\s+│\s+\/help/); // the first one is on, its card beside it
   expect(small.snapshots.all).toContain('Open the Help page in the browser');
-  expect(names(small.snapshots.j)).toEqual(['/jumptomac', '/jobs']); // /jumptomac, then /jobs (3 Oct 2026), found by their first letter
-  expect(small.snapshots.j).toContain('Jump this window to your other');
+  expect(names(small.snapshots.j)).toEqual(['/jobs']); // found by its first letter
   const wide = names(r.snapshots.all);
-  expect(wide).toHaveLength(31); // with /loop, /mcp and /jobs where they fit, /status (18 Oct 2026), /skills (28 Oct 2026), /bot and /steps (9 Oct 2026), /plugins (19 Nov 2026), /context and /connections (7 Dec 2026), /powers (17 Dec 2026), /machines (19 Dec 2026), /logout (20 Dec 2026, after /key)
-  expect(wide.slice(-5)).toEqual(['/context', '/connections', '/powers', '/machines', '/exit']); // just before /exit, so every other row kept its place
-  expect(wide.indexOf('/logout')).toBe(wide.indexOf('/stop') + 1); // after /stop, where /key sits in the commands
-  expect(wide).toContain('/skills');
-  expect(all).not.toContain('/skills'); // 80 × 24 has no row for it: typed, it is found
-  expect(wide.slice(0, 2)).toEqual(['/help', '/status']); // which hearth code runs, the row under /help (/calc's until 18 Oct 2026)
-  expect(wide).not.toContain('/calc'); // went with the calculator link (18 Oct 2026)
-  expect(all).not.toContain('/status'); // 80 × 24 has no row for it: typed, it is found
-  expect(wide.slice(wide.indexOf('/remote'), wide.indexOf('/remote') + 4)).toEqual(['/remote', '/jumptomac', '/loop', '/mcp']);
-  for (const n of ['/mcp', '/jobs', '/settings']) expect(wide).toContain(n);
+  expect(wide).toHaveLength(25); // every command but /settings' own, the typed-only ones and /btw
+  expect(wide.slice(-4)).toEqual(['/context', '/connections', '/powers', '/exit']); // the last to come in sit just before /exit
+  expect(wide.indexOf('/logout')).toBe(wide.indexOf('/model') + 1);
+  expect(wide.slice(wide.indexOf('/remote'), wide.indexOf('/remote') + 4)).toEqual(['/remote', '/loop', '/mcp', '/jobs']);
+  for (const n of ['/skills', '/plugins', '/settings']) expect(wide).toContain(n);
+  for (const gone of ['/calc', '/jumptomac', '/start', '/stop', '/test', '/math', '/machines', '/key', '/bonsai']) expect(wide).not.toContain(gone);
   expect(wide).not.toContain('/btw');
   expect(wide.at(-1)).toBe('/exit');
-  for (const n of ['/doctor', '/weights', '/meters']) expect(wide).not.toContain(n); // those live in /settings
+  for (const n of ['/doctor', '/meters', '/stats']) expect(wide).not.toContain(n); // those live in /settings
   expect(r.snapshots.all).not.toContain('? for shortcuts');
   expect(names(r.snapshots.mo)[0]).toBe('/model');
   expect(r.snapshots.mo).toMatch(/❯ \/model\s+│\s+\/model/);

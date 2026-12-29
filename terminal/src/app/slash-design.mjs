@@ -1,7 +1,6 @@
-// The slash commands of what the model makes: /math and /design (app-slash.mjs sends each its own).
+// The slash commands of what the model makes: /design (app-slash.mjs sends each its own).
 // Moved word for word out of runSlashFn's switch: the same cases, in the same order.
 import { homedir } from 'node:os';
-import { mathTopics } from '../agent/expertise.mjs';
 import { designSettings, styleWords, designSummary, STYLES as DESIGN_STYLES, readCards, designDir } from '../agent/design.mjs';
 import { studioSummary, studioDir, ensureStudioDir, studioLooks, checkPiece, readTheme } from '../agent/studio.mjs';
 import { updateLibrary, librarySummary, SOURCES as LIBRARY_SOURCES } from '../agent/library.mjs';
@@ -9,22 +8,11 @@ import { writeDesignMd } from '../agent/design-system.mjs';
 import { saveSettings } from './store.mjs';
 import { IDLE } from './app-common.mjs';
 
-export const DESIGN_COMMANDS = ['math', 'design'];
+export const DESIGN_COMMANDS = ['design'];
 
 export function slashDesign(self) {
   return async (cmd, arg, busy, line) => {
     switch (cmd) {
-      case 'math': {
-        // Alone: the topics of ~/Desktop/MATH. With a question: ask it with
-        // the notes attached even when no topic word matches.
-        const topics = mathTopics();
-        if (!topics.length) { self.push({ type: 'note', text: 'No math notes found (~/Desktop/MATH is missing or has no .md files).', tone: 'warn' }); break; }
-        if (!arg) { self.push({ type: 'panel', title: 'Math topics (~/Desktop/MATH)', pad: 28, rows: topics }); break; }
-        if (busy) { self.flash('Wait for hearth code to finish, or press esc first'); break; }
-        self.agent.mathForce = true;
-        self.sendPrompt(arg, `/math ${arg}`);
-        break;
-      }
       case 'design': {
         // Alone: the folder, set by set, and what is on. on|off: the cards with
         // page requests; check on|off: the browser check; ask on|off: a saved

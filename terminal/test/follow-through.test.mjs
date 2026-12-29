@@ -23,9 +23,9 @@ const { HOOKS, MODEL_HOOKS } = await import('../src/agent/way.mjs');
 const { secondLook, ownSteps, lookFacts, lookText, LOOK_SYSTEM } = await import('../src/agent/second-look.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const remote = { ...local, remote: { model: 'big-coder' } };
 const REPORT = 'forecast-exports-report-2026-10-03.html';
 // The run's folder, small: the report page (long, with its sections), a plan page, an export.

@@ -18,7 +18,7 @@
 //   the files changed since the last commit: a test file the model wrote runs outside too.
 // The command is read as plain words: anything a shell would do more with (; & | < > $ ` ( ) { } * ? ! ~user, a line break)
 // leaves it to the shell, in the fence, as before. → { file, args, cwd } or null.
-import { stateHome } from '../old-names.mjs';
+import { stateHome } from '../shared/state-home.mjs';
 import { existsSync, statSync, readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';

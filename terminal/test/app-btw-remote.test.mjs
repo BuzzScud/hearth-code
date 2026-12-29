@@ -1,5 +1,5 @@
-// /btw only on a remote (3 Oct 2026, the owner's picks), in the real app in a pseudo-terminal:
-// off and out of the / menu on this Mac's own model; on a pretend Ollama service the lowest
+// /btw only on a remote (3 Oct 2026), in the real app in a pseudo-terminal:
+// on a pretend Ollama service the lowest
 // model answers, or, where the service loads no second model, the main one after one short try.
 import { test, expect } from 'bun:test';
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { runInPty } from './pty.mjs';
 import { setup, quit, ON_REMOTE } from './app-setup.mjs';
 import { fakeOllama } from './fake-ollama.mjs';
-import { ENGINE, MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 
 const NO_ENV_KEYS = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: '', ANTHROPIC_API_KEY: '' };
 const menuRows = (s) => s.split('\n').map((l) => /^\s{2}(?:❯ | {2})(\/[a-z:-]+)\s/.exec(l)?.[1]).filter(Boolean); // the names in the / menu's list
@@ -17,27 +17,6 @@ const onService = (base, svc) => {
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { openai: r0 } }));
 };
 const sides = (svc) => svc.chats().filter((b) => /asked with \/btw/.test(String(b.messages?.[0]?.content ?? '')));
-
-test('on this Mac’s own model: /btw is not in the / menu, and typed in full it says it works on a remote', async () => {
-  const { cwd, env, base } = setup();
-  const home = join(base, 'home');
-  mkdirSync(join(home, 'engine', ENGINE.tag), { recursive: true });
-  mkdirSync(join(home, 'models'), { recursive: true });
-  symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(home, 'engine', ENGINE.tag, 'llama-server'));
-  writeFileSync(join(home, 'models', MODELS[DEFAULT_MODEL].file), 'stand-in');
-  const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, HEARTH_CODE_MODEL_AT_START: 'off' }, args: ['--no-flows'], timeoutMs: 60_000, steps: [
-    { wait: '? for shortcuts' }, { sleep: 500 },
-    { type: '/' }, { wait: 'Open the Help page in the browser' }, { sleep: 250 }, { snapshot: 'menu' },
-    { type: 'btw what are you doing?' }, { sleep: 150 }, { key: 'enter' },
-    { wait: '/btw works on a remote model' }, { sleep: 200 }, { snapshot: 'said' },
-    ...quit,
-  ] });
-  expect(menuRows(r.snapshots.menu)).not.toContain('/btw');
-  expect(menuRows(r.snapshots.menu)).toContain('/remote');
-  expect(r.snapshots.said).toContain('/btw works on a remote model: /remote connects one');
-  expect(r.snapshots.said).not.toContain('Answering');
-  expect(r.code).toBe(0);
-}, 90_000);
 
 test('on an Ollama service: /btw is in the menu, the lowest model answers, and the panel says who did', async () => {
   const { cwd, env, base } = setup();

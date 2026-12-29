@@ -57,7 +57,6 @@ export class Words {
     return this.scores(query).map((s, i) => [s, i]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]).slice(0, top).map(([, i]) => i);
   }
 }
-export const bm25 = (query, docs) => new Words(docs).scores(query);
 
 // Reciprocal Rank Fusion: lists of keys, best first, merged into one order.
 // A key high in either list comes early; one in both comes earliest.

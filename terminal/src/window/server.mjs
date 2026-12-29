@@ -9,9 +9,9 @@ import { existsSync, mkdirSync, rmSync, chmodSync, openSync, closeSync, readFile
 import { join, extname } from 'node:path';
 import { homedir } from 'node:os';
 
-import { installedApp } from '../old-names.mjs';
+import { installedApp } from '../shared/state-home.mjs';
 import { execFile, spawn } from 'node:child_process';
-import UI_PAGE from './ui.html' with { type: 'text' };
+import { UI_PAGE } from './ui-page.mjs';
 import { withChat } from './chat/index.mjs';
 import WB_KIT_JS from './workbench-kit.js' with { type: 'text' };
 import WB_JS from './workbench.js' with { type: 'text' };
@@ -176,14 +176,14 @@ export function stateOf(run) {
   return 'idle';
 }
 // Sleeping tabs (11 Dec 2026, the redesign's "speed + stability", measured that day: one window with 5 tabs was 5 apps of
-// 124–153 MB each, ~770 MB of an 8 GB Mac): a tab not shown, idle HEARTH_CODE_TAB_SLEEP_MIN minutes (20; off or 0: never)
+// 124–153 MB each, ~770 MB of an 8 GB Mac): a tab not shown, idle HEARTH_CODE_TAB_SLEEP_MIN minutes (5 since 28 Dec 2026, the owner's pick; was 20; off or 0: never)
 // with nothing waiting on it, saves and ends its app. Its tab stays, "zz"; shown again it wakes, its conversation picked up
 // (--resume) by a new app in the same place. Never one that works, asks, has text typed, a panel or a loop open, helpers
 // at work, a colour not looked at yet, or a conversation it could not pick up again.
 export function sleepMs(env = process.env) {
   const v = String(env.HEARTH_CODE_TAB_SLEEP_MIN ?? '').trim();
   if (/^(off|no|false|never)$/i.test(v)) return 0;
-  const n = v === '' ? 20 : Number(v);
+  const n = v === '' ? 5 : Number(v);
   return Number.isFinite(n) && n > 0 ? n * 60_000 : 0;
 }
 export function canSleep(run, now = Date.now(), ms = sleepMs()) {

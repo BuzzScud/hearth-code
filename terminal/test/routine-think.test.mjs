@@ -8,9 +8,9 @@ import { join } from 'node:path';
 const { Agent } = await import('../src/agent/agent.mjs');
 const { ROUTINE_THINK } = await import('../src/agent/agent-said.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
-const model = { ...MODELS[DEFAULT_MODEL], thinkingBudget: 2048 };
+const model = { ...URL_MODEL, thinkingBudget: 2048 };
 
 async function capsFor(effort = 'medium') {
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-routine-'));

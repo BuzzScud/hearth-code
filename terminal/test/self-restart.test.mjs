@@ -9,12 +9,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } from '../../models/index.mjs';
-import { startFakeAnthropic } from './fake-anthropic.mjs';
+import { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } from '../../models/index.mjs';
+import { startFakeServer } from './fake-server.mjs';
 
 process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'self-restart-home-'));
 process.env.HEARTH_CODE_MEMORY_SAVE = 'off';
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 
 // A folder shaped like the app's repo (update.mjs findRepo: terminal/src/cli.jsx), with one passing test.
 function repoLike() {
@@ -29,8 +29,7 @@ function repoLike() {
 async function turn(replies, { cwd, mode = 'bypass', app = true, env = {} } = {}) {
   const repoWas = process.env.HEARTH_CODE_REPO;
   process.env.HEARTH_CODE_REPO = cwd; // update.mjs findRepo: this folder stands for the app's repo
-  const fake = await startFakeAnthropic(replies);
-  setEndpoint(fake.url, { key: fake.key, kind: 'claude', model: 'claude-opus-5-5' });
+  const fake = await startFakeServer(replies);
   const restarts = [];
   const notes = [];
   const agent = new Agent({ url: fake.url, model, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode, flows: false, way: 'model', verify: false, ask: async () => ({ choice: 'yes' }) });
@@ -45,12 +44,6 @@ async function turn(replies, { cwd, mode = 'bypass', app = true, env = {} } = {}
 const write = (path) => ({ name: 'Write', args: { path, content: '// changed\n' } });
 const tests = (file = 'ok.test.mjs') => ({ name: 'Bash', args: { command: `node --test ${file}` } });
 
-test('app code changed and the tests pass: the window restarts after the answer, with the file in the reason', async () => {
-  const cwd = repoLike();
-  const r = await turn([{ tools: [write('terminal/src/agent/new.mjs')] }, { tools: [tests()] }, { text: 'Added new.mjs; the test passes.' }], { cwd });
-  expect(r.reason).toBe('done');
-  expect(r.restarts).toEqual(['terminal/src/agent/new.mjs changed and the tests pass']);
-}, 30_000);
 
 test('no restart when the tests failed, when only a test file changed, or when there is no window', async () => {
   const cwd = repoLike();
@@ -62,33 +55,7 @@ test('no restart when the tests failed, when only a test file changed, or when t
   expect(noApp.restarts).toEqual([]);
 }, 60_000);
 
-test('the model asked for the restart itself with the App tool: the end of the turn does not ask again', async () => {
-  const cwd = repoLike();
-  const r = await turn([{ tools: [write('terminal/src/agent/new.mjs')] }, { tools: [tests()] }, { tools: [{ name: 'App', args: { action: 'restart', reason: 'new.mjs, test passes' } }] }, { text: 'Restarting.' }], { cwd });
-  expect(r.restarts).toEqual(['new.mjs, test passes']);
-}, 30_000);
 
-test('restarted in the home folder: the app\'s own note goes to the model; a request that names the repo stays in the home folder (17 Dec 2026: never ask "Work in …?", never move)', async () => {
-  // The window looked frozen after a restart: the note's words "hearth code" named the app's repo.
-  // Now hearth code never asks to move and never moves — it always works in the folder it was started in.
-  const { RESTARTED_PROMPT } = await import('../src/agent/self.mjs');
-  const home = mkdtempSync(join(tmpdir(), 'self-restart-fakehome-'));
-  mkdirSync(join(home, 'Desktop', 'PROJECTS', 'hearth-code'), { recursive: true });
-  writeFileSync(join(home, 'Desktop', 'PROJECTS', 'hearth-code', 'package.json'), '{}');
-  const asked = [];
-  const ask = async (req) => { asked.push(String(req.args?.question ?? '')); return { choice: 'no' }; };
-  const fake = await startFakeAnthropic([{ text: 'Back on the new code; the window test passes.' }, { text: 'Looked at the tests from here.' }]);
-  setEndpoint(fake.url, { key: fake.key, kind: 'claude', model: 'claude-opus-5-5' });
-  try {
-    const agent = new Agent({ url: fake.url, model, cwd: home, home, system: systemPrompt({ cwd: home, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', verify: false, ask });
-    expect(await agent.send(RESTARTED_PROMPT)).toBe('done');
-    expect(asked).toEqual([]);
-    // A request naming the repo no longer asks "Work in …?": it stays in the home folder.
-    expect(await agent.send('run the hearth code tests')).toBe('done');
-    expect(asked.filter((q) => /^Work in /.test(q))).toEqual([]);
-    expect(agent.cwd).toBe(home);
-  } finally { dropEndpoint(fake.url); await fake.close(); }
-}, 30_000);
 
 test('outside self (Auto on the Claude API) nothing restarts, even with the same change and passing tests', async () => {
   const cwd = repoLike();

@@ -12,9 +12,9 @@ const { givenParams, callOpening, readCallText } = await import('../src/agent/qw
 const { Agent } = await import('../src/agent/agent.mjs');
 const { TOOL_DEFS } = await import('../src/agent/tools-defs.mjs');
 const { fakeOllama } = await import('./fake-ollama.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const WRITE = TOOL_DEFS.find((d) => (d.function?.name ?? d.name) === 'Write');
 
 test('what came of a call is written as its parameters, then the missing one is opened; read back whole', () => {

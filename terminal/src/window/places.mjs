@@ -16,7 +16,7 @@
 //   GET  /places/files      the repo's files for ⌘K (?q= narrows them)
 //   GET  /places/commands   the app's slash commands for ⌘K (commands.mjs)
 //   GET  /places/page       ?name= a page of the hub (Memory, Profiles, Instructions, Harness, the Arena …) opened inside
-//                           the window: the hub's address for it, the hub started once for this window (weights.mjs)
+//                           the window: the hub's address for it, the hub started once for this window (hub-server.mjs)
 //   GET  /places/open       ?name= the same page in the browser
 //   GET  /places/rail       the order you moved the rail's pages to (rail-move.js), null while it is the usual one
 //   POST /places/rail       { order }: keep it (settings.json railOrder), so every window and the next start have it
@@ -29,7 +29,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { COMMANDS } from '../app/commands.mjs';
 import { readSettingsFile, saveSettings } from '../app/store.mjs';
-import { HOME, MODELS, DEFAULT_MODEL, modelPath } from '../../../models/index.mjs';
+import { HOME } from '../../../models/index.mjs';
 import { noted } from '../quiet.mjs';
 
 const tilde = (p) => String(p ?? '').replace(homedir(), '~');
@@ -305,7 +305,7 @@ export async function filesOf(folder, q = '') {
 }
 
 // ---- the hub's pages inside the window ----------------------------------------------------------------------------------
-export const PAGES = { memory: '/memory', profiles: '/profiles', instructions: '/instructions', harness: '/harness', remote: '/remote', arena: '/arena', flow: '/flow', map: '/map', builder: '/builder', bonsai: '/bonsai', help: '/help', weights: '/weights', hub: '/?tab=docs', command: '/command' };
+export const PAGES = { memory: '/memory', profiles: '/profiles', instructions: '/instructions', remote: '/remote', map: '/map', help: '/help', command: '/command' };
 
 // ---- the order of the rail's pages (rail-move.js) -------------------------------------------------------------------------
 // A list of short names (it goes into the page as it is), else null: the usual order.
@@ -346,8 +346,8 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
   let hub = null;
   const hubUrl = async () => {
     if (!hub) {
-      const { startWeightsServer } = await import('../app/weights.mjs');
-      hub = startWeightsServer({ path: modelPath(MODELS[DEFAULT_MODEL]), cwd: folder });
+      const { startHub } = await import('../app/hub-server.mjs');
+      hub = startHub({ cwd: folder });
     }
     return hub.url.replace(/\/$/, '');
   };

@@ -205,7 +205,7 @@ test('a big one sends its first part and says where the rest is: a log by lines,
 test('the model reads a dropped file where it is, outside the project; it may not change it, and other files outside stay refused', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');
-  const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+  const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
   const { startFakeServer } = await import('./fake-server.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-fence-'));
   writeFileSync(join(cwd, 'a.txt'), 'inside\n');
@@ -225,7 +225,7 @@ test('the model reads a dropped file where it is, outside the project; it may no
     { text: 'Done.' },
   ]);
   const tools = [];
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 32768, mode: 'edits', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
   agent.on('tool', (e) => tools.push(e));
   agent.allowAttached([dropped, folder]);
   try { await agent.send('what is in the file I dropped?'); } finally { await fake.close(); }

@@ -11,8 +11,6 @@
 //     { t: 'ask', id, kind, name, text, options, always, sig, auto }   it waits for an answer (auto: Auto's check asks, and why)
 //     { t: 'heard', text, after }                     a note you typed reached the model with that step's result
 //     { t: 'page', when, page, count, skipped, secs }  the loop's page check: when 'start' (checking), 'before' or 'after' the run
-//     { t: 'factory', when, look, since, did, error }  the loop's look at hearth's Code Factory (factory-look.mjs): when 'start'
-//                                                     (reading), then 'look'; did: what the owner's button did first
 //     { t: 'confirm', when, command, ok, failed, failing, timedOut, skipped, secs }   a fixing loop's run said LOOP DONE:
 //                                                     the app's own run of the tests (when 'start', then 'after'; confirmDone)
 //     { t: 'model', name, doing, ahead, tps, used, ctx, tokens, level, mode, agents }   the model as it works (watch)
@@ -107,8 +105,6 @@ export function askText(req) {
 }
 
 // mode: the window's mode when the loop was made. allow: what "always" already covers for this loop.
-// reads: { server, tools } of an MCP server a factory loop reads without asking (factory-look.mjs FACTORY_READS); set once
-// the factory was read (readsFrom). What changes anything there still asks.
 // once: what you allowed one time only: used up by the first time it is asked.
 // A loop's "Allows:" words as the commands of its folder (27 Dec 2026, loops-words.mjs readAllows): the tests = this folder's own test
 // command (prompt.mjs testCommand) and its package script by each runner; the build and the linter = their package scripts; anything
@@ -128,7 +124,6 @@ export function allowsCmds(words = [], cwd = process.cwd()) {
 
 export function loopIO({ input = process.stdin, output = process.stdout, mode = 'ask', allow = [], once = [], unattended = false, allows = [], cwd = process.cwd() } = {}) {
   const own = allowsCmds(allows, cwd); // what its Allows line lets run with no question
-  let reads = null;
   const waiting = new Map();
   const notes = [];
   const allowed = new Set(allow), one1 = new Set(once);
@@ -275,7 +270,6 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
           return { choice: 'answer', text: 'No one is watching: make the sensible choice, note what you assumed in your report, and finish. Do not ask again.' };
         }
       }
-      if (reads && req.mcp?.server === reads.server && reads.tools.has(req.mcp.tool)) return { choice: 'yes' };
       const sig = signatureOf(req);
       if (sig && (allowed.has(sig) || one1.delete(sig))) return { choice: 'yes' };
       // one of its own job's commands (its Allows line): in every mode, with no question
@@ -296,9 +290,6 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
     // more: its cost and its copies for undo (cli.jsx).
     // The loop's page check (cli.jsx, flows/layoutcheck.mjs checkPage): what it found, for the board.
     page(when, r = {}) { say({ t: 'page', when, page: r.page ?? '', count: r.problems?.length ?? 0, ...(r.skipped ? { skipped: one(r.skipped, 200) } : {}), secs: r.secs ?? 0 }); },
-    // The loop's look at the Code Factory (cli.jsx, factory-look.mjs): what it read, for the card and the board.
-    factory(when, r = {}) { say({ t: 'factory', when, ...r }); },
-    readsFrom(server, tools) { reads = server ? { server, tools } : null; },
     // The app's own run of the tests after a LOOP DONE (confirmDone): what it found is the run's test result.
     confirm(when, c = {}) {
       if (when === 'after' && !c.skipped) tests = { ok: Boolean(c.ok), ...(Number.isFinite(c.failed) ? { count: c.failed } : {}) };

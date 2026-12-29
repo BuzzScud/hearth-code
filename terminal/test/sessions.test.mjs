@@ -1,7 +1,6 @@
-// Background sessions (src/app/sessions.mjs) and the door between Macs (src/app/door.mjs):
-// the frames, the names, the modes a joining window is told, the door's key and its list,
-// and end to end in a pseudo-terminal: ctrl+b, hearth sessions, hearth attach, two windows
-// at once, closing the window a session started in, and a window through the door.
+// Background sessions (src/app/sessions.mjs): the frames, the names, the modes a joining window is told,
+// and end to end in a pseudo-terminal: ctrl+b, hearth sessions, hearth attach, two windows at once, and closing
+// the window a session started in. (The door between Macs went on 28 Dec 2026.)
 import { test, expect, afterEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, utimesSync, symlinkSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
@@ -20,8 +19,7 @@ import { needs } from './needs.mjs';
 const unitHome = mkdtempSync(join(tmpdir(), 'hearth-code-sessions-'));
 process.env.HEARTH_CODE_HOME = join(unitHome, 'home');
 const S = await import('../src/app/sessions.mjs');
-const D = await import('../src/app/door.mjs');
-const { HOME, ENGINE, MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { HOME, MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 const cli = join(import.meta.dir, '..', 'src', 'cli.jsx');
 const CTRL_B = '\x02';
 
@@ -73,138 +71,15 @@ test('a session line: name, folder, age, who is watching; another Mac\'s home sh
   expect(S.describe({ name: 'a-1', folder: '/tmp/p', started: '2026-10-03T09:00:00Z', viewers: 2 }, now)).toBe('a-1 · /tmp/p · 3 h · 2 windows open');
 });
 
-test('the door: wrong keys are slowed and then refused for a minute', () => {
-  let t = 0;
-  const l = D.limiter({ now: () => t });
-  for (let i = 0; i < 4; i++) l.wrong('a');
-  expect(l.blocked('a')).toBe(false);
-  l.wrong('a');
-  expect(l.blocked('a')).toBe(true);
-  expect(l.blocked('b')).toBe(false);
-  t = 61_000;
-  expect(l.blocked('a')).toBe(false);
-});
 
-// One question to a door: the frame it answers.
-function askDoor(port, hello) {
-  return new Promise((resolve, reject) => {
-    const sock = net.connect({ host: '127.0.0.1', port });
-    sock.on('connect', () => sock.write(S.frame(S.F.HELLO, hello)));
-    const read = S.frameReader((kind, body) => { sock.destroy(); resolve({ kind, body: S.json(body) }); });
-    sock.on('data', read);
-    sock.on('error', reject);
-  });
-}
 
-test('the door: the key is checked, the list shows no socket, process or prompt, a missing session is said', async () => {
-  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-right' });
-  const port = door.address().port;
-  try {
-    const wrong = await askDoor(port, { key: 'acd-wrong', op: 'list' });
-    expect(wrong).toEqual({ kind: S.F.NOTE, body: { text: 'wrong key' } });
-    const list = await askDoor(port, { key: 'acd-right', op: 'list' });
-    expect(list.kind).toBe(S.F.LIST);
-    expect(list.body.sessions).toEqual([]);
-    const none = await askDoor(port, { key: 'acd-right', op: 'attach', name: 'nope-1' });
-    expect(none.kind).toBe(S.F.NOTE);
-    expect(none.body.text).toContain('No session called nope-1');
-  } finally { door.close(); }
-});
 
-// Main, always (18 Oct 2026): the other Mac's list says which commit of GitHub's main its app was built from, so
-// /jumptomac and hearth sessions <mac> can say whether it is current. An app from before kept no commit.
-test("the door's list says which commit of main its app was built from; an app from before says none", async () => {
-  const commit = 'a'.repeat(40);
-  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-k', version: () => ({ commit }) });
-  try {
-    expect((await askDoor(door.address().port, { key: 'acd-k', op: 'list' })).body.app).toEqual({ commit });
-  } finally { door.close(); }
-  const dir = mkdtempSync(join(tmpdir(), 'door-version-'));
-  expect(D.appVersion(join(dir, 'hearth-code.commit'))).toBeNull(); // from before: no stamp
-  writeFileSync(join(dir, 'hearth-code.commit'), `${commit}\n`);
-  expect(D.appVersion(join(dir, 'hearth-code.commit'))).toEqual({ commit });
-  writeFileSync(join(dir, 'hearth-code.commit'), 'not a commit');
-  expect(D.appVersion(join(dir, 'hearth-code.commit'))).toBeNull();
-});
 
-test('why the door could not be reached, in plain words', () => {
-  expect(D.reachProblem({ code: 'ECONNREFUSED' }, 'mac-2')).toContain('On mac-2, run: hearth door on');
-  expect(D.reachProblem({ code: 'ENOTFOUND' }, 'mac-2')).toContain('Is Tailscale on');
-  expect(D.reachProblem(new Error('timeout'), 'mac-2')).toContain('did not answer');
-});
 
 // ---- 18 Nov 2026, the audit: where the key may go, when it is shown, what a socket without it may hold ----
 
-test('the door\'s key goes only to a Tailscale address or this Mac; a name that leads elsewhere is refused before connecting, in plain words', async () => {
-  for (const a of ['100.64.0.1', '100.101.12.7', '100.127.255.254', '127.0.0.1', '::1', 'fd7a:115c:a1e0::53', 'fd7a:115c:a1e0:ab12:4843:cd96:6258:b240', '::ffff:100.100.1.1']) expect([a, D.keyAddress(a)]).toEqual([a, true]);
-  for (const a of ['100.63.255.255', '100.128.0.1', '192.168.1.40', '10.0.0.2', '203.0.113.5', '8.8.8.8', 'fd7a:115c:a1e1::1', 'fe80::1', 'work-mac', '']) expect([a, D.keyAddress(a)]).toEqual([a, false]);
-  expect(await D.doorAddress('mac-2', { resolve: async () => [{ address: '192.168.1.40' }, { address: '100.101.12.7' }] })).toBe('100.101.12.7');
-  let e = null;
-  try { await D.doorAddress('mac-2', { resolve: async () => [{ address: '203.0.113.5' }] }); } catch (x) { e = x; }
-  expect(e?.code).toBe('NOT_TAILSCALE');
-  expect(D.reachProblem(e, 'mac-2')).toBe('mac-2 is at 203.0.113.5, which is not on your Tailscale network, so its door key was not sent there. Is Tailscale on here? (tailscale status lists the names its Macs go by)');
-  // An address typed in is taken as it is: a Tailscale one goes, any other is refused.
-  expect(await D.doorAddress('100.101.12.7')).toBe('100.101.12.7');
-  await expect(D.doorAddress('192.168.1.40')).rejects.toThrow('not on Tailscale');
-});
 
-test('before its key is taken a socket may send 4 KB at most, and only a few such sockets are let in at once', async () => {
-  const read = S.frameReader(() => {}, { max: () => S.HELLO_MAX });
-  const big = Buffer.alloc(5);
-  big[0] = S.F.HELLO;
-  big.writeUInt32BE(S.HELLO_MAX + 1, 1);
-  expect(() => read(big)).toThrow('frame too big');
-  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-right', unknownMax: 3 });
-  const port = door.address().port;
-  const closed = (sock, ms) => new Promise((r) => { const t = setTimeout(() => r(false), ms); sock.on('close', () => { clearTimeout(t); r(true); }); });
-  const open = async () => { const s = net.connect({ host: '127.0.0.1', port }); s.on('error', () => {}); await new Promise((r) => s.on('connect', r)); return s; };
-  try {
-    // a hello that says it is 1 MB long is let go at once, not held 10 s while it fills
-    const s = await open();
-    s.write(big.subarray(0, 1));
-    s.write(Buffer.from([0, 16, 0, 0]));
-    expect(await closed(s, 2000)).toBe(true);
-    // three sockets that say nothing are held; a fourth is let go at once
-    const quiet = [await open(), await open(), await open()];
-    await new Promise((r) => setTimeout(r, 100));
-    const fourth = await open();
-    expect(await closed(fourth, 2000)).toBe(true);
-    for (const q of quiet) q.destroy();
-    await new Promise((r) => setTimeout(r, 200));
-    // once they are gone there is room again, and the key still opens the door
-    expect((await askDoor(port, { key: 'acd-right', op: 'list' })).kind).toBe(S.F.LIST);
-  } finally { door.close(); }
-});
 
-test('hearth door shows its key only when asked (hearth door key) or when it is made, never with the door\'s state', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'door-key-'));
-  const was = process.env.HEARTH_CODE_HOME;
-  process.env.HEARTH_CODE_HOME = home;
-  const said = [];
-  const say = (t) => said.push(t);
-  // a door that runs: a process whose command says `door run` (door.mjs doorRunning)
-  const fake = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30_000)', 'door', 'run'], { stdio: 'ignore' });
-  try {
-    expect(await D.doorCli(['key'], { say })).toBe(1);
-    expect(said.pop()).toBe('There is no door key yet: hearth door on makes one.');
-    expect(await D.doorCli(['new-key'], { say })).toBe(0);
-    const key = readFileSync(join(home, 'door.key'), 'utf8').trim();
-    expect(said.join('\n')).toContain(key); // made now: shown once
-    said.length = 0;
-    writeFileSync(join(home, 'door.json'), JSON.stringify({ on: true, pid: fake.pid, port: 7790 }));
-    await new Promise((r) => setTimeout(r, 100));
-    expect(await D.doorCli(['status'], { say })).toBe(0);
-    expect(said.join('\n')).toContain('The door is ');
-    expect(said.join('\n')).not.toContain(key);
-    expect(said.join('\n')).toContain('hearth door key shows it here');
-    said.length = 0;
-    expect(await D.doorCli(['key'], { say })).toBe(0);
-    expect(said).toEqual([`This Mac's door key (keep it to yourself):  ${key}`]);
-  } finally {
-    fake.kill();
-    if (was == null) delete process.env.HEARTH_CODE_HOME; else process.env.HEARTH_CODE_HOME = was;
-  }
-});
 
 // ---- end to end: needs a Bun with a pretend terminal (1.3.5 and later) ----------------------------------
 
@@ -264,12 +139,10 @@ test.skipIf(!S.canHost())('ctrl+b leaves the app running; hearth sessions lists 
     expect(listed.stdout).toContain('demo-project-1 · ');
     expect(listed.stdout).toContain('demo-project-2 · ');
     expect(listed.stdout).toContain('in the background');
-    // A name that is no session here is taken for another Mac's.
-    const other = await codingAsync(['attach', 'demo-project-9'], { cwd, env: { ...env, HEARTH_CODE_REMOTE_KEY: 'acd-x', HEARTH_CODE_REMOTE_KEYSTORE: 'file' } });
+    // A name that is no session here: said, with the ones that do run here (another Mac's went with the door, 28 Dec 2026).
+    const other = await codingAsync(['attach', 'demo-project-9'], { cwd, env });
     expect(other.status).toBe(1);
-    expect(other.stderr).toContain('demo-project-9');
-    // In case it was a slip of the name: what does run on this Mac is said too.
-    expect(other.stderr).toContain('If you meant a session on this Mac, these run here: demo-project-1, demo-project-2. hearth sessions lists them.');
+    expect(other.stderr).toContain('No background session called demo-project-9 here. These run here: demo-project-1, demo-project-2.');
 
     // Opened again in a smaller window: the whole screen is drawn again at its size, the typed text still there.
     const b = await runInPty({ cwd, env, cols: 100, rows: 30, args: ['attach', 'demo-project-1'], steps: [
@@ -345,99 +218,10 @@ test.skipIf(!S.canHost())('closing the window a session started in ends it, as c
   } finally { await fake.close(); }
 }, 90_000);
 
-test.skipIf(!S.canHost())('through the door: another window lists and opens a session with the key, and ctrl+b leaves it running', async () => {
-  const { cwd, env } = sessionsEnv();
-  const fake = await startFakeServer([]);
-  // The door runs in this test, over the sessions of the app's home.
-  const before = process.env.HEARTH_CODE_HOME;
-  process.env.HEARTH_CODE_HOME = env.HEARTH_CODE_HOME;
-  // This Mac is "work-mac" to the other one, which the door knows as "mac-mini"; a window it
-  // would open here is noted, not opened.
-  const windows = [];
-  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-test-key', mac: 'work-mac', peerName: () => 'mac-mini', show: (name, size) => windows.push({ name, ...size }) });
-  const port = String(door.address().port);
-  // HEARTH_CODE_REMOTE_KEY stands in for the key the Keychain would keep.
-  const viaDoor = { ...env, HEARTH_CODE_REMOTE_KEY: 'acd-test-key', HEARTH_CODE_REMOTE_KEYSTORE: 'file' };
-  try {
-    const started = coding(['--bg', '--url', fake.url], { cwd, env });
-    expect(started.stdout).toContain('Started in the background: demo-project-1');
-    expect(await until(() => coding(['sessions'], { cwd, env }).stdout.includes('demo-project-1'))).toBe(true);
 
-    const listed = await codingAsync(['sessions', '127.0.0.1', '--port', port], { cwd, env: viaDoor });
-    expect(listed.stdout).toContain('demo-project-1 · ');
-
-    // By its name, as on a real pair of Macs (the name led to this Mac for the test).
-    const named = await codingAsync(['sessions', 'work-mac', '--port', port], { cwd, env: { ...viaDoor, HEARTH_CODE_DOOR_AT: 'work-mac=127.0.0.1' } });
-    expect(named.stdout).toContain('demo-project-1 · ');
-
-    const wrong = await codingAsync(['sessions', '127.0.0.1', '--port', port], { cwd, env: { ...viaDoor, HEARTH_CODE_REMOTE_KEY: 'acd-nope' } });
-    expect(wrong.status).not.toBe(0);
-    expect(wrong.stderr).toContain('does not open');
-
-    const r = await runInPty({ cwd, env: viaDoor, cols: 110, rows: 32, args: ['attach', '127.0.0.1', 'demo-project-1', '--port', port], steps: [
-      { wait: '? for shortcuts', ms: 30_000 }, { type: 'over the door' }, { wait: '⇄ on work-mac' }, { sleep: 300 }, { snapshot: 'open' }, { key: CTRL_B },
-      { wait: 'Still running in the background: demo-project-1' },
-    ] });
-    expect(r.snapshots.open).toContain('over the door');
-    // Lower right, which Mac the keys go to; the session's list names who is in it.
-    expect(r.snapshots.open).toContain('⇄ on work-mac');
-    // It had no window on this Mac (hearth --bg), so one was opened here, at the other window's size.
-    expect(windows).toEqual([{ name: 'demo-project-1', cols: 110, rows: 32 }]);
-    expect(r.text).toContain('hearth attach 127.0.0.1 demo-project-1');
-    expect(r.code).toBe(0);
-    expect(records(env)).toEqual(['demo-project-1.json']);
-
-    // The first time, with no key kept: the key typed (not shown), the menu, then typing in the
-    // session. Every step reads the keyboard after the one before, so none may leave it deaf.
-    const first = { ...env, HEARTH_CODE_REMOTE_KEY: '', HEARTH_CODE_REMOTE_KEYSTORE: 'file' };
-    const k = await runInPty({ cwd, env: first, cols: 110, rows: 32, args: ['attach', '127.0.0.1', '--port', port], steps: [
-      { wait: "The key for 127.0.0.1's door" }, { type: 'acd-test-key' }, { key: 'enter' },
-      { wait: 'New session in… (type a folder)' }, { snapshot: 'menu' }, { key: 'enter' },
-      { wait: '? for shortcuts', ms: 30_000 }, { type: 'typed after the menus' }, { sleep: 500 }, { snapshot: 'typed' }, { key: CTRL_B },
-      { wait: 'Still running in the background: demo-project-1' },
-    ] });
-    expect(k.snapshots.menu).not.toContain('acd-test-key'); // the key is never shown
-    expect(k.snapshots.menu).toContain('demo-project-1 · ');
-    // What runs there, a rule, then what can be started there.
-    expect(k.snapshots.menu).toMatch(/1\. demo-project-1 · [\s\S]*?\n\s+─{20,}\n\s+2\. New session in ~ \(home\)\n\s+3\. New session in… \(type a folder\)/);
-    expect(k.snapshots.typed).toContain('typed after the menus');
-    expect(k.code).toBe(0);
-    // Kept for next time (here in the test home's file; the Keychain on a Mac).
-    expect(JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'remote-keys.json'), 'utf8'))).toEqual({ 'door-127.0.0.1': 'acd-test-key' });
-  } finally {
-    door.close();
-    process.env.HEARTH_CODE_HOME = before;
-    await fake.close();
-  }
-}, 90_000);
-
-test('the door after a restart: the login item opens Terminal on a script that starts it from there', () => {
-  const text = D.startFileText(['/Users/x/.hearth-code/app/hearth-code'], "/tmp/it's home");
-  expect(text.startsWith('#!/bin/sh\n')).toBe(true);
-  expect(text).toContain("'/Users/x/.hearth-code/app/hearth-code' door start");
-  expect(text).toContain("export HEARTH_CODE_HOME='/tmp/it'\\''s home'");
-  expect(D.startFileText(['/a/b'], '').includes('HEARTH_CODE_HOME')).toBe(false); // no test home: none set
-  // No door recorded, or a pid that is not a door: not running.
-  expect(D.doorRunning({})).toBe(false);
-  expect(D.doorRunning({ pid: process.pid })).toBe(false);
-});
 
 // ---- 3 Oct 2026, the audit's gaps: a stalled window, wrong keys together, a folder for a new session, a lost link ----
 
-test('the door: wrong keys sent together on connections opened first are not all looked at', async () => {
-  const seen = [];
-  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-right', log: (t) => seen.push(t) });
-  const port = door.address().port;
-  try {
-    const socks = [];
-    for (let i = 0; i < 30; i++) { const s = net.connect({ host: '127.0.0.1', port }); await new Promise((r) => s.on('connect', r)); s.on('error', () => {}); socks.push(s); }
-    for (const [i, s] of socks.entries()) s.write(S.frame(S.F.HELLO, { key: `acd-guess-${i}`, op: 'list' }));
-    await new Promise((r) => setTimeout(r, 1500));
-    // Five were looked at; the address was then refused and the other 25 never compared.
-    expect(seen.filter((t) => t.startsWith('wrong key')).length).toBe(5);
-    for (const s of socks) s.destroy();
-  } finally { door.close(); }
-});
 
 test('the folders conversations were had in, latest first: none that is gone or a throwaway one', async () => {
   const dir = join(unitHome, 'convs');
@@ -467,10 +251,10 @@ test('the folders conversations were had in, latest first: none that is gone or 
   // Only the first and last bytes of a conversation are read, never the whole of it: one whose
   // middle is not even JSON (and 3 MB long) is read all the same, quotes in its title included.
   mkdirSync(join(dir, 'big'), { recursive: true });
-  writeFileSync(join(dir, 'big', 'z.json'), `{"title":"the \\"big\\" one","messages":[${'x'.repeat(3_000_000)}],"cwd":${JSON.stringify(join(repo, 'docs'))},"id":"z","updated":"2026-10-03T11:00:00.000Z"}`);
+  writeFileSync(join(dir, 'big', 'z.json'), `{"title":"the \\"big\\" one","messages":[${'x'.repeat(3_000_000)}],"cwd":${JSON.stringify(join(repo, 'tools'))},"id":"z","updated":"2026-10-03T11:00:00.000Z"}`);
   utimesSync(join(dir, 'big', 'z.json'), (t + 5000) / 1000, (t + 5000) / 1000);
   const t0 = performance.now();
-  expect(recentFolders({ dir })[0]).toEqual({ folder: join(repo, 'docs'), title: 'the "big" one', updated: '2026-10-03T11:00:00.000Z', convs: 1 });
+  expect(recentFolders({ dir })[0]).toEqual({ folder: join(repo, 'tools'), title: 'the "big" one', updated: '2026-10-03T11:00:00.000Z', convs: 1 });
   expect(performance.now() - t0).toBeLessThan(500);
   // A throwaway run is told by its folder's name: its file is never opened (this one cannot be read as one).
   mkdirSync(join(dir, 'private-var-folders-x-T-agentic-e2e-1-demo-project'), { recursive: true });
@@ -482,32 +266,7 @@ test('the folders conversations were had in, latest first: none that is gone or 
   expect(recentFolders().map((f) => [f.folder, f.title])).toEqual([[join(repo, 'terminal'), 'saved by the app']]);
 });
 
-test('the rows that start a session on the other Mac: its folders, its home, a typed one, its last conversation; an older door only its home', () => {
-  const folders = [{ path: '~/Desktop/a' }, { path: '~' }, { path: '~/b' }, { path: '~/c' }, { path: '~/d' }, { path: '~/e' }];
-  const rows = D.newRows({ host: 'work-mac', v: 2, folders, last: { path: '~/Desktop/a', title: 'fix the tests' } });
-  expect(rows.map((r) => r.text)).toEqual([
-    'New session in ~/Desktop/a', 'New session in ~/b', 'New session in ~/c', 'New session in ~/d',
-    'New session in ~ (home)', 'New session in… (type a folder)', 'Continue the last conversation there (~/Desktop/a · fix the tests)',
-  ]);
-  expect(rows[0].hello).toEqual({ op: 'new', folder: '~/Desktop/a' });
-  expect(rows[4].hello).toEqual({ op: 'new', folder: '~' });
-  expect(rows[5].type).toBe(true);
-  expect(rows[6].hello).toEqual({ op: 'new', last: true });
-  expect(D.newRows({ host: 'work-mac', v: 2 }).map((r) => r.text)).toEqual(['New session in ~ (home)', 'New session in… (type a folder)']);
-  expect(D.newRows({ host: 'work-mac', v: 1, folders })).toEqual([{ text: 'Start a new session on work-mac', hello: { op: 'new' } }]);
-});
 
-test('the window opened on this Mac for a session another Mac works in: its size, then hearth attach', () => {
-  const text = D.windowFileText(['/Users/x/.hearth-code/app/hearth-code'], 'demo-1', { cols: 120, rows: 40 }, '');
-  expect(text.startsWith('#!/bin/sh\n')).toBe(true);
-  expect(text).toContain("printf '\\033[8;%d;%dt' 40 120\n");
-  expect(text.trimEnd().endsWith("exec '/Users/x/.hearth-code/app/hearth-code' attach 'demo-1'")).toBe(true);
-  // It says it was opened by the door: it shows the session, and the size stays the other window's until it is used.
-  expect(text).toContain('export HEARTH_CODE_DOOR_WINDOW=1\n');
-  // No size known: none set. A test home comes along.
-  expect(D.windowFileText(['/a/b'], 'demo-1', {}, "/tmp/it's")).not.toContain('printf');
-  expect(D.windowFileText(['/a/b'], 'demo-1', {}, "/tmp/it's")).toContain("export HEARTH_CODE_HOME='/tmp/it'\\''s'");
-});
 
 // A session whose program is not the app: `cmd` in a host of its own, in the throwaway home.
 async function plainHost(name, cmd, home) {
@@ -519,47 +278,6 @@ async function plainHost(name, cmd, home) {
   return { stop: () => p.kill('SIGKILL'), record: () => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; } } };
 }
 
-test.skipIf(!S.canHost())('a window through the door that stops checking in is let go: no longer counted, no longer what the session is sized to; an older window (no check-in) is kept', async () => {
-  const home = process.env.HEARTH_CODE_HOME;
-  const h = await plainHost('quiet-1', ['/bin/sh', '-c', 'sleep 60'], home);
-  const said = [];
-  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-k', mac: 'work-mac', peerName: () => 'mac-mini', show: () => {}, staleMs: 700, log: (t) => said.push(t) });
-  const port = door.address().port;
-  const open = (hello) => new Promise((res) => {
-    const s = net.connect({ host: '127.0.0.1', port });
-    const got = [];
-    const read = S.frameReader((kind, body) => got.push([kind, S.json(body)]));
-    s.on('data', (c) => read(c));
-    s.on('error', () => {});
-    s.on('connect', () => { s.write(S.frame(S.F.HELLO, { key: 'acd-k', op: 'attach', name: 'quiet-1', cols: 60, rows: 20, ...hello })); res({ s, got }); });
-  });
-  try {
-    // Checks in (v 2), then says nothing: gone within the limit, and the record forgets it.
-    const a = await open({ v: 2 });
-    expect(await until(() => a.got.some(([k]) => k === S.F.NAMED), 5000)).toBe(true);
-    expect(a.got.find(([k]) => k === S.F.NAMED)[1]).toEqual({ name: 'quiet-1', v: 2, beats: true, mac: 'work-mac' });
-    expect(await until(() => h.record()?.viewers === 1, 5000)).toBe(true);
-    expect(h.record().shared).toEqual({ mac: 'work-mac', with: ['mac-mini'] });
-    expect(h.record().local).toBe(0);
-    expect(await until(() => a.s.destroyed || a.s.readableEnded, 5000)).toBe(true);
-    expect(await until(() => h.record()?.viewers === 0, 5000)).toBe(true);
-    expect(h.record().shared).toBeUndefined();
-    expect(said.some((t) => t.includes('went quiet'))).toBe(true);
-    // One that keeps checking in stays, and each check-in is answered.
-    const b = await open({ v: 2 });
-    const beat = setInterval(() => b.s.write(S.frame(S.F.PING)), 150);
-    await new Promise((r) => setTimeout(r, 1600));
-    clearInterval(beat);
-    expect(b.s.destroyed).toBe(false);
-    expect(b.got.filter(([k]) => k === S.F.PONG).length).toBeGreaterThan(5);
-    b.s.destroy();
-    // An app from before the check-in says no v: it is never let go for being quiet.
-    const c = await open({});
-    await new Promise((r) => setTimeout(r, 1600));
-    expect(c.s.destroyed).toBe(false);
-    c.s.destroy();
-  } finally { door.close(); h.stop(); }
-}, 40_000);
 
 test('a window whose link goes quiet opens the same session again by itself, and says so meanwhile; a session that ended meanwhile is said', async () => {
   // A door of the test's own: it names the session and answers check-ins until told to go quiet.
@@ -610,237 +328,14 @@ test('a window whose link goes quiet opens the same session again by itself, and
   } finally { server.close(); }
 }, 30_000);
 
-test.skipIf(!S.canHost())('through the door, a new session in a folder typed there: it starts in that folder, a window for it opens on that Mac, and a lost link comes back by itself', async () => {
-  const { cwd, env } = sessionsEnv();
-  const fake = await startFakeServer([]);
-  const before = process.env.HEARTH_CODE_HOME;
-  process.env.HEARTH_CODE_HOME = env.HEARTH_CODE_HOME;
-  const windows = [];
-  // A session started through the door gets what the door's Mac has: here a stand-in model, off
-  // until /start (as shipped), the test home and its own memory folder, like an app the tests drive.
-  mkdirSync(join(env.HEARTH_CODE_HOME, 'engine', ENGINE.tag), { recursive: true });
-  mkdirSync(join(env.HEARTH_CODE_HOME, 'models'), { recursive: true });
-  symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(env.HEARTH_CODE_HOME, 'engine', ENGINE.tag, 'llama-server'));
-  writeFileSync(join(env.HEARTH_CODE_HOME, 'models', MODELS[DEFAULT_MODEL].file), 'stand-in');
-  const startEnv = { ...process.env, ...env, HEARTH_CODE_MODEL_AT_START: 'off', HEARTH_CODE_MEMORY: join(cwd, '..', 'memory-about-you'), HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_HUB_PORT: '0', HEARTH_CODE_FETCH_EVERY: '0', HEARTH_CODE_CLAUDE_NOTES: 'off', HEARTH_CODE_TIPS: 'off', HEARTH_CODE_MEMORY_LINE: 'off', HEARTH_CODE_HOME_LOOK: 'launcher', HEARTH_CODE_BOT: 'off', HEARTH_CODE_STEPS: 'open', TERM: 'xterm-256color' };
-  // The door runs inside this test, so the app it starts is named: the code's own.
-  const opts = { host: '127.0.0.1', key: 'acd-test-key', mac: 'work-mac', peerName: () => 'mac-mini', show: (name, size) => windows.push({ name, ...size }), startEnv, start: (o) => S.startHost({ ...o, self: ['bun', cli] }) };
-  let door = await D.openDoor({ ...opts, port: 0 });
-  const port = door.address().port;
-  const links = new Set();
-  const track = (d) => d.on('connection', (s) => { links.add(s); s.on('close', () => links.delete(s)); });
-  track(door);
-  const viaDoor = { ...env, HEARTH_CODE_REMOTE_KEY: 'acd-test-key', HEARTH_CODE_REMOTE_KEYSTORE: 'file' };
-  try {
-    // A folder that is not there is said, and nothing starts.
-    const none = await runInPty({ cwd, env: viaDoor, cols: 110, rows: 32, args: ['attach', '127.0.0.1', '--port', String(port)], steps: [
-      { wait: 'New session in… (type a folder)' }, { key: '2' }, { wait: 'Folder on 127.0.0.1' }, { type: '~/no-such-folder-here' }, { key: 'enter' },
-      { wait: 'No folder ~/no-such-folder-here on work-mac' },
-    ] });
-    expect(none.code).toBe(1);
-    expect(records(env)).toEqual([]);
-
-    const r = await runInPty({ cwd, env: viaDoor, cols: 110, rows: 32, timeoutMs: 80_000, args: ['attach', '127.0.0.1', '--port', String(port)], steps: [
-      { wait: 'New session in… (type a folder)' }, { key: '2' }, { wait: 'Folder on 127.0.0.1' }, { snapshot: 'ask' }, { type: cwd }, { key: 'enter' },
-      { wait: '⇄ on work-mac', ms: 40_000 }, { type: 'typed from afar' }, { sleep: 500 }, { snapshot: 'open' },
-      // The link drops (the door stops, its connections cut): said on the last line, tried again.
-      { fn: async () => { for (const s of links) s.destroy(); await new Promise((res) => door.close(res)); } },
-      { wait: 'Connection to 127.0.0.1 lost, reconnecting' }, { snapshot: 'lost' },
-      // The door is back: the window opens the same session again, with what was typed still there.
-      { fn: async () => { door = await D.openDoor({ ...opts, port }); track(door); } },
-      { waitGone: 'reconnecting', ms: 20_000 }, { wait: 'typed from afar' }, { wait: '⇄ on work-mac' }, { type: ' and back' }, { sleep: 500 }, { snapshot: 'back' },
-      ...quit, { sleep: 200 }, { key: 'ctrlC' },
-      { wait: 'Continue this conversation with', ms: 20_000 },
-    ] });
-    expect(r.snapshots.ask).toContain('Folder on 127.0.0.1 (~ is its home):');
-    expect(r.snapshots.open).toContain('typed from afar');
-    expect(r.snapshots.open).toContain('demo-project');
-    expect(r.snapshots.lost).toContain('ctrl+b to stop');
-    expect(r.snapshots.back).toContain('typed from afar and back');
-    expect(r.snapshots.back).not.toContain('reconnecting');
-    // One session, started in the folder typed; a window for it was opened on that Mac, once
-    // (not again when the same window came back), at the other window's size.
-    expect(windows).toEqual([{ name: 'demo-project-1', cols: 110, rows: 32 }]);
-    expect(r.code).toBe(0);
-    expect(await until(() => records(env).length === 0)).toBe(true);
-    // The keeper's log says what happened, where before nothing was kept.
-    const logged = readFileSync(join(env.HEARTH_CODE_HOME, 'logs', 'sessions.log'), 'utf8');
-    expect(logged).toContain('demo-project-1 started in');
-    expect(logged).toContain('a window joined from mac-mini');
-    expect(logged).toContain('demo-project-1 ended (code 0)');
-  } finally {
-    door.close();
-    process.env.HEARTH_CODE_HOME = before;
-    await fake.close();
-  }
-}, 150_000);
 
 // ---- 3 Oct 2026, the first try between two real Macs: the other Mac took connections and said nothing for minutes ----
 
-test('the door never waits on its folders: a list is answered without them when they cannot be read in time; a folder that does not answer is not there', async () => {
-  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-k', mac: 'work-mac', folders: () => new Promise(() => {}), foldersMs: 300, startEnv: { ...process.env, HEARTH_CODE_SESSIONS: 'on' } });
-  try {
-    const t0 = Date.now();
-    const list = await askDoor(door.address().port, { key: 'acd-k', op: 'list', v: 2 });
-    expect(list.kind).toBe(S.F.LIST);
-    expect(list.body).toMatchObject({ v: 2, mac: 'work-mac', sessions: [], folders: [], last: null });
-    expect(Date.now() - t0).toBeLessThan(3000);
-    // "The last conversation" with folders that never come: said, not waited for.
-    const last = await askDoor(door.address().port, { key: 'acd-k', op: 'new', last: true, v: 2 });
-    expect(last.body.text).toContain('No conversation was had on work-mac yet');
-  } finally { door.close(); }
-  // The real list, in the test home: a conversation in a folder that is there, one in a folder that is gone.
-  const sess = join(process.env.HEARTH_CODE_HOME, 'sessions');
-  const conv = (slug, cwd, title) => { mkdirSync(join(sess, slug), { recursive: true }); writeFileSync(join(sess, slug, 'a.json'), JSON.stringify({ title, messages: [], cwd, id: 'a', updated: new Date().toISOString() })); };
-  conv('door-models', join(import.meta.dir, '..', '..', 'models'), 'there');
-  conv('door-gone', join(import.meta.dir, '..', '..', 'no-such-folder'), 'gone');
-  const got = await D.doorFolders(20);
-  expect(got.some((f) => f.title === 'there')).toBe(true);
-  expect(got.some((f) => f.title === 'gone')).toBe(false);
-});
 
-test('a Mac that takes the connection and then says nothing: the window says to look at its screen, and gives the terminal back', async () => {
-  expect(D.reachProblem(Object.assign(new Error('timeout'), { code: 'SILENT' }), 'work-mac')).toContain('work-mac took the connection but did not answer. Look at its screen');
-  expect(D.reachProblem(new Error('timeout'), 'work-mac')).toContain('did not answer. Is it awake');
-  const server = net.createServer((sock) => { sock.on('data', () => {}); sock.on('error', () => {}); }); // hears, never answers
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const input = new PassThrough();
-  const output = new PassThrough();
-  output.columns = 90; output.rows = 28;
-  let shown = '';
-  output.on('data', (c) => { shown += c; });
-  try {
-    const code = await S.viewSession({
-      name: 'a new session on work-mac', where: 'work-mac', input, output,
-      connect: () => net.connect({ host: '127.0.0.1', port: server.address().port }),
-      hello: { key: 'k', v: 2, op: 'new' }, again: (n) => ({ key: 'k', v: 2, op: 'attach', name: n, again: true }),
-      silent: D.SILENT('work-mac'), firstMs: 300,
-    });
-    expect(code).toBe(1);
-    expect(shown).toContain('work-mac took the connection but did not answer');
-  } finally { server.close(); }
-}, 15_000);
 
 // ---- /jumptomac (3 Oct 2026): the window goes to another Mac's sessions and comes back ----
 
-test.skipIf(!S.canHost())('/jumptomac: the host sends the window that typed last, and only one that can jump; that window leaves the session running and says where to go', async () => {
-  const home = process.env.HEARTH_CODE_HOME;
-  const h = await plainHost('jump-1', ['/bin/sh', '-c', 'stty raw -echo; exec cat'], home);
-  const rec = h.record();
-  const open = (hello) => new Promise((res) => {
-    const s = net.connect(rec.socket);
-    const got = [];
-    const read = S.frameReader((kind, body) => got.push([kind, S.json(body)]));
-    s.on('data', (c) => read(c));
-    s.on('error', () => {});
-    s.on('connect', () => { s.write(S.frame(S.F.HELLO, { cols: 80, rows: 24, ...hello })); res({ s, got }); });
-  });
-  try {
-    // With no window open there is nobody to send.
-    expect(await S.askJump('jump-1', 'work-mac')).toEqual({ ok: false, text: 'no window is open on this session' });
-    const a = await open({ jumps: true });
-    const old = await open({}); // an app from before /jumptomac
-    await until(() => h.record()?.viewers === 2, 5000);
-    // The older window typed last: it cannot jump, and is not sent anything.
-    old.s.write(S.frame(S.F.INPUT, 'x'));
-    await new Promise((r) => setTimeout(r, 200));
-    const no = await S.askJump('jump-1', 'work-mac');
-    expect(no.ok).toBe(false);
-    expect(no.text).toContain('older hearth code');
-    // The one that can: it typed last, it is told the Mac; the other hears nothing of it.
-    a.s.write(S.frame(S.F.INPUT, 'y'));
-    await new Promise((r) => setTimeout(r, 200));
-    expect(await S.askJump('jump-1', 'work-mac')).toEqual({ ok: true, text: '' });
-    expect(await until(() => a.got.some(([k]) => k === S.F.JUMP), 3000)).toBe(true);
-    expect(a.got.find(([k]) => k === S.F.JUMP)[1]).toEqual({ mac: 'work-mac' });
-    expect(old.got.some(([k]) => k === S.F.JUMP)).toBe(false);
-    a.s.destroy(); old.s.destroy();
-    // No session of that name: said.
-    expect((await S.askJump('nope-9', 'work-mac')).ok).toBe(false);
 
-    // The app's own window: sent away, it leaves (the session it started keeps running) and answers the Mac.
-    const input = new PassThrough();
-    const output = new PassThrough();
-    output.columns = 90; output.rows = 28;
-    const view = S.viewSession({ connect: S.localConnect(rec), name: 'jump-1', owner: true, jumps: true, input, output });
-    await until(() => h.record()?.viewers === 1, 5000);
-    input.write('typed here\n');
-    await new Promise((r) => setTimeout(r, 300));
-    expect((await S.askJump('jump-1', 'work-mac')).ok).toBe(true);
-    expect(await view).toEqual({ jump: 'work-mac', name: 'jump-1' });
-    expect(await until(() => h.record()?.viewers === 0, 5000)).toBe(true);
-    await new Promise((r) => setTimeout(r, 500));
-    expect(h.record()?.name).toBe('jump-1'); // still running: the window it started in left, it did not close
-  } finally { h.stop(); }
-}, 40_000);
-
-test.skipIf(!S.canHost())('/jumptomac in the app: a Mac reached for the first time asks to be saved, the window shows its sessions, opens one, and ctrl+b there comes back to the session it left; alone, a box of the saved Macs opens on it and enter goes there', async () => {
-  const { cwd, env, base } = sessionsEnv();
-  const fake = await startFakeServer([]);
-  const before = process.env.HEARTH_CODE_HOME;
-  process.env.HEARTH_CODE_HOME = env.HEARTH_CODE_HOME;
-  // "work-mac" is this Mac; a session already runs there, in another folder, with no window.
-  const other = join(base, 'other');
-  mkdirSync(other, { recursive: true });
-  writeFileSync(join(env.HEARTH_CODE_HOME, 'trust.json'), JSON.stringify({ [cwd]: new Date().toISOString(), [other]: new Date().toISOString() }));
-  const windows = [];
-  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-test-key', mac: 'work-mac', peerName: () => 'mac-mini', show: (name) => windows.push(name) });
-  // What Tailscale says here, standing in for the real one: work-mac online.
-  const tsFile = join(base, 'tailscale-status.json');
-  writeFileSync(tsFile, JSON.stringify({ Self: { DNSName: 'mac-mini.example.ts.net.', OS: 'macOS' }, Peer: { a: { DNSName: 'work-mac.example.ts.net.', HostName: 'Server 1', OS: 'macOS', Online: true } } }));
-  const jumper = { ...env, HEARTH_CODE_REMOTE_KEY: 'acd-test-key', HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_DOOR_AT: `work-mac=127.0.0.1:${door.address().port}`, HEARTH_CODE_TAILSCALE_STATUS: tsFile };
-  try {
-    expect(coding(['--bg', '--url', fake.url], { cwd: other, env }).stdout).toContain('Started in the background: other-1');
-    expect(await until(() => records(env).includes('other-1.json'))).toBe(true);
-    const r = await runInPty({ cwd, env: jumper, cols: 120, rows: 34, timeoutMs: 110_000, args: ['--url', fake.url], steps: [
-      { wait: '? for shortcuts', ms: 30_000 },
-      { type: '/jumptomac work-mac' }, { key: 'enter' },
-      // The first time: kept for /jumptomac's box? enter says yes.
-      { wait: 'Keep it in /jumptomac', ms: 20_000 }, { sleep: 300 }, { snapshot: 'save' }, { key: 'enter' },
-      { wait: 'Sessions on work-mac', ms: 20_000 }, { sleep: 300 }, { snapshot: 'menu' }, { key: 'enter' },
-      { wait: '⇄ on work-mac', ms: 30_000 }, { type: 'typed on the other Mac' }, { sleep: 500 }, { snapshot: 'there' },
-      // ctrl+b there: that session keeps running, and the window is back in the one it left.
-      { key: CTRL_B }, { wait: 'This session keeps running here', ms: 20_000 }, { waitGone: 'typed on the other Mac', ms: 10_000 },
-      { type: 'back home' }, { sleep: 500 }, { snapshot: 'back' },
-      { key: 'ctrlC' }, { sleep: 300 },
-      // Alone: the box, on the saved Mac; enter goes there (no question now), esc at its menu comes straight back.
-      { type: '/jumptomac' }, { key: 'enter' }, { wait: 'Jump to a Mac', ms: 20_000 }, { wait: 'Tailscale sees', ms: 10_000 }, { sleep: 300 }, { snapshot: 'box' },
-      { key: 'enter' }, { wait: 'Sessions on work-mac', ms: 20_000 }, { sleep: 200 }, { snapshot: 'menu2' }, { key: 'esc' },
-      { wait: '? for shortcuts', ms: 20_000 }, { sleep: 800 }, { snapshot: 'again' },
-      ...quit, { wait: 'Continue this conversation with', ms: 20_000 },
-    ] });
-    expect(r.snapshots.save).toContain("work-mac answered. Keep it in /jumptomac's list?");
-    expect(r.snapshots.save).toContain('Save work-mac: /jumptomac lists it from now on');
-    expect(r.snapshots.menu).toMatch(/1\. other-1 · /);
-    expect(r.snapshots.menu).toMatch(/2\. demo-project-1 · /);
-    // On a clear window: from the line that says where it goes, nothing of the app's last frame
-    // under or beside the menu (what came before it is the window's scrollback).
-    const cleared = r.snapshots.menu.slice(r.snapshots.menu.lastIndexOf('Jumping to work-mac. demo-project-1 keeps running; ctrl+b there comes back to it.'));
-    expect(cleared.startsWith('Jumping to work-mac.')).toBe(true);
-    expect(cleared).toContain('Sessions on work-mac');
-    expect(cleared).not.toMatch(/[╭╰╯│]|for shortcuts|model off/);
-    expect(r.snapshots.there).toContain('typed on the other Mac');
-    expect(r.snapshots.there).toContain('/other');
-    expect(r.snapshots.back).toContain('back home');
-    expect(r.snapshots.back).not.toContain('⇄ on work-mac');
-    expect(r.snapshots.back).toContain('Jumping to work-mac. This session keeps running here; ctrl+b there comes back to it.');
-    expect(r.snapshots.box).toMatch(/❯ work-mac\s+● online · saved · used last/);
-    expect(r.snapshots.box).toContain('+ Add a Mac');
-    expect(r.snapshots.box).toContain('from mac-mini');
-    expect(r.snapshots.box).toContain('Tailscale sees 1 other Mac here: work-mac');
-    expect(r.snapshots.menu2).not.toContain('Keep it in /jumptomac'); // saved: no question the second time
-    expect(r.snapshots.again).toContain('demo-project');
-    expect(r.code).toBe(0);
-    // The one it jumped to still runs there; the one it came back to and quit is gone; the Mac is remembered.
-    expect(await until(() => records(env).join() === 'other-1.json')).toBe(true);
-    expect(JSON.parse(readFileSync(join(env.HEARTH_CODE_HOME, 'settings.json'), 'utf8'))).toMatchObject({ lastMac: 'work-mac', macs: ['work-mac'] });
-    expect(windows).toEqual(['other-1']);
-  } finally {
-    door.close();
-    process.env.HEARTH_CODE_HOME = before;
-    await fake.close();
-  }
-}, 150_000);
 
 // ---- the size a session is drawn at (4 Oct 2026, the owner's pick: "the one I'm using") ----
 
@@ -963,71 +458,6 @@ test('a window narrower than the app is drawn cuts its lines at its edge; on ano
   } finally { server.close(); }
 }, 15_000);
 
-test.skipIf(!S.canHost() || needs('python3'))('through the door the app is drawn for the window used: growing it and ending a drag where it began each end in one clean screen; the window opened by the door cuts its lines, and takes over once typed in', async () => {
-  const { cwd, env } = sessionsEnv();
-  const fake = await startFakeServer([{ text: 'The project is a small Node.js script that reads trades.json and prints it as CSV, with two tests in export.test.mjs and no dependencies beyond Node itself.' }], { delayMs: 2 });
-  const before = process.env.HEARTH_CODE_HOME;
-  process.env.HEARTH_CODE_HOME = env.HEARTH_CODE_HOME;
-  const door = await D.openDoor({ host: '127.0.0.1', port: 0, key: 'acd-test-key', mac: 'work-mac', peerName: () => 'mac-mini', show: () => {} });
-  const port = String(door.address().port);
-  const viaDoor = { ...env, HEARTH_CODE_REMOTE_KEY: 'acd-test-key', HEARTH_CODE_REMOTE_KEYSTORE: 'file' };
-  // drawn: the width the app is drawn at, when this window is not it (where the start page's middle line falls).
-  const clean = async (t, what, { anchored = true, drawn = t.cols } = {}) => {
-    const bad = checkScreen(await t.lines(), { cols: drawn, rows: t.rows, anchored, scrollback: await t.lines({ all: true }) }).filter((c) => !c.ok);
-    expect([what, bad.map((c) => `${c.what} ${c.detail}`)]).toEqual([what, []]);
-  };
-  const settle = async (t, c, r) => { t.resize(c, r); await sleep(300); await t.idle(500, 6000); };
-  let a = null;
-  let b = null;
-  try {
-    expect(coding(['--bg', '--url', fake.url], { cwd, env }).stdout).toContain('Started in the background: demo-project-1');
-    expect(await until(() => records(env).includes('demo-project-1.json'))).toBe(true);
-    // The window on the other Mac, through the door.
-    a = openTerm({ cwd, env: viaDoor, cols: 120, rows: 36, args: ['attach', '127.0.0.1', 'demo-project-1', '--port', port] });
-    await a.waitFor('? for shortcuts', 30_000);
-    await a.type('hi'); a.key('enter'); await a.waitFor('no dependencies'); await a.idle(500);
-    // The window the door opens by itself, smaller. a stays drawn whole (before 4 Oct: shrunk to 90×28).
-    b = openTerm({ cwd, env: { ...env, HEARTH_CODE_DOOR_WINDOW: '1' }, cols: 90, rows: 28, args: ['attach', 'demo-project-1'] });
-    await b.waitFor('no dependencies', 30_000); await b.idle(500); await a.idle(500);
-    // And a watch-only window through the door (as one Claude Code session opens to follow yours): huge, never typing.
-    const watcher = net.connect({ host: '127.0.0.1', port: Number(port) });
-    watcher.on('error', () => {});
-    watcher.on('data', () => {});
-    watcher.on('connect', () => watcher.write(S.frame(S.F.HELLO, { key: 'acd-test-key', v: 2, op: 'attach', name: 'demo-project-1', cols: 400, rows: 200, again: true, jumps: false })));
-    await sleep(800); await a.idle(500);
-    await clean(a, 'a, after the door window and a watcher opened');
-    // The window in use is drawn for: never narrower than the drawing, so it never cuts its lines (a cut screen
-    // can look whole, so this is the check that the size stayed its own).
-    const cuts = () => a.raw().toString('latin1').split('\x1b[?7l').length - 1;
-    expect(cuts()).toBe(0);
-    // Its lines are cut at its edge, not wrapped onto the next.
-    await clean(b, 'b, smaller than the drawing', { anchored: false, drawn: 120 });
-    // a made bigger: drawn at its new size.
-    await settle(a, 150, 44);
-    await clean(a, 'a grown to 150×44');
-    await b.idle(300);
-    await clean(b, 'b, while a is 150×44', { anchored: false, drawn: 150 });
-    // A drag that ends where it began: drawn whole again, once.
-    const at = a.raw().length;
-    for (const [c, r] of [[140, 40], [130, 38], [150, 44]]) { a.resize(c, r); await sleep(20); }
-    await sleep(300); await a.idle(500, 6000);
-    await clean(a, 'a after a drag back to 150×44');
-    expect(a.raw().subarray(at).toString('latin1').split('\x1b[3J').length - 1).toBe(1);
-    expect(cuts()).toBe(0);
-    // Typed in the door's window: drawn for it now; a keeps the room to spare.
-    await b.type('x');
-    await sleep(300); await b.idle(500, 6000); await a.idle(300);
-    await clean(b, 'b after typing in it');
-    await clean(a, 'a, bigger than the drawing', { anchored: false, drawn: 90 });
-    watcher.destroy();
-  } finally {
-    await a?.close();
-    await b?.close();
-    door.close();
-    process.env.HEARTH_CODE_HOME = before;
-    await fake.close();
-  }
-}, 120_000);
 
 test.skipIf(!S.canHost())('a file dropped into a window on another Mac goes over with the paste: the host saves it and the app gets the saved copy\'s path; a window on this Mac sends the keys as typed', async () => {
   const home = process.env.HEARTH_CODE_HOME;

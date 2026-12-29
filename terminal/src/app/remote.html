@@ -222,7 +222,7 @@ pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.5; wh
     b.hidden = d.state === 'ok'; b.className = `banner${d.state === 'down' ? ' down' : ''}`;
     b.innerHTML = d.state === 'down' ? `<b>The service did not answer:</b> ${esc(d.why)}. ${d.seenAt ? `The cards are what it listed ${ago(d.seenAt)} (${esc(new Date(d.seenAt).toLocaleString())}); Try it, Load and Unload wait until it answers.` : 'It has never been read from here, so there is no list to show yet.'}`
       : d.state === 'setup' ? `<b>${esc((d.services.find((s) => s.id === d.service) || {}).word)} is not ready:</b> ${esc(d.why)}. Finish it in hearth code with <code>/remote</code>.`
-      : d.state === 'none' ? '<b>No service is saved yet.</b> In hearth code, type <code>/remote</code>, pick where it runs (Another service, Claude API or My other computer), and press Connect. Its models then show here.' : '';
+      : d.state === 'none' ? '<b>No service is saved yet.</b> In hearth code, type <code>/remote</code>, pick hearth or another service, and press Connect. Its models then show here.' : '';
     $('#split').style.display = d.state === 'none' || d.state === 'setup' ? 'none' : '';
     drawList(); drawDetail();
   }

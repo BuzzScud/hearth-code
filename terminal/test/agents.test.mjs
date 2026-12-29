@@ -9,16 +9,15 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startFakeServer } from './fake-server.mjs';
-import { startFakeAnthropic } from './fake-anthropic.mjs';
 
 process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-agents-home-'));
 const { runHeadless } = await import('../src/headless.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 const { toolDefs, EXPLORE_TOOLS } = await import('../src/agent/tools.mjs');
 const { Rewind } = await import('../src/app/rewind.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 
 function project() {
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-agents-'));
@@ -144,24 +143,3 @@ test('esc during a helper stops it and the turn', async () => {
   expect(r.events.some((e) => e.type === 'tool' && e.name === 'Agent' && e.view?.reason === 'interrupted')).toBe(true);
 });
 
-test('on the Claude API two helpers in one reply run side by side, and each report goes back with its own call', async () => {
-  const cwd = project();
-  const fake = await startFakeAnthropic([
-    { tools: [{ name: 'Agent', args: { description: 'one', prompt: 'Report ONE.' } }, { name: 'Agent', args: { description: 'two', prompt: 'Report TWO.' } }] },
-    { text: 'report first', delayMs: 400 },
-    { text: 'report second', delayMs: 400 },
-    { text: 'Both helpers are done.' },
-  ]);
-  setEndpoint(fake.url, { key: fake.key, kind: 'claude', model: 'claude-opus-5-5' });
-  try {
-    const r = await run({ prompt: 'use two helpers', cwd, url: fake.url, autoApprove: true });
-    expect(r.finalText).toBe('Both helpers are done.');
-    const posts = fake.seen.filter((x) => x.path.startsWith('/v1/messages'));
-    expect(posts[0].body.tools.map((t) => t.name ?? t.type)).toContain('Agent');
-    const [h1, h2] = [posts[1], posts[2]];
-    expect(h2.at).toBeLessThan(h1.end); // the second started before the first had answered
-    const last = JSON.stringify(posts[3].body.messages);
-    expect(last).toContain('report first');
-    expect(last).toContain('report second');
-  } finally { dropEndpoint(fake.url); await fake.close(); }
-});

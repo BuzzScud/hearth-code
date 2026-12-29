@@ -8,7 +8,6 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { importsOf, importedFiles, mapOf, sectionsFor, sectionsNote, nestedRules, IMPORT_DEPTH } from '../src/agent/rule-imports.mjs';
 import { projectNotes, notesRoom } from '../src/agent/prompt.mjs';
-import { buildPack, freshPack, readIndex } from '../src/agent/claude-pack.mjs';
 
 const tmp = (n) => mkdtempSync(join(tmpdir(), `${n}-`));
 
@@ -78,23 +77,3 @@ test('a subfolder\'s own rules, once a conversation, with the first file read th
   expect(nestedRules('app.js', proj, new Set(), { home })).toBe('');
 });
 
-test('the pack is built again when a note changed or a memory folder appeared, once a minute at most, never before its first build', () => {
-  const home = tmp('pack-home');
-  const mem = join(home, '.claude', 'projects', '-x', 'memory');
-  mkdirSync(mem, { recursive: true });
-  writeFileSync(join(mem, 'MEMORY.md'), '# Notes\n- [One](one.md) — the first\n');
-  writeFileSync(join(mem, 'one.md'), '---\nname: one\ndescription: the first note\nmetadata:\n  type: project\n---\nThe first note.\n');
-  const dir = join(home, 'pack');
-  expect(freshPack({ dir, home, force: true })).toBe(null); // never built
-  buildPack({ home, out: dir });
-  const built = readIndex(dir).built;
-  expect(freshPack({ dir, home, force: true })).toBe(null); // nothing changed
-  writeFileSync(join(mem, 'two.md'), '---\nname: two\ndescription: the second note\nmetadata:\n  type: project\n---\nThe second note.\n');
-  const later = new Date(Date.now() + 5000);
-  utimesSync(join(mem, 'two.md'), later, later); // written after the build
-  const r = freshPack({ dir, home, force: true });
-  expect(r).toMatchObject({ rebuilt: true, newer: 1 });
-  expect(readIndex(dir).built > built).toBe(true);
-  expect(existsSync(join(dir, 'notes'))).toBe(true);
-  expect(freshPack({ dir, home })).toBe(null); // inside the minute
-});

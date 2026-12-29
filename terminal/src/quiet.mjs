@@ -2,7 +2,7 @@
 // each in <home>/logs/errors.jsonl so nothing fails unseen for days (Oct 2026: the memory link was broken for nine days
 // and every save swallowed its error). A missing file and a stop of yours are not errors here. /status says how many
 // came in the last day (quietCount).
-import { stateHome } from './old-names.mjs';
+import { stateHome } from './shared/state-home.mjs';
 import { appendFileSync, mkdirSync, renameSync, statSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';

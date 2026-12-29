@@ -5,8 +5,6 @@
 //     another site it says where, so the site you allowed is the one read.
 //   searchWeb: a search through a search service with your API key (/web):
 //     Brave Search or Tavily. The key is kept in the Keychain, as /remote's.
-// On the Claude API neither runs here: Claude searches and reads with
-// Anthropic's own web tools (agent/claude.mjs).
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -12,7 +12,6 @@ import { GIT, GIT_READS } from '../tools/git.mjs';
 import { SHELL, SHELL_READS, SHELL_RUNS } from '../tools/shell.mjs';
 import { DEBUG, DEBUG_LOOKS, DEBUG_RUNS, DEBUG_SESSION } from '../tools/debug.mjs';
 import { WATCH, watchNeeds } from '../tools/watch.mjs';
-import { REMOTE, remoteNeeds } from '../tools/remote.mjs';
 import { BLOCKED, CMD, at, blockedReason, isReadOnly, leavesAfterCd, looksOnly, makesFiles, outsidePaths, readerPart, savesTo, shellText, shellWords, splitCommand } from './command-words.mjs';
 import { abilitiesOf } from './abilities.mjs';
 export { BLOCKED, blockedReason, isReadOnly, outsidePath, runsTests, splitCommand, testRunOf } from './command-words.mjs';
@@ -623,21 +622,7 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     if (mode === 'auto') return { decision: 'check', ...(rule ? { rule } : {}), why: 'Auto: the model checks that it fits your request' };
     return { decision: 'ask', ...(rule ? { rule } : {}), why: `it reaches ${need.site} on the internet` };
   }
-  // Your other machines (tools/remote.mjs, 19 Dec 2026, the owner's pick "Read freely, ask to change"): what only reads
-  // there (the list, a file read, a command that only reads or runs tests, a task in plan mode) runs in every mode; a
-  // change there (a write, a copy, any other command, a task) asks every time, with no "don't ask again", and plan mode
-  // refuses it; anything naming a place secrets live (.ssh, .env, .aws…) always asks. Bypass runs everything.
-  if (REMOTE.has(name)) {
-    const need = remoteNeeds(args);
-    // The hard stops of Bash (rm -rf ~, a pipe into a shell from the internet…) hold there as here, but in Bypass.
-    const hard = /^(run|job)$/i.test(String(args?.action ?? 'run')) && !bypass ? blockedReason(String(args?.command ?? '')) : null;
-    if (hard) return { decision: 'deny', reason: `on another machine too: ${hard}` };
-    if (bypass) return { decision: 'allow', why: 'Bypass permissions is on' };
-    if (need === 'secret') return { decision: 'ask', once: true, why: 'it names a place secrets live on that machine, so it always asks' };
-    if (need === 'read') return { decision: 'allow', why: 'on the other machine it only reads (or runs tests)' };
-    if (mode === 'plan') return { decision: 'deny', reason: 'plan mode is on: on another machine only what reads may run' };
-    return { decision: 'ask', once: true, why: 'it changes something on another machine, so it asks each time' };
-  }
+
   // The 44 added tools (tools/fileops.mjs, git.mjs, shell.mjs, debug.mjs), all on by default:
   // the ones that only read run as Read runs inside the project; the file and git changes ask as
   // an Edit does in your mode; a deletion, a commit, a revert, a process kill and the shell

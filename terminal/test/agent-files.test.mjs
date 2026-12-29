@@ -18,10 +18,10 @@ const { Agent, helperToolFilter } = await import('../src/agent/agent.mjs');
 const { HELPER_STEPS } = await import('../src/agent/agent-said.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
 const { fakeOllama } = await import('./fake-ollama.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
 const SOURCE = new URL('../rules/', import.meta.url).pathname;
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 
 const WRITER = `# Test writer
 
@@ -318,10 +318,6 @@ test('a helper with Isolation: worktree works in its own copy: your folder is un
   expect((await c.runHelper('h3', { prompt: 'x', kind: 'fixer' }, { label: 'fixer', arg: 'x' })).text).toContain('not in a git repository');
 });
 
-test('on the Claude API a Model line may name a Claude by its word', async () => {
-  const { claudeModelOf } = await import('../src/agent/auto-check.mjs');
-  expect(['haiku', 'Sonnet', 'opus', 'fable', 'claude-haiku-4-5', 'inherit', 'main', '', 'qwen3:4b'].map((w) => claudeModelOf(w, 'claude-opus-5-5'))).toEqual(['claude-haiku-4-5', 'claude-sonnet-5-5', null, 'claude-fable-5-1', 'claude-haiku-4-5', null, null, null, null]);
-});
 
 test('with none of your files nothing changes: no helpers, no added guides, a file in the repo\'s agents folder is not one; the helpers guide says where they go', () => {
   mkdirSync(join(rules, 'remote', 'agents'), { recursive: true });

@@ -1,27 +1,20 @@
 // The window's panels, /connections (7 Dec 2026, the owner's pick "B · Like phone widgets"; connections.mjs has the
 // cards): the board, its keys, the checks that colour its cards, and a refused key put right in place.
-// A card's own set-up is the panel it always had (/remote's form, /mcp, /web, /profiles, /jumptomac): the board opens
+// A card's own set-up is the panel it always had (/remote's form, /mcp, /web, /profiles): the board opens
 // it. A new key typed on a card goes through /remote's own Connect (connectForm): checked first, kept in the Keychain
 // only when it works, then this window connects; a key that does not work leaves /remote's form open with what it found.
-import { probe, claudeProbe, readKey, keyIdOf, directUrl, CLAUDE_HOST, sourceOf, modelById, MODELS, DEFAULT_MODEL } from '../../../models/index.mjs';
+import { probe, readKey, keyIdOf, directUrl, sourceOf } from '../../../models/index.mjs';
 import { cardsOf, openBoard, moveBoard, enterOf, keyProblem, colsFor } from './connections.mjs';
 import { remotesOf, openForm } from './remote-form.mjs';
 import { readProfiles } from './profiles.mjs';
 import { webSettings } from './web-form.mjs';
-import { readState, doorRunning, savedMacs } from './door.mjs';
 
 // A check asks the service for its list of models, never a reply: no tokens, no model loaded.
 const CHECK_MS = 6000;
 
 export function panelsConnections(self) {
-  // What the board knows beyond the files: the last check of each service, and the door (its look runs ps, so it is
-  // read when the board opens and at r, not at every drawing).
-  const st = () => (self.connRef.current ??= { live: {}, door: null, checks: 0 });
-
-  const doorNow = () => {
-    const d = readState();
-    return { on: Boolean(d.on), running: d.on ? doorRunning(d) : false, macs: savedMacs(self.settings) };
-  };
+  // What the board knows beyond the files: the last check of each service.
+  const st = () => (self.connRef.current ??= { live: {}, checks: 0 });
 
   // The cards as they are now. Read at each drawing and each key, from what the window holds.
   const boardNow = () => {
@@ -31,34 +24,26 @@ export function panelsConnections(self) {
     try { profiles = readProfiles(settings); } catch { profiles = null; }
     const remote = self.remoteRef.current;
     const win = remote.on && settings.remote ? { source: sourceOf(settings.remote), state: remote.conn ? 'on' : self.S.current.remoteState === 'down' ? 'down' : 'connecting', why: remote.why ?? null } : null;
-    // This Mac's model by name before it was ever loaded (the remote-down question names it the same way).
-    const local = self.localModelRef.current ?? modelById(settings.model) ?? MODELS[DEFAULT_MODEL];
-    const here = { name: local?.name ?? null, gb: local?.bytes ? local.bytes / 1e9 : null, on: !remote.on && !self.modelOffNow?.() };
     const mcp = self.mcpHub ? self.mcpHub.status() : null;
-    return cardsOf({ settings, saved, profiles, live: st().live, win, mcp, web: webSettings(settings.web), door: st().door ?? { on: false, running: false, macs: [] }, here });
+    return cardsOf({ settings, saved, profiles, live: st().live, win, mcp, web: webSettings(settings.web) });
   };
 
   // One service checked: its address and saved key, the list of models (never a reply).
   const checkOne = async (src, r) => {
-    const key = r.key ? readKey(keyIdOf(r)) : src === 'claude' ? process.env.ANTHROPIC_API_KEY ?? null : null;
+    const key = r.key ? readKey(keyIdOf(r)) : null;
     if (r.key && !key) return { ok: false, why: 'its API key is missing from the Keychain' };
     const signal = AbortSignal.timeout(CHECK_MS + 1000);
-    if (r.kind === 'claude') {
-      const res = await claudeProbe({ url: r.address ? directUrl(r) : `https://${CLAUDE_HOST}`, key, model: r.model, reply: false, signal, timeoutMs: CHECK_MS });
-      return res.ok ? { ok: true, ms: res.ms } : { ok: false, why: res.error };
-    }
     const res = await probe({ url: directUrl(r), kind: r.kind, key, model: r.model, reply: false, autoPick: false, signal, timeoutMs: CHECK_MS, hearth: src === 'hearth' });
     return res.ok ? { ok: true, ms: res.ms } : { ok: false, why: res.error };
   };
-  // Every saved service checked at once (one through an SSH tunnel is checked when it is used). The board is drawn
+  // Every saved service checked at once. The board is drawn
   // again as each answer comes; a board closed meanwhile is left closed.
   const checkAll = () => {
     const s = st();
     const n = ++s.checks;
-    s.door = doorNow();
     const saved = remotesOf(self.settings);
     for (const [src, r] of Object.entries(saved)) {
-      if (!r || r.connect === 'ssh') continue;
+      if (!r) continue;
       s.live = { ...s.live, [src]: { state: 'checking' } };
       checkOne(src, r).catch((e) => ({ ok: false, why: e.message })).then((res) => {
         if (s.checks !== n) return;
@@ -70,7 +55,6 @@ export function panelsConnections(self) {
 
   // /connections, or the remote-down question's "Paste a new key" (keyFor: the service whose key it opens on).
   const openConnections = ({ focus = null, keyFor = null } = {}) => {
-    st().door = doorNow();
     const { cards } = boardNow();
     self.setPicker(openBoard({ cards, focus: focus ?? keyFor, keyFor }));
     checkAll();
@@ -83,7 +67,6 @@ export function panelsConnections(self) {
     if (go.do === 'remote') { self.openRemoteForm({ source: go.source }); return; }
     if (go.do === 'mcp') { self.openMcpPicker(); return; }
     if (go.do === 'web') { self.openWebPicker(); return; }
-    if (go.do === 'door') { self.openJumpBox(); return; }
     if (go.do === 'add') self.openRemoteForm({});
   };
 
@@ -92,7 +75,7 @@ export function panelsConnections(self) {
     const typed = String(pk.typed ?? '').trim();
     const problem = keyProblem(pk.keyFor, typed);
     if (problem) { self.setPicker({ ...pk, note: problem }); return; }
-    const f = openForm(self.settings, { on: Boolean(self.remoteRef.current.on), source: pk.keyFor, mac: self.sharedRef.current });
+    const f = openForm(self.settings, { on: Boolean(self.remoteRef.current.on), source: pk.keyFor });
     self.connectForm({ ...f, keys: { ...f.keys, [pk.keyFor]: typed } });
   };
 

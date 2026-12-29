@@ -11,16 +11,16 @@ import { wayPrompt, hooksOn, hooksFrom, changeHooks, HOOKS, MODEL_HOOKS, MODEL_T
 import { decide } from '../src/agent/permissions.mjs';
 import { applyChanges, readFacts } from '../src/agent/facts.mjs';
 import { AutoSave } from '../src/app/autosave.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 import { findChrome } from '../src/flows/layoutcheck.mjs';
 // The 44 tools added 19 Dec 2026 (file ops, git, terminal, debugging), after Jobs on every way; then WaitFor, Monitor and
 // Remote (waiting and watching, your other machines), the same day.
-import { FILE_TOOL_DEFS, GIT_TOOL_DEFS, SHELL_TOOL_DEFS, DEBUG_TOOL_DEFS, WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF } from '../src/agent/tools-defs.mjs';
+import { FILE_TOOL_DEFS, GIT_TOOL_DEFS, SHELL_TOOL_DEFS, DEBUG_TOOL_DEFS, WATCH_TOOL_DEFS, PLAN_TOOL_DEF, SKILL_TOOL_DEF } from '../src/agent/tools-defs.mjs';
 
-const EXTRA_TOOL_NAMES = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, REMOTE_TOOL_DEF, PLAN_TOOL_DEF, SKILL_TOOL_DEF].map((d) => d.name);
+const EXTRA_TOOL_NAMES = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, PLAN_TOOL_DEF, SKILL_TOOL_DEF].map((d) => d.name);
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const Q = "Which function computes tax in this project, and what is its default rate? Don't change any files.";
 const BILLING = `// Order totals.
 export function subtotal(lines) {
@@ -87,12 +87,12 @@ test('the tool lines name only the tools offered (the home folder on the Claude 
   expect(offeredToolLines(new Set())).not.toMatch(/Map|CodeSearch|TestFirst|Rename|Remember|LSP|Browser|Database/);
 });
 
-test('the tools: twelve on App (the 46 of 19 Dec behind the Mcp door since 24 Dec 2026), the model\'s own plus Jobs on Model, Read with paths only on Model', () => {
+test('the tools: eleven on App (the 46 of 19 Dec behind the Mcp door since 24 Dec 2026; Remote went with the other machines, 28 Dec 2026), the model\'s own plus Jobs on Model, Read with paths only on Model', () => {
   const names = (w) => toolSchemas(w).map((t) => t.function.name);
-  expect(names('app')).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', 'Remote', 'PlanMode', 'Skill']);
+  expect(names('app')).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', 'PlanMode', 'Skill']);
   // Jobs (background commands, 3 Oct 2026) after each way's own tools; the 44 of 19 Dec 2026 and WaitFor, Monitor are
   // behind the Mcp door (tools-door.test.mjs); door: true lists them all, after Jobs, as the 19 Dec list had them.
-  expect(names('model')).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', ...MODEL_TOOL_DEFS.map((d) => d.name), 'Jobs', 'Remote', 'PlanMode', 'Skill']);
+  expect(names('model')).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', ...MODEL_TOOL_DEFS.map((d) => d.name), 'Jobs', 'PlanMode', 'Skill']);
   expect(toolSchemas('app', null, { door: true }).map((t) => t.function.name)).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', ...EXTRA_TOOL_NAMES]);
   expect(toolSchemas('app')[0].function.parameters.properties.paths).toBeUndefined();
   expect(toolSchemas('model')[0].function.parameters.properties.paths.type).toBe('array');
@@ -381,12 +381,14 @@ test('switching the way mid-conversation changes the prompt and the tools for th
   await fake.close();
   const [a, b] = chats(fake).slice(-2);
   // The tools added on 19 Dec 2026 are behind the Mcp door (24 Dec 2026, tools-door.test.mjs): one line in the Mcp tool,
-  // folded to one line in this test's 32k context. On App: the app's eight, Jobs, Remote, PlanMode, Skill and Mcp.
-  expect(a.tools.map((t) => t.function.name)).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', 'Remote', 'PlanMode', 'Skill', 'Mcp']);
+  // folded to one line in this test's 32k context. On App: the app's eight, Jobs, PlanMode, Skill and Mcp.
+  expect(a.tools.map((t) => t.function.name)).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', 'PlanMode', 'Skill', 'Mcp']);
   // the app's eight, PlanMode and Skill (always offered, 20 Dec 2026), the model's own four (no CodeSearch: the code search is off here; no Remember: no memory; MultiEdit; no NotebookEdit: no notebook),
-  // LSP and Database (a folder of code), Browser where there is a Chrome, Jobs, Remote, Agent (a helper), and Mcp (the door).
-  // No MoreTools: tools on demand is off here, and the small-context groups of 19 Dec went behind the door.
-  expect(b.tools.length).toBe(18 + 2 + (findChrome() ? 1 : 0));
+  // LSP and Database (a folder of code), Browser where there is a Chrome, Jobs, Agent (a helper), and Mcp (the door).
+  // No MoreTools: tools on demand is off here, and the small-context groups of 19 Dec went behind the door. No Remote:
+  // it went with the other machines (28 Dec 2026).
+  expect(b.tools.length).toBe(17 + 2 + (findChrome() ? 1 : 0));
+  expect(b.tools.map((t) => t.function.name)).not.toContain('Remote');
   expect(b.tools.map((t) => t.function.name)).not.toContain('MoreTools');
   expect(b.tools.map((t) => t.function.name)).toContain('MultiEdit');
   expect(b.tools.at(-2).function.name).toBe('Agent');

@@ -12,7 +12,7 @@ import { walk } from '../tools/fs.mjs';
 // 18 Nov 2026: it was listed once a window, so a file made since was never offered).
 export const FILES_FRESH_MS = 5000;
 
-export function promptMenu(self, { inputMode, claudeModel, offerList, filesRef }) {
+export function promptMenu(self, { inputMode, offerList, filesRef }) {
   const { input, holdRef, rows, items, measure, model, remoteRef, opts, agent, mcpHub, mcpLists, cwd } = self;
   let menu = null;
   // The rows the / menu may take: 18 as ever, and more in a window with room for them (the box, the
@@ -21,7 +21,7 @@ export function promptMenu(self, { inputMode, claudeModel, offerList, filesRef }
   // start.room, below, shrinks it to fit).
   const fits = holdRef.current ? (rows ?? 40) - 7 - heldRows(items, measure.current) - 2 - START_BIG : (rows ?? 24) - 5;
   const room = Math.max(MENU_ROWS, Number.isFinite(fits) ? fits : 0);
-  const cmds = inputMode === 'prompt' ? matchCommands(input.value, { service: Boolean(model.remote?.ollama && remoteRef.current.conn?.info?.ollama), room, side: Boolean(model.remote) || (Boolean(opts.url) && agent.slots?.side !== undefined), remote: Boolean(model.remote), claude: Boolean(claudeModel), hearth: Boolean(self.hearthUrl?.()) }) : [];
+  const cmds = inputMode === 'prompt' ? matchCommands(input.value, { service: Boolean(model.remote?.ollama && remoteRef.current.conn?.info?.ollama), room, side: Boolean(model.remote) || (Boolean(opts.url) && agent.slots?.side !== undefined), remote: Boolean(model.remote), hearth: Boolean(self.hearthUrl?.()) }) : [];
   if (cmds.length) menu = { kind: 'slash', rows: room, pad: Math.max(14, ...cmds.map((c) => c.name.length + 3)), items: cmds.map((c) => ({ label: `/${c.name}`, desc: c.desc, value: c.name, takesArg: !!c.arg, picker: !!c.picker })) };
   // /shop: lists that MCP server's prompts (typed in full they run: /shop:review-pr 57).
   const slashServer = inputMode === 'prompt' && mcpHub ? /^\/([A-Za-z0-9][A-Za-z0-9-]{0,31}):(\S*)$/.exec(input.value) : null;

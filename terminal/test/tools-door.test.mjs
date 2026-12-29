@@ -18,9 +18,9 @@ delete process.env.HEARTH_CODE_TOOLS_ON_DEMAND;
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { DOOR_TOOL_DEFS, DOOR_TOOLS, toolDefs } = await import('../src/agent/tools-defs.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const project = () => { const d = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-door-'))); writeFileSync(join(d, 'notes.txt'), 'Hello world\n'); return d; };
 const call = (name, args) => ({ tool: { name, args } });
 const names = (r) => (r.tools ?? []).map((t) => t.function.name);
@@ -44,12 +44,12 @@ async function run(replies, { hearth = false, kind = 'openai', requests = ['do t
   return { agent, cwd, sent, tools, results };
 }
 
-test('the door: 46 tools of 19 Dec, each with a name of its own; twelve by name on App, and door: true lists them with the rest', () => {
+test('the door: 46 tools of 19 Dec, each with a name of its own; eleven by name on App, and door: true lists them with the rest', () => {
   expect(DOOR_TOOL_DEFS.length).toBe(46);
   expect(new Set(DOOR_TOOL_DEFS.map((d) => d.name)).size).toBe(46);
   for (const name of ['CopyFile', 'FileTree', 'GitStatus', 'GitWorktree', 'ShellSession', 'CmdHistory', 'LogTail', 'WatchExpr', 'WaitFor', 'Monitor']) expect(DOOR_TOOLS.has(name)).toBe(true);
-  expect(toolDefs('app').map((d) => d.name)).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', 'Remote', 'PlanMode', 'Skill']);
-  expect(toolDefs('app', null, { door: true }).length).toBe(58);
+  expect(toolDefs('app').map((d) => d.name)).toEqual(['Read', 'List', 'Search', 'Edit', 'Write', 'Bash', 'TodoWrite', 'Ask', 'Jobs', 'PlanMode', 'Skill']); // Remote went with the other machines (28 Dec 2026)
+  expect(toolDefs('app', null, { door: true }).length).toBe(57); // 58 until Remote went (28 Dec 2026)
   for (const d of toolDefs('app')) expect(DOOR_TOOLS.has(d.name)).toBe(false);
 });
 
@@ -57,7 +57,8 @@ test('on hearth: none of the 46 by name, every one a line in the Mcp tool, and t
   const { sent } = await run([{ text: 'Ready.' }], { hearth: true });
   const list = names(sent[0]);
   for (const hidden of ['CopyFile', 'GitStatus', 'ShellSession', 'Debugger', 'WaitFor']) expect(list).not.toContain(hidden);
-  expect(list).toEqual(expect.arrayContaining(['Read', 'Bash', 'Remote', 'PlanMode', 'Skill', 'Mcp']));
+  expect(list).toEqual(expect.arrayContaining(['Read', 'Bash', 'PlanMode', 'Skill', 'Mcp']));
+  expect(list).not.toContain('Remote');
   expect(list).not.toContain('MoreTools');
   const mcp = mcpOf(sent[0]);
   expect(mcp.description).toContain("hearth code's own tools");

@@ -14,9 +14,9 @@ const { Agent } = await import('../src/agent/agent.mjs');
 const { commandInText } = await import('../src/agent/agent-said.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
-const service = { ...MODELS[DEFAULT_MODEL], remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' }, replyTokens: 8192 };
+const service = { ...URL_MODEL, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' }, replyTokens: 8192 };
 const agentOn = (url, cwd, o = {}) => new Agent({ url, model: service, cwd, system: systemPrompt({ cwd, git: 'none' }), thinking: false, ctx: 131072, mode: 'edits', flows: false, confirmPlan: false, memory: false, way: 'model', hooks: ['next-step'], ask: async () => ({ choice: 'yes' }), ...o });
 
 // The two replies of that window, word for word.

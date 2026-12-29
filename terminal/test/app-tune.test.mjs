@@ -30,7 +30,8 @@ const standIn = () => new Promise((ok) => {
     if (req.url === '/v1/models') return json(200, { object: 'list', data: [{ id: NAME, object: 'model', owned_by: 'library' }] });
     if (req.url === '/api/chat') {
       if (!body.stream) return json(200, { model: NAME, message: { role: 'assistant', content: 'ready' }, done: true });
-      chats.push({ options: body.options ?? {}, system: body.messages?.find((m) => m.role === 'system')?.content ?? '' });
+      const text = (c) => (typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => x?.text ?? '').join('\n') : '');
+      chats.push({ options: body.options ?? {}, system: body.messages?.find((m) => m.role === 'system')?.content ?? '', said: (body.messages ?? []).filter((m) => m.role !== 'system').map((m) => text(m.content)).join('\n') });
       res.writeHead(200, { 'content-type': 'application/x-ndjson' });
       res.write(`${JSON.stringify({ model: NAME, message: { role: 'assistant', content: `From ${NAME}, reply ${chats.length}.` }, done: false })}\n`);
       res.write(`${JSON.stringify({ model: NAME, message: { role: 'assistant', content: '' }, done: true, done_reason: 'stop', prompt_eval_count: 900, prompt_eval_duration: 1e9, eval_count: 6, eval_duration: 1e8 })}\n`);
@@ -44,8 +45,9 @@ const standIn = () => new Promise((ok) => {
 test('/tune: the menu finds it; the panel is the model in use with Preset on top; a preset and Top-k saved for it alone, its own instructions with /tune notes, both in its next request; a save in the hub reaches it within 2 s; enter on Instructions puts them in the prompt box', async () => {
   const { cwd, env, base } = setup();
   const srv = await standIn();
-  const r0 = { source: 'machine', address: srv.url, port: null, connect: 'http', kind: 'openai', model: NAME, context: 0, key: false, keyEnd: '', keyId: 'machine' };
-  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { machine: r0 } }));
+  // hearth's door answers Ollama's own calls too: on it, /tune is the model in use (28 Dec 2026: hearth is the one service)
+  const r0 = { source: 'hearth', address: srv.url, port: null, connect: 'http', kind: 'openai', model: NAME, context: 0, key: false, keyEnd: '', keyId: 'hearth' };
+  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { hearth: r0 } }));
   let byWindow = null; // settings.json as the window saved it, before the hub's save
   const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS }, args: ['--no-flows'], rows: 40, cols: 140, timeoutMs: 60_000, steps: [
     { wait: ON_REMOTE, ms: 20_000 }, { sleep: 300 },
@@ -61,7 +63,7 @@ test('/tune: the menu finds it; the panel is the model in use with Preset on top
       const f = join(base, 'home', 'settings.json');
       const j = JSON.parse(readFileSync(f, 'utf8'));
       byWindow = structuredClone(j);
-      for (const svc of [j.remote, j.remotes.machine]) svc.tuned[NAME] = { limits: { ...svc.tuned[NAME].limits, topK: 40 }, notes: 'Search before reading.' };
+      for (const svc of [j.remote, j.remotes.hearth]) svc.tuned[NAME] = { limits: { ...svc.tuned[NAME].limits, topK: 40 }, notes: 'Search before reading.' };
       writeFileSync(f, JSON.stringify(j));
     } },
     { wait: 'changed in the hub', ms: 8000 }, { sleep: 300 }, { snapshot: 'followed' },
@@ -97,7 +99,7 @@ test('/tune: the menu finds it; the panel is the model in use with Preset on top
   expect(flat(s.saved)).toContain(`Saved: Temperature its own → 0.6 · Presence penalty its own → 0 · Top-k its own → 20. In use from the next step; kept for next time. Kept for ${NAME} alone.`);
   // kept for it alone, the instructions beside its rows
   expect(byWindow.remote.tuned[NAME]).toEqual({ limits: { temperature: 0.6, presence: 0, topK: 20 }, notes: 'Read each file once, then edit it.' });
-  expect(byWindow.remotes.machine.tuned[NAME]).toEqual(byWindow.remote.tuned[NAME]);
+  expect(byWindow.remotes.hearth.tuned[NAME]).toEqual(byWindow.remote.tuned[NAME]);
   expect(byWindow.limits?.topK).toBe(undefined);
   // its next request: the sampling, and its instructions the last part of the working instructions
   const first = srv.chats[0];
@@ -108,8 +110,10 @@ test('/tune: the menu finds it; the panel is the model in use with Preset on top
   expect(flat(s.followed)).toContain(`${NAME}’s own settings were changed in the hub or another window: Top-k 20 → 40 · its own instructions. In use from its next step.`);
   const last = srv.chats.at(-1);
   expect(last.options).toMatchObject({ temperature: 0.6, top_k: 40 });
-  expect(last.system).toContain('For this model\nSearch before reading.');
-  expect(last.system).not.toContain('Read each file once');
+  // on hearth a conversation under way keeps the top of its prompt (agent.mjs holdSystem, for hearth's reuse of it):
+  // the new instructions go with the request as news instead, and the top changes at the next conversation
+  expect(last.system).toContain('For this model\nRead each file once, then edit it.');
+  expect(last.said).toContain('Search before reading.');
   // opened again: what is saved now, the instructions on their row; enter there puts them in the prompt box
   expect(s.again).toMatch(/Preset\s+◀ Custom\s+▶/);
   expect(s.again).toMatch(/Top-k\s+◀ 40\s+▶/);

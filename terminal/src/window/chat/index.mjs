@@ -16,7 +16,7 @@ import STEPS_JS from './steps.js' with { type: 'text' };
 import STEPS_CSS from './steps.css' with { type: 'text' };
 import TALK_CSS from './talk.css' with { type: 'text' };
 import ASK_CSS from './ask.css' with { type: 'text' };
-import UI_PAGE from '../ui.html' with { type: 'text' };
+import { UI_PAGE } from '../ui-page.mjs';
 import HOST_JS from './host.js' with { type: 'text' };
 import { readFileSync } from 'node:fs';
 

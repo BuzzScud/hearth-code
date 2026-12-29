@@ -1,12 +1,11 @@
 // Which hearth code runs, put against GitHub's main (main, always: the owner's pick, 18 Oct 2026, with "coding
-// status"): this app, the hearth command, the window, the door, the folder, and your other Macs. `hearth status`
+// status"): this app, the hearth command, the window and the folder. `hearth status`
 // prints it; /status shows it in the window. GitHub is asked first (8 s at most), so main is the newest.
-import { stateHome } from '../old-names.mjs';
+import { stateHome } from '../shared/state-home.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fetchMain, findRepo, mainRef, notOnMain, runGit, versionText } from './update.mjs';
-import { readState, doorRunning, savedMacs, macVersion } from './door.mjs';
 import { switchesLine } from '../env.mjs';
 import { quietCount } from '../quiet.mjs';
 
@@ -25,9 +24,6 @@ export async function statusRows({
   built = process.env.HEARTH_CODE_BUILT_COMMIT ?? null,
   launcher = join(homedir(), '.local', 'bin', 'coding'),
   window = join(process.env.HEARTH_CODE_HOME ?? stateHome(), 'app', 'hearth code Window.app'),
-  door = () => ({ ...readState(), running: doorRunning() }),
-  macs = savedMacs,
-  version = macVersion,
   fetch = true,
   rust = hasRust(),
   windowOff = /^(off|0|no|false|terminal)$/i.test(String(process.env.HEARTH_CODE_WINDOW ?? '')),
@@ -70,11 +66,6 @@ export async function statusRows({
   else if (!there) row('!', 'Window', rust ? 'not built yet: the next start builds it in the background (a few minutes)' : 'not on this Mac: install Rust (rustup.rs) and the next start builds it');
   else row('!', 'Window', `${stamp ? 'behind main' : 'built before 18 Oct 2026'}: the next start builds it again from main${rust ? '' : ' once Rust is installed (rustup.rs)'}`);
 
-  // The door: it runs the installed app, so it is that app's version.
-  const d = door();
-  if (!d.on) row('·', 'Door', 'off (hearth door on lets your other Macs in)');
-  else row(d.running ? '✓' : '!', 'Door', d.running ? `on, port ${d.port ?? 7790}: it runs the installed app, and starts again when that is rebuilt` : 'on, but not running (hearth door start)');
-
   // The folder: its own changes are in the app once they are pushed.
   const branch = await git(repo, ['symbolic-ref', '--short', '-q', 'HEAD']);
   const mine = await notOnMain(repo).catch(() => []);
@@ -85,14 +76,6 @@ export async function statusRows({
   if (own) row('!', 'This folder', `${where}: ${own}; the app has them once they are pushed to main`);
   else if (behind) row('!', 'This folder', `${where}: ${n(behind, 'commit')} behind GitHub's main${branch === 'main' ? ' (the next start fast-forwards it)' : ''}`);
   else row('✓', 'This folder', `${where}: nothing of its own, the same as GitHub's main`);
-
-  // Your other Macs (/jumptomac's list): what each one's door says it runs.
-  for (const host of macs()) {
-    const v = await version(host).catch((e) => ({ why: e.message }));
-    if (v.why) { row('·', host, v.why); continue; }
-    const t = await versionText(v.commit, repo);
-    row(t.startsWith("GitHub's main") ? '✓' : '!', host, t);
-  }
 
   // The switches you set where hearth code started (env.mjs): one place to see what this window runs with.
   const yours = switchesLine(env);

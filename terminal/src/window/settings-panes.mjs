@@ -8,7 +8,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { MODELS, modelPath, battleHold, readRecord, validKey, listArenaTests, ARENA_SUITES, ARENA_KINDS, RUN_TESTS, TEST_KINDS } from '../../../models/index.mjs';
+import { validKey } from '../../../models/index.mjs';
 import { PROTECTED, BLOCKED } from '../agent/permissions.mjs';
 import { NET_DEFAULT } from '../tools/net-proxy.mjs';
 import { screenAccessKnown, terminalApp } from '../tools/screen.mjs';
@@ -27,7 +27,6 @@ import { rulesList, changeRules } from '../app/rules.mjs';
 import { saveModeOf } from '../app/autosave.mjs';
 import { MODE_OPTIONS, VERSION } from '../app/help.mjs';
 import { INIT_PROMPT } from '../app/app-common.mjs';
-import { listDocs, findDocsDir } from '../app/weights.mjs';
 import { openWebForm, testWebForm, webSettings } from '../app/web-form.mjs';
 import { PROVIDER_NAMES, PROVIDER_KEYS, SEARCH_PROVIDERS } from '../tools/web.mjs';
 import { taking } from '../app/settings-pane.mjs';
@@ -54,17 +53,13 @@ const PANES = {
   meters: (self) => page(
     main('meters', 'Status bar', 'One line under the prompt, in Terminal. This window shows the same in its title bar.', self.S.current.meters),
     head('What it says now'),
-    kv([['Model', self.model.name], ['Writing speed', self.stats?.tps ? `${self.stats.tps.toFixed(1)} tokens a second` : 'after the first reply'], ['Context', ctxOf(self)], ['Memory', self.model.remote ? 'on the service, not this Mac' : self.ramGb ? `${self.ramGb.toFixed(1)} GB` : 'nothing loaded'], ['Effort', self.agent.effort ?? 'as the model comes']])),
+    kv([['Model', self.model.name], ['Writing speed', self.stats?.tps ? `${self.stats.tps.toFixed(1)} tokens a second` : 'after the first reply'], ['Context', ctxOf(self)], ['Effort', self.agent.effort ?? 'as the model comes']])),
   mouse: (self) => page(
     main('mouse', 'Mouse', 'For the prompt box in Terminal. In this window the mouse always works.', self.S.current.mouse),
     head('With it on'),
     kv([['Click', 'puts the cursor there'], ['Drag', 'highlights and copies at once; delete removes it'], ['Double click', 'takes the word'], ['Triple click', 'takes the whole prompt'], ['The model’s name', 'a click starts or stops the model'], ['Hold fn', 'highlights the way Terminal does']]),
     head('With it off'),
     kv([['Option + click', 'moves the cursor'], ['Shift + arrows', 'highlight'], ['Ctrl + T', 'starts or stops the model']])),
-  autostart: (self) => { const far = self.model.remote; const here = !far && existsSync(modelPath(self.model)); return page(
-    main('autostart', 'Load the model as a window opens', 'Off: it waits for /start, and this Mac’s memory stays free.', Boolean(self.settings.modelAtStart)),
-    head('The model it is about'),
-    kv([['Model', self.model.name], ['Where', far ? `${far.label ?? far.source ?? 'a service'} · nothing loads on this Mac` : here ? `this Mac · ${(statSync(modelPath(self.model)).size / 1e9).toFixed(1)} GB` : 'its file is not on this Mac'], ['Right now', far ? 'always ready on the service' : self.modelOffNow?.() ? 'off' : 'loaded']])); },
   subagents: (self) => { const a = self.agent; const use = (j) => { const u = a.hearthUse?.(j) ?? a.helperUse?.(j); return u?.model ?? u?.use?.model ?? ''; };
     const jobs = [['helpers', 'Longer searches and side work'], ['lookup', 'Quick look-ups'], ['review', 'Checking a change'], ['pictures', 'Looking at pictures'], ['designCheck', 'Checking a page’s design']];
     // how many at once (27 Dec 2026), as the pill's number menu and /subagents 6 set it
@@ -167,44 +162,15 @@ const PANES = {
     ].filter(Boolean) };
   },
   web: (self) => {
-    const w = webSettings(self.settings.web), claude = self.model.remote?.kind === 'claude', k = w.keys[w.search];
+    const w = webSettings(self.settings.web), k = w.keys[w.search];
     return page(head('Search with'),
       { t: 'pick', id: 'web-search', value: w.search, options: [{ v: 'off', label: 'Off', note: 'it cannot search, but can still read a page' }, ...SEARCH_PROVIDERS.map((p) => ({ v: p, label: PROVIDER_NAMES[p], note: `${p === 'brave' ? 'Brave’s own web index' : 'a search made for AI agents'} · needs its key, from ${PROVIDER_KEYS[p]}` }))] },
       w.search !== 'off' ? [head(`${PROVIDER_NAMES[w.search]} key`, k ? `saved · ends in ${k.end ?? ''}` : 'none yet'), { t: 'field', id: 'web-key', placeholder: k ? 'paste a new key to change it' : 'paste the key', button: 'Save', secret: true }, rows([{ label: 'Test the key', what: 'one search', act: [{ id: 'web-test', label: 'Test' }, ...(k ? [{ id: 'web-key-del', label: 'Remove the key', sure: true }] : [])] }])] : [],
       head('Pages'),
-      rows([{ label: 'Read web pages', what: 'a page you or a search names; each site asks you first', on: w.fetch, sw: 'web:fetch' },
-        { label: 'Claude’s own web tools', what: `on the Claude API only${claude ? ', which this chat is on' : ''}: searches and reads on Anthropic’s side, billed to your key`, on: w.claude, sw: 'web:claude' }]));
+      rows([{ label: 'Read web pages', what: 'a page you or a search names; each site asks you first', on: w.fetch, sw: 'web:fetch' }]));
   },
 
   // ---- the pages ---------------------------------------------------------------------------------
-  weights: () => {
-    const all = Object.values(MODELS).filter((m) => m.format !== 'mlx'), here = all.filter((m) => existsSync(modelPath(m)));
-    return page(say(here.length ? 'The models on this Mac.' : 'No model file is on this Mac. These are the ones /model can get.'),
-      rows(all.map((m) => ({ label: m.name, what: [m.by, m.measured?.write ? `writes ${m.measured.write} tokens a second on this Mac` : ''].filter(Boolean).join(' · '), tag: `${(m.bytes / 1e9).toFixed(1)} GB · ${here.includes(m) ? 'here' : 'not here'}`, good: here.includes(m) }))),
-      here.length ? { t: 'btn', run: '/weights', label: 'See their weights in the browser' } : null);
-  },
-  docs: () => {
-    const d = listDocs(findDocsDir());
-    if (d.missing) return page(say('The docs folder was not found.'));
-    const list = (l) => rows(l.map((p) => ({ label: p.title || p.name.replace(/\.\w+$/, ''), what: p.title ? p.name : '', tag: day(p.mtime), act: [{ id: `doc:${p.file}`, label: 'Open' }] })), 'None.');
-    return { tabs: [tab('new', 'Newest', null, list(d.pages.slice(0, 30)), { t: 'btn', place: 'p:hub', label: 'Open All docs' }), ...d.groups.map((g) => { const l = d.pages.filter((p) => p.group === g); return tab(g, g[0].toUpperCase() + g.slice(1), l.length, list(l)); })] };
-  },
-  arena: () => {
-    const l = listArenaTests(), hold = battleHold();
-    const list = (s) => l.filter((t) => t.suite === s);
-    const runs = tab('runs', 'Whole runs', RUN_TESTS.length, { t: 'btn', place: 'p:arena', label: 'Run one in the Arena' }, rows(RUN_TESTS.map((t) => ({ label: t.name, what: t.what, tag: t.total ? many(t.total, 'part') : '' }))));
-    const sets = Object.entries(ARENA_SUITES).map(([s, name]) => tab(s, name, list(s).length, hold ? say('Something is running there now.') : null, { t: 'btn', place: 'p:arena', label: 'Run one in the Arena' },
-      rows(list(s).map((t) => ({ n: t.n, label: t.title, what: ARENA_KINDS[t.kind] ?? t.kind, tag: [t.level, many(t.checks?.length ?? 0, 'check')].filter(Boolean).join(' · ') })), 'None yet: the Arena copies its tests here the first time it opens.')));
-    return { tabs: l.length ? [...sets, runs] : [runs, ...sets] };
-  },
-  tests: () => {
-    const all = readRecord();
-    if (!all.length) return page(say('No runs yet. These are kept here, each with its result:'), rows(Object.values(TEST_KINDS).map(([label, what]) => ({ label, what }))));
-    const list = (l) => rows(l.slice(0, 60).map((r) => ({ label: r.name, what: [day(r.at), r.model, r.secs ? `${Math.floor(r.secs / 60)} min ${Math.round(r.secs % 60)} s` : '', r.code].filter(Boolean).join(' · '), tag: r.total != null ? `${r.passed} of ${r.total}` : r.result, good: r.result === 'pass', bad: r.result === 'fail' })), 'No runs yet.');
-    const of = (k) => all.filter((r) => k.includes(r.kind));
-    return { tabs: [['all', 'Latest', all], ['suite', 'Unit tests', of(['suite'])], ['check', 'Repo check', of(['check'])], ['models', 'Models', of(['tasks', 'sets', 'requests', 'bug'])], ['other', 'Other', of(['other'])]].map(([id, label, l]) => tab(id, label, l.length, l.length > 60 ? say(`The newest 60 of ${l.length.toLocaleString('en-US')}.`) : null, list(l), id === 'all' ? { t: 'btn', run: '/tests', label: 'Open the whole record in the browser' } : null)) };
-  },
-
   // ---- the tools ---------------------------------------------------------------------------------
   stats: (self) => page(taking(() => { self.runSlash('/stats'); }).filter((it) => it.type === 'panel').map((it) => kv(it.rows.map(([k, v]) => [flat(k).trim(), flat(v)])))),
   doctor: (self) => page(say('Checked just now.'), taking(() => { self.runSlash('/doctor'); }).filter((it) => it.type === 'panel').map((it) => rows(it.rows.map(([k, v]) => { const m = /^\s*([✓✗·])?\s*(.*)$/.exec(flat(k)); return { label: m[2].trim(), what: flat(v), tag: m[1] === '✓' ? 'fine' : m[1] === '✗' ? 'look here' : '', good: m[1] === '✓', bad: m[1] === '✗' }; }))), { t: 'btn', id: 'again', label: 'Check again' }),
@@ -329,12 +295,6 @@ export async function doIn(self, id, value, view = {}) {
     case 'web-key': return String(value).trim() ? web(self, {}, String(value).trim()) : warn('Paste the key first.');
     case 'web-key-del': return web(self, {}, '');
     case 'web-test': { const r = await testWebForm(openWebForm(self.settings.web)); return { text: r.steps.map((s) => s.text).join(' · '), tone: r.ok ? 'dim' : 'warn' }; }
-    case 'doc': {
-      const d = listDocs(findDocsDir()), p = d.pages.find((x) => x.file === tail);
-      if (!p) return warn('That page is gone.');
-      if (!process.env.HEARTH_CODE_NO_OPEN) Bun.spawn(['open', join(d.dir, p.file)], { stdout: 'ignore', stderr: 'ignore' });
-      return { text: `Opened ${p.name} in the browser.` };
-    }
     case 'update-look': { const u = await self.updateRef?.current?.check?.(); return { text: u ? 'There is new code.' : 'Nothing newer on main.' }; }
     default: return {};
   }

@@ -10,11 +10,9 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buttonsOf, CYCLE } from '../app/loops-draw.mjs';
 import { openSetup, say } from '../app/loops-board.mjs';
-import { fieldsFrom, endsWords, factoryAsk } from '../app/loop-door.mjs';
-import { findByName } from '../app/loop-files.mjs';
+import { fieldsFrom, endsWords } from '../app/loop-door.mjs';
 import { nameFrom, readNever } from '../app/loop-when.mjs';
 import { allowsWord, cardOf, fieldsOf, guessKind, readMarks, readPriority, readSentence, rulesOf, LOOP_MODES, moreOf, CONNECTORS, OWN_KEYS, waitOf } from '../app/loops-words.mjs';
-import { readWatch, redsOf, watchWords } from '../app/factory-look.mjs';
 import { readState, dirOf } from '../app/loops.mjs';
 import { HOME } from '../../../models/index.mjs';
 
@@ -42,8 +40,7 @@ export function cardsOf(list, model = {}, { full = false } = {}) {
   return (list ?? []).map((l) => {
     const q = l.current?.needs ?? null;
     const [needs, note] = l.current ? [false, ''] : waitWords(l);
-    const reds = over(l) ? [] : redsOf(l.factory?.look, l.handled ?? []);
-    const state = q || needs || reds.length ? 'needs' : l.current ? 'work' : l.state === 'done' ? 'done' : l.state === 'stopped' ? 'stopped' : l.state === 'paused' ? 'paused' : 'wait';
+    const state = q || needs ? 'needs' : l.current ? 'work' : l.state === 'done' ? 'done' : l.state === 'stopped' ? 'stopped' : l.state === 'paused' ? 'paused' : 'wait';
     const last = l.runs.at(-1);
     return {
       id: l.id, kind: l.kind, card: cardOf(l), name: l.name, message: String(l.message ?? '').slice(0, full ? 20_000 : 400), steps: l.picture ?? CYCLE[l.kind] ?? CYCLE.task,
@@ -70,21 +67,10 @@ export function cardsOf(list, model = {}, { full = false } = {}) {
       told: l.lastNote ? { text: String(l.lastNote.text).slice(0, 200), read: Boolean(l.lastNote.read) } : null,
       // The last runs, oldest first: what the strip and the Runs list show.
       history: l.runs.slice(full ? -30 : -RUNS_SHOWN).map((r) => ({ n: r.n, at: r.startedAt, ms: r.endedAt - r.startedAt, ok: r.ok, tested: Boolean(r.tested), failing: r.failing ?? null, left: r.page ? r.page.left ?? r.page.found ?? null : null, words: String(r.summary ?? '').slice(0, 140), usd: r.usd || 0, files: r.files?.length ?? 0, ...(full && r.files?.length ? { names: r.files.slice(0, 40).map((f) => shortPath(f.path ?? f, l.folder)) } : {}), ...(r.helpers?.length ? { helpers: r.helpers } : {}), undone: Boolean(r.undone), reason: r.reason ?? 'done', ...(full ? { said: String(r.said || r.summary || '').slice(0, 600) } : {}), ...(r.counts ? { counts: r.counts } : {}) })),
-      ...(l.check?.factory ? { factory: factoryOf(l, reds) } : {}),
       state, nextAt: !l.current && !q && !needs && !note && !over(l) && l.state !== 'paused' && l.nextAt ? l.nextAt : null,
       buttons: [...buttonsOf(l, model).filter(([id]) => id !== 'open').map(([id, words]) => [id, words]), ...(over(l) ? [['clear', 'Clear']] : [])],
     };
   });
-}
-// The factory's last look for its card: the rows, the counts, what changed lately, and the failed ones waiting for your word.
-function factoryOf(l, reds) {
-  const f = l.factory, look = f?.look ?? null;
-  return {
-    at: f?.at ?? null, first: f?.first ?? null, error: f?.error ?? null, counts: look?.counts ?? null, watching: watchWords(readWatch(l.check.factory)),
-    prs: (look?.prs ?? []).map((p) => ({ n: p.n, title: p.title, state: p.state, why: p.why, checks: p.checks, url: p.url ?? null })),
-    gone: (look?.gone ?? []).slice(-6), log: (f?.log ?? []).slice(-6).reverse(),
-    reds: reds.map((p) => ({ n: p.n, why: p.why, test: p.fail?.test ?? null, file: p.fail?.file ?? null, line: p.fail?.line ?? null, more: p.fail?.more ?? 0, flaky: Boolean(p.fail?.flaky), url: p.url ?? null })),
-  };
 }
 // What the page's form changed, over the loop's own rules, as the engine takes it: { fields } or { error }.
 const FORM = ['name', 'message', 'every', 'mode', 'runs', 'stopAt', 'cap', 'askFirst', 'never', 'unattended', 'allows', ...OWN_KEYS];
@@ -228,7 +214,7 @@ export function loopLibrary(self, m, said) {
 // Start: act 'loop-start', one from the Library { from, fills } (its blanks answered on the page), or a new one
 // { name, message, every, mode, card, until, cap, askFirst, keep }. Both go as the board's Start goes: { op: 'add', fields }
 // (loops-board.mjs startSetup); keep puts the new one in your Library too.
-// One line of words { text, every } (the board's New loop box) is read as /loop reads it; "watch the factory …" is the Library's own.
+// One line of words { text, every } (the board's New loop box) is read as /loop reads it.
 // A Library loop changed on the page's form goes with what the form says (m.form) over what its file says.
 export function loopStart(self, m, said) {
   const loops = self.loopsOf?.();
@@ -236,18 +222,16 @@ export function loopStart(self, m, said) {
   const state = loops.snapshot();
   const from = (id) => (state.library ?? []).find((x) => x.id === id);
   const typed = String(m.text ?? '').trim();
-  const factory = typed ? factoryAsk(typed) : null, watch = factory ? findByName(state.library ?? [], factory.loop) : null;
-  const entry = m.from ? from(m.from) : watch;
+  const entry = m.from ? from(m.from) : null;
   let fields, trust = null, save = null;
   if (m.from && !entry) { said('That loop is not in the Library any more', true); return; }
   if (entry) {
-    const got = fieldsFrom(m.form?.message ? { ...entry, message: String(m.form.message) } : entry, watch ? factory.values : m.fills, state);
+    const got = fieldsFrom(m.form?.message ? { ...entry, message: String(m.form.message) } : entry, m.fills, state);
     if (got.error) { said(got.error, true); return; }
     ({ fields, trust } = got);
     if (m.card) fields.card = String(m.card);
-    if (watch) { const until = factory.until, runs = /^(\d+) runs$/.exec(until ?? '')?.[1]; fields = { ...fields, ...(m.every ? { every: String(m.every) } : factory.every ? { every: factory.every } : {}), ...(runs ? { runs, stopAt: 'none' } : until ? { stopAt: until, runs: 'no limit' } : {}) }; }
     // The form's words: its message has the blanks answered already (fieldsFrom).
-    else if (m.form) { const { message: _, ...form } = pick(m.form); fields = { ...fields, ...form }; }
+    if (m.form) { const { message: _, ...form } = pick(m.form); fields = { ...fields, ...form }; }
   } else if (typed) {
     const r = readSentence(typed), never = m.never !== undefined ? Boolean(m.never) : Boolean(r.fields?.never);
     if (r.error) { said(r.error, true); return; }

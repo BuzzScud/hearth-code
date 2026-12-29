@@ -13,7 +13,7 @@ const { Jobs } = await import('../src/tools/jobs.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { AGENT_TOOL_DEF, agentToolDef } = await import('../src/agent/tools-defs.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
 
 const dir = () => {
@@ -25,7 +25,7 @@ const until = async (ok, ms = 8000) => { const t0 = Date.now(); while (!ok() && 
 // route: a helper's requests answered by who asks, not by when they come (fake-server.mjs), for agents that work beside the reply.
 function agentIn(d, replies, opts = {}) {
   return startFakeServer(replies, opts).then((fake) => {
-    const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, subagents: true, ask: async () => ({ choice: 'yes' }) });
+    const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, subagents: true, ask: async () => ({ choice: 'yes' }) });
     agent.jobs.firstMs = 100;
     return { agent, fake };
   });

@@ -6,7 +6,7 @@
 // (src/agent/rules.mjs). The folder is read-only here, reached with paths
 // that start "MATH/" (src/agent/tools.mjs). Files added to the folder later
 // are picked up on their own: the index rebuilds when anything is newer.
-import { stateHome } from '../old-names.mjs';
+import { stateHome } from '../shared/state-home.mjs';
 import { readdirSync, readFileSync, statSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { homedir } from 'node:os';
@@ -241,12 +241,6 @@ export function mathNotes(match, text = '') {
   } catch { return `The request touches the user's math notes on ${area.name} (MATH/${area.key === '.' ? '' : area.key}). ${HOW}`; }
   if (piece.length > EXCERPT_MAX) piece = `${piece.slice(0, EXCERPT_MAX)}\n[cut here; the rest is in the file]`;
   return `From the user's own math notes, MATH/${rel}${pick.i >= 0 ? ` ("${pick.file.sections[pick.i][2]}")` : ''}:\n${piece.trim()}\n[end of the notes]\n${HOW}`;
-}
-
-// Rows for the /math panel: each area and the words that reach it.
-export function mathTopics(index = mathIndex()) {
-  if (!index?.areas?.length) return [];
-  return index.areas.map((a) => [a.name, [...a.phrases, ...a.words].slice(0, 5).join(', ')]);
 }
 
 // "MATH" or "MATH/…" typed by the model: the real place under the folder,

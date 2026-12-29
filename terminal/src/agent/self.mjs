@@ -4,7 +4,7 @@
 // hooks.json that lost a line can be put back by hand or with /rewind:
 //   ~/.hearth-code/memory-backups/self/<day>/<time>-<name>
 // One folder a day, the newest copies last; more than KEEP days of folders go.
-import { stateHome } from '../old-names.mjs';
+import { stateHome } from '../shared/state-home.mjs';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, relative, resolve } from 'node:path';

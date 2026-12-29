@@ -19,9 +19,9 @@ const { openForm, moveRow, showValue, rowChanged, savePlan, CLEAN_AT } = await i
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
 const { fakeOllama, FAKE_MODELS } = await import('./fake-ollama.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const remote = { ...local, remote: { model: 'big-coder' } };
 // A project of 32 small files, each holding a line the check must never see.
 const MARK = 'FILE-TEXT-THE-CHECK-NEVER-SEES';

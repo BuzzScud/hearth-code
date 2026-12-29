@@ -14,9 +14,9 @@ const { Agent, aboutTheCode, filesInAnswer } = await import('../src/agent/agent.
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { MODEL_HOOKS, HOOKS } = await import('../src/agent/way.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const remote = { ...local, remote: { model: 'big-coder' } };
 let proj;
 beforeEach(() => {

@@ -7,11 +7,11 @@ import { Agent, safeArgs, claimsAlreadyThere, asksForWork, claimsDone, wantsDesk
 const isNudge = (c) => c.startsWith(AUTO) && c.includes('did not do it');
 import { systemPrompt } from '../src/agent/prompt.mjs';
 import { goingRound } from '../src/agent/agent-said.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 import { demoReplies } from './demo-script.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const project = () => { const d = mkdtempSync(join(tmpdir(), 'hearth-code-agent-')); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
 
 async function run(replies, { answer = 'yes', mode = 'edits', ctx = 32768, abortAfterMs, fakeOpts } = {}) {
@@ -169,7 +169,7 @@ test('Claude Code\'s tool names run as the tools here: Glob as List, Grep as Sea
 
 test('no room on the service\'s GPU is said as it is: the conversation is not summarized away (that error ends "a smaller Context")', async () => {
   const { createServer } = await import('node:http');
-  const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+  const { setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
   const server = createServer((req, res) => { req.resume(); if (req.url === '/health') { res.end('{"status":"ok"}'); return; } res.writeHead(500, { 'content-type': 'application/json' }); res.end('{"error":"an error was encountered while running the model: CUDA error\\nCUDA error: the resource allocation failed"}'); });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const url = `http://127.0.0.1:${server.address().port}`;
@@ -379,7 +379,7 @@ test('with thinking on, each request asks for "medium" thinking', async () => {
 
 test('the walk-out: commands and reads outside the project are refused, even auto-approved', async () => {
   const replies = [
-    { tool: { name: 'Bash', args: { command: 'cd ~/Desktop/OTHER-PROJECT && git status' } } },
+    { tool: { name: 'Bash', args: { command: 'cd ~/Desktop/SHOP2026 && git status' } } },
     { tool: { name: 'Bash', args: { command: 'ls -la ~/Desktop/' } } },
     { tool: { name: 'Read', args: { path: '~/.ssh/config' } } },
     { tool: { name: 'List', args: { path: '../..' } } },
@@ -1308,19 +1308,6 @@ test('in Bypass the request says what is open; in the other modes it says nothin
   expect(note(off.fake)).toBe(false);
 });
 
-// 3 Oct 2026: a script turned away for "/" (a division) was told to "answer from the note"
-// that came with the request, an unrelated one, and the model gave up on the user's files.
-test('a step turned away points back at Claude\'s note only when the note names that place', () => {
-  const agent = new Agent({ url: 'http://127.0.0.1:9', model, cwd: project(), system: 'x', mode: 'edits', flows: false });
-  agent.claudeCame = true;
-  agent.claudeSaid = '[math-notes] the formulas live in ~/Desktop/MATH/notes/wilson.md';
-  expect(agent.noteNames('/')).toBe(false);
-  expect(agent.noteNames('/Users/x/Desktop/agent docs/forecast')).toBe(false);
-  expect(agent.noteNames('/Users/x/Desktop/MATH')).toBe(true);
-  expect(agent.noteNames('~/Desktop/MATH/notes/wilson.md')).toBe(true);
-  agent.claudeCame = false;
-  expect(agent.noteNames('/Users/x/Desktop/MATH')).toBe(false);
-});
 
 // 4 Oct 2026: Qwen3.6 read lines 1-100 of a 769-line report twice, and "the same step twice"
 // asked the owner. Their pick: the same part asked for again gets the part after it.

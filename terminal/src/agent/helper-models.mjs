@@ -72,7 +72,7 @@ export const describedNote = (images, model, text) => `(The user attached ${imag
 // A second opinion on a finished change. Answers { ok, findings: [line, …], secs }:
 // ok when it found nothing; at most three findings, each one line.
 // How it thinks: one that can think does, a little (gpt-oss at its lowest level). On hearth it does not (21 Nov 2026, the
-// hearth fit check: a run held on hearth@atlas-seats had its own 27b read the change with thinking on; it thought for
+// hearth fit check: a run held on one hearth server had its own 27b read the change with thinking on; it thought for
 // 142 s to the end of its 3,000 tokens and wrote no word, so the change was not read at all. hearth's other side jobs
 // ask for no thinking either, and its door takes no thinking cap).
 export function reviewThink(use, ep) {

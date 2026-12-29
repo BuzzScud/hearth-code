@@ -1,8 +1,6 @@
 // This repo's AGENTS.md stays short enough for a small model (30 Sep 2026): hearth code reads it
 // at the start of every session here, before the first message, and it had grown one feature note
-// at a time from 5,400 to 8,000 characters in two days. The rules stay in AGENTS.md; how things
-// work and why goes in AGENTS-DETAILS.md, which Claude Code reads through CLAUDE.md and Agentic
-// Coder never does.
+// at a time from 5,400 to 8,000 characters in two days. Only the rules go in it.
 import { test, expect } from 'bun:test';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +12,7 @@ const LIMIT = 4000;
 
 test('AGENTS.md stays short enough for a small model', () => {
   const n = read('AGENTS.md').length;
-  expect(n > LIMIT ? `AGENTS.md is ${n.toLocaleString('en-US')} characters; the limit is ${LIMIT.toLocaleString('en-US')}, so a small model reads it quickly. Put a new feature's notes in AGENTS-DETAILS.md; keep only a rule here.` : null).toBeNull();
+  expect(n > LIMIT ? `AGENTS.md is ${n.toLocaleString('en-US')} characters; the limit is ${LIMIT.toLocaleString('en-US')}, so a small model reads it quickly. Keep only rules in it: how a feature works goes in a comment beside its code.` : null).toBeNull();
 });
 
 test('AGENTS.md keeps its headings, so a cut drops whole sections and names them', () => {
@@ -22,18 +20,15 @@ test('AGENTS.md keeps its headings, so a cut drops whole sections and names them
   for (const h of ['Commands', 'Hard rules', 'Where things go']) expect(heads).toContain(h);
 });
 
-// Since 10 Dec 2026 (the owner: "ensure it reads it all like claude code"): hearth code follows CLAUDE.md's imports too.
-// AGENTS-DETAILS.md is far too long for its rules room, so it comes as its map, and its parts come with each request.
-test('the background is in AGENTS-DETAILS.md: Claude Code reads both; hearth code AGENTS.md whole and the details as a map', () => {
-  expect(existsSync(join(root, 'AGENTS-DETAILS.md'))).toBe(true);
-  expect(read('AGENTS.md')).toContain('AGENTS-DETAILS.md');
-  // Since 14 Dec 2026 CLAUDE.md imports the map of the details (AGENTS-DETAILS-MAP.md, rules-map.test.mjs), so Claude Code
-  // reads ~4k characters at the start, not ~300k; this app follows the map to the file, so what it reads is as before.
-  expect(read('CLAUDE.md').trim().split('\n')).toEqual(['@AGENTS.md', '@AGENTS-DETAILS-MAP.md']);
+// Since 10 Dec 2026 hearth code follows CLAUDE.md's imports too. This repo's CLAUDE.md imports AGENTS.md alone (its long
+// AGENTS-DETAILS.md went on 28 Dec 2026), so both apps read the same rules: AGENTS.md, whole.
+test('CLAUDE.md is AGENTS.md: Claude Code and hearth code read the same rules, whole, with room to spare', () => {
+  expect(existsSync(join(root, 'AGENTS-DETAILS.md'))).toBe(false);
+  expect(read('AGENTS.md')).not.toContain('AGENTS-DETAILS');
+  expect(read('CLAUDE.md').trim().split('\n')).toEqual(['@AGENTS.md']);
   const { text, sources, mapped } = projectNotes(root, undefined, { memory: false, home: root });
-  expect(sources.map((s) => [s.name.split('/').pop(), s.status])).toEqual([['AGENTS.md', 'whole'], ['AGENTS-DETAILS.md', 'map']]);
-  expect(text).not.toContain('# Details behind AGENTS.md');
-  expect(text).toContain('- The memory (');
-  expect(mapped.map((m) => m.name)).toEqual(['~/AGENTS-DETAILS.md']);
+  expect(sources.map((s) => [s.name.split('/').pop(), s.status])).toEqual([['AGENTS.md', 'whole']]);
+  expect(text).toContain('## Hard rules');
+  expect(mapped ?? []).toEqual([]);
   expect(text.length).toBeLessThan(12000); // the smallest rules room
 });

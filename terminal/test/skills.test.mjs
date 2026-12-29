@@ -17,7 +17,7 @@ const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { skillsPanel, skillsCommand, saveSkillPrompt } = await import('../src/app/skills-cmd.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL, HOME } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, HOME, URL_MODEL } = await import('../../models/index.mjs');
 
 const SOURCE = new URL('../rules/', import.meta.url).pathname;
 const SKILLS = '# Skills\n\n## Write a test\n- Words: add a test, write a test\n- About: add one test\n\n1. Find the tests.\n';
@@ -134,7 +134,7 @@ test('Write SKILLS/<name> saves a skill in the home, not the project; Edit chang
 test('the agent: a saved skill asks first even on Accept edits, lands in the home, and is not a change to the project (no test run after it)', async () => {
   writeFileSync(join(proj, 'package.json'), '{"type":"module","scripts":{"test":"node --test"}}');
   writeFileSync(join(proj, 'a.mjs'), 'export const a = 1;\n');
-  const model = MODELS[DEFAULT_MODEL];
+  const model = URL_MODEL;
   const fake = await startFakeServer([
     { tool: { name: 'Write', args: { path: 'SKILLS/deploy-the-site', content: DEPLOY } } },
     { text: 'Saved the skill Deploy the site.' },

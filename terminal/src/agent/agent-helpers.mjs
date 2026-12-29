@@ -7,7 +7,6 @@ import { endpointOf, HEARTH_HELPERS } from '../../../models/index.mjs';
 import { lookSet } from './tools.mjs';
 import { helperMode } from './prompt-files.mjs';
 import { closeWorktree, openWorktree, worktreeNote } from './helper-worktree.mjs';
-import { claudeModelOf } from './auto-check.mjs';
 import { homedir } from 'node:os';
 import { LIMIT_REPORT, aboutTheCode, asksForWork, helperPrompt, helperToolFilter, namesCode, smallHelperPrompt } from './agent-said.mjs';
 import { checkReport, claimedArtifacts, filesOf, isProject, proofBlock, recheckNote } from './helper-proof.mjs';
@@ -231,9 +230,7 @@ export class HelpersPart {
     // lookup → the 2b), unless a profile sends the helpers to hearth by name.
     const away = !own && this.helpersElsewhere() ? this.onHearth(this.router?.active?.() ? this.router?.helper?.('helpers', { url: this.url, model: this.modelName() }) : null, HEARTH_HELPERS[kind] ?? 'helpers') ?? this.router?.helper?.('helpers', { url: this.url, model: this.modelName() }) : null;
     const awayHere = away?.model && endpointOf(this.url)?.ollama && endpointOf(away.url) === endpointOf(this.url) ? away.model : null;
-    // On the Claude API its Model line may name a Claude by Claude Code's words (haiku, sonnet, opus, fable) or its id (19 Nov 2026).
-    const claudeOwn = own && endpointOf(this.url)?.kind === 'claude' ? claudeModelOf(own.model, this.modelName()) : null;
-    const ownUse = claudeOwn ? { model: claudeOwn } : (otherModel || awayHere) && endpointOf(this.url)?.ollama ? { model: otherModel ?? awayHere, numCtx: R.room, keepAlive: '30m' } : undefined;
+    const ownUse = (otherModel || awayHere) && endpointOf(this.url)?.ollama ? { model: otherModel ?? awayHere, numCtx: R.room, keepAlive: '30m' } : undefined;
     // Its own mode (its Mode line), never more open than yours; its own copy of the repository (Isolation: worktree).
     const mode = helperMode(own, this.mode);
     const wt = !kept && own?.isolation === 'worktree' ? openWorktree(this.cwd, kind) : null;
@@ -251,7 +248,7 @@ export class HelpersPart {
     // Sent back: the same helper, its conversation as it left it.
     const helper = kept?.helper ?? new Agent({
       // On a model of its own it has that model's room (the Sub agents page's memory for one, 32k unless set), so it summarizes in time.
-      url: this.url, model: this.model, cwd: wt?.cwd ?? this.cwd, system: small ? smallHelperPrompt(kind, { hearth: canOf(this).costlySteps }) : helperPrompt(this.messages[0].content, kind, own), thinking: this.thinking, effort: this.effort, ctx: ownUse && !claudeOwn ? Math.min(this.ctx, R.room) : this.ctx,
+      url: this.url, model: this.model, cwd: wt?.cwd ?? this.cwd, system: small ? smallHelperPrompt(kind, { hearth: canOf(this).costlySteps }) : helperPrompt(this.messages[0].content, kind, own), thinking: this.thinking, effort: this.effort, ctx: ownUse ? Math.min(this.ctx, R.room) : this.ctx,
       mode, flows: false, verify: false, confirmPlan: false, checkIns: false, maxSteps: stepsFor(R, kind), slots: slot, bash: this.bash, home: this.home,
       way: this.way, hooks: [...(this.hooks ?? [])], web: this.web, mcp: this.mcp, permissions: this.permissions, waitForServer: this.waitForServer, instructions: this.rulesSet(),
       // Its questions to you come one at a time, as the conversation's do (several helpers may ask at once on the Claude API).

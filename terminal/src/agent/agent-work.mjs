@@ -75,8 +75,6 @@ export class WorkPart {
     // written into the request itself, so the conversation read so far stays
     // as it was (a note that came and went would make the model read the
     // last turn again).
-    this.claudeCame = false;
-    this.claudeSaid = '';
     // the parts of a long imported rules file (AGENTS-DETAILS.md) that fit the request come with it (rememberRules)
     if (!wake) { try { this.rememberRules(text, turnStart); } catch { /* the rules' map is still there */ } }
     try { await this.remember(text, turnStart, signal); } catch (e) { if (signal?.aborted || e.name === 'AbortError') return stopNow('interrupted'); }
@@ -399,8 +397,7 @@ export class WorkPart {
         // and the line that brings it back when the check says it moved off (on the end, so the
         // conversation before it is not read again).
         const plan = this.planDue(calls);
-        const chased = this.noteChaseDue(`${turn.reasoning ?? ''}\n${text ?? ''}`);
-        const asked = chased ? '' : this.requestDue();
+        const asked = this.requestDue();
         const nudge = await this.driftDue(signal);
         if (signal?.aborted) { reason = 'interrupted'; break; }
         const cases = await this.casesDue(calls, signal);
@@ -414,7 +411,7 @@ export class WorkPart {
         const noteOf = (x) => (typeof x === 'string' ? { text: x, images: [] } : x ?? { text: '', images: [] });
         const typed = [...(stepped ? this.carriedNotes?.splice(0) ?? [] : []), ...fresh].map(noteOf);
         const said = typed.length ? `(A note from the user, sent while you worked: ${typed.map((n) => n.text).join(' · ')})` : '';
-        const extra = [plan, chased, asked, nudge, cases, ...follow, said, count].filter(Boolean);
+        const extra = [plan, asked, nudge, cases, ...follow, said, count].filter(Boolean);
         if (extra.length && this.messages.at(-1)?.role === 'tool') {
           const last = this.messages.at(-1);
           last.content += `\n\n${extra.join('\n')}`;

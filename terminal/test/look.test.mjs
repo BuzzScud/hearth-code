@@ -7,14 +7,14 @@ import { tmpdir, homedir } from 'node:os';
 // A throwaway home BEFORE the models part is first imported (it reads HEARTH_CODE_HOME once).
 process.env.HEARTH_CODE_HOME = mkdtempSync(join(tmpdir(), 'hearth-code-look-home-'));
 const { lookSecs, showLook, lookBackNote, LOOK_NOTE, LOOK_BACKS, LOOK_STEPS } = await import('../src/agent/look.mjs');
-const { LIMITS, defaultLimits, readLimits, limitNote, limitsToSave, applyLimits, panelData } = await import('../src/app/limits.mjs');
+const { LIMITS, defaultLimits, readLimits, limitNote, limitsToSave, applyLimits } = await import('../src/app/limits.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
 afterEach(() => setSystemTime());
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 
 test('the minimum: auto follows Effort (Low none, Medium 15 s, High 30 s); off; or a number of seconds whatever the Effort', () => {
   expect(LOOK_STEPS).toEqual(['auto', 'off', '15', '30', '45', '60']);
@@ -41,8 +41,8 @@ test('/effort: the last row, auto by default, saved only when moved, its note sa
   const a = {};
   applyLimits(a, { ...defaultLimits(model), look: '15' });
   expect(a.look).toBe('15');
-  // the Tests page's panel shows it and a run may be given it
-  expect(panelData([model])[model.id].rows.at(-1)).toMatchObject({ id: 'look', label: 'Look first', def: 'auto' });
+  // the last row of /effort's limits
+  expect(LIMITS.at(-1)).toMatchObject({ id: 'look', label: 'Look first' });
 });
 
 function project() {

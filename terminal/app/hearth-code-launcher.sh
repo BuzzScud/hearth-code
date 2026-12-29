@@ -17,43 +17,6 @@
 #                                builds as a start does, at most once every 10 minutes, without starting the app.
 #   HEARTH_CODE_INSTALL=1            bun run install-cli: this file, run from the repo, installs itself as ~/.local/bin/coding
 #                                for that folder (install_cli below), then builds.
-# hearth code was Agentic Coder until 20 Dec 2026 (the owner's rename). A switch given by its old name (AGENTIC_*: a shell
-# profile, the hourly login item, the lines a Terminal runs) works as its HEARTH_CODE_* name, which wins when both are
-# given; only names go through eval, never a value. Its folder ~/.agentic-coder moves to ~/.hearth-code once, the old
-# name left as a link to it, for a login item, a Terminal's lines or a window from before that still name it (the app
-# does the same, terminal/src/old-names.mjs).
-for n in $(env | sed -n 's/^AGENTIC_\([A-Z0-9_]*\)=.*/\1/p'); do
-  eval "[ -n \"\${HEARTH_CODE_$n+x}\" ] || { HEARTH_CODE_$n=\"\${AGENTIC_$n-}\"; export HEARTH_CODE_$n; }"
-  unset "AGENTIC_$n"
-done
-# A ~/.hearth-code that holds only what a build or the door makes by itself (the window's build, the program, logs, the
-# door's key) is not a home yet (20 Dec 2026, the M2: the hourly update ran the new code's window build first, the move
-# saw that folder and never ran, and the app started on an empty home): it is put aside, the move goes on, and it is
-# kept in the moved folder's backups/before-move-<time>. terminal/src/old-names.mjs LEFTOVERS is the same list.
-only_leftovers() {
-  for f in "$1"/* "$1"/.[!.]* "$1"/..?*; do
-    [ -e "$f" ] || [ -L "$f" ] || continue
-    case "${f##*/}" in app|build|logs|window|windows|door.json|door.key|.DS_Store|restart.*) ;; *) return 1 ;; esac
-  done
-  return 0
-}
-if [ -d "$HOME/.agentic-coder" ] && [ ! -L "$HOME/.agentic-coder" ]; then
-  aside=""
-  if [ -d "$HOME/.hearth-code" ] && [ ! -L "$HOME/.hearth-code" ] && only_leftovers "$HOME/.hearth-code" \
-    && mv "$HOME/.hearth-code" "$HOME/.hearth-code.before-move-$$"; then
-    aside="$HOME/.hearth-code.before-move-$$"
-  fi
-  if [ ! -e "$HOME/.hearth-code" ] && [ ! -L "$HOME/.hearth-code" ]; then
-    if mv "$HOME/.agentic-coder" "$HOME/.hearth-code"; then
-      ln -s .hearth-code "$HOME/.agentic-coder"
-      if [ -n "$aside" ]; then
-        mkdir -p "$HOME/.hearth-code/backups" && mv "$aside" "$HOME/.hearth-code/backups/before-move-$(date +%Y%m%d-%H%M%S)"
-      fi
-    elif [ -n "$aside" ]; then
-      mv "$aside" "$HOME/.hearth-code" # as it was
-    fi
-  fi
-fi
 REPO="${HEARTH_CODE_REPO:-__REPO__}"
 APP="$HOME/.hearth-code/app/hearth-code"
 SRC="$HOME/.hearth-code/build/main"
@@ -63,14 +26,6 @@ RESTART="$HOME/.hearth-code/restart.$$"
 # The window (terminal/src/window/server.mjs windowApp): where `bun run window` puts it.
 WHOME="${HEARTH_CODE_HOME:-$HOME/.hearth-code}"
 WIN="$WHOME/app/hearth code Window.app"
-# The program was app/agentic-coder until 20 Dec 2026: moved to its new name once, with its stamps (so it is not built
-# again for nothing), the old name left as a link to it, for a login item or a start file from before that names it.
-OLD_APP="$HOME/.hearth-code/app/agentic-coder"
-if [ ! -e "$APP" ] && [ -f "$OLD_APP" ] && [ ! -L "$OLD_APP" ] && mv "$OLD_APP" "$APP"; then
-  ln -s hearth-code "$OLD_APP"
-  for s in commit bun; do if [ -f "$OLD_APP.$s" ]; then mv "$OLD_APP.$s" "$APP.$s"; fi; done
-fi
-
 dim() { printf '\033[2m%s\033[0m\n' "$1" >&2; }
 warn() { printf '\033[33m%s\033[0m\n' "$1" >&2; }
 tilde() { echo "$1" | sed "s|^$HOME|~|"; }
@@ -407,7 +362,7 @@ on_open() {
   # Loops on set days whose process went with it (the Mac restarted) go on again (app/loops-keeper.mjs). Not from the hourly login
   # item: macOS lets what launchd starts read no Desktop folder, so they wait for a Terminal or a window to open.
   case "${XPC_SERVICE_NAME:-}" in
-    com.hearth-code.* | com.agentic-coder.*) ;;
+    com.hearth-code.*) ;;
     *) if [ -x "$APP" ] && [ -n "$(ls "$WHOME/loops" 2>/dev/null)" ]; then HEARTH_CODE_NO_UPDATE=1 "$APP" loops-keep --back >/dev/null 2>&1 </dev/null; fi ;;
   esac
   now="$(cat "$APP.commit" 2>/dev/null)"

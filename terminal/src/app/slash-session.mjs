@@ -1,16 +1,14 @@
-// The slash commands of the conversation: /help, /clear, /btw, /agents, /jobs, /loop, /jumptomac, /morning, /compact (app-slash.mjs sends each its own).
+// The slash commands of the conversation: /help, /clear, /btw, /agents, /jobs, /loop, /compact (app-slash.mjs sends each its own).
 // Moved word for word out of runSlashFn's switch: the same cases, in the same order.
 import { capLines } from '../tools/jobs.mjs';
 import { newSessionId, listSessions } from './store.mjs';
-import { MAC_NAME } from './jump-box.mjs';
 import { isLoopCommand } from './loops.mjs';
-import { runMorning, summary as morningSummary } from '../morning/index.mjs';
 import { complete } from '../flows/llm.mjs';
 import { STAGES as AGENT_STAGES } from '../agent/agents-run.mjs';
 import { savedRun } from '../agent/agents-driver.mjs';
 import { IDLE, short } from './app-common.mjs';
 
-export const SESSION_COMMANDS = ['help', 'clear', 'btw', 'agents', 'jobs', 'loop', 'loops', 'jumptomac', 'morning', 'compact'];
+export const SESSION_COMMANDS = ['help', 'clear', 'btw', 'agents', 'jobs', 'loop', 'loops', 'compact'];
 
 export function slashSession(self) {
   return async (cmd, arg, busy, line) => {
@@ -89,9 +87,6 @@ export function slashSession(self) {
         self.startAgents(arg);
         break;
       }
-      // /jumptomac [mac]: this window goes to your other Mac's sessions (the menu hearth attach
-      // <mac> shows) and this session keeps running; ctrl+b there comes back. The window does it
-      // (door.mjs viewJumping): the app only asks its host to send the window that typed this.
       case 'jobs': {
         // /jobs [stop <id|all>]: the commands the model runs in the background (tools/jobs.mjs).
         const jobs = self.agent.jobs;
@@ -134,43 +129,6 @@ export function slashSession(self) {
           break;
         }
         self.openLoops({ arg: a });
-        break;
-      }
-      case 'jumptomac': {
-        // Alone: "Jump to a Mac", the box of your saved Macs (jump-box.mjs); with a name: straight there.
-        const here = process.env.HEARTH_CODE_IN_HOST;
-        const mac = arg.trim();
-        if (!here) { self.push({ type: 'note', text: 'This window cannot jump: it runs the app itself, not a background session (an older Bun, or sessions switched off). Quit, then type: hearth attach <mac>', tone: 'warn' }); break; }
-        if (!mac) { self.openJumpBox(); break; }
-        if (!MAC_NAME.test(mac)) { self.push({ type: 'note', text: `"${mac}" is not a Mac’s name: letters, digits, dots and hyphens (its Tailscale name, like work-mac).`, tone: 'warn' }); break; }
-        await self.jumpTo(mac);
-        break;
-      }
-      case 'morning': {
-        // The morning brief: the repos read, the words written by the model on
-        // its side slot and checked against the facts, and the page (with every
-        // earlier morning in its calendar) opened in the browser.
-        if (busy || self.S.current.live.phase === 'working') { self.flash('Wait for hearth code to finish, or press esc first'); break; }
-        const day = arg.toLowerCase() || 'auto';
-        if (!/^(auto|today|yesterday|\d{4}-\d{2}-\d{2})$/.test(day)) { self.push({ type: 'note', text: 'Use /morning, or /morning today, yesterday or a date (2026-09-26).', tone: 'warn' }); break; }
-        const ac = new AbortController();
-        self.abortRef.current = ac;
-        self.setLive({ phase: 'working', turnStart: Date.now(), verb: 'Reading the repos', tokens: 0 });
-        try {
-          const r = await runMorning({
-            day, complete: self.agent.url ? complete : undefined, url: self.agent.url, model: self.agent.model, slot: self.agent.slots?.side, signal: ac.signal,
-            onToken: (n) => self.setLive((l) => ({ ...l, tokens: n, lastTokenAt: Date.now() })),
-            onStep: (kind, text) => {
-              if (kind === 'gather' && text.startsWith('Read ')) self.push({ type: 'note', text, tone: 'dim' });
-              if (kind === 'words') self.setLive((l) => ({ ...l, verb: 'Writing the brief' }));
-            },
-          });
-          self.push({ type: 'note', text: `${morningSummary(r)}${self.agent.url ? '' : ' · the model was still starting, so the words are plain'}`, tone: r.error ? 'warn' : 'dim' });
-        } catch (e) {
-          self.push({ type: 'note', text: ac.signal.aborted ? 'Morning brief stopped.' : `Morning brief: ${e.message}`, tone: ac.signal.aborted ? 'dim' : 'error' });
-        } finally {
-          self.setLive(IDLE);
-        }
         break;
       }
       case 'compact': {

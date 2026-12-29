@@ -16,7 +16,7 @@ const { HEARTH_SIDE_JOBS } = await import('../src/agent/client.mjs');
 const { MAX_RUNNING } = await import('../src/tools/jobs.mjs');
 const { Agent } = await import('../src/agent/agent.mjs');
 const { SUBAGENTS_TIP } = await import('../src/agent/agent-notes.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, endpointOf: endpointOfUrl } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, endpointOf: endpointOfUrl, URL_MODEL } = await import('../../models/index.mjs');
 
 test('the defaults are the values the code had: a settings file that says nothing changes nothing', () => {
   const d = R.DEFAULTS;
@@ -115,7 +115,7 @@ async function fakeDoor(main, { helperMs = 0 } = {}) {
 const folder = (files = 12, { project = true } = {}) => { const dir = mkdtempSync(join(tmpdir(), 'hearth-code-subrules-')); if (project) mkdirSync(join(dir, '.git')); for (let i = 0; i < files; i++) writeFileSync(join(dir, `f${i}.txt`), `the file ${i}\n`); return dir; };
 const onDoor = (url, rules, cwd = folder()) => {
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, hearth: true, hearthSizes: ['hearth-2b', 'hearth-4b', 'hearth-9b'], thinks: true, tools: true, model: 'hearth', numCtx: 131072, free: true });
-  const a = new Agent({ url, model: { ...MODELS[DEFAULT_MODEL], remote: { model: 'hearth' } }, cwd, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 131072, subagents: true });
+  const a = new Agent({ url, model: { ...URL_MODEL, remote: { model: 'hearth' } }, cwd, system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 131072, subagents: true });
   a.subRules = rules;
   return a;
 };
@@ -222,7 +222,7 @@ test('on the Claude API, a reply’s helpers past the number show at once as wai
   const out = await fewAtOnce(['a', 'b', 'c', 'd', 'e'], 2, async (x) => { ran.push([x, [...told]]); await Bun.sleep(5); return x.toUpperCase(); }, (x) => told.push(x));
   expect(out).toEqual(['A', 'B', 'C', 'D', 'E']);
   expect(ran[0]).toEqual(['a', ['c', 'd', 'e']]); // the ones that wait are said before any begins
-  const a = new Agent({ url: 'http://127.0.0.1:9', model: MODELS[DEFAULT_MODEL], cwd: tmpdir(), system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 32768, subagents: true });
+  const a = new Agent({ url: 'http://127.0.0.1:9', model: URL_MODEL, cwd: tmpdir(), system: 'x', memory: false, flows: false, mode: 'bypass', way: 'model', hooks: [], thinking: false, ctx: 32768, subagents: true });
   const evs = [];
   a.on('helper', (ev) => evs.push(ev));
   a.helperWaits({ id: 'call_7', function: { name: 'Agent', arguments: JSON.stringify({ description: 'find the size check', kind: 'explore', prompt: 'x' }) } });

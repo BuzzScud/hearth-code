@@ -6,7 +6,8 @@ import { test, expect } from 'bun:test';
 import { C, HUE, FLAME, SPINNERS } from '../src/ui/theme.mjs';
 import { botPixels } from '../src/app/start.jsx';
 import { STYLE, BG } from '../src/app/loops-draw.mjs';
-import { usageChip, usagePanel } from '../src/app/usage-bar.mjs';
+import { cornerChip, hearthCard } from '../src/app/hearth-usage-card.mjs';
+import { usageFrom } from '../src/agent/hearth-usage.mjs';
 
 const LV = [0, 95, 135, 175, 215, 255];
 // A colour that reads as green: an xterm-256 entry with a hue between 70° and 175° and some colour in it
@@ -42,10 +43,10 @@ test('no green anywhere the app draws by number but the logo’s flame: the them
   expect(Object.values(STYLE).filter(green)).toEqual([]);
   expect(Object.values(BG).filter(green)).toEqual([]);
   expect([...SPINNERS.bloom.colors, SPINNERS.orbit.waitColor].filter(green)).toEqual([]);
-  const now = Date.now();
-  const u = { model: 'claude-opus-5-5', modelName: 'Opus 5.5', cap: 500, tier: 'Start', spent: 66.56, left: 433.44, monthName: 'October', days: [9.85, 56.71], last14: [...Array(12).fill(0), 9.85, 56.71], today: { usd: 56.71, windows: 2 }, window: 8.82, pace: { perDay: 33.28, runsOut: now + 13 * 86_400_000, beforeReset: true }, limits: { at: now - 60_000, model: 'claude-opus-5-5', requests: { limit: 1000, remaining: 400, reset: now + 20_000 }, input: { limit: 2e6, remaining: 2e6, reset: now - 1 }, output: { limit: 4e5, remaining: 4e5, reset: now - 1 } }, resetsOn: now + 20 * 86_400_000, capped: null };
-  const drawn = [usageChip(u), ...usagePanel(u, 152, { now }), ...usagePanel(u, 152, { now, live: true })].flat();
+  // the hearth usage card and its corner chip: a month with plenty left, one running low, one out
+  const of = (over = {}) => usageFrom({ object: 'usage', limited: true, plan: 'Pro', used: 7_400_000, tokens: 12_000_000, left: 4_600_000, stopped: false, why: null, resetAt: Date.now() + 7 * 86_400_000, endsAt: null, renews: true, url: 'https://customers.example/usage', ...over });
+  const months = [of(), of({ used: 11_000_000, left: 1_000_000 }), of({ used: 12_000_000, left: 0, stopped: true, why: 'limit' })];
+  const drawn = months.flatMap((u) => [cornerChip(u), ...hearthCard(u, 152), ...hearthCard(u, 152, { asking: true, chat: 4_000 })]).flat();
+  expect(drawn.length).toBeGreaterThan(0);
   expect([...new Set(drawn.flatMap((s) => [s.fg, s.bg]).filter((c) => c != null))].filter(green)).toEqual([]);
-  // and the line is blue where the month has plenty left
-  expect(usagePanel(u, 152, { now }).flat().some((s) => /━/.test(s.t) && [17, 24, 25, 31, 32, 38, 74, 117].includes(s.fg))).toBe(true);
 });

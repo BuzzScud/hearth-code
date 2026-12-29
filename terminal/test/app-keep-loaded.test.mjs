@@ -16,7 +16,7 @@ const onService = (base, url, model = 'coder:30b') => {
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { openai: r0 } }));
 };
 
-test('Keep loaded while open: each request keeps the model 15 min, the open window asks again before that runs out (and for a model kept for ever), and /remote here lets go of it at once', async () => {
+test('Keep loaded while open: each request keeps the model 15 min, the open window asks again before that runs out (and for a model kept for ever), and quitting lets go of it, never before', async () => {
   const { cwd, env, base } = setup();
   let left = 14 * 60_000; // what the service says is left before it lets the model go
   const svc = await fakeOllama({ until: () => new Date(Date.now() + left).toISOString() });
@@ -30,11 +30,7 @@ test('Keep loaded while open: each request keeps the model 15 min, the open wind
     // 14 of its 15 min left: nothing asked; 1 min left: kept another 15; kept for ever: brought down to 15
     { sleep: 1500 }, { fn: () => { at.far = renewals().length; left = 60_000; } },
     { sleep: 1500 }, { fn: () => { at.soon = renewals().length; left = 290 * 365 * 24 * 3_600_000; } },
-    { sleep: 1500 }, { fn: () => { at.forever = renewals().length; left = 60_000; } },
-    // back to this Mac: let go of there at once, and asked about no more
-    { type: '/remote here' }, { key: 'enter' }, { wait: 'The model is off', ms: 15_000 }, { sleep: 300 }, { snapshot: 'here' },
-    { fn: () => { at.letGo = letGo().map((x) => x.body.model); at.here = renewals().length; } },
-    { sleep: 1500 },
+    { sleep: 1500 }, { fn: () => { at.forever = renewals().length; left = 60_000; at.openLetGo = letGo().length; } },
     ...quit,
   ] });
   await new Promise((d) => setTimeout(d, 500));
@@ -47,11 +43,10 @@ test('Keep loaded while open: each request keeps the model 15 min, the open wind
   expect(at.soon).toBeGreaterThan(0);
   expect(at.forever).toBeGreaterThan(at.soon);
   expect(renewals().every((x) => x.body.model === 'coder:30b' && x.body.options?.num_ctx === chats[0].options.num_ctx)).toBe(true);
-  // /remote here: the service let go of it then (and of the helpers, as at quit), not at quit; nothing kept it after
-  expect(r.snapshots.here).toContain('on this Mac');
-  expect(at.letGo).toEqual(expect.arrayContaining(['coder:30b', 'tiny:3b']));
+  // while the window is open nothing is let go; as it quits the service lets go of it (and of the helpers)
+  // (switching back to this Mac let go of it too, until 28 Dec 2026, when the models on this Mac went)
+  expect(at.openLetGo).toBe(0);
+  expect(letGo().map((x) => x.body.model)).toEqual(expect.arrayContaining(['coder:30b']));
   expect(svc.loaded.has('coder:30b')).toBe(false);
-  expect(renewals().length).toBe(at.here);
-  expect(letGo().length).toBe(at.letGo.length);
   await svc.close();
 }, T);

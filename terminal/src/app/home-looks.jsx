@@ -97,11 +97,6 @@ export function actionsOf(s, loading = null, k = 0) {
   const all = s.recent ?? [];
   return [
     { id: 'new', label: 'New conversation', key: 'just type', does: 'puts you in the box below, to type what you want' },
-    ...(s.local === false ? [] : [state === 'off'
-      ? { id: 'start', wide: 15, label: 'Start the model', key: 'ctrl+t', does: `loads ${s.model ?? 'the model'}${s.typical ? `, about ${Math.max(1, Math.round(s.typical))} s` : ''}` }
-      : state === 'loading'
-        ? { id: 'start', wide: 15, label: `Starting ${TURN[k % 4]} ${Math.floor(loading.secs)}s`, key: 'ctrl+t', does: 'stops the start', busy: true }
-        : { id: 'start', wide: 15, label: 'Stop the model', key: 'ctrl+t', does: 'unloads the model and gives its memory back' }]),
     modelRow(s),
     modeRow(s),
     ...helpersRow(s),

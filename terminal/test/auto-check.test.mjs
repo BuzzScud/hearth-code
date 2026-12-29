@@ -34,10 +34,8 @@ test('stopping the reply stops the check too (it is not read as a no)', async ()
   await expect(p).rejects.toThrow('aborted');
 });
 
-test('the checker is a model of its own: the cheapest Claude on the Claude API, the second opinion on a service, else the main one', async () => {
+test('the checker is a model of its own: the second opinion on a service, else the main one', async () => {
   const { checkerUse } = await import('../src/agent/auto-check.mjs');
-  expect(checkerUse({ claude: true, main: 'claude-opus-5-5' })).toEqual({ model: 'claude-haiku-4-5' });
-  expect(checkerUse({ claude: true, main: 'claude-haiku-4-5' })).toBe(undefined); // the main one is it already
   const review = { model: 'qwen3:4b', numCtx: 32768 };
   expect(checkerUse({ review })).toBe(review);
   expect(checkerUse({ review: undefined })).toBe(undefined);

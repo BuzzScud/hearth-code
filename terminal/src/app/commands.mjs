@@ -1,7 +1,7 @@
 // Slash commands shown in the menu when you type "/".
 export const COMMANDS = [
   { name: 'help', desc: 'Open the Help page in the browser: every command, key and setting' },
-  { name: 'status', desc: "Which hearth code runs, against GitHub's main: this app, the hearth command, the window, the door, this folder and your other Macs" },
+  { name: 'status', desc: "Which hearth code runs, against GitHub's main: this app, the hearth command, the window and this folder" },
   { name: 'clear', desc: 'Start a new conversation: clears the screen and what the model remembers of this one, back in the folder you started in' },
   { name: 'compact', desc: 'Summarize the conversation to free memory', arg: '[what to keep]' },
   { name: 'btw', desc: 'Ask a quick side question without interrupting the main conversation: on a remote, the lowest model there answers when it is ready', arg: '[question]' },
@@ -10,7 +10,6 @@ export const COMMANDS = [
   { name: 'effort', desc: 'Effort, search and limits in one panel: thinking, embedder, reranker, context, tries, steps', arg: '[low|medium|high|extra]', picker: true },
   { name: 'mode', desc: 'Pick the mode: auto, manual, accept edits, plan or bypass permissions (shift+tab)', arg: '[auto|manual|edits|plan|bypass]', picker: true },
   { name: 'permissions', desc: 'What runs without asking, what never runs, which files always ask, and the start-up mode', arg: '[allow|never|protect|remove|mode|forget|test]' },
-  { name: 'math', desc: 'Ask with the math notes (~/Desktop/MATH); alone: list its topics', arg: '[question]' },
   { name: 'design', desc: 'Ask with the design examples; alone: the folder and what is on · on|off, check on|off, ask on|off (look before it checks), sets all|<set,set>, style auto|opus|fable|mix, studio [on|off] (the UI pieces), init (this project\'s DESIGN.md from its styles)', arg: '[request|on|off|check|ask|sets|style|studio|init]' },
   { name: 'init', desc: 'Write an AGENTS.md with notes about this project' },
   { name: 'memory', desc: 'What hearth code remembers about you and this project; undo takes the last save back', arg: '[undo|open]' },
@@ -30,42 +29,25 @@ export const COMMANDS = [
   { name: 'model', desc: 'Pick the model and its effort; /model <name> goes straight to one on this Mac' },
   // /tune (27 Oct 2026): the model in use in one panel; on a model of an Ollama service its own rows (app/limits.mjs TUNE_ROWS).
   { name: 'tune', desc: 'Tune the model in use: a preset, temperature and sampling, thinking time, steps and its own instructions; t tests them on 3 short Arena tasks', arg: '[notes <text>|notes off|test]', picker: true },
-  // /bonsai (27 Oct 2026): the hub's Bonsai tab, live (bonsai-hub.mjs); on a service only, beside /tune.
-  { name: 'bonsai', desc: 'Open the hub on Bonsai: its server, memory, settings, weights and tests, updating live as this window works' },
   { name: 'profiles', desc: 'Profiles: a server, a model and its settings by name; give each AI, task type, category and skill one, and a change reaches the next request, mid-task too' },
-  // The model is off when a window opens (the user's pick, 30 Sep 2026): /start loads it, /stop gives its memory back.
-  { name: 'start', desc: "Load the model (ctrl+t too): it takes the Mac's memory until /stop or you quit" },
-  { name: 'stop', desc: 'Unload the model and give its memory back to the Mac (ctrl+t too); /start loads it again' },
   { name: 'browser', desc: 'The Browser connector of this chat, as the + in the window’s chat box: /browser on | off lets the model click, type and read pages in your browser (off again in every new chat); /browser safari | chrome picks the browser', arg: '[on|off|browser]' },
   { name: 'subagents', desc: 'Sub agents on or off: /subagents on | off flips the switch (the pill beside the mode); /subagents 2, 4, 6 or 8 sets how many work at once (the pill’s number); alone it opens /profiles on its AIs group, the helper models one per job; /subagents <model> runs the helpers the Agent tool starts on that model', arg: '[on|off|2|4|6|8|model]' },
   { name: 'alone', desc: 'Working alone on hearth in Bypass: off by default — every question comes to you, even in Bypass, and waits for your answer. /alone on lets the model answer its own questions and goes on; /alone off puts them back with you', arg: '[on|off]', picker: true },
-  // On the Claude API (8 Oct 2026): the month's dollars, today, and the limits each minute (no "left" since 19 Nov 2026); on
-  // hearth (21 Dec 2026): what is left on your account this month and where it went.
-  { name: 'usage', desc: 'Your usage. On hearth: what is left this month and where it went. On the Claude API: what it has cost, this month, today’s dollars, the prompt cache, and the limits each minute (s types the Console’s figure, k an Admin key)' },
-  // /key (19 Nov 2026): several Claude API keys by name; the window's account box runs it too.
-  { name: 'key', desc: 'Your Claude API keys by name: list them, switch (this window or every window), add one, name or remove one', arg: '[use|add|name|remove] [name]' },
-  // /logout (20 Dec 2026): every account at once — the signed-in MCP servers (hearth's tools and any other), the hearth key and the Claude API key in use.
-  { name: 'logout', desc: 'Sign out of every account: the signed-in MCP servers, the hearth key and the Claude API key in use; a window on one of them falls back to a model on this Mac' },
-  { name: 'remote', desc: 'Where the model runs: this Mac, the Claude API, your other computer or another service; Connect checks it first', arg: '[claude|computer|service|here]', picker: true },
-  { name: 'jumptomac', desc: 'Jump this window to your other Mac: its sessions open here, shown on both screens, and ctrl+b there comes back here (that Mac needs hearth door on; alone: a box of your saved Macs, online or not)', arg: '[mac]', picker: true },
+  // On hearth: what is left on your account this month and where it went.
+  { name: 'usage', desc: 'Your usage on hearth: what is left this month and where it went' },
+  { name: 'logout', desc: 'Sign out of every account: the signed-in MCP servers and the hearth key' },
+  { name: 'remote', desc: 'hearth: your key, its model and how it connects; Connect checks it first', arg: '[hearth|key|on]', picker: true },
   { name: 'loop', desc: 'A message sent again by itself: every so often, on set days (every weekday at 9), or until its job is done. Alone: your loops, or a page to set one up; with words: /loop run the tests every 10 min until 6pm', arg: '[what it should do, how often, when it stops]' },
-  { name: 'web', desc: 'What the model may do on the web: search with Brave Search or Tavily (your API key), read pages (each site asks first), and Claude’s own web tools on the Claude API; Test checks the key', picker: true },
+  { name: 'web', desc: 'What the model may do on the web: search with Brave Search or Tavily (your API key), read pages (each site asks first); Test checks the key', picker: true },
   { name: 'mcp', desc: 'Your MCP servers: tools from programs on this Mac and services on the internet (GitHub, a database, your own scripts); add one, Test it, switch its tools on or off and mark the ones that only read; each tool asks before its first use' },
   { name: 'jobs', desc: 'The commands the model runs in the background (a dev server, a long test run): each one, how long it has run, its last lines; /jobs stop <id|all> stops them', arg: '[stop <id|all>]' },
   { name: 'home', desc: 'The start page as the Menu (one list of conversations and actions) or the Launcher (the logo); alone: the other one', arg: '[menu|launcher]' },
   { name: 'stats', desc: 'Speed, memory and context used' },
   { name: 'meters', desc: 'Show or hide the status bar under the prompt', arg: '[on|off]', picker: true },
-  { name: 'autostart', desc: 'Load the model as soon as a window opens (on), or only when you type /start (off, the default)', arg: '[on|off]', picker: true },
   { name: 'mouse', desc: 'Drag to highlight the text you are typing in the prompt box (copied at once, delete removes it); click the model’s label in the footer to start or stop it', arg: '[on|off]', picker: true },
   { name: 'steps', desc: 'How a reply’s steps show: grouped (a row for each kind of work; a click or ctrl+o opens it), open (every step) or words (only what the model says); alone: the next one', arg: '[grouped|open|words]' },
   { name: 'bot', desc: 'The little house over the prompt box: hide it (it waves and dives into the box) or show it again (it pops back out); alone: the other one', arg: '[hide|show]' },
   { name: 'doctor', desc: 'Check the model, the server and this Mac' },
-  { name: 'weights', desc: "See the models' weights in the browser (the hub)" },
-  { name: 'docs', desc: 'Open the hub on the harness and structure diagrams and every hearth code page' },
-  { name: 'arena', desc: 'Open the hub on the Arena: run a test on one model, or battle two with it (the New 28, Work 28, Practice 28, tests you make, the checks), one model at a time' },
-  { name: 'test', desc: 'Pick a test in the Arena for this model: press Run there, watch it live (it keeps going if you close this)', arg: '[name|task number]' },
-  { name: 'tests', desc: 'Open the Arena on the test record: every test run and its result' },
-  { name: 'morning', desc: 'The morning brief on your repos: the day drawn, what needs you, what closed', arg: '[today|yesterday|date]' },
   { name: 'update', desc: 'Restart on new hearth code code, keeping this conversation · /update memory saves to memory now', arg: '[memory]' },
   { name: 'settings', desc: 'Everything else in one menu: status bar, helpers, rules, instructions, memory, the hub pages and the tools' },
   // /context (7 Dec 2026, the owner's pick "A1 · Meter"): the context window's meter and sizes; /context 32k sets it at once.
@@ -76,7 +58,6 @@ export const COMMANDS = [
   // /powers (17 Dec 2026): what it can do from this folder, each checked; before /exit, and only when there is room.
   { name: 'powers', desc: 'What it can do from this folder, each checked: signed commits, the ssh agent and servers, git push, the sign-in, pull requests and Send', arg: '[signing <key> [here]]' },
   // /machines (19 Dec 2026): your other machines for the Remote tool; after /powers, and only when there is room.
-  { name: 'machines', desc: 'Your other machines for the Remote tool: online or not, ssh, their door and hearth code, nicknames · /machines name m2 work-mac', arg: '[name <nickname> [machine]]' },
   { name: 'exit', desc: 'Quit hearth code' },
 ];
 
@@ -88,7 +69,6 @@ export const SETTINGS = [
     { name: 'permissions', label: 'Permissions', note: 'what runs without asking, what never runs' },
     { name: 'meters', label: 'Status bar', note: 'model, speed and memory under the prompt' },
     { name: 'mouse', label: 'Mouse', note: 'drag to highlight text in the prompt box' },
-    { name: 'autostart', label: 'Model at start', note: 'load the model as a window opens, or wait for /start' },
     { name: 'helpers', label: 'Helpers', note: 'what comes along with each request' },
     // The sub agents switch (4 Dec 2026): enter flips it (run), as the pill beside the mode in the window does.
     { name: 'subagents', label: 'Sub agents', note: 'searches handed to helpers on smaller models', run: '/subagents toggle' },
@@ -99,12 +79,6 @@ export const SETTINGS = [
     { name: 'memory', label: 'Memory', note: 'what it remembers about you and this project' },
     { name: 'web', label: 'Web', note: 'search the web and read pages' },
   ] },
-  { group: 'Pages · the hub in the browser', rows: [
-    { name: 'weights', label: 'Weights', note: "each model's weights, alone or side by side" },
-    { name: 'docs', label: 'Docs', note: 'the diagrams and every hearth code page' },
-    { name: 'arena', label: 'Arena', note: 'run a test on one model, or battle two' },
-    { name: 'tests', label: 'Test record', note: 'every test run and its result, in the Arena' },
-  ] },
   { group: 'Tools', rows: [
     { name: 'stats', label: 'Stats', note: 'speed, memory and context used' },
     { name: 'doctor', label: 'Doctor', note: 'check the model, the server and this Mac' },
@@ -114,48 +88,22 @@ export const SETTINGS = [
 ];
 export const IN_SETTINGS = new Set(SETTINGS.flatMap((g) => g.rows.map((r) => r.name)));
 
-// On an Ollama service /profiles takes the place of /start and /stop (they load and unload the model
-// on this Mac), so the / menu holds 17 there, within the 18 that fit an 80 × 24 window (until 8 Oct 2026
-// /subagents had that row). Each still works typed in full.
-const SERVICE_ONLY = new Set([]);
-// Typed only (2 Oct 2026): /agents took /morning's row in the / menu, which holds 18 at 80 × 24, and
-// /settings is as full; /morning still runs typed in full, and /help lists it.
+// Typed only: they run typed in full, and /help lists them.
 // /subagents went to /settings (4 Dec 2026): its row there is the sub agents switch; typed alone it still opens /profiles
 // on its AIs group (8 Oct 2026), /subagents on | off flips the switch.
 // /home too (8 Oct 2026): the Menu or the Launcher as the start page.
-export const TYPED_ONLY = new Set(['morning', 'home', 'archive', 'delete', 'archived', 'browser']);
+export const TYPED_ONLY = new Set(['home', 'archive', 'delete', 'archived', 'browser']);
 // On a remote only (8 Oct 2026): profiles are servers and models on /remote, so on this Mac's own model
 // /profiles is not in the menu (typed in full it says so).
 const REMOTE_MENU = new Set(['profiles']);
-// On the Claude API only (8 Oct 2026): /usage reads what Anthropic sends with its replies; typed in full
-// on another model it says so. On hearth too (21 Dec 2026): there it reads your hearth account.
-const CLAUDE_MENU = new Set(['usage', 'key']);
+// On hearth only: /usage reads your hearth account; typed in full elsewhere it says so.
 const HEARTH_MENU = new Set(['usage']);
 // On an Ollama service only (27 Oct 2026): /tune's own rows are a service model's; anywhere else, typed in full,
 // it opens /effort and says so.
-const SERVICE_MENU = new Set(['tune', 'bonsai']);
-// In the / menu where it fits (3 Oct 2026, the owner: "i dont see the new command?"; it had been
-// typed only, so nothing showed it, not even /jump): listed in the whole menu in a window with room
-// for one more row than the 18 an 80 × 24 window holds, and found in any window once its name is typed.
-// /loop (3 Oct 2026) follows it the same way, and /mcp after it (the owner's pick: typed in
-// full, like /jumptomac; the hub's Help page lists it), in this order: a window with one free row
-// shows /jumptomac, with three all of them. /loops, the board, had a row of its own until 9 Oct 2026
-// ("can we make 1 command for it all?"): /loop alone opens it now, and /loops typed still does.
-// /jobs (3 Oct 2026): the background commands, listed and stopped.
-// /status (18 Oct 2026, with "main, always": which hearth code runs, against GitHub's main) after them: where it
-// shows, it is the row under /help that /calc had, and typing /sta finds it anywhere.
-// /bot (9 Oct 2026): hides or shows the bot over the prompt box (bot-layer.jsx); last, so it goes first.
-// /steps (9 Oct 2026): how a reply's steps show (task-rows.jsx); after /bot.
-// /tune (27 Oct 2026): after /jumptomac, so the 18 of an 80 × 24 window stay as they were; /tu finds it in any window.
-// /skills (28 Oct 2026): after /status, so the rows before it keep their places; /sk finds it in any window.
-// /plugins (19 Nov 2026): after /steps, so every row before it keeps its place; /pl finds it in any window.
-// /key (19 Nov 2026): on the Claude API, last, so it is the first to go; /ke finds it in any window there.
-// /context and /connections (7 Dec 2026): after /key, the first of all to go; /cont and /conn find them in any window.
-// /powers (17 Dec 2026): after them, the first to go; /pow finds it in any window.
-// /machines (19 Dec 2026): after /powers, so it goes before it; /ma finds it in any window.
-// /logout (20 Dec 2026): last, so it goes first; /log finds it in any window.
-export const WHEN_ROOM = new Set(['jumptomac', 'tune', 'bonsai', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'key', 'context', 'connections', 'powers', 'machines', 'logout']);
-const MAC_ONLY = new Set(['start', 'stop']);
+const SERVICE_MENU = new Set(['tune']);
+// In the / menu where it fits: listed in the whole menu in a window with room for more rows than the 18 an
+// 80 × 24 window holds, the last of them going first; found in any window once its name is typed.
+export const WHEN_ROOM = new Set(['tune', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'context', 'connections', 'powers', 'logout']);
 // /btw works only where another model, or a second lane, can take the question while the main one
 // works: on a remote (3 Oct 2026, the owner's pick), or a server given with --url --slots 2. On
 // this Mac's own model it is not in the menu; typed in full it says where it works.
@@ -163,12 +111,12 @@ export const REMOTE_ONLY = new Set(['btw']);
 
 // The / menu: every command but the ones /settings holds. service: on an Ollama service now.
 // room: the rows the menu may take in this window (19 at 80 × 24). side: a side question can be
-// taken here (a remote, or a server with a second lane). claude: on the Claude API now (/usage); hearth: on hearth now.
-export function matchCommands(value, { service = false, room = 18, side = false, remote = false, claude = false, hearth = false } = {}) {
+// taken here (a remote, or a server with a second lane). hearth: on hearth now.
+export function matchCommands(value, { service = false, room = 18, side = false, remote = false, hearth = false } = {}) {
   const m = /^\/(\S*)$/.exec(value);
   if (!m) return [];
   const q = m[1].toLowerCase();
-  const all = COMMANDS.filter((c) => !IN_SETTINGS.has(c.name) && !TYPED_ONLY.has(c.name) && !(service ? MAC_ONLY : SERVICE_ONLY).has(c.name) && (side || !REMOTE_ONLY.has(c.name)) && (remote || !REMOTE_MENU.has(c.name)) && (claude || !CLAUDE_MENU.has(c.name) || (hearth && HEARTH_MENU.has(c.name))) && (service || !SERVICE_MENU.has(c.name)));
+  const all = COMMANDS.filter((c) => !IN_SETTINGS.has(c.name) && !TYPED_ONLY.has(c.name) && (side || !REMOTE_ONLY.has(c.name)) && (remote || !REMOTE_MENU.has(c.name)) && (hearth || !HEARTH_MENU.has(c.name)) && (service || !SERVICE_MENU.has(c.name)));
   // Too many for the window: the when-there-is-room ones go, the last of them first.
   const free = room - all.filter((c) => !WHEN_ROOM.has(c.name)).length;
   // (Only the ones listed here: /tune off a service takes no row from the ones after it.)

@@ -167,7 +167,7 @@ export class RoomPart {
     };
     // On hearth the notes come first, and nothing is touched between messages (5 Dec 2026, the owner: "thats where it felt
     // slow, i want to optimize that"; their pick "Notes once, early"). A dropped copy had the server read everything after
-    // it again, up to 80k tokens at about 200 a second on Atlas's seats, where the notes are written on the conversation
+    // it again, up to 80k tokens at about 200 a second on hearth's seats, where the notes are written on the conversation
     // as it holds it and only the new start (about 25k) is read once. The copies still go when no notes can come, or none came.
     // On hearth since 7 Dec 2026 night (the owner's pick "Keep 64k, smarter cleanup"; tidyBetween): older copies, then old
     // output, and the notes only when those free too little. At 64k a read of the whole conversation is under a minute and

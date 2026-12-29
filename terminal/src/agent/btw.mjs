@@ -5,7 +5,7 @@
 // first side question re-read all 3,751 tokens), and answers on the side
 // lane while the main job goes on in lane 0.
 import { streamChat } from './client.mjs';
-import { shownName, CLAUDE_MODELS, claudeName, ollamaCatalog, authHeaders, endpointOf, HEARTH_BTW, HEARTH_BTW_CTX } from '../../../models/index.mjs';
+import { shownName, ollamaCatalog, authHeaders, endpointOf, HEARTH_BTW, HEARTH_BTW_CTX } from '../../../models/index.mjs';
 import { HELPER_CTX, HELPER_KEEP } from './helper-models.mjs';
 import { canOf } from './abilities.mjs';
 
@@ -176,7 +176,7 @@ export function sideMessages({ messages, question, now, room }) {
 // share of the main one's memory, but a long copy is slow to read.
 export const SIDE_COPY = 12_000;
 // On hearth (13 Dec 2026): the copy the 4b reads, kept short so it answers in seconds (a 3,157-token copy: 0.9-5.7 s to
-// its first word on Atlas's seats); the newest parts are kept, as everywhere.
+// its first word on hearth's seats); the newest parts are kept, as everywhere.
 export const HEARTH_SIDE_COPY = 4_000;
 // How long the lowest model may take over its first word, the one time a session it is tried cold.
 const TRY_MS = 8000;
@@ -203,11 +203,6 @@ export function sideChoice({ models = [], main, picked = null, tried = null }) {
   if (ready) return { model: ready.id, why: 'ready' };
   if (want && tried !== false) return { model: want.id, why: 'try' };
   return { model: null, why: 'main' };
-}
-// The Claude API's lowest model (its cheapest), or null when the main one is it already.
-export function lowestClaude(main) {
-  const low = [...CLAUDE_MODELS].sort((x, y) => (x.price.in + x.price.out) - (y.price.in + y.price.out))[0];
-  return low && low.id !== main ? low.id : null;
 }
 
 // One answer, streamed. firstMs: no first word by then ends it as { timedOut: true }.
@@ -277,13 +272,10 @@ export async function askAside({ agent, question, live, signal, onText, onNote, 
   const messages = sideMessages({ messages: agent.messages, question, now: right, room: Math.min((agent.ctx || 32_768) - ANSWER_TOKENS - MARGIN, SIDE_COPY) });
   if (!messages) return { noRoom: true };
   // The main model by its own name (the app's label for it carries the service's address).
-  const mainName = remote.kind === 'claude' ? claudeName(remote.main) : remote.main ?? remote.mainName ?? 'the main model';
+  const mainName = remote.main ?? remote.mainName ?? 'the main model';
   let use;
   let who = mainName;
-  if (remote.kind === 'claude') {
-    const low = lowestClaude(remote.main);
-    if (low) { use = { model: low }; who = claudeName(low); }
-  } else if (remote.ollama) {
+  if (remote.ollama) {
     // What the service has, with what it has loaded now.
     let models = remote.models ?? [];
     try {

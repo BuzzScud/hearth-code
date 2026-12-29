@@ -11,7 +11,6 @@
 // is one (checkerUse): on the Claude API the cheapest Claude, on an Ollama service /subagents' second opinion.
 // One that cannot be reached hands the check to the main model; on this Mac's own model it is that model.
 import { complete } from '../flows/llm.mjs';
-import { CLAUDE_MODELS } from '../../../models/index.mjs';
 
 // A check that has not answered by then asks you instead.
 const CHECK_MS = 20_000;
@@ -34,24 +33,9 @@ export function stepText(name, args = {}) {
 const sentence = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '').slice(0, 160);
 
 // The model that checks, as the endpoint override a call takes (client.mjs `use`), or undefined for the main one.
-// claude: the conversation is on the Claude API; main: its model's id there; review: /subagents' second opinion
-// on an Ollama service (agent.helperUse('review')). The cheapest Claude checks, unless it is the main one already.
-export function checkerUse({ claude = false, main = null, review } = {}) {
-  if (claude) {
-    const low = [...CLAUDE_MODELS].sort((x, y) => (x.price.in + x.price.out) - (y.price.in + y.price.out))[0];
-    return low && low.id !== main ? { model: low.id } : undefined;
-  }
+// review: /subagents' second opinion on the service (agent.helperUse('review')).
+export function checkerUse({ review } = {}) {
   return review?.model ? review : undefined;
-}
-
-// A Claude by Claude Code's words for one (haiku, sonnet, opus, fable) or by its id, for a helper agent's Model
-// line on the Claude API (agent.mjs runHelper). null: the main model (main, inherit, its own id) or no Claude.
-export function claudeModelOf(word, main = null) {
-  const w = String(word ?? '').trim().toLowerCase();
-  if (!w || w === 'main' || w === 'inherit') return null;
-  const m = CLAUDE_MODELS.find((x) => x.id === w) ?? CLAUDE_MODELS.find((x) => x.id.split('-')[1] === w || x.name.toLowerCase().startsWith(w));
-  const id = m?.id ?? (/^claude-[a-z0-9.-]+$/.test(w) ? w : null);
-  return id && id !== main ? id : null;
 }
 
 // { run, reason, ms, by, failed? }. ask: the model call (complete(), or a stand-in in tests). use: the checker

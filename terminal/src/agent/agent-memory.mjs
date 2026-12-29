@@ -11,8 +11,6 @@ import { basename, dirname, join } from 'node:path';
 import { routeByRules } from '../flows/index.mjs';
 import { applyChanges, changeTrust, dirFor, memoryDirs, readFacts, normText } from './facts.mjs';
 import { nearFacts, recall, recallNotes, usedFacts } from './recall.mjs';
-import { claudeText, notesDir, recallClaude, topicOf } from './claude-notes.mjs';
-import { freshPack, packDir, packView } from './claude-pack.mjs';
 import { MAP_DIR, projectFiles } from '../tools/codemap.mjs';
 import { applySave, knownAlready, practiceWork, saveLessons, saveLine } from './lessons.mjs';
 import { howChosen } from './search.mjs';
@@ -20,6 +18,15 @@ import { mapsRead, memorySent, openingOn, openingRead } from './opening.mjs';
 import { CORRECTS, SMALL_CTX_NOTES, filesInAnswer, fullPathsIn, tokFor } from './agent-said.mjs';
 import { canOf } from './abilities.mjs';
 import { ledgerOf } from './ledger.mjs';
+
+// The words of a request that say what it is about, for matching the memory: without the sentences that only say how
+// to answer (an outline, step by step, clarifying questions, edge cases). The whole request when every sentence is one.
+const FORM = /\b(outline|step[- ]by[- ]step|most comprehensive|the simplest|clarifying questions?|ask me (?:up to |a few |some )?(?:\d+ |one |two |three |four |five )?(?:clarifying |follow[- ]up )?questions?|flawless implementation|implementation approach|edge cases|user flow constraints)\b/i;
+export function topicOf(text) {
+  const parts = String(text ?? '').split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  const kept = parts.filter((s) => !FORM.test(s));
+  return kept.length ? kept.join(' ') : String(text ?? '');
+}
 
 export class MemoryPart {
   // Remember at the moments that teach something (4 Oct 2026, the owner's picks: your answers to its
@@ -63,7 +70,7 @@ export class MemoryPart {
   async remember(text, at, signal) {
     if (!this.memory || this.memory.recall === false) return;
     const t0 = Date.now();
-    // Matched on what the request is about, not on how it asks to be answered (claude-notes.mjs topicOf).
+    // Matched on what the request is about, not on how it asks to be answered (topicOf).
     const topic = topicOf(text);
     const r = await recall(this.cwd, topic, { embedder: this.memory.embedder ?? null, home: this.memory.home, signal, retriever: this.search.retriever, reranker: this.reranker, sent: this.notesSent() });
     if (r.note && !this.memory.told) { this.memory.told = true; this.emit('note', { text: r.note, tone: 'dim' }); }
@@ -84,47 +91,9 @@ export class MemoryPart {
       for (const f of r.facts) items.push({ from: 'memory', text: one(f), close: f.close, tokens: tokFor(this, recallNotes([f])) });
     }
     for (const f of r.skipped ?? []) items.push({ from: 'memory', text: one(f), close: f.close, skipped: 'an event, skipped' });
-    const c = await this.rememberClaude(topic, goesAlong, signal);
-    for (const n of c?.notes ?? []) items.push({ from: 'Claude', text: n.name.replace(/-/g, ' '), close: n.close, tokens: tokFor(this, n.part) });
-    // With Claude's notes after it, the request again at the end, so the last thing read is the request
-    // (4 Oct 2026: 7,000 characters of notes followed a 420-character request, and a question one of them
-    // quoted was taken for it).
-    if (c?.notes?.length && request?.role === 'user' && typeof request.content === 'string') {
-      const words = String(text).replace(/\s+/g, ' ').trim();
-      request.content += `\n\n(This message's request, the one to answer; what is above it is background: "${words.length > 900 ? `${words.slice(0, 899)}…` : words}")`;
-    }
     // Said on the line when /effort's Search rows changed how they were chosen.
-    const chosen = [r.chosen, c?.chosen].find((x) => x && (x.order === 'hybrid' || x.reranked));
+    const chosen = [r.chosen].find((x) => x && (x.order === 'hybrid' || x.reranked));
     if (items.length) this.emit('context', { items, tokens: added, ms: Date.now() - t0, how: r.how, ...(chosen ? { chosen: howChosen(chosen, r.how) } : {}) });
-  }
-
-  // Claude's notes (claude-notes.mjs): what Claude Code wrote down about the
-  // user's work, read where it is. Up to four notes that fit the request
-  // go along with it, as the saved facts do (two in a memory of 16k or less,
-  // where the request's start must leave room to work: 1 Oct). They are never
-  // counted for or against (no trust): hearth code does not change them.
-  async rememberClaude(text, goesAlong, signal) {
-    const c = this.memory.claude;
-    if (!c) return;
-    // The pack built again first when a note changed since it was (claude-pack.mjs freshPack, 10 Dec 2026): about a
-    // second, once a minute at most; said on the screen. Only the app's own pack, never a folder you named.
-    if (c === true && !this.isHelper) {
-      try { const f = freshPack(); if (f?.rebuilt) this.emit('note', { text: `Claude's notes brought up to date (${f.newer} changed${f.added ? `, ${f.added} new folder${f.added === 1 ? '' : 's'}` : ''}, ${(f.ms / 1000).toFixed(1)} s)`, tone: 'dim' }); } catch { /* the pack as it was */ }
-    }
-    const dir = c === true ? notesDir() : notesDir({ setting: c.dir ?? c });
-    if (!dir) return;
-    let r;
-    // A service that is not the owner's own machine gets only the notes about this project (Memory sent).
-    const sent = this.notesSent();
-    try { r = await recallClaude(this.cwd, text, { embedder: this.memory.embedder ?? null, dir, store: c.store, kind: routeByRules(text)?.kind ?? null, signal, retriever: this.search.retriever, reranker: this.reranker, top: this.ctx <= 16384 ? SMALL_CTX_NOTES : undefined, sent }); } catch (e) { if (signal?.aborted || e.name === 'AbortError') throw e; return; }
-    if (!r.notes.length) return;
-    const said = claudeText(r.notes, { pack: Boolean(this.notesView()) });
-    goesAlong(said);
-    if (this.happened) this.happened.claude = r.notes.map((n) => n.id);
-    this.claudeCame = true; // for this message: a step that is turned away points back at the note (runTool)
-    this.claudeSaid = said; // which places the notes name (noteNames)
-    this.emit('memory', { claude: r.notes.map((n) => ({ id: n.id, name: n.name, type: n.type, ...(n.project ? { project: n.project } : {}), close: n.close, chars: n.part.length })), how: r.how, ms: r.ms, of: r.of, sent });
-    return r;
   }
 
   // A message that corrects hearth code ("no, that is wrong", "undo that") counts
@@ -189,15 +158,6 @@ export class MemoryPart {
     return lesson;
   }
 
-  // Whether Claude's notes with this request name a place (its last part, as "notes.md" or
-  // "MATH"): only then does a step turned away for being outside the folder point back at them.
-  // On 3 Oct 2026 a script refused for "/" (a division) was told to answer from an unrelated
-  // note, and the model gave up on the user's own files.
-  noteNames(where) {
-    const last = basename(String(where ?? '').trim().replace(/\/+$/, ''));
-    return Boolean(this.claudeCame && last.length > 2 && String(this.claudeSaid ?? '').includes(last));
-  }
-
   // A model on another machine (prompt-files.mjs, the remote set).
   remoteSet() { return (this.rulesSetUsed ?? this.rulesSet()) === 'remote'; }
 
@@ -226,7 +186,7 @@ export class MemoryPart {
     const sent = memorySent(this.model);
     // The maps go with it (opening.mjs mapsRead): the code map, and Claude's notes as Memory sent allows.
     let maps = null;
-    try { maps = mapsRead(this.cwd, { ctx: this.ctx, request: text, notes: this.notesView() }); } catch { /* left out */ }
+    try { maps = mapsRead(this.cwd, { ctx: this.ctx, request: text, notes: null }); } catch { /* left out */ }
     try { r = openingRead(this.cwd, { memory: sent === 'none' ? null : this.memory, home: this.memory?.home ?? this.home, you: sent === 'all', maps }); } catch { return; }
     if (!r) return;
     const id = `opening_${Date.now()}`;
@@ -273,17 +233,6 @@ export class MemoryPart {
     return sent === 'project' && canOf(this).ownServer ? 'all' : sent;
   }
 
-  // The pack of Claude's notes (claude-pack.mjs) as this model may see it: its map, its topics and
-  // notes under NOTES/. null with the notes off, no pack, or nothing this model may see.
-  notesView() {
-    const c = this.memory?.claude;
-    if (!c) return null;
-    const named = c === true ? null : c.dir ?? c;
-    const dir = typeof named === 'string' ? (existsSync(join(named, 'pack.json')) ? named : existsSync(join(dirname(named), 'pack.json')) ? dirname(named) : null) : packDir();
-    if (!dir) return null;
-    try { return packView(dir, { sent: this.notesSent(), cwd: this.cwd, home: this.home }); } catch { return null; }
-  }
-
   // The maps for a model of the local set (on this Mac): the code map (docs/map/MAP.md) and Claude's
   // notes map, as much of each as its context has room for, once a conversation, as a step it did
   // not have to take, like the opening read (not counted as conversation: said()). A model of the
@@ -293,7 +242,7 @@ export class MemoryPart {
     // Once while it is in the conversation; trimmed away or summarized, it comes again.
     if (this.messages.some((m) => m.maps && !String(m.content).startsWith('[older output removed'))) return;
     let maps = null;
-    try { maps = mapsRead(this.cwd, { ctx: this.ctx, request: text, notes: this.notesView() }); } catch { return; }
+    try { maps = mapsRead(this.cwd, { ctx: this.ctx, request: text, notes: null }); } catch { return; }
     if (!maps) return;
     const body = `hearth code read these for you before your first step; do not read them again.\n\n${maps.parts.join('\n\n')}`;
     const id = `maps_${Date.now()}`;

@@ -1,8 +1,6 @@
 // onKey's panel keys (app-keys.mjs): the permission prompt, /btw, /model, /remote and /web, /effort,
 // a choice menu and /rewind, each moved word for word out of onKey, which calls it and returns.
-import { existsSync } from 'node:fs';
 import { btwLayout } from './screen.jsx';
-import { modelPath, serverBinOf, engineOf } from '../../../models/index.mjs';
 import { pasteField, rowsOf as remoteRows, startEdit, formReady, modelChoices, moveRow, openModelPick, commitEdit, editField, movePick, moveCopy, closePick, commitPick } from './remote-form.mjs';
 import { serviceRows, atRow, moveService, filterService, toggleFold } from './remote-models.mjs';
 import { WEB_ROWS, moveWebRow } from './web-form.mjs';
@@ -13,7 +11,6 @@ import { addRule } from './perm-store.mjs';
 import { rememberAllowed } from './mcp-store.mjs';
 import { sendToMain } from '../agent/btw.mjs';
 import { shownLimits, moveLimit, defaultLevelId, defaultLimits } from './limits.mjs';
-import { startTuneTest } from './tune-cmd.mjs';
 import { pick } from './app-common.mjs';
 import { askClick, askKey, askPaste, askSay, askState, askWords } from './app-ask.mjs';
 
@@ -125,7 +122,6 @@ export function pickerKeysPart(self) {
     else if (key.return && row) {
       if (row.kind === 'fold') { self.setPicker(toggleFold(pk, row.id)); return; }
       if (row.kind === 'service') { self.setPicker(null); self.remoteTo(row.s.source); return; }
-      if (row.kind === 'local') { self.setPicker(null); self.pickHere(row.m); return; }
       // A model on the service: its own settings first, and nothing loads until enter there (the
       // user's pick, 2 Oct 2026). One without tools is asked about before that.
       if (!row.m.tools && row.m.id !== sv.inUse) { self.setPicker(null); self.chatOnlyRef.current = { m: row.m, back: pk }; self.openChoice('service-chat-only'); return; }
@@ -153,22 +149,13 @@ export function pickerKeysPart(self) {
       // of another service takes its own, or its default, when it connects.
       self.setThinking(on, on ? lv.id : undefined, { target: picked.remoteRow ? (self.model.remote?.source === picked.source ? self.model : null) : picked });
       self.setPicker(null);
-      // A remote's row: that service, as /remote claude (computer, service) would. A model here while on a remote: back to this Mac.
+      // A service's row: that service, as /remote hearth would.
       if (picked.remoteRow) {
         if (self.model.remote?.source === picked.source && self.remoteRef.current.conn) self.push({ type: 'note', text: `${self.model.name} · effort ${lv?.label.toLowerCase() ?? 'low'}.`, tone: 'dim' });
         else self.remoteTo(picked.source);
         return;
       }
-      if (self.model.remote) { self.pickHere(picked); return; }
-      // A different model — or the same edited copy with newer edits saved
-      // since — restarts the model server in place; the window stays.
-      const changed = picked.id !== self.model.id || (picked.edited && self.model.edited && picked.edited.saved !== self.model.edited.saved);
-      self.switchBackRef.current = null; // your pick wins over a model coming back after a picture
-      // A model whose file (or its own model server) is not here yet: say how to get it, keep the one in use.
-      const missing = changed && !picked.edited ? [!existsSync(modelPath(picked)) && `downloads it (${(picked.bytes / 1e9).toFixed(1)} GB)`, picked.engine && !existsSync(serverBinOf(picked)) && (engineOf(picked).python ? 'sets up its Python (a few minutes)' : 'builds its model server (about 3 minutes)')].filter(Boolean) : [];
-      if (missing.length) { self.push({ type: 'note', text: `${picked.name} is not ready on this Mac yet: hearth setup --model ${picked.id} ${missing.join(' and ')}. Then pick it again.`, tone: 'warn' }); return; }
-      if (changed) { saveSettings({ model: picked.id }); self.switchModel(picked); }
-      else self.push({ type: 'note', text: `${picked.name} · effort ${lv?.label.toLowerCase() ?? 'low'}.`, tone: 'dim' });
+      self.push({ type: 'note', text: `${picked.name} · effort ${lv?.label.toLowerCase() ?? 'low'}.`, tone: 'dim' });
     }
     return;
   };
@@ -242,11 +229,6 @@ export function pickerKeysPart(self) {
     else if ((key.leftArrow || key.rightArrow) && off && pk.index === 0) self.setPicker({ ...pk, level: Math.max(0, Math.min(levels.length - 1, pk.level + step)) });
     else if ((key.leftArrow || key.rightArrow) && pk.index >= off && pk.index < off + shown.length) self.setPicker({ ...pk, values: moveLimit(pk.values, shown[pk.index - off].id, step, m) });
     else if (ch === 's' && !key.ctrl && !key.meta && pk.suggested) self.setPicker(self.fillSuggested(pk));
-    // t: saved (when anything moved), then the three short Arena tasks with these settings (tune-cmd.mjs startTuneTest).
-    else if (ch === 't' && !key.ctrl && !key.meta && pk.tune) {
-      if (moved) self.saveOwnSettings(pk); else self.setPicker(null);
-      startTuneTest(self);
-    }
     // Enter on Instructions: saved as above, and /tune notes with them in the prompt box to change.
     else if (key.return && onNotes) {
       if (moved) self.saveOwnSettings(pk); else self.setPicker(null);
@@ -279,17 +261,7 @@ export function pickerKeysPart(self) {
       if (pk.id === 'memory-save') { self.applyChoice('memory-save', 'skip'); return; }
       if (pk.id === 'remote-saved') { self.applyChoice('remote-saved', 'later'); return; }
       if (pk.id === 'remote-scope') { self.applyChoice('remote-scope', 'later'); return; }
-      if (pk.id === 'key-scope') { self.applyChoice('key-scope', 'later'); return; }
-      if (pk.id === 'key-remove') { self.applyChoice('key-remove', 'keep'); return; }
       if (pk.id === 'start-where') { self.applyChoice('start-where', 'main'); return; }
-      // The message with the picture was not sent: it goes back into the prompt.
-      if (pk.id === 'vision-switch') {
-        const wait = self.visionWaitRef.current;
-        self.visionWaitRef.current = null;
-        if (wait) self.setInput((s) => withUndo(s, { value: wait.value, cursor: wait.value.length }));
-        self.push({ type: 'note', text: 'Not sent: your message is back in the prompt.', tone: 'dim' });
-        return;
-      }
       const kept = pk.options.find((o) => o.id === pk.current);
       self.push({ type: 'note', text: `Kept ${pk.what} as ${kept ? kept.label.toLowerCase() : 'it was'}.`, tone: 'dim' });
     }

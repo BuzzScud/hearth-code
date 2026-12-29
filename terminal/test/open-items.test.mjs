@@ -11,7 +11,7 @@ import { Agent, filesNamed } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
 import { execute } from '../src/agent/tools.mjs';
 import { decide } from '../src/agent/permissions.mjs';
-import { MODELS, DEFAULT_MODEL, effortBudget, serverBudget } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, effortBudget, serverBudget, URL_MODEL } from '../../models/index.mjs';
 import { renameInCode, planRename } from '../src/flows/rename.mjs';
 import { outline } from '../src/tools/outline.mjs';
 import { runCommand } from '../src/tools/run.mjs';
@@ -21,7 +21,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { complete, SETUP_THINK_CAP } from '../src/flows/llm.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const dir = (files) => {
   const d = mkdtempSync(join(tmpdir(), 'hearth-code-open-'));
   for (const [name, text] of Object.entries(files)) writeFileSync(join(d, name), text);

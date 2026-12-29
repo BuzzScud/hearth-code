@@ -17,9 +17,9 @@ const { leanFrom, LEAN_LINES, LEAN_NOTE, LEAN_AUTO, LEAN_AUTO_NOTE, HOOKS, MODEL
 const { checkOn, openHooksList } = await import('../src/app/hooks-form.mjs');
 const { runHeadless } = await import('../src/headless.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
-const remote = { ...MODELS[DEFAULT_MODEL], remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' } };
+const remote = { ...URL_MODEL, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' } };
 let dir;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'hearth-code-lean-'));
@@ -40,7 +40,7 @@ test('the switch: settings.json "lean", and HEARTH_CODE_LEAN over it; with neith
 
 // 7 Oct 2026, the owner's pick: lean on Claude unless they chose. The app's checks stepped in 11 times in
 // one 43-reply run on Claude Opus 5.5.
-const claude = { ...MODELS[DEFAULT_MODEL], id: 'remote', remote: { kind: 'claude', label: 'Claude API', model: 'claude-opus-5-5' } };
+const claude = { ...URL_MODEL, id: 'remote', remote: { kind: 'claude', label: 'Claude API', model: 'claude-opus-5-5' } };
 test('auto: lean on a Claude model, the full harness on any other, and it follows the model from the next message', () => {
   const onClaude = agentOn('http://127.0.0.1:1', { model: claude, lean: LEAN_AUTO, way: 'app' });
   expect([onClaude.lean, onClaude.way]).toEqual([true, 'model']);
@@ -74,7 +74,7 @@ test('auto: lean on a Claude model, the full harness on any other, and it follow
 // 13 Dec 2026 (the full hearth set-up): on hearth, lean, the guides are opened when stuck, not read first; elsewhere as written.
 test('on hearth, lean, the guides line says to open one only when stuck; full, or another service, as written', async () => {
   const { GUIDES_FIRST, GUIDES_WHEN_STUCK } = await import('../src/agent/way.mjs');
-  const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+  const { setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
   const sys = { role: 'system', content: `Guides\nLonger guides. ${GUIDES_FIRST}\n- RULES/TESTING.md` };
   const hearthUrl = 'http://127.0.0.1:9';
   setEndpoint(hearthUrl, { remote: true, kind: 'openai', hearth: true, model: 'hearth' });
@@ -92,8 +92,8 @@ test('on hearth, lean, the guides line says to open one only when stuck; full, o
 
 // 13 Dec 2026, the owner's pick "Lean on hearth": hearth's door works lean too, any other service keeps the checks.
 test('auto: lean on hearth as on Claude; another OpenAI-style service keeps the checks; a choice still holds', () => {
-  const hearth = { ...MODELS[DEFAULT_MODEL], id: 'remote', remote: { kind: 'openai', label: 'hearth', source: 'hearth', model: 'hearth' } };
-  const other = { ...MODELS[DEFAULT_MODEL], id: 'remote', remote: { kind: 'openai', label: 'the service', source: 'openai', model: 'qwen' } };
+  const hearth = { ...URL_MODEL, id: 'remote', remote: { kind: 'openai', label: 'hearth', source: 'hearth', model: 'hearth' } };
+  const other = { ...URL_MODEL, id: 'remote', remote: { kind: 'openai', label: 'the service', source: 'openai', model: 'qwen' } };
   const onHearth = agentOn('http://127.0.0.1:1', { model: hearth, lean: LEAN_AUTO, way: 'app' });
   expect([onHearth.lean, onHearth.way]).toEqual([true, 'model']);
   expect(onHearth.messages[0].content).toContain(LEAN_LINES);

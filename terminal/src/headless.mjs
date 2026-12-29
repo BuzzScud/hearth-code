@@ -1,12 +1,11 @@
-// Runs one prompt start to finish without the terminal UI: used by the
-// practice-task runner and by `hearth -p "…"`.
+// Runs one prompt start to finish without the terminal UI: `hearth -p "…"`, a loop's run, and the tests.
 import { Agent } from './agent/agent.mjs';
 import { UserHooks } from './agent/user-hooks.mjs';
 import { DONT_ASK } from './agent/permissions.mjs';
-import { applyLimits, applySearch, testLimits } from './app/limits.mjs';
+import { applyLimits, applySearch } from './app/limits.mjs';
 import { systemPrompt, projectNotes, gitSummary, SESSION_MARK, notesRoom } from './agent/prompt.mjs';
 import { wayEnv, wayOf, hooksOn, hooksEnv, leanFrom, leanEnv, LEAN_AUTO } from './agent/way.mjs';
-import { warmUp, Embedder, embedderReady, endpointOf } from '../../models/index.mjs';
+import { endpointOf } from '../../models/index.mjs';
 import { openMemory } from './agent/facts.mjs';
 import { repairMemory } from './app/memory-start.mjs';
 import { saveLessons, worthSaving } from './agent/lessons.mjs';
@@ -31,13 +30,13 @@ import { attachFeed } from './agent/feed.mjs';
 // limits' Who decides row. hooks: the app's checks on while the model decides (HEARTH_CODE_HOOKS wins).
 export async function runHeadless({ images = [], canSee = false, visionOn = null, prompt, cwd, url, model, thinking, effort, ctx, autoApprove = false, approve, answers, signal, onEvent = () => {}, onAgent = null, flows = true, slots, warm = false, memory = false, limits = null, rank = true, helpers, embedder = null, prewarm = false, permissions = null, design, thinkBudgetSecs, way, hooks, web = null, subagents = false, alone = false, agents = false, mode = null, askUser = null, more = null, keepProgress = false, testsFirst = true, mcp = null, userHooks = false, workRoom = 0, steering = null, maxSteps = null, rewind = null, lean = false, resume = null, helperJobs = null, feed = null }) {
   // memory.claude: true (or a folder) also brings Claude's notes that fit a request.
-  const mem = memory ? { embedder: embedder ?? (embedderReady() ? new Embedder() : null), save: true, ...(memory === true ? {} : memory) } : null;
+  const mem = memory ? { embedder: embedder ?? null, save: true, ...(memory === true ? {} : memory) } : null;
   if (mem) { try { if (!mem.home) repairMemory(); openMemory(cwd, { home: mem.home }); } catch { /* the run goes on without it */ } }
   // Files ranked by meaning before the first step (agent/rank.mjs), as in the
   // app with the memory on; rank: false leaves it to the request's words. The
   // same small model serves the code search of the context helpers.
   const on = helpersOn(helpers);
-  const own = !mem?.embedder && !embedder && (rank || on.has('rag')) && embedderReady() ? new Embedder() : null;
+  const own = null;
   const ranker = rank && !mem?.embedder ? embedder ?? own : null;
   const system = systemPrompt({ cwd, notes: projectNotes(cwd, notesRoom(), { memory: Boolean(mem), home: mem?.home }).text, git: gitSummary(cwd) });
   // Your own hooks (user-hooks.mjs): hearth -p passes userHooks: true; the benches pass none, so their runs measure the same every time.
@@ -68,7 +67,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
     // started by a run with nobody there to be asked).
     web, subagents, mcp,
     // Starting over from its notes: the instructions come back from their saved reading.
-    rewarm: warm && slots ? (sig) => warmUp({ sessionMark: SESSION_MARK, url, model, system: agent.messages[0].content, tools: agent.tools(), thinking, effort: agent.effort, slot: slots.main, signal: sig }) : undefined,
+    rewarm: undefined,
     // approve(req) → false says no to one request even when auto-approving.
     // answers(question, req) → the reply to one of hearth code's questions (null = no answer);
     // set answers.steers = true to also answer its plans (req.kind 'plan') and check-ins ('checkin').
@@ -101,10 +100,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   agent.alone = alone === true;
   // /remote's Clean up at (settings.json remoteCleanAt): only for a model on another machine (agent.mjs cleanCap).
   agent.workRoom = workRoom;
-  // The limits /effort saved (hearth -p passes them; the practice bench does
-  // not), with its Search rows: the embedder, the retriever and the reranker.
-  // A run from the Tests page's control panel brings its settings (HEARTH_CODE_TEST_SETTINGS) when none are passed.
-  limits ??= testLimits(model);
+  // The limits /effort saved (hearth -p passes them).
   if (limits) { applyLimits(agent, limits); applySearch(agent, limits); }
   // The helper models of its side jobs, as a window's /subagents gives them (helper-models.mjs); a web run's Helper.
   if (helperJobs) agent.helperJobs = helperJobs;
@@ -119,7 +115,6 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   // hearth -p started the server itself: restore (or read) the instructions first (the prompt and tools of its way).
   // The MCP tools are taken before the instructions are read ahead, so that reading holds them.
   await agent.mcpTake().catch(() => {});
-  if (warm && slots) await warmUp({ sessionMark: SESSION_MARK, url, model, system: agent.messages[0].content, tools: agent.tools(), thinking, effort: agent.effort, slot: slots.main, signal }).catch(() => {});
   const log = [];
   let finalText = '';
   for (const type of ['assistant', 'tool', 'note', 'todos', 'compacted', 'tries-done', 'route', 'sorted', 'memory', 'context', 'settled', 'steered']) {

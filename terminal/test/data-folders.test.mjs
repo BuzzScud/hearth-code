@@ -22,9 +22,9 @@ const { secondLook, lookFacts } = await import('../src/agent/second-look.mjs');
 const { decide } = await import('../src/agent/permissions.mjs');
 const { LOOK_NOTE_DATA } = await import('../src/agent/look.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
-const model = { ...MODELS[DEFAULT_MODEL], remote: { model: 'big-coder' } };
+const model = { ...URL_MODEL, remote: { model: 'big-coder' } };
 let dir;
 beforeEach(() => {
   process.env.HEARTH_CODE_SCRIPTS_DIR = mkdtempSync(join(tmpdir(), 'hearth-code-scripts-'));

@@ -1,6 +1,6 @@
 // Where a sign-in server keeps its details (19 Nov 2026, hearth's Code Factory would not sign in: "Dynamic Client
 // Registration rejected (HTTP 405)"). The official client looks for an issuer with a path, such as
-// https://staff.example.invalid/mcp/oauth, where RFC 8414 puts its details:
+// https://customers.hearth.monster/mcp/oauth, where RFC 8414 puts its details:
 //   /.well-known/oauth-authorization-server/mcp/oauth
 // Some servers keep them under the issuer's own path instead (hearth does):
 //   /mcp/oauth/.well-known/oauth-authorization-server

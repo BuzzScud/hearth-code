@@ -1,34 +1,23 @@
 // The window's panels, /effort and its limits, /model's own menu, thinking (app-panels.mjs puts the parts together).
 // Moved from app-panels.mjs word for word; a name from another part is read through own.
-import { availableBytes, freeWithHandBack, scanServers, searchBytes, thinkingLevel, remoteModel, setEndpoint, endpointOf } from '../../../models/index.mjs';
+import { thinkingLevel, remoteModel, setEndpoint, endpointOf } from '../../../models/index.mjs';
 import { ctxWord } from './remote-models.mjs';
 import { suggestedFor } from './remote-suggested.mjs';
 import { saveSettings, loadSettings } from './store.mjs';
-import { searchModels, ownOf, readLimits, OWN_ROWS, effortNote, limitChanges, applyLimits, applySearch, limitsToSave, modelWithLimits, showLimit, presetOf, cleanNotes } from './limits.mjs';
+import { ownOf, readLimits, OWN_ROWS, effortNote, limitChanges, applyLimits, applySearch, limitsToSave, modelWithLimits, showLimit, presetOf, cleanNotes } from './limits.mjs';
 import { IDLE } from './app-common.mjs';
 
 export function panelsEffort(self, own) {
-  // Memory for /effort's panel and for a restart, counted one way for both:
-  // what is free now plus what the model server holds (a restart hands it
-  // back first), and search(values): the search models those values turn on
-  // that are not loaded yet.
-  const memoryForRestart = () => {
-    const cur = self.serverRef.current;
-    const free = cur?.port ? freeWithHandBack(cur.model, cur.ctx ?? self.agent.ctx, { draft: Boolean(cur.draft) }) : availableBytes();
-    const loaded = new Set(scanServers().map((e) => e.model));
-    return { free, search: (values) => searchBytes(searchModels(self.agent, values), (m) => loaded.has(m.file)) };
-  };
   // /effort, one panel: Effort on top, then every limit that can move, with
   // what each value costs; ←→ moves, enter saves all of it.
   const openEffortLimits = () => {
-    const mem = memoryForRestart();
     const levels = self.model.thinkingLevels ?? [];
     const level = Math.max(0, levels.findIndex((l) => l.id === thinkingLevel(self.model, self.agent.thinking, self.agent.effort).id));
     // On an Ollama service the Context row is the model's own (serviceCtx), not this Mac's, and the
     // ranks page's values for it are suggested beside its rows (remote-suggested.mjs).
     const svc = self.onService();
     const values = svc ? { ...self.limitsRef.current, context: self.serviceCtx() } : { ...self.limitsRef.current };
-    self.setPicker({ kind: 'limits', index: 0, level, savedLevel: level, values, saved: { ...values }, model: self.model, ...(svc ? { suggested: suggestedFor(self.model.remote.model, self.model) } : {}), env: { model: self.model, freeBytes: mem.free, searchBytes: mem.search, tps: self.stats.tps, pps: self.stats.pps, ctxNow: self.agent.ctx, lastRerank: self.agent.reranker?.last ?? null } });
+    self.setPicker({ kind: 'limits', index: 0, level, savedLevel: level, values, saved: { ...values }, model: self.model, ...(svc ? { suggested: suggestedFor(self.model.remote.model, self.model) } : {}), env: { model: self.model, freeBytes: null, searchBytes: null, tps: self.stats.tps, pps: self.stats.pps, ctxNow: self.agent.ctx, lastRerank: self.agent.reranker?.last ?? null } });
   };
   // /model's menu for one model on the service (the user's pick, 2 Oct 2026): its own Effort and
   // rows, with the ranks page's values suggested beside them, before anything loads; enter switches
@@ -115,12 +104,6 @@ export function panelsEffort(self, own) {
     if (!effortChanged && !changes.length && !ctxChanged && !(reset && prevOwn)) { self.push({ type: 'note', text: 'Effort and limits unchanged.', tone: 'dim' }); return; }
     if (ctxChanged && self.busyNow()) { self.push({ type: 'note', text: 'hearth code is busy (a reply, or a model loading). Save the Context again in /effort when it is done. Nothing was changed.', tone: 'warn' }); return; }
     const restart = changes.some((c) => c.restart);
-    if (restart && !self.opts.url && !self.model.remote) {
-      // A restart needs a quiet model: no reply running, and no start still going
-      // (a prompt queued meanwhile would be sent to the server just stopped).
-      const why = self.S.current.starting ? 'still starting. Wait until it is ready' : self.S.current.live !== IDLE || self.agent.busy ? 'in the middle of a reply. Let it finish (or press esc)' : null;
-      if (why) { self.push({ type: 'note', text: `hearth code is ${why}, then save again in /effort. Nothing was changed.`, tone: 'warn' }); return; }
-    }
     if (effortChanged) { self.setThinking(!!lv.effort, lv.effort ? lv.id : undefined); sayEffort(lv, next.thinking); }
     // The model's own set on the service: the rows moved here (with the ones it had), and its
     // Effort when it has more than one; the shared rows are saved below as before.
@@ -165,9 +148,8 @@ export function panelsEffort(self, own) {
     if (!restart) { self.push({ type: 'note', text: `Saved: ${list}. In use from the next step; kept for next time.${forIt}${way}`, tone: 'dim' }); return; }
     if (self.opts.url) { self.agent.model = modelWithLimits(self.model, next); self.push({ type: 'note', text: `Saved: ${list}. The model server was given with --url, so restart it yourself for the context or thinking cap to take effect.`, tone: 'warn' }); return; }
     if (self.model.remote) { self.agent.model = modelWithLimits(self.model, next); self.push({ type: 'note', text: `Saved: ${list}. The model runs on the remote: its context is set there (hearth serve --ctx, or /remote's Context row), and the new cap is asked for with each reply.`, tone: 'dim' }); return; }
-    if (self.modelOffNow()) { self.agent.model = modelWithLimits(self.model, next); self.push({ type: 'note', text: `Saved: ${list}. The model is off, so it applies when you type /start; kept for next time.${way}`, tone: 'dim' }); return; }
-    self.push({ type: 'note', text: `Saved: ${list}. Restarting ${self.model.name} for it (about a minute); the conversation stays.`, tone: 'dim' });
-    self.switchModel(self.model, (ctx) => `${self.model.name} restarted: context ${Math.round(ctx / 1024)}k · thinking cap ${showLimit('thinking', next.thinking)}.`);
+    self.agent.model = modelWithLimits(self.model, next);
+    self.push({ type: 'note', text: `Saved: ${list}. In use from the next step; kept for next time.${way}`, tone: 'dim' });
   };
   // target: the model the pick is for (the one in use unless said). A model on /remote keeps it as its
   // own; this Mac's models share one; null: only for now (a default, or one coming back).
@@ -179,5 +161,5 @@ export function panelsEffort(self, own) {
     if (target?.remote) { self.saveOwnLevel(target, thinkingLevel(target, on, eff ?? self.agent.effort)); return; }
     saveSettings(eff ? { thinking: on, effort: eff } : { thinking: on });
   };
-  return { memoryForRestart, openEffortLimits, openOwnSettings, fillSuggested, sharedValues, saveOwnSettings, keepOwnSettings, sayEffort, saveEffortLimits, setThinkingFn };
+  return { openEffortLimits, openOwnSettings, fillSuggested, sharedValues, saveOwnSettings, keepOwnSettings, sayEffort, saveEffortLimits, setThinkingFn };
 }

@@ -8,7 +8,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { homedir } from 'node:os';
-import { testPrompts } from '../../../models/index.mjs';
 import { complete } from '../flows/llm.mjs';
 import { digest } from './memory.mjs';
 import { memoryDirs, dirFor, readFacts, applyChanges, tidy, readState, writeState, namesMissingFile, fileNames, countDay, KINDS, normText } from './facts.mjs';
@@ -107,19 +106,14 @@ export function knownAlready(l, { cwd, home = homedir() } = {}) {
   return [...readFacts(dirs.project), ...readFacts(dirs.you)].some((f) => f.from === from);
 }
 
-// The tests' own starter files and answers (a Battle set's tests and the
-// bench's tasks, under models/evals/) are practice, not your work: a turn that
-// changed one, or ran inside one, is never saved. Pasting a Battle prompt into
-// the app is a way to watch a test, and what it "learns" would be about the
-// test (and would sit in your memory as if it were about you).
-const PRACTICE = /(^|\/)models\/evals\/(battle\/[^/]+|bench\/tasks)\/[^/]+\/(project|solution|reference)(\/|$)/;
-// A test's prompt pasted into the app is practice too, wherever it ran: of
-// the first three saves (28–29 Sep 2026) two came from test prompts (an HTML
-// card, w01), in the home folder, with no test file in sight. prompts: every
-// test prompt this Mac knows (testPrompts, models part).
-export function practiceWork(l, cwd = '.', { prompts = null } = {}) {
+// The tests' own practice projects (terminal/test-projects, terminal/demo-project) are practice, not your work: a
+// turn that changed one, or ran inside one, is never saved (what it "learns" would be about the test, and would sit in
+// your memory as if it were about you).
+const PRACTICE = /(^|\/)terminal\/(test-projects|demo-project)(\/|$)/;
+// A test's prompt pasted into the app is practice too, wherever it ran. prompts: the test prompts to compare with.
+export function practiceWork(l, cwd = '.', { prompts = [] } = {}) {
   if ([cwd, ...(l.files ?? []).map((f) => resolve(cwd, String(f)))].some((p) => PRACTICE.test(String(p)))) return true;
-  try { return isTestPrompt(l.request, prompts ?? testPrompts()); } catch { return false; }
+  try { return isTestPrompt(l.request, prompts); } catch { return false; }
 }
 
 // Runs of five words in a row. A request is a test's prompt when most of

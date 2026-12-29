@@ -125,17 +125,16 @@ test('Bonsai’s suggested values are the ones measured on this Mac: 64k and 120
   expect(sg.source).toBe('measured on this Mac, 27 Oct 2026');
 });
 
-test('/tune is in the / menu on a service (after /jumptomac among the rows shown when there is room), /tu finds it, and it is a model command', () => {
+test('/tune is in the / menu on a service (the first of the rows shown when there is room), /tu finds it, and it is a model command', () => {
   const c = COMMANDS.find((x) => x.name === 'tune');
   expect(c.desc).toContain('Tune the model in use');
   expect(COMMANDS[COMMANDS.indexOf(c) - 1].name).toBe('model');
-  expect([...WHEN_ROOM].slice(0, 2)).toEqual(['jumptomac', 'tune']);
+  expect([...WHEN_ROOM][0]).toBe('tune');
   expect(MODEL_COMMANDS).toContain('tune');
   expect(matchCommands('/tu', { service: true, room: 18, remote: true }).map((x) => x.name)).toContain('tune');
   expect(matchCommands('/', { service: true, room: 60, remote: true }).map((x) => x.name)).toContain('tune');
-  // this Mac's model and the Claude API: not in the menu (typed in full it opens /effort); the 18 of a small window as before
+  // not on a service: not in the menu (typed in full it opens /effort)
   expect(matchCommands('/', { room: 60 }).map((x) => x.name)).not.toContain('tune');
-  expect(matchCommands('/', { room: 60, remote: true, claude: true }).map((x) => x.name)).not.toContain('tune');
-  expect(matchCommands('/').map((x) => x.name)).toContain('jumptomac');
+  expect(matchCommands('/', { room: 60, remote: true }).map((x) => x.name)).not.toContain('tune');
 });
 

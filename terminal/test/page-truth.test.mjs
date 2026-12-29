@@ -17,7 +17,7 @@ const { asksForCount, stepCountLine } = await import('../src/agent/agent-said.mj
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
-const { MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, URL_MODEL } = await import('../../models/index.mjs');
 
 // A code file longer than Read shows whole, with the shapes hearth's five names had.
 function codeFile() {
@@ -134,7 +134,7 @@ test('a page saved with the marks gets the base styles at once, and the model is
   const page = `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><style>\n${BASE_MARKS}\n</style></head><body><div class="card">Hi</div></body></html>`;
   const fake = await startFakeServer([{ tool: { name: 'Write', args: { path: 'page.html', content: page } } }, { text: 'Saved.' }]);
   try {
-    const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, mode: 'bypass', confirmPlan: false, thinking: false, lean: true, ask: async () => ({ choice: 'yes' }) });
+    const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, mode: 'bypass', confirmPlan: false, thinking: false, lean: true, ask: async () => ({ choice: 'yes' }) });
     await agent.send('write page.html');
     expect(readFileSync(join(cwd, 'page.html'), 'utf8')).toContain('.toast.show { opacity: 1; }');
     const result = agent.messages.find((m) => m.role === 'tool' && /filled in the whole of DESIGN\/bank\/base\.css/.test(String(m.content)));
@@ -197,7 +197,7 @@ test('a request that asks how many steps it took gets the app\'s own count with 
       { tool: { name: 'List', args: { path: '.' } } },
       { text: 'Done in 3 steps.' },
     ]);
-    const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, mode: 'bypass', confirmPlan: false, thinking: false, lean: true, ask: async () => ({ choice: 'yes' }) });
+    const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'none' }), memory: false, flows: false, mode: 'bypass', confirmPlan: false, thinking: false, lean: true, ask: async () => ({ choice: 'yes' }) });
     await agent.send(request);
     await fake.close();
     return agent.messages.filter((m) => m.role === 'tool').map((m) => String(m.content));

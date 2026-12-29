@@ -87,6 +87,19 @@ export function othersIn(root, { pid = process.pid } = {}) {
   return out;
 }
 
+// How many hearth code windows are open now (a closed window's file is skipped).
+export function openWindows({ pid = process.pid } = {}) {
+  let files = [];
+  try { files = readdirSync(WINDOWS()).filter((f) => f.endsWith('.json')); } catch { return 0; }
+  let n = 0;
+  for (const f of files) {
+    let e;
+    try { e = JSON.parse(readFileSync(join(WINDOWS(), f), 'utf8')); } catch { continue; }
+    if (e.pid !== pid && alive(e.pid)) n++;
+  }
+  return n;
+}
+
 // The models other open windows use on a service (updateWindow's `service` and `models`), so a
 // window never unloads one another is using (/subagents, 2 Oct 2026).
 export function modelsInUseOn(service, { pid = process.pid } = {}) {

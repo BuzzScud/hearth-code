@@ -13,9 +13,9 @@ process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-hearth-
 const { Agent } = await import('../src/agent/agent.mjs');
 const { waitForHearth } = await import('../src/agent/client.mjs');
 const { withBusyRetry, isHearthDown } = await import('../src/agent/busy.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
-const local = MODELS[DEFAULT_MODEL];
+const local = URL_MODEL;
 const DOWN = JSON.stringify({ error: "hearth isn't answering right now. Try again in a moment." });
 const saved = {};
 const ENV = { HEARTH_CODE_FIRST_WORD_SECS: '0.6', HEARTH_CODE_QUIET_SECS: '0.6', HEARTH_CODE_WHOLE_QUIET_SECS: '0.6', HEARTH_CODE_HEARTH_LOOK_MS: '50', HEARTH_CODE_BUSY_WAITS: '0.05,0.05,0.05,0.05' };
@@ -93,7 +93,7 @@ test("hearth's \"isn't answering\" 503 is waited out on hearth without using up 
 
 test('the outage rule is hearth-only: a plain busy 503 still stops after its tries', async () => {
   const busy = Object.assign(new Error('remote model server 503: overloaded'), { status: 503 });
-  const down = Object.assign(new Error(`remote model server (staff.example.invalid) 503: ${DOWN}`), { status: 503 });
+  const down = Object.assign(new Error(`remote model server (customers.hearth.monster) 503: ${DOWN}`), { status: 503 });
   expect(isHearthDown(down)).toBe(true);
   expect(isHearthDown(busy)).toBe(false);
   let calls = 0;

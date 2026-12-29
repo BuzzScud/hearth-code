@@ -11,7 +11,7 @@ import { execute, parseArgs, secsOf, toolSchemas, longRun, MAX_TIMEOUT_SECS } fr
 import { decide } from '../src/agent/permissions.mjs';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
 const dir = () => mkdtempSync(join(tmpdir(), 'hearth-code-jobs-'));
@@ -182,7 +182,7 @@ test('Bash background and the Jobs tool: started, looked at, listed, stopped; on
 
 function agentIn(d, replies) {
   return startFakeServer(replies).then((fake) => {
-    const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
+    const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }) });
     agent.jobs.firstMs = 100;
     return { agent, fake };
   });
@@ -318,7 +318,7 @@ test('a message typed while it works goes with its next step, and the wait it wa
     { text: 'About two more minutes.' },
   ]);
   let queued = null;
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }),
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }),
     steering: () => { const q = queued; queued = null; return steerable(q) ? [q] : []; }, waiting: () => steerable(queued) });
   const steered = [];
   agent.on('steered', (e) => steered.push(...e.notes));
@@ -344,7 +344,7 @@ test('a note typed while it works that went with a picture rides on the step', a
   ]);
   // The window's steering hands over { text, images } for a message a picture went with (app-agent.mjs).
   let queued = null;
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }),
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd: d, system: systemPrompt({ cwd: d, git: 'test' }), thinking: false, ctx: 32768, mode: 'bypass', flows: false, way: 'model', hooks: [], verify: false, ask: async () => ({ choice: 'yes' }),
     steering: () => { const q = queued; queued = null; return q ? [q] : []; }, waiting: () => Boolean(queued) });
   const steered = [];
   agent.on('steered', (e) => steered.push(...e.notes));

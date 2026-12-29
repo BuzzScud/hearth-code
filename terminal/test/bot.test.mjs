@@ -3,6 +3,7 @@
 // it stands over the Menu's title, jumps onto the box when you type, and /bot hides and shows it, kept in
 // settings.json. The other app tests run with HEARTH_CODE_BOT=off (pty.mjs); this one sets it on.
 import { test, expect } from 'bun:test';
+import { startFakeServer } from './fake-server.mjs';
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { rigPixels, trimmed, POSE } from '../src/ui/bot-rig.mjs';
@@ -14,7 +15,7 @@ import { botCellsAt } from '../src/ui/bot-paint.mjs';
 import { matchCommands } from '../src/app/commands.mjs';
 import { parseMouse, MOTION_ON } from '../src/app/mouse.mjs';
 import { runInPty } from './pty.mjs';
-import { setup, quit } from './app-setup.mjs';
+import { setup, quit, onHearth } from './app-setup.mjs';
 
 const OLD_GREENS = new Set([114, 71, 65, 120, 157, 194, 22]);
 const size = (pose) => { const { px } = trimmed(rigPixels(pose)); return { w: px[0]?.length ?? 0, h: px.length, colours: new Set(px.flat().filter((c) => c != null)) }; };
@@ -128,24 +129,23 @@ test('/bot is in the / menu where there is room, and typing /b finds it in any w
 });
 
 test('the real window: the bot over the Menu’s title, onto the box as you type, /bot hides it and brings it back, kept', async () => {
-  const { ENGINE, MODELS, DEFAULT_MODEL } = await import('../../models/index.mjs'); // inside the test: an early import would fix HOME for later files
-  const D = MODELS[DEFAULT_MODEL];
+  const { URL_MODEL } = await import('../../models/index.mjs'); // inside the test: an early import would fix HOME for later files
+  const D = URL_MODEL;
   const { cwd, env, base } = setup();
   const home = join(base, 'home');
-  mkdirSync(join(home, 'engine', ENGINE.tag), { recursive: true });
-  mkdirSync(join(home, 'models'), { recursive: true });
-  symlinkSync(join(import.meta.dir, 'fake-llama-server.mjs'), join(home, 'engine', ENGINE.tag, 'llama-server'));
-  writeFileSync(join(home, 'models', D.file), 'stand-in');
+  const fake = await startFakeServer([], { props: true });
+  onHearth(base, fake.url); // a start on a remote holds the page live, as a real one does
   const halves = /[▀▄]/;
   const lines = (s) => s.split('\n');
   const r = await runInPty({ cwd, env: { ...env, FAKE_LLAMA_LOAD_MS: '300', HEARTH_CODE_HOME_LOOK: '', HEARTH_CODE_BOT: 'on' }, cols: 150, rows: 50, args: ['--no-flows'], timeoutMs: 90_000, steps: [
-    { wait: 'tab to pick from this page', ms: 30_000 }, { waitGone: 'loading · ctrl+t stop', ms: 30_000 }, { sleep: 1500 }, { snapshot: 'shown' },
+    { wait: 'tab to pick from this page', ms: 30_000 }, { sleep: 1500 }, { snapshot: 'shown' },
     { type: 'fix' }, { sleep: 2500 }, { snapshot: 'typed' },
     { key: 'backspace' }, { key: 'backspace' }, { key: 'backspace' }, { sleep: 200 },
     { type: '/bot' }, { sleep: 300 }, { key: 'enter' }, { wait: 'The little house is hidden' }, { sleep: 2500 }, { snapshot: 'hidden' },
     { type: '/bot' }, { sleep: 300 }, { key: 'enter' }, { wait: 'The little house is back' }, { sleep: 1500 }, { snapshot: 'back' },
     ...quit,
   ] });
+  await fake.close();
   const shown = lines(r.snapshots.shown);
   const title = shown.findIndex((l) => l.includes('hearth code'));
   expect(title).toBeGreaterThan(8);

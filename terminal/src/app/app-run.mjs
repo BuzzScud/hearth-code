@@ -3,13 +3,12 @@
 // The functions are the App's own, moved here word for word: the App's names (and App.jsx's) are read through
 // self, which App makes at each render, so a function sees the values of the render that made it.
 import { askLineFor } from './app-agent.mjs';
-import { existsSync, statfsSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, statSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { SESSION_MARK } from '../agent/prompt.mjs';
 import { checkpointFile } from '../agent/checkpoint.mjs';
 import { terminalApp } from '../tools/screen.mjs';
-import { battleHold, runningServer, ModelServer, freeWithHandBack, stopServer, chooseContext, availableBytes, scanServers, contextCheck, hasDraft, searchBytes, LINGER_SECS, warmUp, stopIdleServers, remoteLabel, thinkingLevel, serverBinOf, modelPath, onDiskBytes, engineOf, visionPath, needBytes, DEFAULT_REMOTE, keyStore, remoteRisk, HOME, endpointOf, ollamaLoaded, localAuth } from '../../../models/index.mjs';
+import { remoteLabel, thinkingLevel, DEFAULT_REMOTE, keyStore, remoteRisk, HOME, endpointOf, ollamaLoaded, HEARTH_REMOTE } from '../../../models/index.mjs';
 import { shownHelpers, withHelper } from './helpers-panel.mjs';
 import { windowSpend } from '../agent/spend.mjs';
 import { ranMark, ranSince, modelsWords } from '../agent/activity.mjs';
@@ -20,12 +19,7 @@ import { kindWord } from './remote-form.mjs';
 import { runCommand } from '../tools/run.mjs';
 import { listSessions, loadSession, findSession } from './store.mjs';
 import { weakTitle } from './home-nav.mjs';
-import { takeFromMac } from './door.mjs';
-import { askTakeOver, sharedTick, letGoBlocks } from './app-shared.mjs';
-import { macKey } from './conv-move.mjs';
 import { pruneRewind } from './rewind.mjs';
-import { loopDoor, factoryAsk, factoryChange } from './loop-door.mjs';
-import { factoryServer } from './factory-look.mjs';
 import { newUi as newLoopsUi, openFromChat as openLoopsFrom, showReply as loopsReply, handleKey as loopsHandleKey, handlePaste as loopsHandlePaste } from './loops-board.mjs';
 import { saveTrust } from './trust.mjs';
 import { reloadMcp } from './mcp-start.mjs';
@@ -35,12 +29,12 @@ import { resourceMentions, resourceParts } from '../agent/mcp.mjs';
 import { countTries } from './live.mjs';
 import { canRestart, bringIn, folderArgs, notOnMain } from './update.mjs';
 import { askAside, statusNow } from '../agent/btw.mjs';
-import { modelWithLimits, searchModels } from './limits.mjs';
+import { modelWithLimits } from './limits.mjs';
 import { AgentsRun } from '../agent/agents-run.mjs';
 import { agentDriver } from '../agent/agents-driver.mjs';
 import { demoDriver } from '../agent/agents-demo.mjs';
 import { canResize, growTo, resizeSeq } from './agents-window.mjs';
-import { expandMentions, pick, PLACEHOLDERS, VERBS, IDLE, END_WORDS, exited, letGo, short, home } from './app-common.mjs';
+import { expandMentions, pick, PLACEHOLDERS, VERBS, IDLE, END_WORDS, short } from './app-common.mjs';
 import { compactText, shortName, trayItems } from './attach.mjs';
 import { notedAs } from '../quiet.mjs';
 import { sleep } from '../shared/sleep.mjs';
@@ -117,7 +111,6 @@ export function runPart(self) {
     try { sendPromptNow(value, shown, opts); } catch (e) { sendFailed(e); }
   };
   const sendPromptNow = (value, shown = value, { visionAsked = false, mcpRead = null, fromServer = null } = {}) => {
-    if (letGoBlocks(self)) return;
     // The model is off: the message waits (the Queued line) and goes once /start has loaded it.
     if (self.modelOffNow()) {
       const had = self.queuedRef.current;
@@ -166,9 +159,6 @@ export function runPart(self) {
     if (self.agent.mode === 'plan') content += '\n\n[Plan mode is on: only read and search. Do not change files or run commands that change anything. Reply with a short numbered plan, then stop.]';
     // The first message is the title; one too short to be a title ("1", "ok": home-nav.mjs weakTitle) only until a message has real words.
     if (!self.sessionRef.current.title || (weakTitle(self.sessionRef.current.title) && !weakTitle(shown))) self.sessionRef.current.title = shown.slice(0, 80);
-    // "watch the factory until 2562 ships": the app offers the loop at once, no model asked (loop-door.mjs factoryAsk).
-    const watch = !fromServer && !images.length && !cards.length && !attached.length ? factoryAsk(shown) : null;
-    if (watch && factoryServer(self.mcpHub)) { offerFactory(watch, shown, content).catch((e) => sendFailed(e)); return; }
     sendToAgent(content, { shown, images: blind ? undefined : images, fromServer });
   };
   const sendToAgent = (content, { shown, images, fromServer = null }) => {
@@ -178,29 +168,6 @@ export function runPart(self) {
     self.autoRef.current.stepAside(); // on a service the save after the last answer goes on beside this one
     self.agent.send(content, { signal: ac.signal, shown, images, fromServer }).catch((e) => sendFailed(e, ac));
   };
-  // The factory loop offered as a card: Start starts it, Not now leaves it, your own words change it (the model gets what the app
-  // cannot read). What came of it goes with your next message, so the model knows.
-  const offerFactory = async (args, shown, content) => {
-    const door = loopDoor(self.loopsOf);
-    for (;;) {
-      const p = door.propose(args);
-      if (p.error) { sendToAgent(content, { shown }); return; }
-      const a = await self.agent.askLoop(p.card, null, { quiet: true });
-      if (a.change) {
-        self.push({ type: 'user', text: a.change, attached: [] });
-        const next = factoryChange(args, a.change);
-        if (!next) { sendToAgent(`${content}\n\n(The app offered the loop “${p.card.name}”: ${p.card.every} · ${p.card.ends}. I answered: ${a.change})`, { shown }); return; }
-        args = next;
-        continue;
-      }
-      const r = a.yes ? door.start(p) : null;
-      const text = r ? (r.warn ? `The loop did not start: ${r.text}` : `${r.text}. The Loops page shows it.`) : 'No loop was started.';
-      self.push({ type: 'note', text: `↻ ${text}`, tone: r?.warn ? 'warn' : 'dim' });
-      self.pendingContext.current.push(`(I asked: “${shown}”. The app offered the loop “${p.card.name}” itself. ${text})`);
-      return;
-    }
-  };
-
   // Agent events → screen.
   const agentEvents = () => {
     // The conversation is saved as it goes, not only when a reply ends (13 Oct 2026, the owner's pick "Save after every
@@ -367,8 +334,6 @@ export function runPart(self) {
       // A background job ended with nothing running: told to the model once a queued message had its turn.
       on('jobs-waiting', () => setTimeout(() => self.jobWakeRef.current?.(), 150)),
       on('turn-end', ({ reason, secs, steps, reads, thinkTokens, tokens, made, rereads, rereadSecs }) => {
-        // A task from hearth's Orchestrate this reply was on (hearth-tasks.mjs): hearth hears how it ended.
-        self.tasksRef?.current?.turnEnded?.({ reason, secs, steps })?.catch?.(() => {});
         // hearth has counted it by now: the corner says what is left (app-usage.mjs monthWatch).
         self.monthRef.current.soon?.();
         // What it made or changed, under the answer (rail.jsx MadeNode).
@@ -432,155 +397,17 @@ export function runPart(self) {
           const out = self.monthRef.current.out;
           if (quiet && out?.code !== 'budget') { self.monthRef.current.out = { ...out, made: Boolean(made?.length) }; setTimeout(() => { if (!self.S.current.picker) self.openChoice('hearth-tokens'); }, 60); }
         }
-        // A model that took one message with a picture hands back to yours first.
-        else if (self.switchBackRef.current) setTimeout(async () => { await self.remoteFnRef.current.switchBack?.(); if (compactNow) compactAfterReply(after); else if (q) self.sendPrompt(q); }, 50);
         else if (compactNow) compactAfterReply(after);
         else if (q) setTimeout(() => self.sendPrompt(q), 50);
       }),
     ];
     return () => { offs.forEach((f) => f()); clearTimeout(helpersTimer); flushLive(); };
   };
-  const arenaTick = () => {
-    if (self.opts.url) return undefined;
-    const tick = setInterval(async () => {
-      // On a remote, nothing here holds the memory an Arena run needs.
-      if (self.remoteRef.current.on) return;
-      const b = self.battleRef.current;
-      const h = battleHold();
-      if (b.released) {
-        if (h) { self.setBattle(h); return; }
-        if (b.reloading) return;
-        b.reloading = true;
-        self.setBattle(null);
-        await b.switchModel(b.model, () => `The ${b.what ?? 'battle'} is over: ${b.model.name} is loaded again.`);
-        b.released = false; b.reloading = false;
-        // The model is back (switchModel has finished): a message typed meanwhile goes now.
-        const q = self.queuedRef.current;
-        if (q && self.serverRef.current?.port) { self.queuedRef.current = null; self.setQueued(null); setTimeout(() => b.sendPrompt(q), 50); }
-        return;
-      }
-      if (!h || self.S.current.starting || self.S.current.live !== IDLE || !self.serverRef.current?.port) return;
-      b.released = true;
-      b.what = /^a test/.test(h) ? 'test run' : 'battle';
-      self.setBattle(h);
-      self.setStarting(true); self.setStartPhase('waiting');
-      await self.serverRef.current.stop({ keep: false }).catch(() => {});
-      self.push({ type: 'note', text: `${b.model.name} is unloaded for now: ${h}. It loads again by itself when the ${b.what} is over; a message you send meanwhile waits for it.`, tone: 'dim' });
-    }, 3000);
-    return () => clearInterval(tick);
-  };
+  // The model: hearth's, as /remote saved it (a set-up of another service, from an older version, goes back to hearth).
+  // /remote connects it; this is the same connect, for a window that opens with no remote in use.
   const loadModel = async () => {
-    const my = ++self.loadRef.current;
-    const stillOn = () => self.aliveRef.current && self.loadRef.current === my;
-    self.wantRef.current = true;
-    self.setModelOff(false);
-    self.setStarting(true); self.setStartPhase('loading'); self.setStartedAt(Date.now());
-    self.timing.current = null;
-    await self.waitForBattle(stillOn);
-    if (!stillOn()) return;
-    // --ctx wins; then the context /effort saved; then what fits (chooseContext).
-    let size = self.opts.ctx ?? (self.limitsRef.current.context || undefined);
-    const picked = !self.opts.ctx && self.limitsRef.current.context;
-    // A model still loaded from an earlier start (or another window) is used
-    // as it is; otherwise the memory size is chosen from what is free now.
-    let running = runningServer(self.model);
-    // Kept loaded at another size than the one you picked, with no other
-    // window on it: it restarts at yours (before, it kept the old size until hearth stop).
-    let freeBefore = 0; // what is free with that copy's memory back (freeWithHandBack)
-    if (picked && running?.linger && running.ctx !== picked && !(running.users ?? []).some((p) => p !== process.pid)) {
-      freeBefore = freeWithHandBack(self.model, running.ctx, { draft: Boolean(running.draft) });
-      stopServer(running);
-      await exited(running.pid);
-      running = null;
-    }
-    if (!size && running) size = running.ctx;
-    // Another copy loaded outside the app windows: wait for it (esc starts anyway).
-    // What the copies it waited for give back counts as free, as a restart's does.
-    if (!running) freeBefore = Math.max(freeBefore, await self.waitForOthers(self.model, stillOn));
-    if (!stillOn()) return;
-    let helper;
-    if (!size) {
-      const c = chooseContext(self.model, { effort: self.agent.thinking ? self.agent.effort : undefined, available: Math.max(freeBefore, availableBytes()) });
-      size = c.ctx;
-      helper = c.helper; // false: High keeps its memory, the speed helper stays off
-      self.memoryNote.current = c.reason ?? null; // shown by /stats, not on the start screen
-    }
-    // A context you picked is used as asked, checked against what is free now
-    // (before loading) with the search models still to load: said when it
-    // does not fit, and shown by /stats.
-    if (picked && !running) {
-      const loaded = new Set(scanServers().map((e) => e.model));
-      const chk = contextCheck(self.model, size, { draft: hasDraft(self.model), available: Math.max(freeBefore, availableBytes()), search: searchBytes(searchModels(self.agent, self.limitsRef.current), (m) => loaded.has(m.file)) });
-      self.memoryNote.current = chk.note;
-      if (!chk.fits) self.push({ type: 'note', text: chk.note, tone: 'warn' });
-    }
-    self.agent.ctx = size;
-    self.setCtx(size);
-    self.agent.syncRules(); // rules that follow the Context, settled before the model reads them
-    self.timeLoad(self.model, !running);
-    const srv = new ModelServer(modelWithLimits(self.model, self.limitsRef.current));
-    self.serverRef.current = srv;
-    // A server that stopped once it was up is started again; one that stopped while it loaded is this start's own failure
-    // (said below): restarting that loaded the model again up to three times, behind a window that said it was off.
-    let up = false;
-    srv.on('crash', ({ code, signal }) => {
-      if (!up) return;
-      if (srv.restarts >= 3) { self.push({ type: 'note', text: `The model server keeps stopping (code ${code ?? signal}). See ~/.hearth-code/logs/server.log, then restart hearth code.`, tone: 'error' }); return; }
-      self.push({ type: 'note', text: `The model server stopped (code ${code ?? signal}); restarting it.`, tone: 'warn' });
-      self.restartRef.current = srv.restart().then(() => { self.push({ type: 'note', text: 'The model server is back.', tone: 'dim' }); }).catch((e) => self.push({ type: 'note', text: e.message, tone: 'error' })).finally(() => { self.restartRef.current = null; });
-    });
-    let st;
-    try {
-      st = await srv.start({ ctx: size, lingerSecs: LINGER_SECS, helper });
-      up = true;
-      if (!stillOn()) return;
-      self.timeLoaded(st);
-      const want = !self.opts.ctx && self.limitsRef.current.context;
-      if (want && st.shared && st.ctx !== want) self.push({ type: 'note', text: `${self.model.name} was already loaded at ${Math.round(st.ctx / 1024)}k, so it runs at that. Your /effort context (${Math.round(want / 1024)}k) applies after /stop and /start, or save it again in /effort.`, tone: 'warn' });
-      if (st.shared) {
-        self.agent.ctx = st.ctx;
-        self.setCtx(st.ctx);
-        self.agent.syncRules();
-        if (!st.idle) self.push({ type: 'note', text: `Sharing the model with another hearth code window (port ${st.port}); replies wait their turn.`, tone: 'dim' });
-      }
-    } catch (e) {
-      if (stillOn()) {
-        // Nothing loaded: the window is as it was before /start.
-        self.serverRef.current = null; self.wantRef.current = false;
-        self.setStarting(false); self.setModelOff(true);
-        self.push({ type: 'note', text: `Could not start the model: ${e.message}. /start tries again.`, tone: 'error' });
-      }
-      return;
-    }
-    self.agent.url = srv.url;
-    self.agent.canSee = Boolean(srv.vision);
-    if (st.slots > 1) self.agent.slots = { main: 0, side: 1 };
-    // Read the instructions and tools before the first message (restored from
-    // disk after the first time), so the first reply starts fast. A server
-    // shared with another window is already warm.
-    self.setStartPhase('reading');
-    // A model kept loaded from an earlier start is ours now: warm it for
-    // this folder too (instant when nothing changed). Another window's is left alone.
-    if (!st.shared || st.idle) try {
-      self.agent.warmed = true; // this window's own reading of the instructions: a restart from notes restores it
-      // The MCP tools go into what the model reads ahead, when every server has settled (agent.mjs mcpTake).
-      await self.agent.mcpTake({ settled: true }).catch(() => {});
-      self.timeWarmed(await warmUp({ sessionMark: SESSION_MARK, url: srv.url, model: self.model, system: self.agent.messages[0].content, tools: self.agent.tools(), thinking: self.agent.thinking, effort: self.agent.effort, slot: self.agent.slots?.main, helper: srv.draft, onPhase: (p) => { if (stillOn()) self.setStartPhase(p); } }));
-    } catch {}
-    if (!stillOn()) return;
-    self.timeDone();
-    self.setStarting(false);
-    const first = !self.loadedOnce.current;
-    self.loadedOnce.current = true;
-    // A save that waited for the model (the window closed while it was off) runs on it now.
-    self.autoRef.current.runWaiting();
-    const q = self.queuedRef.current;
-    if (q) { self.queuedRef.current = null; self.setQueued(null); self.sendPrompt(q); }
-    // The first load here: what the last window's second look would save is asked about (at
-    // the window's start already, when the model was off then); then (first use here) what is
-    // already written is read, in the background.
-    else if (first) setTimeout(() => { (self.askedAtOpen.current ? self.autoRef.current.seed() : self.autoRef.current.atStart()).catch(notedAs('autosave start')); }, 3000).unref?.();
-    if (!q) setTimeout(() => self.jobWakeRef.current?.(), 50); // a background job that ended while the model was off
+    const r = self.settings.remote?.source === 'hearth' ? self.settings.remote : (self.settings.remotes?.hearth ? { ...HEARTH_REMOTE, ...self.settings.remotes.hearth, use: true } : HEARTH_REMOTE);
+    await self.remoteFnRef.current.useRemote(r, { atStart: true });
   };
 
   // The window opens: the model loads now only when it should (wantRef); otherwise it is off until /start.
@@ -589,8 +416,8 @@ export function runPart(self) {
     (async () => {
       if (self.opts.url) {
         self.setStarting(false);
-        // A llama.cpp server given by hand says whether it has its vision add-on.
-        try { const p = await (await fetch(`${self.opts.url.replace(/\/+$/, '')}/props`, { headers: localAuth(self.opts.url), signal: AbortSignal.timeout(3000) })).json(); self.agent.canSee = Boolean(p?.modalities?.vision); } catch { self.agent.canSee = false; }
+        // A llama.cpp server given by hand says whether it can look at pictures.
+        try { const p = await (await fetch(`${self.opts.url.replace(/\/+$/, '')}/props`, { signal: AbortSignal.timeout(3000) })).json(); self.agent.canSee = Boolean(p?.modalities?.vision); } catch { self.agent.canSee = false; }
         // A server given by hand: what the last window's second look would
         // save is still asked about (no model needed); the first-use reading waits for a start of its own.
         setTimeout(() => { if (self.aliveRef.current) self.autoRef.current.askPending().catch(notedAs('autosave pending')); }, 3000).unref?.();
@@ -609,86 +436,24 @@ export function runPart(self) {
         return;
       }
       if (self.remoteAtStart) { await self.remoteFnRef.current.useRemote(self.settings.remote, { atStart: true }); return; }
-      if (self.wantRef.current) { await self.loadFnRef.current(); return; }
-      // The model is off: what the last window's second look would save is still asked about (no model needed).
-      self.askedAtOpen.current = true;
-      setTimeout(() => { if (self.aliveRef.current) self.autoRef.current.askPending().catch(notedAs('autosave pending')); }, 3000).unref?.();
+      // No remote in use: hearth, as saved (loadModel).
+      await self.loadFnRef.current();
     })();
     // The window is gone (quit, a closed Terminal window): its model goes too, unless another window still uses it.
-    return () => { self.aliveRef.current = false; letGo(self.serverRef.current); self.serverRef.current = null; self.weightsRef.current?.stop(); self.weightsRef.current = null; };
+    return () => { self.aliveRef.current = false; self.weightsRef.current?.stop(); self.weightsRef.current = null; };
   };
 
-  // /stop: the model is unloaded and its memory given back. A reply under way stops first; a load
-  // under way is called off. Another window on the same copy keeps it: this window only lets go.
-  const stopModel = async () => {
-    if (self.opts.url) { self.push({ type: 'note', text: `This window uses the model server at ${self.opts.url} (--url). hearth code did not start it, so /stop leaves it running.`, tone: 'dim' }); return; }
-    if (self.remoteRef.current.on) { self.push({ type: 'note', text: 'On the remote model: nothing is loaded on this Mac. /remote off goes back to the model on this Mac.', tone: 'dim' }); return; }
-    const srv = self.serverRef.current;
-    const b = self.battleRef.current;
-    const wasOn = self.wantRef.current || Boolean(srv?.port);
-    if (!wasOn) {
-      // Nothing loaded here; a copy an earlier window left loaded is freed (as `hearth stop` does).
-      const r = stopIdleServers();
-      self.push({ type: 'note', text: r.stopped.length ? `The model was off here; freed the copy an earlier window had left loaded (port ${r.stopped.map((e) => e.port).join(', ')}).` : 'The model is already off. /start loads it.', tone: 'dim' });
-      return;
-    }
-    // A reply under way stops first (as esc does), and the memory's save in the background too.
-    if (self.S.current.live !== IDLE || self.agent.busy) {
-      self.interrupt();
-      for (const t0 = Date.now(); (self.S.current.live !== IDLE || self.agent.busy) && Date.now() - t0 < 10_000;) await sleep(100);
-    }
-    self.autoRef.current.cancel();
-    self.loadRef.current++; // a load still under way ends quietly
-    self.wantRef.current = false;
-    b.released = false; b.reloading = false;
-    self.serverRef.current = null;
-    self.agent.url = 'http://127.0.0.1:0';
-    self.agent.slots = null;
-    self.agent.warmed = false;
-    self.setBattle(null); self.setWaiting(null); self.waitRef.current = null;
-    self.setStarting(false); self.setStartPhase('loading');
-    self.setModelOff(true);
-    self.setRamGb(null);
-    const before = availableBytes();
-    const { others, done } = letGo(srv);
-    // The small search models (the memory's and the code search's) go too; they load again at their next use.
-    for (const x of [self.agent.embedder, self.agent.reranker]) {
-      if (!x?.server) continue;
-      letGo(x.server).done.catch(() => {});
-      x.server = null;
-    }
-    await done.catch(() => {});
-    const freed = Math.max(0, availableBytes() - before);
-    self.push({ type: 'note', text: others
-      ? `This window let go of ${self.model.name}. Another hearth code window still uses it, so it stays loaded until that one quits or types /stop.`
-      : `${self.model.name} is unloaded${freed > 5e8 ? `: ${(freed / 1e9).toFixed(1)} GB back to the Mac` : ''}. /start loads it again.`, tone: 'dim' });
+  // ctrl+t (and a click on the model): the model list; nothing loads on this Mac.
+  const toggleModel = () => {
+    if (self.opts.url) { self.flash('This window uses a model server given with --url: nothing here to pick', 3000); return; }
+    self.openModelPicker();
   };
-  // /start: the model on this Mac loads (the window opens with it off, unless /autostart is on).
-  const startModel = () => {
-    if (self.opts.url) { self.push({ type: 'note', text: `This window uses the model server at ${self.opts.url} (--url); there is nothing to load.`, tone: 'dim' }); return; }
-    if (self.remoteRef.current.on) { self.push({ type: 'note', text: `On the remote model (${remoteLabel(self.settings.remote)}): nothing loads on this Mac. /remote off goes back to this Mac.`, tone: 'dim' }); return; }
-    if (self.S.current.starting) { self.push({ type: 'note', text: `${self.model.name} is already loading.`, tone: 'dim' }); return; }
-    if (self.serverRef.current?.port) { self.push({ type: 'note', text: `${self.model.name} is already loaded (port ${self.serverRef.current.port}). /stop unloads it.`, tone: 'dim' }); return; }
-    self.loadFnRef.current();
-  };
-  const toggleModel = (how = 'ctrl+t') => {
-    if (self.opts.url) { self.flash('This window uses a model server given with --url: nothing here to start or stop', 3000); return; }
-    // On a remote nothing loads on this Mac: ctrl+t, like a click, opens the model list.
-    if (self.remoteRef.current.on) { self.openModelPicker(); return; }
-    if (!self.wantRef.current) { self.startFnRef.current(); return; }
-    if ((self.S.current.live !== IDLE || self.agent.busy) && Date.now() - self.toggleArmed.current > 2000) {
-      self.toggleArmed.current = Date.now();
-      self.flash(`${how === 'click' ? 'Click it' : 'Press ctrl+t'} again to stop the reply and unload ${self.model.name}`, 2000);
-      return;
-    }
-    self.toggleArmed.current = 0;
-    self.stopFnRef.current();
-  };
+
 
   // Not while anything runs (canStartTurn), and only a file that holds a conversation (sessionProblem): a file
   // without its messages left the agent with none, and every message after failed. true when it opened.
   const resumeSession = (id, { takeOver = false } = {}) => {
-    if (!canStartTurnFn() || (!takeOver && askTakeOver(self, id))) return false;
+    if (!canStartTurnFn()) return false;
     try {
       let s;
       let elsewhere = false;
@@ -713,7 +478,6 @@ export function runPart(self) {
       self.agent.startSession('resume').catch(() => {});
       self.push({ type: 'divider', text: `resumed: ${s.title}` }, ...replayed(s.items ?? []));
       if (s.mode) self.setMode(s.mode);
-      sharedTick(self);
       return true;
     } catch (e) {
       // The conversation file could not be opened: the folder's checkpoint (checkpoint.mjs) is what is left of
@@ -722,17 +486,6 @@ export function runPart(self) {
       self.push({ type: 'note', text: `Could not open that conversation: ${e.message}.${existsSync(cp) ? ` The checkpoint of this folder's last task is on disk: ${cp}` : ''}`, tone: 'error' });
       return false;
     }
-  };
-
-  // A conversation on another Mac, picked in /resume ("mac:<host>:<id>"): moved here through its door (conv-move.mjs),
-  // saved under this folder, then opened as any other. Like Claude Code's /teleport: one copy goes on from here.
-  const resumeFromMac = (key) => {
-    const m = macKey(key);
-    if (!m || !canStartTurnFn()) return;
-    self.push({ type: 'note', text: `Moving that conversation here from ${m.host}…`, tone: 'dim' });
-    takeFromMac(m.host, m.id, self.cwd).then((id) => {
-      if (self.resumeSession(id)) self.push({ type: 'note', text: `Moved from ${m.host}: it goes on here now, and ${m.host}'s /resume says it moved to this Mac.`, tone: 'dim' });
-    }, (e) => self.push({ type: 'note', text: `Could not move it from ${m.host}: ${e.message}`, tone: 'error' }));
   };
 
   // Continue or resume a saved session given on the command line.
@@ -792,23 +545,10 @@ export function runPart(self) {
       quietly(() => self.abortRef.current?.abort());
       quietly(() => self.btwRef.current?.ac.abort());
       quietly(() => self.saveNow());
-      // What the memory has not saved yet is handed to a process of its own,
-      // which needs the model a little longer and stops it when it is done.
-      // With the model off, the save waits for the next /start here instead: nothing loads after you quit.
-      const off = !self.opts.url && !self.remoteRef.current.on && !self.serverRef.current?.port;
-      const handed = quietly(() => self.autoRef.current.leave({ stopAfter: true, modelOff: off, given: Boolean(self.opts.url) }));
-      // Otherwise the model goes now (the user's pick, 30 Sep 2026: not kept loaded after you
-      // quit), unless another window still uses it; the small search models go with it.
-      const srv = self.serverRef.current;
-      self.serverRef.current = null;
-      if (handed) {
-        await self.agent.embedder?.stop({ keep: true }).catch(() => {});
-        await self.agent.reranker?.stop({ keep: true }).catch(() => {});
-        await srv?.stop({ keep: true }).catch(() => {});
-      } else {
-        const small = [self.agent.embedder?.server, self.agent.reranker?.server].map((x) => quietly(() => letGo(x).done.catch(() => {})));
-        await Promise.all([quietly(() => letGo(srv).done.catch(() => {})), ...small]);
-      }
+      // What the memory has not saved yet is handed to a process of its own, which saves it on the model.
+      // With no model connected, the save waits for the next start here instead.
+      const off = !self.opts.url && !self.remoteRef.current.on;
+      quietly(() => self.autoRef.current.leave({ modelOff: off, given: Boolean(self.opts.url) }));
       quietly(() => self.remoteRef.current.conn?.stop());
       // Your MCP servers stop with the session (a program is ended, a connection closed).
       await Promise.race([Promise.resolve(quietly(() => self.mcpHub?.stopAll())).catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
@@ -816,7 +556,7 @@ export function runPart(self) {
   };
 
   // /update: hearth code starts again on the new code (the launcher builds GitHub's main) and
-  // picks this conversation back up; the model stays loaded in between. Run from the source
+  // picks this conversation back up. Run from the source
   // (bun run start), an update only on GitHub is brought into the repo's main first, if git can
   // do that without touching anything uncommitted.
   const updateNowFn = async () => {
@@ -854,14 +594,8 @@ export function runPart(self) {
       ...(self.opts.way ? ['--way', self.opts.way] : []),
       ...(self.opts.ctx ? ['--ctx', String(self.opts.ctx)] : []),
       ...(['low', 'medium', 'high', 'extra'].includes(level) ? ['--effort', level] : []),
-      // The model loaded now stays loaded across the restart, so the new version joins it at once.
-      ...(!self.opts.url && !self.remoteRef.current.on && self.serverRef.current?.port ? ['--start'] : []),
     ]);
     self.setLeaving(true);
-    // Kept loaded for the new version, which joins it at its start (--start above).
-    const srv = self.serverRef.current;
-    self.serverRef.current = null;
-    await srv?.stop({ keep: true }).catch(() => {});
     self.exit();
   };
 
@@ -944,40 +678,20 @@ export function runPart(self) {
     const ok = (b) => (b ? '✓' : '✗');
     // Your MCP servers (/mcp), one row each: connected with its tools, off, or why it is not running and where its log is.
     const mcpRows = (self.mcpHub?.status() ?? []).map((s) => [`${s.state === 'connected' ? '✓' : s.state === 'off' || s.state === 'starting' ? '·' : '✗'} mcp ${s.name}`.slice(0, 21), s.state === 'connected' ? `${s.tools} tool${s.tools === 1 ? '' : 's'} · ${s.version ?? s.era ?? ''} · ${s.where}` : s.state === 'off' ? 'off · /mcp switches it on' : s.state === 'starting' ? 'starting…' : `${s.error ?? s.state} · its log: ${short(mcpLogFile(s.name))}`]);
-    // On a remote: where it is, how it connects, how it answered; this Mac's model files do not matter.
-    if (self.model.remote) {
+    // Where the model is, how it connects, how it answered (or the server given with --url).
+    if (self.opts.url) { self.push({ type: 'panel', title: 'Doctor', pad: 22, rows: [[`${ok(Boolean(self.agent.url))} model server`, self.opts.url], [`${ok(true)} terminal`, `${process.env.TERM_PROGRAM ?? 'unknown'} · ${process.env.COLORTERM === 'truecolor' ? 'true colour' : '256 colours'} · ${self.columns}×${self.rows}`], ...mcpRows] }); return; }
+    {
       const c = self.remoteRef.current.conn;
       const r = self.settings.remote ?? DEFAULT_REMOTE;
-      self.push({ type: 'panel', title: 'Doctor · on a remote model', pad: 22, rows: [
-        [`${ok(Boolean(c))} remote`, c ? `${remoteLabel(r)} · ${kindWord(r.kind)} · ${r.connect === 'ssh' ? `SSH tunnel on port ${c.tunnel?.port}` : r.connect} · answered in ${c.info.ms ?? '?'} ms` : `not connected: ${self.remoteRef.current.why ?? 'not started'}`],
+      self.push({ type: 'panel', title: 'Doctor', pad: 22, rows: [
+        [`${ok(Boolean(c))} remote`, c ? `${remoteLabel(r)} · ${kindWord(r.kind)} · ${r.connect} · answered in ${c.info.ms ?? '?'} ms` : `not connected: ${self.remoteRef.current.why ?? 'not started'}`],
         [`${ok(!r.key || Boolean(c))} API key`, r.key ? `${keyStore() === 'keychain' ? 'in the Keychain' : 'in the key file'} (••••${r.keyEnd ?? ''})` : 'none'],
         [`${ok(Boolean(c))} model`, c ? `${c.info.model ?? self.model.name} · context ${Math.round(self.agent.ctx / 1024)}k${c.slots > 1 ? ` · ${c.slots} slots` : ''}` : '—'],
-        [`${ok(!remoteRisk(r))} privacy`, remoteRisk(r) ?? (r.connect === 'ssh' ? 'through ssh' : r.connect === 'https' ? 'https' : 'http on a private network')],
+        [`${ok(!remoteRisk(r))} privacy`, remoteRisk(r) ?? (r.connect === 'https' ? 'https' : 'http on a private network')],
         [`${ok(true)} terminal`, `${process.env.TERM_PROGRAM ?? 'unknown'} · ${process.env.COLORTERM === 'truecolor' ? 'true colour' : '256 colours'} · ${self.columns}×${self.rows}`],
         ...mcpRows,
       ] });
-      return;
     }
-    const bin = serverBinOf(self.model);
-    const ver = spawnSync(bin, ['--version'], { encoding: 'utf8' });
-    const file = modelPath(self.model);
-    const size = onDiskBytes(self.model);
-    const avail = availableBytes();
-    let disk = null;
-    try { const f = statfsSync(home); disk = (f.bavail * f.bsize) / 1e9; } catch {}
-    self.push({
-      type: 'panel', title: 'Doctor', pad: 22, rows: [
-        [`${ok(ver.status === 0)} model server`, ver.status === 0 ? `${engineOf(self.model).id} ${(ver.stderr + ver.stdout).match(/build \d+/)?.[0] ?? 'ok'} · ${short(bin)}` : `missing at ${short(bin)}`],
-        [`${ok(size === self.model.bytes)} model file`, size ? `${(size / 1e9).toFixed(2)} GB · ${short(file)}` : `missing: download ${self.model.url}`],
-        // Off is fine (it waits for /start), so it is not marked as a fault.
-        self.modelOffNow() ? ['· server running', 'no: the model is off · /start loads it'] : [`${ok(!!self.agent.url && !self.starting)} server running`, self.serverRef.current?.port ? `port ${self.serverRef.current.port}, context ${Math.round(self.agent.ctx / 1024)}k` : self.opts.url ? self.opts.url : 'not running'],
-        [`${ok(true)} vision`, !self.model.vision ? `${self.model.name} cannot look at pictures` : self.agent.canSee ? 'on: it can look at pictures in this window' : existsSync(visionPath(self.model)) ? 'off: turns on when you attach a picture' : `not downloaded: attaching a picture offers it (${(self.model.vision.bytes / 1e9).toFixed(2)} GB), or hearth setup`],
-        [`${ok(avail > needBytes(self.model, 16384))} free memory`, `${(avail / 1e9).toFixed(1)} GB (32k needs ${(needBytes(self.model, 32768) / 1e9).toFixed(1)} GB, 16k ${(needBytes(self.model, 16384) / 1e9).toFixed(1)} GB)`],
-        [`${ok(disk === null || disk > 2)} disk space`, disk === null ? 'unknown' : `${disk.toFixed(1)} GB free`],
-        [`${ok(true)} terminal`, `${process.env.TERM_PROGRAM ?? 'unknown'} · ${process.env.COLORTERM === 'truecolor' ? 'true colour' : '256 colours'} · ${self.columns}×${self.rows}`],
-        ...mcpRows,
-      ],
-    });
   };
 
   // /agents: the window grows while its tree is open and goes back after (agents-window.mjs).
@@ -1102,5 +816,5 @@ export function runPart(self) {
     if (ch && !key.ctrl && !key.meta && !key.return && !key.tab) { self.setAgentsView('chat'); return false; }
     return true;
   };
-  return { busyNoteFn, canStartTurnFn, sendPromptFn, agentEvents, arenaTick, loadModel, windowOpens, stopModel, startModel, toggleModel, resumeSession, resumeFromMac, resumeAtStart, jobWake, cleanUpAtStart, quitFn, updateNowFn, interruptFn, closeBtwFn, askBtwFn, runShellFn, doctorFn, openAgentsTree, openLoops, loopsKey, loopsPaste, startAgents, agentsKey };
+  return { busyNoteFn, canStartTurnFn, sendPromptFn, agentEvents, loadModel, windowOpens, toggleModel, resumeSession, resumeAtStart, jobWake, cleanUpAtStart, quitFn, updateNowFn, interruptFn, closeBtwFn, askBtwFn, runShellFn, doctorFn, openAgentsTree, openLoops, loopsKey, loopsPaste, startAgents, agentsKey };
 }

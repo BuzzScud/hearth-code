@@ -139,7 +139,7 @@
 .body.homepage .pframe.on .status .ac { font-size: var(--t-meta); }
 .body.homepage .pframe.on .status .ln { flex-wrap: wrap; row-gap: 2px; }
 /* One line over the chat box (16 Dec 2026, the owner's pick "earlier 1 · One line" in the working strip's design round,
-   their screenshot of "Reading… reading 9.4k" over "hearth 4.0 on Atlas-seats" twice on screen): the verb once and
+   their screenshot of "Reading… reading 9.4k" over "hearth 4.0 on <server>-seats" twice on screen): the verb once and
    its numbers, then the to-do, the request's clock and esc, always in the same places. The model and where it runs are
    the row under the box's, the context the title bar's pill. A narrow column drops the bar and the to-do first (.n1),
    then the secondary numbers (.n2); the verb, the clock and esc stay. */

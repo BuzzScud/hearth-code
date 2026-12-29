@@ -7,13 +7,13 @@ import { remoteLabel, DEFAULT_REMOTE, sourceOf } from '../../../models/index.mjs
 import { othersIn, projectOf } from './copies.mjs';
 import { readyRemote, remotesOf } from './remote-form.mjs';
 import { listSessions, saveUse, listArchivedSessions } from './store.mjs';
-import { savedMacs, macConvs } from './door.mjs';
-import { resumeRows } from './conv-move.mjs';
 import { changePermissions } from './perms.mjs';
 
-// A conversation's "when" and "how many prompts", the way the /resume picker shows them (conv-move.mjs).
+// A conversation's "when" and "how many prompts", the way the /resume picker shows them.
 const convWhen = (u) => { const d = new Date(u); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(); };
 const convCount = (t) => `${t} prompt${t === 1 ? '' : 's'}`;
+// The /resume picker's rows: this folder's conversations, newest first.
+const resumeRows = (list) => list.map((s) => ({ key: s.id, label: s.title, desc: `${convWhen(s.updated)} · ${convCount(s.turns)}` }));
 export const PANELS_COMMANDS = ['settings', 'permissions', 'copy', 'rewind', 'resume', 'archive', 'delete', 'archived', 'web', 'mcp', 'screen', 'browser', 'remote', 'connections', 'context'];
 
 export function slashPanels(self) {
@@ -48,11 +48,7 @@ export function slashPanels(self) {
         // Not while anything runs (app-run.mjs canStartTurn): the conversation would be swapped under it.
         if (!self.canStartTurn()) break;
         const list = listSessions(self.cwd);
-        // Your other Macs (the ones /jumptomac keeps), asked through their doors like Claude Code's /resume shows
-        // your other machines' sessions; this Mac's list shows at once, theirs joins it as it comes (conv-move.mjs).
-        let macs = [];
-        try { macs = /^\d+$/.test(arg.trim()) || process.env.HEARTH_CODE_OTHER_MACS === 'off' ? [] : savedMacs(); } catch {}
-        if (!list.length && !macs.length) { self.push({ type: 'note', text: 'No earlier conversations in this folder.', tone: 'dim' }); break; }
+        if (!list.length) { self.push({ type: 'note', text: 'No earlier conversations in this folder.', tone: 'dim' }); break; }
         // /resume <n>: the conversation the start page numbers n (start.jsx, the same repeats left out).
         if (/^\d+$/.test(arg.trim())) {
           const numbered = recentOf(list, 99);
@@ -62,16 +58,7 @@ export function slashPanels(self) {
           self.resumeSession(pick.id);
           break;
         }
-        const waitRows = macs.map((host) => ({ key: `note:${host}`, label: `Looking on ${host}…`, desc: '' }));
-        self.setPicker({ title: 'Resume a conversation', kind: 'resume', index: 0, items: [...resumeRows(list), ...waitRows] });
-        if (!macs.length) break;
-        const folder = self.cwd;
-        macConvs(folder, { macs }).then((found) => {
-          const items = resumeRows(list, found);
-          for (const f of found) if (f.why) items.push({ key: `note:${f.host}`, label: `${f.host}: not reached`, desc: f.why });
-          if (!items.length) { self.setPicker((cur) => (cur?.kind === 'resume' ? null : cur)); self.push({ type: 'note', text: `No earlier conversations in this folder, here or on ${macs.join(', ')}.`, tone: 'dim' }); return; }
-          self.setPicker((cur) => (cur?.kind === 'resume' ? { ...cur, items, index: Math.min(cur.index, items.length - 1) } : cur));
-        }).catch(() => {});
+        self.setPicker({ title: 'Resume a conversation', kind: 'resume', index: 0, items: resumeRows(list) });
         break;
       }
       // Archive or delete a conversation (the home page's "Archive a conversation" and "Delete a
@@ -135,31 +122,20 @@ export function slashPanels(self) {
         break;
       }
       case 'remote': {
-        // /remote alone: the form. claude / computer / service / hearth: straight to that
-        // service (the form, asking for its first row, when it is not set up);
-        // here or off: back to this Mac; on: the last remote used.
+        // /remote alone: the form. hearth: straight to it (the form, asking for its key, when it is not set up);
+        // key: the form, typing in its API key row; on: hearth again, as saved.
         const w = arg.toLowerCase().trim().replace(/\s+/g, ' ');
         const r = self.settings.remote ?? DEFAULT_REMOTE;
-        // hearth's tools (hearth-tools.mjs): its MCP server, signed in to; the API alone is hearth's model only.
-        if (w === 'hearth tools') { self.connectHearthTools(); break; }
-        const to = { claude: 'claude', computer: 'machine', machine: 'machine', service: 'openai', openai: 'openai', hearth: 'hearth' }[w];
-        if (to) { self.remoteFnRef.current.to(to); break; }
-        // key: the form of the service in use (the Claude API when on this Mac), typing in its API key row.
-        if (w === 'key') { self.remoteFnRef.current.openForm({ source: self.remoteRef.current.on && sourceOf(r) !== 'here' ? sourceOf(r) : 'claude', ask: 'key' }); break; }
-        if (w === 'off' || w === 'here') {
-          if (self.settings.remote) self.settings.remote = saveUse(r, false).remote;
-          if (self.remoteRef.current.on) self.remoteFnRef.current.useLocal();
-          else self.push({ type: 'note', text: 'Already on the model on this Mac. The remote stays off for next time too.', tone: 'dim' });
-          break;
-        }
+        if (w === 'hearth') { self.remoteFnRef.current.to('hearth'); break; }
+        if (w === 'key') { self.remoteFnRef.current.openForm({ source: 'hearth', ask: 'key' }); break; }
         if (w === 'on') {
-          if (!readyRemote(self.settings.remote ? remotesOf(self.settings)[sourceOf(r)] : null)) { self.push({ type: 'note', text: 'No remote is set up yet: pick Run on, fill in its rows, then Connect.', tone: 'dim' }); self.remoteFnRef.current.openForm(); break; }
+          if (!readyRemote(self.settings.remote ? remotesOf(self.settings)[sourceOf(r)] : null)) { self.push({ type: 'note', text: 'hearth is not set up yet: /remote hearth asks for its key, then connects.', tone: 'dim' }); break; }
           self.settings.remote = saveUse(r, true).remote;
           if (!self.remoteRef.current.conn) self.remoteFnRef.current.useRemote(self.settings.remote);
-          else self.push({ type: 'note', text: `Already on the remote (${remoteLabel(r)}).`, tone: 'dim' });
+          else self.push({ type: 'note', text: `Already on hearth (${remoteLabel(r)}).`, tone: 'dim' });
           break;
         }
-        if (w) { self.push({ type: 'note', text: '/remote alone opens the form; /remote claude, computer, service or hearth switches to one, /remote hearth tools brings hearth’s own tools (a sign-in), /remote key changes the API key of the one in use, /remote here (or off) comes back to this Mac.', tone: 'dim' }); break; }
+        if (w) { self.push({ type: 'note', text: '/remote alone opens the form; /remote hearth connects to it, /remote key changes its key.', tone: 'dim' }); break; }
         self.remoteFnRef.current.openForm();
         break;
       }

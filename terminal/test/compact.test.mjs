@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 import { slashSession } from '../src/app/slash-session.mjs';
 import { runPart, messageQueue } from '../src/app/app-run.mjs';
@@ -29,7 +29,7 @@ async function bigChat({ summary = NOTES, slow = false } = {}) {
     delayMs: slow ? 15 : 2, chunk: slow ? 2 : 6,
     route: (j) => (isSummary(j) ? (summaries.push(j), { text: summary }) : null),
   });
-  const agent = new Agent({ url: fake.url, model: MODELS[DEFAULT_MODEL], cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 131072, mode: 'bypass', flows: false, verify: false, confirmPlan: false, ask: async () => ({ choice: 'yes' }) });
+  const agent = new Agent({ url: fake.url, model: URL_MODEL, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, ctx: 131072, mode: 'bypass', flows: false, verify: false, confirmPlan: false, ask: async () => ({ choice: 'yes' }) });
   await agent.send('add a --json flag to export.mjs');
   agent.messages.push({ role: 'assistant', content: '', tool_calls: [{ id: 'c9', type: 'function', function: { name: 'Read', arguments: '{"path":"big.txt"}' } }] });
   agent.messages.push({ role: 'tool', tool_call_id: 'c9', content: 'x'.repeat(300000) });

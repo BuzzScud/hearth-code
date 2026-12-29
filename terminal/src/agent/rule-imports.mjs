@@ -65,16 +65,16 @@ export function importedFiles(path, text, { home = homedir(), already = new Set(
   return out;
 }
 
-// The first line of a map made by rulesMap: `<!-- map of AGENTS-DETAILS.md … -->`.
+// The first line of a map made by rulesMap: `<!-- map of DETAILS.md … -->`.
 export const MAP_MARK = /^<!-- map of ([^\s:]+)/;
 
-// A map of a big rules file for Claude Code (bun run rules-map): its ## and ### headings with their size, so a CLAUDE.md
-// can import the map instead of the whole file (AGENTS-DETAILS.md is ~300 KB, about 80k tokens read before every
-// session's first word). Claude Code opens the part it needs; this app follows the map to the file (importedFiles).
+// A map of a big rules file for Claude Code: its ## and ### headings with their size, so a CLAUDE.md can import the map
+// instead of the whole file (one of ~300 KB is about 80k tokens read before every session's first word). Claude Code
+// opens the part it needs; this app follows the map to the file (importedFiles).
 export function rulesMap(name, text) {
   const hs = headingsOf(text).filter((h) => h.level >= 2 && h.level <= 3);
   const lines = hs.map((h) => `${h.level === 2 ? '- ' : '  - '}${h.title} (${Math.max(1, Math.round(h.chars / 1000))}k)`);
-  return `<!-- map of ${name}: made by bun run rules-map; terminal/test/rules-map.test.mjs keeps it in step -->
+  return `<!-- map of ${name}: its headings and their size (made by rulesMap, rule-imports.mjs) -->
 # ${name}, by section
 
 ${name} holds how each part of the app works and why (${Math.round(text.length / 1000)}k characters). It is not read

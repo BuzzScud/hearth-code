@@ -11,7 +11,7 @@ import { VtScreen } from '../src/window/vt.mjs';
 import { viewItem, heldView, stepView, ansiRows, cellRows, xterm } from '../src/window/view.mjs';
 import { windowWanted, runWindow, dropText, openWindowFree, sameKey, urlFromEnv } from '../src/window/server.mjs';
 import { droppedFiles, pathsOnly } from '../src/agent/images.mjs';
-import { makeBridge, windowKey, usageOf, meterOf, modelNowOf, effortWords, helpersOf } from '../src/window/bridge.mjs';
+import { makeBridge, windowKey, meterOf, modelNowOf, effortWords, helpersOf } from '../src/window/bridge.mjs';
 import { printedOf } from '../src/app/screen.jsx';
 import { HOME } from '../../models/index.mjs';
 
@@ -257,17 +257,8 @@ test("the app's side: each redraw as data, only what changed, and the window's c
   expect(long.trail).toHaveLength(200);
   expect(long.trail[0]).toEqual({ at: 15, label: 'Read', arg: '~/p/src/a5.mjs', kind: 'read', lines: 12, total: 40 });
   expect(helpersOf([{ id: 'd', started: 1, trail: [{ at: 2, label: 'Read', arg: 'x', error: 'no such file' }] }])[0].trail).toEqual([{ at: 2, label: 'Read', arg: 'x', error: 'no such file' }]);
-  // this Mac's memory for the window's box (20 Dec 2026): with each state, and each reading at once as 'mem', with no
-  // redraw (the app reads it every 5 s, on hearth too)
-  const GB = 2 ** 30, mac = { total: 16 * GB, avail: 6 * GB, compressed: 1 * GB, swapUsed: 0, level: 2, free: 1 * GB, cached: 4 * GB, app: 7 * GB, wired: 2 * GB };
-  expect(lines[4].mem).toBeNull(); // no reading in this app
-  bridge.publish({ ...app, mac }, self);
-  for (let i = 0; i < 40 && lines.length < 6; i++) await Bun.sleep(25);
-  expect(lines[5].mem).toEqual({ total: 16, used: 11, pct: 69, app: 7, wired: 2, compressed: 1, cached: 4, swap: 0, pressure: 'tight' });
-  bridge.mem({ ...mac, free: 2 * GB, level: 1 });
-  for (let i = 0; i < 40 && lines.length < 7; i++) await Bun.sleep(25);
-  // and how much more swap than 5 minutes ago (mac-watch.mjs); what is using it only while the menu is open
-  expect(lines[6]).toEqual({ t: 'mem', mem: { total: 16, used: 10, pct: 63, app: 7, wired: 2, compressed: 1, cached: 4, swap: 0, pressure: 'fine' }, swapUp: 0 });
+  // this Mac's memory is not sent: it went with this Mac's models (28 Dec 2026)
+  expect(lines.every((l) => l.mem == null)).toBe(true);
   bridge.close();
   srv.close();
 });
@@ -473,7 +464,7 @@ test("the box's words reach the app with their count, and the key after them: ac
 test("the model menu's side of the bridge: what fills the context with each state; act 'model-forget' removes a saved service and says so", async () => {
   const { saveSettings, loadSettings } = await import('../src/app/store.mjs');
   const svc = (source, model, address) => ({ source, address, port: null, connect: 'http', kind: 'openai', model, context: 0, key: false, keyEnd: '', keyId: source });
-  saveSettings({ remotes: { openai: svc('openai', 'Qwen3.6:35B-A3B', 'http://10.0.0.20:60009'), machine: svc('machine', 'bonsai-2:9b', 'http://localhost:11434') }, removedServices: undefined });
+  saveSettings({ remotes: { hearth: svc('hearth', 'hearth', 'https://customers.hearth.monster/api/v1') }, removedServices: undefined });
   const dir = mkdtempSync(join(tmpdir(), 'window-menu-'));
   const path = join(dir, 'b.sock');
   const lines = [];
@@ -483,7 +474,7 @@ test("the model menu's side of the bridge: what fills the context with each stat
   const bridge = makeBridge(path, 'k');
   const flashed = [];
   const messages = [{ role: 'system', content: 'x'.repeat(3600) }, { role: 'user', content: 'x'.repeat(360) }, { role: 'assistant', content: 'x'.repeat(360) }];
-  const self = { settings: loadSettings(), model: { remote: { source: 'machine' } }, flash: (w) => flashed.push(w), agent: { messages, ctx: 131072, trimAt: 0.9 } };
+  const self = { settings: loadSettings(), model: { remote: { source: 'hearth' } }, flash: (w) => flashed.push(w), agent: { messages, ctx: 131072, trimAt: 0.9 } };
   const app = { items: [], live: { phase: 'idle' }, input: { value: '', cursor: 0 }, mode: 'ask', modelName: 'bonsai-2:9b', width: 100, columns: 100, rows: 30, stats: { ctxUsed: 4000 }, ctx: 131072, stepsView: { steps: 'grouped', open: new Set() } };
   bridge.publish(app, self);
   const state = async () => { for (let i = 0; i < 40 && !lines.some((l) => l.t === 'state'); i++) await Bun.sleep(25); return lines.filter((l) => l.t === 'state').at(-1); };
@@ -491,44 +482,17 @@ test("the model menu's side of the bridge: what fills the context with each stat
   expect(st.ctxParts.total).toBe(4000);
   expect(st.ctxParts.parts.reduce((a, q) => a + q.tokens, 0)).toBeGreaterThanOrEqual(3995);
   expect(st.ctxHistory).toMatchObject({ points: [4000], asks: [0], cleanAt: Math.round(131072 * 0.9) });
-  expect(st.models.map((m) => m.id)).toEqual(['openai', 'machine']);
-  // the × after its question: the service goes, the window and the app say so; the one in use is refused
-  conn.write(`${JSON.stringify({ t: 'act', do: 'model-forget', id: 'openai' })}\n`);
-  conn.write(`${JSON.stringify({ t: 'act', do: 'model-forget', id: 'machine' })}\n`);
-  for (let i = 0; i < 40 && lines.filter((l) => l.t === 'said').length < 2; i++) await Bun.sleep(25);
-  expect(lines.filter((l) => l.t === 'said').map((l) => [l.text, l.warn])).toEqual([['Removed Qwen3.6:35B-A3B: /remote connects it again', false], ['It is the model in use: switch to another one first', true]]);
-  expect(flashed).toEqual(['Removed Qwen3.6:35B-A3B: /remote connects it again', 'It is the model in use: switch to another one first']);
-  expect(Object.keys(loadSettings().remotes)).toEqual(['machine']);
-  bridge.publish({ ...app, input: { value: 'a', cursor: 1 } }, self);
-  for (let i = 0; i < 40 && lines.filter((l) => l.t === 'state').length < 2; i++) await Bun.sleep(25);
-  expect(lines.filter((l) => l.t === 'state').at(-1).models.map((m) => m.id)).toEqual(['machine']);
+  expect(st.models.map((m) => m.id)).toEqual(['hearth']); // hearth only (28 Dec 2026)
+  // the × after its question: the one in use is refused, and the window and the app say so
+  conn.write(`${JSON.stringify({ t: 'act', do: 'model-forget', id: 'hearth' })}\n`);
+  for (let i = 0; i < 40 && lines.filter((l) => l.t === 'said').length < 1; i++) await Bun.sleep(25);
+  expect(lines.filter((l) => l.t === 'said').map((l) => [l.text, l.warn])).toEqual([['It is the model in use: switch to another one first', true]]);
+  expect(flashed).toEqual(['It is the model in use: switch to another one first']);
+  expect(Object.keys(loadSettings().remotes)).toEqual(['hearth']);
   bridge.close();
   srv.close();
 });
 
-test("the pill beside the model: on the Claude API only \"paused\" at the cap, a free model's context and memory", () => {
-  const GB = 2 ** 30;
-  const month = { model: 'claude-opus-5-5', modelName: 'Opus 5.5', cap: null, tierCap: 500, ownLimit: null, tier: 'Start', spent: 156.84, left: null, low: false, monthName: 'October', last14: [0, 9.85, 66.81], today: { usd: 1.2 }, window: 0.4, pace: { perDay: 26, runsOut: Date.UTC(2026, 9, 14), beforeReset: true }, limits: null, resetsOn: Date.UTC(2026, 10, 1), capped: null, source: { kind: 'typed', usd: 102.35, at: 1, since: 54.49, days: 1, stale: false } };
-  expect(usageOf(null)).toBeNull();
-  // no dollars in the words since 19 Nov 2026 (the owner: "remove the balance overall"): "paused" at the cap, else none
-  expect(usageOf(month)).toMatchObject({ text: '', spent: 156.84, today: 1.2, source: { kind: 'typed', usd: 102.35 } });
-  expect(usageOf({ ...month, capped: { kind: 'own', until: 9e15 } })).toMatchObject({ text: 'paused', tone: 'bad', capped: true });
-  expect(usageOf({ ...month, cap: null, left: null, spent: 138.32 })).toMatchObject({ text: '', spent: 138.32, balance: null });
-  // on the Claude API the pill is the month's; with --url there is no model to speak of
-  expect(meterOf({ usage: month, modelState: { remote: true, state: 'on' } })).toBeNull();
-  expect(meterOf({ modelState: null })).toBeNull();
-  // a model on this Mac: the context, the Mac's memory in Activity Monitor's units, what the model holds
-  const local = meterOf({ modelState: { state: 'on', name: 'Qwen3.5 9B', gb: 6.9 }, ctx: 32768, stats: { ctxUsed: 8192, tps: 21, ttft: 0.6, speeds: [20, 21] }, mac: { total: 16 * GB, avail: 6 * GB, level: 1 } });
-  expect(local).toMatchObject({ remote: false, name: 'Qwen3.5 9B', ctx: 32768, ctxUsed: 8192, pct: 25, ctxWord: '32k', modelGb: 6.9, mac: { used: 10, total: 16, pressure: 'fine' }, gpu: null, tps: 21 });
-  expect(meterOf({ modelState: { state: 'off' }, ctx: 32768, stats: {}, mac: { total: 16 * GB, avail: 1 * GB, level: 4 } })).toMatchObject({ state: 'off', pct: null, mac: { pressure: 'critical' } });
-  // a model on another service: its GPU from Ollama's /api/ps once loaded, never the Mac's memory
-  const svc = { modelState: { remote: true, state: 'on', name: 'Qwen3.6:35B-A3B', where: 'work-mac' }, ctx: 65536, stats: { ctxUsed: 48650 }, mac: { total: 16 * GB, avail: 6 * GB, level: 1 } };
-  expect(meterOf({ ...svc, server: { loaded: true, size: 31.2e9, vram: 24.3e9, gpuPct: 78, until: null, ms: 44 } })).toMatchObject({ remote: true, where: 'work-mac', pct: 74, ctxWord: '64k', mac: null, gpu: { size: 31.2e9, vram: 24.3e9, pct: 78, ms: 44 } });
-  expect(meterOf({ ...svc, server: { loaded: false } })).toMatchObject({ gpu: null, mac: null });
-});
-
-// 18 Oct 2026, the owner: the window said "Ready" and "17% of 32k" for the ~12 s a model was loading on the service
-// (then "2% of 256k"), and "high effort" then "on effort" as it connected.
 test('a model on the service before it has loaded: no context size, its state for the status line, and the thinking in words', () => {
   const svc = { modelState: { remote: true, state: 'loading', name: 'Qwen3.6:35B-A3B', where: '203.0.113.9:60009', gb: 26.1 }, ctx: 32768, stats: { ctxUsed: 5571 } };
   // the 32k the app plans for until then is not the service's size: none is said, the tokens used still are

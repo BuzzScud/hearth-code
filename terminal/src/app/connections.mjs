@@ -1,16 +1,16 @@
 // /connections (7 Dec 2026, the owner's pick of two designs, "B · Like phone widgets"): everything hearth code connects
-// to on one board of cards, the same in Terminal and in the window. Each model service saved with /remote, This Mac,
-// each MCP server, web search and the door to your other Macs: one card each, saying in a word how it is, with the
+// to on one board of cards, the same in Terminal and in the window. hearth (saved with /remote), each MCP server and
+// web search: one card each, saying in a word how it is, with the
 // jobs that use it; the one that needs you says why and holds its fix (a refused key opens a key field in place).
 // Under it, Who does what: each job and the service it runs on.
-// This file is pure: the caller reads the settings, profiles, MCP status, web settings and door, and the live checks
+// This file is pure: the caller reads the settings, profiles, MCP status and web settings, and the live checks
 // (panels-connections.mjs runs them); nothing here reads a key, and a card carries only a key's last four.
 import { REMOTE_SOURCES, remoteLabel, remoteProblem, sourceOf } from '../../../models/index.mjs';
 import { GROUPS, profileFor, sameServer } from './profiles.mjs';
 
-export const HEARTH_KEYS_AT = 'hearth → Tools → API → Keys';
-const NAMES = { claude: 'Claude API', hearth: 'hearth', openai: 'Service', machine: 'Your computer' };
-const KEY_AT = { claude: 'console.anthropic.com → API keys', hearth: HEARTH_KEYS_AT, openai: 'the service’s own key page', machine: 'the one hearth serve printed' };
+export const HEARTH_KEYS_AT = 'hearth’s API page (Tools → API)';
+const NAMES = { hearth: 'hearth', openai: 'Service', machine: 'Your computer' };
+const KEY_AT = { hearth: HEARTH_KEYS_AT, openai: 'the service’s own key page', machine: 'the server’s own key' };
 
 // What a failed check or connect said, sorted: the key (refused, missing, needed), or anything else (the address,
 // the network, the service). Words from models/runtime/remote.mjs probe and app-remote.mjs.
@@ -23,37 +23,36 @@ export function troubleOf(why) {
   return { kind: 'other', big: 'Not working', fix: 'Open its set-up' };
 }
 
-const keyTag = (r) => (r?.kind === 'claude' || r?.source === 'hearth' || r?.key ? (r?.key && r.keyEnd ? `••${r.keyEnd}` : r?.key ? 'key saved' : 'no key') : 'no key needed');
-const whereOf = (r) => (r.kind === 'claude' ? (r.address ? remoteLabel(r) : 'api.anthropic.com') : remoteLabel(r));
+const keyTag = (r) => (r?.source === 'hearth' || r?.key ? (r?.key && r.keyEnd ? `••${r.keyEnd}` : r?.key ? 'key saved' : 'no key') : 'no key needed');
+const whereOf = (r) => remoteLabel(r);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 // Which service a profile's server is: by its source, else by its address.
 function serviceOfServer(server, saved) {
   if (!server) return null;
-  if (server.kind === 'claude') return 'claude';
   for (const s of REMOTE_SOURCES) if (saved[s] && (server.source === s || sameServer(server, saved[s]))) return s;
   return server.source && saved[server.source] ? server.source : null;
 }
 
 // Who does what: each AI row of /profiles (the jobs), its profile, model and service. With no profiles yet, every
-// job is the window's own: the service in use, or This Mac.
+// job is the window's own: the service in use (hearth).
 export function jobsOf({ profiles, saved, inUse, hereModel }) {
   const rows = GROUPS.find((g) => g.id === 'ai').rows;
   const has = profiles && Object.keys(profiles.profiles ?? {}).length > 0;
   return rows.map((row) => {
-    if (!has) return { id: row.id, label: row.label, note: row.note, profile: null, model: inUse ? saved[inUse]?.model || '' : hereModel, service: inUse ?? 'here' };
+    if (!has) return { id: row.id, label: row.label, note: row.note, profile: null, model: inUse ? saved[inUse]?.model || '' : hereModel, service: inUse ?? 'hearth' };
     const { name } = profileFor({ ai: row.id }, profiles);
     const p = profiles.profiles[name];
-    return { id: row.id, label: row.label, note: row.note, profile: name, model: p?.model ?? '', service: serviceOfServer(p?.server, saved) ?? (p?.server ? 'other' : inUse ?? 'here') };
+    return { id: row.id, label: row.label, note: row.note, profile: name, model: p?.model ?? '', service: serviceOfServer(p?.server, saved) ?? (p?.server ? 'other' : inUse ?? 'hearth') };
   });
 }
 
 // The cards. live: { [source]: { state: 'checking' } | { ok: true, ms } | { ok: false, why } } from the last checks;
 // win: this window's own connection ({ source, state: 'on'|'down'|'connecting', why }); mcp: the hub's status rows;
-// web: webSettings(); door: { on, running, macs: [names] }; here: { name, gb, on } (This Mac's model).
-export function cardsOf({ settings, saved, profiles = null, live = {}, win = null, mcp = null, web = null, door = null, here = null }) {
+// web: webSettings().
+export function cardsOf({ settings, saved, profiles = null, live = {}, win = null, mcp = null, web = null }) {
   const inUse = settings?.remote?.use ? sourceOf(settings.remote) : null;
-  const jobs = jobsOf({ profiles, saved, inUse, hereModel: here?.name ?? '' });
+  const jobs = jobsOf({ profiles, saved, inUse, hereModel: '' });
   const jobsOn = (svc) => jobs.filter((j) => j.service === svc).map((j) => j.label);
   const cards = [];
   // The service this window is set to first (the design's wide card), then the others in /remote's order.
@@ -62,14 +61,13 @@ export function cardsOf({ settings, saved, profiles = null, live = {}, win = nul
     if (!r) continue;
     const mine = win?.source === s ? win : null;
     const l = live[s] ?? null;
-    const problem = remoteProblem(r) ?? (s === 'hearth' && !r.key ? 'it needs an API key' : s === 'claude' && !r.key && !process.env.ANTHROPIC_API_KEY ? 'it needs an API key' : null);
+    const problem = remoteProblem(r) ?? (s === 'hearth' && !r.key ? 'it needs an API key' : null);
     let state = 'unknown', big = 'Not checked yet', why = '', ms = null;
     if (problem) { state = 'bad'; why = problem; }
     else if (mine?.state === 'down') { state = 'bad'; why = mine.why ?? 'it did not answer'; }
     else if (l?.state === 'checking' || mine?.state === 'connecting') { state = 'busy'; big = mine?.state === 'connecting' ? 'Connecting…' : 'Checking…'; }
     else if (l && l.ok === false) { state = 'bad'; why = l.why; }
     else if (l?.ok || mine?.state === 'on') { state = 'ok'; big = 'Working'; ms = l?.ms ?? null; }
-    else if (r.connect === 'ssh') { state = 'unknown'; big = 'Checked when used'; why = 'it goes through an SSH tunnel, opened when you connect'; }
     const t = state === 'bad' ? troubleOf(why) : null;
     if (t) big = t.big;
     cards.push({
@@ -81,12 +79,6 @@ export function cardsOf({ settings, saved, profiles = null, live = {}, win = nul
       jobs: jobsOn(s), inUse: s === inUse,
     });
   }
-  // This Mac: the model here, which loads only when something picks it.
-  cards.push({
-    id: 'here', group: 'model', title: 'This Mac', tag: 'no key', state: here?.on ? 'ok' : 'off', big: here?.on ? 'Working' : 'Off until picked',
-    line: `on this Mac · ${here?.name ?? 'its own model'}`, says: here?.on ? 'loaded here' : `loads only when you pick it${here?.gb ? ` · about ${Math.round(here.gb)} GB` : ''}`,
-    fix: null, jobs: jobsOn('here'), inUse: !inUse,
-  });
   for (const m of mcp ?? []) {
     const state = !m.on ? 'off' : m.state === 'connected' ? 'ok' : m.state === 'signin' ? 'bad' : m.state === 'failed' ? 'bad' : 'busy';
     const on = m.tools - (m.off ?? 0);
@@ -105,13 +97,6 @@ export function cardsOf({ settings, saved, profiles = null, live = {}, win = nul
       id: 'web', group: 'web', title: 'Web search', tag: keyed ? `••${web.keys[web.search].end}` : '—', state: on ? (keyed ? 'ok' : 'bad') : 'off',
       big: on ? (keyed ? 'On' : 'Needs a key') : 'Off', line: on ? String(web.search) : 'no search service',
       says: `reading pages: ${web.fetch ? 'on, each site asks first' : 'off'}`, fix: on && !keyed ? { label: 'Paste its key', kind: 'web' } : null, jobs: [], inUse: false,
-    });
-  }
-  if (door) {
-    cards.push({
-      id: 'door', group: 'door', title: 'Other Macs', tag: 'door', state: door.on && door.running ? 'ok' : 'off',
-      big: door.on ? (door.running ? 'Door on' : 'Door set, not running') : 'Door off', line: door.macs?.length ? `saved: ${door.macs.join(', ')}` : 'no other Mac saved yet',
-      says: door.on ? 'your other Macs can open the sessions here' : 'hearth door on lets your other Macs open the sessions here', fix: null, jobs: [], inUse: false,
     });
   }
   cards.push({ id: 'add', group: 'add', title: '+ Add', tag: '', state: 'off', big: 'A new connection', line: 'a model service, or a tool server in /mcp', says: 'enter opens /remote’s form', fix: null, jobs: [], inUse: false });
@@ -152,11 +137,10 @@ export function enterOf(card) {
   if (!card) return { do: 'none' };
   if (card.group === 'model') {
     if (card.fix?.kind === 'key') return { do: 'key', source: card.id };
-    return { do: 'remote', source: card.id === 'here' ? 'here' : card.id };
+    return { do: 'remote', source: card.id };
   }
   if (card.group === 'tools') return { do: 'mcp', name: card.id.slice(4), signin: card.fix?.kind === 'signin' };
   if (card.group === 'web') return { do: 'web' };
-  if (card.group === 'door') return { do: 'door' };
   return { do: 'add' };
 }
 
@@ -165,8 +149,7 @@ export function keyProblem(source, typed) {
   const k = String(typed ?? '').trim();
   if (!k) return 'paste the key, then enter';
   if (/\s/.test(k)) return 'a key has no spaces';
-  if (source === 'hearth' && !k.startsWith('hk_') && k.length < 20) return 'hearth’s keys start hk_';
-  if (source === 'claude' && !k.startsWith('sk-ant-')) return 'a Claude API key starts sk-ant-';
+  if (source === 'hearth' && !/^h[kc]_/.test(k) && k.length < 20) return 'hearth’s keys start hc_';
   if (k.length < 12) return 'that is too short for a key';
   return null;
 }

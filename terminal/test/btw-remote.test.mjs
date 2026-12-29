@@ -3,10 +3,9 @@
 // met, the Claude API's lowest model, and the question going out as a request of its own.
 import { test, expect } from 'bun:test';
 import { fakeOllama } from './fake-ollama.mjs';
-import { startFakeAnthropic } from './fake-anthropic.mjs';
 
 const { setEndpoint, dropEndpoint, ollamaCatalog } = await import('../../models/index.mjs');
-const { askAside, sideChoice, lowModels, lowestClaude, SIDE_COPY } = await import('../src/agent/btw.mjs');
+const { askAside, sideChoice, lowModels, SIDE_COPY } = await import('../src/agent/btw.mjs');
 
 const M = (id, gb, params, more = {}) => ({ id, bytes: gb * 1e9, params, chat: true, tools: true, vision: false, embedding: false, loaded: false, ...more });
 const SERVICE = [
@@ -35,10 +34,6 @@ test('who answers on a service: a smaller model that is ready; else the lowest, 
   expect(sideChoice({ models: [], main: 'main:35b' })).toEqual({ model: null, why: 'main' });
 });
 
-test('the Claude API: its cheapest model, or none when the main one is it', () => {
-  expect(lowestClaude('claude-opus-5-5')).toBe('claude-haiku-4-5');
-  expect(lowestClaude('claude-haiku-4-5')).toBe(null);
-});
 
 // An agent as askAside needs it: the conversation, its memory, whether it is busy.
 const agentOn = (url, more = {}) => ({
@@ -103,20 +98,3 @@ test('on a service that never loads a second model: one short try, said, then th
   } finally { dropEndpoint(svc.url); await svc.close(); }
 }, 20_000);
 
-test('on the Claude API: the cheapest model answers, beside the main one', async () => {
-  const fake = await startFakeAnthropic([{ text: 'A side answer.' }, { text: 'From the main one.' }]);
-  setEndpoint(fake.url, { remote: true, kind: 'claude', key: fake.key, model: 'claude-opus-5-5', label: 'claude' });
-  try {
-    const agent = agentOn(fake.url, { model: { id: 'remote', name: 'Opus 5.5', sampling: {} }, ctx: 200_000, busy: true });
-    const notes = [];
-    const r = await askAside({ agent, question: 'what did you find?', remote: { kind: 'claude', ollama: false, main: 'claude-opus-5-5', mainName: 'Opus 5.5', memo: {} }, onNote: (t) => notes.push(t), waitNoteMs: 50 });
-    expect(r).toMatchObject({ text: 'A side answer.', who: 'Haiku 4.5' });
-    expect(fake.seen.at(-1).body.model).toBe('claude-haiku-4-5');
-    expect(notes).toEqual([]); // the API answers both at once: nothing to wait for
-    // The main model is Haiku already: it answers itself.
-    setEndpoint(fake.url, { remote: true, kind: 'claude', key: fake.key, model: 'claude-haiku-4-5', label: 'claude' });
-    const own = await askAside({ agent: { ...agent, busy: false }, question: 'and now?', remote: { kind: 'claude', ollama: false, main: 'claude-haiku-4-5', mainName: 'Haiku 4.5', memo: {} } });
-    expect(own.who).toBe('Haiku 4.5');
-    expect(fake.seen.at(-1).body.model).toBe('claude-haiku-4-5');
-  } finally { dropEndpoint(fake.url); await fake.close(); }
-});

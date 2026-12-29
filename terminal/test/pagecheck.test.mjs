@@ -10,12 +10,12 @@ import { spawnSync } from 'node:child_process';
 import { Agent } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
 import { RULES } from '../src/agent/rules.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { canPageCheck, findBrowser, serveFromChecks, serveFromPackage, waysToOpen, groupPairs, layersText, findSpots, spotsText, checkPath, stepsText } from '../src/flows/pagecheck.mjs';
 import { checkScript, probeScript } from '../src/flows/pagescripts.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const project = (files) => {
   const d = join(mkdtempSync(join(tmpdir(), 'hearth-code-page-')), 'project');
   for (const [rel, text] of Object.entries(files)) { mkdirSync(join(d, rel, '..'), { recursive: true }); writeFileSync(join(d, rel), text); }
@@ -120,7 +120,7 @@ test('both scripts are valid JavaScript', () => {
 // ~/Library/Caches/ms-playwright), or the tests are skipped by name ("no Playwright") instead of failing in the browser.
 function findPlaywright() {
   const global = spawnSync('npm', ['root', '-g'], { encoding: 'utf8', timeout: 10_000 }).stdout?.trim();
-  const dirs = [process.env.HEARTH_CODE_PLAYWRIGHT, join(import.meta.dir, '..', '..', 'node_modules'), global, join(homedir(), 'Desktop', 'OTHER-PROJECT', 'node_modules')].filter(Boolean);
+  const dirs = [process.env.HEARTH_CODE_PLAYWRIGHT, join(import.meta.dir, '..', '..', 'node_modules'), global].filter(Boolean);
   const mods = dirs.find((d) => existsSync(join(d, 'playwright', 'package.json')) && existsSync(join(d, 'playwright-core', 'package.json')));
   const browsers = process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), 'Library', 'Caches', 'ms-playwright');
   let have = false;

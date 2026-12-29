@@ -3,13 +3,12 @@
 import { homedir } from 'node:os';
 import { existsSync, statSync } from 'node:fs';
 import { resolvePath } from '../agent/tools.mjs';
-import { liveUsers, stopServer, scanServers, sourceOf } from '../../../models/index.mjs';
+import { sourceOf } from '../../../models/index.mjs';
 import { droppedFiles, ATTACH_TOKEN } from '../agent/images.mjs';
 import { isImage, isPdf, preparedImage, pdfText } from '../tools/media.mjs';
 import { readFile } from '../tools/read.mjs';
 import { fileKind } from '../tools/office.mjs';
 import { fileForModel } from './attach-read.mjs';
-import { sleep } from '../shared/sleep.mjs';
 
 // The spinner's verb for a turn and its past tense for the line left behind
 // when the turn ends ("⠿ Baked for 41s · done 12:58 PM"), as Claude Code does.
@@ -27,28 +26,6 @@ export const home = homedir();
 // A path as you would write it: ~ for your home folder.
 export const tildeOf = (p) => (p === home ? '~' : p.startsWith(`${home}/`) ? `~${p.slice(home.length)}` : p);
 export const short = (p) => (p.startsWith(home) ? `~${p.slice(home.length)}` : p);
-// A stopped server's process really gone (false after `ms`): two copies of the model never fit side by side.
-export async function exited(pid, ms = 15000) {
-  for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(200)) {
-    try { process.kill(pid, 0); } catch { return true; }
-  }
-  return false;
-}
-
-// A window lets go of a model server: stopped when no other window uses it (a copy kept loaded
-// by an earlier window, which this one only joined, is stopped too), else left to the others.
-// The deciding steps run at once, so a window closing as it calls this still frees the memory.
-// Answers { others: windows still on it, done: settles once the process has gone }.
-export function letGo(srv) {
-  if (!srv) return { others: 0, done: Promise.resolve() };
-  const port = srv.port;
-  const others = port ? liveUsers(port).filter((p) => p !== process.pid).length : 0;
-  const joined = !others && srv.shared ? scanServers().find((e) => e.port === port && e.pid === srv.shared.pid) : null;
-  const stopped = srv.stop({ keep: others > 0 });
-  if (joined) stopServer(joined);
-  return { others, done: stopped.then(() => (joined ? exited(joined.pid) : true)) };
-}
-
 // A remote's settings as a window keeps them for its after-close memory save: everything but a key
 // typed in (the key itself stays in the Keychain; `key` says only whether there is one).
 export const remoteConfOf = (r) => (r ? { ...r, key: Boolean(r.key) } : null);

@@ -16,12 +16,12 @@ process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
 delete process.env.HEARTH_CODE_TOOLS_ON_DEMAND;
 const { Agent } = await import('../src/agent/agent.mjs');
 const { systemPrompt } = await import('../src/agent/prompt.mjs');
-const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
+const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 const { McpHub } = await import('../src/tools/mcp.mjs');
 const store = await import('../src/app/mcp-store.mjs');
 const groups = await import('../src/agent/tool-groups.mjs');
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const hubs = [];
 afterAll(async () => { for (const h of hubs) await h.stopAll(); });
 const project = () => { const d = realpathSync(mkdtempSync(join(tmpdir(), 'hearth-code-on-demand-'))); cpSync(join(import.meta.dir, '..', 'demo-project'), d, { recursive: true }); return d; };
@@ -122,7 +122,7 @@ test('off ("off", or no setting as in a test or a practice run): every tool by n
     const { sent } = await run([{ text: 'Hello.' }], opts);
     expect(names(sent[0])).toContain('WebFetch');
     expect(names(sent[0])).toContain('Map');
-    expect(names(sent[0])).toContain('Remote');
+    expect(names(sent[0])).toContain('Jobs');
     expect(names(sent[0])).not.toContain('GitStatus'); // behind the Mcp door since 24 Dec 2026 (tools-door.test.mjs)
     expect(names(sent[0])).not.toContain('MoreTools');
     const gate = sent[0].tools.find((t) => t.function.name === 'Mcp').function.description;
@@ -133,7 +133,7 @@ test('off ("off", or no setting as in a test or a practice run): every tool by n
   const { sent } = await run([{ text: 'Hello.' }], { setting: null, ctx: 32768 });
   expect(names(sent[0])).toContain('WebFetch');
   expect(names(sent[0])).toContain('Map');
-  expect(names(sent[0])).toContain('Remote');
+  expect(names(sent[0])).toContain('Jobs');
   for (const held of ['CopyFile', 'GitStatus', 'ShellSession', 'Debugger', 'WaitFor', 'Monitor']) expect(names(sent[0])).not.toContain(held);
   expect(names(sent[0])).not.toContain('MoreTools');
   const gate = sent[0].tools.find((t) => t.function.name === 'Mcp').function.description;

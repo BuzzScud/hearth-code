@@ -1,24 +1,18 @@
-// /remote: one form for where the model runs. Its first row, Run on, picks
-// This Mac · Claude API · My other computer · Another service, and only that
-// one's rows show (the ones seldom changed behind More). Each service keeps
-// its own set-up and its own key, so flipping Run on loses nothing. Connect
-// checks the rows as they are (the tunnel, the address, the key, one word
-// back) and only when that works saves them and switches; Save only keeps
-// them. Connect and Save only share the last row (←→ picks), and once the
-// service has what Connect needs, enter connects from any row (the owner's
-// pick, 3 Oct 2026: ↑ from Run on used to land on Save only, which saved
-// without connecting). An OpenAI-compatible server with several models and none named opens
-// the list (a coder highlighted); enter picks one and the check runs again.
+// /remote: one form for hearth, the service the model runs on: its key, and behind More its address, model,
+// context and what the memory sends. Connect checks the rows as they are (the address, the key, one word
+// back) and only when that works saves them and switches; Save only keeps them. Connect and Save only share
+// the last row (←→ picks), and once the service has what Connect needs, enter connects from any row. A server
+// with several models and none named opens the list; enter picks one and the check runs again.
 // ←→ moves a choice row; typing (or ←→) on a text row edits it in place, and
 // enter does too while the service is not ready to connect.
 // A key never leaves the Keychain except to go in a request's header.
-import { DEFAULT_REMOTE, REMOTE_SOURCES, HEARTH_ADDRESS, HEARTH_MODEL, sourceOf, keyIdOf, SERVE_PORT, CLAUDE_HOST, DEFAULT_CLAUDE_MODEL, CLAUDE_CTX, CLAUDE_MODELS, claudeName, claudeKeyProblem, parseAddress, remoteProblem, remoteRisk, remoteLabel, directUrl, openTunnel, probe, pickRemoteModel, pickHearthModel, readKey, keyEnd, validKey, keyStore, ollamaCtxOf, ollamaCatalog } from '../../../models/index.mjs';
+import { DEFAULT_REMOTE, REMOTE_SOURCES, HEARTH_ADDRESS, HEARTH_MODEL, sourceOf, keyIdOf, parseAddress, remoteProblem, remoteRisk, remoteLabel, directUrl, probe, pickRemoteModel, pickHearthModel, readKey, keyEnd, validKey, keyStore, ollamaCtxOf, ollamaCatalog } from '../../../models/index.mjs';
 import { groupsOf, suggestModel } from './remote-models.mjs';
 import { readTryouts } from './tryouts.mjs';
 import { clearRemoved } from './saved-services.mjs';
 import { MEMORY_TO } from '../agent/opening.mjs';
 
-const SOURCES = ['here', ...REMOTE_SOURCES];
+const SOURCES = REMOTE_SOURCES;
 const CONTEXTS = [0, 8192, 16384, 32768, 65536, 131072, 262144];
 const ROW = {
   source: { id: 'source', label: 'Run on', type: 'choice' },
@@ -41,19 +35,17 @@ const ROW = {
 };
 // Each service's rows: the ones most people fill in, then the ones behind More.
 const LAYOUT = {
-  claude: { main: ['key', 'model'], more: ['address', 'context', 'memory', 'cleanAt'] },
-  machine: { main: ['address', 'connect', 'key'], more: ['port', 'kind', 'model', 'context', 'memory', 'cleanAt'] },
-  openai: { main: ['address', 'key', 'model'], more: ['connect', 'port', 'context', 'memory', 'cleanAt'] },
   // hearth: its address and model come filled in, so its key is the one row to type.
   hearth: { main: ['key', 'model'], more: ['address', 'context', 'memory', 'cleanAt'] },
 };
-const CHOICES = { connect: ['http', 'https', 'ssh'], kind: ['llama', 'openai'], context: CONTEXTS };
+const CHOICES = { connect: ['https', 'http'], kind: ['openai'], context: CONTEXTS };
 const WORDS = {
-  source: (v) => ({ here: 'This Mac', claude: 'Claude API', machine: 'My other computer', openai: 'Another service', hearth: 'hearth' })[v] ?? v,
-  connect: (v) => ({ http: 'Home network (http)', https: 'Internet (https)', ssh: 'SSH tunnel' })[v] ?? v,
-  kind: (v) => ({ llama: 'llama.cpp', openai: 'OpenAI-compatible', claude: 'Claude API' })[v] ?? v,
+  source: (v) => ({ machine: 'A llama.cpp server', openai: 'An OpenAI-compatible server', hearth: 'hearth' })[v] ?? v,
+  connect: (v) => ({ http: 'Home network (http)', https: 'Internet (https)' })[v] ?? v,
+  kind: (v) => ({ llama: 'llama.cpp', openai: 'OpenAI-compatible' })[v] ?? v,
   context: (v) => (v ? `${Math.round(v / 1024)}k` : 'from server'),
-  memory: (v) => ({ mine: 'only to my own Macs', all: 'to every service', none: 'none' })[v] ?? v,
+  // mine: facts about you stay here (they went whole to your own Macs until those went, 28 Dec 2026)
+  memory: (v) => ({ mine: 'the project’s', all: 'all of it', none: 'none' })[v] ?? v,
   cleanAt: (v) => (v ? `${Math.round(v / 1024)}k` : 'when nearly full'),
 };
 const memoryOf = (settings) => (MEMORY_TO.includes(settings?.memoryToRemote) ? settings.memoryToRemote : 'mine');
@@ -65,9 +57,6 @@ export const sourceWord = (s) => WORDS.source(s);
 
 // A service's set-up before anything is typed.
 const FRESH = {
-  claude: { ...DEFAULT_REMOTE, source: 'claude', kind: 'claude', connect: 'https', model: DEFAULT_CLAUDE_MODEL },
-  machine: { ...DEFAULT_REMOTE, source: 'machine', kind: 'llama', connect: 'http' },
-  openai: { ...DEFAULT_REMOTE, source: 'openai', kind: 'openai', connect: 'https' },
   hearth: { ...DEFAULT_REMOTE, source: 'hearth', kind: 'openai', connect: 'https', address: HEARTH_ADDRESS, model: HEARTH_MODEL },
 };
 const strip = ({ use, ...rest }) => rest;
@@ -79,17 +68,15 @@ export function remotesOf(settings) {
   const out = {};
   for (const s of REMOTE_SOURCES) out[s] = saved[s] ? { ...FRESH[s], ...strip(saved[s]), source: s } : null;
   const r = settings?.remote;
-  if (r && (r.address || r.key || r.kind === 'claude')) {
-    const s = sourceOf(r);
-    out[s] ??= { ...FRESH[s], ...strip(r), source: s };
+  if (r && (r.address || r.key) && sourceOf(r) === 'hearth') {
+    out.hearth ??= { ...FRESH.hearth, ...strip(r), source: 'hearth' };
   }
   return out;
 }
 
-// Whether a saved service can be switched to as it is (/remote claude, /model):
-// an address, or for the Claude API a key (its own, or ANTHROPIC_API_KEY).
-// hearth always needs its key (its door turns every call away without one).
-export const readyRemote = (r) => Boolean(r) && !remoteProblem(r) && (r.kind !== 'claude' || Boolean(r.key || process.env.ANTHROPIC_API_KEY)) && (r.source !== 'hearth' || Boolean(r.key));
+// Whether a saved service can be switched to as it is (/remote hearth, /model): an address, and hearth's key
+// (its door turns every call away without one).
+export const readyRemote = (r) => Boolean(r) && !remoteProblem(r) && (r.source !== 'hearth' || Boolean(r.key));
 
 // The saved services as /model rows, the one in use marked by the caller. Another
 // service is named by its model (it has many), its address going to the row's note.
@@ -97,21 +84,21 @@ export function remoteChoices(settings) {
   const all = remotesOf(settings);
   return REMOTE_SOURCES.filter((s) => readyRemote(all[s])).map((s) => {
     const r = all[s];
-    return { id: `remote-${s}`, remoteRow: true, source: s, kind: r.kind, profile: r, name: `${WORDS.source(s)} · ${s === 'claude' ? claudeName(r.model || DEFAULT_CLAUDE_MODEL) : (s === 'openai' || s === 'hearth') && r.model ? r.model : remoteLabel(r)}` };
+    return { id: `remote-${s}`, remoteRow: true, source: s, kind: r.kind, profile: r, name: `${WORDS.source(s)} · ${r.model ? r.model : remoteLabel(r)}` };
   });
 }
-export const remoteRowDesc = (x) => (x.source === 'claude' ? 'Anthropic · billed to your key' : x.source === 'hearth' ? `${remoteLabel(x.profile ?? {})} · hearth’s API` : x.source === 'openai' ? `${x.profile?.model ? `${remoteLabel(x.profile)} · ` : ''}OpenAI-compatible service` : `${WORDS.kind(x.kind)} · another computer`);
+export const remoteRowDesc = (x) => (x.source === 'hearth' ? `${remoteLabel(x.profile ?? {})} · hearth’s API` : `${remoteLabel(x.profile ?? {})} · ${WORDS.kind(x.kind)}`);
 
-// The form as it opens: on the service in use (This Mac when no remote is),
-// or on `source`. keys: null = the saved key stays; '' = none; a string = a
+// The form as it opens: on hearth (or on `source`). keys: null = the saved key stays; '' = none; a string = a
 // new one, saved with Connect or Save only.
 // mac: this Mac's name when a window on another Mac shows it (the door's badge), so a line about
 // staying here names it ("work-mac"), not "this Mac" read on the other one.
 export function openForm(settings, { on = false, source = null, mac = null } = {}) {
   const saved = remotesOf(settings);
-  const inUse = on ? sourceOf(settings?.remote) : 'here';
+  const inUse = on ? sourceOf(settings?.remote) : null;
   return {
-    kind: 'remote', source: source ?? inUse, inUse, index: 0, more: false, action: 'connect', mac,
+    // A source this form has no rows for (a service saved before hearth only, 28 Dec 2026) opens on hearth.
+    kind: 'remote', source: [source, inUse].find((s) => REMOTE_SOURCES.includes(s)) ?? 'hearth', inUse, index: 0, more: false, action: 'connect', mac,
     profiles: Object.fromEntries(REMOTE_SOURCES.map((s) => [s, { ...(saved[s] ?? FRESH[s]) }])),
     saved: Object.fromEntries(REMOTE_SOURCES.map((s) => [s, saved[s]])),
     keys: Object.fromEntries(REMOTE_SOURCES.map((s) => [s, null])),
@@ -126,31 +113,25 @@ const withValues = (form, patch, more = {}) => ({ ...form, profiles: { ...form.p
 
 // The rows shown now: Run on, its service's rows (More's when open), then Connect · Save only.
 export function rowsOf(form) {
-  if (form.source === 'here') return [ROW.source, { ...ROW.go, label: 'Switch' }];
   const l = LAYOUT[form.source];
   return [ROW.source, ...l.main.map((id) => ROW[id]), ROW.more, ...(form.more ? l.more.map((id) => ROW[id]) : []), ROW.go];
 }
 
-// Whether enter connects from any row: the service has what Connect needs (an address; the Claude
-// API a key, saved, typed here or in ANTHROPIC_API_KEY). This Mac always: enter switches back.
+// Whether enter connects from any row: the service has what Connect needs (its address and its key, saved or typed here).
 export function formReady(form) {
-  if (form.source === 'here') return true;
   const v = cur(form);
   const k = form.keys?.[form.source];
   return readyRemote({ ...v, key: k === null || k === undefined ? v.key : k });
 }
 
 // Where the window stays after Save only, as the form and the note after it say it.
-const staysOn = (form) => (form.inUse === 'here' ? `${form.mac ?? 'this Mac'} stays on its own model` : `this window stays on ${WORDS.source(form.inUse)}`);
+const staysOn = (form) => (form.inUse ? `this window stays on ${WORDS.source(form.inUse)}` : 'nothing connects yet');
 
-// The models the Model row steps through: the Claude list (and any other the key
-// listed), or what an OpenAI-compatible server listed when it was checked.
+// The models the Model row steps through: what the server listed when it was checked.
 export function modelChoices(form) {
   const v = cur(form);
   if (!v) return [];
-  const listed = form.test?.models ?? [];
-  if (v.kind !== 'claude') return listed;
-  return [...new Set([...CLAUDE_MODELS.map((m) => m.id), v.model || DEFAULT_CLAUDE_MODEL, ...listed])];
+  return form.test?.models ?? [];
 }
 
 // The list Connect (or enter on the Model row) opens: the names the server
@@ -226,14 +207,14 @@ export function moveRow(form, id, dir) {
   }
   if (id === 'more') return { ...form, more: dir > 0 };
   // The last row: ← Connect, → Save only.
-  if (id === 'go') return form.source === 'here' ? form : { ...form, action: dir > 0 ? 'save' : 'connect' };
+  if (id === 'go') return { ...form, action: dir > 0 ? 'save' : 'connect' };
   if (id === 'memory') return { ...form, memory: MEMORY_TO[Math.max(0, Math.min(MEMORY_TO.length - 1, MEMORY_TO.indexOf(form.memory ?? 'mine') + dir))] };
   if (id === 'cleanAt') return { ...form, cleanAt: CLEAN_AT[Math.max(0, Math.min(CLEAN_AT.length - 1, CLEAN_AT.indexOf(form.cleanAt ?? 0) + dir))] };
   const v = cur(form);
   if (!v) return form;
   const steps = id === 'model' ? modelChoices(form) : CHOICES[id];
   if (!steps?.length) return form;
-  const at = steps.indexOf(id === 'model' && v.kind === 'claude' ? v.model || DEFAULT_CLAUDE_MODEL : v[id]);
+  const at = steps.indexOf(v[id]);
   const next = steps[Math.max(0, Math.min(steps.length - 1, at < 0 ? (dir > 0 ? 0 : steps.length - 1) : at + dir))];
   return withValues(form, { [id]: next }, id === 'context' || id === 'model' ? {} : { test: null });
 }
@@ -242,29 +223,28 @@ export function moveRow(form, id, dir) {
 export function showValue(form, id) {
   if (id === 'source') return WORDS.source(form.source);
   if (id === 'more') return form.more ? '▾' : '▸';
-  if (id === 'go') return form.test?.running ? 'checking…' : form.source === 'here' ? (form.inUse === 'here' ? 'in use now' : 'enter to switch') : form.test?.needModel ? 'pick a model' : form.test && !form.test.ok ? '✗ it did not work' : 'enter to connect';
+  if (id === 'go') return form.test?.running ? 'checking…' : form.test?.needModel ? 'pick a model' : form.test && !form.test.ok ? '✗ it did not work' : 'enter to connect';
   if (id === 'memory') return WORDS.memory(form.memory ?? 'mine');
   if (id === 'cleanAt') return WORDS.cleanAt(form.cleanAt ?? 0);
   const v = cur(form);
-  const claude = v.kind === 'claude';
   if (WORDS[id]) return WORDS[id](v[id]);
-  if (id === 'address') return v.address || (claude ? CLAUDE_HOST : 'not set');
-  if (id === 'port') return v.port ? String(v.port) : claude && !parseAddress(v.address)?.scheme ? '443' : v.connect === 'ssh' || (v.kind === 'llama' && !parseAddress(v.address)?.scheme) ? `${SERVE_PORT}` : 'the address’s own';
+  if (id === 'address') return v.address || 'not set';
+  if (id === 'port') return v.port ? String(v.port) : 'the address’s own';
   if (id === 'key') {
     const k = form.keys[form.source];
     if (k === '') return 'none';
     if (k) return `${'•'.repeat(8)}${keyEnd(k)}`;
     if (v.key) return `${'•'.repeat(8)}${v.keyEnd ?? ''}`;
-    return claude && process.env.ANTHROPIC_API_KEY ? 'ANTHROPIC_API_KEY' : 'none';
+    return 'none';
   }
-  if (id === 'model') return claude ? claudeName(v.model || DEFAULT_CLAUDE_MODEL) : v.model || (v.kind === 'llama' ? 'the one it runs' : 'not set');
+  if (id === 'model') return v.model || 'not set';
   return '';
 }
 
 // The line after a row: what it means, or what the last check found.
 export function rowNote(form, id) {
   const t = form.test && !form.test.running ? form.test : null;
-  if (id === 'source') return ({ here: 'the model loads on this Mac · nothing leaves it', claude: 'Anthropic’s models · billed to your API key', machine: 'running hearth serve or a llama-server', openai: 'OpenRouter, OpenAI, Ollama, LM Studio, vLLM…', hearth: 'hearth Lite, hearth or hearth Code, on your hearth key' })[form.source];
+  if (id === 'source') return form.source === 'hearth' ? 'hearth’s models, on your hearth key' : '';
   if (id === 'go') {
     // While it runs: what was found so far, what it waits for, and for how long (a model loading
     // on a service can take minutes, and a line that never changes reads as stuck).
@@ -273,48 +253,42 @@ export function rowNote(form, id) {
       if (!r.waiting) return 'reaching it, checking the key, asking for one word…';
       return `${(r.steps ?? []).map((x) => `✔ ${x.text}`).join(' · ')}${r.steps?.length ? ' · ' : ''}${r.waiting}… ${r.secs ?? 0} s · esc stops`;
     }
-    if (form.source !== 'here' && form.action === 'save') return rowNote(form, 'keep');
+    if (form.action === 'save') return rowNote(form, 'keep');
     if (t) return t.steps.map((s) => `${s.ok ? '✔' : '✗'} ${s.text}`).join(' · ');
-    if (form.source === 'here') return form.inUse === 'here' ? 'this window runs here already' : 'back to the model here · the remotes stay saved';
     const m = cur(form)?.model;
-    return form.source === 'claude' ? 'checks the key and asks for one word (a fraction of a cent), then switches' : `checks it answers, saves it, then this window uses ${m || 'it'} there`;
+    return `checks it answers, saves it, then this window uses ${m || 'it'} there`;
   }
   if (id === 'keep') return form.inUse === form.source ? 'keeps it · Connect uses it now' : `keeps it, without connecting · ${staysOn(form)}`;
-  if (id === 'memory') return ({ mine: 'facts about you go whole only to hearth serve on your own computer; any other service gets the project’s', all: 'every service gets every fact, about you too', none: 'no memory goes with the first step of a conversation' })[form.memory ?? 'mine'];
+  if (id === 'memory') return ({ mine: 'the project’s facts go with a conversation; facts about you stay on this Mac', all: 'every fact goes with a conversation, about you too', none: 'no memory goes with the first step of a conversation' })[form.memory ?? 'mine'];
   if (id === 'cleanAt') return form.cleanAt ? `notes and a fresh start once a chat reaches about ${Math.round(form.cleanAt / 1024)}k, so your request stays near; the model keeps its whole memory` : 'notes and a fresh start when its whole memory is nearly full (a 256k model: about 200k)';
   const v = cur(form);
-  const claude = v.kind === 'claude';
-  const ssh = v.connect === 'ssh' && !claude;
   const store = keyStore() === 'keychain' ? 'Keychain' : 'private key file';
   switch (id) {
     case 'more': {
       if (form.more) return '← folds them away';
       const fresh = FRESH[form.source];
-      const set = LAYOUT[form.source].more.filter((r) => (r === 'memory' ? (form.memory ?? 'mine') !== 'mine' : r === 'cleanAt' ? Boolean(form.cleanAt) : r === 'model' && v.kind === 'llama' ? v.model : v[r] !== fresh[r]));
+      const set = LAYOUT[form.source].more.filter((r) => (r === 'memory' ? (form.memory ?? 'mine') !== 'mine' : r === 'cleanAt' ? Boolean(form.cleanAt) : v[r] !== fresh[r]));
       return set.length ? set.map((r) => `${ROW[r].label.toLowerCase()} ${showValue(form, r)}`).join(' · ') : LAYOUT[form.source].more.map((r) => ROW[r].label.toLowerCase()).join(', ');
     }
-    case 'address': return claude ? `blank: ${CLAUDE_HOST} · a proxy’s address works too` : ssh ? 'user@host, or a name from ~/.ssh/config' : form.source === 'openai' || form.source === 'hearth' ? 'the whole address, https:// and its path included' : 'its IP or name (a Tailscale name works too)';
-    case 'connect': return ssh ? 'through ssh: nothing open to the network' : v.connect === 'https' ? 'encrypted, across the internet' : 'plain http: a home network or Tailscale';
+    case 'address': return 'the whole address, https:// and its path included';
+    case 'connect': return v.connect === 'https' ? 'encrypted, across the internet' : 'plain http: a home network';
     case 'key': {
       const pending = form.keys[form.source] !== null ? ' · • not saved yet' : '';
-      if (claude) return `sk-ant-… from console.anthropic.com → API keys · kept in the ${store}${process.env.ANTHROPIC_API_KEY ? ' · blank: ANTHROPIC_API_KEY' : ''}${pending}`;
-      return `${form.source === 'machine' ? 'the one hearth serve printed' : form.source === 'hearth' ? 'hk_… from hearth → Tools → API → Keys' : 'the service’s key'} · kept in the ${store}${pending}`;
+      return `your hearth API key (hc_…, from hearth’s API page) · kept in the ${store}${pending}`;
     }
-    case 'kind': return v.kind === 'llama' ? 'hearth serve, or a llama-server you started' : 'Ollama, LM Studio, vLLM… on that computer';
     case 'model': {
-      if (claude) return CLAUDE_MODELS.find((m) => m.id === (v.model || DEFAULT_CLAUDE_MODEL))?.note ?? 'from your key’s list of models';
       if (t?.models?.length) return `enter opens the list · ←→ picks one of the ${t.models.length} it has`;
-      return v.kind === 'llama' ? 'blank: whatever it runs' : 'the name the service wants (Connect lists them)';
+      return 'the name the service wants (Connect lists them)';
     }
-    case 'port': return claude ? 'blank: https’s own' : ssh ? 'the model’s port on that computer (hearth serve: 8080)' : v.kind === 'llama' ? 'blank: 8080, hearth serve’s' : 'blank: the address’s own';
-    case 'context': return claude ? `the model’s own, at most ${Math.round(CLAUDE_CTX / 1000)}k: each step sends the chat again` : t?.ctx ? `the server says ${Math.round(t.ctx / 1024)}k` : 'the server’s own, else 32k';
+    case 'port': return 'blank: the address’s own';
+    case 'context': return t?.ctx ? `the server says ${Math.round(t.ctx / 1024)}k` : 'the server’s own, else 32k';
     default: return '';
   }
 }
 
 // Whether a row differs from what is saved (the • after it).
 export function rowChanged(form, id) {
-  if (form.source === 'here' || !(id in ROW) || ['source', 'more', 'go'].includes(id)) return false;
+  if (!(id in ROW) || ['source', 'more', 'go'].includes(id)) return false;
   if (id === 'memory') return (form.memory ?? 'mine') !== (form.savedMemory ?? 'mine');
   if (id === 'cleanAt') return (form.cleanAt ?? 0) !== (form.savedCleanAt ?? 0);
   if (id === 'key') return form.keys[form.source] !== null;
@@ -322,9 +296,8 @@ export function rowChanged(form, id) {
   return (cur(form)[id] ?? null) !== (before[id] ?? null);
 }
 
-// The Keychain id a key typed in the form goes under: the service's own; on the Claude API, the key in use's
-// (claude, claude-2…: claude-keys.mjs), so a new key replaces the one in use and no other key of the list is lost.
-const typedKeyId = (source, old) => (source === 'claude' && old?.key && /^claude(-\d+)?$/.test(old.keyId ?? '') ? old.keyId : source);
+// The Keychain id a key typed in the form goes under: the service's own.
+const typedKeyId = (source) => source;
 
 // A service's set-up as settings.json keeps it (the key itself goes to the Keychain).
 // contexts: an Ollama service's context by model, set in /effort, kept as it was.
@@ -334,23 +307,18 @@ export function toProfile(form, source = form.source) {
   const hasKey = k === null ? Boolean(v.key) : Boolean(k);
   return {
     source, address: String(v.address ?? '').trim(), port: v.port ?? null,
-    connect: v.kind === 'claude' && v.connect === 'ssh' ? 'https' : v.connect, kind: v.kind,
+    connect: v.connect, kind: v.kind,
     model: String(v.model ?? '').trim(), context: v.context ?? 0,
     key: hasKey, keyEnd: k === null ? (hasKey ? v.keyEnd ?? '' : '') : keyEnd(k),
-    keyId: k ? typedKeyId(source, form.saved?.[source]) : !hasKey ? source : keyIdOf(v),
+    keyId: k ? typedKeyId(source) : !hasKey ? source : keyIdOf(v),
     ...(v.contexts ? { contexts: v.contexts } : {}),
   };
 }
 
-// The warning under the form: a key that cannot be sent (on Anthropic's own
-// address, a Claude key's ID pasted for the key stops Connect; another kind of
-// key is worth a word); after a Connect, the problem that stopped it.
+// The warning under the form: a key that cannot be sent; after a Connect, the problem that stopped it.
 export function formWarning(form) {
-  if (form.source === 'here') return null;
   const k = form.keys[form.source];
   if (k && !validKey(k)) return { tone: 'error', text: 'The API key has a space or a line break in it: paste it again.' };
-  const bad = form.source === 'claude' && !cur(form).address ? claudeKeyProblem(k) : null;
-  if (bad) return { tone: /^apikey_/i.test(k) ? 'error' : 'warn', text: `${bad[0].toUpperCase()}${bad.slice(1)}.` };
   const r = toProfile(form);
   const p = remoteProblem(r);
   if (p && form.tried) return { tone: 'error', text: `Not ready: ${p}.` };
@@ -368,8 +336,7 @@ export function connectionChanged(before, after, keyChanged) {
 // opened: another window may have saved a service since (12 Oct 2026: a form opened before the Claude API was saved
 // elsewhere wrote the services back as it had them, and the Claude API was gone). remotes: the file's, with what
 // the form changed written over each service field by field, and the one shown (an old single "remote" kept in its
-// service's place, as before). remote, the one in use next: on Connect the one shown (This Mac: the last remote,
-// off); on Save only, with no remote on, the one just saved (so /remote on finds it), else the one in use, with its
+// service's place, as before). remote, the one in use next: on Connect the one shown; on Save only, with no remote on, the one just saved (so /remote on finds it), else the one in use, with its
 // rows as now. keys: what goes in or out of the Keychain.
 const savedProfile = (r, s) => toProfile({ profiles: { [s]: r }, keys: { [s]: null } }, s);
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -398,8 +365,8 @@ export function savePlan(form, settings, { connect = false } = {}) {
   const before = settings?.remote ?? null;
   const was = before ? sourceOf(before) : null;
   let remote;
-  if (connect) remote = form.source === 'here' ? (before ? { ...before, ...(remotes[was] ?? {}), use: false } : null) : { ...remotes[form.source], use: true };
-  else if (!before?.use && form.source !== 'here') remote = { ...remotes[form.source], use: false };
+  if (connect) remote = { ...remotes[form.source], use: true };
+  else if (!before?.use) remote = { ...remotes[form.source], use: false };
   else remote = before && remotes[was] ? { ...remotes[was], use: Boolean(before.use) } : before;
   // a service saved again is no longer one removed on purpose (saved-services.mjs forgetService)
   const removedServices = clearRemoved(settings, Object.keys(remotes));
@@ -452,7 +419,7 @@ export function commitEdit(form) {
   const text = e.value.trim();
   if (e.id === 'port') values.port = text ? Number(text) : null;
   else if (e.id !== 'key') values[e.id] = text;
-  if (e.id === 'address' && values.connect !== 'ssh') {
+  if (e.id === 'address') {
     const a = parseAddress(text);
     if (a?.scheme) values.connect = a.scheme;
   }
@@ -472,33 +439,27 @@ export function commitEdit(form) {
 // autoPick: the CLI names a coder when several are listed; the form passes false
 // so Connect can open the list instead of guessing.
 // onStep: what the check found so far and what it waits for (probe), for the form's line.
-export async function testForm(form, { signal, ssh = 'ssh', timeoutMs = 10_000, autoPick = true, onStep = null, replyMs = null } = {}) {
+export async function testForm(form, { signal, timeoutMs = 10_000, autoPick = true, onStep = null, replyMs = null } = {}) {
   const r = toProfile(form);
   const problem = remoteProblem(r);
   if (problem) return { ok: false, steps: [{ ok: false, text: problem }], models: [] };
   const k = form.keys[form.source];
   const key = k !== null ? k || null : r.key ? readKey(keyIdOf(r)) : null;
   if (r.key && !key) return { ok: false, steps: [{ ok: false, text: `the saved key is not in the ${keyStore() === 'keychain' ? 'Keychain' : 'key file'}: enter it again` }], models: [] };
-  let tunnel = null;
   try {
-    let url;
-    if (r.connect === 'ssh' && r.kind !== 'claude') {
-      tunnel = await openTunnel({ dest: r.address, remotePort: r.port ?? SERVE_PORT, ssh });
-      url = tunnel.url;
-    } else url = directUrl(r);
+    const url = directUrl(r);
     // hearth: the door's list says which of its agents this key reaches (hearth Lite, hearth, hearth Code). Its row starts
     // as "hearth"; until a model is picked from that list, Connect asks the door instead of assuming it.
     const hearth = sourceOf(r) === 'hearth';
-    const model = r.kind === 'claude' ? r.model || DEFAULT_CLAUDE_MODEL : hearth && !autoPick && !form.modelPicked && r.model === HEARTH_MODEL ? '' : r.model;
+    const model = hearth && !autoPick && !form.modelPicked && r.model === HEARTH_MODEL ? '' : r.model;
     const res = await probe({ url, kind: r.kind, key, model, numCtx: r.kind === 'openai' ? ollamaCtxOf(r, r.model) : null, reply: true, autoPick, signal, timeoutMs, onStep, replyMs, hearth });
     // An Ollama service with several models: its whole list, so the list Connect opens says what each can do.
     // (hearth's agents are listed by their own names, not the door's GPU tags.)
     if (r.kind === 'openai' && res.models?.length > 1 && !res.hearthAgents?.length) res.catalog = await ollamaCatalog({ url, key, signal, timeoutMs }).catch(() => null);
-    if (tunnel) res.steps.unshift({ ok: true, text: 'ssh tunnel open' });
     return res;
   } catch (e) {
     return { ok: false, steps: [{ ok: false, text: e.message }], models: [] };
-  } finally { tunnel?.stop(); }
+  }
 }
 
 // A check's findings on the form; an OpenAI-compatible server with none named: the one it picked.

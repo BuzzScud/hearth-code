@@ -108,11 +108,11 @@ test.skipIf(browser)('every loop on this Mac, the one in focus large with what n
     expect(await p.until(`document.querySelectorAll('.lbsq').length === 4`)).toBe(true);
     // it opens on one that needs you; every other loop is a small ring, the ones that need you first
     const names = `[document.querySelector('.lbhero h3').textContent, ...[...document.querySelectorAll('.lbsqh b')].map((e) => e.textContent)]`;
-    expect((await p.js(names)).slice(0, 2).sort()).toEqual(['Fix until green', 'Watch the factory']);
+    expect((await p.js(names))[0]).toBe('Fix until green'); // the one that needs you (the factory's look went on 28 Dec 2026: its loop is a plain one now)
     expect((await p.js(names)).sort()).toEqual(['Fix until green', 'Morning tests', 'Release watch', 'Watch the factory', 'Work digest']);
     // a run's words in a line: a list's dash is not one of them
     expect(await p.js(`${small('Work digest')}.querySelector('.lbsqf .w').textContent`)).toBe('4 changes, 1 loose end');
-    expect(await p.text('.lbsum')).toBe('2 need you 1 on 2 scheduled');
+    expect(await p.text('.lbsum')).toBe('1 needs you 2 on 2 scheduled');
     // nothing is covered or cut, at the owner's window, a laptop's and a narrow one; and at the owner's nothing scrolls
     for (const [w, h] of [[1024, 768], [480, 800], [1803, 890]]) {
       await p.size(w, h); await Bun.sleep(200);
@@ -120,17 +120,7 @@ test.skipIf(browser)('every loop on this Mac, the one in focus large with what n
     }
     expect(await p.js(`(() => { const b = document.getElementById('lbboard'); return b.scrollHeight - b.clientHeight; })()`)).toBe(0);
 
-    // the factory: what failed in full, and one button for one number
     const focus = async (name) => { if ((await p.text(`${HERO} h3`)) !== name) { await p.js(`${small(name)}.querySelector('.lbhit').click()`); expect(await p.until(`document.querySelector('${HERO} h3').textContent === ${JSON.stringify(name)}`)).toBe(true); } };
-    await focus('Watch the factory');
-    expect(await p.text('.lbask')).toMatch(/#12 tests failed.*words are never cut.*Fix it Rerun once Leave it/);
-    expect(await p.js(`document.querySelector('.lbask code').textContent`)).toContain('expected 0, got 12'); // shown where the tile has the height for it
-    await p.js(`document.querySelector('[data-bind^="words|own"]').focus()`); await p.type('ask the author');
-    await Bun.sleep(1300); // the page looks every second, and the state comes many times
-    expect(await p.js(`document.querySelector('[data-bind^="words|own"]').value`)).toBe('ask the author');
-    await p.key('Enter', 13);
-    expect(await p.until(() => p.has('Watch the factory')?.lastNote?.text)).toBe('About #12: ask the author');
-    expect(await p.until(() => p.has('Watch the factory')?.handled?.length)).toBe(1);
 
     // a question of its run, answered here
     await focus('Fix until green');
@@ -223,7 +213,7 @@ test.skipIf(browser)('a loop in one line of words, on the week, from the Library
 
     // the Library: every ready-made loop; Use opens the form with its settings and its blanks
     await p.click('.lbseg [data-a="library"]');
-    expect(await p.until(`document.querySelectorAll('.lbpl button').length >= 20`)).toBe(true);
+    expect(await p.until(`document.querySelectorAll('.lbpl button').length >= 19`)).toBe(true);
     await p.click('[data-lb="lib"][data-a="ready:dev-server-check"]'); await p.click('[data-k="pick"] [data-lb="use"]');
     expect(await p.js(`[...document.querySelectorAll('[data-bind^="b|fills"]')].map((i) => i.dataset.bind + '=' + i.value)`)).toEqual(['b|fills|url=http://localhost:5173']);
     await p.click('[data-lb="bk"][data-a="days"]'); await p.click('[data-lb="tog"][data-a="go"]'); await p.click('[data-lb="tog"][data-a="keep"]');

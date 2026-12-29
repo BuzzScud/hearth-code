@@ -8,10 +8,10 @@ import { join } from 'node:path';
 import { Agent, AUTO, CHECK_IT, looksGood, wantsCheck, missingParts } from '../src/agent/agent.mjs';
 import { systemPrompt } from '../src/agent/prompt.mjs';
 import { findChrome } from '../src/flows/layoutcheck.mjs';
-import { MODELS, DEFAULT_MODEL } from '../../models/index.mjs';
+import { MODELS, DEFAULT_MODEL, URL_MODEL } from '../../models/index.mjs';
 import { startFakeServer } from './fake-server.mjs';
 
-const model = MODELS[DEFAULT_MODEL];
+const model = URL_MODEL;
 const REQUEST = 'Build a self-contained HTML file for an invoice snapshot with a Download button';
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Invoice</title>
 <style>:root{color-scheme:light dark}body{margin:0;font-family:system-ui,sans-serif;background:#ffffff;color:#1c1b18}@media (prefers-color-scheme:dark){body{background:#15161a;color:#f2f2f2}}main{max-width:440px;margin:24px auto;padding:16px}button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#1f66bd;color:#ffffff}</style></head>
