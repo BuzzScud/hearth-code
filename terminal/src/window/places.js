@@ -10,7 +10,7 @@
   try { PL.folded = localStorage.getItem('rail-folded') === '1'; PL.shut = new Set(JSON.parse(localStorage.getItem('rail-shut') || '[]')); } catch {}
   const at = (path, more = '') => path + '?t=' + encodeURIComponent(T || '') + more;
   const getJ = (path, more) => fetch(at(path, more)).then((r) => r.json());
-  const postJ = (path, body) => fetch(at(path), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+  const postJ = (path, body, more = '') => fetch(at(path, more), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
   const kfmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n || 0));
   const span = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : Math.floor(s / 3600) + 'h ' + Math.round((s % 3600) / 60) + 'm'; };
   const agoMs = (t) => (t ? ago(new Date(t).toISOString()) : '');

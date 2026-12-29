@@ -85,6 +85,35 @@
 .sa-tl u { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: #2e2e32; text-decoration: none; overflow: hidden; } .sa-tl u i { display: block; height: 100%; border-radius: 2px; background: var(--sa-help); } .sa-tl u i.wait { background: var(--sa-wait); } .sa-tl u i.first { background: #9a9aa2; }
 .sa-tf { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--hair); color: var(--dim); } .sa-tf span { flex: 1; min-width: 0; }
 .sa-prob { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(233,162,59,.12); color: var(--sa-wait); display: flex; flex-direction: column; gap: 3px; } .sa-prob b { font-weight: 600; }
+/* every helper, as a card (28 Dec 2026, "3 · Helpers"): chips count and filter how they ended, the wall groups them under their chat,
+   a pressed one opens on the right with its steps and the settings that decide it. One colour per way it ended: green finished,
+   amber its step limit, grey stopped by you, red stuck or an error */
+.sa-chp { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 10px; border: 0; background: #29292c; color: var(--dim); font: 500 var(--t-meta) var(--sans); cursor: pointer; white-space: nowrap; flex: none; }
+.sa-chp:hover { color: var(--text); } .sa-chp.on { background: #3d3d42; color: var(--text); } .sa-chp em { font-style: normal; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.sa-chp:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+.sa-chp i, .sa-end::before, .sa-mt i.ok, .sa-mt i.lim, .sa-mt i.you, .sa-mt i.bad { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+.sa-end.ok::before, .sa-mt i.ok, .sa-chp i.ok { background: var(--ok-soft); }
+.sa-end.lim::before, .sa-mt i.lim, .sa-chp i.lim { background: var(--sa-wait); }
+.sa-end.you::before, .sa-mt i.you, .sa-chp i.you { background: #6b6b72; }
+.sa-end.bad::before, .sa-mt i.bad, .sa-chp i.bad { background: var(--bad); }
+.sa-end { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+.sa-wall { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; align-content: start; padding-bottom: 14px; }
+.sa-wall .sa-none, .sa-wall .sa-chat { grid-column: 1 / -1; }
+.sa-chat { margin: 10px 2px 0; font: 550 var(--t-meta)/1.35 var(--sans); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; } .sa-chat:first-child { margin-top: 0; } .sa-chat span { color: var(--dim); font-weight: 400; } .sa-chat .sa-btn { margin-left: auto; }
+.sa-hc { display: flex; flex-direction: column; gap: 9px; padding: 12px 13px 11px; border-radius: 16px; border: 1px solid transparent; background: #232326; color: var(--text); font: var(--t-meta)/1.35 var(--sans); text-align: left; cursor: pointer; min-width: 0; }
+.sa-hc:hover { background: #2a2a2e; } .sa-hc.on { background: #26292f; border-color: rgba(91,141,239,.6); }
+.sa-hc:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+.sa-hct { display: flex; gap: 9px; align-items: flex-start; } .sa-hct b { font-weight: 550; min-height: 2.7em; overflow-wrap: anywhere; }
+.sa-hcf { display: flex; flex-wrap: wrap; gap: 3px 12px; color: var(--dim); }
+/* the step meter: replies used against the step limit in force now, the limit drawn on it */
+.sa-m { display: flex; flex-direction: column; gap: 5px; } .sa-m small { color: var(--dim); } .sa-m small em { font-style: normal; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sa-mt { position: relative; height: 6px; border-radius: 3px; background: #34343a; } .sa-mt i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--sa-help); } .sa-mt b { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text); }
+.sa-m.big { margin-top: 14px; } .sa-m.big .sa-mt { height: 10px; border-radius: 5px; } .sa-m.big .sa-mt i { border-radius: 5px; }
+/* the pressed helper on the right */
+.sa-ph { display: flex; align-items: flex-start; gap: 10px; flex: none; } .sa-ph > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .sa-ph b { font: 600 14px/1.3 var(--sans); } .sa-ph small { color: var(--dim); }
+.sa-facts { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; margin-top: 14px; flex: none; } .sa-facts span { display: flex; flex-direction: column; gap: 1px; min-width: 0; } .sa-facts small { color: var(--dim); } .sa-facts b { font: 600 14px/1.3 var(--sans); font-variant-numeric: tabular-nums; }
+.sa-sub { margin: 14px 2px 2px; font: 600 var(--t-meta) var(--sans); color: var(--dim); } .sa-sub:first-child { margin-top: 4px; }
+.sa-steps { list-style: none; margin: 6px 0 10px; padding: 0; } .sa-steps li { display: flex; gap: 8px; padding: 2.5px 0; } .sa-steps li span { color: var(--faint); font-variant-numeric: tabular-nums; flex: none; width: 38px; text-align: right; } .sa-steps li b { font-weight: 550; flex: none; } .sa-steps li em { font-style: normal; color: var(--dim); overflow-wrap: anywhere; min-width: 0; } .sa-steps li.bad b { color: var(--bad-soft); }
 /* the guide */
 .sa-pic.guide { display: block; } .sa-guide section { margin-bottom: 18px; } .sa-guide h3 { margin: 0 0 4px; font: 600 var(--t-meta) var(--sans); display: flex; align-items: baseline; gap: 10px; } .sa-guide h3 span { color: var(--dim); font-weight: 400; }
 .sa-gr { display: grid; grid-template-columns: 230px minmax(0, 1fr) 132px 110px 112px; gap: 0 14px; padding: 8px 0; border-top: 1px solid var(--hair); align-items: start; } .sa-gr p { margin: 0; color: var(--dim); } .sa-gr span { color: var(--dim); white-space: nowrap; } .sa-gr em { font-style: normal; color: var(--text); font-weight: 550; } .sa-gr.own em { color: #9dbcf7; } .sa-gr b { font-weight: 550; }

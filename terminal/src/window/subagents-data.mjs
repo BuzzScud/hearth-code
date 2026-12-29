@@ -1,6 +1,7 @@
 // What the Sub agents page draws (24 Dec 2026, the owner: a page "that controls every aspect of sub agent operation", in the look
 // of their Run Timeline component, with proof that a change is in force; their rule: no acted work on a page). Pure readers:
 //   runsWithHelpers(home, { limit })   the newest saved conversations in which sub agents worked, newest first (their files, read only)
+//   helpersOf(list)                    every helper of those conversations, with how it ended (the page's cards)
 //   runOf(session)                     one of them as lanes on a clock: the conversation's own steps, and each helper from its
 //                                      start to its end with the steps it took (store.mjs keeps each row's time, and a helper's
 //                                      row its seconds, steps, tokens and trail)
@@ -81,6 +82,21 @@ export function runsWithHelpers(home, { limit = 8, look = 400 } = {}) {
     if (run && run.lanes.length > 1) out.push({ file: f.file, id: run.id, title: run.title, at: run.at, helpers: run.lanes.length - 1, secs: run.secs, folder: String(s.cwd ?? '') });
   }
   return out;
+}
+// Every helper of the saved conversations in list (runsWithHelpers' rows), for the Sub agents page's cards (28 Dec 2026, the owner
+// picked "3 · Helpers": every helper of every saved chat, with how it ended): [{ id, title, at, helpers: [{ id, name, role, kind,
+// first, took, steps, replies, stepReplies, tokens, reason }] }], no trail (the page asks for one chat's run when a card is pressed).
+// A file read before and not changed since is not read again.
+const SEEN = new Map();
+export function helpersOf(list) {
+  return (list ?? []).map((r) => {
+    let m = 0; try { m = statSync(r.file).mtimeMs; } catch { return null; }
+    const was = SEEN.get(r.file);
+    const run = was && was.m === m ? was.run : readRun(r.file);
+    SEEN.set(r.file, { m, run });
+    if (!run) return null;
+    return { id: r.id, title: r.title, at: r.at, helpers: run.lanes.filter((l) => !l.main).map((l) => ({ id: l.id, name: l.name, role: l.role, kind: l.kind, first: Boolean(l.first), took: l.took, steps: l.steps, replies: l.replies ?? null, stepReplies: l.stepReplies ?? null, tokens: l.tokens, reason: l.reason ?? '' })) };
+  }).filter(Boolean);
 }
 export function readRun(file) { try { return existsSync(file) ? runOf(JSON.parse(readFileSync(file, 'utf8'))) : null; } catch { return null; } }
 

@@ -111,6 +111,9 @@ test('the page’s data and its buttons: every setting with what is in force, a 
   expect([d.spec.length, d.groups.map((g) => g.tab), d.own, d.problems, d.on]).toEqual([SR.SPEC.length, ['Sent first', 'Reminders', 'Kinds', 'At once', 'Reports'], [], [], true]);
   expect(d.values).toEqual({ ...SR.DEFAULTS });
   expect([d.runs.map((r) => [r.title, r.helpers]), d.run.lanes.length, d.run.changed, 'file' in d.runs[0]]).toEqual([[['fix the size check in shared/agent.mjs', 3]], 4, false, false]);
+  // the page's cards (28 Dec 2026, "3 · Helpers"): every helper of every saved chat, with how it ended and what it used; b.json's chat has none
+  expect(d.helpers.map((r) => [r.title, r.helpers.map((h) => [h.name, h.kind, h.reason, h.steps, h.replies, h.stepReplies, h.tokens])])).toEqual([
+    ['fix the size check in shared/agent.mjs', [['where it is', 'explore', 'limit', 20, 60, null, 2000], ['its tests', 'explore', 'done', 12, 6, null, 1200], ['what depends on it', 'explore', 'done', 8, 8, null, 800]]]]);
   // a change: saved for this Mac (only what differs), in force, and the picture follows it
   d = await post({ set: { key: 'explore.steps', value: 10 } });
   expect([d.said, d.values['explore.steps'], d.own, d.run.changed, d.run.lanes[1].cutAt]).toEqual(['Steps an explore helper may take: saved', 10, ['explore.steps'], true, 10]);

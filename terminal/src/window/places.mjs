@@ -318,7 +318,7 @@ export const railOrder = (v = readSettingsFile().data.railOrder) => (Array.isArr
 export const TEST_PROMPT = 'Where are the main parts of this folder, and what does each one do? Only look: read and search, change nothing and run nothing. Answer in five lines at most.';
 const TEST_MS = 5 * 60_000;
 export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = process.env, open = (url) => execFile('open', [url], () => {}), startRun = null } = {}) {
-  const RUNS = { list: null, at: 0 }, TEST = { run: null };
+  const RUNS = { list: null, helpers: [], at: 0 }, TEST = { run: null };
   const testStop = (why) => { const t = TEST.run; if (!t || t.ended) return; t.why = why; t.ended = Date.now(); clearTimeout(t.timer); try { t.h?.kill({ wait: false }); } catch {} };
   async function testStart() {
     if (TEST.run && !TEST.run.ended) return { error: 'A test run is going already: stop it first' };
@@ -381,7 +381,8 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
         else if (body?.test === 'stop') { testStop('stopped by you'); said = 'The test run was stopped'; }
         else if (body?.test === 'clear') { if (TEST.run && TEST.run.ended) TEST.run = null; }
         const settings = readSettingsFile().data ?? {}, rules = SR.readRules(settings.subagentRules);
-        if (!RUNS.list || Date.now() - RUNS.at > 15_000) { RUNS.list = SD.runsWithHelpers(HOME, { limit: 8 }); RUNS.at = Date.now(); }
+        // every saved conversation with helpers (28 Dec 2026: the page's cards show every helper of every saved chat); the menu, its 8 newest
+        if (!RUNS.list || Date.now() - RUNS.at > 15_000) { RUNS.list = SD.runsWithHelpers(HOME, { limit: 200 }); RUNS.helpers = SD.helpersOf(RUNS.list); RUNS.at = Date.now(); }
         const wanted = u.searchParams.get('run');
         const test = TEST.run ? SD.liveRun({ title: 'Test run on your servers', started: TEST.run.started, events: TEST.run.events }) : null;
         const pick = RUNS.list.find((r) => r.id === wanted) ?? RUNS.list[0] ?? null;
@@ -390,7 +391,7 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
         try { const { readHelperAgents } = await import('../agent/prompt-files.mjs'); kinds = readHelperAgents('remote', { cwd: folder }).map((k) => ({ kind: k.kind, model: k.model ?? 'main', tools: k.tools ?? null, mode: k.mode ?? null, isolation: k.isolation ?? null, from: k.from ?? '', about: String(k.description ?? k.about ?? '').slice(0, 160) })); } catch { kinds = []; }
         return json({
           groups: SR.GROUPS, spec: SR.SPEC, values: rules.values, own: rules.own, problems: rules.problems, on: settings.subagents !== false, ...(said ? { said } : {}),
-          runs: RUNS.list.map(({ file: _f, ...r }) => r), run: SD.forecast(run, rules.values), kinds,
+          runs: RUNS.list.slice(0, 8).map(({ file: _f, ...r }) => r), helpers: RUNS.helpers, run: SD.forecast(run, rules.values), kinds,
           test: TEST.run ? { going: !TEST.run.ended, started: TEST.run.started, ended: TEST.run.ended ?? null, why: TEST.run.why ?? null, error: TEST.run.error ?? null } : null,
         });
       }
