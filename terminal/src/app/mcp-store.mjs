@@ -71,7 +71,7 @@ export function serverOf(name, raw, { from = 'you', cwd = null } = {}) {
   const base = { name, from, on: raw.on !== false, timeout: Number(raw.timeout) > 0 ? Number(raw.timeout) : null, marks, keyId: mcpKeyId(name, from, cwd), hasKey: Boolean(raw.key), keyEnd: typeof raw.key?.end === 'string' ? raw.key.end : '' };
   if (url) {
     const auth = AUTHS.includes(raw.auth) ? raw.auth : raw.key ? 'key' : 'none';
-    return { ...base, runs: 'address', url, auth, header: typeof raw.header === 'string' && /^[A-Za-z0-9-]+$/.test(raw.header) ? raw.header : 'Authorization', claude: raw.claude === 'connector' ? 'connector' : 'here' };
+    return { ...base, runs: 'address', url, auth, header: typeof raw.header === 'string' && /^[A-Za-z0-9-]+$/.test(raw.header) ? raw.header : 'Authorization' };
   }
   // read: folders outside the project its sandbox lets it read (the server's own, when it lives in your home folder).
   const read = Array.isArray(raw.read) ? raw.read.filter((x) => typeof x === 'string' && x.trim()) : [];
@@ -82,7 +82,7 @@ export function serverOf(name, raw, { from = 'you', cwd = null } = {}) {
 function toFile(s) {
   const tools = { ...(s.marks?.off?.length ? { off: s.marks.off } : {}), ...(Object.keys(s.marks?.reads ?? {}).length ? { reads: s.marks.reads } : {}) };
   const common = { ...(s.on === false ? { on: false } : {}), ...(s.timeout ? { timeout: s.timeout } : {}), ...(s.hasKey ? { key: { end: s.keyEnd ?? '' } } : {}), ...(Object.keys(tools).length ? { tools } : {}) };
-  if (s.runs === 'address') return { url: s.url, auth: s.auth ?? 'none', ...(s.header && s.header !== 'Authorization' ? { header: s.header } : {}), ...(s.claude === 'connector' ? { claude: 'connector' } : {}), ...common };
+  if (s.runs === 'address') return { url: s.url, auth: s.auth ?? 'none', ...(s.header && s.header !== 'Authorization' ? { header: s.header } : {}), ...common };
   return { command: commandLine(s), ...(Object.keys(s.env ?? {}).length ? { env: s.env } : {}), ...(s.keyEnv ? { keyEnv: s.keyEnv } : {}), sandbox: s.sandbox !== false, net: s.net === true, ...(s.local === 'any' ? { local: 'any' } : s.local?.length ? { local: s.local } : {}), ...(s.read?.length ? { read: s.read } : {}), ...common };
 }
 

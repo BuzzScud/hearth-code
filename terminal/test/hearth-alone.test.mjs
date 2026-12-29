@@ -35,7 +35,6 @@ test('alone is opt-in on hearth in Bypass: another mode, another service, "alone
     const a = on(url);
     expect(a.aloneOn()).toBe(false); // 21 Dec 2026: by default every question comes to the user and waits
     expect(a.ownOn()).toBe(true);
-    expect(a.selfOn()).toBe(false);
     a.mode = 'auto';
     expect([a.aloneOn(), a.ownOn()]).toEqual([false, false]);
     a.mode = 'bypass';

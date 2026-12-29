@@ -38,19 +38,18 @@ test('the switch: settings.json "lean", and HEARTH_CODE_LEAN over it; with neith
   expect(leanFrom({}, { HEARTH_CODE_LEAN: 'on' })).toBe(true);
 });
 
-// 7 Oct 2026, the owner's pick: lean on Claude unless they chose. The app's checks stepped in 11 times in
-// one 43-reply run on Claude Opus 5.5.
-const claude = { ...URL_MODEL, id: 'remote', remote: { kind: 'claude', label: 'Claude API', model: 'claude-opus-5-5' } };
-test('auto: lean on a Claude model, the full harness on any other, and it follows the model from the next message', () => {
-  const onClaude = agentOn('http://127.0.0.1:1', { model: claude, lean: LEAN_AUTO, way: 'app' });
-  expect([onClaude.lean, onClaude.way]).toEqual([true, 'model']);
-  expect(onClaude.messages[0].content).toContain(LEAN_LINES);
+// Lean on hearth unless they chose.
+const onHearthModel = { ...URL_MODEL, id: 'remote', remote: { kind: 'openai', source: 'hearth', label: 'hearth', model: 'hearth-4.0' } };
+test('auto: lean on a hearth model, the full harness on any other, and it follows the model from the next message', () => {
+  const onHearth = agentOn('http://127.0.0.1:1', { model: onHearthModel, lean: LEAN_AUTO, way: 'app' });
+  expect([onHearth.lean, onHearth.way]).toEqual([true, 'model']);
+  expect(onHearth.messages[0].content).toContain(LEAN_LINES);
   const onService = agentOn('http://127.0.0.1:1', { lean: LEAN_AUTO, way: 'app' });
   expect([onService.lean, onService.way]).toEqual([false, 'app']);
-  // /remote switches it to Claude: lean from the next message, with a line that says so…
+  // /remote switches it to hearth: lean from the next message, with a line that says so…
   const notes = [];
   onService.on('note', (n) => notes.push(n.text));
-  onService.model = claude;
+  onService.model = onHearthModel;
   onService.leanNow();
   expect([onService.lean, onService.way]).toEqual([true, 'model']);
   expect(notes).toEqual([LEAN_AUTO_NOTE]);
@@ -61,14 +60,14 @@ test('auto: lean on a Claude model, the full harness on any other, and it follow
   onService.leanNow();
   expect([onService.lean, onService.way]).toEqual([false, 'app']);
   expect(onService.messages[0].content).not.toContain(LEAN_LINES);
-  // A choice holds for every model: /hooks full on Claude (as the app does it) stays full.
-  onClaude.leanAuto = false;
-  onClaude.setLean(false);
-  onClaude.setWay('app');
-  onClaude.leanNow();
-  expect([onClaude.lean, onClaude.way]).toEqual([false, 'app']);
+  // A choice holds for every model: /hooks full on hearth (as the app does it) stays full.
+  onHearth.leanAuto = false;
+  onHearth.setLean(false);
+  onHearth.setWay('app');
+  onHearth.leanNow();
+  expect([onHearth.lean, onHearth.way]).toEqual([false, 'app']);
   // A plain Agent (a test, a practice run) is as before: no lean unless asked.
-  expect(agentOn('http://127.0.0.1:1', { model: claude }).lean).toBe(false);
+  expect(agentOn('http://127.0.0.1:1', { model: onHearthModel }).lean).toBe(false);
 });
 
 // 13 Dec 2026 (the full hearth set-up): on hearth, lean, the guides are opened when stuck, not read first; elsewhere as written.
@@ -91,7 +90,7 @@ test('on hearth, lean, the guides line says to open one only when stuck; full, o
 });
 
 // 13 Dec 2026, the owner's pick "Lean on hearth": hearth's door works lean too, any other service keeps the checks.
-test('auto: lean on hearth as on Claude; another OpenAI-style service keeps the checks; a choice still holds', () => {
+test('auto: lean on hearth; another OpenAI-style service keeps the checks; a choice still holds', () => {
   const hearth = { ...URL_MODEL, id: 'remote', remote: { kind: 'openai', label: 'hearth', source: 'hearth', model: 'hearth' } };
   const other = { ...URL_MODEL, id: 'remote', remote: { kind: 'openai', label: 'the service', source: 'openai', model: 'qwen' } };
   const onHearth = agentOn('http://127.0.0.1:1', { model: hearth, lean: LEAN_AUTO, way: 'app' });

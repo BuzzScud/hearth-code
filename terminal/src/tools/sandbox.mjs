@@ -88,13 +88,11 @@ function gitDirs(cwd) {
 // Since 25 Nov 2026 (the owner, on hearth's model failing to find why a server was slow: "all permissions") Bypass also
 // reaches the servers already running on this Mac, at any port or socket: Ollama's 11434 had read as an empty answer.
 // Their data folders (SERVICE_DATA) stay closed, and removing a model asks first (permissions.mjs removesModel).
-// self: Bypass with the Claude API (permissions.mjs isSelf): the app works on itself, so its own
-// folder is open too; only the door's key and trust list stay closed (SELF_LOCKED).
 // own: Bypass on hearth (permissions.mjs isOwnOpen): its own folder is open too, but for the files that could lift the
 // limits it keeps there (OWN_SHUT, the same names as permissions.mjs OWN_LOCKED; sandbox.test.mjs holds the two together).
 export const SELF_SHUT = ['door.key', 'trust.json', 'checks.json']; // checks.json: the passed checks a push waits for (outside.mjs)
 export const OWN_SHUT = [...SELF_SHUT, 'hooks.json', 'hooks-state.json', 'permissions.json', 'mcp.json', 'mcp-state.json'];
-export function sandboxProfile(root, { home = homedir(), readOnly = [], net = false, local = [], open = false, self = false, own = false } = {}) {
+export function sandboxProfile(root, { home = homedir(), readOnly = [], net = false, local = [], open = false, own = false } = {}) {
   const h = real(home);
   const project = real(root);
   const inHome = (rel) => join(h, rel);
@@ -104,7 +102,7 @@ export function sandboxProfile(root, { home = homedir(), readOnly = [], net = fa
   const paths = (list) => list.map((p) => `(subpath ${q(p)})`).join(' ');
   const ownDirs = [...new Set([inHome('.hearth-code'), inHome('.agentic-coder'), process.env.HEARTH_CODE_HOME].filter(Boolean).map(real))];
   const shut = (names) => ownDirs.flatMap((d) => names.map((f) => `(literal ${q(join(d, f))})`)).join(' ');
-  const ownClosed = self ? shut(SELF_SHUT) : own ? shut(OWN_SHUT) : paths(ownDirs);
+  const ownClosed = own ? shut(OWN_SHUT) : paths(ownDirs);
   // Never read, in any mode: the door's key and the secret files above.
   const keyFiles = ownDirs.map((d) => `(literal ${q(join(d, 'door.key'))})`).join(' ');
   const secretFiles = SECRET_FILES.map((f) => `(subpath ${q(inHome(f))})`).join(' ');
@@ -163,9 +161,9 @@ export function shellPath(exists = existsSync) {
 export const SHELL = shellPath();
 
 // [file, args] that run `command` in the shell inside the fence around `root`.
-export function sandboxed(command, root, { readOnly, open, self, own, proxy } = {}) {
+export function sandboxed(command, root, { readOnly, open, own, proxy } = {}) {
   // proxy: the port of this Mac's proxy for the sites on the list (net-proxy.mjs), the one listening port left open.
-  return [SANDBOX_EXEC, ['-p', sandboxProfile(root, { readOnly, open, self, own, ...(proxy ? { local: [proxy] } : {}) }), SHELL, '-c', command]];
+  return [SANDBOX_EXEC, ['-p', sandboxProfile(root, { readOnly, open, own, ...(proxy ? { local: [proxy] } : {}) }), SHELL, '-c', command]];
 }
 
 // What a blocked command prints, turned into a hint for the model. A blocked
@@ -204,7 +202,7 @@ const LOCAL_SERVER = /\b(?:connect(?:ion)?|socket)\b[^\n]*(?:Operation not permi
 // model, asked why a server was slow, got "operation not permitted: ps" and nothing else). The app runs a plain ps or top
 // itself (proclook.mjs); one it could not (a variable in its words, `$(ps …)`, /bin/ps by path) lands here.
 const SETUID_LOOK = /operation not permitted: (?:\/bin\/|\/usr\/bin\/)?(?:ps|top)\b|execvp\(\) of '\/(?:bin\/ps|usr\/bin\/top)'/i;
-export function fenceHint(output, { open = false, self = false, own = false, command = '' } = {}) {
+export function fenceHint(output, { open = false, own = false, command = '' } = {}) {
   // ssh says why it failed in its own words; the files hint below sent the model after the wrong cause.
   const ssh = sshHint(output, { open, command });
   if (ssh) return ssh;
@@ -233,9 +231,7 @@ export function fenceHint(output, { open = false, self = false, own = false, com
   }
   // In Bypass the folders and this Mac's servers are open: what is still closed is starting apps, signals to what
   // already runs here, the services' data folders and the app's own folder.
-  return open && self
-    ? '\n(Blocked even when hearth code works on itself: apps cannot be started (open <a page, a PDF, a picture or a web address> on its own works), programs already running on this Mac cannot be stopped, and door.key and trust.json cannot be changed.)'
-    : open && own
+  return open && own
     ? '\n(Blocked even with hearth code\'s own files open to you: apps cannot be started (open <a page, a PDF, a picture or a web address> on its own works), programs already running on this Mac cannot be stopped, a key file cannot be read, and its hooks, the permission rules, the MCP servers, door.key and trust.json cannot be changed.)'
     : open
     ? '\n(Blocked even in Bypass: apps cannot be started (open <a page, a PDF, a picture or a web address> on its own works), programs already running on this Mac cannot be stopped, a key file cannot be read, and hearth code\'s own folder cannot be changed.)'

@@ -2,11 +2,11 @@
 // audit it"). hearth's seat gateway numbers the calls of each reply from 0, so 59 of that conversation's 77 calls were
 // all `call_0`. The app pairs a call's result with its call by that id: the memory's tidy (agent-room.mjs dropSuperseded)
 // took 30 outputs of different commands for older runs of the last one and removed them, so the model lost what it had
-// found; and the Claude API refuses a conversation whose tool_use ids repeat. Now:
+// found; and a server may refuse a conversation whose tool_use ids repeat. Now:
 // - a reply's calls get an id the conversation has not used yet (freshIds), whatever the service sends;
 // - a result is paired with its call by order, the newest call of that id before it (pairedResults), for a
 //   conversation saved before this;
-// - the Claude API gets the conversation with every id once (uniqueIds), the results following their calls.
+// - the server gets the conversation with every id once (uniqueIds), the results following their calls.
 let seq = 0;
 const newCallId = () => `call_${Date.now().toString(36)}_${(seq++).toString(36)}`;
 

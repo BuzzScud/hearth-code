@@ -333,8 +333,8 @@ export function connectionChanged(before, after, keyChanged) {
 }
 
 // What Connect or Save only writes. settings: the file as it is now, not as this window read it when the form
-// opened: another window may have saved a service since (12 Oct 2026: a form opened before the Claude API was saved
-// elsewhere wrote the services back as it had them, and the Claude API was gone). remotes: the file's, with what
+// opened: another window may have saved a service since (a form opened before a service was saved
+// elsewhere wrote the services back as it had them, and that service was gone). remotes: the file's, with what
 // the form changed written over each service field by field, and the one shown (an old single "remote" kept in its
 // service's place, as before). remote, the one in use next: on Connect the one shown; on Save only, with no remote on, the one just saved (so /remote on finds it), else the one in use, with its
 // rows as now. keys: what goes in or out of the Keychain.

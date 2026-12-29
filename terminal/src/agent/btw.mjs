@@ -300,7 +300,7 @@ export async function askAside({ agent, question, live, signal, onText, onNote, 
     }
   }
   // The main model on an Ollama service, which takes one request at a time: asked mid-reply, it
-  // waits its turn (the Claude API and the hosted services answer beside the main reply).
+  // waits its turn (the hosted services answer beside the main reply).
   const note = !use && remote.ollama && agent.busy
     ? setTimeout(() => onNote?.(`${mainName} is busy with its reply: this answers when that ends…`), waitNoteMs) : null;
   try {

@@ -1667,10 +1667,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the reply over: the same top line, now with its time; the foot at the bottom
     expect(await p.js(BOX_ENDS)).toEqual({ top: ['th:', '5 steps', '·', expect.stringMatching(/^\d+:\d\d$/), 'Open all', '·', 'Close all'], end: 'bf:', bar: false });
     expect(await p.js(`document.getElementById('mbname').textContent`)).toBe('hearth 3.0');
-    await p.say({ ...base, ...turnState(raw, false), served: null, modelName: 'claude-opus-5-5' });
+    await p.say({ ...base, ...turnState(raw, false), served: null, modelName: 'coder:30b' });
     await p.click('[data-act="modelmenu"]');
-    // a Claude model's id said as Anthropic names it (20 Dec 2026, the model menu in two panes)
-    expect(await p.js(`document.getElementById('pillname').textContent`)).toBe('Claude Opus 5.5');
+    // a model's name as it is written (the model menu in two panes)
+    expect(await p.js(`document.getElementById('pillname').textContent`)).toBe('coder:30b');
     await p.press('Escape', 27);
     expect(p.got()).toEqual([]);
     expect(p.errors).toEqual([]);
@@ -1876,19 +1876,19 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   try {
     const cards = [
       { id: 'hearth', group: 'model', title: 'hearth', tag: '••8CfY', state: 'bad', big: 'Refused its key', line: 'customers.hearth.monster · hearth', says: 'Reached in 101 ms, but the API key was not accepted', hint: 'It answered, so the address is right: only the key is wrong.', fix: { label: 'Paste a new key', kind: 'key', at: 'hearth → Tools → API → Keys' }, jobs: ['Main conversation', '/btw'], inUse: true },
-      { id: 'claude', group: 'model', title: 'Claude API', tag: '••FwAA', state: 'ok', big: 'Working', line: 'api.anthropic.com · claude-opus-5-5', says: 'answered in 240 ms', fix: null, jobs: [], inUse: false },
+      { id: 'gpu', group: 'model', title: 'GPU box', tag: '••FwAA', state: 'ok', big: 'Working', line: 'gpu.lan · coder:30b', says: 'answered in 240 ms', fix: null, jobs: [], inUse: false },
       { id: 'mcp:hearth', group: 'tools', title: 'hearth', tag: 'MCP', state: 'ok', big: '58 tools', line: 'customers.hearth.monster', says: '45 only read · 13 may change things · each asks first', fix: null, jobs: [], inUse: false },
     ];
     const jobs = [{ id: 'main', label: 'Main conversation', service: 'hearth', model: 'hearth' }, { id: 'btw', label: '/btw', service: 'hearth', model: 'hearth-2b' }];
     const board = { cards, jobs, sum: { bad: 1, ok: 2, off: 0, busy: 0, unknown: 0 }, index: 0, view: 'board', keyFor: null, typed: 0, note: null };
     await p.say({ ...base, panel: { kind: 'connections', rows: [], board } });
-    expect(await p.js(`[...document.querySelectorAll('.ccard .nm')].map((e) => e.textContent)`)).toEqual(['hearth', 'Claude API', 'hearth']);
+    expect(await p.js(`[...document.querySelectorAll('.ccard .nm')].map((e) => e.textContent)`)).toEqual(['hearth', 'GPU box', 'hearth']);
     expect(await p.js(`document.querySelector('.cboard .chd .sum').textContent`)).toBe('1 needs you · 2 working');
     expect(await p.js(`document.querySelector('.ccard.bad .big').textContent`)).toBe('Refused its key');
     expect(await p.js(`document.querySelector('.ccard.on')?.dataset.ccard`)).toBe('hearth');
     expect(await p.js(`document.querySelector('.cjobs').textContent`)).toContain('Main conversation · hearth, /btw · hearth-2b');
     await p.click('[data-cfix="hearth"]');
-    await p.click('[data-ccard="claude"]');
+    await p.click('[data-ccard="gpu"]');
     await p.click('[data-cact="conn-check"]');
     // The key field: what is typed stays in the field (and out of the page's state); Enter sends it once.
     await p.say({ ...base, panel: { kind: 'connections', rows: [], board: { ...board, view: 'key', keyFor: 'hearth' } } });
@@ -1902,7 +1902,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const acts = p.got().filter((m) => m.from === 'socket' && m.t === 'act').map(({ from, t, ...m }) => m);
     expect(acts).toEqual([
       { do: 'conn-card', id: 'hearth', open: true },
-      { do: 'conn-card', id: 'claude', open: true },
+      { do: 'conn-card', id: 'gpu', open: true },
       { do: 'conn-check' },
       { do: 'conn-key', key: 'hk_test_0123456789' },
     ]);
@@ -2232,7 +2232,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the model menu is two panes — the list, and the model clicked with its readings; Use switches, × asks first, the Context view, one size, all aligned', async () => {
   const p = await openPage();
   try {
-    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'customers.hearth.monster', on: true, st: 'online', ms: 420, ctx: '256k' }, { id: 'claude', word: 'claude', name: 'claude-opus-5-5', where: 'Claude API', on: false, ctx: '1M' }];
+    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'customers.hearth.monster', on: true, st: 'online', ms: 420, ctx: '256k' }, { id: 'gpu', word: 'gpu', name: 'coder:30b', where: 'gpu.lan:60009', on: false, ctx: '1M' }];
     const local = [
       { id: 'bonsai25', name: 'Bonsai 2.5 27B', by: 'Prism ML', gb: '7.5 GB', ready: true, write: 13.8, read: 53, on: false, setup: null },
       { id: 'qwen', name: 'Qwen3.5 9B', by: 'Qwen', gb: '6.9 GB', ready: false, write: 18.1, read: 190, on: false, setup: 'hearth setup --model qwen' },
@@ -2254,13 +2254,13 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the list: two groups; only what can be used here (Qwen's file is not on this Mac: All models has it); the one in use
     // ticked with the cursor on it; × on a saved service that is not in use, never on a model file
     expect(await p.js(`[...document.querySelectorAll('#mdrop .grp')].map((g) => g.textContent)`)).toEqual(['Online', 'This Mac']);
-    expect(await rows()).toEqual(['hearth 4.0 ✓', 'Claude Opus 5.5', 'Bonsai 2.5 27B']);
-    expect(await p.js(`[document.querySelector('#mdrop .it.cur')?.dataset.model, Boolean(document.querySelector('#mdrop .it[data-model="claude"] .x')), Boolean(document.querySelector('#mdrop .it[data-model="hearth"] .x')), Boolean(document.querySelector('#mdrop .it[data-local] .x'))]`)).toEqual(['hearth', true, false, false]);
+    expect(await rows()).toEqual(['hearth 4.0 ✓', 'coder:30b', 'Bonsai 2.5 27B']);
+    expect(await p.js(`[document.querySelector('#mdrop .it.cur')?.dataset.model, Boolean(document.querySelector('#mdrop .it[data-model="gpu"] .x')), Boolean(document.querySelector('#mdrop .it[data-model="hearth"] .x')), Boolean(document.querySelector('#mdrop .it[data-local] .x'))]`)).toEqual(['hearth', true, false, false]);
     // a click on a row shows it and sends nothing; beside the one in use, row by row; Use (or enter) switches
-    await p.click('#mdrop .it[data-model="claude"] .l');
-    expect([sent(), ...(await right())]).toEqual(['', 'Claude Opus 5.5', 'Not in use']);
+    await p.click('#mdrop .it[data-model="gpu"] .l');
+    expect([sent(), ...(await right())]).toEqual(['', 'coder:30b', 'Not in use']);
     expect(await p.js(`[...document.querySelectorAll('#mdrop .cmp td.ck')].map((e) => e.textContent)`)).toEqual(['Runs on', 'Context', 'First word', 'This chat']);
-    expect(await text('#mdrop .btn.go')).toBe('Use Claude Opus 5.5↵');
+    expect(await text('#mdrop .btn.go')).toBe('Use coder:30b↵');
     // one size, one frame: the same box in each view; the head as tall as the search row; the left edge, the label column
     // and the right edge the same in every part
     const lay = () => p.js(`(() => {
@@ -2292,18 +2292,18 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(`[document.getElementById('mbeff').textContent, document.querySelector('#mdrop [data-effort="medium"]').classList.contains('on')]`)).toEqual(['Medium', true]);
     // × asks first, in the right pane; Cancel and esc keep it; Remove sends the act once and the menu stays open
     const forgets = () => p.got().filter((m) => m.from === 'socket' && m.t === 'act' && m.do === 'model-forget').map(({ id, side }) => id + ':' + side);
-    await p.click('#mdrop .it[data-model="claude"] .x');
-    expect([await text('#mdrop .pvh .mnm'), await p.js(`[...document.querySelectorAll('#mdrop .pvf .btn')].map((b) => b.textContent)`), sent()]).toEqual(['Remove Claude Opus 5.5?', ['Cancel', 'Remove'], '/effort medium\r']);
+    await p.click('#mdrop .it[data-model="gpu"] .x');
+    expect([await text('#mdrop .pvh .mnm'), await p.js(`[...document.querySelectorAll('#mdrop .pvf .btn')].map((b) => b.textContent)`), sent()]).toEqual(['Remove coder:30b?', ['Cancel', 'Remove'], '/effort medium\r']);
     await p.press('Enter', 13);
-    expect([forgets(), await text('#mdrop .pvh .mnm')]).toEqual([[], 'Remove Claude Opus 5.5?']);
+    expect([forgets(), await text('#mdrop .pvh .mnm')]).toEqual([[], 'Remove coder:30b?']);
     await p.click('#mdrop [data-mforget-no]');
-    expect([forgets(), await text('#mdrop .pvh .mnm')]).toEqual([[], 'Claude Opus 5.5']);
-    await p.click('#mdrop .it[data-model="claude"] .x');
+    expect([forgets(), await text('#mdrop .pvh .mnm')]).toEqual([[], 'coder:30b']);
+    await p.click('#mdrop .it[data-model="gpu"] .x');
     await p.press('Escape', 27);
-    expect([forgets(), await p.js(`Boolean(document.getElementById('mdrop'))`), await text('#mdrop .pvh .mnm')]).toEqual([[], true, 'Claude Opus 5.5']);
-    await p.click('#mdrop .it[data-model="claude"] .x');
+    expect([forgets(), await p.js(`Boolean(document.getElementById('mdrop'))`), await text('#mdrop .pvh .mnm')]).toEqual([[], true, 'coder:30b']);
+    await p.click('#mdrop .it[data-model="gpu"] .x');
     await p.click('#mdrop [data-mforget-yes]');
-    expect([forgets(), await p.js(`Boolean(document.getElementById('mdrop'))`)]).toEqual([['claude:api'], true]);
+    expect([forgets(), await p.js(`Boolean(document.getElementById('mdrop'))`)]).toEqual([['gpu:api'], true]);
     await p.press('Escape', 27);
     // the Context view: what fills it, how it grew; the meter opens it, ← and esc go back; the same size
     await p.say({ ...state, effortLevel: 'medium', ctxParts, ctxHistory });
@@ -2323,7 +2323,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // a model on this Mac while it is got: listed, said so; ↓ and enter on the list: /model <id>
     await p.say({ ...state, effortLevel: 'medium', local: local.map((m) => (m.id === 'qwen' ? { ...m, getting: true } : m)) });
     await p.click('[data-act="modelmenu"]');
-    expect(await rows()).toEqual(['hearth 4.0 ✓', 'Claude Opus 5.5', 'Bonsai 2.5 27B', 'Qwen3.5 9B']);
+    expect(await rows()).toEqual(['hearth 4.0 ✓', 'coder:30b', 'Bonsai 2.5 27B', 'Qwen3.5 9B']);
     await p.click('#mdrop .it[data-local="qwen"] .l');
     expect(await text('#mdrop .pvh .msub')).toBe('Setting up on this Mac…');
     await p.click('#mdrop .it[data-model="hearth"] .l');
@@ -2335,7 +2335,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const before = sent();
     await p.say({ ...base, modelName: 'Bonsai 2.5 27B', models: models.map((m) => ({ ...m, on: false, st: undefined })), local: local.map((m) => ({ ...m, on: m.id === 'bonsai25' })), efforts, effortLevel: 'medium' });
     await p.click('[data-act="modelmenu"]');
-    expect(await rows()).toEqual(['hearth 4.0', 'Claude Opus 5.5', 'Bonsai 2.5 27B ✓']);
+    expect(await rows()).toEqual(['hearth 4.0', 'coder:30b', 'Bonsai 2.5 27B ✓']);
     await p.press('Enter', 13);
     expect(sent()).toBe(before);
     expect(p.errors).toEqual([]);
@@ -2347,12 +2347,12 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 // Size row under Effort: only the sizes the server gives (their pick "Hide them"); one too small for the instructions and
 // project notes is crossed out; a size above what the chat holds is sent at once; one under it asks first (Cancel, esc,
 // enter do nothing), then Use sends it and the row says the next message sums the chat up (their pick "On the next
-// message"); a key the door gives 128k has no 256k; a model whose window isn't changed here (the Claude API) has no row.
+// message"); a key the door gives 128k has no 256k; a model whose window isn't changed here (another service) has no row.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the model menu’s Size row shows the sizes the server gives and changes the context with a click', async () => {
   const p = await openPage();
   try {
     const { windowView } = await import('../src/app/context-window.mjs');
-    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'customers.hearth.monster', on: true, st: 'online', ms: 420, ctx: '128k' }, { id: 'claude', word: 'claude', name: 'claude-opus-5-5', where: 'Claude API', on: false, ctx: '1M' }];
+    const models = [{ id: 'hearth', word: 'hearth', name: 'hearth-4.0', where: 'customers.hearth.monster', on: true, st: 'online', ms: 420, ctx: '128k' }, { id: 'gpu', word: 'gpu', name: 'coder:30b', where: 'gpu.lan:60009', on: false, ctx: '1M' }];
     const efforts = [{ id: 'low', label: 'Low' }, { id: 'medium', label: 'Medium' }, { id: 'high', label: 'High' }];
     const parts = [['rules', 'Instructions', 7600], ['notes', 'Project notes', 2800], ['you', 'Your messages', 10800], ['think', 'Its thinking', 15300], ['said', 'Its replies', 1000], ['calls', 'Its tool calls', 4300], ['results', 'Tool results', 37300]];
     const ctxParts = { total: 79100, counted: true, parts: parts.map(([id, label, tokens]) => ({ id, label, note: '', tokens })), tools: [], biggest: [] };
@@ -2403,8 +2403,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('[data-act="modelmenu"]');
     expect([await sizes(), await note()]).toEqual([['16k x', '32k !', '64k !', '128k*'], 'hearth gives your key up to 128k · smaller answers sooner, cleans up sooner']);
     await p.press('Escape', 27);
-    // the Claude API: its window isn't changed here, so no Size row
-    await p.say({ ...base, modelName: 'claude-opus-5-5', models: models.map((m) => ({ ...m, on: m.id === 'claude' })), local: [], ctxParts, stats: { ctx: 1000000, ctxUsed: 79100 }, meter: { remote: true, state: 'on', name: 'claude-opus-5-5', where: 'Claude API', ctx: 1000000, ctxUsed: 79100, pct: 8, ctxWord: '977k', win: null } });
+    // another service: its window isn't changed here, so no Size row
+    await p.say({ ...base, modelName: 'coder:30b', models: models.map((m) => ({ ...m, on: m.id === 'gpu' })), local: [], ctxParts, stats: { ctx: 1000000, ctxUsed: 79100 }, meter: { remote: true, state: 'on', name: 'coder:30b', where: 'gpu.lan:60009', ctx: 1000000, ctxUsed: 79100, pct: 8, ctxWord: '977k', win: null } });
     await p.click('[data-act="modelmenu"]');
     expect([await sizes(), await note()]).toEqual([[], null]);
     expect(p.errors).toEqual([]);
@@ -2548,7 +2548,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   const p = await openPage();
   try {
     const t0 = Date.now() - 60_000, raw = turnRaw(t0), from = Date.now() - 60_000;
-    const job = { id: 'job1', about: '30-minute Claude session watch', started: Date.now() - 540_000, act: 'wait', wait: 600, from };
+    const job = { id: 'job1', about: '30-minute session watch', started: Date.now() - 540_000, act: 'wait', wait: 600, from };
     const working = (j, more = {}) => ({ ...base, ...turnState(raw.slice(0, 7), true), ...more, live: { phase: 'working', turnStart: t0, stepStart: from, tokens: 3, running: { label: 'Jobs', arg: 'job1', job: j } } });
     await p.say(working(job));
     const BAR1 = `(() => { const b = document.querySelector('.th8.lv1'); return b ? { verb: b.querySelector('.vg8 > span').textContent, tag: b.querySelector('.jb8')?.textContent ?? null, about: b.querySelector('.jd8')?.offsetParent ? b.querySelector('.jd8').textContent : null, cells: [...b.querySelectorAll('.c8')].filter((c) => c.offsetParent).map((c) => c.textContent), fill: parseFloat(b.querySelector('.jw8 i')?.style.width ?? 'NaN'), over: b.scrollWidth - b.clientWidth } : null; })()`;
@@ -2556,7 +2556,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     for (let i = 0; i < 20 && !one?.tag; i++) { await Bun.sleep(100); one = await p.js(BAR1); }
     expect(one.verb).toBe('Waiting on');
     expect(one.tag).toBe('job1');
-    expect(one.about).toBe('30-minute Claude session watch');
+    expect(one.about).toBe('30-minute session watch');
     expect(one.cells[0]).toBe('');
     expect(one.cells[1]).toMatch(/^(9:0\d|8:5\d) left$/);
     expect(one.fill).toBeGreaterThan(9);
@@ -2578,7 +2578,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await Bun.sleep(400);
     expect(await p.js(BAR1)).toMatchObject({ verb: 'Stopping', tag: 'job1', cells: [] });
     // while a reply runs, no chip, though the job runs
-    const jobs = [{ id: 'job1', about: '30-minute Claude session watch', started: Date.now() - 600_000 }];
+    const jobs = [{ id: 'job1', about: '30-minute session watch', started: Date.now() - 600_000 }];
     const CHIP = `[...document.querySelectorAll('#status .jc9')].filter((c) => c.offsetParent).map((c) => c.textContent)`;
     await p.say(working(job, { jobs }));
     await Bun.sleep(400);
@@ -2588,7 +2588,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     let chip = [];
     for (let i = 0; i < 20 && !chip.length; i++) { await Bun.sleep(100); chip = await p.js(CHIP); }
     expect(chip).toHaveLength(1);
-    expect(chip[0]).toMatch(/^job130-minute Claude session watch· running 10:0\d$/);
+    expect(chip[0]).toMatch(/^job130-minute session watch· running 10:0\d$/);
     await Bun.sleep(1200);
     expect((await p.js(CHIP))[0]).not.toBe(chip[0]);
     // the job ended: no chip

@@ -17,13 +17,13 @@ export const at = (words) => new RegExp(`${CMD}(?:${words})\\b`);
 export const BLOCKED = [
   { re: /\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)|\brm\s+(?:.*\s)?-r\b.*\s-f\b|\brm\s+(?:.*\s)?-f\b.*\s-r\b|\brm\s+.*--recursive.*--force|\brm\s+.*--force.*--recursive/, why: 'rm -rf deletes files for good' },
   { re: at('sudo|doas'), why: 'sudo runs as administrator' },
-  // self: lifted when the app works on itself (SELF below); the rest hold in every mode.
+  // These hold in every mode but Bypass.
   // A plain git push asks first (runsGitPush below, the owner's pick, 8 Oct 2026); a force push,
   // which can wipe what is already on GitHub, stays blocked.
-  { re: /\bgit\s+push\b[^;&|\n]*?\s(?:-f|-[a-zA-Z]*f[a-zA-Z]*|--force(?:-with-lease)?(?:=\S*)?|\+[^\s'"`);]+)(?=[\s'"`);]|$)/, why: 'a force push rewrites what is already on GitHub', self: true },
+  { re: /\bgit\s+push\b[^;&|\n]*?\s(?:-f|-[a-zA-Z]*f[a-zA-Z]*|--force(?:-with-lease)?(?:=\S*)?|\+[^\s'"`);]+)(?=[\s'"`);]|$)/, why: 'a force push rewrites what is already on GitHub' },
   { re: /\bgit\s+reset\s+--hard\b/, why: 'git reset --hard throws away uncommitted work' },
   { re: /\bgit\s+clean\s+-[a-zA-Z]*f/, why: 'git clean -f deletes untracked files for good' },
-  { re: at('kill|pkill|killall'), why: 'stopping processes could stop your running servers', self: true },
+  { re: at('kill|pkill|killall'), why: 'stopping processes could stop your running servers' },
   { re: /\blaunchctl\s+(stop|unload|bootout|kill|remove|disable)\b/, why: 'stopping services could stop your running servers' },
   { re: /\bbrew\s+services\s+(stop|restart|kill)\b/, why: 'stopping services could stop your running servers' },
   { re: /\bpm2\s+(stop|delete|kill|restart)\b/, why: 'stopping services could stop your running servers' },
@@ -530,9 +530,9 @@ export function testRunOf(command, { testCmd = null, check = null } = {}) {
 
 // self: the app works on itself (SELF): git push and stopping its own processes run (the sandbox
 // still refuses a signal to anything it did not start, sandbox.mjs).
-export function blockedReason(command, { self = false } = {}) {
+export function blockedReason(command) {
   const run = shellText(command);
-  for (const b of BLOCKED) if (!(self && b.self) && b.re.test(run)) return b.why;
+  for (const b of BLOCKED) if (b.re.test(run)) return b.why;
   return null;
 }
 

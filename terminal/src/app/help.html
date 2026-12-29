@@ -85,7 +85,7 @@ code { font-family: var(--mono); font-size: .92em; background: var(--panel); pad
   ];
 
   function render(h) {
-    // modelName is this Mac's own model, not the one a window runs now (a service or the Claude API: /remote).
+    // modelName is this Mac's own model, not the one a window runs now (hearth: /remote).
     $('#lede').textContent = `A coding agent in your terminal and its own window, on a model on this Mac${h.modelName ? ` (${h.modelName} by default)` : ''} or on another machine (/remote).${h.version ? ` Version ${h.version}.` : ''} Type / in hearth code for the command list; this page has everything in one place.`;
     const S = [];
     const cmdRow = (c) => row(`/${esc(c.name)}${c.arg ? ` <span class="arg">${esc(c.arg)}</span>` : ''}`, c.desc, c.menu ? '<span class="badge">menu</span>' : '');

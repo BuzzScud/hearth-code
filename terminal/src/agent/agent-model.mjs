@@ -162,12 +162,12 @@ export class ModelPart {
   }
 
   // Whether the service ends the thinking at a cap of ours (client.mjs thinking_budget_tokens): llama.cpp,
-  // this Mac's server and `hearth serve`, does; Ollama, OpenAI-style services and the Claude API take
+  // this Mac's server and `hearth serve`, does; Ollama and OpenAI-style services take
   // none, and there Reply length holds the thinking and the answer (4 Oct 2026: a remote run showed
   // "39 of 64" after the step-down, a cap the service never had).
   capsThinking() {
     const ep = endpointOf(this.url);
-    return !(ep?.ollama || ep?.kind === 'openai' || ep?.kind === 'claude');
+    return !(ep?.ollama || ep?.kind === 'openai');
   }
 
   // The effort of this turn's next reply. High is for working the problem out: once this turn
@@ -176,12 +176,8 @@ export class ModelPart {
   // a new effort is a new prompt from its first word, so the server reads the whole conversation
   // again (1 Oct 2026, Bonsai at 16k: 3 minutes each time, three times in one turn). The notes
   // call takes the same, so the conversation it reads is the one already read.
-  // The Claude API too: a new effort makes its prompt cache miss from the first message on, so the step after the
-  // first change wrote the whole conversation again (a quarter more than plain input, where a read from the cache is
-  // 5%), and the next message's first step once more, back at High (13 Oct 2026, the Cache check: both steps that
-  // went to Medium read 0% from the cache).
   stepEffort() {
-    return this.effort === 'high' && this.turn?.changed && !this.model?.effortAtTop && !this.levelInPrompt() && endpointOf(this.url)?.kind !== 'claude' ? 'medium' : this.effort;
+    return this.effort === 'high' && this.turn?.changed && !this.model?.effortAtTop && !this.levelInPrompt() ? 'medium' : this.effort;
   }
   // gpt-oss on an Ollama service: its thinking level is written into the system message (the
   // harmony format's "Reasoning: …"), so a new level is a new prompt from its first lines and the
@@ -286,7 +282,7 @@ export class ModelPart {
 
   // A greeting or thanks: one short reply, no tools, no focused paths. On an Ollama service with no thinking first
   // (27 Oct 2026, the owner's pick): there the switch is the request's own `think`, written where the answer starts,
-  // so what was read stays read; on the Claude API and this Mac's server it sits higher up and stays as it is.
+  // so what was read stays read; on this Mac's server it sits higher up and stays as it is.
   async chat(said, started, signal) {
     let reason = 'done';
     try {
@@ -349,7 +345,7 @@ export class ModelPart {
     // before its answer (Claude), thought while nothing came, so from the request.
     let reasonPieces = 0;
     const thinkTime = () => (turn.reasoning ? ((thinkEnd ?? Date.now()) - (reasonPieces <= 2 ? t0 : (firstToken ?? t0))) / 1000 : 0);
-    let measured = null; // the server's own speed for this request (llama.cpp, Ollama); none from the Claude API or OpenRouter
+    let measured = null; // the server's own speed for this request (llama.cpp, Ollama); none from other services
     let written = 0; // the tokens the service says it wrote, for timing one that sends no speed
     let served = null; // what the service says it spent on this reply (agent/timing.mjs)
     const turn = { reasoning: '', text: '', calls: [], finish: null, tokens: 0 };
@@ -413,7 +409,7 @@ export class ModelPart {
       let reasonTail = '';
       let textTail = '';
       const argTails = [];
-      const stream = streamChat({ ...via, url: this.url, conversation: this.conversation, subagents: this.isHelper ? undefined : this.subagents !== false ? 'on' : 'off', messages: sent, tools: sentTools, toolChoice: textOnly ? 'none' : 'auto', extra: (() => { const conn = textOnly ? [] : this.mcpConnectors(); return textOnly || conn.length ? { ...(textOnly ? { stop: CALL_STOPS } : {}), ...(conn.length ? { mcpServers: conn } : {}) } : undefined; })(), thinking, effort, model: this.model, sampling, maxTokens, thinkCap, slot: this.slots?.main, stopWhy: () => (turn.looping ? 'the app cut it: the reply was repeating itself' : turn.overThought ? 'the app cut it: it thought past its cap' : signal?.aborted ? 'stopped from the window: Esc, a new message or a restart' : null), signal: local.signal, spillAsk: elsewhere === 'backup' ? ask.signal : undefined, parallel: this.way === 'model' && !textOnly, use: this.turn?.use ?? via.use, onServed: (served) => this.emit('served', served), onWriting: (c) => this.emit('tool-writing', { name: c.name, args: c.args, tokens: tokFor(this, c.args) }) });
+      const stream = streamChat({ ...via, url: this.url, conversation: this.conversation, subagents: this.isHelper ? undefined : this.subagents !== false ? 'on' : 'off', messages: sent, tools: sentTools, toolChoice: textOnly ? 'none' : 'auto', extra: textOnly ? { stop: CALL_STOPS } : undefined, thinking, effort, model: this.model, sampling, maxTokens, thinkCap, slot: this.slots?.main, stopWhy: () => (turn.looping ? 'the app cut it: the reply was repeating itself' : turn.overThought ? 'the app cut it: it thought past its cap' : signal?.aborted ? 'stopped from the window: Esc, a new message or a restart' : null), signal: local.signal, spillAsk: elsewhere === 'backup' ? ask.signal : undefined, parallel: this.way === 'model' && !textOnly, use: this.turn?.use ?? via.use, onServed: (served) => this.emit('served', served), onWriting: (c) => this.emit('tool-writing', { name: c.name, args: c.args, tokens: tokFor(this, c.args) }) });
       for await (const ev of stream) {
         if (ev.type !== 'done' && ev.type !== 'spill' && firstToken === null) firstToken = Date.now();
         // Its first words: too late to send it elsewhere (a wait in line or a busy answer is no word).
@@ -458,7 +454,7 @@ export class ModelPart {
         } else if (ev.type === 'spill') {
           this.emit('note', { text: `${ev.from}'s server: ${ev.why}. This step went to ${ev.to}; ${ev.from} is asked again in ${Math.round(COOL_MS / 60000)} min.`, tone: 'warn', profile: ev.from });
         } else if (ev.type === 'server') {
-          // A web search or page, or a search for tools, done on the server's side (the Claude API): shown as a finished step.
+          // A web search or page, or a search for tools, done on the server's side: shown as a finished step.
           this.emit('tool', { id: ev.id, name: ev.name, ...(ev.shown ?? display(ev.name, ev.args)), view: ev.view, error: ev.error });
         } else if (ev.type === 'done') {
           turn.finish = ev.finish;

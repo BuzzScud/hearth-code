@@ -255,7 +255,7 @@ export class ChecksPart {
     return null;
   }
   // Who takes the second look (second-look.mjs): on a model on another machine as for Stays on task; on this
-  // Mac the server's second lane when it has one (as the Done check); the Claude API and other services: none.
+  // Mac the server's second lane when it has one (as the Done check); other services: none.
   lookWho() {
     if (this.model?.remote) return this.driftWho();
     return this.slots?.side !== undefined ? { slot: this.slots.side } : null;

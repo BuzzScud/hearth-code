@@ -119,7 +119,7 @@ const BYPASS = 203;
 function modelRow(s) {
   const r = s.said?.remote;
   if (!r) return { id: 'model', label: 'Switch model', key: '/model', does: 'opens the list of models' };
-  return { id: 'model', label: `Model · ${r.where}${r.ms != null ? ` · ${r.ms} ms` : ''}`, key: '/model', does: `opens the list of models (your prompts and files go to ${r.claude ? 'the Claude API' : r.label})` };
+  return { id: 'model', label: `Model · ${r.where}${r.ms != null ? ` · ${r.ms} ms` : ''}`, key: '/model', does: `opens the list of models (your prompts and files go to ${r.label})` };
 }
 function modeRow(s) {
   const kept = s.said?.mode && s.said.mode.mode === s.modeId;

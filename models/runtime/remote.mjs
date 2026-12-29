@@ -316,7 +316,7 @@ export function modelFetch(url, path, init = {}) {
 // HEARTH_CODE_REMOTE_KEYSTORE=file keeps it in ~/.hearth-code/remote-keys.json
 // (readable by you only), which is also the fallback off macOS.
 // The Keychain is the whole Mac's, not a home's: a copy of the app with a home of its own (a test, a preview, a
-// worktree's try-out) had written its keys over yours there (12 Oct 2026: the Claude key in the Keychain was not
+// worktree's try-out) had written its keys over yours there (a key in the Keychain was not
 // the one settings.json named, and the owner kept typing it in again). Such a copy keeps its keys in its own key
 // file, and reads yours from the Keychain when it has none of its own (`readsYours`), never writing them.
 // HEARTH_CODE_REMOTE_KEYSTORE=keychain is the Keychain whatever the home.

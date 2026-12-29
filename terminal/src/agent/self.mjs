@@ -1,5 +1,4 @@
-// hearth code working on itself (the owner's pick, 8 Oct 2026): Bypass permissions on the Claude
-// API (permissions.mjs isSelf). Before one of the app's own files changes (~/.hearth-code/…,
+// hearth code's own files in Bypass permissions (permissions.mjs). Before one of the app's own files changes (~/.hearth-code/…,
 // a project's .agentic/…), the file as it is now is copied here, so a bad settings.json or a
 // hooks.json that lost a line can be put back by hand or with /rewind:
 //   ~/.hearth-code/memory-backups/self/<day>/<time>-<name>

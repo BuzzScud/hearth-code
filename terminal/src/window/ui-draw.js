@@ -399,11 +399,11 @@ const MM_TICK = '<svg class="mk" viewBox="0 0 16 16" aria-label="in use"><path d
 // show models that are not on the users machine"): All models still lists it, with Get.
 MM_ICON.hearth = '<svg viewBox="0 0 16 16"><path d="M8 1.8c.5 2.3 3.8 3.7 3.8 7.1a3.8 3.8 0 0 1-7.6 0c0-1.6.8-2.7 1.7-3.5.1 1.3.7 2.1 1.5 2.4-.4-2.4.2-4.3.6-6Z"/></svg>';
 const mmHere = (m) => /^this Mac\b/i.test(String(m?.where ?? ''));
-// A Claude model's id said as Anthropic names it ("claude-opus-5-5" → Claude Opus 5.5); any other name as the window says it
-const mmPretty = (n) => { const c = /^claude-(opus|sonnet|haiku|fable)-(\d+)(?:-(\d+))?$/i.exec(String(n ?? '').trim()); return c ? 'Claude ' + c[1][0].toUpperCase() + c[1].slice(1).toLowerCase() + ' ' + c[2] + (c[3] ? '.' + c[3] : '') : shownModel(n); };
+// A model's name as the window says it
+const mmPretty = (n) => shownModel(n);
 // One name for the model in use, the same as the button's ("hearth 4.0", not "hearth" in the list and "hearth 4.0" on top)
 const mmName = (m) => mmPretty(m.on && m.side !== 'mac' && S.last?.served?.model ? S.last.served.model : m.name);
-const mmIcon = (m) => (m.side === 'mac' || mmHere(m) ? MM_ICON.mac : m.id === 'hearth' ? MM_ICON.hearth : m.where === 'Claude API' ? MM_ICON.cloud : MM_ICON.srv);
+const mmIcon = (m) => (m.side === 'mac' || mmHere(m) ? MM_ICON.mac : m.id === 'hearth' ? MM_ICON.hearth : MM_ICON.srv);
 // Where it runs, in a few words: hearth · the server that answered · a server's own address
 function mmPlace(m) {
   if (m.side === 'mac') return m.getting ? 'Setting up on this Mac…' : 'This Mac' + (m.gb ? ' · ' + m.gb : '');

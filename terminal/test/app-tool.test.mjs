@@ -1,7 +1,7 @@
-// The App tool (agent/tools.mjs appTool): hearth code drives itself while it works on itself
-// (permissions.mjs isSelf). A slash command runs as typed and its notes come back; a setting is read
+// The App tool (agent/tools.mjs appTool): hearth code drives itself in Bypass permissions on hearth
+// (permissions.mjs isOwnOpen). A slash command runs as typed and its notes come back; a setting is read
 // or set through the window's bridge; restart hands over to the bridge and says the turn restarted.
-// Outside self, or with no window (a helper, headless), it refuses and says so.
+// Outside Bypass on hearth, or with no window (a helper, headless), it refuses and says so.
 import { test, expect } from 'bun:test';
 import { execute, APP_NOT, APP_TOOL_DEF, toolSchemas, display } from '../src/agent/tools.mjs';
 
@@ -11,7 +11,7 @@ const bridge = {
   setting: async (key, value) => { calls.push(['setting', key, value]); return value === undefined ? { value: key ? 'high' : { effort: 'high' } } : { was: 'high', value, note: 'Saved to settings.json; a restart picks it up.' }; },
   restart: async (reason) => { calls.push(['restart', reason]); return { ok: true }; },
 };
-const env = (over = {}) => ({ cwd: '/p', app: bridge, permissionsNow: () => ({ mode: 'bypass', self: true }), ...over });
+const env = (over = {}) => ({ cwd: '/p', app: bridge, permissionsNow: () => ({ mode: 'bypass', own: true }), ...over });
 const run = (args, e = env()) => execute('App', args, {}, e);
 
 test('a slash command runs as the user would type it, and the notes the screen showed come back', async () => {
@@ -52,7 +52,7 @@ test('restart hands the reason to the bridge, says the conversation is picked ba
 // 25 Nov 2026: Bypass on hearth opens the App tool too (permissions.mjs isOwnOpen). Since 7 Dec 2026 (the owner: "make it
 // so agentic coder has everything claude does") /permissions, /hooks and /mcp run there as well, as with self.
 test('on hearth the App tool runs every command it runs with self, /permissions, /hooks and /mcp included', async () => {
-  const own = env({ permissionsNow: () => ({ mode: 'bypass', self: false, own: true }) });
+  const own = env({ permissionsNow: () => ({ mode: 'bypass', own: true }) });
   calls.length = 0;
   for (const c of ['/mode auto', '/permissions allow git push', '/hooks off 3', '/mcp']) expect([c, (await run({ action: 'command', command: c }, own)).error]).toEqual([c, undefined]);
   expect((await run({ action: 'setting', key: 'effort' }, own)).error).toBeFalsy();
@@ -61,8 +61,8 @@ test('on hearth the App tool runs every command it runs with self, /permissions,
   expect((await run({ action: 'command', command: '/clear' }, own)).error).toBe(true);
 });
 
-test('outside self, or with no window to drive, the tool refuses and says so', async () => {
-  const off = await run({ action: 'command', command: '/mode auto' }, env({ permissionsNow: () => ({ mode: 'bypass', self: false }) }));
+test('outside Bypass on hearth, or with no window to drive, the tool refuses and says so', async () => {
+  const off = await run({ action: 'command', command: '/mode auto' }, env({ permissionsNow: () => ({ mode: 'bypass', own: false }) }));
   expect(off.error).toBe(true);
   expect(off.text).toContain("Bypass permissions on hearth");
   const alone = await run({ action: 'command', command: '/mode auto' }, env({ app: null }));

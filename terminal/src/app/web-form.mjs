@@ -2,8 +2,7 @@
 // Rows: Search (Off · Brave Search · Tavily), API key (the search service's,
 // kept in the Keychain), Read pages (On · Off), then Test and Save. Editing a
 // text row works as in /remote (remote-form.mjs: startEdit, editField,
-// pasteField, commitEdit). On the Claude API neither setting is used: Claude
-// searches and reads with Anthropic's own web tools, billed to its key.
+// pasteField, commitEdit).
 import { keyEnd, validKey, keyStore } from '../../../models/index.mjs';
 import { SEARCH_PROVIDERS, PROVIDER_NAMES, PROVIDER_KEYS, searchWeb, searchKey, searchKeyId } from '../tools/web.mjs';
 

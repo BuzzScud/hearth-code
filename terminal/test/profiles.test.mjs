@@ -18,9 +18,9 @@ const { systemPrompt } = await import('../src/agent/prompt.mjs');
 const { startFakeServer } = await import('./fake-server.mjs');
 const { MODELS, DEFAULT_MODEL, setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
 
-const srv = (address, kind = 'openai') => ({ kind, source: kind === 'claude' ? 'claude' : 'openai', address, port: null, connect: 'http', keyId: kind });
+const srv = (address, kind = 'openai') => ({ kind, source: 'openai', address, port: null, connect: 'http', keyId: kind });
 const SVC = srv('http://svc.example:60009');
-const CLAUDE = srv('', 'claude');
+const GPU = srv('http://gpu.lan:60009');
 const P = (server, model, more = {}) => ({ server, model, backup: null, spillAfter: 0, ...more });
 const cleanup = [];
 afterAll(() => { for (const f of cleanup) f(); });
@@ -29,15 +29,15 @@ const fresh = () => rmSync(PROFILES_FILE(), { force: true });
 // ---- which profile ----------------------------------------------------------------------------
 
 test('the most specific pick wins: a skill, then the task type, then its category, then the AI, then Main', () => {
-  const d = { profiles: { Main: P(SVC, 'qwen3.6'), Fast: P(SVC, 'llama3.2:3b'), Review: P(SVC, 'gpt-oss:120b'), Claude: P(CLAUDE, 'claude-opus-5-5') },
-    uses: { 'ai:main': 'Main', 'ai:btw': 'Fast', 'cat:coding': 'Review', 'type:fix': 'Claude', 'skill:write-a-test': 'Fast' } };
+  const d = { profiles: { Main: P(SVC, 'qwen3.6'), Fast: P(SVC, 'llama3.2:3b'), Review: P(SVC, 'gpt-oss:120b'), Gpu: P(GPU, 'coder:30b') },
+    uses: { 'ai:main': 'Main', 'ai:btw': 'Fast', 'cat:coding': 'Review', 'type:fix': 'Gpu', 'skill:write-a-test': 'Fast' } };
   expect(profileFor({ ai: 'main', type: 'fix', skill: 'write-a-test' }, d)).toEqual({ name: 'Fast', from: 'skill:write-a-test' });
-  expect(profileFor({ ai: 'main', type: 'fix' }, d)).toEqual({ name: 'Claude', from: 'type:fix' });
+  expect(profileFor({ ai: 'main', type: 'fix' }, d)).toEqual({ name: 'Gpu', from: 'type:fix' });
   expect(profileFor({ ai: 'main', type: 'change' }, d)).toEqual({ name: 'Review', from: 'cat:coding' });
   expect(profileFor({ ai: 'main', type: 'question' }, d)).toEqual({ name: 'Main', from: 'ai:main' });
   expect(profileFor({ ai: 'btw' }, d)).toEqual({ name: 'Fast', from: 'ai:btw' });
   // an AI with no pick: its category's (Second opinion is a Check), else Main
-  expect(profileFor({ ai: 'review' }, { ...d, uses: { ...d.uses, 'cat:checks': 'Claude' } })).toEqual({ name: 'Claude', from: 'cat:checks' });
+  expect(profileFor({ ai: 'review' }, { ...d, uses: { ...d.uses, 'cat:checks': 'Gpu' } })).toEqual({ name: 'Gpu', from: 'cat:checks' });
   expect(profileFor({ ai: 'pictures' }, d)).toEqual({ name: 'Main', from: 'main' });
   // a pick naming a profile that is gone does not count
   expect(profileFor({ ai: 'btw' }, { ...d, uses: { 'ai:btw': 'Gone' } }).name).toBe('Main');
@@ -48,24 +48,24 @@ test('the most specific pick wins: a skill, then the task type, then its categor
   expect(usersOf('Fast', d)).toEqual(['/btw']);
 });
 
-test('the first profiles copy today: Main is the remote in use, one profile per /subagents helper model, the Claude API saved as one nothing uses', () => {
-  const settings = { remote: { ...SVC, model: 'qwen3.6:35b-a3b', use: true }, remotes: { openai: { ...SVC, model: 'qwen3.6:35b-a3b' }, claude: { ...CLAUDE, model: 'claude-opus-5-5' } } };
+test('the first profiles copy today: Main is the remote in use, one profile per /subagents helper model, another saved server as one nothing uses', () => {
+  const settings = { remote: { ...SVC, model: 'qwen3.6:35b-a3b', use: true }, remotes: { openai: { ...SVC, model: 'qwen3.6:35b-a3b' }, Gpu: { ...GPU, model: 'coder:30b' } } };
   const jobs = { side: { on: true, model: 'llama3.2:3b' }, pictures: { on: true, model: 'llava:latest' }, search: { on: true, model: 'embeddinggemma:latest' }, review: { on: true, model: 'gpt-oss:120b' }, designWrite: { on: true, model: 'main' }, designCheck: { on: true, model: 'llava:latest' } };
   const d = seedProfiles(settings, jobs);
-  expect(Object.keys(d.profiles)).toEqual(['Main', 'Fast', 'Vision', 'Search', 'Review', 'Claude']);
+  expect(Object.keys(d.profiles)).toEqual(['Main', 'Fast', 'Vision', 'Search', 'Review', 'Gpu']);
   expect(d.profiles.Main).toMatchObject({ model: 'qwen3.6:35b-a3b', server: { kind: 'openai', address: SVC.address } });
-  expect(d.profiles.Claude).toMatchObject({ model: 'claude-opus-5-5', server: { kind: 'claude' } });
+  expect(d.profiles.Gpu).toMatchObject({ model: 'coder:30b', server: { address: 'http://gpu.lan:60009' } });
   expect(d.profiles.Search.backup).toBe(null);
   expect(d.uses).toEqual({ 'ai:main': 'Main', 'ai:side': 'Fast', 'ai:btw': 'Fast', 'ai:pictures': 'Vision', 'ai:search': 'Search', 'ai:review': 'Review', 'ai:designWrite': 'Main', 'ai:designCheck': 'Vision' });
   // a job switched off has no profile: the conversation's model, as before
   expect(seedProfiles(settings, { ...jobs, review: { on: false, model: 'gpt-oss:120b' } }).uses['ai:review']).toBeUndefined();
   // no remote in use: none
   expect(seedProfiles({ remote: { use: false } }, jobs)).toEqual({ profiles: {}, uses: {} });
-  // on the Claude API (this Mac's set-up) with a service saved: the service is a profile nothing uses yet
-  const onClaude = seedProfiles({ remote: { ...CLAUDE, model: 'claude-fable-5-1', use: true }, remotes: { claude: { ...CLAUDE, model: 'claude-fable-5-1' }, openai: { ...SVC, model: 'qwen3.6:35b-a3b' } } }, null);
-  expect(Object.keys(onClaude.profiles)).toEqual(['Main', 'Service']);
-  expect(onClaude.profiles.Service).toMatchObject({ model: 'qwen3.6:35b-a3b', server: { address: SVC.address } });
-  expect(onClaude.uses).toEqual({ 'ai:main': 'Main' });
+  // on another saved server with a service saved: the service is a profile nothing uses yet
+  const onGpu = seedProfiles({ remote: { ...GPU, model: 'coder:70b', use: true }, remotes: { Gpu: { ...GPU, model: 'coder:70b' }, openai: { ...SVC, model: 'qwen3.6:35b-a3b' } } }, null);
+  expect(Object.keys(onGpu.profiles)).toEqual(['Main', 'Service']);
+  expect(onGpu.profiles.Service).toMatchObject({ model: 'qwen3.6:35b-a3b', server: { address: SVC.address } });
+  expect(onGpu.uses).toEqual({ 'ai:main': 'Main' });
 });
 
 test('the file: none saved means none decide; a save is whole and read back as written', () => {
@@ -101,13 +101,13 @@ test('the meters: each window its own file, added up over the windows; a spill c
   noteServed('Main', { waitS: 2, tps: 50, usd: null }, { dir, pid: 11, now });
   noteServed('Main', { waitS: 6, tps: 40 }, { dir, pid: 11, now: new Date('2026-10-08T14:00:05') });
   noteSpill('Main', { dir, pid: 11, now });
-  noteServed('Claude', { waitS: 1, usd: 0.25 }, { dir, pid: 11, now });
+  noteServed('Gpu', { waitS: 1, usd: 0.25 }, { dir, pid: 11, now });
   flushMeters({ dir, pid: 11 });
   writeFileSync(join(dir, '2026-10-08', '22.json'), JSON.stringify({ day: '2026-10-08', profiles: { Main: { n: 2, waitSum: 4, waitN: 2, waitLast: 1, tpsLast: 30, spills: 0, usd: 0, at: 1 } } }));
   const m = readMeters({ dir, now });
   expect(m.Main).toMatchObject({ n: 4, wait: 3, spills: 1, tps: 40, waitLast: 6 });
   expect(meterWords(m.Main)).toBe('4 today · wait 3.0 s · 40 tok/s · 1 to backup');
-  expect(meterWords(m.Claude)).toBe('1 today · wait 1.0 s · $0.25');
+  expect(meterWords(m.Gpu)).toBe('1 today · wait 1.0 s · $0.25');
   expect(meterWords(undefined)).toBe('no requests yet today');
   // a profile whose only request went to its backup
   expect(meterWords({ n: 0, spills: 1, usd: 0 })).toBe('1 to backup');
@@ -378,18 +378,18 @@ test('the hub\'s Profiles tab: nothing to change until a window saved profiles; 
   };
   expect(await (await at('/profiles.json')).json()).toMatchObject({ saved: false });
   expect((await at('/profiles/use', { key: 'ai:btw', profile: 'Main' })).status).toBe(409);
-  writeProfiles({ profiles: { Main: P(SVC, 'qwen3.6'), Fast: P(SVC, 'llama3.2:3b'), Claude: P(CLAUDE, 'claude-opus-5-5') }, uses: { 'ai:main': 'Main' } });
+  writeProfiles({ profiles: { Main: P(SVC, 'qwen3.6'), Fast: P(SVC, 'llama3.2:3b'), Gpu: P(GPU, 'coder:30b') }, uses: { 'ai:main': 'Main' } });
   const v = await (await at('/profiles.json')).json();
   expect(v.saved).toBe(true);
-  expect(v.profiles.map((p) => `${p.name} ${p.model} ${p.server}`)).toEqual(['Main qwen3.6 svc.example', 'Fast llama3.2:3b svc.example', 'Claude claude-opus-5-5 Claude API']);
+  expect(v.profiles.map((p) => `${p.name} ${p.model} ${p.server}`)).toEqual(['Main qwen3.6 svc.example', 'Fast llama3.2:3b svc.example', 'Gpu coder:30b gpu.lan']);
   expect(v.rows.find((r) => r.key === 'type:fix')).toMatchObject({ own: null, uses: 'Main' });
-  await at('/profiles/use', { key: 'type:fix', profile: 'Claude' });
-  await at('/profiles/set', { name: 'Main', model: 'laguna-xs-2.1:q8_0', backup: 'Claude', spillAfter: 45 });
+  await at('/profiles/use', { key: 'type:fix', profile: 'Gpu' });
+  await at('/profiles/set', { name: 'Main', model: 'laguna-xs-2.1:q8_0', backup: 'Gpu', spillAfter: 45 });
   const d = readProfiles({});
-  expect(d.uses['type:fix']).toBe('Claude');
-  expect(d.profiles.Main).toMatchObject({ model: 'laguna-xs-2.1:q8_0', backup: 'Claude', spillAfter: 45 });
+  expect(d.uses['type:fix']).toBe('Gpu');
+  expect(d.profiles.Main).toMatchObject({ model: 'laguna-xs-2.1:q8_0', backup: 'Gpu', spillAfter: 45 });
   // what is not a profile, a row or a wait is refused; a page of another site cannot post here
-  expect((await at('/profiles/use', { key: 'type:nope', profile: 'Claude' })).status).toBe(400);
+  expect((await at('/profiles/use', { key: 'type:nope', profile: 'Gpu' })).status).toBe(400);
   expect((await at('/profiles/set', { name: 'Main', spillAfter: 7 })).status).toBe(400);
   expect((await at('/profiles/set', { name: 'Main', backup: 'Main' })).status).toBe(400);
   expect((await at('/profiles/use', { key: 'type:fix', profile: null }, 'http://evil.example')).status).toBe(403);
@@ -399,47 +399,47 @@ test('the hub\'s Profiles tab: nothing to change until a window saved profiles; 
 });
 
 // ---- /remote and Main (9 Oct 2026) -------------------------------------------------------------
-// The owner's case: /remote → Claude API connected, and the router moved the conversation back to Main (Qwen3.6 on
+// The owner's case: /remote → another server connected, and the router moved the conversation back to Main (Qwen3.6 on
 // the service) at the next step. Now Connect moves Main; the helpers keep their own profiles; Main changed in
 // /profiles or the hub is what /remote saves, so the next start does not put the old Main back.
 
 test('/remote and Main are one pick: Connect moves the conversation\'s profile, the helpers keep theirs and are named, and another window follows', async () => {
   fresh();
-  const d = { profiles: { Main: P(SVC, 'qwen3.6', { spillAfter: 30, backup: 'Claude' }), Fast: P(SVC, 'llama3.2:3b'), Vision: P(SVC, 'llava:latest'), Claude: P(CLAUDE, 'claude-opus-5-5') },
+  const d = { profiles: { Main: P(SVC, 'qwen3.6', { spillAfter: 30, backup: 'Gpu' }), Fast: P(SVC, 'llama3.2:3b'), Vision: P(SVC, 'llava:latest'), Gpu: P(GPU, 'coder:30b') },
     uses: { 'ai:main': 'Main', 'ai:btw': 'Fast', 'ai:side': 'Fast', 'ai:pictures': 'Vision' } };
-  // Connect to the Claude API: Main is that server and model; its wait stays, a backup that is now Main itself goes
-  const m = withMain(d, { ...CLAUDE, model: 'claude-opus-5-5' });
+  // Connect to another server: Main is that server and model; its wait stays, a backup that is now Main itself goes
+  const m = withMain(d, { ...GPU, model: 'coder:30b' });
   expect(m.name).toBe('Main');
   expect(m.was.model).toBe('qwen3.6');
-  expect(m.data.profiles.Main).toMatchObject({ server: { kind: 'claude' }, model: 'claude-opus-5-5', spillAfter: 30, backup: null });
+  expect(m.data.profiles.Main).toMatchObject({ server: { address: 'http://gpu.lan:60009' }, model: 'coder:30b', spillAfter: 30, backup: null });
   expect(m.data.profiles.Fast).toEqual(d.profiles.Fast);
   expect(m.data.uses).toEqual(d.uses);
   // already so: nothing to write; the conversation on a profile of another name: that one moves
-  expect(withMain(m.data, { ...CLAUDE, model: 'claude-opus-5-5' })).toBeNull();
-  expect(withMain({ ...d, uses: { ...d.uses, 'ai:main': 'Claude' } }, { ...SVC, model: 'qwen3.6' }).name).toBe('Claude');
+  expect(withMain(m.data, { ...GPU, model: 'coder:30b' })).toBeNull();
+  expect(withMain({ ...d, uses: { ...d.uses, 'ai:main': 'Gpu' } }, { ...SVC, model: 'qwen3.6' }).name).toBe('Gpu');
   // no profiles of its own yet: Main is made
   expect(withMain({ profiles: {}, uses: {} }, { ...SVC, model: 'qwen3.6' }).data).toMatchObject({ profiles: { Main: { model: 'qwen3.6', spillAfter: 30 } }, uses: { 'ai:main': 'Main' } });
   // the helpers on another server than Main, one line a profile; none when they share Main's
   expect(helpersAway(m.data)).toEqual([{ label: '/btw and Side jobs', model: 'llama3.2:3b', where: 'svc.example' }, { label: 'Pictures', model: 'llava:latest', where: 'svc.example' }]);
   expect(helpersAway(d)).toEqual([]);
-  // rematch: existing helper profiles move onto the new server's matching models; Claude is left; nothing new is made
-  const rematch = withRoles(m.data, CLAUDE, { pictures: 'claude-haiku-4-5', side: 'claude-haiku-4-5', search: null, review: null });
+  // rematch: existing helper profiles move onto the new server's matching models; Gpu is left; nothing new is made
+  const rematch = withRoles(m.data, GPU, { pictures: 'coder:3b', side: 'coder:3b', search: null, review: null });
   expect(rematch.changed.sort()).toEqual(['Fast', 'Vision']);
-  expect(rematch.data.profiles.Vision).toMatchObject({ server: { kind: 'claude' }, model: 'claude-haiku-4-5' });
-  expect(rematch.data.profiles.Fast).toMatchObject({ server: { kind: 'claude' }, model: 'claude-haiku-4-5' });
-  expect(rematch.data.profiles.Claude).toEqual(d.profiles.Claude);
+  expect(rematch.data.profiles.Vision).toMatchObject({ server: { address: 'http://gpu.lan:60009' }, model: 'coder:3b' });
+  expect(rematch.data.profiles.Fast).toMatchObject({ server: { address: 'http://gpu.lan:60009' }, model: 'coder:3b' });
+  expect(rematch.data.profiles.Gpu).toEqual(d.profiles.Gpu);
   expect(rematch.data.uses).toEqual(d.uses);
-  expect(withRoles(rematch.data, CLAUDE, { pictures: 'claude-haiku-4-5', side: 'claude-haiku-4-5' })).toBeNull();
-  expect(withRoles({ profiles: { Main: P(SVC, 'qwen3.6') }, uses: { 'ai:main': 'Main' } }, CLAUDE, { pictures: 'claude-haiku-4-5', side: 'claude-haiku-4-5' })).toBeNull();
+  expect(withRoles(rematch.data, GPU, { pictures: 'coder:3b', side: 'coder:3b' })).toBeNull();
+  expect(withRoles({ profiles: { Main: P(SVC, 'qwen3.6') }, uses: { 'ai:main': 'Main' } }, GPU, { pictures: 'coder:3b', side: 'coder:3b' })).toBeNull();
   expect(helpersAway(rematch.data)).toEqual([]);
   // Side jobs on Main: the rematch never rewrites the conversation's own profile
   const onMain = { ...m.data, uses: { ...m.data.uses, 'ai:side': 'Main', 'ai:btw': 'Main' } };
-  const kept = withRoles(onMain, CLAUDE, { pictures: 'claude-haiku-4-5', side: 'claude-haiku-4-5' });
+  const kept = withRoles(onMain, GPU, { pictures: 'coder:3b', side: 'coder:3b' });
   expect(kept.changed).toEqual(['Vision']);
   expect(kept.data.profiles.Main).toEqual(m.data.profiles.Main);
   // another window, its conversation on the service: Main written by the first one's Connect moves it at its next step
   const calls = [];
-  const r = new ProfileRouter({ settings: () => ({ remote: { ...SVC, model: 'qwen3.6', use: true }, remotes: { claude: { ...CLAUDE, model: 'claude-opus-5-5' } } }), connect: fakeConnect(calls) });
+  const r = new ProfileRouter({ settings: () => ({ remote: { ...SVC, model: 'qwen3.6', use: true }, remotes: { Gpu: { ...GPU, model: 'coder:30b' } } }), connect: fakeConnect(calls) });
   writeProfiles(d);
   r.lend(SVC, { url: SVC.address });
   setEndpoint(SVC.address, { remote: true, kind: 'openai', model: 'qwen3.6', label: SVC.address });
@@ -447,8 +447,8 @@ test('/remote and Main are one pick: Connect moves the conversation\'s profile, 
   await Bun.sleep(5);
   writeProfiles(m.data);
   const to = await r.route({ ai: 'main' }, { url: SVC.address, model: 'qwen3.6' });
-  expect(to).toMatchObject({ name: 'Main', same: false, server: { kind: 'claude' } });
-  expect(to.model.remote.model).toBe('claude-opus-5-5');
+  expect(to).toMatchObject({ name: 'Main', same: false, server: { address: 'http://gpu.lan:60009' } });
+  expect(to.model.remote.model).toBe('coder:30b');
   r.stop();
   dropEndpoint(SVC.address);
   fresh();
@@ -456,13 +456,13 @@ test('/remote and Main are one pick: Connect moves the conversation\'s profile, 
 
 test('Main changed in /profiles, the hub or by a route: /remote\'s saved set-up names it, from that server\'s own saved one', async () => {
   fresh();
-  const settings = { remote: { ...SVC, model: 'qwen3.6', key: false, use: true }, remotes: { openai: { ...SVC, model: 'qwen3.6' }, claude: { ...CLAUDE, model: 'claude-sonnet-5-5', key: true, keyEnd: '6789' } } };
-  const d = { profiles: { Main: P(SVC, 'qwen3.6'), Claude: P(CLAUDE, 'claude-opus-5-5') }, uses: { 'ai:main': 'Main' } };
+  const settings = { remote: { ...SVC, model: 'qwen3.6', key: false, use: true }, remotes: { openai: { ...SVC, model: 'qwen3.6' }, Gpu: { ...GPU, model: 'coder:14b', key: true, keyEnd: '6789' } } };
+  const d = { profiles: { Main: P(SVC, 'qwen3.6'), Gpu: P(GPU, 'coder:30b') }, uses: { 'ai:main': 'Main' } };
   expect(remoteOfMain(settings, d)).toBeNull();
   expect(remoteOfMain(settings, { ...d, profiles: { ...d.profiles, Main: P(SVC, 'laguna-xs-2.1:q8_0') } })).toMatchObject({ kind: 'openai', address: SVC.address, model: 'laguna-xs-2.1:q8_0', use: true });
-  expect(remoteOfMain(settings, { ...d, uses: { 'ai:main': 'Claude' } })).toMatchObject({ kind: 'claude', model: 'claude-opus-5-5', key: true, keyEnd: '6789', use: true });
+  expect(remoteOfMain(settings, { ...d, uses: { 'ai:main': 'Gpu' } })).toMatchObject({ kind: 'openai', model: 'coder:30b', key: true, keyEnd: '6789', use: true });
   // this Mac's own model in use (no remote): profiles decide nothing, nothing to save
-  expect(remoteOfMain({ ...settings, remote: { ...settings.remote, use: false } }, { ...d, uses: { 'ai:main': 'Claude' } })).toBeNull();
+  expect(remoteOfMain({ ...settings, remote: { ...settings.remote, use: false } }, { ...d, uses: { 'ai:main': 'Gpu' } })).toBeNull();
   // a server /remote has never saved: nothing to start from
   expect(remoteOfMain(settings, { ...d, profiles: { ...d.profiles, Main: P(srv('http://other.test:1'), 'x') } })).toBeNull();
   // the hub: a new model for Main is saved to /remote too, so a window starts where Main is
@@ -474,11 +474,11 @@ test('Main changed in /profiles, the hub or by a route: /remote\'s saved set-up 
   const at = (path, body) => { const url = new URL(`http://127.0.0.1:1${path}`); return hub.route(new Request(url, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://127.0.0.1:1' }, body: JSON.stringify(body) }), url); };
   await at('/profiles/set', { name: 'Main', model: 'laguna-xs-2.1:q8_0' });
   expect(loadSettings().remote).toMatchObject({ kind: 'openai', model: 'laguna-xs-2.1:q8_0', use: true });
-  await at('/profiles/use', { key: 'ai:main', profile: 'Claude' });
-  expect(loadSettings().remote).toMatchObject({ kind: 'claude', model: 'claude-opus-5-5', key: true, use: true });
+  await at('/profiles/use', { key: 'ai:main', profile: 'Gpu' });
+  expect(loadSettings().remote).toMatchObject({ kind: 'openai', model: 'coder:30b', key: true, use: true });
   // a helper's row changes nothing of /remote
   await at('/profiles/use', { key: 'ai:btw', profile: 'Main' });
-  expect(loadSettings().remote.model).toBe('claude-opus-5-5');
+  expect(loadSettings().remote.model).toBe('coder:30b');
   saveSettings({ remote: null, remotes: {} });
   fresh();
 });
@@ -486,29 +486,29 @@ test('Main changed in /profiles, the hub or by a route: /remote\'s saved set-up 
 test('"Just this window": every job of the window follows its service, the file and the other windows stay on Main', async () => {
   fresh();
   const OWN = { server: SVC, model: 'qwen3.6' };
-  const d = { profiles: { Main: P(CLAUDE, 'claude-opus-5-5', { backup: 'Spare', level: 'high' }), Spare: P(SVC, 'qwen3.6'), Fast: P(SVC, 'llama3.2:3b', { backup: 'Main' }), Review: P(CLAUDE, 'claude-sonnet-5-5') },
+  const d = { profiles: { Main: P(GPU, 'coder:30b', { backup: 'Spare', level: 'high' }), Spare: P(SVC, 'qwen3.6'), Fast: P(SVC, 'llama3.2:3b', { backup: 'Main' }), Review: P(GPU, 'coder:14b') },
     uses: { 'ai:main': 'Main', 'ai:btw': 'Fast', 'ai:review': 'Review' } };
   const v = windowView(d, OWN);
-  // the conversation's profile is the window's model, without Claude's thinking level; a backup on the service stays
+  // the conversation's profile is the window's model, without that server's thinking level; a backup on the service stays
   expect(v.profiles.Main).toMatchObject({ server: { address: SVC.address }, model: 'qwen3.6', backup: 'Spare' });
   expect(v.profiles.Main.level).toBeUndefined();
-  // a profile on the service keeps its model; its backup Main (Claude in the file) is none here
+  // a profile on the service keeps its model; its backup Main (Gpu in the file) is none here
   expect(v.profiles.Fast).toMatchObject({ model: 'llama3.2:3b', backup: null });
-  // one on the Claude API runs on the window's model too
+  // one on another server runs on the window's model too
   expect(v.profiles.Review).toMatchObject({ server: { address: SVC.address }, model: 'qwen3.6' });
   expect(helpersAway(v)).toEqual([]);
-  expect(d.profiles.Main.model).toBe('claude-opus-5-5');
+  expect(d.profiles.Main.model).toBe('coder:30b');
   expect(windowView(d, null)).toBe(d);
   expect(windowView({ profiles: {}, uses: {} }, OWN).profiles.Main).toMatchObject({ model: 'qwen3.6' });
   // the router: this window on its own service, another window on Main, the file untouched
   writeProfiles(d);
-  const settings = () => ({ remote: { ...SVC, model: 'qwen3.6', use: true }, remotes: { claude: { ...CLAUDE, model: 'claude-opus-5-5' } } });
+  const settings = () => ({ remote: { ...SVC, model: 'qwen3.6', use: true }, remotes: { Gpu: { ...GPU, model: 'coder:30b' } } });
   const mine = new ProfileRouter({ settings, connect: fakeConnect() });
   const other = new ProfileRouter({ settings, connect: fakeConnect() });
   mine.setOwn(OWN);
   expect(mine.data().profiles.Main.model).toBe('qwen3.6');
-  expect(other.data().profiles.Main.model).toBe('claude-opus-5-5');
-  expect(readProfiles({}, []).profiles.Main.model).toBe('claude-opus-5-5');
+  expect(other.data().profiles.Main.model).toBe('coder:30b');
+  expect(readProfiles({}, []).profiles.Main.model).toBe('coder:30b');
   mine.lend(SVC, { url: SVC.address });
   setEndpoint(SVC.address, { remote: true, kind: 'openai', model: 'qwen3.6', label: SVC.address });
   expect(await mine.route({ ai: 'main' }, { url: SVC.address, model: 'qwen3.6' })).toEqual({ name: 'Main', same: true });
@@ -518,7 +518,7 @@ test('"Just this window": every job of the window follows its service, the file 
   expect(mine.data().profiles.Fast.model).toBe('llama3.2:1b');
   expect(mine.data().profiles.Main.model).toBe('qwen3.6');
   mine.setOwn(null);
-  expect(mine.data().profiles.Main.model).toBe('claude-opus-5-5');
+  expect(mine.data().profiles.Main.model).toBe('coder:30b');
   mine.stop(); other.stop();
   dropEndpoint(SVC.address);
   fresh();
@@ -531,7 +531,6 @@ test('a server is named by what it is, and a model named for embedding is not ca
   expect(serverWord({ kind: 'openai', source: 'openai', address: 'https://customers.hearth.monster/api/v1' })).toBe('hearth');
   expect(serverWord({ kind: 'openai', source: 'openai', address: 'http://203.0.113.200:60009' })).toBe('203.0.113.…');
   expect(serverWord({ kind: 'openai', source: 'openai', address: 'http://gpu.lan:60009' })).toBe('gpu.lan');
-  expect(serverWord({ kind: 'claude' })).toBe('Claude API');
   const search = GROUPS[0].rows.find((r) => r.id === 'search');
   const p = (model) => ({ model, server: { kind: 'openai' } });
   expect(cannotDo(search, p('embeddinggemma:latest'), [{ id: 'qwen3.6' }])).toBe(null);

@@ -164,7 +164,7 @@ const TONE = { dim: C.dim, value: WHITE, live: C.accent, bar: C.accentDim, warn:
 // API's usage share one frame, each row one cell in from its border, so every row starts and
 // ends in the same columns. Tidied on 9 Oct 2026 (the owner's pick "1 · Tidy"): each row is words on
 // the left and words on the right, ending on the same column; the box's bottom edge is the window's
-// last row (patches/ink@7.1.1.patch). Since "3 · One row" (9 Oct 2026) the Claude API's usage is no row
+// last row (patches/ink@7.1.1.patch). Since "3 · One row" (9 Oct 2026) a service's usage is no row
 // of its own: "$61.68 left" sits in the footer's right side, after the model. An open menu takes
 // the footer's place, as in Claude Code: the box closes under the prompt and the menu sits under it.
 const footInBox = (app) => !app.menu?.items?.length;

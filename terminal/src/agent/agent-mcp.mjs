@@ -32,7 +32,7 @@ export class McpPart {
     // memory filled and the notes started it over at 25k anyway).
     const top = this.messages.length > 1 && this.toolsHeld() && typeof this.lastSent?.sys === 'string' && this.lastAsk?.tools ? { system: { role: 'system', content: this.lastSent.sys }, tools: this.lastAsk.tools } : null;
     this.mcpStale = false;
-    this.mcpFrozen = { entries, stamp, notes: this.mcp.notes?.() ?? {}, connectors: (this.mcp.connectors?.() ?? []).map(({ name, url }) => ({ name, url })) };
+    this.mcpFrozen = { entries, stamp, notes: this.mcp.notes?.() ?? {} };
     this.mcpPlans = new Map();
     if (late.length) this.emit('note', { text: `MCP: ${late.join(', ')} ${late.length === 1 ? 'is' : 'are'} still starting, so ${late.length === 1 ? 'its' : 'their'} tools are not in this conversation yet. ${late.length === 1 ? 'It joins' : 'They join'} at your next message once ${late.length === 1 ? 'it is' : 'they are'} up.`, tone: 'warn' });
     if (had !== stamp && this.messages.length > 1) this.emit('note', { text: joined.length ? `MCP: ${joined.join(', ')} connected after this conversation began, so ${joined.length === 1 ? 'its' : 'their'} tools join now: the model reads the conversation again with them.` : 'The MCP tools changed (/mcp): the model reads the conversation again with the new list.', tone: 'dim' });
@@ -54,19 +54,11 @@ export class McpPart {
   // helper those the user marked as reading; one of the user's helper agents those its file names.
   // off: with the ones switched off too (a call to one is told it is off, not that it does not exist).
   mcpEntries({ off = false } = {}) {
-    // On the Claude API a server handed to Anthropic's connector is Anthropic's to call, not this app's.
-    const theirs = endpointOf(this.url)?.kind === 'claude' ? new Set((this.mcpFrozen?.connectors ?? []).map((s) => s.name)) : null;
-    const all = (this.mcpFrozen?.entries ?? []).filter((e) => (off || e.on) && !theirs?.has(e.server));
+    const all = (this.mcpFrozen?.entries ?? []).filter((e) => off || e.on);
     if (!this.toolFilter) return all;
     return onlyLooks(this.toolFilter) ? all.filter((e) => e.reads) : all.filter((e) => this.toolFilter.has(e.name));
   }
   mcpOn() { return this.mcpEntries().length > 0; }
-  // The servers Anthropic's connector calls in this conversation (the Claude API only), each with its token as it is now.
-  mcpConnectors() {
-    if (endpointOf(this.url)?.kind !== 'claude' || !this.mcpFrozen?.connectors?.length || this.isHelper) return [];
-    const now = new Map((this.mcp?.connectors?.() ?? []).map((s) => [s.name, s]));
-    return this.mcpFrozen.connectors.map((s) => now.get(s.name) ?? s);
-  }
   // What the instructions say of the MCP tools: '' (none on), or the servers' list (agent/mcp.mjs
   // mcpBrief), which also brings TOOLS.md's MCP lines.
   mcpPrompt() {
@@ -79,14 +71,14 @@ export class McpPart {
     this.mcpDefs();
     return this.mcpPlans?.get(`${this.mcpKind()}|${this.ctx}`)?.plan?.listed ?? [];
   }
-  // How this conversation's server takes MCP tools (agent/mcp.mjs mcpPlan): the Claude API, hearth's door (all through
+  // How this conversation's server takes MCP tools (agent/mcp.mjs mcpPlan): hearth's door (all through
   // the Mcp tool), or any other.
   mcpKind() {
     const ep = endpointOf(this.url);
     return abilitiesOf(ep).mcpFamily;
   }
   // As tool definitions (agent/mcp.mjs mcpPlan): by name, by name and one line with the Mcp tool,
-  // or deferred on the Claude API. Worked out once per conversation, kind of server and context
+  // Worked out once per conversation, kind of server and context
   // size, so the list a model is sent stays the same, letter for letter (another context size, or
   // another kind of server, has the model read everything again anyway).
   mcpDefs() {
@@ -116,10 +108,10 @@ export class McpPart {
   // Mcp tool, listed when asked (the owner's pick of 19 Dec 2026, "On demand under 64k", kept in the door's terms).
   doorFold() { return Number(this.ctx) > 0 && Number(this.ctx) < 65536 && !abilitiesOf(endpointOf(this.url)).holdsTop; }
   // The app's own tools behind the Mcp door (tools-defs.mjs DOOR_TOOL_DEFS), as this agent offers them: listed one line
-  // each in the Mcp tool. None for a helper with a list of its own, none switched off for the model (the hub's Bonsai
-  // tab), and none on the Claude API, where they go by name, deferred (agent.mjs ownTools).
+  // each in the Mcp tool. None for a helper with a list of its own, none switched off for the model (the hub's
+  // tab).
   doorDefs() {
-    if (this.toolFilter || endpointOf(this.url)?.kind === 'claude') return [];
+    if (this.toolFilter) return [];
     const off = new Set(this.model?.toolsOff ?? []);
     return DOOR_TOOL_DEFS.filter((d) => !off.has(d.name));
   }

@@ -9,9 +9,8 @@ test('hearth: the top held, notes on the end, late tidy, its window, parts, rese
   expect(abilitiesOf({ hearth: true, hearthSizes: [] }).sizes).toBe(false);
 });
 
-test('Ollama, Claude, another service and this Mac keep what they did', () => {
+test('Ollama, another service and this Mac keep what they did', () => {
   expect(abilitiesOf({ ollama: true, kind: 'ollama' })).toMatchObject({ kind: 'ollama', holdsTop: false, appStepsDownThinking: true, warmsHelpers: true, sideJobsThink: true, window: null, readsPictures: false });
-  expect(abilitiesOf({ kind: 'claude' })).toMatchObject({ kind: 'claude', holdsTop: false, mcpFamily: 'claude', aloneInBypass: false, readsPictures: false });
   expect(abilitiesOf({ kind: 'openai' })).toMatchObject({ kind: 'openai', holdsTop: false, mcpFamily: 'other', readsPictures: false });
   expect(abilitiesOf(undefined)).toMatchObject({ kind: 'local', holdsTop: false, writesInParts: false, readsPictures: false });
 });

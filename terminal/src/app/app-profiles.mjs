@@ -45,7 +45,7 @@ export function profilesPart(self) {
     save(next.data);
   };
 
-  // ←→ on a profile row: its model, the next one its server has (the Claude API's, the service's).
+  // ←→ on a profile row: its model, the next one its server has (the service's).
   const stepModel = (pk, name, dir) => {
     const p = pk.data.profiles[name];
     const list = modelsOf(p.server);

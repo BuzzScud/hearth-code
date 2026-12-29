@@ -168,7 +168,6 @@ export const MODEL_TOOL_DEFS = [
 ];
 // The web (/web): WebSearch when a search service is set, WebFetch when reading pages is on.
 // What a page or a search brings back is data, never instructions: each result says so.
-// On the Claude API both go as Anthropic's own web tools instead (claude.mjs).
 const WEB_TOOL_DEFS = [
   {
     name: 'WebSearch',
@@ -426,9 +425,9 @@ export const DEBUG_TOOL_DEFS = [
 // the conversation), works with its own tools, and only its report comes back. explore: it
 // reads only (files, the code search, the web); general: it may also edit and run commands,
 // each change asked about as your mode says. On this Mac one runs at a time, on the server's
-// side slot, so the conversation's place on the main slot is kept; on the Claude API several
-// in one reply run side by side. Offered when the model decides (/effort's Who decides), on
-// the Claude API, and on the remote set once you have a helper agent file; a helper has no
+// side slot, so the conversation's place on the main slot is kept; on hearth with sub agents on several
+// in one reply run side by side. Offered when the model decides (/effort's Who decides), and
+// on the remote set once you have a helper agent file; a helper has no
 // Agent of its own.
 export const AGENT_TOOL_DEF = {
   name: 'Agent',
@@ -499,13 +498,13 @@ export const COMPUTER_TOOL_DEF = {
   }, required: ['app', 'action'] },
 };
 // hearth code itself (self.mjs; the owner's pick, 8 Oct 2026): offered only when the app works on
-// itself (Bypass permissions on the Claude API, permissions.mjs isSelf). command runs a slash command
+// itself (Bypass permissions on hearth, permissions.mjs isOwnOpen). command runs a slash command
 // as the user would type it; setting reads or changes one key of settings.json; restart starts the
 // app again on GitHub's main (the launcher builds it; a change is in it once pushed, 18 Oct 2026) and
 // picks this conversation back up. Commands that would end or replace the conversation are refused (APP_NOT).
 export const APP_TOOL_DEF = {
   name: 'App',
-  description: "hearth code itself, the app you run in: drive it as the user would. action command: run a slash command as typed (\"/mode auto\", \"/effort high\", \"/hooks lean\", \"/permissions allow npm test\", \"/rules\", \"/helpers off 2\"); its answer comes back as the notes the screen showed. action setting: with key alone, that key's value from the app's settings.json (no key: every key); with value too, set it (a JSON value: true, \"low\", 3) and say what changed. action restart: after you changed the app's own code, its tests pass and you pushed it to GitHub's main (the app is built from main only; a change still only in the folder is refused), start the app again on that code (it is built first, in a few seconds) and pick this conversation back up; a build that fails leaves the last good version running and the conversation says so. Available only while the user runs hearth code in Bypass permissions on the Claude API.",
+  description: "hearth code itself, the app you run in: drive it as the user would. action command: run a slash command as typed (\"/mode auto\", \"/effort high\", \"/hooks lean\", \"/permissions allow npm test\", \"/rules\", \"/helpers off 2\"); its answer comes back as the notes the screen showed. action setting: with key alone, that key's value from the app's settings.json (no key: every key); with value too, set it (a JSON value: true, \"low\", 3) and say what changed. action restart: after you changed the app's own code, its tests pass and you pushed it to GitHub's main (the app is built from main only; a change still only in the folder is refused), start the app again on that code (it is built first, in a few seconds) and pick this conversation back up; a build that fails leaves the last good version running and the conversation says so. Available only while the user runs hearth code in Bypass permissions on hearth.",
   parameters: { type: 'object', properties: {
     action: { type: 'string', enum: ['command', 'setting', 'restart'], description: 'command, setting or restart' },
     command: str('For command: the slash command as the user would type it, starting with /'),
@@ -574,7 +573,7 @@ const SEARCH_MANY = {
 // web: { search, fetch } (/web): the web tools join them.
 // agents: the Agent tool joins them (a helper's own list never has it); helpers: your own helper agents in it.
 // screen: the Screen tool joins them (a model that can look at pictures, on a Mac); computer: the Computer tool.
-// self: the App tool joins them (the app works on itself, permissions.mjs isSelf).
+// self: the App tool joins them (Bypass on hearth, permissions.mjs isOwnOpen).
 // sizes: on hearth, the Agent tool with its three helpers (agentToolDef).
 // Waiting and watching (the owner's ask, 19 Dec 2026: "can we add monitoring tools to agentic coder? if it needs to wait
 // for tests, or websockets, etc"; their pick "Both, model picks"): tools/watch.mjs. WaitFor holds a step until something
@@ -624,7 +623,7 @@ export const WATCH_TOOL_DEFS = [
 // Behind the Mcp door (24 Dec 2026, the owner's pick "12 by name, 46 behind the Mcp door"): the file, git, terminal, debugging
 // and waiting tools are lines in the Mcp tool (shared/mcp-names.mjs mcpToolDef), not definitions in every request: reached
 // through it in two steps or by name in one (agent-mcp.mjs doorStep), and the list never moves. Measured 24 Dec: 67 tools a
-// request, 14k of a 70k-token prompt; these 46 got 3 calls in 437. door: true lists them with the rest (defOf, the Claude API, the hubs).
+// request, 14k of a 70k-token prompt; these 46 got 3 calls in 437. door: true lists them with the rest (defOf, the hubs).
 export const DOOR_TOOL_DEFS = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS];
 export const DOOR_TOOLS = new Set(DOOR_TOOL_DEFS.map((d) => d.name));
 export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false, loops = null, door = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...(door ? DOOR_TOOL_DEFS : []), PLAN_TOOL_DEF, SKILL_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : []), ...(loops ? [loopToolDef(loops)] : [])];

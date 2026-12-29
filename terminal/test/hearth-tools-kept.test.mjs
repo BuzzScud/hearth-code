@@ -78,7 +78,6 @@ test('on hearth "on" keeps tools on demand; "auto" is on demand on other service
   expect(onDemandOf('auto', { remote: true, kind: 'ollama', hearth: true }, {})).toBe(false);
   expect(onDemandOf('on', { remote: true, kind: 'ollama', hearth: true }, {})).toBe(true);
   expect(onDemandOf('auto', { remote: true, kind: 'openai' }, {})).toBe(true);
-  expect(onDemandOf('auto', { remote: true, kind: 'claude' }, {})).toBe(false);
   expect(onDemandOf('auto', { remote: true, hearth: true }, { HEARTH_CODE_TOOLS_ON_DEMAND: 'on' })).toBe(true);
 });
 

@@ -502,7 +502,7 @@ export function App({ opts, win, onRestart }) {
   remoteFnRef.current = { ...remoteFnRef.current, useRemote, reconnect, openForm: openRemoteForm, to: remoteTo };
 
   // ---- /mcp: your MCP servers (mcp-form.mjs keeps the picker, mcp-store.mjs the files, tools/mcp.mjs runs them) ----
-  // The Level 1 rows: sign-in in the browser, and Anthropic's connector on the Claude API.
+  // The Level 1 row: sign-in in the browser.
   const MCP_EXTRAS = true;
   // Where a sign-in page opens: your browser. HEARTH_CODE_SIGNIN_FOLLOW=1 (the tests) follows the page's
   // answer itself, as a browser where you said yes would.
@@ -794,7 +794,7 @@ export function App({ opts, win, onRestart }) {
     // On hearth, what is left on your account (hearth-usage-card.mjs): the footer's corner, the window's, and /usage.
     month: monthAt ? month : null,
     // The account box's hearth rows: hearth's saved key, and whether this window runs on it.
-    acct: (() => { try { const h = remotesOf(settings).hearth; return { on: model.remote?.source === 'hearth', hearth: readyRemote(h) ? { end: h.keyEnd ?? '' } : null, tools: null, claude: null, claudeKeys: [] }; } catch { return null; } })(),
+    acct: (() => { try { const h = remotesOf(settings).hearth; return { on: model.remote?.source === 'hearth', hearth: readyRemote(h) ? { end: h.keyEnd ?? '' } : null, tools: null }; } catch { return null; } })(),
     modelName: model.name, modelOff, modelState, gauges, gaugeList: settings.footer?.remote, server: model.remote ? server : null, now, spinner: spinStyle(process.env.HEARTH_CODE_SPINNER), stats: { ...stats, ctxUsed: stats.ctxUsed ?? agent.ctxUsed }, ctx, meters, starting, startedAt, notice, queued, compactAfter: Boolean(compactAfter), showShortcuts, placeholder,
     inputMode, menu: menu ? { ...menu, index: menuIdx } : null, waitingForYou: !!perm, thinking,
     thinkingLabel: thinkingLevel(model, thinking, effort).label.toLowerCase(), thinkingLevels: model.thinkingLevels ?? [], ctxWin: (() => { try { return ctxWindowNow(); } catch { return null; } })(), board: picker?.kind === 'connections' ? (() => { try { return boardNow(); } catch (e) { return { error: e.message }; } })() : null, ...(picker?.kind === 'model' ? { pickLevels: pickLevels(picker), pickLevelId: pickLevel(picker).id } : {}), ...(picker?.kind === 'service' ? serviceProps(picker) : {}), ...(picker?.kind === 'profiles' || picker?.kind === 'profile-step' || picker?.own?.profile ? { profilesCtx: { models: catalog?.models ?? [], busy: agent.busy, where: model.remote?.label ?? '' } } : {}), ...(picker?.kind === 'subagents' ? { subagents: { models: catalog?.models ?? [], main: model.remote?.model ?? null, where: model.remote?.label ?? '' } } : {}), startPhase, startLeft: startLeftNow, waiting,  remoteSource: model.remote?.source ?? null,

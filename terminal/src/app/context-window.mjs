@@ -11,7 +11,7 @@ export const ctxWord = (n) => (n >= 1024 ? `${Math.round(n / 1024)}k` : String(n
 
 // The most a service takes. hearth: what its door says this key can use (12 Dec 2026, the owner: "based on hearth"; the
 // default, HEARTH_CTX, when it says nothing). Another Ollama-style service: what the model says it holds (its
-// context_length), else 256k. Anything else (this Mac, the Claude API, your other computer): null, not
+// context_length), else 256k. Anything else (this Mac, your other computer): null, not
 // changed here (/effort on this Mac, /remote's Context row for the others).
 export function limitOf({ source = null, ollama = null } = {}) {
   if (source === 'hearth') return hearthWindowOf(ollama);

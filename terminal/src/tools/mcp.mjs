@@ -264,15 +264,6 @@ export class McpHub extends EventEmitter {
   // Every tool of every connected server, with your marks (agent/mcp.mjs catalogOf).
   catalog() { return catalogOf(this.connected().map((s) => ({ name: s.cfg.name, from: s.cfg.from, tools: s.tools, marks: s.cfg.marks }))); }
   setMarks(name, marks) { const s = this.servers.get(name); if (s) s.cfg = { ...s.cfg, marks }; }
-  // The servers handed to Anthropic's connector on the Claude API (/mcp's On Claude row): a public
-  // https address each, with its token (its key, or its sign-in's), read now.
-  connectors() {
-    return [...this.servers.values()].filter((s) => s.cfg.on !== false && s.cfg.runs === 'address' && s.cfg.claude === 'connector' && /^https:/.test(s.cfg.url)).map((s) => {
-      let token = null;
-      try { token = s.cfg.auth === 'key' ? this.keyOf(s.cfg) : s.cfg.auth === 'oauth' && this.auth ? this.auth(s.cfg).tokens()?.access_token ?? null : null; } catch { token = null; }
-      return { name: s.cfg.name, url: s.cfg.url, token };
-    });
-  }
   // The connected servers that offer resources (@server:uri) and prompts (/server:prompt), by name.
   offers() { const on = this.connected(); return { resources: on.filter((s) => s.caps?.resources).map((s) => s.cfg.name), prompts: on.filter((s) => s.caps?.prompts).map((s) => s.cfg.name) }; }
   // What each connected server said about itself when it connected (its instructions), by name.

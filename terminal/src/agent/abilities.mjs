@@ -8,7 +8,7 @@
 import { endpointOf } from '../../../models/index.mjs';
 
 export function abilitiesOf(ep) {
-  const kind = !ep ? 'local' : ep.hearth ? 'hearth' : ep.kind === 'claude' ? 'claude' : ep.ollama ? 'ollama' : ep.kind ?? 'openai';
+  const kind = !ep ? 'local' : ep.hearth ? 'hearth' : ep.ollama ? 'ollama' : ep.kind ?? 'openai';
   const hearth = kind === 'hearth';
   const sizes = hearth && Array.isArray(ep.hearthSizes) && ep.hearthSizes.length > 0;
   return {
@@ -61,7 +61,7 @@ export function abilitiesOf(ep) {
     // (helper-models.mjs reviewThink).
     sideJobsThink: !hearth,
     // MCP's way to the model: by name with deferred loading (Claude), held (hearth), or the plan (others).
-    mcpFamily: kind === 'claude' ? 'claude' : hearth ? 'hearth' : 'other',
+    mcpFamily: hearth ? 'hearth' : 'other',
   };
 }
 

@@ -326,7 +326,7 @@ export function remotePart(self) {
     self.settings.remote = saveUse(r, true).remote;
     useRemote(self.settings.remote);
   };
-  // The models a connect already knows, from /v1/models (ids, or rows with role and capabilities) or the Claude API.
+  // The models a connect already knows, from /v1/models (ids, or rows with role and capabilities).
   const catalogOf = (conn) => catalogFromList(conn?.info?.modelRows?.length ? conn.info.modelRows : (conn?.info?.models ?? []));
   // An Ollama service's list (ollama.mjs), read in the background: after a connect, and as /model opens.
   // When the richer list lands, helper profiles rematch again (idempotent) unless this window is on its own.

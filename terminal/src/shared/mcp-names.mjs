@@ -6,8 +6,7 @@
 //     off, and "reads": you say it only reads; the server's own label is shown, never trusted);
 //   - how the tools are shown to a model (mcpPlan): by name while they fit a share of its
 //     context, past that by name and one line each, with one tool (Mcp) that gives a tool's
-//     arguments and runs it; on the Claude API by name, and deferred behind Anthropic's tool
-//     search once there are many;
+//     arguments and runs it;
 //   - the arguments a model sent, checked against the tool's own description of them;
 //   - what a tool answered, as text and pictures, marked as data and cut to size.
 import { createHash } from 'node:crypto';
@@ -17,7 +16,7 @@ const MCP_PREFIX = 'mcp__';
 export const MCP_TOOL = 'Mcp';
 // A server's name: letters, digits and hyphens, so mcp__<server>__<tool> reads one way only.
 export const SERVER_NAME = /^[A-Za-z0-9][A-Za-z0-9-]{0,31}$/;
-// The longest tool name every kind of server takes (OpenAI-style ones: 64; the Claude API: 128).
+// The longest tool name every kind of server takes (OpenAI-style ones: 64).
 const NAME_MAX = 64;
 const DESCRIPTION_MAX = 1500;
 const CHARS_A_TOKEN = 3.6; // as agent.mjs tokensOf
@@ -126,8 +125,6 @@ export function byNameDef(entry, { simple = true } = {}) {
 // 16,000 tokens) would take half of a 32k conversation. Whole servers, the smallest first, so
 // most stay by name; a server past the share is listed by name and one line a tool.
 export const BUDGET_SHARE = 0.08;
-// The Claude API: by name up to here, past it deferred behind the tool search tool.
-export const CLAUDE_BY_NAME = 10_000;
 // The longest list the Mcp tool carries; past it, a server's tools are listed on request.
 const LISTED_MAX = 150;
 
@@ -136,7 +133,6 @@ const LISTED_MAX = 150;
 export function mcpPlan(entries, { kind = 'local', ctx = 32768 } = {}) {
   const on = entries.filter((e) => e.on);
   const total = on.reduce((n, e) => n + e.tokens, 0);
-  if (kind === 'claude') return total <= CLAUDE_BY_NAME ? { byName: on, listed: [], deferred: [], tokens: total } : { byName: [], listed: [], deferred: on, tokens: 0 };
   // hearth (13 Dec 2026, the owner's pick "All behind one Mcp tool"): every tool in the Mcp tool's list, none by name.
   // On hearth the tools come first in every request and its servers read the whole start again whenever a conversation
   // moves (half of the app's time there, 11-13 Dec); at 128k the share by name had grown to about 10k tokens.
@@ -192,10 +188,9 @@ function mcpToolDef(listed, door = [], { fold = false } = {}) {
   } };
 }
 
-// The plan as tool definitions. On the Claude API a deferred tool carries defer: true (claude.mjs
-// turns that into defer_loading and adds the tool search tool). door: the app's tools behind the Mcp door, in its list.
-export function mcpToolDefs(plan, { kind = 'local', door = [], fold = false } = {}) {
-  const simple = kind !== 'claude';
+// The plan as tool definitions. door: the app's tools behind the Mcp door, in its list.
+export function mcpToolDefs(plan, { door = [], fold = false } = {}) {
+  const simple = true;
   return [
     ...plan.byName.map((e) => byNameDef(e, { simple })),
     ...plan.deferred.map((e) => ({ ...byNameDef(e, { simple }), defer: true })),

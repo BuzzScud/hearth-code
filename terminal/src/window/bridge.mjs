@@ -471,7 +471,7 @@ export function outcomeOf(items) {
 // Context and memory for the same pill on a model that costs nothing (12 Oct 2026, the owner: "ensure remote models
 // from another service show context and memory here / same for local models / since those are free"): how full the
 // conversation's context is, and the memory: the Mac's for a model on this Mac (and what the model holds), the
-// service's GPU for one on Ollama (its /api/ps, as the footer's gauge). null on the Claude API (its pill is the month's
+// service's GPU for one on Ollama (its /api/ps, as the footer's gauge). null elsewhere (its pill is the month's
 // dollars, usageOf) and with a stand-in server.
 // A model on a service has no context size of its own until it has loaded there (App.jsx: the 32k planned for
 // stands in): none is said then.

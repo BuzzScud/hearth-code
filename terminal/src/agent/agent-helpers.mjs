@@ -149,7 +149,7 @@ export class HelpersPart {
   // has a name (agent1, agent2 …) and is kept when it ends, so agent: <name> sends it back to work with everything it already read and
   // did (its own conversation, the same helper); background: true runs it as a background job (tools/jobs.mjs startAgent): you go on,
   // Jobs lists it, shows its steps and stops it, and its report comes as news when it ends (jobEnded, takeJobNews).
-  // One of a reply's helpers that waits for a free place (agent-work.mjs fewAtOnce, on the Claude API): its row at once, as waiting;
+  // One of a reply's helpers that waits for a free place (agent-work.mjs fewAtOnce): its row at once, as waiting;
   // the helper's own events take the row over (the same id) when its turn comes.
   helperWaits(call) {
     let args = {};
@@ -251,7 +251,7 @@ export class HelpersPart {
       url: this.url, model: this.model, cwd: wt?.cwd ?? this.cwd, system: small ? smallHelperPrompt(kind, { hearth: canOf(this).costlySteps }) : helperPrompt(this.messages[0].content, kind, own), thinking: this.thinking, effort: this.effort, ctx: ownUse ? Math.min(this.ctx, R.room) : this.ctx,
       mode, flows: false, verify: false, confirmPlan: false, checkIns: false, maxSteps: stepsFor(R, kind), slots: slot, bash: this.bash, home: this.home,
       way: this.way, hooks: [...(this.hooks ?? [])], web: this.web, mcp: this.mcp, permissions: this.permissions, waitForServer: this.waitForServer, instructions: this.rulesSet(),
-      // Its questions to you come one at a time, as the conversation's do (several helpers may ask at once on the Claude API).
+      // Its questions to you come one at a time, as the conversation's do (several helpers may ask at once).
       ask: Object.assign((req) => (this.askLine = (this.askLine ?? Promise.resolve()).then(() => this.ask({ ...req, helper: kind }), () => this.ask({ ...req, helper: kind }))), { together: Boolean(this.ask?.together) }),
     });
     // Its tools: the app's, and of the MCP tools those its file names (mcp__github__get_* names several).

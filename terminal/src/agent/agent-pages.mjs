@@ -346,9 +346,9 @@ export class PagesPart {
   // Who looks at a picture of a page (8 Oct 2026, the owner's pick "the one I'm on"): the model the window
   // is on, when it is on another machine and can see (Qwen3.6 on the Ollama service, gemma4 on the other);
   // else UI design · checks (/subagents), another model on the same Ollama service. Before, only that
-  // helper looked, so a main model that sees never did. Not the Claude API, not this Mac's model, for now.
+  // helper looked, so a main model that sees never did. Not this Mac's model, for now.
   // Since 18 Oct 2026 every model (the owner: "Both, same quality", then "i do want this to be apart of any model used in
-  // the agentic coder"): the Claude API, a service's model and the one on this Mac, whichever sees; else the helper.
+  // the agentic coder"): a service's model and the one on this Mac, whichever sees; else the helper.
   pageReviewer() {
     if (this.isHelper) return null;
     if (this.canSee) return { model: this.model, name: this.model.remote?.model ?? this.model.name };

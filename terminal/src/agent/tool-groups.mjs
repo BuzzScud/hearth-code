@@ -6,9 +6,8 @@ import { abilitiesOf } from './abilities.mjs';
 // from. The list only grows in a conversation, each group added at its end in the order it joined,
 // so what went before stays the same, letter for letter, and the server keeps its place.
 // Each of the user's MCP servers is a group of its own ("mcp:<server>").
-// "toolsOnDemand" in settings.json: "auto" (the default: on for a model on another machine, but not
-// the Claude API, where Anthropic's tool search already holds back a big list and a changed list
-// costs the whole prompt again), "on" or "off". HEARTH_CODE_TOOLS_ON_DEMAND wins over it.
+// "toolsOnDemand" in settings.json: "auto" (the default: on for a model on another machine),
+// "on" or "off". HEARTH_CODE_TOOLS_ON_DEMAND wins over it.
 
 export const MORE_TOOLS = 'MoreTools';
 
@@ -42,7 +41,7 @@ export function onDemandOf(setting, ep, env = process.env) {
   // 40k tokens from nothing in 175 s; at 19:13 and 19:18 an MCP server joined because "double check" matched its
   // check_tool. There every tool is offered from the first step (a big MCP server behind the Mcp tool, as everywhere),
   // and the list is kept for the conversation (agent.mjs tools). "on" still means on demand there.
-  return Boolean(ep?.remote) && ep.kind !== 'claude' && !abilitiesOf(ep).holdsTop;
+  return Boolean(ep?.remote) && !abilitiesOf(ep).holdsTop;
 }
 
 // The group a tool is in: one of the app's, mcp:<server> for an MCP tool, or null (always offered).

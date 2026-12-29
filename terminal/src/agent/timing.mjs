@@ -8,7 +8,7 @@
 // eval_duration; llama.cpp's prompt_ms and predicted_ms): loading the model, reading the conversation
 // (only what its cache does not hold, so a long read for few new tokens is the conversation read again),
 // writing (thinking included), and what is left of the reply's time, waiting (behind other work on a shared
-// service, or on the way). A reply with no such numbers (one cut short, the Claude API): the time to its
+// service, or on the way). A reply with no such numbers (one cut short): the time to its
 // first word, and writing after it.
 
 const tenths = (secs) => Math.round(secs * 10) / 10;
@@ -25,7 +25,7 @@ export function compactTok(n) {
 }
 
 // What of a prompt the service reused: Ollama's prompt_eval_cached_count, llama.cpp's cache_n, the
-// Claude API's cached_tokens. Silent when the service sent no count (including a field that is not a number).
+// a service's cached_tokens. Silent when the service sent no count (including a field that is not a number).
 // prompt_eval_count / prompt_n is the whole prompt when it is at least the kept count (hearth's seats, MLX
 // Ollama, Claude); llama.cpp's prompt_n is only the newly read part, so kept + prompt_n is the whole.
 export function keptOf({ usage, timings } = {}) {

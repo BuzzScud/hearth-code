@@ -2,7 +2,7 @@
 // `images` beside its text: [{ path, mime, data, w, h }] (data: base64). The
 // code that works on text never sees them: each request puts them in the form
 // its server takes (openAIMessages here for llama.cpp and OpenAI-compatible
-// servers, claude.mjs for the Claude API). Only the latest KEEP_IMAGES go with a
+// servers). Only the latest KEEP_IMAGES go with a
 // request; an older one becomes a line of text, so a long session does not
 // carry every screenshot it was ever shown.
 import { existsSync, statSync } from 'node:fs';

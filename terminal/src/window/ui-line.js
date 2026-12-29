@@ -409,7 +409,7 @@ function modelNow(st) {
   return { dot: '', words: 'Ready' };
 }
 // The model that is connected (4 Dec 2026, the owner: "ensure the model is always shown as what is connected"): the one that
-// answered last (bridge.mjs served: hearth's door names it and its server; the Claude API and a service of models name it
+// answered last (bridge.mjs served: hearth's door names it and its server; a service of models names it
 // too) while it is still the one in use, else the one asked for.
 // hearth's door names the model under hearth 3.0 by its file name (bonsai-2.5:27b); the window calls it hearth 3.0 (8 Dec
 // 2026, the owner: "change the name to hearth 3.0 here"). Any other model keeps its own name.

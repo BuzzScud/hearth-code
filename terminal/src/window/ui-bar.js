@@ -1,6 +1,6 @@
 // ---- the pill beside the model (12 Oct 2026, the owner's pick "2 · Gauge + card") --------------------------------
 // The context and the model's memory (bridge.mjs meterOf). A click drops a card under it with the rest. (The Claude
-// API's spend pill, its card and the key box left with the Claude API, 28 Dec 2026.)
+// API's spend pill, its card and the key box left.)
 const tok = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : Number(n).toLocaleString('en-US'));
 const agoMs = (ms) => (ms < 90e3 ? Math.max(1, Math.round(ms / 1e3)) + ' s ago' : ms < 5400e3 ? Math.round(ms / 60e3) + ' min ago' : ms < 129600e3 ? Math.round(ms / 3600e3) + ' h ago' : Math.round(ms / 86400e3) + ' days ago');
 // A free model's pill: the context used (amber at 70%, red at 85%: the footer's and the memory warning's points),
@@ -28,7 +28,7 @@ function meterPill(m) {
   const tone = worst(ctxTone(m.pct), macTone(m.mac), spills(m.gpu) ? 'warn' : null);
   return '<span class="upill free' + (tone ? ' ' + tone : '') + (S.usageCard ? ' open' : '') + '" data-act="usage">' + parts.join('<span class="sepv"></span>') + '</span>';
 }
-// The context alone, where no other pill says it (the Claude API, not paused): it left the working strip for the title
+// The context alone, where no other pill says it (not paused): it left the working strip for the title
 // bar (16 Dec 2026, the owner's pick "One line"), so it is said here and nowhere twice.
 function ctxPill(st) {
   const ctx = st?.stats?.ctx, used = st?.stats?.ctxUsed;
@@ -92,10 +92,6 @@ function renderUsage(st) {
   paintButton(st);
   if (!real && S.usageCard) { S.usageCard = false; renderDrops(); }
 }
-// Every saved key in one list (16 Dec 2026, the to-do's #3, the owner's picks: "3 keys in total, any mix of hearth and
-// Claude"; at 3, "+ Add" stays and asks which key to swap out). Claude's keys with their month when on the Claude API, the
-// names and ends the app sends when on hearth (hearth-tools.mjs hearthAccount claudeKeys), and hearth's one key.
-const KEY_MAX = 3;
 // This Mac's memory (20 Dec 2026): each reading the app takes (bridge.mjs 'mem', every 5 s; what is using it and how it
 // moved come with it, mac-watch.mjs), and a state's copy. Quiet ("—", grey) once no reading came for 30 s.
 const MEM_STALE_MS = 30_000;
@@ -218,7 +214,7 @@ function mxAppPane(a, m) {
   if (ask?.pid) foot = '<span class="fnote dimr">Close this conversation? It stays saved; a reply under way stops.</span><button class="btn" data-mxno="1">Cancel</button><button class="btn bad" data-mxyes="1">Close</button>';
   else if (ask) foot = '<span class="fnote dimr">Quit ' + esc(a.name) + '? It asks you first if something isn’t saved.</span><button class="btn" data-mxno="1">Cancel</button><button class="btn bad" data-mxyes="1">Quit</button>';
   else if (a.kind === 'app') foot = '<span class="fnote">Quitting frees about ' + mxMb(a.mem) + '</span><button class="btn" data-mxquit="1">Quit ' + esc(a.name) + '…</button>';
-  else foot = '<span class="fnote">' + (a.kind === 'hearth' ? (a.parts.some((p) => p.chat && !p.here) ? 'Close a conversation with its ×. It stays saved.' : 'Close a conversation of this window with its tab.') : a.kind === 'claude' ? 'A session closes in its own Terminal tab.' : a.kind === 'macos' ? 'macOS looks after these itself.' : a.kind === 'term' ? 'Your terminal windows run in it: close a tab there.' : a.kind === 'rest' ? 'Each is small on its own.' : 'Started from a terminal.') + '</span>';
+  else foot = '<span class="fnote">' + (a.kind === 'hearth' ? (a.parts.some((p) => p.chat && !p.here) ? 'Close a conversation with its ×. It stays saved.' : 'Close a conversation of this window with its tab.') : a.kind === 'macos' ? 'macOS looks after these itself.' : a.kind === 'term' ? 'Your terminal windows run in it: close a tab there.' : a.kind === 'rest' ? 'Each is small on its own.' : 'Started from a terminal.') + '</span>';
   return { head: '<span class="mic' + (a.kind === 'hearth' ? ' hearth' : '') + '">' + MX_ICON[a.kind] + '</span><span class="mtx"><span class="mnm">' + esc(a.name) + '</span><span class="msub">' + mxMb(a.mem) + ' · ' + what + '</span></span>' + (Math.abs(move) >= 50 && a.kind !== 'rest' ? '<span class="mxtag">' + (move > 0 ? '+' : '−') + mxMb(Math.abs(move)) + ' lately</span>' : ''),
     body: '<div class="mxcols' + (a.parts.some((p) => p.chat && !p.here) ? ' shut' : '') + '"><div><div class="mxhd">What it’s made of</div>' + shown.map(row).join('') + (over ? '<div class="mxr more"><span class="nm">' + rest.length + ' more</span><span></span><span></span><span class="sz">' + mxMb(rest.reduce((n, p) => n + p.mem, 0)) + '</span></div>' : '') + '</div>'
       + (a.kind === 'rest' ? '' : '<div><div class="mxhd">How it moved</div>' + mxSeg() + mxChart(a.id, scale, 168, 128) + '<div class="mxf"><span>Most it held</span><b>' + mxMb(Math.round(hi * 1024)) + '</b></div><div class="mxf" title="Not touched lately, so macOS packed it smaller"><span>Sitting idle</span><b>' + mxMb(a.idle) + '</b></div></div>') + '</div>', foot };

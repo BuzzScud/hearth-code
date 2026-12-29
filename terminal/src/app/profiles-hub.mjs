@@ -6,7 +6,7 @@
 //   POST /profiles/use     { key, profile|null } a row's profile (null: none of its own)
 //   POST /profiles/set     { name, model?, backup?, spillAfter? }   a profile's model or its backup
 // A model is picked from the list the Remote tab reads for that server (/remote.json?service=<its source>);
-// the Claude API's from the app's own list.
+// a service's from the app's own list.
 import { readFileSync } from 'node:fs';
 import { loadSettings, saveSettings } from './store.mjs';
 import { PROFILES_FILE, profilesSaved, groupsNow, rowsOf, inheritedOf, writeProfiles, SPILL_STEPS, serverWord, remoteOfMain } from './profiles.mjs';

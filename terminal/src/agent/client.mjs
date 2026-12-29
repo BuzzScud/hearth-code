@@ -3,7 +3,7 @@
 // A remote (/remote) is asked the same way, with its API key; an
 // OpenAI-compatible one (not llama.cpp) gets only the standard fields, an
 // Ollama service its own chat (streamOllama: the only one that takes a context
-// size), and the Claude API goes through Anthropic's own Messages API (claude.mjs).
+// size).
 // A server that answers with an error throws one carrying its status: it is up,
 // it said no (the agent connects again only when the connection itself broke).
 // Bun's fetch gives up on a request that receives nothing for 6 minutes ("The operation
@@ -28,7 +28,7 @@ const LLAMA_ONLY = ['cache_prompt', 'id_slot', 'chat_template_kwargs', 'thinking
 // cannot think): named in its error, they are left out of the next call to it.
 const OPTIONAL = ['usage', 'reasoning_effort', 'parallel_tool_calls', 'stream_options', 'presence_penalty', 'frequency_penalty', 'top_p', 'temperature', 'seed'];
 // llama.cpp's timings.cache_n (and OpenAI's prompt_tokens_details.cached_tokens) as usage.cached_tokens,
-// the same field the Claude API already sets, so a step can show "reused 38k of 40k".
+// the same field other services set, so a step can show "reused 38k of 40k".
 function usageWithCache(usage, timings) {
   const cached = Number.isFinite(usage?.cached_tokens) ? usage.cached_tokens
     : Number.isFinite(timings?.cache_n) ? timings.cache_n
@@ -88,7 +88,7 @@ export function refusedField(status, text, body) {
 // come meanwhile. The wait is shared by every window on the same service (its label).
 // use: another model on the same Ollama service for this one call (a /subagents helper):
 // { model, numCtx, thinks, tools, family, keepAlive }, laid over the service's endpoint.
-// use: another model for this one call (/subagents' helpers on an Ollama service; on the Claude API, the model alone: /btw's lowest one).
+// use: another model for this one call (/subagents' helpers on an Ollama service).
 // A profile (profiles.mjs) adds its server (use.url, the call goes there), its name (meters) and its
 // backup (spill): none of them is the endpoint's. An OpenAI-style service takes another of its models by name too.
 const endpointFor = (url, use) => {

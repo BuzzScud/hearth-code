@@ -17,7 +17,6 @@ export const RUNS = ['command', 'address'];
 const RUN_WORDS = { command: 'a command here', address: 'an address' };
 const SIGNINS = ['none', 'key', 'oauth'];
 const SIGNIN_WORDS = { none: 'no key', key: 'a key in a header', oauth: 'sign in (browser)' };
-const CLAUDE_WORDS = { here: 'through this Mac', connector: 'Anthropic’s connector' };
 
 // The rows of the form, by how the server runs.
 const ROWS = {
@@ -39,16 +38,15 @@ const ROWS = {
     { id: 'url', label: 'Address', type: 'text' },
     { id: 'auth', label: 'Sign in', type: 'choice' },
     { id: 'key', label: 'Key', type: 'secret' },
-    { id: 'claude', label: 'On Claude', type: 'choice' },
     { id: 'test', label: 'Test', type: 'action' },
     { id: 'save', label: 'Save', type: 'action' },
   ],
 };
-// extras: the Level 1 rows (sign-in in the browser, Anthropic's connector) are offered.
-export const formRows = (form) => ROWS[form.values.runs].filter((r) => (r.id !== 'key' || form.values.runs === 'command' || form.values.auth === 'key') && (r.id !== 'claude' || form.extras));
-const CHOICES = (form) => ({ runs: RUNS, sandbox: [true, false], net: [false, true], auth: form.extras ? SIGNINS : SIGNINS.filter((s) => s !== 'oauth'), claude: ['here', 'connector'] });
+// extras: the Level 1 row (sign-in in the browser) is offered.
+export const formRows = (form) => ROWS[form.values.runs].filter((r) => (r.id !== 'key' || form.values.runs === 'command' || form.values.auth === 'key'));
+const CHOICES = (form) => ({ runs: RUNS, sandbox: [true, false], net: [false, true], auth: form.extras ? SIGNINS : SIGNINS.filter((s) => s !== 'oauth') });
 
-const DEFAULTS = { name: '', runs: 'command', command: '', keyEnv: '', sandbox: true, net: false, local: '', url: '', auth: 'none', claude: 'here' };
+const DEFAULTS = { name: '', runs: 'command', command: '', keyEnv: '', sandbox: true, net: false, local: '', url: '', auth: 'none' };
 const localText = (local) => (local === 'any' ? 'any' : (local ?? []).join(', '));
 // A typed "Local services": ports of services already running on this Mac ("5432, 6379"), "any", or nothing.
 function parseLocal(text) {
@@ -84,7 +82,7 @@ export const projectLine = (p) => `${p.servers.length} server${p.servers.length 
 
 // A new server, or one being changed (server: as mcp-store.mjs serverOf gives it).
 export function openMcpForm(pk, server = null) {
-  const values = server ? { ...DEFAULTS, name: server.name, runs: server.runs, command: server.runs === 'command' ? commandLine(server) : '', keyEnv: server.keyEnv ?? '', sandbox: server.sandbox !== false, net: server.net === true, local: localText(server.local), url: server.url ?? '', auth: server.auth ?? 'none', claude: server.claude ?? 'here' } : { ...DEFAULTS };
+  const values = server ? { ...DEFAULTS, name: server.name, runs: server.runs, command: server.runs === 'command' ? commandLine(server) : '', keyEnv: server.keyEnv ?? '', sandbox: server.sandbox !== false, net: server.net === true, local: localText(server.local), url: server.url ?? '', auth: server.auth ?? 'none'} : { ...DEFAULTS };
   return { ...pk, view: 'form', index: 0, values, saved: server ? { ...values } : null, was: server?.name ?? null, server, key: null, editing: null, test: null, error: null, confirm: null };
 }
 export function moveMcpRow(form, id, dir) {
@@ -116,7 +114,6 @@ export function showMcpValue(form, id) {
     case 'net': return v.sandbox ? (v.net ? 'on' : 'off') : '—';
     case 'local': return v.sandbox ? v.local || 'none' : '—';
     case 'auth': return SIGNIN_WORDS[v.auth];
-    case 'claude': return CLAUDE_WORDS[v.claude];
     case 'keyEnv': return v.keyEnv || 'no key';
     case 'key': {
       if (form.key === '') return 'none';
@@ -143,7 +140,6 @@ export function mcpRowNote(form, id) {
     case 'net': return !v.sandbox ? '' : v.net ? 'it may reach any site' : 'no internet';
     case 'local': return !v.sandbox ? '' : parseLocal(v.local) === 'any' ? 'every service running on this Mac' : parseLocal(v.local)?.length ? 'only these ports of this Mac' : 'ports it may reach here: 5432 · any';
     case 'auth': return v.auth === 'oauth' ? 'a browser page once; the token is kept' : v.auth === 'key' ? `Authorization: Bearer … · kept in the ${store}` : 'it needs no key';
-    case 'claude': return v.claude === 'connector' ? 'Claude calls it from Anthropic’s side: no question here' : 'the same on every model';
     case 'test': return form.test?.step ?? (v.runs === 'address' && v.auth === 'oauth' ? 'signs in, then lists its tools' : 'starts it once and lists its tools');
     case 'save': return form.was ? 'keeps the changes, for every folder' : 'for every folder (mcp.json)';
     default: return '';
@@ -172,7 +168,6 @@ export function mcpWarning(form) {
     let u = null;
     try { u = new URL(v.url); } catch { /* said below */ }
     if (!u || !/^https?:$/.test(u.protocol)) return { tone: v.url ? 'error' : 'warn', text: 'Type its address: https://…/mcp' };
-    if (v.claude === 'connector' && u.protocol !== 'https:') return { tone: 'error', text: 'Anthropic’s connector reaches https addresses on the public internet only.' };
   }
   if (form.key && !validKey(form.key)) return { tone: 'error', text: 'The key has a space or a line break in it: paste it again.' };
   return null;
@@ -186,7 +181,7 @@ export function formServer(form, { cwd = null } = {}) {
   const key = form.key === null ? (old.hasKey && form.was ? { end: old.keyEnd ?? '' } : undefined) : form.key ? { end: keyEnd(form.key) } : undefined;
   const raw = v.runs === 'command'
     ? { command: v.command, env: old.runs === 'command' ? old.env : undefined, read: old.runs === 'command' ? old.read : undefined, keyEnv: v.keyEnv || undefined, sandbox: v.sandbox, net: v.sandbox && v.net, local: v.sandbox ? parseLocal(v.local) ?? [] : [] }
-    : { url: v.url, auth: v.auth, claude: v.claude, header: old.header };
+    : { url: v.url, auth: v.auth, header: old.header };
   const s = serverOf(v.name, { ...raw, on: old.on, timeout: old.timeout, key, tools: form.was === v.name ? old.marks : undefined }, { from: 'you', cwd });
   return s;
 }

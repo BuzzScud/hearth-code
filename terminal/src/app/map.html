@@ -400,12 +400,8 @@ const AC_FLOW=[
  {c:3,id:'tindex',g:'seam',p:'terminal/index.mjs',d:'Part 1’s one door: what the models part may use (the agent run headless, tools, probes).',files:['terminal/index.mjs'],cls:'seam'},
  {c:3,id:'mindex',g:'seam',p:'models/index.mjs',d:'Part 2’s one door: the registry, the runtime and setup. Imported by most of terminal/.',files:['models/index.mjs'],cls:'seam'},
  {c:4,id:'registry',g:'m-reg',p:'models/registry.mjs',d:'Every model, where its files live (~/.hearth-code), engines, effort and thinking budgets.',files:['models/registry.mjs']},
- {c:4,id:'runtime',g:'m-run',dir:'models/runtime',d:'Start and share llama-server, fit the context to memory, warm-up, setup and downloads, /remote, Claude API, Ollama, embedder, reranker.',files:['models/runtime/server.mjs','models/runtime/memory.mjs','models/runtime/remote.mjs','models/runtime/claude.mjs','models/runtime/setup.mjs','models/runtime/embed.mjs','models/runtime/rerank.mjs']},
- {c:4,id:'engine',g:'m-run',dir:'models/runtime/engine',d:'Builds llama.cpp’s llama-server from source (official, Prism, IFM); the Metal patch.',files:['models/runtime/engine/build.mjs','models/runtime/engine/patch.mjs']},
- {c:4,id:'mfolders',g:'m-model',dir:'models',d:'One folder per model: its settings file (download, checksum, layout, sampling, effort).',files:['models/qwen3.5-9b/model.mjs','models/k2-horizon-7b/model.mjs','models/bonsai-2.5-27b/model.mjs','models/bge-m3/model.mjs','models/qwen3-reranker-0.6b/model.mjs'],folderIds:['models/qwen3.5-9b','models/k2-horizon-7b','models/bonsai-2.5-27b','models/bge-m3','models/qwen3-reranker-0.6b']},
- {c:5,id:'llama',t:'llama-server on this Mac',d:'The local model (Qwen3.5 9B by default), plus the embedder and reranker beside it. MLX server as an option.',cls:'out',files:['models/runtime/mlx/mlx-server.py']},
- {c:5,id:'remote',t:'Another machine (/remote)',d:'hearth’s door, Ollama, LM Studio or any OpenAI-style address; an SSH tunnel if needed.',cls:'out',files:['models/runtime/remote.mjs','models/runtime/ollama.mjs']},
- {c:5,id:'claude',t:'Claude API',d:'Anthropic’s Messages API through the official SDK, as a /remote.',cls:'out',files:['models/runtime/claude.mjs']},
+ {c:4,id:'runtime',g:'m-run',dir:'models/runtime',d:'hearth: its address, your key in the Keychain, the check that it answers, its models (remote.mjs), and what its door says of a model (ollama.mjs).',files:['models/runtime/remote.mjs','models/runtime/ollama.mjs']},
+ {c:5,id:'remote',t:'hearth (/remote)',d:'hearth’s door: the model runs there, on your key.',cls:'out',files:['models/runtime/remote.mjs','models/runtime/ollama.mjs']},
 ];
 const AC_BAND=[
  {id:'ttest',g:'t-test',dir:'terminal/test',d:'Unit tests and driven-app tests of part 1 (fake model server, pty).',files:['terminal/test/fake-server.mjs','terminal/test/pty.mjs','terminal/test/two-parts.test.mjs']},
@@ -426,8 +422,8 @@ const AC_ARROWS=[
  ['app','ui',''],['app','agent','your message'],['app','flows','/agents, /loop'],
  ['flows','agent',''],['agent','tools','tool calls'],['rules','agent','read by the model'],
  ['agent','mindex','asks for a model'],['tindex','agent','',true],
- ['mindex','registry',''],['mindex','runtime',''],['registry','mfolders',''],['runtime','engine','builds'],
- ['runtime','llama','starts'],['runtime','remote','connects'],['runtime','claude','SDK'],
+ ['mindex','registry',''],['mindex','runtime',''],
+ ['runtime','remote','connects'],
 ];
 const cleanDesc=t=>String(t||'').replace(/\*\*|__|`/g,'').replace(/^#+\s*/,'').replace(/^-{3,}\s*/,'').replace(/^name:\s*\S+\s*/i,'').replace(/^description:\s*/i,'').replace(/^["']|["']\s*$/g,'').replace(/\s+/g,' ').trim();
 // Any other folder: its folder groups as boxes, in columns by who imports whom (a folder left of the ones it uses).

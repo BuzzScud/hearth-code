@@ -52,10 +52,9 @@ async function run(replies, { setting = 'auto', kind = 'openai', requests = ['do
   return { agent, sent, tools, results };
 }
 
-test('on or off: auto is on for a model on another machine, not for the Claude API or this Mac; on and off say so; the env wins', () => {
+test('on or off: auto is on for a model on another machine, not for this Mac; on and off say so; the env wins', () => {
   const svc = { remote: true, kind: 'openai' };
   expect(groups.onDemandOf('auto', svc, {})).toBe(true);
-  expect(groups.onDemandOf('auto', { remote: true, kind: 'claude' }, {})).toBe(false);
   expect(groups.onDemandOf('auto', null, {})).toBe(false);
   expect(groups.onDemandOf('on', null, {})).toBe(true);
   expect(groups.onDemandOf('off', svc, {})).toBe(false);

@@ -31,7 +31,7 @@ export function clearRemoved(settings, sources = []) {
 
 // The model menu's × (20 Dec 2026, the owner: "add a small x … so i can delete if i want, with a confirm message"): a
 // saved service forgotten on this Mac. Never the one in use. Its key goes from the Keychain (or the key file) only when
-// no other set-up and no Claude key of the list uses it; profiles that named it are left as they are. Answers
+// no other set-up uses it; profiles that named it are left as they are. Answers
 // { ok, name } or { ok: false, why }.
 const NAME = { openai: 'the other service', machine: 'the service on this computer', hearth: 'hearth' };
 export function forgetService(self, source, { save = saveSettings, dropKey = removeKey } = {}) {
@@ -45,7 +45,7 @@ export function forgetService(self, source, { save = saveSettings, dropKey = rem
     const remotes = { ...(now.remotes ?? {}) };
     delete remotes[source];
     const id = keyIdOf(was);
-    keyFree = Boolean(was.key) && !Object.values(remotes).some((r) => r?.key && keyIdOf(r) === id) && !(now.claudeKeys ?? []).some((k) => k?.id === id);
+    keyFree = Boolean(was.key) && !Object.values(remotes).some((r) => r?.key && keyIdOf(r) === id);
     return { remotes, removedServices: { ...(now.removedServices ?? {}), [source]: new Date().toISOString() } };
   });
   if (keyFree) { try { dropKey(keyIdOf(was)); } catch {} }
@@ -54,8 +54,7 @@ export function forgetService(self, source, { save = saveSettings, dropKey = rem
 }
 
 // What a window follows of the file, and what it keeps of the service it uses: the model it runs and whether it is on.
-// claudeKeys (19 Nov 2026): the Claude API keys' list, names and all (claude-keys.mjs).
-const FOLLOWED = ['remotes', 'memoryToRemote', 'remoteCleanAt', 'claudeKeys', 'removedServices'];
+const FOLLOWED = ['remotes', 'memoryToRemote', 'remoteCleanAt', 'removedServices'];
 export function followSaved(mine, file = loadSettings()) {
   let changed = false;
   for (const k of FOLLOWED) {

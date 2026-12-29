@@ -27,10 +27,8 @@ export const wayOf = (v) => (v === 'model' ? 'model' : 'app');
 // your own hooks around each step; notes when memory fills. Off with it: every one of the app's checks
 // (HOOKS), Look first, the plan's and the request's reminders, the Remember hints, and putting a failed
 // message's changes back. Its instructions gain LEAN_LINES, which say the model checks its own work.
-// Lean on the Claude API unless you chose (7 Oct 2026, the owner's pick: "turn it off on Claude now", and "make
-// the agentic coder as close to claude code as possible"): the app's checks were built for small models on this
-// Mac, and on Claude Opus 5.5 they stepped in 11 times in one 43-reply run. With nothing chosen (LEAN_AUTO) a
-// Claude model works lean and every other model keeps the checks, looked at again at each message (the Agent's
+// Lean on hearth unless you chose: the app's checks were built for small models on this Mac. With nothing chosen
+// (LEAN_AUTO) a hearth model works lean and every other model keeps the checks, looked at again at each message (the Agent's
 // leanNow), so a /remote switch takes effect from the next one. /hooks lean · /hooks full save a choice
 // (settings.json "lean" true or false), which holds for every model; HEARTH_CODE_LEAN and --lean decide as before.
 // hearth too (13 Dec 2026, the owner's pick "Lean on hearth", shown VS Code's Cline doing better on the same door and
@@ -38,7 +36,7 @@ export const wayOf = (v) => (v === 'model' ? 'model' : 'app');
 // their own, 36 over 127 requests in the M2's sessions since 8 Dec; Cline, with none, gathered more each step.
 export const leanEnv = (env = process.env) => env.HEARTH_CODE_LEAN;
 export const LEAN_AUTO = 'auto';
-export const leanForModel = (model) => model?.remote?.kind === 'claude' || model?.remote?.source === 'hearth';
+export const leanForModel = (model) => model?.remote?.source === 'hearth';
 export function leanFrom(settings = {}, env = process.env) {
   const v = String(leanEnv(env) ?? '').trim().toLowerCase();
   if (v) return /^(on|1|yes|true|lean)$/.test(v);
@@ -163,7 +161,7 @@ export const MODEL_TOOL_LINES = `- You decide how to do the task. Map shows how 
 - LSP asks the language server what the code means (definitions, uses, type errors). Browser uses a page as a person would (click, type, a picture, the console). Database looks into a SQLite or PostgreSQL database, read only.`;
 // The same lines naming only the tools offered (names: a Set), as each request sends them
 // (agent-checks.mjs withTurnNotes): the prompt keeps MODEL_TOOL_LINES whole, so wayPrompt still
-// finds them. 15 Oct 2026: in the home folder on the Claude API they named Map, CodeSearch,
+// finds them. In the home folder they named Map, CodeSearch,
 // TestFirst and Rename, none of them offered there.
 export function offeredToolLines(names) {
   const finders = [names.has('Map') && 'Map shows how a project is laid out', names.has('CodeSearch') && 'CodeSearch finds code by meaning', 'Search finds exact words'].filter(Boolean);

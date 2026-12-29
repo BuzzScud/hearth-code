@@ -356,7 +356,7 @@ export function runPart(self) {
         const spentNow = windowSpend();
         const spent = spentNow.usd - (self.turnSpend.current?.usd ?? 0);
         const usd = spent > 0 ? spent : undefined;
-        // How much of what this request sent came from the prompt cache (Claude API), for its end line too.
+        // How much of what this request sent came from the prompt cache, for its end line too.
         const sent = spentNow.cache.sent - (self.turnSpend.current?.cache?.sent ?? 0);
         const cached = usd && sent > 0 ? Math.round((100 * (spentNow.cache.hit - (self.turnSpend.current?.cache?.hit ?? 0))) / sent) : undefined;
         // On hearth: which of its models answered this request's steps, helpers and side jobs ("27b 12 · 9b 3 · 2b 1"), for

@@ -41,10 +41,6 @@ export const DONT_ASK = 'dontask';
 const MODE_ALIASES = { manual: 'ask', default: 'ask', accept: 'edits', 'accept-edits': 'edits', acceptedits: 'edits', 'auto-edit': 'edits', bypasspermissions: 'bypass', 'bypass-permissions': 'bypass', 'dont-ask': DONT_ASK, ci: DONT_ASK };
 export const modeOf = (word) => { const w = String(word ?? '').trim().toLowerCase(); return MODES.includes(w) || w === DONT_ASK ? w : MODE_ALIASES[w] ?? null; };
 
-// Self (the owner's pick, 8 Oct 2026): Bypass permissions with the Claude API as the model, where the app works on itself
-// (its App tool, a restart on its own code). Since 7 Dec 2026 every Bypass may change any file, its own included (a copy
-// of each own file is kept first, self.mjs), so what Self adds is the App tool and the restart.
-export const isSelf = (mode, kind) => mode === 'bypass' && kind === 'claude';
 // The App tool on hearth too (25 Nov 2026, the owner: "we need it to just access everything … to do everything alone").
 // ep: the model's endpoint (models endpointOf).
 export const isOwnOpen = (mode, ep) => mode === 'bypass' && abilitiesOf(ep).appInBypass;
@@ -61,7 +57,7 @@ const CHECKS_WHY = 'the record of the checks the app saw pass, which a push wait
 const GIT_COMMIT = new RegExp(`(?:${CMD}|["'])\\s*git(?:\\s+(?:-[cC]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+commit\\b`);
 export const runsGitCommit = (command) => GIT_COMMIT.test(String(command ?? ''));
 // A push asks every time too, in every mode and on every model (the owner's pick, 8 Oct 2026: changes
-// go to GitHub from here, but never unseen); Bypass on the Claude API lets it run (SELF). Text that
+// go to GitHub from here, but never unseen); Bypass lets it run. Text that
 // only names it (grep 'git push' log) does not ask: shellText drops it.
 const GIT_PUSH = new RegExp(`(?:${CMD}|["'])\\s*git(?:\\s+(?:-[cC]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+push\\b`);
 export const runsGitPush = (command) => GIT_PUSH.test(shellText(command));
@@ -393,8 +389,7 @@ const hasRule = (list, rule) => [...(list ?? [])].some((r) => String(r).toLowerC
 // panel prints it). decide() below is the same without the reason.
 //   rules: { allow, never, protect } from /permissions; rel: the path from the project folder.
 //   mcp: for a tool of an MCP server, what the app knows of it: { server, tool, reads, changed }.
-//   self: Bypass with the Claude API (isSelf): the app's own files, git push and its own processes are open.
-//   own: the app's own files and the App tool are open (isOwnOpen: Bypass on hearth); self has it too.
+//   own: the app's own files and the App tool are open (isOwnOpen: Bypass on hearth).
 export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, rules, rel, mcp, connectors = null } = {}) {
   // Don't ask: judged as Accept edits, then whatever would ask is refused (dontAsk below).
   if (mode === DONT_ASK) return dontAsk(judge(name, args, { mode: 'edits', allowedPrefixes, inside, cwd, rules, rel, mcp }), name, mcp);
@@ -428,7 +423,7 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
   if (name === 'PlanMode') return { decision: 'allow', why: 'it only tightens the mode, or asks you before it goes back' };
   // Loop (tools/loop.mjs): it puts a loop to you, and only your click starts it, in every mode.
   if (name === 'Loop') return { decision: 'allow', why: 'it asks you before a loop starts' };
-  // The app itself (tools.mjs APP_TOOL_DEF): in Bypass (the tool is offered on the Claude API and on hearth).
+  // The app itself (tools.mjs APP_TOOL_DEF): in Bypass (the tool is offered on hearth).
   if (name === 'App') return bypass ? { decision: 'allow', why: 'Bypass permissions is on: the app may drive itself', self: true } : { decision: 'deny', reason: 'the App tool runs only in Bypass permissions' };
   // Send (tools/send.mjs, 17 Dec 2026): a push and a pull request, judged as a push is: Bypass runs it, plan refuses
   // it, every other mode asks each time (no "don't ask again"); it waits for the repo's full check as a push does.
@@ -692,11 +687,10 @@ const STEPS = {
 };
 // "Right now": a table of what runs, asks or is refused in this mode, with the user's own rules,
 // added to PERMISSIONS.md when the model reads it, so the guide never disagrees with the app.
-export function permissionsTable({ mode = 'ask', rules = null, session = [], self = false, own = false } = {}) {
+export function permissionsTable({ mode = 'ask', rules = null, session = [], own = false } = {}) {
   const m = MODES.includes(mode) || mode === DONT_ASK ? mode : 'ask';
   const ruled = m === 'ask' || m === 'edits' || m === 'auto' || m === DONT_ASK;
-  self = m === 'bypass' && Boolean(self);
-  own = m === 'bypass' && (self || Boolean(own));
+  own = m === 'bypass' && Boolean(own);
   const blocked = [...new Set(BLOCKED.map((b) => b.why))];
   const list = (xs) => (xs?.length ? xs.map((x) => `"${x}"`).join(', ') : 'none');
   const rows = [

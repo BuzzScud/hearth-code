@@ -117,23 +117,6 @@ test('the same catalog gives the same list, letter for letter (the service\'s ca
   expect(JSON.stringify(mcp.mcpToolDefs(mcp.mcpPlan(a, { ctx: 32768 })))).toBe(JSON.stringify(mcp.mcpToolDefs(mcp.mcpPlan(b, { ctx: 32768 }))));
 });
 
-test('on the Claude API: by name while small, deferred behind tool search once there are many', () => {
-  const few = mcp.catalogOf([{ name: 'shop', tools: DEFAULT_TOOLS }]);
-  const p1 = mcp.mcpPlan(few, { kind: 'claude' });
-  expect(p1.byName.length).toBe(DEFAULT_TOOLS.length);
-  expect(mcp.mcpToolDefs(p1, { kind: 'claude' }).every((d) => !d.defer)).toBe(true);
-  const many = mcp.catalogOf([{ name: 'shop', tools: DEFAULT_TOOLS }, bigServer('github', 60, 1400)]);
-  const p2 = mcp.mcpPlan(many, { kind: 'claude' });
-  expect(p2.byName.length).toBe(0);
-  expect(p2.deferred.length).toBe(DEFAULT_TOOLS.length + 60);
-  const defs = mcp.mcpToolDefs(p2, { kind: 'claude' });
-  expect(defs.every((d) => d.defer === true)).toBe(true);
-  // Claude gets a tool's own schema, whole; another server gets it cut down to what it reads.
-  const odd = mcp.catalogOf([{ name: 's', tools: [{ name: 't', description: 'd', inputSchema: { type: 'object', properties: { when: { type: 'string', format: 'date-time', pattern: '^2' } }, additionalProperties: false } }] }]);
-  expect(mcp.byNameDef(odd[0], { simple: false }).function.parameters.properties.when.format).toBe('date-time');
-  expect(mcp.byNameDef(odd[0]).function.parameters.properties.when).toEqual({ type: 'string' });
-});
-
 test('a schema is cut down to what every model server reads: references followed, the rest dropped', () => {
   const s = mcp.simplifySchema({
     $schema: 'x', type: 'object', $defs: { Label: { type: 'string', enum: ['bug', 'idea'], title: 'Label' } },
@@ -295,7 +278,7 @@ test('a server is read from either way of writing it, saved, and never with its 
   const b = store.serverOf('files', { command: 'npx', args: ['-y', 'some server', '.'], env: { MODE: 'ro', 'bad name': 'x' } });
   expect(b).toMatchObject({ command: 'npx', args: ['-y', 'some server', '.'], env: { MODE: 'ro' } });
   expect(store.commandLine(b)).toBe('npx -y "some server" .');
-  expect(store.serverOf('github', { url: 'https://example.com/mcp', auth: 'oauth' })).toMatchObject({ runs: 'address', auth: 'oauth', claude: 'here' });
+  expect(store.serverOf('github', { url: 'https://example.com/mcp', auth: 'oauth' })).toMatchObject({ runs: 'address', auth: 'oauth' });
   expect(store.serverOf('bad name', { command: 'x' })).toBe(null);
   expect(store.serverOf('empty', {})).toBe(null);
   expect(whereOf(a)).toBe('uvx · sandbox · 127.0.0.1:5432');

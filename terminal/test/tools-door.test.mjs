@@ -130,14 +130,3 @@ test('any tool of the app\'s asked for through Mcp is the call by its name; a na
   expect(results[1]).toMatch(/^There is no tool "NoSuchThing" behind Mcp\. The tools there: CopyFile, /);
 });
 
-test('on the Claude API the 46 stay by name as before (its prompt cache holds them), nothing deferred, and no Mcp tool without a server', async () => {
-  const cwd = project();
-  const url = 'https://api.anthropic.com/claude-door-test';
-  setEndpoint(url, { remote: true, kind: 'claude', model: 'claude-x', label: 'claude' });
-  const agent = new Agent({ url, model, cwd, system: systemPrompt({ cwd, git: 'test' }), thinking: false, flows: false, verify: false, confirmPlan: false, way: 'model', web: { search: 'off', fetch: true }, mode: 'bypass', ask: async () => ({ choice: 'yes' }) });
-  const list = agent.tools();
-  expect(list.filter((t) => DOOR_TOOLS.has(t.function.name)).length).toBe(46);
-  expect(list.every((t) => !t.defer)).toBe(true);
-  expect(list.some((t) => t.function.name === 'Mcp')).toBe(false);
-  dropEndpoint(url);
-});

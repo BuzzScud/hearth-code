@@ -8,7 +8,7 @@
 // the rules first (permissions.mjs). The check sees only your request and the
 // step, never what a page or a file said, so their words cannot steer it.
 // The checker (19 Nov 2026, as Claude Code's classifier): a model other than the one doing the work, when there
-// is one (checkerUse): on the Claude API the cheapest Claude, on an Ollama service /subagents' second opinion.
+// is one (checkerUse): on an Ollama service /subagents' second opinion.
 // One that cannot be reached hands the check to the main model; on this Mac's own model it is that model.
 import { complete } from '../flows/llm.mjs';
 

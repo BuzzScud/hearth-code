@@ -90,11 +90,11 @@ export const sameServer = (a, b) => Boolean(a && b) && a.kind === b.kind && (a.a
 // A server in a word or two, for a column 12 wide: hearth by name, another service by its host (7 Dec 2026: every one of
 // them used to say "service", so hearth and a GPU server looked the same in /profiles).
 const hostWord = (address) => { const h = String(address ?? '').replace(/^\w+:\/\//, '').replace(/[/:].*$/, ''); return h.length > 11 ? `${h.slice(0, 10)}…` : h; };
-export const serverWord = (s) => (!s ? 'no server' : s.kind === 'claude' ? 'Claude API' : s.source === 'hearth' || /(^|\.)hearth\.monster(\/|:|$)/.test(String(s.address ?? '').replace(/^\w+:\/\//, '')) ? 'hearth' : s.kind === 'openai' ? hostWord(s.address) || 'a service' : 'your computer');
+export const serverWord = (s) => (!s ? 'no server' : s.source === 'hearth' || /(^|\.)hearth\.monster(\/|:|$)/.test(String(s.address ?? '').replace(/^\w+:\/\//, '')) ? 'hearth' : s.kind === 'openai' ? hostWord(s.address) || 'a service' : 'your computer');
 
 // The first profiles, from what runs today, so nothing changes on day one: Main = the remote in use,
 // one profile per /subagents helper model (jobs: the agent's helperJobs, { id: { on, model } }),
-// named by the job, and each other server saved in /remote (the Claude API, a service, your other
+// named by the job, and each other server saved in /remote (a service, your other
 // computer) as a profile nothing uses yet, ready to be given jobs or be a backup.
 const JOB_PROFILE = { side: 'Fast', review: 'Review', pictures: 'Vision', search: 'Search', designCheck: 'Vision', designWrite: 'Writer' };
 const JOB_ROW = { side: ['ai:side', 'ai:btw'], review: ['ai:review'], pictures: ['ai:pictures'], search: ['ai:search'], designCheck: ['ai:designCheck'], designWrite: ['ai:designWrite'] };
@@ -118,7 +118,7 @@ export function seedProfiles(settings = {}, jobs = null) {
     }
     for (const k of JOB_ROW[id]) uses[k] = name;
   }
-  const SAVED_NAME = { claude: 'Claude', openai: 'Service', machine: 'Computer' };
+  const SAVED_NAME = { openai: 'Service', machine: 'Computer' };
   for (const [src, saved] of Object.entries(settings.remotes ?? {})) {
     if (!saved?.model || sameServer(serverOf(saved), serverOf(r)) || Object.values(profiles).some((p) => sameServer(p.server, serverOf(saved)))) continue;
     const name = SAVED_NAME[src] ?? src;
@@ -217,7 +217,7 @@ export function remoteOfMain(settings, data) {
 // /remote's "Just this window" (9 Oct 2026, the owner's picks): the profiles as one window sees them while it
 // runs on a service of its own, the file left as it is, so the other windows stay where Main is. own: { server,
 // model }. Every job follows the window: the conversation's profile is that model; a profile on that server
-// keeps its model; one on another server (the Claude API) is that model too. A backup on another server is
+// keeps its model; one on another server is that model too. A backup on another server is
 // none here (the window never reaches outside its service): a busy server means a wait.
 export function windowView(data, own) {
   if (!own?.server || !own.model) return data;
@@ -291,7 +291,7 @@ export function cannotDo(row, profile, catalog) {
   // 7 Dec 2026: a model the service's list does not have, or does not mark, is not called wrong when its name says
   // what it is (embeddinggemma, nomic-embed-text, …): the warning was shown for embeddinggemma:latest.
   const embedName = /embed/i.test(String(profile.model ?? ''));
-  if (!m) return profile.server?.kind === 'claude' && row.needs === 'vision' ? null : row.needs === 'embedding' && !embedName ? `${profile.model} may not be an embedding model (its service does not say)` : null;
+  if (!m) return row.needs === 'embedding' && !embedName ? `${profile.model} may not be an embedding model (its service does not say)` : null;
   if (row.needs === 'vision' && !m.vision) return `${profile.model} cannot see pictures`;
   if (row.needs === 'embedding' && !m.embedding && !embedName) return `${profile.model} is not an embedding model`;
   return null;

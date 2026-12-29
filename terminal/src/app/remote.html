@@ -310,7 +310,7 @@ pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.5; wh
       return `<div class="cols"><div class="sect"><h3>What it can do <span>${ol ? 'as the service lists it' : ''}</span></h3><div class="can">${rows.join('')}</div></div><div>${lv}${big}${caps}${!lv && !big && !caps ? waiting(d) : ''}</div></div>`;
     }
     if (S.tab === 'memory') {
-      if (!ol) return `<div class="cols"><div class="sect"><h3>Context</h3><div class="big">${esc(ctxWord(m.ctx) || '—')}</div><p class="quiet">${m.ctx ? `${m.ctx.toLocaleString()} tokens it can read at once.` : 'The service does not say.'}${m.kind === 'claude' ? ' hearth code keeps a session to 200k unless /remote\'s Context row asks for more: every step sends the conversation again.' : ''}</p></div><div class="sect"><h3>Memory</h3><p class="quiet" style="margin:0">${m.kind === 'claude' ? 'Runs on Anthropic\'s computers: nothing to load or unload.' : 'This service does not say how much memory its model uses.'}</p></div></div>`;
+      if (!ol) return `<div class="cols"><div class="sect"><h3>Context</h3><div class="big">${esc(ctxWord(m.ctx) || '—')}</div><p class="quiet">${m.ctx ? `${m.ctx.toLocaleString()} tokens it can read at once.` : 'The service does not say.'}</p></div><div class="sect"><h3>Memory</h3><p class="quiet" style="margin:0">${'This service does not say how much memory its model uses.'}</p></div></div>`;
       const ld = x?.loaded;
       const pct = ld && ld.size ? Math.round((ld.vram / ld.size) * 100) : null;
       return `<div class="cols"><div><div class="sect"><h3>Context</h3><dl class="facts">${fact('Longest it can take', esc(ctxWord(m.ctx) || '—'), m.ctx ? `${m.ctx.toLocaleString()} tokens` : '')}${d ? fact('The app asks for', `<b>${esc(ctxWord(d.runsAt))}</b>`, `from ${d.runsAtFrom}`) : ''}${ld ? fact('Loaded at', esc(ctxWord(ld.ctx))) : ''}</dl><p class="from">A longer context holds more of the conversation and more files, but takes more of the service's GPU memory.</p></div></div>
@@ -348,7 +348,7 @@ pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.5; wh
     }
     if (S.tab === 'tune') return tunePane(m, d);
     if (S.tab === 'license') {
-      if (!ol) return nothing(m.kind === 'claude' ? 'Claude is used under Anthropic\'s terms for your API key.' : 'This service does not share a license.');
+      if (!ol) return nothing('This service does not share a license.');
       if (!x) return waiting(d) || nothing('The service did not say.');
       return `<div class="sect" style="height:100%;display:flex;flex-direction:column"><h3>License <span>${esc(x.info?.['general.license'] ?? '')}</span></h3>${x.license ? `<pre style="max-height:none;flex:1;min-height:0">${esc(x.license)}</pre>` : '<p class="quiet" style="margin:0">The service gave no license text.</p>'}</div>`;
     }
@@ -378,7 +378,7 @@ pre { margin: 0; font-family: var(--mono); font-size: 12px; line-height: 1.5; wh
       <span class="note ${dr.tone}">${dr.said}</span>`;
   }
   function tunePane(m, d) {
-    if (!S.data.ollama) return nothing('Tune is for a model on an Ollama service: its sampling, thinking time and its own instructions. For the Claude API and other services, /effort in the app has what there is to set.');
+    if (!S.data.ollama) return nothing('Tune is for a model on an Ollama service: its sampling, thinking time and its own instructions. For other services, /effort in the app has what there is to set.');
     const t = d?.tune;
     if (!t) return waiting(d) || nothing('Could not read its settings from here.');
     const dr = draftOf(m, t);

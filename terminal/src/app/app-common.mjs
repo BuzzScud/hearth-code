@@ -31,7 +31,7 @@ export const short = (p) => (p.startsWith(home) ? `~${p.slice(home.length)}` : p
 export const remoteConfOf = (r) => (r ? { ...r, key: Boolean(r.key) } : null);
 
 // The service this window is on (3 Dec 2026, the owner: "fix this asap"): a window on hearth lost its connection
-// mid-reply, and connecting again went to the Claude API, the service another window had saved since, with
+// mid-reply, and connecting again went to the service another window had saved since, with
 // hearth's model names (Claude: "credit balance is too low", then 404 "model: hearth-2b"). Connecting again, a
 // model switch on the service and "Try again" go to the window's own service: the one it connected with
 // (agent.remoteConf), else the one it last tried (remoteRef.tried), and only then the saved one.

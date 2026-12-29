@@ -26,21 +26,21 @@ const HELPERS = [
   { label: 'Second opinion', model: 'laguna-xs-2.1:q8_0', where: 'service' },
   { label: 'UI design · checks', model: 'Qwen3.6:35B-A3B', where: 'service' },
 ];
-// As the owner's window said it: Bypass from the last window, the Claude API answering in 408 ms, five helpers on the service.
+// A window as it says it: Bypass from the last window, hearth answering in 408 ms, five helpers on the service.
 const SAID = {
   mode: { kind: 'mode', mode: 'bypass', word: 'bypass permissions' },
-  remote: { kind: 'remote', name: 'claude-opus-5-5 · api.anthropic.com', model: 'claude-opus-5-5', label: 'api.anthropic.com', claude: true, where: 'Claude API', ms: 408, helpers: HELPERS },
+  remote: { kind: 'remote', name: 'hearth-4.0 · the hearth service', model: 'hearth-4.0', label: 'the hearth service', where: 'hearth', ms: 408, helpers: HELPERS },
 };
 const START = {
-  model: 'claude-opus-5-5 · api.anthropic.com', cwd: '~', notes: ['AGENTS.md', 'memory'], now: NOW, local: false,
+  model: 'hearth-4.0 · the hearth service', cwd: '~', notes: ['AGENTS.md', 'memory'], now: NOW, local: false,
   mode: 'bypass permissions', modeId: 'bypass', said: SAID,
   recent: Array.from({ length: 8 }, (_, i) => ({ id: `c${i}`, title: `Conversation ${i + 1}`, updated: new Date(NOW - (i + 1) * 3600e3).toISOString(), turns: 2 })),
 };
 
 test('the Menu says it in its own rows: the model and how fast it answered, the mode kept from the last window in red, the helpers with /profiles', () => {
   const rows = actionsOf(START);
-  expect(rows.find((a) => a.id === 'model')).toMatchObject({ label: 'Model · Claude API · 408 ms', key: '/model' });
-  expect(rows.find((a) => a.id === 'model').does).toContain('your prompts and files go to the Claude API');
+  expect(rows.find((a) => a.id === 'model')).toMatchObject({ label: 'Model · hearth · 408 ms', key: '/model' });
+  expect(rows.find((a) => a.id === 'model').does).toContain('your prompts and files go to the hearth service');
   expect(rows.find((a) => a.id === 'mode')).toMatchObject({ label: 'Mode · bypass permissions', after: ' · kept from the last window', key: 'shift+tab', tone: 203 });
   expect(rows.find((a) => a.id === 'helpers')).toMatchObject({ label: 'Helpers · 5 models on the service', key: '/profiles' });
   expect(rows.map((a) => a.id)).toEqual(['new', 'model', 'mode', 'helpers', 'resume', 'archive', 'delete', 'archived', 'settings', 'look']);
@@ -53,7 +53,7 @@ test('the Menu says it in its own rows: the model and how fast it answered, the 
   // shift+tab moved on: the mode is no longer the one kept, so it no longer says so
   expect(actionsOf({ ...START, modeId: 'auto', mode: 'auto' }).find((a) => a.id === 'mode')).toMatchObject({ label: 'Mode · auto', after: '' });
   // helpers on more than one server
-  expect(helpersWords([...HELPERS.slice(0, 2), { label: 'Pictures', model: 'x', where: 'Claude API' }])).toBe('3 models elsewhere');
+  expect(helpersWords([...HELPERS.slice(0, 2), { label: 'Pictures', model: 'x', where: 'hearth' }])).toBe('3 models elsewhere');
 });
 
 test('the Menu with those rows fits every window, never wider than it, and Helpers is an item: a click on it is found, enter opens /profiles', () => {
@@ -62,7 +62,7 @@ test('the Menu with those rows fits every window, never wider than it, and Helpe
     expect(lines.length).toBe(room);
     for (const l of lines) expect(cells(l.trimEnd())).toBeLessThanOrEqual(cols);
     const text = lines.join('\n');
-    expect(text).toContain('Model · Claude API · 408 ms');
+    expect(text).toContain('Model · hearth · 408 ms');
     expect(text).toContain('Mode · bypass permissions · kept from the last window');
     expect(text).toContain('Helpers · 5 models on the service');
     const items = homeItems({ ...START, room }, cols);
@@ -77,41 +77,23 @@ test('the Menu with those rows fits every window, never wider than it, and Helpe
 
 test('the Launcher\'s one line: whole in a wide window, losing words from the right in a narrow one, never wider than it', () => {
   const text = (w) => startLine(SAID, w).map((p) => p.map((x) => x.t).join('')).join('  ·  ');
-  expect(text(149)).toBe('⏵⏵ bypass, kept from the last window  ·  claude-opus-5-5 on the Claude API, 408 ms  ·  5 helper models on the service');
-  expect(text(120)).toBe('⏵⏵ bypass, from the last window  ·  claude-opus-5-5 on the Claude API, 408 ms  ·  5 helper models on the service');
-  expect(text(100)).toBe('⏵⏵ bypass  ·  claude-opus-5-5 on the Claude API, 408 ms  ·  5 helper models on the service');
-  expect(text(80)).toBe('⏵⏵ bypass  ·  claude-opus-5-5 on the Claude API');
+  expect(text(149)).toBe('⏵⏵ bypass, kept from the last window  ·  hearth-4.0 on the hearth service, 408 ms  ·  5 helper models on the service');
+  expect(text(120)).toBe('⏵⏵ bypass, kept from the last window  ·  hearth-4.0 on the hearth service, 408 ms  ·  5 helper models on the service');
+  expect(text(100)).toBe('⏵⏵ bypass  ·  hearth-4.0 on the hearth service, 408 ms  ·  5 helper models on the service');
+  expect(text(80)).toBe('⏵⏵ bypass  ·  hearth-4.0 on the hearth service');
   for (const w of [149, 120, 100, 90, 80, 70]) expect(cells(text(w))).toBeLessThanOrEqual(w - 4);
   // the bypass in its red, the rest grey
   expect(startLine(SAID, 149)[0][0]).toMatchObject({ t: '⏵⏵ bypass', c: 'ansi256(203)' });
   // only what was said: a start on this Mac in Bypass, a service at an address
   expect(startLine({ mode: SAID.mode }, 149).map((p) => p.map((x) => x.t).join('')).join('')).toBe('⏵⏵ bypass, kept from the last window');
-  const svc = { remote: { ...SAID.remote, name: 'coder:30b · 127.0.0.1:8080', model: 'coder:30b', label: '127.0.0.1:8080', claude: false, where: 'OpenAI-compatible', ms: 12, helpers: [] } };
+  const svc = { remote: { ...SAID.remote, name: 'coder:30b · 127.0.0.1:8080', model: 'coder:30b', label: '127.0.0.1:8080', where: 'OpenAI-compatible', ms: 12, helpers: [] } };
   expect(startLine(svc, 149).map((p) => p.map((x) => x.t).join('')).join('')).toBe('coder:30b on 127.0.0.1:8080, 12 ms');
 });
 
 test('a /remote once the page has gone: one line, where there were two paragraphs', () => {
   const line = remoteNote(SAID.remote);
-  expect(line).toBe('On the remote: claude-opus-5-5 · api.anthropic.com · Claude API · answered in 408 ms · 5 helpers stay on the service');
+  expect(line).toBe('On the remote: hearth-4.0 · the hearth service · hearth · answered in 408 ms · 5 helpers stay on the service');
   expect(cells(`· ${line}`)).toBeLessThanOrEqual(120); // with its mark, one line in the owner's smallest window (120 columns)
   expect(line).toMatch(ON_REMOTE);
-  expect(remoteNote({ ...SAID.remote, helpers: [] })).toBe('On the remote: claude-opus-5-5 · api.anthropic.com · Claude API · answered in 408 ms');
+  expect(remoteNote({ ...SAID.remote, helpers: [] })).toBe('On the remote: hearth-4.0 · the hearth service · hearth · answered in 408 ms');
 });
-
-// The owner's files, shape for shape: the Claude API in use, the helpers' profiles on a service (at an address
-// nothing answers on: only where they are is read), Bypass kept from the last window.
-function ownerHome(base, claudeUrl) {
-  const cl = { source: 'claude', address: claudeUrl, port: null, connect: 'http', kind: 'claude', model: 'claude-opus-5-5', context: 0, key: true, keyEnd: '6789', keyId: 'claude' };
-  const svc = { source: 'openai', address: 'http://127.0.0.1:9', port: null, connect: 'http', kind: 'openai', model: 'tiny:3b', context: 0, key: false, keyEnd: '', keyId: 'openai' };
-  writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ lastMode: 'bypass', homeLook: 'menu', remote: { ...cl, use: true }, remotes: { claude: cl, openai: svc } }));
-  const server = (r) => ({ kind: r.kind, source: r.source, address: r.address, port: null, connect: r.connect, keyId: r.keyId });
-  const profiles = {
-    Main: { server: server(cl), model: 'claude-opus-5-5', backup: null, spillAfter: 30 },
-    Fast: { server: server(svc), model: 'tiny:3b', backup: 'Main', spillAfter: 0 },
-    Vision: { server: server(svc), model: 'llava:latest', backup: 'Main', spillAfter: 0 },
-  };
-  writeFileSync(join(base, 'home', 'profiles.json'), JSON.stringify({ profiles, uses: { 'ai:main': 'Main', 'ai:side': 'Fast', 'ai:btw': 'Fast', 'ai:pictures': 'Vision' } }));
-}
-const KEY = 'test-anthropic-key-0123456789';
-const ENV = { HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_REMOTE_KEY: KEY, ANTHROPIC_API_KEY: '', HEARTH_CODE_LAST_MODE: 'on' };
-

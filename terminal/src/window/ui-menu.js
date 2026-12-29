@@ -31,8 +31,8 @@ const mmPick = (m) => (m.side === 'mac' ? 'data-local' : 'data-model') + '="' + 
 const mmEffortHtml = (efs, lv) => (efs.length > 1 ? '<span class="seg">' + efs.map((l) => '<button data-effort="' + esc(l.id) + '" class="' + (l.id === lv ? 'on' : '') + '">' + esc(l.label) + '</button>').join('') + '</span>' : '');
 function mmFacts(m, st) {
   const sv = st?.served, here = m.side === 'mac' || mmHere(m);
-  const runs = m.where === 'Claude API' ? 'Anthropic' : m.id === 'hearth' ? (m.on && sv?.door ? serverName(sv.door) : 'hearth') : here ? 'This Mac' : 'Your server';
-  const how = m.where === 'Claude API' ? 'via the Claude API' : m.id === 'hearth' ? 'via hearth' : here ? (m.side === 'mac' ? 'its own engine' : 'a service here') : m.where;
+  const runs = m.id === 'hearth' ? (m.on && sv?.door ? serverName(sv.door) : 'hearth') : here ? 'This Mac' : 'Your server';
+  const how = m.id === 'hearth' ? 'via hearth' : here ? (m.side === 'mac' ? 'its own engine' : 'a service here') : m.where;
   const ctx = m.on ? ctxNow(st)?.of ?? m.ctx : m.ctx, z = m.on ? ctxSizesOf(st) : null;
   return [['Runs on', runs, how], ['Context', ctx || '—', z && z.sizes.length > 1 ? 'your size · up to ' + Math.round(z.limit / 1024) + 'k' : ctx ? 'what it can hold' : 'known once used'], ['First word', m.ms != null ? MM_SPEED(m.ms) : '—', m.ms != null ? (m.on ? 'last reply' : 'when last used') : 'not used yet']];
 }
@@ -40,8 +40,7 @@ const mmFactsHtml = (f) => '<div class="facts">' + f.map(([k, v, n]) => '<div><s
 // Removing a model (20 Dec 2026, the owner: "add a small x … so i can delete if i want, with a confirm message"): the x
 // on a row asks here first, in the right pane, saying what goes and what stays; Remove sends act 'model-forget'.
 function forgetAskHtml(m) {
-  const what = m.where === 'Claude API' ? 'hearth code forgets this setup on this Mac, and its key unless a Claude key of your list uses it. Your Anthropic account isn’t touched.'
-    : m.id === 'hearth' ? 'hearth code forgets hearth’s address and key on this Mac. Your hearth account isn’t touched.'
+  const what = m.id === 'hearth' ? 'hearth code forgets hearth’s address and key on this Mac. Your hearth account isn’t touched.'
     : 'hearth code forgets this setup on this Mac: its address (' + esc(m.where) + ') and any key. The service itself isn’t touched.';
   return {
     head: '<span class="mic warnic">' + mmIcon(m) + '</span><span class="mtx"><span class="mnm">Remove ' + esc(mmName(m)) + '?</span><span class="msub"><span>' + esc(mmPlace(m)) + '</span></span></span>',
@@ -202,7 +201,7 @@ function panesHtml(efs, lv, q, rows) {
     + '<div class="ft"><a data-run="/model">All models</a><a data-run="/connections">Connections</a><a data-run="/remote">Connect a model</a><span class="keys">↑↓ select · ↵ use' + (efs.length > 1 ? ' · ←→ effort' : '') + '</span></div></div>';
 }
 const MM_GO = '<svg class="gt" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
-// The context as the button shows it, with what you can do about it: the meter opens Details (the Claude API's usage and
+// The context as the button shows it, with what you can do about it: the meter opens Details (a service's usage and
 // key, or the model's meter and the context's sizes), Compact makes room.
 // The month on hearth, beside the context in the menu: how much is used and what is left; a click is /usage.
 function monthRowHtml(st) {

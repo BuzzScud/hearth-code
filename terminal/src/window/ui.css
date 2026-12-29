@@ -91,7 +91,7 @@ button { font: inherit; color: inherit; }
 .pill { height: 28px; border-radius: 14px; border: 1px solid var(--accent-line); color: var(--accent); background: var(--accent-bg); padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; font: 500 var(--t-meta) var(--sans); cursor: pointer; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; flex-shrink: 0; }
 .dot.off { background: var(--dot-off); } .dot.busy { background: var(--sand); }
-/* the Claude API's usage, beside the model (12 Oct 2026): what is left of the month, as the terminal's footer said it */
+/* a service's usage, beside the model: what is left of the month, as the terminal's footer said it */
 .upill { height: 28px; border-radius: 14px; border: 1px solid var(--hair2); background: var(--raise); color: var(--dim); padding: 0 12px 0 10px; display: inline-flex; align-items: center; gap: 7px; font: var(--t-meta) var(--sans); cursor: pointer; white-space: nowrap; }
 .upill.plain { cursor: default; }
 .upill:not(.plain):hover, .upill.open { border-color: rgba(255,255,255,.22); color: var(--text); }

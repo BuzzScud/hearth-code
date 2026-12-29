@@ -128,15 +128,15 @@ export const LIMITS = [
     note: () => 'each try ~20 s on Low, up to a few min on High',
   },
   {
-    // 0 = no limit: on the Claude API, and its default (8 Oct 2026, the owner's ask: "remove the
+    // 0 = no limit (8 Oct 2026, the owner's ask: "remove the
     // step limit for claude api"); a request runs until it is done, or esc stops it. On hearth too, and its default
     // (3 Dec 2026, the owner: "there shouldnt be a limit on the time it takes to do things"; remote.mjs HEARTH_STEPS).
     // Saved 0 fits only there (readLimits: in range of the row's steps), so a local model keeps its count.
     id: 'steps', label: 'Steps per request',
     // hearth (startSteps 0) also gets the steps up to 300, where it started from 25 Nov 2026 until 3 Dec.
-    steps: (m) => (m?.remote?.kind === 'claude' ? [0, 20, 40, 60, 80, 120] : m?.startSteps === 0 ? [0, 20, 40, 60, 80, 120, 200, 300] : (m?.startSteps ?? 0) > 120 ? [20, 40, 60, 80, 120, 200, 300] : [20, 40, 60, 80, 120]),
+    steps: (m) => (m?.startSteps === 0 ? [0, 20, 40, 60, 80, 120, 200, 300] : (m?.startSteps ?? 0) > 120 ? [20, 40, 60, 80, 120, 200, 300] : [20, 40, 60, 80, 120]),
     // startSteps: a model on a service with a default of its own (models/runtime/remote.mjs OWN_REMOTES: Bonsai 2 9B, 120).
-    def: (m) => (m?.remote?.kind === 'claude' ? 0 : m?.harness?.steps ?? m?.startSteps ?? 40),
+    def: (m) => (m?.harness?.steps ?? m?.startSteps ?? 40),
     show: (v) => (v ? String(v) : 'no limit'),
     note: (v) => (v ? `stops a request after ${v} tool steps` : 'runs until the request is done; esc stops it'),
   },
@@ -411,7 +411,7 @@ export function applySearch(agent, values = {}) {
 // The limits the agent reads while it works (they take effect at once).
 export function applyLimits(agent, values) {
   agent.maxTries = values.tries;
-  agent.maxSteps = values.steps || Infinity; // 0: no limit (the Claude API)
+  agent.maxSteps = values.steps || Infinity; // 0: no limit
   agent.trimAt = values.trimAt;
   agent.fullAt = values.summarizeAt;
   agent.bash = { maxLines: values.outputLines, timeoutMs: values.timeoutSecs * 1000 };

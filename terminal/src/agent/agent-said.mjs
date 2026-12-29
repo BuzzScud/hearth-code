@@ -229,8 +229,6 @@ export const BYPASS_OPEN = `Bypass permissions is on: you may do whatever the us
 export const OWN_OPEN = `${BYPASS_OPEN} hearth code's own settings, rules, skills, hooks and memory may change too (a copy of each file as it was is kept first), and the App tool runs its slash commands, reads or sets a setting, and restarts it.`;
 // With it while the model answers its own questions (agent.mjs aloneOn).
 export const ALONE_NOTE = 'You work alone here: the user wants the work finished without them, so decide what you can yourself, and say in your answer what you decided.';
-// The same while hearth code works on itself (permissions.mjs isSelf: Bypass on the Claude API).
-export const SELF_OPEN = `${BYPASS_OPEN} You run on the Claude API, so hearth code may work on itself: its own settings, rules, hooks, memory and code may change (a copy of each file as it was is kept first). The App tool runs its slash commands, reads or sets a setting, and restarts it on code you changed; when its own code changed and the tests pass, it restarts on its own after your answer.`;
 // The turn's last word when it was stopped as stuck: before, the user got only the app's
 // warning line after 5 minutes of work (3 Oct 2026, a math check of a folder).
 export const STUCK_WORD = (why) => `You were stopped because ${why}. Do not call any tool. In at most five short lines, tell the user what you found so far (with the numbers and file names you have), what blocked you, and what they could tell you or try next.`;

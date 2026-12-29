@@ -7,7 +7,7 @@ import { isServerId, serverName } from './activity.mjs';
 import { focusedInstructions, readInstructions, replaceInstructionBlock, withModelNotes } from './instructions.mjs';
 import { clearCheckpoint } from './checkpoint.mjs';
 import { HEARTH_WRITE_DEF, resolvePath, toolSchemas } from './tools.mjs';
-import { DONT_ASK, isOwnOpen, isSelf, protectedBy, testRunOf } from './permissions.mjs';
+import { DONT_ASK, isOwnOpen, protectedBy, testRunOf } from './permissions.mjs';
 import { gitSummary, isHomeFolder, notesRoom, projectNotes, promptSetOf, systemPrompt, testCommand } from './prompt.mjs';
 import { lookSecs } from './look.mjs';
 import { guidePath, guidesList, harnessOf, readGuides, readHelperAgents, readSkills, rulesSetOf, skillPath, shownSkillPath, skillsList, toolUseFor } from './prompt-files.mjs';
@@ -306,10 +306,9 @@ export class Agent extends EventEmitter {
   // The app's own tools this agent would offer, all of them (on demand or not).
   ownTools() {
     const agents = this.agentsOffered();
-    // On hearth with its small sizes: the Agent tool names hearth 3.0's three helpers (tools-defs.mjs agentToolDef).
-    // On the Claude API the tools behind the Mcp door stay by name, as before (24 Dec 2026): its prompt cache makes them
-    // nearly free, and Anthropic's tool search would add a step. Everywhere else they are lines in the Mcp tool (agent-mcp.mjs doorDefs).
-    const all = toolSchemas(this.way, this.webTools(), { agents, screen: this.screenOn(), computer: this.screenOn(), helpers: agents ? this.helperAgents() : [], self: this.ownOn() && !this.isHelper, sizes: agents && Boolean(this.hearthUse('lookup')), send: this.sendOn(), loops: this.loopsOn(), door: endpointOf(this.url)?.kind === 'claude' });
+    // On hearth with its small sizes: the Agent tool names its helpers (tools-defs.mjs agentToolDef). The tools behind
+    // the Mcp door are lines in the Mcp tool (agent-mcp.mjs doorDefs).
+    const all = toolSchemas(this.way, this.webTools(), { agents, screen: this.screenOn(), computer: this.screenOn(), helpers: agents ? this.helperAgents() : [], self: this.ownOn() && !this.isHelper, sizes: agents && Boolean(this.hearthUse('lookup')), send: this.sendOn(), loops: this.loopsOn() });
     // CodeSearch only when it can run (4 Oct 2026: qwen3-coder-next called it twice, was told twice
     // "the code search is off here", and those two errors helped stop it at five in a row).
     // The same for the four never called in 40 runs on a service (5 Oct 2026): Map not in the home
@@ -408,11 +407,11 @@ export class Agent extends EventEmitter {
   // that (subagentsAtStart), and on hearth with its sizes the tool is always in the list: a list that moved mid-way
   // would be the whole conversation read again there (2-4 min), and a switch turned on mid-way works at the next step.
   // agentsOn: offered AND the switch on now; what the app does with helpers follows it (handFirst, sendHelpersFirst, the note).
-  agentsOffered() { return !this.isHelper && (this.subagentsAtStart() || Boolean(this.hearthUse('lookup'))) && (this.way === 'model' || endpointOf(this.url)?.kind === 'claude' || this.helperAgents().length > 0 || this.helpersElsewhere()); }
+  agentsOffered() { return !this.isHelper && (this.subagentsAtStart() || Boolean(this.hearthUse('lookup'))) && (this.way === 'model' || this.helperAgents().length > 0 || this.helpersElsewhere()); }
   agentsOn() { return this.agentsOffered() && this.subagents !== false; }
   // Whether several helpers of one reply work at the same time (27 Dec 2026, out of agent-work.mjs, now also for the note that
-  // tells the model how many): on the Claude API, and on hearth with its helper models and sub agents on. Elsewhere one by one.
-  helpersSideBySide() { return canOf(this).kind === 'claude' || Boolean(canOf(this).sizes && this.subagents !== false && this.hearthUse('helpers')); }
+  // tells the model how many): on hearth with its helper models and sub agents on. Elsewhere one by one.
+  helpersSideBySide() { return Boolean(canOf(this).sizes && this.subagents !== false && this.hearthUse('helpers')); }
   // The instructions' line about helpers on another model: only with the Agent tool in the list (agentsOffered), so a
   // conversation started with sub agents off away from hearth has neither, and the line never disagrees with the tools.
   helperLineNow() { return this.agentsOffered() && this.helpersElsewhere(); }
@@ -437,14 +436,9 @@ export class Agent extends EventEmitter {
   // Your helper agents (prompt-files.mjs readHelperAgents): read from their folder each time, so a
   // new file is offered at the next step. None inside a helper, none on the local set.
   helperAgents() { return this.isHelper ? [] : readHelperAgents(this.rulesSetUsed ?? this.rulesSet(), { cwd: this.cwd }); }
-  // Self (permissions.mjs isSelf, the owner's pick 8 Oct 2026): Bypass permissions on the Claude API.
-  // The app works on itself: its own settings, rules, hooks and memory may change (a copy kept first,
-  // self.mjs), git push and stopping its own processes run, and the App tool is offered (runs a slash
-  // command, a setting, a restart on new code; not inside a helper). A local model never gets it.
-  selfOn() { return isSelf(this.mode, endpointOf(this.url)?.kind); }
   // The App tool (permissions.mjs isOwnOpen; the owner's pick, 25 Nov 2026): as Self, and in Bypass permissions on hearth
   // too. Since 7 Dec 2026 every Bypass opens everything else (permissions.mjs judge).
-  ownOn() { return this.selfOn() || isOwnOpen(this.mode, endpointOf(this.url)); }
+  ownOn() { return isOwnOpen(this.mode, endpointOf(this.url)); }
   // Send (tools/send.mjs, 17 Dec 2026): in a folder of a git repo with an origin, for the main agent only (a helper
   // never pushes). Looked at once a folder, so the list of tools does not move under a conversation.
   // HEARTH_CODE_SEND=off: never offered.
