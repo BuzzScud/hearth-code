@@ -85,6 +85,20 @@ export async function connectCli(argv, { settings, ask = terminalAsker(), out = 
   }
 }
 
+// The window's sign-in (window/welcome.mjs, 29 Dec 2026): one pasted key, checked and kept as `hearth connect` keeps it.
+// { ok, label } once saved; { ok: false, text } says why not, in a line the page shows under the key.
+export async function connectWithKey(settings, key, { check = testForm, keep = keepPlan } = {}) {
+  key = String(key ?? '').trim();
+  if (!key) return { ok: false, text: 'Paste your key first: it starts with hc_.' };
+  if (!validKey(key)) return { ok: false, text: 'That key has a space or a line break in it: copy it again.' };
+  const { form, res } = await attempt(settings, { key, model: '' }, check);
+  const warn = formWarning(form);
+  if (warn?.tone === 'error') return { ok: false, text: warn.text };
+  if (!res.ok) return { ok: false, text: res.steps.find((x) => !x.ok)?.text ?? 'hearth did not take that key.' };
+  keep(form, settings);
+  return { ok: true, label: remoteLabel(toProfile(form)) };
+}
+
 // The keys first (nothing is written when one cannot be kept), then settings.json: as the app's Connect does, on
 // the file as it is when it saves (a window may have saved a service while this asked).
 function keepPlan(form, settings) {

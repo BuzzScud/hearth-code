@@ -164,13 +164,16 @@ if (process.argv[2] === 'hub' || OLD_HUB.includes(process.argv[2])) {
   await new Promise(() => {});
 }
 // coding window [--folder <path>] [app arguments]: the app in its own window, with no terminal needed (the window's
-// "Open another folder…" and the hearth code app start it this way; `hearth` in a terminal does the same itself).
+// "Open another folder…" and the hearth code app start it this way; `hearth` in a terminal does the same itself). Started by the
+// window itself (clicked in Finder, the Dock or Applications: HEARTH_CODE_WINDOW_HOST=1) there is a window already.
 if (process.argv[2] === 'window') {
   const { runWindow, windowApp } = await import('./window/server.mjs');
-  if (!windowApp()) { process.stderr.write('hearth window: the window is not built yet. hearth builds it by itself once Rust is installed (rustup.rs), or build it now with: bun run window\n'); process.exit(1); }
+  if (process.env.HEARTH_CODE_WINDOW_HOST !== '1' && !windowApp()) { process.stderr.write('hearth window: the window is not built yet. hearth builds it by itself once Rust is installed (rustup.rs), or build it now with: bun run window\n'); process.exit(1); }
   const a = process.argv.slice(3);
   const at = a.indexOf('--folder');
-  const folder = at >= 0 ? resolve(a[at + 1] ?? '.') : startFolderOf(loadSettings());
+  // The window clicked with no folder dropped on it: the folder last worked in (as the Dock app before it), when it is still one.
+  const last = at < 0 && process.env.HEARTH_CODE_WINDOW_HOST === '1' ? autoStartFolder([{ path: null }], { last: readLastFolder(HOME) }).path : null;
+  const folder = at >= 0 ? resolve(a[at + 1] ?? '.') : last ?? startFolderOf(loadSettings());
   const rest = at >= 0 ? [...a.slice(0, at), ...a.slice(at + 2)] : a;
   process.exit(await runWindow({ folder, args: rest, say: () => {} }));
 }

@@ -60,6 +60,8 @@ function connect() {
     else if (m.t === 'error') console.error('bridge:', m.text);
     else if (m.t === 'set' || m.t === 'set-ask') window.setxGot?.(m); // the Settings pop-up (settings.js)
     else if (m.t === 'step-full') window.tlWhole?.(m.key, m.d); // a row double-clicked: its step whole (bridge.mjs 'step-full')
+    else if (m.t === 'apps') window.appsCard?.(m); // the Add to Applications card (apps-card.js)
+    else if (m.t === 'welcome') window.welcomePage?.(m); // sign in and trust the folder, first (welcome-page.js)
     else if (m.t === 'said') { if (!window.LP?.said(m.text, m.warn)) toast(m.text); } // what came of a click the app answers in words (bridge-loops.mjs: a loop's button)
   };
   ws.onopen = () => { S.down = false; S.tries = 0; downBar(); for (const m of S.held.splice(0)) ws.send(JSON.stringify(m)); ws.send(JSON.stringify({ t: 'focus', on: document.hasFocus() })); };

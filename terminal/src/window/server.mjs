@@ -36,6 +36,8 @@ import LOOPS_KIT_JS from './loops-kit.js' with { type: 'text' };
 import LOOPS_PLAN_JS from './loops-plan.js' with { type: 'text' };
 import LOOPS_CHAT_JS from './loops-chat.js' with { type: 'text' };
 import LOOPS_JS from './loops.js' with { type: 'text' };
+import APPS_JS from './apps-card.js' with { type: 'text' };
+import WELCOME_JS from './welcome-page.js' with { type: 'text' };
 import { makeWhen } from '../app/loop-when.mjs';
 import PLACES_CSS from './places.css' with { type: 'text' };
 import { makePlaces, railOrder } from './places.mjs';
@@ -51,17 +53,19 @@ import { makeDebugger } from './workbench-debug.mjs';
 // same way. How a loop's days and times are read is the app's own function, put in as it stands (app/loop-when.mjs), so the page and
 // /loop read words the same way.
 const LOOPS = `<script>\nwindow.LoopWhen = (${makeWhen.toString()})();\n</script>\n${[AGENT_RUN_JS, LOOPS_KIT_JS, LOOPS_PLAN_JS, LOOPS_CHAT_JS, LOOPS_JS].map((js) => `<script>\n${js}</script>`).join('\n')}`;
-const UI = withChat(UI_PAGE).replace('<!--places-->', () => `<style>\n${PLACES_CSS}</style>\n<style>\n${AGENTS_CSS}</style>\n<style>\n${SETTINGS_CSS}</style>\n<style>\n${LOOPS_CSS}</style>\n<style>\n${SUBAGENTS_CSS}</style>\n<script>\n${AGENTS_JS}</script>\n<script>\n${SUBAGENTS_JS}</script>\n<script>\n${SETTINGS_JS}</script>\n${LOOPS}\n<!--rail-order--><script>\n${RAIL_MOVE_JS}</script>\n<script>\n${PLACES_JS}</script>`)
+const UI = withChat(UI_PAGE).replace('<!--places-->', () => `<style>\n${PLACES_CSS}</style>\n<style>\n${AGENTS_CSS}</style>\n<style>\n${SETTINGS_CSS}</style>\n<style>\n${LOOPS_CSS}</style>\n<style>\n${SUBAGENTS_CSS}</style>\n<script>\n${AGENTS_JS}</script>\n<script>\n${SUBAGENTS_JS}</script>\n<script>\n${SETTINGS_JS}</script>\n${LOOPS}\n<!--rail-order--><script>\n${RAIL_MOVE_JS}</script>\n<script>\n${PLACES_JS}</script>\n<script>\n${APPS_JS}</script>\n<script>\n${WELCOME_JS}</script>`)
   .replace('<!--workbench-->', () => `<style>\n${WB_CSS}</style>\n<script>\n${WB_ICONS_JS}</script>\n<script>\n${WB_KIT_JS}</script>\n<script>\n${WB_JS}</script>\n${[WB_AI_JS, WB_LANG_JS, WB_TESTS_JS, WB_DEBUG_JS, WB_WEB_JS].map((js) => `<script>\n${js}</script>`).join('\n')}\n<script>\n${WB_HOST_JS}</script>`);
 import { VtScreen } from './vt.mjs';
 import { cellRows } from './view.mjs';
 import { selfCommand } from '../app/sessions.mjs';
-import { listSessions } from '../app/store.mjs';
+import { listSessions, loadSettings, saveSettings } from '../app/store.mjs';
 import { chipless } from '../app/home-nav.mjs';
-import { TAB_ICON } from '../ui/logo-png.mjs';
+import { TAB_ICON, PHONE_ICON } from '../ui/logo-png.mjs';
 import { sayNotice } from './notices.mjs';
 import { HOME } from '../../../models/index.mjs';
 import { noted } from '../quiet.mjs';
+import { APPLICATIONS_APP, isOurs, opensByItself, shouldAsk as appsShouldAsk, addToApplications } from './applications.mjs';
+import { realWelcome, SIGN_IN_URL, SIGN_UP_URL } from './welcome.mjs';
 
 const APP_NAME = 'hearth code Window.app';
 // Its name (the app was Agentic Coder): the launcher moves it to APP_NAME at its next start.
@@ -69,10 +73,16 @@ const OLD_APP_NAME = 'Agentic Coder Window.app';
 // What /pic answers a picture as (media.mjs isImage's kinds the window's browser draws).
 const PIC_TYPE = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif', '.tif': 'image/tiff', '.tiff': 'image/tiff', '.bmp': 'image/bmp' };
 // The window's program: HEARTH_CODE_WINDOW_APP, else the one `bun run window` installs, else a build of it here.
-export function windowApp(env = process.env) {
+export function windowApp(env = process.env, applications = APPLICATIONS_APP) {
   // A window built is still in its old place until the next start moves it (OLD_APP_NAME). Its program was
   // agentic-coder-window too: a window moved to its new name keeps it until it is built again.
-  const tries = [env.HEARTH_CODE_WINDOW_APP, join(HOME, 'app', APP_NAME, 'Contents', 'MacOS', 'hearth-code-window'), join(HOME, 'app', APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'app', OLD_APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'build', 'window-target', 'release', 'hearth-code-window')];
+  // hearth code in /Applications (applications.mjs) first, when it is ours and opens hearth by itself: `hearth` in a terminal
+  // then opens the same app as its icon, so the Dock shows one. Not in the tests, nor for a home of another (HEARTH_CODE_HOME),
+  // unless a test names its own pretend Applications copy.
+  const real = applications === APPLICATIONS_APP;
+  const own = !real || ![env.NODE_ENV, process.env.NODE_ENV].includes('test') && !env.HEARTH_CODE_HOME && !process.env.HEARTH_CODE_HOME;
+  const installed = own && isOurs(applications) && opensByItself(applications) ? join(applications, 'Contents', 'MacOS', 'hearth-code-window') : null;
+  const tries = [env.HEARTH_CODE_WINDOW_APP, installed, join(HOME, 'app', APP_NAME, 'Contents', 'MacOS', 'hearth-code-window'), join(HOME, 'app', APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'app', OLD_APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'build', 'window-target', 'release', 'hearth-code-window')];
   return tries.find((p) => p && existsSync(p)) ?? null;
 }
 // A key compared in the same time whatever it holds.
@@ -120,7 +130,10 @@ export const dropText = (paths) => paths.filter((p) => typeof p === 'string' && 
 // it open.
 function openAnother(at, args, env) {
   const [cmd, ...rest] = appCommand(['window', '--folder', at, ...args], env);
-  const child = spawn(cmd, rest, { cwd: at, env: { ...env, HEARTH_CODE_WINDOW_DETACH: '1' }, detached: true, stdio: 'ignore' });
+  // not as the window's own hearth (HEARTH_CODE_WINDOW_HOST): another window is a program of its own, with its own window
+  const own = { ...env, HEARTH_CODE_WINDOW_DETACH: '1' };
+  delete own.HEARTH_CODE_WINDOW_HOST;
+  const child = spawn(cmd, rest, { cwd: at, env: own, detached: true, stdio: 'ignore' });
   child.on('error', () => {}); // a program that cannot start must not take this window down with it
   child.unref();
 }
@@ -220,7 +233,10 @@ export function titleOf(run) {
 }
 
 // One window on one folder. Resolves with the last conversation's exit code once every one has ended.
-export async function runWindow({ folder = process.cwd(), args = [], env = process.env, open = true, port = 0, cols = 140, rows = 44, onUrl = null, say = (t) => process.stdout.write(t), command = null, another = (at, more) => openAnother(at, more, env) } = {}) {
+// host: the window started this hearth itself (clicked in Finder, the Dock or Applications: main.rs host mode,
+// HEARTH_CODE_WINDOW_HOST=1). No window is spawned: the address goes to the window on hostOut, and the window closing
+// closes hostIn, which ends every conversation as a closed window does.
+export async function runWindow({ folder = process.cwd(), args = [], env = process.env, open = true, port = 0, cols = 140, rows = 44, onUrl = null, say = (t) => process.stdout.write(t), command = null, another = (at, more) => openAnother(at, more, env), host = env.HEARTH_CODE_WINDOW_HOST === '1', hostIn = process.stdin, hostOut = (t) => process.stdout.write(t), apps = {}, welcome = null } = {}) {
   const key = randomBytes(18).toString('hex');
   const dir = join(HOME, 'window');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -238,6 +254,56 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   const allEnded = new Promise((r) => { resolveEnd = r; });
   const childBase = { ...env, HEARTH_CODE_WINDOW_CHILD: '1', HEARTH_CODE_SESSIONS: 'off', TERM: env.TERM && env.TERM !== 'dumb' ? env.TERM : 'xterm-256color' };
   delete childBase.HEARTH_CODE_IN_HOST;
+  delete childBase.HEARTH_CODE_WINDOW_HOST;
+  // The Applications card (applications.mjs). apps: the tests' stand-ins (built, target, settings, add, save).
+  let appsLater = false;
+  const appsBuilt = apps.built ?? join(HOME, 'app', APP_NAME);
+  const appsAsk = () => { try { return appsShouldAsk({ built: appsBuilt, settings: apps.settings ?? loadSettings(), env, later: appsLater, ...(apps.target ? { target: apps.target } : {}) }); } catch (e) { noted('server appsAsk', e); return false; } };
+  async function appsDo(what) {
+    if (what === 'later') { appsLater = true; sendAll({ t: 'apps', ask: false }); return; }
+    if (what === 'never') { appsLater = true; try { (apps.save ?? saveSettings)({ applicationsAsk: 'never' }); } catch (e) { noted('server apps never', e); } sendAll({ t: 'apps', ask: false }); return; }
+    if (what !== 'add' || !appsAsk()) return;
+    sendAll({ t: 'apps', busy: true });
+    const r = await (apps.add ?? addToApplications)({ built: appsBuilt, ...(apps.target ? { target: apps.target } : {}) });
+    if (r.ok) appsLater = true;
+    sendAll({ t: 'apps', ask: !r.ok, done: r.ok, text: r.text });
+  }
+  // Welcome (welcome.mjs, welcome-page.js): sign in to hearth and trust the folder, in the window's own look, before the
+  // conversation. welcome: the tests' and previews' stand-ins for need, open, connect and trust.
+  const wl = welcome ?? realWelcome(folder);
+  let wlNeed = { key: false, trust: false };
+  try { wlNeed = { key: false, trust: false, ...wl.need() }; } catch (e) { noted('server welcome need', e); }
+  const wlOn = () => wlNeed.key || wlNeed.trust;
+  let wlShown = wlOn(), wlChecking = false;
+  const wlView = (more = {}) => ({ t: 'welcome', need: { key: wlNeed.key, trust: wlNeed.trust }, label: wlNeed.label ?? null, folder: tilde(folder), site: new URL(SIGN_IN_URL).host, ...more });
+  async function welcomeDo(m) {
+    if (!wlShown) return;
+    if (m.do === 'open' || m.do === 'signup') { try { wl.open(m.do === 'open' ? SIGN_IN_URL : SIGN_UP_URL); } catch (e) { noted('server welcome open', e); } sendAll(wlView({ opened: true })); return; }
+    if (m.do === 'key' && wlNeed.key && typeof m.key === 'string') {
+      if (wlChecking) return; // Enter pressed again while hearth is asked: one check at a time
+      wlChecking = true;
+      sendAll(wlView({ busy: 'key' }));
+      let r;
+      try { r = await wl.connect(m.key.slice(0, 400)); } catch (e) { r = { ok: false, text: `The key could not be checked: ${e.message}` }; }
+      wlChecking = false;
+      if (r.ok) wlNeed = { ...wlNeed, key: false, label: r.label ?? null };
+      sendAll(wlView(r.ok ? { signedIn: true } : { say: r.text }));
+    } else if (m.do === 'trust' && wlNeed.trust) {
+      try { wl.trust(); wlNeed = { ...wlNeed, trust: false }; } catch (e) { sendAll(wlView({ say: `This folder could not be trusted: ${e.message}` })); return; }
+      sendAll(wlView());
+    } else return;
+    // Both done: the conversation starts again with the key and the folder's yes, and opens on the home page.
+    if (!wlOn()) {
+      wlShown = false;
+      // the one that waited behind Welcome ends (it saves first) and leaves the tab strip at once, so one tab shows
+      const old = active, fresh = makeRun();
+      endRun(old);
+      runs.delete(old.id);
+      showRun(fresh);
+      pushTabs();
+      sendAll(wlView({ done: true }));
+    }
+  }
   // A tab's app starts through the launcher, which asks GitHub for main first (0.4–0.7 s measured, up to 8 s, and a ~3 s
   // rebuild plus a door restart when main moved) unless it asked in the last 30 seconds. The window asked when it
   // opened; every tab runs that build, each stamped as just asked when it starts. A newer main shows as Update
@@ -525,6 +591,8 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
         const [, , , k, ...rest] = u.pathname.split('/');
         return sameKey(k, siteKey) ? siteFile(folder, rest.join('/')) : new Response('Not here.', { status: 403 });
       }
+      // Welcome's logo (welcome-page.js), as big as a phone's home screen icon: the app's own picture, so no key either.
+      if (u.pathname === '/logo.png') return new Response(PHONE_ICON, { headers: { 'content-type': 'image/png', 'cache-control': 'max-age=86400' } });
       if (u.pathname === '/favicon.ico') return new Response(TAB_ICON, { headers: { 'content-type': 'image/png', 'cache-control': 'max-age=86400' } }); // a browser's tab asks without the key
       if (!sameKey(u.searchParams.get('t'), key)) return new Response('Not here.', { status: 403 });
       if (u.pathname.startsWith('/places/')) return places.route(req, u);
@@ -567,6 +635,8 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
       open(ws) {
         clients.add(ws);
         ws.send(JSON.stringify(helloOf(active)));
+        if (wlShown) ws.send(JSON.stringify(wlView()));
+        if (appsAsk()) ws.send(JSON.stringify({ t: 'apps', ask: true }));
       },
       message(ws, raw) {
         let m; try { m = JSON.parse(String(raw)); } catch { return; }
@@ -583,6 +653,10 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
         else if (m.t === 'screen') { ws.data.screen = Boolean(m.on); if (m.on) run?.pushScreen(); }
         // a page in front again: the tab it shows has been seen (alertOf)
         else if (m.t === 'focus') { ws.data.focused = Boolean(m.on); if (m.on && markSeen(active)) pushTabs(); }
+        // The Applications card (apps-card.js): Add, Not now (asked again at the next start) or Never.
+        else if (m.t === 'apps') appsDo(m.do);
+        // Welcome's buttons (welcome-page.js): open hearth, a pasted key, the folder's yes.
+        else if (m.t === 'welcome') welcomeDo(m);
         // The tab strip: a new conversation (or a saved one, resume), another shown, one closed (it saves, then ends).
         else if (m.t === 'tab') {
           if (m.op === 'new') {
@@ -624,7 +698,11 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
 
   // The window itself. Closing it ends the app as closing its terminal did: it saves, then ends.
   let win = null;
-  if (open) {
+  let hostGone = null;
+  if (open && host) {
+    hostOut(`hearth-window-title hearth code — ${tilde(folder)}\nhearth-window-url ${url}\n`);
+    hostGone = new Promise((r) => { for (const e of ['end', 'close', 'error']) hostIn.once?.(e, r); hostIn.resume?.(); });
+  } else if (open) {
     const exe = windowApp(env);
     const title = ['--title', `hearth code — ${tilde(folder)}`];
     if (exe) win = urlFromEnv(exe) ? Bun.spawn([exe, ...title], { env: { ...process.env, HEARTH_CODE_WINDOW_URL: url, AGENTIC_WINDOW_URL: url }, stdio: ['ignore', 'ignore', 'ignore'] }) : Bun.spawn([exe, '--url', url, ...title], { stdio: ['ignore', 'ignore', 'ignore'] });
@@ -634,6 +712,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   // Closing the window ends every conversation in it, as closing its terminal did: each saves, then ends.
   const endApp = () => { closingAll = true; for (const r of [...runs.values()]) endRun(r); if (![...runs.values()].some((r) => !r.asleep)) resolveEnd(ended ?? 0); };
   win?.exited.then(endApp);
+  hostGone?.then(endApp);
   const stopAll = () => { endApp(); };
   process.on('SIGINT', stopAll); process.on('SIGTERM', stopAll); process.on('SIGHUP', stopAll);
 
@@ -641,6 +720,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   sendAll({ t: 'exit', code });
   await Bun.sleep(150);
   try { win?.kill(); } catch {}
+  try { hostIn.pause?.(); hostIn.unref?.(); } catch {}
   for (const t of asked.values()) clearTimeout(t);
   clearInterval(sleepTimer);
   shells.closeAll(); watcher.close(); testRuns.stopAll(); debug.stopAll(); places.stop();

@@ -6,6 +6,8 @@
 //      'tests'    a stand-in or a short wait for the tests and the benches
 //      'old'      brings back how something worked before a change, for a before/after measurement
 export const SWITCHES = {
+  HEARTH_CODE_APPLICATIONS: { for: 'you', about: 'off: the window never offers to add hearth code to Applications.' },
+  HEARTH_CODE_APPLICATIONS_TEST: { for: 'tests', about: 'The Applications card asks in the tests too.' },
   HEARTH_CODE_AGENTS_DEMO_MS: { for: 'tests', about: 'How long one beat of the /agents demo lasts.' },
   HEARTH_CODE_AGENTS_RESIZE: { for: 'you', about: 'off: /agents never resizes the terminal window.' },
   HEARTH_CODE_ALONE: { for: 'you', about: 'off: on hearth in Bypass, every question comes to you, even with /alone on.' },
@@ -140,6 +142,9 @@ export const SWITCHES = {
   HEARTH_CODE_WINDOW_APP: { for: 'you', about: 'The Mac window\'s program.' },
   HEARTH_CODE_WINDOW_CHILD: { for: 'process', about: 'This app runs inside the Mac window.' },
   HEARTH_CODE_WINDOW_DETACH: { for: 'process', about: 'The window server was started on its own.' },
+  HEARTH_CODE_WINDOW_HOST: { for: 'process', about: 'The Mac window started this hearth itself (clicked in Finder, the Dock or Applications): the address goes to it on stdout (hearth-window-url).' },
+  HEARTH_CODE_WELCOME: { for: 'you', about: 'off: the window opens without its Welcome page (sign in to hearth, trust the folder).' },
+  HEARTH_CODE_WELCOME_TEST: { for: 'tests', about: 'The window shows Welcome in the tests too.' },
   HEARTH_CODE_WINDOW_KEY: { for: 'process', about: 'The Mac window\'s key for this app.' },
   HEARTH_CODE_WINDOW_NOTIFY: { for: 'you', about: 'off: no notice when the window waits on you.' },
   HEARTH_CODE_WINDOW_REDIAL_MS: { for: 'tests', about: 'How soon the window bridge connects again.' },

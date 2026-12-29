@@ -1,2 +1,40 @@
-<!doctype html><html><head><meta charset="utf-8"><title>hearth code</title></head>
-<body style="margin:0;height:100vh;display:grid;place-items:center;background:#161618;color:#a0a0a7;font:14px -apple-system,system-ui,sans-serif">Starting hearth code…</body></html>
+<!doctype html><html><head><meta charset="utf-8"><title>hearth code</title>
+<!-- What the window shows while the hearth it started gets ready (main.rs host mode): each line the launcher says (checking
+     GitHub, building), then the page itself. If hearth cannot start, why, and Try again. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #161618; color: #e8e8ea; font: 14px/1.5 -apple-system, system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+  body { display: grid; place-items: center; }
+  .drag { position: fixed; top: 0; left: 0; right: 0; height: 38px; }
+  main { width: min(460px, 86vw); text-align: center; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 14px; letter-spacing: -.01em; }
+  .now { display: inline-flex; align-items: center; gap: 9px; color: #a0a0a7; min-height: 21px; }
+  .spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #34343a; border-top-color: #5fafff; animation: s .9s linear infinite; flex: none; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .bad .spin { display: none; }
+  .bad h1 { color: #ff8f8f; }
+  pre { margin: 16px 0 0; padding: 10px 12px; text-align: left; white-space: pre-wrap; word-break: break-word; max-height: 40vh; overflow: auto;
+    background: #1e1e21; border: 1px solid #2a2a2f; border-radius: 8px; color: #a0a0a7; font: 12px/1.5 ui-monospace, Menlo, monospace; -webkit-user-select: text; user-select: text; }
+  pre[hidden], button[hidden] { display: none; }
+  button { margin-top: 16px; height: 30px; padding: 0 16px; border-radius: 7px; border: 1px solid #5fafff; background: #5fafff; color: #0b1220; font: 600 13px -apple-system, system-ui, sans-serif; cursor: pointer; }
+</style></head>
+<body>
+<div class="drag" data-tauri-drag-region></div>
+<main id="m">
+  <h1 id="t">hearth code</h1>
+  <div class="now"><span class="spin"></span><span id="now">Starting hearth code</span></div>
+  <pre id="log" hidden></pre>
+  <button id="again" hidden>Try again</button>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  window.hearthStep = (text) => {
+    $('m').classList.remove('bad'); $('t').textContent = 'hearth code'; $('again').hidden = true; $('log').hidden = true;
+    $('now').textContent = String(text).replace(/^[↻!·•\s]+/, '');
+  };
+  window.hearthFailed = (title, detail) => {
+    $('m').classList.add('bad'); $('t').textContent = title; $('now').textContent = '';
+    $('log').textContent = detail || ''; $('log').hidden = !detail; $('again').hidden = false;
+  };
+  $('again').onclick = () => { window.__TAURI_INTERNALS__?.invoke('retry'); };
+</script>
+</body></html>

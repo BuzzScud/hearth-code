@@ -38,6 +38,14 @@ cat > "$new/Contents/Info.plist" <<'PLIST'
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
+  <key>HearthCodeHost</key><true/>
+  <key>CFBundleDocumentTypes</key><array><dict>
+    <key>CFBundleTypeName</key><string>Folder</string>
+    <key>CFBundleTypeRole</key><string>Viewer</string>
+    <key>LSHandlerRank</key><string>Alternate</string>
+    <key>LSItemContentTypes</key><array><string>public.folder</string><string>public.item</string></array>
+  </dict></array>
 </dict></plist>
 PLIST
 # A window whose main.rs reads its page's address from HEARTH_CODE_WINDOW_URL says so here, and the window server then
@@ -65,6 +73,19 @@ if rm -rf "$notices.new.app" && osacompile -o "$notices.new.app" "$here/notices.
 fi || echo "The notices app did not build: notices go through osascript."
 rm -rf "$app"
 mv "$new" "$app"
+# hearth code in /Applications (terminal/src/window/applications.mjs: the window asks before it puts it there) gets each new build
+# too, so the icon and `hearth` open the same, newest window. Only the one whose id is this window's, and only when this
+# account can write it; the running copy keeps the files it has until it quits.
+apps="/Applications/hearth code.app"
+if [ -z "${HEARTH_CODE_HOME:-}" ] && [ -d "$apps" ] && [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$apps/Contents/Info.plist" 2>/dev/null)" = dev.hearth-code.window ]; then
+  if rm -rf "$apps.new" 2>/dev/null && /usr/bin/ditto "$app" "$apps.new" 2>/dev/null && rm -rf "$apps" && mv "$apps.new" "$apps"; then
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$apps" >/dev/null 2>&1 || true
+    echo "updated: $apps"
+  else
+    rm -rf "$apps.new" 2>/dev/null || true
+    echo "$apps was not updated: this account cannot write it (the window offers to add it again)."
+  fi
+fi
 # Its name until 20 Dec 2026 (the app was Agentic Coder): a copy left under it goes, and the window's own saved choices
 # (its page's storage, kept by macOS under the app's id, dev.agentic-coder.window until then) are carried over once.
 rm -rf "$home/app/Agentic Coder Window.app" "$home/app/Agentic Coder Window.app.tree"

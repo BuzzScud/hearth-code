@@ -30,6 +30,12 @@ elsewhere. hearth code updates itself from GitHub's `main` when it starts.
 
 No key yet, or a new one? `hearth connect` asks for it again, and `/remote` in the app does the same.
 
+**The app icon.** With Rust installed ([rustup.rs](https://rustup.rs)), hearth builds its own Mac window the first time it
+starts. That window offers, once, to add **hearth code** to Applications. After that you can open it from Spotlight,
+Launchpad or the Dock with no Terminal, and drop a folder on the icon to open hearth code there. Each update refreshes the copy in Applications.
+The first time, the window opens on **Welcome**: sign in to hearth in your browser, paste the key it gives you, say yes to
+the folder, and it goes on to the home page.
+
 ## Use it
 
 ```
@@ -95,7 +101,7 @@ hearth-code/
 │  ├─ test-projects/    small practice projects some tests work on
 │  ├─ rules/            the instructions and the ready-made loops
 │  ├─ scripts/          captures, the code map, the devtools shim
-│  ├─ app/              the hearth code.app launcher, the `hearth` launcher script, the icon, the window
+│  ├─ app/              the `hearth` launcher script, the icon, the window (the hearth code app)
 │  └─ demo-project/     a small project the tests work on
 ├─ models/              part 2 · hearth
 │  ├─ index.mjs         the one entry the terminal imports

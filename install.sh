@@ -141,6 +141,7 @@ main() {
   echo "  Then go to any project and start:"
   echo "    cd ~/your-project"
   echo "    hearth"
+  echo "  With Rust installed (rustup.rs), hearth opens in its own window and offers to add the hearth code app to Applications."
 }
 
 main "$@"
