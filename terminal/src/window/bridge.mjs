@@ -13,7 +13,7 @@ import { ctxWord } from '../app/remote-models.mjs';
 import { AgentsView } from '../app/agents-view.jsx';
 import { LoopsView } from '../app/loops-view.jsx';
 import { knownOf } from '../app/start.jsx';
-import { viewItem, heldView, ansiRows, stepView, trailView } from './view.mjs';
+import { viewItem, heldView, ansiRows, stepView, stepWhole, trailView } from './view.mjs';
 import { askState, boxView } from '../app/app-ask.mjs';
 import { shortName, sizeLine } from '../app/attach.mjs';
 import { wbTurn, wbAct } from './bridge-wb.mjs';
@@ -109,6 +109,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   const itemViews = new WeakMap(); // item → { width, planIn, planOut, raws, v, key, json }
   // The last printed list as sent: the same list (no item came; a token streamed) needs no look at its items at all.
   let lastPrinted = null;
+  let liveAll = false; // the working card double-clicked open: what it writes now goes whole (act 'live-all')
   // The side bar's lists, worked out again only when the items change.
   let sideOf = { items: null, files: [], todos: [] };
   let sentOrder = '';
@@ -220,6 +221,17 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     }
     // The box's Stop while it works (19 Dec 2026): the reply stops, as esc does then. Never esc itself: an open / menu
     // or a highlight takes an esc first.
+    // The working card double-clicked (28 Dec 2026): what it writes now goes whole until it is double-clicked again or the
+    // reply ends; the next state carries it
+    else if (m.do === 'live-all') { liveAll = m.on === true; if (last) publish(last, self); }
+    // A row double-clicked (28 Dec 2026, the owner: "ensure i can double click and see everything in that row"): that step
+    // whole (view.mjs stepWhole), to that row only; a step the chat no longer holds answers null, and the row says so.
+    else if (m.do === 'step-full' && typeof m.key === 'string') {
+      const x = lastPrinted?.raws?.get(m.key);
+      let d = null;
+      try { d = x ? stepWhole(x) : null; } catch {}
+      send({ t: 'step-full', key: m.key, d });
+    }
     else if (m.do === 'stop') { if (self.agent?.busy || self.S?.current?.live?.phase === 'working') self.interrupt?.(); }
     // A message waiting its turn (28 Dec 2026, the owner's pick "1 · Card over the box", with Edit and ✕; ui.html
     // queuedCardHtml): ✕ takes it back, Edit takes it back and puts its words in the box, before what is typed there. Only
@@ -331,7 +343,9 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     }
     const live = app.live ?? {};
     const w = live.writing;
-    if (w && w.args !== wordsOf.args) wordsOf = { args: w.args, out: callWords(w.name, w.args) };
+    // all of what it writes now, while the working card is double-clicked open (liveAll); only while it works
+    if (live.phase !== 'working') liveAll = false;
+    if (w && (w.args !== wordsOf.args || wordsOf.all !== liveAll)) wordsOf = { args: w.args, all: liveAll, out: callWords(w.name, w.args, liveAll ? [Infinity, Infinity] : undefined) };
     if (live.served && live.served !== servedLast.s) servedLast = { s: live.served, name: app.modelName };
     const served = servedLast.s && servedLast.name === app.modelName && !app.modelOff ? servedLast.s : null;
     const perm = app.perm ? {
@@ -380,7 +394,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       order: order.join('\n') === sentOrder ? undefined : order, items: changed,
       held: working ? heldView(held, pc) : null,
       steps: stepsOf(pc.raws),
-      live: { phase: live.phase ?? 'idle', verb: live.verb ?? null, turnStart: live.turnStart ?? null, stepStart: live.stepStart ?? null, tokens: live.tokens ?? 0, tps: live.liveTps ?? null, thinking: live.thinking ? String(live.thinking.text ?? live.thinking).slice(-1200) : null, text: live.text ? String(live.text).slice(-6000) : null, writing: w ? { path: wordsOf.out?.path ?? w.path ?? w.rel ?? null, pathDone: wordsOf.out?.path != null ? Boolean(wordsOf.out.pathDone) : true, name: w.name ?? null, tokens: w.tokens ?? 0, words: wordsOf.out } : null, running: live.running ? { label: live.running.label ?? null, arg: String(live.running.arg ?? '').slice(0, 300), ...(live.running.say ? { say: String(live.running.say).slice(0, 160) } : {}), ...(live.running.job ? { job: live.running.job } : {}) } : null, waiting: Boolean(live.waiting),
+      live: { phase: live.phase ?? 'idle', verb: live.verb ?? null, turnStart: live.turnStart ?? null, stepStart: live.stepStart ?? null, tokens: live.tokens ?? 0, tps: live.liveTps ?? null, thinking: live.thinking ? String(live.thinking.text ?? live.thinking).slice(liveAll ? 0 : -1200) : null, text: live.text ? String(live.text).slice(liveAll ? 0 : -6000) : null, writing: w ? { path: wordsOf.out?.path ?? w.path ?? w.rel ?? null, pathDone: wordsOf.out?.path != null ? Boolean(wordsOf.out.pathDone) : true, name: w.name ?? null, tokens: w.tokens ?? 0, words: wordsOf.out } : null, running: live.running ? { label: live.running.label ?? null, arg: String(live.running.arg ?? '').slice(0, 300), ...(live.running.say ? { say: String(live.running.say).slice(0, 160) } : {}), ...(live.running.job ? { job: live.running.job } : {}) } : null, waiting: Boolean(live.waiting),
         // for the timeline's line under way (7 · Smooth): the thought's tokens (its pieces, or its length where it came in a
         // few, as the saved thought counts them) and start, the answer's start, what the app does between replies
         thinkTokens: live.thinking ? Math.max(live.thinking.tokens ?? 0, Math.ceil(String(live.thinking.text ?? '').length / 3.6)) : null, thinkStart: live.thinking?.startedAt ?? null, textStart: live.text ? live.textAt ?? null : null, task: live.task ? String(live.task).slice(0, 200) : null,

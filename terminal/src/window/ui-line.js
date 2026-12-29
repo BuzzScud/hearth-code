@@ -60,6 +60,7 @@ function connect() {
     else if (m.t === 'feed') { (S.feed ??= []).push(m.e); if (S.feed.length > 2000) S.feed.shift(); if (m.e?.t === 'compacted' && m.e.from > 0 && m.e.to >= 0) toast('Freed ' + kTok(Math.max(0, m.e.from - m.e.to)) + ' · now ' + kTok(m.e.to) + (S.last?.meter?.ctxWord ? ' of ' + S.last.meter.ctxWord : '')); }
     else if (m.t === 'error') console.error('bridge:', m.text);
     else if (m.t === 'set' || m.t === 'set-ask') window.setxGot?.(m); // the Settings pop-up (settings.js)
+    else if (m.t === 'step-full') window.tlWhole?.(m.key, m.d); // a row double-clicked: its step whole (bridge.mjs 'step-full')
     else if (m.t === 'said') { if (!window.LP?.said(m.text, m.warn)) toast(m.text); } // what came of a click the app answers in words (bridge-loops.mjs: a loop's button)
   };
   ws.onopen = () => { S.down = false; S.tries = 0; downBar(); for (const m of S.held.splice(0)) ws.send(JSON.stringify(m)); ws.send(JSON.stringify({ t: 'focus', on: document.hasFocus() })); };

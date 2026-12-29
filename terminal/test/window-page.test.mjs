@@ -12,7 +12,7 @@ import { meterOf, modelNowOf, effortWords, askBoxOf } from '../src/window/bridge
 import { useShown } from '../src/app/hearth-usage-card.mjs';
 import { askState, askKey } from '../src/app/app-ask.mjs';
 import { askedQuestions } from '../src/agent/questions.mjs';
-import { viewItem, heldView, stepView } from '../src/window/view.mjs';
+import { viewItem, heldView, stepView, stepWhole } from '../src/window/view.mjs';
 import { printedOf } from '../src/app/screen.jsx';
 import { knownOf } from '../src/app/start.jsx';
 import { saveSession } from '../src/app/store.mjs';
@@ -1654,6 +1654,59 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// A double-click on a row shows everything in it (28 Dec 2026, the owner: "ensure i can double click and see everything in
+// that row, i want to be able to see everything hearth code is doing / writing / testing"): the window asks the app for
+// that step whole (act 'step-full'), and the row opens on all of it, long lines wrapped; one press still opens the short
+// version and closes; a double-click on a row shown whole closes it.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a double-click opens a row on everything in it, every line of a command and of a new file', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000;
+    const out = Array.from({ length: 150 }, (_, i) => 'out ' + (i + 1) + (i === 3 ? ' ' + 'w'.repeat(400) : ''));
+    const file = Array.from({ length: 200 }, (_, i) => ({ type: '+', text: 'const line' + (i + 1) + ' = ' + (i + 1) + ';', newNo: i + 1 }));
+    const raw = [
+      { key: 'u2', type: 'user', text: 'run it', cards: [] },
+      { key: 'b9', rail: true, type: 'tool', label: 'Bash', arg: 'bun run build', view: { kind: 'bash', code: 0, lines: out }, at: t0 + 1000, ms: 900 },
+      { key: 'w9', rail: true, type: 'tool', label: 'Write', arg: 'big.mjs', view: { kind: 'diff', path: 'big.mjs', created: true, hunk: file }, at: t0 + 2000, ms: 30 },
+      { key: 'd9', rail: true, type: 'done', reason: 'done', past: 'Worked', secs: 3, at: t0 + 3000, steps: 2, calls: 2 },
+    ];
+    await p.say({ ...base, ...turnState(raw, false) });
+    // a reply that ended long ago shows folded: Open all opens it for good, each row on its short version
+    await p.click('[data-all7="open"]');
+    const dbl = async (sel) => {
+      const at = await p.js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); const r = e.getBoundingClientRect(); return { x: r.x + 30, y: r.y + r.height / 2 }; })()`);
+      for (const n of [1, 2]) for (const type of ['mousePressed', 'mouseReleased']) await p.on('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: n });
+      await Bun.sleep(300);
+    };
+    const row = (k) => p.js(`(() => { const r = document.querySelector('.l7[data-r7="${k}"]'); const s = r?.closest('.s7') ?? r?.parentElement; const d = s?.querySelector('.det7'); if (!d) return { open: false }; return { open: true, all: d.classList.contains('all'), head: d.querySelector('.all7')?.textContent ?? null, lines: d.querySelectorAll('.out > div, .diff > div').length, sideways: [...d.querySelectorAll('.out, .diff')].some((e) => e.scrollWidth > e.clientWidth + 1) }; })()`);
+    const asked = () => p.got().filter((m) => m.from === 'socket' && m.t === 'act' && m.do === 'step-full').map((m) => m.key);
+    // one press closes it, the next opens the short version (its first 6 and last 18 lines and the gap), as before
+    await p.click('.l7[data-r7="b9"]');
+    expect(await row('b9')).toEqual({ open: false });
+    await p.click('.l7[data-r7="b9"]');
+    expect(await row('b9')).toMatchObject({ open: true, all: false, lines: 25 });
+    await p.click('.l7[data-r7="b9"]');
+    expect(await row('b9')).toEqual({ open: false });
+    // a double-click: the app is asked for it whole; till it comes, the short version and "getting all of it…"
+    await dbl('.l7[data-r7="b9"]');
+    expect(asked()).toEqual(['b9']);
+    expect(await row('b9')).toMatchObject({ open: true, all: true, head: 'Everythinggetting all of it…' });
+    // it comes (bridge.mjs answers with view.mjs stepWhole): all 150 lines, the long one wrapped, nothing to the side
+    await p.js(`window.tlWhole('b9', ${JSON.stringify(stepWhole(raw[1]))})`);
+    expect(await row('b9')).toEqual({ open: true, all: true, head: 'Everything150 lines of output', lines: 150, sideways: false });
+    // a double-click on it again: closed
+    await dbl('.l7[data-r7="b9"]');
+    expect(await row('b9')).toEqual({ open: false });
+    // a new file of 200 lines, open on its short version (60 lines and "… 140 more"): a double-click, all 200
+    expect(await row('w9')).toMatchObject({ open: true, all: false, lines: 61 });
+    await dbl('.l7[data-r7="w9"]');
+    await p.js(`window.tlWhole('w9', ${JSON.stringify(stepWhole(raw[2]))})`);
+    expect(await row('w9')).toEqual({ open: true, all: true, head: 'Everything200 lines', lines: 200, sideways: false });
+    expect(asked()).toEqual(['b9', 'w9']);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // The step under way as a card and the details at the chat box (4 Dec 2026, the owner's picks: "Inline card (Claude
 // Code)", the words as the model writes them, every detail, "combine it at the chat box", times shown and every row opened
 // and closed, "ensure the model is always shown as what is connected"). The bridge's call words (call-words.mjs callWords).
@@ -2613,11 +2666,12 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(one.over).toBeLessThanOrEqual(1);
     await Bun.sleep(1300);
     expect((await p.js(BAR1)).cells[1]).not.toBe(one.cells[1]);
-    // narrow: the bar and what it is go first; the tag and the time left stay
+    // narrow: nothing goes and nothing is cut, the to-do and the steps on a second line if need be (28 Dec 2026, the
+    // owner's pick "Wrap to 2 lines"; before, the bar and what the job is were hidden here)
     await p.on('Emulation.setDeviceMetricsOverride', { width: 760, height: 860, deviceScaleFactor: 1, mobile: false });
     await Bun.sleep(600);
     const narrow = await p.js(BAR1);
-    expect([narrow.tag, narrow.about, narrow.cells.length, narrow.over <= 1]).toEqual(['job1', null, 1, true]);
+    expect([narrow.tag, narrow.about, narrow.cells.length, narrow.over <= 1]).toEqual(['job1', '30-minute Claude session watch', 2, true]);
     await p.on('Emulation.setDeviceMetricsOverride', { width: 1340, height: 860, deviceScaleFactor: 1, mobile: false });
     // a look and a stop: their own verbs, no bar
     await p.say(working({ ...job, act: 'look', wait: 0 }));

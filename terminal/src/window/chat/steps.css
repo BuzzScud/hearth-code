@@ -313,3 +313,16 @@
   .l7:not(.live):not(.say) .rs7 { grid-column: 3; grid-row: 2; padding-bottom: 2px; } .l7:not(.live):not(.say) .rs7:empty, .l7.faint .rs7 { display: none; }
   .l7:not(.live):not(.say) .du { grid-column: 4; grid-row: 1; }
 }
+/* A row shown whole (28 Dec 2026, the owner: "ensure i can double click and see everything in that row"; steps.js detBox):
+   "Everything" and how much it is, then all of it, long lines wrapped instead of running off to the side. Past 70% of the
+   window it scrolls inside the row, its scroll bar hidden as on every hearth page. The working card double-clicked: all it
+   has written so far, the chat following its newest line. */
+.det7.all { max-height: 70vh; overflow: auto; scrollbar-width: none; } .det7.all::-webkit-scrollbar { display: none; }
+.det7.all:has(> .dt.ag9) { max-height: none; overflow: visible; }
+.det7.all .all7 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 5px; font: var(--t-meta) var(--sans); color: var(--faint); }
+.det7.all .all7 b { color: var(--text); font-weight: 600; }
+.det7.all .dt .out div { white-space: pre-wrap; overflow-wrap: anywhere; }
+.det7.all .dt .diff .t { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.det7.all .hl9s, .det7.all .hrep9 { max-height: none; overflow: visible; }
+.cd7.all .tail7, .cd7.all .code7 { max-height: none; }
+.det7.all .hs9 .ar { white-space: normal; overflow-wrap: anywhere; }
