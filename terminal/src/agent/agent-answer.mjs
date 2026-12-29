@@ -471,12 +471,14 @@ export class AnswerPart {
       return 'continue';
     }
     // Second opinion (/subagents): another model on the service reads the request and
-    // the diff; what it finds goes back once. It can be wrong, and the model is told so.
+    // the diff. What it finds is a note under the answer, never sent back on its own (the
+    // owner's pick, 28 Dec 2026: "Note only"; about 70 of its 103 send-backs since 9 Oct ended
+    // "none of these are real", and the model's reply to it took the answer's place). It is kept for the
+    // turn, so ctrl+r or the window's Check these sends it when you want it checked.
     // /agents asks it at its own moments instead (agents-run.mjs: reviewInTurn off).
     if (this.turn.changed && !st.reviewed && !signal?.aborted && this.turn.diffs && this.reviewInTurn !== false && this.helperUse('review')) {
       st.reviewed = true;
-      const found = await this.secondOpinion(signal);
-      if (found) { this.messages.push({ role: 'user', content: auto(found) }); return 'continue'; }
+      this.turn.reviewFound = await this.secondOpinion(signal, { kept: true });
     }
     // Second look (second-look.mjs): the answer against what happened, once a message, after real work.
     if (!signal?.aborted && text.trim()) {

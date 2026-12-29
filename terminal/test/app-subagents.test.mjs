@@ -35,7 +35,11 @@ test.skipIf(needs('pictures', mediaTool))('on an Ollama service: the try-out on 
     { type: 'what is in @shot.png please' }, { key: 'enter' }, { wait: 'From coder:30b.', ms: 20_000 }, { sleep: 300 }, { snapshot: 'picture' },
     { type: 'fix the typo in notes.txt' }, { key: 'enter' }, { wait: 'Do you want to make this edit', ms: 20_000 }, { sleep: 150 }, { key: 'enter' },
     { wait: 'Do you want to proceed', ms: 20_000 }, { sleep: 150 }, { key: 'enter' }, // the project's tests after the change
-    { wait: 'Checked: the second line', ms: 40_000 }, { sleep: 400 }, { snapshot: 'review' },
+    // the second opinion is a note under the answer (28 Dec 2026): nothing goes back on its own; ctrl+r puts what it
+    // found in the prompt without asking the review model again, and enter sends it
+    { wait: 'found 1 thing', ms: 40_000 }, { sleep: 2000 }, { snapshot: 'review' },
+    { key: 'ctrlR' }, { wait: 'enter sends it to the model' }, { sleep: 150 }, { key: 'enter' },
+    { wait: 'Checked: the second line', ms: 30_000 }, { sleep: 400 }, { snapshot: 'checked' },
     { type: '/compact' }, { key: 'enter' }, { wait: 'Summed up', ms: 20_000 }, { sleep: 300 }, { snapshot: 'compact' },
     ...quit,
   ] });
@@ -67,10 +71,16 @@ test.skipIf(needs('pictures', mediaTool))('on an Ollama service: the try-out on 
   expect(toMain.length).toBeGreaterThan(0);
   expect(JSON.stringify(toMain[0].messages)).toContain('A login form; the Save button is cut off.');
   expect(toMain.every((b) => b.messages.every((m) => !m.images))).toBe(true);
-  // the change: edited, then the second opinion on thinker:35b, sent back once
+  // the change: edited, then the second opinion on thinker:35b, a note that waits for you (28 Dec 2026)
   expect(readFileSync(join(cwd, 'notes.txt'), 'utf8')).toContain('Hello world');
   expect(s.review).toMatch(/Second opinion: thinker:35b found 1 thing/);
+  expect(s.review).not.toMatch(/Checked: the second line/);
+  expect(chats.filter((b) => b.model === 'thinker:35b' && /review a code change/.test(b.messages[0].content))).toHaveLength(1); // ctrl+r used what it had found
   expect(chats.some((b) => b.model === 'thinker:35b' && /review a code change/.test(b.messages[0].content) && b.messages[1].content.includes('Hello world'))).toBe(true);
+  // sent by you, not by the app
+  const sent = chats.filter((b) => b.model === 'coder:30b' && b.stream).map((b) => b.messages.filter((m) => m.role === 'user').map((m) => String(m.content)).find((c) => c.includes('Another model read your change'))).find(Boolean);
+  expect(sent).toMatch(/^Another model read your change/);
+  expect(s.checked).toMatch(/Checked: the second line is right now/);
   // the summary on the side model
   expect(chats.some((b) => b.model === 'tiny:3b' && /summarize a coding session/.test(b.messages[0].content))).toBe(true);
   expect(chats.some((b) => b.model === 'coder:30b' && /summarize a coding session/.test(b.messages[0]?.content ?? ''))).toBe(false);

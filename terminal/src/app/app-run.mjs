@@ -296,11 +296,12 @@ export function runPart(self) {
         self.setLive((l) => ({ ...l, running: null, writing: null }));
       }),
       // During a turn the design cards join the line of what came along; a layout check is a step.
-      on('note', ({ text, tone, design, check, fold: small }) => {
+      on('note', ({ text, tone, design, check, review, fold: small }) => {
         if (design && self.railOn.current) { addPre({ design }); return; }
         // Only the layout check's result counts for the end line's "layout problems left".
         if (check && !check.title) self.lastCheck.current = check;
-        self.push({ type: 'note', text, tone, at: Date.now(), ...(check ? { check } : {}), ...(small ? { fold: true } : {}) });
+        // review: the Second opinion's findings, waiting under the answer (the window's card with Check these)
+        self.push({ type: 'note', text, tone, at: Date.now(), ...(check ? { check } : {}), ...(review ? { review } : {}), ...(small ? { fold: true } : {}) });
       }),
       // What came along with the request (memory, Claude's notes): one line; ctrl+o lists it.
       on('context', (c) => { self.fold({ context: c }); if (self.railOn.current) addPre({ contexts: [...(self.pre.current?.contexts ?? []), c] }); else self.push({ type: 'context', ...c }); }),

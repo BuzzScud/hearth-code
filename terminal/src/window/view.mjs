@@ -176,7 +176,8 @@ export function viewItem(it, ctx) {
     case 'done': return { t: 'done', key: it.key, past: it.past, secs: it.secs, at: it.at, usd: it.usd ?? 0, steps: it.steps ?? 0, calls: it.calls ?? null, reason: it.reason, text: it.text ?? null, left: it.left ?? 0, reread: it.reread ?? null };
     case 'made': return { t: 'made', key: it.key, files: (it.files ?? []).map((f) => ({ name: base(f.path), created: f.created })) };
     // a check, and a thought after the reply's last step, are steps the window draws in the reply's box (14 Dec 2026)
-    case 'note': return Array.isArray(it.check?.problems) ? { t: 'step', key: it.key, step: stepView(it) } : it.check ? null : { t: 'note', key: it.key, text: short(it.text, 600), tone: it.tone ?? 'dim' };
+    // review: the Second opinion's findings, a card under the answer with Check these (steps.js reviewCardHtml, 28 Dec 2026)
+    case 'note': return Array.isArray(it.check?.problems) ? { t: 'step', key: it.key, step: stepView(it) } : it.check ? null : { t: 'note', key: it.key, text: short(it.text, 600), tone: it.tone ?? 'dim', ...(Array.isArray(it.review?.findings) ? { review: { model: short(it.review.model, 80), secs: Number(it.review.secs) || 0, findings: it.review.findings.slice(0, 8).map((f) => short(f, 400)) } } : {}) };
     case 'thinking': return { t: 'step', key: it.key, step: stepView(it) };
     case 'divider': return { t: 'divider', key: it.key, text: short(it.text, 200) };
     case 'sorted': return { t: 'note', key: it.key, text: short(it.text, 300), tone: 'dim' };

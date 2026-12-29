@@ -975,6 +975,14 @@
     if (v.t === 'done' && v.calls != null) return itemHtml({ ...v, steps: 0 }, null, null).replace(/<\/div>$/, ' · ' + plural(v.calls, 'step') + '</div>');
     return itemHtml(v, null, null);
   }
+  // The Second opinion's findings under the answer (28 Dec 2026, the owner's pick "Note only"): never sent on their own.
+  // Check these, on the last reply only, sends them to the model (bridge.mjs review-send), as ctrl+r then enter does.
+  function reviewCardHtml(v, open) {
+    const r = v.review, n = r.findings.length;
+    return '<div class="rv7"><div class="rv7h"><span class="mk">!</span>Second opinion · ' + esc(r.model) + ' found ' + plural(n, 'thing') + (r.secs ? ' (' + r.secs + ' s)' : '') + ' <span class="sep">·</span> <span class="dim">it can be wrong</span></div>'
+      + '<ul>' + r.findings.map((f) => '<li>' + esc(f) + '</li>').join('') + '</ul>'
+      + (open ? '<div class="rv7b"><button class="else7" data-review7="1">Check these</button><span class="dim">the model checks each one and fixes what is real · ctrl+r</span></div>' : '') + '</div>';
+  }
 
   // ---- the conversation ----
   // A reply is one box (14 Dec 2026, the owner's pick "1 · Steps box, answer under it"): its bar (tool calls, time, Open
@@ -1111,6 +1119,8 @@
         if (v.t === 'user') { ordered.push(b); continue; }
         // a page's own card (host.js: hearth's Changes, Retry, an OK to give…) goes after the answer, never in the box
         if (v.t === 'slot') { after.push(b); continue; }
+        // the Second opinion's findings: under the answer, never in the box (28 Dec 2026); Check these on the last reply only
+        if (v.t === 'note' && v.review) { b.reviewOpen = t.i === turns.length - 1; if (!live) { after.push(b); continue; } }
         if (!t.boxed) { after.push(b); continue; }
         if (v.t === 'done') { t.done = v; t.calls = v.calls; continue; }
         if (v.t === 'made') { t.made = v; continue; }
@@ -1186,7 +1196,7 @@
         const key = 'i:' + b.item.key;
         el = have.get(key) ?? made('it7', key, fresh);
         have.delete(key);
-        write(el, itemOf(b.item));
+        write(el, b.item.t === 'note' && b.item.review ? reviewCardHtml(b.item, b.reviewOpen) : itemOf(b.item));
       } else {
         el = have.get('old') ?? made('it7', 'old', true);
         have.delete('old');
@@ -1224,6 +1234,7 @@
     press = null;
     if (e.button !== 0 || e.ctrlKey) return;
     if (e.target.closest('[data-else7]')) { e.preventDefault(); if (typeof send === 'function') send({ t: 'act', do: 'elsewhere' }); return; }
+    if (e.target.closest('[data-review7]')) { e.preventDefault(); if (typeof send === 'function') send({ t: 'act', do: 'review-send' }); return; }
     // the line under a row (⎿) is the row's too
     const el = e.target.closest(PRESS) ?? e.target.closest('.s7 > .sub7')?.parentElement.querySelector('[data-r7]');
     if (el) press = { el, x: e.clientX, y: e.clientY, data: { ...el.dataset }, box: el.closest('.s7, .hd7w, [data-k]'), part: el.closest('.ch7'), bar: el.closest('[data-turn]') };

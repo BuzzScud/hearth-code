@@ -567,6 +567,28 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// 28 Dec 2026, the owner's pick "Note only": the Second opinion's findings never go back on their own. They are a card under
+// the answer, never folded into the reply's box, and Check these (on the last reply only) goes to the app as act 'review-send'.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))("in a real browser: the Second opinion's findings sit under the answer with Check these, which goes to the app; an older reply's card has no button", async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000;
+    const review = { key: 'n2', rail: true, type: 'note', tone: 'warn', text: 'Second opinion: hearth-9b found 2 things (12 s): … · ctrl+r sends them to the model to check', review: { model: 'hearth-9b', secs: 12, findings: ['cart.mjs: the <b>group</b> class is not styled', 'cart.mjs: the regex breaks the tag'] }, at: t0 + 11_000 };
+    const raw = [...turnRaw(t0), { key: 'a2', rail: true, type: 'text', text: 'Fixed: it rounds now.', at: t0 + 10_000 }, review, { key: 'd2', type: 'done', past: 'Worked', secs: 12, at: t0 + 12_000, steps: 6 }];
+    await p.say({ ...base, ...turnState(raw, false) });
+    const CARD = `(() => { const ks = [...document.querySelectorAll('#items > *')].map((e) => e.dataset.k), c = document.querySelector('#items > [data-k="i:n2"]'); if (!c) return null; const b = c.querySelector('[data-review7]');
+      return { after: ks.indexOf('i:n2') === ks.indexOf('i:a2:t') + 1, inBox: c.classList.contains('bx'), head: c.querySelector('.rv7h').textContent, rows: [...c.querySelectorAll('li')].map((l) => l.textContent), button: b ? b.textContent : null }; })()`;
+    expect(await p.js(CARD)).toEqual({ after: true, inBox: false, head: '!Second opinion · hearth-9b found 2 things (12 s) · it can be wrong', rows: ['cart.mjs: the <b>group</b> class is not styled', 'cart.mjs: the regex breaks the tag'], button: 'Check these' });
+    await p.js(`document.querySelector('[data-review7]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))`);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(p.got().filter((m) => m.from === 'socket' && m.t === 'act' && m.do === 'review-send').length).toBe(1);
+    // a message after it: that reply is not the last any more, so its card keeps what it found and loses the button
+    await p.say({ ...base, ...turnState([...raw, { key: 'u3', type: 'user', text: 'thanks', cards: [] }, { key: 'a3', type: 'text', text: 'You are welcome.' }], false) });
+    expect(await p.js(CARD)).toMatchObject({ after: true, inBox: false, button: null });
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // The home page, tidied again (24 Dec 2026, the owner's picks on a screenshot of ~/Desktop): the line under the greeting says the model
 // as the title bar does; the quick starts end where the chat box ends, and the two that need git are not offered without it; every
 // chat's title starts on one line, behind a mark; the folder is not said again on its card.

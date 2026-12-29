@@ -378,6 +378,33 @@ test("a message from the Agents page is sent as typed here (act 'say'); what is 
   bridge.close(); srv.close();
 });
 
+// 28 Dec 2026, the owner's pick "Note only": the Second opinion's findings wait under the answer, and the card's Check these
+// sends them as if typed and entered, once; not while it works or asks something, and not for an earlier reply's card.
+test("act 'review-send' sends what the Second opinion found after the last reply, once, as if typed; the box keeps what is half typed", async () => {
+  const path = join(mkdtempSync(join(tmpdir(), 'window-review-')), 'b.sock');
+  let conn = null, got = '';
+  const srv = net.createServer((s) => { conn = s; s.on('data', (d) => { got += d; }); });
+  await new Promise((r) => srv.listen(path, r));
+  const bridge = makeBridge(path, 'k');
+  const found = 'Another model read your change and thinks this is wrong (it can be wrong itself):\n- cart.mjs: check the rounding';
+  const sent = [], cur = { live: { phase: 'working' }, input: { value: 'half typed', cursor: 4 } };
+  const self = { setInput: (next) => { cur.input = typeof next === 'function' ? next(cur.input) : next; }, submit: (t) => { sent.push(t); self.setInput({ value: '', cursor: 0 }); }, agent: { busy: true, turn: { reviewFound: found } }, S: { current: cur } };
+  bridge.publish({ items: [], live: { phase: 'idle' }, input: cur.input, mode: 'ask', width: 100, columns: 100, rows: 30, stepsView: { steps: 'grouped', open: new Set() } }, self);
+  for (let i = 0; i < 40 && !conn; i++) await Bun.sleep(25);
+  const press = async () => { conn.write(`${JSON.stringify({ t: 'act', do: 'review-send' })}\n`); await Bun.sleep(80); };
+  await press(); // still working
+  cur.live = { phase: 'idle' }; self.agent.busy = false; cur.perm = { req: { id: 1 } };
+  await press(); // asking you something
+  expect(sent).toEqual([]);
+  delete cur.perm;
+  await press();
+  await press(); // the second press: already sent
+  expect([sent, cur.input, self.agent.turn.reviewFound]).toEqual([[found], { value: 'half typed', cursor: 4 }, null]);
+  const words = got.split('\n').filter((l) => l.includes('"said"')).map((l) => JSON.parse(l).text);
+  expect(words).toEqual(['Wait for hearth code to finish, or press esc first', 'It is asking you something: answer that first', 'That second opinion was for an earlier reply: ctrl+r asks for a new one']);
+  bridge.close(); srv.close();
+});
+
 // 28 Dec 2026, the owner's pick "1 · Card over the box", with Edit and ✕: the messages typed while it works go to the window
 // as a list, and a row's ✕ takes that one back, its Edit puts it back in the box; a click on a row that has moved on does nothing.
 test("the messages waiting their turn go to the window as a list; act 'queued-drop' takes one back and 'queued-edit' puts it in the box, only while it still waits there", async () => {

@@ -262,6 +262,16 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       if (self.agent?.sendElsewhere?.()) self.setLive?.((l) => ({ ...l, elsewhere: null }));
       else self.flash?.('It has started answering: too late to send it elsewhere (esc stops it)');
     }
+    // Check these under the Second opinion's findings (steps.js reviewCardHtml, 28 Dec 2026): what the check after the
+    // last reply found, sent as if typed and entered (ctrl+r, then enter, in the terminal). Once: a new message starts a new turn.
+    else if (m.do === 'review-send') {
+      const found = self.agent?.turn?.reviewFound;
+      if (!found) said('That second opinion was for an earlier reply: ctrl+r asks for a new one', true);
+      else if (self.S?.current?.perm) said('It is asking you something: answer that first', true);
+      else if (self.agent?.busy || self.S?.current?.live?.phase === 'working') said('Wait for hearth code to finish, or press esc first', true);
+      else if (self.S?.current?.picker || self.agentsRef?.current?.running) said('That chat has a menu or a run open: close it first', true);
+      else { self.agent.turn.reviewFound = null; const box = self.S?.current?.input; self.submit?.(found); if (box?.value) self.setInput?.(box); }
+    }
     // the Settings pop-up (bridge-settings.mjs)
     else if (typeof m.do === 'string' && m.do.startsWith('set-')) setAct(self, m, send);
     // the workbench's review, undo and commit message (bridge-wb.mjs), answered as { t: 'wbx-ai', id }

@@ -316,9 +316,16 @@ export function keysPart(self) {
   };
   // ctrl+r: a second opinion now (2 Oct 2026, a key for big models). The review helper on an Ollama
   // service (/subagents) reads the last message's request and change, as it does after a change.
-  // What it finds goes into an empty prompt, for enter to send to the model.
+  // What it finds goes into an empty prompt, for enter to send to the model. What the check at the
+  // end of the last reply found (28 Dec 2026: a note now, never sent back on its own) goes in
+  // straight away, without asking the review model again.
+  const putInPrompt = (found) => {
+    if (self.S.current.input.value) self.flash('What it found is above; your prompt was left as it is', 3000);
+    else { self.setInput((s) => withUndo(s, { value: found, cursor: found.length })); self.flash('What it found is in the prompt: enter sends it to the model', 4000); }
+  };
   const secondOpinionNow = async () => {
     if (self.agent.busy || self.S.current.live.phase === 'working') { self.flash('Wait for hearth code to finish, or press esc first'); return; }
+    if (self.agent.turn?.reviewFound) { putInPrompt(self.agent.turn.reviewFound); return; }
     if (!self.agent.helperUse?.('review')) { self.flash(self.model.remote ? 'No second opinion here: /profiles gives Second opinion a profile of its own' : 'A second opinion needs a review model on an Ollama service (/remote service, then /subagents)', 3000); return; }
     if (!self.agent.turn?.changed || !self.agent.turn.diffs?.trim()) { self.flash('Nothing changed in the last message, so there is nothing to review', 2500); return; }
     const ac = new AbortController();
@@ -326,10 +333,7 @@ export function keysPart(self) {
     self.setLive({ phase: 'working', turnStart: Date.now(), verb: 'Checking', tokens: 0 });
     try {
       const found = await self.agent.secondOpinion(ac.signal);
-      if (found && !ac.signal.aborted) {
-        if (self.S.current.input.value) self.flash('What it found is above; your prompt was left as it is', 3000);
-        else { self.setInput((s) => withUndo(s, { value: found, cursor: found.length })); self.flash('What it found is in the prompt: enter sends it to the model', 4000); }
-      }
+      if (found && !ac.signal.aborted) putInPrompt(found);
     } catch (e) {
       if (!ac.signal.aborted) self.push({ type: 'note', text: `Second opinion: ${e.message}`, tone: 'error' });
     } finally { self.setLive(IDLE); }

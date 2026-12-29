@@ -321,9 +321,11 @@ export class ChecksPart {
   // A forced-JSON check of the finished work against the request: null when
   // covered, otherwise what is missing (one short sentence). Best effort.
   // Second opinion (/subagents): the request and this message's diff to the review
-  // helper. Answers the message that goes back, or null (nothing real found, or it
-  // could not answer: a note says so and the turn ends as it would have).
-  async secondOpinion(signal) {
+  // helper. Answers the message to send the model, or null (nothing real found, or it
+  // could not answer: a note says so and the turn ends as it would have). kept: the check
+  // at the end of a reply, whose findings wait under the answer for ctrl+r or the window's
+  // Check these (28 Dec 2026), so its note says so and carries them for the window's card.
+  async secondOpinion(signal, { kept: waits = false } = {}) {
     const use = this.helperUse('review');
     if (!use) return null;
     this.emit('note', { text: `Second opinion: ${use.model} reads the change…`, tone: 'dim' });
@@ -337,10 +339,11 @@ export class ChecksPart {
       const kept = r.findings.filter((f) => !refutedMissing(f, this.cwd));
       const dropped = r.findings.length - kept.length;
       if (!kept.length) {
-        this.emit('note', { text: `Second opinion: ${use.model} found ${r.findings.length} thing${r.findings.length === 1 ? '' : 's'} (${r.secs.toFixed(0)} s), but the files hold what each says is missing; nothing sent back.`, tone: 'dim' });
+        this.emit('note', { text: `Second opinion: ${use.model} found ${r.findings.length} thing${r.findings.length === 1 ? '' : 's'} (${r.secs.toFixed(0)} s), but the files hold what each says is missing; nothing to check.`, tone: 'dim' });
         return null;
       }
-      this.emit('note', { text: `Second opinion: ${use.model} found ${kept.length} thing${kept.length === 1 ? '' : 's'} (${r.secs.toFixed(0)} s)${dropped ? `, ${dropped} more said something the files have` : ''}: ${kept.join(' · ')}`, tone: 'warn' });
+      const secs = Number(r.secs.toFixed(0));
+      this.emit('note', { text: `Second opinion: ${use.model} found ${kept.length} thing${kept.length === 1 ? '' : 's'} (${secs} s)${dropped ? `, ${dropped} more said something the files have` : ''}: ${kept.join(' · ')}${waits ? ` · ctrl+r sends ${kept.length === 1 ? 'it' : 'them'} to the model to check` : ''}`, tone: 'warn', ...(waits ? { review: { model: use.model, secs, findings: kept } } : {}) });
       return `Another model read your change and thinks ${kept.length === 1 ? 'this is' : 'these are'} wrong (it can be wrong itself):\n${kept.map((f) => `- ${f}`).join('\n')}\nCheck each one with the tools. Fix what is real; for what is not, say why in one sentence. Then report.`;
     } catch (e) {
       if (signal?.aborted) throw e;

@@ -89,6 +89,11 @@
 .warn7 { margin: 5px 14px 0; font: var(--t-meta)/1.6 var(--sans); color: var(--ch-slow); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .warn7 .sep { color: var(--ch-mute2); }
 .warn7 kbd { font: var(--t-tiny) var(--mono); color: var(--text); border: 1px solid var(--ch-key-line); border-radius: 4px; padding: 0 5px; }
 .else7 { font: var(--t-meta) var(--sans); color: var(--text); background: var(--ch-btn); border: 1px solid var(--ch-key-line); border-radius: 6px; padding: 2px 9px; cursor: pointer; } .else7:hover { background: var(--ch-btn-hover); }
+/* the Second opinion's findings under the answer (28 Dec 2026): a note that waits; Check these sends them */
+.rv7 { margin: 8px var(--in, 14px) 4px; padding: 8px 12px; border: 1px solid var(--ch-key-line); border-radius: 8px; font: var(--t-meta)/1.55 var(--sans); color: var(--dim); }
+.rv7h { color: var(--sand); } .rv7h .mk { margin-right: 8px; } .rv7 .sep, .rv7 .dim { color: var(--faint); }
+.rv7 ul { margin: 4px 0 0; padding-left: 18px; } .rv7 li { margin: 2px 0; overflow-wrap: anywhere; }
+.rv7b { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 /* a reply's bar, the box's top: its tool calls and time, Open all · Close all */
 .th8 { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 var(--in); font: var(--t-meta) var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; }
 .th8 b, .th8 .v { color: var(--dim); font-weight: 500; } .th8 .sp { flex: 1; }
