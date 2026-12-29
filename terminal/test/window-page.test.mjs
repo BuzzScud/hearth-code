@@ -1807,12 +1807,19 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // a double-click on it again: closed
     await dbl('.l7[data-r7="b9"]');
     expect(await row('b9')).toEqual({ open: false });
+    // a command past the app's 150 lines: its cut said in words, with what hearth code got around it
+    await p.js(`window.tlWhole('b9', ${JSON.stringify({ ...stepWhole(raw[1]), head: [...out.slice(0, 75), '… 412 lines cut …', ...out.slice(75)], n: 151 })})`);
+    await dbl('.l7[data-r7="b9"]');
+    await p.js(`window.tlWhole('b9', ${JSON.stringify({ ...stepWhole(raw[1]), head: [...out.slice(0, 75), '… 412 lines cut …', ...out.slice(75)], n: 151 })})`);
+    expect(await p.js(`document.querySelector('.l7[data-r7="b9"]').closest('.s7').querySelector('.det7.all .out .gap')?.textContent`)).toBe('… 412 more lines the command printed here were not kept: hearth code got the first 75 and the last 75');
+    expect((await row('b9')).head).toBe('Everything150 lines of output');
+    await dbl('.l7[data-r7="b9"]');
     // a new file of 200 lines, open on its short version (60 lines and "… 140 more"): a double-click, all 200
     expect(await row('w9')).toMatchObject({ open: true, all: false, lines: 61 });
     await dbl('.l7[data-r7="w9"]');
     await p.js(`window.tlWhole('w9', ${JSON.stringify(stepWhole(raw[2]))})`);
     expect(await row('w9')).toEqual({ open: true, all: true, head: 'Everything200 lines', lines: 200, sideways: false });
-    expect(asked()).toEqual(['b9', 'w9']);
+    expect(asked()).toEqual(['b9', 'b9', 'w9']); // each double-click asks again: a step shown whole is never an old copy
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);

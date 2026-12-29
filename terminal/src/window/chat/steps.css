@@ -209,15 +209,17 @@
 .th8.lv1 > .clk8 { min-width: 56px; justify-content: flex-end; margin-left: calc(10px - var(--gap8)); }
 .th8.lv .esc8 { gap: 5px; } .th8.lv .esc8 kbd { font: var(--t-tiny, 11px)/16px var(--sans, -apple-system, BlinkMacSystemFont, "Inter", sans-serif); color: var(--dim, #a0a0a7); border: 1px solid var(--hair2, rgba(255,255,255,.12)); border-radius: 4px; padding: 0 5px; }
 /* the fit (ui-line.js fitBar8; 28 Dec 2026, the owner's pick "Wrap to 2 lines"): measured with every part whole, then one
-   line, or two: the verb, its bar and words, Try again, esc and the clock on the first; the to-do whole and the steps under
-   them, in line with the verb's words. Nothing hidden, nothing clipped: a part that still has no room goes to the next line. */
+   line, or two: what it does on the first (the verb, its words and bar, Try again); the to-do whole, in line with the verb's
+   words and wrapping in its own room, then the steps, esc and the clock on the right of the second. Nothing hidden, nothing
+   clipped: a part that still has no room goes to the next line. */
 .th8 .br8 { display: none; }
 .th8w.ms .th8.lv * { flex-shrink: 0 !important; } .th8w.ms .th8.lv .cells { flex: none; } .th8w.ms .th8.lv :is(.tt8, .wt8, .ln8, .jd8) { max-width: none; }
 .th8w.two .th8.lv1 { flex-wrap: wrap; height: auto; min-height: 38px; padding-top: 7px; padding-bottom: 7px; row-gap: 4px; }
-.th8w.two .th8.lv1 > .esc8 { order: 1; } .th8w.two .th8.lv1 > .clk8 { order: 2; }
-.th8w.two .th8.lv1 > .br8 { display: block; order: 3; flex-basis: 100%; height: 0; }
-.th8w.two .th8.lv1 > .todo8 { order: 4; flex: 0 1 auto; height: auto; min-height: 24px; margin-left: 24px; }
-.th8w.two .th8.lv1 > .cl8 { order: 5; }
+.th8w.two .th8.lv1 > .br8 { display: block; flex-basis: 100%; height: 0; }
+.th8w.two .th8.lv1 > .todo8 { flex: 1 1 0; min-width: 0; height: auto; min-height: 24px; margin-left: 24px; align-items: flex-start; }
+.th8w.two .th8.lv1 > .todo8 > * { line-height: 20px; } .th8w.two .th8.lv1 > .todo8 > .bx8 { height: 20px; }
+.th8w.two .th8.lv1 > .br8 + :is(.cl8, .esc8) { margin-left: auto; } /* no to-do: the rest on the right */
+.th8w.two .th8.lv1 > :is(.cl8, .esc8, .clk8) { align-self: flex-start; }
 .th8w.two .th8.lv :is(.tt8, .wt8, .ln8, .jd8) { max-width: none; overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
 .th8w.two .th8.lv .cells { flex-wrap: wrap; row-gap: 4px; }
 .th8w.two .th8.lv.st8 { flex-wrap: wrap; height: auto; min-height: 38px; padding-top: 7px; padding-bottom: 7px; row-gap: 4px; }

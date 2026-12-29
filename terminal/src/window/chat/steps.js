@@ -332,7 +332,9 @@
     if (d.k === 'machine') return '<div class="dt">' + (d.notes ?? []).map((n) => '<div class="memo"><span class="chip7">' + esc(n.from) + ' · ' + n.tokens + ' tokens</span> ' + esc(n.text) + '</div>').join('') + (d.design?.length ? '<div class="memo"><span class="chip7">design cards</span> ' + d.design.map(esc).join(', ') + '</div>' : '') + '</div>';
     if (d.k === 'diff') return '<div class="dt"><div class="diff">' + (d.hunk ?? []).map(([t, o, n, x]) => '<div class="' + (t === '+' ? 'add' : t === '-' ? 'del' : '') + '"><span class="n">' + (t === '-' ? o ?? '' : n ?? '') + '</span><span class="t">' + esc(x) + '</span></div>').join('') + (d.more ? '<div><span class="n"></span><span class="t dim">… ' + d.more + ' more lines</span></div>' : '') + '</div></div>';
     if (d.k === 'bash' || d.k === 'job') {
-      const line = (l) => { const c = CUT_MARK.exec(l); return c ? '<div class="gap">… ' + plural(Number(c[1]), 'line') + ' cut here: hearth code got the lines before and after it, as shown</div>' : '<div' + (HOT(l) ? ' class="hot"' : '') + '>' + esc(l) + '</div>'; };
+      // the app's own cut, said with what it kept (hearth code got the lines around it, never these)
+      const at = (d.head ?? []).findIndex((l) => CUT_MARK.test(l));
+      const line = (l, i) => { const c = CUT_MARK.exec(l); return c ? '<div class="gap">… ' + plural(Number(c[1]), 'more line') + ' the command printed here ' + (Number(c[1]) === 1 ? 'was' : 'were') + ' not kept' + (d.whole && at >= 0 ? ': hearth code got the first ' + at + ' and the last ' + (d.head.length - at - 1) : '') + '</div>' : '<div' + (HOT(l) ? ' class="hot"' : '') + '>' + esc(l) + '</div>'; };
       const out = (d.head ?? []).map(line).join('') + ((d.tail ?? []).length ? (d.n > d.head.length + d.tail.length ? '<div class="gap">… ' + (d.n - d.head.length - d.tail.length) + ' lines between …</div>' : '') + d.tail.map(line).join('') : '');
       return '<div class="dt"><div class="cmd">' + esc(d.arg) + '</div>' + (d.n ? '<div class="out">' + out + '</div>' : '') + '</div>';
     }
