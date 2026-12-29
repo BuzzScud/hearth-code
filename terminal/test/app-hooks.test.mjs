@@ -29,7 +29,7 @@ test('/hooks: add a hook in the form, test it, save it; it stops the next comman
   await fake.close();
   if (process.env.HEARTH_CODE_SNAPSHOTS) (await import('node:fs')).writeFileSync(process.env.HEARTH_CODE_SNAPSHOTS, JSON.stringify(r.snapshots, null, 1));
   expect(r.snapshots.list).toMatch(/Hooks · \d+ of \d+ on while the model decides · 0 of yours/);
-  expect(r.snapshots.list).toContain("Your hooks · ~/.hearth-code/hooks.json, in Claude Code's layout");
+  expect(r.snapshots.list).toContain("Your hooks · ~/.hearth-code/hooks.json");
   expect(r.snapshots.form).toMatch(/When\s+◀ Before a step/);
   expect(r.snapshots.form).toMatch(/For\s+Bash/);
   expect(r.snapshots.form).toMatch(/✔ exit 2 in \d+ ms: it would stop the step, saying: no commands today/);

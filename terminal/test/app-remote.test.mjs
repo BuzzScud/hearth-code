@@ -280,7 +280,7 @@ test('big-model mode: switching to a 30B+ model that calls tools turns it on (mo
   // on: said in a note of a line, the new values
   expect(flat(s.switched)).toContain('Big-model mode for coder:30b: the model decides, 12 tries, 80 steps, 160-line output, 400-line reads · /effort');
   // /effort shows the new defaults as the defaults
-  expect(s.panel).toMatch(/Who decides\s+◀ Model\s+▶\s+default · it sorts, looks and saves for itself, like Claude Code/);
+  expect(s.panel).toMatch(/Who decides\s+◀ Model\s+▶\s+default · it sorts, looks and saves for itself/);
   expect(s.panel).toMatch(/Steps per request\s+◀ 80\s+▶\s+default/);
   // the big model decides, as Claude Code does: it is offered the Agent tool (helpers); the small one is not
   expect(srv.chats.map((c) => c.model)).toEqual(['coder:30b', 'tiny:3b']);

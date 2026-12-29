@@ -31,7 +31,7 @@ test('--way model: no sorting line, the model reads two files in one reply, /eff
   const chats = fake.requests.filter((q) => q.stream && q.messages);
   expect(chats.length).toBe(2);
   expect(chats[0].messages.map((m) => m.role)).toEqual(['system', 'user']);
-  expect(r.snapshots.effort).toMatch(/Who decides\s+◀ Model\s+▶\s+it sorts, looks and saves for itself, like Claude Code/);
+  expect(r.snapshots.effort).toMatch(/Who decides\s+◀ Model\s+▶\s+it sorts, looks and saves for itself/);
   expect(r.snapshots.hooks).toMatch(/Hooks · 16 of 23 on while the model decides/); // Done check, Cases have tests and Case review joined Model (4 and 5 Oct 2026), Empty reply (3 Dec 2026)
   expect(r.snapshots.hooks).toMatch(/1\s+on\s+Empty reply/);
   expect(r.snapshots.hooks).toMatch(/3\s+off\s+Already there/);
