@@ -128,8 +128,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   hooksNote = (text, tone) => agent.emit('note', { text, tone });
   // A step under way (a helper's progress): to onEvent only, not the log.
   agent.on('tool-running', (ev) => onEvent('tool-running', ev));
-  // A wait in hearth's line and the app's own checks (21 Nov 2026, the hearth fit audit: hearth -p said nothing for 15
-  // minutes while a check waited in the door's line): to onEvent only, so a script can say why it waits.
+  // A wait in hearth's line and the app's own checks: to onEvent only, so a script can say why it waits.
   agent.on('queued', (ev) => onEvent('queued', ev));
   agent.on('busy', (ev) => onEvent('busy', ev));
   // The turn's own counts (steps, reads, thinking): the last turn-end wins.
@@ -164,7 +163,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
     const run = new AgentsRun({ request: prompt, driver: agentDriver(agent) });
     let told = 0;
     run.on('state', (s) => {
-      // By each entry's place in the whole run: the list keeps its last 200, and a count of it stopped there (the audit, 18 Nov 2026).
+      // By each entry's place in the whole run: the list keeps its last 200, and a count of it stopped there (the audit).
       for (const e of s.log) { const n = e.n ?? 0; if (n <= told) continue; told = n; onEvent('note', { text: `/agents · ${e.who}: ${e.text}`, tone: e.tone === 'bad' || e.tone === 'warn' ? 'warn' : 'dim' }); }
       const g = s.gate;
       if (!g || g.seen) return;
@@ -187,7 +186,7 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
   // Background jobs end with the run (nothing is left to wake for them).
   const left = agent.jobs.running();
   if (left.length) { agent.jobs.stopAll(); agent.emit('note', { text: `Stopped ${left.length === 1 ? 'a background job' : `${left.length} background jobs`} as the run ended: ${left.map((j) => `${j.id} (${j.command})`).join(', ')}`, tone: 'dim' }); }
-  // Monitors too (tools/watch.mjs, 19 Dec 2026).
+  // Monitors too (tools/watch.mjs).
   if (agent.monitors?.running().length) agent.monitors.stopAll('quit');
   const secs = (Date.now() - t0) / 1000;
   // What the run taught goes into the memory before it ends.
@@ -196,9 +195,8 @@ export async function runHeadless({ images = [], canSee = false, visionOn = null
     if (!mem || !worthSaving(agent.lessons)) return null;
     try { return await saveLessons({ url, model, slot: slots?.side, cwd, home: mem.home, lessons: agent.lessons, messages: agent.messages, embedder: mem.embedder }); } catch { return null; /* a save that fails never fails the run */ }
   };
-  // (When the model decides it saved what it chose with Remember as it worked: no save at the end.)
-  // The answer is out before the save, which is a model call of its own (18 Nov 2026, the audit: hearth -p printed
-  // nothing until it ended).
+  // (When the model decides it saved what it chose with Remember as it worked: no save at the end.) The answer is
+  // out before the save, which is a model call of its own.
   onEvent('answer', { text: finalText, reason });
   if (mem?.save === true && !signal?.aborted && agent.way !== 'model') { saved = await save(); if (saved) onEvent('saved', saved); }
   if (mem?.embedder && !memory?.embedder && !embedder) await mem.embedder.stop({ keep: true }).catch(() => {});

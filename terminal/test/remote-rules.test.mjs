@@ -1,5 +1,5 @@
-// The remote set of prompt files (2 Oct 2026): terminal/rules/remote/ for a model on another
-// machine: HARNESS.md, its TOOLS.md and SKILLS.md, and nine guides it opens by name.
+// The remote set of prompt files: terminal/rules/remote/ for a model on another machine:
+// HARNESS.md, its TOOLS.md and SKILLS.md, and nine guides it opens by name.
 import { test, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, cpSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,9 +22,7 @@ const { startFakeServer } = await import('./fake-server.mjs');
 const { MODELS, DEFAULT_MODEL, HOME, URL_MODEL } = await import('../../models/index.mjs');
 
 // The settings.json these tests write and delete is only ever in this file's own throwaway home, or the
-// one the preload made for this process (3 Oct 2026: in one process after a file that had loaded the
-// models part first, HOME was the real ~/.hearth-code, and the delete after each test took the real
-// settings.json while every test here passed).
+// one the preload made for this process.
 const own = HOME === FIRST_HOME || (Boolean(process.env.HEARTH_CODE_TEST_HOME) && HOME === process.env.HEARTH_CODE_TEST_HOME);
 const SETTINGS = () => { if (!own) throw new Error(`not this test's own throwaway home: ${HOME}`); return join(HOME, 'settings.json'); };
 test('the settings file these tests change is in their own throwaway home', () => { expect(own).toBe(true); });
@@ -105,7 +103,7 @@ test('the remote instructions: HARNESS.md\'s parts, the remote Tool use, the gui
   expect(promptSetOf(p)).toBe('remote');
   // with the Agent tool, the helpers guide is listed
   expect(systemPrompt({ cwd: proj, git: 'g', set: 'remote', agents: true })).toContain('- RULES/SUBAGENTS.md: before you hand work to a helper with the Agent tool');
-  // MCP (3 Oct 2026): its guide and TOOLS.md's MCP lines join only while a tool of an MCP server is offered.
+  // MCP: its guide and TOOLS.md's MCP lines join only while a tool of an MCP server is offered.
   const withMcp = systemPrompt({ cwd: proj, git: 'g', set: 'remote', mcp: true });
   expect(withMcp).toContain('- RULES/MCP.md: before you use a tool of the user\'s MCP servers');
   expect(withMcp).toContain('- Tools named mcp__server__tool come from the user\'s MCP servers, listed below.');
@@ -279,7 +277,7 @@ test('as shipped: twelve files in terminal/rules/remote, each guide with a "Read
   }
   const h = readFileSync(join(dir, 'HARNESS.md'), 'utf8');
   for (const part of ['Who you are', 'How you work', 'Guides', 'Rules the app enforces']) expect(PF.sectionOf(h, part)).toBeTruthy();
-  // The last line asks for a step's reads together (3 Oct 2026): a model on another machine runs every call of a reply.
+  // The last line asks for a step's reads together: a model on another machine runs every call of a reply.
   expect(PF.sectionOf(readFileSync(join(dir, 'TOOLS.md'), 'utf8'), 'Tool use').split('\n').at(-1)).toStartWith("- Send the reads and searches a step needs together, in one reply");
   expect(PF.parseSkills(readFileSync(join(dir, 'SKILLS.md'), 'utf8')).map((s) => s.name)).toEqual(['Write a test', 'Review code', 'Refactor', 'Flaky test', 'Fix a failing check', 'Get a pull request ready', 'Open a pull request', 'Commit my changes', 'Security review', 'Explain the project', 'Update the docs', 'Release notes', 'Fix a hearth report', 'Ship through the Code Factory', 'Upgrade a package safely', 'Make it faster', 'Save skills from my work']);
 });

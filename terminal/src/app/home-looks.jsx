@@ -1,15 +1,15 @@
-// The home screen (8 Oct 2026, the owner's ask: "redesign the home screen entirely"; of two rounds of three
-// live designs they picked "2 · Menu": "build design 2"). One box in the middle of the window: the
-// conversations to pick up, then what you can do, each row with its own key on the right, so the page
-// teaches them; above it the model and the folder. Every row is an item: each conversation, and the
-// actions (a new conversation, start or stop the model, switch model, the mode, all conversations, /init,
-// settings, the other look). tab steps into the page from an empty prompt, the arrows move between the
-// items (homeNav), enter does what the picked one says (its words are on the page's last row), esc or a
-// typed letter goes back to the prompt, and a click on an item does it too (homeItems has where each one
-// is). The page before it, the Launcher (start.jsx: the bot, the name in block letters), is still there:
-// /home switches between the two (settings.json "homeLook"; HEARTH_CODE_HOME_LOOK for one window), live while
-// the page is up, which is until your first message. The page is as tall as its room (start.room), no
-// wider than the window, and its items stay in place whatever the model is doing (off, loading, ready).
+// The home screen (of two rounds of three live designs they picked "2 · Menu": "build design 2"). One box in
+// the middle of the window: the conversations to pick up, then what you can do, each row with its own key on
+// the right, so the page teaches them; above it the model and the folder. Every row is an item: each
+// conversation, and the actions (a new conversation, start or stop the model, switch model, the mode, all
+// conversations, /init, settings, the other look). tab steps into the page from an empty prompt, the arrows
+// move between the items (homeNav), enter does what the picked one says (its words are on the page's last
+// row), esc or a typed letter goes back to the prompt, and a click on an item does it too (homeItems has
+// where each one is). The page before it, the Launcher (start.jsx: the bot, the name in block letters), is
+// still there: /home switches between the two (settings.json "homeLook"; HEARTH_CODE_HOME_LOOK for one
+// window), live while the page is up, which is until your first message. The page is as tall as its room
+// (start.room), no wider than the window, and its items stay in place whatever the model is doing (off,
+// loading, ready).
 import React from 'react';
 import { Box, Text } from 'ink';
 import { HUE } from '../ui/theme.mjs';
@@ -112,9 +112,9 @@ export function actionsOf(s, loading = null, k = 0) {
     { id: 'look', label: 'The Launcher', key: '/home', does: 'shows this page as it was before: the logo and one column' },
   ];
 }
-// What the start said (start-notes.jsx), in the rows it is about (the owner's pick "2 · In the page", 9 Oct
-// 2026; before, three notes under the page): where the model runs and how fast it answered, the mode kept
-// from the last window (Bypass in its red, as the footer has it), the helpers left on another server.
+// What the start said (start-notes.jsx), in the rows it is about (before, three notes under the page):
+// where the model runs and how fast it answered, the mode kept from the last window (Bypass in its red, as
+// the footer has it), the helpers left on another server.
 const BYPASS = 203;
 function modelRow(s) {
   const r = s.said?.remote;
@@ -125,8 +125,8 @@ function modeRow(s) {
   const kept = s.said?.mode && s.said.mode.mode === s.modeId;
   return { id: 'mode', label: `Mode · ${s.mode ?? 'manual'}`, after: kept ? ' · kept from the last window' : '', key: 'shift+tab', does: 'switches to the next mode', ...(s.modeId === 'bypass' ? { tone: BYPASS } : {}) };
 }
-// The memory in one line (memory-start.mjs, 18 Oct 2026, the owner's pick): enter or a click opens /memory; amber
-// while the folder about you is missing.
+// The memory in one line (memory-start.mjs): enter or a click opens /memory; amber while the folder about you is
+// missing.
 const memoryRow = (s) => (s.said?.memory ? [{ id: 'memory', label: s.said.memory.words, key: '/memory', does: 'shows what it remembers about you and this project', ...(s.said.memory.warn ? { tone: 215 } : {}) }] : []);
 const helpersRow = (s) => (s.said?.remote?.helpers?.length ? [{ id: 'helpers', label: `Helpers · ${helpersWords(s.said.remote.helpers)}`, key: '/profiles', does: 'opens /profiles: which model each helper uses' }] : []);
 // The last row: how to get into the page, or, with an item picked, what enter does with it.

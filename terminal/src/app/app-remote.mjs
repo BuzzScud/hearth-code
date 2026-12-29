@@ -83,7 +83,7 @@ export function remotePart(self) {
     const picks = scope === 'window' ? null : roleModels(catalogOf(conn, r), modelName);
     const main = (scope === 'window' ? self.windowToRemote : self.mainToRemote)(r, modelName, picks);
     // Where it runs now, and the helpers that stay where they are (start-notes.jsx): the start page's rows
-    // while it is up, else one note (the owner's pick, 9 Oct 2026; before, two notes of a paragraph each).
+    // while it is up, else one note (before, two notes of a paragraph each).
     const label = m.remote?.label ?? '';
     const said = { kind: 'remote', name: m.name, model: label ? m.name.replace(` · ${label}`, '') : m.name, label, where: kindWord(r.kind), ms: conn.info.ms ?? null, helpers: main.away };
     self.sayStart(said, { type: 'note', tone: 'dim', text: remoteNote(said) });
@@ -133,8 +133,8 @@ export function remotePart(self) {
     self.setPicker({ ...startEdit({ ...f, index: remoteRows(f).findIndex((r) => r.id === ask) }, ask), ask });
   };
   const busyNow = () => self.S.current.live !== IDLE || self.agent.busy || self.S.current.starting;
-  // The footer's count: the loops still open, here and in the background (where every loop a run reaches without this window lives
-  // since 24 Dec 2026: read from their files, every 2 s at most), and whether one waits for you.
+  // The footer's count: the loops still open, here and in the background (where every loop a run reaches without this window
+  // lives), and whether one waits for you.
   const bg = { at: 0, open: 0, needs: 0 };
   const loopsBadgeOf = (m) => {
     if (Date.now() - bg.at >= 2000) { bg.at = Date.now(); try { Object.assign(bg, backgroundNow()); } catch { /* the count of this window's own */ } }
@@ -162,7 +162,7 @@ export function remotePart(self) {
         return { on: true, name, where: 'the stand-in server', limit: 1, mode, url, slots: self.opts.slots, flows: self.opts.flows, ...how };
       },
       spend: () => windowSpend().usd,
-      // The setup wizard's Where (9 Oct 2026): this window's folder, then your recent projects (not your home folder).
+      // The setup wizard's Where: this window's folder, then your recent projects (not your home folder).
       places: () => recentFolders().map((r) => r.folder).filter((f) => f !== homedir()),
       // Start connects hearth again (as /remote's Connect does); a stand-in server has nothing to connect.
       wake: self.opts.url ? null : () => { self.remoteFnRef.current?.reconnect?.(); },
@@ -174,7 +174,7 @@ export function remotePart(self) {
         return reach && { ...reach, name: a?.model?.name ?? 'the model', mode: a?.mode ?? 'ask', flows: self.opts.flows, ...howNow(a) };
       },
       handOff: (m) => handOffLoops(m, m.reach()),
-      // A loop goes to its own process before its first run (loops.mjs tick; every loop since 24 Dec 2026): closing this window cuts no run of it.
+      // A loop goes to its own process before its first run (loops.mjs tick): closing this window cuts no run of it.
       goOn: (m, ids) => {
         const n = handOver(m, ids, m.reach());
         if (n) { bg.at = 0; self.push({ type: 'note', text: `↻ ${n === 1 ? 'The loop runs' : `${n} loops run`} in a process of ${n === 1 ? 'its' : 'their'} own: closing this window, or a crash, does not stop ${n === 1 ? 'it' : 'them'}. Loops shows ${n === 1 ? 'it' : 'them'}.`, tone: 'dim' }); }
@@ -291,10 +291,9 @@ export function remotePart(self) {
       self.push({ type: 'note', text: `${sourceWord(done.source)} saved and still in use (${remoteLabel(r)}).`, tone: 'dim' });
     });
   };
-  // Save only: kept for next time; this window stays where it is.
-  // Save only: kept, not connected. The note says where the window stays (this Mac by its name when
-  // another Mac shows it), then, when the service has what Connect needs, the app asks whether to
-  // connect now (the owner's pick, 3 Oct 2026: "Another service saved" read as something else using it).
+  // Save only: kept for next time; this window stays where it is. Save only: kept, not connected. The
+  // note says where the window stays (this Mac by its name when another Mac shows it), then, when the
+  // service has what Connect needs, the app asks whether to connect now.
   const remoteWord = (src) => (src === 'machine' ? 'computer' : src === 'openai' ? 'service' : 'hearth');
   const saveOnlyForm = (pk) => {
     const plan = keepForm(pk, { connect: false });
@@ -320,7 +319,7 @@ export function remotePart(self) {
     const r = remotesOf(self.settings)[source];
     if (!readyRemote(r)) { openRemoteForm({ source, ask: source === 'hearth' ? 'key' : 'address' }); return; }
     // "Already on" is about this window's own service (windowRemote), not the saved one: a window that started on Main
-    // while the saved set-up points elsewhere (9 Dec 2026: the start no longer asks) still moves there.
+    // while the saved set-up points elsewhere still moves there.
     const here = windowRemote(self);
     if (self.remoteRef.current.on && self.remoteRef.current.conn && sourceOf(here) === source) { self.push({ type: 'note', text: `Already on ${sourceWord(source)} (${remoteLabel(here)}).`, tone: 'dim' }); return; }
     self.settings.remote = saveUse(r, true).remote;
@@ -362,13 +361,12 @@ export function remotePart(self) {
   // A model not loaded on the service (or loaded at another context than it is to run at) is loaded
   // now, with an empty prompt, so a switch is not first felt on the next reply: the footer says so,
   // and a message sent meanwhile waits for it. Then the context it really runs at is read and used
-  // (until then no more than 32k is planned for: Ollama cuts a longer prompt without a word).
-  // One that does not fit in the service's GPU memory is tried again at half the context, down to
-  // 32k, and the size it fitted at is kept for that model; one that never loads gives way to `back`,
-  // the model in use before, and says why (the user's pick, 1 Oct 2026). Answers whether it loads.
-  // After the model is loaded (or was): this window notes what it uses on the service, the model
-  // left behind is let go (only you use the service: the user's pick, 2 Oct 2026; never one another
-  // window uses), and a model never tried gets its try-out.
+  // (until then no more than 32k is planned for: Ollama cuts a longer prompt without a word). One
+  // that does not fit in the service's GPU memory is tried again at half the context, down to 32k,
+  // and the size it fitted at is kept for that model; one that never loads gives way to `back`, the
+  // model in use before, and says why (the user's pick). Answers whether it loads. After the model
+  // is loaded (or was): this window notes what it uses on the service, the model left behind is let
+  // go (never one another window uses), and a model never tried gets its try-out.
   const afterLoad = (conn, { back = null } = {}) => {
     const name = conn?.info?.model;
     if (!name || !conn.info.ollama) return;
@@ -389,7 +387,7 @@ export function remotePart(self) {
   };
   // The window leaves a service while it stays open (back to this Mac, or on to another service):
   // what it had there is let go first, as at quit (only: just these), then the tunnel closes.
-  // Before, it stayed loaded there for ever (keep_alive -1; 3 Oct 2026).
+  // Before, it stayed loaded there for ever (keep_alive -1).
   const leaveService = async (conn, { only = null } = {}) => {
     if (!conn) return;
     noteModels(null);

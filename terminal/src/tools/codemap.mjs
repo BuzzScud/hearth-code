@@ -1,5 +1,5 @@
-// The code map of a project (3 Oct 2026, the owner's picks): docs/map/ in the project, a ladder
-// (agent/ladder.mjs) a model reads from the top down.
+// The code map of a project: docs/map/ in the project, a ladder (agent/ladder.mjs) a model
+// reads from the top down.
 //   MAP.md         one line per top folder: what it holds, and the part that lists it
 //   <part>.md      every folder under it with a plain line, its main files with a line each, the
 //                  rest of its files by name; a part over 2,000 tokens hands its big folders to parts
@@ -260,9 +260,9 @@ export function labelRequest(root, node, cards, childLabels) {
   const fileText = cards.map((c) => `FILE ${c.rel} (${c.lines} lines)\n${c.names.length ? `defines: ${c.names.slice(0, 20).join(', ')}\n` : ''}${c.opening ? `opening comment: ${c.opening}\n` : ''}${c.start ? `first lines:\n${c.start}\n` : ''}`).join('\n');
   return `FOLDER ${fc.rel}/\nits files: ${fc.files.join(', ')}${fc.more ? ` and ${fc.more} more` : ''}\n${fc.dirs.length ? `its folders: ${fc.dirs.join('; ')}${fc.moreDirs ? ` and ${fc.moreDirs} more` : ''}\n` : ''}${fc.about ? `its README begins: ${fc.about}\n` : ''}\n${fileText}`;
 }
-// The model's answer: the folder's line and each file's, or null when it is not that JSON.
-// An answer cut off at its length (the model named more files than asked, 3 Oct 2026) keeps the
-// pairs it finished.
+// The model's answer: the folder's line and each file's, or null when it is not that JSON. An
+// answer cut off at its length (the model named more files than asked) keeps the pairs it
+// finished.
 export function parseLabels(text, rels) {
   const raw = String(text);
   const m = /\{[\s\S]*\}/.exec(raw);

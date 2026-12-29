@@ -1,8 +1,7 @@
-// A loop's own Server (24 Dec 2026, the owner on a loop's Live controls: "can we add a menu option to change servers here?"; their
-// picks: when the server picked is busy or off, "Use Auto, and say so"; loops only). hearth's door reads a model named with a server
-// (hearth-4.0@boreas) and a list of choices, first choice first, giving a job the first that is free: so a loop's steps ask for
-// "hearth-4.0@boreas,hearth-4.0". A preference, never a hold. The menu lists the servers that answered this model on this Mac
-// lately (the door names the server with each answer): nothing is asked of the door for it.
+// A loop's own Server (loops only). hearth's door reads a model named with a server (hearth-4.0@boreas) and a list of choices, first
+// choice first, giving a job the first that is free: so a loop's steps ask for "hearth-4.0@boreas,hearth-4.0". A preference, never a
+// hold. The menu lists the servers that answered this model on this Mac lately (the door names the server with each answer): nothing
+// is asked of the door for it.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';

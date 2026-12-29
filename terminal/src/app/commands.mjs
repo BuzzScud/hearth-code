@@ -14,9 +14,9 @@ export const COMMANDS = [
   { name: 'init', desc: 'Write an AGENTS.md with notes about this project' },
   { name: 'memory', desc: 'What hearth code remembers about you and this project; undo takes the last save back', arg: '[undo|open]' },
   { name: 'instructions', desc: 'Edit the instructions and prompt files (AGENTS, TOOLS, SKILLS.md) in the hub' },
-  // /skills (28 Oct 2026): your saved skills (~/.hearth-code/skills, every project) and SKILLS.md's (agent/skill-store.mjs).
+  // /skills: your saved skills (~/.hearth-code/skills, every project) and SKILLS.md's (agent/skill-store.mjs).
   { name: 'skills', desc: 'Your saved skills and SKILLS.md’s: steps a request’s words bring, kept for every project; save turns this conversation into one', arg: '[save [name]|show <name>|remove <name>|open|library]' },
-  // /plugins (19 Nov 2026, as Claude Code's /plugin): skills, helper agents, hooks and MCP servers in one folder (agent/plugins.mjs).
+  // /plugins: skills, helper agents, hooks and MCP servers in one folder (agent/plugins.mjs).
   { name: 'plugins', desc: 'Plugins: skills, helper agents, hooks and MCP servers that come in one folder (Claude Code\'s layout); add one from a folder or a git address, switch it on or off', arg: '[add <folder|git address>|on|off|show|remove <name>|open]' },
   { name: 'rules', desc: 'What the model reads at every start, numbered; add, switch off or remove a rule', arg: '[add|off|on|remove|always|open]' },
   { name: 'helpers', desc: 'The context helpers (Scout, Medic, Oracle, Sentry): what comes along with a request before the first step; switch one on or off', arg: '[on|off] [number|name|all]' },
@@ -27,7 +27,7 @@ export const COMMANDS = [
   { name: 'delete', desc: 'Delete a conversation: its file is gone, for good; /archived keeps the ones only put away', picker: true },
   { name: 'archived', desc: 'The archived conversations in this folder: pick one and enter brings it back', picker: true },
   { name: 'model', desc: 'Pick the model and its effort; /model <name> goes straight to one on this Mac' },
-  // /tune (27 Oct 2026): the model in use in one panel; on a model of an Ollama service its own rows (app/limits.mjs TUNE_ROWS).
+  // /tune: the model in use in one panel; on a model of an Ollama service its own rows (app/limits.mjs TUNE_ROWS).
   { name: 'tune', desc: 'Tune the model in use: a preset, temperature and sampling, thinking time, steps and its own instructions; t tests them on 3 short Arena tasks', arg: '[notes <text>|notes off|test]', picker: true },
   { name: 'profiles', desc: 'Profiles: a server, a model and its settings by name; give each AI, task type, category and skill one, and a change reaches the next request, mid-task too' },
   { name: 'browser', desc: 'The Browser connector of this chat, as the + in the window’s chat box: /browser on | off lets the model click, type and read pages in your browser (off again in every new chat); /browser safari | chrome picks the browser', arg: '[on|off|browser]' },
@@ -50,14 +50,14 @@ export const COMMANDS = [
   { name: 'doctor', desc: 'Check the model, the server and this Mac' },
   { name: 'update', desc: 'Restart on new hearth code code, keeping this conversation · /update memory saves to memory now', arg: '[memory]' },
   { name: 'settings', desc: 'Everything else in one menu: status bar, helpers, rules, instructions, memory, the hub pages and the tools' },
-  // /context (7 Dec 2026, the owner's pick "A1 · Meter"): the context window's meter and sizes; /context 32k sets it at once.
+  // /context: the context window's meter and sizes; /context 32k sets it at once.
   { name: 'context', desc: 'The context window on this service: how full it is, where it cleans up, and the sizes it takes; ←→ and enter change it, or /context 32k', arg: '[size]' },
-  // /connections (7 Dec 2026, the owner's pick "B · Like phone widgets"): everything hearth code connects to as one board of
-  // cards (panels-connections.mjs). Before /exit (which stays last), and only when there is room, so the rows before it keep their places.
+  // /connections: everything hearth code connects to as one board of cards (panels-connections.mjs). Before /exit (which stays last), and
+  // only when there is room, so the rows before it keep their places.
   { name: 'connections', desc: 'Everything hearth code connects to, on one board: each model service and its key, This Mac, your MCP servers, web search and your other Macs; what needs you says why, with its fix' },
-  // /powers (17 Dec 2026): what it can do from this folder, each checked; before /exit, and only when there is room.
+  // /powers: what it can do from this folder, each checked; before /exit, and only when there is room.
   { name: 'powers', desc: 'What it can do from this folder, each checked: signed commits, the ssh agent and servers, git push, the sign-in, pull requests and Send', arg: '[signing <key> [here]]' },
-  // /machines (19 Dec 2026): your other machines for the Remote tool; after /powers, and only when there is room.
+  // /machines: your other machines for the Remote tool; after /powers, and only when there is room.
   { name: 'exit', desc: 'Quit hearth code' },
 ];
 
@@ -70,7 +70,7 @@ export const SETTINGS = [
     { name: 'meters', label: 'Status bar', note: 'model, speed and memory under the prompt' },
     { name: 'mouse', label: 'Mouse', note: 'drag to highlight text in the prompt box' },
     { name: 'helpers', label: 'Helpers', note: 'what comes along with each request' },
-    // The sub agents switch (4 Dec 2026): enter flips it (run), as the pill beside the mode in the window does.
+    // The sub agents switch: enter flips it (run), as the pill beside the mode in the window does.
     { name: 'subagents', label: 'Sub agents', note: 'searches handed to helpers on smaller models', run: '/subagents toggle' },
     { name: 'alone', label: 'Working alone', note: 'off by default: every question comes to you, even in Bypass; on: it answers its own questions', run: '/alone toggle' },
     { name: 'hooks', label: 'Hooks', note: "the app's checks, while the model decides" },
@@ -88,25 +88,24 @@ export const SETTINGS = [
 ];
 export const IN_SETTINGS = new Set(SETTINGS.flatMap((g) => g.rows.map((r) => r.name)));
 
-// Typed only: they run typed in full, and /help lists them.
-// /subagents went to /settings (4 Dec 2026): its row there is the sub agents switch; typed alone it still opens /profiles
-// on its AIs group (8 Oct 2026), /subagents on | off flips the switch.
-// /home too (8 Oct 2026): the Menu or the Launcher as the start page.
+// Typed only: they run typed in full, and /help lists them. /subagents went to /settings: its row there is the sub agents
+// switch; typed alone it still opens /profiles on its AIs group, /subagents on | off flips the switch. /home too: the
+// Menu or the Launcher as the start page.
 export const TYPED_ONLY = new Set(['home', 'archive', 'delete', 'archived', 'browser']);
-// On a remote only (8 Oct 2026): profiles are servers and models on /remote, so on this Mac's own model
-// /profiles is not in the menu (typed in full it says so).
+// On a remote only: profiles are servers and models on /remote, so on this Mac's own model /profiles is
+// not in the menu (typed in full it says so).
 const REMOTE_MENU = new Set(['profiles']);
 // On hearth only: /usage reads your hearth account; typed in full elsewhere it says so.
 const HEARTH_MENU = new Set(['usage']);
-// On an Ollama service only (27 Oct 2026): /tune's own rows are a service model's; anywhere else, typed in full,
-// it opens /effort and says so.
+// On an Ollama service only: /tune's own rows are a service model's; anywhere else, typed in full, it opens
+// /effort and says so.
 const SERVICE_MENU = new Set(['tune']);
 // In the / menu where it fits: listed in the whole menu in a window with room for more rows than the 18 an
 // 80 × 24 window holds, the last of them going first; found in any window once its name is typed.
 export const WHEN_ROOM = new Set(['tune', 'loop', 'mcp', 'jobs', 'status', 'skills', 'bot', 'steps', 'plugins', 'context', 'connections', 'powers', 'logout']);
 // /btw works only where another model, or a second lane, can take the question while the main one
-// works: on a remote (3 Oct 2026, the owner's pick), or a stand-in server with --slots 2. On
-// this Mac's own model it is not in the menu; typed in full it says where it works.
+// works: on a remote, or a stand-in server with --slots 2. On this Mac's own model it is not in
+// the menu; typed in full it says where it works.
 export const REMOTE_ONLY = new Set(['btw']);
 
 // The / menu: every command but the ones /settings holds. service: on an Ollama service now.

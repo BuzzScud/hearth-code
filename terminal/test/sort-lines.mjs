@@ -1,13 +1,13 @@
 // The lines of the sort test (sort.test.mjs): every request with the path step 2
-// must give it. 81 are real — the 25 lines typed into hearth code between 25 and 27
-// Sep 2026, the 28 practice tasks and the 28 real requests of the test bench —
-// and 20 are traps written to catch side effects of a rule.
+// must give it. 81 are real — the 25 lines typed into hearth code between 25 and
+// the 28 practice tasks and the 28 real requests of the test bench — and 20 are
+// traps written to catch side effects of a rule.
 //   prior: the line was typed after an earlier turn of the same conversation
 //   path:  quit · chat · memory · follow-up · rename · fix · change · question · other · unsorted (the model sorts it)
 //   ask:   null · 'fixed' (a set question) · 'model' (the model is asked whether it is clear) · 'where'
 //   was:   where the line went before the 2026-09-27 rules (only where that changed)
 //   want:  for a line the model sorts (unsorted), the kind it should get: the sorting check
-//          (models/evals/tools/sort-check.mjs) scores it. Written 29 Sep 2026; "api" and "i need
+//          (models/evals/tools/sort-check.mjs) scores it. Written; "api" and "i need
 //          help with the export function" have none, they are unclear on purpose.
 export const LINES = [
   { set: 'yours', n: 1, prior: false, path: 'chat', ask: null, text: "hello" },

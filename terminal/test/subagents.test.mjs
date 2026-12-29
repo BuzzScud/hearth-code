@@ -1,7 +1,7 @@
-// /subagents and the /remote list on an Ollama service (2 Oct 2026): the suggestion, the
-// copies on one row, the helpers' group, each job's default model (subagents.mjs), the
-// panel's moves, the try-out (agent/tryout.mjs), the helper jobs (agent/helper-models.mjs)
-// and a call written as bare JSON (bareCallInText). The app driving them: app-subagents.test.mjs.
+// /subagents and the /remote list on an Ollama service: the suggestion, the copies on one row,
+// the helpers' group, each job's default model (subagents.mjs), the panel's moves, the try-out
+// (agent/tryout.mjs), the helper jobs (agent/helper-models.mjs) and a call written as bare JSON
+// (bareCallInText). The app driving them: app-subagents.test.mjs.
 import { test, expect, afterAll } from 'bun:test';
 import { mkdtempSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
@@ -22,7 +22,7 @@ const { bareCallInText } = await import('../src/agent/agent.mjs');
 const { fakeOllama } = await import('./fake-ollama.mjs');
 test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(homedir(), '.hearth-code')); });
 
-// Their service's 26 names (2 Oct 2026), with what ollama.mjs would say of each.
+// Their service's 26 names, with what ollama.mjs would say of each.
 const M = (id, o = {}) => ({ id, family: 'llama', params: '8.0B', quant: 'Q4_K_M', bytes: 4.9e9, modified: '2025-12-01', ctx: 131072, known: true, chat: true, tools: true, thinking: false, vision: false, embedding: false, loaded: false, loadedCtx: null, sameAs: [], ...o });
 const U = (id) => M(id, { family: '', params: '', bytes: 0, known: false, ctx: null });
 const SERVICE = [
@@ -134,7 +134,7 @@ test('a name is enough to rematch: llava sees, embed searches, 3b is Fast, Claud
   expect(roleModels(hearth, 'hearth')).toEqual({ pictures: null, side: 'hearth-2b', search: null, review: null });
 });
 
-// The panel's own test went with the panel (8 Oct 2026): /profiles shows and sets the jobs now (profiles.test.mjs,
+// The panel's own test went with the panel: /profiles shows and sets the jobs now (profiles.test.mjs,
 // app-subagents.test.mjs).
 test('a call written as bare JSON runs when it names one of the tools; a JSON answer does not', () => {
   const N = ['Read', 'Edit', 'Bash'];
@@ -150,7 +150,7 @@ test('findings: LGTM is none; "- " lines are the findings, at most three', () =>
   expect(findingsOf('LGTM')).toEqual({ ok: true, findings: [] });
   expect(findingsOf('- a.js: x is never closed\n- b.js: the test was removed\n- c\n- d')).toEqual({ ok: false, findings: ['a.js: x is never closed', 'b.js: the test was removed', 'c'] });
   expect(findingsOf('1. one thing').findings).toEqual(['one thing']);
-  // Nothing back, or prose that names a problem, is not a pass (the audit, 18 Nov 2026).
+  // Nothing back, or prose that names a problem, is not a pass (the audit).
   expect(findingsOf('')).toEqual({ ok: false, findings: [], empty: true });
   expect(findingsOf('The loop in a.js never ends when the list is empty.').ok).toBe(false);
   expect(findingsOf('Looks good to me.').ok).toBe(true);
@@ -207,9 +207,8 @@ test('the helpers ask their own model on the same service: the second opinion, t
   expect(groupsOf(cat.models).helpers.map((m) => m.id)).toEqual(['embed:latest', 'llava:latest']);
 });
 
-// hearth reads pictures itself (17 Dec 2026, the probe at ~/Desktop/hearth-vision-probe.mjs: the door took a picture on
-// every model and hearth's own picture-reading sub-agent answered for a blind one), so they go as pictures even when
-// the conversation's model cannot see them — no helper describes them, no "not looking at pictures" line.
+// hearth reads pictures itself, so they go as pictures even when the conversation's model cannot see them — no helper
+// describes them, no "not looking at pictures" line.
 test('on hearth, pictures go as pictures to a model that cannot see them: no helper, no not-seen line', async () => {
   const url = 'http://203.0.113.7:60008';
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, hearth: true, hearthSizes: ['hearth-9b'], model: 'hearth', numCtx: 131072 });

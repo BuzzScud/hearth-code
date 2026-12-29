@@ -1,11 +1,10 @@
-// The Loops page (21 Dec 2026, the owner: "make it professional grade loop page that i can build new loops / check on loops /
-// schdule loops and all", then "try a bento baord / bento grid style / make it seem like a actual loop page"): a board of tiles that
-// fills the window. The big tile is the loop in focus: its ring, what needs you or what it said last, its runs so far, its buttons.
-// Each other loop is a small ring; a click puts it on the big tile. Beside them: a new loop in one line of words, the week, today's
-// runs and the Library; the loops and the Library always close their rows, so one more loop leaves no hole. Open is a board of that
-// loop alone. The week, every run, the whole Library and the form are loops-plan.js; words, times and the ring are loops-kit.js.
-// Every loop on this Mac is here, whichever window it runs in or none (loops-keeper.mjs): this window's as its state says them, with
-// the runs from its file; a button on another's goes to its own process (places.mjs /places/loops). Put in before places.js.
+// The Loops page: a board of tiles that fills the window. The big tile is the loop in focus: its ring, what needs you or what it
+// said last, its runs so far, its buttons. Each other loop is a small ring; a click puts it on the big tile. Beside them: a new loop
+// in one line of words, the week, today's runs and the Library; the loops and the Library always close their rows, so one more loop
+// leaves no hole. Open is a board of that loop alone. The week, every run, the whole Library and the form are loops-plan.js; words,
+// times and the ring are loops-kit.js. Every loop on this Mac is here, whichever window it runs in or none (loops-keeper.mjs): this
+// window's as its state says them, with the runs from its file; a button on another's goes to its own process (places.mjs
+// /places/loops). Put in before places.js.
 window.LP = (() => {
   const K = window.LK, { icon, cap, clamp, clock, daysOff, dayWord, whenWord, whenOf, shortDay, took, res, last, sorted, stateWord, stateKey, tone, idOf, ring, MODE } = K, many = K.many, kilo = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 9950 ? 0 : 1).replace(/\.0$/, '')}k` : String(n ?? 0));
   const A = { d: null, L: [], view: 'board', focus: null, name: null, pick: null, ask: 0, text: '', chip: null, say: '', filter: 'all', hist: null, wk: 0, lib: null, b: null, pop: null, size: 'wide', fresh: null, sure: null, words: {}, wait: null, heard: [], down: false, drag: false, opened: false, nl: { mode: 'auto', effort: 'as the window', agents: 'as the window', server: 'auto', wait: '2', longest: 'no limit', gap: '0', own: {} }, sub: null, okOpen: false };
@@ -65,7 +64,7 @@ window.LP = (() => {
     const bad = l.runs.filter((x) => x.out === 'bad').length, one = l.runs.filter((x) => x.ended);
     return `<div class="lbnums">${l.never && !l.over && l.made ? `<span class="nk"><b>${going(l)}</b>going</span>` : ''}<span class="nk"><b>${l.runs.length < 30 ? l.runs.length : last(l).n}</b>run${l.runs.length === 1 ? '' : 's'}</span>${l.runs.length ? `<span class="nk"><b>${bad}</b>found something</span>${one.length ? `<span class="nk"><b>${took(Math.round(one.reduce((a, x) => a + x.secs, 0) / one.length))}</b>each</span>` : ''}` : ''}${l.spent ? `<span class="nk"><b>$${l.spent.toFixed(2)}</b>${l.cap ? `of $${Number(l.cap).toFixed(2)}` : 'spent'}</span>` : ''}</div>`;
   }
-  // ---- the numbers across the board, counted from the loops and their runs (22 Dec 2026, the redesigned page) ----
+  // ---- the numbers across the board, counted from the loops and their runs ----
   const todayRuns = () => all().flatMap((l) => l.runs.map((r) => ({ ...r, l })));
   function metsT() {
     const B = all(), T = todayRuns().filter((r) => !daysOff(r.t)), on = B.filter((l) => l.runStart && !l.gone), subs = on.reduce((n, l) => n + l.helpers.filter((h) => !h.done).length, 0);
@@ -75,9 +74,8 @@ window.LP = (() => {
     return { k: 'mets', v: 'mets', c: 'lbmets', h: `${card(on.length, `working now, of ${many(B.filter((l) => !l.over).length, 'loop')}`)}${card(subs, `sub-agent${subs === 1 ? '' : 's'} at work`)}${card(T.length, 'runs today')}${card(T.filter((r) => r.out === 'bad').length, 'found something today')}${card(`$${spent.toFixed(2)}`, capSum ? `spent of $${capSum.toFixed(2)} capped` : 'spent', pct != null ? `<div class="lbmeter"><i style="width:${pct}%"></i></div>` : '')}` };
   }
 
-  // ---- working now (23 Dec 2026, the owner: "ensure i can see the model and sub agents too, like the animation we have on the customer
-  // portal"): the model as it works, and under it each sub agent, drawn by the portal's own <agent-run>. Only what the run says is
-  // drawn: with none under way, the last run's sub agents as they ended, or nothing. A press on one opens its steps, and its Stop.
+  // ---- working now: the model as it works, and under it each sub agent, drawn by the portal's own <agent-run>. Only what the run says
+  // is drawn: with none under way, the last run's sub agents as they ended, or nothing. A press on one opens its steps, and its Stop.
   const DOING = { starting: 'Starting', thinking: 'Thinking', writing: 'Writing', working: 'Working', queued: 'In line', checking: 'Checking its work', busy: 'Waits for the model' };
   const modelName = (l) => l.mdl.name || l.now?.name || 'The model', atWork = (l) => l.helpers.filter((h) => !h.done);
   const doingWord = (l) => (l.held != null ? 'Paused' : l.need ? 'Waits for you' : l.now?.doing === 'queued' && l.now.ahead ? `In line, ${l.now.ahead} ahead` : DOING[l.now?.doing] ?? 'Working');
@@ -89,8 +87,8 @@ window.LP = (() => {
   }
   const KIND = { Explore: 'Looks, changes nothing', Lookup: 'Looks one thing up', Agent: 'May change files' };
   const stepWord = (s) => String(s ?? '').replace(/^[⏺✗]\s*/, '').replace(/^(\w+)\((.*)\)?$/, (_, a, b) => `${a} ${b.replace(/\)$/, '')}`); // "⏺ Read(a.mjs)" → "Read a.mjs"
-  // A step in a few words for a card (24 Dec 2026, the owner, of the sub-agent cards: "ensure these update fully too"): a file by its
-  // name, not its whole path ("Read /Users/…/Network watch/last.txt" → "Read last.txt"); and what it does now while it works.
+  // A step in a few words for a card: a file by its name, not its whole path ("Read /Users/…/Network watch/last.txt" → "Read
+  // last.txt"); and what it does now while it works.
   const shortStep = (s) => stepWord(s).replace(/^(Read|Write|Update|Create|Edit|List|MakeDir|Rename) (.+)$/, (_, a, p) => `${a} ${p.replace(/\/+$/, '').split('/').pop()}`);
   const helperLine = (h, live) => (!live || h.done ? shortStep(h.last) : h.now ? shortStep(h.now) : h.doing === 'thinking' ? 'Thinking' : h.doing === 'writing' ? 'Writing' : h.doing === 'waiting' ? 'Waits its turn' : shortStep(h.last));
   // the model's own line: the step under way, else what it does (thinking, writing: by its words as they come, which are ahead of
@@ -142,7 +140,7 @@ window.LP = (() => {
     const num = (k, t, v, ph, d) => `<label class="lbpk" title="${esc(d)}"><span>${t}</span><input class="lbin" data-set="${k}" data-a="${key}" value="${esc(v)}" placeholder="${ph}" spellcheck="false" autocomplete="off" aria-label="${esc(t)}"${dis}></label>`;
     const group = (t, rows) => `<section><h4>${t}</h4>${rows.join('')}</section>`;
     const allowed = l.allowed.length ? `<button class="lbpk lbmore" data-lb="okopen" aria-expanded="${A.okOpen}" title="What you answered Always to: it does these without asking"><span>Allowed for good</span><b>${l.allowed.length}</b>${icon('to', 12)}</button>${A.okOpen ? '<div class="lbok">' : ''}${!A.okOpen ? '' : l.allowed.map((a) => `<div><code title="${esc(a.text)}">${esc(a.text)}</code>${off ? '' : `<button data-lb="disallow" data-a="${key}" data-b="${esc(a.key)}" aria-label="Take back: ${esc(a.text)}" title="Take it back: it asks again">${icon('x', 11)}</button>`}</div>`).join('')}${A.okOpen ? '</div>' : ''}` : '';
-    // what it runs by itself, its own job's commands (27 Dec 2026, a loop's Allows line): each with a × to take it off
+    // what it runs by itself, its own job's commands: each with a × to take it off
     const own = l.allows.length ? `<div class="lbpk lbown" title="Its own job’s commands: they run with no question, in every mode"><span>Runs by itself</span><b>${l.allows.length}</b></div><div class="lbok">${l.allows.map((w) => `<div><code title="${esc(w.text)}">${esc(w.text)}</code>${off ? '' : `<button data-lb="unallow" data-a="${key}" data-b="${esc(w.key)}" aria-label="Take off: ${esc(w.text)}" title="Take it off: it asks before that again">${icon('x', 11)}</button>`}</div>`).join('')}</div>` : '';
     return { k: 'ctl', v: 'ctl', c: 'lbctl', h: `<h3 class="lbtt">Live controls<span class="sp"></span>${l.gone ? '' : btn('Edit all', 'edit', l.key, { cls: 'lbquiet' })}</h3><div class="lbscroll lbctls">${[
       group('Run', [pick('every'), pick('longest'), pick('wait'), ...(l.runStart ? [sw('pauseAfter', 'Pause after this run', 'It ends the run under way first, then waits for you')] : []), sw('askFirst', 'Wait for my go', 'Each run waits until you press Go'), ...(l.when.k === 'done' ? [] : [sw('never', 'Never stop', 'Only you end it, or a limit you typed')])]),
@@ -188,9 +186,9 @@ window.LP = (() => {
   // ---- one loop's head and buttons ----------------------------------------------------------------------------------------------
   const pill = (l) => `<span class="lbpill ${stateKey(l)}"><i></i>${stateWord(l)}</span>`;
   const where = (l) => (l.gone || l.mine ? '' : l.background ? 'in the background' : l.window ? `in ${l.window}` : 'in another window');
-  // when its 24 hours are up (27 Dec 2026, the owner's pick "Keep it, show it"): a loop that may end does, 24 hours after it started,
-  // and before, nothing said when; Never stop (the button beside it, and the switch in Live controls) takes the end away, except on one
-  // that runs until its job is done (the engine turns that down: it has its own end)
+  // when its 24 hours are up: a loop that may end does, 24 hours after it started, and before, nothing said when; Never stop (the
+  // button beside it, and the switch in Live controls) takes the end away, except on one that runs until its job is done (the engine
+  // turns that down: it has its own end)
   const endsH = (l) => (l.endsAt && !l.never && !l.over ? `${daysOff(l.endsAt) ? `${shortDay(l.endsAt)}, ` : ''}${clock(l.endsAt)}` : '');
   const meta = (l) => [l.never ? 'Never stops' : '', l.never && l.when.k === 'now' ? '' : whenOf(l.when), l.no || l.runs.length ? `run ${l.runStart ? l.no : last(l)?.n ?? l.no}` : 'no run yet', l.factory?.watching?.replace(' · ', ', ') ?? '', l.max ? `${l.max} at most` : '', l.stopAt && !l.over ? `ends ${daysOff(l.stopAt) ? shortDay(l.stopAt) : clock(l.stopAt)}` : '', endsH(l) && !l.stopAt ? `ends ${endsH(l)}` : '', where(l)].filter(Boolean).join(' · ');
   const head = (l, open) => `<header class="lbhh"><span class="lbhi">${icon(l.icon, 17)}</span><div class="lbhx"><h3 title="${esc(l.name)}">${esc(l.name)}</h3><p>${esc(meta(l))}</p></div>${pill(l)}${open ? btn('Open', 'open', l.key) : ''}</header>`;
@@ -212,17 +210,17 @@ window.LP = (() => {
 
   // ---- a new loop, in one line of words ---------------------------------------------------------------------------------------------
   const CHIPS = [['e10', { k: 'every', secs: 600 }, 'Every 10 min'], ['never', { k: 'now', never: true }, 'Never stop'], ['e60', { k: 'every', secs: 3600 }, 'Hourly'], ['wd9', { k: 'days', d: [0, 1, 2, 3, 4], t: '09:00' }, 'Weekdays 9 AM'], ['done', { k: 'done' }, 'Until done']];
-  // between the runs of one that never stops: asked for each loop (their pick), the first one lit
+  // between the runs of one that never stops: asked for each loop, the first one lit
   const GAPS = [['0', 'Right away'], ['60', '1 min'], ['600', '10 min'], ['3600', '1 hour']], gapW = (s) => (Number(s) ? { k: 'every', secs: Number(s), never: true } : { k: 'now', never: true });
   const readWhen = (text) => { const nv = K.W.readNever(text); if (nv) { const w = readWhen(nv.rest); return w && w.k !== 'done' ? { ...w, never: true, said: true } : gapW(A.nl.gap); } const r = K.W.readWhen(text); return !r ? null : r.kind === 'days' ? { k: 'days', d: r.sched.days, t: r.sched.time } : r.kind === 'every' ? { k: 'every', secs: r.secs } : { k: 'done' }; };
   const composed = () => (A.chip === 'never' ? gapW(A.nl.gap) : A.chip ? CHIPS.find((c) => c[0] === A.chip)[1] : readWhen(A.text) ?? CHIPS[0][1]);
   const neverRow = () => `<button class="lbchip on" data-lb="chip" data-a="e10" aria-pressed="true" title="Only you stop it, or a limit you type. Press again for the other choices">Never stop${icon('x', 11)}</button><span class="lbgapw">Next run</span>${GAPS.map(([k, t]) => `<button class="lbchip${A.nl.gap === k ? ' on' : ''}" data-lb="gap" data-a="${k}" aria-pressed="${A.nl.gap === k}">${t}</button>`).join('')}`;
   const chipRow = () => { const read = readWhen(A.text), w = composed(); if (w.never && !(w.said && !A.chip)) return neverRow(); return `${read ? `<button class="lbchip${A.chip ? '' : ' on'}" data-lb="chip" data-a="">${esc(whenOf(read))}${read.never ? ', never stops' : ''}</button>` : ''}${CHIPS.filter(([, x]) => !read || whenOf(x) !== whenOf(read)).slice(0, read ? 3 : 5).map(([k, , t]) => `<button class="lbchip${A.chip === k || (!A.chip && !read && k === 'e10') ? ' on' : ''}" data-lb="chip" data-a="${k}">${t}</button>`).join('')}`; };
   const newNote = () => { const w = composed(), nx = w.k === 'days' ? K.nexts(w, 1)[0] : null; return A.say ? `<p class="warn">${esc(A.say)}</p>` : A.wait ? '<p>Starting it</p>' : `<p>${nx ? `First run ${dayWord(nx)} at ${clock(nx)}.` : w.k === 'done' ? 'Starts now, and again until it’s done.' : w.never ? 'Starts now. Only you stop it.' : 'First run starts now.'} ${A.nl.mode === 'auto' ? 'It works on its own; risky things ask.' : `${(MODE[A.nl.mode]?.[0] ?? 'Works on its own').toLowerCase()}, ${(MODE[A.nl.mode]?.[1] ?? '').toLowerCase()}.`}</p>`; };
-  // how it works, on the tile itself (23 Dec 2026, over the window's settings; "More" is the whole form, with what you typed)
+  // how it works, on the tile itself ("More" is the whole form, with what you typed)
   const HOW = ['mode', 'effort', 'agents', 'server', 'wait', 'longest'], usual = (k, never) => (k === 'wait' ? '2' : never ? '120' : 'no limit');
   const mdlNow = () => A.L.find((l) => l.mine && l.mdl.name)?.mdl ?? S.last?.loopModel ?? A.L[0]?.mdl ?? {};
-  // the longest run follows whether it never stops, until you pick it yourself; a question waits 2 minutes on every loop (24 Dec 2026)
+  // the longest run follows whether it never stops, until you pick it yourself; a question waits 2 minutes on every loop
   const follow = () => { const nv = Boolean(composed().never); for (const k of ['wait', 'longest']) if (!A.nl.own[k]) A.nl[k] = usual(k, nv); };
   const newT = () => (follow(), { k: 'new', v: 'new', c: 'lbnew', h: `<h3 class="lbtt">New loop<span class="sp"></span>${btn('More', 'more', '', { cls: 'lbquiet', tip: 'The whole form: days, limits, steps, the Library' })}</h3><textarea class="lbta" data-bind="text" id="lbnew" aria-label="What should hearth keep doing?" placeholder="What should hearth keep doing? For example: run the tests every weekday at 9 and tell me what broke"></textarea><div class="lbchips" id="lbchips"></div><div class="lbpks two">${HOW.filter((k) => k !== 'server' || mdlNow().servers?.length).map((k) => K.picker(k, mdlNow(), A.nl[k], `data-bind="nl|${k}"`)).join('')}</div><div class="lbnf"><div id="lbnote"></div>${btn('Start loop', 'start', '', { cls: 'pri' })}</div>` });
   // the chips and the note follow what you type, and nothing else on the tile is drawn again

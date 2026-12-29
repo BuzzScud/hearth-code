@@ -1,6 +1,6 @@
 // Started in the home folder: a general question is answered and the turn ends; a named project is not offered —
-// hearth code stays in the home folder (17 Dec 2026: never ask "Work in …?", never move).
-// home-flow.mjs runs in its own process with HOME set to a pretend home folder.
+// hearth code stays in the home folder. home-flow.mjs runs in its own process with HOME set to a pretend home
+// folder.
 import { test, expect } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';

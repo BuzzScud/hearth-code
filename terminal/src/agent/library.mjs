@@ -1,12 +1,10 @@
-// The design library (8 Oct 2026, the owner: "can we make the agents better at ui design and design
-// in general? can we download the latest ui designs and templates for the agentic coder to use?").
-// Free UI libraries are downloaded from GitHub into the design studio's library/ folder and turned
-// into studio pieces in the user's own look; brand looks (DESIGN.md files) become themes a request
-// can ask for ("like Linear"); Anthropic's design skills come along as guides the model can Read.
-// `/design update` fetches the newest of each and says what changed; `/design library` lists them.
-// Their picks: every source and every design in it (a piece that cannot be pasted whole, or needs
-// a library's own script, stays in the folder and is named, never picked); the user's look on every
-// piece, a brand look only when asked.
+// The design library. Free UI libraries are downloaded from GitHub into the design studio's
+// library/ folder and turned into studio pieces in the user's own look; brand looks (DESIGN.md
+// files) become themes a request can ask for ("like Linear"); Anthropic's design skills come along
+// as guides the model can Read. `/design update` fetches the newest of each and says what changed;
+// `/design library` lists them. In short: every source and every design in it (a piece that cannot
+// be pasted whole, or needs a library's own script, stays in the folder and is named, never
+// picked); the user's look on every piece, a brand look only when asked.
 //   where     <design studio>/library/ (private, never in git; STUDIO/library/… to the model):
 //             library.json (the sources' versions and each piece's check), LICENSES/<source>.txt,
 //             pieces/<source>/<kind>/<name>.html (HTML + Tailwind in the user's colours),

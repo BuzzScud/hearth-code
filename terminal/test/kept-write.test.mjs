@@ -62,8 +62,8 @@ test('Write without a path keeps the content; a Write with only the path writes 
   expect(agent.keptWrite).toBeNull();
 });
 
-// 23 Nov 2026, hearth's 27b: told to send only "path", it sent the path with its own call's kept line as the
-// content, and that line replaced the whole page. The line is no content: the kept page is written.
+// told to send only "path", it sent the path with its own call's kept line as the content, and that line
+// replaced the whole page. The line is no content: the kept page is written.
 test('the kept line sent back as the content writes the kept content, not the line', async () => {
   const mark = `[${PAGE.split('\n').length} lines, kept by hearth code]`;
   const replies = [
@@ -148,8 +148,8 @@ test('/clear goes back to the folder it was started in, and forgets what was kep
   expect(moved).toEqual([repo, home]);
 });
 
-// 17 Dec 2026, the owner (this chat): never ask "Work in <folder>?" and never move — hearth code always
-// works in the folder it was started in, even when the request names another project.
+// never ask "Work in <folder>?" and never move — hearth code always works in the folder it was started
+// in, even when the request names another project.
 test('a request naming a project stays put: no "Work in?" question, no move', async () => {
   const home = mkdtempSync(join(tmpdir(), 'hearth-code-kept-home-'));
   const asked = [];

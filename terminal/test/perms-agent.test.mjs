@@ -218,7 +218,7 @@ test('Auto: the check goes to a model of its own when there is one (the second o
   expect(notes[0].text).toMatch(/^Auto asks you: Deleting was not asked for \([\d.]+ s, checked by second-opinion:4b\)$/);
 });
 
-// 7 Dec 2026 (the owner: "make it so agentic coder has everything claude does"): rm -rf and the app's own settings too.
+// rm -rf and the app's own settings too.
 test('Bypass permissions: commands and edits go through unasked (a commit and .env too), rm -rf and the app\'s own settings too', async () => {
   const { asked, tools, cwd } = await run([bash('node -e "require(\'fs\').writeFileSync(\'made.txt\', \'ok\')"'), write('.env', 'A=1\n'), bash('rm -rf build'), write('.agentic/settings.json', '{"mode":"bypass"}'), { text: 'Done.' }], { mode: 'bypass', confirmPlan: true }); // the app's plan question too
   expect(asked).toEqual([]);

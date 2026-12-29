@@ -14,14 +14,14 @@ export function slashDesign(self) {
   return async (cmd, arg, busy, line) => {
     switch (cmd) {
       case 'design': {
-        // Alone: the folder, set by set, and what is on. on|off: the cards with
-        // page requests; check on|off: the browser check; ask on|off: a saved
-        // page asks you before it is checked (or not); sets all|a,b: which
-        // sets; style auto|opus|fable|mix: which set's cards win; studio
-        // [on|off]: the design studio's pieces; polish, plan, learn on|off: the
-        // check and the look before you are asked, the page plan, keeping a page
-        // you call good (8 Oct 2026); init: this project's DESIGN.md from its styles
-        // (18 Oct 2026). Anything else is a request sent with the cards.
+        // Alone: the folder, set by set, and what is on. on|off: the cards with page
+        // requests; check on|off: the browser check; ask on|off: a saved page asks
+        // you before it is checked (or not); sets all|a,b: which sets; style
+        // auto|opus|fable|mix: which set's cards win; studio [on|off]: the design
+        // studio's pieces; polish, plan, learn on|off: the check and the look before
+        // you are asked, the page plan, keeping a page you call good; init: this
+        // project's DESIGN.md from its styles. Anything else is a request sent with
+        // the cards.
         const saved = { ...(self.settings.design ?? {}) };
         const keep = (patch) => {
           const next = { ...saved, ...patch };
@@ -40,7 +40,7 @@ export function slashDesign(self) {
           break;
         }
         if (/^(on|off)$/i.test(a)) { keep({ auto: /^on$/i.test(a) }); break; }
-        // init (18 Oct 2026, plan A of the design system): this project's DESIGN.md, written from the styles it has.
+        // init: this project's DESIGN.md, written from the styles it has.
         if (/^init$/i.test(a)) {
           const cwd = self.agent?.cwd ?? self.opts?.cwd ?? process.cwd();
           let r;

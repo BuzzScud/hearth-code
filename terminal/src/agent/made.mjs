@@ -1,8 +1,8 @@
-// The files a command wrote (4 Oct 2026). Write and Edit are counted as they happen; a script that
-// writes a page (with open(path, 'w') in Python) was not, so nothing checked the report page
-// Qwen3.6 made on the Desktop, and the second look never knew of it. After a command that is not
-// read-only, the files it names and the files at the top of the work folder and the Desktop are
-// looked at: those changed since it started are the files it wrote.
+// The files a command wrote. Write and Edit are counted as they happen; a script that writes a
+// page (with open(path, 'w') in Python) was not, so nothing checked the report page Qwen3.6 made
+// on the Desktop, and the second look never knew of it. After a command that is not read-only, the
+// files it names and the files at the top of the work folder and the Desktop are looked at: those
+// changed since it started are the files it wrote.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve, isAbsolute, basename } from 'node:path';
 
@@ -41,12 +41,12 @@ function ties(command, { cwd, home, said = '', ran = command }) {
   };
 }
 
-// The files changed at or after `since` (ms): the paths the command names, and the files at the
-// top of each of `dirs`. [{ abs, bytes }], newest first, at most `max`.
-// `shared`: the folders of `dirs` that other sessions and apps write to as well (the Desktop). A file
-// found there counts only when the command, what it printed (`said`) or a script it ran (`ran`: the
-// command as it ran, SCRIPTS/… made full) names it. 7 Oct 2026: a page another session wrote on the
-// Desktop while a command ran was said to be the command's, and checked as one.
+// The files changed at or after `since` (ms): the paths the command names, and the files at the top
+// of each of `dirs`. [{ abs, bytes }], newest first, at most `max`. `shared`: the folders of `dirs`
+// that other sessions and apps write to as well (the Desktop). A file found there counts only when
+// the command, what it printed (`said`) or a script it ran (`ran`: the command as it ran, SCRIPTS/…
+// made full) names it. a page another session wrote on the Desktop while a command ran was said to be
+// the command's, and checked as one.
 export function filesMade(command, { since, cwd, home, dirs = [], shared = [], said = '', ran = command, max = 8 }) {
   const seen = new Map();
   let tied = null;

@@ -1,11 +1,11 @@
-// The context window changed where it is shown (7 Dec 2026, the owner's pick "A1 · Meter"): the sizes, a service's
-// limit (hearth's door: 64k), a size typed, and what the meter says.
+// The context window changed where it is shown: the sizes, a service's limit (hearth's door: 64k), a size typed,
+// and what the meter says.
 import { test, expect } from 'bun:test';
 import { limitOf, parseSize, sizeProblem, windowView, windowWords, stepSize, ctxWord, CTX_SIZES } from '../src/app/context-window.mjs';
 import { HEARTH_CTX } from '../../models/index.mjs';
 
 test('the limit: hearth’s door, an Ollama model’s own, and none where it is changed elsewhere', () => {
-  // 12 Dec 2026 (the owner: "based on hearth"): hearth's limit is its door's own word for the key, 128k when it says nothing
+  // hearth's limit is its door's own word for the key, 128k when it says nothing
   expect(HEARTH_CTX).toBe(131072);
   expect(limitOf({ source: 'hearth', ollama: { ctx: 262144 } })).toBe(262144);
   expect(limitOf({ source: 'hearth', ollama: { ctx: 65536 } })).toBe(65536);
@@ -59,9 +59,9 @@ test('the meter on hearth at 128k, its default: every size to 128k can be picked
   expect(stepSize(v, 3, 1)).toBe(3); // 256k is past hearth's limit: the cursor stops at 128k
 });
 
-// 20 Dec 2026 (the owner: "the servers also allow 256k context, double check"): hearth 4.0's seats hold 262,144 and the door's
-// /api/show says so for a key set to 256k (that evening, for the owner's own key); every size to 256k can be picked, and a
-// service's most that is no round size (a model that holds 200,000) is one of the sizes, in its place.
+// hearth 4.0's seats hold 262,144 and the door's /api/show says so for a key set to 256k (that evening, for); every size to
+// 256k can be picked, and a service's most that is no round size (a model that holds 200,000) is one of the sizes, in its
+// place.
 test('the sizes go as far as the server says: 256k on a 256k key, and a most that is no round size', () => {
   const v = windowView({ ctx: 131072, used: 79100, cleanAt: 117965, limit: 262144, service: 'customers.hearth.monster', hearth: true });
   expect(v.sizes.map((s) => [s.word, s.ok, s.on])).toEqual([['16k', true, false], ['32k', true, false], ['64k', true, false], ['128k', true, true], ['256k', true, false]]);

@@ -1,11 +1,11 @@
-// What a reader sees of a page the message wrote (4 Oct 2026). Asked for "all of the math, formulas
-// and logic" in one self-contained page, Qwen3.6 built ~/Desktop/thesis-math-library.html: 8 sections
-// that showed only their headings, the 34 KB of content inside <script>, 385 characters on screen.
-// It said it was done; nothing had looked at the page, and the second look sees only what the app
-// records. The owner saw empty cards. Now each page the message wrote (Write, Edit or a command) is
-// opened before the answer stands: on a Mac in WebKit, through JavaScript for Automation, so its
-// scripts run as in a browser (no Chrome needed); elsewhere read as text, scripts left out. A page
-// that is mostly empty to a reader goes back once with what it showed (the owner's pick).
+// What a reader sees of a page the message wrote. Asked for "all of the math, formulas and logic" in
+// one self-contained page, Qwen3.6 built ~/Desktop/thesis-math-library.html: 8 sections that showed
+// only their headings, the 34 KB of content inside <script>, 385 characters on screen. It said it was
+// done; nothing had looked at the page, and the second look sees only what the app records. The user
+// saw empty cards. Now each page the message wrote (Write, Edit or a command) is opened before the
+// answer stands: on a Mac in WebKit, through JavaScript for Automation, so its scripts run as in a
+// browser (no Chrome needed); elsewhere read as text, scripts left out. A page that is mostly empty
+// to a reader goes back once with what it showed.
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,12 +13,10 @@ import { join } from 'node:path';
 
 const OSA = '/usr/bin/osascript';
 // What a person fills in or draws on (no quotes: it goes inside the reader's quoted script). A page with
-// one is an app (27 Oct 2026: Bonsai 2 9B's notes.html, a "+ New note" button and a dialog with a title
-// and a text box, showed 23 characters until a note was added, and was sent back twice to be filled).
+// one is an app.
 const CONTROLS = 'input:not([type=hidden]),textarea,select,canvas,[contenteditable]:not([contenteditable=false])';
 // The page, loaded from its file in a WebKit view of a laptop's width; its scripts run; errors are
-// kept from the first line (a file page hides their words: "Script error."). Then the text each
-// section and the whole page show.
+// kept from the first line. Then the text each section and the whole page show.
 const READER = `ObjC.import('WebKit');
 ObjC.import('Foundation');
 function run(argv) {

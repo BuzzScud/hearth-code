@@ -1,7 +1,5 @@
-// /agents (2 Oct 2026, the owner's ask: "build it all", after Addy Osmani's agent setup and the
-// agent-tree screen of Claude Code's /advisor): one request taken through six stages, each a ring
-// of four steps the app runs in order, so the tree on the screen (app/agents-tree.mjs) always shows
-// what is really happening.
+// /agents: one request taken through six stages, each a ring of four steps the app runs in order,
+// so the tree on the screen (app/agents-tree.mjs) always shows what is really happening.
 //   01 Define   ask · answer · write · check     a short interview, then SPEC.md and CONSTRAINTS.md
 //   02 Plan     look · split · checks · write    tasks/plan.md and tasks/todo.md, then your one yes
 //   03 Build    red · green · check · save       per task: a failing test, the least code, the suite,
@@ -54,7 +52,7 @@ export const isMathy = (text) => /\b(math\w*|equations?|solver?|numeric\w*|integ
 export const isTestFile = (rel) => /(^|\/)(tests?|__tests__|spec)\//.test(rel) || /[._-](test|spec)\.[a-z]+$/i.test(rel) || /^test_.*\.py$/.test(basename(rel));
 const q = (s) => (/^[\w./-]+$/.test(s) ? s : `'${String(s).replace(/'/g, "'\\''")}'`);
 // One test file or several (the app's check after a change: agent-answer.mjs). `bun run test` keeps the project's own
-// script with the files after it (its runner may be vitest or jest, which `bun test` is not; 18 Oct 2026).
+// script with the files after it (its runner may be vitest or jest, which `bun test` is not).
 export function coveringCommand(testCmd, file) {
   const files = [].concat(file ?? []).filter(Boolean);
   if (!files.length) return testCmd;

@@ -1,5 +1,5 @@
-// Where hearth code's own code lives and which of its files are the app (moved from app/update.mjs on 14 Dec 2026, so
-// the agent's self.mjs needs nothing of the screen's code). Imports nothing of the app.
+// Where hearth code's own code lives and which of its files are the app (moved from app/update.mjs). Imports nothing
+// of the app.
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 

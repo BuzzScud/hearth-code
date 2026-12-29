@@ -1,7 +1,5 @@
-// The rename from Bonsai Code to Agentic Coder (28 Sep 2026; the app is hearth code since 20 Dec 2026, whose old names
-// still work: old-names.test.mjs): since 3 Oct 2026 the Bonsai names are no longer read
-// (the owner's pick in the clean-up plan of 30 Sep): a BONSAI_* switch, the old state-folder switch
-// and folder, and a .bonsai/ project folder do nothing, and the new names work as before.
+// The rename from Bonsai Code to Agentic Coder: the Bonsai names are no longer read: a BONSAI_* switch, the old
+// state-folder switch and folder, and a.bonsai/ project folder do nothing, and the new names work as before.
 import { test, expect } from 'bun:test';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';

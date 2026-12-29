@@ -1,9 +1,7 @@
-// The request's cases, each shown by a test (4 Oct 2026, the owner's pick after the model shootout: four big
-// models on a service each wrote plainRead, tested the forms it had built, saw its tests pass and said done,
-// while forms the request listed (head -N, tail -N, a pipe, $( ), two files) were never tried: 4, 3, 2 and 0
-// parts of 6). The main model writes its plan as the cases, each with an example in backticks (CASES_ASK);
-// before its answer stands, every case's example must appear in a test file changed in the message, else it
-// goes back twice with the cases still untested, and after that a line names them (agent.mjs, hook 'cases').
+// The request's cases, each shown by a test. The main model writes its plan as the cases, each with an
+// example in backticks (CASES_ASK); before its answer stands, every case's example must appear in a test
+// file changed in the message, else it goes back twice with the cases still untested, and after that a line
+// names them (agent.mjs, hook 'cases').
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { reEsc as esc } from '../shared/escape.mjs';
@@ -13,8 +11,7 @@ import { reEsc as esc } from '../shared/escape.mjs';
 export const CASES_ASK = '(Before more changes: write your plan with TodoWrite as the cases this request names, one item each, with an example in backticks and what it should give. For example: `slugify("Hello World")` → "hello-world". Every form the request lists is its own case, and so is each one that must stay as it is (`slugify("")` → "", unchanged). Each case will need a test that tries its example before you are done.)';
 export const CASES_FIX = '(Your plan has no examples. Write it again with TodoWrite: one case an item, each with an example in backticks and what it should give, as in `slugify("Hello World")` → "hello-world".)';
 
-// A page of words, by its path: a message that changed only these has no cases to test (21 Nov 2026: asked for
-// docs/API.md and "Do not change the code", the model was told each case needs a test and added a test file).
+// A page of words, by its path: a message that changed only these has no cases to test.
 export const isProsePath = (rel) => /\.(md|mdx|markdown|txt|rst|adoc)$/i.test(rel);
 // The message's changes are all pages of words (none recorded: not known, so not).
 export const onlyProse = (turn) => { const files = [...(turn?.wrote?.keys() ?? [])]; return files.length > 0 && files.every(isProsePath); };
@@ -30,12 +27,10 @@ const ARROW = /\s*(?:→|->|=>)\s*/;
 // A command in lower case (cat, head, ls) or a call (slugify(…), a.b(…)); a step of the plan starts with a capital.
 // A sentence is no example ("agent.mjs step function output for a mapped plain read."): its test could never be found.
 const PROSE = /\b(the|an?|for|with|of|that|when|should|function|output|returns?|in|on|as|by|from|is|to|and|or)\b/gi;
-// Plain words are no example either (21 Nov 2026, the hearth fit check on hearth's 27b: the list came back with
-// `test suite` for "run the whole test suite", `run the tests` and, for a page of docs, `saying what it does`; each had
-// to stand in a test file as written, so finished work went back twice and ran to its time limit, and the docs page got
-// a test file the request forbade). Two words or more, each only lower-case letters, are an example only when the
-// first is a command; anything with a sign of code in it (a call, a flag, a number, a dot or slash, a quote, a
-// capital as in FILE, a pipe) is one as before.
+// Plain words are no example either (each had to stand in a test file as written, so finished work went back twice and
+// ran to its time limit, and the docs page got a test file the request forbade). Two words or more, each only
+// lower-case letters, are an example only when the first is a command; anything with a sign of code in it (a call, a
+// flag, a number, a dot or slash, a quote, a capital as in FILE, a pipe) is one as before.
 const COMMAND = /^(?:cat|head|tail|ls|grep|rg|find|wc|sed|awk|sort|uniq|cut|tr|echo|printf|cd|pwd|cp|mv|rm|mkdir|touch|chmod|ln|diff|tee|xargs|which|env|export|kill|ps|du|df|tar|zip|unzip|curl|wget|ssh|scp|git|npm|npx|node|bun|deno|yarn|pnpm|python3?|pip3?|ruby|go|cargo|make|docker|kubectl|bash|sh|zsh)$/;
 // Nor is the command that runs the tests (run 4 of the same check: with no list, the model wrote its plan as the cases
 // and "run the whole test suite" became `npm test`; no test file uses that, so the answer went back twice and the
@@ -64,11 +59,9 @@ export function casesOf(todos = []) {
   return out;
 }
 
-// How many arguments a function of the project needs (its parameters before the first with a default or a rest), by
-// its definition in the project's own code; null when none is found. A listed call with fewer is made up (22 Nov 2026,
-// the owner's window on hearth: asked to make applyDiscount(price, percent) throw when percent is below 0 or above 100,
-// the list gave applyDiscount(0) and applyDiscount(101), and correct work went back twice for them until the model
-// stopped to ask the user). One walk of the project's code a list, 400 files and 300 KB each at most.
+// How many arguments a function of the project needs (its parameters before the first with a default or a rest), by its
+// definition in the project's own code; null when none is found. A listed call with fewer is made up. One walk of the
+// project's code a list, 400 files and 300 KB each at most.
 const CODE_EXT = /\.(?:m?js|cjs|jsx|ts|tsx|py)$/;
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'coverage', '.venv', 'venv', '__pycache__']);
 export function arityIn(cwd) {
@@ -120,12 +113,11 @@ export function arityIn(cwd) {
 // The cases a call of their own listed (agent.mjs listCases): what the request asks for (cases) and what
 // it says must stay as it is (unchanged), each { example, expect }; those that look like code. MAX_CASES
 // in each half: at 20 in all, a request that named some thirty forms lost the last ten, the ones that
-// must stay as typed, and every one of eight runs failed that part (4 Oct 2026).
+// must stay as typed, and every one of eight runs failed that part.
 export const MAX_CASES = 25;
-// request: an example that calls a function the request names with more arguments than the request gives it
-// is left out (5 Oct 2026: asked for plainRead(command, cwd), a list came back as plainRead('cat', ['file.txt'],
-// '/home/user'), and the model built and tested that made-up form: 1 part of 6).
-// arity: a function's needed arguments in the project (arityIn), for a call the request itself never writes.
+// request: an example that calls a function the request names with more arguments than the request gives it is
+// left out. arity: a function's needed arguments in the project (arityIn), for a call the request itself never
+// writes.
 export function casesFromList(list, unchanged = [], request = '', { arity = null } = {}) {
   const params = (name) => { const m = new RegExp(`(?:^|[^\\w.$])${name.replace(/[.$]/g, '\\$&')}\\(([^()]*)\\)`).exec(request); return m ? (m[1].trim() ? m[1].split(',').length : 0) : null; };
   const madeUp = (example) => {
@@ -152,8 +144,8 @@ export function casesFromList(list, unchanged = [], request = '', { arity = null
   for (const c of [...(Array.isArray(list) ? list.slice(0, MAX_CASES) : []), ...(Array.isArray(unchanged) ? unchanged.slice(0, MAX_CASES) : [])]) {
     const example = String(c?.example ?? '').trim().replace(/^`+|`+$/g, '').split(ARROW)[0].trim();
     const expect = String(c?.expect ?? '').trim();
-    // What it gives is said in words: a data shape the list made up ({ name: 'Read', args: ['notes.txt', '-3'] }
-    // for "the last N lines, with the right offset") is left to the request (5 Oct 2026: tail read the first lines, twice).
+    // What it gives is said in words: a data shape the list made up ({ name: 'Read', args: ['notes.txt', '-3'] } for "the
+    // last N lines, with the right offset") is left to the request.
     const gives = !expect || /[{}[\]]/.test(expect) ? 'what the request says for this form' : expect;
     // exact: a listed example is concrete, so a test must use it as written (`cat nonexistent.txt` was passed
     // as tried by a test of a file that is there, and a missing file stayed mapped in both runs).
@@ -162,10 +154,10 @@ export function casesFromList(list, unchanged = [], request = '', { arity = null
   return out;
 }
 // What the request spells out that no listed case uses: a flag (-c, -rn) or a shell sign standing by itself
-// (&&, ;, |, >, $( ). A case each, found in a test by the flag as a word, or the sign inside a quoted string
-// (stringsOf: `if (a && b)` is the test's own code, not a command it tries)
-// (5 Oct 2026: asked for "; or &&", the list came back with the ";" alone, twice, and "&&" is the form all
-// eight runs of the night before got wrong; asking the model again for what was missing found nothing).
+// (&&,;, |, >, $. A case each, found in a test by the flag as a word, or the sign inside a quoted string
+// (stringsOf: `if (a && b)` is the test's own code, not a command it tries) (asked for "; or &&", the list
+// came back with the ";" alone, twice, and "&&" is the form all eight runs of the night before got wrong;
+// asking the model again for what was missing found nothing).
 export function gapCases(request, cases, max = 8) {
   const text = String(request ?? '');
   const used = cases.map((c) => c.example).join('\n');
@@ -188,8 +180,8 @@ export const casesTold = (cases) => `(The request's cases, as hearth code lists 
 // A pattern that finds the example in a test however its names and numbers were chosen: the command (the
 // first word) and its flags stay as they are, with any number for a number (-4 is any -N); every other word
 // (a file, a folder, a quoted pattern) is any one word, and there are as many words as the example has, so
-// `cat FILE1 FILE2` is not tried by a test of one file, nor `ls DIR` by `ls` alone (4 Oct 2026: both passed
-// as tried). A chain, a pipe or a redirect is its left side, its sign and a word after it, whatever the word.
+// `cat FILE1 FILE2` is not tried by a test of one file, nor `ls DIR` by `ls` alone. A chain, a pipe or a
+// redirect is its left side, its sign and a word after it, whatever the word.
 const WORD = `[^\\s'"\\x60,)]+`;
 const ANY = `["'\\x60]?${WORD}["'\\x60]?`; // a word, in quotes or not (find src -name '*.mjs')
 export function caseProbe(example) {
@@ -198,11 +190,10 @@ export function caseProbe(example) {
   // A number, or N, M or K standing for one (tail -N); a quote of either kind.
   const literal = (w) => (/^-?[NMK]$/.test(w) ? `${w.startsWith('-') ? '-' : ''}\\d+` : esc(w).replace(/\d+/g, '\\d+').replace(/,/g, ',\\s*').replace(/["']/g, `["'\\x60]`));
   // A call may take more arguments in the test than in the example: plainRead('ls') is tried by
-  // plainRead('ls', cwd) (4 Oct 2026: Qwen3.6 was sent back twice for a case its tests did try).
+  // plainRead('ls', cwd).
   const more = (re) => re.replace(/\\\)$/, '(?:\\s*,[^)]*)?\\)');
   // A call with plain arguments (add(2, 3)): its own text, spaces as they come, around its brackets, commas and colons
-  // too (22 Nov 2026, the hearth fit check: the plan's `withTax([{price: 100}])` was "not tried" by a test that had
-  // withTax([{ price: 100 }]), so a finished answer went back).
+  // too.
   if (/^[\w.$]+\([^'"\x60]*$/.test(words[0] ?? '')) {
     const loose = literal(words.slice(0, 8).join('')).replace(/\\[{}[\]()]|[,:]/g, (x) => `\\s*${x}\\s*`);
     return new RegExp(loose.replace(/\\s\*\\\)\\s\*$/, '(?:\\s*,[^)]*)?\\s*\\)'));
@@ -249,12 +240,12 @@ export function untested(cases, testText) {
 // What goes back: the cases still without a test, a line each.
 export const casesBack = (missing) => `These cases have no test yet: no test file changed in this message uses the example as it is written.\n${missing.map((c, i) => `${i + 1}. ${c.text}`).join('\n')}\nAdd a test for each one that feeds in just that example (make the files or folders it names in the test's own folder), run the tests, then answer. If one cannot be tested, say why in one line.`;
 
-// Case review (agent.mjs reviewCases, the hook 'case-review'; 5 Oct 2026, the owner's pick). With the list
-// complete and every case tested, runs still missed parts: the model's own tests held the same slip as its code
-// (tail read from the top, and its test expected that), so they passed. Before the answer stands, once a message,
-// a call of its own reads the changed code against each case: what the code gives for the example, worked
-// through by hand, then whether that is what the request says. The ones that read wrong go back once, marked
-// as a read that can be wrong, to be checked by running them.
+// Case review (agent.mjs reviewCases, the hook 'case-review'). With the list complete and every case tested, runs
+// still missed parts: the model's own tests held the same slip as its code (tail read from the top, and its test
+// expected that), so they passed. Before the answer stands, once a message, a call of its own reads the changed
+// code against each case: what the code gives for the example, worked through by hand, then whether that is what
+// the request says. The ones that read wrong go back once, marked as a read that can be wrong, to be checked by
+// running them.
 export const REVIEW_MAX = 40; // the cases one review reads
 export const REVIEW_CODE = 24_000; // characters of code it is given (past that, the message's changes instead)
 export const REVIEW_SYSTEM = 'You review code against the cases a request specifies. Judge only from the request and the code. Follow the code as written; do not assume it is right.';

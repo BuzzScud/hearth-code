@@ -1,6 +1,6 @@
-// What is left on your hearth account, drawn (21 Dec 2026, the owner of the drawing: "build in the usage, its perfect"): the
-// footer's words after the model ("Pro · 4.6M left") and the /usage card. Pure: screen-footer.jsx draws the rows this returns, the
-// window's bridge reads usageShown, and the tests read all of it. The numbers are hearth's own (agent/hearth-usage.mjs).
+// What is left on your hearth account, drawn: the footer's words after the model ("Pro · 4.6M left") and the /usage card. Pure:
+// screen-footer.jsx draws the rows this returns, the window's bridge reads usageShown, and the tests read all of it. The numbers
+// are hearth's own (agent/hearth-usage.mjs).
 //   - Plenty left: quiet. Under a fifth: amber, with when the tokens start again. None: red.
 //   - The words are the website's: "starts again" for a month that comes back by itself, "paid until" for one paid by hand
 //     (Bitcoin), "ends" for a pass or a trial.
@@ -59,11 +59,11 @@ export function cornerChip(u, room = Infinity) {
   const tone = TONE[standOf(u)];
   return [S(t, tone === 'bad' ? BAD : tone === 'warn' ? WARN : C.text, null, tone === 'bad')];
 }
-// What this conversation has spent (agent.mjs spent: every step's read + written tokens, 26 Dec 2026, the owner: the usage counter
-// goes in hearth code): the footer's words after the account's, on any model, once it has spent anything.
+// What this conversation has spent (agent.mjs spent: every step's read + written tokens): the footer's words after the account's,
+// on any model, once it has spent anything.
 export const chatWords = (n) => (Number(n) > 0 ? `this chat ${tok(n)}` : '');
-// A staff key's day (no monthly limit; 26 Dec 2026, the owner: "a usage counter here, to see the usage im using"): hearth's count
-// for your key today, every chat and window. '' on a plan (the corner's words say the month) and off hearth.
+// A staff key's day (no monthly limit): hearth's count for your key today, every chat and window. '' on a plan (the corner's
+// words say the month) and off hearth.
 export const todayWords = (u) => (u && !u.limited ? `${tok(u.today)} today` : '');
 // The footer's usage words: on a staff key today's and this chat's, both always, 0 too ("44K today · this chat 0"); otherwise this
 // chat's once it has spent anything.
@@ -76,10 +76,9 @@ export function usageShown(u) {
   if (!u?.limited) return null;
   return { text: cornerWords(u)[0], tone: TONE[standOf(u)], plan: u.plan, used: tok(u.used), tokens: tok(u.tokens), left: tok(u.left), pct: Math.min(100, Math.round((u.used / Math.max(1, u.tokens)) * 100)), when: whenWords(u) };
 }
-// The window's usage chip and its card (26 Dec 2026, the owner's pick "2 · Chip with a card"), as data: what leads the chip (a
-// plan's words, or a staff key's day), this chat's count and its parts, and the full numbers for the card. u: hearth's answer
-// (null off hearth or before it answers); spent: agent.mjs spent ({ tokens, in, out, reused }), counted only from what the service
-// reports (on hearth the reused tokens a quarter).
+// The window's usage chip and its card, as data: what leads the chip (a plan's words, or a staff key's day), this chat's count and
+// its parts, and the full numbers for the card. u: hearth's answer (null off hearth or before it answers); spent: agent.mjs spent
+// ({ tokens, in, out, reused }), counted only from what the service reports (on hearth the reused tokens a quarter).
 const n0 = (v) => Math.max(0, Math.round(Number(v) || 0));
 export function useShown(u, spent) {
   const chat = { tokens: n0(spent?.tokens), in: n0(spent?.in), out: n0(spent?.out), reused: n0(spent?.reused) };

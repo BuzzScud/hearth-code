@@ -83,8 +83,8 @@ test("a command's own time limit: seconds, Claude Code's milliseconds, at most 6
   expect(decide('Jobs', { id: 'job1', stop: true }, { mode: 'plan', allowedPrefixes: new Set(), inside: true, cwd: tmpdir() }).decision).toBe('allow');
 });
 
-// 18 Oct 2026: a test run cut off at the 2-minute limit left the apps its tests had started in terminals of their
-// own (outside the command's process group) running with their stand-in model servers.
+// a test run cut off at the 2-minute limit left the apps its tests had started in terminals of their own (outside
+// the command's process group) running with their stand-in model servers.
 test('a command stopped before its end takes along what left its group; one that ends by itself keeps it', async () => {
   const cwd = dir();
   // A program that starts another in a session of its own and goes, as script(1) or a daemon does: its child
@@ -129,7 +129,7 @@ test('Bash timeout stops a command sooner and says how to ask for longer', async
   expect(r.text).toContain('(stopped after 1 s; for longer, send timeout (up to 600 seconds), or background: true');
 });
 
-// 19 Oct 2026: 13 of the 17 commands stopped at the 2-minute limit in three weeks were whole test runs.
+// 13 of the 17 commands stopped at the 2-minute limit in three weeks were whole test runs.
 test('a test run or a build gets ten minutes unless the call names its own time; other commands keep the limit', async () => {
   for (const c of ['bun run test', 'cd a && bun test 2>&1 | tail -25', 'npm test', 'bun run check', 'npm run build', 'cargo build', 'make -j8']) expect([c, longRun(c)]).toEqual([c, true]);
   for (const c of ['ls -la', 'grep -rn make src', 'echo build', 'npm run dev', 'bun run start', 'sleep 5']) expect([c, longRun(c)]).toEqual([c, false]);
@@ -309,7 +309,7 @@ test('Jobs with wait: until the job ends, until you write, or until the seconds 
 
 test('a message typed while it works goes with its next step, and the wait it was in ends early for it', async () => {
   const { steerable } = await import('../src/app/app-common.mjs');
-  // A picture or file that went with it ([Image #1]) goes too now (22 Dec 2026): only a slash command waits for the reply's end.
+  // A picture or file that went with it ([Image #1]) goes too now: only a slash command waits for the reply's end.
   expect([steerable('eta?'), steerable('/model'), steerable('look at [Image #1]'), steerable('  '), steerable(null)]).toEqual([true, false, true, false, false]);
   const d = dir();
   writeFileSync(join(d, 'package.json'), '{"name":"x"}\n');
@@ -361,8 +361,8 @@ test('a note typed while it works that went with a picture rides on the step', a
   rmSync(d, { recursive: true, force: true });
 }, 20_000);
 
-// The header while a Jobs call runs (27 Dec 2026, the owner: "when its running a job, can we design it to look better?",
-// picked "1 · One line"): which job, what it is in a few words, and what the call does, never only "Jobs job1".
+// The header while a Jobs call runs: which job, what it is in a few words, and what the call does, never only "Jobs
+// job1".
 test('a Jobs call says which job, what it is and how long it waits; nothing for the list, an unknown or ended job', async () => {
   expect(aboutOf({ description: 'Run 30-minute Claude session watch', command: '/tmp/claude-watch.sh' })).toBe('30-minute Claude session watch');
   expect(aboutOf({ description: 'Start the dev server', command: 'npm run dev' })).toBe('dev server');

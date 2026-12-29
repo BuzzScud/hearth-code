@@ -540,8 +540,8 @@ test('the step-down: past half a request\'s time for thinking the chat thinks at
   expect([chat(off.fake)[0].chat_template_kwargs.enable_thinking, chat(off.fake)[0].thinking_budget_tokens, halfNotes(off.events).length]).toEqual([false, undefined, 0]);
 });
 
-// The audit of 18 Nov 2026: a fix or change read the file, spent minutes on tries or on the question, then wrote
-// over what was saved in the meantime.
+// The audit of: a fix or change read the file, spent minutes on tries or on the question, then wrote over what
+// was saved in the meantime.
 test('a finished change is not written over a file that changed while it worked; a rename the same', async () => {
   const { applyChange, notApplied } = await import('../src/flows/apply.mjs');
   const { applyRename } = await import('../src/flows/rename.mjs');

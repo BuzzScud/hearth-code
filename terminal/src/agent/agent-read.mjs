@@ -83,13 +83,9 @@ export class ReadPart {
     this.emit('tool', { id, name: 'List', label: 'List', arg: 'the project map', view: { kind: 'list', count: map.entries.length, content: map.text }, given: true });
   }
 
-  // "Explain this code" (flows/explain.mjs). Puts the code a question is
-  // about into the conversation as if the model had read it: the files it
-  // names (whole when they fit, otherwise their parts and the lines that
-  // match the question), then the definitions of the names it uses.
-  // What the app read or searched for the model counts among the message's steps (21 Nov 2026, the hearth fit check: the
-  // second look is shown the model's own calls, so with src/checkout.mjs read for it by the app it said "there is no
-  // recorded read of src/checkout.mjs", sent a right answer back, and a one-sentence question took 102 s instead of 60).
+  // "Explain this code" (flows/explain.mjs). Puts the code a question is about into the conversation as if the model had
+  // read it: the files it names (whole when they fit, otherwise their parts and the lines that match the question), then
+  // the definitions of the names it uses. What the app read or searched for the model counts among the message's steps.
   sawForIt(name, args) {
     if (this.turn) (this.turn.callLog ??= []).push({ function: { name, arguments: JSON.stringify(args ?? {}) } });
   }

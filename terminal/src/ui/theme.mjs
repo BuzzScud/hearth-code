@@ -1,9 +1,7 @@
-// 256-colour palette: Apple Terminal on macOS 15 has no true colour, so every
-// colour here is an exact xterm-256 entry and looks the same everywhere.
-// The app's own hue is Ocean, a sky blue (8 Oct 2026, the owner's pick "1 · Ocean" of four palettes:
-// "i want to change the green to something else"; docs/private/design rounds/agentic-coder-palettes-4-2026-10-08.html).
-// Its shades by job, for whatever draws by number (the bot, the loop board, the usage card's line); until then
-// these were greens: 114, 71, 65, 120, 157, 194, and 22 under added lines.
+// 256-colour palette: Apple Terminal on macOS 15 has no true colour, so every colour here is an exact xterm-256 entry
+// and looks the same everywhere. The app's own hue is Ocean, a sky blue (docs/private/design
+// rounds/agentic-coder-palettes-4-2026-10-08.html). Its shades by job, for whatever draws by number (the bot, the loop
+// board, the usage card's line); until then these were greens: 114, 71, 65, 120, 157, 194, and 22 under added lines.
 export const HUE = {
   accent: 75,   // #5fafff  ●, ❯, Made, the wordmark, ✓
   dim: 68,      // #5f87d7  bars, meters, the second tone
@@ -12,8 +10,8 @@ export const HUE = {
   light: 117,   // #87d7ff  the bot's eyes
   lighter: 153, // #afd7ff  a glint
 };
-// The flame in the logo (21 Dec 2026, the owner's pick "1 · Prompt house"): hearth's own green, #5BD08A, and the only green
-// the app draws by number (theme.test.mjs). Nothing else takes it: the app's hue is Ocean.
+// The flame in the logo: hearth's own green, #5BD08A, and the only green the app draws by number (theme.test.mjs). Nothing
+// else takes it: the app's hue is Ocean.
 export const FLAME = {
   body: 78,   // #5fd787  the flame
   light: 158, // #afffd7  its heart while it burns high

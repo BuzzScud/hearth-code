@@ -1,6 +1,6 @@
-// /hooks: your own hooks and the app's checks in one picker (3 Oct 2026, the owner's pick: "a form
-// in /hooks"), on the pieces of /mcp's form (rows, ◀ ▶ choices, a text row edited in place with
-// remote-form.mjs editField, • for a change not saved yet). Two views:
+// /hooks: your own hooks and the app's checks in one picker, on the pieces of /mcp's form (rows, ◀
+// ▶ choices, a text row edited in place with remote-form.mjs editField, • for a change not saved
+// yet). Two views:
 //   list   your hooks (on or off; enter edits, t tests, d removes), + Add a hook, a project's own
 //          hooks (asked about before they run), then the app's checks (way.mjs HOOKS; space on/off)
 //   form   one hook of yours: When, For (the tools it is for), Command, Time limit, Test, Save

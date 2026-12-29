@@ -1,6 +1,6 @@
-// PlanMode and Skill (Claude Code's EnterPlanMode/ExitPlanMode and Skill; the owner's ask, 20 Dec
-// 2026): the definitions (tools-defs.mjs), the decisions in each mode (permissions.mjs), and the
-// calls run for real (tools.mjs; agent.mjs planModeEnter/planModeExit).
+// PlanMode and Skill (Claude Code's EnterPlanMode/ExitPlanMode and Skill): the definitions
+// (tools-defs.mjs), the decisions in each mode (permissions.mjs), and the calls run for real
+// (tools.mjs; agent.mjs planModeEnter/planModeExit).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

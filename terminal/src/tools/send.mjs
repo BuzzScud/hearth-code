@@ -1,6 +1,4 @@
-// Send this folder's work (17 Dec 2026, the owner: "i want to give it everything i can, so it can commit and push and
-// send stuff to the factory and anything else i tell it to do"; their picks: a general power for the folder's own repo,
-// whatever host it is on). Send pushes the branch, opens a pull request on the repo's own host (GitHub, or a Gitea or
+// Send this folder's work. Send pushes the branch, opens a pull request on the repo's own host (GitHub, or a Gitea or
 // Forgejo of your own) and adds the labels the repo is set to get:
 //   git config agentic.send.base   <branch>          the branch pull requests go into (else the repo's default branch)
 //   git config agentic.send.labels <name>[,<name>]   the labels each one gets, when the repo has them (a missing one is

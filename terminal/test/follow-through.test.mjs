@@ -1,10 +1,9 @@
-// Follow-through (4 Oct 2026, the owner's picks after a Qwen3.6 run on a service): asked to test the formulas
-// from a calculator's page, it met a login and tested something else without asking, typed a file's name
-// wrong, read only the outline of the report page and said it had found the math, never wrote a plan, and
-// answered "All 24 formulas passed" after a run that printed "22 passed, 2 failed". These hold each part:
-// outlines for pages and data, the closest name in the folder named, walls that make it ask, the answer
-// against its last check run, read before claiming, a plan for several asks, the folder named from the
-// home folder, and the second look at the answer.
+// Follow-through: asked to test the formulas from a calculator's page, it met a login and tested something
+// else without asking, typed a file's name wrong, read only the outline of the report page and said it had
+// found the math, never wrote a plan, and answered "All 24 formulas passed" after a run that printed "22
+// passed, 2 failed". These hold each part: outlines for pages and data, the closest name in the folder named,
+// walls that make it ask, the answer against its last check run, read before claiming, a plan for several
+// asks, the folder named from the home folder, and the second look at the answer.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -87,7 +86,7 @@ test('a page that needs a login, or an address or path the user gave that is not
   const req = 'analyze the link http://calc.test/index.html . can we use the calculator';
   expect(wallOf({ status: 401, text: '{"ok":false,"message":"Missing bearer token"}' }, 'http://calc.test/api/formulas', req)).toMatchObject({ kind: 'login' });
   expect(wallOf({ status: 200, url: 'http://calc.test/api/formulas', type: 'application/json', text: '{"error":"Login required"}' }, 'http://calc.test/api/formulas', req)).toMatchObject({ kind: 'login' });
-  // A dashboard whose menu says "Sign in" is not a wall (the replay's first run, 4 Oct 2026); a page titled "Sign in" is.
+  // A dashboard whose menu says "Sign in" is not a wall (the replay's first run); a page titled "Sign in" is.
   expect(wallOf({ status: 200, url: 'http://calc.test/index.html', type: 'text/html', title: 'Thesis dashboard', text: 'Thesis dashboard # Run calculations. Sign in to save. Log in' }, 'http://calc.test/index.html', req)).toBeNull();
   expect(wallOf({ status: 200, url: 'http://calc.test/app', type: 'text/html', title: 'Sign in · Thesis', text: 'Email Password' }, 'http://calc.test/app', req)).toMatchObject({ kind: 'login' });
   expect(wallOf({ status: 200, url: 'http://calc.test/login.html', text: 'a long page' }, 'http://calc.test/api/formulas', req)).toMatchObject({ kind: 'login' });
@@ -101,7 +100,7 @@ test('a page that needs a login, or an address or path the user gave that is not
   expect(r.text).toContain('ask how to go on, with Ask');
   const off = await execute('Read', { path: 'notes-from-friday.md' }, {}, { cwd: dir, request: 'summarize notes-from-friday.md', blocked: false });
   expect(off.wall).toBeUndefined();
-  // A file the request asks to make is not there yet: no wall (22 Nov 2026, hearth's 27b was told to stop and ask).
+  // A file the request asks to make is not there yet: no wall.
   const ask = 'In src/price.mjs, make applyDiscount throw a RangeError. Add a test for it in test/price.test.mjs, then run npm test and tell me what it printed.';
   const toMake = await execute('Read', { path: 'test/price.test.mjs' }, {}, { cwd: dir, request: ask });
   expect(toMake.error).toBe(true);
@@ -220,16 +219,15 @@ test('the folder a request names, from the home folder: no offer and no move; th
   expect(foldersNamed(`and ${work}/${REPORT}`, dir, dir)).toEqual([]); // a path with spaces, unquoted: its first word is no folder
   expect(foldersNamed(`'${work}/${REPORT}'`, dir, dir)).toEqual([work]); // a named file gives its folder
   expect(foldersNamed(`look at '${dir}'`, dir, dir)).toEqual([]); // the home folder itself, never
-  // A dropped image's note names a screenshot, not a folder to work in (17 Dec 2026, the box on a start
-  // that analyzed a screenshot of the app's own "Work in …?" window): its line gives no folder.
+  // A dropped image's note names a screenshot, not a folder to work in: its line gives no folder.
   const shot = join(dir, 'Screenshot 2026-12-17 at 10.42.14 AM.png');
   expect(foldersNamed(`[Image #1] is ${shot}, dropped into the window. analyze it`, dir, dir)).toEqual([]);
   expect(foldersNamed(`[Image #1] is ~/Desktop/${REPORT} dropped into the window`, dir, dir)).toEqual([]);
-  // The app's own folder is never offered, however the request names it (17 Dec 2026).
+  // The app's own folder is never offered, however the request names it.
   expect(foldersNamed(`fix the thing in ${dir}`, dir, dir, dir)).toEqual([]);
   expect(foldersNamed(`the box in ${dir}/src`, dir, dir, dir)).toEqual([]);
-  // The agent from the "home folder" (17 Dec 2026): no "Work in …?" question and no move — it stays in the folder
-  // it was started in, and turn.workFolder is null, so the home-folder checks (look-first, real-files, did-you-mean) use cwd.
+  // The agent from the "home folder": no "Work in …?" question and no move — it stays in the folder it was started in, and
+  // turn.workFolder is null, so the home-folder checks (look-first, real-files, did-you-mean) use cwd.
   const fake = await startFakeServer([{ text: 'Looked.' }], { delayMs: 0 });
   try {
     const a = new Agent({ url: fake.url, model: remote, cwd: dir, home: dir, system: 'x', memory: false, flows: false, verify: false, mode: 'bypass', confirmPlan: false, thinking: false, way: 'model', hooks: [] });

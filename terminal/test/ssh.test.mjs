@@ -1,8 +1,8 @@
-// ssh from a command (tools/ssh.mjs, 18 Oct 2026). The owner typed "log in to the server: ssh root@…, just
-// run the command" in Bypass: the model argued for 42 s whether it might, then ran `ssh root@<server>`, which
-// the fence stopped from reading ssh's own known_hosts, and blamed the server's key. Now a bare login is a
-// login check that says how to go on, each way ssh fails says what to do or ask, and an agent with no key is
-// given the Keychain's. The addresses are the documentation range's; the ssh here is a stand-in on PATH.
+// ssh from a command (tools/ssh.mjs). The user typed "log in to the server: ssh root@…, just run the command"
+// in Bypass: the model argued for 42 s whether it might, then ran `ssh root@<server>`, which the fence
+// stopped from reading ssh's own known_hosts, and blamed the server's key. Now a bare login is a login check
+// that says how to go on, each way ssh fails says what to do or ask, and an agent with no key is given the
+// Keychain's. The addresses are the documentation range's; the ssh here is a stand-in on PATH.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, chmodSync, existsSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -100,9 +100,9 @@ test('an agent with no key is given the Keychain\'s, once; one that holds a key 
   expect(await keysReady({ sshAdd: stand(2) })).toBe(false); // off in the tests (test-env.mjs)
 });
 
-// A commit signed with an ssh key (6 Dec 2026, the owner: "fix the errors"): after a restart the agent had lost the
-// signing key, no command may open a key file, and the app's own commit ended at 'No private key found'. The app gives
-// the agent the key git's settings name before such a command runs. The ssh-add here is a stand-in; the key files are made up.
+// A commit signed with an ssh key: after a restart the agent had lost the signing key, no command may open a key file, and the
+// app's own commit ended at 'No private key found'. The app gives the agent the key git's settings name before such a command
+// runs. The ssh-add here is a stand-in; the key files are made up.
 test('which commands sign: a commit and the others that write one, not a look at the log', () => {
   for (const c of ['git commit -m x', 'git -C ../other commit -F msg.txt -- a.mjs', 'npm test && git commit -am done', "sh -c 'git commit -m x'", 'git merge --no-ff topic', 'git pull', 'git rebase main', 'git cherry-pick abc1234', 'git revert HEAD', 'git am 0001.patch', 'git tag -s v1 -m v1'])
     expect([c, signsWithGit(c)]).toEqual([c, true]);
@@ -196,8 +196,8 @@ test('a commit that still could not be signed says why and what to ask, and neve
   expect(signHint("error: Couldn't load public key /x/y.pub: No such file or directory\n", { home })).toBe(''); // not a commit's failure
 });
 
-// Why a commit is not signed, and pointing git at a key the user has (17 Dec 2026). git's global settings are a file
-// of the test's own (GIT_CONFIG_GLOBAL), so the real ~/.gitconfig is never read or written.
+// Why a commit is not signed, and pointing git at a key the user has. git's global settings are a file of the test's
+// own (GIT_CONFIG_GLOBAL), so the real ~/.gitconfig is never read or written.
 test('signing status: each reason from real git settings, and the agent asked for public halves only', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hearth-code-signstat-'));
   const home = join(dir, 'home'), repo = join(dir, 'repo');
@@ -293,8 +293,8 @@ const reply = (text, code = 0) => { writeFileSync(join(bin, 'reply.txt'), text);
 const given = () => readFileSync(join(bin, 'args.txt'), 'utf8').trim().split('\n');
 const bash = (command, mode = 'bypass') => execute('Bash', { command }, {}, { cwd: mkdtempSync(join(tmpdir(), 'hearth-code-ssh-proj-')), permissionsNow: () => ({ mode }), bash: { maxLines: 80 } });
 
-// Case B (17 Dec 2026): a commit the agent could not sign asks the user once, and Done runs it again; Not now leaves it.
-// git here is a shell function in the command that fails as git does the first time, so no real git runs.
+// Case B: a commit the agent could not sign asks the user once, and Done runs it again; Not now leaves it. git here is a
+// shell function in the command that fails as git does the first time, so no real git runs.
 test('Bash: a commit whose key the agent lacks asks once, and Done runs it again; no answer, nothing more', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hearth-code-signask-'));
   const flag = join(dir, 'loaded');
@@ -351,7 +351,7 @@ test('a server the request names as an ssh command, and the line that goes with 
   expect(sshNote(HOST)).toContain(`Remote {"action": "run", "machine": "${HOST}", "command": "<the command>"}`);
 });
 
-// The run of 18 Oct 2026 on Qwen3.6, in Bypass, after the fence was fixed: thinking cut at 4.1k, then this reply.
+// The run of on Qwen3.6, in Bypass, after the fence was fixed: thinking cut at 4.1k, then this reply.
 const SAID_NOT_RUN = `I'll run the SSH command to connect to the server.\n\n\`\`\`bash\nssh ${HOST}\n\`\`\`\n\nYou'll be prompted to enter your password. Once connected, you'll be logged into the remote server as the root user.`;
 const service = { ...URL_MODEL, remote: { kind: 'openai', label: 'the service', ollama: '0.12.0' }, replyTokens: 8192 };
 const agentOn = (url, cwd, o = {}) => new Agent({ url, model: service, cwd, system: systemPrompt({ cwd, git: 'none' }), thinking: false, ctx: 131072, mode: 'bypass', flows: false, confirmPlan: false, memory: false, way: 'model', hooks: ['next-step'], ask: async () => ({ choice: 'yes' }), ...o });
@@ -375,7 +375,7 @@ test('in Bypass the request carries the line, and an answer that never ran ssh g
   expect(JSON.stringify(fake.requests[2].messages)).toContain(`Logged in to ${HOST}: root on box`);
 });
 
-// The owner's window at 8:09 PM the same day (Qwen3.6, Bypass, "log in to the server: ssh <host>"): an answer that
+// The user's window at 8:09 PM the same day (Qwen3.6, Bypass, "log in to the server: ssh <host>"): an answer that
 // ends with a question to the user ended the message before the send-back above was looked at, so nothing ran.
 const ASKED_NOT_RUN = `I can't maintain an interactive SSH session, but I can run commands on that server for you. Just tell me what you'd like to do, and I'll run it like this:\n\n\`\`\`\nssh ${HOST} '<your command>'\n\`\`\`\n\nFor example, if you want to check the server status, I can run:\n\n\`\`\`\nssh ${HOST} 'uptime; df -h; free -m'\n\`\`\`\n\nWhat would you like to do on the server?`;
 test('an answer that asks what to do on the server before running ssh goes back to run it first', async () => {

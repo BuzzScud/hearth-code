@@ -1,15 +1,11 @@
-// The Sub agents page (24 Dec 2026, the owner: "create a toggleable and tunable hearth code page that controls every aspect of sub
-// agent operation"; their picks: everything tunable, a page of its own beside Loops, a new design after their Run Timeline component,
-// one set of settings for every chat and loop, and proof: the picture redraws, plus a real test).
-// 28 Dec 2026, redesigned (the owner picked "3 · Helpers" of four designs shown on their own saved chats): the page is about the
-// helpers. Left: every helper of every saved chat as a card, under its chat: its job, how far it got against the step limit in force
-// now (a meter with the limit drawn on it; the limit counts replies, and a helper saved before replies were kept claims nothing), its
-// time and how it ended; chips count and filter how they ended. A chat's "On a clock" opens it as before: a lane for the chat's model
-// and one for each helper, as it would go with the settings now (or as it ran), what the helpers cost, and the test. Right: the
-// helper pressed (its steps, and the settings that decide what it may do, changed right there), or all the settings in their five
-// groups, each with what is in force and whether it is the default or yours. Guide: every setting and what it does.
-// The data and every change go through /places/subagents (places.mjs); the list of settings is shared/subagent-rules.mjs's.
-// Put in before places.js. Every class here starts with sa (ui.html has global .row, .card).
+// The Sub agents page. the page is about the helpers. Left: every helper of every saved chat as a card, under its chat: its job, how
+// far it got against the step limit in force now (a meter with the limit drawn on it; the limit counts replies, and a helper saved
+// before replies were kept claims nothing), its time and how it ended; chips count and filter how they ended. A chat's "On a clock"
+// opens it as before: a lane for the chat's model and one for each helper, as it would go with the settings now (or as it ran), what
+// the helpers cost, and the test. Right: the helper pressed (its steps, and the settings that decide what it may do, changed right
+// there), or all the settings in their five groups, each with what is in force and whether it is the default or yours. Guide: every
+// setting and what it does. The data and every change go through /places/subagents (places.mjs); the list of settings is
+// shared/subagent-rules.mjs's. Put in before places.js. Every class here starts with sa (ui.html has global.row.card).
 window.SA = (() => {
   const A = { d: null, el: null, getJ: null, postJ: null, group: 'first', view: 'now', guide: false, run: null, sure: false, busy: false, last: {}, say: '', sayAt: 0, lane: null, end: 'all', pick: null, clock: false };
   try { const k = JSON.parse(localStorage.getItem('subagents-page') || '{}'); if (typeof k.group === 'string') A.group = k.group; if (k.view === 'ran') A.view = 'ran'; if (typeof k.end === 'string') A.end = k.end; } catch {}
@@ -205,7 +201,7 @@ window.SA = (() => {
     if (!A.el.firstChild) { A.el.innerHTML = '<div class="sa"><div class="sa-card sa-main"><header class="sa-head"></header><div class="sa-tool"></div><div class="sa-pic"></div><footer class="sa-foot"></footer></div><div class="sa-side"><div class="sa-card sa-ctl"></div><div class="sa-card sa-tot"></div></div></div>'; A.last = {}; }
     put('.sa-head', head()); put('.sa-tool', bar());
     q('.sa-pic').classList.toggle('guide', A.guide);
-    // "3 · Helpers" (28 Dec 2026): the page is the cards of every helper; "On a clock" on a chat leads to that chat's run on a clock
+    // "3 · Helpers": the page is the cards of every helper; "On a clock" on a chat leads to that chat's run on a clock
     put('.sa-pic', A.guide ? guide() : A.clock ? timeline() : '<div class="sa-wall">' + wall() + '</div>');
     put('.sa-foot', A.guide ? '<div class="sa-leg"><span>Every setting, what it does, what it is now, its default and its range. Made from the same list as the controls.</span></div>' : A.clock ? foot() : '');
     // the settings card is not drawn again while you type a number in it; a pressed helper's card takes its place

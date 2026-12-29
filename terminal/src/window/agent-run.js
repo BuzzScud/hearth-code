@@ -1,10 +1,8 @@
-// The same file as hearth's chat has (hearth web/src/common/agentrun.js, 22 Dec 2026), the owner's own component: the Loops page draws a
-// run's model and its sub agents with it (loops.js liveT; 23 Dec 2026, "like the animation we have on the customer portal"). Its colours
-// are set in loops.css (.lbtree). Change it there first, then here.
+// The same file as hearth's chat has (hearth web/src/common/agentrun.js), the user's own component: the Loops page draws a run's model
+// and its sub agents with it (loops.js liveT). Its colours are set in loops.css (.lbtree). Change it there first, then here.
 //
-// <agent-run>: an answer's sub-agents drawn as a tree, with the work passing along its lines (21 Dec 2026, the owner's own demo of it, picked
-// for the chat; its motion follows a post by HeyAnantJ on X, 21 Dec 2026). agentcard.jsx puts it in the chat. One file that
-// imports nothing, its styles inside it, its colours the page's own (graphite.css), so a theme, light or dark, is the page's.
+// <agent-run>: an answer's sub-agents drawn as a tree, with the work passing along its lines. agentcard.jsx puts it in the chat. One file
+// that imports nothing, its styles inside it, its colours the page's own (graphite.css), so a theme, light or dark, is the page's.
 //
 //   el.sync(state)  how things stand, called again whenever something changes: { id, title, ask, lead, helpers }.
 //                   The first call draws that; after it only what is new moves. A new id starts a new run.
@@ -18,8 +16,8 @@
   const NS = 'http://www.w3.org/2000/svg';
   const svgEl = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
 
-  // ---- sizes. Small cards (21 Dec 2026, the owner: "make the sub agents cards smaller"; until then 280 by 110, the video's own): four side
-  // by side fit the chat, where two did. h is a card's height, tall its height when a name (or the message) takes two lines.
+  // ---- sizes. Small cards (until then 280 by 110, the video's own): four side by side fit the chat, where two did. h is a card's height,
+  // tall its height when a name (or the message) takes two lines.
   const CARD = { w: 204, h: 72, tall: 88 }, START_W = 252, GAP_Y = 40, GAP_X = 40, GAP_X_MANY = 14, PAD = { x: 30, top: 12, bottom: 16 };
   const STACK = { gap: 26, side: 12, rail: 20, top: 8, bottom: 12 };
   const FIT = .9; // the least a tree is shrunk before its last row goes into rows
@@ -121,8 +119,8 @@
   @keyframes p1{0%{opacity:1}55%{opacity:0}80%{opacity:1}}@keyframes p2{0%{opacity:0}30%{opacity:1}80%,100%{opacity:0}}
   .cW{fill:var(--kW)}.cL{fill:var(--kL)}.cB{fill:var(--kB)}.cD{fill:var(--kD)}.cE{fill:var(--kE)}
 
-  /* hearth's own parts, one look for both portals, the one the owner's demo opens with (21 Dec 2026: "make the agents look like the demo"):
-     cards are graphite's .card with a thin outline, the words on the lines the flow charts' (employee/flowtree.css). Each agent has a
+  /* hearth's own parts, one look for both portals:
+     cards are graphite's .card with a thin outline, the words on the lines the flow charts'. Each agent has a
      colour of its own and keeps it; the other colours are a meaning: green done, yellow needs a look, red didn't finish. --agc-chip: the
      fill of a chip or an icon's tile on a card (css/agentcard.css); the chat page makes --raise the card's own colour. */
   :host{${COLOURS}--a-r-card:12px;font:400 14px/20px -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",sans-serif;letter-spacing:0}

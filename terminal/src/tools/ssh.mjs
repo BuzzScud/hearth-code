@@ -1,9 +1,7 @@
-// ssh from a command (the owner's ask, 18 Oct 2026: "log in to the server: ssh root@…, just run the
-// command. the mac should go once you enter that into the terminal"). In Bypass the model ran
-// `ssh root@<server>` and it could not work: the fence kept ssh from its own config and known_hosts
-// ("Host key verification failed"), the hint blamed apps and running services, and the model, which had
-// read "Still refused: … .ssh" in the Bypass note, first spent 42 s arguing with itself whether it might
-// try at all. Now, in Bypass:
+// ssh from a command. In Bypass the model ran `ssh root@<server>` and it could not work: the fence kept
+// ssh from its own config and known_hosts ("Host key verification failed"), the hint blamed apps and
+// running services, and the model, which had read "Still refused: ….ssh" in the Bypass note, first spent
+// 42 s arguing with itself whether it might try at all. Now, in Bypass:
 // - ssh reads its own public files (sandbox.mjs) and logs in through this Mac's ssh agent; the private
 //   keys stay closed to every command, ssh included, so nothing of a key can reach the model;
 // - an agent with no key yet (the Mac restarted, no ssh since) is given the keys whose passphrase is in
@@ -12,9 +10,9 @@
 //   again at once, printing the welcome text, and the model took its next command for one on the server
 //   (sshLogin, loginAnswer);
 // - each way ssh fails says what to do, or what to ask the user (sshHint);
-// - a commit that signs with an ssh key finds that key in the agent too (signingReady, signHint, 6 Dec 2026);
+// - a commit that signs with an ssh key finds that key in the agent too (signingReady, signHint);
 // - why a commit would not be signed, and pointing git at a key the user already has (signingStatus,
-//   signingKeys, configureSigning, 17 Dec 2026).
+//   signingKeys, configureSigning).
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -69,7 +67,7 @@ export const sshNamed = (text) => NAMED.exec(String(text ?? ''))?.[1].replace(/\
 export function sshNote(server, { open = false } = {}) {
   return open
     ? `The request names a server (${server}), and commands reach it from here: run ssh with Bash, as typed. ssh ${server} alone checks the login and says how to go on; ssh ${server} '<command>' runs one there. This Mac's saved keys log in: never ask for a password or a key.`
-    : `The request names a server (${server}). Bash reaches other computers only in Bypass permissions, but the Remote tool reaches them in every mode (19 Dec 2026): Remote {"action": "run", "machine": "${server}", "command": "<the command>"}; what only reads runs at once, and a change asks the user first. This Mac's saved keys log in: never ask for a password or a key.`;
+    : `The request names a server (${server}). Bash reaches other computers only in Bypass permissions, but the Remote tool reaches them in every mode: Remote {"action": "run", "machine": "${server}", "command": "<the command>"}; what only reads runs at once, and a change asks the user first. This Mac's saved keys log in: never ask for a password or a key.`;
 }
 
 // The server a command goes to (root@host, or a name from ~/.ssh/config), for the hints: ssh's first word
@@ -182,7 +180,7 @@ const SSH_ADD = '/usr/bin/ssh-add';
 let tried = false;
 export const forgetKeys = () => { tried = false; };
 // alone: in a session of its own, with no terminal it could ask on (a key with a passphrase not in the Keychain printed
-// "Enter passphrase for …" over the app's screen and waited 5 s for keys, 6 Dec 2026); it fails at once instead.
+// "Enter passphrase for …" over the app's screen and waited 5 s for keys); it fails at once instead.
 const exitOf = (file, args, env = process.env, { alone = false } = {}) => new Promise((done) => {
   const child = spawn(file, args, { stdio: 'ignore', env, detached: alone });
   const timer = setTimeout(() => { child.kill('SIGKILL'); done(null); }, 5000);
@@ -200,11 +198,10 @@ export async function keysReady({ sshAdd = SSH_ADD, on = process.env.HEARTH_CODE
 // git signs a commit through ssh-keygen (gpg.format ssh, commit.gpgsign), which asks this Mac's ssh agent for the key
 // and opens the key file only when the agent does not hold it. No command here opens a key file, so once the agent had
 // lost the key (the Mac restarted; a key with no passphrase is not one --apple-load-keychain brings back) every commit
-// ended at 'No private key found for "…/.ssh/<key>"' and "failed to write commit object" (6 Dec 2026, the owner: "fix
-// the errors": the app had built a change, could not commit it, and handed them five commands to paste instead).
-// Before such a command runs, the app gives the agent that one key itself: the file git's own settings name, added
-// with ssh-add as the user's Terminal would, never asking for anything. It runs nothing of the model's, and the key's
-// file stays closed to every command. A key whose passphrase is not in the Keychain stays out; signHint says what to do.
+// ended at 'No private key found for "…/.ssh/<key>"' and "failed to write commit object". Before such a command runs,
+// the app gives the agent that one key itself: the file git's own settings name, added with ssh-add as the user's
+// Terminal would, never asking for anything. It runs nothing of the model's, and the key's file stays closed to every
+// command. A key whose passphrase is not in the Keychain stays out; signHint says what to do.
 const GIT_SIGNS = /(?:^|[\s;&|(`'"])git(?:\s+(?:-[cC]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+(?:commit|merge|pull|rebase|cherry-pick|revert|am|tag)(?=[\s;&|)`'"]|$)/;
 export const signsWithGit = (command) => GIT_SIGNS.test(String(command ?? ''));
 
@@ -277,12 +274,12 @@ export function signHint(output, { home = homedir() } = {}) {
   return '';
 }
 
-// ---- why a commit is not signed, and setting signing up (17 Dec 2026) ------------------------------------------------
-// The owner, on the signing-key build plan: "i want to give it everything i can, so it can commit and push and send
-// stuff to the factory". signingReady gives the agent the key before a commit; these say what is wrong when it could
-// not, and point git at a key the user already has. Nothing here makes a key (the owner's pick: existing keys only),
-// asks for a passphrase, turns signing off, or opens a key's own file: they read git's settings, the public halves
-// (*.pub) and the agent's list of public halves (ssh-add -L), and look at whether a key's file is there.
+// ---- why a commit is not signed, and setting signing up ------------------------------------------------ The user, on
+// the signing-key build plan: "i want to give it everything i can, so it can commit and push and send stuff to the
+// factory". signingReady gives the agent the key before a commit; these say what is wrong when it could not, and point
+// git at a key the user already has. Nothing here makes a key, asks for a passphrase, turns signing off, or opens a
+// key's own file: they read git's settings, the public halves (*.pub) and the agent's list of public halves (ssh-add
+// -L), and look at whether a key's file is there.
 
 // What failed in a signed commit's output: { reason: 'not-in-agent' | 'no-pubkey', path } or null.
 export function signFailure(output) {

@@ -1,13 +1,12 @@
 import { abilitiesOf } from './abilities.mjs';
-// Tools on demand (the owner's pick, 19 Nov 2026: "Tools on demand, like hearth"): a model on another
-// machine starts with a small set of tools, and a group of the others joins the conversation when it
-// asks with MoreTools, as hearth's more_tools does (hearth docs/agent-loop.md, "hearth starts smaller").
-// Fewer tools in every request: less to read each step on a small context, and fewer to pick wrong
-// from. The list only grows in a conversation, each group added at its end in the order it joined,
-// so what went before stays the same, letter for letter, and the server keeps its place.
-// Each of the user's MCP servers is a group of its own ("mcp:<server>").
-// "toolsOnDemand" in settings.json: "auto" (the default: on for a model on another machine),
-// "on" or "off". HEARTH_CODE_TOOLS_ON_DEMAND wins over it.
+// Tools on demand: a model on another machine starts with a small set of tools, and a group of the
+// others joins the conversation when it asks with MoreTools, as hearth's more_tools does (hearth
+// docs/agent-loop.md, "hearth starts smaller"). Fewer tools in every request: less to read each step on
+// a small context, and fewer to pick wrong from. The list only grows in a conversation, each group added
+// at its end in the order it joined, so what went before stays the same, letter for letter, and the
+// server keeps its place. Each of the user's MCP servers is a group of its own ("mcp:<server>").
+// "toolsOnDemand" in settings.json: "auto" (the default: on for a model on another machine), "on" or
+// "off". HEARTH_CODE_TOOLS_ON_DEMAND wins over it.
 
 export const MORE_TOOLS = 'MoreTools';
 
@@ -22,9 +21,9 @@ const TOOL_GROUPS = [
   { id: 'data', about: 'looking into a database, read only (SQLite, PostgreSQL)', tools: ['Database'] },
   { id: 'app', about: 'driving hearth code itself: its slash commands, its settings, a restart', tools: ['App'] },
 ];
-// The file, git, terminal, debugging and waiting tools of 19 Dec 2026 were groups here for a context under 64k ("On
-// demand under 64k"); since 24 Dec 2026 they are behind the Mcp door in every way of running (tools-defs.mjs
-// DOOR_TOOL_DEFS): one line each in the Mcp tool, never in this list, so a small context and a big one read the same.
+// The file, git, terminal, debugging and waiting tools of were groups here for a context under 64k ("On demand under
+// 64k"); they are behind the Mcp door in every way of running (tools-defs.mjs DOOR_TOOL_DEFS): one line each in the
+// Mcp tool, never in this list, so a small context and a big one read the same.
 const GROUP_OF = new Map(TOOL_GROUPS.flatMap((g) => g.tools.map((t) => [t, g.id])));
 export const MCP_GROUP = 'mcp:';
 
@@ -34,13 +33,12 @@ export function onDemandOf(setting, ep, env = process.env) {
   const v = String(env.HEARTH_CODE_TOOLS_ON_DEMAND ?? setting ?? 'off').toLowerCase();
   if (v === 'on') return true;
   if (v !== 'auto') return false;
-  // Not on hearth (3 Dec 2026, the owner: "the agentic coder is waiting too long", and to its window that day of the
-  // groups: "add them all and ensure they are always on"). hearth's models write the tools at the very top of the
-  // prompt, before the instructions and every message, so a group joining at the end of the list still moved all that
-  // came after it, and the server read the whole conversation again: 3 Dec 16:48 on hearth's seats, 79 → 83 tools,
-  // 40k tokens from nothing in 175 s; at 19:13 and 19:18 an MCP server joined because "double check" matched its
-  // check_tool. There every tool is offered from the first step (a big MCP server behind the Mcp tool, as everywhere),
-  // and the list is kept for the conversation (agent.mjs tools). "on" still means on demand there.
+  // Not on hearth. hearth's models write the tools at the very top of the prompt, before the instructions and every
+  // message, so a group joining at the end of the list still moved all that came after it, and the server read the
+  // whole conversation again: 3 Dec 16:48 on hearth's seats, 79 → 83 tools, 40k tokens from nothing in 175 s; at 19:13
+  // and 19:18 an MCP server joined because "double check" matched its check_tool. There every tool is offered from the
+  // first step (a big MCP server behind the Mcp tool, as everywhere), and the list is kept for the conversation
+  // (agent.mjs tools). "on" still means on demand there.
   return Boolean(ep?.remote) && !abilitiesOf(ep).holdsTop;
 }
 
@@ -77,8 +75,8 @@ export function moreToolsDef(groups) {
 
 // The tools a request sends: own (the app's tools, as the agent would offer them all), mcp (the Mcp tool with the app's
 // tools behind the door and the joined servers' listed ones, and those servers' tools by name, already worked out), joined
-// (group ids, in the order they joined). → the start set, MoreTools, the Mcp tool (there from the first step, 24 Dec 2026),
-// then each joined group's tools in join order; a joined server's tools by name last. So the list only grows at its end.
+// (group ids, in the order they joined). → the start set, MoreTools, the Mcp tool (there from the first step), then each
+// joined group's tools in join order; a joined server's tools by name last. So the list only grows at its end.
 export function onDemandTools(own, mcp, joined, groups) {
   // The app's tools that wait: those of the groups offered (the MCP servers' are in mcp already).
   const held = new Map(groups.filter((g) => !g.id.startsWith(MCP_GROUP)).flatMap((g) => g.tools.map((t) => [t, g.id])));

@@ -13,27 +13,22 @@ const { Terminal } = xterm;
 
 export const KEYS = { tab: '\t', enter: '\r', esc: '\x1b', up: '\x1b[A', down: '\x1b[B', right: '\x1b[C', left: '\x1b[D', shiftTab: '\x1b[Z', ctrlC: '\x03', ctrlL: '\x0c', ctrlO: '\x0f', ctrlP: '\x10', ctrlR: '\x12', ctrlT: '\x14', backspace: '\x7f' };
 
-// HEARTH_CODE_NO_OPEN: the app never opens a browser tab from a test (/help, /weights, /docs).
-// HEARTH_CODE_HUB_PORT=0: its hub takes any free port, never the real hub's 8757.
-// HEARTH_CODE_MEMORY: what the memory holds about you is kept beside the test's
-// own files, never in the real ~/.agentic; and nothing is saved on its own
-// unless the test asks for it (HEARTH_CODE_MEMORY_SAVE). HEARTH_CODE_TIPS=off: the line under the prompt box
-// says "? for shortcuts" from the start, not a tip picked at random.
-// HEARTH_CODE_NEWS=off: the start page has no What's new, which would change with every commit.
+// HEARTH_CODE_NO_OPEN: the app never opens a browser tab from a test (/help, /weights, /docs). HEARTH_CODE_HUB_PORT=0: its
+// hub takes any free port, never the real hub's 8757. HEARTH_CODE_MEMORY: what the memory holds about you is kept beside the
+// test's own files, never in the real ~/.agentic; and nothing is saved on its own unless the test asks for it
+// (HEARTH_CODE_MEMORY_SAVE). HEARTH_CODE_TIPS=off: the line under the prompt box says "? for shortcuts" from the start, not a
+// tip picked at random. HEARTH_CODE_NEWS=off: the start page has no What's new, which would change with every commit.
 // HEARTH_CODE_MEMORY_LINE=off: no "Memory · 2 about you …" line at the start (memory-start.mjs); memory-home.test sets it on.
-// HEARTH_CODE_BOT=off: no bot over the prompt box (bot-layer.jsx), so the screens are the ones the tests were
-// written against; bot.test.mjs sets it on. HEARTH_CODE_STEPS=open: every step printed, not grouped into boxes
-// (rail.jsx groupWork), for the same reason; folders.test.mjs drives the boxes.
-// HEARTH_CODE_HOME_LOOK=launcher: the start page the app tests were written against (the Launcher, start.jsx);
-// the Menu, the start page since 8 Oct 2026, is driven by home-looks.test.mjs, which sets it back.
-// No CI, CONTINUOUS_INTEGRATION: Ink draws nothing but the last frame when it thinks it runs on a CI
-// server, and hearth code's own commands run with CI set; so every screen test run from inside the app
-// saw the start page and never the prompt box ("timed out waiting for ? for shortcuts", 9 Oct 2026).
-// Taken out, not set to 0: Ink reads CI=0 as no CI, but the colour library reads any CI as a CI server
-// and draws 16 colours, and the tests that look for the selection's blue (24) then fail (9 Oct 2026).
-// No NO_COLOR, FORCE_COLOR: hearth code's own commands also set NO_COLOR=1 and FORCE_COLOR=0, so the
-// driven app drew no colour at all and the dragged picture's card came out grey (app-vision, 9 Oct 2026);
-// the user's Terminal sets neither.
+// HEARTH_CODE_BOT=off: no bot over the prompt box (bot-layer.jsx), so the screens are the ones the tests were written
+// against; bot.test.mjs sets it on. HEARTH_CODE_STEPS=open: every step printed, not grouped into boxes (rail.jsx groupWork),
+// for the same reason; folders.test.mjs drives the boxes. HEARTH_CODE_HOME_LOOK=launcher: the start page the app tests were
+// written against (the Launcher, start.jsx); the Menu, the start page is driven by home-looks.test.mjs, which sets it back.
+// No CI, CONTINUOUS_INTEGRATION: Ink draws nothing but the last frame when it thinks it runs on a CI server, and hearth
+// code's own commands run with CI set; so every screen test run from inside the app saw the start page and never the prompt
+// box ("timed out waiting for ? for shortcuts"). Taken out, not set to 0: Ink reads CI=0 as no CI, but the colour library
+// reads any CI as a CI server and draws 16 colours, and the tests that look for the selection's blue (24) then fail. No
+// NO_COLOR, FORCE_COLOR: hearth code's own commands also set NO_COLOR=1 and FORCE_COLOR=0, so the driven app drew no colour
+// at all and the dragged picture's card came out grey (app-vision); the user's Terminal sets neither.
 export const withoutCi = (env) => { const e = { ...env }; delete e.CI; delete e.CONTINUOUS_INTEGRATION; delete e.NO_COLOR; delete e.FORCE_COLOR; return e; };
 // A key the terminal itself acts on while the app is not yet reading keys (ctrl+t, ctrl+c, ctrl+z…):
 // not enter, tab or esc and its sequences, which wait in line like any letter.
@@ -62,9 +57,8 @@ export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = 
   const fifo = `${out}.in`;
   execFileSync('mkfifo', [fifo]);
   const q = (x) => `'${x.replace(/'/g, `'\\''`)}'`;
-  // A watch beside it ends the group once this test process is gone (18 Oct 2026: a run cut off at 2 minutes never
-  // reached the finally below, and script(1) kept its app running for good); script's going hangs the app's
-  // terminal up, which ends the app. The pipeline's own end takes the watch with it.
+  // A watch beside it ends the group once this test process is gone; script's going hangs the app's terminal up,
+  // which ends the app. The pipeline's own end takes the watch with it.
   const watch = `( while kill -0 ${process.pid} 2>/dev/null; do sleep 1; done; kill -KILL -$$ ) & w=$!`;
   const child = spawn('/bin/zsh', ['-c', `${watch}; cat ${q(fifo)} | script -q -t 0 ${q(out)} /bin/zsh -c ${q(cmd)} > /dev/null 2>&1; s=$?; kill $w 2>/dev/null; exit $s`], { detached: true, cwd, env: withoutCi({ ...process.env, TERM: 'xterm-256color', HEARTH_CODE_NO_OPEN: '1', HEARTH_CODE_HUB_PORT: '0', HEARTH_CODE_FETCH_EVERY: '0', HEARTH_CODE_MEMORY: join(cwd, '..', 'memory-about-you'), HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_CLAUDE_NOTES: 'off', HEARTH_CODE_TIPS: 'off', HEARTH_CODE_MEMORY_LINE: 'off', HEARTH_CODE_BOT_WALK: 'off', HEARTH_CODE_BOT: 'off', HEARTH_CODE_STEPS: 'open', HEARTH_CODE_NEWS: 'off', HEARTH_CODE_HOME_LOOK: 'launcher', ...env }), stdio: 'ignore' });
   const fd = openSync(fifo, 'w');
@@ -76,9 +70,9 @@ export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = 
   const killer = setTimeout(killAll, timeoutMs);
   const read = () => { try { return readFileSync(out, 'latin1'); } catch { return ''; } };
   // The screen as it is now, from one emulator kept for the run and fed only what the log gained since
-  // the last look. Until 7 Oct 2026 every look (ten a second while a test waits) built a new emulator
-  // and played the whole log into it again, so a long test's looks cost more and more, and four files
-  // at once loaded the Mac until a test somewhere ran out of time.
+  // the last look. every look (ten a second while a test waits) built a new emulator and played the
+  // whole log into it again, so a long test's looks cost more and more, and four files at once loaded
+  // the Mac until a test somewhere ran out of time.
   const live = new Terminal({ cols, rows, scrollback: 5000, allowProposedApi: true });
   let fed = 0;
   const screenNow = () => {
@@ -101,15 +95,15 @@ export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = 
     // What was on the screen instead, so a failure in a busy run explains itself.
     throw new Error(`timed out waiting for "${text}"; the screen ended with:\n${screenEnd(await screenNow())}`);
   };
-  // A control key (ctrl+t, ctrl+c…) sent before the app reads keys itself is taken by the terminal, not
-  // the app: the app draws its first screen a moment before it switches the terminal over, and on a busy
-  // Mac a test that saw the screen pressed ctrl+t inside that moment; macOS printed its own status line
-  // ("load: 3.32 cmd: bun … running") and the key was gone (3 Oct 2026). So the first control key waits
-  // until the app's terminal is in the mode where keys go to the app (5 s at most, then it is sent anyway).
-  // The terminal's name comes from the file the shell wrote (above). Until 7 Oct 2026 it came from ps,
-  // which the sandbox around hearth code's commands refuses: every control key then waited the whole
-  // 5 s, and a test with a few of them ran out of time (app.test.mjs took 143 s inside the app, 26 s here).
-  // When the mode cannot be read at all, the one 5 s wait is enough: the app reads keys by then.
+  // A control key (ctrl+t, ctrl+c…) sent before the app reads keys itself is taken by the terminal, not the
+  // app: the app draws its first screen a moment before it switches the terminal over, and on a busy Mac a
+  // test that saw the screen pressed ctrl+t inside that moment; macOS printed its own status line ("load:
+  // 3.32 cmd: bun … running") and the key was gone. So the first control key waits until the app's terminal
+  // is in the mode where keys go to the app (5 s at most, then it is sent anyway). The terminal's name
+  // comes from the file the shell wrote (above). it came from ps, which the sandbox around hearth code's
+  // commands refuses: every control key then waited the whole 5 s, and a test with a few of them ran out of
+  // time (app.test.mjs took 143 s inside the app, 26 s here). When the mode cannot be read at all, the one
+  // 5 s wait is enough: the app reads keys by then.
   let reads = false;
   let tty = null;
   const appTty = () => { try { return readFileSync(ttyFile, 'utf8').trim().match(/^\/dev\/\S+$/)?.[0] ?? null; } catch { return null; } };
@@ -132,8 +126,7 @@ export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = 
       if (s.waitGone) { const t0 = Date.now(); while ((await screenNow()).includes(s.waitGone)) { if (Date.now() - t0 > (s.ms ?? 15_000)) throw new Error(`timed out waiting for "${s.waitGone}" to go; the screen ended with:\n${screenEnd(await screenNow())}`); await new Promise((r) => setTimeout(r, 200)); } }
       if (s.wait) await waitFor(s.wait, s.ms);
       // has: the snapshot is taken at a moment the screen holds every one of these texts. The app clears and
-      // redraws the screen now and then, and a snapshot taken in the middle of that holds half a screen
-      // (3 Oct 2026: /btw's panel, read 150 ms after its answer came, was gone from one run in six on a busy Mac).
+      // redraws the screen now and then, and a snapshot taken in the middle of that holds half a screen.
       if (s.snapshot) {
         let text = await screenNow();
         if (s.has) {
@@ -162,13 +155,12 @@ export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = 
           await new Promise((r) => setTimeout(r, 500));
         }
       }
-      // Typing waits for that too (7 Oct 2026): a "/" typed on a busy Mac the moment the prompt box was drawn
-      // never reached the app, and the / menu test timed out with an empty box on screen.
-      // until: after the step's typing or key, wait for the screen to show it (a text, a pattern, or a function of the
-      // screen before and now, such as `rowChanged`), not a fixed sleep: on a busy Mac 80 ms was sometimes too little, and
-      // two keys then reached the app as one (18 Nov 2026, app-effort and app-settings in a loaded run).
-      // Looked for on the window as it shows now (its last rows), never in the scrollback: a panel opened again
-      // must not be taken for the one before it.
+      // Typing waits for that too: a "/" typed on a busy Mac the moment the prompt box was drawn never reached the app,
+      // and the / menu test timed out with an empty box on screen. until: after the step's typing or key, wait for the
+      // screen to show it (a text, a pattern, or a function of the screen before and now, such as `rowChanged`), not a
+      // fixed sleep: on a busy Mac 80 ms was sometimes too little, and two keys then reached the app as one. Looked for on
+      // the window as it shows now (its last rows), never in the scrollback: a panel opened again must not be taken for
+      // the one before it.
       const shown = (t) => t.split('\n').slice(-rows).join('\n');
       const before = s.until ? shown(await screenNow()) : '';
       if (s.type) { await readsKeys(); for (const ch of s.type) { stdin.write(ch); await new Promise((r) => setTimeout(r, 8)); } }
@@ -189,8 +181,8 @@ export async function runInPty({ args = [], cwd, cols = 155, rows = 43, steps = 
     code = await Promise.race([done, new Promise((r) => setTimeout(() => r('timeout'), 8000))]);
     clearTimeout(killer);
     // The group goes whatever the app did: one that quit left nothing to stop, and a straggler (a server
-    // it started, a host) goes with it. Until 10 Oct 2026 only a run out of time was stopped, so a test
-    // that ran out of time itself, or a process that ended first, left its app running.
+    // it started, a host) goes with it. only a run out of time was stopped, so a test that ran out of
+    // time itself, or a process that ended first, left its app running.
     killAll();
     rmSync(fifo, { force: true });
     rmSync(ttyFile, { force: true });

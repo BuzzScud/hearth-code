@@ -1,8 +1,8 @@
-// "update memory" on arie 1.1 (15 Dec 2026, the owner's to-do #1): with a key made for arie 1.1 and hearth's small models, every
-// memory save (a side job) asked hearth's door for its 27b, "hearth", and the door answered 404 "This key is for arie 1.1 and
-// hearth's small models" after every answer. A stand-in for that door: it lists only what the key may use and refuses the rest,
-// as the live door does. What is checked: one name for arie, side jobs asking only for what the key lists (or the
-// conversation's own model), a real save going through, and plain words when the door still says no.
+// "update memory" on arie 1.1: with a key made for arie 1.1 and hearth's small models, every memory save (a side job) asked
+// hearth's door for its 27b, "hearth", and the door answered 404 "This key is for arie 1.1 and hearth's small models" after
+// every answer. A stand-in for that door: it lists only what the key may use and refuses the rest, as the live door does. What
+// is checked: one name for arie, side jobs asking only for what the key lists (or the conversation's own model), a real save
+// going through, and plain words when the door still says no.
 import { test, expect, afterAll } from 'bun:test';
 import { createServer } from 'node:http';
 import { mkdtempSync, mkdirSync } from 'node:fs';
@@ -60,21 +60,20 @@ const sideOf = (url) => {
 test("hearth 4.0's spellings are one model: the window's name finds the door's, old or new", () => {
   expect(pickHearthModel(['hearth', 'arie-1.1', 'hearth-4b'], 'arie 1.1')).toBe('arie-1.1');
   expect(pickHearthModel(['arie-1.1', 'hearth-4b'], 'qwen4:35b-a3b')).toBe('arie-1.1');
-  // 16 Dec 2026: the door says hearth-4.0 now, and a window still set to "arie 1.1" finds it (it fell back to hearth's 27b)
+  // the door says hearth-4.0 now, and a window still set to "arie 1.1" finds it (it fell back to hearth's 27b)
   const live = ['hearth', 'hearth-4.0', 'hearth-4b', 'hearth-9b'];
   for (const n of ['arie 1.1', 'arie', 'qwen4:35b-a3b', 'hearth 4.0', 'hearth-4.0']) expect(pickHearthModel(live, n)).toBe('hearth-4.0');
   expect(pickHearthModel(live, 'arie 1.1@atlas-seats')).toBe('hearth-4.0@atlas-seats');
   // hearth's own names as before
   expect(pickHearthModel(live, 'hearth')).toBe('hearth');
-  // nothing named: hearth 4.0 (22 Dec 2026, the owner: "only show hearth 4.0")
+  // nothing named: hearth 4.0
   expect(pickHearthModel(live, '')).toBe('hearth-4.0');
   // not on the list: nothing found (Connect says so instead of switching)
   expect(findHearthModel(['hearth', 'hearth-9b'], 'hearth 4.0')).toBe(null);
 });
 
-// 22 Dec 2026 (the owner: "remove hearth from the list and only show hearth 4.0", hearth code too): the door lists hearth-4.0 and no
-// plain hearth any more. hearth 4.0 is hearth's agent, where a new set-up starts, and a window saved on plain hearth, hearth Lite or
-// hearth Code goes on in it, which answers those names there anyway.
+// the door lists hearth-4.0 and no plain hearth any more. hearth 4.0 is hearth's agent, where a new set-up starts, and a window
+// saved on plain hearth, hearth Lite or hearth Code goes on in it, which answers those names there anyway.
 test("a door that lists hearth-4.0 and no plain hearth: hearth 4.0 is hearth's agent, and a saved hearth goes on in it", () => {
   const now = ['hearth-4.0', 'ask-hearth', 'hearth-9b'];
   expect(hearthModelsOf(now)).toEqual(['hearth-4.0']);

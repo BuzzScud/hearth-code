@@ -1,7 +1,7 @@
-// /tune (27 Oct 2026, the owner: "can u add a command to tune bonsai?"): the model in use in one panel, its
-// presets and its own rows (src/app/limits.mjs), its own instructions (the instructions' "For this model"
-// part), its Thinking time, Bonsai's suggested values and the command in the / menu. The Arena's side (its
-// settings and the set "tune") is models/test/tune-arena.test.mjs and arena-remote.test.mjs.
+// /tune: the model in use in one panel, its presets and its own rows (src/app/limits.mjs), its own
+// instructions (the instructions' "For this model" part), its Thinking time, Bonsai's suggested values and
+// the command in the / menu. The Arena's side (its settings and the set "tune") is
+// models/test/tune-arena.test.mjs and arena-remote.test.mjs.
 import { test, expect } from 'bun:test';
 import { cpSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';

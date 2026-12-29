@@ -1,7 +1,6 @@
-// The Sub agents page's data (24 Dec 2026, the owner: a page "that controls every aspect of sub agent operation", with proof that a
-// change is in force; their rule: no acted work on a page). subagents-data.mjs reads a saved conversation's helpers as lanes on a
-// clock and works out how the same run would go with the settings; places.mjs gives the page all of it, saves a change for this Mac,
-// and runs the test. The page itself is in window-loops.test.mjs (a real browser); the settings in subagent-rules.test.mjs.
+// The Sub agents page's data (their rule: no acted work on a page). subagents-data.mjs reads a saved conversation's helpers as lanes
+// on a clock and works out how the same run would go with the settings; places.mjs gives the page all of it, saves a change for this
+// Mac, and runs the test. The page itself is in window-loops.test.mjs (a real browser); the settings in subagent-rules.test.mjs.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -45,8 +44,7 @@ test('a saved run as lanes on a clock: the model’s own steps, and each helper 
 test('the same run with other settings: who is not sent, who stops sooner, who waits its turn, where the reminders come', () => {
   const run = SD.runOf(session()), D = SR.DEFAULTS, of = (more) => SD.forecast(run, { ...D, ...more });
   const lanes = (f) => f.lanes.filter((l) => !l.main).map((l) => (l.sent ? [l.name, l.start, l.took, l.waited, l.cutAt] : [l.name, 'not sent', l.why]));
-  // with the settings it ran with (saved before 24 Dec 2026: the one stopped at its limit had the 30 steps a helper had then), as it
-  // ran, and nothing is said to change
+  // with the settings it ran with (saved), as it ran, and nothing is said to change
   const same = of({ 'explore.steps': 30 });
   expect([same.changed, lanes(same)]).toEqual([false, [['where it is', 0, 100, 0, null], ['its tests', 0, 60, 0, null], ['what depends on it', 10, 40, 0, null]]]);
   expect(same.totals).toMatchObject({ sent: 3, of: 3, secs: 200, wasSecs: 200, tokens: 4000, wasTokens: 4000, wait: 0, firstDone: 100, wasFirstDone: 100, reminders: 1 });
@@ -96,7 +94,7 @@ test('a test run under way, from its events, in the same shape', () => {
 test('the page’s data and its buttons: every setting with what is in force, a change saved for this Mac, your saved runs, and the test', async () => {
   // a saved conversation with helpers in this home, and one without
   const dir = join(home, 'sessions', 'p'); mkdirSync(dir, { recursive: true });
-  // a run saved today: its helpers' replies kept, the one stopped at its limit at today's (60 since 24 Dec 2026)
+  // a run saved today: its helpers' replies kept, the one stopped at its limit at today's (60)
   const today = session();
   today.items.find((i) => i.key === 'agent_first_1_0').view.replies = SR.DEFAULTS['explore.steps'];
   writeFileSync(join(dir, 'a.json'), JSON.stringify(today));
@@ -111,7 +109,7 @@ test('the page’s data and its buttons: every setting with what is in force, a 
   expect([d.spec.length, d.groups.map((g) => g.tab), d.own, d.problems, d.on]).toEqual([SR.SPEC.length, ['Sent first', 'Reminders', 'Kinds', 'At once', 'Reports'], [], [], true]);
   expect(d.values).toEqual({ ...SR.DEFAULTS });
   expect([d.runs.map((r) => [r.title, r.helpers]), d.run.lanes.length, d.run.changed, 'file' in d.runs[0]]).toEqual([[['fix the size check in shared/agent.mjs', 3]], 4, false, false]);
-  // the page's cards (28 Dec 2026, "3 · Helpers"): every helper of every saved chat, with how it ended and what it used; b.json's chat has none
+  // the page's cards: every helper of every saved chat, with how it ended and what it used; b.json's chat has none
   expect(d.helpers.map((r) => [r.title, r.helpers.map((h) => [h.name, h.kind, h.reason, h.steps, h.replies, h.stepReplies, h.tokens])])).toEqual([
     ['fix the size check in shared/agent.mjs', [['where it is', 'explore', 'limit', 20, 60, null, 2000], ['its tests', 'explore', 'done', 12, 6, null, 1200], ['what depends on it', 'explore', 'done', 8, 8, null, 800]]]]);
   // a change: saved for this Mac (only what differs), in force, and the picture follows it

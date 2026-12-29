@@ -1,18 +1,17 @@
-// What the start says (9 Oct 2026, the owner's picks from four designs drawn by the real app,
-// docs/private/design rounds/agentic-coder-start-notes-4-designs-2026-10-09.html): the mode the last
-// window left, where the model runs, where the helpers run. Before, three notes under the start page,
-// each a paragraph (8 to 10 rows); their pick "2 · In the page": while the page is up they are one
-// item (App.jsx sayStart), which the Menu shows in its own rows (home-looks.jsx) and the Launcher as
-// one line under it (StartLine). A /remote after the page has gone says it in one note (remoteNote).
+// What the start says: the mode the last window left, where the model runs, where the helpers run.
+// Before, three notes under the start page, each a paragraph (8 to 10 rows); while the page is up
+// they are one item (App.jsx sayStart), which the Menu shows in its own rows (home-looks.jsx) and the
+// Launcher as one line under it (StartLine). A /remote after the page has gone says it in one note
+// (remoteNote).
 import React from 'react';
 import { Box, Text } from 'ink';
 import { C } from '../ui/theme.mjs';
 import { MODE_SHORT } from '../ui/parts.jsx';
 
 const cells = (t) => [...t].length;
-// Where the helpers on another server than the conversation are (profiles.mjs helpersAway, one a
-// profile): "on the service", or "elsewhere" when they are on more than one.
-// A server's word (profiles.mjs serverWord): hearth and a host by name since 7 Dec 2026 ("on hearth", "on 10.0.0.5"), the others as before.
+// Where the helpers on another server than the conversation are (profiles.mjs helpersAway, one a profile): "on the service", or "elsewhere"
+// when they are on more than one. A server's word (profiles.mjs serverWord): hearth and a host by name ("on hearth", "on 10.0.0.5"), the
+// others as before.
 const onWord = (w) => (w === 'service' ? `on the ${w}` : w === 'your computer' || w === 'a service' ? `on ${w}` : `on ${w}`);
 const helpersWhere = (list) => (list.every((h) => h.where === list[0].where) ? onWord(list[0].where) : 'elsewhere');
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -57,7 +56,7 @@ export function StartLine({ said, width }) {
   );
 }
 
-// A /remote once the page has gone (the owner's pick: one line, where there were two notes).
+// A /remote once the page has gone.
 export function remoteNote(r) {
   const h = r.helpers ?? [];
   return `On the remote: ${r.name} · ${r.where} · answered in ${r.ms ?? '?'} ms${h.length ? ` · ${plural(h.length, 'helper')} stay ${helpersWhere(h)}` : ''}`;

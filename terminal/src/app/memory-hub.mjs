@@ -9,7 +9,7 @@
 //   POST /memory/restore    { where, id }
 //   POST /memory/undo       takes back the last save
 //   POST /memory/add        { where, text, kind?, always? }   a fact you write yourself; always: a rule, read at every start
-//   POST /memory/always     { where, id, always }             a fact made a rule, or a rule made a fact again (8 Oct 2026)
+//   POST /memory/always { where, id, always } a fact made a rule, or a rule made a fact again
 import { homedir } from 'node:os';
 import { memoryDirs, readFacts, readLog, editFact, pinFact, setAlways, applyChanges, restoreFact, undoSave, KINDS, RETIRE_AT, UNUSED_DAYS } from '../agent/facts.mjs';
 import { repairYou, repairWords, memoryStatus, statusWords } from '../agent/memory-home.mjs';
@@ -18,8 +18,8 @@ import { memoryPlaces } from './memory-start.mjs';
 const tilde = (p) => (p && p.startsWith(homedir()) ? `~${p.slice(homedir().length)}` : p);
 const plain = ({ dir: _d, ...f }) => f;
 
-// status (18 Oct 2026): the memory in one line, the folder about you and its state (found again here when it moved),
-// and stamp, which changes with every save, so the page redraws when a window saves (memory.html looks every 4 s).
+// status: the memory in one line, the folder about you and its state (found again here when it moved), and stamp,
+// which changes with every save, so the page redraws when a window saves (memory.html looks every 4 s).
 function memoryData(cwd) {
   const fixed = repairWords(repairYou({ places: memoryPlaces() }));
   const st = memoryStatus(cwd);

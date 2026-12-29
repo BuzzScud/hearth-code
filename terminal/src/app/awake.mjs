@@ -1,6 +1,6 @@
-// Keeps this Mac awake while a loop is on (23 Dec 2026, "a loop that is truly a loop": a Mac asleep runs nothing). macOS's own
-// caffeinate: -i holds off idle sleep, -s sleep on mains power too, -w lets it go with this process, so nothing is left on if
-// the process ends however it ends. The display still sleeps. Only on a Mac; HEARTH_CODE_LOOPS_AWAKE=off: never (the tests' preload).
+// Keeps this Mac awake while a loop is on. macOS's own caffeinate: -i holds off idle sleep, -s sleep on mains power too, -w lets it
+// go with this process, so nothing is left on if the process ends however it ends. The display still sleeps. Only on a Mac;
+// HEARTH_CODE_LOOPS_AWAKE=off: never (the tests' preload).
 import { spawn } from 'node:child_process';
 import { noted } from '../quiet.mjs';
 

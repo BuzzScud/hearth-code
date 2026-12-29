@@ -61,8 +61,7 @@ const placeAt = (places, line, span) => {
   if (!Number.isInteger(line) || line < 1) return null;
   return places.find((p) => line >= p.line && line < p.line + span) ?? places.find((p) => Math.abs(p.line - line) <= 3) ?? null;
 };
-// The file's own lines, numbered as Read shows them, for an error the model can act on without a Read
-// (5 Oct 2026: in 40 runs on a service most failed Edits were a stale old_text, each followed by a Read).
+// The file's own lines, numbered as Read shows them, for an error the model can act on without a Read.
 const SHOWN_MAX = 30;
 const shownLines = (fileLines, from, count) => fileLines.slice(from, from + Math.min(count, SHOWN_MAX))
   .map((l, k) => `${String(from + k + 1).padStart(5)}\t${l.length > 400 ? `${l.slice(0, 400)}…` : l}`).join('\n');
@@ -96,7 +95,7 @@ export function findEdit(text, oldText, newText, { replaceAll = false, line = nu
     const one = hits.length === 1 ? hits[0] : placeAt(hits.map((i) => ({ i, line: i + 1 })), Number(line), want.length)?.i;
     if (one !== undefined) {
       const i = one;
-      // A file with Windows line endings keeps them on the lines put in (18 Nov 2026, the audit).
+      // A file with Windows line endings keeps them on the lines put in.
       const crlf = /\r$/.test(fileLines[i + want.length - 1] ?? '') || /\r$/.test(fileLines[i] ?? '');
       let repl = newText.replace(/\r?\n$/, '').split('\n').map((l) => (crlf ? `${l.replace(/\r$/, '')}\r` : l));
       if (mode === 'indent') {
@@ -109,16 +108,13 @@ export function findEdit(text, oldText, newText, { replaceAll = false, line = nu
     }
     if (hits.length > 1) return { ok: false, error: `old_text matches ${hits.length} places (lines ${hits.slice(0, 8).map((i) => i + 1).join(', ')}); pass line with the one you mean, or include more surrounding lines so it matches once.` };
   }
-  // The change is already there (the model is repeating an edit it made): only once old_text is not in the file even
-  // with spaces and indents forgiven (18 Nov 2026, the audit: a near miss whose new text happened to be elsewhere in
-  // the file said "done" and changed nothing).
-  // done: nothing failed, the file is already as asked (agent-step.mjs shows it as done, not as an error).
-  // Nor while a near copy of old_text (a typo, below) would still change the file (28 Nov 2026, the tools audit): new_text found
-  // elsewhere in the file, such as a line it shares with another function, said "done" for an edit still to make, and nothing
-  // changed. A near copy that is new_text already (the edit made, sent again) changes nothing, so that one is done.
-  // Near-copies: the model mistyped a character or two. Accept only one
-  // clear place where every line is at least 85% the same, and put back the
-  // real text of the lines it meant to keep (they carry the same typo).
+  // The change is already there (the model is repeating an edit it made): only once old_text is not in the file even with spaces
+  // and indents forgiven. done: nothing failed, the file is already as asked (agent-step.mjs shows it as done, not as an error).
+  // Nor while a near copy of old_text (a typo, below) would still change the file: new_text found elsewhere in the file, such as
+  // a line it shares with another function, said "done" for an edit still to make, and nothing changed. A near copy that is
+  // new_text already (the edit made, sent again) changes nothing, so that one is done. Near-copies: the model mistyped a
+  // character or two. Accept only one clear place where every line is at least 85% the same, and put back the real text of the
+  // lines it meant to keep (they carry the same typo).
   const fuzzy = fuzzyFind(fileLines, want);
   let fuzzyAfter = null;
   if (fuzzy) {
@@ -153,10 +149,10 @@ export function findEdit(text, oldText, newText, { replaceAll = false, line = nu
   return { ok: false, error: `old_text was not found in the file. The closest match is line ${near + 1}: "${fileLines[near].trim().slice(0, 120)}"; your old_text differs from line ${differs + 1} on. Those lines are now:\n${now}\nCopy old_text exactly from these lines (without the numbers) and send the Edit again.` };
 }
 
-// Small models copy Read's line numbers ("    12\t…") into what they write.
-// When most lines carry one, take them off. Only Read's own shape counts (18 Nov 2026, the audit): a number padded
-// to five places at least, as Read pads it; a table whose first column is an id ("1\tAlice\t30") and a file of
-// numbers alone ("1\n2\n3") are what they say. A data file (path: .csv, .tsv, .txt, .json…) is never touched.
+// Small models copy Read's line numbers (" 12\t…") into what they write. When most lines carry one, take them off.
+// Only Read's own shape counts: a number padded to five places at least, as Read pads it; a table whose first
+// column is an id ("1\tAlice\t30") and a file of numbers alone ("1\n2\n3") are what they say. A data file
+// (path:.csv.tsv.txt.json…) is never touched.
 const DATA_FILE = /\.(?:csv|tsv|tab|psv|txt|dat|log|json|jsonl|ndjson|ya?ml|tsv\.gz)$/i;
 export function stripLineNumbers(text, path = '') {
   if (typeof text !== 'string' || !text) return { text, stripped: false };

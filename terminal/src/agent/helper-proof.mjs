@@ -1,6 +1,5 @@
-// A helper's report, checked against the files before the conversation gets it (28 Oct 2026, the owner's picks
-// after the Bonsai helpers check: "proof in the report" and "check the helper's claims"). Measured that day: after a
-// 2B helper's report, 9B read the same files again itself (8 replies, about 70 s of 218), and in another run the 2B
+// A helper's report, checked against the files before the conversation gets it. Measured that day: after a 2B
+// helper's report, 9B read the same files again itself (8 replies, about 70 s of 218), and in another run the 2B
 // named a function that is nowhere in the project. No model here: the app reads the lines a report cites and looks
 // for the names it gives. The lines say what the files hold, not that the helper picked the right ones: told to trust
 // them ("no need to read them again"), 9B took 2B's wrong function three runs of three, so the block says neither.
@@ -59,8 +58,7 @@ export function namesOf(report) {
   return [...out];
 }
 
-// The project's text files, at most MAX_FILES, the folder's own first.
-// (Exported 20 Dec 2026: agent-helpers.mjs weighs a project with it before handing a search to helpers.)
+// The project's text files, at most MAX_FILES, the folder's own first. (Exported)
 export function filesOf(cwd) {
   const out = [];
   const walk = (dir, depth) => {
@@ -88,10 +86,9 @@ export function checkReport(report, cwd) {
   const root = resolve(cwd);
   let all = null;
   const project = () => (all ??= filesOf(root));
-  // A cited path (27 Dec 2026, the sub agents audit: the list stops at MAX_FILES, and in hearth code's own repo it ran out inside
-  // models/ before terminal/, so a right cite was "not in the project" and the report was sent back to look again): as written
-  // from the folder; else by name in the list, the files whose path ends with the cited one first; else, the list being cut,
-  // by git or a walk for that name alone. → { abs } | { many } (in several places) | { unseen } (could not be looked at) | null
+  // A cited path: as written from the folder; else by name in the list, the files whose path ends with the cited one first; else,
+  // the list being cut, by git or a walk for that name alone. → { abs } | { many } (in several places) | { unseen } (could not be
+  // looked at) | null
   const find = (path) => {
     const abs = resolve(root, path);
     if (inside(root, abs) && existsSync(abs)) return { abs };
@@ -176,9 +173,8 @@ function namedIn(root, name) {
   return { files, whole: seen < MAX_WALK };
 }
 
-// A project folder (27 Dec 2026, the owner's pick after the sub agents audit: helpers sent first searched the whole Desktop, the
-// folder every chat starts in, and ran out of steps): a repository, or a folder with a project's own file at its top. Your
-// Desktop or your home folder is not one, unless it is a repository itself.
+// A project folder: a repository, or a folder with a project's own file at its top. Your Desktop or your home folder is not one,
+// unless it is a repository itself.
 export const PROJECT_FILES = ['package.json', 'pyproject.toml', 'setup.py', 'requirements.txt', 'Cargo.toml', 'go.mod', 'Gemfile', 'pom.xml', 'build.gradle', 'build.gradle.kts', 'Package.swift', 'composer.json', 'deno.json', 'CMakeLists.txt', 'Makefile', 'mix.exs', 'pubspec.yaml'];
 export function isProject(cwd) {
   let names;
@@ -186,9 +182,8 @@ export function isProject(cwd) {
   return names.includes('.git') || names.some((n) => PROJECT_FILES.includes(n) || /\.(xcodeproj|xcworkspace|sln|csproj)$/.test(n));
 }
 
-// A claim that it made a file: "saved to X", "written X", "created `Y`" — checked to be really there (20 Dec 2026:
-// an explore helper closed its report with "This document has been saved to …pdf" for a file it never wrote; the
-// cite check above covers lines a report gives, not claims of what it made). A claim the disk does not have is a
+// A claim that it made a file: "saved to X", "written X", "created `Y`" — checked to be really there (the cite
+// check above covers lines a report gives, not claims of what it made). A claim the disk does not have is a
 // problem, and the report goes back once (recheckNote). Negations ("never written", "did not save") are not claims.
 const CLAIM_PATH = String.raw`(\/?(?:[\w@.+-]+\/)*[\w@+-][\w@.+-]*\.[A-Za-z0-9]{1,10})`;
 const CLAIM = new RegExp(String.raw`\b(?:saved|wrote|written|created|generated|exported|dropped)\s+(?:to\s+|at\s+|in\s+|as\s+)?\x60?${CLAIM_PATH}`, 'gi');
@@ -225,11 +220,9 @@ export function proofBlock({ proof, problems, unchecked = [] }) {
 // Sent to the helper once when its report names what the files do not have.
 export const recheckNote = (problems) => `hearth code checked your report against the files: ${problems.join('; ')}. Look again with your tools and send the report again, with file:line for each thing you name.`;
 
-// A review finding that says something is missing, checked against the file it names (20 Dec 2026: the second
-// opinion on a change reported three "missing import/export" findings, all false — it reads the diff, not the
-// files, and did not read a "+" line as "now in the file"). true only when the file plainly holds what the
-// finding says is missing; anything else (no missing-word, no file it can find, no name given, or the file does
-// not have it) is not refuted, and the finding goes through as the review wrote it.
+// A review finding that says something is missing, checked against the file it names. true only when the file
+// plainly holds what the finding says is missing; anything else (no missing-word, no file it can find, no name
+// given, or the file does not have it) is not refuted, and the finding goes through as the review wrote it.
 const MISSING = /\bmissing\b|\bnot exported\b|\bno import\b|\bdoes not (?:have|contain|import|export)\b|\b(?:was|were) (?:removed|deleted)\b/i;
 export function refutedMissing(finding, cwd) {
   const t = String(finding ?? '');

@@ -265,7 +265,7 @@ test('an output the model has not read yet is held back from the notes and follo
   expect(warmed).toEqual([6]);
 }, 30_000);
 
-// ————— Its plan stays in sight (4 Oct 2026) —————
+// ————— Its plan stays in sight —————
 
 const PLAN = { tool: { name: 'TodoWrite', args: { todos: [
   { text: 'Read export.mjs and its test', status: 'in_progress' },

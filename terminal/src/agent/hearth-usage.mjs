@@ -1,7 +1,5 @@
-// What is left on your hearth account (21 Dec 2026, the owner: "we need to find a way to ensure we can display the customer usage
-// somewhere on hearth code when they use it, or they type /usage and see it", then of the drawing: "build in the usage, its
-// perfect"). hearth answers for the key in use (its shared/custapi.mjs keyUsage), with the numbers its own Usage and plan page
-// shows, so nothing is counted here:
+// What is left on your hearth account. hearth answers for the key in use (its shared/custapi.mjs keyUsage), with the numbers its
+// own Usage and plan page shows, so nothing is counted here:
 //   GET <hearth>/v1/usage              the plan, the tokens used and left, when they start again
 //   GET <hearth>/v1/usage?by=1&since=  where the month's went too (hearth code, chats, other apps) and today's, for /usage
 // A staff key has no month to run out of: hearth says today's tokens alone (limited: false). A hearth from before this answers
@@ -13,8 +11,8 @@ import { authHeaders } from '../../../models/index.mjs';
 export const hearthUsed = new EventEmitter();
 // How hearth code names itself to hearth, so its tokens are told from another tool's on the same account.
 export const HEARTH_AGENT = 'hearth-code/0.1.0';
-// A prompt token hearth's model already held from the step before counts a quarter of a fresh one on hearth (27 Dec 2026, the
-// owner's pick; hearth's shared/meter.mjs REUSED_SHARE): what "this chat" counts on hearth, as hearth counts it.
+// A prompt token hearth's model already held from the step before counts a quarter of a fresh one on hearth (hearth's
+// shared/meter.mjs REUSED_SHARE): what "this chat" counts on hearth, as hearth counts it.
 export const HEARTH_REUSED_SHARE = 0.25;
 export const hearthCounted = ({ read = 0, reused = 0, wrote = 0 } = {}) => Math.round(read - Math.min(read, reused) * (1 - HEARTH_REUSED_SHARE) + wrote);
 
@@ -55,9 +53,9 @@ export async function fetchUsage(url, { by = false, now = Date.now(), fetchFn = 
 }
 
 // hearth saying the account has no tokens for this: a 429 with a code of its own (its v1Fail). Not a busy service, so it is
-// neither waited for nor asked again (busy: false, busy.mjs isBusy). Until 21 Dec 2026 it was: five tries over two minutes in
-// every window, then "The service stayed busy". month: used up; month-room: this request is more than what is left; budget: the
-// day's limit the hearth team set. → the error to throw, or null.
+// neither waited for nor asked again (busy: false, busy.mjs isBusy). it was: five tries over two minutes in every window, then
+// "The service stayed busy". month: used up; month-room: this request is more than what is left; budget: the day's limit the
+// hearth team set. → the error to throw, or null.
 const OUT = new Set(['month', 'month-room', 'budget']);
 export function outOfTokens(status, text) {
   if (status !== 429) return null;

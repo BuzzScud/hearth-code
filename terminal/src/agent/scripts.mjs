@@ -1,8 +1,8 @@
-// Long scripts as files (4 Oct 2026). A script typed into a command as a heredoc
-// (python3 - <<'EOF' … EOF) of SCRIPT_LINES lines or more is also saved as a file, under the
-// app's home (the owner's pick: your folders stay as they were), and the model reaches it as
-// SCRIPTS/<n>-<name>.<ext>: it reads and edits it there like a file of the project, and runs it
-// with `python3 SCRIPTS/…`, which the app maps to the real folder before the command runs.
+// Long scripts as files. A script typed into a command as a heredoc (python3 - <<'EOF' … EOF)
+// of SCRIPT_LINES lines or more is also saved as a file, under the app's home, and the model
+// reaches it as SCRIPTS/<n>-<name>.<ext>: it reads and edits it there like a file of the
+// project, and runs it with `python3 SCRIPTS/…`, which the app maps to the real folder before
+// the command runs.
 //
 // Why: on 4 Oct Qwen3.6 wrote a backtest and its report page as seven heredocs, 92,000
 // characters in all; each fix of a one-word mistake sent the whole script again (13,000–22,000
@@ -39,10 +39,9 @@ export function inScripts(abs) {
   return within(dir, abs) ? `SCRIPTS${abs === dir ? '' : `/${relative(dir, abs)}`}` : null;
 }
 
-// The script a command types in as a heredoc: { interp, body, ext } or null. Only a heredoc that
-// feeds a language (python3 - <<'EOF', node <<EOF, bash <<EOF), not one that writes a file (cat > x <<EOF).
-// Settings before it count too: HOME=/Users/x python3 <<'EOF', env A=1 node <<EOF (4 Oct 2026: every
-// script of a run began HOME=… python3, and none was saved).
+// The script a command types in as a heredoc: { interp, body, ext } or null. Only a heredoc that feeds a
+// language (python3 - <<'EOF', node <<EOF, bash <<EOF), not one that writes a file (cat > x <<EOF).
+// Settings before it count too: HOME=/Users/x python3 <<'EOF', env A=1 node <<EOF.
 const HEREDOC = /^\s*(?:cd\s+(?:"[^"]*"|'[^']*'|\S+)\s*&&\s*)?(?:env\s+)?(?:[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|\S*)\s+)*(python3?|node|bun|ruby|perl|bash|sh|zsh|Rscript)\b[^\n<|>]*<<-?\s*(['"]?)([A-Za-z_]\w*)\2[^\n]*\n([\s\S]*?)\n[ \t]*\3[ \t]*(?:\n|$)/;
 export function heredocScript(command) {
   const m = HEREDOC.exec(String(command ?? ''));
@@ -131,8 +130,8 @@ export function failingLine(output, { body = null, saved = null, cwd = '' } = {}
   return '';
 }
 
-// A command's whole output when it was too long to show (4 Oct 2026: a 35 KB script printed with curl
-// came back cut, and was fetched again): saved as SCRIPTS/out-<n>.txt. { name, lines } or null.
+// A command's whole output when it was too long to show: saved as SCRIPTS/out-<n>.txt. { name, lines
+// } or null.
 export function saveOutput(text, cwd) {
   if (!text || ownFolder(cwd)) return null;
   const dir = scriptsDir();
@@ -143,17 +142,15 @@ export function saveOutput(text, cwd) {
   return { name: `SCRIPTS/${n}`, lines: text.replace(/\n$/, '').split('\n').length };
 }
 
-// ~ written inside a Python or Node string is not the home folder: only the shell expands it
-// (4 Oct 2026: open('~/Desktop/…') failed, and the model guessed /Users/hearth-code). The hint, or ''.
+// ~ written inside a Python or Node string is not the home folder: only the shell expands it. The
+// hint, or ''.
 export function tildeHint(output) {
   if (!/No such file or directory: '~\/|ENOENT[^\n]*'~\//.test(String(output ?? ''))) return '';
   return "(~ is not the home folder inside a Python or Node string: only the shell expands it. Use os.path.expanduser('~/…') in Python, path.join(os.homedir(), '…') in Node, or \"$HOME/…\" in the shell.)";
 }
 
-// What a failed node script needs to hear (5 Oct 2026: of 112 node -e runs in the shootout, four mixed
-// import with require, four imported a name from the wrong built-in module, such as tmpdir from
-// node:path, and each took a step or two more to see why). Node 22.7 and later run import lines in
-// node -e by themselves; an older one is told how.
+// What a failed node script needs to hear. Node 22.7 and later run import lines in node -e by
+// themselves; an older one is told how.
 export function nodeHint(output) {
   const out = String(output ?? '');
   if (/require is not defined in ES module scope/.test(out)) return "(This code runs as a module, because it has import lines or the package.json says \"type\": \"module\": use import for everything (import { existsSync } from 'node:fs'), not require.)";

@@ -1,5 +1,5 @@
-// Questions in plain words (3 Oct 2026): a choice with what it means, the one recommended,
-// ticking several, more than one question, and the app's own questions without tool names.
+// Questions in plain words: a choice with what it means, the one recommended, ticking
+// several, more than one question, and the app's own questions without tool names.
 import { test, expect } from 'bun:test';
 import { cpSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,7 +35,7 @@ test('a choice is a string or { label, about, recommended }; "(recommended)" in 
   expect(askedQuestions({ question: 'Pick', options: ['One'], several: true })[0].several).toBe(false); // one choice: nothing to tick
 });
 
-// Five since 4 Oct 2026 (the owner asks for "up to 5 clarifying questions"; four before).
+// Five (four before).
 test('more questions are asked after the first, five at most; one with no words is left out', () => {
   const qs = askedQuestions({ question: 'First?', options: ['a', 'b'], more: [{ question: 'Second?', options: ['c', 'd'], several: true }, { question: '' }, { question: 'Third?' }, { question: 'Fourth?' }, { question: 'Fifth?' }, { question: 'Sixth?' }] });
   expect(qs.map((q) => q.question)).toEqual(['First?', 'Second?', 'Third?', 'Fourth?', 'Fifth?']);
@@ -54,8 +54,8 @@ test('the Ask tool asks for about lines, a recommended choice, several and more'
   expect(WORK_HABITS).toContain('Talk to the user in everyday words');
 });
 
-// Ask more about look and scope (22 Dec 2026, the owner's picks): a taste request plus an answer
-// that hedges on its reading goes back once; the habit lines say it; plain work never does.
+// Ask more about look and scope: a taste request plus an answer that hedges on its reading goes
+// back once; the habit lines say it; plain work never does.
 test('guessBack: a hedged answer to a taste request goes back; a clear answer or a plain request does not', () => {
   const taste = 'apply that same layout as the Network tab to all of the tools tabs';
   const hedged = 'Done — I moved the scroll into the content box. If you meant the whole look of the Network tab, let me know and I will adjust.';
@@ -97,7 +97,7 @@ test("the app's own questions in plain words: files by name, the Desktop as your
   expect(lookSaid('WebFetch', { url: 'https://example.com/a/b' })).toBe('a web page on example.com');
   const q = checkInQuestion(['the output of a command', 'countdown-card.html on your Desktop'], 6 * 60);
   expect(q.question).toBe('I have spent 6 minutes looking around and have not changed anything yet. I looked at the output of a command and countdown-card.html on your Desktop. Am I on the right track?');
-  // Stuck (5 Oct 2026): what it tried, how often, what came of it, and on which step of its plan.
+  // Stuck: what it tried, how often, what came of it, and on which step of its plan.
   expect(stuckQuestion('repeat', stepSaid('Read', { path: 'export.mjs' }), '', { tries: 4, result: sameResultSaid('Read', 'x') }).question).toBe('I am going round in circles: I tried looking at export.mjs 4 times and nothing changed (I have read it already). What should I do?');
   // The step it repeated, by name: the command, the file changed (3 Oct: "looking at the output of a command", "looking at Edit").
   expect(stuckQuestion('repeat', stepSaid('Bash', { command: 'npm test' }), '').question).toBe('I am going round in circles: I tried running npm test 3 times and nothing changed. What should I do?');
@@ -123,8 +123,8 @@ test("the app's own questions in plain words: files by name, the Desktop as your
   expect(stepSaid('Bash', { command: "python3 - <<'PYEOF'\nimport json\nprint(1)\nPYEOF" })).toBe("running python3 - <<'PYEOF' …");
 });
 
-// 4 Oct 2026: a script printed "=== MNQ ===" and its numbers, then a traceback; the question quoted
-// "=== MNQ ===", the first line, and asked the same thing again after three more failures.
+// a script printed "=== MNQ ===" and its numbers, then a traceback; the question quoted "=== MNQ
+// ===", the first line, and asked the same thing again after three more failures.
 test("the stuck question quotes the line that says what went wrong", () => {
   const out = ['=== MNQ ===', '  name: MNQ', '  total: 2681', 'Traceback (most recent call last):', '  File "<stdin>", line 279, in <module>', '    html += cards_res.get(r)', "AttributeError: 'str' object has no attribute 'get'", '(exit code 1)'].join('\n');
   expect(errorSaid('Bash', out)).toBe("AttributeError: 'str' object has no attribute 'get' (line 279)");
@@ -181,8 +181,8 @@ test('esc on the second question: the turn stops, and the first answer is kept i
   expect(back).toBe('The user did not answer and wrote: not now Their answers before that: One? → a.');
 });
 
-// 23 Dec 2026, the owner's pick "A · Next to the list": a choice's sketch is kept as drawn (its spaces too), trimmed to
-// 14 lines of 60 characters, and only questions that have one carry them.
+// a choice's sketch is kept as drawn (its spaces too), trimmed to 14 lines of 60 characters, and only questions that
+// have one carry them.
 test('a choice\'s sketch: kept as drawn, trimmed, and only where a choice has one', () => {
   expect(sketchOf('\n\n┌──┐  ┌──┐\n│a │  │b │   \n└──┘  └──┘\n\n')).toBe('┌──┐  ┌──┐\n│a │  │b │\n└──┘  └──┘');
   expect(sketchOf(Array.from({ length: 20 }, (_, i) => `line ${i}`).join('\n')).split('\n').length).toBe(14);

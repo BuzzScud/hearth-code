@@ -1,7 +1,7 @@
-// What the window draws, as plain data (12 Oct 2026: hearth code in its own window, design 2). The app's
-// printed conversation (screen.jsx printedOf: rail.jsx's grouping, task-rows.jsx's task rows) becomes view items
-// the window's page draws with HTML; anything it has no view of its own for is sent as the app's own drawing
-// (ANSI lines, `ansiRows`), so nothing the terminal shows is missing from the window. No React, no Ink here.
+// What the window draws, as plain data. The app's printed conversation (screen.jsx printedOf: rail.jsx's
+// grouping, task-rows.jsx's task rows) becomes view items the window's page draws with HTML; anything it has no
+// view of its own for is sent as the app's own drawing (ANSI lines, `ansiRows`), so nothing the terminal shows
+// is missing from the window. No React, no Ink here.
 import { homedir } from 'node:os';
 import { groupFacts, TASKS, gist } from '../app/rail.jsx';
 import { readResults } from '../flows/results.mjs';
@@ -23,7 +23,7 @@ const tilde = (s) => String(s ?? '').split(HOME).join('~');
 const short = (s, n = 160) => { const t = tilde(one(s)); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 const base = (p) => String(p ?? '').split('/').pop();
 // The pictures among attachments (a sent message's cards, the prompt's tray: attach.mjs trayItems) as the window
-// shows them: { n, file, name }. A card saved before 19 Nov 2026 has no file: it stays words only.
+// shows them: { n, file, name }. A card saved has no file: it stays words only.
 export const picsOf = (list) => (list ?? []).filter((c) => c?.kind === 'image' && typeof c.file === 'string' && c.file).map((c) => ({ n: c.n ?? null, file: c.file, name: base(c.name ?? c.file) }));
 const flat = (list) => list.flatMap((x) => (x.type === 'looks' ? x.list : [x])).filter((x) => x.type !== 'machine');
 
@@ -52,16 +52,13 @@ function factsOf(f) {
 const rowOf = (r) => ({ id: r.id, words: short(r.text ?? r.guess, 220), said: Boolean(r.text), facts: factsOf(r.facts), steps: flat(r.list).map(stepOf) });
 const taskOf = (task) => ({ label: TASKS[task]?.label ?? 'WORKING', color: hexOf(TASKS[task]?.title ?? 'ansi256(245)') });
 
-// A step whole, as the window's timeline draws it (27 Oct 2026, the owner's pick "7 · Smooth" after five rounds of
-// designs, docs/private/design rounds/hearth-code-window-steps-v5-2026-10-27.html): what it was, on what, how it went,
-// when it started and how long it took, and what opens under it. Kept short: a change's first 60 lines, a command's
-// first 6 and last 18, 30 lines of a file, a thought whole. The app's own reading for the model (memory,
-// design cards: type 'machine') is a step too.
+// A step whole, as the window's timeline draws it: what it was, on what, how it went, when it started and how long it
+// took, and what opens under it. Kept short: a change's first 60 lines, a command's first 6 and last 18, 30 lines of a
+// file, a thought whole. The app's own reading for the model (memory, design cards: type 'machine') is a step too.
 const flatAll = (list) => (list ?? []).flatMap((x) => (x.type === 'looks' ? x.list : [x]));
 const lines = (t, n) => String(t ?? '').split('\n').filter(Boolean).slice(0, n).map((l) => tilde(l).slice(0, 200));
-// A helper's steps as the window draws them (agent-helpers.mjs trailStep; 23 Dec 2026, the owner's pick "1 · Full" for an
-// opened Explore row): each one's name, what it was on, when it ended and what it came to, home as ~. The newest TRAIL_MAX
-// are sent; from says how many came before them.
+// A helper's steps as the window draws them (agent-helpers.mjs trailStep): each one's name, what it was on, when it ended
+// and what it came to, home as ~. The newest TRAIL_MAX are sent; from says how many came before them.
 export const TRAIL_MAX = 200;
 const NUMS = ['lines', 'total', 'count', 'code', 'out', 'add', 'del'];
 export function trailView(list) {
@@ -79,8 +76,8 @@ export function stepView(x) {
   const s = { key: x.key, at: x.at ?? null };
   if (x.type === 'thinking') return { ...s, k: 'think', text: tilde(x.text), tokens: x.tokens ?? 0, ms: x.secs >= 0.05 ? Math.round(x.secs * 1000) : null, ...(x.reused ? { reused: x.reused } : {}) };
   if (x.type === 'text') return { ...s, k: 'said', text: tilde(x.text), ...(x.reused ? { reused: x.reused } : {}) };
-  // the app's own checks (the layout check, the page check, the design look, the second look: rail.jsx CheckNode) as a
-  // step of their own (14 Dec 2026, the chat redesign: before, a row "App" with the whole sentence, or the terminal's text)
+  // the app's own checks (the layout check, the page check, the design look, the second look: rail.jsx CheckNode) as a step
+  // of their own
   if (x.type === 'note' && Array.isArray(x.check?.problems)) {
     const c = x.check, secs = c.secs ?? Number(/^([\d.]+) s$/.exec(c.where ?? '')?.[1] ?? NaN);
     return { ...s, k: 'check', title: c.title ?? 'Layout check', page: tilde(c.page ?? ''), problems: c.problems.slice(0, 6).map((p) => short(p, 300)), more: Math.max(0, c.problems.length - 6), ok: c.ok ?? null, bad: c.bad ?? null, where: c.where && !/^[\d.]+ s$/.test(c.where) ? c.where : null, again: Boolean(c.again), sent: c.sent ?? !c.again, ms: Number.isFinite(secs) ? Math.round(secs * 1000) : null, text: short(x.text, 600) };
@@ -105,8 +102,7 @@ export function stepView(x) {
     return { ...d, code: v.code ?? 0, n: all.length, head: all.slice(0, 6), tail: all.length > 6 ? all.slice(-18) : [], tests: r && (r.passed != null || r.failed != null) ? { passed: r.passed ?? 0, failed: r.failed ?? 0 } : null };
   }
   if (v.kind === 'read' || v.kind === 'same') return { ...d, lines: v.lines ?? 0, total: v.total ?? null, outline: Boolean(v.outline), ...(v.bytes ? { bytes: v.bytes } : {}), content: lines(v.content, 30) };
-  // where: the folder it looked in; files: how many files the matches are in, when every match came (21 Dec 2026, "add
-  // more info to the rows")
+  // where: the folder it looked in; files: how many files the matches are in, when every match came
   if (v.kind === 'search' || v.kind === 'list') {
     const all = v.kind === 'search' ? String(v.content ?? '').split('\n').filter(Boolean) : [];
     const files = all.length && all.length === v.count ? new Set(all.map((l) => /^(.*?):\d+:/.exec(l)?.[1] ?? l)).size : 0;
@@ -121,25 +117,22 @@ export function stepView(x) {
   if (v.kind === 'websearch') return { ...d, query: tilde(v.query ?? (x.arg && x.arg !== '""' ? String(x.arg).replace(/^"|"$/g, '') : '')), count: v.count ?? 0, service: v.service ?? '', sources: (v.sources ?? []).slice(0, 20).map((r) => ({ title: short(r.title, 160), url: String(r.url ?? ''), age: r.age ?? null })) };
   if (v.kind === 'fetched') return { ...d, url: v.url ?? x.arg ?? '', status: v.status ?? null };
   // the app's read before the first step (opening.mjs) and a helper's report (agent-helpers.mjs): what it read, in its own
-  // lines; the helper's task, steps, time and what it did (20 Dec 2026, "make sure i can see it all": before, the window
-  // had only the command the read stands for and the helper's label)
+  // lines; the helper's task, steps, time and what it did
   if (v.kind === 'opening') return { ...d, title: short(v.title ?? x.label, 120), lines: (v.lines ?? []).slice(0, 8).map((l) => tilde(short(l, 200))), ...(v.facts ? { facts: { read: v.facts.read ?? 0, all: v.facts.all ?? 0 } } : {}) };
-  // tokens: what the helper wrote, for the finished row (20 Dec 2026, "add more details on what the helpers / sub
-  // agents are doing"); log: its steps as lines for the row to open on, from the agent's finished event (its content
-  // already stands steps then report; a report with no citation carries them as the log instead)
+  // tokens: what the helper wrote, for the finished row; log: its steps as lines for the row to open on, from the
+  // agent's finished event (its content already stands steps then report; a report with no citation carries them as
+  // the log instead)
   const logLines = Array.isArray(v.log) ? v.log.map((s) => String(s)).slice(-40) : [];
-  // call: the helper's id, so the row it had while it worked opens this one (23 Dec 2026); trail and report: its steps as
-  // rows, then its report as written (an older chat has neither, and opens on its content as before)
+  // call: the helper's id, so the row it had while it worked opens this one; trail and report: its steps as rows, then
+  // its report as written (an older chat has neither, and opens on its content as before)
   const trail = v.kind === 'agent' && Array.isArray(v.trail) ? trailView(v.trail) : null;
   if (v.kind === 'agent') return { ...d, task: tilde(short(x.arg ?? '', 200)), steps: v.steps ?? 0, reason: v.reason ?? null, tokens: v.tokens ?? null, ms: d.ms ?? (v.secs != null ? Math.round(v.secs * 1000) : null), content: lines(v.content, 40), ...(logLines.length ? { log: logLines } : {}), ...(x.call ? { call: String(x.call) } : {}), ...(trail ? { trail: trail.steps, trailFrom: trail.from, report: tilde(String(v.report ?? '')).slice(0, 20000) } : {}) };
   return d;
 }
-// A step WHOLE (28 Dec 2026, the owner: "ensure i can double click and see everything in that row, i want to be able to see
-// everything hearth code is doing / writing / testing"): what stepView keeps short, kept whole: every line of a command
-// that hearth code got (the app keeps up to 150, its own "… N lines cut …" in the middle past that), the whole file read,
-// every line of a change, every match, every finding of a check, the whole thought, a helper's every step and its whole
-// report, every source. Each line as it was, blank lines too. Sent only when a row is double-clicked (bridge.mjs
-// 'step-full'), never in the state.
+// A step WHOLE: what stepView keeps short, kept whole: every line of a command that hearth code got (the app keeps up to
+// 150, its own "… N lines cut …" in the middle past that), the whole file read, every line of a change, every match, every
+// finding of a check, the whole thought, a helper's every step and its whole report, every source. Each line as it was,
+// blank lines too. Sent only when a row is double-clicked (bridge.mjs 'step-full'), never in the state.
 const allLines = (t) => String(t ?? '').replace(/\n$/, '').split('\n').map(tilde);
 export function stepWhole(x) {
   const d = stepView(x);
@@ -207,8 +200,8 @@ export function viewItem(it, ctx) {
     // text: why a reply that did not end done stopped ("Interrupted · …", END_WORDS), as the terminal's end line says it.
     case 'done': return { t: 'done', key: it.key, past: it.past, secs: it.secs, at: it.at, usd: it.usd ?? 0, steps: it.steps ?? 0, calls: it.calls ?? null, reason: it.reason, text: it.text ?? null, left: it.left ?? 0, reread: it.reread ?? null };
     case 'made': return { t: 'made', key: it.key, files: (it.files ?? []).map((f) => ({ name: base(f.path), created: f.created })) };
-    // a check, and a thought after the reply's last step, are steps the window draws in the reply's box (14 Dec 2026)
-    // review: the Second opinion's findings, a card under the answer with Check these (steps.js reviewCardHtml, 28 Dec 2026)
+    // a check, and a thought after the reply's last step, are steps the window draws in the reply's box review: the Second
+    // opinion's findings, a card under the answer with Check these (steps.js reviewCardHtml)
     case 'note': return Array.isArray(it.check?.problems) ? { t: 'step', key: it.key, step: stepView(it) } : it.check ? null : { t: 'note', key: it.key, text: short(it.text, 600), tone: it.tone ?? 'dim', ...(Array.isArray(it.review?.findings) ? { review: { model: short(it.review.model, 80), secs: Number(it.review.secs) || 0, findings: it.review.findings.slice(0, 8).map((f) => short(f, 400)) } } : {}) };
     case 'thinking': return { t: 'step', key: it.key, step: stepView(it) };
     case 'divider': return { t: 'divider', key: it.key, text: short(it.text, 200) };

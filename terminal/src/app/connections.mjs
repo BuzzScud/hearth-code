@@ -1,10 +1,9 @@
-// /connections (7 Dec 2026, the owner's pick of two designs, "B · Like phone widgets"): everything hearth code connects
-// to on one board of cards, the same in Terminal and in the window. hearth (saved with /remote), each MCP server and
-// web search: one card each, saying in a word how it is, with the
-// jobs that use it; the one that needs you says why and holds its fix (a refused key opens a key field in place).
-// Under it, Who does what: each job and the service it runs on.
-// This file is pure: the caller reads the settings, profiles, MCP status and web settings, and the live checks
-// (panels-connections.mjs runs them); nothing here reads a key, and a card carries only a key's last four.
+// /connections: everything hearth code connects to on one board of cards, the same in Terminal and in the window.
+// hearth (saved with /remote), each MCP server and web search: one card each, saying in a word how it is, with the jobs
+// that use it; the one that needs you says why and holds its fix (a refused key opens a key field in place). Under it,
+// Who does what: each job and the service it runs on. This file is pure: the caller reads the settings, profiles, MCP
+// status and web settings, and the live checks (panels-connections.mjs runs them); nothing here reads a key, and a card
+// carries only a key's last four.
 import { REMOTE_SOURCES, remoteLabel, remoteProblem, sourceOf } from '../../../models/index.mjs';
 import { GROUPS, profileFor, sameServer } from './profiles.mjs';
 

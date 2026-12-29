@@ -16,7 +16,7 @@ button{font:inherit;color:inherit}
 #app{display:grid;grid-template-columns:260px 1fr;grid-template-rows:46px 1fr;height:100vh}
 header{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--bg2)}
 header h1{font-size:14px;margin:0;font-weight:600;color:var(--hi)}
-.embed header h1{display:none} /* inside the window its header says Map (19 Dec 2026) */
+.embed header h1{display:none} /* inside the window its header says Map */
 header .meta{color:var(--mute);font-size:12px}
 .tabs[hidden]{display:none}
 #ofsw{margin-left:auto}
@@ -132,7 +132,7 @@ body.noside #side{display:none}
 #note .more{color:var(--mute);cursor:pointer;font-size:12px}
 #tip{position:fixed;pointer-events:none;background:#111;border:1px solid #444;border-radius:6px;padding:5px 8px;font-size:12px;max-width:380px;display:none;z-index:9}
 #tip b{color:#fff;font-weight:600}
-/* phone (22 Dec 2026, layout check): one column, wrapping header with 44px tap targets, full-width note */
+/* phone: one column, wrapping header with 44px tap targets, full-width note */
 @media (max-width:640px){
   #app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   #side{display:none}
@@ -194,11 +194,11 @@ body.noside #side{display:none}
 </div>
 <div id="tip"></div>
 <script>
-// Inside the window (a frame) the page's own title goes: the window's header says its name (19 Dec 2026).
+// Inside the window (a frame) the page's own title goes: the window's header says its name.
 try { if (window.top !== window) document.documentElement.classList.add('embed'); } catch { document.documentElement.classList.add('embed'); }
 const OF = new URLSearchParams(location.search).get('of') === 'agentic' ? 'agentic' : 'folder';
 // The error state has no data behind it: the sidebar and the view tabs (they switch views of a map that never
-// loaded) go, and the message is one centered card (21 Dec 2026, the layout check: dead buttons, floating text).
+// loaded) go, and the message is one centered card.
 const fail = (why) => { document.body.classList.add('noside'); const tabs = document.getElementById('tabs'); if (tabs) tabs.style.display = 'none'; document.getElementById('main').innerHTML = '<div class="err"><p>' + String(why).replace(/[<>&]/g, '') + '</p></div>'; };
 // This page needs a server to read map.json; opened as a file, it cannot work.
 if(location.protocol==='file:'){ fail('This map needs a server. Open it from hearth code with /map, or run map-hub.mjs. It cannot work as a static file.'); }
@@ -438,9 +438,9 @@ function autoFlow(){
   const R=Math.max(3,Math.ceil(Math.sqrt(keys.length/1.4)));
   const levels=[...new Set(keys.filter(k=>linked.has(k)).map(k=>lv[k]))].sort((a,b)=>a-b);
   const groups=[...levels.map((l,i)=>({label:i===0?'Uses the rest':i===levels.length-1?'Used by the rest':'',keys:keys.filter(k=>linked.has(k)&&lv[k]===l)})),{label:'No links to other folders',keys:keys.filter(k=>!linked.has(k))}].filter(g=>g.keys.length);
-  // 19 Dec 2026 (the owner: "redesign the map page too to fit better"): as many columns as the page is wide, about 270 px each.
-  // The linked folders keep a column per level (left uses right); the folders with no link fill the other columns, the
-  // tallest first into the shortest, so the boxes sit side by side at a size you can read instead of shrinking to fit.
+  // as many columns as the page is wide, about 270 px each. The linked folders keep a column per level (left uses right); the
+  // folders with no link fill the other columns, the tallest first into the shortest, so the boxes sit side by side at a size
+  // you can read instead of shrinking to fit.
   const width=Math.max(560,(document.getElementById('flow')?.clientWidth||innerWidth)-48), C=Math.max(2,Math.min(8,Math.floor(width/270)));
   const columns=[]; for(const g of groups.filter(g=>g.label!=='No links to other folders')) for(let i=0;i<g.keys.length;i+=R) columns.push({label:i?'':g.label,keys:g.keys.slice(i,i+R)});
   const free=keys.filter(k=>!linked.has(k));

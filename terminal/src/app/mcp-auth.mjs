@@ -1,8 +1,8 @@
-// Signing in to an MCP server at an address (OAuth, 3 Oct 2026): a browser page opens once, you sign
-// in there, and the server's tokens are kept in the Keychain (mcp-<server>-signin: the app's
-// registration with that server, and its tokens) and refreshed by themselves after that. The official
-// client does the protocol (discovery, registration, PKCE, the code for tokens); this file is what
-// it asks the app for, and the round trip through your browser:
+// Signing in to an MCP server at an address (OAuth): a browser page opens once, you sign in there,
+// and the server's tokens are kept in the Keychain (mcp-<server>-signin: the app's registration with
+// that server, and its tokens) and refreshed by themselves after that. The official client does the
+// protocol (discovery, registration, PKCE, the code for tokens); this file is what it asks the app
+// for, and the round trip through your browser:
 //   - a page on this Mac takes the browser back (http://127.0.0.1:<port>/callback; the first free
 //     port of SIGNIN_PORTS), and checks the state it was sent with;
 //   - the browser is opened with `open` (a test gives its own opener, that follows the redirect);
@@ -28,10 +28,10 @@ function writeSignin(server, data) {
   if (!Object.keys(keep).length) { removeKey(secretId(server)); return; }
   saveSecret(JSON.stringify(keep), secretId(server), `hearth code MCP sign-in · ${server.name}`);
 }
-// A sign-in is kept 30 days on this Mac (the owner's pick, 14 Dec 2026: "remember the device for 30 days"), counted from
-// the browser round trip (at), whatever the service lets its token last (hearth's: 90 days). After that its tokens are
-// not used: the server needs a sign-in again, asked when the app opens. One saved before this rule has no "at": its
-// 30 days start the first time it is read. HEARTH_CODE_SIGNIN_DAYS changes the days (tests).
+// A sign-in is kept 30 days on this Mac, counted from the browser round trip (at), whatever the service lets its token
+// last (hearth's: 90 days). After that its tokens are not used: the server needs a sign-in again, asked when the app
+// opens. One saved before this rule has no "at": its 30 days start the first time it is read. HEARTH_CODE_SIGNIN_DAYS
+// changes the days (tests).
 const keepMs = () => (Number(process.env.HEARTH_CODE_SIGNIN_DAYS) > 0 ? Number(process.env.HEARTH_CODE_SIGNIN_DAYS) : 30) * 86_400_000;
 export const SIGNIN_DAYS = 30;
 export function signinAge(server, now = Date.now()) {
@@ -83,12 +83,12 @@ export function oauthProvider(server, { redirectUrl = null, onRedirect = null } 
   };
 }
 
-// The tab the browser lands on (20 Dec 2026, the owner's picks "B · hearth's look" and "wait for the key"). Before, it said
-// "Signed in" on a bare white page the moment the browser came back, before the state was checked and the code swapped for
-// tokens, so it could say Signed in to a sign-in that then failed. Now, with a code, the tab is sent at once with a
-// Finishing… card and the request is held; when signIn ends, the rest is sent: Signed in (the tokens are kept by then) or
-// the real reason, and a style that hides the Finishing card. No script on the page, and every word from the service is
-// escaped. Without a code (the service said no) the answer goes at once. Held at most HOLD_MS: then "look in hearth code".
+// The tab the browser lands on. Before, it said "Signed in" on a bare white page the moment the browser came back, before
+// the state was checked and the code swapped for tokens, so it could say Signed in to a sign-in that then failed. Now, with
+// a code, the tab is sent at once with a Finishing… card and the request is held; when signIn ends, the rest is sent:
+// Signed in (the tokens are kept by then) or the real reason, and a style that hides the Finishing card. No script on the
+// page, and every word from the service is escaped. Without a code (the service said no) the answer goes at once. Held at
+// most HOLD_MS: then "look in hearth code".
 const HOLD_MS = 20_000;
 const hostOf = (url) => { try { return new URL(url).host; } catch { return ''; } };
 const dayOf = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -178,10 +178,10 @@ async function callbackPage(who = {}) {
 
 export const openInBrowser = (url) => { spawn('open', [url], { stdio: 'ignore', detached: true }).unref(); };
 
-// Where the server says its sign-in details are (19 Nov 2026, hearth's Code Factory: "Dynamic Client Registration
-// rejected (HTTP 405)"). A server may keep them only at the address its 401 names (WWW-Authenticate resource_metadata),
-// not at /.well-known/oauth-protected-resource; without asking it first, the client never learns the sign-in server
-// and posts to /register at the site's root. → URL, or undefined (no 401, no address, or the server can't be reached).
+// Where the server says its sign-in details are. A server may keep them only at the address its 401 names
+// (WWW-Authenticate resource_metadata), not at /.well-known/oauth-protected-resource; without asking it first, the
+// client never learns the sign-in server and posts to /register at the site's root. → URL, or undefined (no 401, no
+// address, or the server can't be reached).
 async function resourceMetadataOf(serverUrl, { fetchFn = (...a) => globalThis.fetch(...a), extract } = {}) {
   try {
     const res = await fetchFn(serverUrl, {

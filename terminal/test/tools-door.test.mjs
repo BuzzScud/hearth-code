@@ -1,10 +1,10 @@
-// The Mcp door (24 Dec 2026, the owner's pick "12 by name, 46 behind the Mcp door"): the file, git, terminal, debugging
-// and waiting tools of 19 Dec are no longer definitions in every request. They are one line each inside the Mcp tool
-// (shared/mcp-names.mjs mcpToolDef), reached through it in two steps (only "tool": its arguments; with "arguments": it
-// runs as the call by name would) or by name in one, and the list never moves. On a context under 64k they fold to one
-// line, listed when asked. On the Claude API they go by name, deferred. Measured on 24 Dec from the app's own request log:
-// 67 tools went with every request, about 14k tokens of a 70k prompt, and these 46 got 3 calls in 437.
-// A scripted stand-in is the model (fake-server.mjs); hearth is the same stand-in with hearth: true on its endpoint.
+// The Mcp door: the file, git, terminal, debugging and waiting tools of 19 Dec are no longer definitions in every request.
+// They are one line each inside the Mcp tool (shared/mcp-names.mjs mcpToolDef), reached through it in two steps (only
+// "tool": its arguments; with "arguments": it runs as the call by name would) or by name in one, and the list never moves.
+// On a context under 64k they fold to one line, listed when asked. On the Claude API they go by name, deferred. Measured
+// on 24 Dec from the app's own request log: 67 tools went with every request, about 14k tokens of a 70k prompt, and these
+// 46 got 3 calls in 437. A scripted stand-in is the model (fake-server.mjs); hearth is the same stand-in with hearth: true
+// on its endpoint.
 import { test, expect } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -65,7 +65,7 @@ test('on hearth: none of the 46 by name, every one a line in the Mcp tool, and t
   for (const d of DOOR_TOOL_DEFS) expect(mcp.description).toContain(`\n- ${d.name}: `);
   expect(mcp.description).not.toContain('asked before'); // a server's line: no server here
   expect(tok(mcp)).toBeLessThan(1700);
-  // 24 Dec 2026 on the same stand-in: 66 tools, 13,865 tokens before; 21 tools, 7,939 after.
+  // on the same stand-in: 66 tools, 13,865 tokens before; 21 tools, 7,939 after.
   expect(tok(sent[0].tools)).toBeLessThan(8500);
   expect(sent[0].tools.length).toBeLessThan(25);
 });

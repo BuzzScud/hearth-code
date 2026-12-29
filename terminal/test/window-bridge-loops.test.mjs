@@ -1,9 +1,8 @@
-// The window's Loops page and the box's new acts (19 Dec 2026, the owner: "make loops show when you click the page
-// and redesign it" and "allow me to copy and click in the chat field like claude code"): this window's loops as the
-// page's cards read them (bridge-loops.mjs loopsForWindow), the page's buttons and starts done by the loops engine
-// as the board's keys do them (loopAct, loopStart), and the state carrying them and the box's count (bridge.mjs).
-// The loops engine itself is loops.test.mjs; the page's drawing is window-page.test.mjs; the box's words as act
-// 'input' and its Stop are window.test.mjs.
+// The window's Loops page and the box's new acts: this window's loops as the page's cards read them
+// (bridge-loops.mjs loopsForWindow), the page's buttons and starts done by the loops engine as the board's keys do
+// them (loopAct, loopStart), and the state carrying them and the box's count (bridge.mjs). The loops engine itself
+// is loops.test.mjs; the page's drawing is window-page.test.mjs; the box's words as act 'input' and its Stop are
+// window.test.mjs.
 import { test, expect } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -270,7 +269,7 @@ test("the state carries this window's loops and the box's count for the Loops pa
   expect(lines[2].inputSeq).toBe(0);
   bridge.close(); srv.close();
 });
-// ---- the bento board's page (21 Dec 2026): words, the form, the Library, set days -------------------------------------------
+// ---- the bento board's page: words, the form, the Library, set days -------------------------------------------
 test('a loop from one line of words: its days and time read out of them, a choice of yours over them', () => {
   const { m } = window();
   const p = page({ loopsOf: () => m, loopsBadgeOf: () => null, setLoopsBadge: () => {}, setLoopsTick: () => {} }, m);

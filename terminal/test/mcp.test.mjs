@@ -96,7 +96,7 @@ test('a model that is not Claude gets small servers by name and a big one by nam
   expect(off.byName.some((e) => e.tool === 'echo')).toBe(false);
 });
 
-// 13 Dec 2026, the owner's pick "All behind one Mcp tool" for hearth: none by name, however much room there is.
+// for hearth: none by name, however much room there is.
 test('on hearth every MCP tool is in the Mcp tool\'s list, none by name, and the list is the same letter for letter', () => {
   const cat = mcp.catalogOf([{ name: 'shop', tools: DEFAULT_TOOLS }, bigServer('github', 40, 1200)]);
   const plan = mcp.mcpPlan(cat, { kind: 'hearth', ctx: 131072 });
@@ -138,8 +138,8 @@ test('a call finds its tool by any name a model reaches for, and says what is cl
   expect(mcp.findEntry(cat, '').error).toContain('needs "tool"');
 });
 
-// 25 Nov 2026, the owner's screenshot: hearth's 27b called mcp__hearth__list_workspace_list for workspace_list and was
-// told "There is no MCP tool", a step lost. The same words in another order, one twice, or a filler word: that one tool.
+// hearth's 27b called mcp__hearth__list_workspace_list for workspace_list and was told "There is no MCP tool", a step
+// lost. The same words in another order, one twice, or a filler word: that one tool.
 test('a tool named with its own words in another way runs; a name that could be two tools never does', () => {
   const hearth = ['tool_status', 'models_now', 'read_logs', 'workspace_list', 'list_activity', 'list_reports', 'list_people', 'server_log', 'usage'].map((name) => ({ name, description: name }));
   const cat = mcp.catalogOf([{ name: 'hearth', tools: hearth }, { name: 'shop', tools: DEFAULT_TOOLS }]);
@@ -154,8 +154,8 @@ test('a tool named with its own words in another way runs; a name that could be 
   expect(near).not.toContain('mcp__shop__');
 });
 
-// 14 Dec 2026, the owner's screenshot: mcp__hearth__hearth_docs (a tool of hearth's code_read role, not added) was told
-// "There is no MCP tool … The tools: mcp__gitea__…", the first twelve of every server, as if hearth were not there.
+// mcp__hearth__hearth_docs (a tool of hearth's code_read role, not added) was told "There is no MCP tool … The tools:
+// mcp__gitea__…", the first twelve of every server, as if hearth were not there.
 test('a tool its server does not list is told with that server\'s own tools; a server not here is said as one', () => {
   const hearth = ['get_team_rules', 'set_team_rules', 'list_people', 'usage'].map((name) => ({ name, description: name }));
   const gitea = Array.from({ length: 14 }, (_, i) => ({ name: `actions_${i}`, description: 'x' }));
@@ -562,8 +562,8 @@ test('a server you sign in to: not connected until you do; the browser round tri
   h.configure([s]);
   await h.ready();
   expect(h.status()[0]).toMatchObject({ state: 'signin', error: 'it needs you to sign in: /mcp, then s on it' });
-  // The browser: follows the sign-in page's redirect back to this Mac, as a user saying yes would, and reads the whole tab
-  // it lands on (20 Dec 2026: the tab is held until the sign-in ends, so it never says connected before the tokens are kept).
+  // The browser: follows the sign-in page's redirect back to this Mac, as a user saying yes would, and reads the whole tab it
+  // lands on.
   const opened = [];
   const tabs = [];
   const browser = (url) => {
@@ -605,7 +605,7 @@ test('a server you sign in to: not connected until you do; the browser round tri
   expect(opened.length).toBe(1);
   // Signed in already: no page opens.
   expect(await signIn(s, { open: browser })).toEqual({ ok: true, already: true });
-  // 14 Dec 2026, the owner's pick: a sign-in is kept 30 days on this Mac, counted from the browser round trip.
+  // a sign-in is kept 30 days on this Mac, counted from the browser round trip.
   const { signinAge, SIGNIN_DAYS } = await import('../src/app/mcp-auth.mjs');
   expect(SIGNIN_DAYS).toBe(30);
   const at = signinAge(s).at;
@@ -631,8 +631,8 @@ test('a server you sign in to: not connected until you do; the browser round tri
   expect(signedIn(s)).toBe(false);
 }, 30_000);
 
-// 19 Nov 2026: hearth's Code Factory would not sign in ("Dynamic Client Registration rejected (HTTP 405)"): its sign-in
-// server has a path (/mcp/oauth) and keeps its details under it, where the client never looked (mcp-discovery.mjs).
+// hearth's Code Factory would not sign in ("Dynamic Client Registration rejected (HTTP 405)"): its sign-in server has a
+// path (/mcp/oauth) and keeps its details under it, where the client never looked (mcp-discovery.mjs).
 test('a sign-in server that keeps its details under its own path (as hearth does): signs in, connects, refreshes', async () => {
   const { signIn, oauthProvider, readSignin, signOut } = await import('../src/app/mcp-auth.mjs');
   const fake = await startFakeMcp({ oauth: true, oauthAt: '/mcp/oauth' });
@@ -664,9 +664,9 @@ test('a sign-in server that keeps its details under its own path (as hearth does
   signOut(s);
 }, 30_000);
 
-// 19 Nov 2026, still "Dynamic Client Registration rejected (HTTP 405)" after the fix above: hearth keeps the server's own
-// details only at the address its 401 names (/mcp/oauth/resource/…), not at /.well-known/oauth-protected-resource, so
-// the client never learned the sign-in server. signIn now asks the server first and follows its 401.
+// still "Dynamic Client Registration rejected (HTTP 405)" after the fix above: hearth keeps the server's own details only
+// at the address its 401 names (/mcp/oauth/resource/…), not at /.well-known/oauth-protected-resource, so the client never
+// learned the sign-in server. signIn now asks the server first and follows its 401.
 test('a server whose details are only at the address its 401 names (as hearth\'s are): signs in and connects', async () => {
   const { signIn, oauthProvider, readSignin, signOut } = await import('../src/app/mcp-auth.mjs');
   const fake = await startFakeMcp({ oauth: true, oauthAt: '/mcp/oauth', resourceAt: '/mcp/oauth/resource/mcp' });

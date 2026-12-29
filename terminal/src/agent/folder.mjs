@@ -1,10 +1,10 @@
-// A folder of data, as the model meets it (4 Oct 2026): what kind of folder it is, what it says
-// about itself (a README, a manifest), and which of its names a request uses.
+// A folder of data, as the model meets it: what kind of folder it is, what it says about itself
+// (a README, a manifest), and which of its names a request uses.
 //
 // Why: asked to backtest "the nq and es data" in a folder of 44 contract folders and a
 // manifest.json, Qwen3.6 took the micro contracts (MNQ, MES) from the listing. The manifest, which
 // names CON.F.US.ENQ.* "NQZ6 · E-mini NASDAQ-100" and says how to splice the months, was never
-// opened: the opening read lists 40 entries, and it was the 45th. The owner's picks: the folder's
+// opened: the opening read lists 40 entries, and it was the 45th. The user's picks: the folder's
 // own words go with the request, the names the request uses are matched against it, and you are
 // asked only when the folder does not settle which one is meant.
 import { readdirSync, readFileSync, statSync } from 'node:fs';

@@ -1,10 +1,10 @@
-// A Write that would cut a file down to under half its lines, on hearth (23 Nov 2026). There a big page is written in
-// parts, each next part with Write and append: true (tools-defs.mjs HEARTH_WRITE_DEF), and a part sent without append
-// replaces the whole page with that part: the 27b's second part of sales-dashboard.html would have done just that.
-// Claude Code has no such check (its Write may replace a file it has read, and its undo goes back to before your
-// message, not to the page as it was a step ago), so this one is said the way its own checks are: a plain error that
-// says what to send. The first such Write is turned back; the same Write sent again goes through, so a file made
-// shorter on purpose still can be.
+// A Write that would cut a file down to under half its lines, on hearth. There a big page is written in parts, each
+// next part with Write and append: true (tools-defs.mjs HEARTH_WRITE_DEF), and a part sent without append replaces
+// the whole page with that part: the 27b's second part of sales-dashboard.html would have done just that. Claude Code
+// has no such check (its Write may replace a file it has read, and its undo goes back to before your message, not to
+// the page as it was a step ago), so this one is said the way its own checks are: a plain error that says what to
+// send. The first such Write is turned back; the same Write sent again goes through, so a file made shorter on
+// purpose still can be.
 import { createHash } from 'node:crypto';
 
 const CUT_FROM = 40; // a file under this many lines is small: rewritten freely

@@ -1,8 +1,8 @@
-// The 44 added tools (the owner's ask, 18 Dec 2026: more tools, all on by default): file operations
-// (tools/fileops.mjs), git (tools/git.mjs), the terminal (tools/shell.mjs) and debugging
-// (tools/debug.mjs), wired into tools-defs.mjs (the definitions), tools.mjs (the calls) and
-// permissions.mjs (the decisions). The tests are of what they do, as tools-audit.test.mjs is: the
-// definitions, the decisions in each mode, and the calls run for real in a temp project.
+// The 44 added tools: file operations (tools/fileops.mjs), git (tools/git.mjs), the terminal
+// (tools/shell.mjs) and debugging (tools/debug.mjs), wired into tools-defs.mjs (the definitions),
+// tools.mjs (the calls) and permissions.mjs (the decisions). The tests are of what they do, as
+// tools-audit.test.mjs is: the definitions, the decisions in each mode, and the calls run for real
+// in a temp project.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -38,7 +38,7 @@ test('the 44 new tools are all in the app\'s whole tool list, each with a descri
     expect(d.description.length).toBeGreaterThan(20);
     expect(d.parameters.type).toBe('object');
   }
-  // Since 24 Dec 2026 they are lines in the Mcp tool, not definitions in every request (tools-door.test.mjs).
+  // they are lines in the Mcp tool, not definitions in every request (tools-door.test.mjs).
   const byName = toolDefs('app').map((d) => d.name);
   for (const name of ADDED) expect(byName).not.toContain(name);
 });
@@ -97,7 +97,7 @@ test('the file tools do what they say: copy, move, delete, make, stat, find, dif
   expect(r.text).toContain('a.txt');
   r = await call('FindFile', { pattern: '*.txt' });
   expect(r.text).toContain('a.txt');
-  // what its row in the window says: how many, where, their names; where it looked when there are none (21 Dec 2026)
+  // what its row in the window says: how many, where, their names; where it looked when there are none
   expect(r.view.found).toMatchObject({ count: 2, where: cwd });
   expect(r.view.found.names.sort()).toEqual(['a.txt', 'c.txt']);
   expect((await call('FindFile', { pattern: 'nope*' })).view.found).toEqual({ count: 0, where: cwd });

@@ -61,8 +61,8 @@ test('repeating the same call stops as stuck', async () => {
   expect(events.find((e) => e.type === 'note').text).toContain('kept repeating');
 });
 
-// 20 Nov 2026: hearth code read three files in turn 36 times; no step was the same as the one before it,
-// so the check above never fired. A few steps going round: told, then asked, then stopped.
+// hearth code read three files in turn 36 times; no step was the same as the one before it, so the check
+// above never fired. A few steps going round: told, then asked, then stopped.
 test('a few steps going round: told the first time round again, asked the second, stopped the third', async () => {
   const a = { tool: { name: 'Read', args: { path: 'export.mjs' } } };
   const b = { tool: { name: 'List', args: { path: '.' } } };
@@ -97,8 +97,8 @@ test('going round: two or three steps; one step again, a command that says somet
   expect(goingRound([s('A'), s('B'), s('A'), s('B', { paged: true })]).rounds).toBe(0);
 });
 
-// Since 5 Oct 2026 (the owner's picks): the second time the model is told why nothing changed and you are not
-// asked; the third time (a look: the fourth) you are, with what it tried and ways out as choices.
+// the second time the model is told why nothing changed and you are not asked; the third time (a look: the
+// fourth) you are, with what it tried and ways out as choices.
 test('the same step: the second time the model is told why, the third time it asks you, and the hint goes to the model', async () => {
   const same = { tool: { name: 'Bash', args: { command: 'ls' } } };
   const cwd = project();
@@ -342,8 +342,8 @@ test('an existing file must be read before it is edited, when old_text is not in
   expect(readFileSync(join(cwd, 'export.mjs'), 'utf8')).toContain('// x');
 });
 
-// 19 Oct 2026: 16 of 45 Edits turned back in three weeks were of files read or written before the conversation
-// went to its notes. An old_text found exactly as written is what the file holds now; a change made already is done.
+// 16 of 45 Edits turned back in three weeks were of files read or written before the conversation went to its notes.
+// An old_text found exactly as written is what the file holds now; a change made already is done.
 test('an Edit whose old_text is in the file exactly as written goes through without a Read; one made already is done, not an error', async () => {
   const replies = [
     { tool: { name: 'Edit', args: { path: 'export.mjs', old_text: '  return toCsv(rows);', new_text: '  return toCsv(rows); // x' } } },
@@ -419,12 +419,12 @@ test('"done" with no file changed: an honest second answer gets no note; a comma
   expect(honest.events.filter((e) => e.type === 'assistant' && e.final)).toHaveLength(2);
   const ran = await run([{ tool: { name: 'Bash', args: { command: 'touch flag.txt' } } }, { text: 'Done.' }]);
   expect(ran.agent.messages.some((m) => m.role === 'user' && /no file was changed in this message/.test(m.content))).toBe(false);
-  // ls cannot have written anything (3 Oct 2026: Qwen3.6 ran ls and git log, then answered with the change as code).
+  // ls cannot have written anything.
   const looked = await run([{ tool: { name: 'Bash', args: { command: 'ls' } } }, { text: 'Done.' }, { text: 'It was already there; nothing changed now.' }]);
   expect(looked.agent.messages.some((m) => m.role === 'user' && /no file was changed in this message/.test(m.content))).toBe(true);
 });
 
-// The owner's rule, 18 Dec 2026: keep working until the task is complete, or stop only to ask the user.
+// The user's rule: keep working until the task is complete, or stop only to ask the user.
 test('a plan with steps still open and the model says it is done: sent back to carry on, at most twice a message, then the answer stands', async () => {
   const plan = { tool: { name: 'TodoWrite', args: { todos: [{ text: 'Read export.mjs', status: 'done' }, { text: 'Add the --json flag', status: 'pending' }, { text: 'Run the tests', status: 'pending' }] } } };
   const { events, agent } = await run([plan, { text: 'I have read export.mjs. Done with that step.' }, { text: 'Finished reading.' }, { text: 'The work is complete.' }]);
@@ -501,8 +501,7 @@ test('a failed check puts the message\'s edits back; a file another hand changed
   expect(readFileSync(join(cwd, 'export.mjs'), 'utf8')).toBe('yours\n');
 });
 
-// A bench that scores part of the work keeps a failed message's edits (the model shootout, 4 Oct 2026:
-// Qwen3.6's 11 of 15 passing tests were put back, and the hidden check scored the untouched copy).
+// A bench that scores part of the work keeps a failed message's edits (the model shootout).
 test('HEARTH_CODE_PUT_BACK=off keeps a failed check\'s edits and says the app would put them back', async () => {
   const replies = [
     { tool: { name: 'Read', args: { path: 'export.mjs' } } },
@@ -527,8 +526,8 @@ test('HEARTH_CODE_PUT_BACK=off keeps a failed check\'s edits and says the app wo
   expect(notes.some((t) => /were put back/.test(t))).toBe(false);
 });
 
-// Only a run of the tests is the check (3 Oct 2026): before, the last command with "test" in it
-// decided, so a search of the test file after the tests kept a broken change or put a good one back.
+// Only a run of the tests is the check: before, the last command with "test" in it decided, so a
+// search of the test file after the tests kept a broken change or put a good one back.
 async function checkedBy(newText, after) {
   const replies = [
     { tool: { name: 'Read', args: { path: 'export.mjs' } } },
@@ -600,8 +599,8 @@ test('a good change checked only through a cut-off pipe: the app runs the tests 
   expect(readFileSync(join(cwd, 'export.mjs'), 'utf8')).toContain('// a note');
 });
 
-// 18 Oct 2026: the check after a change ran the whole suite, which in hearth code's own folder takes 3 to 6 minutes;
-// the 2-minute limit cut it off and the apps its tests had started ran on. It runs the files that cover the change.
+// the check after a change ran the whole suite, which in hearth code's own folder takes 3 to 6 minutes; the 2-minute
+// limit cut it off and the apps its tests had started ran on. It runs the files that cover the change.
 test('the check after a change runs the test files that cover it, and the whole suite when none does', async () => {
   const checked = async (path, edit) => {
     const fake = await startFakeServer([{ tool: { name: 'Write', args: { path, content: edit } } }, { text: 'Done.' }, { text: 'Done.' }, { text: 'Done.' }]);
@@ -736,7 +735,7 @@ test('the same look again and again: one stuck question the fourth time, "Keep g
 
 test('a stuck question answered starts the check-in count over: the two never ask about one loop', async () => {
   const [l1, l2, l3, l4, l5, l6] = looks(6);
-  // (the same look four times brings the stuck question: 5 Oct 2026)
+  // (the same look four times brings the stuck question)
   const { events } = await steered([l1, l2, l2, l2, l2, l3, l4, l5, l6, { text: 'Done looking.' }], (req) => ({ choice: req.kind === 'stuck' ? 'answer' : 'yes', text: 'Keep going' }));
   expect(events.filter((e) => e.type === 'ask' && e.kind === 'stuck').length).toBe(1);
   expect(events.filter((e) => e.type === 'ask' && e.kind === 'checkin').length).toBe(0); // nine looks, but only four since the question
@@ -1020,9 +1019,9 @@ test('three cut-off calls in a row stop the turn instead of looping for half an 
   expect(fake.remaining()).toBe(1);
 });
 
-// 3 Oct 2026, qwen3-coder-next on an Ollama service writing a page: the reply hit the 2,048-token limit
-// mid-call, Ollama handed back nothing of it, and "You ran out of room while thinking. Think less"
-// went back three times running, until esc.
+// qwen3-coder-next on an Ollama service writing a page: the reply hit the 2,048-token limit mid-call,
+// Ollama handed back nothing of it, and "You ran out of room while thinking. Think less" went back
+// three times running, until esc.
 test('a reply cut off at the limit with nothing of it arrived is told to build the file in parts; three in a row stop', async () => {
   const empty = { finish: 'length', tokens: 2048 };
   const cwd = project();
@@ -1068,7 +1067,7 @@ test('a model on an Ollama service gets room for a file when Reply length is aut
   expect(await room(service, 65536)).toBe(32768);
   const tight = await room(service, 32768);
   expect(tight).toBeGreaterThan(8192);
-  // never past what the context has left: a request's line (agent-said.mjs LATE_AT, 95% since 28 Oct 2026; 78% before)
+  // never past what the context has left: a request's line (78% before)
   expect(tight).toBeLessThan(Math.floor(32768 * 0.95));
   expect(await room({ ...service, replyTokens: 8192 }, 65536)).toBe(8192); // its own Reply length still wins
   expect(await room(model, 65536)).toBe(2048); // a model on this Mac: as before
@@ -1140,9 +1139,9 @@ test('from a project, a page asked for on the Desktop is offered to be copied th
   expect(opened).toEqual([join(home, 'Desktop', 'card-v2.html')]);
 });
 
-// 3 Oct 2026, from ~/Desktop/hearth-code: "create the helper agent file for me and add it to my
-// desktop" went into the project as Desktop/CodeIndex-Helper.md, every mv out was refused, and the
-// whole test suite ran for a .md. Now a new file asked for there is written right on the Desktop.
+// "create the helper agent file for me and add it to my desktop" went into the project as
+// Desktop/CodeIndex-Helper.md, every mv out was refused, and the whole test suite ran for a.md.
+// Now a new file asked for there is written right on the Desktop.
 test('from a project, a new file asked for on the Desktop is written right there; nothing else outside opens, and the tests do not run for it', async () => {
   const home = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
   const cwd = join(home, 'shop');
@@ -1180,9 +1179,9 @@ test('from a project, a new file asked for on the Desktop is written right there
   expect(existsSync(join(desk, 'stray.md'))).toBe(false);
 });
 
-// 18 Oct 2026, in Bypass from ~/projects/hearth-code: a design page written straight to ../../ (the
-// Desktop; Bypass opens every folder, so not through the Desktop's opening) counted as a change in the project,
-// and the whole suite ran for it, failed in the fence and was cut off at 2 minutes.
+// in Bypass from ~/projects/hearth-code: a design page written straight to../../ (the Desktop; Bypass
+// opens every folder, so not through the Desktop's opening) counted as a change in the project, and the whole
+// suite ran for it, failed in the fence and was cut off at 2 minutes.
 test('in Bypass, a file written outside the project does not run its tests; a file in it still does', async () => {
   const home = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
   const cwd = join(home, 'Desktop', 'PROJECTS', 'shop');
@@ -1242,8 +1241,8 @@ test('a blocked app gets its own hint, without the words that send it back to th
   expect(fenceHint('zsh:1: operation not permitted: osascript')).toContain('Apps cannot be started');
   expect(fenceHint('cat: /Users/x/a.txt: Operation not permitted')).toContain('Files outside the project folder cannot be read or changed');
   expect(fenceHint('all fine')).toBe('');
-  // 18 Oct 2026: psql was turned away ten times in one conversation in Bypass, at another host, port or socket each time.
-  // Since 25 Nov 2026 Bypass reaches them, so the line is the other modes' fence, and says what opens them.
+  // psql was turned away ten times in one conversation in Bypass, at another host, port or socket each time. Bypass
+  // reaches them, so the line is the other modes' fence, and says what opens them.
   for (const out of ['psql: error: connection to server on socket "/tmp/.s.PGSQL.5432" failed: Operation not permitted', 'psql: error: connection to server at "127.0.0.1", port 5435 failed: Operation not permitted', 'Error: connect EPERM 127.0.0.1:6379']) {
     expect(fenceHint(out)).toContain('Commands cannot connect to a server already running on this Mac');
     expect(fenceHint(out)).toContain('only Bypass permissions opens them');
@@ -1253,9 +1252,9 @@ test('a blocked app gets its own hint, without the words that send it back to th
   expect(fenceHint('ps: Operation not permitted', { open: true })).toContain('programs already running on this Mac cannot be stopped');
 });
 
-// 3 Oct 2026: Qwen3.6 read a 674-line file with no offset seven times; each repeat was told
-// "it is above" when only the outline was, until it was stopped as stuck. A repeat of an
-// outlined file now gets its next part, and does not count as the same step again.
+// Qwen3.6 read a 674-line file with no offset seven times; each repeat was told "it is
+// above" when only the outline was, until it was stopped as stuck. A repeat of an outlined
+// file now gets its next part, and does not count as the same step again.
 test('a long file read again with no offset: the outline, then its parts in turn, never "it is above"', async () => {
   const cwd = project();
   writeFileSync(join(cwd, 'long.mjs'), Array.from({ length: 500 }, (_, i) => `export const v${i} = ${i};`).join('\n'));
@@ -1278,7 +1277,7 @@ test('a long file read again with no offset: the outline, then its parts in turn
   expect(agent.messages.some((m) => m.role === 'user' && String(m.content).includes('You already did exactly this step'))).toBe(false);
 });
 
-// 3 Oct 2026: a turn stopped as stuck after five minutes left the user only the warning line.
+// a turn stopped as stuck after five minutes left the user only the warning line.
 test('stopped as stuck, it still answers: one reply without tools; the app\'s own words when that reply is a call', async () => {
   const same = { tool: { name: 'Read', args: { path: 'export.mjs' } } };
   const said = 'I read export.mjs again and again. The flags are parsed at its top. Tell me which flag to look at.';
@@ -1298,8 +1297,8 @@ test('stopped as stuck, it still answers: one reply without tools; the app\'s ow
   expect(own).toEndWith('Tell me where to look or what to try, or rephrase the task.');
 });
 
-// Bypass is Claude Code's bypass mode (permissions.mjs, 7 Dec 2026): no sandbox, nothing blocked but the never-list. The
-// prompt's rules stay word for word (the service's cache), so the request says so.
+// Bypass is Claude Code's bypass mode (permissions.mjs): no sandbox, nothing blocked but the never-list. The prompt's
+// rules stay word for word (the service's cache), so the request says so.
 test('in Bypass the request says what is open; in the other modes it says nothing', async () => {
   const note = (fake) => fake.requests.flatMap((r) => r.messages ?? []).some((m) => m.role === 'user' && String(m.content).includes("Bypass permissions is on: you may do whatever the user's own Terminal can"));
   const on = await run([{ text: 'Done.' }], { mode: 'bypass' });
@@ -1309,8 +1308,8 @@ test('in Bypass the request says what is open; in the other modes it says nothin
 });
 
 
-// 4 Oct 2026: Qwen3.6 read lines 1-100 of a 769-line report twice, and "the same step twice"
-// asked the owner. Their pick: the same part asked for again gets the part after it.
+// Qwen3.6 read lines 1-100 of a 769-line report twice, and "the same step twice" asked the
+// user. In short: the same part asked for again gets the part after it.
 test('the same part of a file asked for twice: the part after it, and no stuck question', async () => {
   const cwd = project();
   writeFileSync(join(cwd, 'report.html'), Array.from({ length: 769 }, (_, i) => `<p>row ${i + 1}</p>`).join('\n'));

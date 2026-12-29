@@ -66,9 +66,9 @@ test('one run: it asks before a command, a yes lets it go on, a note typed meanw
   } finally { await fake.close(); }
 }, T);
 
-// 24 Dec 2026, the owner, of a loop on "Works on its own" that sat on "117 tokens" through a 76 s think and then asked about
-// `lsof … > "Network watch/…"`: "how do we make it so the screen looks more alive and shows what the model is doing?", "why is it
-// asking me? its supposed to run autonomosuly". A real run, as its window starts it.
+// the user, of a loop on "Works on its own" that sat on "117 tokens" through a 76 s think and then asked about `lsof … > "Network
+// watch/…"`: "how do we make it so the screen looks more alive and shows what the model is doing?", "why is it asking me? its
+// supposed to run autonomosuly". A real run, as its window starts it.
 test('one run on its own: it says its thinking as it comes and once over, each step begun and what it printed, and a command that only reads and saves what it read is not asked about', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([
@@ -316,8 +316,8 @@ test('hearth loops with no loop anywhere says how to make one', async () => {
   expect(r.code).toBe(0);
 }, T);
 
-// The audit of 18 Nov 2026: the board drew with nothing around it, so a throw while drawing left the terminal in raw
-// mode, on the board's own screen, with no cursor. Now the board ends, gives the terminal back and says why.
+// The audit of: the board drew with nothing around it, so a throw while drawing left the terminal in raw mode, on
+// the board's own screen, with no cursor. Now the board ends, gives the terminal back and says why.
 test('hearth loops: a board that cannot be drawn ends with the terminal given back and says why', async () => {
   const { cwd, env } = setup();
   const dir = join(env.HEARTH_CODE_HOME, 'loops', String(process.pid)); // this test's own process stands in for the window

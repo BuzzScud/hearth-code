@@ -61,14 +61,14 @@ function sortWords(t) {
   return r;
 }
 
-// What a request protects decides whether it may change files, not its verbs (3 Oct 2026; before, a
-// sentence opening with one of 22 verbs switched "don't change" off, so "Use simple words. Don't change
-// anything." was a change and "Tighten … without changing their results" a question).
-// Everything kept ("don't change anything", "no changes", "change nothing", "read only"): a question,
-// always. One named thing kept ("don't touch the tests", "without changing their results", "no changes
-// to the output format"): a limit, set aside so the rest is sorted on its own (the model still gets the
-// whole request); a limit on one thing means the rest may change, so a rest the words leave open is a
-// change. "Don't change it" with nothing else asking for work stays a question.
+// What a request protects decides whether it may change files, not its verbs (before, a sentence
+// opening with one of 22 verbs switched "don't change" off, so "Use simple words. Don't change
+// anything." was a change and "Tighten … without changing their results" a question). Everything kept
+// ("don't change anything", "no changes", "change nothing", "read only"): a question, always. One named
+// thing kept ("don't touch the tests", "without changing their results", "no changes to the output
+// format"): a limit, set aside so the rest is sorted on its own (the model still gets the whole
+// request); a limit on one thing means the rest may change, so a rest the words leave open is a change.
+// "Don't change it" with nothing else asking for work stays a question.
 const DONT = String.raw`(?:don['’]?t|do not)\s+(?:change|edit|touch|modify|alter)`;
 const WITHOUT = String.raw`without\s+(?:changing|editing|touching|modifying|altering)`;
 const ALL = String.raw`(?:anything|any\s+(?:files?|code)|the\s+(?:code|files)|files|code)`;
@@ -113,8 +113,8 @@ function byWords(t) {
   if (FILE_OP.test(t) && !/^\W*\w+\s+console\.\w+/i.test(t)) return { kind: 'other' };
   // A file to make on the Desktop is a file, not a change to the project's code, even with a
   // question mark: "create the helper agent file for me and add it to my desktop when you are
-  // done?" was a question, so each Write was turned away (3 Oct 2026). "What is on my desktop?"
-  // makes nothing and stays a question.
+  // done?" was a question, so each Write was turned away. "What is on my desktop?" makes
+  // nothing and stays a question.
   if (wantsDesktop(t) && /\b(add|make|create|write|build|put|save|copy|move|export|generate|place|download|drop)\b/i.test(t)) return { kind: 'other' };
   // Writing (a story, notes, a letter, a text or Markdown file) and creating a
   // new file are not code changes: no test can define "done", so work step by
@@ -154,13 +154,13 @@ export async function route(ctx, text) {
   return modelSort(ctx, ownWords(text) || text);
 }
 
-// What the model is told each kind means: the paths at the top of this file.
-// The words once said only "other", and the model sorted a page to write, a
-// file to delete or a command to run as a code change: right on 59 of the 82
-// lines of the sorting check (Qwen) and 70 (Gemma); with these meanings 80 and
-// 81 (29 Sep 2026, models/evals/tools/sort-check.mjs). A page or component
-// inside the project's code is a change; a page that stands on its own is other
-// (Gemma still sorts "build a login page component in src/pages/Login.jsx" as other).
+// What the model is told each kind means: the paths at the top of this file. The
+// words once said only "other", and the model sorted a page to write, a file to
+// delete or a command to run as a code change: right on 59 of the 82 lines of the
+// sorting check (Qwen) and 70 (Gemma); with these meanings 80 and 81. A page or
+// component inside the project's code is a change; a page that stands on its own is
+// other (Gemma still sorts "build a login page component in src/pages/Login.jsx" as
+// other).
 export const KINDS = ['question', 'rename', 'fix', 'change', 'other'];
 // The meanings come before the request, so the server reads them once and keeps
 // them (only the request is new at each sort).

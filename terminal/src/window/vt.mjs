@@ -1,8 +1,7 @@
-// A small terminal screen (12 Oct 2026, for the window: terminal/src/window/server.mjs runs the app in a
-// pretend terminal and keeps what it drew here). Enough of what Ink and the app write: text and wide
-// characters, the cursor moves, erasing, colours (xterm-256 and true colour), the other screen, scrolling,
-// and the app's question where the cursor is (answered through `reply`). Plain data, no screen of its own:
-// the window draws a part of it where it has no view of its own yet (a picker, /agents' tree, /loop's board).
+// A small terminal screen. Enough of what Ink and the app write: text and wide characters, the cursor moves,
+// erasing, colours (xterm-256 and true colour), the other screen, scrolling, and the app's question where the
+// cursor is (answered through `reply`). Plain data, no screen of its own: the window draws a part of it where
+// it has no view of its own yet (a picker, /agents' tree, /loop's board).
 import stringWidth from 'string-width';
 
 const blank = () => ({ ch: ' ', fg: null, bg: null, b: false, d: false, i: false, u: false, v: false });

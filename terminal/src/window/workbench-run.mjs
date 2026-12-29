@@ -1,8 +1,8 @@
-// The workbench's newer tools on the server (27 Nov 2026, the owner's picks: language smarts, a tests panel, a browser
-// preview, a debugger; workbench-lang.js, -tests.js, -web.js, -debug.js draw them). This file: the project's code for
-// the language service, a file of the folder served for the browser preview, the servers this Mac runs, and the tests:
-// which runner, which tests, a run and its results. The debugger is workbench-debug.mjs. As in workbench.mjs, nothing
-// leaves the window's folder and nothing here is the model's: these are the person's own hands.
+// The workbench's newer tools on the server (workbench-lang.js, -tests.js, -web.js, -debug.js draw them). This file:
+// the project's code for the language service, a file of the folder served for the browser preview, the servers this
+// Mac runs, and the tests: which runner, which tests, a run and its results. The debugger is workbench-debug.mjs. As
+// in workbench.mjs, nothing leaves the window's folder and nothing here is the model's: these are the person's own
+// hands.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -16,10 +16,10 @@ export const testCommand = (folder, runner, o) => K.testCommand(runner, readJson
 
 const CODE = /\.(m?[jt]sx?|c[jt]s)$/i;
 const SKIP = /(^|\/)(node_modules|\.git|dist|build|\.next|coverage|\.turbo|target|vendor)\//;
-// The language service's budget (7 Dec 2026). The page holds each file as an editor model and VS Code's TypeScript
-// worker parses all of them, at about 1 MB of the page's memory a file: 2,500 files and 25 MB took a window on ~/Desktop
-// past 6 GB in 90 seconds and froze the Mac (16 GB, swap filled the disk). Measured in WebKit with a file open: 300
-// files 1.2 GB, 150 files and 2 MB 760 MB (the window alone 240 MB). The files nearest the open one come first.
+// The language service's budget. The page holds each file as an editor model and VS Code's TypeScript worker parses all
+// of them, at about 1 MB of the page's memory a file: 2,500 files and 25 MB took a window on ~/Desktop past 6 GB in 90
+// seconds and froze the Mac (16 GB, swap filled the disk). Measured in WebKit with a file open: 300 files 1.2 GB, 150
+// files and 2 MB 760 MB (the window alone 240 MB). The files nearest the open one come first.
 export const SOURCE_MAX = 150, SOURCE_BYTES = 200_000, SOURCES_TOTAL = 2_000_000;
 
 // How near a path is to the files open (near): the folders it shares with the closest one, from the top.

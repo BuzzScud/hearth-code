@@ -1,6 +1,6 @@
-// Your own hooks (3 Oct 2026, the owner's pick): commands of yours the app runs at seven moments,
-// in Claude Code's own layout, so a hook can be copied over from there and back. They sit beside
-// the app's own checks (way.mjs HOOKS), which /hooks lists with them.
+// Your own hooks: commands of yours the app runs at seven moments, in Claude Code's own layout,
+// so a hook can be copied over from there and back. They sit beside the app's own checks (way.mjs
+// HOOKS), which /hooks lists with them.
 //   ~/.hearth-code/hooks.json      yours, for every folder (the /hooks form writes it)
 //   <project>/.agentic/hooks.json    a project's own: never run before a yes to that very file
 //                                    (its fingerprint, kept in hooks-state.json), as with .agentic/mcp.json

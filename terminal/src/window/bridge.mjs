@@ -1,9 +1,9 @@
-// The app's side of the window (12 Oct 2026: hearth code in its own window). When the window server runs the
-// app (HEARTH_CODE_WINDOW_SOCK names its socket), every redraw of the app's screen also goes to the window as data:
-// the conversation (view.mjs), the turn under way, the prompt as typed, the open menu, a permission question, the
-// mode and the model, and for a panel the window has no view of its own yet, the app's own drawing of it. Only
-// what changed is sent. The window's clicks come back as actions on the app (`act`); its keys go to the pretend
-// terminal as typed, so every key does what it does in the terminal.
+// The app's side of the window. When the window server runs the app (HEARTH_CODE_WINDOW_SOCK names its socket),
+// every redraw of the app's screen also goes to the window as data: the conversation (view.mjs), the turn under
+// way, the prompt as typed, the open menu, a permission question, the mode and the model, and for a panel the
+// window has no view of its own yet, the app's own drawing of it. Only what changed is sent. The window's clicks
+// come back as actions on the app (`act`); its keys go to the pretend terminal as typed, so every key does what it
+// does in the terminal.
 import { connect } from 'node:net';
 import React from 'react';
 import { renderToString } from 'ink';
@@ -46,32 +46,27 @@ function connOf(self) {
 }
 
 // The question box as it stands (app-ask.mjs): every tab, the row you are on, the ticks, what you typed and the answers
-// so far (19 Nov 2026, the owner: "i also cant select the answer correctly"). Before, the window drew the request's
-// top-level choices with row 0 lit: several questions showed one "Type something…" row, and a click counted its
-// arrows from row 0 instead of from the row the box was on.
-// One copy since 23 Dec 2026: the rules file's boxView, which hearth's staff chat draws from too.
+// so far. Before, the window drew the request's top-level choices with row 0 lit: several questions showed one "Type
+// something…" row, and a click counted its arrows from row 0 instead of from the row the box was on. One copy: the
+// rules file's boxView, which hearth's staff chat draws from too.
 export const askBoxOf = (box) => boxView(box);
 
 // The attachments in the prompt box (App.jsx app.tray, attach.mjs trayItems) as the window shows them over the box: a
-// card each with its chip, name and size, and a picture's file, shown as itself (server.mjs /pic) (19 Nov 2026, the
-// owner: "when i attach a screenshot or image, it shows in the agentic coder"). Before, the window showed "[Image #1]"
-// in the box and nothing else.
+// card each with its chip, name and size, and a picture's file, shown as itself (server.mjs /pic). Before, the window
+// showed "[Image #1]" in the box and nothing else.
 export function trayOf(tray) {
   return (tray ?? []).map((it) => ({ n: it.n, token: it.token, kind: it.kind, name: shortName(it.name), size: sizeLine(it), file: it.kind === 'image' ? it.file : null }));
 }
 
 // The helpers the request waits for (app-run.mjs live.helpers, from the agent's 'helper' events), as the strip at the chat
 // box and the bar over the steps show them: the ones still working, not a side job (what) nor one in the background, which
-// the conversation does not wait for. lastAt: when its last step came. null with none.
-// task: what it was sent to do (20 Dec 2026, the owner: "make sure i can see it all": the window draws a row for each
-// helper at work, its task and its last step; one that ended is the conversation's step of it).
-// log: the steps it took, in order (20 Dec 2026, the owner: "add more details on what the helpers / sub agents are
-// doing"): the window's row opens on them, as its finished row opens on its report.
+// the conversation does not wait for. lastAt: when its last step came. null with none. task: what it was sent to do (one
+// that ended is the conversation's step of it). log: the steps it took, in order: the window's row opens on them, as its
+// finished row opens on its report.
 export function helpersOf(list) {
   const on = (list ?? []).filter((h) => !h.done && !h.what && !h.background);
   // id: its row's key, the same as its finished row's call, so one opened while it works stays open when it ends; trail:
-  // every step as a row (view.mjs trailView), from: how many came before the ones sent (23 Dec 2026, the owner's pick
-  // "1 · Full": before, the last 40 as lines, the first ones falling off the top as it worked)
+  // every step as a row (view.mjs trailView), from: how many came before the ones sent
   return on.length ? on.map((h) => { const t = trailView(h.trail); return { id: h.id ?? null, kind: h.kind ?? 'Helper', task: String(h.task ?? '').slice(0, 200), started: h.started ?? null, steps: h.steps ?? 0, tokens: h.tokens ?? 0, last: String(h.last ?? '').slice(0, 120), lastAt: h.lastAt ?? h.started ?? null, waiting: h.waiting === true || h.doing === 'waiting', log: (h.log ?? []).slice(-40).map((s) => String(s).slice(0, 100)), trail: t.steps, trailFrom: t.from }; }) : null;
 }
 
@@ -102,10 +97,9 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   // The call being written, read once for each new piece of it (call-words.mjs), and who answered last: kept past the
   // reply's end (the live state goes idle) until the model asked for changes (/model, /remote: then it is not said).
   let wordsOf = { args: null, out: null }, servedLast = { s: null, name: null };
-  // Each printed item's view and its JSON, kept by the item (the audit of 18 Nov 2026: every send, 30 a second while a
-  // reply streams, made every item of the conversation into JSON again). A view that carries the plan along (a task row:
-  // view.mjs partsOf) is kept with the plan it was made after, the plan it leaves, and the steps it met, so it is used
-  // again only where it would come out the same.
+  // Each printed item's view and its JSON, kept by the item (the audit of). A view that carries the plan along (a task
+  // row: view.mjs partsOf) is kept with the plan it was made after, the plan it leaves, and the steps it met, so it is
+  // used again only where it would come out the same.
   const itemViews = new WeakMap(); // item → { width, planIn, planOut, raws, v, key, json }
   // The last printed list as sent: the same list (no item came; a token streamed) needs no look at its items at all.
   let lastPrinted = null;
@@ -120,10 +114,10 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   const send = (msg) => { const line = `${JSON.stringify(msg)}\n`; if (open) sock.write(line); else if (msg?.t !== 'state') { pendingWrites.push(line); if (pendingWrites.length > PENDING_MAX) pendingWrites.shift(); } };
   // A word for the page from the app (the Loops page's buttons): shown there as a toast.
   const said = (text, warn = false) => { if (text) send({ t: 'said', text: String(text).slice(0, 300), warn: Boolean(warn) }); };
-  // The link to the window comes back by itself (9 Dec 2026, the owner: the question box "looks frozen" after a while
-  // away). Before, a link that closed stayed closed: every redraw after it waited in pendingWrites for ever and the
-  // window kept showing its last picture, a question box that took no answer among it. Now it is dialled again
-  // (REDIAL_MS, longer each time up to REDIAL_MAX_MS), says hi again, and the whole screen is sent anew.
+  // The link to the window comes back by itself. Before, a link that closed stayed closed: every redraw after it
+  // waited in pendingWrites for ever and the window kept showing its last picture, a question box that took no answer
+  // among it. Now it is dialled again (REDIAL_MS, longer each time up to REDIAL_MAX_MS), says hi again, and the whole
+  // screen is sent anew.
   let tries = 0, redial = null, closed = false;
   function fresh() { sentItems.clear(); sentSteps.clear(); sentOrder = ''; lastPrinted = null; }
   function dial() {
@@ -161,13 +155,12 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   if (!sock) return null;
 
   // The window's clicks that are not keys: a task row or one of its rows opened, the mode picked, a conversation
-  // resumed. Everything else the window does goes as keys.
-  // A mode chip goes as /mode does (applyChoice): its note too, Bypass's warning among them (15 Oct 2026, the window
-  // audit: a chip switched to Bypass without a word). A conversation opens as /resume opens one: not while a reply is
-  // under way (its messages would be swapped under it), and the start page goes (holdRef).
-  // What fills the context (20 Dec 2026): worked out from the conversation's messages again only when they or the count
-  // changed (a long chat is a few thousand messages: counted by their lengths, no tokenizer), scaled to the count the
-  // window shows; cleans up where the agent's cleanup starts (its cleanCap × trimAt, as /context says it).
+  // resumed. Everything else the window does goes as keys. A mode chip goes as /mode does (applyChoice): its note too,
+  // Bypass's warning among them. A conversation opens as /resume opens one: not while a reply is under way (its
+  // messages would be swapped under it), and the start page goes (holdRef). What fills the context: worked out from the
+  // conversation's messages again only when they or the count changed (a long chat is a few thousand messages: counted
+  // by their lengths, no tokenizer), scaled to the count the window shows; cleans up where the agent's cleanup starts
+  // (its cleanCap × trimAt, as /context says it).
   let ctxSeen = null;
   function ctxDetailOf(who, app) {
     const a = who?.agent, ms = a?.messages;
@@ -186,11 +179,11 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     if (!self || m?.t !== 'act') return;
     if (m.do === 'toggle' && m.id) self.toggleGroup?.(m.id);
     else if (m.do === 'mode' && m.mode) { if (self.applyChoice) self.applyChoice('mode', m.mode); else self.setMode?.(m.mode); }
-    // The sub agents pill beside the mode (4 Dec 2026): flips the switch as /subagents on | off does, with its note.
+    // The sub agents pill beside the mode: flips the switch as /subagents on | off does, with its note.
     else if (m.do === 'subagents') self.applyChoice?.('subagents', m.on === true ? 'on' : m.on === false ? 'off' : 'toggle');
-    // The pill's number menu (27 Dec 2026): how many work at once, as /subagents 6 sets it.
+    // The pill's number menu: how many work at once, as /subagents 6 sets it.
     else if (m.do === 'subagents-at' && Number.isInteger(m.n)) self.applyChoice?.('subagents-at', String(m.n));
-    // The chat box's + menu (19 Dec 2026): a connector's switch, as /browser on | off does, and the browser it works in.
+    // The chat box's + menu: a connector's switch, as /browser on | off does, and the browser it works in.
     else if (m.do === 'conn' && CONN_CHOICE[m.key]) self.applyChoice?.(CONN_CHOICE[m.key], m.on === true ? 'on' : m.on === false ? 'off' : 'toggle');
     else if (m.do === 'browser-app' && m.app) self.applyChoice?.('browser-app', String(m.app));
     else if (m.do === 'resume' && m.id) {
@@ -203,30 +196,28 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     else if (typeof m.do === 'string' && m.do.startsWith('conn-')) self.connectionsAct?.(m);
     // the ctx pop-up's sizes (panels-context.mjs setContextWindow)
     else if (m.do === 'ctx-set' && Number(m.n) > 0) self.setContextWindow?.(Number(m.n));
-    // A click in the window's prompt box puts the cursor there (17 Dec 2026, the owner: "let me click anywhere and have
-    // it start from there"): the box is a picture in the window, so the click says the place it landed on, and the box
-    // takes it as a key would. A highlight's copy is its own (17 Dec 2026: highlight text, it is on the Mac clipboard).
+    // A click in the window's prompt box puts the cursor there: the box is a picture in the window, so the click says
+    // the place it landed on, and the box takes it as a key would. A highlight's copy is its own.
     else if (m.do === 'cursor' && Number.isFinite(m.at) && self.setInput) {
       self.setInput((p) => withUndo(p, { value: p.value, cursor: Math.max(0, Math.min(m.at | 0, p.value.length)), anchor: null }));
     }
     else if (m.do === 'copy' && typeof m.text === 'string' && m.text) copyToClipboard(m.text);
-    // The prompt as a text field in the window (19 Dec 2026, the owner: "allow me to copy and click in the chat field like
-    // claude code"): what it holds comes as it changes, with its count (seq, kept in the prompt and sent back as
-    // inputSeq, so the field takes the app's words only once the app has taken its own); a key the app acts on comes in
-    // the same act, after the words, so the two never cross, and goes to the app's key handler (app-keys.mjs windowKey).
+    // The prompt as a text field in the window: what it holds comes as it changes, with its count (seq, kept in the prompt
+    // and sent back as inputSeq, so the field takes the app's words only once the app has taken its own); a key the app
+    // acts on comes in the same act, after the words, so the two never cross, and goes to the app's key handler
+    // (app-keys.mjs windowKey).
     else if (m.do === 'input' && typeof m.value === 'string' && self.setInput) {
       const value = m.value, at = Number.isFinite(m.cursor) ? Math.max(0, Math.min(m.cursor | 0, value.length)) : value.length;
       self.setInput((p) => ({ ...withUndo(p, { value, cursor: at, anchor: null }), seq: Number.isFinite(m.seq) ? m.seq : (p.seq ?? 0) }));
       const k = windowKey(m.key);
       if (k) self.windowKey?.(...k);
     }
-    // The box's Stop while it works (19 Dec 2026): the reply stops, as esc does then. Never esc itself: an open / menu
-    // or a highlight takes an esc first.
-    // The working card double-clicked (28 Dec 2026): what it writes now goes whole until it is double-clicked again or the
-    // reply ends; the next state carries it
+    // The box's Stop while it works: the reply stops, as esc does then. Never esc itself: an open / menu or a highlight
+    // takes an esc first. The working card double-clicked: what it writes now goes whole until it is double-clicked again
+    // or the reply ends; the next state carries it
     else if (m.do === 'live-all') { liveAll = m.on === true; if (last) publish(last, self); }
-    // A row double-clicked (28 Dec 2026, the owner: "ensure i can double click and see everything in that row"): that step
-    // whole (view.mjs stepWhole), to that row only; a step the chat no longer holds answers null, and the row says so.
+    // A row double-clicked: that step whole (view.mjs stepWhole), to that row only; a step the chat no longer holds
+    // answers null, and the row says so.
     else if (m.do === 'step-full' && typeof m.key === 'string') {
       const x = stepRaws?.get(m.key) ?? lastPrinted?.raws?.get(m.key);
       let d = null;
@@ -234,9 +225,9 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       send({ t: 'step-full', key: m.key, d });
     }
     else if (m.do === 'stop') { if (self.agent?.busy || self.S?.current?.live?.phase === 'working') self.interrupt?.(); }
-    // A message waiting its turn (28 Dec 2026, the owner's pick "1 · Card over the box", with Edit and ✕; ui.html
-    // queuedCardHtml): ✕ takes it back, Edit takes it back and puts its words in the box, before what is typed there. Only
-    // while it still waits at that place with those words: one sent meanwhile is never the one taken, nor its neighbour.
+    // A message waiting its turn (ui.html queuedCardHtml): ✕ takes it back, Edit takes it back and puts its words in the
+    // box, before what is typed there. Only while it still waits at that place with those words: one sent meanwhile is
+    // never the one taken, nor its neighbour.
     else if ((m.do === 'queued-drop' || m.do === 'queued-edit') && Number.isInteger(m.i) && typeof m.text === 'string') {
       const list = self.queuedRef?.list;
       if (Array.isArray(list) && list[m.i] === m.text) {
@@ -245,8 +236,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
         if (m.do === 'queued-edit') self.setInput?.((p) => { const value = p.value ? m.text + '\n' + p.value : m.text; return { ...withUndo(p, { value, cursor: m.text.length, anchor: null }), seq: p.seq ?? 0 }; });
       }
     }
-    // A message from the Agents page (21 Dec 2026): sent as one typed here and entered, so it waits its turn while a reply is
-    // under way; what is half typed in this chat's own box stays there. A command (/ or !) belongs in the chat itself.
+    // A message from the Agents page: sent as one typed here and entered, so it waits its turn while a reply is under way;
+    // what is half typed in this chat's own box stays there. A command (/ or !) belongs in the chat itself.
     else if (m.do === 'say' && typeof m.text === 'string' && m.text.trim()) {
       const text = m.text.trim();
       if (self.S?.current?.perm) said('It is asking you something: answer that first', true);
@@ -259,24 +250,24 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     else if (m.do === 'loop-start') loopStart(self, m, said);
     else if (m.do === 'loop-keep' || m.do === 'loop-forget') loopLibrary(self, m, said);
     else if (m.do === 'loop-adopt') loopAdopt(self, m, said);
-    // A click on a question's row or tab (9 Dec 2026): what was clicked, worked out against the question as it is now
+    // A click on a question's row or tab: what was clicked, worked out against the question as it is now
     // (keys-pickers.mjs permPick), never ↑/↓ counted from the window's last screen.
     else if (m.do === 'pick') self.permPick?.(m);
-    // The model menu's × after its question (20 Dec 2026): a saved service forgotten on this Mac (saved-services.mjs
+    // The model menu's × after its question: a saved service forgotten on this Mac (saved-services.mjs
     // forgetService); the app's footer says it too, and the redraw sends the menu without it
     else if (m.do === 'model-forget' && typeof m.id === 'string') {
       const r = forgetService(self, m.id);
       const words = r.ok ? `Removed ${r.name}` + (r.keyRemoved ? ' and its key' : '') + ': /remote connects it again' : r.why;
       said(words, !r.ok); self.flash?.(words);
     }
-    // "try another server" on a step that has sent nothing past its usual time (16 Dec 2026): to its profile's backup,
-    // or on hearth sent again, where hearth's door picks the server (agent-model.mjs sendElsewhere). Once a step.
+    // "try another server" on a step that has sent nothing past its usual time: to its profile's backup, or on hearth
+    // sent again, where hearth's door picks the server (agent-model.mjs sendElsewhere). Once a step.
     else if (m.do === 'elsewhere') {
       if (self.agent?.sendElsewhere?.()) self.setLive?.((l) => ({ ...l, elsewhere: null }));
       else self.flash?.('It has started answering: too late to send it elsewhere (esc stops it)');
     }
-    // Check these under the Second opinion's findings (steps.js reviewCardHtml, 28 Dec 2026): what the check after the
-    // last reply found, sent as if typed and entered (ctrl+r, then enter, in the terminal). Once: a new message starts a new turn.
+    // Check these under the Second opinion's findings (steps.js reviewCardHtml): what the check after the last reply found, sent
+    // as if typed and entered (ctrl+r, then enter, in the terminal). Once: a new message starts a new turn.
     else if (m.do === 'review-send') {
       const found = self.agent?.turn?.reviewFound;
       if (!found) said('That second opinion was for an earlier reply: ctrl+r asks for a new one', true);
@@ -300,10 +291,9 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     return ansiCache.get(k);
   };
 
-  // The window draws every reply's steps itself, grouped into its parts, whatever /steps the terminal shows (14 Dec 2026,
-  // the owner's chat redesign "1 · Steps box, answer under it"): /steps open, the default since 22 Nov 2026, left every
-  // step without a view of the window's own, so each came as the terminal's text (its font, its purple "❯ Ran").
-  // One object while the opened rows stay the same, so printedOf's memo holds.
+  // The window draws every reply's steps itself, grouped into its parts, whatever /steps the terminal shows: /steps open,
+  // the default left every step without a view of the window's own, so each came as the terminal's text (its font, its
+  // purple "❯ Ran"). One object while the opened rows stay the same, so printedOf's memo holds.
   let winView = null;
   const windowView = (v) => { const open = v?.open ?? null; if (!winView || winView.open !== open) winView = { steps: 'grouped', open }; return winView; };
   function state(app) {
@@ -363,7 +353,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
     // A panel in the prompt box's place: the app's own drawing of it (the window draws a permission question itself).
     // Typed /settings opens the window's pop-up (publish), never the list in the chat.
     const panel = app.picker?.kind === 'settings' && !app.picker.title ? null : panelOpen(app) ? { kind: app.picker?.kind ?? (app.perm ? 'perm' : app.btw ? 'btw' : 'picker'), rows: ansiRows(renderToString(React.createElement(PanelArea, { app }), { columns: width })) } : null;
-    // /connections (7 Dec 2026): the board as data too, so the page draws real cards; of a key being typed, only its length.
+    // /connections: the board as data too, so the page draws real cards; of a key being typed, only its length.
     if (panel && app.picker?.kind === 'connections' && app.board && !app.board.error) {
       const pk = app.picker;
       panel.board = { cards: app.board.cards, jobs: app.board.jobs, sum: app.board.sum, index: pk.index, view: pk.view, keyFor: pk.keyFor ?? null, typed: (pk.typed ?? '').length, note: pk.note ?? null };
@@ -401,10 +391,9 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
         thinkTokens: live.thinking ? Math.max(live.thinking.tokens ?? 0, Math.ceil(String(live.thinking.text ?? '').length / 3.6)) : null, thinkStart: live.thinking?.startedAt ?? null, textStart: live.text ? live.textAt ?? null : null, task: live.task ? String(live.task).slice(0, 200) : null,
         // a service that sends a tool call in one piece (steps-page.js 'whole'): since when it has been quiet, and the last reply's speed
         whole: Boolean(live.whole), lastTokenAt: live.lastTokenAt ?? null, wholeTps: live.wholeTps ?? null, readSecs: live.readSecs ?? null, queued: live.queued ?? null, room: live.room ?? null,
-        // for the strip at the chat box (4 Dec 2026, the owner's pick): this step's tokens, its first word, what it reads first
+        // for the strip at the chat box: this step's tokens, its first word, what it reads first
         stepTokens: live.streamTokens ?? 0, firstTokenAt: live.firstTokenAt ?? null, readTok: live.readTok ?? null, readSaved: Boolean(live.readSaved), readAll: Boolean(live.readAll), readWhy: live.readWhy ?? null, elsewhere: live.elsewhere ?? null, wasQueued: Boolean(live.wasQueued),
-        // the helpers this request waits for, while they work (8 Dec 2026, the owner: the strip said "running 0:00 · 0
-        // tokens" while an explore helper took its 30th step): each one's kind, since when, its steps, tokens and last step
+        // the helpers this request waits for, while they work: each one's kind, since when, its steps, tokens and last step
         helpers: helpersOf(live.helpers) },
       // the model that answered last and its server (hearth's door names both), while it is still the one in use
       served,
@@ -418,7 +407,7 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       hold: Boolean(app.hold), start: app.hold ? { model: app.start?.model, effort: effortWords(knownOf(app.start).effort), cwd: app.start?.cwd, git: app.start?.git ?? null, recent: (app.start?.recent ?? []).slice(0, 12).map((r) => ({ id: r.id, title: String(r.title ?? '').replace(/\s+/g, ' ').slice(0, 140), updated: r.updated ?? null, turns: r.turns ?? 0, ...(r.mac ? { mac: r.mac } : {}), ...(r.openOn ? { openOn: r.openOn } : {}) })), convs: (app.start?.recent ?? []).length, theirs: (app.start?.recent ?? []).filter((r) => r.mac).length, memory: app.start?.memory ?? null } : null,
       queued: app.queued?.length ? app.queued.join(' · ') : null, queuedList: app.queued?.length ? [...app.queued] : null, notice: app.notice ?? null, tip: app.tip ?? null, usageText, usage, meter, month: usageShown(app.month), use: useShown(app.month, { tokens: app.spent, in: app.spentIn, out: app.spentOut, reused: app.spentReused }), acct: app.acct ?? null, files, todos, spend: app.spend ?? '', loopsBadge: app.loopsBadge ?? null,
       // the background commands still running (tools/jobs.mjs shownAll), for the chip over the message box once the reply
-      // has ended (27 Dec 2026, the owner: "yes, a chip over the box")
+      // has ended
       jobs: self?.agent?.jobs?.shownAll?.() ?? [],
       // this window's loops, for the Loops page (bridge-loops.mjs)
       loops: loopsForWindow(self?.loopsRef?.current), loopsPid: process.pid,
@@ -465,11 +454,10 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   return { publish, feed, close: () => { closed = true; clearTimeout(redial); try { sock.end(); } catch {} }, get open() { return open; } };
 }
 
-// How the conversation stands since your last message (10 Dec 2026, the owner: "red for when there is an error or issue
-// that stops the chat, yellow when it needs my attention and green when its done"): the request's end line (its reason:
-// done, error, stuck, limit, interrupted, declined; app-run.mjs turn-end) and the newest red note, such as "Could not start
-// the model" or "The model server keeps stopping", which stop the chat without a request's end. Each by its item's key, so
-// the window tells a new one from one it has already seen. → { end, fault }, each null when there is none.
+// How the conversation stands since your last message: the request's end line (its reason: done, error, stuck, limit,
+// interrupted, declined; app-run.mjs turn-end) and the newest red note, such as "Could not start the model" or "The model
+// server keeps stopping", which stop the chat without a request's end. Each by its item's key, so the window tells a new
+// one from one it has already seen. → { end, fault }, each null when there is none.
 export function outcomeOf(items) {
   let end = null;
   let fault = null;
@@ -483,13 +471,11 @@ export function outcomeOf(items) {
   return { end, fault };
 }
 
-// Context and memory for the same pill on a model that costs nothing (12 Oct 2026, the owner: "ensure remote models
-// from another service show context and memory here / same for local models / since those are free"): how full the
-// conversation's context is, and the memory: the Mac's for a model on this Mac (and what the model holds), the
-// service's GPU for one on Ollama (its /api/ps, as the footer's gauge). null elsewhere (its pill is the month's
-// dollars, usageOf) and with a stand-in server.
-// A model on a service has no context size of its own until it has loaded there (App.jsx: the 32k planned for
-// stands in): none is said then.
+// Context and memory for the same pill on a model that costs nothing: how full the conversation's context is, and
+// the memory: the Mac's for a model on this Mac (and what the model holds), the service's GPU for one on Ollama
+// (its /api/ps, as the footer's gauge). null elsewhere (its pill is the month's dollars, usageOf) and with a
+// stand-in server. A model on a service has no context size of its own until it has loaded there (App.jsx: the 32k
+// planned for stands in): none is said then.
 export function meterOf(app) {
   const ms = app?.modelState;
   if (!ms) return null;
@@ -504,23 +490,22 @@ export function meterOf(app) {
     mac: null,
     gpu: sv ? { size: sv.size ?? null, vram: sv.vram ?? null, pct: sv.gpuPct ?? null, until: sv.until ?? null, ms: sv.ms ?? null } : null,
     tps: st.tps ?? null, ttft: st.ttft ?? null, speeds: (st.speeds ?? []).slice(-8),
-    // /context's meter and sizes (7 Dec 2026, "A1 · Meter"): the pop-up changes the window with them (act ctx-set).
+    // /context's meter and sizes: the pop-up changes the window with them (act ctx-set).
     win: app.ctxWin ?? null,
   };
 }
 
-// How the model stands, for the window's status line and the dot in its title bar (18 Oct 2026, the owner: the window
-// said Ready for the ~12 s a model on the service was still loading, where the terminal's footer said so): App.jsx's
-// modelState, null with a stand-in server.
+// How the model stands, for the window's status line and the dot in its title bar: App.jsx's modelState, null with a
+// stand-in server.
 export function modelNowOf(ms) {
   if (!ms) return null;
   return { remote: Boolean(ms.remote), state: ms.state ?? 'on', name: ms.name ?? null, where: ms.where ?? null, gb: ms.gb ?? null };
 }
 
-// The start page's thinking (18 Oct 2026, the owner: "it should say thinking on"): a model with steps says its effort
-// ("high effort"); one that only thinks or not says so ("thinking on"; "no thinking" for one that cannot). The level's
-// label, lower case (models/registry.mjs thinkingLevel, models/runtime/remote.mjs remoteLevels); null while not known
-// (start.jsx knownOf: a model on a service that has not answered yet).
+// The start page's thinking: a model with steps says its effort ("high effort"); one that only thinks or not says so
+// ("thinking on"; "no thinking" for one that cannot). The level's label, lower case (models/registry.mjs
+// thinkingLevel, models/runtime/remote.mjs remoteLevels); null while not known (start.jsx knownOf: a model on a
+// service that has not answered yet).
 export function effortWords(level) {
   if (!level) return null;
   if (level === 'on' || level === 'off') return `thinking ${level}`;
@@ -529,11 +514,11 @@ export function effortWords(level) {
 }
 
 export const windowBridge = makeBridge();
-// The socket is this app's alone (14 Oct 2026, a screen recording of the window flashing): read once above, it is
-// taken out of the env, so what the app starts (its commands, the tests it runs, a coding typed in Bash) never
-// connects too. Each copy that did was a new connection, and the window (server.mjs) took it for the app started
-// again: it dropped the conversation, showed the raw terminal for a moment, then took that copy's drawing.
-// Its key goes too; a copy that still has the socket (one started before this fix) is not heard without it.
-// Bun.spawn with no env of its own still hands a child what was taken out here: start an app copy with { env }.
+// The socket is this app's alone: read once above, it is taken out of the env, so what the app starts (its
+// commands, the tests it runs, a coding typed in Bash) never connects too. Each copy that did was a new
+// connection, and the window (server.mjs) took it for the app started again: it dropped the conversation, showed
+// the raw terminal for a moment, then took that copy's drawing. Its key goes too; a copy that still has the
+// socket (one started before this fix) is not heard without it. Bun.spawn with no env of its own still hands a
+// child what was taken out here: start an app copy with { env }.
 delete process.env.HEARTH_CODE_WINDOW_SOCK;
 delete process.env.HEARTH_CODE_WINDOW_KEY;

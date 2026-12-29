@@ -1,6 +1,5 @@
-// A page four ways in one picture (18 Oct 2026, the owner's pick for the design system, "look and fix twice": desktop
-// and phone, light and dark): what a model that can see is shown after a page is written, so it judges the page as a
-// person meets it on each, not only a desktop at 1440 px. Headless Chrome over its debugging connection
+// A page four ways in one picture: what a model that can see is shown after a page is written, so it judges the page
+// as a person meets it on each, not only a desktop at 1440 px. Headless Chrome over its debugging connection
 // (layoutcheck.mjs devtools), each view in a tab of its own, then the four laid out on one sheet, which is captured.
 //   pagePictures(abs) → { mime, data, w, h, views: [names], secs } or null (no Chrome, or nothing drew)
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';

@@ -1,7 +1,6 @@
-// The design library (8 Oct 2026, the owner: "can we download the latest ui designs and templates for
-// the agentic coder to use?"): free libraries' pieces turned into the user's colours, brand looks a
-// request asks for by name, /design update from unpacked sources (no internet here), the picker with
-// the library's pieces beside the user's own, a look's colours in the built page, and a page request
+// The design library: free libraries' pieces turned into the user's colours, brand looks a request
+// asks for by name, /design update from unpacked sources (no internet here), the picker with the
+// library's pieces beside the user's own, a look's colours in the built page, and a page request
 // answered with no page sent back once to write it.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';

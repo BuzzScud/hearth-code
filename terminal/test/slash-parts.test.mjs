@@ -45,11 +45,8 @@ test('a group runs its own command: /help opens the Help page', async () => {
 test('the panels put together give the App every name it had, each a function', async () => {
   const { panelsPart } = await import(join(app, 'app-panels.mjs'));
   const p = panelsPart({});
-  // 35: connectHearthTools (20 Nov 2026, hearth's tools with hearth's key: hearth-tools.mjs)
-  // 41: /connections' six (7 Dec 2026: openConnections, connectionsKeys, connectionsPaste, connectionsAct, boardNow, checkConnections)
-  // 45: /context's four (7 Dec 2026: ctxWindowNow, setContextWindow, contextCommand, contextKeys)
-  // 46: settingsNow (21 Dec 2026: what /settings' rows hold now, for the window's Settings pop-up too)
-  // 41: 28 Dec 2026, with the Claude keys, this Mac's model, the door and hearth's staff tools gone
+  // 35: connectHearthTools 41: /connections' six 45: /context's four 46: settingsNow 41: with the Claude keys, this Mac's model, the
+  // door and hearth's staff tools gone
   expect(Object.keys(p).length).toBe(41);
   expect(Object.entries(p).filter(([, v]) => typeof v !== 'function').map(([k]) => k)).toEqual([]);
 });
@@ -60,8 +57,8 @@ test("onKey's panel keys are one function each", async () => {
   expect(Object.keys(k)).toEqual(['permKeys', 'permPick', 'btwKeys', 'serviceKeys', 'modelKeys', 'formKeys', 'limitsKeys', 'choiceKeys', 'rewindKeys']);
 });
 
-// The audit of 18 Nov 2026: a command that threw was a rejected promise nobody waited for (the prompt, the / menu,
-// /settings, ctrl+p), and an unhandled rejection ends a Bun program, the window with it. Now it is said.
+// The audit of: a command that threw was a rejected promise nobody waited for (the prompt, the / menu, /settings,
+// ctrl+p), and an unhandled rejection ends a Bun program, the window with it. Now it is said.
 test('a command that fails is said as a note, never a rejection; busy is the one gate\'s', async () => {
   const { slashPart } = await import(join(app, 'app-slash.mjs'));
   const said = [];

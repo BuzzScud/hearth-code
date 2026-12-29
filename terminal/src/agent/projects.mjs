@@ -53,17 +53,16 @@ export function projectsNamed(text, projects, cwd = homedir()) {
 // The lines that only say where a dropped image is ("([Image #1] is ~/Desktop/Screenshot 2026-12-17 at
 // 10.42.14 AM.png, dropped into the window.)"): they point at a file, not a folder to work in, and their
 // folder is the Desktop itself. They go before the paths are read, so a start that dropped a screenshot
-// of the app's own "Work in <project>?" box no longer asks to move there (17 Dec 2026).
+// of the app's own "Work in <project>?" box no longer asks to move there.
 const withoutImageNotes = (text) => String(text ?? '').replace(/\(\[Image #\d+\][^()]*\)/g, ' ');
 
-// Folders a request names by their path, code project or not (4 Oct 2026: "the calculator… this folder?
-// '/Users/<name>/Desktop/agent docs/forecast export work 3OCT'", asked from the home folder, where three
-// checks are off). A path in quotes may hold spaces. Never the home folder, its Desktop, Documents or
-// Downloads themselves, nor the folder you are in or one above it. A named file gives its folder.
+// Folders a request names by their path, code project or not. A path in quotes may hold spaces. Never
+// the home folder, its Desktop, Documents or Downloads themselves, nor the folder you are in or one
+// above it. A named file gives its folder.
 export function foldersNamed(text, cwd = homedir(), home = homedir(), skip = null) {
   const found = [];
   const seen = new Set();
-  const own = skip ? resolve(skip) : null; // the app's own folder: never offered (17 Dec 2026)
+  const own = skip ? resolve(skip) : null; // the app's own folder: never offered
   const body = withoutImageNotes(text);
   const paths = [
     ...[...body.matchAll(/(['"`])((?:~|\/)[^'"`\n]+?)\1/g)].map((m) => m[2]),

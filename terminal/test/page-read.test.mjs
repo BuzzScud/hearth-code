@@ -1,9 +1,9 @@
-// The second watched run of 4 Oct 2026 (Qwen3.6 on a service, a page of the math library): a page
-// whose 8 sections showed only their headings was called done; its scripts all began with
-// HOME=… python3 and none was saved; Python's open('~/…') failed and the model guessed another home;
-// a 35 KB file printed with curl came back cut; the reminder quoted "try again"; and WebFetch, which
-// it held, was never called. The owner's picks: read every page as a reader sees it and send a mostly
-// empty one back once, run a plain curl of a page as WebFetch outside Bypass, and the rest.
+// The second watched run of (Qwen3.6 on a service, a page of the math library): a page whose 8
+// sections showed only their headings was called done; its scripts all began with HOME=… python3 and
+// none was saved; Python's open('~/…') failed and the model guessed another home; a 35 KB file
+// printed with curl came back cut; the reminder quoted "try again"; and WebFetch, which it held, was
+// never called. The user's picks: read every page as a reader sees it and send a mostly empty one
+// back once, run a plain curl of a page as WebFetch outside Bypass, and the rest.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -95,8 +95,8 @@ test('a page the message wrote that is mostly empty goes back once, and is read 
   expect(MODEL_HOOKS).toContain('page-read');
 });
 
-// 27 Oct 2026, Bonsai 2 9B's notes.html: a notes app shows a button and an empty list until a note is
-// added, so it was sent back twice "to fill it" and the model re-read a page that was fine.
+// Bonsai 2 9B's notes.html: a notes app shows a button and an empty list until a note is added, so it
+// was sent back twice "to fill it" and the model re-read a page that was fine.
 const NOTES_APP = (script = '') => `<!doctype html><html><head><meta charset="utf-8"><title>Notes</title>
 <style>${'.card { padding: 12px; border-radius: 8px; } '.repeat(40)}</style></head><body>
 <header><h1>Notes</h1><button id="new">+ New note</button></header><ul id="list"></ul>

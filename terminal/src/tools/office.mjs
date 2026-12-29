@@ -1,7 +1,6 @@
-// Files that are not pictures or PDFs, read with what macOS already has (8 Oct 2026, the owner's
-// pick: any file dropped into the window goes with the message). Word, RTF and saved web pages through
-// textutil; an Excel workbook unzipped and its sheets read as rows; a zip's and a folder's list of
-// what is inside; anything else that is text as text. No package, nothing downloaded.
+// Files that are not pictures or PDFs, read with what macOS already has. Word, RTF and saved web pages
+// through textutil; an Excel workbook unzipped and its sheets read as rows; a zip's and a folder's
+// list of what is inside; anything else that is text as text. No package, nothing downloaded.
 import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { extname, join } from 'node:path';

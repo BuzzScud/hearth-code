@@ -1,8 +1,8 @@
-// Where a request's time goes (5 Oct 2026, the owner: "CAN WE BUILD #2?"). In the shootout's runs a model on
-// a service spent about three quarters of its time on its replies, and with thinking off a short reply still
-// took 60-80 s; nothing saved said whether the service was reading the conversation or writing. Now every
-// model reply, every side call (the cases' list, the case review, the second look, the notes) and every tool
-// run is one entry, and the bench keeps them with each run (bench/run.mjs) and adds them up.
+// Where a request's time goes. In the shootout's runs a model on a service spent about three quarters of its
+// time on its replies, and with thinking off a short reply still took 60-80 s; nothing saved said whether
+// the service was reading the conversation or writing. Now every model reply, every side call (the cases'
+// list, the case review, the second look, the notes) and every tool run is one entry, and the bench keeps
+// them with each run (bench/run.mjs) and adds them up.
 //
 // A reply from a service that says what it spent (Ollama's load_duration, prompt_eval_duration and
 // eval_duration; llama.cpp's prompt_ms and predicted_ms): loading the model, reading the conversation
@@ -48,12 +48,11 @@ export function reusedWords(k) {
   return `reused ${compactTok(k.kept)} of ${compactTok(prompt)}`;
 }
 
-// How much of a prompt the service read that it had held already (30 Nov 2026: on hearth 91 of 108 minutes of
-// reading in eleven days were such reads): what it read (the prompt less what it reused) past what was new since
-// the model's last reply. 0 for an ordinary step and for a reply with no counts. The app's count of what is new
-// and the service's differ a little, the model's own last reply is read again where its thinking is dropped, and
-// a thought kept at the thinking cap comes back as text (up to 4.5k tokens), so only a real stretch counts: over
-// 6,000 tokens, a tenth of the prompt, and a third of what was new.
+// How much of a prompt the service read that it had held already: what it read (the prompt less what it reused)
+// past what was new since the model's last reply. 0 for an ordinary step and for a reply with no counts. The
+// app's count of what is new and the service's differ a little, the model's own last reply is read again where
+// its thinking is dropped, and a thought kept at the thinking cap comes back as text (up to 4.5k tokens), so
+// only a real stretch counts: over 6,000 tokens, a tenth of the prompt, and a third of what was new.
 export function readAgain({ kept, prompt, fresh = 0 } = {}) {
   if (!Number.isFinite(kept) || !Number.isFinite(prompt)) return 0;
   const isNew = Number.isFinite(fresh) ? fresh : 0;

@@ -1,8 +1,8 @@
-// A helper agent with "Isolation: worktree" (19 Nov 2026, as Claude Code's subagents): it works in its own
-// copy of the repository, a git worktree of the last commit, so its edits and commands never touch your
-// folder (your changes not yet committed are not in it either). When it ends, a copy it changed nothing in
-// is taken away again; one it changed is kept, and its report says where and shows the diff, for you or the
-// main agent to take over (git -C <copy> diff HEAD | git apply).
+// A helper agent with "Isolation: worktree": it works in its own copy of the repository, a git worktree of
+// the last commit, so its edits and commands never touch your folder (your changes not yet committed are
+// not in it either). When it ends, a copy it changed nothing in is taken away again; one it changed is
+// kept, and its report says where and shows the diff, for you or the main agent to take over (git -C <copy>
+// diff HEAD | git apply).
 //   ~/.agentic-worktrees/<repo>-<helper>-<when>/   the copies (HEARTH_CODE_WORKTREES names another folder). Not in
 //                                                  the app's own folder, which a command may not write to.
 import { execFileSync } from 'node:child_process';

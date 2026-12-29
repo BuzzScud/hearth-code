@@ -23,7 +23,7 @@ export function Inline({ text, color }) {
 }
 
 // A line of code, two in from the edge; a line too long for the window wraps under its own start
-// (its own indent kept), not back at the edge (7 Oct 2026).
+// (its own indent kept), not back at the edge.
 function CodeLine({ text }) {
   const indent = /^\s*/.exec(text ?? '')[0].length;
   return <Box paddingLeft={2 + indent}><Text color={CODE}>{(text ?? '').slice(indent) || ' '}</Text></Box>;

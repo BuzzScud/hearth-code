@@ -1,7 +1,7 @@
-// Fewer steps lost (6 Oct 2026, the owner: "can we make the agentic coder faster?", then "Fewer steps"):
-// four timed runs of Qwen3.6 35B on the service lost 12 of 46 steps to calls the app turned back, half of
-// them a name the app did not know (Edit's "pattern" or "original", Bash's "Command", RunCommand, a Read
-// of a folder), and read seven files in seven replies though Read takes several.
+// Fewer steps lost: four timed runs of Qwen3.6 35B on the service lost 12 of 46 steps to calls the app
+// turned back, half of them a name the app did not know (Edit's "pattern" or "original", Bash's
+// "Command", RunCommand, a Read of a folder), and read seven files in seven replies though Read takes
+// several.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -130,7 +130,7 @@ test('HEARTH_CODE_STEPS=old turns all of it off, as before 6 Oct 2026 (the Fewer
   } finally { delete process.env.HEARTH_CODE_STEPS; }
 });
 
-// Round two (6 Oct 2026, the first check's runs): the steps the after side still lost.
+// Round two: the steps the after side still lost.
 const { resolvePath } = await import('../src/agent/tools.mjs');
 const { realpathSync } = await import('node:fs');
 

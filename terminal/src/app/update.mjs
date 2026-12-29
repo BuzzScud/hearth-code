@@ -1,12 +1,11 @@
-// "Update available" in the lower right, as in Claude Code: while hearth code runs,
-// it looks at its own repo every 20 s. The app is built from GitHub's main only (main, always: the owner's
-// pick, 18 Oct 2026; terminal/app/hearth-code-launcher.sh): when GitHub's main has code of the app's that
-// this app was not built from (HEARTH_CODE_BUILT_COMMIT), a restart would run something new, and the badge says
-// so. /update restarts hearth code through the launcher (which builds that main first) and picks the
-// conversation back up. A change in the folder is in the app only once it is pushed to main.
-// GitHub is asked too (git fetch, 30 s after the start, then every 5 min, and
-// at each /update), so a push from anywhere else shows up as well.
-// Run from the source (bun run start, no launcher), the folder's own main is looked at, as before.
+// "Update available" in the lower right, as in Claude Code: while hearth code runs, it looks at its own repo
+// every 20 s. The app is built from GitHub's main only (terminal/app/hearth-code-launcher.sh): when GitHub's
+// main has code of the app's that this app was not built from (HEARTH_CODE_BUILT_COMMIT), a restart would run
+// something new, and the badge says so. /update restarts hearth code through the launcher (which builds that
+// main first) and picks the conversation back up. A change in the folder is in the app only once it is pushed
+// to main. GitHub is asked too (git fetch, 30 s after the start, then every 5 min, and at each /update), so a
+// push from anywhere else shows up as well. Run from the source (bun run start, no launcher), the folder's own
+// main is looked at, as before.
 //   HEARTH_CODE_NO_UPDATE=1 turns the check off (as it turns off the launcher's rebuild);
 //   HEARTH_CODE_UPDATE_EVERY=<ms> looks more often (the tests); HEARTH_CODE_FETCH_EVERY=<ms>
 //   asks GitHub that often, 0 never.
@@ -117,7 +116,7 @@ export async function notOnMain(repo, files = null) {
 
 // What a Mac's app is, put against GitHub's main as this Mac last fetched it (hearth status, /jumptomac,
 // hearth sessions <mac>): the commit of main it was built from (hearth-code.commit, which a door hands
-// over). No commit: an app from before 18 Oct 2026, which kept none.
+// over). No commit: an app from which kept none.
 export async function versionText(commit, repo = findRepo()) {
   if (!commit) return 'an older hearth code (no version)';
   const short = commit.slice(0, 7);
@@ -169,21 +168,21 @@ export async function fetchMain(repo, timeout = 20_000) {
 export const plain = (text) => String(text ?? '').split('\n').map((l) => l.replace(/^(fatal|error): /, '').replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim()).find(Boolean)?.slice(0, 200) ?? '';
 export const msEnv = (name, dflt) => { const v = process.env[`HEARTH_CODE_${name}`]; return v === undefined || v === '' ? dflt : Number(v) || 0; };
 
-// The `hearth` command keeps itself current (10 Oct 2026). The launcher only replaced itself when a pull at
-// its own start brought a change to it; one that came in by /update, or a launcher installed before 9 Oct
-// (which never replaced itself), stayed old for ever, and that Mac needed `bun run install-cli` by hand.
-// Now the app, at each start and each /update restart, puts main's launcher in its place when they differ:
-// the one in the copy of main the app was built from (HEARTH_CODE_BUILD; the folder's own when run without
-// it). Only the one that started it (HEARTH_CODE_LAUNCHER), a plain file of yours (not a link) installed for
-// this repo, replaced whole (rename), so the shell running the old copy carries on with it.
-// Returns 'updated', 'same' or why it was left alone.
+// The `hearth` command keeps itself current. The launcher only replaced itself when a pull at its own start
+// brought a change to it; one that came in by /update, or a launcher installed before 9 Oct (which never
+// replaced itself), stayed old for ever, and that Mac needed `bun run install-cli` by hand. Now the app, at
+// each start and each /update restart, puts main's launcher in its place when they differ: the one in the
+// copy of main the app was built from (HEARTH_CODE_BUILD; the folder's own when run without it). Only the
+// one that started it (HEARTH_CODE_LAUNCHER), a plain file of yours (not a link) installed for this repo,
+// replaced whole (rename), so the shell running the old copy carries on with it. Returns 'updated', 'same'
+// or why it was left alone.
 export function refreshLauncher(repo, launcher = process.env.HEARTH_CODE_LAUNCHER, from = process.env.HEARTH_CODE_BUILD || repo) {
   if (!repo || !launcher) return 'no launcher';
   try {
     const st = lstatSync(launcher);
     if (!st.isFile() || (process.getuid && st.uid !== process.getuid())) return 'not a plain file of yours';
     const have = readFileSync(launcher, 'utf8');
-    // A launcher from before 20 Dec 2026 names the folder by the old switch (AGENTIC_REPO): it is still this repo's.
+    // A launcher from names the folder by the old switch (AGENTIC_REPO): it is still this repo's.
     if (![`REPO="\${HEARTH_CODE_REPO:-${repo}}"`, `REPO="\${AGENTIC_REPO:-${repo}}"`].some((line) => have.includes(line))) return 'installed for another folder';
     const want = readFileSync(join(from, 'terminal', 'app', 'hearth-code-launcher.sh'), 'utf8').replace('__REPO__', repo);
     if (have === want) return 'same';
@@ -251,9 +250,9 @@ const short = (p) => (process.env.HOME && p.startsWith(process.env.HOME) ? `~${p
 // process and left one more of them behind at each /update.
 export const RESTART_CODE = 75;
 export const canRestart = () => Boolean(process.env.HEARTH_CODE_RESTART_FILE);
-// The folder a restart starts in (9 Oct 2026): the one the window works in now when "Work in …? → Yes" moved
-// it there (its conversation is saved under that folder), else the one picked or given at the start, else
-// where coding was typed (the launcher's own). Before, a moved window came back where it started and its
+// The folder a restart starts in: the one the window works in now when "Work in …? → Yes" moved it there
+// (its conversation is saved under that folder), else the one picked or given at the start, else where
+// coding was typed (the launcher's own). Before, a moved window came back where it started and its
 // --resume found no conversation ("Could not open that conversation: ENOENT").
 export const folderArgs = (cwd, startCwd) => (cwd && cwd !== startCwd ? ['--folder', cwd] : []);
 export const withStartFolder = (args, opts) => (!args.includes('--folder') && (opts.picked || opts.folder) ? ['--folder', opts.cwd, ...args] : args);

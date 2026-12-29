@@ -1,6 +1,6 @@
-// Send (tools/send.mjs, 17 Dec 2026): push, a pull request on the repo's own host, its labels. The host is a stand-in
-// on a free port, in Gitea's shape and in GitHub's; the push goes to a bare repo in a temporary folder (the remote's
-// pushurl), so nothing leaves this Mac. The key is the test's own: git's credential helper is never asked.
+// Send (tools/send.mjs): push, a pull request on the repo's own host, its labels. The host is a stand-in on a free
+// port, in Gitea's shape and in GitHub's; the push goes to a bare repo in a temporary folder (the remote's pushurl),
+// so nothing leaves this Mac. The key is the test's own: git's credential helper is never asked.
 import { test, expect, afterAll } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';

@@ -162,7 +162,7 @@ export function SettingsPicker({ app }) {
   // 22 rows: the rule, then each group's heading and rows; a short window (24 rows, with the status
   // bar or the memory note under it) drops the last group's heading (its rows follow the ones above)
   const under = app.meters || memoryWarning(app.stats.ctxUsed ?? 0, app.ctx, app.stats.replyRoom ?? 0) ? 1 : 0;
-  // Still too tall (the Working alone row, 16 Dec 2026): the headings go from the last up, as many as it takes.
+  // Still too tall (the Working alone row): the headings go from the last up, as many as it takes.
   const dropHeads = Math.min(pk.groups.length - 1, Math.max(0, all.length + pk.groups.length + 1 + under + 1 - app.rows));
   const blurb = all.length + pk.groups.length + 2 + under + 1 <= app.rows;
   return (
@@ -191,17 +191,15 @@ export function SettingsPicker({ app }) {
     </Box>
   );
 }
-// /effort, one panel: the Effort row, then the search's rows (Embedder,
-// Retriever, Reranker) and every limit that can move, each under its heading,
-// each value between ◀ ▶ with what it costs. ↻ marks the two that restart
-// the model; • a value not saved yet. Thinking cap is dimmed while Effort is Low.
-// Eleven limits (Look first last) keep the panel within 22 lines because the keys' hint sits on the
-// Reset all line, not a line of its own: it fits a 24-row window (app-effort.test.mjs).
-// On an Ollama service the Effort row is Thinking (the model's own choices: Off · On, Off · Max…),
-// the Thinking cap is a line saying why it is not there, and the ranks page's values are suggested
-// beside the rows (remote-suggested.mjs). /model's menu for one model (pk.own, 2 Oct 2026) is this
-// panel with only the rows each model keeps for itself, and a line on why those values are suggested.
-// /tune (pk.tune, 27 Oct 2026) is that menu for the model in use with /tune's rows (TUNE_ROWS: Preset on top,
+// /effort, one panel: the Effort row, then the search's rows (Embedder, Retriever, Reranker) and every limit
+// that can move, each under its heading, each value between ◀ ▶ with what it costs. ↻ marks the two that
+// restart the model; • a value not saved yet. Thinking cap is dimmed while Effort is Low. Eleven limits (Look
+// first last) keep the panel within 22 lines because the keys' hint sits on the Reset all line, not a line of
+// its own: it fits a 24-row window (app-effort.test.mjs). On an Ollama service the Effort row is Thinking
+// (the model's own choices: Off · On, Off · Max…), the Thinking cap is a line saying why it is not there, and
+// the ranks page's values are suggested beside the rows (remote-suggested.mjs). /model's menu for one model
+// (pk.own) is this panel with only the rows each model keeps for itself, and a line on why those values are
+// suggested. /tune (pk.tune) is that menu for the model in use with /tune's rows (TUNE_ROWS: Preset on top,
 // How it writes, then Limits) and a row for its own instructions; t saves and tests them.
 export function LimitsPicker({ app }) {
   const pk = app.picker;

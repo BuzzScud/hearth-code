@@ -204,7 +204,7 @@ export function keysPart(self) {
       return;
     }
     const boxRows = cursorCell(s, o).rows.length;
-    // The footer's row is inside the box, under its dotted rule (8 Oct 2026): a press on the model's label switches it.
+    // The footer's row is inside the box, under its dotted rule: a press on the model's label switches it.
     const f = self.footerRef.current;
     if (row === boxRows + 1 && f?.labelAt && ev.col >= f.labelAt.from && ev.col <= f.labelAt.to) { m.down = false; self.toggleFnRef.current('click'); return; }
     // The tray sits on the rows over the box's top edge: a press on a card opens it in Quick Look.
@@ -314,11 +314,10 @@ export function keysPart(self) {
     self.setPopup(null);
     self.setInput((s) => withUndo(s, moveBy(s, n('downArrow') - n('upArrow'), n('rightArrow') - n('leftArrow'), rowsOf(s))));
   };
-  // ctrl+r: a second opinion now (2 Oct 2026, a key for big models). The review helper on an Ollama
-  // service (/subagents) reads the last message's request and change, as it does after a change.
-  // What it finds goes into an empty prompt, for enter to send to the model. What the check at the
-  // end of the last reply found (28 Dec 2026: a note now, never sent back on its own) goes in
-  // straight away, without asking the review model again.
+  // ctrl+r: a second opinion now. The review helper on an Ollama service (/subagents) reads the
+  // last message's request and change, as it does after a change. What it finds goes into an empty
+  // prompt, for enter to send to the model. What the check at the end of the last reply found goes
+  // in straight away, without asking the review model again.
   const putInPrompt = (found) => {
     if (self.S.current.input.value) self.flash('What it found is above; your prompt was left as it is', 3000);
     else { self.setInput((s) => withUndo(s, { value: found, cursor: found.length })); self.flash('What it found is in the prompt: enter sends it to the model', 4000); }
@@ -375,14 +374,13 @@ export function keysPart(self) {
     if (cur.picker?.kind === 'profile-step') { self.profileStepKey(cur.picker, ch, key); return; }
     if (cur.picker?.kind === 'service') { serviceKeys(cur, ch, key); return; }
     if (cur.picker?.kind === 'model') { modelKeys(cur, ch, key); return; }
-    // /remote: ↑↓ a row (↑ from Run on lands on Connect), ←→ a choice row (More: open / fold;
-    // the last row: Connect or Save only; a text row: edit it), a letter edits a text row. Once the
-    // service has what Connect needs, enter connects from any row, or saves on Save only (the owner's
-    // pick, 3 Oct 2026); before that, enter edits a text row, opens or folds More, and on a choice
-    // row goes to the next row. While a row is being edited, its keys only. /web: the same form
-    // keys, its own rows (web-form.mjs), Test and Save.
-    // /mcp: the list of your MCP servers, one server's form, its tools (mcpKeys).
-    // /connections: the board's cards, or a card's key field (panels-connections.mjs).
+    // /remote: ↑↓ a row (↑ from Run on lands on Connect), ←→ a choice row (More: open / fold; the
+    // last row: Connect or Save only; a text row: edit it), a letter edits a text row. Once the
+    // service has what Connect needs, enter connects from any row, or saves on Save only; before
+    // that, enter edits a text row, opens or folds More, and on a choice row goes to the next row.
+    // While a row is being edited, its keys only. /web: the same form keys, its own rows
+    // (web-form.mjs), Test and Save. /mcp: the list of your MCP servers, one server's form, its tools
+    // (mcpKeys). /connections: the board's cards, or a card's key field (panels-connections.mjs).
     if (cur.picker?.kind === 'connections') { self.connectionsKeys(cur.picker, ch, key); return; }
     // /context: ←→ a size, enter changes the window (panels-context.mjs).
     if (cur.picker?.kind === 'context') { self.contextKeys(cur.picker, ch, key); return; }
@@ -515,7 +513,7 @@ export function keysPart(self) {
     // ctrl+t: the model on this Mac on or off (the footer's label says which, and how much memory it holds);
     // on a remote, the model list.
     if (key.ctrl && ch === 't') { self.toggleFnRef.current('ctrl+t'); return; }
-    // ctrl+p: /compact now. ctrl+r: a second opinion on the last change now (2 Oct 2026, keys for big models).
+    // ctrl+p: /compact now. ctrl+r: a second opinion on the last change now.
     if (key.ctrl && ch === 'p') { self.runSlash('/compact'); return; }
     if (key.ctrl && ch === 'r') { secondOpinionNow(); return; }
     if (key.ctrl && ch === 'o') {
@@ -613,8 +611,8 @@ export function keysPart(self) {
     }
     self.setInput((s) => withUndo(s, editInput(s, ch, key, rowsOf(s))));
   };
-  // The Mac window's prompt field (19 Dec 2026): its words come as act 'input' (window/bridge.mjs), and a key the app
-  // acts on (enter, tab, esc, ↑ ↓, ctrl+…) comes in the same act, after them, here: as a key typed in Terminal is.
+  // The Mac window's prompt field: its words come as act 'input' (window/bridge.mjs), and a key the app acts on
+  // (enter, tab, esc, ↑ ↓, ctrl+…) comes in the same act, after them, here: as a key typed in Terminal is.
   self.windowKey = (ch, key) => { flushArrows(); onKey(ch, key); };
   return { submitFn, onPaste, onTerminalReply, flushArrows, onKey };
 }

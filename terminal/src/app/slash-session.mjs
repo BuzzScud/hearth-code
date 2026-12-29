@@ -50,8 +50,8 @@ export function slashSession(self) {
         // A quick side question, like Claude Code's: it runs while hearth code works.
         if (!arg) { self.push({ type: 'note', text: 'Ask the question after it: /btw what are you doing right now?', tone: 'dim' }); break; }
         if (self.S.current.starting) { self.push({ type: 'note', text: 'The model is still starting; ask again in a moment.', tone: 'dim' }); break; }
-        // Only on a remote (3 Oct 2026, the owner's pick): there another model, or the main one
-        // on a request of its own, takes the question. This Mac's own model has one memory for both.
+        // Only on a remote: there another model, or the main one on a request of its own, takes the
+        // question. This Mac's own model has one memory for both.
         const rm = self.remoteRef.current.on ? self.model.remote : null;
         if (!rm && !self.opts.url) { self.push({ type: 'note', text: '/btw works on a remote model: /remote connects one (the lowest model there answers the side question when it is ready). On this Mac’s own model it is off.', tone: 'warn' }); break; }
         if (self.modelOffNow()) { self.push({ type: 'note', text: 'The model is off: /start loads it, then ask again.', tone: 'dim' }); break; }
@@ -105,11 +105,11 @@ export function slashSession(self) {
       }
       case 'loop':
       case 'loops': {
-        // One command for loops (9 Oct 2026, the owner: "can we make 1 command for it all?"): /loop alone opens
-        // the board as this window's screen (the cards, or the Library with no loop yet); /loop <a sentence>
-        // ("run the tests every 10 min until 6pm") opens the wizard's last step filled in from it, and /loop <a kept
-        // loop's name> loads that loop there, to look at and start (loops-board.mjs openFromChat). /loops typed
-        // does the same. What follows is done here without opening anything.
+        // One command for loops: /loop alone opens the board as this window's screen (the cards, or the Library with
+        // no loop yet); /loop <a sentence> ("run the tests every 10 min until 6pm") opens the wizard's last step
+        // filled in from it, and /loop <a kept loop's name> loads that loop there, to look at and start
+        // (loops-board.mjs openFromChat). /loops typed does the same. What follows is done here without opening
+        // anything.
         const m = self.loopsOf();
         const a = arg.trim();
         const sub = /^(stop|pause|run)\s*(all|\d+)?$/i.exec(a);
@@ -132,9 +132,9 @@ export function slashSession(self) {
         break;
       }
       case 'compact': {
-        // While a reply is under way it waits for the reply to end (22 Dec 2026, the owner's pick, like Claude Code): the
-        // turn's end runs it (app-run.mjs turn-end), before what you typed meanwhile. Asked again, it is taken back.
-        // Before, it was turned away with a notice the window does not draw while a reply runs: the click did nothing.
+        // While a reply is under way it waits for the reply to end: the turn's end runs it (app-run.mjs turn-end), before
+        // what you typed meanwhile. Asked again, it is taken back. Before, it was turned away with a notice the window
+        // does not draw while a reply runs: the click did nothing.
         if (busy && (self.agent.busy || self.agent.sending) && !self.agent.compacting) {
           if (self.compactAfterRef.current) { self.compactAfterRef.current = null; self.setCompactAfter(null); self.flash('Compact after this reply: cancelled', 2500); break; }
           self.compactAfterRef.current = { arg };

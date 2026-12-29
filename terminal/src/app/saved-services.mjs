@@ -1,14 +1,13 @@
-// Your services stay saved (12 Oct 2026, the owner: "i want to ensure my data is saved. i keep having to add the
-// other service address and the claude api in every time we fix or change something"). Three causes were found:
-// a window kept the services it read when it opened and wrote them all back with any change (store.mjs now saves
-// one service at a time, on the file as it is); a copy of the app with a home of its own (a test, a preview) wrote
-// its keys over yours in the Keychain and started with no services (runtime/remote.mjs keyStore, readsYours); and
-// nothing put back what was lost. This file is the window's side of it:
+// Your services stay saved. Three causes were found: a window kept the services it read when it opened and wrote
+// them all back with any change (store.mjs now saves one service at a time, on the file as it is); a copy of the
+// app with a home of its own (a test, a preview) wrote its keys over yours in the Keychain and started with no
+// services (runtime/remote.mjs keyStore, readsYours); and nothing put back what was lost. This file is the
+// window's side of it:
 //   followSaved     an open window takes what another window saved, every couple of seconds (App.jsx)
 //   repairServices  at a window's start, a service that settings.json lost but profiles.json still uses, or whose
 //                   key is still kept, comes back from the newest backup (store.mjs keepCopy), else from the profile
 //   seedCopy        a copy with a home of its own starts with your services (its keys are read from yours)
-//   forgetService   a service removed on purpose (20 Dec 2026, the model menu's ×): gone from settings.json, marked in
+//   forgetService a service removed on purpose: gone from settings.json, marked in
 //                   removedServices so neither the watch nor the repair brings it back, its key dropped when nothing
 //                   else uses it; saving the service again (/remote) clears the mark (remote-form.mjs savePlan)
 import { existsSync, readFileSync, mkdirSync, copyFileSync } from 'node:fs';
@@ -29,10 +28,9 @@ export function clearRemoved(settings, sources = []) {
   return Object.fromEntries(Object.entries(was).filter(([s]) => !sources.includes(s)));
 }
 
-// The model menu's × (20 Dec 2026, the owner: "add a small x … so i can delete if i want, with a confirm message"): a
-// saved service forgotten on this Mac. Never the one in use. Its key goes from the Keychain (or the key file) only when
-// no other set-up uses it; profiles that named it are left as they are. Answers
-// { ok, name } or { ok: false, why }.
+// The model menu's ×: a saved service forgotten on this Mac. Never the one in use. Its key goes from the Keychain (or
+// the key file) only when no other set-up uses it; profiles that named it are left as they are. Answers { ok, name } or
+// { ok: false, why }.
 const NAME = { openai: 'the other service', machine: 'the service on this computer', hearth: 'hearth' };
 export function forgetService(self, source, { save = saveSettings, dropKey = removeKey } = {}) {
   if (!REMOTE_SOURCES.includes(source)) return { ok: false, why: 'Not a saved service' };
@@ -120,8 +118,8 @@ export function repairServices({ settings = {}, profiles = null, copies = [], ke
     said.push(`Brought back the ${WORD[s]} set-up${back.address ? ` (${back.address})` : ''}: settings.json had lost it${backup ? '; taken from its last backup' : profile ? '; taken from your profiles' : '; its key was still kept'}.`);
   }
   // A key's end that is not the key kept (the footer and /remote show it): the key kept is the one used. A key gone
-  // from a service this window is not running on is left in quiet (22 Dec 2026, the owner): it says so when that
-  // service is picked, not as a note at every window's start.
+  // from a service this window is not running on is left in quiet: it says so when that service is picked, not as a
+  // note at every window's start.
   const inUse = settings.remote?.use ? sourceOf(settings.remote) : null;
   for (const [s, r] of Object.entries(remotes)) {
     if (!r?.key) continue;

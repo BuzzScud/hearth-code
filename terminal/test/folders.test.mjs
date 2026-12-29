@@ -1,10 +1,10 @@
-// Steps grouped (9 Oct 2026): the steps between two things the model says are one stretch (rail.jsx
-// groupWork); the model's short line and the stretch after it are one row, neighbouring rows of one kind of
-// work one task row, the task rows of an answer one box with its totals on the bottom edge (task-rows.jsx,
-// "3 · Task rows"). A command counts by what it does (commandKind). A click or ctrl+o opens a task row, then
-// a row; the window is printed again with it open; what you opened is kept with the conversation; /steps
-// grouped · open · words. The other app tests run with HEARTH_CODE_STEPS=open (pty.mjs); the last test here
-// drives the rows.
+// Steps grouped: the steps between two things the model says are one stretch (rail.jsx groupWork); the
+// model's short line and the stretch after it are one row, neighbouring rows of one kind of work one task
+// row, the task rows of an answer one box with its totals on the bottom edge (task-rows.jsx, "3 · Task
+// rows"). A command counts by what it does (commandKind). A click or ctrl+o opens a task row, then a row;
+// the window is printed again with it open; what you opened is kept with the conversation; /steps grouped ·
+// open · words. The other app tests run with HEARTH_CODE_STEPS=open (pty.mjs); the last test here drives the
+// rows.
 import { test, expect } from 'bun:test';
 import React from 'react';
 import { renderToString } from 'ink';
@@ -43,12 +43,12 @@ test('a stretch of steps between the model’s words; one step stays a step; its
   expect(live.printed.map((it) => it.type)).toEqual(['text']);
   expect(live.held).toHaveLength(2);
   expect(stepsOf('words')).toBe('words');
-  // Open by default since 22 Nov 2026 (the owner: "i need to see bash, commands, writes, using mcp tools").
+  // Open by default.
   expect(stepsOf('nonsense')).toBe('open');
   expect(stepsOf(undefined)).toBe('open');
 });
 
-// 9 Oct 2026 afternoon: every command was RUNNING, so a grep or a git log between two edits made a box of its own.
+// afternoon: every command was RUNNING, so a grep or a git log between two edits made a box of its own.
 test('a command by what it does: tests, commits, edits, only looking, running something', () => {
   for (const [c, want] of [
     ['bun run test ./terminal/test/x.test.mjs', 'testing'], ['cd ~/w && bun run check --fast > /tmp/c.txt 2>&1; echo "exit $?"', 'testing'],
@@ -81,7 +81,7 @@ test('what a stretch was about: tests, a commit, edits, commands, the web, looks
   for (const t of Object.values(TASKS)) for (const c of [t.title, t.edge]) expect([114, 71, 65, 120, 157, 194, 22]).not.toContain(Number(/\((\d+)\)/.exec(c)[1]));
 });
 
-// 9 Oct 2026, the owner: "i dont really like the purple and orange" → "3 · Nord"; a pale sea for a commit.
+// → "3 · Nord"; a pale sea for a commit.
 test('the task colours: Nord by their numbers, no purple, orange or green', () => {
   const num = (c) => Number(/\((\d+)\)/.exec(c)[1]);
   expect(Object.fromEntries(Object.entries(TASKS).map(([key, t]) => [key, [num(t.title), num(t.edge)]]))).toEqual({
@@ -284,8 +284,7 @@ test('the real window: a reply’s steps as a task row; the pointer resting on i
   expect(seen.onRun).toBe('app');
   expect(seen.onWords).toBe('Terminal');
   // The open row's part is the line under it, on the screen after the click: opening prints the conversation again, so a row
-  // read before the click is on another screen (4 Dec 2026: with the live pieces drawn together the window no longer kept two
-  // stray blank rows over the prompt box, and the reprint moved the rows up where it had moved them down).
+  // read before the click is on another screen.
   expect(partRow).toBe(openRow + 1);
   expect(r.snapshots.part).toContain('I will read the export first'); // the thought, inside the open row
   expect(r.snapshots.list).toMatch(/EXPLORING · 1 part · \d steps/);

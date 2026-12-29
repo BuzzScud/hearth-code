@@ -1,9 +1,9 @@
-// The Loops page's kit (21 Dec 2026, the owner: "make it seem like a actual loop page", their pick the bento board): its icons, its
-// words for days and times, a loop as the page sees it, and the ring. The page itself is loops.js and loops-plan.js.
-// The ring is one lap from run to run. Waiting: it fills with the time to the next run. Running: with how long this run has taken
-// beside how long its runs take (never which step it is on: the app does not know that). Needs you: amber. Paused: dashed. Done:
-// green. Round the big one stand the loop's own steps. Reading days and times out of words, and the next time of a loop on set
-// days, are the app's own (window.LoopWhen: app/loop-when.mjs, put in the page by server.mjs), so the page and /loop never differ.
+// The Loops page's kit: its icons, its words for days and times, a loop as the page sees it, and the ring. The page itself is
+// loops.js and loops-plan.js. The ring is one lap from run to run. Waiting: it fills with the time to the next run. Running: with
+// how long this run has taken beside how long its runs take (never which step it is on: the app does not know that). Needs you:
+// amber. Paused: dashed. Done: green. Round the big one stand the loop's own steps. Reading days and times out of words, and the
+// next time of a loop on set days, are the app's own (window.LoopWhen: app/loop-when.mjs, put in the page by server.mjs), so the
+// page and /loop never differ.
 window.LK = (() => {
   const W = window.LoopWhen, MIN = 6e4, HR = 36e5, DAY = 864e5;
   const now = () => Date.now();
@@ -81,8 +81,8 @@ window.LK = (() => {
     agents: (m) => [asIs(m?.agents == null ? '' : m.agents ? 'on' : 'off'), ['on', 'On'], ['off', 'Off']],
     wait: () => [['0', 'Skips it at once'], ['2', 'Waits 2 min'], ['10', 'Waits 10 min'], ['30', 'Waits 30 min'], ['for me', 'Waits for me']],
     longest: () => [['30', '30 min'], ['60', '1 hour'], ['120', '2 hours'], ['240', '4 hours'], ['no limit', 'No limit']],
-    // the server its runs ask for first (24 Dec 2026): Auto, then the ones that answered this model lately. A preference: a step
-    // goes elsewhere when that server is not free, and its chat says so.
+    // the server its runs ask for first: Auto, then the ones that answered this model lately. A preference: a step goes
+    // elsewhere when that server is not free, and its chat says so.
     server: (m) => [['auto', 'Auto (fastest)'], ...(m?.servers ?? []).map((x) => [x.id, x.name])],
   };
   const serverWord = (v) => cap(String(v ?? '').replace(/-/g, ' '));

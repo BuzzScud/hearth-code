@@ -31,8 +31,8 @@ test('classic: the whole task, answering each question by key', async () => {
   expect(existsSync(join(base, 'home', 'sessions'))).toBe(true);
 }, T);
 
-// 23 Dec 2026 ("1 · One box everywhere"): a question that takes one answer is answered by its number (it was ticked, then
-// enter); the model's questions end with Chat about this instead.
+// ("1 · One box everywhere"): a question that takes one answer is answered by its number (it was ticked, then enter); the
+// model's questions end with Chat about this instead.
 test('hearth code asks: a number answers a one-answer question, or type the answer right in the box', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([
@@ -59,8 +59,8 @@ test('hearth code asks: a number answers a one-answer question, or type the answ
   expect(r.text).not.toContain('› You: --json'); // the Ask step shows a typed answer; it is not echoed as a step of its own
 }, T);
 
-// 23 Dec 2026 ("1 · One box everywhere"): only a question that takes several ticks, and words typed with ticks are a note on
-// them (they were one more tick).
+// ("1 · One box everywhere"): only a question that takes several ticks, and words typed with ticks are a note on them (they
+// were one more tick).
 test('the question box, the Claude Code way: tabs, what each choice means under it, ticks with a note, back and forth, Submit', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([
@@ -116,7 +116,7 @@ test('a finished turn leaves its time behind, like Claude Code: "⠿ Worked for 
     { wait: '? for shortcuts' }, { type: 'hello' }, { key: 'enter' }, { wait: 'with this project?' }, { wait: '· done ' }, { sleep: 300 }, ...quit,
   ] });
   await fake.close();
-  // How it went in one row, its counts in the row under it (Tight rail, 8 Oct 2026).
+  // How it went in one row, its counts in the row under it (Tight rail).
   expect(r.text).toMatch(/⠿ [A-Z][a-z]+ for \d+s · done \d{1,2}:\d\d [AP]M\n {5}(\d+ steps? · )?↓ [\d.]+k? tokens this session/);
 }, T);
 

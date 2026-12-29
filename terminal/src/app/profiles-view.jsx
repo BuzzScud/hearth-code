@@ -1,7 +1,7 @@
 // /profiles and /model's step 2 on the screen (profiles.mjs has the rows, app-profiles.mjs the keys).
 //   ProfileStep    /model · 2 of 3: which profile uses the model picked
 //   ProfilesPanel  /profiles: the profiles (◀ model ▶ and today's meters), then one group's rows, each
-//                  with ◀ profile ▶ (8 Oct 2026, the owner's pick of two designs: 1 · Rows)
+//                  with ◀ profile ▶
 import React from 'react';
 import { Box, Text } from 'ink';
 import { C } from '../ui/theme.mjs';
@@ -12,7 +12,7 @@ const pad = (s, n) => { const t = String(s ?? ''); return t.length > n ? `${t.sl
 const backupWord = (p) => (p?.backup ? `${p.backup} ${p.spillAfter ? `after ${spillWord(p.spillAfter)}` : 'when busy'}` : 'none');
 // The service's models as cannotDo reads them.
 const seen = (ctx) => ctx.models?.map((m) => ({ ...m, vision: m.vision ?? (m.caps ?? []).includes('vision'), embedding: m.embedding ?? (m.caps ?? []).includes('embedding') }));
-// While a reply runs: a change here reaches its next step (the owner's ask, 8 Oct 2026).
+// While a reply runs: a change here reaches its next step.
 function WorkingLine({ ctx }) {
   return ctx?.busy ? <Text color={C.accent} wrap="truncate-end">⏵ A reply is running: a change here reaches its next step. The step under way finishes where it started.</Text> : null;
 }

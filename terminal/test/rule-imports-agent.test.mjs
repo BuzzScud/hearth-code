@@ -1,5 +1,5 @@
-// A whole message on a stand-in model (10 Dec 2026): the parts of a long imported rules file that fit the request ride
-// with it, the file's map is in the instructions, and a subfolder's own rules come with the first file read there.
+// A whole message on a stand-in model: the parts of a long imported rules file that fit the request ride with it, the
+// file's map is in the instructions, and a subfolder's own rules come with the first file read there.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

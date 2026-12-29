@@ -1,5 +1,5 @@
-// A helper's report checked against the files (src/agent/helper-proof.mjs, 28 Oct 2026): the lines it cites read from
-// the files, a cite a few lines off shown at the right line, and what the files do not have named. No model.
+// A helper's report checked against the files (src/agent/helper-proof.mjs): the lines it cites read from the files, a
+// cite a few lines off shown at the right line, and what the files do not have named. No model.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -37,7 +37,7 @@ test('a name with no cite is found where it is defined', () => {
 });
 
 test('a review finding that says something the file has is refuted; one the file does not have goes through', () => {
-  // The three shapes the second opinion got wrong on 20 Dec 2026 (a "missing import/export" it read the file for nowhere):
+  // The three shapes the second opinion got wrong (a "missing import/export" it read the file for nowhere):
   expect(refutedMissing('src/app/panel.mjs: Missing export statement for `KEEP_DONE_MS` variable (it is defined but not exported).', cwd)).toBe(true);
   expect(refutedMissing('main.mjs: Missing import statement for `writeProfiles` and `helpersTo` functions.', cwd)).toBe(true);
   expect(refutedMissing('../../../tmp/x/src/app/nowhere.mjs: Missing export for `KEEP_DONE_MS`', cwd)).toBe(false); // a file the project does not have, under any name
@@ -58,7 +58,7 @@ test('what the files do not have: a made-up function, a file not there, a line p
 });
 
 test('a claim that it saved a file the disk does not have is a problem; one it does have is not', () => {
-  // 20 Dec 2026: an explore helper closed with "This document has been saved to …pdf" for a file it never wrote.
+  // an explore helper closed with "This document has been saved to …pdf" for a file it never wrote.
   expect(claimedArtifacts('The audit is done. This document has been saved to hearth-security-architecture.pdf for you.', cwd))
     .toEqual(['the report says it saved `hearth-security-architecture.pdf`, but no such file is there']);
   expect(claimedArtifacts('I wrote src/app/profiles.mjs and stopped.', cwd)).toEqual([]);

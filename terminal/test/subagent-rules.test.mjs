@@ -1,7 +1,6 @@
-// How sub agents work, as settings (24 Dec 2026, the owner: "create a toggleable and tunable hearth code page that controls every
-// aspect of sub agent operation … avoid hardcoding values; use tunable parameters instead … maintain backward compatibility").
-// shared/subagent-rules.mjs is the one place for them. Here: the defaults are the values that were fixed in the code until then; a
-// saved set is read into its ranges; and each setting changes what the logic does (a pretend hearth door for what needs one).
+// How sub agents work, as settings. shared/subagent-rules.mjs is the one place for them. Here: the defaults are the values that
+// were fixed in the code until then; a saved set is read into its ranges; and each setting changes what the logic does (a pretend
+// hearth door for what needs one).
 import { test, expect } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -111,7 +110,7 @@ async function fakeDoor(main, { helperMs = 0 } = {}) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   return { url: `http://127.0.0.1:${server.address().port}`, seen, most: () => most, close: () => new Promise((r) => server.close(r)) };
 }
-// a project (a repository: helpers are sent first only in one since 27 Dec 2026) of so many text files
+// a project (a repository: helpers are sent first only in one) of so many text files
 const folder = (files = 12, { project = true } = {}) => { const dir = mkdtempSync(join(tmpdir(), 'hearth-code-subrules-')); if (project) mkdirSync(join(dir, '.git')); for (let i = 0; i < files; i++) writeFileSync(join(dir, `f${i}.txt`), `the file ${i}\n`); return dir; };
 const onDoor = (url, rules, cwd = folder()) => {
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, hearth: true, hearthSizes: ['hearth-2b', 'hearth-4b', 'hearth-9b'], thinks: true, tools: true, model: 'hearth', numCtx: 131072, free: true });
@@ -184,9 +183,8 @@ test('the reminder to use helpers comes after the looks the settings say, or not
   expect(await run({ 'remind.on': false })).toEqual([]);
 }, 60_000);
 
-// The pill's number (27 Dec 2026, the owner: "pick … whether to use 2, 4, 6 or 8 sub agents"; their picks: "Most at once + told",
-// one number for the background too, and hearth's door raised so more run at once). The model sends 6 helpers in one reply:
-// as many as the number and the door allow work at once, the rest wait their turn and say so, and the model is told the number.
+// The pill's number. The model sends 6 helpers in one reply: as many as the number and the door allow work at once, the rest wait
+// their turn and say so, and the model is told the number.
 test('the pill’s number: up to it at once (never past what the door takes from a key), the rest wait and say so, and the model is told', async () => {
   const six = (body, n) => (n === 1 ? { tool_calls: Array.from({ length: 6 }, (_, i) => ['Agent', { description: `part ${i + 1}`, prompt: `Find part ${i + 1} and report it with file:line.`, kind: 'explore' }]) } : { content: 'Done.' });
   const run = async (saved, sideJobs) => {
@@ -246,7 +244,7 @@ test('how many at once: helpers side by side wait their turn past the setting, a
   };
   expect(bg({}, 4)).toEqual(['started', 'started', 'started', 'started']);
   expect(bg({ 'atOnce.background': 2 }, 3)).toEqual(['started', 'started', '2 background helpers are running already, the most your Sub agents number allows']);
-  // up to 8 since 27 Dec 2026 (the pill's menu), and the ninth is refused
+  // up to 8 (the pill's menu), and the ninth is refused
   expect(bg({ 'atOnce.background': 8 }, 9)).toEqual([...Array(8).fill('started'), '8 background helpers are running already, the most your Sub agents number allows']);
   expect(bg({ 'atOnce.background': 0 }, 1)).toEqual(['Background helpers are off (the Sub agents page)']);
 }, 60_000);

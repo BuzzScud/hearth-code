@@ -1,5 +1,5 @@
-/* The window's places (places.js, 11 Dec 2026): the rail on the left under the title bar, the tabs over the chat and over
-   each place, the places themselves (Agents, Review, Git, a hub page) over the chat, and ⌘K. The window's own colours. */
+/* The window's places (places.js): the rail on the left under the title bar, the tabs over the chat and over each place,
+   the places themselves (Agents, Review, Git, a hub page) over the chat, and ⌘K. The window's own colours. */
 :root { --railw: 188px; --amber: var(--warn); --add-bg: rgba(79,181,154,.13); --del-bg: rgba(255,107,107,.12); }
 html:has(#rail.slim) { --railw: 52px; }
 .shell { flex: 1; min-height: 0; display: flex; }
@@ -104,8 +104,7 @@ html:has(#rail.slim) { --railw: 52px; }
 .hunk .hh { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--raise); color: var(--faint); font-size: var(--t-meta); }
 .hunk .hh > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .hunk.kept { border-color: rgba(79,181,154,.4); } .hunk.kept .hh { color: var(--ok); } .hunk .hs { color: var(--ok); font-size: var(--t-meta); }
-/* a diff's lines, only in Review's hunks (16 Dec 2026: bare ".ln" also caught the chat's working strip and the Connections
-   cards, whose lines are .ln too: a 48 px number column and a faint first part there) */
+/* a diff's lines, only in Review's hunks */
 .hunk .ln { display: grid; grid-template-columns: 48px minmax(0, 1fr); white-space: pre-wrap; word-break: break-all; color: #cfcfd4; }
 .hunk .ln span:first-child { color: var(--faint); text-align: right; padding-right: 12px; user-select: none; }
 .hunk .ln.a { background: var(--add-bg); } .hunk .ln.d { background: var(--del-bg); } .hunk .ln.nl, .hunk .ln.cut { color: var(--faint); font-style: italic; }
@@ -150,8 +149,8 @@ button.li { cursor: pointer; } button.li:hover { background: var(--raise2); }
 .side.open { transform: none; }
 .pv[data-view="agents"] { overflow: hidden; }
 
-/* 3 · the rail's foot (19 Dec 2026, the owner: "the buttons / pages look unorganized, re do the layout"): the same rows as the pages
-   over it (30 px, the icon column, the word column, one hover), Settings, Help, then the folder with the fold at its end */
+/* 3 · the rail's foot: the same rows as the pages over it (30 px, the icon column, the word column, one hover), Settings, Help, then
+   the folder with the fold at its end */
 .rail .rend { gap: 1px; padding-top: 6px; padding-bottom: 8px; }
 .rail .rfoot { display: flex; align-items: center; gap: 2px; }
 .rail .rfoot .who { flex: 1 1 auto; min-width: 0; gap: 10px; padding: 0 8px; } /* a page row's own spacing, not the old folder card's */
@@ -161,23 +160,22 @@ button.li { cursor: pointer; } button.li:hover { background: var(--raise2); }
 .rail.slim .rfoot { flex-direction: column; gap: 1px; }
 .rail.slim .rfoot .who { flex: none; }
 .rail.slim .rfoot .ib { width: 38px; }
-/* the foot stays over the Code tools when a short window scrolls the rail under it (found 19 Dec 2026: their names drew over
-   it, as the tooltip's z-index 60 still counts on a flex item) */
+/* the foot stays over the Code tools when a short window scrolls the rail under it (found) */
 .rail .rend { z-index: 2; } .rail > .wbx-act button::after { z-index: auto; }
-/* The Code tools in the rail wear the pages' icons (19 Dec 2026 audit, the owner's picture of the rail): the workbench draws
-   its icons at 18 px and a 1.4 line, the rail's are 15 px and 1.5, so Files … Terminal looked bigger and their words began
-   3 px right of every other row. In the rail only (the workbench's own panes keep theirs). */
+/* The Code tools in the rail wear the pages' icons: the workbench draws its icons at 18 px and a 1.4 line, the rail's are 15
+   px and 1.5, so Files … Terminal looked bigger and their words began 3 px right of every other row. In the rail only (the
+   workbench's own panes keep theirs). */
 .rail > .wbx-act button svg { width: 15px; height: 15px; stroke-width: 1.5; }
-/* New chat on the rail's columns (19 Dec 2026 audit): its border and 9 px padding put its icon at 18 px and its word at 42;
-   every other row has them at 16 and 41 */
+/* New chat on the rail's columns: its border and 9 px padding put its icon at 18 px and its word at 42; every other row has
+   them at 16 and 41 */
 .rail .new { padding: 0 7px; gap: 10px; }
-/* The folded rail on one rhythm (19 Dec 2026 audit): the Code tools were 34 px where every other icon is 30, and only the Code
-   group had a line over it. Now every icon is 30 px, and every section (its name hidden) is the same thin line. */
+/* The folded rail on one rhythm: the Code tools were 34 px where every other icon is 30, and only the Code group had a line
+   over it. Now every icon is 30 px, and every section (its name hidden) is the same thin line. */
 .rail.slim > .wbx-act button { height: 30px; }
 .rail.slim .sec { display: block; flex: none; height: 1px; min-height: 0; padding: 0; margin: 5px 8px; background: var(--hair); overflow: hidden; font-size: 0; }
 .rail.slim .sec > * { display: none; }
-/* Moving a page (rail-move.js, 21 Dec 2026): a row under the pointer shows six dots at its left edge, over nothing; picked up it
-   lifts and follows, the others slide out of its way, and the heading it would land under is lit. */
+/* Moving a page (rail-move.js): a row under the pointer shows six dots at its left edge, over nothing; picked up it lifts and
+   follows, the others slide out of its way, and the heading it would land under is lit. */
 .rail > .it::before, .rail > .wbx-act button::before { content: ""; position: absolute; left: 1px; top: 9px; width: 6px; height: 12px; opacity: 0; background: radial-gradient(circle at 1.5px 2px, var(--dim) .75px, transparent 1px) 0 0 / 3px 4px; }
 .rail { user-select: none; -webkit-user-select: none; }
 .rail:not(.slim) > .it:hover::before, .rail:not(.slim) > .wbx-act button:hover::before, .rail:not(.slim) .lift::before { opacity: 1; }

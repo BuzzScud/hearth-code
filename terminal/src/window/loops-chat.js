@@ -1,9 +1,8 @@
-// A loop's chat (23 Dec 2026, the owner: "make this look like the chat box", then of what it said and what it skipped "improve this"; their
-// pick "One loop chat"): on an opened loop, its runs as replies you can open, your messages between them, what it skipped as a card to
-// answer, and at the foot the window's own chat box. The box is the chat's (ui.html .prompt.pbox and .send, the + menu .mpop.conn), so a
-// change there is a change here. A run opened says its answer, its sub agents on the portal's cards, its tests, the files it changed
-// (with Put back) and every step, read from the run's own file when it is opened (places.mjs /places/loops?run=).
-// c: what loops.js lends (its state A, its parts, its doing). Put in before loops.js.
+// A loop's chat: on an opened loop, its runs as replies you can open, your messages between them, what it skipped as a card to answer, and
+// at the foot the window's own chat box. The box is the chat's (ui.html.prompt.pbox and.send, the + menu.mpop.conn), so a change there is a
+// change here. A run opened says its answer, its sub agents on the portal's cards, its tests, the files it changed (with Put back) and
+// every step, read from the run's own file when it is opened (places.mjs /places/loops?run=). c: what loops.js lends (its state A, its
+// parts, its doing). Put in before loops.js.
 window.LC = (c) => {
   const { A, K, ON, btn, small, saidH, act, paint, find, putBack, askBox, skipsH, nowLines, treeOfRun, getJ } = c;
   const { icon, clock, daysOff, shortDay, whenWord, dayWord, took, left, many, last, cap } = K;
@@ -24,9 +23,8 @@ window.LC = (c) => {
     return A.lines[k]?.list ?? null;
   }
   const WORD = { you: 'You', heard: 'It read your message', answer: 'You answered', ask: 'It asked', text: 'It said', check: 'The app checked', page: 'The app looked', note: 'Note' };
-  // What it does now (24 Dec 2026, the owner: "show what the model is doing", their pick "In the Chat steps"): the step under way
-  // with its time going, and what it thinks or writes as it comes, newest at the foot. A thought over, and a step's output, fold
-  // under their line (a press opens them; what is open stays open as the run goes on).
+  // What it does now: the step under way with its time going, and what it thinks or writes as it comes, newest at the foot. A
+  // thought over, and a step's output, fold under their line (a press opens them; what is open stays open as the run goes on).
   const stepWord = (s) => String(s ?? '').replace(/^(\w+)\(([\s\S]*)\)$/, '$1 $2');
   // Its words and its times are not in the rows as drawn: they are put in after (fillLive), each time the page looks, so the chat
   // is not drawn again twice a second while it thinks (that would start the spinner over, and take away what you had selected).

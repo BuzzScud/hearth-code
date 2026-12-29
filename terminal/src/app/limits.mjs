@@ -17,15 +17,15 @@ const READ_TPS = 130;
 const WRITE_TPS = 13;
 
 // Qwen3.6 on an Ollama service starts on its maker's values for precise coding (temperature 0.6, presence
-// penalty 0), not the service's own (its Modelfile: 1 and 1.5, the maker's for general chat). 8 Oct 2026, on
-// 1 and 1.5: five Writes in six came with only "path", the plan's steps came under "value", and Bash came as
-// a JSON list. Steering it off words it just used works against a tool call, which repeats its tags and names.
-// Not measured yet. A value picked in /model or /effort still wins.
+// penalty 0), not the service's own (its Modelfile: 1 and 1.5, the maker's for general chat). on 1 and 1.5:
+// five Writes in six came with only "path", the plan's steps came under "value", and Bash came as a JSON list.
+// Steering it off words it just used works against a tool call, which repeats its tags and names. Not measured
+// yet. A value picked in /model or /effort still wins.
 const qwenCoding = (m) => Boolean(m?.remote?.ollama) && /^qwen3\.6(:|$)/i.test(String(m?.remote?.model ?? ''));
 
-// /tune's presets (27 Oct 2026): the sampling rows set together. Coding is the makers' values for precise
-// coding (Qwen's temperature 0.6 and presence 0, what Qwen3.6 starts on); Maker's own leaves every row to the
-// model's Modelfile on the service (often 1 and 1, its maker's values for chat). Not measured here yet.
+// /tune's presets: the sampling rows set together. Coding is the makers' values for precise coding (Qwen's
+// temperature 0.6 and presence 0, what Qwen3.6 starts on); Maker's own leaves every row to the model's
+// Modelfile on the service (often 1 and 1, its maker's values for chat). Not measured here yet.
 const SAMPLING_ROWS = ['temperature', 'presence', 'topP', 'topK', 'repeatPenalty'];
 const OWNS = Object.fromEntries(SAMPLING_ROWS.map((r) => [r, 'own']));
 export const PRESETS = {
@@ -39,8 +39,8 @@ const ownOr = (v) => (v === 'own' ? 'its own' : String(v));
 const thinkEnv = () => (process.env.HEARTH_CODE_THINK_BUDGET != null && process.env.HEARTH_CODE_THINK_BUDGET !== '' && Number.isFinite(Number(process.env.HEARTH_CODE_THINK_BUDGET)) ? Number(process.env.HEARTH_CODE_THINK_BUDGET) : null);
 
 export const LIMITS = [
-  // Who decides (agent/way.mjs, 30 Sep 2026): the app, as before, or the model, as in Claude
-  // Code. Right under the Effort row, with no heading of its own (group 'Effort').
+  // Who decides (agent/way.mjs): the app, as before, or the model, as in Claude Code. Right
+  // under the Effort row, with no heading of its own (group 'Effort').
   {
     id: 'way', label: 'Who decides', group: 'Effort', choice: true,
     steps: () => ['app', 'model'],
@@ -68,8 +68,8 @@ export const LIMITS = [
   },
   {
     id: 'thinking', label: 'Thinking cap', restart: true,
-    // 0: auto, the cap follows Effort (14 Dec 2026, the owner's pick; models/registry.mjs effortBudget: the model's own
-    // at Medium, twice it at High). A number picked here is fixed at every level.
+    // 0: auto, the cap follows Effort (models/registry.mjs effortBudget: the model's own at Medium, twice it at High).
+    // A number picked here is fixed at every level.
     steps: () => [0, 1024, 2048, 4096, 8192],
     def: () => 0,
     show: (v) => (v ? `${v.toLocaleString()} tokens` : 'auto · follows Effort'),
@@ -83,8 +83,8 @@ export const LIMITS = [
       return `up to ~${mins(v / (e.tps || WRITE_TPS))} per think (High only)`;
     },
   },
-  // The model on an Ollama service (2 Oct 2026, the user's ask: "add limits to the model we load"):
-  // sent with each request, kept by model (OWN_ROWS), shown only on a service (shownLimits).
+  // The model on an Ollama service: sent with each request, kept by model (OWN_ROWS), shown only on
+  // a service (shownLimits).
   {
     // num_predict: Ollama's only stop for a reply, thinking and answer together. auto: up to
     // SERVICE_REPLY (32k; it was 2,048, too little for a file). Never more than the context has left.
@@ -128,12 +128,11 @@ export const LIMITS = [
     note: () => 'each try ~20 s on Low, up to a few min on High',
   },
   {
-    // 0 = no limit (8 Oct 2026, the owner's ask: "remove the
-    // step limit for claude api"); a request runs until it is done, or esc stops it. On hearth too, and its default
-    // (3 Dec 2026, the owner: "there shouldnt be a limit on the time it takes to do things"; remote.mjs HEARTH_STEPS).
-    // Saved 0 fits only there (readLimits: in range of the row's steps), so a local model keeps its count.
+    // 0 = no limit; a request runs until it is done, or esc stops it. On hearth too, and its default (remote.mjs
+    // HEARTH_STEPS). Saved 0 fits only there (readLimits: in range of the row's steps), so a local model keeps its
+    // count.
     id: 'steps', label: 'Steps per request',
-    // hearth (startSteps 0) also gets the steps up to 300, where it started from 25 Nov 2026 until 3 Dec.
+    // hearth (startSteps 0) also gets the steps up to 300, where it started until 3 Dec.
     steps: (m) => (m?.startSteps === 0 ? [0, 20, 40, 60, 80, 120, 200, 300] : (m?.startSteps ?? 0) > 120 ? [20, 40, 60, 80, 120, 200, 300] : [20, 40, 60, 80, 120]),
     // startSteps: a model on a service with a default of its own (models/runtime/remote.mjs OWN_REMOTES: Bonsai 2 9B, 120).
     def: (m) => (m?.harness?.steps ?? m?.startSteps ?? 40),
@@ -193,10 +192,9 @@ export const LIMITS = [
     show: pct,
     note: () => 'of the context, with the next reply: the chat is summarized',
   },
-  // /tune's own rows (27 Oct 2026, the owner: "can u add a command to tune bonsai?"): kept by model like the
-  // rows above (OWN_ROWS) and shown only in /tune (shownLimits' tune), so /effort and /model's menu keep
-  // their rows and places (Look first is still the last of theirs). Preset moves the sampling rows together and is read back from
-  // them (presetOf): it is never saved itself (derived).
+  // /tune's own rows: kept by model like the rows above (OWN_ROWS) and shown only in /tune (shownLimits' tune), so /effort and
+  // /model's menu keep their rows and places (Look first is still the last of theirs). Preset moves the sampling rows together
+  // and is read back from them (presetOf): it is never saved itself (derived).
   {
     id: 'preset', label: 'Preset', model: true, tune: true, choice: true, derived: true,
     steps: () => Object.keys(PRESETS),
@@ -268,10 +266,10 @@ export function defaultLimits(model) {
   return Object.fromEntries(LIMITS.map((l) => [l.id, l.def(model)]));
 }
 
-// A model on an Ollama service keeps its own settings (/model's menu, the user's pick 2 Oct 2026):
-// its Effort and these rows, kept by model in the service's set-up ("tuned", beside "contexts",
-// which holds its Context). The rest (Who decides, the search's, this Mac's Context and Thinking
-// cap) every model shares. A row it has not set follows the shared value, as before.
+// A model on an Ollama service keeps its own settings (/model's menu, the user's pick): its Effort
+// and these rows, kept by model in the service's set-up ("tuned", beside "contexts", which holds
+// its Context). The rest (Who decides, the search's, this Mac's Context and Thinking cap) every
+// model shares. A row it has not set follows the shared value, as before.
 export const OWN_ROWS = ['replyTokens', 'temperature', 'presence', 'keepLoaded', 'tries', 'steps', 'rulesRoom', 'upFront', 'outputLines', 'timeoutSecs', 'trimAt', 'summarizeAt', 'look', 'topP', 'topK', 'repeatPenalty', 'thinkTime'];
 // { level, limits, notes } kept for a remote model (by the name the service knows it by), or null.
 // notes: /tune's instructions for that model alone (the instructions' "For this model" part).
@@ -279,8 +277,7 @@ export const ownOf = (settings, name) => (name ? settings?.remote?.tuned?.[name]
 export const NOTES_MAX = 1000;
 // A model's own instructions, as kept: trimmed, at most NOTES_MAX characters, '' for none.
 export const cleanNotes = (v) => (typeof v === 'string' ? v.trim().slice(0, NOTES_MAX) : '');
-// The tools a model may go without (27 Oct 2026, the hub's Bonsai tab: each tool's description is read with every
-// fresh prompt, Ask alone 561 tokens). Reading, searching, changing files and commands always stay.
+// The tools a model may go without. Reading, searching, changing files and commands always stay.
 export const TOOLS_SWITCHABLE = ['TodoWrite', 'Ask', 'Jobs', 'WebFetch', 'WebSearch', 'Screen', 'Computer', 'Map', 'CodeSearch', 'LSP', 'Browser', 'Database', 'Rename', 'TestFirst', 'Remember'];
 export const cleanToolsOff = (v) => (Array.isArray(v) ? [...new Set(v.filter((t) => TOOLS_SWITCHABLE.includes(t)))] : []);
 
@@ -310,14 +307,13 @@ export function readLimits(settings, model, { own = true } = {}) {
   return out;
 }
 
-// The rows /effort shows for a model. On an Ollama service the Thinking cap is left out: Ollama has
-// no thinking limit (Reply length holds the thinking there; the panel says so in its place); and so
-// are the search's rows (the user's ask, 2 Oct 2026: the service's models have their own: /subagents
-// gives one the code search). This Mac's search stays as saved, in /effort on This Mac. The model's
-// own rows (Reply length, Temperature…) are only on a service.
-// own: /model's menu for one model, its own rows only (and its Context).
-// tune: /tune's panel (a model on a service): the rows that change how it writes first, Preset on top,
-// then the limits a tune moves most. The rest of its own rows stay in /model's menu.
+// The rows /effort shows for a model. On an Ollama service the Thinking cap is left out: Ollama has no
+// thinking limit (Reply length holds the thinking there; the panel says so in its place); and so are
+// the search's rows (the user's ask). This Mac's search stays as saved, in /effort on This Mac. The
+// model's own rows (Reply length, Temperature…) are only on a service. own: /model's menu for one
+// model, its own rows only (and its Context). tune: /tune's panel (a model on a service): the rows
+// that change how it writes first, Preset on top, then the limits a tune moves most. The rest of its
+// own rows stay in /model's menu.
 export const TUNE_ROWS = ['preset', 'temperature', 'presence', 'topP', 'topK', 'repeatPenalty', 'thinkTime', 'replyTokens', 'steps', 'tries', 'look', 'context'];
 // The heading a row sits under in /tune.
 export const tuneGroup = (id) => (['preset', ...SAMPLING_ROWS].includes(id) ? 'How it writes' : 'Limits');
@@ -376,7 +372,7 @@ export function modelWithLimits(model, values) {
   let out = model;
   const want = values?.thinking;
   // A cap picked here holds at every level (thinkingFixed); 0 is auto. A model on a service keeps its own (the row is
-  // not shown there, and hearth's HEARTH_THINK is the owner's "Cut at 2k": a cap saved for this Mac had reached it).
+  // not shown there, and hearth's HEARTH_THINK is).
   if (want && !model.remote) out = { ...out, thinkingBudget: want, thinkingFixed: true };
   const s = {};
   if (typeof values?.temperature === 'number') s.temperature = values.temperature;

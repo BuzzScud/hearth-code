@@ -1,7 +1,7 @@
-// The design system (18 Oct 2026, the owner's plan A: "i want to drastically improve / optimize the hearth code Design
-// System"): the guide every design request gets, the look (a project's DESIGN.md, else the user's own, with their rules
-// in every project), /design init writing a project's DESIGN.md from its styles, the bank of whole pages picked by kind,
-// "Not quite" kept as a rule, the scores of the four-way look, and the four-way picture itself. Fixture folders only.
+// The design system: the guide every design request gets, the look (a project's DESIGN.md, else the user's own, with
+// their rules in every project), /design init writing a project's DESIGN.md from its styles, the bank of whole pages
+// picked by kind, "Not quite" kept as a rule, the scores of the four-way look, and the four-way picture itself. Fixture
+// folders only.
 import { test, expect } from 'bun:test';
 import { needs } from './needs.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';

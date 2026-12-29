@@ -1,12 +1,12 @@
-// Second look (/hooks, on: the owner's pick of 4 Oct 2026, "On, after real work"): when a message ran
-// commands, wrote files or fetched pages, one short call checks the final answer against what the app
-// saw happen, and sends it back once when it does not hold. The run that asked for it: Qwen3.6 tested
-// formulas behind a login it never mentioned, computed two of its own expected values wrong, called a
-// calculator error "a string", and answered "All 24 formulas passed" after a run that said 22 of 24.
-// The check sees the request, the plan, the model's own calls (its commands and the files it wrote, cut
-// short) and the facts the app recorded (check runs with their exit codes and counts, errors, walls,
-// files seen only as outlines), never what a page, a file or a command printed, so their text cannot
-// steer it (as drift.mjs and auto-check.mjs). Who checks: as for Stays on task (agent.mjs lookWho).
+// Second look (/hooks): when a message ran commands, wrote files or fetched pages, one short call
+// checks the final answer against what the app saw happen, and sends it back once when it does not
+// hold. The run that asked for it: Qwen3.6 tested formulas behind a login it never mentioned, computed
+// two of its own expected values wrong, called a calculator error "a string", and answered "All 24
+// formulas passed" after a run that said 22 of 24. The check sees the request, the plan, the model's
+// own calls (its commands and the files it wrote, cut short) and the facts the app recorded (check runs
+// with their exit codes and counts, errors, walls, files seen only as outlines), never what a page, a
+// file or a command printed, so their text cannot steer it (as drift.mjs and auto-check.mjs). Who
+// checks: as for Stays on task (agent.mjs lookWho).
 
 import { complete } from '../flows/llm.mjs';
 
@@ -73,8 +73,8 @@ export async function secondLook({ url, model, slot, use, request = '', plan = '
     const v = r?.json?.verdict;
     if (v !== 'ok' && v !== 'wrong') return { failed: true, reason: 'the check gave no clear answer', ms: ms() };
     let problems = listed(r);
-    // "wrong" with no problem named (4 Oct 2026, a report page's run): asked once more, with room, for
-    // what is wrong; still nothing, and the answer stands with a line saying so.
+    // "wrong" with no problem named: asked once more, with room, for what is wrong; still nothing, and
+    // the answer stands with a line saying so.
     if (v === 'wrong' && !problems.length) {
       const again = await call('\n\nYou found this answer wrong. Name each problem in one short sentence.', 500);
       problems = again?.json?.verdict === 'wrong' ? listed(again) : [];

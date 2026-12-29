@@ -305,8 +305,8 @@ test('a copy that never comes back does not hold up the message: it goes ahead, 
   expect(done.files.map((f) => f.path)).toEqual(['README.md']);
 });
 
-// The audit of 18 Nov 2026: the list of a conversation's points was written in place, and one that could not be read
-// started empty and was written over at the next save. Now a save is written whole and an unreadable list is kept aside.
+// The audit of: the list of a conversation's points was written in place, and one that could not be read started empty
+// and was written over at the next save. Now a save is written whole and an unreadable list is kept aside.
 test('a conversation\'s list of points is written whole, and one that cannot be read is kept aside before the next save', () => {
   const { home } = project();
   const file = join(home, 'rewind', 'sessions', 's9.json');

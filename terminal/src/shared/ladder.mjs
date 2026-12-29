@@ -58,9 +58,9 @@ export function fitLines(text, room) {
 }
 
 // One part by its name ("desks", "desks.md", "reference/claude-code-tools"), never outside the folder.
-// The part a model's words mean (4 Oct 2026: Qwen3.6 asked Map for "docs/map/docs/tools.md"): the name as
-// given; without docs/map/ and .md; with / as --; else the deepest part over a path of the project
-// ("terminal/src/agent/x.mjs" → terminal--src--agent). null when none fits.
+// The part a model's words mean: the name as given; without docs/map/ and.md; with / as --; else the
+// deepest part over a path of the project ("terminal/src/agent/x.mjs" → terminal--src--agent). null when
+// none fits.
 export function partFor(ladder, wanted) {
   const names = [...new Set((ladder?.parts ?? []).map((x) => x.file.replace(/\.md$/, '')))];
   const w = String(wanted ?? '').trim().replace(/^\.?\//, '').replace(/^docs\/map\//, '').replace(/\.md$/, '');

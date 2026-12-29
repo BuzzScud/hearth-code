@@ -1,5 +1,5 @@
-// A routine step thinks briefly (10 Dec 2026, ROUTINE_THINK): the first step of a message and a step after a tool failed
-// think up to the model's cap; a step after tools that landed thinks up to ROUTINE_THINK. HEARTH_CODE_THINK=old keeps the old way.
+// A routine step thinks briefly: the first step of a message and a step after a tool failed think up to the model's cap; a step
+// after tools that landed thinks up to ROUTINE_THINK. HEARTH_CODE_THINK=old keeps the old way.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -37,8 +37,8 @@ test('the first step and a step after a failed tool think fully; routine steps t
   expect(sent[0] ?? 2048).toBe(2048);
 });
 
-// 14 Dec 2026 (the owner's pick "Follow effort"): High thinks up to twice the model's own budget, Medium its own; the
-// server's cap is High's (serverBudget), so a Medium step sends its own cap with the request.
+// High thinks up to twice the model's own budget, Medium its own; the server's cap is High's (serverBudget), so a
+// Medium step sends its own cap with the request.
 test('the full cap follows Effort: Medium the model\'s own, High twice it', async () => {
   const medium = await capsFor('medium');
   const high = await capsFor('high');

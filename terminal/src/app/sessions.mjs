@@ -35,25 +35,22 @@ export const BG_DIR = () => join(home(), 'background');
 const DETACH_KEY = '\x02'; // ctrl+b, as in Claude Code
 export const DETACH_LABEL = 'ctrl+b';
 
-// The frames. Window → host: HELLO (JSON: size, owner), INPUT (keys), SIZE
-// (JSON), LEAVE (this window goes, the app stays), END (the window it started
-// in closed: the app ends). Host → window: OUTPUT (what the app drew), ENDED
-// (JSON: the app quit, its exit code), NOTE (JSON: a line to show), LIST (JSON:
-// the door's list of sessions), NAMED (JSON: the session the door opened), DRAWN (JSON: the size
-// the app is drawn at, and whether it is that window's: one smaller that it is not, cuts its lines). PING (window) and
-// PONG (its answer) are the check-in of a window on another Mac: a link that stalled says
-// nothing, so each side learns it from the silence (door.mjs).
-// JUMP (/jumptomac): from the app to its own host, on a connection of its own with no hello: send the
-// window that typed last to another Mac (JSON: mac); and from the host to that window.
-// FILE and PASTE (8 Oct 2026): a file dropped into a window on another Mac, whose path means nothing
-// here. FILE (JSON: id, name, part, last, data in base64) brings it a piece at a time and the host
-// saves it in <home>/attachments/door/<id>/<name>; PASTE (JSON: keys in base64, files [{ raw, id }])
-// is the paste itself, each path swapped for the saved copy's before the app reads it (attach.mjs
-// then makes the chip). A window sends them only to a host whose DRAWN says `files`.
+// The frames. Window → host: HELLO (JSON: size, owner), INPUT (keys), SIZE (JSON), LEAVE (this window goes, the app
+// stays), END (the window it started in closed: the app ends). Host → window: OUTPUT (what the app drew), ENDED (JSON:
+// the app quit, its exit code), NOTE (JSON: a line to show), LIST (JSON: the door's list of sessions), NAMED (JSON:
+// the session the door opened), DRAWN (JSON: the size the app is drawn at, and whether it is that window's: one
+// smaller that it is not, cuts its lines). PING (window) and PONG (its answer) are the check-in of a window on another
+// Mac: a link that stalled says nothing, so each side learns it from the silence (door.mjs). JUMP (/jumptomac): from
+// the app to its own host, on a connection of its own with no hello: send the window that typed last to another Mac
+// (JSON: mac); and from the host to that window. FILE and PASTE: a file dropped into a window on another Mac, whose
+// path means nothing here. FILE (JSON: id, name, part, last, data in base64) brings it a piece at a time and the host
+// saves it in <home>/attachments/door/<id>/<name>; PASTE (JSON: keys in base64, files [{ raw, id }]) is the paste
+// itself, each path swapped for the saved copy's before the app reads it (attach.mjs then makes the chip). A window
+// sends them only to a host whose DRAWN says `files`.
 export const F = { HELLO: 1, INPUT: 2, SIZE: 3, LEAVE: 4, END: 5, PING: 6, JUMP: 7, FILE: 8, PASTE: 9, OUTPUT: 10, ENDED: 11, NOTE: 12, LIST: 13, NAMED: 14, PONG: 15, DRAWN: 16 };
 const MAX_FRAME = 8 * 1024 * 1024;
 // Before a window has said hello (and, through the door, given its key) a frame is a few hundred bytes: one bigger
-// than this is not ours, so a socket that has not said who it is cannot make this Mac hold 8 MB for it (18 Nov 2026).
+// than this is not ours, so a socket that has not said who it is cannot make this Mac hold 8 MB for it.
 export const HELLO_MAX = 4096;
 // A dropped file goes in pieces of this (its base64 stays under MAX_FRAME), up to DROP_MAX in all.
 export const DROP_PIECE = 4 * 1024 * 1024;
@@ -293,13 +290,12 @@ export async function runHost(spec, env = process.env) {
     },
   });
 
-  // The pretend terminal is the size of the window used last (4 Oct 2026, the owner's pick: "the
-  // one I'm using"): typed in, resized, or opened. The window the door opens by itself on this Mac
-  // only shows the session, and a window that comes back through the door after a lost link (or
-  // only watches, as a watch-only window does) has not been used yet, so their opening does not
-  // count. A window smaller than that cuts its lines
-  // at its edge (viewSession); one bigger has room to spare. Before any window is used, the smallest
-  // of them, as before. With none open it keeps its last size.
+  // The pretend terminal is the size of the window used last: typed in, resized, or opened. The
+  // window the door opens by itself on this Mac only shows the session, and a window that comes back
+  // through the door after a lost link (or only watches, as a watch-only window does) has not been
+  // used yet, so their opening does not count. A window smaller than that cuts its lines at its edge
+  // (viewSession); one bigger has room to spare. Before any window is used, the smallest of them, as
+  // before. With none open it keeps its last size.
   const leader = () => {
     let best = null;
     for (const v of viewers) if (v.cols && v.rows && v.at && (!best || v.at > best.at)) best = v;
@@ -515,8 +511,8 @@ export function viewSession({ connect, name: named, owner = false, fresh = false
     let heard = 0; // when it last said anything
     let lostAt = 0; // when the link was lost; 0 while it is up
     let retry = null;
-    let drawnAt = null; // the size the app is drawn at and whether for this window, as its host says (one from before 4 Oct 2026 never does)
-    let takesFiles = false; // its host saves a file dropped here (F.FILE): one from before 8 Oct 2026 does not
+    let drawnAt = null; // the size the app is drawn at and whether for this window, as its host says (an older one never does)
+    let takesFiles = false; // its host saves a file dropped here (F.FILE): an older one does not
     let cut = false; // this window's lines are cut at its edge
     let sizing = null;
     const raw = input.isTTY;

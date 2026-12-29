@@ -1,8 +1,7 @@
-// What a window on hearth shows and keeps while hearth's 27b works (21 Nov 2026, the owner watching a finance dashboard
-// asked of hearth: "why are we only seeing thinking?", then "fix the 3"). It planned for 5 minutes, passed the thinking
-// cap and every word of the plan was thrown away; the window said "Writing… 16 words" while it wrote the file; after 5
-// quiet minutes the request was stopped mid-file. Their picks: the plan kept for the whole request, 10 minutes of quiet
-// on hearth, a big file added to the end in parts, hearth only.
+// What a window on hearth shows and keeps while hearth's 27b works. It planned for 5 minutes, passed the thinking cap
+// and every word of the plan was thrown away; the window said "Writing… 16 words" while it wrote the file; after 5
+// quiet minutes the request was stopped mid-file. In short: the plan kept for the whole request, 10 minutes of quiet on
+// hearth, a big file added to the end in parts, hearth only.
 import { test, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -88,9 +87,9 @@ test('on hearth, a reply that thinks past its step\'s cap keeps the thought, act
   } finally { dropEndpoint?.(svc.url); await svc.close?.(); }
 });
 
-// 3 Dec 2026 (the owner's pick "Time rules fit hearth"): on hearth the app no longer cuts a step by the clock nor at 1,024
-// tokens, and never turns thinking off half-way through a request; hearth's door holds each step's thinking. Until then a
-// step cut on a busy server ended hearth's job, and the step asked again read the whole conversation on another server.
+// on hearth the app no longer cuts a step by the clock nor at 1,024 tokens, and never turns thinking off half-way through
+// a request; hearth's door holds each step's thinking. Until then a step cut on a busy server ended hearth's job, and the
+// step asked again read the whole conversation on another server.
 test('on hearth a step that thinks slowly is left to finish (no clock, no step cap) and thinking is never turned off half-way; the model\'s budget still guards a runaway', async () => {
   const was = process.env.HEARTH_CODE_HEARTH_THINK_SECS;
   // 4,000 characters of thinking (about 1.1k tokens: past the old 1,024 step cap, under the model's 4,096) written over 30 ms or more.
@@ -204,9 +203,9 @@ test('a Write that adds a part runs and says how long the file is now', async ()
   } finally { dropEndpoint?.(svc.url); await svc.close?.(); }
 });
 
-// 23 Nov 2026: a part sent without append replaces the whole page with that part (write-guard.mjs). On hearth the first
-// such Write is turned back and asks whether it meant append; the same Write again runs. Small files and other services
-// are as before.
+// a part sent without append replaces the whole page with that part (write-guard.mjs). On hearth the first such Write
+// is turned back and asks whether it meant append; the same Write again runs. Small files and other services are as
+// before.
 test('on hearth a Write that would cut a page to under half its lines is turned back once; the same Write again runs', async () => {
   const svc = await fakeOllama();
   const other = await fakeOllama();
@@ -242,8 +241,8 @@ test('on hearth a Write that would cut a page to under half its lines is turned 
   } finally { dropEndpoint?.(svc.url); dropEndpoint?.(other.url); await svc.close?.(); await other.close?.(); }
 });
 
-// The thinking meter on hearth (3 Dec 2026): the model's own budget, as on any Ollama service (until then 1,600 for a
-// request's first step and 1,024 for the others); a budget under it wins.
+// The thinking meter on hearth: the model's own budget, as on any Ollama service (until then 1,600 for a request's
+// first step and 1,024 for the others); a budget under it wins.
 test('on hearth every step\'s thinking meter is the model\'s budget, as elsewhere; a smaller budget wins', async () => {
   const svc = await fakeOllama();
   const other = await fakeOllama();
@@ -329,8 +328,8 @@ test('"desktop/x.html" written from the Desktop is the Desktop itself, not a fol
   expect(desktopDefault('notes/page.html', { cwd: desk, home, request: req })).toBeNull();
 });
 
-// Reply length on hearth (12 Dec 2026, the owner: replies were cut off again and again at the old 3,000 past the thinking):
-// auto is the service room, 32k, as on any Ollama service, never past what the context has left; your own still wins.
+// Reply length on hearth: auto is the service room, 32k, as on any Ollama service, never past what the context has left;
+// your own still wins.
 test('on hearth a reply on auto gets the service room, 32k, as elsewhere; your own Reply length still wins', async () => {
   const mod = await import('../src/agent/agent-model.mjs');
   expect(mod.HEARTH_REPLY_ROOM).toBeUndefined();
@@ -384,7 +383,7 @@ test('a file cut off at the limit on hearth is built in parts with Write and app
   } finally { dropEndpoint?.(svc.url); await svc.close?.(); }
 });
 
-// 3 Dec 2026, the owner: "there shouldnt be a limit on the time it takes to do things": hearth runs a request until it is done.
+// hearth runs a request until it is done.
 test('a window on hearth starts with no step limit; another service keeps its own', async () => {
   const { remoteModel, HEARTH_STEPS, URL_MODEL } = await import('../../models/index.mjs');
   const { LIMITS } = await import('../src/app/limits.mjs');
@@ -401,8 +400,8 @@ test('a window on hearth starts with no step limit; another service keeps its ow
   expect(steps.steps(elsewhere)).toEqual([20, 40, 60, 80, 120]);
 });
 
-// "Try another server" in the window (16 Dec 2026, the owner: the screen looked frozen while hearth read): before the first
-// word, on hearth the step is stopped and sent again, and hearth's door picks the server (auto route); once a step.
+// "Try another server" in the window: before the first word, on hearth the step is stopped and sent again, and hearth's
+// door picks the server (auto route); once a step.
 test('on hearth a step asked to go elsewhere before its first word is sent again, with a line saying so', async () => {
   let let_go;
   const hold = { model: 'coder:30b', until: new Promise((ok) => { let_go = ok; }) };
@@ -415,7 +414,7 @@ test('on hearth a step asked to go elsewhere before its first word is sent again
     a.on('note', (e) => notes.push(e.text));
     const sent = a.send('hello');
     // the step is out and held before its first word (the fake has it), so "another server" has a first try to replace;
-    // pressed as soon as the button exists, it could beat the request out (19 Dec 2026: 1 request seen, not 2)
+    // pressed as soon as the button exists, it could beat the request out
     for (let i = 0; i < 100 && !(a.sendElsewhere && svc.chats().length); i++) await pause(20);
     expect(waits[0]).toBe('hearth');
     expect(a.sendElsewhere()).toBe(true);
@@ -429,7 +428,7 @@ test('on hearth a step asked to go elsewhere before its first word is sent again
   } finally { dropEndpoint?.(svc.url); await svc.close?.(); }
 });
 
-// The speed a server read at is kept, so the next session's first step has a reading time (16 Dec 2026).
+// The speed a server read at is kept, so the next session's first step has a reading time.
 test('the first step of a new window on a server read before gets a reading time from last session\'s speed', async () => {
   const svc = await fakeOllama();
   setEndpoint(svc.url, { remote: true, kind: 'openai', ollama: true, hearth: true, model: 'coder:30b', numCtx: 65536, free: true });

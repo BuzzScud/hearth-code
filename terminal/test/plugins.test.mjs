@@ -1,6 +1,6 @@
-// Plugins (19 Nov 2026, agent/plugins.mjs, app/plugins-cmd.mjs): one folder that brings
-// skills, helper agents, hooks and MCP servers, added with /plugins add, switched on and off as one, and
-// removed into plugins/.removed (nothing deleted). Each part reaches the place yours do.
+// Plugins: one folder that brings skills, helper agents, hooks and MCP servers, added with /plugins add,
+// switched on and off as one, and removed into plugins/.removed (nothing deleted). Each part reaches the
+// place yours do.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';

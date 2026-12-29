@@ -1,6 +1,6 @@
-// The window's page as one text (28 Dec 2026): ui.html is its frame, and its styles and script are in the files beside it,
-// each put in at its /*ui:<file>*/ mark, so no file is more than a model reads whole (tools/check.mjs READ_TOKENS).
-// The page served, the chat's marks (chat/index.mjs) and the tests all read UI_PAGE: the same text ui.html was alone.
+// The window's page as one text: ui.html is its frame, and its styles and script are in the files beside it, each put in
+// at its /*ui:<file>*/ mark, so no file is more than a model reads whole (tools/check.mjs READ_TOKENS). The page served,
+// the chat's marks (chat/index.mjs) and the tests all read UI_PAGE: the same text ui.html was alone.
 import FRAME from './ui.html' with { type: 'text' };
 import UI_CSS from './ui.css' with { type: 'text' };
 import UI_2_CSS from './ui-2.css' with { type: 'text' };

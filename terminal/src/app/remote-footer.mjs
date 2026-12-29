@@ -1,14 +1,14 @@
-// The footer on a remote model: design 2 of docs/design rounds/remote-footer-2-designs-2026-10-02.html
-// (the owner's pick, 2 Oct 2026: "build 2"). The Mac's memory leaves the footer, since the Mac
-// holds no model then, and the cost meter moves to /meters. Once the first answer has a speed,
-// the left side, which only said "? for shortcuts" by then, becomes gauges: the speed with the
-// last 8 answers drawn small, the time to the first token, the context, and the share of the
-// model in the service's GPU memory (Ollama's /api/ps; under 100% the rest runs on the CPU). The
-// right keeps the model, where it runs and the mode.
-// A narrow window drops, in this order: the "(shift+tab to cycle)" hint, where it runs, the
-// first-token time, "of 128k", the small chart, the bars' length, the bars, then the gauges from
-// the end of the list (settings.json "footer": { "remote": [...] }); while the model spills onto
-// the CPU, GPU goes last of all. Pure: screen.jsx draws what this returns, and the tests read it.
+// The footer on a remote model: design 2 of docs/design
+// rounds/remote-footer-2-designs-2026-10-02.html. The Mac's memory leaves the footer, since the Mac
+// holds no model then, and the cost meter moves to /meters. Once the first answer has a speed, the
+// left side, which only said "? for shortcuts" by then, becomes gauges: the speed with the last 8
+// answers drawn small, the time to the first token, the context, and the share of the model in the
+// service's GPU memory (Ollama's /api/ps; under 100% the rest runs on the CPU). The right keeps the
+// model, where it runs and the mode. A narrow window drops, in this order: the "(shift+tab to cycle)"
+// hint, where it runs, the first-token time, "of 128k", the small chart, the bars' length, the bars,
+// then the gauges from the end of the list (settings.json "footer": { "remote": [...] }); while the
+// model spills onto the CPU, GPU goes last of all. Pure: screen.jsx draws what this returns, and the
+// tests read it.
 import { ctxWord, gbWord } from './remote-models.mjs';
 
 const GAUGES = ['speed', 'ttft', 'ctx', 'gpu'];

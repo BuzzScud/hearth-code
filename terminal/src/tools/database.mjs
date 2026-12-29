@@ -1,6 +1,6 @@
-// Looking into databases (the owner's pick, 20 Nov 2026): the Database tool lists a database's tables,
-// shows a table's columns, and runs one query, read only, with the rows it brings back capped. For
-// "why is this data wrong", "how many users signed up today", or checking what a change wrote.
+// Looking into databases: the Database tool lists a database's tables, shows a table's columns, and
+// runs one query, read only, with the rows it brings back capped. For "why is this data wrong", "how
+// many users signed up today", or checking what a change wrote.
 //
 // Read only is held by the database itself, not by reading the query:
 //   SQLite (a .db, .sqlite or .sqlite3 file)  opened read only (bun:sqlite), so a write fails there
@@ -98,12 +98,12 @@ function sqlite(db, args) {
   return { text: rowsText(rows, { more, limit }) };
 }
 
-// One statement, and a read (28 Nov 2026, the tools audit). Bun.SQL's unsafe() with no parameters sends the text as one simple
-// query, which runs every statement in it: "commit; drop table t" ended the read-only transaction and dropped the table (tried on a
-// scratch PostgreSQL 16: the table was gone). A ; outside quotes, $$ strings and comments is refused, a trailing one aside, and the
-// first word must be a read. → { sql } (the text to run, its trailing ; gone) or { error }. A doubt is a refusal: a $ right after a
-// name's letter is not a $$ string (PostgreSQL reads it as part of the name), and an E'…\'' string is read as ending sooner than
-// PostgreSQL does, which can only find a ; that is not there.
+// One statement, and a read. Bun.SQL's unsafe with no parameters sends the text as one simple query, which runs every statement in
+// it: "commit; drop table t" ended the read-only transaction and dropped the table (tried on a scratch PostgreSQL 16: the table was
+// gone). A; outside quotes, $$ strings and comments is refused, a trailing one aside, and the first word must be a read. → { sql }
+// (the text to run, its trailing; gone) or { error }. A doubt is a refusal: a $ right after a name's letter is not a $$ string
+// (PostgreSQL reads it as part of the name), and an E'…\'' string is read as ending sooner than PostgreSQL does, which can only
+// find a; that is not there.
 const READ_FIRST = /^(?:select|with|explain|show|values|table)\b/i;
 export function oneStatement(sql) {
   const s = String(sql ?? '');

@@ -1,6 +1,6 @@
-// Background sessions (src/app/sessions.mjs): the frames, the names, the modes a joining window is told,
-// and end to end in a pseudo-terminal: ctrl+b, hearth sessions, hearth attach, two windows at once, and closing
-// the window a session started in. (The door between Macs went on 28 Dec 2026.)
+// Background sessions (src/app/sessions.mjs): the frames, the names, the modes a joining window is told, and
+// end to end in a pseudo-terminal: ctrl+b, hearth sessions, hearth attach, two windows at once, and closing the
+// window a session started in. (The door between Macs went)
 import { test, expect, afterEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, utimesSync, symlinkSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
@@ -29,7 +29,7 @@ test('the tests run in a throwaway home', () => {
 });
 
 // A session's keeper runs the launcher in HEARTH_CODE_LAUNCHER: run from inside the app, the tests had the real one, and
-// a session started here rebuilt the real app with NODE_ENV=test in it (18 Oct 2026, test-env.mjs).
+// a session started here rebuilt the real app with NODE_ENV=test in it.
 test('a session the tests start never runs the coding the tests were started from', () => {
   for (const k of ['HEARTH_CODE_LAUNCHER', 'HEARTH_CODE_REPO', 'HEARTH_CODE_RESTART_FILE']) expect([k, process.env[k]]).toEqual([k, undefined]);
 });
@@ -76,7 +76,7 @@ test('a session line: name, folder, age, who is watching; another Mac\'s home sh
 
 
 
-// ---- 18 Nov 2026, the audit: where the key may go, when it is shown, what a socket without it may hold ----
+// ---- the audit: where the key may go, when it is shown, what a socket without it may hold ----
 
 
 
@@ -139,7 +139,7 @@ test.skipIf(!S.canHost())('ctrl+b leaves the app running; hearth sessions lists 
     expect(listed.stdout).toContain('demo-project-1 · ');
     expect(listed.stdout).toContain('demo-project-2 · ');
     expect(listed.stdout).toContain('in the background');
-    // A name that is no session here: said, with the ones that do run here (another Mac's went with the door, 28 Dec 2026).
+    // A name that is no session here: said, with the ones that do run here (another Mac's went with the door).
     const other = await codingAsync(['attach', 'demo-project-9'], { cwd, env });
     expect(other.status).toBe(1);
     expect(other.stderr).toContain('No background session called demo-project-9 here. These run here: demo-project-1, demo-project-2.');
@@ -220,7 +220,7 @@ test.skipIf(!S.canHost())('closing the window a session started in ends it, as c
 
 
 
-// ---- 3 Oct 2026, the audit's gaps: a stalled window, wrong keys together, a folder for a new session, a lost link ----
+// ---- the audit's gaps: a stalled window, wrong keys together, a folder for a new session, a lost link ----
 
 
 test('the folders conversations were had in, latest first: none that is gone or a throwaway one', async () => {
@@ -329,15 +329,15 @@ test('a window whose link goes quiet opens the same session again by itself, and
 }, 30_000);
 
 
-// ---- 3 Oct 2026, the first try between two real Macs: the other Mac took connections and said nothing for minutes ----
+// ---- the first try between two real Macs: the other Mac took connections and said nothing for minutes ----
 
 
 
-// ---- /jumptomac (3 Oct 2026): the window goes to another Mac's sessions and comes back ----
+// ---- /jumptomac: the window goes to another Mac's sessions and comes back ----
 
 
 
-// ---- the size a session is drawn at (4 Oct 2026, the owner's pick: "the one I'm using") ----
+// ---- the size a session is drawn at ----
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

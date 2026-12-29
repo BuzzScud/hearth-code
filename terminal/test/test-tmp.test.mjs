@@ -70,9 +70,9 @@ test('the programs of a run are found by their TMPDIR (inside it too) and their 
   }
 }, 15_000);
 
-// 18 Oct 2026: a stand-in MCP server (it never answers, and only a signal ends it) ran on for 39 min after a full
-// check. The hub starts a server with only a few variables, so no TMPDIR; once the app that started it was killed,
-// launchd had it, and nothing of the run's was left in it but its folder.
+// a stand-in MCP server (it never answers, and only a signal ends it) ran on for 39 min after a full check. The
+// hub starts a server with only a few variables, so no TMPDIR; once the app that started it was killed, launchd
+// had it, and nothing of the run's was left in it but its folder.
 test('a program of a run with no TMPDIR and no parent left is found by its folder, and stopped; another run\'s is not', async () => {
   const base = mkdtempSync(join(tmpdir(), 'tt-'));
   const dir = join(base, `${RUN_PREFIX}${DEAD}-y`);
@@ -139,9 +139,9 @@ test('the process table reads a program as ps does: its parent, name, arguments 
   } finally { kid.kill('SIGKILL'); }
 });
 
-// 18 Oct 2026: the suite run inside hearth code's fence (Bypass). ps could not start there (/bin/ps is setuid), so
-// nothing was found; and the sweep removed the folders of the run before (cut off at 2 minutes) while its apps and
-// stand-in model servers, another sandbox's to the fence, ran on with nothing left to find them by.
+// the suite run inside hearth code's fence (Bypass). ps could not start there (/bin/ps is setuid), so nothing was
+// found; and the sweep removed the folders of the run before (cut off at 2 minutes) while its apps and stand-in
+// model servers, another sandbox's to the fence, ran on with nothing left to find them by.
 test.skipIf(needs('sandbox', sandboxAvailable))('inside the fence a run\'s own programs are found and stopped; another sandbox\'s keep the folder, and a run outside stops them', async () => {
   const base = mkdtempSync(join(tmpdir(), 'tt-'));
   const dir = join(base, `${RUN_PREFIX}${DEAD}-f`);
@@ -193,8 +193,8 @@ test('a run whose programs cannot be listed keeps its folder, and the sweep says
   }
 });
 
-// 18 Oct 2026: 43 programs of two runs the app had cut off, and five stand-in MCP servers of worktrees' runs, ran on
-// after their folders had gone (an older sweep removed them), so no sweep could find them.
+// 43 programs of two runs the app had cut off, and five stand-in MCP servers of worktrees' runs, ran on after their
+// folders had gone (an older sweep removed them), so no sweep could find them.
 test('the sweep stops the programs of an ended run whose folder is gone, and leaves a live run\'s and other bases\' alone', async () => {
   const base = mkdtempSync(join(tmpdir(), 'tt-'));
   const other = mkdtempSync(join(tmpdir(), 'tt-other-'));

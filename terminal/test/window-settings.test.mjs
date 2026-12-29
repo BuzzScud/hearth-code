@@ -1,6 +1,5 @@
-// The window's Settings pop-up (21 Dec 2026, the owner: "make the settings pop up in a window, instead of in the chat", then
-// "ensure the settings are in there when i click on the setting page"): the real app behind the real window server, asked
-// for every row and changed as the page's clicks do (src/window/settings-panes.mjs, bridge-settings.mjs, settings.js).
+// The window's Settings pop-up: the real app behind the real window server, asked for every row and changed as the page's
+// clicks do (src/window/settings-panes.mjs, bridge-settings.mjs, settings.js).
 import { test, expect, beforeAll, afterAll } from 'bun:test';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -62,8 +61,8 @@ test('a switch, a helper and a hook flip, are kept in settings.json and show it 
   expect(json('settings.json').hooks).toContain('drift');
 }, 30_000);
 
-// How many at once (27 Dec 2026, the pill's number menu): the Sub agents page of the pop-up picks it, keeps it as both Side by side
-// and In the background, turns sub agents on with it, and the row says it.
+// How many at once: the Sub agents page of the pop-up picks it, keeps it as both Side by side and In the background, turns sub
+// agents on with it, and the row says it.
 test('sub agents: how many at once is picked on its page, kept for both, and the row says it', async () => {
   const pick = (a) => blocks(a).find((b) => b.t === 'pick' && b.id === 'sub-at');
   const first = await show('subagents');

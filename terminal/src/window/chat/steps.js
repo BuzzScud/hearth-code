@@ -1,11 +1,10 @@
-// The window's timeline (27 Oct 2026, the owner's pick "7 · Smooth" of five rounds of designs, private:
-// docs/private/design rounds/hearth-code-window-steps-v5-2026-10-27.html). Each part of a reply is a box: the model's
-// line (or the to-do it moved on to) over a timeline of every step in it, thinking, tool calls, what it writes and the
-// app's own steps, each its coloured verb (tools blue, thinking violet, writing sand, the app grey, a failure red), when it
-// started, what it was on, how it went and how long it took; a click opens it in place. The part under way says in one
-// row what it is doing and for how long, its plan under it, and what streams shows its newest five lines with a time bar.
-// Every part, line and message keeps its element: only what changed is written, and what is new slides in.
-// server.mjs puts this file into ui.html; it uses the page's own esc, md, itemHtml, plural, SPIN, STILL, S and render.
+// The window's timeline. Each part of a reply is a box: the model's line (or the to-do it moved on to) over a timeline of
+// every step in it, thinking, tool calls, what it writes and the app's own steps, each its coloured verb (tools blue,
+// thinking violet, writing sand, the app grey, a failure red), when it started, what it was on, how it went and how long it
+// took; a click opens it in place. The part under way says in one row what it is doing and for how long, its plan under it,
+// and what streams shows its newest five lines with a time bar. Every part, line and message keeps its element: only what
+// changed is written, and what is new slides in. server.mjs puts this file into ui.html; it uses the page's own esc, md,
+// itemHtml, plural, SPIN, STILL, S and render.
 (() => {
   const FAM = { tools: 'var(--ch-fam-tools)', think: 'var(--ch-fam-think)', write: 'var(--ch-fam-write)', app: 'var(--ch-fam-app)', fail: 'var(--bad)' };
   const fam = (d) => (d.err || d.k === 'error' ? FAM.fail : d.k === 'think' ? FAM.think : d.k === 'said' || d.k === 'writing' || d.k === 'whole' ? FAM.write : d.k === 'note' || d.k === 'machine' ? FAM.app : FAM.tools);
@@ -14,46 +13,42 @@
   const cut = (s, n) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   const plain = (t) => String(t ?? '').replace(/\*\*|__|`/g, '').replace(/^\s*(\d+\.|[-*•])\s+/gm, '').replace(/\s+/g, ' ').trim();
   const firstSentence = (t) => plain(t).split(/(?<=[.!?])\s+(?=[A-Z0-9"(])/)[0] ?? '';
-  // a step's time, said as every time in the chat is (the page's timeOf: "1.4 s", "35 s", "1:04")
-  // (20 Dec 2026, the owner: "make sure i can see it all … text is uniform and clean"): a step under a tenth of a second
-  // says "<0.1 s", not "0.0 s", which read as a time that never started
+  // a step's time, said as every time in the chat is (the page's timeOf: "1.4 s", "35 s", "1:04"): a step under a tenth
+  // of a second says "<0.1 s", not "0.0 s", which read as a time that never started
   const dur = (ms) => (ms == null || ms < 0 ? '' : ms < 100 ? '<0.1 s' : typeof timeOf === 'function' ? timeOf(ms) : (ms / 1000).toFixed(1) + ' s');
   const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const ktok = (n) => (n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n ?? 0));
   const now = () => Date.now() - (S.skew || 0);
   const hash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h + ':' + s.length; };
   // a step of the reply's own; the app's read before the first one (opening.mjs) is a row, not a step: the model has done
-  // nothing yet (21 Dec 2026, the owner's screenshot: "Planning the next step · 1 step" before its first)
+  // nothing yet
   const isCall = (d) => !['think', 'said', 'note', 'machine', 'opening'].includes(d.k);
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
   // each plan step's list before it, set by draw for the turn: a later plan step says what moved (ccOf 'todos')
   let todoPrev = new Map();
   // what is opened (a step, a source list), what is folded (a part, a long answer opened), kept for this window
   const opened = new Set(), shut = new Set(), unfolded = new Set(), unshut = new Set();
-  // shown WHOLE (28 Dec 2026, the owner: "ensure i can double click and see everything in that row, i want to be able to see
-  // everything hearth code is doing / writing / testing"): the rows double-clicked, what the app sent of each (bridge.mjs
-  // 'step-full'; false when the chat no longer holds it), and the working card (tailAll: what it writes now, all of it)
+  // shown WHOLE: the rows double-clicked, what the app sent of each (bridge.mjs 'step-full'; false when the chat no longer
+  // holds it), and the working card (tailAll: what it writes now, all of it)
   let allSeq = 0; // counts what came whole, so a part with a row shown whole draws again when it comes
   const allOn = new Set(), allGot = new Map(), runKeys = new Map(); // runKeys: a row that is several steps (the same file changed again and again)
   let tailAll = false;
   let tailOpen = true;
   try { tailOpen = localStorage.getItem('think-open') !== '0'; } catch {}
 
-  // ---- the conversation's place ----
-  // Always at the newest (21 Dec 2026, the owner: "how do we fix hearth code, so its always snapped to the bottom? i keep
-  // having to scroll down and adjust the whole window when it moves"). Each draw used to ask "is it within 40 px of its
-  // end?", so a height that changed between two draws (the window resized, a file opened beside the chat, a part rolling
-  // up) let go of the bottom, and it stayed let go. Now following is a fact that is kept: on from the start; off only when
-  // you scroll up, or open something to read; on again when you come back near the end, close what you opened, send a
-  // message or press Jump to the latest. Any change of size puts the conversation back before it is painted: at its end
-  // while it follows, else with what you were looking at where it was.
-  // SNAP: let go this close to the end and it goes back to it, so a nudge of the trackpad does not stop it.
+  // ---- the conversation's place ---- Always at the newest. Each draw used to ask "is it within 40 px of its end?", so a
+  // height that changed between two draws (the window resized, a file opened beside the chat, a part rolling up) let go of
+  // the bottom, and it stayed let go. Now following is a fact that is kept: on from the start; off only when you scroll
+  // up, or open something to read; on again when you come back near the end, close what you opened, send a message or
+  // press Jump to the latest. Any change of size puts the conversation back before it is painted: at its end while it
+  // follows, else with what you were looking at where it was. SNAP: let go this close to the end and it goes back to it,
+  // so a nudge of the trackpad does not stop it.
   const SNAP = 48;
   const stay = { c: null, on: true, by: null, rows: new Set(), anchor: null, top: 0, hand: 0, touch: 0, moved: 0, gap: 0, room: 0, deep: 0, down: false, timer: null };
   const gapOf = (c) => c.scrollHeight - stay.room - c.clientHeight - c.scrollTop;
   const topIn = (el) => el.getBoundingClientRect().top - stay.c.getBoundingClientRect().top;
   // The row under the conversation's top edge, walked down to the one the reader is looking at: a fold happens inside a
-  // reply's box, so the box alone would not move and nothing would be held (17 Dec 2026).
+  // reply's box, so the box alone would not move and nothing would be held.
   function anchorOf(c) {
     const ct = c.getBoundingClientRect().top;
     let el = c;
@@ -76,7 +71,7 @@
   function leave(by) { stay.on = false; stay.by = by; }
   // Did the conversation move by your hand (the wheel, a finger, its scroll bar, a key) since it was last put in its place?
   // A move with no hand in it is the engine's own (WebKit pulls it up to 50 px when the lines under it are written again,
-  // 17 and 21 Dec 2026) and is put back.
+  // 17 and) and is put back.
   function notice() {
     const c = stay.c;
     stay.deep = 0;
@@ -194,15 +189,12 @@
       default: return [d.label || d.k, d.arg ?? d.text ?? ''];
     }
   }
-  // The helpers the request waits for (bridge.mjs helpersOf) as one (8 Dec 2026, the owner, on "running 0:00 · 0 tokens"
-  // at the chat box while an explore helper took its 30th step: "i see no progress // or is it working?"): how many,
-  // since the first began, their steps and tokens together, and the step that came last (its helper's kind). null with none.
-  // (20 Dec 2026, the owner, on "Explore · 3 helpers 7:33 · 58 steps · Search(run)": "ensure that the agentic coder is
-  // showing what its doing here, cleanly"): each one with its task, so the window draws a row for each (helperRowsHtml);
-  // one that ended is the conversation's own step of it, a row like any other.
+  // The helpers the request waits for (bridge.mjs helpersOf) as one: how many, since the first began, their steps and tokens
+  // together, and the step that came last (its helper's kind). null with none. each one with its task, so the window draws a
+  // row for each (helperRowsHtml); one that ended is the conversation's own step of it, a row like any other.
   function helpersOf(L) {
     // in the order they began: the app puts the one that took a step last at the end of its list, and the rows swapped
-    // places under the pointer as they worked (23 Dec 2026)
+    // places under the pointer as they worked
     const hs = (L?.helpers ?? []).filter((h) => !h.done).sort((a, b) => (a.started ?? 0) - (b.started ?? 0));
     if (!hs.length) return null;
     const newest = hs.reduce((a, h) => ((h.lastAt ?? 0) >= (a.lastAt ?? 0) ? h : a));
@@ -227,12 +219,11 @@
     const since = L.stepStart ?? L.turnStart ?? now();
     // hearth (an Ollama service) sends a tool call in one piece once it is written: its words stop while a long one is
     // written, so after 15 s of quiet the line says so, with about how much is written at the last reply's speed
-    // (21 Nov 2026: a dashboard file written for 5 minutes read "Writing… 16 words" the whole time)
     const quiet = L.whole && L.lastTokenAt && !L.waiting && !L.running && !L.task ? (now() - L.lastTokenAt) / 1000 : 0;
     if (quiet >= 15) return { key: 'live', k: 'whole', text: L.text, since: L.lastTokenAt, tps: L.wholeTps ?? null, room: L.room ?? null, verb: ['Writing its next step', 'sent in one piece when it is done'] };
-    // A reply with no words before its call (thinking off) sends nothing at all until the call is whole: once reading what is
-    // new should be done (readSecs, at the service's usual reading speed) and 15 s more have passed, it is writing (21 Nov 2026:
-    // a dashboard written for 11 minutes read "Waiting… for the model to read what is new" the whole time). Not while it waits in line.
+    // A reply with no words before its call (thinking off) sends nothing at all until the call is whole: once reading what is new
+    // should be done (readSecs, at the service's usual reading speed) and 15 s more have passed, it is writing. Not while it waits in
+    // line.
     const readEnd = L.whole && L.waiting && !L.queued && !L.running && !L.task && L.readSecs != null && L.stepStart ? L.stepStart + L.readSecs * 1000 : null;
     if (readEnd && (now() - readEnd) / 1000 >= 15) return { key: 'live', k: 'whole', text: null, since: readEnd, tps: L.wholeTps ?? null, room: L.room ?? null, verb: ['Writing its next step', 'sent in one piece when it is done'] };
     // the answer once it comes (the thought before it is still in the live state until the reply ends)
@@ -250,17 +241,16 @@
     // (display() labels a helper's call Explore, Lookup, Agent or its own kind, in small letters)
     const ran = String(L.running?.label ?? '').toLowerCase();
     if (hw && (!L.running || ['agent', 'explore', 'lookup'].includes(ran) || hw.kinds.some((k) => String(k).toLowerCase() === ran))) return { key: 'live', k: 'helpers', since: hw.since, hp: hw, verb: [helperVerb(hw), ''] };
-    // a background job waited on, looked at or stopped (27 Dec 2026, the owner: "when its running a job, can we design it to
-    // look better?", picked "1 · One line"): which job and what it does, not the tool's name ("Jobs job1"); the header
-    // says what the job is and the wait's time left (ui.html barParts). Still a tool step, so the box under it is as before.
+    // a background job waited on, looked at or stopped: which job and what it does, not the tool's name ("Jobs job1"); the
+    // header says what the job is and the wait's time left (ui.html barParts). Still a tool step, so the box under it is as
+    // before.
     if (L.running?.label === 'Jobs' && L.running.job?.id) { const j = L.running.job; return { key: 'live', k: 'tool', since, cmd: null, job: j, verb: [j.act === 'wait' ? 'Waiting on' : j.act === 'stop' ? 'Stopping' : 'Checking on', j.id] }; }
     if (L.running) { const lb = L.running.label ?? ''; return { key: 'live', k: 'tool', since, cmd: lb === 'Bash' ? L.running.arg ?? '' : null, verb: [lb === 'Bash' ? (TESTY.test(L.running.arg) ? 'Testing' : 'Running') : LABEL_VERB[lb] ?? lb, L.running.arg ?? ''] }; }
     if (L.task) return { key: 'live', k: 'tool', since, verb: ['Working', L.task] };
     // waiting in hearth's line, the service reading what is new (its time known), or only waiting
     if (L.waiting && L.queued) return { key: 'live', k: 'wait', since, verb: ['Waiting in line', L.queued] };
-    // Reading what is new (16 Dec 2026, the owner: "can we change the ui to include what its actually doing? instead of it
-    // looking like its frozen?"): how much it reads and about how long that takes, the whole time, never a bare "Waiting…".
-    // Past its usual time and 15 s more ("over"), the card says so and offers Esc or another server (readCardHtml).
+    // Reading what is new: how much it reads and about how long that takes, the whole time, never a bare "Waiting…". Past
+    // its usual time and 15 s more ("over"), the card says so and offers Esc or another server (readCardHtml).
     if (L.waiting) {
       const secs = L.stepStart ? (now() - L.stepStart) / 1000 : 0, est = L.readSecs != null && L.readSecs >= 0 ? L.readSecs : null;
       const what = L.readTok > 0 ? ktok(L.readTok) + ' tokens' + (L.readAll ? ' of conversation' : ' of new text') : 'what is new';
@@ -270,13 +260,11 @@
     return { key: 'live', k: 'wait', since, verb: ['Waiting', ''] };
   }
 
-  // ---- the words while it waits for its first word (20 Dec 2026, the owner: "can we design the agentic coder, to show
-  // 'thinking' or 'planning' instead of it saying its waiting in line, or for a server"; picked "2 · Planning") ----
-  // A wait in hearth's line, the read before the first word, nothing back yet, a step hearth sends whole: the header says
-  // Planning the first step (before the reply's first tool call), Thinking about what the last step gave it, or Planning the next step;
-  // the real reason is on the word, one hover away (their rule: nothing on a page acts out work). Past its usual time it
-  // says so, amber, with Try again. Only where the page draws the working header (ui.html liveBarOn): hearth's page, which
-  // draws the card's own line, keeps its words.
+  // ---- the words while it waits for its first word (picked "2 · Planning") ---- A wait in hearth's line, the read before the first
+  // word, nothing back yet, a step hearth sends whole: the header says Planning the first step (before the reply's first tool call),
+  // Thinking about what the last step gave it, or Planning the next step; the real reason is on the word, one hover away (their rule:
+  // nothing on a page acts out work). Past its usual time it says so, amber, with Try again. Only where the page draws the working
+  // header (ui.html liveBarOn): hearth's page, which draws the card's own line, keeps its words.
   let turnCalls = 0, lastCall = null;
   const QUIET = new Set(['wait', 'read', 'whole']);
   // what the step before gave it, in a few words: the file it read or changed, the tests, a search, the plan
@@ -306,10 +294,9 @@
     const secs = Math.max(0, (now() - (ls.since ?? now())) / 1000);
     const usual = ls.k === 'read' && ls.est != null ? ls.est : null;
     // slow: a read past its usual time and 15 s (liveStepOf's over), a step sent whole past the most it may write, else a
-    // minute (a step sent whole with no speed known too, 21 Dec 2026: it never said so)
+    // minute (a step sent whole with no speed known too)
     const slow = ls.k === 'read' ? Boolean(ls.over) : ls.k === 'whole' && estOf(ls).est != null ? estOf(ls).slow : secs > 60;
     const first = turnCalls === 0;
-    // (20 Dec 2026: before the request's first step a step sent whole is its first, not "the next step")
     const verb = slow ? 'Still thinking' : first ? 'Planning the first step' : ls.k === 'whole' ? 'Planning the next step' : 'Thinking';
     const about = !first && ls.k !== 'whole' ? aboutOf(lastCall) : '';
     const p = usual != null ? Math.max(0, Math.min(0.99, secs / Math.max(0.001, usual))) : null;
@@ -325,8 +312,7 @@
   const CUT_MARK = /^… (\d+) lines cut …$/;
   function detailHtml(d) {
     if (d.k === 'think') return '<div class="dt"><div class="prose md">' + md(String(d.text).replace(/^[ \t]+/gm, '')) + '</div></div>';
-    // a check opened (28 Dec 2026, the owner's pick "One line, click for more"): its page whole, then every finding on a
-    // line of its own; shown whole, none cut
+    // a check opened: its page whole, then every finding on a line of its own; shown whole, none cut
     if (d.k === 'check') return '<div class="dt">' + (d.page ? '<div class="cmd pg7">' + esc(d.page) + '</div>' : '') + (d.problems?.length ? '<div class="out fnd7">' + d.problems.map((x) => '<div>' + esc(x) + '</div>').join('') + (d.more ? '<div class="gap">… ' + d.more + ' more: double-click for all of them</div>' : '') + '</div>' : '<div class="prose">' + esc(d.text) + '</div>') + '</div>';
     if (d.k === 'said' || d.k === 'note') return '<div class="dt"><div class="prose">' + esc(d.text) + '</div></div>';
     if (d.k === 'machine') return '<div class="dt">' + (d.notes ?? []).map((n) => '<div class="memo"><span class="chip7">' + esc(n.from) + ' · ' + n.tokens + ' tokens</span> ' + esc(n.text) + '</div>').join('') + (d.design?.length ? '<div class="memo"><span class="chip7">design cards</span> ' + d.design.map(esc).join(', ') + '</div>' : '') + '</div>';
@@ -349,22 +335,19 @@
     return '<div class="dt"><div class="cmd">' + esc(d.arg || d.url || '') + '</div></div>';
   }
 
-  // ---- a line: one row a step ----
-  // (14 Dec 2026, the owner's chat redesign "1 · Steps box, answer under it", docs/private/design rounds/
-  // agentic-coder-chat-redesign-2-designs-2026-12-14.html; before it, 19 Nov 2026's "A · Claude Code transcript".) A row
-  // is a mark, the step's name, what it was on, what it came to and how long it took, each in its own column, the same in
-  // every row. Colour only says something: ✓ green passed, ✗ red failed, ! amber sent back or a warning; the rest is
-  // grey and white (no purple, no blue names). Reads, searches and lists in a row are one row; edits to one file in a row
-  // are one row with their sum; the same failure twice is one row. A thought is a faint row that opens to the whole of it.
+  // ---- a line: one row a step ---- A row is a mark, the step's name, what it was on, what it came to and how long it
+  // took, each in its own column, the same in every row. Colour only says something: ✓ green passed, ✗ red failed, ! amber
+  // sent back or a warning; the rest is grey and white (no purple, no blue names). Reads, searches and lists in a row are
+  // one row; edits to one file in a row are one row with their sum; the same failure twice is one row. A thought is a
+  // faint row that opens to the whole of it.
   const failed = (d) => Boolean(d.err || d.k === 'error');
   const LOOK = new Set(['read', 'same', 'search', 'list']);
   const looks = (d) => LOOK.has(d.k) && !failed(d);
   const NAME = { Reading: 'Read', Searching: 'Searched', Listing: 'Listed', Skill: 'Skill', Guide: 'Guide' };
-  // An MCP step says "hearth" once (25 Dec 2026, the owner, on "hearth · hearth_source": "why is it duplicate hearth? can we
-  // make it look better?", then their pick of two designs on one page: "use design 2 but change source to hearth"): its
-  // server is the row's name, and its tool leads the row's words, faint, without the server's name in front of it and with
-  // words for its underscores: "hearth  source  query: usage", "hearth-factory  pull request status  number: 2731".
-  // An MCP step's label is "server · tool" (agent-mcp.mjs), neither with a space in it; null for any other label.
+  // An MCP step says "hearth" once: its server is the row's name, and its tool leads the row's words, faint, without the
+  // server's name in front of it and with words for its underscores: "hearth source query: usage", "hearth-factory pull
+  // request status number: 2731". An MCP step's label is "server · tool" (agent-mcp.mjs), neither with a space in it; null
+  // for any other label.
   const MCP_LABEL = /^([^\s·]+) · ([^\s·]+)$/;
   function mcpOf(label) {
     const m = MCP_LABEL.exec(String(label ?? ''));
@@ -377,9 +360,9 @@
   // a tool that answers in words (the Browser, an MCP tool) comes as an 'answer' too; only Ask's is your answer
   const asked = (d) => d.k === 'answer' && (!d.label || d.label === 'Ask');
   const toolSays = (d) => d.k === 'answer' && !asked(d);
-  // A command that starts by going to a folder ("cd ~/worktrees/x && grep …", 28 Dec 2026, the owner's pick "Command + folder
-  // tag"): the row says the command, and the folder by its name in a faint tag after it; the opened row has it whole.
-  // The folder the chat works in says nothing, so it has no tag.
+  // A command that starts by going to a folder ("cd ~/worktrees/x && grep …"): the row says the command, and the folder by
+  // its name in a faint tag after it; the opened row has it whole. The folder the chat works in says nothing, so it has no
+  // tag.
   function cdOf(arg) {
     const a = String(arg ?? ''), m = /^\s*cd\s+("[^"]+"|'[^']+'|[^\s;&|]+)\s*(?:&&|;)\s*/.exec(a);
     if (!m || !a.slice(m[0].length).trim()) return { cmd: a, dir: '' };
@@ -399,9 +382,8 @@
         if (!prev) return ['Planned', items.map((t) => t.text).join(' · ')];
         const ticked = items.filter((t, i) => t.done && !prev[i]?.done), now = items.find((t) => t.now);
         return ['To-do', ticked.length ? '✓ ' + ticked.map((t) => t.text).join(' · ✓ ') : now ? '▸ ' + now.text : items.map((t) => t.text).join(' · ')]; }
-      // the app's read before the first step (opening.mjs): what it read, in words, never the command it stands for
-      // (20 Dec 2026: "Reading al…" over "cat ~/.agentic/memory/facts/*.md …", a command that never ran); "memory", not
-      // "all memory files": how many of its facts it read is on the right (21 Dec 2026)
+      // the app's read before the first step (opening.mjs): what it read, in words, never the command it stands for;
+      // "memory", not "all memory files": how many of its facts it read is on the right
       case 'opening': return ['Read', String(d.title || d.label || 'what the project holds').replace(/^Reading\s+/i, '').replace(/^all memory files$/, 'memory')];
       // a helper's report: its kind, and its task as it was sent
       case 'agent': return [d.label || 'Helper', taskOf(d.task || d.arg)];
@@ -411,7 +393,7 @@
       case 'computer': return [d.verb || 'Computer', [d.what, d.detail].filter(Boolean).join(' · ')];
       case 'check': return [CHECK_NAME[d.title] ?? d.title, base(d.page)];
       case 'think': return ['Thought', plain(d.text)];
-      // "." is the folder it works in: its name says which (21 Dec 2026)
+      // "." is the folder it works in: its name says which
       case 'list': return ['Listed', (!d.arg || d.arg === '.') && d.where ? d.where : d.arg];
       case 'note': return ['Note', d.text];
       default: { const [v, t] = verbOf(d); return [NAME[v] ?? v, t]; }
@@ -429,10 +411,9 @@
     return '';
   }
   const MARK = { ok: '✓', bad: '✗', warn: '!', faint: '◦', '': '•' };
-  // The line under a row (⎿) that did not fail: what it looked through and what came back (21 Dec 2026, the owner: "keep the
-  // current style and look and design, just add more info to the rows"): the first words of a file read, the first hits of a
-  // search or where it found nothing, the first names of a folder, the first line a change adds, the last line a command said.
-  // Lines of plain text, two at most, each cut at the row's edge; an old chat, saved without these, has none.
+  // The line under a row (⎿) that did not fail: what it looked through and what came back: the first words of a file read, the
+  // first hits of a search or where it found nothing, the first names of a folder, the first line a change adds, the last line
+  // a command said. Lines of plain text, two at most, each cut at the row's edge; an old chat, saved without these, has none.
   const more = (t) => '<small>' + esc(t) + '</small>';
   const sizeOf = (b) => (b < 1000 ? b + ' bytes' : b < 1e6 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1) + ' MB');
   const SAYS = /[\p{L}\p{N}]{2}/u, HEADER = /^(?:<!doctype\b|<html\b|#!|['"]use (?:strict|client|server)['"])/i;
@@ -459,8 +440,7 @@
     if (d.k === 'list') return [namesOf(d.content, d.count ?? 0)];
     if (d.found != null) return [d.found ? namesOf(d.content, d.found) : ['Nothing matches', lookedIn(d)].filter(Boolean).join(' · ')];
     if (d.k === 'diff') { const h = d.hunk ?? [], x = h.find((l) => l[0] === '+' && SAYS.test(l[3]) && !HEADER.test(l[3].trim())) ?? h.find((l) => l[0] === '-' && SAYS.test(l[3])); return x ? [{ line: x[0] === '-' ? x[1] : x[2], add: x[0] === '+', text: x[3].trim() }] : []; }
-    // a command: its first line that says something (28 Dec 2026: the last line, which two searches can share, read as the
-    // same answer twice); a test run: its last, the count
+    // a command: its first line that says something; a test run: its last, the count
     if (d.k === 'bash') { const ls = [...(d.head ?? []), ...(d.tail ?? [])].filter((l) => SAYS.test(l) && !/^… \d+ lines cut …$/.test(l)); return [((d.tests ? ls.pop() : ls[0]) ?? '').trim()]; }
     return [];
   }
@@ -494,12 +474,10 @@
     const ls = [...(d.head ?? []), ...(d.tail ?? [])].filter((l, i, a) => FAIL_LINE.test(l) && a.indexOf(l) === i).map((l) => l.replace(FAIL_LINE, '').replace(/\s*\[[\d.]+\s*m?s\]\s*$/, '').trim());
     return ls.length ? ls.slice(0, 3).map((l) => '✗ ' + esc(cut(l, 120))).join('<br>') + (ls.length > 3 ? '<br>… ' + (ls.length - 3) + ' more' : '') : '';
   }
-  // what the app's read before the first step holds, whole, in the line under its row (21 Dec 2026: on the right it was cut at
-  // "Clau…" with half the row empty); the facts are counted on the right
+  // what the app's read before the first step holds, whole, in the line under its row; the facts are counted on the right
   const openingWords = (d) => { const t = (d.lines ?? []).join(' · ').replace(/\b(\d+) left out\b/, '$1 did not fit'); return d.facts ? t.replace(/^(\d+) facts? about/, '$1 about') : t; };
   const under = (d) => failed(d) ? esc(d.why ? cut(d.message, 260).replace(/\.$/, '') : cut(d.message || d.arg || 'failed', 260)) + (d.why ? '<span class="why7"> · ' + esc(d.why) + '</span>' : '') : d.k === 'opening' ? esc(openingWords(d)) : d.k === 'agent' && (d.trail?.length || d.log?.length) ? 'did: ' + esc(trailSum(d.trail ?? trailOf({ log: d.log }).list)) : d.k === 'check' && d.problems?.length ? '<span class="one7">' + esc(d.problems[0]) + '</span>' + (d.problems.length + (d.more ?? 0) > 1 ? '<span class="mo7">+' + (d.problems.length - 1 + (d.more ?? 0)) + ' more</span>' : '') : d.tests?.failed ? failsOf(d) : '';
-  // a row; a click opens what it holds, the next one closes it, and the pointer over it does nothing (21 Dec 2026, the
-  // owner: "remove the hover over the row to open it? allow click to open the row and click to close it / every row")
+  // a row; a click opens what it holds, the next one closes it, and the pointer over it does nothing
   function ccHtml(key, d, name, arg, n) {
     const tone = toneOf(d), sub = under(d), right = rightOf(d) + (n > 1 && d.k === 'diff' ? ' <small>' + n + ' edits</small>' : n > 1 && failed(d) ? ' <small>×' + n + '</small>' : '');
     return '<div class="l7' + (tone ? ' ' + tone : '') + (opened.has(key) ? ' op' : '') + '" data-r7="' + esc(key) + '"><span class="b7">' + MARK[tone] + '</span><span class="nm">' + esc(name) + '</span><span class="ar' + (d.k === 'bash' || d.k === 'job' || d.k === 'diff' || LOOK.has(d.k) || d.found != null ? ' mono' : '') + '">' + (isMcp(d) && mcpOf(d.label) ? '<span class="mcp7">' + esc(mcpOf(d.label).tool) + '</span>' : '') + ((d.k === 'bash' || d.k === 'job') && cdOf(d.arg).dir ? '<span class="cm7">' + esc(cut(arg, 220)) + '</span><span class="dir7">' + esc(cdOf(d.arg).dir) + '</span>' : esc(cut(arg, d.k === 'think' ? 600 : 220))) + '</span><span class="rs7">' + right + '</span><span class="du">' + (d.ms != null ? dur(d.ms) : '') + '</span></div>'
@@ -548,34 +526,33 @@
   }
   // the app's own lines for the model (dim notes, what it read for it) are not rows: the reply's box counts them
   const appLine = (d) => d.k === 'machine' || (d.k === 'note' && (d.tone ?? 'dim') === 'dim');
-  // The step under way as a card (4 Dec 2026, the owner's pick "Inline card (Claude Code)", then "combine it at the chat
-  // box"): its line says what it does and on what, and how long this step has taken; under it the words as the model
-  // writes them: the thought, the answer, the change or file of a call (its old lines, then its new ones), a command. The
-  // rest (tokens, speed, the first word, who answers, the context, the to-do) is the strip at the chat box (ui.html).
-  // What streams grows with its text to TAIL_LINES whole lines, its newest at the bottom; a press on the line hides it.
+  // The step under way as a card: its line says what it does and on what, and how long this step has taken; under it the
+  // words as the model writes them: the thought, the answer, the change or file of a call (its old lines, then its new
+  // ones), a command. The rest (tokens, speed, the first word, who answers, the context, the to-do) is the strip at the
+  // chat box (ui.html). What streams grows with its text to TAIL_LINES whole lines, its newest at the bottom; a press on
+  // the line hides it.
   const GLYPHS = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢'];
   const TAIL_LINES = 10;
-  // About how much a call that comes whole has written, at the last reply's speed; past the most this reply may write
-  // (its room: 25 Nov 2026, "about 12.4k tokens so far" on hearth, whose steps write 3k at most) the time is the server's.
+  // About how much a call that comes whole has written, at the last reply's speed; past the most this reply may write (its
+  // room) the time is the server's.
   function estOf(ls) {
     const secs = (now() - ls.since) / 1000, est = ls.k === 'whole' && ls.tps > 0 ? Math.round(secs * ls.tps) : null;
     return { est, slow: est != null && ls.room > 0 && est > ls.room };
   }
   function cardHtml(ls) {
-    // the page's header says what it does and for how long (ui.html liveBarOn, 19 Dec 2026, the owner: "this is redundant …
-    // clean it up when it writes"): the card shows only what it writes, the thought, the words, the edit, the command
+    // the page's header says what it does and for how long (ui.html liveBarOn): the card shows only what it writes, the
+    // thought, the words, the edit, the command
     if (typeof window.liveBarOn === 'function' && window.liveBarOn()) {
       // hidden by a press on the header (the line under way since Design 1): nothing streams here until the next press.
-      // A read or a wait in line keeps its steps to the first word and why it reads so much (16 Dec 2026, the owner: the
-      // waiting line says what it does); its warning and "Try another server" are the header's own.
+      // A read or a wait in line keeps its steps to the first word and why it reads so much; its warning and "Try
+      // another server" are the header's own.
       const reading = ls.k === 'read' || (ls.k === 'wait' && ls.verb[0] === 'Waiting in line');
       // Thinking / Planning (quietOf): no steps to the first word, no server words; a step sent whole shows only its words
       const q = quietOf(ls);
       if (ls.k === 'helpers') return { helpers: ls.hp };
       const body = !tailOpen ? '' : q ? (ls.k === 'whole' && ls.text ? tailHtml(ls) : '') : reading ? readBodyHtml(ls, false) : ls.k === 'wait' ? '' : bodyHtml(ls);
       if (!body) return '';
-      // its time on the right, in the rows' own time column (19 Dec 2026, the owner: "ensure the text box always shows the
-      // time in the row too, on the right side")
+      // its time on the right, in the rows' own time column
       const code = body.startsWith('<div class="code7');
       return '<div class="cd7 bare' + (code ? ' code' : '') + (tailAll ? ' all' : '') + '"><div class="bb7">' + body + '</div><span class="du tm7" data-since="' + (ls.since ?? '') + '" title="This step so far">' + dur(now() - ls.since) + '</span></div>';
     }
@@ -586,13 +563,11 @@
     const body = tailOpen ? bodyHtml(ls) : '';
     return '<div class="cd7' + (tailAll ? ' all' : '') + '">' + line + (body ? '<div class="bd7">' + body + '</div>' : '') + '</div>';
   }
-  // The helpers at work, a row each (20 Dec 2026, the owner: "make sure i can see it all"): its mark turning while it
-  // works, its kind, its task, its steps and its own time, in the rows' columns; under it, its last step in the rows' words
-  // ("Searched “run”", not "Search(run)"). One that ended is the reply's own step, a row above.
-  // A press on the row opens the steps it took under it (23 Dec 2026, the owner on an opened Explore row: "it keeps snapping
-  // up and wont let me see / it also looks wrong", their picks "1 · Full", under the row, newest at the bottom, stays open):
-  // before, the whole card was written again every second, so the list of steps was a new one each time, back at its top.
-  // Now each helper is an element kept by its id; only its row is written again, and its steps are kept and only added to.
+  // The helpers at work, a row each: its mark turning while it works, its kind, its task, its steps and its own time, in the
+  // rows' columns; under it, its last step in the rows' words ("Searched “run”", not "Search(run)"). One that ended is the
+  // reply's own step, a row above. A press on the row opens the steps it took under it: before, the whole card was written
+  // again every second, so the list of steps was a new one each time, back at its top. Now each helper is an element kept by
+  // its id; only its row is written again, and its steps are kept and only added to.
   const hkOf = (h) => 'hlp:' + (h.id ?? h.task ?? '');
   const glyphNow = () => (STILL.matches ? '✻' : GLYPHS[Math.floor(now() / 120) % GLYPHS.length]);
   function helperHeadHtml(h, key, open, g) {
@@ -745,11 +720,10 @@
     newerChip(sc, st);
   });
   // A helper's finished row (its call is the id the row had while it worked): opened then, it opens too, at the same place
-  // in its steps, and stays open until a click shuts it (their pick "Stay open").
-  // The conversation keeps it where the helper's row was: its finished row comes in above the helpers still at work, and
-  // held by their card, it went up out of sight (23 Dec 2026).
-  // Only once that helper is no longer at work, and only the newest finished row of that id that began after it did: a
-  // server that numbers its calls from 0 each time gives an id again, and an older reply's row of it is still here.
+  // in its steps, and stays open until a click shuts it. The conversation keeps it where the helper's row was: its
+  // finished row comes in above the helpers still at work, and held by their card, it went up out of sight. Only once that
+  // helper is no longer at work, and only the newest finished row of that id that began after it did: a server that
+  // numbers its calls from 0 each time gives an id again, and an older reply's row of it is still here.
   let carried = null;
   const hlpStart = new Map();
   function carryOpen() {
@@ -772,8 +746,8 @@
       hlpStart.delete(was);
     }
   }
-  // what a finished helper did, in one line under its row (23 Dec 2026: every step it took, as calls, ran to ten lines):
-  // "15 reads · 14 searches · 4 lists · 1 failed"; its steps are in the row when it is opened
+  // what a finished helper did, in one line under its row: "15 reads · 14 searches · 4 lists · 1 failed"; its steps are
+  // in the row when it is opened
   const SUM = { Read: 'read', Searched: 'search', 'Searched the web': 'web search', Listed: 'list', Ran: 'command', Edited: 'edit', Wrote: 'file written', Fetched: 'fetch', Planned: 'plan' };
   function trailSum(list) {
     const n = new Map();
@@ -803,7 +777,7 @@
   function tailHtml(d) {
     let t = d.k === 'said' || d.k === 'whole' ? String(d.text ?? '') : plain(d.text);
     if (t.length > 3200 && !tailAll) { t = t.slice(-3200); t = '… ' + t.slice(t.search(/\s/) + 1); }
-    // (20 Dec 2026, "its all matching, styles match"): the answer streams in the answer's own look, its caret after its last word
+    // the answer streams in the answer's own look, its caret after its last word
     if (d.k === 'said' && typeof md === 'function') {
       const h = md(t), caret = '<span class="caret7"></span>', at = h.search(/<\/(p|li|td|th|h[1-6]|code)>(?![\s\S]*<\/(p|li|td|th|h[1-6]|code)>)/);
       return '<div class="tail7 say7"><div class="md">' + (at >= 0 ? h.slice(0, at) + caret + h.slice(at) : h + caret) + '</div></div>';
@@ -912,9 +886,9 @@
   // it. A reply's last three parts are open at first, the ones before folded (foldsOf).
   const inlineCode = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>');
   // A part the model said nothing for has no head while it is open, as before. Folded, it shut to nothing: its rows were
-  // there only while the pointer held it open (21 Dec 2026). Now its steps name it: "hearth · search_chats ×5 · 2 thoughts".
-  // An MCP step by its server and its tool, as its row says them (25 Dec 2026): "hearth search chats ×5 · hearth source",
-  // not "hearth ×6", which the server's name alone gave.
+  // there only while the pointer held it open. Now its steps name it: "hearth · search_chats ×5 · 2 thoughts". An MCP step
+  // by its server and its tool, as its row says them: "hearth search chats ×5 · hearth source", not "hearth ×6", which the
+  // server's name alone gave.
   function stepsLine(ds) {
     const by = new Map();
     for (const d of ds) { const t = d.k !== 'think' && isMcp(d) ? mcpOf(d.label) : null, nm = d.k === 'think' ? 'thought' : t ? t.server + ' ' + t.tool : ccOf(d)[0]; by.set(nm, (by.get(nm) ?? 0) + 1); }
@@ -931,7 +905,7 @@
     if (live) return '<div class="hd7" data-o7="' + esc(p.key) + '">' + title + '</div>';
     const files = {}; for (const d of acts) if (d.k === 'diff') { const f = files[base(d.path)] ??= { a: 0, r: 0 }; f.a += d.add; f.r += d.del; }
     const names = Object.keys(files), test = acts.filter((d) => d.tests).pop(), fails = acts.filter(failed).length;
-    // how long its steps took, and how many looked and found nothing (21 Dec 2026)
+    // how long its steps took, and how many looked and found nothing
     const took = ds.reduce((s, d) => s + (d.ms ?? 0), 0), none = acts.filter((d) => !failed(d) && ((d.k === 'search' && !d.count) || d.found === 0)).length;
     const sum = [names.length ? '<span class="ed"><span class="fn">' + esc(names.length === 1 ? names[0] : names.length + ' files') + '</span> <span class="add">+' + names.reduce((s, x) => s + files[x].a, 0) + '</span> <span class="del">−' + names.reduce((s, x) => s + files[x].r, 0) + '</span></span>' : '', test ? (test.tests.failed ? '<span class="bad">✗ ' + test.tests.failed + ' failed</span>' : '<span class="ok">✓ ' + test.tests.passed + ' passed</span>') : '', fails ? '<span class="bad">✗ ' + fails + '</span>' : '', acts.length ? '<span>' + plural(acts.length, 'step') + '</span>' : '', took >= 100 ? '<span class="tk7">' + dur(took) + '</span>' : '', none ? '<span class="tk7">' + none + ' found nothing</span>' : ''].filter(Boolean).join('<span class="sep">·</span>');
     return '<div class="hd7" data-o7="' + esc(p.key) + '">' + title + '<span class="oc">' + sum + '</span></div>';
@@ -960,10 +934,9 @@
   function write(el, html) { const h = hash(html); if (el.dataset.h !== h) { el.innerHTML = html; el.dataset.h = h; addCopy(el); } }
   // the working header: its digits changed in place (ui.html morph8), so nothing in it moves or starts again
   function writeBar(el, html) { const h = hash(html); if (el.dataset.h !== h) { if (window.morph8) window.morph8(el, html); else el.innerHTML = html; el.dataset.h = h; } }
-  // A step's whole name (25 Dec 2026, the owner, on an MCP tool's row cut to "hearth · h…": "i do not want this to be cut
-  // off"): the name column is as wide as the part's longest name (76 px at least: steps.css --nmw), the same in each of its
-  // rows so their words still start on one edge; each list of a helper's steps fits its own. Measured from the words in
-  // each name's own type, so no layout is read; set only when the names changed.
+  // A step's whole name: the name column is as wide as the part's longest name (76 px at least: steps.css --nmw), the same
+  // in each of its rows so their words still start on one edge; each list of a helper's steps fits its own. Measured from
+  // the words in each name's own type, so no layout is read; set only when the names changed.
   let nmPen = null;
   function namesWide(ns) {
     let w = 0;
@@ -981,7 +954,7 @@
   function fitNames(el) {
     if (!el.isConnected) return false;
     // not the step under way's verb (hearth's staff and phone chat draw it as a row, in a column of its own): "Writing its
-    // next step…" widened every row of the part while it ran, and they went back when it ended (25 Dec 2026)
+    // next step…" widened every row of the part while it ran, and they went back when it ended
     for (const [box, sel] of [[el, '.l7:not(.live) > .nm'], ...[...el.querySelectorAll('.hl9s')].map((sc) => [sc, '.hs9 > .nm'])]) {
       const ns = [...box.querySelectorAll(sel)], key = hash(ns.map((n) => n.textContent).join('\n'));
       if (box.dataset.nm7 === key) continue;
@@ -1026,8 +999,8 @@
     if (v.t === 'done' && v.calls != null) return itemHtml({ ...v, steps: 0 }, null, null).replace(/<\/div>$/, ' · ' + plural(v.calls, 'step') + '</div>');
     return itemHtml(v, null, null);
   }
-  // The Second opinion's findings under the answer (28 Dec 2026, the owner's pick "Note only"): never sent on their own.
-  // Check these, on the last reply only, sends them to the model (bridge.mjs review-send), as ctrl+r then enter does.
+  // The Second opinion's findings under the answer: never sent on their own. Check these, on the last reply only, sends
+  // them to the model (bridge.mjs review-send), as ctrl+r then enter does.
   function reviewCardHtml(v, open) {
     const r = v.review, n = r.findings.length;
     return '<div class="rv7"><div class="rv7h"><span class="mk">!</span>Second opinion · ' + esc(r.model) + ' found ' + plural(n, 'thing') + (r.secs ? ' (' + r.secs + ' s)' : '') + ' <span class="sep">·</span> <span class="dim">it can be wrong</span></div>'
@@ -1035,19 +1008,17 @@
       + (open ? '<div class="rv7b"><button class="else7" data-review7="1">Check these</button><span class="dim">the model checks each one and fixes what is real · ctrl+r</span></div>' : '') + '</div>';
   }
 
-  // ---- the conversation ----
-  // A reply is one box (14 Dec 2026, the owner's pick "1 · Steps box, answer under it"): its bar (tool calls, time, Open
-  // all · Close all), its parts, the app's checks and the model's words between them, and its foot (what it made, when it
-  // was done, what it cost, the app's own lines as one count); the answer under the box, open, on the box's inner edge.
-  // The elements stay flat in #items (each kept and only rewritten when it changed); the box is drawn by classes: bx on
-  // every member, bx-top on the first and bx-end on the last. A reply still working keeps every word inside its box; the
-  // last words go under it once it has ended.
+  // ---- the conversation ---- A reply is one box: its bar (tool calls, time, Open all · Close all), its parts, the app's
+  // checks and the model's words between them, and its foot (what it made, when it was done, what it cost, the app's own
+  // lines as one count); the answer under the box, open, on the box's inner edge. The elements stay flat in #items (each
+  // kept and only rewritten when it changed); the box is drawn by classes: bx on every member, bx-top on the first and
+  // bx-end on the last. A reply still working keeps every word inside its box; the last words go under it once it has
+  // ended.
   let drawnOnce = false;
   const appsOpen = new Set();
-  // A reply's box folds to its bar and foot 3 s after it ended well (15 Dec 2026, the owner: "when its done writing and
-  // all, close it after 3 seconds, so it doesnt stay open"). One that ended in an error or a stop stays open; so does one
-  // with a part or a step opened by hand while it worked; a chat opened again shows its replies folded at once (they
-  // ended long ago). Open all opens it for good; Close all folds it again.
+  // A reply's box folds to its bar and foot 3 s after it ended well. One that ended in an error or a stop stays open; so
+  // does one with a part or a step opened by hand while it worked; a chat opened again shows its replies folded at once
+  // (they ended long ago). Open all opens it for good; Close all folds it again.
   const FOLD_MS = 3000;
   const boxShut = new Set(), boxKept = new Set(), boxOpen = new Set(), byHand = new Set();
   let foldTimer = null;
@@ -1060,7 +1031,7 @@
     if (boxShut.has(key)) return true;
     if ((t.done.reason && t.done.reason !== 'done') || touchedBy(t)) { boxKept.add(key); return false; }
     const left = FOLD_MS - (now() - (t.done.at || 0));
-    // while you read further up, or a row you opened, it waits: it folds when you are back at the newest (21 Dec 2026)
+    // while you read further up, or a row you opened, it waits: it folds when you are back at the newest
     if (left <= 0) { if (!stay.on && boxOpen.has(key)) return false; boxShut.add(key); return true; }
     boxOpen.add(key);
     clearTimeout(foldTimer);
@@ -1069,12 +1040,9 @@
   }
   // a part folded: by a click; else the reply's parts before its last three are, until opened, and not with a row open in it
   const foldsOf = (p, older) => (older && !unshut.has(p.key) && !rowOpen(p)) || dueOf(p);
-  // A finished part rolls up by itself 10 s after the window first drew it finished (16 Dec 2026, the owner: "after each
-  // row is built and written, close it after 10 seconds automatically, so it doesnt say open", then their pick "1 · Roll
-  // up" in ~/notes/hearth-code step parts close after 10s/). Not one opened or folded by hand, nor one with a
-  // step opened by hand. The part under way stays open. The pointer has no say (21 Dec 2026, the owner: "remove the hover
-  // over the row to open it"): one under it used to stay open and shut as it left. Nothing folds by itself while you read
-  // further up, or a row you opened (draw).
+  // A finished part rolls up by itself 10 s after the window first drew it finished. Not one opened or folded by hand,
+  // nor one with a step opened by hand. The part under way stays open. The pointer has no say: one under it used to stay
+  // open and shut as it left. Nothing folds by itself while you read further up, or a row you opened (draw).
   const PART_MS = 10000;
   const doneSeen = new Map();
   let partTimer = null, partAt = Infinity;
@@ -1094,7 +1062,7 @@
     if (left > 0) { wakeIn(left); return false; }
     return true;
   }
-  // under a tenth of a second the header says "<0.1 s" like its rows, never "0.0 s" (23 Dec 2026, on hearth's phone chat)
+  // under a tenth of a second the header says "<0.1 s" like its rows, never "0.0 s"
   const footSecs = (s) => (s >= 0 && s < 0.1 ? '<0.1 s' : typeof fmtSecs === 'function' ? fmtSecs(s) : dur(s * 1000));
   function footHtml(t) {
     const d = t.done, bits = [];
@@ -1171,7 +1139,7 @@
         if (v.t === 'user') { ordered.push(b); continue; }
         // a page's own card (host.js: hearth's Changes, Retry, an OK to give…) goes after the answer, never in the box
         if (v.t === 'slot') { after.push(b); continue; }
-        // the Second opinion's findings: under the answer, never in the box (28 Dec 2026); Check these on the last reply only
+        // the Second opinion's findings: under the answer, never in the box; Check these on the last reply only
         if (v.t === 'note' && v.review) { b.reviewOpen = t.i === turns.length - 1; if (!live) { after.push(b); continue; } }
         if (!t.boxed) { after.push(b); continue; }
         if (v.t === 'done') { t.done = v; t.calls = v.calls; continue; }
@@ -1182,9 +1150,8 @@
       }
       if (t.boxed) {
         const folded = !live && foldOf(t), members = folded ? [] : inBox.map((b) => ((b.inBox = true), b));
-        // The reply under way: its working bar is the box's last line, under what it writes now, as Claude Code's is
-        // (23 Dec 2026, the owner: "can we move this part … to the bottom instead? as it writes?"), and the box keeps
-        // its top line, the header it has when done ("fix the top portion and make it look like the top"): when the
+        // The reply under way: its working bar is the box's last line, under what it writes now, as Claude Code's is, and the
+        // box keeps its top line, the header it has when done ("fix the top portion and make it look like the top"): when the
         // reply ends the bar goes and the foot takes the bottom; the top stays. A question open: the header alone, as before.
         // Before its first step the bar is one line with no box (ui.html liveBarHtml), so no header over it.
         if (live && typeof window.liveBarHtml === 'function' && !st?.perm) {
@@ -1227,14 +1194,13 @@
         // (over: the top line while the bar works at the bottom: its count, never blank, and no second clock)
         const helping = hp && t.i === turns.length - 1 && !b.over ? '<span>·</span><span>' + plural(hp.n, 'helper') + ' at work</span>' : '';
         // the reply under way: its working header, when the page draws one (ui.html liveBarHtml); else the bar as it was
-        // (planned: this request made its own to-do list, so the header's list is this request's; 20 Dec 2026)
         const lb = b.low ? window.liveBarHtml(calls, Boolean(t.plan), given > 0) : null;
         el.classList.toggle('live8', Boolean(lb));
         el.dataset.calls = calls;
         el.dataset.plan = t.plan ? '1' : '';
         el.dataset.rows = given ? '1' : '';
-        // the header is the line under way now: a press on it shows or hides what streams, as the verb's own line did
-        // (27 Oct 2026, "7 · Smooth"), kept for the next reply too
+        // the header is the line under way now: a press on it shows or hides what streams, as the verb's own line
+        // did, kept for the next reply too
         if (lb) { el.dataset.tail7 = '1'; el.title = tailOpen ? 'Press to hide what it writes' : 'What it writes is hidden: press to show it'; }
         else if (el.dataset.tail7) { delete el.dataset.tail7; el.removeAttribute('title'); }
         if (lb) { writeBar(el, lb); window.fitBar8?.(el); }
@@ -1279,7 +1245,7 @@
 
   // A click opens a step, a part, a long answer or the app's notes, and the next one closes it; one on the working header
   // shows or hides what streams. What was pressed is kept from the press to the release, since the part under way is drawn
-  // again five times a second in between; a drag, to highlight a row's words, opens nothing (21 Dec 2026: it did).
+  // again five times a second in between; a drag, to highlight a row's words, opens nothing.
   const PRESS = '[data-r7],[data-o7],[data-fold7],[data-tail7],[data-apps7],[data-all7]';
   let press = null, lastUp = null;
   document.addEventListener('pointerdown', (e) => {
@@ -1335,9 +1301,9 @@
       render();
     }
   });
-  // A double-click on a row (28 Dec 2026, the owner: "ensure i can double click and see everything in that row"). Its two
-  // presses opened and closed it (or closed and opened it), so it stands as it was (was); now a row opens on ALL of it
-  // (detBox), a group with all of its steps; a row that was shown whole closes; a line of words opens.
+  // A double-click on a row. Its two presses opened and closed it (or closed and opened it), so it stands as it was
+  // (was); now a row opens on ALL of it (detBox), a group with all of its steps; a row that was shown whole closes; a
+  // line of words opens.
   function wholeOf(r7, el, box, was) {
     window.getSelection?.()?.removeAllRanges?.(); // a double-click also selects a word: not wanted here
     byHand.add(r7);
@@ -1361,7 +1327,7 @@
       const before = opened.size;
       for (const k of ks) { if (open) opened.add(k); else { opened.delete(k); dropAll(k); } }
       for (const k of parts) if (open) { shut.delete(k); unshut.add(k); } else { shut.add(k); unshut.delete(k); }
-      // the bar stays where it was pressed (turned; 14 Dec 2026)
+      // the bar stays where it was pressed (turned)
       render();
       if (!open || opened.size === before) break;
     }

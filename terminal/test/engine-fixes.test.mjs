@@ -3,9 +3,9 @@ import { test, expect } from 'bun:test';
 import { stepMeaning, filesWithLinesShown } from '../src/agent/questions.mjs';
 import { ChecksPart } from '../src/agent/agent-checks.mjs';
 
-// hearth code as hearth's engine (26 Nov 2026, the owner: "build option 1"), the three fixes its measured runs on hearth called for
-// (the hearth code vs hearth page): repeats caught by what a search looks for, no self check-ins when it works alone, and lines a
-// command printed count as read for the second look.
+// hearth code as hearth's engine, the three fixes its measured runs on hearth called for (the hearth code vs hearth page): repeats
+// caught by what a search looks for, no self check-ins when it works alone, and lines a command printed count as read for the
+// second look.
 
 const bash = (command) => JSON.stringify({ command });
 

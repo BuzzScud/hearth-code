@@ -1,13 +1,11 @@
-// The conversation as a rail (design 2 of 29 Sep 2026, the user's pick), tightened (design 1 · Tight
-// rail of 8 Oct 2026, the user's pick): your message on a grey row, then every step of the turn
-// on its own row beside one thin line, each with a mark for its kind, and the turn closed with ╰─
-// and how it ended.
+// The conversation as a rail (design 2 of), tightened (design 1 · Tight rail of): your message on a
+// grey row, then every step of the turn on its own row beside one thin line, each with a mark for
+// its kind, and the turn closed with ╰─ and how it ended.
 //   ◇ a thought  ● a reply   ✎ a file made or changed   ○ a read, a list, a search
-//   ❯ a command  ◎ the layout check   ⊘ not allowed / you said no   ✗ an error   · a note
-// Steps sit on consecutive rows: no empty rail row between two steps (8 Oct 2026: 322 of the 1,129
-// rows of a conversation were those). A run of reads, lists and searches is one row (foldSteps);
-// a reply has an empty row above and under it; the end line is two rows, how it went and its counts.
-// No step says "(ctrl+o …)": ctrl+o still opens them all.
+//   ❯ a command ◎ the layout check ⊘ not allowed / you said no ✗ an error · a note Steps sit on
+//   consecutive rows: no empty rail row between two steps. A run of reads, lists and searches is one
+//   row (foldSteps); a reply has an empty row above and under it; the end line is two rows, how it
+//   went and its counts. No step says "(ctrl+o …)": ctrl+o still opens them all.
 import React from 'react';
 import { homedir } from 'node:os';
 import { Box, Text } from 'ink';
@@ -24,7 +22,7 @@ export const PATH = 'ansi256(250)';
 const CODE = 'ansi256(252)';
 const OUT = 'ansi256(247)'; // a command's output, a step down from the words of the steps
 export const WHITE = 'ansi256(255)';
-// "match" → "matches" (4 Oct 2026: the Search line said "0 matchs").
+// "match" → "matches".
 export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : /(?:s|x|z|ch|sh)$/.test(w) ? 'es' : 's'}`;
 const cut = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' '); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 const base = (p) => String(p ?? '').split('/').filter(Boolean).pop() ?? String(p ?? '');
@@ -57,12 +55,10 @@ const HeadEnd = ({ verb, c, what, end, endColor = C.dim }) => (
 );
 const More = ({ n }) => <Pipe><Text color={C.faint}>… {n} more {n === 1 ? 'line' : 'lines'}</Text></Pipe>;
 
-// Your message: a grey row across the window, one for each of its lines (8 Oct 2026: before, a
-// grey row of padding above and under it too).
-// cards: the files dropped or pasted with it ([File #2] …), one line, each as the tray's card said
-// it (attach.mjs compactText: "▣ [File #2] budget.xlsx · Excel · 3 sheets · 48 KB"); kept with the
-// conversation, so /resume shows it again.
-// Text cut to `w` columns, with … where it was cut.
+// Your message: a grey row across the window, one for each of its lines. cards: the files dropped
+// or pasted with it ([File #2] …), one line, each as the tray's card said it (attach.mjs
+// compactText: "▣ [File #2] budget.xlsx · Excel · 3 sheets · 48 KB"); kept with the conversation,
+// so /resume shows it again. Text cut to `w` columns, with … where it was cut.
 const fitTo = (s, w) => { if (stringWidth(s) <= w) return s; let out = ''; for (const ch of s) { if (stringWidth(`${out}${ch}…`) > w) break; out += ch; } return `${out}…`; };
 export function UserStrip({ text, attached, cards, width }) {
   const inner = Math.max(10, width - 4);
@@ -106,7 +102,7 @@ export const NEAR = 0.85;
 // The gist of a thought, for its row once done: its first sentence that says something (small
 // models open with "Let me check the details." and the step-down closes with "I have thought
 // enough. Now I act on it."). A new sentence starts with a capital, so a ? or ! inside quotes
-// ("? for shortcuts") no longer ends one (8 Oct 2026: the row read 'wait for the "').
+// ("? for shortcuts") no longer ends one (the row read 'wait for the "').
 const FILLER = /^(i need to look into this|let me (check|look|think)( at)? (the|this|it)|i have thought enough|now i act on it|okay|ok|hmm+|alright|so|wait)\b/i;
 export function gist(text, max = 200) {
   const s = String(text ?? '').split(/\n+|(?<=[.!?])\s+(?=[A-Z(`"'])/).map((x) => x.replace(/\s+/g, ' ').trim()).find((x) => x.length >= 12 && !FILLER.test(x));
@@ -147,8 +143,8 @@ export const ReplyNode = ({ text }) => <Node g="●" c={WHITE}><Markdown text={t
 
 // A tool's step, by what it did.
 const kb = (b) => (b < 1024 ? `${b} B` : `${(b / 1024).toFixed(1)} KB`);
-// A path as short as it reads the same (7 Oct 2026): inside the project, from the project; anywhere
-// else in your home folder, from ~.
+// A path as short as it reads the same: inside the project, from the project; anywhere else in your
+// home folder, from ~.
 const HOME_DIR = homedir();
 export function shortPath(p, cwd) {
   const s = String(p ?? '');
@@ -156,7 +152,7 @@ export function shortPath(p, cwd) {
   return HOME_DIR && (s === HOME_DIR || s.startsWith(`${HOME_DIR}/`)) ? `~${s.slice(HOME_DIR.length)}` : s;
 }
 // Where a step's file is. A Write outside the project kept a path relative to it
-// (../../../../tmp/x.mjs, 8 Oct 2026): the path the model gave reads better.
+// (../../../../tmp/x.mjs): the path the model gave reads better.
 const where = (it, cwd) => {
   const p = it.view?.path ?? it.arg;
   return shortPath(/^(\.\.\/)+/.test(String(p)) && it.arg ? it.arg : p, cwd);
@@ -169,17 +165,16 @@ export function shortCommand(cmd, cwd) {
   return HOME_DIR ? s.split(`${HOME_DIR}/`).join('~/').split(HOME_DIR).join('~') : s;
 }
 // A command as its step's head shows it: a script typed in (a heredoc) by its first line, how many
-// more, and the file it was saved as (4 Oct 2026: a 196-line heredoc filled the window at every step;
-// ctrl+o still shows it whole).
+// more, and the file it was saved as (ctrl+o still shows it whole).
 export function cmdShown(arg, saved) {
   const s = String(arg ?? '');
   if (!s.includes('\n')) return s;
   const lines = s.split('\n');
   return `${lines[0]} … +${lines.length - 1} lines${saved ? ` · ${saved}` : ''}`;
 }
-// What a command's row says at its end (the owner's pick, 8 Oct 2026): a test run's counts, else
-// how it ended or how many lines it wrote. The output keeps its first and last lines with a line
-// "… N lines cut …" between (tools/run.mjs), which counts as the lines it stands for.
+// What a command's row says at its end: a test run's counts, else how it ended or how many lines
+// it wrote. The output keeps its first and last lines with a line "… N lines cut …" between
+// (tools/run.mjs), which counts as the lines it stands for.
 export function outcome(arg, v) {
   const lines = (v.lines ?? []).filter((l) => l.trim());
   const n = lines.reduce((s, l) => s + (Number(/^… (\d+) lines cut …$/.exec(l)?.[1]) || 1), 0);
@@ -197,9 +192,9 @@ export function outcome(arg, v) {
   return { end: n ? plural(n, 'line') : 'no output', color: C.dim };
 }
 
-// Reads, lists and searches in a row are one row (8 Oct 2026: 49 of them took 49 rows and as many
-// empty ones). Finished rows are printed once and never change, so a run still open at the end of a
-// turn under way is held in the live area (screen.jsx) until the next step closes it.
+// Reads, lists and searches in a row are one row. Finished rows are printed once and never change,
+// so a run still open at the end of a turn under way is held in the live area (screen.jsx) until
+// the next step closes it.
 const LOOKS = new Set(['read', 'list', 'search', 'same', 'screen', 'toolsearch', 'websearch', 'fetched']);
 const looks = (it) => it.rail && it.type === 'tool' && !it.error && LOOKS.has(it.view?.kind);
 const group = (run) => (run.length === 1 ? run[0] : { type: 'looks', rail: true, key: `g${run[0].key}`, list: run });
@@ -216,12 +211,9 @@ export function foldSteps(items, open = false) {
   if (run.length) printed.push(group(run));
   return { printed, held: null };
 }
-// Steps grouped (9 Oct 2026, the owner: "can we make this less busy? can we group stuff and if we want to see
-// it, we click it and it expands?", then on two screenshots of many small boxes: "can we categorize / group
-// the boxes together a bit more?"). The steps between two things the model says are one stretch (groupWork);
-// task-rows.jsx makes a stretch and the line before it one row, and neighbouring rows of one kind of work one
-// task row, by the kind each stretch was mostly about (groupTask). Printed rows never change, so nothing
-// here looks ahead.
+// Steps grouped. The steps between two things the model says are one stretch (groupWork); task-rows.jsx makes
+// a stretch and the line before it one row, and neighbouring rows of one kind of work one task row, by the
+// kind each stretch was mostly about (groupTask). Printed rows never change, so nothing here looks ahead.
 const WORK = new Set(['tool', 'thinking', 'looks', 'machine', 'note']);
 export const isWork = (it) => Boolean(it.rail) && (WORK.has(it.type) || (it.type === 'user' && it.rail));
 // A row's id comes from its first item (/resume gives every item a new key): what it was, the first words
@@ -295,13 +287,10 @@ export function groupFacts(list) {
     failures: flat.filter(failed),
   };
 }
-// What a stretch was mostly about (9 Oct 2026, the owner: "categorize with a very small title at the top and
-// different colors, for different main tasks"): scored from its steps, a test run counting most, then a commit,
-// an edit, another command, a web read, a look, a thought; ties go in that order. A command counts by what it
-// does (commandKind; 9 Oct 2026 afternoon: before, every command was RUNNING, so a grep or a git log between
-// two edits made a RUNNING box of its own). title: its colour for the small title; edge: a quieter one. The
-// colours are "3 · Nord" (9 Oct 2026, the owner: "i dont really like the purple and orange"): frost blues,
-// sand and a dusty red, soft and muted, and a pale sea for a commit. No green (the app's hue rule,
+// What a stretch was mostly about: scored from its steps, a test run counting most, then a commit, an edit,
+// another command, a web read, a look, a thought; ties go in that order. A command counts by what it does
+// (commandKind). title: its colour for the small title; edge: a quieter one. The colours are "3 · Nord": frost
+// blues, sand and a dusty red, soft and muted, and a pale sea for a commit. No green (the app's hue rule,
 // theme.test.mjs), no purple, no orange.
 export const TASKS = {
   testing: { label: 'TESTING', title: 'ansi256(222)', edge: 'ansi256(101)' },
@@ -531,9 +520,9 @@ export function ToolNode({ it, cwd }) {
   }
 }
 
-// A check of the app's own, as a step: the layout check (flows/layoutcheck.mjs), and since 4 Oct 2026 the
-// page check (page-read.mjs) and the second look (second-look.mjs), which were loose notes before.
-// title, ok (the words for nothing wrong) and where (how it looked) default to the layout check's.
+// A check of the app's own, as a step: the layout check (flows/layoutcheck.mjs), and the page check
+// (page-read.mjs) and the second look (second-look.mjs), which were loose notes before. title, ok (the
+// words for nothing wrong) and where (how it looked) default to the layout check's.
 export function CheckNode({ check }) {
   const n = check.problems.length;
   const title = check.title ?? 'Layout check';
@@ -548,9 +537,8 @@ export function CheckNode({ check }) {
   );
 }
 
-// What the message made or changed, under its answer (4 Oct 2026: the answers named files and sizes in
-// their own words, and one called an empty page done): one row of the files by name; a page whose
-// check found it empty gets a row of its own.
+// What the message made or changed, under its answer: one row of the files by name; a page whose check
+// found it empty gets a row of its own.
 export function MadeNode({ files }) {
   const made = files.filter((f) => f.created).length;
   return (

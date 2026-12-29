@@ -32,8 +32,8 @@ test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('s
   expect([r.status, r.stdout]).toEqual([0, 'ok\n']);
 });
 
-// Bypass permissions (the owner's pick, 3 Oct 2026): the folders and the internet open, what
-// already runs on this Mac, the app's own folder and ~/.ssh stay closed.
+// Bypass permissions: the folders and the internet open, what already runs on this Mac, the
+// app's own folder and ~/.ssh stay closed.
 test('the open profile (Bypass): any folder, the internet and this Mac\'s servers; apps, signals, the app\'s folder and ~/.ssh\'s keys stay closed', () => {
   const root = mkdtempSync(join(tmpdir(), 'hearth-code-sandbox-'));
   const home = join(root, 'home');
@@ -66,8 +66,8 @@ test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('s
   expect(run(false).status).not.toBe(0);
 });
 
-// 18 Oct 2026: in Bypass, `ssh root@<server>` failed for every server ("hostkeys_foreach failed for
-// ~/.ssh/known_hosts: Operation not permitted"). ssh may read what it needs to log in through the agent, and no more.
+// in Bypass, `ssh root@<server>` failed for every server ("hostkeys_foreach failed for ~/.ssh/known_hosts: Operation
+// not permitted"). ssh may read what it needs to log in through the agent, and no more.
 test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('the open profile lets ssh read its settings, known servers and public keys, never a key, and write nothing there', () => {
   const home = mkdtempSync(join(tmpdir(), 'hearth-code-home-'));
   const project = join(home, 'proj');
@@ -80,20 +80,20 @@ test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('t
   const run = (cmd, bypass = true) => spawnSync('/usr/bin/sandbox-exec', ['-p', sandboxProfile(project, { home, open: bypass }), '/bin/zsh', '-c', cmd], { encoding: 'utf8', cwd: project });
   for (const f of open) expect([f, run(`cat ${JSON.stringify(join(ssh, f))}`).stdout]).toEqual([f, `${f}\n`]);
   for (const f of ['id_ed25519', 'deploy_key']) expect([f, run(`cat ${JSON.stringify(join(ssh, f))}`).stdout]).toEqual([f, '']);
-  // The folder's names may be listed in Bypass (25 Nov 2026), never what a key holds.
+  // The folder's names may be listed in Bypass, never what a key holds.
   expect(run(`ls ${JSON.stringify(ssh)}`).stdout.split('\n')).toEqual(expect.arrayContaining(['config', 'deploy_key', 'id_ed25519', 'id_ed25519.pub', 'known_hosts']));
   expect(run(`ls ${JSON.stringify(ssh)}`, false).stdout).toBe('');
   expect(run(`echo x >> ${JSON.stringify(join(ssh, 'known_hosts'))}`).status).not.toBe(0);
   expect(readFileSync(join(ssh, 'known_hosts'), 'utf8')).toBe('known_hosts\n');
   expect(run(`cat ${JSON.stringify(join(ssh, 'config'))}`, false).stdout).toBe(''); // outside Bypass the home is closed
-  // but for a key's public half, which a signed commit reads to ask the agent for its key (6 Dec 2026): never the key
+  // but for a key's public half, which a signed commit reads to ask the agent for its key: never the key
   expect(run(`cat ${JSON.stringify(join(ssh, 'id_ed25519.pub'))}`, false).stdout).toBe('id_ed25519.pub\n');
   for (const f of ['id_ed25519', 'deploy_key', 'known_hosts', 'config.d/work']) expect([f, run(`cat ${JSON.stringify(join(ssh, f))}`, false).stdout]).toEqual([f, '']);
   expect(run(`echo x >> ${JSON.stringify(join(ssh, 'id_ed25519.pub'))}`, false).status).not.toBe(0);
 });
 
-// The audit of 18 Nov 2026: the normal fence let a command write to system folders, and Bypass kept the door's key
-// and cloud sign-ins out of reach only by the words of the command.
+// The audit of: the normal fence let a command write to system folders, and Bypass kept the door's key and cloud
+// sign-ins out of reach only by the words of the command.
 test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('the fence writes only in the project, the caches and temp; Bypass never reads the door key or cloud sign-ins', () => {
   const root = mkdtempSync(join(tmpdir(), 'hearth-code-sandbox-'));
   const home = join(root, 'home');
@@ -119,8 +119,7 @@ test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('t
   expect(run(open, 'echo hi && echo ok').stdout).toBe('hi\nok\n');
   const self = sandboxProfile(project, { home, open: true, self: true });
   expect(run(self, `cat ${JSON.stringify(join(home, '.hearth-code', 'door.key'))}`).stdout).toBe('');
-  // own (the fence Bypass on hearth used from 25 Nov 2026 until 7 Dec, when Bypass dropped the sandbox): the app's folder
-  // may be written, but not the files that could lift its limits.
+  // own (the fence Bypass on hearth used): the app's folder may be written, but not the files that could lift its limits.
   expect(OWN_SHUT).toEqual(['door.key', 'trust.json', 'checks.json', 'hooks.json', 'hooks-state.json', 'permissions.json', 'mcp.json', 'mcp-state.json']);
   const own = sandboxProfile(project, { home, open: true, own: true });
   const inOwn = (f) => JSON.stringify(join(home, '.hearth-code', f));
@@ -135,7 +134,7 @@ test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('t
   expect(run(open, `echo '{}' > ${inOwn('settings2.json')}`).status).not.toBe(0);
 });
 
-// 21 Nov 2026: on a Linux server with no zsh (Eris) every command failed before it started.
+// on a Linux server with no zsh (Eris) every command failed before it started.
 test('commands run in zsh; where there is none, in bash, then sh', async () => {
   expect(shellPath(() => true)).toBe('/bin/zsh');
   expect(shellPath((f) => f !== '/bin/zsh')).toBe('/bin/bash');
@@ -150,8 +149,7 @@ test('commands run in zsh; where there is none, in bash, then sh', async () => {
   expect([code, out.trim()]).toEqual([0, 'shell-ok']);
 });
 
-// 25 Nov 2026 (the owner, after hearth's model asked Ollama on this Mac for its models and read an empty answer: "all
-// permissions"): Bypass reaches a server that was already listening when the command started; the other modes do not.
+// Bypass reaches a server that was already listening when the command started; the other modes do not.
 test.if(process.platform === 'darwin' && existsSync('/usr/bin/sandbox-exec'))('Bypass reaches a server already running on this Mac; the fence does not', async () => {
   const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('{"version":"0.0.0"}') });
   try {

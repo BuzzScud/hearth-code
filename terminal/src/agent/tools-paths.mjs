@@ -32,10 +32,10 @@ export function didYouMean(cwd, p, { home = homedir() } = {}) {
   return hits;
 }
 
-// A path that is not there, set right (4 Oct 2026): first the closest name in the folder it names
-// (nearPath: one clear match per missing part, safe from the home folder), then the same file name
-// near the project's top (didYouMean). { path, note } when one fits; { picks } (maybe empty) when not.
-// A path typed from the home folder or as a full path stays one; a relative one stays relative.
+// A path that is not there, set right: first the closest name in the folder it names (nearPath: one
+// clear match per missing part, safe from the home folder), then the same file name near the project's
+// top (didYouMean). { path, note } when one fits; { picks } (maybe empty) when not. A path typed from
+// the home folder or as a full path stays one; a relative one stays relative.
 export function settlePath(cwd, typed, { home = homedir(), work = null } = {}) {
   const p = resolvePath(cwd, typed);
   if (p.shelf || existsSync(p.abs)) return null;
@@ -48,9 +48,7 @@ export function settlePath(cwd, typed, { home = homedir(), work = null } = {}) {
   return { picks: [...new Set([...near.picks.map(shown), ...alt])].slice(0, 5) };
 }
 // A path the request asks to make ("Add a test for it in test/price.test.mjs", "write it to notes.md", "create
-// src/x.mjs"): a word that makes something before it, in the same sentence or clause. Not there yet is then no wall
-// (22 Nov 2026, the owner's window on hearth: its 27b read the test file it was asked to add, was told it was blocked,
-// and two steps later to stop and ask the user, in place of writing it).
+// src/x.mjs"): a word that makes something before it, in the same sentence or clause. Not there yet is then no wall.
 const MAKE_WORDS = /\b(?:add|adds|adding|create|creates|creating|make|makes|making|write|writes|writing|new|save|saves|saving|generate|generates|put|scaffold)\b/i;
 export const asksToMake = (typed, request) => {
   const t = String(typed ?? '').replace(/\/$/, '');
@@ -62,8 +60,8 @@ export const asksToMake = (typed, request) => {
   }
   return false;
 };
-// Where a path stops being there, for its row in the window (21 Dec 2026, the owner: "add more info to the rows"): the first
-// folder of it that is missing and where that was looked for, or, when only the last name is missing, the folder it is not in.
+// Where a path stops being there, for its row in the window: the first folder of it that is missing and where that was looked
+// for, or, when only the last name is missing, the folder it is not in.
 export function whyMissing(cwd, typed) {
   const p = typed ? resolvePath(cwd, typed) : null;
   if (!p?.abs) return null;
@@ -92,11 +90,9 @@ const realOf = (p) => {
   return join(realpathSync(head), ...rest);
 };
 
-// open: Bypass permissions, where any folder may be listed or searched, so a parent of the project
-// named in full is that folder, not a retyped project path (18 Oct 2026: a List of ~/Desktop by its
-// full path, from a project on the Desktop, gave the project's files and the model took them for the Desktop's).
-// The folder a mistyped full path names is this project's folder: the same name, or one a letter or two away.
-// (18 Nov 2026, the audit: /tmp/README.md was taken for the project's README.md and a Write meant for /tmp replaced it.)
+// open: Bypass permissions, where any folder may be listed or searched, so a parent of the project named in full is that
+// folder, not a retyped project path. The folder a mistyped full path names is this project's folder: the same name, or
+// one a letter or two away.
 const plain = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 function nearName(a, b) {
   a = plain(a); b = plain(b);
@@ -142,16 +138,15 @@ export function resolvePath(cwd, p, { open = false, write = false } = {}) {
   // "SCRIPTS/…" is this window's saved scripts (scripts.mjs): the model's own, so it may change them.
   const sc = scriptsPathFor(p, cwd);
   if (sc) return { abs: sc.abs, rel: p, inside: true, scripts: true };
-  // One named by a longer path that is not there, ending in SCRIPTS/… (9 Oct 2026: a Read of
-  // /…/worktrees/x/SCRIPTS/out-29.txt was "File not found"): that saved file, when it is there.
+  // One named by a longer path that is not there, ending in SCRIPTS/…: that saved file, when it
+  // is there.
   const tail = /(?:^|\/)(SCRIPTS\/[^/].*)$/.exec(p)?.[1];
   const scTail = tail && tail !== p && !existsSync(isAbsolute(p) ? p : resolve(cwd, p)) ? scriptsPathFor(tail, cwd) : null;
   if (scTail && existsSync(scTail.abs)) return { abs: scTail.abs, rel: tail, inside: true, scripts: true };
   // The folder's own name used as a path ("project", "project/a.js") means the folder.
   const own = cwd.split(sep).pop();
   if (!isAbsolute(p) && own && (p === own || p.startsWith(`${own}/`)) && !existsSync(resolve(cwd, p))) p = p === own ? '.' : p.slice(own.length + 1);
-  // So does the end of the folder's own path ("Desktop/project/src" from inside project; 9 Oct 2026:
-  // a window that had worked from ~ went on in the project, and its Search was "No such path").
+  // So does the end of the folder's own path ("Desktop/project/src" from inside project).
   else if (!isAbsolute(p) && !existsSync(resolve(cwd, p))) {
     const at = cwd.split(sep).filter(Boolean);
     const ps = p.split('/').filter(Boolean);
@@ -189,8 +184,7 @@ export function resolvePath(cwd, p, { open = false, write = false } = {}) {
     }
   }
   const within = (base, p) => { const r = relative(base, p); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
-  // The project under its real name (6 Oct 2026: a new file by /private/var/… was outside a project
-  // opened as /var/…; on a Mac /var and /tmp are links into /private).
+  // The project under its real name (on a Mac /var and /tmp are links into /private).
   if (isAbsolute(p) && !fromHome && !within(cwd, abs) && !oldSteps()) {
     try {
       const rc = realpathSync(cwd);
@@ -204,8 +198,7 @@ export function resolvePath(cwd, p, { open = false, write = false } = {}) {
   // realRel: where a link inside the project really points (notes.md → .env),
   // so a protected file is still protected under another name (permissions.mjs).
   let realRel;
-  // A new file is judged by the real place of the nearest folder of it that exists (18 Nov 2026, the audit: a folder
-  // in the project linking outside let Write make files out there with no question).
+  // A new file is judged by the real place of the nearest folder of it that exists.
   if (inside) {
     try {
       const rc = realpathSync(cwd);

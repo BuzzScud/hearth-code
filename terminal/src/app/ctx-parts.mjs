@@ -1,5 +1,4 @@
-// What fills the context, and how it grew (20 Dec 2026, the owner: "show the metrics in the menu, on what is taking the
-// context / … context history"). The model menu's Context view draws these.
+// What fills the context, and how it grew. The model menu's Context view draws these.
 //   ctxParts(messages)    the conversation sorted into parts, in tokens, plus what came back from each kind of tool and
 //                         the biggest single things in it
 //   ctxHistory(messages)  the running count after each of its steps, and the steps where you wrote

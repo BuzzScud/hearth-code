@@ -24,7 +24,7 @@ export { BLOCKED, blockedReason, isReadOnly, outsidePath, runsTests, splitComman
 //   edits   Accept edits: file changes go through; commands still ask
 //   plan    read-only: it may look but not change anything
 //   bypass  never asks and blocks nothing but your never-list, as Claude Code's bypass mode: any file,
-//           any command, no sandbox (the owner, 7 Dec 2026: "make it so agentic coder has everything claude
+//           any command, no sandbox (the user: "make it so agentic coder has everything claude
 //           does"). A push still waits for the repo's full check (outside.mjs pushGate); the app's own
 //           files keep a copy first (self.mjs). Until then it kept a fence, a blocked list and secrets shut.
 export const MODES = ['auto', 'ask', 'edits', 'plan', 'bypass'];
@@ -32,40 +32,36 @@ export const MODES = ['auto', 'ask', 'edits', 'plan', 'bypass'];
 // bypass), never by cycling into it; from Bypass, shift+tab goes back to Manual.
 export const CYCLE = ['ask', 'edits', 'plan', 'auto'];
 export const nextMode = (mode) => CYCLE[(CYCLE.indexOf(mode) + 1) % CYCLE.length];
-// Don't ask (19 Nov 2026, Claude Code's dontAsk): for hearth -p, loops and scripts, where nobody is there to
-// answer. File changes inside the project go through, as in Accept edits; every step that would ask is refused
-// instead, and the run goes on. So what runs is what only reads, what /permissions allows, and the MCP tools you
-// marked as reading. Picked with --mode dontask only: it is not one of the five, nor in /mode or shift+tab.
+// Don't ask: for hearth -p, loops and scripts, where nobody is there to answer. File changes inside the project
+// go through, as in Accept edits; every step that would ask is refused instead, and the run goes on. So what
+// runs is what only reads, what /permissions allows, and the MCP tools you marked as reading. Picked with --mode
+// dontask only: it is not one of the five, nor in /mode or shift+tab.
 export const DONT_ASK = 'dontask';
 // The words a mode is typed as: Claude Code's names, and the ones this app used before.
 const MODE_ALIASES = { manual: 'ask', default: 'ask', accept: 'edits', 'accept-edits': 'edits', acceptedits: 'edits', 'auto-edit': 'edits', bypasspermissions: 'bypass', 'bypass-permissions': 'bypass', 'dont-ask': DONT_ASK, ci: DONT_ASK };
 export const modeOf = (word) => { const w = String(word ?? '').trim().toLowerCase(); return MODES.includes(w) || w === DONT_ASK ? w : MODE_ALIASES[w] ?? null; };
 
-// The App tool on hearth too (25 Nov 2026, the owner: "we need it to just access everything … to do everything alone").
-// ep: the model's endpoint (models endpointOf).
+// The App tool on hearth too. ep: the model's endpoint (models endpointOf).
 export const isOwnOpen = (mode, ep) => mode === 'bypass' && abilitiesOf(ep).appInBypass;
-// The record of the full checks the app saw pass (tools/outside.mjs pushGate, 5 Dec 2026): a push waits for it, so only the
-// app writes it, Bypass included; with it writable, the model could let its own push through.
+// The record of the full checks the app saw pass (tools/outside.mjs pushGate): a push waits for it, so only the app writes
+// it, Bypass included; with it writable, the model could let its own push through.
 export const CHECKS_RECORD = ['checks.json'];
 const CHECKS_WHY = 'the record of the checks the app saw pass, which a push waits for; only the app writes it';
 
-// A commit always asks first, every time (the user's pick, 29 Sep 2026):
-// "don't ask again" for a command's first two words, or a commit chained
-// after an allowed one ("npm test && git commit -am …"), never lets one
-// through. Quotes count as a start too (sh -c "git commit …"): asking once
-// too often is cheap, a commit made without asking is not.
+// A commit always asks first, every time (the user's pick): "don't ask
+// again" for a command's first two words, or a commit chained after an
+// allowed one ("npm test && git commit -am …"), never lets one through.
+// Quotes count as a start too (sh -c "git commit …"): asking once too
+// often is cheap, a commit made without asking is not.
 const GIT_COMMIT = new RegExp(`(?:${CMD}|["'])\\s*git(?:\\s+(?:-[cC]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+commit\\b`);
 export const runsGitCommit = (command) => GIT_COMMIT.test(String(command ?? ''));
-// A push asks every time too, in every mode and on every model (the owner's pick, 8 Oct 2026: changes
-// go to GitHub from here, but never unseen); Bypass lets it run. Text that
-// only names it (grep 'git push' log) does not ask: shellText drops it.
+// A push asks every time too, in every mode and on every model; Bypass lets it run. Text that only
+// names it (grep 'git push' log) does not ask: shellText drops it.
 const GIT_PUSH = new RegExp(`(?:${CMD}|["'])\\s*git(?:\\s+(?:-[cC]\\s+\\S+|--?[\\w-]+(?:=\\S+)?))*\\s+push\\b`);
 export const runsGitPush = (command) => GIT_PUSH.test(shellText(command));
-// Removing a model from an Ollama (`ollama rm`, its /api/delete) asks in every mode, Bypass too (25 Nov 2026: Bypass
-// reaches the servers already running on this Mac since then, Ollama's among them, and a removed model is gigabytes to
-// fetch again, or gone for good when it was a build of your own).
-// Text that only names it (grep 'ollama rm' notes.md) does not ask: shellText drops it, and /api/delete counts only in a
-// command that sends a request.
+// Removing a model from an Ollama (`ollama rm`, its /api/delete) asks in every mode, Bypass too. Text that only names it
+// (grep 'ollama rm' notes.md) does not ask: shellText drops it, and /api/delete counts only in a command that sends a
+// request.
 const OLLAMA_RM = new RegExp(`(?:${CMD}|["'])\\s*ollama\\s+(?:rm|remove|delete)\\b`);
 const SENDS = /\b(?:curl|wget|http|xh|python3?|node|bun|deno|fetch|requests|urllib)\b/;
 export const removesModel = (command) => OLLAMA_RM.test(shellText(command)) || (/\/api\/delete\b/.test(String(command ?? '')) && SENDS.test(String(command ?? '')));
@@ -104,7 +100,7 @@ export function ruleCovers(rule, part) {
 
 // A part that only makes, moves or copies files (Accept edits lets it run inside the project): mkdir, touch,
 // mv or cp with at least one path, and no word the shell would fill in ($VAR) that could point anywhere.
-// (Its words are in command-words.mjs makesFiles since 24 Dec 2026, where Auto's looksOnly reads them too.)
+// (Its words are in command-words.mjs makesFiles)
 export const fileOpPart = (part) => makesFiles(part);
 
 // The rule "always allow" saves for a command: what it runs ("npm test",
@@ -118,11 +114,9 @@ export function ruleFor(part) {
   return ruleCovers(head, part) ? head : w.join(' ');
 }
 
-// The protected file a command names, if any ("cp .env.example .env" → ".env"):
-// a word of it, or a piece after = (--out=.env). Reading one is fine; this is
-// for a part that can change things.
-// dir: the folder a cd before it went to, as typed: a file named from there is known by its place in the project
-// (cd .git/hooks && cp x pre-commit named no protected file until 24 Dec 2026, and ran without asking in Accept edits and Auto).
+// The protected file a command names, if any ("cp.env.example.env" → ".env"): a word of it, or a piece after = (--out=.env).
+// Reading one is fine; this is for a part that can change things. dir: the folder a cd before it went to, as typed: a file named
+// from there is known by its place in the project (cd.git/hooks && cp x pre-commit named no protected file).
 function namesProtected(part, protect = [], dir = '') {
   for (const w of shellWords(String(part ?? ''))) { const g = protectedBy(dir ? [String(w), join(dir, String(w))] : String(w), protect); if (g) return g; }
   return null;
@@ -185,12 +179,11 @@ export function neverRule(command, never = []) {
 // folder, .hearth-code/ with the saved rules is inside the project). Yours
 // come on top. Names match whatever their case: on a Mac .ENV is .env.
 export const PROTECTED = ['.env', '.env.*', '*.pem', '*.key', 'id_rsa*', 'id_ed25519*', '.git', '.git/**', '.agentic/settings.json', '.agentic/mcp.json', '.agentic/hooks.json', '.hearth-code/**', '.agentic-coder/**'];
-// The app's own settings and rules: in Bypass, where nothing asks, a change to one is
-// refused instead (a model that could write them could change its own mode or rules).
-// .agentic/mcp.json names programs that start with the next window (a project's MCP servers): a model
-// that could write it could give itself a command to run, and so could one writing .agentic/hooks.json
-// (a project's own hooks, user-hooks.mjs).
-// .agentic-coder: the state folder's name until 20 Dec 2026, a link to .hearth-code now: the same files by that path.
+// The app's own settings and rules: in Bypass, where nothing asks, a change to one is refused instead (a model that
+// could write them could change its own mode or rules)..agentic/mcp.json names programs that start with the next
+// window (a project's MCP servers): a model that could write it could give itself a command to run, and so could one
+// writing.agentic/hooks.json (a project's own hooks, user-hooks.mjs)..agentic-coder: the state folder's name a link
+// to.hearth-code now: the same files by that path.
 export const OWN = ['.agentic/settings.json', '.agentic/mcp.json', '.agentic/hooks.json', '.hearth-code/**', '.agentic-coder/**'];
 // * is any run of characters within one name, ** any run across folders, ? one character.
 const globText = (g) => g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*').replace(/\?/g, '[^/]');
@@ -234,9 +227,9 @@ function writeTargets(part) {
 
 // The app's own settings and rules a command may change (Bypass refuses it): one named by a part
 // that does more than read, or written with >; after a cd, the names are taken from that folder too.
-// A part that only reads may name them: 7 Oct 2026, a grep of the test record (~/.hearth-code/tests)
-// piped on into another command was refused as if it changed the app's own settings.
-// list: the files looked for (OWN; CHECKS_RECORD for the one Bypass leaves to the app).
+// A part that only reads may name them: a grep of the test record (~/.hearth-code/tests) piped on
+// into another command was refused as if it changed the app's own settings. list: the files looked
+// for (OWN; CHECKS_RECORD for the one Bypass leaves to the app).
 function ownChanged(command, list = OWN) {
   const s = splitCommand(command);
   if (s.nested || s.open || s.background) return namesOwn(command, list);
@@ -276,8 +269,8 @@ export function checkRule(kind, text, { protect = [] } = {}) {
   const dbr = DATABASE_RULE.exec(t);
   if (dbr) return { rule: `Database(${dbr[1]})` };
   // An MCP rule: Mcp(server:tool) for one tool; Mcp(server:*) for a whole server. A whole server on the allow list
-  // is full authority over it (10 Dec 2026, the owner, of Gitea: "give agentic coder full access / full authroity"):
-  // every tool it has, now and later, runs without asking in every mode but plan; the never-list still wins.
+  // is full authority over it: every tool it has, now and later, runs without asking in every mode but plan; the
+  // never-list still wins.
   if (/^mcp\(/i.test(t)) {
     const m = parseMcpRule(t);
     if (!m) return { error: 'An MCP rule names one tool of one server: Mcp(github:create_issue).' };
@@ -325,10 +318,9 @@ const SCREEN_RULE = /^Screen\(([^()]{1,60})\)$/i;
 // anything that app does, so each app asks once in every mode but Bypass, and plan mode may only look.
 const computerRule = (args) => `Computer(${String(args?.app ?? '').trim().replace(/\s+/g, ' ').slice(0, 60)})`;
 const COMPUTER_RULE = /^Computer\(([^()]{1,60})\)$/i;
-// The chat's connectors (agent.mjs connectorsNow: the window's + menu, /browser; the owner's pick "A · Like Claude",
-// 19 Dec 2026), or null where there are none (a helper, a test). Browser on lets the Computer tool work in the chat's
-// own browser without a question; off, browsers are refused. Your screen and Web search off refuse their tools.
-// Your never-list and plan mode still hold.
+// The chat's connectors (agent.mjs connectorsNow: the window's + menu, /browser), or null where there are none (a
+// helper, a test). Browser on lets the Computer tool work in the chat's own browser without a question; off, browsers
+// are refused. Your screen and Web search off refuse their tools. Your never-list and plan mode still hold.
 function connectorsSay(name, args, c, { mode, rules }) {
   if (!c) return null;
   if (name === 'WebSearch' || name === 'WebFetch') return c.web === false ? { decision: 'deny', reason: 'Web search is off in this chat (the + menu in the chat box)' } : null;
@@ -369,8 +361,8 @@ const browserNeeds = (args, cwd) => {
     return site ? { rule: `Browser(${site})`, site } : { bad: true };
   }
   if (/^(?:about|data):/i.test(t)) return { local: true };
-  // A file URL as the browser reads it (28 Nov 2026, the tools audit): file://localhost/etc/passwd is /etc/passwd, and %2e%2e is ..
-  // Cutting "file://" off and reading the rest as a path let both in as "a file in the project".
+  // A file URL as the browser reads it: file://localhost/etc/passwd is /etc/passwd, and %2e%2e is.. Cutting "file://" off and
+  // reading the rest as a path let both in as "a file in the project".
   let p = t;
   if (/^file:/i.test(t)) {
     try { p = fileURLToPath(new URL(t)); } catch { return { bad: true }; }
@@ -425,8 +417,8 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
   if (name === 'Loop') return { decision: 'allow', why: 'it asks you before a loop starts' };
   // The app itself (tools.mjs APP_TOOL_DEF): in Bypass (the tool is offered on hearth).
   if (name === 'App') return bypass ? { decision: 'allow', why: 'Bypass permissions is on: the app may drive itself', self: true } : { decision: 'deny', reason: 'the App tool runs only in Bypass permissions' };
-  // Send (tools/send.mjs, 17 Dec 2026): a push and a pull request, judged as a push is: Bypass runs it, plan refuses
-  // it, every other mode asks each time (no "don't ask again"); it waits for the repo's full check as a push does.
+  // Send (tools/send.mjs): a push and a pull request, judged as a push is: Bypass runs it, plan refuses it, every
+  // other mode asks each time (no "don't ask again"); it waits for the repo's full check as a push does.
   if (name === 'Send') {
     if (mode === 'plan') return { decision: 'deny', reason: 'plan mode is on, so nothing may be sent' };
     if (cwd) { const held = pushGate(cwd, { bypass }); if (held) return { decision: 'deny', reason: held }; }
@@ -441,8 +433,8 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
   // The language server (tools/lsp.mjs): it reads the code, as Read does.
   // A database (tools/database.mjs): opened read only. A file is read as Read reads one; a server is asked about once.
   if (name === 'LSP' || (name === 'Database' && !databaseRule(args))) {
-    // The file the tool opens: Database reads database before path (tools/database.mjs), so this does too. Until 28 Nov 2026 (the
-    // tools audit) this read path first: path "data/app.db" with database "~/Library/…/chat.db" was let in as a file in the project.
+    // The file the tool opens: Database reads database before path (tools/database.mjs), so this does too. (the tools audit) this
+    // read path first: path "data/app.db" with database "~/Library/…/chat.db" was let in as a file in the project.
     const p = String((name === 'Database' ? args?.database ?? args?.path ?? args?.url : args?.path) ?? '').trim();
     const abs = p.startsWith('~/') ? join(homedir(), p.slice(2)) : resolve(cwd ?? '.', p);
     const there = !cwd || insideReal(cwd, abs);
@@ -520,7 +512,7 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     if (mode === 'auto') return { decision: 'check', rule, why: 'Auto: the model checks that it fits your request' };
     return { decision: 'ask', rule, why: name === 'WebSearch' ? 'a search sends its words to the search service' : `no rule allows reading ${siteOf(args.url)} yet` };
   }
-  // Outside the project, Bypass lets every step through, secrets too (7 Dec 2026), as Claude Code's bypass mode does.
+  // Outside the project, Bypass lets every step through, secrets too, as Claude Code's bypass mode does.
   const away = [].concat(rel ?? [], args?.path ?? []);
   if (name === 'Read' || name === 'List' || name === 'Search') {
     if (inside) return { decision: 'allow', why: 'reading inside the project never asks' };
@@ -545,7 +537,7 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
   }
   if (name === 'Bash') {
     const command = args?.command ?? '';
-    // Bypass blocks nothing (7 Dec 2026): rm -rf, kill, sudo and a force push run there as in your own Terminal.
+    // Bypass blocks nothing: rm -rf, kill, sudo and a force push run there as in your own Terminal.
     const why = bypass ? null : blockedReason(command);
     if (why) return { decision: 'deny', reason: `blocked: ${why}` };
     // Bypass lifts the fence: a command may name any folder and any file, secrets and the app's own included.
@@ -556,7 +548,7 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     // Your own never-list holds in every mode.
     const mine = neverRule(command, rules?.never);
     if (mine) return { decision: 'deny', reason: `blocked by your rule "${mine}" (/permissions)` };
-    // A push waits for the repo's full check to pass on the commit it sends (tools/outside.mjs pushGate, the owner's pick).
+    // A push waits for the repo's full check to pass on the commit it sends (tools/outside.mjs pushGate).
     if (mode !== 'plan' && cwd && runsGitPush(command)) { const held = pushGate(pushDir(command, cwd), { bypass }); if (held) return { decision: 'deny', reason: held }; }
     if (!bypass && removesModel(command)) return mode === 'plan' ? { decision: 'deny', reason: 'plan mode is on, and it removes a model' } : { decision: 'ask', once: true, why: 'it removes a model from Ollama, so it always asks' };
     if (mode === 'plan') return isReadOnly(command) ? { decision: 'allow', why: 'it only reads' } : { decision: 'deny', reason: 'plan mode is on, so only read-only commands may run' };
@@ -578,15 +570,15 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     // A command that names a protected file: asked every time, with no "don't ask again".
     const guarded = c.parts.find((p) => p.protectedBy);
     if (guarded) return { decision: 'ask', once: true, protectedBy: guarded.protectedBy, why: `"${guarded.part}" names a protected file (${guarded.protectedBy}), so it asks` };
-    // Accept edits and Auto (19 Nov 2026, as Claude Code's acceptEdits): making, moving and copying files inside
-    // the project is a file change like an Edit. The fence above already refused a path outside it, a protected
-    // file asks (above), and /rewind keeps a copy around every command.
+    // Accept edits and Auto: making, moving and copying files inside the project is a file change like an Edit.
+    // The fence above already refused a path outside it, a protected file asks (above), and /rewind keeps a copy
+    // around every command.
     if ((mode === 'edits' || mode === 'auto') && c.plain && !leavesAfterCd(command) && c.parts.every((p) => p.by || fileOpPart(p.part))) return { decision: 'allow', why: `${mode === 'auto' ? 'Auto' : 'Accept edits'}: it only makes, moves or copies files inside the project` };
-    // Auto (24 Dec 2026, the owner's pick): a command that only reads, this Mac's ports and processes too, and at most puts
-    // what it read in a file inside the project, runs with no check. The check had asked about "lsof … > file" seconds
-    // after letting the same kind of command run. A protected file still asks, as a Write of it does. Wider the same day
-    // (command-words.mjs looksOnly): a date put into the words, a for or a while read, mkdir beside the reading, cd into a
-    // folder of the project. A part that names a protected file asked above (guarded); what > writes is looked at here.
+    // Auto: a command that only reads, this Mac's ports and processes too, and at most puts what it read in a file inside
+    // the project, runs with no check. The check had asked about "lsof … > file" seconds after letting the same kind of
+    // command run. A protected file still asks, as a Write of it does. Wider the same day (command-words.mjs looksOnly): a
+    // date put into the words, a for or a while read, mkdir beside the reading, cd into a folder of the project. A part
+    // that names a protected file asked above (guarded); what > writes is looked at here.
     if (mode === 'auto' && looksOnly(command, cwd)) {
       const guard = protectedBy(savesTo(command), rules?.protect);
       if (guard) return { decision: 'ask', once: true, protectedBy: guard, why: `it writes over a protected file (${guard}), so it asks` };
@@ -597,9 +589,9 @@ export function judge(name, args, { mode, allowedPrefixes, inside = true, cwd, r
     if (mode === 'auto') return { decision: 'check', why: 'Auto: no rule covers it, so the model checks it first' };
     return { decision: 'ask', why: !c.plain ? 'its words cannot be trusted for a rule ($(…), a file written with >, or a job left running), so it asks' : c.parts.length > 1 ? `"${open.part}" is not covered by any rule` : 'it can change things and no rule covers it' };
   }
-  // Waiting and watching (tools/watch.mjs, 19 Dec 2026): they only look and change nothing, so a job, a process, a port
-  // or an address on this Mac, your own network or your machines runs in every mode, plan mode too. A file is judged as
-  // Read is (inside the project; anywhere in Bypass). An address on the internet asks as WebFetch does, by its site.
+  // Waiting and watching (tools/watch.mjs): they only look and change nothing, so a job, a process, a port or an
+  // address on this Mac, your own network or your machines runs in every mode, plan mode too. A file is judged as Read
+  // is (inside the project; anywhere in Bypass). An address on the internet asks as WebFetch does, by its site.
   if (WATCH.has(name)) {
     const need = watchNeeds(name, args);
     if (need.bad) return { decision: 'deny', reason: 'that is not an address (http(s):// or ws(s)://)' };

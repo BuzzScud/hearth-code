@@ -1,10 +1,9 @@
-// The window's Loops page (19 Dec 2026, the owner: "make loops show when you click the page and redesign it"; 21 Dec: every
-// loop on this Mac in one place you can steer from any window, then "make a new one … bento board / bento grid style", loops.js):
-// a loop as the page reads it, whichever window it runs in, and the page's buttons, starts and edits done by the loops engine
-// (loops.mjs Loops.apply), as the board's keys do them (loops-board.mjs press). A loop of this window is acted on here
-// (loopAct); one of another window, or one going on in the background, gets the same command as a file in its folder (places.mjs
-// /places/loops, sendCommand). What needs the board itself (start over with your words, one run full size) opens the board in the
-// chat at that loop, for this window's own.
+// The window's Loops page (21 Dec: every loop on this Mac in one place you can steer from any window, then "make a new one …
+// bento board / bento grid style", loops.js): a loop as the page reads it, whichever window it runs in, and the page's buttons,
+// starts and edits done by the loops engine (loops.mjs Loops.apply), as the board's keys do them (loops-board.mjs press). A loop
+// of this window is acted on here (loopAct); one of another window, or one going on in the background, gets the same command as a
+// file in its folder (places.mjs /places/loops, sendCommand). What needs the board itself (start over with your words, one run
+// full size) opens the board in the chat at that loop, for this window's own.
 import { homedir } from 'node:os';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,8 +46,8 @@ export function cardsOf(list, model = {}, { full = false } = {}) {
       every: l.until || l.sched ? null : l.every ?? 'own', sched: l.sched ?? null, askFirst: Boolean(l.askFirst), stopAt: l.stopAt ?? null, runs: l.current?.n ?? last?.n ?? 0, startedAt: l.created ?? null, spent: l.spent ?? 0,
       ends: endsWords(l), endsAt: l.never ? null : l.endsAt ?? null, max: l.maxRuns ?? null, cap: l.usdCap ?? null, mode: l.mode ?? 'ask', page: l.check?.page ?? null,
       marks: Array.isArray(l.marks) ? l.marks : null, priority: l.priority ?? null,
-      // what it skipped while nobody answered (every loop since 24 Dec 2026, not only one that never stops), with why Auto's check was not
-      // sure where that is what asked; and when it skips what it asks now
+      // what it skipped while nobody answered (every loop), with why Auto's check was not sure where that is what asked; and when it skips
+      // what it asks now
       skips: (l.skips ?? []).map((s) => ({ key: s.key, text: s.text, always: s.always, can: Boolean(s.sig), at: s.at, n: s.n, times: s.times, ...(s.why ? { why: s.why } : {}) })),
       // one that never stops: a model it cannot reach
       ...(l.never ? { never: true, trouble: l.trouble ?? null, saidDone: l.saidDone ?? null, quiet: Boolean(l.quiet) } : {}),
@@ -111,7 +110,7 @@ export function commandOf(l, m, model = {}) {
   if (op === 'undo') return { cmd: { op: 'undo', id, n: Number(m.n) || null, ...(m.later ? { later: true } : {}) }, said: m.later && l.current ? `${l.name}: put back when this run ends` : `${l.name}: putting that run's changes back…` };
   if (op === 'clear') return over(l) ? { cmd: { op: 'clear', id }, said: 'Cleared' } : { no: `${l.name} has not ended` };
   if (op === 'card') return { cmd: { op: 'card', id, card: String(m.card ?? '') }, said: 'Its card changed' };
-  // A goal's steps and priority (22 Dec 2026): the page ticks them here; the engine says how many are left.
+  // A goal's steps and priority: the page ticks them here; the engine says how many are left.
   if (op === 'marks') return { cmd: { op: 'marks', id, marks: m.marks } };
   if (op === 'priority') return { cmd: { op: 'priority', id, priority: String(m.priority ?? '') }, said: `${l.name}: priority set` };
   // Its rules from the page's form, or its days and time as you dragged it on the week; one that ended starts again with them.

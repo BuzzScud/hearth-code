@@ -1,10 +1,9 @@
 // Context helpers: what comes along with a request so the model needs fewer
-// steps to find it (plan of 28 Sep 2026, in docs/gemma-docs). Gemma reads
-// about 120 tokens a second and writes about 12, so a step it does not have to
-// take (open a file, run the tests) saves far more than reading what it would
-// have found. The helpers share CEILING tokens; one with nothing to add passes
-// its share on, and each brings only what clears its own bar, so the ceiling
-// is a limit, not a target.
+// steps to find it (plan of). Gemma reads about 120 tokens a second and writes
+// about 12, so a step it does not have to take (open a file, run the tests)
+// saves far more than reading what it would have found. The helpers share
+// CEILING tokens; one with nothing to add passes its share on, and each brings
+// only what clears its own bar, so the ceiling is a limit, not a target.
 //   named  the files a request names, read whole before the first step
 //          (Read first, agent.mjs prefetchRanked)
 //   tests  on a fix-type request, the test run's failures before the first

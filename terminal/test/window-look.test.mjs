@@ -1,8 +1,7 @@
-// The window's chat as the owner picked it on 14 Dec 2026 ("1 · Steps box, answer under it", docs/private/design rounds/
+// The window's chat as the user picked it ("1 · Steps box, answer under it", docs/private/design rounds/
 // agentic-coder-chat-redesign-2-designs-2026-12-14.html), in a real browser: every step drawn by the window (no terminal
 // text, so no purple), one box a reply with the answer open under it, one edge for every block, lists that keep their
-// numbers; and the rail lighting one place, Chat closing a Code pane or panel in one press (the owner: "when i click a
-// page, the chat page in the sidebar menu glitches and i have to click it twice to close it").
+// numbers; and the rail lighting one place, Chat closing a Code pane or panel in one press.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -162,11 +161,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(look.purple).toEqual([]);
     // at rest the strip is gone and the line under the box says Ready, the mode and where, each once
     expect(look.status).toBe(true);
-    // 19 Dec 2026 (the owner's picks "under the box, tidied" and "the button is the switch"): the mode, the sub agents
-    // switch and where; the model's name is the title bar's one button now
+    // the mode, the sub agents switch and where; the model's name is the title bar's one button now
     expect(look.modes).toBe('Ready·Bypass·Sub agentsOff · works aloneThis Mac·~/Desktop');
-    // Open all left the view at its bar, where it was pressed (21 Dec 2026: what you open stays under the pointer); back at
-    // the newest, the app notes open from the foot
+    // Open all left the view at its bar, where it was pressed; back at the newest, the app notes open from the foot
     await p.click('#back');
     await p.click('[data-apps7]');
     expect(await p.js(`document.querySelector('.apps7').textContent`)).toContain('Read again: about 40.7k tokens');
@@ -190,9 +187,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 25 Dec 2026, the owner, on an MCP tool's row cut to "hearth · h…": "i do not want this to be cut off" (their picks: the
-// column fits the names, lined up per group of steps, a second line when narrow), then "why is it duplicate hearth?" and
-// "use design 2 but change source to hearth": the server is the name, the tool (said once) leads the words
+// the user, on an MCP tool's row cut to "hearth · h…": "i do not want this to be cut off", then "why is it duplicate
+// hearth?" and "use design 2 but change source to hearth": the server is the name, the tool (said once) leads the words
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: an MCP step is named by its server, its tool leads its words without the server\'s name again; a name is never cut: its group\'s column fits the longest, its rows line up, another group keeps 76 px, a narrow one puts a long name on a second line', async () => {
   const p = await openPage();
   try {
@@ -272,8 +268,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The rail's pages moved by hand (rail-move.js, 21 Dec 2026, the owner: "let me move around the pages"): a page and a Code tool dragged
-// under another heading, a press that does not move still a click, esc, a fold, the right click, and the order there after a reload.
+// The rail's pages moved by hand (rail-move.js): a page and a Code tool dragged under another heading, a press that does not move still
+// a click, esc, a fold, the right click, and the order there after a reload.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a page is dragged to another place in the rail and stays there after a reload; a click still opens it; esc and Put every page back undo it', async () => {
   const p = await openPage();
   // the rows as they are seen, top to bottom
@@ -337,9 +333,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The style audit of 17 Dec 2026 (~/notes/ac style audit 17 Dec): the muted grey had turned into itself
-// (--mute: var(--mute), so every mark meant to be quiet showed as bright as the words), the menus' 9 px ▾ read as a dot
-// beside the · separator, "Open all" / "Close all" and the mode buttons were 15-20 px tall, words were down to 9.5 px,
+// The style audit of (~/notes/ac style audit 17 Dec): the muted grey had turned into itself (--mute:
+// var(--mute), so every mark meant to be quiet showed as bright as the words), the menus' 9 px ▾ read as a dot beside
+// the · separator, "Open all" / "Close all" and the mode buttons were 15-20 px tall, words were down to 9.5 px,
 // unstyled text fell back to mono, and answers ran ~150 letters a line.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: one muted grey, drawn carets, 24 px buttons, 11 px words at least, sans by default, answers wrap at 760 px', async () => {
   const p = await openPage();
@@ -368,9 +364,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 25 Dec 2026, a second look at the MCP rows of the same day: a folded part its steps name says each MCP tool (the
-// server's name alone made "hearth ×3" of three tools), and the step under way in hearth's staff and phone chat (a row
-// of its own there: no header says it) does not widen the names of the part's rows while it runs
+// a second look at the MCP rows of the same day: a folded part its steps name says each MCP tool (the server's name
+// alone made "hearth ×3" of three tools), and the step under way in hearth's staff and phone chat (a row of its own
+// there: no header says it) does not widen the names of the part's rows while it runs
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a folded part names its MCP steps by server and tool; the step under way in a chat with no header leaves the name column as its rows need it', async () => {
   const p = await openPage();
   try {

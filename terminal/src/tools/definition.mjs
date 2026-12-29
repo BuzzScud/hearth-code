@@ -1,8 +1,8 @@
-// Where a definition starts and ends, for Read's find (13 Dec 2026, the owner's pick "A · Full"). hearth was asked
-// where five names are defined and to show them; Read's find gave 6 lines either side of each, so readMany came back
-// cut at its loop and mcpPlan just before its hearth branch, and the page it wrote closed both with a brace of its own
-// under "the exact lines". Now a hit on the line that defines the name brings the whole definition (its comment lines
-// above it too), up to DEF_MAX lines; a longer one says where it goes on to.
+// Where a definition starts and ends, for Read's find. hearth was asked where five names are defined and to show them;
+// Read's find gave 6 lines either side of each, so readMany came back cut at its loop and mcpPlan just before its
+// hearth branch, and the page it wrote closed both with a brace of its own under "the exact lines". Now a hit on the
+// line that defines the name brings the whole definition (its comment lines above it too), up to DEF_MAX lines; a
+// longer one says where it goes on to.
 //   JavaScript and the like: a function, class, method, const or object row, to its closing brace (braces counted
 //   with strings and comments left out). Python: def and class, by indentation.
 import { reEsc as esc } from '../shared/escape.mjs';

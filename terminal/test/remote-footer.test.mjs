@@ -1,6 +1,5 @@
-// The footer on a remote model (remote-footer.mjs, screen.jsx footerParts; design 2 of
-// docs/design rounds/remote-footer-2-designs-2026-10-02.html, 2 Oct 2026): gauges in place of
-// "? for shortcuts" once the first answer has a speed, no Mac's memory, what a narrow window drops
+// The footer on a remote model (remote-footer.mjs, screen.jsx footerParts): gauges in place of "?
+// for shortcuts" once the first answer has a speed, no Mac's memory, what a narrow window drops
 // first, the order from settings.json, the shortcuts and /meters on a remote; and the agent's
 // figures behind them (the first token, a speed timed here when the service sends none, the last 8).
 import { test, expect } from 'bun:test';
@@ -17,7 +16,7 @@ test('the tests run in a throwaway home', () => { expect(HOME).not.toBe(join(hom
 
 const ms = (state = 'on') => ({ remote: true, state, name: 'gpt-oss:120b', where: '203.0.113.7:60009', gb: null });
 const G = { tps: 41, live: false, speeds: [41, 44, 39, 47, 43, 45, 40, 41], ttft: 1.2, ctxUsed: 49807, ctx: 131072, gpuPct: 100 };
-// The Mac's memory chip went with this Mac's models (28 Dec 2026): what a window passes for it shows nothing.
+// The Mac's memory chip went with this Mac's models: what a window passes for it shows nothing.
 const mac = { total: 16 * 2 ** 30, avail: 4.8 * 2 ** 30, level: 1 };
 const row = (width, o = {}) => footerParts({ mode: 'edits', notice: null, width, modelState: ms(), gauges: G, mac, ...o });
 const gaugesAt = (width, o) => textOf(row(width, o).gauges ?? []);
@@ -131,8 +130,8 @@ test('the agent times what the footer shows: the first token, the service\'s own
   } finally { await own.close(); }
 });
 
-// What this chat has spent (26 Dec 2026, the owner: the usage counter goes in hearth code; hearth-usage-card.mjs chatWords): after
-// the model and the account's words, only in the room that is left. It never shortens the label or the gauges; the memory chip goes first.
+// What this chat has spent (hearth-usage-card.mjs chatWords): after the model and the account's words, only in the room that is left. It
+// never shortens the label or the gauges; the memory chip goes first.
 test('"this chat 38K" on the bottom line: in the room left over, never at the label\'s or the gauges\' cost', async () => {
   const spent = { spent: 38_400 };
   for (const w of [56, 80, 100, 120, 140, 160, 180, 220]) {

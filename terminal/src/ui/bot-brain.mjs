@@ -1,8 +1,6 @@
-// What the little house over the prompt box does (the logo, bot-rig.mjs; the Visor bot until 21 Dec 2026), frame by frame (8 Oct 2026, the owner's picks: the living companion, eyes then a
-// short walk after the mouse, calm; then "timing / speed": slower, smoother moves, every duration here). One step a frame: what happened (the time, the pointer, the prompt's
-// text and cursor, the model) in, the bot's pose and place out (bot-rig.mjs draws the pose, bot-paint.mjs
-// puts it on the screen). Pure and seeded: the same inputs give the same frames, in the app, its tests and
-// the preview page alike.
+// What the little house over the prompt box does (the logo, bot-rig.mjs), frame by frame (then "timing / speed": slower, smoother moves, every duration here). One step a frame: what
+// happened (the time, the pointer, the prompt's text and cursor, the model) in, the bot's pose and place out (bot-rig.mjs draws the pose, bot-paint.mjs puts it on the screen). Pure and
+// seeded: the same inputs give the same frames, in the app, its tests and the preview page alike.
 //
 // How it moves, by the old animation rules: it crouches before a jump (anticipation), stretches as it
 // leaves and squashes as it lands, flies on a curve (a parabola, slow at the top), curls into a spinning

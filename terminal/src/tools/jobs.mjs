@@ -1,15 +1,15 @@
-// Background commands (Bash with background: true; 3 Oct 2026, the owner's pick, as Claude Code
-// has them): a dev server, a watcher or a long test run keeps going while the model works on.
-// Each gets an id (job1, job2…); the Jobs tool reads what it printed since the model last looked,
-// or stops it. One that ends by itself is said to the model: with its next step while a reply
-// runs, or as a message of its own once the reply is over (agent.mjs jobEnded). Jobs stop when
-// the window closes (stopAll, and the exit hook below for a quit that skips it).
+// Background commands (Bash with background: true): a dev server, a watcher or a long test run
+// keeps going while the model works on. Each gets an id (job1, job2…); the Jobs tool reads what
+// it printed since the model last looked, or stops it. One that ends by itself is said to the
+// model: with its next step while a reply runs, or as a message of its own once the reply is over
+// (agent.mjs jobEnded). Jobs stop when the window closes (stopAll, and the exit hook below for a
+// quit that skips it).
 import { startShell, signalCommand, looksFor, proxyFor } from './run.mjs';
 import { fenceHint } from './sandbox.mjs';
 import { rulesNow } from '../shared/subagent-rules.mjs';
 
 // Commands running at once, at most: a fifth is refused with the list. Helpers in the background count on their own, against the
-// Sub agents number (27 Dec 2026: up to 8 of them, the pill's menu), so they never take a command's place.
+// Sub agents number, so they never take a command's place.
 export const MAX_RUNNING = 4;
 const commands = (busy) => busy.filter((j) => !j.agent);
 // What a job keeps of its output, in characters (the newest; what fell off is counted).
@@ -81,8 +81,8 @@ export class Jobs {
         job.dropped += cut;
       }
     };
-    // As text, decoded across pieces (28 Nov 2026, the tools audit): a Buffer added to a string is read one piece at a time, so
-    // a letter of several bytes cut between two pieces came out as two marks.
+    // As text, decoded across pieces: a Buffer added to a string is read one piece at a time, so a letter of several bytes cut
+    // between two pieces came out as two marks.
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', take);
@@ -105,12 +105,12 @@ export class Jobs {
     return { job };
   }
 
-  // A helper agent in the background (the Agent tool's background: true, 28 Nov 2026, as Claude Code's agents run): a job like a
-  // command's, so Jobs lists it, shows its steps since the last look and stops it, and its end is news for the model with its report.
-  // run(signal, say) → { text, error? }: say(line) adds a step to what it printed. name: the agent's own (agent2), to send it back.
+  // A helper agent in the background (the Agent tool's background: true): a job like a command's, so Jobs lists it, shows its steps
+  // since the last look and stops it, and its end is news for the model with its report. run(signal, say) → { text, error? }:
+  // say(line) adds a step to what it printed. name: the agent's own (agent2), to send it back.
   startAgent(run, { description = '', name = 'agent' } = {}) {
     const busy = this.running();
-    // Helpers in the background at once (the Sub agents page, 24 Dec 2026; 0: none, the model waits for its helpers)
+    // Helpers in the background at once (0: none, the model waits for its helpers)
     const most = rulesNow()['atOnce.background'], agents = busy.filter((j) => j.agent);
     if (most <= 0) return { error: 'Background helpers are off (the Sub agents page): run this agent without background.' };
     if (agents.length >= most) return { error: `${agents.length} background helper${agents.length === 1 ? ' is' : 's are'} running already, the most your Sub agents number allows: ${agents.map((j) => j.id).join(', ')}. Wait for one, stop one with Jobs (its id and "stop": true), or run this agent without background.` };
@@ -174,8 +174,7 @@ export class Jobs {
     }
   }
 
-  // What the window says about job (27 Dec 2026, the owner's pick "1 · One line": the strip said "Jobs job1" through a
-  // 10-minute wait): its id, what it is in a few words, and when it started.
+  // What the window says about job: its id, what it is in a few words, and when it started.
   shown(job) { return { id: job.id, about: aboutOf(job), started: job.started }; }
 
   // The commands still running, for the chip over the message box once a reply has ended (helpers are not commands).

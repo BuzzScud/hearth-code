@@ -64,8 +64,8 @@ export function ToolHead({ tool, arg, color = C.ok, dim = false }) {
   );
 }
 
-// A line longer than the box wraps under its number (7 Oct 2026), so a change you are asked
-// about shows whole; rows(hunk, width) counts the rows that takes.
+// A line longer than the box wraps under its number, so a change you are asked about shows
+// whole; rows(hunk, width) counts the rows that takes.
 export const diffParts = (text, width) => {
   const room = Math.max(10, width - 7);
   const parts = [];
@@ -119,8 +119,7 @@ export function Spinner({ t, verb, secs, tokens, note }) {
 const MODE_TEXT = { auto: '⏵⏵ auto mode on', edits: '⏵⏵ accept edits on', plan: '⏸ plan mode on', bypass: '⏵⏵ bypass permissions on' };
 const MODE_COLOR = { auto: C.auto, edits: C.edits, plan: C.plan, bypass: C.bypass };
 const CYCLE_HINT = ' (shift+tab to cycle)';
-// The app's footer names the mode short, with no hint (the owner's pick "1 · Tidy", 9 Oct 2026; the
-// ? list has shift+tab).
+// The app's footer names the mode short, with no hint (the ? list has shift+tab).
 export const MODE_SHORT = { auto: '⏵⏵ auto', edits: '⏵⏵ accept edits', plan: '⏸ plan', bypass: '⏵⏵ bypass' };
 // cycle: false leaves out the hint, for a narrow footer; short: the footer's short name.
 export function modeLabel(mode, { cycle = true, short = false } = {}) {

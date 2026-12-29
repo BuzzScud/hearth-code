@@ -1,9 +1,9 @@
-// The window's panels, /context (7 Dec 2026, the owner's pick "A1 · Meter"; context-window.mjs has the sizes and the
-// meter's numbers): the context window changed where it is shown. /context opens the meter and the sizes (←→, enter),
-// /context 32k sets it at once, and the window's ctx pop-up sends the same change (bridge.mjs act 'ctx-set').
-// A change is /effort's Context row on a service (panels-effort.mjs saveEffortLimits): kept for the model on that
-// service (settings.json contexts), and this window's connection, agent and rules take it at once. On hearth nothing
-// loads again (its door picks the copy); on another Ollama service the model loads again at the new size.
+// The window's panels, /context (context-window.mjs has the sizes and the meter's numbers): the context window
+// changed where it is shown. /context opens the meter and the sizes (←→, enter), /context 32k sets it at once, and
+// the window's ctx pop-up sends the same change (bridge.mjs act 'ctx-set'). A change is /effort's Context row on a
+// service (panels-effort.mjs saveEffortLimits): kept for the model on that service (settings.json contexts), and this
+// window's connection, agent and rules take it at once. On hearth nothing loads again (its door picks the copy); on
+// another Ollama service the model loads again at the new size.
 import { setEndpoint, endpointOf, sourceOf, remoteLabel } from '../../../models/index.mjs';
 import { limitOf, windowView, parseSize, sizeProblem, ctxWord, stepSize } from './context-window.mjs';
 
@@ -41,7 +41,7 @@ export function panelsContext(self) {
     self.agent.ctx = n;
     self.setCtx(n);
     self.agent.syncRules?.();
-    // Under what this chat holds (20 Dec 2026, the owner's pick: summed up on the next message, not at once): said here.
+    // Under what this chat holds: said here.
     const over = v.used > Math.round(n * (self.agent?.trimAt ?? 0.9)) ? ` This chat holds ${(v.used / 1000).toFixed(1)}k: your next message sums it up to fit first.` : '';
     const text = `Context window ${ctxWord(from)} → ${ctxWord(n)} for ${name}${v.hearth ? ' on hearth' : ''}: kept for it, and the next request uses it${reload ? ' (it loads again on the service at that size)' : ''}.${over}`;
     self.push({ type: 'note', text, tone: 'dim' });

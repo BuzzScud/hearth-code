@@ -12,8 +12,7 @@ import { startFakeServer } from './fake-server.mjs';
 // A throwaway home before the models part is loaded (it reads HEARTH_CODE_HOME once): nothing here reaches the real ~/.hearth-code.
 process.env.HEARTH_CODE_HOME ??= mkdtempSync(join(tmpdir(), 'hearth-code-remote-home-'));
 process.env.HEARTH_CODE_REMOTE_KEYSTORE = 'file';
-// Nor the shell's own Claude key (22 Nov 2026: run from a shell that has ANTHROPIC_API_KEY, the form's key row read
-// "ANTHROPIC_API_KEY", not "none", and the form test failed there on every commit).
+// Nor the shell's own Claude key.
 delete process.env.ANTHROPIC_API_KEY;
 const { streamChat, openaiBody, refusedField } = await import('../src/agent/client.mjs');
 const { decide, complete } = await import('../src/flows/llm.mjs');
@@ -99,7 +98,7 @@ test('a field the server refuses (named in its 400) is left out, then and for ev
 
 test('Ollama names the ability it lacks, not the field: "does not support thinking" leaves out reasoning_effort, "does not support tools" the tools; each model remembers its own', async () => {
   const bodies = [];
-  // As Ollama 0.32 answers (1 Oct 2026): thinking refused by plain-tools, tools refused by chat-only, both taken by thinker.
+  // As Ollama 0.32 answers: thinking refused by plain-tools, tools refused by chat-only, both taken by thinker.
   const s = createServer(async (req, res) => {
     let b = ''; for await (const c of req) b += c;
     const body = JSON.parse(b);
@@ -202,7 +201,7 @@ test('an Ollama service is asked in its own chat: the context with every request
     const plain = f.bodies.at(-1);
     expect(['think' in plain, 'tools' in plain, 'num_ctx' in plain.options]).toEqual([false, false, false]);
     // toolChoice none on a model that can use tools (a greeting, the notes): the same tools still go, so the prompt the
-    // service has read stays the same (27 Oct 2026: without them Bonsai read 5,016 tokens again after a "hello")
+    // service has read stays the same
     setEndpoint(f.url, { remote: true, kind: 'openai', key: null, model: 'thinker:35b', label: 'svc', ollama: true, numCtx: 65536, thinks: true, tools: true, family: 'qwen35' });
     await drain(streamChat({ url: f.url, messages: [], tools, toolChoice: 'none', model: thinker, sampling: {}, thinking: false, maxTokens: 9 }));
     expect(f.bodies.at(-1).tools).toEqual(tools);
@@ -304,8 +303,8 @@ test('a quick pick is not tried on an OpenAI-compatible remote (no template, tok
 const labels = (f) => rowsOf(f).map((r) => r.label);
 const at = (f, id) => ({ ...f, index: rowsOf(f).findIndex((r) => r.id === id) });
 
-// Since 28 Dec 2026 the form is hearth's alone: the Run on row names it, and This Mac, the Claude API, another computer
-// and another service are gone with what ran them.
+// the form is hearth's alone: the Run on row names it, and This Mac, the Claude API, another computer and another
+// service are gone with what ran them.
 test('the form is hearth\'s: Run on, its key and its model, More with the rest; nothing else on the Run on row', () => {
   const f = openForm({});
   expect(labels(f)).toEqual(['Run on', 'API key', 'Model', 'More', 'Connect']); // Connect · Save only: one row
@@ -432,7 +431,7 @@ test('the agent connects again only when the connection broke: a server that ans
   } finally { s.close(); }
 });
 
-// 13 Dec 2026: the M2's steps on hearth ended in errors the owner had to answer by asking again.
+// the M2's steps on hearth ended in errors the user had to answer by asking again.
 const STALL = 'The server stopped writing mid-answer (its connection dropped). Ask again: hearth sends it to another server.';
 const dropsAgent = async (url) => {
   const { Agent } = await import('../src/agent/agent.mjs');
@@ -491,8 +490,8 @@ test('a kept connection already closed (fails at once, before any word) is sent 
   } finally { s.close(); }
 });
 
-// Small talk on an Ollama service (27 Oct 2026): no thinking first, and the tools the next message has, so that
-// message reads only what is new (the service's template puts the tools at the top of the prompt).
+// Small talk on an Ollama service: no thinking first, and the tools the next message has, so that message reads
+// only what is new (the service's template puts the tools at the top of the prompt).
 test('a greeting on an Ollama service: answered with no thinking and with the same tools as the next message, which thinks', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
   const { systemPrompt } = await import('../src/agent/prompt.mjs');

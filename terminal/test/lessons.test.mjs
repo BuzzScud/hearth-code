@@ -51,8 +51,7 @@ test('when there is something to learn: a result, a correction, or the user sayi
 });
 
 test("work on the tests' own starter files is practice: never worth saving, and a save of only that asks the model nothing", async () => {
-  // A practice project's task pasted into the app started in the home folder (29 Sep 2026, then on the Battle's tasks;
-  // the practice projects are terminal/test-projects and terminal/demo-project since 28 Dec 2026).
+  // A practice project's task pasted into the app started in the home folder.
   const w01 = turn({ request: 'w01 · Fix a futures roll that stays in the old year', outcome: 'passed', files: ['Desktop/hearth-code/terminal/test-projects/22-vague-fix-the-bug/project/contracts.mjs'] });
   expect(practiceWork(w01, '/Users/me')).toBe(true);
   expect(practiceWork(turn({ files: ['answer.mjs'] }), '/Users/me/hearth-code/terminal/test-projects/5-question/project')).toBe(true);

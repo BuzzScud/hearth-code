@@ -1,11 +1,11 @@
-// Loops (/loop, 3 Oct 2026, the owner's ask): a message hearth code sends again by itself, every
-// so often or until its job is done. Their picks:
+// Loops (/loop): a message hearth code sends again by itself, every so often or until its job is
+// done. In short:
 //   - a loop belongs to the window it was made in and stops when that window closes;
 //   - each run is a fresh conversation, told how the last run ended;
 //   - a run that would ask is paused ("needs you") and the other loops go on;
 //   - runs work right in the folder; they wait while the model is off (nothing loads by itself);
 //   - a loop ends when a run says its job is done, or after 24 hours ($5 on a paid service);
-//   - a loop can run on set days at a set time instead (21 Dec 2026, "schdule loops"; loop-when.mjs). It has no 24 hours: it
+//   - a loop can run on set days at a set time instead (loop-when.mjs). It has no 24 hours: it
 //     goes on until you stop it. A time that passed while the Mac slept or was off runs once, when it can;
 //   - a fixing loop's "done" is checked: the app runs the tests itself and ends it only if they pass (9 Oct);
 //   - a debugging run keeps a half-fix when fewer tests fail and none fails newly (agent.mjs).
@@ -40,10 +40,10 @@ export function alive(pid, beat = null) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 }
 export const isOpen = (l) => !['done', 'stopped'].includes(l.state);
-// What is brought back when its process has gone (loops-keeper.mjs bringBack): its open loops, where a run can reach the model with
-// no window (reach). Until 27 Dec 2026 only those on set days or that never stop: one every 10 minutes was lost with its process (the
-// Mac restarted) and nothing said so. Now every open loop whose 24 hours have not run out goes on, its 24 hours still counted from its
-// start; one whose time ran out while it was gone is not, and reads as over.
+// What is brought back when its process has gone (loops-keeper.mjs bringBack): its open loops, where a run can reach the model with no
+// window (reach). only those on set days or that never stop: one every 10 minutes was lost with its process (the Mac restarted) and
+// nothing said so. Now every open loop whose 24 hours have not run out goes on, its 24 hours still counted from its start; one whose
+// time ran out while it was gone is not, and reads as over.
 export const toBringBack = (s, now = Date.now()) => (s?.reach ? (s.loops ?? []).filter((l) => isOpen(l) && (longLived(l) || !l.endsAt || l.endsAt > now)) : []);
 const tilde = (p) => (p && p.startsWith(homedir()) ? `~${p.slice(homedir().length)}` : p);
 
@@ -67,7 +67,7 @@ export function listBoards(home = HOME, { now = Date.now() } = {}) {
 const DAY = 86_400_000;
 // What a run hears for a question nobody answered: with words a no is an answer, and the run goes on; without, its turn ends.
 const NOBODY = 'Nobody is here to answer, so this was skipped. Go on without it: leave that step out, or do something else that needs no yes. Do not ask for it again in this run.';
-// Auto's check would have asked (24 Dec 2026, the owner's pick: in a loop the check never asks; not sure is a no, with its reason).
+// Auto's check would have asked (not sure is a no, with its reason).
 const NOT_SURE = (why) => `Auto's check did not let this step run by itself${why ? ` (${why})` : ''}, and nobody is here to answer, so it was skipped. Do it another way that stays inside the project folder (Read, Write and Edit, or simpler commands, one thing each), or leave that step out. Do not ask for it again in this run.`;
 const KEPT_MS = 3 * DAY;
 export function readState(home, pid) { try { return JSON.parse(readFileSync(stateFile(home, pid), 'utf8')); } catch { return null; } }
@@ -139,11 +139,8 @@ export function hasTests(folder) {
   try { return Boolean(JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).scripts?.test); } catch { return false; }
 }
 
-// Whether a loop's job is about code (24 Dec 2026, the owner's pick "Helpers only when useful": with sub agents on, the three helpers
-// that search a project before the first step (where it is · its tests · what depends on it, agent-helpers.mjs sendHelpersFirst) ran
-// about 7 minutes on "watch this Mac's network traffic" in ~/Desktop, and the model wrote "The helpers got confused; I'll do the work
-// myself"): a loop that fixes or tests code, or one whose folder is a code project (a repo, or a project's own file at its top).
-// Any other loop sends none first; the model may still hand work to a helper itself.
+// Whether a loop's job is about code: a loop that fixes or tests code, or one whose folder is a code project (a repo, or a project's
+// own file at its top). Any other loop sends none first; the model may still hand work to a helper itself.
 const PROJECT_FILES = ['.git', 'package.json', 'pyproject.toml', 'requirements.txt', 'Cargo.toml', 'go.mod', 'Package.swift', 'pom.xml', 'build.gradle', 'Gemfile', 'composer.json', 'Makefile'];
 export const isProject = (folder) => { const f = String(folder ?? '').replace(/^~(?=\/|$)/, homedir()); return Boolean(f) && PROJECT_FILES.some((n) => existsSync(join(f, n))); };
 export const codeJob = (l) => l?.kind === 'debug' || l?.kind === 'test' || isProject(l?.folder);
@@ -169,11 +166,10 @@ export function asHanded(l, pid, t, { home = null, why = 'its window closed' } =
 // (the model loaded, the window not answering), how many may run at once, and how a run reaches
 // the model. spend() → what this window has spent on a paid service, in dollars.
 export class Loops {
-  // rewind(session) → the copies of one loop's runs (rewind.mjs), for undo.
-  // places() → the folders a new loop may work in besides this window's (your recent projects); wake() turns the
-  // model on, for a loop started while it is off (9 Oct 2026, the owner's pick: Start turns it on).
-  // reach() → how a run gets to the model without this window ({ url, where, limit, … }), or null when it cannot: written with the
-  // state, so loops on set days can be brought back after a crash or a restart.
+  // rewind(session) → the copies of one loop's runs (rewind.mjs), for undo. places → the folders a new loop may work in besides
+  // this window's (your recent projects); wake turns the model on, for a loop started while it is off. reach → how a run gets to
+  // the model without this window ({ url, where, limit, … }), or null when it cannot: written with the state, so loops on set days
+  // can be brought back after a crash or a restart.
   constructor({ home = HOME, pid = process.pid, folder = process.cwd(), name = basename(process.cwd()), status = () => ({ on: true, limit: 1 }), spend = () => 0, start = startRun, now = () => Date.now(), onChange = () => {}, maxHours = MAX_HOURS, maxUsd = MAX_USD, rewind = null, places = () => [], wake = null, handOff = null, reach = () => null, goOn = null, awake = null } = {}) {
     Object.assign(this, { home, pid, folder, name, status, spend, start, now, onChange, maxHours, maxUsd, places, wake, handOff, reach, goOn, awake });
     this.rewind = rewind ?? (async (session) => { const { Rewind } = await import('./rewind.mjs'); return new Rewind({ home, session }); });
@@ -229,10 +225,9 @@ export class Loops {
     this.readCommands();
     const t = this.now();
     // A loop lives in a process of its own (loops-keeper.mjs handOver), from before its first run: this window closing, or crashing,
-    // cuts no run of it. Until 24 Dec 2026 only one that never stops did (23 Dec, the owner: "a loop that is truly a loop"); every
-    // other loop stayed in its window, and a window that closed stopped the run under way, which then started over in the background
-    // (the owner's pick "Closing the window keeps the run": 25 minutes of a run were done twice that night). Where a run cannot reach
-    // the model without this window (this Mac's own model), it stays here, as before. Looked at again when that changes, or every 30 s.
+    // cuts no run of it. only one that never stops did (23 Dec); every other loop stayed in its window, and a window that closed
+    // stopped the run under way, which then started over in the background. Where a run cannot reach the model without this window
+    // (this Mac's own model), it stays here, as before. Looked at again when that changes, or every 30 s.
     if (this.goOn && !this.background) {
       const ids = this.loops.filter((l) => isOpen(l) && !l.current && l.state !== 'redoing' && !this.handles.has(l.id)).map((l) => l.id), key = ids.join();
       if (ids.length && (key !== this.outKey || t - (this.outAt ?? 0) >= 30_000)) {
@@ -311,8 +306,8 @@ export class Loops {
     // The last word of a run that was stopped: its copy for undo, and a start over that waited for it.
     if (l.current !== run) { if (ev.t === 'end') this.lateEnd(l, run, ev); return; }
     if (ev.t === 'tool') { run.took = (run.took ?? 0) + 1; run.step = `${ev.label} ${String(ev.arg ?? '').split('\n')[0]}`.trim().slice(0, 90); const failed = ev.test && ev.failed !== undefined ? Boolean(ev.failed) : Boolean(ev.error); this.line(l, run, failed ? 'fail' : 'tool', `${ev.label}(${ev.arg ?? ''})`, { test: Boolean(ev.test), ...(ev.out?.length ? { out: ev.out } : {}) }); if (ev.test && ev.failed !== undefined) run.tests = { ok: !failed }; run.running = null; run.live = null; }
-    // What it does now, for the loop's chat (24 Dec 2026, the owner: "show what the model is doing"): the step under way, and its
-    // last words of thinking or of its answer as they come (loop-run.mjs). Held with the run only; a thought, once over, is a line.
+    // What it does now, for the loop's chat: the step under way, and its last words of thinking or of its answer as they come
+    // (loop-run.mjs). Held with the run only; a thought, once over, is a line.
     else if (ev.t === 'running') { run.running = { label: String(ev.label ?? ''), arg: String(ev.arg ?? ''), at: this.now() }; run.live = null; } // a step begun: its reply is over
     else if (ev.t === 'live') { const what = ev.what === 'writing' ? 'writing' : 'thinking'; run.live = { what, text: String(ev.text ?? '').slice(-1600), since: run.live?.what === what ? run.live.since : this.now(), at: this.now() }; }
     else if (ev.t === 'thought') { if (String(ev.text ?? '').trim()) this.line(l, run, 'think', String(ev.text).slice(-2400), { secs: Number(ev.secs) || 0 }); if (run.live?.what === 'thinking') run.live = null; }
@@ -469,7 +464,7 @@ export class Loops {
     this.changed();
     return true;
   }
-  // One of its Allows taken off (27 Dec 2026, the Loops page's ×): from its next run, that command asks again.
+  // One of its Allows taken off: from its next run, that command asks again.
   unallow(id, word) {
     const l = this.loop(id);
     if (!(l?.allows ?? []).includes(word)) return { error: 'That is not on its list any more' };
@@ -870,7 +865,7 @@ export class Loops {
     if (c.op === 'undo') return this.undo(c.id, c.n ?? null).then((u) => ({ text: u.error ?? u.text, warn: Boolean(u.error) }));
     if (c.op === 'redo') { const d = this.redo(c.id, c.text, { putBack: c.putBack !== false }); return d.error ? { text: d.error, warn: true } : d.text; }
     if (c.op === 'card') { const e = this.edit(c.id, { card: readCard(c.card) }); return e.error ? { text: e.error, warn: true } : 'Its card changed'; }
-    // A goal's steps and priority (22 Dec 2026): ticked and set on the board, ended loops included — they are not its pace.
+    // A goal's steps and priority: ticked and set on the board, ended loops included — they are not its pace.
     if (c.op === 'marks') { const l = this.loop(c.id); if (!l) return { text: 'No such loop here', warn: true }; const marks = readMarks(c.marks); if (!marks) return { text: 'A step needs words', warn: true }; l.marks = marks; this.changed(); const left = marks.filter((m) => !m.done).length; return { text: `${l.name}: ${left ? `${left} step${left === 1 ? '' : 's'} left` : 'every step is done'}` }; }
     if (c.op === 'priority') { const l = this.loop(c.id); if (!l) return { text: 'No such loop here', warn: true }; const p = readPriority(c.priority); if (!p) return { text: `${l.name}: No such priority: low, normal or high`, warn: true }; l.priority = p; this.changed(); return { text: `${l.name}: ${p} priority` }; }
     if (c.op === 'note') return this.steer(c.id, c.text, { keep: Boolean(c.keep) }) ?? { text: 'Type something first', warn: true };
@@ -966,9 +961,9 @@ export class Loops {
       renameSync(tmp, stateFile(this.home, this.pid));
     } catch (e) { noted('loops mkdirSync', e); /* the board shows the last one it read */ }
   }
-  // The window closes and its loops go on without it (21 Dec 2026, the owner's pick: "Keep them running"): handOff(this)
-  // (loops-keeper.mjs) gives the open ones to a small process of their own. Where they cannot (the model goes with the window),
-  // or none is open, they end with it. Answers how many went on.
+  // The window closes and its loops go on without it: handOff(this) (loops-keeper.mjs) gives the open ones to a small process
+  // of their own. Where they cannot (the model goes with the window), or none is open, they end with it. Answers how many went
+  // on.
   leave() {
     if (this.closed) return 0;
     let kept = 0;

@@ -1,5 +1,4 @@
-// Waiting and watching (tools/watch.mjs, 19 Dec 2026, the owner: "can we add monitoring tools to agentic coder? if it
-// needs to wait for tests, or websockets, etc"): WaitFor holds a step until something is so, Monitor watches in the
+// Waiting and watching (tools/watch.mjs): WaitFor holds a step until something is so, Monitor watches in the
 // background and its matches are news for the model. The waits run for real here: a job, a port, an address, a
 // WebSocket, a file, a process; and a monitor's news wakes an agent after its reply.
 import { test, expect } from 'bun:test';

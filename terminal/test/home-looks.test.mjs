@@ -1,7 +1,7 @@
-// The start page (home-looks.jsx, 8 Oct 2026): the Menu, one list of the conversations and what you can do,
-// and the Launcher before it (start.jsx), picked with /home. The Menu fills its room and never more, keeps
-// its items in place between the model's states, and is worked from the keyboard (tab, the arrows, enter,
-// esc) and the mouse (homeItems). The app tests run with the Launcher (pty.mjs); these set the Menu.
+// The start page (home-looks.jsx): the Menu, one list of the conversations and what you can do, and the
+// Launcher before it (start.jsx), picked with /home. The Menu fills its room and never more, keeps its
+// items in place between the model's states, and is worked from the keyboard (tab, the arrows, enter, esc)
+// and the mouse (homeItems). The app tests run with the Launcher (pty.mjs); these set the Menu.
 import { test, expect } from 'bun:test';
 import { startFakeServer } from './fake-server.mjs';
 import React from 'react';
@@ -161,7 +161,7 @@ test('the real window opens on the Menu: tab picks, the arrows move, enter does 
   expect(JSON.parse(readFileSync(join(home, 'settings.json'), 'utf8')).homeLook).toBe('menu');
 }, 120_000);
 
-// 12 Dec 2026 (shared conversations, conv-sync.mjs): your other Mac's conversations sit among this Mac's, its name before
+// (shared conversations, conv-sync.mjs): your other Mac's conversations sit among this Mac's, its name before
 
 // The home page's archive and delete: /archive moves a conversation into archive/, /delete removes it,
 // and /archived brings an archived one back (store.mjs).

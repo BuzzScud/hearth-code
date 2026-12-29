@@ -1,8 +1,7 @@
-// The window's Loops page in a real browser (21 Dec 2026, the owner: "make it professional grade loop page that i can build new
-// loops / check on loops / schdule loops and all", then the bento board, "perfect"): the real page from the real window server, and
-// behind it a stand-in app with the real loop engine and pretend runs, so a click is followed all the way: what the page shows, and
-// what the engine then has (its state file). Another process's loops stand beside them. How words are read is loop-when.test.mjs,
-// what the page gets is window-bridge-loops.test.mjs and factory-loop.test.mjs.
+// The window's Loops page in a real browser: the real page from the real window server, and behind it a stand-in app with the real
+// loop engine and pretend runs, so a click is followed all the way: what the page shows, and what the engine then has (its state
+// file). Another process's loops stand beside them. How words are read is loop-when.test.mjs, what the page gets is
+// window-bridge-loops.test.mjs and factory-loop.test.mjs.
 import { test, expect } from 'bun:test';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -113,7 +112,7 @@ test.skipIf(browser)('every loop on this Mac, the one in focus large with what n
     // a run's words in a line: a list's dash is not one of them
     expect(await p.js(`${small('Work digest')}.querySelector('.lbsqf .w').textContent`)).toBe('4 changes, 1 loose end');
     expect(await p.text('.lbsum')).toBe('1 needs you 2 on 2 scheduled');
-    // nothing is covered or cut, at the owner's window, a laptop's and a narrow one; and at the owner's nothing scrolls
+    // nothing is covered or cut, at the user's window, a laptop's and a narrow one; and at the user's nothing scrolls
     for (const [w, h] of [[1024, 768], [480, 800], [1803, 890]]) {
       await p.size(w, h); await Bun.sleep(200);
       expect([w, await p.js(`(() => { const v = document.querySelector('.pv[data-view="loops"]'), r = v.getBoundingClientRect(), b = document.getElementById('lbboard'); return [v.scrollWidth - v.clientWidth, b.scrollWidth - b.clientWidth, [...v.querySelectorAll('.lbtile')].filter((t) => t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1 || t.getBoundingClientRect().right > r.right).map((t) => t.dataset.k)]; })()`)]).toEqual([w, [0, 0, []]]);
@@ -156,14 +155,14 @@ test.skipIf(browser)('every loop on this Mac, the one in focus large with what n
     expect(readdirSync(cmd).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(cmd, f), 'utf8')))).toMatchObject([{ op: 'pause', id: 9 }]);
     await focus('Release watch');
     expect(await p.text(`${HERO} .lbhx p`)).toBe('Every hour · run 1 · in the background');
-    // when its 24 hours are up (27 Dec 2026, the owner's pick "Keep it, show it"): in its line, and Never stop takes the end away
+    // when its 24 hours are up: in its line, and Never stop takes the end away
     await focus('Watch the factory');
     expect(await p.text(`${HERO} .lbhx p`)).toMatch(/ · ends (\w{3} \d+, )?\d{1,2}:\d\d [AP]M/);
     expect(await p.js(`document.querySelector('${HERO} [data-lb="flip"][data-b="never"]').title`)).toMatch(/^It ends .*, 24 hours after it started\. Never stop: /);
     await p.click(`${HERO} [data-lb="flip"][data-b="never"]`);
     expect(await p.until(() => p.has('Watch the factory')?.never === true && p.has('Watch the factory')?.endsAt == null)).toBe(true);
     expect(await p.until(`!document.querySelector('${HERO} .lbhx p').textContent.includes(' ends ') && !document.querySelector('${HERO} [data-lb="flip"][data-b="never"]')`)).toBe(true);
-    // what it runs by itself (27 Dec 2026, its Allows line): listed in its live controls, and a × takes one off
+    // what it runs by itself: listed in its live controls, and a × takes one off
     await focus('Fix until green');
     await p.click(`${HERO} [data-lb="open"]`);
     expect(await p.until(`[...document.querySelectorAll('.lbctl .lbown + .lbok code')].map((e) => e.textContent).join() === 'the tests'`)).toBe(true);
@@ -259,8 +258,7 @@ test.skipIf(browser)('one that never stops: the model and its sub-agents as they
     expect(await p.until(`document.querySelector('${HERO} h3').textContent === '${name}' && ${cards}.length === 3`)).toBe(true);
     expect(await p.js(cards)).toEqual(['M', 'Read the pages', 'Run the tests']);
     expect(await p.text(`${live} .lblh`)).toBe('Working now 1 sub-agent at work M Working High thinking 41 tokens a second 25% of its memory 1.2k tokens written');
-    // the words on a line stand on a ground of their own, or the line goes through them (23 Dec 2026, the owner's screenshot): every colour the
-    // cards name is one this window has
+    // the words on a line stand on a ground of their own, or the line goes through them: every colour the cards name is one this window has
     expect(await p.js(`[...new Set([...document.querySelector('${live} agent-run').shadowRoot.querySelectorAll('.lb, .in')].map((e) => getComputedStyle(e).backgroundColor))].filter((c) => c === 'transparent' || /, 0(\\.\\d+)?\\)$/.test(c))`)).toEqual([]);
     // opened: every part in its own tile, and the tree is the same element all along
     await p.js(`document.querySelector('${live} agent-run').kept = true`);
@@ -275,8 +273,8 @@ test.skipIf(browser)('one that never stops: the model and its sub-agents as they
     // the live controls
     await pick('effort', 'medium', '[data-set="effort"]'); expect(await p.until(() => p.has(name)?.effort === 'medium')).toBe(true);
     await pick('every', '600s', '[data-set="every"]'); expect(await p.until(() => p.has(name)?.every === 600)).toBe(true);
-    // its own Server (24 Dec 2026, the owner: "can we add a menu option to change servers here?"): Auto first, then the servers that
-    // answered this model lately; a pick is the loop's, and Auto takes it off again
+    // its own Server: Auto first, then the servers that answered this model lately; a pick is the loop's, and Auto takes it off
+    // again
     expect(await p.js(`[...document.querySelectorAll('.lbctl [data-set="server"] option')].map((o) => [o.value, o.textContent, o.selected])`)).toEqual([['auto', 'Auto (fastest)', true], ['boreas', 'Boreas', false], ['box-2', 'Box 2', false]]);
     expect(await p.js(`[...document.querySelectorAll('.lbctl section')].find((x) => x.querySelector('h4').textContent === 'Model').querySelectorAll('.lbpk span:first-child').length ? [...[...document.querySelectorAll('.lbctl section')].find((x) => x.querySelector('h4').textContent === 'Model').querySelectorAll('.lbpk > span:first-child')].map((x) => x.textContent) : []`)).toEqual(['Thinking', 'Server', 'Steps a run', 'Sub-agents']);
     await pick('server', 'boreas', '[data-set="server"]'); expect(await p.until(() => p.has(name)?.server === 'boreas')).toBe(true);
@@ -344,7 +342,7 @@ test.skipIf(browser)('an opened loop is a chat: its box is the chat’s, a messa
     expect(await p.js(`[...document.querySelectorAll('.lbrn.open h5')].map((e) => e.firstChild.textContent)`)).toEqual(['Its sub-agents', 'Tests', 'Files it changed', 'Every step']);
     expect(await p.text('.lbrn.open .lbsaid')).toBe('The menu is one line now.');
     expect(await p.until(`document.querySelector('.lbfiles')?.innerText.includes('src/menu.jsx')`)).toBe(true); // a count first, their names with the page's next look
-    // nothing runs over at any size, with the run open; at the owner's window the page does not scroll
+    // nothing runs over at any size, with the run open; at the user's window the page does not scroll
     for (const [w, h] of [[1024, 768], [480, 800], [1466, 800], [1803, 890]]) {
       await p.size(w, h); await Bun.sleep(250);
       expect([w, await p.js(`(() => { const b = document.getElementById('lbboard'), c = document.querySelector('.lbchat').getBoundingClientRect(), x = document.querySelector('.lbbox').getBoundingClientRect(); return [b.scrollWidth - b.clientWidth, x.bottom <= c.bottom && x.right <= c.right, [...document.querySelectorAll('.lbtile')].filter((t) => t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1).map((t) => t.dataset.k)]; })()`)]).toEqual([w, [0, true, []]]);
@@ -384,9 +382,9 @@ test.skipIf(browser)('a loop that never stops goes to a process of its own befor
   } finally { await p.close(); }
 }, 90_000);
 
-// 24 Dec 2026, the owner, of a loop on screen that said "Thinking" and "117 tokens" for a minute: "how do we make it so the screen looks
-// more alive and shows what the model is doing?", their pick "In the Chat steps". The run under way says its thinking as it comes, the
-// step under way with its time, each thought and each step's output folded under its line; its sub-agents say what they do now.
+// the user, of a loop on screen that said "Thinking" and "117 tokens" for a minute: "how do we make it so the screen looks more alive
+// and shows what the model is doing?". The run under way says its thinking as it comes, the step under way with its time, each thought
+// and each step's output folded under its line; its sub-agents say what they do now.
 test.skipIf(browser)('the run under way, live in its chat: its thinking as it comes, the step under way with its time, and a thought and a step\'s output that fold', async () => {
   const p = await openPage();
   const say = (...evs) => appendFileSync(join(p.folder, 'say.jsonl'), evs.map((e) => `${JSON.stringify(e)}\n`).join(''));
@@ -484,9 +482,8 @@ test.skipIf(browser)('the run under way, live in its chat: its thinking as it co
   } finally { await p.close(); }
 }, 90_000);
 
-// The Sub agents page (24 Dec 2026, the owner: "create a toggleable and tunable hearth code page that controls every aspect of sub
-// agent operation … done when: the page loads successfully in hearth code and displays all control options"). Its data and its
-// forecast are subagents-page.test.mjs's; here it is opened in the window, every setting is found as a control, and a click is saved.
+// The Sub agents page. Its data and its forecast are subagents-page.test.mjs's; here it is opened in the window, every setting is
+// found as a control, and a click is saved.
 test.skipIf(browser)('the Sub agents page loads from the sidebar, shows every setting as a control, saves a change and marks it yours, and fits the window', async () => {
   const { SPEC, GROUPS } = await import('../src/shared/subagent-rules.mjs');
   const { readSettingsFile } = await import('../src/app/store.mjs');
@@ -543,7 +540,7 @@ test.skipIf(browser)('the Sub agents page loads from the sidebar, shows every se
     expect(await p.until(`document.querySelector('.sa-head h2').textContent === 'Sub agentsOff'`)).toBe(true);
     await p.click('[data-sa="master"]');
     expect(await p.until(() => readSettingsFile().data.subagents === true)).toBe(true);
-    // it fills the window and nothing runs off it, at the owner's sizes and a small one
+    // it fills the window and nothing runs off it, at the user's sizes and a small one
     for (const [w, h] of [[1803, 890], [1350, 900], [1100, 760]]) {
       await p.size(w, h); await Bun.sleep(200);
       const fit = await p.js(`(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), pv = r('.pv[data-view="subagents"]'), a = r('.sa-main'), b = r('.sa-side'), tabs = [...document.querySelectorAll('.sa-tabs button')].map((x) => Math.round(x.getBoundingClientRect().top)); return { sideways: document.documentElement.scrollWidth > innerWidth, inside: a.left >= pv.left && b.right <= pv.right + 1 && a.bottom <= pv.bottom + 1 && b.bottom <= pv.bottom + 1, tabRows: new Set(tabs).size }; })()`);

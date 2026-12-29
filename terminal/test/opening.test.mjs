@@ -1,4 +1,4 @@
-// The opening read (src/agent/opening.mjs, 3 Oct 2026): on the remote set, before the first step of a
+// The opening read (src/agent/opening.mjs): on the remote set, before the first step of a
 // conversation, the memory whole and where the project stands, as one step the model did not take.
 import { test, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -16,7 +16,7 @@ const { startFakeServer } = await import('./fake-server.mjs');
 const { MODELS, DEFAULT_MODEL, HOME, remoteModel, URL_MODEL } = await import('../../models/index.mjs');
 
 const local = URL_MODEL;
-// A model on your own other computer: the memory goes whole (3 Oct 2026: only there, by default).
+// A model on your own other computer: the memory goes whole.
 const remote = { ...local, remote: { model: 'big-coder', mine: true } };
 const git = (cwd, ...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' });
 
@@ -149,10 +149,9 @@ test('/compact on a short remote chat makes no call to the service; a longer one
   } finally { fake.close(); }
 });
 
-// What the opening read sends of the memory (3 Oct 2026, the fix plan's Part 4): a service (hearth) gets the
-// project's facts in full and none about you (facts about you went in full only to a computer of your own, until
-// those went on 28 Dec 2026). settings.json "memoryToRemote": mine (the default) · all · none. Each is checked on a
-// pretend service that keeps what it was sent.
+// What the opening read sends of the memory: a service (hearth) gets the project's facts in full and none about you
+// (facts about you went in full only to a computer of your own, until those went). settings.json "memoryToRemote":
+// mine (the default) · all · none. Each is checked on a pretend service that keeps what it was sent.
 const service = (r) => ({ ...local, remote: remoteModel({ use: true, port: null, connect: 'http', model: 'big-coder', context: 0, key: false, keyEnd: '', ...r }).remote });
 const sentTo = async (model) => {
   const fake = await startFakeServer([], { delayMs: 0 });
@@ -180,8 +179,8 @@ test('an Ollama service, even on the home network, gets the project\'s facts in 
   expect(r.opening).toContain(PROJECT);
   expect(r.opening).not.toContain(YOU);
   expect(r.opening).not.toContain('About the user');
-  // Of its 3 facts about you, the 2 rules a new memory starts with are in the instructions' Memory lines
-  // (4 Oct 2026: the label said all of them stayed); the one other stays on this Mac.
+  // Of its 3 facts about you, the 2 rules a new memory starts with are in the instructions' Memory
+  // lines; the one other stays on this Mac.
   expect(r.label).toBe("Reading the project's memory");
   // A public address is not yours either, even running hearth serve; nor is the Claude API.
   expect(service({ source: 'machine', kind: 'llama', address: 'gpu.example.com' }).remote.mine).toBe(false);

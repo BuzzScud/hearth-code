@@ -1,7 +1,7 @@
 // End-to-end, the real app in a pseudo-terminal (see app.test.mjs). Here: one gate for everything that starts a turn
-// or swaps the conversation (app-run.mjs canStartTurn; the audit of 18 Nov 2026): /resume, a ! line and /update memory
-// wait while a reply works; every message typed meanwhile waits in line and goes in order (it was one slot); a ! line
-// stops with esc, and a message typed while it runs goes after it; a second quit while the first works does nothing.
+// or swaps the conversation (app-run.mjs canStartTurn): /resume, a ! line and /update memory wait while a reply works;
+// every message typed meanwhile waits in line and goes in order (it was one slot); a ! line stops with esc, and a
+// message typed while it runs goes after it; a second quit while the first works does nothing.
 import { test, expect } from 'bun:test';
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';

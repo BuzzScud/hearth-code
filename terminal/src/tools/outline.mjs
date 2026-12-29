@@ -71,12 +71,11 @@ export function outline(text, path = '') {
   return out;
 }
 
-// The parts of a page or a data file, which have no functions (4 Oct 2026: a 770-line report page
-// came back as "too long, and it has no functions to list", the model never read a part of it and
-// said it had found the formulas in it). A page: its headings, its sections and tabs with an id, its
-// styles and scripts. Markdown: its headings. A table (CSV, TSV): the header row, then the rows with
-// the first one shown. JSON: the keys at the top. Fewer than two found: [] (blocks of 60 lines then).
-// The keys most of a JSON-lines file's records have (of its first 50), as "a, b, c".
+// The parts of a page or a data file, which have no functions. A page: its headings, its sections and
+// tabs with an id, its styles and scripts. Markdown: its headings. A table (CSV, TSV): the header
+// row, then the rows with the first one shown. JSON: the keys at the top. Fewer than two found: []
+// (blocks of 60 lines then). The keys most of a JSON-lines file's records have (of its first 50), as
+// "a, b, c".
 function recordKeys(lines) {
   const count = new Map();
   for (const l of lines.slice(0, 50)) { try { const o = JSON.parse(l); if (o && typeof o === 'object' && !Array.isArray(o)) { const k = Object.keys(o).join(', '); count.set(k, (count.get(k) ?? 0) + 1); } } catch {} }
@@ -171,12 +170,12 @@ export function jsonShape(text) {
   return `It holds ${keys.join('; ')}${Object.keys(v).length > 12 ? '; …' : ''}.`;
 }
 
-// What a table's rows hold, worked out from all of them (CSV, TSV, NDJSON; 4 Oct 2026): the time
-// column's range, its usual step and longest gaps, the rows in each day, month or year, and each
-// number column's range and median, with how many rows sit under a tenth of the median. Why: a
-// year of hourly bars whose first row (the outline's "the first:") had traded one contract; the
-// file was thin and full of day-long gaps until mid-2026, which nothing in the outline said, and
-// a "2-hour" test ran across those gaps. '' when it has nothing to say.
+// What a table's rows hold, worked out from all of them (CSV, TSV, NDJSON): the time column's
+// range, its usual step and longest gaps, the rows in each day, month or year, and each number
+// column's range and median, with how many rows sit under a tenth of the median. Why: a year of
+// hourly bars whose first row (the outline's "the first:") had traded one contract; the file was
+// thin and full of day-long gaps until mid-2026, which nothing in the outline said, and a
+// "2-hour" test ran across those gaps. '' when it has nothing to say.
 const TIME_COL = /^(ts|t|time|timestamp|date|datetime|created_at|time_utc|day)$/i;
 const ISO = /^\d{4}-\d{2}-\d{2}/;
 const num = (x) => (typeof x === 'number' ? x : String(x ?? '').trim() === '' ? NaN : Number(String(x).trim().replace(/^"|"$/g, '')));

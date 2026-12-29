@@ -40,8 +40,8 @@ function window({ status = {}, spend = 0 } = {}) {
 }
 
 test('the tests run in a throwaway home', () => {
-  // this file's own, or, in one batch with other files, the first file's (the models part reads its home once, 27 Dec 2026): a
-  // throwaway in this run's temp folder either way, never the real one
+  // this file's own, or, in one batch with other files, the first file's (the models part reads its home once): a throwaway in
+  // this run's temp folder either way, never the real one
   expect(isRealHome(HOME)).toBe(false);
   expect(HOME === home || HOME.startsWith(tmpdir())).toBe(true);
   expect(L.loopsDir().startsWith(HOME)).toBe(true);
@@ -546,7 +546,7 @@ test('the board\'s keys: typing always goes in the box, the commands are ctrl ke
   const bd = { state: b.state(), ui: B.newUi(), send: (c) => sent.push(c), quit: () => { quits++; } };
   const press = (...ks) => ks.forEach((k) => B.handleKey(bd, k));
   expect(B.keysOf('a\x1b[C\r\x7f\x1b\x13\x0e\x15')).toEqual(['a', 'right', 'enter', 'backspace', 'esc', '^S', '^N', '^U']);
-  // The letters that were commands are text now (4 Oct 2026: an s and an enter once stopped a loop).
+  // The letters that were commands are text now.
   press(...'stop quit rs');
   expect(bd.ui.chat.text).toBe('stop quit rs');
   expect(sent).toEqual([]);
@@ -673,7 +673,7 @@ test('a run\'s last line is read even when it arrives after the run\'s process h
   expect(end).toMatchObject({ reason: 'done', final: 'all good' });
 });
 
-// ---- a loop's own rules and the controls of 4 Oct 2026 (the owner's ask: "i want to be able to control it more") ----
+// ---- a loop's own rules and the controls of ----
 const at = (s) => Date.parse(`2026-10-04T${s}`);
 
 test('a loop\'s rules as typed in the form or after /loop <n>: how often, runs, a stop time, a cap, steps', () => {

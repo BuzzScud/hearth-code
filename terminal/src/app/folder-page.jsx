@@ -1,6 +1,6 @@
 // Where should it work? The page `hearth` shows when typed in the home folder, before anything in a folder is
-// read (start-folder.mjs, cli.jsx pickStartFolder). The owner's pick of three designs drawn by the real code,
-// "2 · Doors" (9 Oct 2026; the round is private: docs/private/design rounds/agentic-coder-where-should-it-work-
+// read (start-folder.mjs, cli.jsx pickStartFolder). The user's pick of three designs drawn by the real code, "2
+// · Doors" (the round is private: docs/private/design rounds/agentic-coder-where-should-it-work-
 // 3-designs-2026-10-09.html). Before it, "1 · Cards" (2 Oct): the bot on the left and a card per folder in the
 // window's top rows. Now the bot on top, then the folders side by side, each with what it is, what it suits,
 // its last three conversations and how many it has (folderFacts: the app's own records, nothing in the folder),

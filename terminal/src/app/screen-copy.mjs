@@ -1,8 +1,8 @@
 // Text copied off this app's own screen and pasted back, put together as it
-// was written (1 Oct 2026). Terminal copies what is drawn: the screen's own
-// line breaks, the indent under a message's first line, the grey strip's
-// padding spaces, the prompt box's │ edges. A paste that carries those marks
-// loses them; any other paste stays exactly as it came.
+// was written. Terminal copies what is drawn: the screen's own line breaks,
+// the indent under a message's first line, the grey strip's padding spaces,
+// the prompt box's │ edges. A paste that carries those marks loses them; any
+// other paste stays exactly as it came.
 //   The two places it comes from:
 //   - your message in the conversation (rail.jsx UserStrip): " › " then the
 //     words wrapped at width - 4, "   " under it, every row padded with spaces;

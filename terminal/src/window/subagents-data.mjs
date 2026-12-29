@@ -1,5 +1,4 @@
-// What the Sub agents page draws (24 Dec 2026, the owner: a page "that controls every aspect of sub agent operation", in the look
-// of their Run Timeline component, with proof that a change is in force; their rule: no acted work on a page). Pure readers:
+// What the Sub agents page draws (their rule: no acted work on a page). Pure readers:
 //   runsWithHelpers(home, { limit })   the newest saved conversations in which sub agents worked, newest first (their files, read only)
 //   helpersOf(list)                    every helper of those conversations, with how it ended (the page's cards)
 //   runOf(session)                     one of them as lanes on a clock: the conversation's own steps, and each helper from its
@@ -37,18 +36,18 @@ export function runOf(s) {
     const trail = (i.view.trail ?? []).filter((t) => Number.isFinite(t?.at) && t.label !== 'App').map((t) => ({ at: t.at, label: String(t.label ?? ''), arg: one(t.arg, 90), ...(t.error ? { error: true } : {}) }));
     const first = FIRST.test(String(i.arg ?? '')) || String(i.call ?? '').startsWith('agent_first');
     return { id: String(i.call ?? i.key ?? `h${n}`), kind: kindOf(i.label), label: String(i.label ?? 'Agent'), task: one(String(i.arg ?? '').replace(FIRST, ''), 80), first, start, end: i.at, secs, steps: Number(i.view.steps) || trail.length, tokens: Number(i.view.tokens) || 0, reason: String(i.view.reason ?? ''), trail,
-      // its replies: what its step limit counts. A run saved before 24 Dec 2026 did not keep them: one that stopped at its limit had
-      // used the 30 there were then, and of one that ended by itself nothing is known (so nothing is claimed about a lower limit)
+      // its replies: what its step limit counts. A run saved did not keep them: one that stopped at its limit had used the 30 there
+      // were then, and of one that ended by itself nothing is known (so nothing is claimed about a lower limit)
       replies: Number.isFinite(i.view.replies) ? i.view.replies : String(i.view.reason ?? '') === 'limit' ? 30 : null,
-      // its replies when the step limit stopped it, before the report (saved since 27 Dec 2026)
+      // its replies when the step limit stopped it, before the report (saved)
       stepReplies: Number.isFinite(i.view.stepReplies) ? i.view.stepReplies : null };
   });
   const t0 = Math.min(timed[0].at - (Number(timed[0].ms) || 0), ...helpers.map((h) => h.start));
   const end = Math.max(...timed.map((i) => i.at));
   const own = rows.filter((i) => i?.type === 'tool' && !isAgent(i) && Number.isFinite(i.at)).map((i, n) => ({ id: String(i.key ?? `s${n}`), label: String(i.label ?? ''), arg: one(i.arg, 90), at: i.at, ms: Number(i.ms) || 0, look: LOOKS.test(String(i.label ?? '')), ...(i.error ? { error: true } : {}) }));
   const asked = rows.find((i) => i?.type === 'user');
-  // the folder it ran in and the message, for the Sent first switches (27 Dec 2026): whether the folder is a project, whether the
-  // message names code; a folder no longer on this Mac is not held against it
+  // the folder it ran in and the message, for the Sent first switches: whether the folder is a project, whether the message names
+  // code; a folder no longer on this Mac is not held against it
   const folder = String(s.cwd ?? ''), ask = String(asked?.text ?? '');
   const project = folder && existsSync(folder) ? isProject(folder) : undefined, code = ask ? namesCode(ask, { folder }) : undefined;
   const sec = (t) => Math.max(0, Math.round((t - t0) / 100) / 10);
@@ -83,10 +82,9 @@ export function runsWithHelpers(home, { limit = 8, look = 400 } = {}) {
   }
   return out;
 }
-// Every helper of the saved conversations in list (runsWithHelpers' rows), for the Sub agents page's cards (28 Dec 2026, the owner
-// picked "3 · Helpers": every helper of every saved chat, with how it ended): [{ id, title, at, helpers: [{ id, name, role, kind,
-// first, took, steps, replies, stepReplies, tokens, reason }] }], no trail (the page asks for one chat's run when a card is pressed).
-// A file read before and not changed since is not read again.
+// Every helper of the saved conversations in list (runsWithHelpers' rows), for the Sub agents page's cards: [{ id, title, at,
+// helpers: [{ id, name, role, kind, first, took, steps, replies, stepReplies, tokens, reason }] }], no trail (the page asks for one
+// chat's run when a card is pressed). A file read before and not changed since is not read again.
 const SEEN = new Map();
 export function helpersOf(list) {
   return (list ?? []).map((r) => {
@@ -118,9 +116,8 @@ export function forecast(run, R) {
     // its step limit (it counts replies): with fewer than it used, it stops about where that share of its calls ended in the run;
     // with more than the limit that stopped it, it would have gone on, and how far is not known
     const most = stepsFor(R, h.kind);
-    // what its limit counted: its replies before the report (27 Dec 2026: the report's own were counted, so a helper stopped at 60 that
-    // then wrote its report, 62, was drawn as cut at 60 with nothing changed); an older row stopped at its limit with a few more than
-    // this limit was stopped at this limit
+    // what its limit counted: its replies before the report; an older row stopped at its limit with a few more than this limit was
+    // stopped at this limit
     const used = h.stepReplies ?? (h.reason === 'limit' && h.replies != null && h.replies >= most && h.replies <= most + 5 ? most : h.replies);
     if (used != null && used > most && h.trail.length) {
       const n = Math.max(1, Math.min(h.trail.length, Math.round(h.trail.length * most / h.replies))), at = h.trail[n - 1].at;

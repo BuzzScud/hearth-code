@@ -1,6 +1,6 @@
-// /subagents <model> (28 Oct 2026): the helpers the Agent tool starts run on that model, on the conversation's own
-// service (profiles.mjs helpersTo); from the next message the conversation's model is offered the Agent tool
-// (agent.mjs helpersElsewhere). /subagents alone still opens /profiles on its AIs group (slash-model.mjs).
+// /subagents <model>: the helpers the Agent tool starts run on that model, on the conversation's own service
+// (profiles.mjs helpersTo); from the next message the conversation's model is offered the Agent tool (agent.mjs
+// helpersElsewhere). /subagents alone still opens /profiles on its AIs group (slash-model.mjs).
 import { endpointOf, ollamaCatalog } from '../../../models/index.mjs';
 import { helpersTo, readProfiles, serverOf, writeProfiles } from './profiles.mjs';
 

@@ -1,9 +1,9 @@
-// Where the DOCS folder is: the repo's own docs/ (since 30 Sep 2026; it was
-// `cli docs/` beside it before that). HEARTH_CODE_DOCS names it outright, else
-// HEARTH_CODE_REPO (the launcher passes it), else the repo this source runs from;
-// from a worktree, the main folder's docs/, where the private things are.
-// A leaf module, so the agent can find the folder (the design examples live
-// in its private/ folder) without loading the hub.
+// Where the DOCS folder is: the repo's own docs/ (it was `cli docs/` beside it
+// before that). HEARTH_CODE_DOCS names it outright, else HEARTH_CODE_REPO (the
+// launcher passes it), else the repo this source runs from; from a worktree, the
+// main folder's docs/, where the private things are. A leaf module, so the agent
+// can find the folder (the design examples live in its private/ folder) without
+// loading the hub.
 import { statSync, readFileSync } from 'node:fs';
 import { join, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 // This file's folder (import.meta.dir is Bun's alone; the bench runs under Node).
 const here = dirname(fileURLToPath(import.meta.url));
 const isDir = (d) => { try { return statSync(d).isDirectory(); } catch { return false; } };
-// The owner's own folder inside docs/: on this Mac only, never in git.
+// The user's own folder inside docs/: on this Mac only, never in git.
 export const PRIVATE = 'private';
 
 // The repo's main folder, also from a worktree (whose .git is a file naming
@@ -35,7 +35,7 @@ export function findDocsDir() {
   return tries.find(isDir) ?? null;
 }
 
-// The owner's own folder inside it (docs/private/), or null when it is not here (a fresh clone).
+// The user's own folder inside it (docs/private/), or null when it is not here (a fresh clone).
 export function findPrivateDir() {
   const docs = findDocsDir();
   return docs && isDir(join(docs, PRIVATE)) ? join(docs, PRIVATE) : null;

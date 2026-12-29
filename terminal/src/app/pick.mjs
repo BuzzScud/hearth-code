@@ -4,12 +4,12 @@
 // it. Typing a number picks that row at once, as in the app. Esc or
 // ctrl+c gives null. Answers the index of the row picked.
 //
-// Keys are read the way the app's prompt box (Ink) reads them right after: 'readable' and read(),
-// never 'data' and pause(). Under Bun 1.4.2, stdin paused while a read is under way can leave the
-// next 'readable' listener (Ink's) with no keys at all. It is a race: on the other Mac nothing typed
-// reached the prompt box after this menu (0 of 5 starts), on the main one it never showed (2 Oct
-// 2026, "it won't let me type"; the first fix took readline out but kept the pause). The menu
-// takes off all it put on; keys typed after the one that closes it stay for the app.
+// Keys are read the way the app's prompt box (Ink) reads them right after: 'readable' and read,
+// never 'data' and pause. Under Bun 1.4.2, stdin paused while a read is under way can leave the next
+// 'readable' listener (Ink's) with no keys at all. It is a race: on the other Mac nothing typed
+// reached the prompt box after this menu (0 of 5 starts), on the main one it never showed (the first
+// fix took readline out but kept the pause). The menu takes off all it put on; keys typed after the
+// one that closes it stay for the app.
 
 import stringWidth from 'string-width';
 

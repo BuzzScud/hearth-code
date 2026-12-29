@@ -1,6 +1,6 @@
 // Who decides (/effort's row, "way" in settings.json, HEARTH_CODE_WAY): the app or the model.
-// The user's ask of 30 Sep 2026 was to bring the six steps of a request as close to Claude Code
-// as they can go (docs/diagrams/agentic-coder-question-walkthrough-2026-09-30.html, tab 2).
+// The user's ask of was to bring the six steps of a request as close to Claude Code as they can
+// go (docs/diagrams/agentic-coder-question-walkthrough-2026-09-30.html, tab 2).
 //   app    (the default, as before) the app sorts the request with word rules, runs a focused
 //          path (rename, fix, change), reads for the model before its first step, locks a
 //          question's files, sends its checks back, and asks to save to memory after the turn.
@@ -20,20 +20,17 @@ import { toolUseText, toolUseFor } from './prompt-files.mjs';
 
 export const wayOf = (v) => (v === 'model' ? 'model' : 'app');
 
-// The lean harness (4 Oct 2026; the owner, shown Claude Code's own harness beside this one: "can we make it
-// just like this?"). One switch (settings.json "lean", HEARTH_CODE_LEAN, /hooks lean · /hooks full, --lean), off
-// unless set, that leaves what Claude Code's has: the instructions, the folder's AGENTS.md and the memory
-// before the first call; the model deciding every step (Who decides is Model while it is on); permissions and
-// your own hooks around each step; notes when memory fills. Off with it: every one of the app's checks
-// (HOOKS), Look first, the plan's and the request's reminders, the Remember hints, and putting a failed
-// message's changes back. Its instructions gain LEAN_LINES, which say the model checks its own work.
-// Lean on hearth unless you chose: the app's checks were built for small models on this Mac. With nothing chosen
-// (LEAN_AUTO) a hearth model works lean and every other model keeps the checks, looked at again at each message (the Agent's
-// leanNow), so a /remote switch takes effect from the next one. /hooks lean · /hooks full save a choice
-// (settings.json "lean" true or false), which holds for every model; HEARTH_CODE_LEAN and --lean decide as before.
-// hearth too (13 Dec 2026, the owner's pick "Lean on hearth", shown VS Code's Cline doing better on the same door and
-// model): on hearth every step is a whole trip to a busy server, and the app's checks and Look first were steps of
-// their own, 36 over 127 requests in the M2's sessions since 8 Dec; Cline, with none, gathered more each step.
+// The lean harness. One switch (settings.json "lean", HEARTH_CODE_LEAN, /hooks lean · /hooks full, --lean), off unless set,
+// that leaves what Claude Code's has: the instructions, the folder's AGENTS.md and the memory before the first call; the
+// model deciding every step (Who decides is Model while it is on); permissions and your own hooks around each step; notes
+// when memory fills. Off with it: every one of the app's checks (HOOKS), Look first, the plan's and the request's reminders,
+// the Remember hints, and putting a failed message's changes back. Its instructions gain LEAN_LINES, which say the model
+// checks its own work. Lean on hearth unless you chose: the app's checks were built for small models on this Mac. With
+// nothing chosen (LEAN_AUTO) a hearth model works lean and every other model keeps the checks, looked at again at each
+// message (the Agent's leanNow), so a /remote switch takes effect from the next one. /hooks lean · /hooks full save a choice
+// (settings.json "lean" true or false), which holds for every model; HEARTH_CODE_LEAN and --lean decide as before. hearth
+// too: on hearth every step is a whole trip to a busy server, and the app's checks and Look first were steps of their own,
+// 36 over 127 requests in the M2's sessions since 8 Dec; Cline, with none, gathered more each step.
 export const leanEnv = (env = process.env) => env.HEARTH_CODE_LEAN;
 export const LEAN_AUTO = 'auto';
 export const leanForModel = (model) => model?.remote?.source === 'hearth';
@@ -90,20 +87,13 @@ export const HOOKS = [
   { id: 'drift', label: 'Stays on task', what: 'remote models: every 10 steps a helper model checks the work still serves your request, and nudges it back if not; off until you switch it on' },
 ];
 const HOOK_IDS = HOOKS.map((h) => h.id);
-// Checks that run only when switched on, on either way (4 Oct 2026, the owner's pick: "Stays on task"
-// is built off, for them to turn on and try). The others run always on App.
+// Checks that run only when switched on, on either way. The others run always on App.
 export const OPT_IN_HOOKS = new Set(['drift']);
-// On for Model way unless settings.json or HEARTH_CODE_HOOKS says otherwise. App way runs every
-// hook either way. next-step is the fourth: a reply that names a cause and stops.
-// look-first and real-files (3 Oct 2026, the owner's picks): models on another machine answered
-// "where is…?" from nothing and named files that are not there.
-// blocked, results, read-first, to-do and second-look (4 Oct 2026, the owner's picks after a Qwen run that
-// tested something else behind a login and said "all 24 passed" after 22 of 24): on for Model way too.
-// page-read (4 Oct 2026, the owner's pick after a page of 8 empty sections was called done): on for Model way too.
-// done and cases (4 Oct 2026, the owner's pick after the model shootout: every model called its work done with
-// forms the request listed never tried): on for Model way too.
-// empty (3 Dec 2026, the owner: "it said the model ended with an empty answer.. we need to fix that asap"; on hearth,
-// which works on Model way, a 29-minute run of 56 commands ended blank): on for Model way too.
+// On for Model way unless settings.json or HEARTH_CODE_HOOKS says otherwise. App way runs every hook either way.
+// next-step is the fourth: a reply that names a cause and stops. look-first and real-files: models on another machine
+// answered "where is…?" from nothing and named files that are not there. blocked, results, read-first, to-do and
+// second-look: on for Model way too. page-read: on for Model way too. done and cases: on for Model way too. empty (on
+// hearth, which works on Model way, a 29-minute run of 56 commands ended blank): on for Model way too.
 export const MODEL_HOOKS = ['empty', 'next-step', 'tests', 'done', 'stuck', 'said-done', 'look-first', 'real-files', 'blocked', 'results', 'read-first', 'to-do', 'page-read', 'cases', 'case-review', 'second-look'];
 export const hooksEnv = (env = process.env) => env.HEARTH_CODE_HOOKS;
 
@@ -148,11 +138,9 @@ export function changeHooks(on, what, arg, env = process.env) {
   return { on: after, changed: true, text: `${said} ${what}: ${picked.length > 1 ? 'they run' : 'it runs'} from the next message while the model decides. Kept for next time (settings.json).` };
 }
 
-// The prompt on Model: the tool lines say to send every independent call at once (13 Dec 2026: on hearth the model
-// read one file a step though Read took several, while VS Code's Cline, told to send them all now, gathered 1.9 a
-// step) and name its own tools,
-// and a question's answer says the one thing that helps next (Claude added the caller and a
-// worked example on the tax question). Everything else is the app's prompt, word for word.
+// The prompt on Model: the tool lines say to send every independent call at once and name its own tools, and a
+// question's answer says the one thing that helps next (Claude added the caller and a worked example on the tax
+// question). Everything else is the app's prompt, word for word.
 export const ONE_AT_A_TIME = '- Call one tool at a time and wait for its result.';
 export const MODEL_TOOL_LINES = `- You decide how to do the task. Map shows how a project is laid out; CodeSearch finds code by meaning; Search finds exact words.
 - Before you call tools, work out every read, search and look the next step needs that does not wait on another's result, and send them all now, in this one reply: several tool calls at once, Read with paths for several files, Search with patterns for several names. Do not wait for one of them before asking for the next. Call a tool that depends on a result (an Edit, a command that uses it) only after you have seen that result.

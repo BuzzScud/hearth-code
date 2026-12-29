@@ -1,5 +1,4 @@
-// The lean harness (way.mjs; 4 Oct 2026, the owner, shown Claude Code's own harness beside this one: "can we
-// make it just like this?"): one switch that leaves the instructions, the model deciding every step, the
+// The lean harness (way.mjs): one switch that leaves the instructions, the model deciding every step, the
 // permissions, your own hooks and the notes when memory fills, and takes away every one of the app's checks,
 // Look first, the reminders and the put-back. Off unless set, and then nothing is different.
 import { test, expect, beforeEach } from 'bun:test';
@@ -70,7 +69,7 @@ test('auto: lean on a hearth model, the full harness on any other, and it follow
   expect(agentOn('http://127.0.0.1:1', { model: onHearthModel }).lean).toBe(false);
 });
 
-// 13 Dec 2026 (the full hearth set-up): on hearth, lean, the guides are opened when stuck, not read first; elsewhere as written.
+// (the full hearth set-up): on hearth, lean, the guides are opened when stuck, not read first; elsewhere as written.
 test('on hearth, lean, the guides line says to open one only when stuck; full, or another service, as written', async () => {
   const { GUIDES_FIRST, GUIDES_WHEN_STUCK } = await import('../src/agent/way.mjs');
   const { setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
@@ -89,7 +88,7 @@ test('on hearth, lean, the guides line says to open one only when stuck; full, o
   } finally { dropEndpoint(hearthUrl); }
 });
 
-// 13 Dec 2026, the owner's pick "Lean on hearth": hearth's door works lean too, any other service keeps the checks.
+// hearth's door works lean too, any other service keeps the checks.
 test('auto: lean on hearth; another OpenAI-style service keeps the checks; a choice still holds', () => {
   const hearth = { ...URL_MODEL, id: 'remote', remote: { kind: 'openai', label: 'hearth', source: 'hearth', model: 'hearth' } };
   const other = { ...URL_MODEL, id: 'remote', remote: { kind: 'openai', label: 'the service', source: 'openai', model: 'qwen' } };

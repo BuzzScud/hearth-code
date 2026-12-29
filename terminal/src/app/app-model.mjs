@@ -18,9 +18,9 @@ import { tildeOf, IDLE, BIG_WORDS, windowRemote } from './app-common.mjs';
 import { troubleOf, HEARTH_KEYS_AT } from './connections.mjs';
 
 export function modelPart(self) {
-  // /model's Effort row is the highlighted model's own levels (1 Oct 2026: K2 Horizon and Bonsai have Medium, Gemma
-  // and Qwen do not). The level you chose is kept by name (levelId, on), so moving the cursor never changes it; a model
-  // without it shows its nearest (thinkingLevel: Medium is High there). A remote's row has no levels: the model in use's.
+  // /model's Effort row is the highlighted model's own levels. The level you chose is kept by name (levelId, on), so
+  // moving the cursor never changes it; a model without it shows its nearest (thinkingLevel: Medium is High there). A
+  // remote's row has no levels: the model in use's.
   const pickModelOf = (pk) => { const m = pk.models[pk.index]; return m?.thinkingLevels ? m : self.model; };
   const pickLevels = (pk) => pickModelOf(pk).thinkingLevels ?? [];
   const pickLevel = (pk) => thinkingLevel(pickModelOf(pk), pk.on, pk.levelId);
@@ -161,7 +161,7 @@ export function modelPart(self) {
     }
     // A reply that ended because your hearth account has no tokens left (app-usage.mjs): a plan, or wait?
     if (id === 'hearth-tokens') return self.tokensChoice();
-    // A connect that would move Main (9 Oct 2026, the owner's pick): this window only, or every window.
+    // A connect that would move Main: this window only, or every window.
     if (id === 'remote-scope') {
       const r = self.remoteRef.current.pendingScope ?? {};
       const there = `${r.model || 'its model'} · ${remoteLabel(r)}`;
@@ -186,7 +186,7 @@ export function modelPart(self) {
       const r = windowRemote(self, { tried: true }) ?? self.settings.remote;
       const where = remoteLabel(r);
       const t = troubleOf(why);
-      // 7 Dec 2026: a key the service refused said "not answering", with Try again first and no way to paste a new key.
+      // a key the service refused said "not answering", with Try again first and no way to paste a new key.
       if (t.kind === 'key') {
         const name = sourceOf(r) === 'hearth' ? 'hearth' : 'The service';
         return { title: `${name} ${t.big === 'Refused its key' ? 'refused its key' : t.big === 'Its key is missing' ? 'has no key in the Keychain' : 'needs a key'} · ${where}`, blurb: `${why[0].toUpperCase()}${why.slice(1)}. ${/not accepted/.test(why) ? 'It answered, so the address is right: only the key is wrong. ' : ''}Nothing changes until a new key works.`, what: 'the remote', current: null, options: [
@@ -200,7 +200,7 @@ export function modelPart(self) {
         { id: 'edit', label: 'Open /connections', note: 'every service and how each is; enter on it changes its address, key or how it connects' },
       ] };
     }
-    // /model on a service: a model that cannot use tools is picked only after a yes (the user's pick, 1 Oct 2026).
+    // /model on a service: a model that cannot use tools is picked only after a yes (the user's pick).
     if (id === 'service-chat-only') {
       const m = self.chatOnlyRef.current?.m;
       return { title: `${m?.id ?? 'This model'} cannot use tools`, blurb: 'On it hearth code can only answer in words: no file reads, edits, commands or searches. The chat stays, and /model switches back.', what: 'the model', current: 'stay', options: [
@@ -293,7 +293,7 @@ export function modelPart(self) {
     self.limitsRef.current = next;
     applyLimits(self.agent, next);
     const list = moved.map((c) => `${c.label} ${c.from} → ${c.to}`).join(' · ');
-    // Big-model mode's note is one of the start's: a line, the new values only (4 Oct 2026, the owner's pick).
+    // Big-model mode's note is one of the start's: a line, the new values only.
     const brief = moved.map((c) => BIG_WORDS[c.id]?.(c.to) ?? `${c.label.toLowerCase()} ${c.to}`).join(', ');
     self.push({ type: 'note', text: m.harness
       ? `Big-model mode for ${name}${own?.limits ? ' (its own settings)' : ''}: ${brief}, ${m.harness.read.whole}-line reads · /effort`
@@ -309,9 +309,9 @@ export function modelPart(self) {
     setEndpoint(conn.url, { ...endpointOf(conn.url), keepAlive: typeof values.keepLoaded === 'number' ? values.keepLoaded : OPEN_KEEP });
   };
   // A model's Effort as it comes into use, from its next reply. A model on /remote: its own (/model's
-  // menu, /effort), else its default, thinking on unless it cannot think (remoteModel; the owner's pick,
-  // 3 Oct 2026); --think or --no-think at the start win over the default. Back on this Mac: the shared
-  // one again. Nothing is saved here: only a level you pick is.
+  // menu, /effort), else its default, thinking on unless it cannot think (remoteModel); --think or
+  // --no-think at the start win over the default. Back on this Mac: the shared one again. Nothing is
+  // saved here: only a level you pick is.
   const ownLevel = (m, own) => {
     const levels = m.thinkingLevels ?? [];
     let lv = own?.level && levels.length > 1 ? levels.find((l) => l.id === own.level) : null;

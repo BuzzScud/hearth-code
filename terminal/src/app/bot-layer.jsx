@@ -1,14 +1,9 @@
-// The bot on the screen: the logo's little house (bot-rig.mjs; a robot, the Visor bot, until 21 Dec 2026) (9 Oct 2026, the owner's pick after five preview rounds: "its perfect";
-// docs/private/design rounds/agentic-coder-bot-companion-preview-2026-10-08-v5.html). On the Menu start page
-// it stands over the title; when you type it jumps onto the prompt box and rides your cursor; in a
-// conversation it sits on the box (KEEP_ROWS rows above it are kept for it) and shows what the model does;
-// its eyes follow the mouse; /bot hides it (a wave, a dive into the box) and shows it (it pops back out).
-// What it does is bot-brain.mjs, how it looks bot-rig.mjs, which cells it covers bot-paint.mjs (all in
-// ui/); this file feeds them where things are on the screen and draws the cells over everything else, as
-// one layer of absolute boxes in the live part (screen.jsx), so whatever is under it shows around it.
-// Frames: 30 a second while it moves, ten a second while it stands (a blink lasts 130 ms), and a frame is
-// drawn only when a cell changed. HEARTH_CODE_BOT=off leaves it out (the app tests); settings.json "bot": false
-// is /bot hide, kept for every window.
+// The bot on the screen: the logo's little house (bot-rig.mjs) (docs/private/design rounds/agentic-coder-bot-companion-preview-2026-10-08-v5.html). On the Menu start page it
+// stands over the title; when you type it jumps onto the prompt box and rides your cursor; in a conversation it sits on the box (KEEP_ROWS rows above it are kept for it) and
+// shows what the model does; its eyes follow the mouse; /bot hides it (a wave, a dive into the box) and shows it (it pops back out). What it does is bot-brain.mjs, how it looks
+// bot-rig.mjs, which cells it covers bot-paint.mjs (all in ui/); this file feeds them where things are on the screen and draws the cells over everything else, as one layer of
+// absolute boxes in the live part (screen.jsx), so whatever is under it shows around it. Frames: 30 a second while it moves, ten a second while it stands (a blink lasts 130 ms),
+// and a frame is drawn only when a cell changed. HEARTH_CODE_BOT=off leaves it out (the app tests); settings.json "bot": false is /bot hide, kept for every window.
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, Text } from 'ink';
 import { makeBrain } from '../ui/bot-brain.mjs';

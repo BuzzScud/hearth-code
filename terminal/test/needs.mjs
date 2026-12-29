@@ -1,7 +1,7 @@
-// What a test needs from this Mac beyond Bun and node (3 Oct 2026, the fix plan's Part 5b): a tool that
-// is missing turns the tests that need it into named skips, not failures; a tool that is here is always
-// used, never skipped. Each skip prints one line, "(skipped: no pytest)", which run-suite.mjs counts by
-// its reason for the run's last line and the test record.
+// What a test needs from this Mac beyond Bun and node: a tool that is missing turns the tests that need
+// it into named skips, not failures; a tool that is here is always used, never skipped. Each skip
+// prints one line, "(skipped: no pytest)", which run-suite.mjs counts by its reason for the run's last
+// line and the test record.
 //   test.skipIf(needs('pytest'))('…', …)
 //   test.skipIf(needs('chrome', findChrome))('…', …)       the file's own way to find it
 //   test.skipIf(needs('pictures', media.mediaTool))('…', …) the file's own build of the picture helper
@@ -20,7 +20,7 @@ export const REASONS = {
   sandbox: 'no macOS sandbox',
   lsp: 'no language server',
   // Not a missing tool: the CI runner has Chrome, but its headless Chrome draws differently
-  // from a Mac's (17 Dec 2026), so the real-browser tests are named skips on the runner.
+  // from a Mac's, so the real-browser tests are named skips on the runner.
   'ci-browser': "the CI runner's Chrome draws differently",
 };
 const CHECKS = {

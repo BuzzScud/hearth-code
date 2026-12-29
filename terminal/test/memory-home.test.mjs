@@ -1,8 +1,8 @@
-// The memory about you, found again when its folder moved (18 Oct 2026, the owner: "i dont see any memorys"): on their
-// Mac ~/.agentic/memory was a link to the project's old place, so from 9 Oct every save about them failed, a save that
-// failed there took the project's facts down with it, and nothing said so. The link repaired (never a real folder
-// touched), each folder saved on its own, what could not be written kept and saved at the next start, the line after a
-// save, and the memory in one line for the start, /memory, the window and the hub. Throwaway homes only.
+// The memory about you, found again when its folder moved: on their Mac ~/.agentic/memory was a link to the project's
+// old place, so from 9 Oct every save about them failed, a save that failed there took the project's facts down with
+// it, and nothing said so. The link repaired (never a real folder touched), each folder saved on its own, what could
+// not be written kept and saved at the next start, the line after a save, and the memory in one line for the start,
+// /memory, the window and the hub. Throwaway homes only.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, readlinkSync, lstatSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,7 +16,7 @@ import { viewItem } from '../src/window/view.mjs';
 import { memoryRoute } from '../src/app/memory-hub.mjs';
 import { sayMemory } from '../src/app/memory-start.mjs';
 
-// A home whose memory about you lives in a project's private folder, reached by a link, as on the owner's Mac.
+// A home whose memory about you lives in a project's private folder, reached by a link, as on the user's Mac.
 function home({ moved = false } = {}) {
   const h = mkdtempSync(join(tmpdir(), 'hearth-code-memhome-'));
   const old = join(h, 'Desktop', 'hearth-code', 'docs', 'private', 'memory-about-you');
@@ -122,7 +122,7 @@ test('the memory in one line: the start page, the Launcher, the window, /memory 
   applyChanges(memoryDirs(m.repo, m.h).project, { add: [{ kind: 'project', text: 'The shop keeps its prices in cents.' }] }, { why: 'save', today: '2026-10-18' });
   const st = memoryStatus(m.repo, m.h);
   expect(st).toMatchObject({ you: 1, project: 1, state: 'ok' });
-  // The month of the save itself, not a month written in (18 Nov 2026: the test said "Oct" and failed in November).
+  // The month of the save itself, not a month written in.
   const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][new Date(st.last).getMonth()];
   expect(statusWords(st)).toBe(`Memory · 1 about you · 1 this project · last saved ${new Date(st.last).getDate()} ${month}`);
   expect(statusWords({ you: 0, project: null, last: null, state: 'ok' })).toBe('Memory · 0 about you · nothing saved yet');

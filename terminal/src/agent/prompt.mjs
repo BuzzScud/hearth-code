@@ -19,15 +19,15 @@ export function isHomeFolder(cwd, home = homedir()) {
 
 const HOME_NOTE = `Here: the user's home folder, not a project. Answer a general question (math, how something works) from what you know, without tools. Search, Read or List files only when the user asks about their own files, code or notes, or names a file. When the user asks you to make, change or look at a file or folder ("make a file on my Desktop"), do it straight away with the tools; Desktop, Documents and Downloads are folders here.`;
 
-// HEARTH_CODE_PROMPT=old: the prompt as it was before 30 Sep 2026, for the
-// old/new comparison (models/evals): no Work habits, the notes files neither
-// labelled nor ranked, and 6,000 characters of room for them. The local date
-// is in both: the old UTC one was a bug.
+// HEARTH_CODE_PROMPT=old: the prompt as it was for the old/new comparison
+// (models/evals): no Work habits, the notes files neither labelled nor
+// ranked, and 6,000 characters of room for them. The local date is in both:
+// the old UTC one was a bug.
 export const promptVersion = () => (process.env.HEARTH_CODE_PROMPT === 'old' ? 'old' : 'new');
 // Room for the notes files: a share of the Context, never under 12,000 (room.mjs;
 // /effort's Rules room moves it). The old 9,000 cut the home rules when this repo's
-// AGENTS.md grew (7,892 + 1,438 characters on 30 Sep 2026); 6,000 left the home
-// one out and cut the repo's mid-section. ctx: the model's context, 32k when unknown.
+// AGENTS.md grew (7,892 + 1,438 characters); 6,000 left the home one out and cut the
+// repo's mid-section. ctx: the model's context, 32k when unknown.
 export const notesRoom = (ctx) => (promptVersion() === 'old' ? 6000 : rulesRoomFor(ctx ?? 32768));
 
 // What a notes file is, as the model is told (Claude Code names each file's
@@ -41,17 +41,12 @@ function kindOf(path, cwd, home, by = null) {
   return { kind: 'parent', label: `rules for every folder under ${dir.replace(home, '~')}` };
 }
 
-// AGENTS.md (or CLAUDE.md) and nothing else, from the working folder up to
-// the home folder, the way Claude Code reads CLAUDE.md (30 Sep 2026: the
-// private .agentic/notes.md is no longer read; its lines are carried over
-// into the memory the first time, facts.mjs openMemory); then what the
-// memory holds (facts.mjs): the rules that always apply and one line per
-// fact. memory: false leaves the memory out (practice runs, tests).
-// sources: each file as the model gets it (whole, part or left out, and its
-// kind), then the memory; the hub's Project context tab shows them.
-// The AGENTS.md of each folder up from here, and what it imports with `@path` lines, five deep (rule-imports.mjs). An import that fits is read whole;
-// one too long for what is left of the room (AGENTS-DETAILS.md: 275 KB) comes as its map of headings, and its parts
-// that fit a request come with that request (agent-memory.mjs rememberRules). mapped: those files, for that.
+// AGENTS.md (or CLAUDE.md) and nothing else, from the working folder up to the home folder, the way Claude Code reads CLAUDE.md (its lines are
+// carried over into the memory the first time, facts.mjs openMemory); then what the memory holds (facts.mjs): the rules that always apply and one
+// line per fact. memory: false leaves the memory out (practice runs, tests). sources: each file as the model gets it (whole, part or left out, and
+// its kind), then the memory; the hub's Project context tab shows them. The AGENTS.md of each folder up from here, and what it imports with `@path`
+// lines, five deep (rule-imports.mjs). An import that fits is read whole; one too long for what is left of the room (AGENTS-DETAILS.md: 275 KB) comes
+// as its map of headings, and its parts that fit a request come with that request (agent-memory.mjs rememberRules). mapped: those files, for that.
 // HEARTH_CODE_RULE_IMPORTS=off reads as before.
 export function projectNotes(cwd, maxChars = notesRoom(), { memory = true, home: homeDir } = {}) {
   const found = [];
@@ -226,21 +221,21 @@ export const NOTES_RANK = "These are the user's and this project's own rules. Wh
 // The user's calendar day, not UTC's: after 8 pm in New York the UTC date is already tomorrow.
 export const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-// Git in a shared folder (9 Oct 2026, the owner's pick: local and remote models alike). Other
-// sessions and the owner keep unfinished work here; the remote HARNESS.md carries the same line.
+// Git in a shared folder. Other sessions and the user keep unfinished work here; the remote
+// HARNESS.md carries the same line.
 export const GIT_RULE = '- Git: others may have unfinished work in this folder. Never run git stash, git checkout -- <file>, git restore or git clean. Commit or push only when the user asks, and commit only your own files, by path: git commit -m "…" -- <path>.';
 
 const STAY_OLD = '- Stay inside the project folder. Files and commands outside it (the home folder, the Desktop, other projects) are blocked; a vague request such as "fix the bug" means this folder only.';
 // The first rule, with where the Desktop is from here. From the home folder
 // it used to say the Desktop was blocked while the note at the end said it
 // was a folder here, and Qwen saved "download it to my desktop" as
-// ~/media-player-card.html, then said it was on the Desktop (30 Sep 2026).
+// ~/media-player-card.html, then said it was on the Desktop.
 export function stayRule(cwd, home = homedir()) {
   const vague = 'a vague request such as "fix the bug" means this folder only.';
   if (cwd === join(home, 'Desktop')) return `- Stay inside this folder. It is the Desktop, so a file the user wants "on my desktop" goes right here. Other folders are blocked; ${vague}`;
   if (cwd === home) return `- Stay inside this folder. It is the home folder, so the Desktop is the folder Desktop here: a file the user wants "on my desktop" goes in it (Write Desktop/<name>), not here. Other places are blocked; ${vague}`;
   // A file for the Desktop goes there (desktopOpen in agent.mjs): written as ~/Desktop/<name>, so no
-  // home folder's name is guessed (3 Oct 2026: Qwen wrote to another Mac's /Users/<name>/Desktop).
+  // home folder's name is guessed.
   return `- Stay inside the project folder. Files and commands outside it (the home folder, the Desktop, other projects) are blocked; ${vague} One exception: a new file the user wants "on my desktop" is written straight there with Write ~/Desktop/<name> (commands cannot reach it), and you say where it is.`;
 }
 

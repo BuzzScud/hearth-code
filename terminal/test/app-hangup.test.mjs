@@ -1,6 +1,6 @@
 // The app ends when its terminal goes away (cli.jsx: SIGHUP, or stdin's end): its window closed, the host
-// that held its pseudo-terminal ended, a harness done with it. Until 10 Oct 2026 nothing bounded its
-// closing, so an app whose terminal had gone could stay on for ever.
+// that held its pseudo-terminal ended, a harness done with it. nothing bounded its closing, so an app
+// whose terminal had gone could stay on for ever.
 import { test, expect } from 'bun:test';
 import { rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,8 +29,8 @@ test('SIGHUP: the app ends by itself within the grace, and its run ends with it'
   rmSync(base, { recursive: true, force: true });
 }, T);
 
-// 18 Oct 2026: a test run cut off at the 2-minute limit (its test processes killed, so pty.mjs's own clean-up never
-// ran) left its apps running in their terminals, with their stand-in model servers. pty.mjs's watch ends them.
+// a test run cut off at the 2-minute limit (its test processes killed, so pty.mjs's own clean-up never ran) left
+// its apps running in their terminals, with their stand-in model servers. pty.mjs's watch ends them.
 test('the test process killed outright: its app in the pseudo-terminal ends anyway', async () => {
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([]);

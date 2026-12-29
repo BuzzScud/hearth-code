@@ -1,4 +1,4 @@
-/* Your message in a box of its own on the right, the model's answer in one on the left (5 Dec 2026, the owner's pick) */
+/* Your message in a box of its own on the right, the model's answer in one on the left */
 .you { margin: 18px 0 10px auto; width: fit-content; max-width: min(760px, 88%); padding: 9px 14px; background: var(--raise2); border-radius: 14px 14px 4px 14px; font: var(--t-say)/1.5 var(--sans); white-space: pre-wrap; word-break: break-word; display: flex; gap: 10px; }
 .you .m { display: none; }
 .you > div { min-width: 0; }
@@ -22,20 +22,20 @@
 .picfull { position: fixed; inset: 0; z-index: 20; background: rgba(8,8,10,.88); display: grid; place-items: center; padding: 32px; cursor: zoom-out; }
 .picfull img { max-width: 100%; max-height: calc(100vh - 80px); border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
 .picfull .hint { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; color: var(--faint); font: var(--t-meta) var(--mono); }
-/* The answer (14 Dec 2026, "1 · Steps box, answer under it"): open text under its reply's box, no bubble, its words on the
-   box's inner edge (--in, one pixel more: it has no border). */
+/* The answer: open text under its reply's box, no bubble, its words on the box's inner edge (--in, one pixel more: it has
+   no border). */
 .reply { font: var(--t-say)/1.62 var(--sans); color: var(--ch-reply); margin: 0; max-width: min(1060px, 100%); min-width: 0; padding: 12px calc(var(--in, 14px) + 1px) 6px; overflow-wrap: anywhere; }
 .reply > :last-child, .reply .rb > :last-child { margin-bottom: 0; }
 .reply pre, .reply code { font-family: var(--mono); font-size: var(--t-code); }
 .reply p { margin: 0 0 10px; } .reply ul, .reply ol { margin: 0 0 10px; padding-left: 22px; } .reply li { margin: 0 0 6px; padding-left: 2px; } .reply li::marker { color: var(--faint); } .reply i { color: var(--ch-code-text); }
 .reply code { background: var(--raise2); border-radius: 4px; padding: 1px 5px; color: var(--ch-code-text); }
-.reply pre { background: var(--ch-pre-bg); border: 1px solid var(--hair); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 0 0 9px; white-space: pre-wrap; overflow-wrap: anywhere; } /* a long line wraps inside its box (28 Dec 2026: the commit command ran off the edge) */
+.reply pre { background: var(--ch-pre-bg); border: 1px solid var(--hair); border-radius: 8px; padding: 10px 12px; overflow-x: auto; margin: 0 0 9px; white-space: pre-wrap; overflow-wrap: anywhere; } /* a long line wraps inside its box */
 .reply code.nw { white-space: nowrap; } /* a short name stays whole ("window-loops", not "window–" / "loops") */
 .reply a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 2px; overflow-wrap: anywhere; }
 .reply h2 { font-size: calc(var(--t-say) + 3px); margin: 16px 0 6px; color: var(--ch-bold); }
 .reply b { color: var(--ch-bold); font-weight: 600; } .reply h1, .reply h2, .reply h3 { font-size: var(--t-say); margin: 14px 0 6px; color: var(--ch-bold); }
 .reply table { border-collapse: collapse; margin: 0 0 10px; font-size: var(--t-step); } .reply td, .reply th { border: 1px solid var(--hair2); padding: 3px 8px; text-align: left; }
-/* words wrap at about 95 letters (17 Dec 2026 style audit: at the full 1060 px a line ran to ~150); tables and code keep the column */
+/* words wrap at about 95 letters; tables and code keep the column */
 .reply p, .reply ul, .reply ol, .reply h1, .reply h2, .reply h3, .reply blockquote { max-width: 760px; }
 .writing { color: var(--ch-body); }
 .trow { margin: 0 0 0 4px; border-left: 1px solid var(--hair); border-right: 1px solid var(--hair); background: var(--raise); }
@@ -74,13 +74,12 @@
 .ansi { margin: 6px 0; white-space: pre; font: var(--t-code)/1.35 var(--mono); overflow-x: auto; }
 .ansi div { min-height: 1.35em; }
 .thinking { color: var(--faint); font-style: italic; margin: 8px 0 4px 4px; white-space: pre-wrap; }
-/* The thinking as it streams (18 Oct 2026, the owner: "fix the thinking too, it moves the whole page"): a box of six
-   lines whatever the text's length, its newest lines at the bottom and the older ones fading out at the top, so the
-   page under and around it holds still. */
+/* The thinking as it streams: a box of six lines whatever the text's length, its newest lines at the bottom and the
+   older ones fading out at the top, so the page under and around it holds still. */
 .thinking.live { height: 9em; line-height: 1.5; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 2.2em); mask-image: linear-gradient(to bottom, transparent, #000 2.2em); }
 .thinking.live > div { flex-shrink: 0; }
-/* The thinking in a box (18 Oct 2026, the owner: "put thinking in a box, i can expand and collapse too?"): a header as
-   a task row's, open with the newest lines at that fixed height, closed one row with the newest line. */
+/* The thinking in a box: a header as a task row's, open with the newest lines at that fixed height, closed one row
+   with the newest line. */
 .trow.think { margin-bottom: 6px; }
 .thinkbody { padding: 0 14px 8px 42px; }
 .thinkbody .thinking.live { margin: 0; }
@@ -94,8 +93,8 @@
 .status .v { color: var(--text); } .status .ac { color: var(--accent); font-weight: 600; } .status .r { margin-left: auto; color: var(--faint); }
 .status[hidden] { display: none; }
 .status .ln { display: flex; align-items: center; gap: 4px 14px; white-space: nowrap; overflow: hidden; min-width: 0; }
-/* the background commands still running after the reply (27 Dec 2026, the owner: "yes, a chip over the box"; ui.html
-   jobsChipHtml): a chip each, its dot beating while it runs */
+/* the background commands still running after the reply (ui.html jobsChipHtml): a chip each, its dot beating while
+   it runs */
 .status .jobs9 { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; flex: none; max-width: 100%; }
 .status .jc9 { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 12px 0 10px; border: 1px solid var(--hair2); border-radius: 13px; background: var(--raise); color: var(--faint); font: var(--t-meta) var(--sans); white-space: nowrap; min-width: 0; font-variant-numeric: tabular-nums; }
 .status .jc9 i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; animation: jc9 1.6s ease-in-out infinite; }
@@ -104,8 +103,8 @@
 .status .jc9 .jb { font: 500 var(--t-meta) var(--mono); color: var(--text); flex: none; }
 .status .jc9 .ab { color: var(--ch-body); overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 32ch; }
 .status .jc9 .tm { flex: none; } .status .jc9 b { color: var(--text); font-weight: 500; }
-/* The messages typed while it works (28 Dec 2026, the owner's pick "1 · Card over the box"; ui.html queuedCardHtml): a card
-   on the box's top edge, how many wait and when they go, then a row each in full with Edit and ✕ */
+/* The messages typed while it works (ui.html queuedCardHtml): a card on the box's top edge, how many wait and when they go,
+   then a row each in full with Edit and ✕ */
 .status:has(.q9) { flex-direction: column; align-items: stretch; gap: 6px; white-space: normal; overflow: visible; }
 .body:not(.homepage) .pframe.on .status:has(.q9) { padding-bottom: 0; }
 .status .q9 { margin: 0 14px -5px; border: 1px solid var(--hair2); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--raise); padding: 6px 0 4px; font: var(--t-step)/1.45 var(--sans); color: var(--dim); }
@@ -123,17 +122,15 @@
 /* on the home page the strip is the frame's own top: the card is its rows, a hair over it only under a line of the strip's */
 .body.homepage .pframe.on .status:has(.q9) .q9 { margin: 0 -14px -7px; border: 0; border-top: 1px solid var(--hair); border-radius: 0; }
 .body.homepage .pframe.on .status:has(.q9) .q9:first-child { margin-top: -7px; border-top: 0; }
-/* The chat box with the run's details on top, in one frame (4 Dec 2026, the owner, on the card's details row and the
-   status line: "can we combine it at the chat box instead?"): what it does, the request's time, this step's tokens and
+/* The chat box with the run's details on top, in one frame: what it does, the request's time, this step's tokens and
    speed, the first word, who answers and where, the context and the to-do; the line it had before, while it rests. */
 .pframe { margin-top: 4px; max-width: var(--colw, 1060px); }
 /* the scroll bar's room (8 px, ::-webkit-scrollbar) is kept beside the conversation, so the chat box ends where its boxes do */
 .modes, .tray, .menu { max-width: var(--colw, 1060px); }
 #pframe, .modes, .tray, .menu { margin-right: 8px; }
-/* One centred column (16 Dec 2026, the owner's pick "1 · Centred column", their screenshots of a wide window: the step
-   cards, the chat box and the status line stopped at 1060 px on the left while their own messages ran to the right
-   edge). The conversation and everything under it share the same two edges, the spare room split evenly on both sides;
-   the chat box keeps the scroll bar's 8 px on its right, as the conversation does. Narrower than the column: as before. */
+/* One centred column. The conversation and everything under it share the same two edges, the spare room split evenly on
+   both sides; the chat box keeps the scroll bar's 8 px on its right, as the conversation does. Narrower than the column:
+   as before. */
 .body:not(.homepage) #top, .body:not(.homepage) #items, .body:not(.homepage) #live { max-width: var(--colw, 1060px); margin-left: auto; margin-right: auto; }
 .body:not(.homepage) #pframe, .body:not(.homepage) .modes, .body:not(.homepage) .tray, .body:not(.homepage) .menu { margin-left: max(0px, calc((100% - 8px - var(--colw, 1060px)) / 2)); margin-right: calc(max(0px, calc((100% - 8px - var(--colw, 1060px)) / 2)) + 8px); }
 .body.homepage .pframe.on { border: 1px solid var(--hair2); border-radius: 12px; overflow: hidden; }
@@ -141,11 +138,9 @@
 .body.homepage .pframe.on .status { flex-direction: column; align-items: stretch; gap: 2px; padding: 7px 14px; min-height: 0; border-bottom: 1px solid var(--hair); background: var(--ch-card); font-size: var(--t-meta); color: var(--faint); font-variant-numeric: tabular-nums; }
 .body.homepage .pframe.on .status .ac { font-size: var(--t-meta); }
 .body.homepage .pframe.on .status .ln { flex-wrap: wrap; row-gap: 2px; }
-/* One line over the chat box (16 Dec 2026, the owner's pick "earlier 1 · One line" in the working strip's design round,
-   their screenshot of "Reading… reading 9.4k" over "hearth 4.0 on <server>-seats" twice on screen): the verb once and
-   its numbers, then the to-do, the request's clock and esc, always in the same places. The model and where it runs are
-   the row under the box's, the context the title bar's pill. A narrow column drops the bar and the to-do first (.n1),
-   then the secondary numbers (.n2); the verb, the clock and esc stay. */
+/* One line over the chat box: the verb once and its numbers, then the to-do, the request's clock and esc, always in the
+   same places. The model and where it runs are the row under the box's, the context the title bar's pill. A narrow
+   column drops the bar and the to-do first (.n1), then the secondary numbers (.n2); the verb, the clock and esc stay. */
 .status { container-type: inline-size; }
 .body:not(.homepage) .pframe.on .status { padding: 8px 4px 6px; min-height: 0; font-variant-numeric: tabular-nums; }
 .status .ln.one { gap: 12px; width: 100%; }
@@ -170,8 +165,7 @@
 .status .mtr { width: 54px; height: 4px; border-radius: 2px; background: var(--ch-meter); overflow: hidden; display: inline-block; } .status .mtr i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
 .status .mtr.rd { width: 90px; }
 .bar10 { display: inline-flex; gap: 2px; } .bar10 i { width: 9px; height: 5px; border-radius: 1px; background: var(--ch-bar-off); display: block; } .bar10 i.on { background: var(--accent); }
-/* the prompt in a box, as Claude Code draws it (19 Nov 2026, the owner's pick "A · Claude Code": the hint to paste and
-   the word Send went; ⌘V still pastes and enter still sends) */
+/* the prompt in a box, as Claude Code draws it (⌘V still pastes and enter still sends) */
 .prompt { border: 1px solid var(--hair2); border-radius: 12px; display: flex; align-items: flex-start; gap: 12px; padding: 9px 10px 9px 14px; margin-top: 4px; cursor: text; }
 .prompt .m { color: var(--accent); font-weight: 700; }
 .prompt .t { flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-word; font: var(--t-say)/1.5 var(--sans); min-height: 21px; max-height: 40vh; overflow-y: auto; }

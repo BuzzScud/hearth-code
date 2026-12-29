@@ -1,5 +1,5 @@
-// hearth status and /status (18 Oct 2026, with "main, always"): which hearth code runs here, put against GitHub's
-// main; each row that is not main says what happens next (app/status.mjs).
+// hearth status and /status: which hearth code runs here, put against GitHub's main; each row that is not main
+// says what happens next (app/status.mjs).
 import { test, expect } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, rmSync } from 'node:fs';
@@ -76,7 +76,7 @@ test('run from the folder, with no window and no hearth command: said plainly', 
   expect(by.Window).toMatchObject({ mark: '!', text: 'not on this Mac: install Rust (rustup.rs) and the next start builds it' });
 });
 
-// 18 Oct 2026: the hearth command builds the window by itself on a Mac with Rust (launcher window_shell).
+// the hearth command builds the window by itself on a Mac with Rust (launcher window_shell).
 test('the window row: built for the first time by the next start, being built, a build that failed, turned off', async () => {
   const s = setup();
   const window = join(s.base, 'home2', 'app', 'hearth code Window.app');

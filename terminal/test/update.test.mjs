@@ -28,8 +28,8 @@ test('the file list matches the launcher: code counts, docs, tests, results and 
   const yes = ['terminal/src/app/App.jsx', 'terminal/src/app/help.html', 'terminal/rules/bug-fixing.md', 'models/index.mjs', 'models/bonsai-2-27b/model.mjs', 'models/evals/record.mjs', 'models/evals/run-tests.mjs', 'package.json',
     // The arena's own files are in the app too (the hub's Test builder runs them); its sets' practice projects are not.
     'models/evals/battle/store.mjs', 'models/evals/battle/builder.mjs', 'models/evals/battle/checks.mjs', 'models/evals/battle/suggest.mjs',
-    // What the app reads in as text or from its copy of main (18 Oct 2026): the test prompts, a font, the Swift media
-    // helper, the MLX server script, and the package files a build installs from.
+    // What the app reads in as text or from its copy of main: the test prompts, a font, the Swift media helper, the
+    // MLX server script, and the package files a build installs from.
     'models/evals/prompts.mjs', 'terminal/src/morning/fraunces-600.woff2.b64.txt', 'terminal/src/tools/media-tool.swift', 'models/runtime/mlx/mlx-server.py', 'patches/ink@7.1.1.patch', 'bun.lock', 'bunfig.toml'];
   const no = ['models/evals/battle/work28/w01-roll/project/roll.mjs', 'models/evals/battle/new28/n01-x/solution/a.mjs', 'models/evals/battle/arena.html', 'models/evals/battle/practice28.json',
     'docs/README.md', 'agentic-coder DOCS/a.html', 'terminal/test/app.test.mjs', 'models/evals/bench/run.mjs', 'models/bonsai-2-27b/results/r.json', 'models/README.md', 'terminal/README.md', 'terminal/scripts/demo/spin.jsx', 'models/runtime/engine/x.patch', 'terminal/app/hearth-code-launcher.sh'];
@@ -42,9 +42,9 @@ test('the file list matches the launcher: code counts, docs, tests, results and 
   for (const p of [...yes, ...no]) expect([p, execFileSync('awk', [prog], { input: `${p}\n`, encoding: 'utf8' }).trim() === p]).toEqual([p, isAppCode(p)]);
 });
 
-// 7 Dec 2026: the launcher's copy of main is what bun install runs in when main's packages change, so a package that
-// comes from a folder of the repo (file:, react-devtools-core's shim) has to be in that copy, or the install fails and
-// the app stays on its last good build ("bun install failed … GitHub's main did not build").
+// the launcher's copy of main is what bun install runs in when main's packages change, so a package that comes from a
+// folder of the repo (file:, react-devtools-core's shim) has to be in that copy, or the install fails and the app
+// stays on its last good build ("bun install failed … GitHub's main did not build").
 test('every file: package in package.json comes from a folder the launcher copies out of main', () => {
   const root = join(import.meta.dir, '..', '..');
   const launcher = readFileSync(join(root, 'terminal', 'app', 'hearth-code-launcher.sh'), 'utf8');
@@ -100,7 +100,7 @@ test("a push to GitHub's main from elsewhere (not in this folder) asks for a pul
   expect((await checkUpdate(repo, start, Date.now() - 60_000))?.kind).toBe('ready');
 });
 
-// Main, always (18 Oct 2026): the app is built from GitHub's main only, and the launcher says from which commit
+// Main, always: the app is built from GitHub's main only, and the launcher says from which commit
 // (HEARTH_CODE_BUILT_COMMIT). The badge counts from that commit on GitHub's main; the folder's own commits do not count.
 test("main, always: the badge lights for app code on GitHub's main past the built commit, not for the folder's own commits", async () => {
   const repo = makeRepo();
@@ -234,7 +234,7 @@ test.skipIf(needs('python3'))('/update without the launcher (run from the source
   } finally { await t.close(); await fake.close(); }
 }, 60_000);
 
-// Main, always (18 Oct 2026): run by the hearth command, the app knows the commit of main it was built from.
+// Main, always: run by the hearth command, the app knows the commit of main it was built from.
 test.skipIf(needs('python3'))("/update in an app built from main: up to date names that main and what the folder has that main does not; a push lights the badge", async () => {
   const repo = makeRepo();
   const built = git(repo, 'rev-parse', 'main');
@@ -269,11 +269,11 @@ function thisTree() {
   git(repo, 'init', '-q', '-b', 'main'); git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'this tree');
   return { src, repo };
 }
-// The whole path as you use it: the real launcher script, a repo made from
-// this working tree (so the launcher builds this code), the compiled app.
-// keeper: the app runs inside a keeper (sessions.mjs), the way a window really runs it since 3 Oct 2026;
-// the keeper starts the app through the launcher, so /update restarts it there and the window only
-// keeps showing it. Without it the app runs in the window itself (HEARTH_CODE_SESSIONS=off in the tests).
+// The whole path as you use it: the real launcher script, a repo made from this working tree (so the
+// launcher builds this code), the compiled app. keeper: the app runs inside a keeper (sessions.mjs), the
+// way a window really runs it; the keeper starts the app through the launcher, so /update restarts it
+// there and the window only keeps showing it. Without it the app runs in the window itself
+// (HEARTH_CODE_SESSIONS=off in the tests).
 async function updateThroughLauncher({ keeper = false } = {}) {
   const { src, repo } = thisTree();
   const { base, cwd } = trustedProject();
@@ -307,7 +307,7 @@ async function updateThroughLauncher({ keeper = false } = {}) {
     await t.type('again'); t.key('enter');
     await t.waitFor('Hello from after.');
     // pgrep, not ps: /bin/ps is setuid, which macOS never starts from a sandbox, so inside hearth code's fence
-    // (Bypass) this line failed with EPERM after everything above had passed (18 Oct 2026).
+    // (Bypass) this line failed with EPERM after everything above had passed.
     const ps = execFileSync('pgrep', ['-lf', '.'], { encoding: 'utf8' }).split('\n').map((l) => l.replace(/^\d+ /, '')).filter((l) => l.startsWith(join(env.HOME, '.hearth-code/app/hearth-code')));
     if (!keeper) expect(ps.length).toBe(1); // one app, not a chain of them
     // In a keeper: the window, its keeper, and one app in it (the new one), not a chain of apps.
@@ -320,9 +320,9 @@ test.skipIf(needs('python3'))('/update through the coding launcher: rebuilt, res
 const { canHost } = await import('../src/app/sessions.mjs');
 test.skipIf(needs('python3') || !canHost())('/update through the keeper: the app restarts inside it, the window keeps showing it, conversation back, every key arrives', () => updateThroughLauncher({ keeper: true }), 150_000);
 
-// 18 Oct 2026: bun build writes the NODE_ENV it runs with into the app. The real app, rebuilt by a launcher that a test
-// had started (NODE_ENV=test), made a throwaway home at every start, so `hearth` never found its window and opened in
-// the terminal. This launcher is started from the tests too, so with NODE_ENV=test.
+// bun build writes the NODE_ENV it runs with into the app. The real app, rebuilt by a launcher that a test had started
+// (NODE_ENV=test), made a throwaway home at every start, so `hearth` never found its window and opened in the terminal.
+// This launcher is started from the tests too, so with NODE_ENV=test.
 test('built by a launcher started from the tests, the app still keeps its home in HOME: coding window finds the window there', () => {
   expect(process.env.NODE_ENV).toBe('test');
   const { src, repo } = thisTree();
@@ -541,8 +541,8 @@ test('coding pulls a push from another Mac before it starts, and says so', () =>
   expect(again.out.trim()).toBe('APP RAN x');
 });
 
-// 18 Oct 2026, the owner's pick ("main, always"): the app is built from a clean copy of GitHub's main, never from
-// the folder: a change in the folder, committed or not, is in the app only once it is pushed.
+// the app is built from a clean copy of GitHub's main, never from the folder: a change in the folder, committed
+// or not, is in the app only once it is pushed.
 test("coding builds the app from GitHub's main only: the folder's own changes and commits are not in it", () => {
   const { local, other } = github();
   const c = launcherOn(local);
@@ -588,8 +588,8 @@ test('coding never pulls over a file you changed, a branch, or with HEARTH_CODE_
   expect(git(local, 'rev-parse', 'main')).toBe(before);
 });
 
-// 19 Oct 2026, opens faster: the window's app and a session's keeper run the launcher again a second after it asked
-// GitHub (HEARTH_CODE_PULLED_AT, passed on to the app); that run does not ask again, one after HEARTH_CODE_PULL_FRESH does.
+// the window's app and a session's keeper run the launcher again a second after it asked GitHub (HEARTH_CODE_PULLED_AT,
+// passed on to the app); that run does not ask again, one after HEARTH_CODE_PULL_FRESH does.
 test('a launcher run again by the same start does not ask GitHub twice; one later does, and passes on when', () => {
   const { local, other } = github();
   const before = git(local, 'rev-parse', 'main');
@@ -609,8 +609,8 @@ test('a launcher run again by the same start does not ask GitHub twice; one late
   expect(git(local, 'rev-parse', 'main')).toBe(pushed);
 });
 
-// 22 Dec 2026, the owner's pick "Skip it for tabs": a window's tab (HEARTH_CODE_WINDOW_CHILD) starts on the build there is,
-// also when an app's own look every 5 minutes brought a newer main since the window opened; /update in it builds that main.
+// a window's tab (HEARTH_CODE_WINDOW_CHILD) starts on the build there is, also when an app's own look every 5 minutes
+// brought a newer main since the window opened; /update in it builds that main.
 test("a window's tab starts on the build there is when main moved since, and /update in it builds the new main", () => {
   const { local, other } = github();
   const c = launcherOn(local);
@@ -646,7 +646,7 @@ test('coding with GitHub out of reach, or a plain http:// origin, starts the mai
   expect(git(local, 'rev-parse', 'main')).toBe(before);
 });
 
-// 26 Dec 2026: three updates stopped halfway (16 and 20 Dec) had left 229 MB in ~/.hearth-code for good.
+// three updates stopped halfway (16 and 20 Dec) had left 229 MB in ~/.hearth-code for good.
 test('a start clears what an update stopped halfway left, once that start has ended and it is an hour old; a start still building keeps its own', () => {
   const { local } = github();
   const c = launcherOn(local);
@@ -682,8 +682,8 @@ test('a main that does not build leaves the last good app and its stamp; an app 
   expect(c.builtFrom()).toBe('export const a = 1;');
   expect(readFileSync(`${c.app}.commit`, 'utf8')).toBe(was);
   expect(existsSync(join(c.user, '.hearth-code', 'build', 'main', 'terminal'))).toBe(false); // the last copy stays as it was
-  // An app a launcher from before 18 Oct 2026 built from the folder has no stamp: the next start builds main,
-  // even with nothing new on GitHub.
+  // An app a launcher from built from the folder has no stamp: the next start builds main, even with nothing
+  // new on GitHub.
   const fresh = github();
   const d = launcherOn(fresh.local);
   rmSync(`${d.app}.commit`);
@@ -705,9 +705,9 @@ test('bun run install-cli builds and installs from main, and starts nothing (HEA
   expect(pkg).toBe('HEARTH_CODE_INSTALL=1 HEARTH_CODE_REPO="$PWD" sh terminal/app/hearth-code-launcher.sh');
 });
 
-// 18 Nov 2026, the audit: install-cli pasted the folder's path into a line of shell with sed, so a path with a quote,
-// $( or a backquote broke it or ran as code. The launcher installs itself now, the path put in by awk from the
-// environment, and a path its REPO line cannot hold is refused.
+// install-cli pasted the folder's path into a line of shell with sed, so a path with a quote, $( or a backquote broke
+// it or ran as code. The launcher installs itself now, the path put in by awk from the environment, and a path its
+// REPO line cannot hold is refused.
 test('bun run install-cli: the launcher installs itself for the folder, forgets the last build and builds main; a path it cannot hold is refused', () => {
   const { local } = github();
   const c = launcherOn(local);
@@ -725,7 +725,7 @@ test('bun run install-cli: the launcher installs itself for the folder, forgets 
   expect(r.out).not.toContain('APP RAN');
   expect(readFileSync(coding, 'utf8')).toBe(LAUNCHER.replace('__REPO__', local));
   expect(statSync(coding).mode & 0o111).toBeTruthy();
-  // The hearth command (20 Dec 2026): two lines beside coding that run it, so coding stays the one that updates itself.
+  // The hearth command: two lines beside coding that run it, so coding stays the one that updates itself.
   const hearth = join(c.user, '.local', 'bin', 'hearth');
   expect(readFileSync(hearth, 'utf8')).toBe('#!/bin/sh\n# hearth code: the hearth command runs coding\nexec "$HOME/.local/bin/coding" "$@"\n');
   expect(statSync(hearth).mode & 0o111).toBeTruthy();
@@ -739,9 +739,9 @@ test('bun run install-cli: the launcher installs itself for the folder, forgets 
   }
 });
 
-// hearth code was Agentic Coder until 20 Dec 2026 (the owner's rename). A Mac from before keeps working: its window, built
-// under the old name, is moved to the new one at the next start (not built again from nothing); a Terminal that has the
-// old lines gets none more (they run coding, which stays); and hearth is put beside coding unless another program has it.
+// hearth code was Agentic Coder. A Mac from before keeps working: its window, built under the old name, is moved to the
+// new one at the next start (not built again from nothing); a Terminal that has the old lines gets none more (they run
+// coding, which stays); and hearth is put beside coding unless another program has it.
 test('the rename: the old window moved to its new name, the old Terminal lines left as they are, hearth beside coding unless taken', async () => {
   const { local, other } = github();
   const c = launcherOn(local);
@@ -773,8 +773,8 @@ test('the rename: the old window moved to its new name, the old Terminal lines l
   chmodSync(join(bin, 'coding'), 0o755);
   c.run();
   expect(readFileSync(join(bin, 'hearth'), 'utf8')).toContain('# hearth code: the hearth command runs coding');
-  // A hearth elsewhere on PATH: this app's own two lines (another home folder's, as the owner's real one is to a
-  // test) are no other program, so ours is put back; anything else there is, so it is not.
+  // A hearth elsewhere on PATH: this app's own two lines (another home folder's, as) are no other program, so
+  // ours is put back; anything else there is, so it is not.
   const elsewhere = join(c.user, 'elsewhere');
   mkdirSync(elsewhere);
   writeFileSync(join(elsewhere, 'hearth'), readFileSync(join(bin, 'hearth')), { mode: 0o755 });
@@ -833,8 +833,8 @@ test('a new launcher on main is installed, used from the next start', () => {
 });
 
 // The window (a Tauri shell, terminal/app/window) is built from main's copy by coding itself: the first time on a Mac
-// with Rust (18 Oct 2026, the owner: "make coding build the window by itself"), and again when main changes its code.
-// In the background, so the start does not wait. A stand-in cargo here, which fails on a main.rs that says BREAK.
+// with Rust, and again when main changes its code. In the background, so the start does not wait. A stand-in cargo
+// here, which fails on a main.rs that says BREAK.
 function windowOn(c) {
   const win = join(c.user, '.hearth-code', 'app', 'hearth code Window.app');
   const exe = join(win, 'Contents', 'MacOS', 'hearth-code-window');
@@ -916,8 +916,8 @@ test('a first build that failed is said at each start, and not run again until m
   expect(again.out).not.toContain('Building');
 });
 
-// 9 Oct 2026: a window moved by "Work in …? → Yes" saves its conversation under that folder; its restart came back
-// where coding was typed, and --resume found nothing ("Could not open that conversation: ENOENT").
+// a window moved by "Work in …? → Yes" saves its conversation under that folder; its restart came back where
+// coding was typed, and --resume found nothing ("Could not open that conversation: ENOENT").
 test('a restart starts in the folder the window works in now; a folder given at the start comes along only when it did not move', () => {
   expect(folderArgs('/a/project', '/home')).toEqual(['--folder', '/a/project']);
   expect(folderArgs('/home', '/home')).toEqual([]);
@@ -930,8 +930,8 @@ test('a restart starts in the folder the window works in now; a folder given at 
   expect(withStartFolder(['--resume', 'x'], { cwd: '/home' })).toEqual(['--resume', 'x']);
 });
 
-// 10 Oct 2026: a launcher change that came in by /update, or a launcher installed before 9 Oct, was never put
-// in place (only a pull at the launcher's own start replaced it); that Mac needed `bun run install-cli` by hand.
+// a launcher change that came in by /update, or a launcher installed before 9 Oct, was never put in place (only
+// a pull at the launcher's own start replaced it); that Mac needed `bun run install-cli` by hand.
 test('the app puts the repo\'s launcher in place of an old one; a link, another folder\'s launcher, or no launcher is left alone', () => {
   const repo = mkdtempSync(join(tmpdir(), 'hearth-code-launcher-'));
   put(repo, 'terminal/app/hearth-code-launcher.sh', '#!/bin/sh\n# the newest launcher\nREPO="${HEARTH_CODE_REPO:-__REPO__}"\n');
@@ -955,7 +955,7 @@ test('the app puts the repo\'s launcher in place of an old one; a link, another 
   const other = join(bin, 'other');
   writeFileSync(other, '#!/bin/sh\nREPO="${HEARTH_CODE_REPO:-/somewhere/else}"\n', { mode: 0o755 });
   expect(refreshLauncher(repo, other)).toBe('installed for another folder');
-  // One installed before 20 Dec 2026 names the folder by the old switch (AGENTIC_REPO): still this repo's, so replaced.
+  // One installed names the folder by the old switch (AGENTIC_REPO): still this repo's, so replaced.
   const before = join(bin, 'before-rename');
   writeFileSync(before, `#!/bin/sh\nREPO="\${AGENTIC_REPO:-${repo}}"\n`, { mode: 0o755 });
   expect(refreshLauncher(repo, before, build)).toBe('updated');
@@ -970,8 +970,7 @@ test('the app puts the repo\'s launcher in place of an old one; a link, another 
   expect(refreshLauncher(repo, null)).toBe('no launcher');
 });
 
-// ── a Terminal that opens updates hearth code (18 Oct 2026, the owner: "update it so if a terminal opens, it updates
-// from git"; their picks: in the background, every Mac with coding) ─────────────────────────────────────────────
+// ── a Terminal that opens updates hearth code ─────────────────────────────────────────────
 
 test('a Terminal opening builds GitHub\'s main without starting the app, at most once every 10 minutes and one at a time, and leaves the line to say', () => {
   const { local, other } = github();
@@ -1008,8 +1007,8 @@ test('a Terminal opening builds GitHub\'s main without starting the app, at most
   expect(existsSync(said)).toBe(false);
 });
 
-// 21 Dec 2026: a loop on set days goes on after the Mac restarted. What ran it went with the Mac; a Terminal opening brings it
-// back (the app's loops-keep --back), but never the hourly login item, whose programs macOS keeps out of the Desktop folder.
+// a loop on set days goes on after the Mac restarted. What ran it went with the Mac; a Terminal opening brings it back (the
+// app's loops-keep --back), but never the hourly login item, whose programs macOS keeps out of the Desktop folder.
 test('a Terminal opening brings back loops whose process went with the Mac, and the login item never does', () => {
   const { local } = github();
   const c = launcherOn(local);
@@ -1025,8 +1024,8 @@ test('a Terminal opening brings back loops whose process went with the Mac, and 
   expect(readFileSync(did, 'utf8')).toBe('loops-keep --back\n');
 });
 
-// 18 Oct 2026: programs earlier test runs left (a run cut off, or one inside hearth code's sandbox) waited for the
-// next test run in a Terminal; a Terminal opening now runs the tests' sweep too, from the folder.
+// programs earlier test runs left (a run cut off, or one inside hearth code's sandbox) waited for the next test
+// run in a Terminal; a Terminal opening now runs the tests' sweep too, from the folder.
 test('a Terminal opening also sweeps what earlier test runs left running, with the folder\'s own sweep', () => {
   const { local, other } = github();
   const c = launcherOn(local);
@@ -1035,13 +1034,13 @@ test('a Terminal opening also sweeps what earlier test runs left running, with t
   commit(other, { 'terminal/test/test-tmp.mjs': '// the sweep\n' }, 'the tests\' clean-up');
   git(other, 'push', '-q', 'origin', 'main');
   c.run({ HEARTH_CODE_ON_OPEN: '1', HEARTH_CODE_ON_OPEN_EVERY: '0' });
-  // from the clean copy of main the app was built from, never the folder (18 Nov 2026, the audit)
+  // from the clean copy of main the app was built from, never the folder
   expect(c.bunDid()).toContain(`sweep --sweep with ${join(c.user, '.hearth-code', 'build', 'main', 'terminal/test/test-tmp.mjs')}`);
   expect(c.bunDid()).not.toContain(`with ${join(local, 'terminal/test/test-tmp.mjs')}`);
 });
 
-// 18 Nov 2026, the audit: GitHub's main is built only when it carries on from the main this Mac built last. One that
-// was rewritten or force-pushed is not built (the app stays); bun run install-cli builds it when it is meant.
+// GitHub's main is built only when it carries on from the main this Mac built last. One that was rewritten or
+// force-pushed is not built (the app stays); bun run install-cli builds it when it is meant.
 test('a main that was rewritten or force-pushed is not built: the app stays and it says why; one that carries on is built', () => {
   const { local, other } = github();
   const c = launcherOn(local);
@@ -1066,8 +1065,8 @@ test('a main that was rewritten or force-pushed is not built: the app stays and 
   expect(c.builtFrom()).toBe('export const a = 2;');
 });
 
-// 18 Nov 2026, the audit: the folder's packages are installed only when a pull changed a package file, and never by
-// a Terminal opening (it runs nothing in the folder).
+// the folder's packages are installed only when a pull changed a package file, and never by a Terminal opening (it
+// runs nothing in the folder).
 test('a pull installs the folder\'s packages only when it changed a package file, and a Terminal opening never does', () => {
   const { local, other } = github();
   const c = launcherOn(local);
@@ -1120,7 +1119,7 @@ test('a start puts the lines in ~/.zshrc once and says so; lines taken out stay 
   writeFileSync(rc, 'export PATH="/opt/x:$PATH"\n');
   c.run(zsh);
   expect(readFileSync(rc, 'utf8')).toBe('export PATH="/opt/x:$PATH"\n');
-  // bash, the switch off, or no yes given and no terminal to ask on (18 Nov 2026: asked first now): no lines.
+  // bash, the switch off, or no yes given and no terminal to ask on: no lines.
   for (const env of [{ ...zsh, SHELL: '/bin/bash' }, { ...zsh, HEARTH_CODE_ON_OPEN_HOOK: 'off' }, { ...zsh, HEARTH_CODE_ON_OPEN_HOOK: '' }]) {
     const d = launcherOn(local);
     d.run(env);

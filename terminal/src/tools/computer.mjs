@@ -69,9 +69,9 @@ async function opened(browser) {
   return null;
 }
 
-// Hands off while someone works the Mac: keys they type land in the app this tool brought to the front (19 Dec
-// 2026, the live preview: "63 too" typed by hand went into the demo's field). Input in the last HANDS_OFF_S
-// seconds that is not this tool's own stops the action before the app is brought to the front.
+// Hands off while someone works the Mac: keys they type land in the app this tool brought to the front. Input
+// in the last HANDS_OFF_S seconds that is not this tool's own stops the action before the app is brought to
+// the front.
 const HANDS_OFF_S = 2;
 let lastSent = 0; // Date.now() of this tool's last event
 function someoneTyping() {

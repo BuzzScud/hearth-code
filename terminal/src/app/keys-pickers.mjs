@@ -32,9 +32,9 @@ export function pickerKeysPart(self) {
     if (!p || (m.id != null && String(m.id) !== String(p.req.id ?? ''))) return false;
     if (p.req.name === 'Ask') {
       const box = p.ask ?? askState(p.req);
-      // your own words, typed on the Agents page (21 Dec 2026): the one question's answer, as typed on its last row
-      // Your words sent whole (23 Dec 2026): from the window's text box or the Agents page. Alone, they are answered as enter
-      // on the row you type into (a note on the ticks, else your own answer); with a row, they go as a note on that pick.
+      // your own words, typed on the Agents page: the one question's answer, as typed on its last row Your words sent whole:
+      // from the window's text box or the Agents page. Alone, they are answered as enter on the row you type into (a note on
+      // the ticks, else your own answer); with a row, they go as a note on that pick.
       const at = m.at != null && Number.isInteger(Number(m.at)) ? Number(m.at) : box.at;
       if (typeof m.words === 'string') { if (!box.tabs[at]) return false; askDone(p, box, { box: askWords(box, at, m.words) }); return true; }
       if (typeof m.text === 'string' && m.row == null) { if (!box.tabs[at] || (m.at == null && (box.tabs.length > 1 || box.tabs[0].q?.several))) return false; // the Agents page's words (no question named): one question that takes one answer
@@ -123,7 +123,7 @@ export function pickerKeysPart(self) {
       if (row.kind === 'fold') { self.setPicker(toggleFold(pk, row.id)); return; }
       if (row.kind === 'service') { self.setPicker(null); self.remoteTo(row.s.source); return; }
       // A model on the service: its own settings first, and nothing loads until enter there (the
-      // user's pick, 2 Oct 2026). One without tools is asked about before that.
+      // user's pick). One without tools is asked about before that.
       if (!row.m.tools && row.m.id !== sv.inUse) { self.setPicker(null); self.chatOnlyRef.current = { m: row.m, back: pk }; self.openChoice('service-chat-only'); return; }
       self.openProfileStep(row.m, pk);
     } else if (typed) self.setPicker(filterService(pk, sv, pk.filter + typed));
@@ -271,7 +271,7 @@ export function pickerKeysPart(self) {
     const pk = cur.picker;
     if (pk.stage === 'list') {
       const n = pk.items.length;
-      // Round, as the / menu (the audit, 18 Nov 2026).
+      // Round, as the / menu (the audit).
       if (key.upArrow) self.setPicker({ ...pk, index: (pk.index + n - 1) % Math.max(1, n) });
       else if (key.downArrow || key.tab) self.setPicker({ ...pk, index: (pk.index + 1) % Math.max(1, n) });
       else if (key.return) self.chooseRewind(pk);

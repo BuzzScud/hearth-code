@@ -1,4 +1,4 @@
-// Where your MCP servers are kept (3 Oct 2026), and what you said about them.
+// Where your MCP servers are kept, and what you said about them.
 //   ~/.hearth-code/mcp.json            your servers, for every folder (the /mcp form saves it)
 //   <project>/.agentic/mcp.json          a project's own servers: never started before you said
 //                                        yes to them, and asked about again when the file changes

@@ -1,6 +1,6 @@
 // End-to-end, the real app in a pseudo-terminal (see app.test.mjs). Here: the conversation is saved as it goes
-// (app-run.mjs stepSave, 13 Oct 2026), not only when a reply ends: while the reply after a step is still being
-// written, the conversation's file already holds the step, so a crash or a closed window loses nothing done.
+// (app-run.mjs stepSave), not only when a reply ends: while the reply after a step is still being written, the
+// conversation's file already holds the step, so a crash or a closed window loses nothing done.
 import { test, expect } from 'bun:test';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -45,9 +45,9 @@ test('a step is saved before the reply after it has ended: its tool result is on
   expect(after.messages.at(-1)).toMatchObject({ role: 'assistant', content: answer });
 }, T);
 
-// The UI sweep of 19 Oct 2026: the save as a reply ended ran before its answer and end line were drawn (pushFn adds them a
-// moment later), so the file held the request and steps but not the answer, and a conversation opened again (from Chats,
-// /resume or the start page) showed it without its last answer. Now what is pushed and not yet drawn is saved too.
+// The UI sweep of: the save as a reply ended ran before its answer and end line were drawn (pushFn adds them a moment
+// later), so the file held the request and steps but not the answer, and a conversation opened again (from Chats, /resume
+// or the start page) showed it without its last answer. Now what is pushed and not yet drawn is saved too.
 test('the save as a reply ends holds its answer and its end line, and the conversation opened again shows that answer', async () => {
   const { base, cwd, env } = setup();
   const home = join(base, 'home');
@@ -71,8 +71,8 @@ test('the save as a reply ends holds its answer and its end line, and the conver
   expect(r.snapshots.resumed).toContain('The answer is forty-two.');
 }, T);
 
-// What the chat spent (26 Dec 2026, the owner: the usage counter goes in hearth code): every step's read + written tokens, on the
-// bottom line once there is something, saved with the conversation, gone with /clear and back with /resume.
+// What the chat spent: every step's read + written tokens, on the bottom line once there is something, saved with the
+// conversation, gone with /clear and back with /resume.
 test('the chat\'s count: on the bottom line after a reply, saved with it, gone with /clear, back with /resume', async () => {
   const { chatWords } = await import('../src/app/hearth-usage-card.mjs');
   const { base, cwd, env } = setup();

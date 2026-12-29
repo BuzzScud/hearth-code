@@ -30,14 +30,14 @@ export const short = (p) => (p.startsWith(home) ? `~${p.slice(home.length)}` : p
 // typed in (the key itself stays in the Keychain; `key` says only whether there is one).
 export const remoteConfOf = (r) => (r ? { ...r, key: Boolean(r.key) } : null);
 
-// The service this window is on (3 Dec 2026, the owner: "fix this asap"): a window on hearth lost its connection
-// mid-reply, and connecting again went to the service another window had saved since, with
-// hearth's model names (Claude: "credit balance is too low", then 404 "model: hearth-2b"). Connecting again, a
-// model switch on the service and "Try again" go to the window's own service: the one it connected with
-// (agent.remoteConf), else the one it last tried (remoteRef.tried), and only then the saved one.
-// tried first: "Try again" after a connect that failed retries that one. Its settings are the newest saved for that
-// service (the saved one in use when it is the same service, else its entry in `remotes`: a model's context or own
-// settings saved since the connect), on the model the window is on; with none saved, the window's own record.
+// The service this window is on: a window on hearth lost its connection mid-reply, and connecting again went to the
+// service another window had saved since, with hearth's model names (Claude: "credit balance is too low", then 404
+// "model: hearth-2b"). Connecting again, a model switch on the service and "Try again" go to the window's own
+// service: the one it connected with (agent.remoteConf), else the one it last tried (remoteRef.tried), and only
+// then the saved one. tried first: "Try again" after a connect that failed retries that one. Its settings are the
+// newest saved for that service (the saved one in use when it is the same service, else its entry in `remotes`: a
+// model's context or own settings saved since the connect), on the model the window is on; with none saved, the
+// window's own record.
 export const windowRemote = (self, { tried = false } = {}) => {
   const conf = self?.agent?.remoteConf ?? null;
   const last = self?.remoteRef?.current?.tried ?? null;
@@ -123,7 +123,6 @@ export function expandMentions(value, cwd, maxChars, pasted = new Map(), from = 
 export const liveView = (get, set = {}) => Object.defineProperties({}, Object.fromEntries(Object.entries(get).map(([k, g]) => [k, { get: g, ...(set[k] ? { set: set[k] } : {}), enumerable: true }])));
 
 // A message typed while the model works that may go to it with its next step (agent.mjs steering):
-// anything but a slash command. A picture or file dropped in ([Image #1], [File #2]) goes with it too
-// (22 Dec 2026, the owner's queued picture message): app-agent.mjs steering expands its words and its
-// pictures ride on the note.
+// anything but a slash command. A picture or file dropped in ([Image #1], [File #2]) goes with it
+// too: app-agent.mjs steering expands its words and its pictures ride on the note.
 export const steerable = (text) => Boolean(text && text.trim()) && !/^[/!]/.test(text.trim());

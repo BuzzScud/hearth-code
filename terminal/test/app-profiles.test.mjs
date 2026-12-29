@@ -1,7 +1,7 @@
-// Profiles in the real window (8 Oct 2026) on a pretend Ollama service (fake-ollama.mjs): /profiles in the
-// / menu and /subagents opening it on its AIs group; then the owner's own case: a task under way, /model's
-// three steps picked while it works (model → which profile uses it → its settings), and the task's next
-// step on the new model, said on screen and in the footer.
+// Profiles in the real window on a pretend Ollama service (fake-ollama.mjs): /profiles in the / menu and
+// /subagents opening it on its AIs group; then the user's own case: a task under way, /model's three steps
+// picked while it works (model → which profile uses it → its settings), and the task's next step on the
+// new model, said on screen and in the footer.
 import { test, expect } from 'bun:test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -61,7 +61,7 @@ test('/profiles is in the / menu on a service, /subagents opens it; a profile ch
   expect(readFileSync(join(cwd, 'notes.txt'), 'utf8')).toContain('Hello world');
   expect(s.done).toMatch(/Main: coder:30b → thinker:35b, from this step/);
   // the window follows: its footer names the new model (onRoute), not the one the task started on, and the
-  // profile it is on (9 Oct 2026: a switch back is seen)
+  // profile it is on
   const footer = s.done.trimEnd().split('\n').at(-2); // inside the prompt box, over its bottom edge
   expect(footer).toMatch(/● Main · thinker:35b on /);
   expect(footer).not.toMatch(/coder:30b/);

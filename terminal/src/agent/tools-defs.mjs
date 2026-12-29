@@ -76,8 +76,8 @@ const JOBS_TOOL_DEF = {
 // The model decides (/effort's Who decides row on Model, agent/way.mjs): what the app did for the
 // model before its first step (sort the request, run a focused path, draw the map, search by
 // meaning, save to memory at the end) becomes tools it may call, as Claude Code's model calls its
-// own. Read also takes several paths: Gemma 4 sends one call a reply and ends its turn (probed
-// 30 Sep 2026: told to send two, it still sent one), so one call reads what Qwen asks for in two.
+// own. Read also takes several paths: Gemma 4 sends one call a reply and ends its turn (probed),
+// so one call reads what Qwen asks for in two.
 export const MODEL_TOOL_DEFS = [
   {
     name: 'Map',
@@ -104,8 +104,8 @@ export const MODEL_TOOL_DEFS = [
     description: 'Save one fact to the memory for later conversations: a preference of the user, or how this project works or is run. Only what will still matter next time and what the code or git does not already show. One short sentence.',
     parameters: { type: 'object', properties: { fact: str('The fact, in one short sentence'), about: { type: 'string', enum: ['you', 'project'], description: 'you: the user, in every project; project: this project only' }, replaces: str("Optional: the id of a saved fact this one makes out of date (Remember's answer lists the ids); the old one is retired") }, required: ['fact'] },
   },
-  // Claude Code's MultiEdit and NotebookEdit (the owner's pick, 19 Nov 2026: "Claude Code's missing tools").
-  // Both run as Edits (agent-step.mjs multiEdit, notebookEdit), so every check and question of an Edit holds.
+  // Claude Code's MultiEdit and NotebookEdit. Both run as Edits (agent-step.mjs multiEdit, notebookEdit), so
+  // every check and question of an Edit holds.
   {
     name: 'MultiEdit',
     description: 'Several changes to one file in one call, made in order, each as Edit makes it (old_text exactly once, or line, or replace_all). All of them are tried first: if one does not fit, nothing is changed and you are told which. Use it instead of several Edits of the same file.',
@@ -125,8 +125,8 @@ export const MODEL_TOOL_DEFS = [
       cell_type: { type: 'string', enum: ['code', 'markdown'], description: 'For insert, or to change a cell\'s kind: code or markdown' },
     }, required: ['path'] },
   },
-  // Code understanding, a real browser and databases (the owner's picks, 20 Nov 2026): tools/lsp.mjs,
-  // tools/browser.mjs, tools/database.mjs. Offered where they fit (agent.mjs ownTools).
+  // Code understanding, a real browser and databases: tools/lsp.mjs, tools/browser.mjs,
+  // tools/database.mjs. Offered where they fit (agent.mjs ownTools).
   {
     name: 'LSP',
     description: 'Ask the language server what the code means, as an editor knows it (TypeScript, JavaScript, Python, Swift, C/C++, Rust, Go). operation: definition (where a name is defined), references (every place it is used, in every file), hover (its type and documentation), implementation, callers / callees (who calls a function, what it calls), symbols (a file\'s outline), find (a name anywhere in the project: query), diagnostics (the type errors and warnings in a file). Point at a name with line (from 1) and name (the name as written on that line). Surer than Search for a name used in many places; diagnostics finds type errors without running the build. Once it has run for a file, an Edit of that file also says its new errors.',
@@ -176,8 +176,8 @@ const WEB_TOOL_DEFS = [
   },
 ];
 const webDefs = (web) => WEB_TOOL_DEFS.filter(() => web?.fetch);
-// File operations beyond Read, List and Edit (the owner's ask, 18 Dec 2026: more tools, all on by
-// default): tools/fileops.mjs. Every path stays inside the project folder; a deletion always asks.
+// File operations beyond Read, List and Edit: tools/fileops.mjs. Every path stays inside the
+// project folder; a deletion always asks.
 export const FILE_TOOL_DEFS = [
   {
     name: 'CopyFile',
@@ -231,9 +231,9 @@ export const FILE_TOOL_DEFS = [
   },
 ];
 
-// The git tools (the owner's ask, 18 Dec 2026): tools/git.mjs. They run git itself in the project
-// folder; the reads never change anything, a commit always asks (permissions.mjs), and none of
-// them pushes — a push is still Bash's (and the Send tool's).
+// The git tools: tools/git.mjs. They run git itself in the project folder; the reads never change
+// anything, a commit always asks (permissions.mjs), and none of them pushes — a push is still
+// Bash's (and the Send tool's).
 export const GIT_TOOL_DEFS = [
   {
     name: 'GitStatus',
@@ -281,9 +281,9 @@ export const GIT_TOOL_DEFS = [
     parameters: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'add', 'remove'] }, path: str('add, remove: where the worktree goes, inside the project'), branch: str('add: the branch to put it on'), force: { type: 'boolean', description: 'remove: remove it with changes in it' } } },
   },
 ];
-// The terminal tools (the owner's ask, 18 Dec 2026): tools/shell.mjs. The ones that run go through
-// runCommand, the door Bash goes through, so the sandbox and the fences hold; CmdHistory reads the
-// user's own shell history, so it always asks.
+// The terminal tools: tools/shell.mjs. The ones that run go through runCommand, the door Bash goes
+// through, so the sandbox and the fences hold; CmdHistory reads the user's own shell history, so
+// it always asks.
 export const SHELL_TOOL_DEFS = [
   {
     name: 'ShellSession',
@@ -336,9 +336,9 @@ export const SHELL_TOOL_DEFS = [
     parameters: { type: 'object', properties: { find: str('A word the command must hold'), limit: { type: 'integer', description: 'How many of the last to show (default 30, at most 200)' } } },
   },
 ];
-// The debugging tools (the owner's ask, 18 Dec 2026): tools/debug.mjs. The ones that run go through
-// runCommand, as Bash does; the crash reports live outside the project, so they ask once, as the
-// Screen tool's do; the Debugger is the one stateful thing (one program at a time).
+// The debugging tools: tools/debug.mjs. The ones that run go through runCommand, as Bash does; the
+// crash reports live outside the project, so they ask once, as the Screen tool's do; the Debugger
+// is the one stateful thing (one program at a time).
 export const DEBUG_TOOL_DEFS = [
   {
     name: 'LogTail',
@@ -431,16 +431,15 @@ export const AGENT_TOOL_DEF = {
     description: str('A few words on what it does'),
     prompt: str('The whole task, and what to report back; for an agent sent back (agent), what it should do now'),
     kind: { type: 'string', enum: ['explore', 'general'], description: 'explore (read only, the default) or general' },
-    // 28 Nov 2026 (the owner: "fable deployed sub agents to help it, i want hearth to do the same"): agents that keep working while
-    // you go on, and that can be sent back with what they know, as Claude Code's do.
+    // agents that keep working while you go on, and that can be sent back with what they know, as Claude Code's do.
     background: { type: 'boolean', description: 'true: it works in the background while you go on, as a background job (Jobs lists it, shows its steps, stops it), and you are told when it ends, with its report. Send several at once for parts that do not depend on each other' },
     agent: str('To send one of your agents back to work: its name from its report (agent2). It goes on from everything it already read and did, with prompt as its next words'),
   }, required: ['prompt'] },
 };
-// The Agent tool with your own helpers (prompt-files.mjs readHelperAgents, in your folder's agents/):
-// each is a kind of its own, named with what its file says it is for.
-// sizes (on hearth, 22 Nov 2026): hearth 3.0's three helpers, one on each of its small models, so a third kind, lookup,
-// joins the two, and the tool says which is which (HEARTH_AGENT_LINES). Off hearth the tool is as it was, letter for letter.
+// The Agent tool with your own helpers (prompt-files.mjs readHelperAgents, in your folder's agents/): each is a kind of its
+// own, named with what its file says it is for. sizes (on hearth): hearth 3.0's three helpers, one on each of its small
+// models, so a third kind, lookup, joins the two, and the tool says which is which (HEARTH_AGENT_LINES). Off hearth the tool
+// is as it was, letter for letter.
 export const HEARTH_AGENT_LINES = ' kind lookup: it looks ONE thing up (where one name is defined or used, what one setting or line says) and answers in a line or two. Here each kind has a model of its own, so a helper works while you go on: general on the 9b (it edits and runs the tests), explore on the 4b (it searches and reads), lookup on the 2b. Hand a search over many files to explore, a single fact to lookup, and a change that stands on its own, with its tests, to general.';
 export function agentToolDef(helpers = [], { sizes = false } = {}) {
   if (sizes) {
@@ -464,9 +463,8 @@ const SCREEN_TOOL_DEF = {
   description: "Take a picture of the user's screen to look at: one app's window (app: its name, like Safari, Mail or TextEdit), or the whole screen (no app). It only looks; nothing is clicked or typed. When the user asks about an app, a window or what is on their screen, use this first: other apps' files are outside the project and cannot be read. If that app has no window open, the answer lists the apps that do. The user is asked before you see an app the first time.",
   parameters: { type: 'object', properties: { app: str("Optional: the app whose front window to look at (Safari, TextEdit, Google Chrome…); leave it out for the whole screen") }, required: [] },
 };
-// Send (tools/send.mjs, 17 Dec 2026, the owner: "so it can commit and push and send stuff to the factory"): push the
-// branch, open a pull request on the repo's own host and add its labels. Offered in a folder of a repo with an origin
-// (agent.mjs sendOn); it asks as a push does (permissions.mjs).
+// Send (tools/send.mjs): push the branch, open a pull request on the repo's own host and add its labels. Offered in a
+// folder of a repo with an origin (agent.mjs sendOn); it asks as a push does (permissions.mjs).
 export const SEND_TOOL_DEF = {
   name: 'Send',
   description: "Send this repo's work: push the branch, open a pull request on the repo's own host (GitHub or Gitea, from git's origin, with git's own sign-in; no gh needed) and add the labels the repo is set to get (git config agentic.send.labels; for hearth that is factory-ready, which is \"send it to the factory\"). It commits nothing: commit with Bash first, by path. A pull request already open from the branch is the one used. On the branch pull requests go into, it only pushes. Use it when the user says send it, open a pull request, or send it to the factory; then report the link it gives and stop. To set up signed commits with a key the user has, run hearth powers signing <key> with Bash (never make a key).",
@@ -492,11 +490,11 @@ export const COMPUTER_TOOL_DEF = {
     duration: { type: 'number', description: 'For wait: seconds, up to 10' },
   }, required: ['app', 'action'] },
 };
-// hearth code itself (self.mjs; the owner's pick, 8 Oct 2026): offered only when the app works on
-// itself (Bypass permissions on hearth, permissions.mjs isOwnOpen). command runs a slash command
-// as the user would type it; setting reads or changes one key of settings.json; restart starts the
-// app again on GitHub's main (the launcher builds it; a change is in it once pushed, 18 Oct 2026) and
-// picks this conversation back up. Commands that would end or replace the conversation are refused (APP_NOT).
+// hearth code itself (self.mjs): offered only when the app works on itself (Bypass permissions on hearth,
+// permissions.mjs isOwnOpen). command runs a slash command as the user would type it; setting reads or
+// changes one key of settings.json; restart starts the app again on GitHub's main (the launcher builds it)
+// and picks this conversation back up. Commands that would end or replace the conversation are refused
+// (APP_NOT).
 export const APP_TOOL_DEF = {
   name: 'App',
   description: "hearth code itself, the app you run in: drive it as the user would. action command: run a slash command as typed (\"/mode auto\", \"/effort high\", \"/hooks lean\", \"/permissions allow npm test\", \"/rules\", \"/helpers off 2\"); its answer comes back as the notes the screen showed. action setting: with key alone, that key's value from the app's settings.json (no key: every key); with value too, set it (a JSON value: true, \"low\", 3) and say what changed. action restart: after you changed the app's own code, its tests pass and you pushed it to GitHub's main (the app is built from main only; a change still only in the folder is refused), start the app again on that code (it is built first, in a few seconds) and pick this conversation back up; a build that fails leaves the last good version running and the conversation says so. Available only while the user runs hearth code in Bypass permissions on hearth.",
@@ -511,24 +509,24 @@ export const APP_TOOL_DEF = {
 // Slash commands the App tool never runs: they end, replace or rewind the conversation it runs in,
 // or wait for a key of the user's. restart is the App tool's own action.
 export const APP_NOT = new Set(['clear', 'exit', 'quit', 'compact', 'resume', 'rewind', 'update', 'agents', 'loop', 'loops', 'jumptomac', 'btw', 'math', 'design', 'init', 'morning', 'test', 'start', 'stop']);
-// Claude Code's EnterPlanMode/ExitPlanMode (the owner's ask, 20 Dec 2026): the mode is the user's
-// (shift+tab, /mode); this lets the model ask for it. enter only ever tightens (to plan); exit puts
-// the plan to the user with the same yes-or-steer question a change gets (agent-checks.mjs confirm),
-// and the mode goes back to what it was only on a yes.
+// Claude Code's EnterPlanMode/ExitPlanMode: the mode is the user's (shift+tab, /mode); this lets the
+// model ask for it. enter only ever tightens (to plan); exit puts the plan to the user with the same
+// yes-or-steer question a change gets (agent-checks.mjs confirm), and the mode goes back to what it
+// was only on a yes.
 export const PLAN_TOOL_DEF = {
   name: 'PlanMode',
   description: 'Switch the conversation between plan mode and the mode it was in. action enter: plan mode is on — read and search only, change nothing; work out the change, end your reply with a short numbered plan and stop, and the user decides. action exit: the change is planned — give the plan (plan: what you would carry out) and the user is asked yes or no; on a yes the mode goes back to what it was and you carry the plan out, on a no you stay in plan mode and say what to change. The user can switch modes themselves at any time (shift+tab).',
   parameters: { type: 'object', properties: { action: { type: 'string', enum: ['enter', 'exit'], description: 'enter: go to plan mode; exit: put the plan to the user' }, plan: str('exit: the plan as you would carry it out, a short numbered list') }, required: ['action'] },
 };
-// Claude Code's Skill (the owner's ask, 20 Dec 2026): the skills SKILLS.md lists open by their own
-// path (Read "SKILLS/<name>", tools.mjs); this is that in one step, and notes the use as Read does.
+// Claude Code's Skill: the skills SKILLS.md lists open by their own path (Read "SKILLS/<name>",
+// tools.mjs); this is that in one step, and notes the use as Read does.
 export const SKILL_TOOL_DEF = {
   name: 'Skill',
   description: 'Open one of the skills (write-a-test, review-code, fix-a-failing-check…): the whole file of steps comes back, ready to follow. Fewer steps than Read of the skill\'s own path, which does the same. Before a step you are not sure of, check whether a skill fits and open it here.',
   parameters: { type: 'object', properties: { name: str('The skill, as SKILLS.md writes it (write-a-test)') }, required: ['name'] },
 };
-// The Loop tool (tools/loop.mjs, 21 Dec 2026): offered in a window that lends its loops (agent.mjs loopsOn), never to a helper.
-// names: the Library's loops with the blanks each asks for, so the model picks one by its name.
+// The Loop tool (tools/loop.mjs): offered in a window that lends its loops (agent.mjs loopsOn), never to a helper. names: the
+// Library's loops with the blanks each asks for, so the model picks one by its name.
 export const loopToolDef = (names = []) => ({
   name: 'Loop',
   description: `Offer the user a loop: a message this app sends again by itself, every few minutes or until its job is done, after your reply has ended. Use it when they ask you to watch, monitor or keep checking something, or to do something again and again. You cannot do that yourself: your reply ends. Call it at once, before any other tool: do not look yourself first, the loop's first run starts right after their click and looks then. The user sees the loop as a card and starts it; nothing runs before that. Give loop (one of the ready ones) with its values, or message for a new one.${names.length ? ` The ready ones: ${names.map((n) => `${n.name}${n.blanks?.length ? ` (values: ${n.blanks.join(', ')})` : ''}`).join('; ')}.` : ''} To watch hearth's code factory, use "Watch the factory": numbers is "all open" or the pull requests' numbers, goal is "ready" or "shipped".`,
@@ -543,8 +541,8 @@ export const loopToolDef = (names = []) => ({
 });
 // The tools an explore helper is given (the others are left out of its list and refused).
 export const EXPLORE_TOOLS = new Set(['Read', 'List', 'Search', 'Map', 'CodeSearch', 'LSP', 'Database', 'WebFetch', 'WebSearch', 'TodoWrite']);
-// A helper's tools that only look: the list above itself, or a shorter one of it (the Sub agents page's "What an explore helper may
-// use", 24 Dec 2026: lookSet). What is asked of one is the same either way: it only reads, and of the user's MCP tools those marked reading.
+// A helper's tools that only look: the list above itself, or a shorter one of it (the Sub agents page's "What an explore helper may use").
+// What is asked of one is the same either way: it only reads, and of the user's MCP tools those marked reading.
 export const lookSet = (names) => { const on = [...EXPLORE_TOOLS].filter((t) => names.includes(t)); return on.length === EXPLORE_TOOLS.size ? EXPLORE_TOOLS : Object.assign(new Set(on), { looksOnly: true }); };
 export const onlyLooks = (filter) => filter === EXPLORE_TOOLS || Boolean(filter?.looksOnly);
 
@@ -554,9 +552,7 @@ const READ_MANY = {
   description: `${TOOL_DEFS[0].description} When you know you need more than one file, pass them all at once in paths (a list, up to 8) instead of path: one call, one result.`,
   parameters: { ...TOOL_DEFS[0].parameters, properties: { ...TOOL_DEFS[0].parameters.properties, paths: { type: 'array', items: { type: 'string' }, description: 'Several file paths, read one after the other in this one call' } }, required: [] },
 };
-// Search as the model sees it on Model: one pattern, or several at once (13 Dec 2026, the owner's pick of the full hearth
-// set-up: VS Code's Cline searched for up to five patterns in one call and gathered 1.9 things a step on hearth, this
-// app 1.2, and every step there is a whole trip to a busy server).
+// Search as the model sees it on Model: one pattern, or several at once.
 const SEARCH_DEF = TOOL_DEFS.find((d) => d.name === 'Search');
 export const SEARCH_MAX = 6;
 const SEARCH_MANY = {
@@ -564,15 +560,12 @@ const SEARCH_MANY = {
   description: `${SEARCH_DEF.description} To look for several words or names at once, pass them all in patterns (a list, up to ${SEARCH_MAX}) instead of pattern: each is searched on its own, in one call.`,
   parameters: { ...SEARCH_DEF.parameters, properties: { ...SEARCH_DEF.parameters.properties, patterns: { type: 'array', items: { type: 'string' }, description: 'Several regular expressions, each searched on its own in this one call' } }, required: [] },
 };
-// The tools of a way: 'app' (the default, as before) or 'model' (the tools above join them).
-// web: { search, fetch } (/web): the web tools join them.
-// agents: the Agent tool joins them (a helper's own list never has it); helpers: your own helper agents in it.
-// screen: the Screen tool joins them (a model that can look at pictures, on a Mac); computer: the Computer tool.
-// self: the App tool joins them (Bypass on hearth, permissions.mjs isOwnOpen).
-// sizes: on hearth, the Agent tool with its three helpers (agentToolDef).
-// Waiting and watching (the owner's ask, 19 Dec 2026: "can we add monitoring tools to agentic coder? if it needs to wait
-// for tests, or websockets, etc"; their pick "Both, model picks"): tools/watch.mjs. WaitFor holds a step until something
-// is so; Monitor watches in the background and its matches are news, as a job's end is.
+// The tools of a way: 'app' (the default, as before) or 'model' (the tools above join them). web: { search, fetch }
+// (/web): the web tools join them. agents: the Agent tool joins them (a helper's own list never has it); helpers: your
+// own helper agents in it. screen: the Screen tool joins them (a model that can look at pictures, on a Mac); computer:
+// the Computer tool. self: the App tool joins them (Bypass on hearth, permissions.mjs isOwnOpen). sizes: on hearth, the
+// Agent tool with its three helpers (agentToolDef). Waiting and watching: tools/watch.mjs. WaitFor holds a step until
+// something is so; Monitor watches in the background and its matches are news, as a job's end is.
 export const WATCH_TOOL_DEFS = [
   {
     name: 'WaitFor',
@@ -615,28 +608,26 @@ export const WATCH_TOOL_DEFS = [
     }, required: ['action'] },
   },
 ];
-// Behind the Mcp door (24 Dec 2026, the owner's pick "12 by name, 46 behind the Mcp door"): the file, git, terminal, debugging
-// and waiting tools are lines in the Mcp tool (shared/mcp-names.mjs mcpToolDef), not definitions in every request: reached
-// through it in two steps or by name in one (agent-mcp.mjs doorStep), and the list never moves. Measured 24 Dec: 67 tools a
-// request, 14k of a 70k-token prompt; these 46 got 3 calls in 437. door: true lists them with the rest (defOf, the hubs).
+// Behind the Mcp door: the file, git, terminal, debugging and waiting tools are lines in the Mcp tool (shared/mcp-names.mjs
+// mcpToolDef), not definitions in every request: reached through it in two steps or by name in one (agent-mcp.mjs doorStep),
+// and the list never moves. Measured 24 Dec: 67 tools a request, 14k of a 70k-token prompt; these 46 got 3 calls in 437. door:
+// true lists them with the rest (defOf, the hubs).
 export const DOOR_TOOL_DEFS = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS];
 export const DOOR_TOOLS = new Set(DOOR_TOOL_DEFS.map((d) => d.name));
 export const toolDefs = (way = 'app', web = null, { agents = false, screen = false, computer = false, helpers = [], self = false, sizes = false, send = false, loops = null, door = false } = {}) => [...(way === 'model' ? [READ_MANY, ...TOOL_DEFS.slice(1).map((d) => (d === SEARCH_DEF ? SEARCH_MANY : d)), ...MODEL_TOOL_DEFS] : TOOL_DEFS), JOBS_TOOL_DEF, ...(door ? DOOR_TOOL_DEFS : []), PLAN_TOOL_DEF, SKILL_TOOL_DEF, ...webDefs(web), ...(screen ? [SCREEN_TOOL_DEF] : []), ...(computer ? [COMPUTER_TOOL_DEF] : []), ...(agents ? [agentToolDef(helpers, { sizes })] : []), ...(self ? [APP_TOOL_DEF] : []), ...(send ? [SEND_TOOL_DEF] : []), ...(loops ? [loopToolDef(loops)] : [])];
 export const toolSchemas = (way = 'app', web = null, opts = {}) => toolDefs(way, web, opts).map((d) => ({ type: 'function', function: d }));
 
-// Other agents' names for a tool here that takes the same arguments (Claude Code's Glob, Grep and
-// LS): a big model trained on them calls Glob, and on 2 Oct 2026 was told "There is no tool called
-// Glob" twice in one task. The call runs as the tool here; a name this way has is never changed.
-// gpt-oss calls the tools it was trained with (4 Oct 2026: gpt-oss:120b called repo_browser.print_tree
-// five times, was told five times there is no such tool, and was stopped before it read a file), and
-// may put "functions." before a name.
-// It also calls them without the prefix (open_file, print_tree, exec), and changes files with
-// apply_patch (agent.mjs applyPatch runs it as Edits and Writes).
+// Other agents' names for a tool here that takes the same arguments (Claude Code's Glob, Grep and LS):
+// a big model trained on them calls Glob, and was told "There is no tool called Glob" twice in one
+// task. The call runs as the tool here; a name this way has is never changed. gpt-oss calls the tools
+// it was trained with, and may put "functions." before a name. It also calls them without the prefix
+// (open_file, print_tree, exec), and changes files with apply_patch (agent.mjs applyPatch runs it as
+// Edits and Writes).
 const OLD_NAME_ALIASES = { Glob: 'List', Grep: 'Search', LS: 'List', print_tree: 'List', open_file: 'Read', search: 'Search', exec: 'Bash', apply_patch: 'apply_patch' };
-// Fewer steps lost (6 Oct 2026): Qwen3.6 on the service called RunCommand {"command": "npm test"} and
-// was told "There is no tool called". The other common names for the same tools come with it, and a
-// name that differs only in case ("bash", "READ") is the tool it names. HEARTH_CODE_STEPS=old: as before
-// (the Fewer steps check, models/evals/tools/steps-ab.mjs, runs both).
+// Fewer steps lost: Qwen3.6 on the service called RunCommand {"command": "npm test"} and was told "There
+// is no tool called". The other common names for the same tools come with it, and a name that differs
+// only in case ("bash", "READ") is the tool it names. HEARTH_CODE_STEPS=old: as before (the Fewer steps
+// check, models/evals/tools/steps-ab.mjs, runs both).
 export const oldSteps = (env = process.env) => env.HEARTH_CODE_STEPS === 'old';
 const TOOL_NAME_ALIASES = {
   ...OLD_NAME_ALIASES,
@@ -650,7 +641,7 @@ export const toolNameOf = (name, way = 'app') => {
   if (names[n] && !defOf(n, way)) return names[n];
   if (defOf(n, way) || oldSteps()) return n;
   // Its own spelling of one of those names ("ReadFile", "run-command"), and any name for running a command
-  // (Qwen3.6 on the service, 6 Oct 2026: run_commands, Run_commands, run_bash, each a step lost).
+  // (Qwen3.6 on the service).
   const flat = n.toLowerCase().replace(/[^a-z]/g, '');
   return toolDefs(way, null, { door: true }).find((d) => d.name.toLowerCase() === flat)?.name ?? Object.entries(names).find(([k]) => k.toLowerCase().replace(/[^a-z]/g, '') === flat)?.[1]
     ?? (SHELL_NAME.test(flat) && defOf('Bash', way) ? 'Bash' : n);
@@ -659,8 +650,7 @@ const SHELL_NAME = /^(?:run|exec|execute)?(?:shell|bash|terminal|command|command
 
 // Write on hearth (agent.mjs ownTools): hearth's door sends a call only once it is whole and it may take 10 minutes
 // (client.mjs watched), and its 27b writes about 18 tokens a second, so a big file goes in parts, each added to the
-// end as it lands (21 Nov 2026, the owner's pick "Add to the end": a dashboard written for 5 minutes was lost whole).
-// tools.mjs prepare runs `append`; normalizeArgs keeps it.
+// end as it lands. tools.mjs prepare runs `append`; normalizeArgs keeps it.
 const HEARTH_PART_LINES = 150;
 export const HEARTH_WRITE_DEF = {
   name: 'Write',

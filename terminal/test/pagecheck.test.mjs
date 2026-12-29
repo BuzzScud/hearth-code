@@ -101,8 +101,8 @@ test('both scripts are valid JavaScript', () => {
   writeFileSync(join(dir, 'probe.mjs'), probeScript());
   writeFileSync(join(dir, 'check.mjs'), checkScript({ spec: { browser: '.', engines: ['webkit'], size: { width: 800, height: 600 }, files: '.', url: '/index.html', waitFor: [], steps: [], covered: '#a', by: '.b', keep: true }, up: '..', head: ['one', 'two'] }));
   for (const f of ['probe.mjs', 'check.mjs']) expect([f, spawnSync('node', ['--check', join(dir, f)], { encoding: 'utf8' }).stderr]).toEqual([f, '']);
-  // They run in the project, where hearth code's own files are not: node's own modules only (20 Dec 2026, a shared
-  // sleep import made every page check stop at its first line). Playwright comes through createRequire at run time.
+  // They run in the project, where hearth code's own files are not: node's own modules only. Playwright comes
+  // through createRequire at run time.
   for (const f of ['probe.mjs', 'check.mjs']) {
     const from = [...readFileSync(join(dir, f), 'utf8').matchAll(/^\s*import\b[^;]*?from\s+'([^']+)'/gm)].map((m) => m[1]);
     expect(from.length).toBeGreaterThan(0);
@@ -111,13 +111,11 @@ test('both scripts are valid JavaScript', () => {
   expect(readFileSync(join(dir, 'check.mjs'), 'utf8')).toStartWith('// one\n// two\nimport');
 });
 
-// The whole path needs a real browser: Playwright from a project on this Mac,
-// copied into the test project (the fence lets a command read its own
-// project, not another one's node_modules).
-// Where Playwright is (18 Nov 2026: only one project of the owner's was looked in, so any other Mac skipped these):
-// HEARTH_CODE_PLAYWRIGHT names a node_modules folder that holds it; else this repo's own, npm's global one and that
-// project. Its two browsers (pagecheck.mjs ENGINES) must be downloaded too (PLAYWRIGHT_BROWSERS_PATH, else
-// ~/Library/Caches/ms-playwright), or the tests are skipped by name ("no Playwright") instead of failing in the browser.
+// The whole path needs a real browser: Playwright from a project on this Mac, copied into the test project (the fence
+// lets a command read its own project, not another one's node_modules). Where Playwright is: HEARTH_CODE_PLAYWRIGHT
+// names a node_modules folder that holds it; else this repo's own, npm's global one and that project. Its two browsers
+// (pagecheck.mjs ENGINES) must be downloaded too (PLAYWRIGHT_BROWSERS_PATH, else ~/Library/Caches/ms-playwright), or the
+// tests are skipped by name ("no Playwright") instead of failing in the browser.
 function findPlaywright() {
   const global = spawnSync('npm', ['root', '-g'], { encoding: 'utf8', timeout: 10_000 }).stdout?.trim();
   const dirs = [process.env.HEARTH_CODE_PLAYWRIGHT, join(import.meta.dir, '..', '..', 'node_modules'), global].filter(Boolean);

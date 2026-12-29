@@ -205,9 +205,9 @@ export function App({ opts, win, onRestart }) {
   const loopsUi = useRef(null);
   const loopsSize = useRef(null); // the window's size before /loops grew it
   const { pickLevels, pickLevel, listOtherWindows, pushFn, fold, flashFn, setModeFn, openHub, openChoice, startCopy, askCopyBack, doPutBack, relimit, applyKeep, saveOwnLevel, setOwn, ownLevel } = modelPart(self);
-  // The prompt's text, kept current as each key lands (15 Dec 2026): React's state changes only at the next draw, so on a
-  // busy Mac an enter that arrived in its own read before that draw read an empty box and sent nothing (resize.test's
-  // "text and enter arriving together", flaky 3 times that week). The key handler reads inputNow (S.current.input).
+  // The prompt's text, kept current as each key lands: React's state changes only at the next draw, so on a busy Mac an
+  // enter that arrived in its own read before that draw read an empty box and sent nothing (resize.test's "text and enter
+  // arriving together", flaky 3 times that week). The key handler reads inputNow (S.current.input).
   const [input, setInputState] = useState({ value: '', cursor: 0 });
   const inputNow = useRef(input);
   const setInput = useCallback((next) => {
@@ -258,8 +258,8 @@ export function App({ opts, win, onRestart }) {
   const [placeholder, setPlaceholder] = useState(pick(PLACEHOLDERS));
   // The start page (start.jsx): the tip under the prompt box until your first message, the
   // conversations it lists, and whether it is still held live (until your first message, so it
-  // follows the model: off, loading after /start, connecting to a remote, ready; and so its bot can
-  // walk, 7 Oct 2026, a start on a remote is held too). With a stand-in server it is printed at once.
+  // follows the model: off, loading after /start, connecting to a remote, ready). With a stand-in
+  // server it is printed at once.
   const [tip, setTip] = useState(() => startTip(opts.start));
   const recentRef = useRef(opts.start?.recent ?? []);
   // The conversation being archived or deleted (the home page's rows, app-keys.mjs): its id and label, kept
@@ -273,10 +273,10 @@ export function App({ opts, win, onRestart }) {
   const [leaving, setLeaving] = useState(false);
   const [meters, setMeters] = useState(Boolean(settings.meters)); // the status bar under the prompt (off, like Claude Code)
   const [subagentsOn, setSubagentsOn] = useState(settings.subagents !== false); // the sub agents switch, for the window's pill
-  // /steps (task-rows.jsx): grouped, the model's lines and their steps as task rows, open (every step, the default
-  // since 22 Nov 2026) or words; settings.json "steps", HEARTH_CODE_STEPS for one window (the app tests: open).
-  // openGroups: the task rows and rows opened in this conversation (a click or ctrl+o), kept for /resume.
-  // liveBoxRef: the live part's box, whose height places a click on the conversation (app-keys.mjs).
+  // /steps (task-rows.jsx): grouped, the model's lines and their steps as task rows, open (every step, the
+  // default) or words; settings.json "steps", HEARTH_CODE_STEPS for one window (the app tests: open). openGroups:
+  // the task rows and rows opened in this conversation (a click or ctrl+o), kept for /resume. liveBoxRef: the live
+  // part's box, whose height places a click on the conversation (app-keys.mjs).
   const [steps, setSteps] = useState(() => stepsOf(process.env.HEARTH_CODE_STEPS || settings.steps));
   const [openGroups, setOpenGroups] = useState(() => new Set());
   const stepsView = useMemo(() => ({ steps, open: openGroups }), [steps, openGroups]);
@@ -322,7 +322,7 @@ export function App({ opts, win, onRestart }) {
   // (today's total counts the other windows too); turnSpend: the window's spend as a request began (windowSpend(): dollars and the cache's tokens).
   const turnSpend = useRef(null);
   // Every token the model wrote since the window opened: the spinner line and each end line
-  // say it (the owner's pick, 4 Oct 2026: "add the total tokens … i cant see it").
+  // say it.
   const sessionTokens = useRef(0);
   const [spend, setSpend] = useState('');
   // The cost meter and /usage (app-usage.mjs): the footer's words after each answer and every 15 s; what is left on
@@ -339,8 +339,8 @@ export function App({ opts, win, onRestart }) {
   const pre = useRef(null);
   const lastCheck = useRef(null);
   // The app's small notes (fold: "Reminded it of your request", "Looking first…") are held and go out
-  // as one line before the next item, not a line each (4 Oct 2026, the owner's pick: fewer lines in a
-  // long turn). A printed line cannot change, so they are joined before they print.
+  // as one line before the next item, not a line each. A printed line cannot change, so they are
+  // joined before they print.
   const heldNotes = useRef([]);
   // The App tool's command (app-self.mjs appBridge) listens for the notes it causes: a list while it runs, else null.
   const tapRef = useRef(null);
@@ -451,10 +451,10 @@ export function App({ opts, win, onRestart }) {
     keptMode.current = mode;
     try { saveSettings({ lastMode: mode }); } catch (e) { noted('App saveSettings', e); /* kept for this window only */ }
   }, [mode]);
-  // What the start says (start-notes.jsx; 9 Oct 2026, the owner's pick "2 · In the page"): the mode the last
-  // window left, where the model runs, where the helpers run. While the start page is up they are one item,
-  // made again as each part comes; the Menu shows it in its rows, the Launcher as one line under it. Once the
-  // page has gone (your first message, a panel opened, or a stand-in server), a part comes as the note it is given.
+  // What the start says (start-notes.jsx): the mode the last window left, where the model runs, where the helpers
+  // run. While the start page is up they are one item, made again as each part comes; the Menu shows it in its
+  // rows, the Launcher as one line under it. Once the page has gone (your first message, a panel opened, or a
+  // stand-in server), a part comes as the note it is given.
   const startSaid = useRef({});
   function sayStart(part, note) {
     if (!holdRef.current) { if (note) push(note); return; }
@@ -517,7 +517,7 @@ export function App({ opts, win, onRestart }) {
   agent.mayLook = () => false;
   agent.screen = settings.screen !== false;
   agent.browserApp = settings.browser || 'Safari'; // the Browser connector's browser (+ menu, /browser chrome)
-  agent.alone = settings.alone === true; // Working alone is opt-in (17 Dec 2026): "alone": true (or /alone on) lets it answer its own questions in Bypass on hearth; by default every question comes to you (agent.mjs aloneOn)
+  agent.alone = settings.alone === true; // Working alone is opt-in: "alone": true (or /alone on) lets it answer its own questions in Bypass on hearth; by default every question comes to you (agent.mjs aloneOn)
   // Tools on demand (agent/tool-groups.mjs): "auto" unless settings.json's "toolsOnDemand" says "on" or "off".
   agent.toolsOnDemand = settings.toolsOnDemand ?? 'auto';
   askRef.current = (p) => new Promise((resolve) => {
@@ -542,8 +542,8 @@ export function App({ opts, win, onRestart }) {
 
   // The service's GPU memory for the footer's gauge and /meters (remote-footer.mjs): Ollama's
   // /api/ps as the model comes up on the service and every 30 s after. As with the Mac's memory, a
-  // new figure waits for the next redraw, so Terminal keeps a highlight (1 Oct 2026); a spill onto
-  // the CPU starting or ending, or the model unloading, is drawn at once.
+  // new figure waits for the next redraw, so Terminal keeps a highlight; a spill onto the CPU
+  // starting or ending, or the model unloading, is drawn at once.
   const psRef = useRef(null);
   // Keep loaded's renewal on its way to the service, if any: leaving the service waits for it first.
   const renewRef = useRef(null);
@@ -601,15 +601,12 @@ export function App({ opts, win, onRestart }) {
   const menuIdx = menu ? Math.min(menuIndex, menu.items.length - 1) : 0;
   useEffect(() => { setMenuIndex(0); setMenuClosedFor((v) => (v === input.value ? v : null)); }, [input.value]);
   usePaste(onPaste);
-  // The mouse in the prompt box (/mouse on). Terminal hands it over while
-  // the box is on screen (with or without text in it, since 30 Sep 2026, so a
-  // click on the model's label in the footer starts or stops the model): a
-  // press puts the cursor there, a drag highlights (the selection shift +
-  // arrows make: copied at once, delete removes it), a double click takes
-  // the word and a triple click the whole prompt. The conversation's text is Terminal's, as in Claude Code (9 Oct
-  // 2026): the pointer resting on it, a press on it or a scroll gives the mouse
-  // back until a key or a paste, so a drag there is Terminal's own highlight and
-  // a scroll moves the conversation; fn held is Terminal's own highlight anywhere.
+  // The mouse in the prompt box (/mouse on). Terminal hands it over while the box is on screen (with or without
+  // text in it): a press puts the cursor there, a drag highlights (the selection shift + arrows make: copied at
+  // once, delete removes it), a double click takes the word and a triple click the whole prompt. The
+  // conversation's text is Terminal's, as in Claude Code: the pointer resting on it, a press on it or a scroll
+  // gives the mouse back until a key or a paste, so a drag there is Terminal's own highlight and a scroll moves
+  // the conversation; fn held is Terminal's own highlight anywhere.
   const { internal_eventEmitter: rawKeys } = useStdin();
   const tty = win?.out ?? process.stdout;
   // The start page's Recent activity rows open with a click (start.jsx recentRows), so while the page
@@ -617,11 +614,10 @@ export function App({ opts, win, onRestart }) {
   const pageRef = useRef(null);
   const startShown = holdRef.current || (items[0]?.type === 'welcome' && !items.some((it) => it.type === 'user'));
   const startClicks = Boolean(startShown && (recentRef.current?.length || homeLook !== 'launcher')); // the Menu's actions take clicks too
-  // The bot on the start page walks like Pac-Man (7 Oct 2026, the owner's ask) while the page is up
-  // and waiting: the model ready, nothing typed and nothing open. Four steps a second for BOT_WALK_MS, then it
-  // stands (28 Dec 2026, the owner: "walk ~10 s then stand"; a page left open redrew 4 times a second for good,
-  // 3-8% of a core). It stops where it is the moment you type or open a menu, and walks again when the page
-  // waits again. HEARTH_CODE_BOT_WALK=off keeps it standing (the tests).
+  // The bot on the start page walks like Pac-Man while the page is up and waiting: the model ready, nothing
+  // typed and nothing open. Four steps a second for BOT_WALK_MS, then it stands (a page left open redrew 4
+  // times a second for good, 3-8% of a core). It stops where it is the moment you type or open a menu, and
+  // walks again when the page waits again. HEARTH_CODE_BOT_WALK=off keeps it standing (the tests).
   const [walkStep, setWalkStep] = useState(0);
   const walking = holdRef.current && !/^(off|0|false|no)$/i.test(process.env.HEARTH_CODE_BOT_WALK ?? '') && !starting && !modelOff && !input.value && !menu && !picker && !popup && !perm && !btw && !leaving && !tooSmall;
   useEffect(() => {
@@ -689,18 +685,16 @@ export function App({ opts, win, onRestart }) {
     queueMicrotask(() => { try { if (on && primeRows(itemsRef.current, measure.current)) bumpRows((n) => n + 1); } catch {} });
     return () => { on = false; };
   }, [items, width, homeLook]);
-  // Held until your first message (sendPrompt lets it go). Let go for good, printed as it is, when
-  // what came under it, the / menu or the shortcuts would leave it fewer than START_MIN rows, or when a
-  // panel, pop-up or question opens (the page and a tall panel would not fit together).
-  // The rows the start page may use (start.jsx StartPage, start.room): the window less the prompt box,
-  // the footer, their gaps and the line the app starts under (6: cli.jsx) and the page's own blank line; held, less what
-  // sits under it too (the notes, the / menu, the shortcuts), so it shrinks to make room and stays
-  // live. Printed at once (a start on a remote, or a stand-in server), it keeps rows for the notes that come after
-  // it, a line and a gap each: the mode the last window left, and on a remote where it runs, its
-  // Big-model mode and its load. Once printed it keeps the room it was shown with, until the window
-  // changes size.
-  // Only while the page is held: heldRows walks every item, and once the page has gone nothing reads it (every render
-  // walked the whole conversation for it before, the audit of 18 Nov 2026).
+  // Held until your first message (sendPrompt lets it go). Let go for good, printed as it is, when what came under it,
+  // the / menu or the shortcuts would leave it fewer than START_MIN rows, or when a panel, pop-up or question opens (the
+  // page and a tall panel would not fit together). The rows the start page may use (start.jsx StartPage, start.room):
+  // the window less the prompt box, the footer, their gaps and the line the app starts under (6: cli.jsx) and the page's
+  // own blank line; held, less what sits under it too (the notes, the / menu, the shortcuts), so it shrinks to make room
+  // and stays live. Printed at once (a start on a remote, or a stand-in server), it keeps rows for the notes that come
+  // after it, a line and a gap each: the mode the last window left, and on a remote where it runs, its Big-model mode
+  // and its load. Once printed it keeps the room it was shown with, until the window changes size. Only while the page
+  // is held: heldRows walks every item, and once the page has gone nothing reads it (every render walked the whole
+  // conversation for it before, the audit of).
   const underRows = holdRef.current ? heldRows(items, measure.current) + (menu ? menuHeight({ ...menu, index: menuIdx }, width) : 0) + (showShortcuts ? shortcutRows(Boolean(model.remote)) : 0) : 0;
   const heldRoom = (rows ?? 40) - 7 - underRows;
   if (holdRef.current && !(items[0]?.type === 'welcome' && !picker && !popup && !perm && !btw && heldRoom >= START_MIN)) holdRef.current = false;
@@ -713,8 +707,8 @@ export function App({ opts, win, onRestart }) {
   const remoteGb = remoteState === 'loading' ? (catalog?.models.find((m) => m.id === model.remote?.model)?.bytes ?? 0) / 1e9 || null : null;
   // Its name is remoteModel's without " · <where>" (one of ours keeps its own name, not its file's).
   const remoteName = model.remote ? model.name.replace(` · ${model.remote.label}`, '') : null;
-  // Which profile the conversation is on, once profiles route it (9 Oct 2026, the owner's pick): a switch back is seen.
-  // On a service of its own (/remote's "Just this window"): "this window" too.
+  // Which profile the conversation is on, once profiles route it: a switch back is seen. On a service of its own
+  // (/remote's "Just this window"): "this window" too.
   const profileTag = model.remote && agent.router?.active() ? ((agent.pinned && agent.pinned.model === agent.modelName()) || agent.router.own ? 'this window' : agent.routeName ?? null) : null;
   const modelState = opts.url ? null : model.remote ? { remote: true, state: remoteState ?? 'connecting', name: remoteName, where: model.remote.label, gb: remoteGb, profile: profileTag } : modelOff ? { state: 'off' } : starting ? { state: 'loading', name: model.name } : { state: 'on', name: model.name };
   // The start notes' item as drawn (sayStart), looked for once a list of items, not at every render.
@@ -799,8 +793,8 @@ export function App({ opts, win, onRestart }) {
     inputMode, menu: menu ? { ...menu, index: menuIdx } : null, waitingForYou: !!perm, thinking,
     thinkingLabel: thinkingLevel(model, thinking, effort).label.toLowerCase(), thinkingLevels: model.thinkingLevels ?? [], ctxWin: (() => { try { return ctxWindowNow(); } catch { return null; } })(), board: picker?.kind === 'connections' ? (() => { try { return boardNow(); } catch (e) { return { error: e.message }; } })() : null, ...(picker?.kind === 'model' ? { pickLevels: pickLevels(picker), pickLevelId: pickLevel(picker).id } : {}), ...(picker?.kind === 'service' ? serviceProps(picker) : {}), ...(picker?.kind === 'profiles' || picker?.kind === 'profile-step' || picker?.own?.profile ? { profilesCtx: { models: catalog?.models ?? [], busy: agent.busy, where: model.remote?.label ?? '' } } : {}), ...(picker?.kind === 'subagents' ? { subagents: { models: catalog?.models ?? [], main: model.remote?.model ?? null, where: model.remote?.label ?? '' } } : {}), startPhase, startLeft: startLeftNow, waiting,  remoteSource: model.remote?.source ?? null,
     updateBadge: updateText(update),
-    // The /remote form's title, right side: where this window runs now.
-    // 7 Dec 2026: a window set to a service that is not answering said "this window runs on this Mac · its own model is on".
+    // The /remote form's title, right side: where this window runs now. a window set to a service that is not answering said
+    // "this window runs on this Mac · its own model is on".
     remoteWhere: remoteRef.current.on && remoteRef.current.conn ? `this window runs on ${remoteLabel(settings.remote)} · ${model.remote?.model ?? model.name}` : remoteRef.current.on && settings.remote ? `this window is set to ${remoteLabel(settings.remote)} · ${remoteState === 'down' ? 'not answering' : 'connecting…'}` : `this window runs on ${'this Mac'}`,
     // Loops made in this window (/loop): how many are open, and whether one waits for you.
     loopsBadge,

@@ -38,7 +38,7 @@ test('facts come back with the request that fits them; /memory shows both memori
   expect(sent.messages[0].content).toContain('Memory\nAlways\n');
   expect(sent.messages[0].content).toContain('When you are stuck, ask the user what to do instead of guessing or stopping.');
   expect(sent.messages[0].content).toContain('- The flags are read in export.mjs, in main().');
-  // One line a fact under a heading for each memory; trust and use in a column on the right (30 Sep 2026).
+  // One line a fact under a heading for each memory; trust and use in a column on the right.
   expect(r.snapshots.panel).toMatch(new RegExp(`About you {2}${FIRST_FACTS.length} facts`)); // the count comes from the defaults, not a typed number
   expect(r.snapshots.panel).toMatch(/always {3}Before you change anything, say in one plain, simple sentence/);
   expect(r.snapshots.panel).toMatch(/project {2}The flags are read in export\.mjs, in main\(\)\.\s+trust {2}0 · used 1\n/);
@@ -80,10 +80,10 @@ test('what a task taught is saved after the window closed, and the next start sa
   expect(readdirSync(jobs)).toEqual([]); // said once
 }, T * 2);
 
-// Asking first (the default, the user's pick on 28 Sep 2026): after a task the
-// facts are listed and a Save / Skip menu opens; nothing is written without a
-// yes, and closing the window saves nothing on its own (its second look keeps
-// what is new for the next start, and never a fact you skipped).
+// Asking first (the default, the user's pick): after a task the facts are
+// listed and a Save / Skip menu opens; nothing is written without a yes, and
+// closing the window saves nothing on its own (its second look keeps what is
+// new for the next start, and never a fact you skipped).
 const task = [
   { wait: '? for shortcuts' }, { type: 'add a --json flag to export.mjs' }, { key: 'enter' },
   { wait: 'Do you want to make this edit' }, { sleep: 200 }, { key: 'enter' },
@@ -118,8 +118,8 @@ test('asking first: Skip (esc) keeps nothing, and quitting does not save on its 
   await fake.close();
   expect(r.text).toContain('/update memory saves what matters at any time');
   expect(readFacts(m.project)).toEqual([]);
-  // Quitting hands the conversation to the second look (30 Sep 2026); the
-  // fact you skipped is refused there, so nothing is kept to ask about again.
+  // Quitting hands the conversation to the second look; the fact you skipped
+  // is refused there, so nothing is kept to ask about again.
   const jobs = join(base, 'home', 'memory-jobs');
   const list = () => (existsSync(jobs) ? readdirSync(jobs) : []);
   await new Promise((res) => setTimeout(res, 500));
@@ -188,7 +188,7 @@ test('"remember that …" saves at once into the new memory, and "memory": false
   expect(off.text).not.toContain('Context ·');
 }, T * 2);
 
-// 19 Nov 2026: a big clear-out the daily tidy held back is listed by /memory, and /memory keep or /memory tidy answers it.
+// a big clear-out the daily tidy held back is listed by /memory, and /memory keep or /memory tidy answers it.
 test('a held clear-out: /memory lists what would go, /memory keep keeps it all, /memory tidy then finds nothing waiting', async () => {
   const { tidy, noteDay, heldTidy } = await import('../src/agent/facts.mjs');
   const { cwd, env } = setup();

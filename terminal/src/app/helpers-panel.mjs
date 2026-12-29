@@ -1,7 +1,7 @@
-// The helpers panel (28 Oct 2026, the owner's pick of two live designs, "2 · Helper panel"): over the prompt while a
-// helper (the Agent tool) or a side job runs, one row each, its model, its step or what it does, and its time; then
-// the memory the service's loaded models take. Fed by the agent's 'helper' and 'side-job' events (app-run.mjs) and,
-// on an Ollama service, its /api/ps (models ollamaLoaded). Drawn by helpers-panel.jsx.
+// The helpers panel: over the prompt while a helper (the Agent tool) or a side job runs, one row each, its model,
+// its step or what it does, and its time; then the memory the service's loaded models take. Fed by the agent's
+// 'helper' and 'side-job' events (app-run.mjs) and, on an Ollama service, its /api/ps (models ollamaLoaded). Drawn
+// by helpers-panel.jsx.
 
 // A finished row stays this long, so its ✓ is seen.
 export const KEEP_DONE_MS = 6000;

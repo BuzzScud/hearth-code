@@ -1,5 +1,5 @@
-// /context in Terminal (7 Dec 2026, the owner's pick "A1 · Meter"; context-window.mjs has the numbers): one meter of the
-// window (what is used, the line where the cleanup starts, the service's limit), then the sizes, the picked one lit.
+// /context in Terminal (context-window.mjs has the numbers): one meter of the window (what is used, the line where the
+// cleanup starts, the service's limit), then the sizes, the picked one lit.
 import React from 'react';
 import { Box, Text } from 'ink';
 import { C } from '../ui/theme.mjs';

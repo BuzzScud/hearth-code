@@ -1,7 +1,7 @@
 // A Write that came without its content, asked for again in raw mode (agent-step.mjs rereadCall, qwen-raw.mjs).
-// 19 Oct 2026: asked for the whole call again, Qwen3.6 on an Ollama service wrote the path and closed the call,
-// three times in one conversation (logs/qwen-reread.jsonl). Now what came is written for it and the missing
-// parameter opened, so what it writes next is that parameter's text.
+// asked for the whole call again, Qwen3.6 on an Ollama service wrote the path and closed the call, three times
+// in one conversation (logs/qwen-reread.jsonl). Now what came is written for it and the missing parameter
+// opened, so what it writes next is that parameter's text.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';

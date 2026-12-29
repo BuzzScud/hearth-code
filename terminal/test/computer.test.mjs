@@ -162,9 +162,9 @@ test('the chat\'s connectors on the window the call resolves to: a browser only 
   expect([computer.browserOf('chrome'), computer.browserOf('Safari'), computer.browserOf('TextEdit'), computer.browserOf('')]).toEqual(['Google Chrome', 'Safari', null, null]);
 });
 
-// hearth 4.0 (23 Dec 2026, the owner: "i wan to make images available to hearth 4.0 … so it can use the 9b model"):
-// a model that cannot see, on a server whose own picture reader describes every picture (abilities readsPictures).
-// It gets the Screen and Computer tools, and the + menu says how it looks instead of greying Browser out.
+// hearth 4.0: a model that cannot see, on a server whose own picture reader describes every picture (abilities
+// readsPictures). It gets the Screen and Computer tools, and the + menu says how it looks instead of greying
+// Browser out.
 test('a server that reads pictures gives a blind model the Screen and Computer tools; a server that cannot, does not', async () => {
   const { Agent } = await import('../src/agent/agent.mjs');
   const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');

@@ -1,9 +1,9 @@
-// Compact that works (22 Dec 2026, the owner: "when I click compact it doesn't work correctly and reduce"). Four things were
-// wrong, found on a stand-in: the count the window shows came only after a reply, so a summary left it at the old number;
-// while a summary was written the app did not count as busy, so a message sent then went on the old conversation and
-// started a second summary; esc could not stop a summary (no stop of its own: up to the 20-minute first-word limit); and
-// /compact while a reply ran was turned away with a notice the window never drew. Their picks: it waits for the reply
-// ("like Claude Code"), the model carries on the task after it, and a note, the number and a toast say what it freed.
+// Compact that works. Four things were wrong, found on a stand-in: the count the window shows came only after a reply, so a
+// summary left it at the old number; while a summary was written the app did not count as busy, so a message sent then went
+// on the old conversation and started a second summary; esc could not stop a summary (no stop of its own: up to the
+// 20-minute first-word limit); and /compact while a reply ran was turned away with a notice the window never drew. In short:
+// it waits for the reply ("like Claude Code"), the model carries on the task after it, and a note, the number and a toast
+// say what it freed.
 import { test, expect } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { cpSync, mkdtempSync } from 'node:fs';

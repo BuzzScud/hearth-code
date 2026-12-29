@@ -1,15 +1,12 @@
-// Auto mode (/mode 1): a step the rules cannot settle (a command no rule
-// covers, a web search or page) is checked by the model before it runs, in
-// one short call with nothing else in it: your request, the folder, the step.
-// It runs when the step clearly serves the request, stays in the project and
-// can be undone; anything else, and no clear answer in time, asks you as
-// Manual would. The hard lines never reach this check: blocked commands, the
-// folder fence, your never-list, commits and protected files are settled by
-// the rules first (permissions.mjs). The check sees only your request and the
-// step, never what a page or a file said, so their words cannot steer it.
-// The checker (19 Nov 2026, as Claude Code's classifier): a model other than the one doing the work, when there
-// is one (checkerUse): on an Ollama service /subagents' second opinion.
-// One that cannot be reached hands the check to the main model; on this Mac's own model it is that model.
+// Auto mode (/mode 1): a step the rules cannot settle (a command no rule covers, a web search or page) is
+// checked by the model before it runs, in one short call with nothing else in it: your request, the folder, the
+// step. It runs when the step clearly serves the request, stays in the project and can be undone; anything
+// else, and no clear answer in time, asks you as Manual would. The hard lines never reach this check: blocked
+// commands, the folder fence, your never-list, commits and protected files are settled by the rules first
+// (permissions.mjs). The check sees only your request and the step, never what a page or a file said, so their
+// words cannot steer it. The checker: a model other than the one doing the work, when there is one
+// (checkerUse): on an Ollama service /subagents' second opinion. One that cannot be reached hands the check to
+// the main model; on this Mac's own model it is that model.
 import { complete } from '../flows/llm.mjs';
 
 // A check that has not answered by then asks you instead.

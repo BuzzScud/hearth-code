@@ -1,9 +1,8 @@
-// The Agents page (21 Dec 2026, the owner's pick "3 · Bento board", then "ensure i can differentiate what cards are clicks
-// or not / show me sections"). Two sides, one rule: on the right every card is a click (raised, an arrow, a ring when
-// picked) and shows its chat on the left; on the left nothing but buttons and the timeline's blocks is. Right, in
-// sections: Needs you · Working now · Finished · Closed today. Left: the chat you picked (its question, answered here; its
-// steps and to-dos; a message to it) and today's numbers. What each chat holds is the window server's (agents-data.mjs);
-// what a click does goes to that chat's app (server.mjs toTab). Loops have their own page. Put in before places.js.
+// The Agents page. Two sides, one rule: on the right every card is a click (raised, an arrow, a ring when picked) and
+// shows its chat on the left; on the left nothing but buttons and the timeline's blocks is. Right, in sections: Needs you
+// · Working now · Finished · Closed today. Left: the chat you picked (its question, answered here; its steps and to-dos; a
+// message to it) and today's numbers. What each chat holds is the window server's (agents-data.mjs); what a click does
+// goes to that chat's app (server.mjs toTab). Loops have their own page. Put in before places.js.
 window.AG = (() => {
   const $ = (id) => document.getElementById(id);
   const A = { a: null, sel: null, turn: null, find: '', range: '6h', last: {}, sure: 0, go: null, getJ: null, sent: null, opened: false, down: false, shape: null, cards: new Map() };

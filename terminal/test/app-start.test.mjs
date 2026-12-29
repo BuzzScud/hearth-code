@@ -27,7 +27,7 @@ test('the page in the middle of the window, the prompt box on the last lines, sp
   expect(welcome).toBeGreaterThan(2);              // not at the top: the column sits in the middle
   expect(welcome).toBeLessThan(43 / 2);
   expect(footer).toBeGreaterThanOrEqual(43 - 3);   // the prompt box and footer at the bottom
-  // the box is three rows and sits one empty row above the footer (1 Oct 2026)
+  // the box is three rows and sits one empty row above the footer
   expect(lines.slice(keys + 1, footer - 4).every((l) => !l.trim())).toBe(true); // space in between
   expect(footer - 4 - keys).toBeGreaterThan(3);
 }, T);
@@ -78,9 +78,9 @@ test('safety check: typing 2 picks No at once and nothing is read; 1 still says 
   expect(existsSync(join(b.base, 'home', 'trust.json'))).toBe(true);
 }, T * 2);
 
-// Where to start (start-folder.mjs): typed in the home folder (a stand-in one, HOME), it no longer asks
-// (9 Dec 2026, "make it automatic"): it starts in the folder last worked in (last-folder), else the home folder,
-// and one line says which. The folder it started in is the next start's last folder.
+// Where to start (start-folder.mjs): typed in the home folder (a stand-in one, HOME), it no longer asks: it
+// starts in the folder last worked in (last-folder), else the home folder, and one line says which. The folder
+// it started in is the next start's last folder.
 test('typed in the home folder: no question; it starts in the last folder worked in, else the home folder, and says so', async () => {
   const mk = () => {
     const base = mkdtempSync(join(tmpdir(), 'hearth-code-e2e-'));
@@ -118,11 +118,10 @@ test('typed in the home folder: no question; it starts in the last folder worked
   expect(readFileSync(join(b.base, 'home', 'last-folder'), 'utf8')).toBe(b.home);
 }, T * 2);
 
-// The last menu comes after a typed line (readline, which pauses the terminal's input as it closes):
-// its keys still arrive. Under Bun 1.4.2 a reader that starts right on that pause gets none (2 Oct 2026).
-// The way a new Terminal window starts (2 Oct 2026, "it won't let me type"): coding typed in the
-// home folder, (Where to start, asked until 9 Dec 2026,) enter on the safety check, then typing. Under Bun 1.4.2
-// nothing typed reached the prompt box on one Mac (a race; never on the other).
+// The last menu comes after a typed line (readline, which pauses the terminal's input as it closes): its keys
+// still arrive. Under Bun 1.4.2 a reader that starts right on that pause gets none. The way a new Terminal
+// window starts: coding typed in the home folder, (Where to start, asked) enter on the safety check, then
+// typing. Under Bun 1.4.2 nothing typed reached the prompt box on one Mac (a race; never on the other).
 test('typed in the home folder, enter through the safety check: typing reaches the prompt box', async () => {
   const base = mkdtempSync(join(tmpdir(), 'hearth-code-e2e-'));
   const home = join(base, 'home-folder');

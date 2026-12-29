@@ -41,10 +41,9 @@ import { tokFor } from '../agent/agent-said.mjs';
 // A run that ends its answer with the line LOOP DONE says the whole job is finished (loops.mjs readEnding).
 export const saysDone = (text) => /^\W*LOOP DONE\W*$/im.test(String(text ?? ''));
 
-// A fixing loop is done when its tests pass, not when its run says so (9 Oct 2026, the owner's pick: a run
-// said it was finished with tests still failing). After a LOOP DONE the app runs the project's tests itself,
-// as the model's commands run (in Bypass with no sandbox, tools.mjs Bash), and says what it found.
-// No test command in the folder: nothing to check, and the run's word stands (skipped).
+// A fixing loop is done when its tests pass, not when its run says so. After a LOOP DONE the app runs the
+// project's tests itself, as the model's commands run (in Bypass with no sandbox, tools.mjs Bash), and says
+// what it found. No test command in the folder: nothing to check, and the run's word stands (skipped).
 export async function confirmDone({ cwd, mode = 'ask', command = testCommand(cwd), run = runCommand, timeoutMs = Number(process.env.HEARTH_CODE_LOOP_CONFIRM_MS) || 600_000, signal } = {}) {
   if (!command) return { skipped: 'no test command in this folder' };
   const r = await run(command, { cwd, timeoutMs, maxLines: 400, signal, ...(mode === 'bypass' ? { sandbox: false } : {}) });
@@ -78,8 +77,8 @@ export function levelOf(model, id, first = {}) {
 }
 const levelNow = (a) => { try { return thinkingLevel(a.model, a.thinking, a.effort)?.label ?? null; } catch { return null; } };
 const one = (s, n = 160) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
-// A step's result in a few lines, for the loop's chat (24 Dec 2026): the end of what a command printed, what a sub agent
-// reported, or why it failed.
+// A step's result in a few lines, for the loop's chat: the end of what a command printed, what a sub agent reported, or
+// why it failed.
 export function outOf(v) {
   if (!v) return null;
   const lines = v.kind === 'bash' || v.kind === 'job' ? v.lines ?? [] : v.kind === 'agent' ? String(v.report ?? '').split('\n') : v.kind === 'error' ? [v.message] : v.kind === 'declined' ? [v.feedback ? `Declined: ${v.feedback}` : 'Declined'] : [];
@@ -104,11 +103,10 @@ export function askText(req) {
   return { kind: 'permission', text: `May it use ${req.name}?`, always: null };
 }
 
-// mode: the window's mode when the loop was made. allow: what "always" already covers for this loop.
-// once: what you allowed one time only: used up by the first time it is asked.
-// A loop's "Allows:" words as the commands of its folder (27 Dec 2026, loops-words.mjs readAllows): the tests = this folder's own test
-// command (prompt.mjs testCommand) and its package script by each runner; the build and the linter = their package scripts; anything
-// else is the command as typed. A word this folder has nothing for gives nothing.
+// mode: the window's mode when the loop was made. allow: what "always" already covers for this loop. once: what you allowed one time
+// only: used up by the first time it is asked. A loop's "Allows:" words as the commands of its folder: the tests = this folder's own
+// test command (prompt.mjs testCommand) and its package script by each runner; the build and the linter = their package scripts;
+// anything else is the command as typed. A word this folder has nothing for gives nothing.
 const RUNNERS = (script) => [`npm run ${script}`, `bun run ${script}`, `pnpm run ${script}`, `pnpm ${script}`, `yarn ${script}`];
 export function allowsCmds(words = [], cwd = process.cwd()) {
   let scripts = {};
@@ -200,9 +198,9 @@ export function loopIO({ input = process.stdin, output = process.stdout, mode = 
       const lv = effort == null ? null : levelOf(a.model, effort);
       if (lv) Object.assign(a, lv);
       tellModel({ name: a.modelName?.() ?? null, doing: 'starting', mode: a.mode, level: levelNow(a), agents: a.subagents !== false }, { now: true });
-      // What it thinks and writes as it comes, for the loop's chat (24 Dec 2026, the owner: "show what the model is doing"):
-      // its last words about twice a second; a thought, once over, as a line of the run with its time. Its tokens and speed
-      // count as it writes too (its stats come only when a reply ends: the page said 117 tokens through a 76 s think).
+      // What it thinks and writes as it comes, for the loop's chat: its last words about twice a second; a thought, once
+      // over, as a line of the run with its time. Its tokens and speed count as it writes too (its stats come only when a
+      // reply ends: the page said 117 tokens through a 76 s think).
       const live = { what: null, think: '', words: '', t0: 0, thinkT0: 0, base: a.stats?.outTokens ?? 0, thought: 0, cut: 0, timer: null, last: 0 };
       const thoughtOver = () => {
         if (live.think.trim()) say({ t: 'thought', text: tailText(live.think, 2400), secs: Math.max(0, Math.round((Date.now() - live.thinkT0) / 1000)) });

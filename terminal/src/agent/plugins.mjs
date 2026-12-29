@@ -1,6 +1,6 @@
-// Plugins (19 Nov 2026, as Claude Code's): one folder that brings skills, helper agents, hooks and MCP
-// servers together, added in one go and switched on or off as one. In Claude Code's own layout, so a
-// plugin written for it works here:
+// Plugins: one folder that brings skills, helper agents, hooks and MCP servers together, added in one
+// go and switched on or off as one. In Claude Code's own layout, so a plugin written for it works
+// here:
 //   plugin.json                                    { "name", "description", "version" }
 //   skills/<skill>/SKILL.md                        a skill: its front matter's name and description
 //                                                  ("words:" too, when it has them), then its steps

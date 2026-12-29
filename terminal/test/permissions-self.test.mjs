@@ -1,6 +1,6 @@
-// Bypass permissions on any model (7 Dec 2026, the owner: "make it so agentic coder has everything claude does"): Claude
-// Code's bypass mode, so nothing is refused but the user's never-list and the record of passed checks a push waits for.
-// What own (Bypass on hearth) still adds is the App tool (offered by the agent). Outside Bypass nothing opens.
+// Bypass permissions on any model: Claude Code's bypass mode, so nothing is refused but the user's never-list and the
+// record of passed checks a push waits for. What own (Bypass on hearth) still adds is the App tool (offered by the
+// agent). Outside Bypass nothing opens.
 import { test, expect } from 'bun:test';
 import { blockedReason, decide, judge, isOwnOpen, permissionsTable, CHECKS_RECORD } from '../src/agent/permissions.mjs';
 

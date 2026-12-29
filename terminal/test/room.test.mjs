@@ -1,5 +1,5 @@
-// How much of your rules and of the files a question names is read first:
-// /effort's Rules room and Up-front reading rows (30 Sep 2026). 0 = auto, a share of the Context.
+// How much of your rules and of the files a question names is read first: /effort's Rules room
+// and Up-front reading rows. 0 = auto, a share of the Context.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

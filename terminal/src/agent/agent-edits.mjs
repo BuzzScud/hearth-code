@@ -1,7 +1,7 @@
 // The steps that go before the others (earlyStep): MoreTools (tools on demand), and Claude Code's MultiEdit and
-// NotebookEdit for the Agent (agent.mjs; the owner's picks, 19 Nov 2026). The two edits are worked
-// out on the file's text first, then run as Edits through runStep, so every check and question of an Edit holds.
-// Its methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x() is the agent's own.
+// NotebookEdit for the Agent (agent.mjs). The two edits are worked out on the file's text first, then run as
+// Edits through runStep, so every check and question of an Edit holds. Its methods are put on Agent.prototype by
+// agent.mjs, so this is the Agent: every this.x is the agent's own.
 import { readFileSync } from 'node:fs';
 import { findEdit, resolvePath } from './tools.mjs';
 import { notebookChange } from './tools-notebook.mjs';

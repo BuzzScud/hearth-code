@@ -1,6 +1,5 @@
-// Saved skills (28 Oct 2026, agent/skill-store.mjs, skill-write.mjs, app/skills-cmd.mjs): kept in the app's home
-// for every project, brought by their words as SKILLS.md's are, written by the model with Write SKILLS/<name>
-// (asking first), and listed, shown and removed with /skills.
+// Saved skills: kept in the app's home for every project, brought by their words as SKILLS.md's are, written by
+// the model with Write SKILLS/<name> (asking first), and listed, shown and removed with /skills.
 import { test, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync, rmSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -154,8 +153,8 @@ test('the agent: a saved skill asks first even on Accept edits, lands in the hom
     // the next message in any project brings it by its words
     const other = mkdtempSync(join(tmpdir(), 'hearth-code-skills-other-'));
     expect(pickSkill('ship it now', readSkills()).slug).toBe('deploy-the-site');
-    // the list wears the folder the skills really live in (17 Dec 2026, 329675d), not a guessed
-    // SKILLS/<name>: this test's throwaway home is not under ~, so it is shown as it is
+    // the list wears the folder the skills really live in, not a guessed SKILLS/<name>: this
+    // test's throwaway home is not under ~, so it is shown as it is
     expect(systemPrompt({ cwd: other, git: 'none' })).toContain(`- ${dir()}/deploy-the-site: build, upload and check the site`);
   } finally { await fake.close(); }
 });
@@ -198,8 +197,7 @@ test('/skills: the panel (yours, then SKILLS.md\'s, with uses), show, save sends
   expect(pushed.at(-1).text).toContain('one .md file each');
 });
 
-// The library (25 Nov 2026, the owner: "add all skills from the staff side … just add them"): 95 of hearth's staff
-// skills, 2.5 MB of steps, a SKILL.md each with headings of its own.
+// The library: 95 of hearth's staff skills, 2.5 MB of steps, a SKILL.md each with headings of its own.
 test('the library: counted in the instructions and never listed there, read on the remote set only, brought by its words, listed by Read SKILLS, long ones in parts', async () => {
   const { libraryDir } = await import('../src/agent/skill-store.mjs');
   const { librarySkills, parseWholeSkill, skillPart, SKILL_PART } = await import('../src/agent/prompt-files.mjs');

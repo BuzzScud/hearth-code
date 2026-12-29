@@ -1,7 +1,7 @@
-// /tune in the real window (27 Oct 2026), on a stand-in Ollama service: the / menu finds it, the panel opens
-// on the model in use with Preset on top and Bonsai's suggested values, a preset and a row moved are saved for
-// it alone, /tune notes gives it instructions of its own, and its next request carries the sampling and the
-// instructions; enter on the Instructions row puts them in the prompt box to change.
+// /tune in the real window, on a stand-in Ollama service: the / menu finds it, the panel opens on the model in
+// use with Preset on top and Bonsai's suggested values, a preset and a row moved are saved for it alone, /tune
+// notes gives it instructions of its own, and its next request carries the sampling and the instructions;
+// enter on the Instructions row puts them in the prompt box to change.
 import { test, expect } from 'bun:test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -45,7 +45,7 @@ const standIn = () => new Promise((ok) => {
 test('/tune: the menu finds it; the panel is the model in use with Preset on top; a preset and Top-k saved for it alone, its own instructions with /tune notes, both in its next request; a save in the hub reaches it within 2 s; enter on Instructions puts them in the prompt box', async () => {
   const { cwd, env, base } = setup();
   const srv = await standIn();
-  // hearth's door answers Ollama's own calls too: on it, /tune is the model in use (28 Dec 2026: hearth is the one service)
+  // hearth's door answers Ollama's own calls too: on it, /tune is the model in use
   const r0 = { source: 'hearth', address: srv.url, port: null, connect: 'http', kind: 'openai', model: NAME, context: 0, key: false, keyEnd: '', keyId: 'hearth' };
   writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ remote: { ...r0, use: true }, remotes: { hearth: r0 } }));
   let byWindow = null; // settings.json as the window saved it, before the hub's save

@@ -1,8 +1,8 @@
-// The Mac's notices with the app's own icon (21 Dec 2026, the owner: "use that design for the app icon, notification icon
-// and everything related to icons"). macOS shows a notice with the icon of the program that sent it, and until then that
-// was osascript: Script Editor's. Now a small app of our own sends it, "hearth code Notices.app" (notices.applescript in
-// terminal/app/window, built beside the window by its build.sh). macOS asks you once whether it may; until you have said
-// yes, or where that app is not built, osascript says it too, as before, so no notice is ever lost.
+// The Mac's notices with the app's own icon. macOS shows a notice with the icon of the program that sent it, and until
+// then that was osascript: Script Editor's. Now a small app of our own sends it, "hearth code Notices.app"
+// (notices.applescript in terminal/app/window, built beside the window by its build.sh). macOS asks you once whether it
+// may; until you have said yes, or where that app is not built, osascript says it too, as before, so no notice is ever
+// lost.
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';

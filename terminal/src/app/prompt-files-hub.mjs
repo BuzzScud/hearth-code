@@ -1,15 +1,14 @@
-// The hub's Prompt files (Instructions → 06 AGENTS.md · 07 TOOLS.md · 08 SKILLS.md,
-// 30 Sep 2026): read and save the three files the model is given.
+// The hub's Prompt files (Instructions → 06 AGENTS.md · 07 TOOLS.md · 08
+// SKILLS.md): read and save the three files the model is given.
 //   AGENTS.md  the chosen folder's own rules file (the page's Folder menu)
 //   TOOLS.md   terminal/rules/TOOLS.md: the "Tool use" part of the instructions
-//   SKILLS.md  terminal/rules/SKILLS.md: steps a request's words bring
-// and the remote set (2 Oct 2026, terminal/rules/remote/, prompt-files.mjs): its TOOLS.md and
-// SKILLS.md behind tabs 07–08's Local | Remote switch, and HARNESS.md and the fourteen guides on
-// tab 09 ("remote:<name>": remote:tools, remote:skills, remote:harness, remote:PLANNING …).
-// A save never overwrites a newer change made elsewhere (another window, an
-// editor, another session): the file's revision must match. The text before
-// each save is kept (20 a file) in ~/.hearth-code/prompt-files/, so Undo
-// puts it back, or removes a file the save created.
+//   SKILLS.md terminal/rules/SKILLS.md: steps a request's words bring and the remote set: its
+//   TOOLS.md and SKILLS.md behind tabs 07–08's Local | Remote switch, and HARNESS.md and the
+//   fourteen guides on tab 09 ("remote:<name>": remote:tools, remote:skills, remote:harness,
+//   remote:PLANNING …). A save never overwrites a newer change made elsewhere (another window,
+//   an editor, another session): the file's revision must match. The text before each save is
+//   kept (20 a file) in ~/.hearth-code/prompt-files/, so Undo puts it back, or removes a file
+//   the save created.
 import { readFileSync, writeFileSync, mkdirSync, renameSync, openSync, closeSync, unlinkSync, realpathSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { homedir } from 'node:os';

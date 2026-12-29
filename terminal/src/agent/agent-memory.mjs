@@ -29,9 +29,8 @@ export function topicOf(text) {
 }
 
 export class MemoryPart {
-  // Remember at the moments that teach something (4 Oct 2026, the owner's picks: your answers to its
-  // questions, your corrections, a fix that worked, a wall it hit): one line, once a moment a message,
-  // when the model has the Remember tool (Model way, the memory on and saving).
+  // Remember at the moments that teach something: one line, once a moment a message, when the model
+  // has the Remember tool (Model way, the memory on and saving).
   rememberHint(kind) {
     const t = this.turn;
     if (!t || this.isHelper || this.lean || this.way !== 'model' || !this.memory || this.memory.saveOff) return '';
@@ -42,11 +41,11 @@ export class MemoryPart {
     return what ? `(${what}, save it with Remember: one short sentence.)` : '';
   }
 
-  // The parts of a long imported rules file that fit this request (10 Dec 2026, the owner's pick "Headings + matching
-  // parts"; rule-imports.mjs): the file's map is in the rules (prompt.mjs projectNotes), and the parts that share the
-  // most words with the request come with it, whole, up to half the rules room (24,000 characters at most). Written
-  // into the request itself, as the facts are, so nothing read before changes. Every message, memory or not: they are
-  // rules, not memory. A helper gets its own short prompt and none.
+  // The parts of a long imported rules file that fit this request (rule-imports.mjs): the file's map is in the rules
+  // (prompt.mjs projectNotes), and the parts that share the most words with the request come with it, whole, up to
+  // half the rules room (24,000 characters at most). Written into the request itself, as the facts are, so nothing
+  // read before changes. Every message, memory or not: they are rules, not memory. A helper gets its own short prompt
+  // and none.
   rememberRules(text, at) {
     if (this.isHelper) return;
     let mapped = [];
@@ -173,16 +172,15 @@ export class MemoryPart {
   // The opening read (opening.mjs): once a conversation on the remote set, as a step the model did not
   // have to take, a List of the project folder, and on the screen as "Reading all memory files". A step,
   // because Qwen3.6 writes its first call as plain JSON text ({"file": "convert.mjs"}) when the
-  // conversation has no call in it to follow (3 Oct 2026: every hard task, with the read written into
-  // the request instead). A List, not the Bash it stands for: given a Bash, it ran git log and ls -la
-  // itself twice more and copied the Bash's "description" into its Reads. In the home folder a Read of
-  // the memory's index instead (opening.mjs: the call it gives). A trim, the notes or /rewind
-  // can take it away: then it comes again.
+  // conversation has no call in it to follow. A List, not the Bash it stands for: given a Bash, it ran
+  // git log and ls -la itself twice more and copied the Bash's "description" into its Reads. In the home
+  // folder a Read of the memory's index instead (opening.mjs: the call it gives). A trim, the notes or
+  // /rewind can take it away: then it comes again.
   giveOpening(text = '') {
     if (this.isHelper || !openingOn() || !this.remoteSet()) return;
     if (this.messages.some((m) => m.opening && !String(m.content).startsWith('[older output removed'))) return;
     let r = null;
-    // Facts about the user go in full only to the owner's own other computer (opening.mjs memorySent).
+    // Facts about the user go in full only to the user's own other computer (opening.mjs memorySent).
     const sent = memorySent(this.model);
     // The maps go with it (opening.mjs mapsRead): the code map.
     let maps = null;
@@ -204,7 +202,7 @@ export class MemoryPart {
     // From the home folder, the folder the request names stands for the project (turn.workFolder).
     const base = this.turn?.workFolder ?? this.cwd;
     const request = String(this.turn?.request ?? '');
-    // A full path into that folder is looked at where it says (4 Oct 2026: answers there name files by their full path).
+    // A full path into that folder is looked at where it says.
     const full = this.turn?.workFolder ? fullPathsIn(text, base).filter((p) => !request.includes(p) && !existsSync(p) && !(this.turn?.created ?? []).some((c) => p.endsWith(String(c).replace(/^\.\//, '')))) : [];
     const named = filesInAnswer(text).filter((p) => !/^(~|\/)/.test(p) && !request.includes(p));
     if (!named.length) return full;
@@ -278,7 +276,7 @@ export class MemoryPart {
 
   // "update memory": the facts worth keeping from this conversation, saved
   // at once (updateFacts). With the memory off ("memory": false) nothing is
-  // saved; before 30 Sep 2026 it went to a notes file of its own instead.
+  // saved; it went to a notes file of its own instead.
   async updateMemory(request, started, signal) {
     if (this.memory) return this.updateFacts(request, started, signal);
     const text = 'The memory is off here ("memory": false in settings.json), so nothing was saved. Take that line out to have hearth code remember.';
@@ -289,11 +287,11 @@ export class MemoryPart {
     return 'done';
   }
 
-  // Remember (the model decides): one fact saved at once, and a line says what was saved.
-  // Nothing is saved from the tests' own practice work, nor with saving off.
-  // New replaces old (9 Oct 2026, the owner's pick): the answer lists the saved facts about the
-  // same thing, by id; Remember again with `replaces` retires the one the new fact made out of date
-  // (moved to retired/, /memory undo brings it back). A rule or a pinned fact is the user's to change.
+  // Remember (the model decides): one fact saved at once, and a line says what was saved. Nothing is
+  // saved from the tests' own practice work, nor with saving off. New replaces old: the answer lists
+  // the saved facts about the same thing, by id; Remember again with `replaces` retires the one the
+  // new fact made out of date (moved to retired/, /memory undo brings it back). A rule or a pinned
+  // fact is the user's to change.
   async rememberFact(args, seen) {
     const off = !this.memory ? 'the memory is off here ("memory": false in settings.json)'
       : this.memory.saveOff || process.env.HEARTH_CODE_MEMORY_SAVE === 'off' ? 'saving to memory is off here'
@@ -317,7 +315,7 @@ export class MemoryPart {
         : applySave({ cwd: this.cwd, home: this.memory.home, adds: [{ text, kind, from: 'saved by the model while it worked', ...(old ? { replaces: id } : {}) }] }, { why: 'remember' });
     } catch (e) { seen({ kind: 'error', message: e.message }, true); return { text: `Not saved: ${e.message}.`, error: true }; }
     if (!out.added.length && !out.replaced.length && !out.retired.length) {
-      // The folder could not be written (18 Oct 2026: a link to a folder that moved): said, never "already saved".
+      // The folder could not be written: said, never "already saved".
       const f = out.failed?.[0];
       if (f) { this.emit('note', { text: saveLine(out), tone: 'warn' }); return refuse(`${f.why}${f.kept ? '; it is kept and saved at the next start' : ''}`); }
       return refuse(out.refused[0]?.why ?? 'it is already saved');
@@ -334,9 +332,9 @@ export class MemoryPart {
     return { text: `Saved to the memory. Saved facts about the same thing:\n${list}\nIf the new fact makes one of these out of date (a later state, a changed command), call Remember again with the same fact and replaces set to its id: the old one is retired. If they still hold, carry on.` };
   }
 
-  // The folder a request works in, when it is not a code project (folder.mjs, 4 Oct 2026): what it
-  // says about itself the first time in a conversation, the names the request uses, and a question
-  // for a name the folder does not settle. { kind } (null for the home folder).
+  // The folder a request works in, when it is not a code project (folder.mjs): what it says about
+  // itself the first time in a conversation, the names the request uses, and a question for a name
+  // the folder does not settle. { kind } (null for the home folder).
   async folderNotes(text, request, signal) {
     const dir = this.turn?.workFolder ?? (isHomeFolder(this.cwd, this.home) ? null : this.cwd);
     if (!dir) return null;

@@ -42,7 +42,7 @@ export class StartPart {
     // first message, the prompt built again once.
     if (!this.isHelper && Boolean(this.helperLineUsed) !== this.helperLineNow()) {
       this.refreshNotes();
-      // On hearth with its sizes, one helper on each (22 Nov 2026, HEARTH_HELPERS): the line names all three, not the 4b alone.
+      // On hearth with its sizes, one helper on each: the line names all three, not the 4b alone.
       const sizes = this.hearthUse('lookup') && !String(this.hearthUse('lookup').model).includes('@');
       if (this.helperLineUsed) this.emit('note', { text: sizes ? "Helpers on hearth's 9b (they search, read, change files and run their tests); when its seats are busy, or a job is bigger than they hold, the conversation's own model takes it." : `Helpers on ${this.helpersAway.model}: the Agent tool hands reading and searching to it, and its report comes back (/profiles, Helpers it starts).`, tone: 'dim' });
       if (this.helperLineUsed) this.warmHelper();
@@ -50,8 +50,8 @@ export class StartPart {
   }
 
   // The conversation's own model on its Ollama service, loaded first: it is about to be asked anyway, and loaded after
-  // the helpers' smaller one it was predicted to need more room than was left, so Ollama let the helper's go (28 Oct
-  // 2026, 14:01: 9B predicted at 6.4 GB with 5.1 free, after 2B). One load at a time; a refusal changes nothing.
+  // the helpers' smaller one it was predicted to need more room than was left, so Ollama let the helper's go. One load
+  // at a time; a refusal changes nothing.
   loadMainFirst() {
     const ep = endpointOf(this.url);
     // hearth's door loads nothing for a tool, and an empty request there is a job in its line like any other.
@@ -60,7 +60,7 @@ export class StartPart {
   }
   // The helpers' smaller model on this conversation's own Ollama service, loaded while the conversation reads its
   // first message, at the size its calls name (runHelper: OWN_HELPER_CTX, kept 30 min), so the first helper does not
-  // wait for it (28 Oct 2026: 2B's first reply waited 15 s to load). After the conversation's own; not awaited.
+  // wait for it. After the conversation's own; not awaited.
   warmHelper() {
     const call = this.router?.helper?.('helpers', { url: this.url, model: this.modelName() });
     const ep = endpointOf(this.url);
@@ -70,16 +70,16 @@ export class StartPart {
 
   // Gives back the message and its pictures as they go to the model.
   async picturesFirst(text, images, signal) {
-    // hearth (abilities readsPictures, 17 Dec 2026): its door reads pictures itself and hands the words to the model,
-    // so they go as pictures even when this model cannot see them. When it cannot read one it says so in the note it
-    // sends in the picture's place (extract.mjs pictureNote: "couldn't be read … Say so if it matters"), so the
-    // model is told plainly; the window is told too, since it cannot see that note.
+    // hearth (abilities readsPictures): its door reads pictures itself and hands the words to the model, so they go
+    // as pictures even when this model cannot see them. When it cannot read one it says so in the note it sends in
+    // the picture's place (extract.mjs pictureNote: "couldn't be read … Say so if it matters"), so the model is told
+    // plainly; the window is told too, since it cannot see that note.
     if (images?.length && !this.canSee && this.can().readsPictures) {
       this.emit('note', { text: `Pictures: ${images.length === 1 ? 'the picture goes' : `the ${images.length} pictures go`} to this model's own picture reader; one that cannot be read is told so, plainly.`, tone: 'dim', fold: true });
       return { text, images };
     }
     // A picture this model cannot see, and a Pictures helper on the service: it describes
-    // the picture first, and the words go in its place (/subagents, 2 Oct 2026).
+    // the picture first, and the words go in its place (/subagents).
     const lookUse = images?.length && !this.canSee ? this.helperUse('pictures') : undefined;
     if (lookUse) {
       this.emit('note', { text: `Pictures: ${lookUse.model} looks at ${images.length === 1 ? 'the picture' : `the ${images.length} pictures`} first…`, tone: 'dim' });

@@ -1,7 +1,7 @@
-// A long window's memory (4 Dec 2026, the owner: "we need to fix this"): a window on hearth grew to 16 GB in 5 hours and filled
-// the disk with swap. Measured on a stand-in: each streamed piece of thinking drew the window once and copied the whole thinking
-// so far (the loop check's slice), and the app carried React's development build. Now pieces are drawn together at most every
-// LIVE_MS, the loop check reads a short tail, and the app is built as production.
+// A long window's memory: a window on hearth grew to 16 GB in 5 hours and filled the disk with swap. Measured on a stand-in:
+// each streamed piece of thinking drew the window once and copied the whole thinking so far (the loop check's slice), and the
+// app carried React's development build. Now pieces are drawn together at most every LIVE_MS, the loop check reads a short tail,
+// and the app is built as production.
 import { test, expect } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';

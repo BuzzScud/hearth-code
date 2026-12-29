@@ -4,8 +4,8 @@
 // pure functions here; App.jsx turns them into a cursor and a selection.
 export const MOUSE_ON = '\x1b[?1000h\x1b[?1002h\x1b[?1006h'; // presses and releases, drags, cells as numbers
 export const MOUSE_OFF = '\x1b[?1006l\x1b[?1002l\x1b[?1000l';
-// Every move of the pointer, with no button held too (9 Oct 2026, the bot's eyes follow it: bot-layer.jsx):
-// asked for only while the bot is shown and the mouse is the app's, given back with the mouse.
+// Every move of the pointer, with no button held too: asked for only while the bot is shown and the mouse
+// is the app's, given back with the mouse.
 export const MOTION_ON = '\x1b[?1003h';
 export const MOTION_OFF = '\x1b[?1003l';
 // "Where is the cursor?": the terminal answers with its row and cell. The
@@ -13,10 +13,10 @@ export const MOTION_OFF = '\x1b[?1003l';
 export const ASK_CURSOR = '\x1b[6n';
 
 export const DOUBLE_CLICK_MS = 400;
-// The conversation's text is Terminal's to highlight, as in Claude Code (9 Oct 2026): the pointer resting
-// this long on it hands the mouse back to Terminal, so a drag there is Terminal's own highlight (⌘C
-// copies). A scroll hands it back at once, so the scroll moves the conversation as it always did. Any
-// key or paste takes it again, for the prompt box, the boxes of steps and the bot (app-keys.mjs).
+// The conversation's text is Terminal's to highlight, as in Claude Code: the pointer resting this long on
+// it hands the mouse back to Terminal, so a drag there is Terminal's own highlight (⌘C copies). A scroll
+// hands it back at once, so the scroll moves the conversation as it always did. Any key or paste takes it
+// again, for the prompt box, the boxes of steps and the bot (app-keys.mjs).
 export const REST_MS = 250;
 
 // One mouse report: { kind, col, row, shift }, cells counted from 1.

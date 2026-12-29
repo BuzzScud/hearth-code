@@ -1,27 +1,27 @@
-// The loop board's setup wizard, moved out of loops-draw.mjs on 19 Dec 2026 so the two concerns
-// can be read apart: the board (loops-draw.mjs) and the wizard that makes a loop (this file).
+// The loop board's setup wizard, moved out of loops-draw.mjs so the two concerns can be read
+// apart: the board (loops-draw.mjs) and the wizard that makes a loop (this file).
 // loops-draw.mjs re-exports every name below, so importers keep taking them from that file.
 //
-// A new loop, or one loop's rules, a step at a time (9 Oct 2026): the owner's pick of the
-// one-page setup — "can we make this step easier? like a step by step wizard? with a nice ui /
-// visual of the actual loops and what they are going to do?". Five steps (What · Where ·
-// How often · Until · Start), one question each, and beside them the loop as it is being made.
-// The wizard's state is ui.setup (loops-board.mjs openSetup, setupKey); these are pure.
+// A new loop, or one loop's rules, a step at a time: the user's pick of the one-page setup —
+// "can we make this step easier? like a step by step wizard? with a nice ui / visual of the
+// actual loops and what they are going to do?". Five steps (What · Where · How often · Until ·
+// Start), one question each, and beside them the loop as it is being made. The wizard's state
+// is ui.setup (loops-board.mjs openSetup, setupKey); these are pure.
 import { modeName, moreOf, guessKind, longLived, spokenEvery, readEvery, readRuns, readStopAt, stopWords, whenShort, LOOP_MODES, STEPS_WORD } from './loops.mjs';
 import { schedWords, nextOn } from './loop-when.mjs';
 import { homedir } from 'node:os';
 import { ATTACH_TOKEN } from '../agent/images.mjs';
 import { trayItems, compactText } from './attach.mjs';
 import { startRows, loadedRows, saveRows } from './loops-library.mjs';
-import { p, hm, fit, cut, pad, blank, rule, rowWidth, wrapWords, header, keysLine } from './loops-draw.mjs';// ---- the setup wizard (9 Oct 2026): a new loop, or one loop's rules, a step at a time ----
-// The owner, on a one-page setup: "can we make this step easier? like a step by step wizard? with a
-// nice ui / visual of the actual loops and what they are going to do?". Five steps (What · Where ·
-// How often · Until · Start), one question each, and beside them the loop as it is being made: what
-// each run is told, the steps a run takes with the way back to the next run, when the runs fall, and
-// where it works. A step not reached yet is drawn faint. /loop <a sentence> opens at the last step
-// with what was read; a loop's Rules open its own there (Where is not asked again). Their earlier
-// picks hold: Start turns the model on, your home folder is warned about, and you see what it will do.
-// The wizard's state is ui.setup (loops-board.mjs openSetup, setupKey); these are pure.
+import { p, hm, fit, cut, pad, blank, rule, rowWidth, wrapWords, header, keysLine } from './loops-draw.mjs';// ---- the setup wizard: a new loop, or one loop's rules, a step at a time ----
+// The user, on a one-page setup: "can we make this step easier? like a step by step wizard? with a
+// nice ui / visual of the actual loops and what they are going to do?". Five steps (What · Where · How
+// often · Until · Start), one question each, and beside them the loop as it is being made: what each
+// run is told, the steps a run takes with the way back to the next run, when the runs fall, and where
+// it works. A step not reached yet is drawn faint. /loop <a sentence> opens at the last step with what
+// was read; a loop's Rules open its own there (Where is not asked again). Their earlier picks hold:
+// Start turns the model on, your home folder is warned about, and you see what it will do. The
+// wizard's state is ui.setup (loops-board.mjs openSetup, setupKey); these are pure.
 export const TEMPLATES = [
   { kind: 'test', name: 'Run the tests', about: 'and say what fails', text: 'run the tests and say what fails' },
   { kind: 'debug', name: 'Fix the failing tests', about: 'until they all pass', text: 'fix the failing tests until they all pass' },
@@ -31,15 +31,14 @@ export const TEMPLATES = [
 ];
 const MODE_NOTE = { ask: 'asks before each change', edits: 'edits without asking, asks before commands', auto: 'Auto decides what to ask', plan: 'plans only, changes nothing', bypass: 'never asks' };
 const STEP_NAME = { what: 'What', where: 'Where', often: 'How often', stop: 'Until', start: 'Start' };
-// Where is not asked (9 Dec 2026, the owner: "when it asks where to work, can we make it automatic?"): a new
-// loop works in this window's folder (places[0]); the last step's Where row still changes it.
+// Where is not asked: a new loop works in this window's folder (places[0]); the last step's Where row still
+// changes it.
 export const wizardSteps = () => ['what', 'often', 'stop', 'start'];
 export const stepOf = (su) => wizardSteps(su)[Math.min(su.step ?? 0, wizardSteps(su).length - 1)];
 export const MORE_ROWS = ['mode', 'cap', 'steps', 'ask'];
-// The page a web loop watches (10 Oct 2026, the owner: "add a seperate adress for the web page it
-// needs to monitor"): its own box at step 1 (su.url; tab moves to it) and a row at the last step.
-// Each run is told it after its words, on the same line; a loop's Rules and a kept loop take it
-// back out into its box (splitAddress).
+// The page a web loop watches: its own box at step 1 (su.url; tab moves to it) and a row at the
+// last step. Each run is told it after its words, on the same line; a loop's Rules and a kept
+// loop take it back out into its box (splitAddress).
 const ADDRESS_WORDS = ' — the page to watch: ';
 const ADDRESS_EXAMPLE = 'https://github.com/oven-sh/bun/releases';
 const joinAddress = (words, url) => { const w = String(words ?? '').trim(), u = String(url ?? '').trim(); return u ? `${w}${ADDRESS_WORDS}${u}` : w; };
@@ -54,8 +53,8 @@ export const kindOfSetup = (su) => su.f.kind ?? (su.web ? 'web' : guessKind(join
 // page" was picked and the words name no page of their own.
 export const wantsAddress = (su) => Boolean((su.url ?? '').trim() || su.web || kindOfSetup(su) === 'web');
 export const needsAddress = (su) => Boolean(su.web && !(su.url ?? '').trim() && !hasAddress(su.text));
-// The last step's rows for the loop itself (10 Oct 2026, the owner: "more edit power"): its words, its
-// page, where (a new loop only), how often and until, changed right there instead of a step back.
+// The last step's rows for the loop itself: its words, its page, where (a new loop only), how often
+// and until, changed right there instead of a step back.
 export const planRows = (su) => ['text', ...(wantsAddress(su) ? ['url'] : []), ...(su.id ? [] : ['where']), 'often', 'stop'];
 // Which template the words are: one whose words they are, else Something else.
 export const templateOf = (su) => { const i = TEMPLATES.findIndex((t) => t.text && t.text === (su.text ?? '').trim()); return i >= 0 ? i : (su.text ?? '').trim() ? TEMPLATES.length - 1 : su.tpl ?? 0; };
@@ -194,8 +193,8 @@ export function loopPicture(su, state, w, now) {
   // The steps of one run, in boxes, and the way back to the next run under them.
   const cyc = su.picture ?? CYCLE[kind] ?? CYCLE.task;
   const on = Boolean(f.message);
-  // As many boxes as the loop has steps (four, 10 Oct 2026; a loop kept with three still draws three);
-  // the arrows shorten before the boxes do.
+  // As many boxes as the loop has steps (a loop kept with three still draws three); the arrows shorten
+  // before the boxes do.
   const n = cyc.length;
   const arrow = Math.floor((w - (n - 1) * ARROW.length - 2) / n) >= 16 ? ARROW : ' ▶ ';
   const bw = Math.max(12, Math.min(20, Math.floor((w - (n - 1) * arrow.length - 2) / n)));

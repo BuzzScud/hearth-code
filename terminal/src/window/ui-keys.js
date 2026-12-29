@@ -1,9 +1,9 @@
-// Another window on this folder (19 Nov 2026, the owner: "open more than 1 chat and use more than 1 agentic coder at a
-// time"): a new chat, or a saved one, each its own hearth code, while this one keeps going (server.mjs /new-window).
-// ---- the conversations in this window (5 Dec 2026, design 1 · Tabs on top) ------------------------------------------
-// The server says every conversation in short (title, state, since when) with each change, and which one is shown.
+// Another window on this folder: a new chat, or a saved one, each its own hearth code, while this one keeps going
+// (server.mjs /new-window).
+// ---- the conversations in this window ------------------------------------------ The server says every conversation
+// in short (title, state, since when) with each change, and which one is shown.
 S.tabs = []; S.tabActive = null;
-// Whether this page is in front, for the server's "done and not looked at" (server.mjs doneOf, 9 Dec 2026).
+// Whether this page is in front, for the server's "done and not looked at" (server.mjs doneOf).
 addEventListener('focus', () => send({ t: 'focus', on: true }));
 addEventListener('blur', () => send({ t: 'focus', on: false }));
 let badgeWas = 0;
@@ -12,7 +12,7 @@ function gotTabs(m) {
   if (m.active != null) S.tabActive = m.active;
   renderTabs();
   // The Dock: a badge with how many wait on you, and a bounce when one more starts to (the window's own permissions).
-  // (10 Dec 2026: every colour not looked at yet counts: red, yellow and green; a question counts while it waits)
+  // (a question counts while it waits)
   const n = S.tabs.filter((t) => t.state === 'asks' || (t.alert && !t.seen)).length;
   // the tab shown has just stopped by itself (the app crashed): say so
   const shown = S.tabs.find((t) => t.id === S.tabActive);
@@ -27,13 +27,12 @@ const tabWait = (t) => { const s = Math.max(0, Math.round((Date.now() - (t.since
 // What a tab's colour means, on hover: why it stopped, that it waits on you (and how long), or that it is done.
 const tabWhy = (t) => t.alert === 'needs' || t.state === 'asks' ? ' · waiting for your answer' + (tabWait(t) ? ' ' + tabWait(t) : '')
   : t.alert ? ' · ' + (t.why || (t.alert === 'error' ? 'stopped' : 'done')) + (t.seen ? '' : ' (not looked at yet)') : '';
-// A sleeping tab (server.mjs sleepRun, 11 Dec 2026): its app ended to give its memory back; zz on it, a click wakes it.
+// A sleeping tab (server.mjs sleepRun): its app ended to give its memory back; zz on it, a click wakes it.
 function tabHtml(t, i) {
   return '<button class="ctab ' + esc(t.state) + (t.alert ? ' al-' + esc(t.alert) + (t.seen ? '' : ' flash') : '') + (t.id === S.tabActive ? ' on' : '') + '" data-tab="' + t.id + '" title="' + esc(t.title) + (t.asleep ? ' · asleep: its app ended to free memory; a click wakes it' : tabWhy(t)) + ' (⌘' + (i + 1) + ' · drag to move)"><span class="d ' + esc(t.state) + '"></span><span class="t">' + esc(t.title) + '</span>'
     + (t.asleep ? '<span class="zz">zz</span>' : i < 9 ? '<span class="k">⌘' + (i + 1) + '</span>' : '') + (S.tabs.length > 1 || t.state === 'gone' ? '<span class="x" data-tabclose="' + t.id + '" title="' + (t.state === 'gone' ? 'Close this tab' : 'Close (⌘W): it saves first') + '">×</span>' : '') + '</button>';
 }
-// Only a tab that changed is drawn again (11 Dec 2026: every tab message drew the whole strip, and each flashing tab's
-// animation started over); a new order, a tab more or less draws it all.
+// Only a tab that changed is drawn again; a new order, a tab more or less draws it all.
 function renderTabs() {
   const el = document.getElementById('ctabs');
   if (!el) return;
@@ -55,12 +54,11 @@ setInterval(() => { if (S.tabs.some((t) => t.state === 'asks')) renderTabs(); },
 function newTab(resume) { S.find = false; S.side = false; renderSide(); send({ t: 'tab', op: 'new', ...(resume ? { resume } : {}) }); }
 function goTab(id) { if (id != null && id !== S.tabActive) send({ t: 'tab', op: 'go', id }); }
 function closeTab(id) { send({ t: 'tab', op: 'close', id }); }
-// ---- moving a tab (11 Dec 2026, the owner: "i want to be able to move these around / make sure its natural") ---------
-// As a browser's tabs move: a press that moves TAB_PICK px picks the tab up (a press that does not stays a click); it
-// follows the pointer along the strip, held inside it; the others slide aside as its middle passes theirs; near an edge
-// of a strip wider than the window it scrolls; let go, it glides into its place and is shown; esc puts it back. Then the
-// server is told (server.mjs moveRun), which keeps the order for ⌘1–⌘8, a reload and every page of the window.
-// ⌃⇧PageUp / ⌃⇧PageDown move the tab shown one place (as in Chrome and Firefox).
+// ---- moving a tab --------- As a browser's tabs move: a press that moves TAB_PICK px picks the tab up (a press that
+// does not stays a click); it follows the pointer along the strip, held inside it; the others slide aside as its middle
+// passes theirs; near an edge of a strip wider than the window it scrolls; let go, it glides into its place and is
+// shown; esc puts it back. Then the server is told (server.mjs moveRun), which keeps the order for ⌘1–⌘8, a reload and
+// every page of the window. ⌃⇧PageUp / ⌃⇧PageDown move the tab shown one place (as in Chrome and Firefox).
 const TAB_PICK = 4;
 let tabDrag = null;
 function tabMoveTo(id, to) {
@@ -199,8 +197,8 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); const v = fo.value.trim(); if (v) { send({ t: 'act', do: 'conn-key', key: v }); fo.value = ''; } return; }
     if (e.key === 'Escape') { e.preventDefault(); send({ t: 'act', do: 'conn-key-cancel' }); return; }
   }
-  // a question's text box (23 Dec 2026): Enter sends your words whole; ↑ ↓ and Tab hand them to the app first, then go
-  // back to the box's own keys; Esc stops, as on the card
+  // a question's text box: Enter sends your words whole; ↑ ↓ and Tab hand them to the app first, then go back to the
+  // box's own keys; Esc stops, as on the card
   if (fo?.matches?.('input.ain')) {
     const p = S.last?.perm, at = Number(fo.dataset.ain);
     if (e.key === 'Enter' && !e.isComposing && !e.shiftKey && !e.metaKey) { e.preventDefault(); askSend(p, at, fo.value); return; }
@@ -287,8 +285,8 @@ addEventListener('keydown', (e) => {
   const b = keyBytes(e);
   if (b != null) { e.preventDefault(); keys(b); }
 });
-// A question's text box (23 Dec 2026): what you type stays on this page until it goes whole (askSend), or is handed to
-// the app as you leave the box (askHand), so a pick after it takes it as a note. Going into it puts the box on that row.
+// A question's text box: what you type stays on this page until it goes whole (askSend), or is handed to the app as you
+// leave the box (askHand), so a pick after it takes it as a note. Going into it puts the box on that row.
 document.addEventListener('input', (e) => { if (e.target?.matches?.('input.ain') && S.last?.perm) ASK_DRAFT[askDraftKey(S.last.perm, Number(e.target.dataset.ain))] = e.target.value; });
 document.addEventListener('focusin', (e) => {
   const el = e.target; if (!el?.matches?.('input.ain')) return;
@@ -303,7 +301,7 @@ addEventListener('paste', (e) => {
   if (window.PL && PL.view !== 'chat') return;
   // A picture on the clipboard (a screenshot copied with ctrl+shift+⌘4, a picture copied in Finder or a browser) goes as
   // ctrl+v, the app's own key for it (app-keys.mjs attachClipboard): the app reads the Mac's clipboard and attaches it
-  // as [Image #n], its card over the box. Before (19 Nov 2026), ⌘V of a screenshot did nothing in the window.
+  // as [Image #n], its card over the box. Before, ⌘V of a screenshot did nothing in the window.
   if (pastedPicture(e.clipboardData)) { e.preventDefault(); keys('\x16'); return; }
   const text = e.clipboardData?.getData('text/plain');
   if (text) { e.preventDefault(); send({ t: 'paste', text }); }
@@ -327,7 +325,7 @@ document.addEventListener('input', (e) => {
 });
 // The live part is drawn again as the reply streams, up to 30 times a second, so a row pressed there is mostly gone by
 // the release and the click lands on the part around it: 0 of 8 clicks at a person's speed opened or closed the
-// THINKING box while it streamed (19 Oct 2026, the UI sweep). Its toggles act on the press, while the row is there.
+// THINKING box while it streamed. Its toggles act on the press, while the row is there.
 const LIVE_TOGGLES = '#live [data-think], #live [data-live], #live [data-row]';
 function liveToggle(el) {
   if (el.dataset.think) { thinkOpen = !thinkOpen; try { localStorage.setItem('think-open', thinkOpen ? '1' : '0'); } catch {} }
@@ -352,8 +350,7 @@ document.addEventListener('click', (e) => {
   if (S.alone && !t.closest('[data-act="copycmd"]')) { if (t.closest('button, [data-act], [data-run]')) toast('Opened on its own: type coding in Terminal to start hearth code'); return; }
   if (S.memCard && mxClick(t)) return;
   { const fx = t.closest('#mdrop [data-mforget]'); if (fx) { const m = menuRows()[+fx.dataset.mforget]; if (m && !m.on && m.side !== 'mac') { S.mForget = { id: m.id, side: m.side }; S.modelCur = +fx.dataset.mforget; renderDrops(); } return; } }
-  // Two panes (20 Dec 2026, the owner: "dont change when i hover, change the menu and metrics when i click on the card"):
-  // a click on a row shows it on the right; Use (or Enter) switches to it
+  // Two panes: a click on a row shows it on the right; Use (or Enter) switches to it
   if (S.last?.ctxParts && t.closest('#mdrop.panes .pr .cm, #mdrop.panes .pr .cvopen')) { S.ctxView = true; renderDrops(); return; }
   if (t.closest('#mdrop [data-ctxback]')) { S.ctxView = false; renderDrops(); return; }
   { const z = t.closest('#mdrop [data-ctxsize]'); if (z) { if (!z.disabled) pickSize(Number(z.dataset.ctxsize)); return; } }
@@ -461,7 +458,6 @@ let fitTimer = null;
 function fit() { clearTimeout(fitTimer); fitTimer = setTimeout(() => { const probe = document.createElement('span'); probe.style.cssText = 'position:absolute;visibility:hidden;font:13px var(--mono)'; probe.textContent = 'M'.repeat(100); document.body.append(probe); const cw = probe.getBoundingClientRect().width / 100; probe.remove(); send({ t: 'resize', cols: Math.floor(((document.getElementById('body')?.clientWidth || innerWidth) - 60) / cw), rows: Math.floor((innerHeight - 52) / 18) }); }, 150); }
 addEventListener('resize', () => { fit(); fitBar(); fitModes(); placeCard(); placeModeMenu(); placeSubMenu(); placeConnMenu(); placeMemCard(); placeRail(); });
 placeRail();
-// The footer is fitted again whenever the conversation's column changes width, not only the window (6 Dec 2026: a file
-// opening beside the chat narrowed it, and the footer kept its wide fit, cut at the right: "claud… · Deskt").
+// The footer is fitted again whenever the conversation's column changes width, not only the window.
 new ResizeObserver(() => fitModes()).observe(body);
 connect();

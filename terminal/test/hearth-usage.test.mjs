@@ -1,7 +1,6 @@
-// What is left on your hearth account (21 Dec 2026, the owner: "display the customer usage somewhere on hearth code when they use
-// it, or they type /usage", then of the drawing "build in the usage, its perfect"): hearth's answer read and cleaned, the corner's
-// words at each width, the /usage card (every row exactly as wide as the window), a refusal for want of tokens told at once and
-// never waited out, and how hearth code names itself so its tokens are told from another tool's.
+// What is left on your hearth account: hearth's answer read and cleaned, the corner's words at each width, the /usage card (every
+// row exactly as wide as the window), a refusal for want of tokens told at once and never waited out, and how hearth code names
+// itself so its tokens are told from another tool's.
 import { test, expect, afterAll } from 'bun:test';
 import { createServer } from 'node:http';
 import { fetchUsage, usageFrom, outOfTokens, isHearthSite, hearthUsed, HEARTH_AGENT } from '../src/agent/hearth-usage.mjs';
@@ -82,7 +81,7 @@ test('/usage on hearth: the card as it was drawn, every row as wide as the windo
   expect(rows(null, 80, { asking: true })[0]).toContain('asking hearth…');
 });
 
-// The chat's own count (26 Dec 2026, the owner: the usage counter goes in hearth code): what this conversation has spent, read + written.
+// The chat's own count: what this conversation has spent, read + written.
 test('what this chat has spent: the footer\'s words, and a row of the /usage card under where the month went, staff\'s too', () => {
   expect([chatWords(38_400), chatWords(950), chatWords(4_600_000), chatWords(0), chatWords(null), chatWords(-5)]).toEqual(['this chat 38K', 'this chat 950', 'this chat 4.6M', '', '', '']);
   const rows = (u, w, o) => hearthCard(u, w, o).map(textOf);
@@ -178,8 +177,8 @@ test('hearth\'s site by its address, and /usage in the menu on hearth only', () 
   expect(matchCommands('/key', { remote: true, side: true, hearth: true }).map((c) => c.name)).not.toContain('key');
 });
 
-// A staff key's day and the window's chip (26 Dec 2026, the owner: "a usage counter here, to see the usage im using"; their pick
-// "2 · Chip with a card"): today's tokens and this chat's, there from the start, counted only from what hearth reports.
+// A staff key's day and the window's chip: today's tokens and this chat's, there from the start, counted only from what hearth
+// reports.
 test('a staff key: "44K today · this chat 0" from the start; a plan or no hearth keeps the chat\'s words alone', () => {
   const staff = usageFrom({ object: 'usage', limited: false, name: 'M4 coder', used: 0, today: 43_907, jobs: 3 });
   expect([todayWords(staff), todayWords(of()), todayWords(null)]).toEqual(['44K today', '', '']);

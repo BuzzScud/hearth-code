@@ -1,7 +1,7 @@
-// The workbench's calls (terminal/src/window/workbench.mjs, 26 Nov 2026): the folder's tree and names, a file read and
-// saved with its stamp, the fence around the folder, new · rename · Trash, a search by git and by a walk, Source
-// control's state, its two sides and its changes, the quick check of a file, the page's packages, a real shell in the
-// terminal pane, and the note when a file changes. No model and no window: each call on a folder made for the test.
+// The workbench's calls (terminal/src/window/workbench.mjs): the folder's tree and names, a file read and saved with
+// its stamp, the fence around the folder, new · rename · Trash, a search by git and by a walk, Source control's state,
+// its two sides and its changes, the quick check of a file, the page's packages, a real shell in the terminal pane,
+// and the note when a file changes. No model and no window: each call on a folder made for the test.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, symlinkSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -205,7 +205,7 @@ test('a file that changes under the folder is told once, with its path; bulky fo
   await Bun.sleep(120);
   writeFileSync(join(dir, 'src', 'price.mjs'), 'export const total = 1;\n');
   writeFileSync(join(dir, 'node_modules', 'x', 'index.js'), 'changed\n');
-  // a project inside the folder (a window on ~/Desktop, 7 Dec 2026): its own node_modules and .git are bulky too
+  // a project inside the folder (a window on ~/Desktop): its own node_modules and.git are bulky too
   mkdirSync(join(dir, 'app', 'node_modules', 'y'), { recursive: true }); mkdirSync(join(dir, 'app', '.git'), { recursive: true });
   await Bun.sleep(120);
   writeFileSync(join(dir, 'app', 'node_modules', 'y', 'index.js'), 'changed\n');

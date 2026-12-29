@@ -1,6 +1,5 @@
-// /connections (7 Dec 2026, the owner's pick "B · Like phone widgets"): the cards, what each says, who uses it, and
-// what enter does. The set-up: hearth with a key it refused, hearth's MCP server, web search off. (Since 28 Dec 2026
-// hearth is the one model service: the Claude API, another service, This Mac and the door have no cards.)
+// /connections: the cards, what each says, who uses it, and what enter does. The set-up: hearth with a key it
+// refused, hearth's MCP server, web search off. (Since)
 import { test, expect } from 'bun:test';
 import { cardsOf, jobsOf, troubleOf, openBoard, moveBoard, enterOf, keyProblem, colsFor, sumWords, summaryOf } from '../src/app/connections.mjs';
 import { remotesOf } from '../src/app/remote-form.mjs';

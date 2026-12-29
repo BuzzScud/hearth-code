@@ -1,8 +1,8 @@
-// hearth's API, as hearth (20 Nov 2026, the owner: a task took 5 minutes and failed; then "ensure that 2b,4b, 9b and 27b
-// are all used, based on avaiblilty ... there should be no waiting"). A stand-in for hearth's door, as it is on live (it
-// lists only "hearth" and says every model only does plain completion) and as its next version is (it lists the sizes):
-// connecting, what each call sends (its thinking, its model list, the side-job header), one call at a time on a door
-// without side jobs, why a call waits, and which helper job goes to which size.
+// hearth's API, as hearth (then "ensure that 2b,4b, 9b and 27b are all used, based on avaiblilty... there should be no
+// waiting"). A stand-in for hearth's door, as it is on live (it lists only "hearth" and says every model only does plain
+// completion) and as its next version is (it lists the sizes): connecting, what each call sends (its thinking, its model
+// list, the side-job header), one call at a time on a door without side jobs, why a call waits, and which helper job
+// goes to which size.
 import { test, expect, afterAll } from 'bun:test';
 import { createServer } from 'node:http';
 import { connectRemote, endpointOf, dropEndpoint, hearthList, remoteModel, remoteLevels, thinkingLevel, HEARTH_CTX, hearthWindowOf, HEARTH_JOBS, DEFAULT_REMOTE, GENERIC_REMOTE } from '../../models/index.mjs';
@@ -12,10 +12,10 @@ import { Agent } from '../src/agent/agent.mjs';
 const drain = async (it) => { const out = []; for await (const e of it) out.push(e); return out; };
 const KEY = 'hk_test-hearth-door-key-0123456789abcdef';
 
-// The door: /door/api/… like Ollama's, behind the key. sizes: whether it lists hearth-2b … (the new door). slowMs: how long a
-// chat takes. waitFirst: a piece saying why it waits before the answer (the new door's line). seen: each chat's body, its
-// side-job header and when it came and ended. window: what its /api/show says the key can use (7 Dec 2026: a key held at
-// 65,536; 0: says nothing). sideJobs: the side jobs of a key it runs at once, said in its /api/tags (27 Dec 2026; 0: says nothing).
+// The door: /door/api/… like Ollama's, behind the key. sizes: whether it lists hearth-2b … (the new door). slowMs: how long a chat
+// takes. waitFirst: a piece saying why it waits before the answer (the new door's line). seen: each chat's body, its side-job
+// header and when it came and ended. window: what its /api/show says the key can use (0: says nothing). sideJobs: the side jobs of
+// a key it runs at once, said in its /api/tags (0: says nothing).
 function door({ sizes = false, slowMs = 0, waitFirst = false, window = 200000, sideJobs = 0 } = {}) {
   const seen = [];
   const s = createServer(async (req, res) => {
@@ -62,7 +62,7 @@ test('a size asks the door for the 9b, then the conversation\'s own model; never
   expect(hearthList('hearth-2b', ['hearth-9b'], { own: 'hearth' })).toBe('hearth-9b,hearth');
   expect(hearthList('hearth')).toBe('hearth');
   expect(hearthList('bonsai-2:27b@atlas')).toBe('bonsai-2:27b@atlas');
-  // worker and lookup (22 Nov 2026): hearth 3.0's helpers, the 9b for a change with its tests, the 2b for one thing looked up.
+  // worker and lookup: hearth 3.0's helpers, the 9b for a change with its tests, the 2b for one thing looked up.
   expect(HEARTH_JOBS).toEqual({ side: 'hearth-9b', btw: 'hearth-9b', review: 'hearth-9b', helpers: 'hearth-9b', worker: 'hearth-9b', lookup: 'hearth-9b' }); // no 2b, no 4b (16 Dec 2026)
 });
 
@@ -73,7 +73,7 @@ test('on the door as it is: hearth thinks and takes tools whatever it says, work
   try {
     const ep = endpointOf(c.url);
     expect(ep).toMatchObject({ ollama: true, hearth: true, hearthSizes: [], tools: true, thinks: true });
-    // 14 Dec 2026 ("Always the door's"): with no size picked, the window its door says, not the HEARTH_CTX default.
+    // ("Always the door's"): with no size picked, the window its door says, not the HEARTH_CTX default.
     expect(c.ctx).toBe(ep.hearthWindow);
     expect(c.hearth).toBe(true);
     const model = remoteModel(hearthRemote(d.base), c.info);
@@ -83,7 +83,7 @@ test('on the door as it is: hearth thinks and takes tools whatever it says, work
     const at = remoteModel({ ...hearthRemote(d.base), model: 'hearth@atlas' }, { ...c.info, model: 'hearth@atlas', ollama: { ...c.info.ollama, id: 'hearth@atlas' } });
     expect([at.thinkingEffort, at.thinkingLevels.map((l) => l.id), at.thinkingDefault]).toEqual(['medium', ['off', 'low', 'medium', 'high', 'extra'], true]);
     // hearth -p uses thinkingLevel then Boolean(lv.effort): a completion-only door, or ollama left unpatched,
-    // still thinks at Medium (the after run of 20 Nov 2026 sent think: false on every step).
+    // still thinks at Medium (the after run of).
     const pick = (m) => { const lv = thinkingLevel(m, m.thinkingDefault ?? true, m.thinkingEffort); return [Boolean(lv.effort), lv.id, lv.effort]; };
     expect(pick(model)).toEqual([true, 'medium', 'medium']);
     expect(pick(at)).toEqual([true, 'medium', 'medium']);
@@ -116,12 +116,12 @@ test('on the door with sizes: side jobs and helpers go to their size with the si
     expect(c.info.modelRows.find((m) => m.id === 'hearth')).toMatchObject({ role: 'code', capabilities: expect.arrayContaining(['completion', 'tools', 'thinking']) });
     expect(c.info.modelRows.find((m) => m.id === 'hearth-2b')).toMatchObject({ role: 'fast', capabilities: expect.arrayContaining(['completion', 'tools']) });
     const model = remoteModel(hearthRemote(d.base), c.info);
-    // Which size does which job (the owner's picks), as the agent asks for it.
+    // Which size does which job, as the agent asks for it.
     const me = { url: c.url, isHelper: false, router: null, helperJobs: {}, subagents: true, conversation: 'c1' };
     for (const k of ['hearthUse', 'onHearth', 'helperUse', 'btwUse', 'sideUse', 'profileUse']) me[k] = Agent.prototype[k].bind(me);
     expect([me.sideUse()?.model, me.btwUse()?.model, me.helperUse('review')?.model, me.hearthUse('helpers')?.model, me.helperUse('pictures')]).toEqual(['hearth-9b', 'hearth-9b', 'hearth-9b', 'hearth-9b', undefined]); // no 2b, no 4b (16 Dec 2026)
     // A question handed to a helper first goes to the explore helper's size, with no profiles and with profiles that give
-    // the job nothing of its own (22 Nov 2026: it asked the profiles alone, so on hearth it never ran).
+    // the job nothing of its own.
     me.firstHelperUse = Agent.prototype.firstHelperUse.bind(me);
     me.modelName = () => 'hearth';
     expect(me.firstHelperUse()?.model).toBe('hearth-9b');
@@ -148,7 +148,7 @@ test('on the door with sizes: side jobs and helpers go to their size with the si
     ]);
     expect(Math.abs(d.seen[1].at - d.seen[0].at)).toBeLessThan(250);
     expect(Date.now() - t0).toBeLessThan(550);
-    // The step on the conversation's model; the side job asks for the 9b, then the conversation's own (16 Dec 2026), with its header.
+    // The step on the conversation's model; the side job asks for the 9b, then the conversation's own, with its header.
     const sent = d.seen.map((r) => [r.body.model, r.body.think, r.side]).sort((a, b) => String(a[2]).localeCompare(String(b[2])));
     expect(sent).toEqual([['hearth', 'high', null], ['hearth-9b,hearth', false, 'side']]);
     // While it waited, the door said why, once, before the answer.
@@ -157,8 +157,7 @@ test('on the door with sizes: side jobs and helpers go to their size with the si
   } finally { c.stop(); }
 });
 
-// 12 Dec 2026 (the owner: "raise it to 131 as the default now / ensure i can change it here fully, based on hearth"): the
-// default is 128k, and the most it takes is what hearth's door says this key can use (its /api/show), not a constant.
+// the default is 128k, and the most it takes is what hearth's door says this key can use (its /api/show), not a constant.
 test("hearth's window is hearth's own word: held at 64k it plans for 64k, silent it is the default, at 200k it plans for 200k", async () => {
   expect([hearthWindowOf({ ctx: 65536 }), hearthWindowOf({ ctx: 200000 }), hearthWindowOf({}), hearthWindowOf(null), hearthWindowOf({ ctx: null })]).toEqual([65536, 200000, 131072, 131072, 131072]);
   for (const [window, ctx, most] of [[65536, 65536, 65536], [0, 131072, 131072], [200000, 200000, 200000]]) {
@@ -201,8 +200,8 @@ test('at most so many at a time, in order, and one stopped while it waits leaves
   expect(Date.now() - t0).toBeLessThan(100);
 });
 
-// The door's own number of side jobs a key (27 Dec 2026, the owner: "hearth has enough, we can use different servers for sub agents"):
-// one that says 8 is taken at its word; one that says nothing (as before) gets the old 4 (client.mjs HEARTH_SIDE_JOBS).
+// The door's own number of side jobs a key: one that says 8 is taken at its word; one that says nothing (as before) gets the old 4
+// (client.mjs HEARTH_SIDE_JOBS).
 test('the door says how many side jobs a key gets: taken at its word, and nothing said is the old 4', async () => {
   const said = await door({ sizes: true, sideJobs: 8 }), quiet = await door({ sizes: true });
   open.push(said, quiet);

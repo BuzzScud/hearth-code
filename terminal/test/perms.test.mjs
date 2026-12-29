@@ -171,7 +171,7 @@ test('/permissions test runs the real check and says why, part by part, and runs
   expect(say(proj, 'test').tone).toBe('warn');
 });
 
-// /permissions tests (5 Dec 2026): where the project's tests run in Bypass; outside, each run asks (tools/outside.mjs).
+// /permissions tests: where the project's tests run in Bypass; outside, each run asks (tools/outside.mjs).
 test('/permissions tests: outside or inside, for this folder or every folder, kept beside the rules and read by the check', () => {
   expect(say(proj, 'tests').panel.title).toBe('Where the tests run · inside the protected space');
   expect(store.rulesFor(proj).testsOutside).toBe(false);

@@ -1,5 +1,5 @@
 // What each kind of server can do (terminal/src/agent/abilities.mjs): the agent asks these, never which server it is.
-// Each answer is what the core did by kind before 14 Dec 2026, so a server's behaviour is unchanged.
+// Each answer is what the core did by kind so a server's behaviour is unchanged.
 import { test, expect } from 'bun:test';
 import { abilitiesOf, canOf } from '../src/agent/abilities.mjs';
 

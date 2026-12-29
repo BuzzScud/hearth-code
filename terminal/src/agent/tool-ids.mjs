@@ -1,8 +1,7 @@
-// Tool calls' ids, made to be one each (3 Dec 2026, the owner, after a 47-minute run on hearth: "is it wired in correctly?
-// audit it"). hearth's seat gateway numbers the calls of each reply from 0, so 59 of that conversation's 77 calls were
-// all `call_0`. The app pairs a call's result with its call by that id: the memory's tidy (agent-room.mjs dropSuperseded)
-// took 30 outputs of different commands for older runs of the last one and removed them, so the model lost what it had
-// found; and a server may refuse a conversation whose tool_use ids repeat. Now:
+// Tool calls' ids, made to be one each. hearth's seat gateway numbers the calls of each reply from 0, so 59 of that
+// conversation's 77 calls were all `call_0`. The app pairs a call's result with its call by that id: the memory's tidy
+// (agent-room.mjs dropSuperseded) took 30 outputs of different commands for older runs of the last one and removed them,
+// so the model lost what it had found; and a server may refuse a conversation whose tool_use ids repeat. Now:
 // - a reply's calls get an id the conversation has not used yet (freshIds), whatever the service sends;
 // - a result is paired with its call by order, the newest call of that id before it (pairedResults), for a
 //   conversation saved before this;

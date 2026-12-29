@@ -1,6 +1,6 @@
-// ps and top inside the command sandbox (tools/proclook.mjs). 25 Nov 2026, the owner's screenshot: hearth's model, asked
-// why a server was slow, ran `ps aux | grep -iE "cline|ollama"` in Bypass and got "zsh:1: operation not permitted: ps":
-// macOS never starts a setuid program inside a sandbox, so the app runs a plain ps or top for the command.
+// ps and top inside the command sandbox (tools/proclook.mjs). hearth's model, asked why a server was slow, ran `ps aux |
+// grep -iE "cline|ollama"` in Bypass and got "zsh:1: operation not permitted: ps": macOS never starts a setuid program
+// inside a sandbox, so the app runs a plain ps or top for the command.
 import { test, expect } from 'bun:test';
 import { existsSync, mkdtempSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';

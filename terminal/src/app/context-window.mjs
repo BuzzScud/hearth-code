@@ -1,18 +1,16 @@
-// The context window, changed where it is shown (7 Dec 2026, the owner: "can we add a way to change it in the agentic
-// coder?"; their pick of four designs, "A1 · Meter"): the ctx pop-up in the window and /context in Terminal show one
-// meter (what is used, where the cleanup starts, the service's limit) and the sizes, one click or ←→ enter to change.
-// Pure: the sizes, a service's limit, a size typed ("32k", "48k", "65536"), and what the meter and the picker show.
-// The change itself is app-context.mjs's (saved for the model on that service, as /effort's Context row does).
+// The context window, changed where it is shown: the ctx pop-up in the window and /context in Terminal show one meter
+// (what is used, where the cleanup starts, the service's limit) and the sizes, one click or ←→ enter to change. Pure:
+// the sizes, a service's limit, a size typed ("32k", "48k", "65536"), and what the meter and the picker show. The
+// change itself is app-context.mjs's (saved for the model on that service, as /effort's Context row does).
 import { hearthWindowOf } from '../../../models/index.mjs';
 
 export const CTX_SIZES = [16_384, 32_768, 65_536, 131_072, 262_144];
 const FLOOR = 8_192;
 export const ctxWord = (n) => (n >= 1024 ? `${Math.round(n / 1024)}k` : String(n));
 
-// The most a service takes. hearth: what its door says this key can use (12 Dec 2026, the owner: "based on hearth"; the
-// default, HEARTH_CTX, when it says nothing). Another Ollama-style service: what the model says it holds (its
-// context_length), else 256k. Anything else (this Mac, your other computer): null, not
-// changed here (/effort on this Mac, /remote's Context row for the others).
+// The most a service takes. hearth: what its door says this key can use (the default, HEARTH_CTX, when it says
+// nothing). Another Ollama-style service: what the model says it holds (its context_length), else 256k. Anything else
+// (this Mac, your other computer): null, not changed here (/effort on this Mac, /remote's Context row for the others).
 export function limitOf({ source = null, ollama = null } = {}) {
   if (source === 'hearth') return hearthWindowOf(ollama);
   if (ollama) return Number(ollama.ctx || 0) || 262_144;
@@ -33,8 +31,8 @@ export const sizeProblem = (n, limit, name = 'this service') => (!n ? 'say a siz
 export function windowView({ ctx, used = 0, cleanAt = null, limit, service = 'the service', hearth = false }) {
   const note = (n) => (limit && n > limit ? (hearth ? 'not on hearth' : 'past its most') : n === limit ? (hearth ? 'hearth’s most' : 'its most') : n <= 16_384 ? 'fastest' : n < (limit ?? Infinity) ? 'faster' : '');
   const sizes = CTX_SIZES.map((n) => ({ n, word: ctxWord(n), ok: !limit || n <= limit, note: note(n), on: n === ctx }));
-  // The service's own most when it is no round size (a model that holds 200,000; 20 Dec 2026, the owner: "switch context
-  // levels based on what the server offer"): it can be picked too, in its place among them.
+  // The service's own most when it is no round size (a model that holds 200,000): it can be picked too, in its place
+  // among them.
   if (limit && !CTX_SIZES.includes(limit)) sizes.push({ n: limit, word: ctxWord(limit), ok: true, note: hearth ? 'hearth’s most' : 'its most', on: limit === ctx });
   // A size of its own (48k typed) is shown in its place among them.
   if (ctx && !CTX_SIZES.includes(ctx) && ctx !== limit) sizes.push({ n: ctx, word: ctxWord(ctx), ok: true, note: 'yours', on: true });

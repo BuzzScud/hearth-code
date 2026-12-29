@@ -11,15 +11,15 @@ import { helpData, cliHelpText } from '../src/app/help.mjs';
 
 const CLI = join(import.meta.dir, '..', 'src', 'cli.jsx');
 // Each ↓ waits for the menu's ❯ to move (pty.mjs `until`), not a fixed 60 ms: on a busy Mac two keys that close
-// together reached the app as one, and the menu stopped a row short of Stats (18 Nov 2026).
+// together reached the app as one, and the menu stopped a row short of Stats.
 const down = (n) => Array.from({ length: n }, () => ({ key: 'down', until: rowChanged }));
 
 test('the / menu holds 18 commands and /settings 15 more; every one is still a command, and the Help page lists both parts', () => {
   // Where a side question can be taken (a remote, a server with a second lane): the 18, /btw among them.
   const menu = matchCommands('/', { side: true }).map((c) => c.name);
   expect(menu).toEqual(['help', 'status', 'clear', 'compact', 'btw', 'agents', 'effort', 'mode', 'design', 'rewind', 'resume', 'model', 'remote', 'loop', 'mcp', 'jobs', 'settings', 'exit']);
-  // /btw is off where no second model or lane can take it (3 Oct 2026, only on a remote): it leaves the menu and
-  // the next of the when-there-is-room rows takes its place.
+  // /btw is off where no second model or lane can take it: it leaves the menu and the next of the
+  // when-there-is-room rows takes its place.
   expect([...REMOTE_ONLY]).toEqual(['btw']);
   const here = matchCommands('/').map((c) => c.name);
   expect(here).toEqual(['help', 'status', 'clear', 'compact', 'agents', 'effort', 'mode', 'design', 'skills', 'rewind', 'resume', 'model', 'remote', 'loop', 'mcp', 'jobs', 'settings', 'exit']);
@@ -78,8 +78,8 @@ test('/settings: two groups, a value on every row, enter runs the row (Stats), S
     ...quitTyped,
   ] });
   await fake.close();
-  // The menu (7 Oct 2026, "3 · Launcher"): a rule with its name, its line, then name and value in
-  // a list, the row you are on in full beside it.
+  // The menu: a rule with its name, its line, then name and value in a list, the row you are on
+  // in full beside it.
   const all = r.snapshots.menu.split('\n');
   const top = all.findIndex((l) => /^\s{2}── Settings · /.test(l));
   expect(top).toBeGreaterThanOrEqual(0);
@@ -160,12 +160,12 @@ test('hearth hub [tab]: --help lists it once instead of one word each; each tab 
   const bad = spawnSync('bun', [CLI, 'hub', 'notes'], { encoding: 'utf8', env: { ...process.env, ...env } });
   expect(bad.status).toBe(1);
   expect(bad.stderr).toContain('hearth hub: no tab called notes. Tabs: help, remote, memory, instructions, profiles, map, command.');
-  // The model pages went with this Mac's models (28 Dec 2026), as the Calculator tab went with the calculator link (18 Oct 2026).
+  // The model pages went with this Mac's models, as the Calculator tab went with the calculator link.
   for (const gone of ['weights', 'arena', 'tests', 'docs', 'bonsai', 'calc']) expect(spawnSync('bun', [CLI, 'hub', gone], { encoding: 'utf8', env: { ...process.env, ...env } }).stderr).toContain(`hearth hub: no tab called ${gone}.`);
 }, T);
 
-// The audit of 18 Nov 2026: a settings.json that did not parse was read as the defaults, and the window's first save (the
-// mode it is in, lastMode) wrote them over it. Now the window says so as it opens, and the file stays as it was.
+// The audit of: a settings.json that did not parse was read as the defaults, and the window's first save (the mode it is
+// in, lastMode) wrote them over it. Now the window says so as it opens, and the file stays as it was.
 test('a settings.json that cannot be read is said as the window opens, and its first save leaves it as it was', async () => {
   const { readFileSync, writeFileSync, mkdirSync } = await import('node:fs');
   const { cwd, env } = setup();

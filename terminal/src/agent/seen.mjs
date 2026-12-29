@@ -1,10 +1,10 @@
 // The files the model has seen in this conversation, each kept as it was then: read by the
-// model, given by the app before its first step, or written by the model itself.
-// Like Claude Code, an existing file is changed only from what is really there now: one that
-// changed on disk since it was seen (a formatter, a command, you in your editor, another
-// session) is not edited from the old copy. The change is turned back with the lines that
-// changed, and that counts as seeing it again (the owner's pick, 3 Oct 2026), so a small
-// model does not have to read the whole file once more.
+// model, given by the app before its first step, or written by the model itself. Like Claude
+// Code, an existing file is changed only from what is really there now: one that changed on
+// disk since it was seen (a formatter, a command, you in your editor, another session) is
+// not edited from the old copy. The change is turned back with the lines that changed, and
+// that counts as seeing it again, so a small model does not have to read the whole file once
+// more.
 import { readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
@@ -129,9 +129,8 @@ export function changedNote(rel, ch, name = 'Edit') {
 
 // The files a command printed for the model to see: cat, head, tail, nl, or sed -n with its lines
 // (cat x; sed -n 20,40p x), after any cd in the same command. Like a Read, they count as seen, so
-// the Edit that follows is not turned back with "Read it first" (8 Oct 2026: a sed -n of
-// agent-said.mjs, then its Edit, cost a step). Not a file whose output went on into a pipe, and
-// nothing from a command that runs another or writes a file.
+// the Edit that follows is not turned back with "Read it first". Not a file whose output went on
+// into a pipe, and nothing from a command that runs another or writes a file.
 const PRINTERS = /^(cat|head|tail|nl|sed)$/;
 export function printedFiles(command, cwd, home = homedir()) {
   const s = splitCommand(command);

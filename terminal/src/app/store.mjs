@@ -73,12 +73,11 @@ export function settingsProblem() {
   return `${SETTINGS.replace(homedir(), '~')} cannot be read (${broken}), so this window uses the defaults and saves nothing to it: fix or delete it, then start again.${copy ? ` A copy is kept in ${copy.replace(homedir(), '~')}.` : ''}`;
 }
 
-// hearth's old 64k, saved (12 Dec 2026, the owner, on the M4 after it updated to 128k: "the context still shows 64k /
-// its the actual ui / or code"): from 7 Dec hearth was held at 65,536 and that size was saved for it ("contexts":
-// { hearth: 65536 }, on the M4 by hand that day), and a size saved for a model wins over the default, so a Mac that
-// updated to the 128k default (HEARTH_CTX) still showed 64k. Once (hearthCtx: 2, kept with the next save), a saved
-// 65,536 for hearth on its own service is let go, so the default and the door's own word decide; a size picked after
-// this (the ctx pop-up, /context) is kept as picked, 64k included.
+// hearth's old 64k, saved: from 7 Dec hearth was held at 65,536 and that size was saved for it ("contexts": { hearth:
+// 65536 }, on the M4 by hand that day), and a size saved for a model wins over the default, so a Mac that updated to
+// the 128k default (HEARTH_CTX) still showed 64k. Once (hearthCtx: 2, kept with the next save), a saved 65,536 for
+// hearth on its own service is let go, so the default and the door's own word decide; a size picked after this (the
+// ctx pop-up, /context) is kept as picked, 64k included.
 export const HEARTH_CTX_STEP = 2;
 const OLD_HEARTH_CTX = 65_536;
 export function forgetOldHearthCtx(data) {
@@ -94,11 +93,9 @@ export function forgetOldHearthCtx(data) {
   return out;
 }
 
-// hearth's window is its door's word (14 Dec 2026, the owner, on "an unverified declared context": the M2 had saved
-// 131,072 by hand for hearth on 12 Dec while the door said 200,000 for its keys; their pick "Always the door's").
-// Once (hearthDoor: 1, kept with the next save), any size saved for hearth on its own service is let go, so the
-// connection plans for what the door says this key can use (models/runtime/remote.mjs connectRemote). A size picked
-// after this (the ctx pop-up, /context) is kept as picked.
+// hearth's window is its door's word. Once (hearthDoor: 1, kept with the next save), any size saved for hearth on
+// its own service is let go, so the connection plans for what the door says this key can use
+// (models/runtime/remote.mjs connectRemote). A size picked after this (the ctx pop-up, /context) is kept as picked.
 export const HEARTH_DOOR_STEP = 1;
 export function hearthCtxFromDoor(data) {
   if (!data || typeof data !== 'object' || Number(data.hearthDoor) >= HEARTH_DOOR_STEP) return data;
@@ -113,10 +110,9 @@ export function hearthCtxFromDoor(data) {
   return out;
 }
 
-// The thinking cap follows Effort (14 Dec 2026, the owner's pick "Follow effort"): a Thinking cap saved before
-// (limits.thinking: the M2 had 4,096) is let go once (thinkAuto: 1, kept with the next save), so the model's own
-// budget scaled by the effort decides (models/registry.mjs effortBudget). A cap picked in /effort after this is
-// kept as picked, fixed.
+// The thinking cap follows Effort: a Thinking cap saved before (limits.thinking: the M2 had 4,096) is let go
+// once (thinkAuto: 1, kept with the next save), so the model's own budget scaled by the effort decides
+// (models/registry.mjs effortBudget). A cap picked in /effort after this is kept as picked, fixed.
 export const THINK_AUTO_STEP = 1;
 export function thinkingFollowsEffort(data) {
   if (!data || typeof data !== 'object' || Number(data.thinkAuto) >= THINK_AUTO_STEP) return data;
@@ -130,9 +126,8 @@ export function thinkingFollowsEffort(data) {
 
 // A service's own settings for its models (tuned: Reply length, Effort and the rest, app-model.mjs setOwn) are
 // kept twice: in its set-up (remotes[source]) and in the copy for the next start (remote), and the app reads the
-// copy (limits.mjs ownOf). Its set-up is the one every save keeps (saveService, saveUse), so the copy follows it
-// (13 Dec 2026: the M2's Reply length was cleared in remotes.hearth by hand and stayed 4,096 in remote, so a big
-// Write was cut at 4,096 tokens the next morning). A service with no set-up saved keeps its copy as it is.
+// copy (limits.mjs ownOf). Its set-up is the one every save keeps (saveService, saveUse), so the copy follows
+// it. A service with no set-up saved keeps its copy as it is.
 export function followServiceTuned(data) {
   const r = data?.remote;
   const saved = r && typeof r === 'object' ? data.remotes?.[sourceOf(r)] : null;
@@ -148,10 +143,9 @@ export function loadSettings(cwd) {
   return { ...global, ...folderSettings(cwd), ...(saved ? { mode: saved.mode, modeFrom: saved.where } : {}) };
 }
 // The mode a window starts in: --mode; else the start-up mode saved with /permissions or a trusted
-// folder's own; else the one the last window was left in (lastMode, kept by the window as it
-// changes; 4 Oct 2026, the owner's ask: "when we close it or exit, can it remember the mode?",
-// Bypass included); else the older settings.json "mode"; else Manual. { mode, from } with from
-// 'flag', 'saved', 'last' or 'default'. HEARTH_CODE_LAST_MODE=off: the last one is not used (the tests).
+// folder's own; else the one the last window was left in (lastMode, kept by the window as it changes);
+// else the older settings.json "mode"; else Manual. { mode, from } with from 'flag', 'saved', 'last' or
+// 'default'. HEARTH_CODE_LAST_MODE=off: the last one is not used (the tests).
 export const keepsLastMode = () => !['off', '0', 'false'].includes(String(process.env.HEARTH_CODE_LAST_MODE ?? 'on').toLowerCase());
 export function firstMode(asked, settings = {}) {
   // Don't ask (--mode dontask) is for runs with nobody there (hearth -p, loops): a window starts in Manual instead.
@@ -163,12 +157,11 @@ export function firstMode(asked, settings = {}) {
 
 // patch: what changes, or a function given the file as it is now that answers it (a change worked out from what
 // another window saved a moment ago, not from what this one read when it opened). The file is read and written under
-// a short lock and written whole through a file beside it, so two windows saving together never lose one's change
-// and a window reading it never sees half of it (12 Oct 2026, the owner's ask: "i keep having to add the other
-// service address and the claude api in"). When your services change, the file before is kept (`keepCopy`).
-// A file that cannot be read (readSettingsFile) is left as it is: a copy is kept aside and nothing is written; the
-// change holds for this window only (the answer is what it would have saved), and the window says so (settingsProblem
-// as it opens, `tell` when a save is refused for a version it has not said).
+// a short lock and written whole through a file beside it, so two windows saving together never lose one's change and
+// a window reading it never sees half of it. When your services change, the file before is kept (`keepCopy`). A file
+// that cannot be read (readSettingsFile) is left as it is: a copy is kept aside and nothing is written; the change
+// holds for this window only (the answer is what it would have saved), and the window says so (settingsProblem as it
+// opens, `tell` when a save is refused for a version it has not said).
 export function saveSettings(patch) {
   mkdirSync(HOME, { recursive: true });
   return withLock(SETTINGS, () => {
@@ -281,7 +274,7 @@ export function saveSession(cwd, id, data) {
   } catch (e) { lastSave = e?.message ?? String(e); throw e; }
 }
 // How the last save of a conversation in this process went: null when it worked (or none was tried), else why not.
-// cli.jsx says it as the window ends, in place of "Saved." (the audit of 18 Nov 2026: a failed save said Saved).
+// cli.jsx says it as the window ends, in place of "Saved." (the audit of).
 let lastSave = null;
 export const lastSessionSave = () => lastSave;
 export const noteSessionSave = (why) => { lastSave = why ?? null; };
@@ -443,9 +436,7 @@ export function recentFolders({ dir = SESSIONS, max = 6, look = 200, exists = (f
 export function loadSession(cwd, id) {
   return JSON.parse(readFileSync(join(SESSIONS, slug(cwd), `${id}.json`), 'utf8'));
 }
-// A conversation by its id in whichever folder it was saved under (9 Oct 2026: a window moved to another
-// folder by "Work in …? → Yes" saves there, and a restart that started where coding was typed looked only
-// there). The session, or null.
+// A conversation by its id in whichever folder it was saved under. The session, or null.
 export function findSession(id) {
   if (!/^[\w.-]+$/.test(String(id ?? ''))) return null;
   try {

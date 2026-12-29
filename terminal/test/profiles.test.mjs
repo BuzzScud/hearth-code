@@ -1,7 +1,7 @@
-// Profiles (8 Oct 2026): which profile a request uses (the most specific pick wins), the first profiles
-// made from today's /subagents helpers, the file, the meters, the router (servers connected once, a
-// helper's call, the cool-down after a spill), a request moved to the backup when its server is busy
-// or silent, and the conversation moving to another server between two steps of one task.
+// Profiles: which profile a request uses (the most specific pick wins), the first profiles made from
+// today's /subagents helpers, the file, the meters, the router (servers connected once, a helper's
+// call, the cool-down after a spill), a request moved to the backup when its server is busy or silent,
+// and the conversation moving to another server between two steps of one task.
 import { test, expect, afterAll } from 'bun:test';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -223,8 +223,8 @@ test('a server that sends nothing: after the wait the request goes to the backup
   } finally { silent.closeAllConnections?.(); silent.close(); B.close(); dropEndpoint(silentUrl); dropEndpoint(B.url); }
 });
 
-// "Send to the backup server" in the window (16 Dec 2026): before the first word, at your word, the request goes to the
-// backup at once (no waiting out its spill time), with a spill event that says you asked.
+// "Send to the backup server" in the window: before the first word, at your word, the request goes to the backup at
+// once (no waiting out its spill time), with a spill event that says you asked.
 test('asked for another server before the first word: the request goes to the backup at once', async () => {
   const silent = createServer(() => {});
   await new Promise((ok) => silent.listen(0, '127.0.0.1', ok));
@@ -398,10 +398,10 @@ test('the hub\'s Profiles tab: nothing to change until a window saved profiles; 
   fresh();
 });
 
-// ---- /remote and Main (9 Oct 2026) -------------------------------------------------------------
-// The owner's case: /remote → another server connected, and the router moved the conversation back to Main (Qwen3.6 on
-// the service) at the next step. Now Connect moves Main; the helpers keep their own profiles; Main changed in
-// /profiles or the hub is what /remote saves, so the next start does not put the old Main back.
+// ---- /remote and Main ------------------------------------------------------------- The user's case: /remote →
+// another server connected, and the router moved the conversation back to Main (Qwen3.6 on the service) at the next
+// step. Now Connect moves Main; the helpers keep their own profiles; Main changed in /profiles or the hub is what
+// /remote saves, so the next start does not put the old Main back.
 
 test('/remote and Main are one pick: Connect moves the conversation\'s profile, the helpers keep theirs and are named, and another window follows', async () => {
   fresh();
@@ -524,8 +524,8 @@ test('"Just this window": every job of the window follows its service, the file 
   fresh();
 });
 
-// 7 Dec 2026: the owner's /profiles called hearth and a GPU server both "service", and warned that embeddinggemma:latest
-// "is not an embedding model" (its service's list did not have it).
+// the user's /profiles called hearth and a GPU server both "service", and warned that embeddinggemma:latest "is not an
+// embedding model" (its service's list did not have it).
 test('a server is named by what it is, and a model named for embedding is not called wrong', () => {
   expect(serverWord({ kind: 'openai', source: 'hearth', address: 'https://customers.hearth.monster/api/v1' })).toBe('hearth');
   expect(serverWord({ kind: 'openai', source: 'openai', address: 'https://customers.hearth.monster/api/v1' })).toBe('hearth');

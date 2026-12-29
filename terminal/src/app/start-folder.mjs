@@ -1,9 +1,7 @@
-// Where to start (2 Oct 2026, the owner's ask). `hearth` typed in the home folder, where a new
-// Terminal window opens, first asked which folder to work in: the home folder or Agentic
-// Coder's own (the repo the launcher passes); since 9 Dec 2026 it picks by itself (autoStartFolder). From the home folder a run once guessed a
-// notes.txt, and Read found one seven folders down in a test project. Typed anywhere else,
-// or with -c, --resume or --folder, nothing is asked. The safety check then asks about the
-// folder picked (cli.jsx), and a restart after /update comes back to it (--folder).
+// Where to start. `hearth` typed in the home folder, where a new Terminal window opens, first asked which folder to work in: the home folder
+// or Agentic Coder's own (the repo the launcher passes); it picks by itself (autoStartFolder). From the home folder a run once guessed a
+// notes.txt, and Read found one seven folders down in a test project. Typed anywhere else, or with -c, --resume or --folder, nothing is asked.
+// The safety check then asks about the folder picked (cli.jsx), and a restart after /update comes back to it (--folder).
 import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -15,11 +13,11 @@ import { noted } from '../quiet.mjs';
 const real = (p) => { try { return realpathSync(p); } catch { return p; } };
 const short = (p, home) => (p === home ? '~' : p.startsWith(`${home}/`) ? `~${p.slice(home.length)}` : p);
 
-// The folder coding starts in when none is named (14 Oct 2026, the owner's ask: "make sure that the default
-// folder is always the desktop"): settings.json "startFolder" (~/Desktop; ~ and a path under the home folder
-// work), wherever coding was typed, so the home-folder question above is not asked either. --folder still
-// wins: the Dock app's pick or a dropped folder, a restart after /update, "Open another folder…". Unset, or
-// not a folder: where coding was typed, as before (the tests, which run in folders of their own).
+// The folder coding starts in when none is named: settings.json "startFolder" (~/Desktop; ~ and a path under
+// the home folder work), wherever coding was typed, so the home-folder question above is not asked either.
+// --folder still wins: the Dock app's pick or a dropped folder, a restart after /update, "Open another
+// folder…". Unset, or not a folder: where coding was typed, as before (the tests, which run in folders of
+// their own).
 export function startFolderOf(settings, { home = homedir(), cwd = process.cwd() } = {}) {
   const want = typeof settings?.startFolder === 'string' ? settings.startFolder.trim() : '';
   if (!want) return cwd;
@@ -50,10 +48,9 @@ export function folderFacts(f, { sessions = listSessions, trusted = isTrusted } 
 // A row of the menu: the folder as you would type it, then what it is.
 export const folderOption = (f) => `${f.shown} · ${f.what}`;
 
-// Not asked any more (9 Dec 2026, the owner: "when it asks where to work, can we make it automatic?"): it starts in
-// the folder you last worked in (last-folder in the app's folder: written at each start, and by the Dock app), when
-// that is still a folder; else the first one offered, your home folder (the question's own first answer).
-// { path, why }: why is 'last' or 'home', for the line that says where it started.
+// Not asked any more: it starts in the folder you last worked in (last-folder in the app's folder: written at each
+// start, and by the Dock app), when that is still a folder; else the first one offered, your home folder (the
+// question's own first answer). { path, why }: why is 'last' or 'home', for the line that says where it started.
 export function autoStartFolder(folders, { last = null } = {}) {
   const at = typeof last === 'string' ? last.trim().replace(/(.)\/+$/, '$1') : '';
   try { if (at && statSync(at).isDirectory()) return { path: at, why: 'last' }; } catch {}

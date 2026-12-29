@@ -1,13 +1,13 @@
-// Loops kept to load again, on the loop board (9 Oct 2026; loop-files.mjs keeps them). What it adds to
-// the board and the setup wizard (loops-draw.mjs, loops-board.mjs):
+// Loops kept to load again, on the loop board (loop-files.mjs keeps them). What it adds to the board
+// and the setup wizard (loops-draw.mjs, loops-board.mjs):
 //   · loading one: every step filled in from it, the wizard at its last step to check, with a row for
 //     each blank it asks ({page}, {url}: its ready answer, typed over) and its own three step names
 //   · Save as on the wizard's last step (a name, and for you or in the project), and Save over a run
 //   · a one-page form with every field for a loop you kept (^E), where it can also be removed
 //   · where you pick one: the board has two tabs, Running and Library, and the Library is a shelf of cards
 //     (yours with + New loop first, then a project's, then the ready-made ones); typing finds one by name.
-//     The owner's pick of two live designs (9 Oct 2026; the other was tabs in the wizard's first step)
-// Plain data in, rows out for the drawing; the keys change ui only and send to the window as before.
+//     The user's pick of two live designs (the other was tabs in the wizard's first step) Plain data
+//     in, rows out for the drawing; the keys change ui only and send to the window as before.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fit, rowWidth, header, keysLine, framed, loopPicture, wrapWords, cut, pad, chip, rule, blank, setupChoices, setupPick, kindOfSetup, setupFields, MORE_ROWS, wizardSteps, CYCLE, planRows, splitAddress } from './loops-draw.mjs';
@@ -29,7 +29,7 @@ function guessFill(key, folder) {
   if (key !== 'repo' || !folder) return '';
   try { return /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\s*$/m.exec(readFileSync(join(folder, '.git', 'config'), 'utf8'))?.[1] ?? ''; } catch { return ''; }
 }
-// The wizard at its last step with a kept loop in it, to check before it starts (the owner's pick).
+// The wizard at its last step with a kept loop in it, to check before it starts.
 export function loadInto(ui, entry, state) {
   const back = ui.view === 'shelf' ? 'shelf' : ui.back ?? null; // esc in the wizard goes back there
   openSetup(ui, { mode: entry.fields.mode ?? state.mode ?? 'ask' });
@@ -139,8 +139,7 @@ function card(e, w, on) {
     fit([p('╰', bs), p('─'.repeat(w - 2), bs), p('╯', bs)], w),
   ];
 }
-// Cards a row on the shelf at a width: the drawing and the arrow keys both go by it (18 Nov 2026: the keys assumed 4
-// while a board under 120 columns draws 3, so ↑↓ landed on the wrong card).
+// Cards a row on the shelf at a width: the drawing and the arrow keys both go by it.
 export const cardsPerRow = (cols) => (cols >= 120 ? 4 : 3);
 export function drawShelf(state, ui, { cols, rows, now }) {
   const sh = ui.shelf ?? (ui.shelf = { at: 0, find: '' });

@@ -1,17 +1,16 @@
-// /model on an Ollama service (the design picked on 1 Oct 2026, "the service's
-// list"): the service's own models, with what each can do. The loaded ones come
-// first (they answer at once), then the ones that can run the agent (they call
-// tools), each group a coder first, then the newest. The chat-only ones (no
-// tools: no file reads, edits or commands; picking one asks first) fold into one
-// row, and so do this Mac's models; the other saved services follow. Typing
-// filters the service's models by name; enter on a model opens its own settings
-// (App.jsx openOwnSettings, 2 Oct 2026), and it loads only from there.
-// The list itself is ollama.mjs's (models/); this file only lays it out.
+// /model on an Ollama service (the design picked): the service's own models,
+// with what each can do. The loaded ones come first (they answer at once), then
+// the ones that can run the agent (they call tools), each group a coder first,
+// then the newest. The chat-only ones (no tools: no file reads, edits or
+// commands; picking one asks first) fold into one row, and so do this Mac's
+// models; the other saved services follow. Typing filters the service's models
+// by name; enter on a model opens its own settings (App.jsx openOwnSettings),
+// and it loads only from there. The list itself is ollama.mjs's (models/); this
+// file only lays it out.
 import { bigHarness, paramsB, HEARTH_SIZES, hearthAgentOf } from '../../../models/index.mjs';
 
-// On hearth (sv.hearth), hearth 4.0 alone of hearth's own names (22 Dec 2026, the owner: "remove hearth from the list and only show
-// hearth 4.0", hearth code too): its small sizes do side jobs by themselves, and plain hearth, hearth Lite and hearth Code answer as
-// hearth 4.0 on its door. The one in use always shows. Any other model the key lists stays.
+// On hearth (sv.hearth), hearth 4.0 alone of hearth's own names: its small sizes do side jobs by themselves, and plain hearth,
+// hearth Lite and hearth Code answer as hearth 4.0 on its door. The one in use always shows. Any other model the key lists stays.
 const hearthShown = (m, inUse) => {
   if (m.id === inUse) return true;
   const n = String(m.id).trim().toLowerCase().replace(/:latest$/, '');

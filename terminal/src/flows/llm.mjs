@@ -23,12 +23,12 @@ export const timers = new Set();
 // the run used its 30 minutes before its first try (low-vs-high-2026-09-29).
 export const SETUP_THINK_CAP = 2048;
 
-// Think when it pays (30 Sep 2026): at High, the first round of tests and drafts
-// is written without thinking, and a try after a miss thinks, with the miss in
-// front of it (tries.mjs). In the 24 practice tasks of 30 Sep, thinking at High,
-// writing tests and drafts took 55-65% of the time and over half of what was
-// written was thinking. HEARTH_CODE_THINK=old: every try thinks and nothing steps
-// down, as before (the Thinking old vs new test, models/evals/tools/think-ab.mjs).
+// Think when it pays: at High, the first round of tests and drafts is written
+// without thinking, and a try after a miss thinks, with the miss in front of it
+// (tries.mjs). In the 24 practice tasks of 30 Sep, thinking at High, writing tests
+// and drafts took 55-65% of the time and over half of what was written was
+// thinking. HEARTH_CODE_THINK=old: every try thinks and nothing steps down, as
+// before (the Thinking old vs new test, models/evals/tools/think-ab.mjs).
 export const oldThinking = () => (process.env.HEARTH_CODE_THINK === 'old');
 
 // thinkCap: a smaller thinking cap for this one call (the server's
@@ -42,17 +42,17 @@ export async function complete({ url, model, slot, system, user, instructions = 
 
 const withInstructions = (system, instructions) => (instructions ? `${instructions}\n\nCurrent subtask (follow its output format):\n${system}` : system);
 
-// A pick among a few fixed words in one pass, with nothing written: the
-// chance the model gives each of `options` as the next word after `lead` (the
-// start of the answer it would write, '{"kind": "'), read from the server's
-// token probabilities. Sorting a request this way took about half the time of
-// complete() with a schema and picked the same kind on 81 to 84 of 85 lines
-// (Qwen 1.4 → 0.6 s, Gemma 2.0 → 0.9 s, 29 Sep 2026). Its confidence did NOT
-// tell right picks from wrong ones, so nothing is decided on it.
-// Returns { pick, share, conf, mass }, or null when the server cannot give the
-// chances (no /apply-template, /tokenize or probabilities) or the options hold
-// under half of them (the model meant to write something else): the caller
-// then asks with complete().
+// A pick among a few fixed words in one pass, with nothing written: the chance
+// the model gives each of `options` as the next word after `lead` (the start
+// of the answer it would write, '{"kind": "'), read from the server's token
+// probabilities. Sorting a request this way took about half the time of
+// complete with a schema and picked the same kind on 81 to 84 of 85 lines
+// (Qwen 1.4 → 0.6 s, Gemma 2.0 → 0.9 s). Its confidence did NOT tell right
+// picks from wrong ones, so nothing is decided on it. Returns { pick, share,
+// conf, mass }, or null when the server cannot give the chances (no
+// /apply-template, /tokenize or probabilities) or the options hold under half
+// of them (the model meant to write something else): the caller then asks with
+// complete.
 const noOdds = new Set(); // servers that could not: not asked again
 export async function decide({ url, model, slot, system, user, instructions = '', options, lead = '', signal }) {
   // An OpenAI-compatible remote (/remote) has no template, tokens or chances to ask for.

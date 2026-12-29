@@ -52,11 +52,10 @@ export function titleOf(s) {
   const t = String(s.title ?? '').replace(/[-=_─*#]{3,}/g, ' ').replace(/\s+/g, ' ').trim() || '(untitled)';
   return String(s.title ?? '').length >= 80 ? `${t}…` : t;
 }
-// A title too short to say what a conversation is about (24 Dec 2026, the owner's home page listed a chat called "1": the first
-// message is the title, and that one was an answer to a question). Fewer than four letters or digits: "1", "ok", "yes", "go".
+// A title too short to say what a conversation is about. Fewer than four letters or digits: "1", "ok", "yes", "go".
 export const weakTitle = (t) => String(t ?? '').replace(CHIP, '').replace(/[^\p{L}\p{N}]/gu, '').length < 4;
-// An attachment's chip in a message ([Image #1], [PDF #2], [File #3], [Folder #4]: attach.mjs) says nothing as a title (28 Dec
-// 2026, the owner's tab "[Image #1] analyze the image a…"): taken out, unless it is all there is.
+// An attachment's chip in a message ([Image #1], [PDF #2], [File #3], [Folder #4]: attach.mjs) says nothing as a title: taken
+// out, unless it is all there is.
 const CHIP = /\[(?:Image|PDF|File|Folder) #\d+\]\s*/g;
 export const chipless = (t) => String(t ?? '').replace(CHIP, '').trim() || String(t ?? '');
 // The title to show for one: its own, or for a weak one your first later message with real words, else the first line the model

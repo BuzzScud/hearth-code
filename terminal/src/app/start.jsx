@@ -1,17 +1,15 @@
-// The start page (29 Sep 2026, the user's pick: "like Claude", open; upgraded 1 Oct, "1 · Studio").
-// No box: a titled line, then two columns. Left, centred: a greeting, the bot (the logo), the model and
-// its state (off, the start's steps, ready). Right: Recent activity with each one's prompts, This
-// folder as labelled rows, a Try row of keys. Until your first message the page stays live (Screen
-// holds it back from the scrollback), so the bot and the state line follow the model: asleep and
-// "off", then the steps after /start, then ready. Your first message prints it once. The safety
-// check (cli.jsx) uses the same columns.
-// It fills the window (4 Oct 2026, the owner's pick "1 · Studio, grown"; the preview, with their own
+// The start page (upgraded 1 Oct, "1 · Studio"). No box: a titled line, then two columns. Left, centred: a
+// greeting, the bot (the logo), the model and its state (off, the start's steps, ready). Right: Recent
+// activity with each one's prompts, This folder as labelled rows, a Try row of keys. Until your first message
+// the page stays live (Screen holds it back from the scrollback), so the bot and the state line follow the
+// model: asleep and "off", then the steps after /start, then ready. Your first message prints it once. The
+// safety check (cli.jsx) uses the same columns. It fills the window (the preview, with their own
 // conversations, is private: docs/private/design rounds/): App works out the rows it may use (start.room) and
-// the page shows what fits, the most needed first. The conversations are numbered as /resume <n>
-// takes them; under the bot the last 14 days drawn and the memory; on the right Other folders (from
-// your home folder), sessions in the background, What's new (the app's newest changes) and the tip
-// (startTip), which was on the line under the prompt box before. With too few rows for the bot it is
-// SmallPage: the model, the conversations, the keys.
+// the page shows what fits, the most needed first. The conversations are numbered as /resume <n> takes them;
+// under the bot the last 14 days drawn and the memory; on the right Other folders (from your home folder),
+// sessions in the background, What's new (the app's newest changes) and the tip (startTip), which was on the
+// line under the prompt box before. With too few rows for the bot it is SmallPage: the model, the
+// conversations, the keys.
 import React from 'react';
 import { Box, Text, renderToString } from 'ink';
 import { C, HUE, FLAME } from '../ui/theme.mjs';
@@ -84,11 +82,11 @@ const BG_TIP = 'ctrl+b sends this window to the background; hearth attach opens 
 export const tipsOn = (env = process.env) => !/^(off|0|false|no)$/i.test(env.HEARTH_CODE_TIPS ?? '');
 export const startTip = (start, pick = (xs) => xs[Math.floor(Math.random() * xs.length)]) => (!tipsOn() ? null : start?.notes?.includes('AGENTS.md') ? pick(process.env.HEARTH_CODE_IN_HOST ? [...TIPS, BG_TIP] : TIPS) : INIT_TIP);
 
-// The logo (21 Dec 2026, the owner's pick "1 · Prompt house": "i love design 1, build it all"): hearth's own house and
-// green flame, with a blue ❯ inside for the code. Before it stood the Visor bot, a robot from when the app was Agentic
-// Coder; the names here still say bot, as /bot does. It says what the model is doing by its flame: out, in greys, with a Z
-// while the model is off; low at the safety check; catching and growing while it loads; burning when it is ready; and
-// while you type it leans toward your cursor. 22 × 20 pixels, two to a character, so 22 columns × 10 rows.
+// The logo: hearth's own house and green flame, with a blue ❯ inside for the code. Before it stood the Visor bot, a robot
+// from when the app was Agentic Coder; the names here still say bot, as /bot does. It says what the model is doing by its
+// flame: out, in greys, with a Z while the model is off; low at the safety check; catching and growing while it loads;
+// burning when it is ready; and while you type it leans toward your cursor. 22 × 20 pixels, two to a character, so 22
+// columns × 10 rows.
 const BOT_W = 22, BOT_H = 20;
 const fill = (px, pts, c) => { for (const [x, y] of pts) px[y][x] = c; };
 // The roof steps two columns a pixel row, so no edge runs more than two characters along a line, where Terminal would
@@ -223,8 +221,7 @@ function stepsLine(loading, room, k = 0) {
 }
 // What the start can say of a model on a service (s.svc, App.jsx modelState): until the service answers, its thinking
 // levels are a stand-in's, and until the model has loaded there, its context is the 32k planned for, not the size the
-// service runs it at (18 Oct 2026, the owner: the window said "high effort" then "on effort", and "17% of 32k" for the
-// ~12 s before "2% of 256k"). Neither is said till known. loading: { gb } while it loads there (what is typed waits).
+// service runs it at. Neither is said till known. loading: { gb } while it loads there (what is typed waits).
 export function knownOf(s) {
   const state = s?.svc?.remote ? s.svc.state : 'on';
   return { effort: state === 'connecting' ? null : s?.effort ?? null, ctx: state === 'connecting' || state === 'loading' ? null : s?.ctx ?? null, loading: state === 'loading' ? { gb: s.svc.gb ?? null } : null };
@@ -233,8 +230,7 @@ function stateLine(s, loading, room, k, wide) {
   if (loading) return stepsLine(loading, room, k);
   // off: the model is not loaded; it waits for /start
   if (s.off) return <Text wrap="truncate-end"><Text color={C.faint}>○ </Text><Text color={C.dim}>off · </Text><Text color={C.accent}>{room >= 26 ? '/start wakes it up' : '/start'}</Text></Text>;
-  // A model on a service that is not there yet, or did not answer: said so, not "● ready" (7 Dec 2026: the start
-  // said ready while hearth was refusing its key).
+  // A model on a service that is not there yet, or did not answer: said so, not "● ready".
   if (s?.svc?.remote && s.svc.state === 'down') return <Text wrap="truncate-end"><Text color={C.bad}>✗ not answering</Text><Text color={C.dim}>{room >= 40 ? ' · /connections shows why and fixes it' : room >= 30 ? ' · /connections' : ''}</Text></Text>;
   if (s?.svc?.remote && s.svc.state === 'connecting') return <Text wrap="truncate-end"><Text color={C.accent}>◐ connecting</Text><Text color={C.dim}>{s.svc.where && room >= 16 + s.svc.where.length ? ` to ${s.svc.where}…` : '…'}</Text></Text>;
   const known = knownOf(s);
@@ -359,12 +355,11 @@ export function StartPage({ start, width, loading = null, typing = null, walk = 
   return <LauncherPage s={s} width={width} room={room} loading={loading} k={k} typing={typing} walk={walk} />;
 }
 
-// The start page (7 Oct 2026, the owner's pick "3 · Launcher", the bot in the middle, walking like
-// Pac-Man): what will you do next? The bot, the name in block letters, the model and the folder,
-// then the two ways on: pick up a conversation (numbered as /resume takes them, a click opens one)
-// or start something new; the app's newest change under them. A short column in the middle of the
-// window, as high up or down as centres it; what does not fit goes from the top: the bot, then
-// the name, then conversations.
+// The start page: what will you do next? The bot, the name in block letters, the model and the
+// folder, then the two ways on: pick up a conversation (numbered as /resume takes them, a click
+// opens one) or start something new; the app's newest change under them. A short column in the
+// middle of the window, as high up or down as centres it; what does not fit goes from the top: the
+// bot, then the name, then conversations.
 const LAUNCH_MIN = 10;
 const launcherWidth = (width) => Math.max(10, Math.min(width - 4, 100));
 export const launcherPad = (width) => Math.max(0, Math.floor((width - launcherWidth(width)) / 2));
@@ -481,10 +476,10 @@ function LauncherPage({ s, width, room, loading, k, typing, walk }) {
   );
 }
 
-// Where each Recent activity row is on the page (4 Oct 2026, the owner's ask: "allow me to access this
-// by clicking"): [{ id, row, from, to }], row counted from the page's first line, from and to the
-// cells (from 1) its words take. Found in the page as drawn, by the number each row starts with (the
-// one /resume <n> takes), in the right column or, on a small page, from the window's edge.
+// Where each Recent activity row is on the page: [{ id, row, from, to }], row counted from the page's
+// first line, from and to the cells (from 1) its words take. Found in the page as drawn, by the number
+// each row starts with (the one /resume <n> takes), in the right column or, on a small page, from the
+// window's edge.
 const ANSI = /\x1b\[[0-9;]*m/g;
 const ROW_NUMBER = /^ ?(\d{1,2}) {2}\d+[mhd] ago /;
 export function recentRows(start, width) {

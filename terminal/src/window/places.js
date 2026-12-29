@@ -1,9 +1,7 @@
-// The window's places (11 Dec 2026, the owner's picks: one rail + tabs on top, the ~10 separate pages inside the window,
-// the Agents page (agents.js), the Loops page (loops.js), Review changes, the Git / Gitea panel and ⌘K; the design they called "perfect" is
-// ~/Desktop/designs/2026-12-11/hearth-code-window-redesign/). The rail is the one place for every part of the app; the
-// conversation tabs stay on top, over the chat and over each place; a click on a tab is the chat again. What each place
-// reads and does is the window server's (places.mjs, under /places/ with the window's key). Put into ui.html after its own
-// script (server.mjs), so it uses its names: S, T, send, run, keys, esc, svg, toast, goTab, newTab, newWindow …
+// The window's places (the design they called "perfect" is ~/Desktop/designs/2026-12-11/hearth-code-window-redesign/). The rail is the one
+// place for every part of the app; the conversation tabs stay on top, over the chat and over each place; a click on a tab is the chat
+// again. What each place reads and does is the window server's (places.mjs, under /places/ with the window's key). Put into ui.html after
+// its own script (server.mjs), so it uses its names: S, T, send, run, keys, esc, svg, toast, goTab, newTab, newWindow …
 (() => {
   const $ = (id) => document.getElementById(id);
   const PL = window.PL = { view: 'chat', folded: false, shut: new Set(), made: new Map(), review: null, file: null, git: null, timer: null, pal: null, commands: null, count: null, files: [] };
@@ -57,15 +55,13 @@
     { id: 'p:memory', ic: 'mem', tx: 'Memory', badge: 'memory' },
     { id: 'p:command', ic: 'cmd', tx: 'Command Center', why: 'Set up and Lab: every service, profile and test page in one place', badge: 'command' },
   ];
-  // Set up and Lab moved into the Command Center (12 Dec 2026, the owner's pick: docs/design rounds/
-  // agentic-coder-command-center-design-2026-12-12.html). Each is still a place: a card there opens it, and ⌘K finds it.
+  // Set up and Lab moved into the Command Center. Each is still a place: a card there opens it, and ⌘K finds it.
   const MOVED = [
     { run: '/connections', ic: 'conn', tx: 'Connections', why: 'Every service, key and tool, and how each is' },
     { id: 'p:profiles', ic: 'prof', tx: 'Profiles' }, { id: 'p:instructions', ic: 'ins', tx: 'Instructions' }, { id: 'p:remote', ic: 'remote', tx: 'Remote models' },
   ];
-  // The rail's foot (19 Dec 2026, the owner: "clean this up too"): Settings and Help, then the folder by its name with
-  // the fold beside it as an icon (it took a whole row); the model's name and state left it: the title bar's one
-  // button says them.
+  // The rail's foot: Settings and Help, then the folder by its name with the fold beside it as an icon (it took a
+  // whole row); the model's name and state left it: the title bar's one button says them.
   const END = [{ run: '/settings', ic: 'gear', tx: 'Settings', why: 'The app’s switches' }, { id: 'p:help', ic: 'help', tx: 'Help' }];
   const nameOf = (r) => r.tx;
   const whyOf = (r) => r.why || (r.id?.startsWith('p:') ? PAGES[r.id.slice(2)][0] + ': ' + PAGES[r.id.slice(2)][1] : r.tx);
@@ -81,8 +77,7 @@
       if (r.codeat) { h += '<div class="codeat" data-sec="code"></div>'; continue; }
       h += itemHtml(r, sec);
     }
-    // The rail's foot (19 Dec 2026, the owner: "redesign this … clean this up", then "the buttons / pages look unorganized, re
-    // do the layout"): the same list as the pages over it, one icon column and one word column: Settings, Help, then the
+    // The rail's foot: the same list as the pages over it, one icon column and one word column: Settings, Help, then the
     // folder by its name (a click: Show in Finder or another folder; its whole path on hover) with the fold at its end.
     h += '<div class="grow"></div><div class="rend">' + END.map((r) => itemHtml(r, null)).join('')
       + '<div class="rfoot"><button class="it who" data-act="folder">' + IC.folder + '<span class="tx" id="railfolder"></span></button>'
@@ -98,12 +93,11 @@
   }
   // a section folded or opened
   function railShut(k) { if (PL.shut.has(k)) PL.shut.delete(k); else PL.shut.add(k); rail.classList.toggle('shut-' + k, PL.shut.has(k)); try { localStorage.setItem('rail-shut', JSON.stringify([...PL.shut])); } catch {} markRail(); }
-  // One "where am I" for the rail and the Code panes (14 Dec 2026, the owner: "when i click a page, the chat page in the
-  // sidebar menu glitches and i have to click it twice to close it"). The Code panes are the workbench's, with a view of
-  // their own: Files opened over a page left the page in front and two rows lit, and Chat then closed the page but not
-  // Files, so a second press of Chat did nothing. Now one row is lit: a Code pane open is the place (Chat is lit only with
-  // none), a press of Chat or a page closes the pane, and a pane opened over a page brings the chat back beside it.
-  // The bottom panels (Problems, Terminal) count as a Code pane too: they were lit beside Chat the same way.
+  // One "where am I" for the rail and the Code panes. The Code panes are the workbench's, with a view of their own: Files
+  // opened over a page left the page in front and two rows lit, and Chat then closed the page but not Files, so a second
+  // press of Chat did nothing. Now one row is lit: a Code pane open is the place (Chat is lit only with none), a press of
+  // Chat or a page closes the pane, and a pane opened over a page brings the chat back beside it. The bottom panels
+  // (Problems, Terminal) count as a Code pane too: they were lit beside Chat the same way.
   const codeOpen = () => { const s = window.WB?.state?.(); return Boolean(s?.view || s?.panel); };
   const codeClose = () => { const s = window.WB?.state?.(); if (s?.view) window.WB.setView(null); if (s?.panel) window.WB.togglePanel(s.panel); };
   function markRail() {
@@ -261,9 +255,9 @@
   // A message to the conversation, as if typed (only into an empty prompt, as run does), then the chat.
   function say(text) { placeGo('chat'); run(text); }
   // A card of the Command Center (a hub page in its frame) asks for a place: only from a frame of ours, only a place
-  // that moved there (its own id, or Connections' /connections).
-  // It also says how many of its cards need attention: the rail's Command Center shows that as its badge. The Memory
-  // page (25 Dec 2026) says how many facts are one failed task from being taken out: the rail's Memory shows that.
+  // that moved there (its own id, or Connections' /connections). It also says how many of its cards need attention:
+  // the rail's Command Center shows that as its badge. The Memory page says how many facts are one failed task from
+  // being taken out: the rail's Memory shows that.
   addEventListener('message', (e) => {
     if (![...pview.querySelectorAll('iframe')].some((f) => f.contentWindow === e.source)) return;
     if (e.data?.command) { PL.cmdWarn = Math.max(0, Number(e.data.command.attention) || 0); railBadges(); return; }

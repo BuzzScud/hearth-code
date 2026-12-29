@@ -1,6 +1,5 @@
-// The request's cases, each shown by a test (cases.mjs; 4 Oct 2026, after the model shootout: four big models
-// tested the forms they had built, said done, and never tried head -N, tail -N, a pipe or two files the request
-// listed). Also the Write that would break a file, and notes answered with a tool call.
+// The request's cases, each shown by a test (cases.mjs). Also the Write that would break a file, and notes
+// answered with a tool call.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -61,8 +60,8 @@ test('cases written with arrows are read, and plain steps of the plan are not', 
   expect(CASES_ASK).not.toMatch(/head|tail|cat |grep|ls /); // no task's own answer in the ask
 });
 
-// Two models of four ignored an ask to write their plan as the cases, twice (4 Oct 2026): the list comes from
-// a call of its own, with a fixed form of answer, made with the first change.
+// Two models of four ignored an ask to write their plan as the cases, twice: the list comes from a call of
+// its own, with a fixed form of answer, made with the first change.
 const LIST = (cases) => ({ text: JSON.stringify({ cases }) });
 test('the first change lists the cases in a call of their own; an untested case goes back, then the answer stands', async () => {
   const fake = await startFakeServer([
@@ -185,8 +184,8 @@ test('no list from its own call: the model is asked to write the cases, and its 
   expect(casesFromList([{ example: '`slugify("A B")`', expect: '"a-b"' }, { example: 'Rename the helper', expect: '-' }, { example: 'slugify("A B")', expect: 'again' }])).toEqual([{ text: '`slugify("A B")` → "a-b"', example: 'slugify("A B")', exact: true }]);
 });
 
-// Eight runs (4 Oct 2026) all failed "anything else runs as typed": the list stopped at 20 cases, before the
-// ones that must stay as typed (&&, ;, a redirect, $( )), and a test of one file passed for the two-file case.
+// Eight runs all failed "anything else runs as typed": the list stopped at 20 cases, before the ones that must
+// stay as typed (&&,;, a redirect, $), and a test of one file passed for the two-file case.
 test('the list has two halves, what changes and what stays; an example is tried only by its own form', () => {
   const list = casesFromList([{ example: "plainRead('cat FILE')", expect: 'Read FILE' }], [{ example: "plainRead('ls && cat notes.txt')", expect: 'null: runs as typed' }, { example: "plainRead('cat FILE')", expect: 'again' }]);
   expect(list.map((c) => c.example)).toEqual(["plainRead('cat FILE')", "plainRead('ls && cat notes.txt')"]);
@@ -255,9 +254,9 @@ test('a flag or a sign the request spells out, used by no case, is a case of its
   expect(gapCases('add a --json flag to export.mjs', casesFromList([{ example: 'export.mjs --json trades.json', expect: 'JSON' }]))).toEqual([]);
 });
 
-// Qwen3.6 on the fixed harness (5 Oct 2026): 4 of 6 twice, the same two parts missing. `cat nonexistent.txt`
-// had passed as tried by a test of a file that is there, and tail's "last N lines, with the right offset" had
-// come from the list as { name: 'Read', args: ['notes.txt', '-3'] }.
+// Qwen3.6 on the fixed harness: 4 of 6 twice, the same two parts missing. `cat nonexistent.txt` had passed as
+// tried by a test of a file that is there, and tail's "last N lines, with the right offset" had come from the
+// list as { name: 'Read', args: ['notes.txt', '-3'] }.
 test('a listed example must be in a test as written, and a made-up shape of its result is left to the request', () => {
   const list = casesFromList([{ example: 'tail -n 3 notes.txt', expect: "{ name: 'Read', args: ['notes.txt', '-3'] }" }, { example: 'grep -r "pattern" src', expect: 'Search pattern in src' }], [{ example: 'cat nonexistent.txt', expect: 'null' }]);
   expect(list.map((c) => c.text)).toEqual(['`tail -n 3 notes.txt` → what the request says for this form', '`grep -r "pattern" src` → Search pattern in src', '`cat nonexistent.txt` → null']);
@@ -339,9 +338,9 @@ test('case review: all read right, or no answer, and the answer stands; off with
   expect(signSample('$(', ['cat notes.txt'])).toBe('cat $(echo notes.txt)');
 });
 
-// 21 Nov 2026, the hearth fit check on hearth's 27b: the list came back with `test suite`, `run the tests` and, for a
-// page of docs, `saying what it does`. None could ever stand in a test file as written, so finished work went back
-// twice and ran to its 12-minute limit, and a docs page asked for with "Do not change the code" got a test file.
+// the list came back with `test suite`, `run the tests` and, for a page of docs, `saying what it does`. None could
+// ever stand in a test file as written, so finished work went back twice and ran to its 12-minute limit, and a docs
+// page asked for with "Do not change the code" got a test file.
 test('plain words are no case, and a message that changed only a page of words has none to test', async () => {
   expect(casesFromList([{ example: 'test suite', expect: 'Run the whole test suite' }, { example: 'run the tests', expect: 'the tests are run' }, { example: 'saying what it does', expect: 'each line says what the function does' }, { example: 'applyDiscount(price, 150)', expect: 'never below 0' }]).map((c) => c.example)).toEqual(['applyDiscount(price, 150)']);
   // a command with plain words, a bare command and a form with a capital are cases as before
@@ -379,9 +378,9 @@ test('plain words are no case, and a message that changed only a page of words h
   } finally { await fake.close(); }
 });
 
-// 22 Nov 2026, the owner's window on hearth: asked to make applyDiscount(price, percent) throw a RangeError when percent
-// is below 0 or above 100, the list (hearth's 9b) gave applyDiscount(0) and applyDiscount(101); the request never writes
-// a call, so nothing left them out, and correct work went back twice until the model stopped to ask the user.
+// asked to make applyDiscount(price, percent) throw a RangeError when percent is below 0 or above 100, the list
+// (hearth's 9b) gave applyDiscount(0) and applyDiscount(101); the request never writes a call, so nothing left them out,
+// and correct work went back twice until the model stopped to ask the user.
 test('a listed call with fewer arguments than the project\'s function needs is made up', () => {
   const dir = mkdtempSync(join(tmpdir(), 'arity-'));
   writeFileSync(join(dir, 'price.mjs'), 'export function applyDiscount(price, percent) {\n  return price - (price * percent) / 100;\n}\nexport const slug = (s, sep = \'-\') => s;\n');

@@ -1,7 +1,7 @@
-// Older copies leave the conversation before notes are needed (agent.mjs dropSuperseded; 5 Oct 2026, the owner's
-// pick). In the hard task's runs a model read one file five to twenty times, wrote it whole three to six times
-// and ran the same tests ten times; memory filled in most runs, the notes started the conversation over, and it
-// read the files again. What the conversation holds a newer copy of now goes first, on a model on another machine.
+// Older copies leave the conversation before notes are needed (agent.mjs dropSuperseded). In the hard task's runs
+// a model read one file five to twenty times, wrote it whole three to six times and ran the same tests ten times;
+// memory filled in most runs, the notes started the conversation over, and it read the files again. What the
+// conversation holds a newer copy of now goes first, on a model on another machine.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

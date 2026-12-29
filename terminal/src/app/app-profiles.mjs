@@ -1,9 +1,7 @@
 // /profiles, /model's profile step and the router in the window (profiles.mjs has what a profile is,
 // profile-router.mjs which server and model a request goes to). The panels open while a reply runs: a
 // change is saved at once and the next request reads it, so a long task moves to another model from
-// its next step (8 Oct 2026, the owner: "what if it's mid response working for an hour and I want to
-// switch to another model?").
-// Its functions are put on App by profilesPart(self), as the other parts are.
+// its next step. Its functions are put on App by profilesPart(self), as the other parts are.
 import { readProfiles, writeProfiles, openProfiles, profileStepRows, listRows, stepUse, serverOf, sameServer, serverWord, validProfileName, SPILL_STEPS, spillWord, groupsNow, MAIN_PROFILE, profilesSaved, withMain, withRoles, helpersAway, remoteOfMain } from './profiles.mjs';
 import { saveSettings } from './store.mjs';
 import { ProfileRouter, serverKey } from './profile-router.mjs';
@@ -59,7 +57,7 @@ export function profilesPart(self) {
     if (key.escape || (key.ctrl && ch === 'c')) { self.setPicker(null); return; }
     const rows = listRows(pk);
     const row = rows[pk.at];
-    // Round, as the / menu (the audit, 18 Nov 2026).
+    // Round, as the / menu (the audit).
     if (key.upArrow) self.setPicker({ ...pk, at: (pk.at + rows.length - 1) % Math.max(1, rows.length) });
     else if (key.downArrow) self.setPicker({ ...pk, at: (pk.at + 1) % Math.max(1, rows.length) });
     else if (key.tab) { const tab = (pk.tab + 1) % pk.groups.length; const first = rows.findIndex((r) => r.kind === 'use'); self.setPicker({ ...pk, tab, at: pk.at >= first ? first : pk.at }); }
@@ -111,8 +109,8 @@ export function profilesPart(self) {
     // Today's switch: this window's main model, no profile, once the reply has ended.
     else if (key.return && row?.kind === 'window') {
       if (self.agent.busy) { self.flash('Just this window switches when the reply ends: pick a profile to change it from the next step', 3500); return; }
-      // It holds (9 Oct 2026, the owner's pick): the router leaves this window's conversation on it until a
-      // profile is picked here or in /profiles, or /remote connects (agent-model.mjs followProfile).
+      // It holds: the router leaves this window's conversation on it until a profile is picked here or in
+      // /profiles, or /remote connects (agent-model.mjs followProfile).
       self.agent.pinned = { model: pk.entry.id };
       self.openOwnSettings(pk.entry, { back: pk });
     }
@@ -161,14 +159,12 @@ export function profilesPart(self) {
   // ---- /remote ------------------------------------------------------------------------------------
 
   // /remote connected (or the window started on it): the conversation's profile is that server and model
-  // now, in the file every window reads (9 Oct 2026, the owner's picks: "Connect makes the new model Main",
-  // the other windows follow from their next step). Helper profiles that already exist (Vision, Fast,
-  // Search, Review) move onto this server's matching models when picks is given (withRoles); a helper
-  // with no match stays where it is, and unused other-API rows (Claude) stay. Before, the router moved
-  // the conversation back to Main at the next step: /remote looked as if it did nothing.
-  // Returns the helpers left on another server (helpersAway), which the line saying where the
-  // conversation runs now names (app-remote.mjs, start-notes.jsx), and the note saying Main moved, said
-  // after that line.
+  // now, in the file every window reads. Helper profiles that already exist (Vision, Fast, Search, Review)
+  // move onto this server's matching models when picks is given (withRoles); a helper with no match stays
+  // where it is, and unused other-API rows (Claude) stay. Before, the router moved the conversation back to
+  // Main at the next step: /remote looked as if it did nothing. Returns the helpers left on another server
+  // (helpersAway), which the line saying where the conversation runs now names (app-remote.mjs,
+  // start-notes.jsx), and the note saying Main moved, said after that line.
   const mainToRemote = (r, model, picks = null) => {
     self.agent.pinned = null;
     router.setOwn(null);

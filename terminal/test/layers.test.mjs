@@ -1,6 +1,6 @@
-// The terminal's inner layers (the architecture audit of 14 Dec 2026): shared/ holds what two layers both need and imports
-// nothing of the app; the agent never reaches into the screen (app/, window/, web/); the tools never reach into the agent or the screen.
-// Only the outer seam (terminal/ ↔ models/) was tested before (two-parts.test.mjs).
+// The terminal's inner layers (the architecture audit of): shared/ holds what two layers both need and imports nothing of the app; the
+// agent never reaches into the screen (app/, window/, web/); the tools never reach into the agent or the screen. Only the outer seam
+// (terminal/ ↔ models/) was tested before (two-parts.test.mjs).
 import { test, expect } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

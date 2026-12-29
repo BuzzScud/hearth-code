@@ -1,6 +1,6 @@
-// The window's places and its speed round (11 Dec 2026, the owner's picks for the window's redesign): what Review, Git and
-// ⌘K read and do on a real repo (places.mjs), and sleeping tabs (server.mjs sleepRun / wakeRun): a tab not shown and idle
-// gives its app back, keeps its place in the strip, and wakes when shown.
+// The window's places and its speed round: what Review, Git and ⌘K read and do on a real repo (places.mjs), and sleeping
+// tabs (server.mjs sleepRun / wakeRun): a tab not shown and idle gives its app back, keeps its place in the strip, and
+// wakes when shown.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';

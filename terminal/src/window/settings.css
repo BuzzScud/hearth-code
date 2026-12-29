@@ -1,4 +1,4 @@
-/* The Settings pop-up (21 Dec 2026, settings.js): over the page, in the menus' own frame, bands and type */
+/* The Settings pop-up: over the page, in the menus' own frame, bands and type */
 #setx { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0,0,0,.5); }
 .setw { --pin: 18px; width: min(1000px, calc(100vw - 32px)); height: min(718px, calc(100vh - 32px)); display: grid; grid-template-columns: 312px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 35px; background: var(--menu); border: 1px solid var(--hair2); border-radius: 12px; box-shadow: var(--shadow-pop); overflow: hidden; font: var(--t-meta)/1.45 var(--sans); color: var(--dim); }
 .setw .sl { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--hair); }

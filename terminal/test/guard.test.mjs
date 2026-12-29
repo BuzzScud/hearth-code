@@ -1,4 +1,4 @@
-// The guard and the end checks (28 Sep 2026, after the 28 practice tasks on Gemma):
+// The guard and the end checks:
 // - no draft passes any of its own new tests → the tests are doubted, step by step instead (practice task 1);
 // - a change that removes a function the request never names is refused or sent back (practice task 14);
 // - the done check counts thin work (a two-sentence "short story") as not done (practice task 18).

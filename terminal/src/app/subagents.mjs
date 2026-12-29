@@ -1,16 +1,14 @@
-// The helper jobs of /subagents (2 Oct 2026, the user's ask and picks), one per helper model on an
-// Ollama service. Since 8 Oct 2026 /profiles shows and sets them (each job is an AI row there, and today's
-// jobs are its first profiles: profiles.mjs seedProfiles); /subagents typed opens it. Before that, the panel's
-// rows: one per job. Each job is on or off and has its model; ←→ steps
-// through the service's models that can do it, space switches it, enter loads it
-// now. A helper loads the first time its job needs it (their pick), not as the
-// window connects, so the main model keeps the most room. Saved in settings.json
-// `subagents` by service address, so another service keeps its own.
+// The helper jobs of /subagents, one per helper model on an Ollama service. /profiles shows and sets them
+// (each job is an AI row there, and today's jobs are its first profiles: profiles.mjs seedProfiles);
+// /subagents typed opens it. Before that, the panel's rows: one per job. Each job is on or off and has its
+// model; ←→ steps through the service's models that can do it, space switches it, enter loads it now. A helper
+// loads the first time its job needs it, not as the window connects, so the main model keeps the most room.
+// Saved in settings.json `subagents` by service address, so another service keeps its own.
 //   pictures   looks at a picture when the main model cannot (llava, deepseek-ocr)
 //   side       the small jobs: summaries, saved notes, /btw (llama3.2:3b)
 //   search     the code search's meanings (embeddinggemma), in place of this Mac's
 //   review     a second opinion on the plan and the finished change (gpt-oss:120b)
-//   design     UI design, two halves (their pick "Both"): one model writes the page's
+//   design UI design, two halves: one model writes the page's
 //              layout and styling, one that sees looks at a picture of it
 // The jobs themselves run in the agent; this file is the list, the defaults and
 // the panel's rows.
@@ -40,7 +38,7 @@ export function choicesFor(job, models = [], main = null) {
   else if (job === 'side') list = by((a, b) => B(a) - B(b)).filter((m) => m.chat && !m.embedding && m.known && B(m) >= 1 && B(m) <= 16);
   else if (job === 'search') list = by((a, b) => B(a) - B(b)).filter((m) => m.embedding);
   // one that thinks, the smallest of 30B or more first, so it fits beside the main model (the user's
-  // pick, 2 Oct 2026: Qwen3.6 35B over gpt-oss 120b, which would unload the main model for each check)
+  // pick)
   else if (job === 'review') list = by((a, b) => (b.thinking - a.thinking) || B(a) - B(b)).filter((m) => m.known && m.chat && !m.embedding && B(m) >= 30);
   else if (job === 'designWrite') list = by((a, b) => (/coder/i.test(b.id) - /coder/i.test(a.id)) || B(b) - B(a)).filter((m) => m.known && m.chat && m.tools && B(m) >= 7);
   else if (job === 'designCheck') list = by((a, b) => ((B(b) >= 20) - (B(a) >= 20)) || B(a) - B(b)).filter(sees); // the smallest big one that sees
@@ -116,7 +114,7 @@ export function catalogFromList(list = []) {
 
 // The helper model each job should use on this catalog. An explicit role from the API wins, even
 // when the model is bigger than choicesFor would pick (a 27B tagged fast). Pictures may be Main
-// when that model sees; side, search and review stay put when their pick would be Main.
+// when that model sees; side, search and review stay put when the choice would be Main.
 const ROLE_FOR = { pictures: ['vision', 'pictures'], side: ['fast', 'side'], search: ['search', 'embedding'], review: ['review'] };
 export function roleModels(models = [], main = null) {
   const filled = catalogFromList(models);

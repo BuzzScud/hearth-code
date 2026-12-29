@@ -1,10 +1,10 @@
-// The sites a command inside the sandbox may reach (14 Dec 2026, the core rebuild's sandbox step). The fence closes the
-// internet to commands (sandbox.mjs), so `npm install`, `pip install` or `git clone` from GitHub needed Bypass, which opens
-// everything. Now a small proxy on this Mac (127.0.0.1, a free port, started the first time a fenced command runs) takes
-// every request a command makes through HTTP_PROXY / HTTPS_PROXY and lets through only the sites on the list: the package
-// registries and code hosts below, and the ones you add (`/permissions net add <site>`, settings.json "netAllow"). Any
-// other site gets a 403 that says why. The fence still closes every other way out; the proxy's own port is the one
-// local port it opens. Tools that ignore the proxy settings still cannot reach the internet.
+// The sites a command inside the sandbox may reach. The fence closes the internet to commands (sandbox.mjs), so `npm
+// install`, `pip install` or `git clone` from GitHub needed Bypass, which opens everything. Now a small proxy on this Mac
+// (127.0.0.1, a free port, started the first time a fenced command runs) takes every request a command makes through
+// HTTP_PROXY / HTTPS_PROXY and lets through only the sites on the list: the package registries and code hosts below, and
+// the ones you add (`/permissions net add <site>`, settings.json "netAllow"). Any other site gets a 403 that says why. The
+// fence still closes every other way out; the proxy's own port is the one local port it opens. Tools that ignore the proxy
+// settings still cannot reach the internet.
 import { stateHome } from '../shared/state-home.mjs';
 import { createServer, request as httpRequest } from 'node:http';
 import { connect } from 'node:net';

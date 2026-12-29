@@ -1,8 +1,8 @@
-// Files you make for the remote set (2 Oct 2026, the .md maker on the Desktop), kept in the app's
-// home (~/.hearth-code/rules/remote; here a throwaway HEARTH_CODE_HOME's): a guide of your own is
-// listed after the shipped ones and opens at RULES/<NAME>.md, and a helper agent file in its
-// agents/ folder is a helper the main model can hand work to with the Agent tool, with its own
-// instructions, tools and model. A file left in the repo's folder is not one of them.
+// Files you make for the remote set, kept in the app's home (~/.hearth-code/rules/remote; here a
+// throwaway HEARTH_CODE_HOME's): a guide of your own is listed after the shipped ones and opens
+// at RULES/<NAME>.md, and a helper agent file in its agents/ folder is a helper the main model
+// can hand work to with the Agent tool, with its own instructions, tools and model. A file left
+// in the repo's folder is not one of them.
 import { test, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, cpSync, unlinkSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -191,7 +191,7 @@ test('a helper\'s Model line: on an Ollama service it runs on that model at a he
   } finally { await fake.close(); }
 });
 
-// 18 Nov 2026: five audit helpers in a row used their 30 steps and came back "(it ended without a report)".
+// five audit helpers in a row used their 30 steps and came back "(it ended without a report)".
 test('a helper stopped at its step limit with no report is asked once for it, and what it found comes back, marked as stopped at the limit', async () => {
   for (let i = 0; i < HELPER_STEPS; i++) writeFileSync(join(proj, `f${i}.txt`), `file ${i}\n`);
   const fake = await startFakeServer([
@@ -229,7 +229,7 @@ test('a file you save between two messages counts from the next one: the new gui
   } finally { await fake.close(); }
 });
 
-// 19 Nov 2026: Claude Code's agent files, a project's own helpers, a Mode line and a copy of the repo of its own.
+// Claude Code's agent files, a project's own helpers, a Mode line and a copy of the repo of its own.
 const REVIEWER = `---
 name: code-reviewer
 description: Reviews a change for real bugs. Use it after a change.

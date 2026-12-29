@@ -1,6 +1,6 @@
-// What fills the context and how it grew (ctx-parts.mjs, 20 Dec 2026, the owner: "show the metrics in the menu, on what is
-// taking the context / … context history"): a conversation's messages sorted into parts, what came back from each kind of
-// tool, the biggest single things, the running count after each step; scaled to the server's count when it is known.
+// What fills the context and how it grew (ctx-parts.mjs): a conversation's messages sorted into parts, what came back from
+// each kind of tool, the biggest single things, the running count after each step; scaled to the server's count when it is
+// known.
 import { test, expect } from 'bun:test';
 
 const { ctxParts, ctxHistory, CTX_PARTS, TOOL_ROOM } = await import('../src/app/ctx-parts.mjs');

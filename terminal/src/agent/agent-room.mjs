@@ -18,25 +18,21 @@ export class RoomPart {
   // How full a request may get before it tidies (agent-said.mjs LATE_AT): Trim at, or later.
   get roomAt() { return Math.max(this.trimAt, LATE_AT); }
 
-  // Between messages (agent-work.mjs, before the read-ahead): what tidying it needs, now, while you read; no
-  // notes and no summary here (they cost a model call and start the conversation over).
-  // On hearth (30 Nov - 5 Dec 2026) it waited until the conversation was nearly full (BETWEEN_LATE under the request's
-  // own line), and then only older copies went, and only when that frees enough (fitContext): a tidy at 60% had hearth read the
-  // conversation again to free room nobody needed yet (26 Nov 2026: 3,748 tokens freed after an answer, then 55.8k
-  // read again in 299 s). Behind its door the read-ahead may land on another server than the next message, and a
-  // run that works alone has no one reading; one Ollama service still reads the tidied conversation while you read.
-  // → true when it changed the conversation: on hearth agent-work.mjs then reads it ahead even after an answer that
-  // didn't think (3 Dec 2026, the owner: "the agentic coder is waiting too long"; that day 42 older runs of one
-  // command, about 28k tokens, were dropped between messages and the next message waited for the whole read).
-  // From 5 Dec 2026 nothing was changed between messages on hearth at all: when the room ran out during a request, the
-  // notes came first. Since 7 Dec 2026 night (the owner's pick "Keep 64k, smarter cleanup": at 64k one afternoon's task
-  // filled up 10 times and trimmed 5, each a read of 35-60k tokens, and every set of notes lost what it had read) hearth
-  // tidies between messages again once the conversation is within TIDY_EARLY of the request's line, so the next request
-  // starts with room: older copies, then old output, never notes; agent-work.mjs reads it ahead while you read.
+  // Between messages (agent-work.mjs, before the read-ahead): what tidying it needs, now, while you read; no notes and no
+  // summary here (they cost a model call and start the conversation over). On hearth (30 Nov -) it waited until the
+  // conversation was nearly full (BETWEEN_LATE under the request's own line), and then only older copies went, and only when
+  // that frees enough (fitContext): a tidy at 60% had hearth read the conversation again to free room nobody needed yet. Behind
+  // its door the read-ahead may land on another server than the next message, and a run that works alone has no one reading;
+  // one Ollama service still reads the tidied conversation while you read. → true when it changed the conversation: on hearth
+  // agent-work.mjs then reads it ahead even after an answer that didn't think (that day 42 older runs of one command, about 28k
+  // tokens, were dropped between messages and the next message waited for the whole read). nothing was changed between messages
+  // on hearth at all: when the room ran out during a request, the notes came first. night hearth tidies between messages again
+  // once the conversation is within TIDY_EARLY of the request's line, so the next request starts with room: older copies, then
+  // old output, never notes; agent-work.mjs reads it ahead while you read.
   lateTidy() { return canOf(this).tidiesLate; }
-  // On hearth nothing is changed between messages any more (20 Dec 2026, the owner's pick "No trims in the middle of a chat",
-  // from the prompt-size report): a tidy there changed old messages, and the next message read the whole chat again (60-220 s
-  // on hearth that morning). When the room runs out, the next request writes its notes on the chat as the server holds it.
+  // On hearth nothing is changed between messages any more: a tidy there changed old messages, and the next message read the
+  // whole chat again (60-220 s on hearth that morning). When the room runs out, the next request writes its notes on the chat
+  // as the server holds it.
   async tidyBetween() {
     if (this.lateTidy()) return false;
     const before = this.estNow();
@@ -58,7 +54,7 @@ export class RoomPart {
     if (!this.thinking) return 0;
     // Its budget at this step's effort (effortBudget: Medium the model's own, High twice it; a cap you picked holds).
     const full = effortBudget(this.model, this.stepEffort?.() ?? this.effort);
-    // A level that thinks fully before every step (hearth's High and Extra high, remote.mjs everyStep, 22 Dec 2026) has no routine trim.
+    // A level that thinks fully before every step (hearth's High and Extra high, remote.mjs everyStep) has no routine trim.
     const every = Boolean(this.model?.thinkingLevels?.find((l) => l.id === (this.stepEffort?.() ?? this.effort))?.everyStep);
     const cap = this.steppedDown() ? STEP_DOWN_CAP : this.routineStep() && !every ? Math.min(full, ROUTINE_THINK) : full;
     const fits = Math.floor(this.ctx * this.roomAt - est - 2048);
@@ -136,23 +132,21 @@ export class RoomPart {
       this.turn.toldTight = true;
       this.emit('note', { text: `The ${Math.round(cap / 1024)}k memory is nearly all taken by this request's start (about ${kept.toLocaleString('en-US')} tokens: the instructions, the request and what came with it), so notes would free nothing; carrying on without them. ${cap < this.ctx ? 'A later Clean up at in /remote’s More' : 'A bigger memory in /effort'} gives it room.`, tone: 'warn' });
     }
-    // On a model on another machine, older copies go first (dropSuperseded): what the conversation holds a
-    // newer copy of frees room and loses nothing, where notes start the conversation over and the model reads
-    // its files again. Only when that leaves real room (8% of the memory); else the notes, as before.
-    // What it would free is worked out before anything is changed (30 Nov 2026): a changed old message is read
-    // again from there on, and a drop that freed too little went on to the notes anyway, so the notes were written
-    // in a conversation the service had to read again first, and then it started over from them (hearth, 26 and
-    // 27 Nov: 6,821 and 7,208 tokens dropped, then 275 s and 302 s of reading for 200 words of notes). Too little:
-    // the conversation stays as the service holds it and the notes come first; the copies go only if no notes can
-    // come, or none came. Between messages on hearth nothing else is worth a whole read: the next request's notes
-    // cost none.
+    // On a model on another machine, older copies go first (dropSuperseded): what the conversation holds a newer
+    // copy of frees room and loses nothing, where notes start the conversation over and the model reads its files
+    // again. Only when that leaves real room (8% of the memory); else the notes, as before. What it would free is
+    // worked out before anything is changed: a changed old message is read again from there on, and a drop that
+    // freed too little went on to the notes anyway, so the notes were written in a conversation the service had to
+    // read again first, and then it started over from them (hearth, 26 and 27 Nov: 6,821 and 7,208 tokens dropped,
+    // then 275 s and 302 s of reading for 200 words of notes). Too little: the conversation stays as the service
+    // holds it and the notes come first; the copies go only if no notes can come, or none came. Between messages
+    // on hearth nothing else is worth a whole read: the next request's notes cost none.
     const notesFit = () => !between && this.whenFull === 'notes' && restartFits && est + NOTES_ROOM + NOTES_THINK < this.ctx * 0.97;
     const onHearth = this.lateTidy();
-    // Notes first on hearth (20 Dec 2026, the owner's pick "No trims in the middle of a chat"): every old message changed is
-    // read again from there on, and in 46 minutes of the M2's coder that morning the trims at about 113k each cost a whole read
-    // of the chat (60-220 s, every few minutes in long work). The notes are written on the chat as the server holds it, and only
-    // the new start (about 20k) is read once. The copies and the trim below stay for when no notes can come (no room for a
-    // restart, or the notes came out empty). (From 7 Dec 2026, "Keep 64k, smarter cleanup", hearth trimmed first.)
+    // Notes first on hearth: every old message changed is read again from there on, and in 46 minutes of the M2's coder that
+    // morning the trims at about 113k each cost a whole read of the chat (60-220 s, every few minutes in long work). The notes
+    // are written on the chat as the server holds it, and only the new start (about 20k) is read once. The copies and the trim
+    // below stay for when no notes can come (no room for a restart, or the notes came out empty). (From)
     if (onHearth && notesFit() && await this.notesInPlace(signal)) return;
     let copies = false; // older copies found and left where they are, for now
     const dropCopies = () => {
@@ -165,13 +159,12 @@ export class RoomPart {
       const what = [d.reads ? `${d.reads} older read${d.reads === 1 ? '' : 's'} of ${d.files} file${d.files === 1 ? '' : 's'}` : '', d.writes ? `${d.writes} older version${d.writes === 1 ? '' : 's'} it wrote` : '', d.runs ? `${d.runs} older run${d.runs === 1 ? '' : 's'} of the same command` : ''].filter(Boolean).join(', ');
       this.emit('note', { text: `Memory: dropped what it has a newer copy of (${what}), about ${d.freed.toLocaleString('en-US')} tokens${between ? ', between messages' : ''}.`, tone: 'dim' });
     };
-    // On hearth the notes come first, and nothing is touched between messages (5 Dec 2026, the owner: "thats where it felt
-    // slow, i want to optimize that"; their pick "Notes once, early"). A dropped copy had the server read everything after
-    // it again, up to 80k tokens at about 200 a second on hearth's seats, where the notes are written on the conversation
+    // On hearth the notes come first, and nothing is touched between messages. A dropped copy had the server read everything
+    // after it again, up to 80k tokens at about 200 a second on hearth's seats, where the notes are written on the conversation
     // as it holds it and only the new start (about 25k) is read once. The copies still go when no notes can come, or none came.
-    // On hearth since 7 Dec 2026 night (the owner's pick "Keep 64k, smarter cleanup"; tidyBetween): older copies, then old
-    // output, and the notes only when those free too little. At 64k a read of the whole conversation is under a minute and
-    // a half on the faster servers, where the notes cost a step, a read of the new start, and the files it had read.
+    // On hearth night (tidyBetween): older copies, then old output, and the notes only when those free too little. At 64k a
+    // read of the whole conversation is under a minute and a half on the faster servers, where the notes cost a step, a read of
+    // the new start, and the files it had read.
     if (this.model?.remote) {
       const would = this.dropSuperseded({ dry: true }).freed;
       if (would && est - would + room < cap * (at - 0.08)) { dropCopies(); return; }
@@ -215,9 +208,8 @@ export class RoomPart {
   // hearth's door refuses a request whose prompt, by its own count, and DOOR_REPLY of reply pass its window (HEARTH_CTX).
   // It counts characters (outsiderdoor.mjs promptParts: each message's words, the tools it called, the tools offered) at
   // three a character or fewer, learnt from the key's own jobs: about 1.15-1.25 of the model's tokens on this app's
-  // conversations (7 Dec 2026: a step at 53,384 tokens was refused as 66,036 with its reply). The cleanup line it allows,
-  // by the model's tokens, at the share at: the room under the door's line at its count of now, the reply's room added.
-  // Infinity off hearth, with a Clean up at of yours, or with nothing sent yet.
+  // conversations. The cleanup line it allows, by the model's tokens, at the share at: the room under the door's line at
+  // its count of now, the reply's room added. Infinity off hearth, with a Clean up at of yours, or with nothing sent yet.
   doorCap(est, room, at) {
     if (!this.lateTidy() || this.workRoom > 0 || !(est > 0) || !(at > 0)) return Infinity;
     const count = this.doorCount();
@@ -239,8 +231,8 @@ export class RoomPart {
     return chars;
   }
   // hearth's door refused a request as too long by its own count ("That prompt is about 66,036 tokens with its reply"): its
-  // characters a token for this conversation, from what was sent (7 Dec 2026: one such refusal that afternoon ended in a
-  // summary that lost the conversation). → true when the app learnt a smaller one and tidied, so the request may go again.
+  // characters a token for this conversation, from what was sent. → true when the app learnt a smaller one and tidied, so
+  // the request may go again.
   async doorRefused(message, signal) {
     if (!this.lateTidy()) return false;
     const m = /about ([\d,]+) tokens with its reply/.exec(String(message ?? ''));
@@ -258,17 +250,15 @@ export class RoomPart {
     return this.messages !== was || this.messages.length !== kept || this.estNow() < before;
   }
 
-  // Older copies of what the conversation holds a newer copy of (5 Oct 2026: in the hard task's runs a model
-  // read one file five to twenty times, wrote it three to six times whole and ran the same tests ten times;
-  // memory filled in most runs, the notes started the conversation over, and it read the files again):
+  // Older copies of what the conversation holds a newer copy of (memory filled in most runs, the notes
+  // started the conversation over, and it read the files again):
   //  - an older Read of a file whose text came again later: the whole file, or the same lines;
   //  - an older whole version it wrote (a Write's content) of a file it wrote or read whole again later;
-  //  - an older output of a command it ran again later, word for word.
-  // The newest two outputs, a kept error and anything short stay. A dropped output starts as the trim's own
-  // does ("[older output removed"), so a Read of it later is given the text again, not pointed back to it.
-  // Each call by itself (not by its id: a conversation saved before 3 Dec 2026 may hold one id many times,
-  // tool-ids.mjs), and each result with the call it answers, by order (pairedResults).
-  // dry: what it would free, with nothing changed (fitContext decides on that before it touches a message).
+  //  - an older output of a command it ran again later, word for word. The newest two outputs, a kept error
+  //    and anything short stay. A dropped output starts as the trim's own does ("[older output removed"), so
+  //    a Read of it later is given the text again, not pointed back to it. Each call by itself (not by its
+  //    id: a conversation saved), and each result with the call it answers, by order (pairedResults). dry:
+  //    what it would free, with nothing changed (fitContext decides on that before it touches a message).
   dropSuperseded({ dry = false } = {}) {
     const calls = new Map();
     for (const m of this.messages) {
@@ -354,10 +344,10 @@ export class RoomPart {
     this.emit('note', { text: top ? 'The tool list changed: saving notes first, so the server reads only them with the new list' : `Memory full (${n}): saving notes, then carrying on`, tone: 'dim' });
     this.emit('busy', { task: 'saving notes' });
     const t0 = Date.now();
-    // The parts are fixed (17 Dec 2026, the owner: "good at long horizon tasks over all"): a flat 200-word note
-    // lost the plan's undone steps and the causes already worked out, so a later set of notes had to find them
-    // again or start over. GOAL/DONE/WORKED OUT/NEXT keep every part a long task needs, and NEXT lists every
-    // step not done, in order (the planning instructions' own rule), not just the next one.
+    // The parts are fixed: a flat 200-word note lost the plan's undone steps and the causes already worked out,
+    // so a later set of notes had to find them again or start over. GOAL/DONE/WORKED OUT/NEXT keep every part a
+    // long task needs, and NEXT lists every step not done, in order (the planning instructions' own rule), not
+    // just the next one.
     const ask = auto(`Your memory is nearly full. Write your notes now, in plain words and under 300 words, with no tool call, in these four parts:
 GOAL: what the request asks for, in the user's words.
 DONE: what you have finished and checked, with the files and line numbers that matter.
@@ -373,10 +363,9 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
     let called = false;
     const notesAt = Date.now();
     try {
-      // Thinking stays on (turning it off would change the prompt and read it all
-      // again) but is capped at NOTES_THINK, so the 700 tokens go to the notes. A service
-      // has no such cap (Ollama: 4 Oct 2026, every note came out empty, the thinking took
-      // all 828 tokens), and there turning it off for one step costs about 1.3 s.
+      // Thinking stays on (turning it off would change the prompt and read it all again)
+      // but is capped at NOTES_THINK, so the 700 tokens go to the notes. A service has no
+      // such cap (Ollama), and there turning it off for one step costs about 1.3 s.
       const remote = Boolean(this.model?.remote);
       const think = this.thinking && !remote;
       const sampling = think ? this.model.thinkingSampling : this.model.sampling;
@@ -393,8 +382,8 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
           if (k) this.noteReadAgain({ known: true, fresh: tokFor(this, ask) + 60, kept: k.kept, prompt: k.prompt, readSecs: Number.isFinite(ev.timings?.prompt_ms) ? ev.timings.prompt_ms / 1000 : 0, door: ev.served?.door ?? null });
         }
       }
-      // A model that answers with a tool call (Ollama does not hold it to toolChoice 'none'; gpt-oss's notes came
-      // out empty every time, 4 Oct 2026) is asked once more with no tools: one more read of the conversation.
+      // A model that answers with a tool call (Ollama does not hold it to toolChoice 'none') is asked once more
+      // with no tools: one more read of the conversation.
       if (called && beforeCall(summary).trim().length < 40) {
         summary = '';
         this.emit('note', { text: 'It answered the notes request with a tool call: asked again with no tools.', tone: 'dim' });
@@ -420,9 +409,9 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
     return true;
   }
 
-  // The count the window shows, sent now (22 Dec 2026, the owner: "when I click compact it doesn't reduce"). The app
-  // and the window take the count from the 'stats' event, which came only after a reply: a summary rewrote the
-  // conversation and the window still said 106.4k until the next answer, the parts in it stretched to add up to that.
+  // The count the window shows, sent now. The app and the window take the count from the 'stats' event, which came
+  // only after a reply: a summary rewrote the conversation and the window still said 106.4k until the next answer,
+  // the parts in it stretched to add up to that.
   countNow() { this.emit('stats', { ...this.stats, ctxUsed: this.ctxUsed, ctx: this.ctx, replyRoom: replyRoom(this.thinking, this.thinkRoom()) }); }
 
   // The newest tool call and its output, when the model has not read the
@@ -476,8 +465,8 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
     const steps = this.turn?.planAt != null ? planList(this.todos) : '';
     const plan = steps ? `\n\nMy plan, as I last wrote it with TodoWrite:\n${steps}` : '';
     if (plan) this.turn.planAt = this.turn.steps ?? 0;
-    // The request's cases go with the notes too: the step's result that listed them is left behind
-    // (4 Oct 2026: memory filled in three runs of four, and the list was gone from then on).
+    // The request's cases go with the notes too: the step's result that listed them is left
+    // behind.
     const cases = this.turn?.cases?.length && !this.turn.casesDone ? `\n\nThe request's cases (before I answer, each needs a test that tries its example):\n${this.turn.cases.map((c, i) => `${i + 1}. ${c.text}`).join('\n')}` : '';
     // The request is at the top again: its reminder counts from here.
     if (this.turn) this.turn.requestAt = this.turn.steps ?? 0;
@@ -531,8 +520,8 @@ NEXT: every step not done yet, in order — the first is the step to take now.`)
     }).join('\n').slice(-40000);
     const ask = [
       { role: 'system', content: 'You summarize a coding session so it can continue with less memory.' },
-      // The same four parts the memory-full notes ask for (17 Dec 2026, long tasks): a flat summary lost the
-      // undone steps and the causes already worked out, and the conversation started over without them.
+      // The same four parts the memory-full notes ask for: a flat summary lost the undone steps and the
+      // causes already worked out, and the conversation started over without them.
       { role: 'user', content: `${history}\n\nWrite a summary under 300 words in these four parts: GOAL — what the request asks for, in the user's words; DONE — what has been finished and checked, with the files and line numbers that matter; WORKED OUT — any cause already worked out, word for word; NEXT — every step not done yet, in order, the first being the step to take now.${instructions ? ` ${instructions}` : ''}` },
     ];
     let summary = '';

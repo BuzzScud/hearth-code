@@ -1,8 +1,6 @@
-// Extra high on hearth (22 Dec 2026, the owner: "does qwen 4 / hearth 4.0 have an extra mode?", then "add extra high everywhere and
-// ensure it all aligns and adjusts correctly"; picks "5 buttons, Extra = xhigh" and "8,192 tokens"). hearth 4.0's model, Qwen 4, has
-// four levels of its own (off, low, high, xhigh) and no medium: until now hearth code's Medium and High both reached its high (same
-// level, same 2,048 a step), and nothing reached its xhigh. Now the five buttons each do something of their own, the same five as
-// hearth's website and API.
+// Extra high on hearth. hearth 4.0's model, Qwen 4, has four levels of its own (off, low, high, xhigh) and no medium: until now
+// hearth code's Medium and High both reached its high (same level, same 2,048 a step), and nothing reached its xhigh. Now the five
+// buttons each do something of their own, the same five as hearth's website and API.
 import { test, expect, afterAll } from 'bun:test';
 import { createServer } from 'node:http';
 import { realpathSync } from 'node:fs';

@@ -1,8 +1,8 @@
-// Code understanding, a real browser and databases (the owner's picks, 20 Nov 2026): the LSP tool asks a
-// language server (tools/lsp.mjs), the Browser tool uses a page in a headless Chrome (tools/browser.mjs),
-// the Database tool looks into a database read only (tools/database.mjs). Each is tried for real where
-// its program is on this machine (a named skip where not), and once through the agent with a scripted
-// stand-in for the model (fake-server.mjs), so its permission and its answer go the way a model's call does.
+// Code understanding, a real browser and databases: the LSP tool asks a language server (tools/lsp.mjs), the
+// Browser tool uses a page in a headless Chrome (tools/browser.mjs), the Database tool looks into a database
+// read only (tools/database.mjs). Each is tried for real where its program is on this machine (a named skip
+// where not), and once through the agent with a scripted stand-in for the model (fake-server.mjs), so its
+// permission and its answer go the way a model's call does.
 import { test, expect, afterAll } from 'bun:test';
 import { Database as Sqlite } from 'bun:sqlite';
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';

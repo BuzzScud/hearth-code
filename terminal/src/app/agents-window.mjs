@@ -1,8 +1,8 @@
-// The window for /agents (2 Oct 2026, the owner's picks): it grows to 112 × 59 while /agents runs,
-// keeping a side that is already bigger (150 × 55 grows to 150 × 59), and goes back to its size when
-// the run ends; on a screen too small Terminal stops at the most it fits, and the tree lays itself
-// out for that. It asks the terminal with the xterm resize code, which Terminal and iTerm2 follow;
-// tmux, VS Code, an SSH session or HEARTH_CODE_AGENTS_RESIZE=off leave the window as it is.
+// The window for /agents: it grows to 112 × 59 while /agents runs, keeping a side that is already
+// bigger (150 × 55 grows to 150 × 59), and goes back to its size when the run ends; on a screen too
+// small Terminal stops at the most it fits, and the tree lays itself out for that. It asks the
+// terminal with the xterm resize code, which Terminal and iTerm2 follow; tmux, VS Code, an SSH
+// session or HEARTH_CODE_AGENTS_RESIZE=off leave the window as it is.
 const AGENTS_SIZE = [112, 59];
 export const resizeSeq = (cols, rows) => `\x1b[8;${rows};${cols}t`;
 export function canResize(env = process.env, out = process.stdout) {

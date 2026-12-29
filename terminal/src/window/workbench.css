@@ -198,7 +198,7 @@
   .wbx input, .wbx textarea, .wbx-pal input { font-size: 16px; }
 }
 
-/* ---------- the parts (27 Nov 2026: workbench-ai.js, -lang.js, -tests.js, -debug.js, -web.js) */
+/* ---------- the parts */
 .wbx-kind { display: flex; flex-direction: column; min-height: 0; }
 .wbx-badge.live { background: var(--wbx-ok); }
 .wbx-foot button.on { color: var(--wbx-accent); }

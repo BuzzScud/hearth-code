@@ -1,6 +1,5 @@
-// /logout (20 Dec 2026, the owner: "can we add a /logout command to hearth code, so it can log out the acct?",
-// "All sign-ins"): one command signs out of every account — the MCP servers signed in at an address (hearth's
-// tools and any other, mcp-auth.mjs) and hearth's key (dropHearthKey). The window keeps its connection until it restarts.
+// /logout: one command signs out of every account — the MCP servers signed in at an address (hearth's tools and any
+// other, mcp-auth.mjs) and hearth's key (dropHearthKey). The window keeps its connection until it restarts.
 import { test, expect, beforeEach } from 'bun:test';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';

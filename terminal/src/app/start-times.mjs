@@ -1,8 +1,8 @@
 // How long the model takes to start on this Mac, kept to say how long the next start will take
-// (the start page's "about 12 s left", 1 Oct 2026). A start has two timed parts: loading the model
-// (only when a new server starts, not when one is already loaded), then reading its instructions
-// (the first time) or restoring them from disk (later starts). The last five of each part are
-// kept per model, with the kind the last start had, since that is the likeliest next.
+// (the start page's "about 12 s left"). A start has two timed parts: loading the model (only when
+// a new server starts, not when one is already loaded), then reading its instructions (the first
+// time) or restoring them from disk (later starts). The last five of each part are kept per model,
+// with the kind the last start had, since that is the likeliest next.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { HOME } from '../../../models/index.mjs';
@@ -34,8 +34,8 @@ export function median(xs = []) {
 // model has no start on record yet. sinceLoad / sinceWarm: seconds since each part began.
 export function startLeft(times, { phase, cold = true, sinceLoad = 0, sinceWarm = 0 }) {
   if (!times || phase === 'waiting' || phase === 'connecting') return null;
-  // The screen's clock ticks every 100 ms, so just after a part begins it can be behind its start:
-  // a time below 0 is 0 (1 Oct 2026: -0.05 s made done -0.25, and the bar's repeat(-5) ended the app).
+  // The screen's clock ticks every 100 ms, so just after a part begins it can be behind its start: a
+  // time below 0 is 0.
   sinceLoad = Math.max(0, Number(sinceLoad) || 0);
   sinceWarm = Math.max(0, Number(sinceWarm) || 0);
   const load = cold ? median(times.load) : 0;

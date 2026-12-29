@@ -177,8 +177,8 @@ export function leftAloneNote(plan) {
   return parts.length ? `Left alone: ${parts.join('; ')}.` : '';
 }
 
-// Only when every file still holds what the plan was made from (18 Nov 2026, the audit): else nothing is written and
-// the files that changed are named. → { ok, stale }
+// Only when every file still holds what the plan was made from: else nothing is written and the files that changed
+// are named. → { ok, stale }
 export function applyRename(plan) {
   const now = (abs) => { try { return readFileSync(abs, 'utf8'); } catch { return null; } };
   const stale = plan.files.filter((f) => now(f.abs) !== f.before).map((f) => f.rel);

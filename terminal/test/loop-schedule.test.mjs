@@ -1,7 +1,7 @@
-// A loop on set days (21 Dec 2026, the owner: "schdule loops and all"): it waits for its first time, runs at each one, once for
-// the times that passed while the Mac slept, and goes on past the 24 hours other loops end after; its pace changed and said back;
-// and it is there again after its window closed, after the process that ran it went with the Mac, and after an update.
-// What the words mean is loop-when.test.mjs; every other rule of a loop is loops.test.mjs.
+// A loop on set days: it waits for its first time, runs at each one, once for the times that passed while the Mac slept, and goes
+// on past the 24 hours other loops end after; its pace changed and said back; and it is there again after its window closed,
+// after the process that ran it went with the Mac, and after an update. What the words mean is loop-when.test.mjs; every other
+// rule of a loop is loops.test.mjs.
 import { test, expect } from 'bun:test';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,7 +20,7 @@ const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const at = (s) => new Date(s).getTime(); // this Mac's own time
 const REACH = { name: 'M', where: 'its service', limit: 3, mode: 'ask' };
 let seq = 0;
-// A window's loops with pretend runs and a clock the test moves. Monday 21 Dec 2026, 8 in the morning.
+// A window's loops with pretend runs and a clock the test moves. Monday 8 in the morning.
 function windowIn({ home = join(root, `w${++seq}`), start = '2026-12-21T08:00:00', status = {}, reach = null, pid = process.pid } = {}) {
   const clock = { t: at(start) }, runs = [];
   const m = new L.Loops({ home, pid, folder: root, name: 'demo', now: () => clock.t, reach: () => reach, status: () => ({ on: true, name: 'M', where: 'its service', limit: 3, mode: 'ask', ...status }),
@@ -28,7 +28,7 @@ function windowIn({ home = join(root, `w${++seq}`), start = '2026-12-21T08:00:00
   const w = { m, runs, clock, home, to(s) { clock.t = typeof s === 'number' ? clock.t + s : at(s); m.tick(); }, end(more = {}) { runs.at(-1).emit({ t: 'end', reason: 'done', final: 'All pass.', secs: 1, steps: 1, ...more }); } };
   return w;
 }
-// (read on the tests' own Monday, as every clock here is: a last day of 23 Dec 2026 "had passed" from the 24th on, by the real clock)
+// (read on the tests' own Monday, as every clock here is: a last day of)
 const rules = (every, more = {}) => { const r = W.rulesOf({ message: 'run the tests and say what fails', every, ...more }, { now: at('2026-12-21T08:00:00') }); if (r.error) throw new Error(r.error); return r.rules; };
 
 test('it waits for its first time, runs at each one, and the 24 hours of other loops are not for it', () => {
@@ -117,7 +117,7 @@ test('a last day, and once a day or slower: both go on past 24 hours, and end wh
   const l = w.m.add(rules('every day at 9:00', { stopAt: '2026-12-23' }));
   expect(l.stopAt).toBe(at('2026-12-23T23:59:59'));
   // (its field as read on that Monday: a stop within a day, or behind us, is written by its hour, so by the real clock this was
-  // "23:59" from 23 Dec 2026 on)
+  // "23:59")
   expect([W.limitWords(l), W.fieldsOf(l, at('2026-12-21T08:00:00')).stopAt]).toEqual([[`ends ${W.stopWords(l.stopAt)}`], '2026-12-23']);
   for (const d of ['21', '22', '23']) { w.to(`2026-12-${d}T09:00:00`); w.end(); }
   w.to('2026-12-24T00:00:00');
@@ -231,7 +231,7 @@ test('the Mac restarted: a loop on set days is brought back with its runs, one e
   const s = starter();
   expect(bringBack({ home, self: ['hearth'], env: {}, start: s.start, now: at('2026-12-23T12:00:00') })).toBe(1);
   expect(s.got.map((g) => g.args[0])).toEqual(['loops-keep']);
-  // (kept by the clock bringBack was given: by the real one its 3 days to read were over from 24 Dec 2026, and the folder went)
+  // (kept by the clock bringBack was given: by the real one its 3 days to read were over)
   expect(L.readState(home, DEAD).loops.map((l) => l.id)).toEqual([often.id]);
   expect(L.listBoards(home, { now: at('2026-12-23T12:00:00') })).toEqual([]); expect(existsSync(L.dirOf(home, DEAD))).toBe(true); // still there to read
   expect(L.listBoards(home, { now: at('2026-12-24T09:00:01') })).toEqual([]); expect(existsSync(L.dirOf(home, DEAD))).toBe(false); // 3 days on, it goes
@@ -300,8 +300,8 @@ test('an update: the process starts the new app in its place once nothing runs, 
   expect(JSON.parse(readFileSync(join(s.got[1].args[1], 'handed.json'), 'utf8')).loops).toMatchObject([{ id: 1, runs: [{ n: 1 }], nextAt: at('2026-12-22T09:00:00') }]);
 });
 
-// The night of 24 Dec 2026: the fix that would have let the step run was installed at 4:40 AM, and the loop's run had been waiting on
-// its question since 3:50 AM, so the process never had a moment with nothing running. With the two minutes it has.
+// The night of: the fix that would have let the step run was installed at 4:40 AM, and the loop's run had been waiting on its
+// question since 3:50 AM, so the process never had a moment with nothing running. With the two minutes it has.
 test('an update while a run waits on a question nobody answers: skipped after two minutes, the run ends, and the new app goes on with the loop', async () => {
   const home = join(root, 'update-ask'), w = windowIn({ home, reach: REACH, start: '2026-12-24T02:58:00' }), s = starter();
   w.m.add(W.rulesOf({ message: 'watch the network', every: 'Thu, Fri at 03:00', mode: 'auto' }, { now: at('2026-12-24T02:58:00') }).rules);
@@ -322,8 +322,8 @@ test('an update while a run waits on a question nobody answers: skipped after tw
   expect(JSON.parse(readFileSync(join(s.got[1].args[1], 'handed.json'), 'utf8')).loops).toMatchObject([{ id: 1, runs: [{ n: 1, ok: true, summary: 'Baseline saved.' }], skips: [{ text: 'May it run: ps -o pid=,args= -p 24308', times: 1 }], nextAt: at('2026-12-25T03:00:00') }]);
 });
 
-// Since 24 Dec 2026 a question waits two minutes on every loop (loops-run-alone.test.mjs); a day is only reached by one set to
-// "Waits for me" by hand.
+// a question waits two minutes on every loop (loops-run-alone.test.mjs); a day is only reached by one set to "Waits for me" by
+// hand.
 test('nobody answered for a day, on loops that wait for you: the run gets a no and the loop goes on; one with no set days stops, as before', async () => {
   const home = join(root, 'asks'), w = windowIn({ home, reach: REACH }), s = starter();
   w.m.add(rules('every day at 9:00', { wait: 'for me' })); w.m.add(rules('10m', { name: 'often', wait: 'for me' }));

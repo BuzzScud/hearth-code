@@ -75,7 +75,7 @@ export function saveInstructions(sections, revision, { home = instructionHome(),
     if (existsSync(temp)) unlinkSync(temp);
   }
 }
-// sections.model: the model's own instructions (/tune, 27 Oct 2026), its own part at the end; none, no part.
+// sections.model: the model's own instructions (/tune), its own part at the end; none, no part.
 export function instructionBlock(sections = readInstructions().sections) {
   return `${INSTRUCTION_START}General\n${sections.general}\n\nPlanning\n${sections.planning}${sections.model ? `\n\nFor this model\n${sections.model}` : ''}${INSTRUCTION_END}`;
 }

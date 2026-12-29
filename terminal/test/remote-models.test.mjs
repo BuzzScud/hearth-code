@@ -97,7 +97,7 @@ test('the suggested values come from the ranks page by name, only ones the model
   expect(suggestedFor('Qwen3.6:35B-A3B', asModel('Qwen3.6:35B-A3B'))).toMatchObject({ level: 'high', limits: { context: 131072, steps: 80 } });
   expect(suggestedFor('qwen3-coder:30b', asModel('qwen3-coder:30b'))).toMatchObject({ level: null, limits: { context: 65536, steps: 80, tries: 12, outputLines: 160 } });
   expect(suggestedFor('gpt-oss:120b', asModel('gpt-oss:120b'))).toMatchObject({ level: 'medium', limits: {} });
-  // Bonsai 2 9B on this Mac's Ollama (27 Oct 2026): measured here, not from the ranks page.
+  // Bonsai 2 9B on this Mac's Ollama: measured here, not from the ranks page.
   const bonsai = remoteModel({ kind: 'openai', source: 'machine', address: 'http://localhost:11434' }, { model: 'bonsai-2:9b', ollama: { version: '0.40.11', known: true, chat: true, tools: true, thinking: true, params: '9.0B', ctx: 262144 }, ctx: 262144 });
   expect(suggestedFor('bonsai-2:9b', bonsai)).toMatchObject({ limits: { context: 65536, steps: 120 }, source: 'measured on this Mac, 27 Oct 2026' });
   // its window is 32k: nothing to raise, and the line says why
@@ -155,9 +155,8 @@ test('the footer on a remote: the model and where it runs, then shorter in a nar
   expect(modelLabels(null)).toEqual([]);
 });
 
-// 22 Dec 2026, the owner: "remove hearth from the list and only show hearth 4.0", hearth code too. On hearth's door, /model lists hearth 4.0
-// alone of hearth's own names: plain hearth (an older door's), hearth Lite and the small sizes that do side jobs are left out, unless one
-// is the model in use. Another service lists everything, as before.
+// hearth code too. On hearth's door, /model lists hearth 4.0 alone of hearth's own names: plain hearth (an older door's), hearth Lite and
+// the small sizes that do side jobs are left out, unless one is the model in use. Another service lists everything, as before.
 test('on hearth, /model lists hearth 4.0 and no other hearth name; the one in use stays; another service lists all', () => {
   const H = [
     M('hearth-4.0', { family: 'qwen35moe', params: '35B', loaded: true, loadedCtx: 262144 }),

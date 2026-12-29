@@ -1,9 +1,8 @@
-// What the window keeps an eye on in the background (App.jsx, moved here on 13 Oct 2026 so each file can be read
-// whole): your saved services (servicesWatch), text selected in the
-// prompt copied as you select it (copySelection), what the memory saved since the last window (savedSinceNote) and a
-// permissions file that cannot be read (permissionsNote).
-// self is the App's names, read at the moment a function uses them (app-common.mjs liveView); App.jsx runs each in
-// a useEffect with the same dependencies as before.
+// What the window keeps an eye on in the background (App.jsx, moved here): your saved services (servicesWatch), text
+// selected in the prompt copied as you select it (copySelection), what the memory saved since the last window
+// (savedSinceNote) and a permissions file that cannot be read (permissionsNote). self is the App's names, read at
+// the moment a function uses them (app-common.mjs liveView); App.jsx runs each in a useEffect with the same
+// dependencies as before.
 import { savedWatch, repairNow } from './saved-services.mjs';
 import { selectedText } from './edit-input.mjs';
 import { copyToClipboard } from './clipboard.mjs';
@@ -14,11 +13,11 @@ import { readLimits, OWN_ROWS, ownOf, limitChanges, applyLimits, modelWithLimits
 import { loadSettings } from './store.mjs';
 
 export function watchPart(self) {
-  // The model in use's own settings saved somewhere else (the hub's Remote › Tune, another window; 27 Oct 2026),
-  // after the file's services are taken: rows and instructions that differ from what is in use go in use from its
-  // next step, and its Thinking; said in one line. Its Context waits for its next load. Compared with what is in
-  // use, so this window's own saves are no news. The watch is set up once, so it reads the window through what does
-  // not change with a render: S (the newest model), agentRef, limitsRef, remoteRef, settings, push and the setters.
+  // The model in use's own settings saved somewhere else (the hub's Remote › Tune, another window), after the
+  // file's services are taken: rows and instructions that differ from what is in use go in use from its next step,
+  // and its Thinking; said in one line. Its Context waits for its next load. Compared with what is in use, so this
+  // window's own saves are no news. The watch is set up once, so it reads the window through what does not change
+  // with a render: S (the newest model), agentRef, limitsRef, remoteRef, settings, push and the setters.
   const followOwn = () => {
     const m = self.S.current.model, agent = self.agentRef.current;
     const name = m?.remote?.model;
@@ -50,9 +49,9 @@ export function watchPart(self) {
     }
     if (said.length) self.push({ type: 'note', text: `${name}’s own settings were changed in the hub or another window: ${said.join(' · ')}. In use from its next step.`, tone: 'dim' });
   };
-  // Your services stay saved (saved-services.mjs, 12 Oct 2026): what another window saves in settings.json is this
-  // window's too within 2 s, and a service it knows that the file lost is written back; at the start, a service
-  // settings.json lost (profiles.json still uses it, or its key is still kept) comes back, and a key's end is set right.
+  // Your services stay saved (saved-services.mjs): what another window saves in settings.json is this window's too
+  // within 2 s, and a service it knows that the file lost is written back; at the start, a service settings.json lost
+  // (profiles.json still uses it, or its key is still kept) comes back, and a key's end is set right.
   const servicesWatch = () => {
     const tick = savedWatch(self.settings);
     const say = (lines, tone) => { for (const text of lines) self.push({ type: 'note', text, tone }); };

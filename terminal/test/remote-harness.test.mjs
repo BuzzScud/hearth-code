@@ -1,7 +1,7 @@
-// The harness for a model on another machine (the remote set, 3 Oct 2026, from the hard tasks on
-// Qwen3.6 35B on a service): several calls a reply, Read of several paths on both ways, Write over a
-// file it has read, thinking that leaks into the answer, the turn's notes kept in its request for the
-// service's prompt cache, gpt-oss's thinking level held, and a test run's passing tests folded.
+// The harness for a model on another machine (the remote set): several calls a reply, Read of several
+// paths on both ways, Write over a file it has read, thinking that leaks into the answer, the turn's
+// notes kept in its request for the service's prompt cache, gpt-oss's thinking level held, and a test
+// run's passing tests folded.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -50,7 +50,7 @@ test('Read takes several paths on App too, a list sent as a string of JSON among
   expect(parseArgs('Read', JSON.stringify({}), 'app').error).toContain('Read needs "path"');
 });
 
-// 13 Dec 2026 (the full hearth set-up): Search takes several patterns when the model decides, as Read takes several paths.
+// (the full hearth set-up): Search takes several patterns when the model decides, as Read takes several paths.
 test('Search takes several patterns on Model: each searched on its own, one result; one alone is a plain Search', async () => {
   const { toolDefs } = await import('../src/agent/tools-defs.mjs');
   expect(toolDefs('model').find((d) => d.name === 'Search').parameters.properties.patterns.type).toBe('array');
@@ -265,9 +265,9 @@ test('a call written out as text: under a name of its own it runs as the tool it
   } finally { fake.close(); }
 });
 
-// A call written as text under a name of its own ("run_command", "write_file") runs as the tool it means
-// (3 Oct 2026). It must pass the same lock as a real call: asked about, allowed or refused alike, in
-// each of the five modes, for the three tools that change things.
+// A call written as text under a name of its own ("run_command", "write_file") runs as the tool it
+// means. It must pass the same lock as a real call: asked about, allowed or refused alike, in each of
+// the five modes, for the three tools that change things.
 test('a call written as text under another name gets the decision a real call gets, in every mode', async () => {
   const { MODES } = await import('../src/agent/permissions.mjs');
   const cases = [
@@ -304,8 +304,8 @@ test('a call written as text under another name gets the decision a real call ge
   expect([seen['bypass Bash'].made, seen['bypass Write'].wrote]).toEqual([true, true]);
 }, 120_000);
 
-// 4 Oct 2026: Qwen3.6 on the shared service, a 165k-token conversation, and Bun's fetch gave up after 6
-// minutes of nothing ("The operation timed out."): the message ended there as an error.
+// Qwen3.6 on the shared service, a 165k-token conversation, and Bun's fetch gave up after 6 minutes of
+// nothing ("The operation timed out."): the message ended there as an error.
 test("the model's requests do not end at Bun's 6 minutes of nothing (timeout: false), on an Ollama service or llama-server's way", async () => {
   const { streamChat } = await import('../src/agent/client.mjs');
   const url = 'http://127.0.0.1:1';

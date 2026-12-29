@@ -1,5 +1,5 @@
-// Loops on set days and times (21 Dec 2026, the owner: "i can build new loops / check on loops / schdule loops and all"): what
-// plain words say about when (loop-when.mjs), said back and read again, and the next time worked out by the calendar.
+// Loops on set days and times: what plain words say about when (loop-when.mjs), said back and read again, and the next time
+// worked out by the calendar.
 import { test, expect } from 'bun:test';
 import { makeWhen, readDays, readSched, readTime, readWhen, nameFrom, schedWords, okSched, nextOn, lastOn } from '../src/app/loop-when.mjs';
 
@@ -63,7 +63,7 @@ test('the next time is by the calendar: later today, tomorrow, after a weekend, 
   expect(nextOn({ days: [0], time: '09:00' }, at('2026-12-21T09:00:01'))).toBe(at('2026-12-28T09:00:00'));
   expect(lastOn(wk, at('2026-12-28T08:00:00'))).toBe(at('2026-12-25T09:00:00'));
   expect(lastOn(wk, at('2026-12-21T09:00:00'))).toBe(at('2026-12-21T09:00:00'));
-  // 9 in the morning stays 9 in the morning whatever the clocks do (US: 14 March and 7 November 2027)
+  // 9 in the morning stays 9 in the morning whatever the clocks do (US: 14 March and)
   for (const day of ['2027-03-13', '2027-03-14', '2027-11-06', '2027-11-07']) expect(new Date(nextOn({ days: [0, 1, 2, 3, 4, 5, 6], time: '09:00' }, at(`${day}T09:00:00`))).getHours()).toBe(9);
   expect(nextOn({ days: [], time: '09:00' }, at('2026-12-21T09:00:00'))).toBeNull();
 });

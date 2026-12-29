@@ -1,5 +1,5 @@
-// /context in the real window (7 Dec 2026, the owner's pick "A1 · Meter"), on a stand-in Ollama service: the meter and
-// the sizes, ← and enter change the window at once (kept for the model, the footer follows), /context 48k sets one typed.
+// /context in the real window, on a stand-in Ollama service: the meter and the sizes, ← and enter change the window at
+// once (kept for the model, the footer follows), /context 48k sets one typed.
 import { test, expect } from 'bun:test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

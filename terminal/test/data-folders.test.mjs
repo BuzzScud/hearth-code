@@ -1,9 +1,8 @@
-// A folder of data and long scripts (4 Oct 2026, the owner's picks after a backtest run on their
-// service): what a folder says about itself goes with the request, the names the request uses are
-// matched against it (and you are asked when the folder does not settle one), a table's outline
-// says what its rows hold, a long heredoc script is saved as SCRIPTS/… with the line it stopped at,
-// the files a command writes are said and checked, a second look that names nothing asks again,
-// and thinking is not cut while steps keep failing.
+// A folder of data and long scripts: what a folder says about itself goes with the request, the
+// names the request uses are matched against it (and you are asked when the folder does not settle
+// one), a table's outline says what its rows hold, a long heredoc script is saved as SCRIPTS/… with
+// the line it stopped at, the files a command writes are said and checked, a second look that names
+// nothing asks again, and thinking is not cut while steps keep failing.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,7 +30,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'hearth-code-data-'));
 });
 
-// A folder of contract exports like the owner's: one folder a contract, an hourly file in each.
+// A folder of contract exports like the user's: one folder a contract, an hourly file in each.
 function exportsFolder({ manifest = false } = {}) {
   for (const c of ['CON.F.US.ENQ.Z26', 'CON.F.US.MNQ.Z26', 'CON.F.US.EP.Z26', 'CON.F.US.MES.Z26', 'CON.F.US.NQG.X26']) {
     mkdirSync(join(dir, c));
@@ -156,7 +155,7 @@ test('the files a command wrote: named in its words (quoted, with spaces) or new
   expect(made.map((f) => f.abs).sort()).toEqual([join(dir, 'out dir', 'report.html'), join(dir, 'top.csv')]);
 });
 
-// 7 Oct 2026: a page another session wrote on the Desktop while a command ran was said to be the command's.
+// a page another session wrote on the Desktop while a command ran was said to be the command's.
 test('on the Desktop, a new file is the command\'s only when the command, its output or its script names it', () => {
   const desk = mkdtempSync(join(tmpdir(), 'hearth-code-desk-'));
   const since = Date.now();

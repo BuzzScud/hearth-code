@@ -1,10 +1,7 @@
-// How sub agents work, as settings (24 Dec 2026, the owner: "create a toggleable and tunable hearth code page that controls every
-// aspect of sub agent operation … avoid hardcoding values; use tunable parameters instead"). Until then each of these was a number
-// in the code: 60 steps a helper (HELPER_STEPS since 24 Dec 2026), 3 helpers before the first step, a folder of 6 files too small to send any, a reminder at the 3rd
-// and 8th look in a row, 4 side by side. Now each is one row of SPEC: its name, what it does, its range, and today's value as its
-// default, so a settings file that says nothing changes nothing. Two are new behaviour, not old values (27 Dec 2026, the owner's
-// picks after the sub agents audit: in their chats helpers searched the whole Desktop for "update memory and stop here"):
-// first.projectsOnly and first.codeOnly, both on; off brings back what was done before.
+// How sub agents work, as settings. Until then each of these was a number in the code: 60 steps a helper (HELPER_STEPS), 3 helpers before the first step, a folder
+// of 6 files too small to send any, a reminder at the 3rd and 8th look in a row, 4 side by side. Now each is one row of SPEC: its name, what it does, its range, and
+// today's value as its default, so a settings file that says nothing changes nothing. Two are new behaviour, not old values: first.projectsOnly and first.codeOnly,
+// both on; off brings back what was done before.
 //   SPEC            every setting, in the order the page shows them; the page, the checks and the guide are made from it
 //   DEFAULTS        { key: value } of today's values
 //   readRules(s)    a saved { key: value } (settings.json "subagentRules": only what differs) → { values, own, problems }: every
@@ -56,9 +53,8 @@ export const SPEC = [
   num('report.rechecks', 'reports', 'Send a wrong report back', 'How many times a report the check found wrong goes back to its helper to look again. 0: it is passed on with what was wrong.', 1, 0, 2, 'times'),
 ];
 export const KEYS = SPEC.map((s) => s.key);
-// The pill's menu (27 Dec 2026, the owner: "pick … whether to use 2, 4, 6 or 8 sub agents"; their picks: "Most at once + told", one
-// number for the background too): the numbers it offers. atOnce(saved, n) → the saved set with Side by side and In the background
-// both n ({ saved } or { error }), as the pill, /subagents 6 and the Settings page save it.
+// The pill's menu: the numbers it offers. atOnce(saved, n) → the saved set with Side by side and In the background both n ({ saved
+// } or { error }), as the pill, /subagents 6 and the Settings page save it.
 export const AT_ONCE_PICKS = [2, 4, 6, 8];
 export function atOnce(saved, n) {
   const a = changed(saved, 'atOnce.side', n);

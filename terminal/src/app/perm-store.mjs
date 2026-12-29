@@ -2,11 +2,9 @@
 // in the app's own folder, not in the project, so a project you download can
 // not arrive with "allow" rules of its own.
 //   { "everywhere": { allow, never, protect, mode }, "folders": { "<real path>": { allow, never, protect, mode } } }
-// allow: commands that run without asking · never: commands that never run ·
-// protect: files that always ask before a change · mode: what hearth code
-// starts in. A folder's rules cover it and everything inside it, like its trust.
-// tests: "outside" or "inside": where the project's tests run in Bypass (5 Dec 2026, tools/outside.mjs); outside, each
-// run asks first.
+//   allow: commands that run without asking · never: commands that never run · protect: files that always ask before a
+//   change · mode: what hearth code starts in. A folder's rules cover it and everything inside it, like its trust.
+//   tests: "outside" or "inside": where the project's tests run in Bypass; outside, each run asks first.
 import { stateHome } from '../shared/state-home.mjs';
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join, sep } from 'node:path';

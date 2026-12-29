@@ -1,8 +1,6 @@
-// Loops kept to load again (9 Oct 2026, the owner: "can we make pre made loops? that we can load? … can we
-// also add a ui to create fresh loops from scratch? all in the loop command?"). Their picks: the full build,
-// new loops made with the wizard and kept with Save, a one-page form for changing one you kept, yours kept
-// for you in every project and a project's own kept in it (shared through git), and a loop you load opens
-// at the wizard's last step to check before it starts.
+// Loops kept to load again. In short: the full build, new loops made with the wizard and kept with Save, a
+// one-page form for changing one you kept, yours kept for you in every project and a project's own kept in
+// it (shared through git), and a loop you load opens at the wizard's last step to check before it starts.
 // Three places, one shape (the shape of your helper-agent files, rules/remote/agents):
 //   ready-made  terminal/rules/loops/*.md, shipped with the app (imported as text, so the built app has them)
 //   yours       <home>/loop-library/*.md, saved for you, in every project
@@ -71,8 +69,8 @@ const fingerprint = (text) => createHash('sha256').update(String(text)).digest('
 export const fillsIn = (message) => [...new Set([...String(message ?? '').matchAll(/\{([a-z][a-z0-9_-]{0,30})\}/gi)].map((m) => m[1]))];
 // A message with its fill-ins answered; one with no answer keeps its {word}.
 export const filledText = (message, values = {}) => String(message ?? '').replace(/\{([a-z][a-z0-9_-]{0,30})\}/gi, (all, k) => (values[k] ?? '').trim() || all);
-// "RUN the tests › READ what fails › FIND why › TELL you" → [['RUN', 'the tests'], …]; four parts (10 Oct
-// 2026, the owner: "i want to see 4 boxes in the loop"), or three as a loop kept before that has; else null.
+// "RUN the tests › READ what fails › FIND why › TELL you" → [['RUN', 'the tests'], …]; four parts, or three
+// as a loop kept before that has; else null.
 export function pictureOf(text) {
   const parts = String(text ?? '').split(/\s*(?:›|>|→)\s*/).map((s) => s.trim()).filter(Boolean);
   if (parts.length !== 4 && parts.length !== 3) return null;
@@ -108,7 +106,7 @@ export function parseLoopFile(text, { id = null } = {}) {
       ...Object.fromEntries([['effort', 'thinking'], ['agents', 'sub agents'], ['wait', 'questions wait'], ['longest', 'longest run']].filter(([, w]) => field(w)).map(([k, w]) => [k, field(w)])),
       ...(field('page check') ? { check: field('page check') } : {}),
       ...(field('card') ? { card: field('card').toLowerCase() } : {}),
-      // what it may run by itself (27 Dec 2026): the tests · the build · gh run list
+      // what it may run by itself: the tests · the build · gh run list
       ...(field('allows') ? { allows: field('allows') } : {}),
     },
     picture: pictureOf(field('picture')),

@@ -19,9 +19,9 @@ export const CODE_FILE = /\.(m?[jt]sx?|cjs|mts|cts|py|rb|go|rs|java|kt|swift|c|c
 const MAP_DIR = () => join(HOME, 'maps');
 
 // The maps are a cache: a file for each folder ever mapped, and a practice run maps a new copy of its
-// project each time (54,418 files, 247 MB by 15 Oct 2026). A map is touched when it is used; one not
-// used for MAP_DAYS is deleted, and so is a code search index (codeindex.mjs) whose folder is gone.
-// Looked at once a day at most (the .pruned file's time), the first time a process maps a folder.
+// project each time (54,418 files, 247 MB). A map is touched when it is used; one not used for
+// MAP_DAYS is deleted, and so is a code search index (codeindex.mjs) whose folder is gone. Looked at
+// once a day at most (the.pruned file's time), the first time a process maps a folder.
 export const MAP_DAYS = 30;
 const DAY_MS = 86_400_000;
 export function touchMap(file) { try { const now = new Date(); utimesSync(file, now, now); } catch { /* not there yet */ } }

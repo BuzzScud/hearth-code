@@ -1,9 +1,8 @@
-// The values /model's menu suggests for a model on an Ollama service (2 Oct 2026, the user's pick:
-// "use this to help you", Grok's "Local model ranks" page, its Effort and Limits tabs). They are
-// published lab figures and the model makers' own advice, not measured here, so they are only
-// suggested: the menu shows them beside each row, and s fills them in. Matched by the name the
-// service knows the model by; a model not listed has none. The Thinking cap is not among them:
-// Ollama has no thinking limit (the menu leaves that row out on a service).
+// The values /model's menu suggests for a model on an Ollama service. They are published lab
+// figures and the model makers' own advice, not measured here, so they are only suggested: the
+// menu shows them beside each row, and s fills them in. Matched by the name the service knows the
+// model by; a model not listed has none. The Thinking cap is not among them: Ollama has no
+// thinking limit (the menu leaves that row out on a service).
 import { shownLimits } from './limits.mjs';
 
 const SOURCE = 'ranks page, not measured here';

@@ -1,5 +1,5 @@
-// Where a request's time goes (agent/timing.mjs, 5 Oct 2026): each model reply with what the service says it
-// spent reading and writing, each side call, each tool run; the sums and the bench's line.
+// Where a request's time goes (agent/timing.mjs): each model reply with what the service says it spent
+// reading and writing, each side call, each tool run; the sums and the bench's line.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -1,8 +1,8 @@
-// The prompt files in terminal/rules/ (30 Sep 2026, the hub's Instructions →
-// Prompt files): TOOLS.md is the "Tool use" part of the instructions, and
-// SKILLS.md holds steps for kinds of task, each brought by its words.
-// Read from disk at each use, so a save in the hub applies on the next
-// message; the copy built into the app is used when the repo is not here.
+// The prompt files in terminal/rules/: TOOLS.md is the "Tool use" part of
+// the instructions, and SKILLS.md holds steps for kinds of task, each
+// brought by its words. Read from disk at each use, so a save in the hub
+// applies on the next message; the copy built into the app is used when the
+// repo is not here.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -38,16 +38,15 @@ async function load(which) {
 }
 export const BUILT_IN = Object.freeze({ tools: await load('tools'), skills: await load('skills') });
 
-// The remote set (2 Oct 2026): terminal/rules/remote/ holds the instructions for a model on
-// another machine (/remote), which can take more than the 9B on this Mac. HARNESS.md is its
-// opening, how it works and the rules (in place of the built-in ones), TOOLS.md its Tool use
-// lines, SKILLS.md its skills, and fourteen guides it is shown by name and opens with Read at
-// RULES/<NAME>.md when one fits. A file missing from that folder: the local one of the same
-// name (TOOLS, SKILLS), the copy built into the app (HARNESS), or left out (a guide).
-// Which set: settings.json "instructions" (auto, local or remote; the hub's Instructions → 09 saves
-// it; auto, the default, is remote for a /remote model), read before each message;
-// HEARTH_CODE_INSTRUCTIONS wins over it (the practice runs' --instructions). Not an /effort row: that
-// panel is as tall as an 80×24 window allows.
+// The remote set: terminal/rules/remote/ holds the instructions for a model on another machine
+// (/remote), which can take more than the 9B on this Mac. HARNESS.md is its opening, how it works and
+// the rules (in place of the built-in ones), TOOLS.md its Tool use lines, SKILLS.md its skills, and
+// fourteen guides it is shown by name and opens with Read at RULES/<NAME>.md when one fits. A file
+// missing from that folder: the local one of the same name (TOOLS, SKILLS), the copy built into the
+// app (HARNESS), or left out (a guide). Which set: settings.json "instructions" (auto, local or
+// remote; the hub's Instructions → 09 saves it; auto, the default, is remote for a /remote model),
+// read before each message; HEARTH_CODE_INSTRUCTIONS wins over it (the practice runs'
+// --instructions). Not an /effort row: that panel is as tall as an 80×24 window allows.
 export const RULE_SETS = ['auto', 'local', 'remote'];
 export const REMOTE_DIR = 'remote';
 // Listed in this order, roughly as a task goes: plan, look, change, check, recover, report.
@@ -63,7 +62,7 @@ export function savedInstructions(home = HOME) {
   try { const v = JSON.parse(readFileSync(join(home, 'settings.json'), 'utf8')).instructions; return RULE_SETS.includes(v) ? v : 'auto'; } catch { return 'auto'; }
 }
 // Auto: a model on a service gets the remote set, unless it is one of the small ones that get the local
-// set (models/runtime/remote.mjs OWN_REMOTES: Bonsai 2 9B, 27 Oct 2026).
+// set (models/runtime/remote.mjs OWN_REMOTES: Bonsai 2 9B).
 export function rulesSetOf(choice, model, env = process.env) {
   const c = instructionsEnv(env) ?? choice ?? savedInstructions();
   if (c === 'local' || c === 'remote') return c;
@@ -106,11 +105,11 @@ async function loadRemote() {
 }
 export const BUILT_IN_REMOTE = Object.freeze(await loadRemote());
 
-// Where the files are kept on this Mac: the terminal/rules of the copy of GitHub's main the app was
-// built from (main, always, 18 Oct 2026: the launcher passes HEARTH_CODE_BUILD), else the repo's (the
-// launcher passes HEARTH_CODE_REPO; run from the source, the folder beside this one); HEARTH_CODE_RULES_DIR for
-// tests. null: the built-in copies only. edit: where the hub saves them, the folder's own (a change
-// reaches the app once it is pushed to main), never that copy, which the next update replaces.
+// Where the files are kept on this Mac: the terminal/rules of the copy of GitHub's main the app was built from
+// (main, always), else the repo's (the launcher passes HEARTH_CODE_REPO; run from the source, the folder beside
+// this one); HEARTH_CODE_RULES_DIR for tests. null: the built-in copies only. edit: where the hub saves them,
+// the folder's own (a change reaches the app once it is pushed to main), never that copy, which the next update
+// replaces.
 export function rulesDir({ edit = false } = {}) {
   if (process.env.HEARTH_CODE_RULES_DIR) return process.env.HEARTH_CODE_RULES_DIR;
   for (const repo of edit ? [process.env.HEARTH_CODE_REPO] : [process.env.HEARTH_CODE_BUILD, process.env.HEARTH_CODE_REPO]) {
@@ -159,11 +158,10 @@ export function sectionOf(text, heading) {
 export function toolUseText(text = readPromptFile('tools').text) {
   return sectionOf(text, 'Tool use') || sectionOf(BUILT_IN.tools, 'Tool use') || TOOL_USE_OLD;
 }
-// The Tool use lines of a set (the remote TOOLS.md, or the local one standing in for it).
-// mcp: a tool of an MCP server is offered, so the file's "## MCP tools" lines go with them, and
-// when it is the servers' list (agent/mcp.mjs mcpBrief), that list after them.
-// web: WebFetch is offered (/web), so the file's "## Web tools" lines go with them (4 Oct 2026: Qwen3.6,
-// holding WebFetch, thought "my tools don't include that" and ran curl into the sandbox four times).
+// The Tool use lines of a set (the remote TOOLS.md, or the local one standing in for it). mcp: a tool of
+// an MCP server is offered, so the file's "## MCP tools" lines go with them, and when it is the servers'
+// list (agent/mcp.mjs mcpBrief), that list after them. web: WebFetch is offered (/web), so the file's
+// "## Web tools" lines go with them.
 export const toolUseFor = (set = 'local', dir = rulesDir(), { mcp = false, web = false } = {}) => {
   const text = readPromptFile('tools', dir, set).text;
   const lines = toolUseText(text);
@@ -325,9 +323,8 @@ const listed = (skills) => skills.filter((s) => !s.hidden);
 // Where a skill comes from, in the words the screen and the model see.
 export const skillWhere = (s) => (s?.from === 'saved' ? 'your saved skills' : s?.from === 'library' ? 'your skill library' : s?.from === 'built-in' ? 'hearth code' : s?.from === 'plugin' ? `the ${s.plugin} plugin` : 'SKILLS.md');
 
-// A long skill comes in parts (25 Nov 2026: a library skill's steps run to 200,000 characters, more than a request or a
-// Read may carry): the lines from `offset` (1 is its first) that fit SKILL_PART, and where the next part starts. A
-// skill under that size comes whole, as before.
+// A long skill comes in parts: the lines from `offset` (1 is its first) that fit SKILL_PART, and where the next part
+// starts. A skill under that size comes whole, as before.
 export const SKILL_PART = 12000;
 export function skillPart(body, { offset = 1, limit = Infinity, room = SKILL_PART } = {}) {
   const lines = String(body ?? '').split('\n');
@@ -393,10 +390,10 @@ export function skillPath(cwd) {
 
 // The same path as the instructions show it: the folder the skills really live in
 // (~/.hearth-code/skills) when the project has no folder of its own, so a model
-// Reads the true path first try. 17 Dec 2026, the screenshots from two stuck chats:
-// from the home folder the model guessed ~/Desktop/SKILLS and ~/.agentic/skills and
-// burned steps on "File not found" before opening SKILLS/<name> at all. null when
-// the project has its own SKILLS folder (Rules/SKILLS) or none are kept.
+// Reads the true path first try. from the home folder the model guessed
+// ~/Desktop/SKILLS and ~/.agentic/skills and burned steps on "File not found"
+// before opening SKILLS/<name> at all. null when the project has its own SKILLS
+// folder (Rules/SKILLS) or none are kept.
 export function shownSkillPath(cwd) {
   if (skillPath(cwd) === 'Rules/SKILLS') return 'Rules/SKILLS';
   const dir = skillsDir();
@@ -428,20 +425,18 @@ export function skillsList(all, { path = 'SKILLS', full = false, find = '' } = {
 Steps for some kinds of task. Read the one that fits before you start:
 ${[...a.map((s) => row(s)), ...(b.length ? [`In your library (${b.length}):`, ...b.map((s) => row(s, true))] : [])].join('\n')}`;
   }
-  // Each row in one short line (27 Dec 2026: the list goes with every step); Read SKILLS gives them whole.
+  // Each row in one short line; Read SKILLS gives them whole.
   return `Skills
 Steps for some kinds of task (SKILLS.md). When one fits and its steps did not come with the request, Read it first:
 ${[...skills.map((s) => row(s, true)), ...(shelf.length ? [`- ${path}: ${shelf.length} more in your library, not listed here. Before a kind of task you have no steps for, Read ${path} with find set to a word of the task (a tool's, a system's, a file type's name) and open the one that fits.`] : [])].join('\n')}`;
 }
 
-// Read "SKILLS" (the list) or "SKILLS/<name>" (one skill). When the project has
-// a SKILLS folder, only "Rules/SKILLS" and "Rules/SKILLS/<name>" open the rules.
-// null: not such a path (a project's own SKILLS.md, or its own SKILLS folder).
-// more: Read's own find, offset and limit: find narrows the list, offset and limit read a long skill in parts.
-// A path under the folder the skills really live in ("~/.hearth-code/skills/<name>", the
-// absolute form, the library's too) opens the skill the same way "SKILLS/<name>" does
-// (17 Dec 2026, the stuck chats guessed this path and got "File not found").
-// [undefined, name]: readSkillPath and skillTarget read m[1] as the slug.
+// Read "SKILLS" (the list) or "SKILLS/<name>" (one skill). When the project has a SKILLS folder, only
+// "Rules/SKILLS" and "Rules/SKILLS/<name>" open the rules. null: not such a path (a project's own SKILLS.md,
+// or its own SKILLS folder). more: Read's own find, offset and limit: find narrows the list, offset and limit
+// read a long skill in parts. A path under the folder the skills really live in
+// ("~/.hearth-code/skills/<name>", the absolute form, the library's too) opens the skill the same way
+// "SKILLS/<name>" does. [undefined, name]: readSkillPath and skillTarget read m[1] as the slug.
 function homeSkillMatch(raw) {
   const dir = skillsDir();
   if (!dir) return null;
@@ -466,7 +461,7 @@ export function readSkillPath(cwd, p, skills, more = {}) {
   const all = skills ?? readSkills();
   if (!listed(all).length && !(m[1] && all.length)) return { error: 'There are no skills (SKILLS.md has none).' };
   // Opened by the folder the skills live in: the list and the skill wear that path, so the
-  // "Read … for the rest" hints and the Edit line name a path that opens (17 Dec 2026).
+  // "Read … for the rest" hints and the Edit line name a path that opens.
   const shown = homeSkillMatch(raw) ? shownSkillPath(cwd) : path;
   if (!m[1]) return { text: skillsList(all, { path: shown, full: true, find: more.find }) };
   const want = slugOf(m[1]);
@@ -499,9 +494,8 @@ export function skillTarget(cwd, p) {
 
 // A path near the ones the instructions give, which models reach for: "SKILLS.md" or
 // "RULES/SKILLS.md" opens the list of skills, ".SKILLS/<name>" or "RULES/SKILLS/<name>" that
-// skill, and "RULES.md" the list of guides (2 Oct 2026: qwen3-coder-next tried SKILLS.md,
-// .SKILLS/write-a-test, RULES/SKILLS/write-a-test and RULES.md in one task, each "File not
-// found"). The caller asks only when the project has no such file. null: not such a path.
+// skill, and "RULES.md" the list of guides. The caller asks only when the project has no
+// such file. null: not such a path.
 export function readNearPath(cwd, p, { skills, guides = [] } = {}) {
   const raw = String(p ?? '').trim().replace(/^\.\//, '');
   const m = /^(RULES\/|Rules\/)?(\.)?SKILLS(\.md)?(?:\/([^/]+?)(?:\.md)?)?\/?$/.exec(raw);
@@ -515,7 +509,7 @@ export function readNearPath(cwd, p, { skills, guides = [] } = {}) {
     return { text: skillText(s, path), skill: s };
   }
   if (/^(?:RULES|Rules)\.md$/.test(raw) && guides.length) return { text: `${p} is not a file here; the guides open by their own paths.\n${guidesList(guides, { path: guidePath(cwd) })}` };
-  // A guide by its name alone ("DESIGN.md" for RULES/DESIGN.md; 27 Oct 2026: Bonsai 2 9B, three times in one run).
+  // A guide by its name alone ("DESIGN.md" for RULES/DESIGN.md).
   const bare = /^([A-Za-z-]+)\.md$/.exec(raw);
   const g = bare && guides.find((x) => x.name === bare[1].toUpperCase());
   if (g) return { name: g.name, text: `${p} is not a file here; it is the guide ${guidePath(cwd)}/${g.name}.md:\n${g.body}` };
@@ -548,10 +542,10 @@ function mdFiles(folder) {
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Your own guides and helper agents (2 Oct 2026, the .md maker on the Desktop) live in the app's
-// home, not in the repo: the repo is public, and its tests must not see them. A guide is NAME.md
-// there, listed after the shipped ones (GUIDES) by name; a helper agent is agents/NAME.md.
-// HEARTH_CODE_HOME's in a test, so a test never sees yours.
+// Your own guides and helper agents live in the app's home, not in the repo: the repo is public,
+// and its tests must not see them. A guide is NAME.md there, listed after the shipped ones
+// (GUIDES) by name; a helper agent is agents/NAME.md. HEARTH_CODE_HOME's in a test, so a test
+// never sees yours.
 export const ownDir = (home = HOME) => join(home, 'rules', REMOTE_DIR);
 // Your guides: any NAME.md in your folder that is not HARNESS, TOOLS, SKILLS or a shipped guide.
 export function extraGuides(own = ownDir()) {
@@ -584,8 +578,8 @@ export function readGuides(set = 'local', { dir = rulesDir(), agents = false, mc
 
 // ---- helper agents (the remote set) ------------------------------------------------------------
 
-// Helper agent files (2 Oct 2026, the .md maker): <your folder>/agents/<NAME>.md (ownDir), each a
-// helper the main model can hand work to with the Agent tool, as kind <name> in small letters.
+// Helper agent files: <your folder>/agents/<NAME>.md (ownDir), each a helper the main model can
+// hand work to with the Agent tool, as kind <name> in small letters.
 //   # Test writer                       the title, for you
 //   Use it to add one test for …        what the Agent tool says about it (the first sentence)
 //   - Tools: all                        all (the default), look (it only reads), or a list
@@ -595,12 +589,13 @@ const AGENTS_FOLDER = 'agents';
 // Kinds the Agent tool already has: a file of that name is left out.
 const BUILT_IN_KINDS = ['explore', 'general'];
 
-//   - Mode: plan                        (19 Nov 2026) its own permission mode: plan, manual, edits, auto or
+//   - Mode: plan its own permission mode: plan, manual, edits, auto or
 //                                       dontask; never more open than the conversation's (helperMode)
-//   - Isolation: worktree               (19 Nov 2026) it works in its own copy of the repo (a git worktree);
-//                                       its changes stay there, and its report says where (runHelper)
-// Claude Code's agent files are read too (19 Nov 2026): front matter between --- lines (name, description,
-// tools, model, permissionMode, isolation), then its instructions; its tool names are ours (Grep is Search).
+//   - Isolation: worktree it works in its own copy of the repo (a git worktree);
+//                                       its changes stay there, and its report says where (runHelper) Claude
+//                                       Code's agent files are read too: front matter between --- lines
+//                                       (name, description, tools, model, permissionMode, isolation), then
+//                                       its instructions; its tool names are ours (Grep is Search).
 const CLAUDE_TOOLS = { grep: 'Search', glob: 'List', ls: 'List', task: 'Agent', multiedit: 'Edit', notebookedit: 'Edit', bashoutput: 'Jobs', killshell: 'Jobs' };
 const helperModeOf = (word) => { const w = String(word ?? '').trim(); if (!w) return null; const m = modeOf(w); return m && m !== 'bypass' ? m : null; };
 export function parseHelperAgent(name, text) {

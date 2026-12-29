@@ -1,7 +1,7 @@
-// /connections in Terminal (7 Dec 2026, the owner's pick "B · Like phone widgets"; connections.mjs has the cards,
-// panels-connections.mjs the keys): the cards in as many columns as the width takes, each saying in a word how it
-// is; the one that needs you in red with its fix; a card's key field in place; Who does what under them.
-// The window (window/ui.html) draws the same board as a page from bridge.mjs's data, not from this.
+// /connections in Terminal (connections.mjs has the cards, panels-connections.mjs the keys): the cards in as many
+// columns as the width takes, each saying in a word how it is; the one that needs you in red with its fix; a
+// card's key field in place; Who does what under them. The window (window/ui.html) draws the same board as a page
+// from bridge.mjs's data, not from this.
 import React from 'react';
 import { Box, Text } from 'ink';
 import { C } from '../ui/theme.mjs';

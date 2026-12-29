@@ -1,11 +1,11 @@
-// On hearth every tool is offered from the first step and the list is sent the same at every step of a conversation
-// (3 Dec 2026, the owner: "the agentic coder is waiting too long"). hearth's models write the tools at the very top of the
-// prompt, so a list that moved (a group joining at its end, an MCP server joining because a word matched one of its
-// tools, the Screen tool with the model's vision, the App tool with the mode) had the server read the whole conversation
-// again: on Atlas's seats 3-5 minutes for 50k tokens (its log that day: no seat shared the prompt's start). A tool
-// kept in the list is still judged when it runs. One word of a tool's name no longer points a request at a server it
-// does not name. Each request's line in activity/requests.jsonl says what the top of its prompt was (`top`).
-// A conversation on the stand-in Ollama service (fake-ollama.mjs) with the stand-in MCP server (fake-mcp.mjs).
+// On hearth every tool is offered from the first step and the list is sent the same at every step of a conversation.
+// hearth's models write the tools at the very top of the prompt, so a list that moved (a group joining at its end, an MCP
+// server joining because a word matched one of its tools, the Screen tool with the model's vision, the App tool with the
+// mode) had the server read the whole conversation again: on Atlas's seats 3-5 minutes for 50k tokens (its log that day:
+// no seat shared the prompt's start). A tool kept in the list is still judged when it runs. One word of a tool's name no
+// longer points a request at a server it does not name. Each request's line in activity/requests.jsonl says what the top
+// of its prompt was (`top`). A conversation on the stand-in Ollama service (fake-ollama.mjs) with the stand-in MCP server
+// (fake-mcp.mjs).
 import { test, expect, afterAll } from 'bun:test';
 import { mkdtempSync, realpathSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -61,8 +61,7 @@ test('on hearth: one tool list for the whole conversation, every tool and the MC
   expect(new Set(sent.map((b) => JSON.stringify(b.tools))).size).toBe(1);
   const first = names(sent[0].tools);
   expect(first).toEqual(expect.arrayContaining(['WebFetch', 'App']));
-  // The MCP server is there from the first step through the Mcp tool's list, none of its tools by name (13 Dec 2026,
-  // the owner's pick for hearth: "All behind one Mcp tool").
+  // The MCP server is there from the first step through the Mcp tool's list, none of its tools by name.
   expect(first).toContain('Mcp');
   expect(sent[0].tools.find((t) => t.function.name === 'Mcp').function.description).toContain('mcp__shop__');
   expect(first.some((n) => n.startsWith('mcp__shop__'))).toBe(false);
@@ -117,10 +116,9 @@ test('each request says what the top of its prompt was: the same tools and instr
 });
 
 // Between messages (agent-room.mjs tidyBetween): elsewhere from 60% of the memory, where a service reads the tidied
-// conversation while you read. On hearth nothing is changed between messages any more, however full (20 Dec 2026, the owner's
-// pick "No trims in the middle of a chat"; no-rereads.test.mjs): the next request writes its notes when the room runs out. A
-// read ahead, forced, still goes even after an answer that didn't think (3 Dec 2026: 42 older runs of one command, about 28k
-// tokens, were dropped between messages and nothing read it ahead, so the next message waited for the whole read).
+// conversation while you read. On hearth nothing is changed between messages any more, however full (no-rereads.test.mjs):
+// the next request writes its notes when the room runs out. A read ahead, forced, still goes even after an answer that didn't
+// think.
 test('on hearth nothing is tidied between messages, however full; a forced read-ahead still goes', async () => {
   const { BETWEEN_LATE, LATE_AT, TIDY_EARLY, tokensOf } = await import('../src/agent/agent-said.mjs');
   const url = 'http://127.0.0.1:9/kept-tidy';
@@ -148,8 +146,8 @@ test('on hearth nothing is tidied between messages, however full; a forced read-
     expect(await early.tidyBetween()).toBe(false);
     expect(dropped(early)).toBe(0);
   }
-  // Nearly full, with older runs of the same command to drop: they stay (20 Dec 2026; from 7 Dec they went here, and the next
-  // message read the whole chat again). The conversation is exactly as it was.
+  // Nearly full, with older runs of the same command to drop: they stay (from 7 Dec they went here, and the next message read
+  // the whole chat again). The conversation is exactly as it was.
   const late = make();
   fill(late, LATE_AT - BETWEEN_LATE + 0.02);
   const before = JSON.stringify(late.messages);
@@ -169,8 +167,8 @@ test('on hearth nothing is tidied between messages, however full; a forced read-
   dropEndpoint(url);
 });
 
-// An MCP server joined mid-conversation (/mcp, 5 Dec 2026): the top the last step sent is kept for the notes the next step may
-// write first (agent-room.mjs fitContext, no-rereads.test.mjs); another service keeps nothing.
+// An MCP server joined mid-conversation (/mcp): the top the last step sent is kept for the notes the next step may write first
+// (agent-room.mjs fitContext, no-rereads.test.mjs); another service keeps nothing.
 test('on hearth an MCP change mid-conversation keeps the top the server holds; elsewhere nothing is kept', async () => {
   for (const hearth of [true, false]) {
     const { agent } = await talk({ hearth });

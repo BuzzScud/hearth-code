@@ -114,7 +114,7 @@ test.skipIf(needs('python3'))('the footer fits narrow windows: the right side dr
     expect(footer).toContain('⏵⏵ accept edits │');
     expect(footer).not.toContain('…');
     await settle(t, 155, 43);
-    // "1 · Tidy" (9 Oct 2026): no "(shift+tab to cycle)" on the footer at any width; the ? list has it
+    // "1 · Tidy": no "(shift+tab to cycle)" on the footer at any width; the ? list has it
     const wide = (await t.lines()).map((l) => l.text).find((l) => l.includes('? for shortcuts'));
     expect(wide).toContain('⏵⏵ accept edits │');
     expect(wide).not.toContain('shift+tab');
@@ -158,9 +158,9 @@ test('memoryWarning: silent under 70%, then says what happens next', async () =>
   expect(memoryWarning(3_000, 16_384, 6_144)).toBeNull();
 });
 
-// The same through the keeper (sessions.mjs), the way a window really runs the app since 3 Oct 2026:
-// the window's new size goes to the keeper, which resizes the app's pretend terminal, and the app's
-// redraw comes back out. The other tests here run the app in the window itself (HEARTH_CODE_SESSIONS=off).
+// The same through the keeper (sessions.mjs), the way a window really runs the app: the window's new size
+// goes to the keeper, which resizes the app's pretend terminal, and the app's redraw comes back out. The
+// other tests here run the app in the window itself (HEARTH_CODE_SESSIONS=off).
 const { canHost } = await import('../src/app/sessions.mjs');
 test.skipIf(needs('python3') || !canHost())('through the keeper: shrinking and growing the window each end in one clean screen at its new size', async () => {
   const { cwd, env } = setup();

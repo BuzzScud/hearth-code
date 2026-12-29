@@ -230,7 +230,7 @@ test('the health line: requests with a fact, saves offered and taken, what was t
   expect(healthLine(h)).toBe('facts came with 1 of 2 requests · 1 fact saved (1 of 1 offers taken) · 0 taken out · trust moved 0 times');
 });
 
-// The audit of 18 Nov 2026.
+// The audit of.
 test('facts about you stay however long unused; non-English facts are their own; undo takes back the save, not the tidy after it', async () => {
   const { tidyDue, applySave } = await import('../src/agent/lessons.mjs');
   const { undoSave, filesIn, normText } = await import('../src/agent/facts.mjs');
@@ -254,7 +254,7 @@ test('facts about you stay however long unused; non-English facts are their own;
   // undo after a save that set off the tidy
   const cwd = join(repo, 'src');
   // A save in the same millisecond as the one about you above has the same time in its log, and either could be "the
-  // last" (1 run in 5 failed on 19 Nov 2026): a save a moment later, as in use.
+  // last" (1 run in 5 failed): a save a moment later, as in use.
   await Bun.sleep(5);
   const out = applySave({ cwd, home, adds: [{ kind: 'project', text: 'The shop keeps its prices in cents, never floats.' }] }, { today: '2026-11-19' });
   expect(out.added).toHaveLength(1);
@@ -276,7 +276,7 @@ test('a request\'s facts follow Memory sent: none about you to a service that is
   expect((await recall(join(repo, 'src'), ask, { home, mark: false, sent: 'none' })).facts).toEqual([]);
 });
 
-// 19 Nov 2026, the owner: a month away from this project, and the first save back retired 18 of its 22 facts.
+// a month away from this project, and the first save back retired 18 of its 22 facts.
 test('unused counts the days the memory was in use, not the calendar: a month away retires nothing; a request notes its day', async () => {
   const { recall } = await import('../src/agent/recall.mjs');
   const { home, repo, project } = place();

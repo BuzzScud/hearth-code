@@ -65,16 +65,13 @@ import { SmallPackPart } from './small-pack.mjs';
 import { abilitiesOf, canOf } from './abilities.mjs';
 import { hearthCounted } from './hearth-usage.mjs';
 
-// Where the cleanup starts on hearth's API (cleanCap): its window (HEARTH_CTX: 65,536 from 7 Dec 2026, 131,072 again from
-// 12 Dec; 102,400 here before 7 Dec). 45,056 for one evening (the window less a whole reply of 16,384 and the door's reply room of 4,096).
-// Since 7 Dec 2026 night (the owner's pick "Keep 64k, smarter cleanup") the door's own line, its window less the 4,096 it
-// adds to every prompt: a step on hearth thinks 2,048 at most now (HEARTH_THINK), and the door's count of the conversation
-// (agent-room.mjs doorCap, by characters) is what holds each request under that line. Each cleanup costs about one read of
-// what it keeps, so the room it buys is the line less that: at 45,056 a restart from notes (about 21k) left some 15k to
-// work in, and one afternoon's task at 64k filled up 10 times and trimmed 5.
-// 12 Dec 2026 (the owner: "raise it to 131 as the default"): HEARTH_CTX is 131,072 again, so the line is 126,976, and it
-// follows the window this connection was given (hearthCleanAt, from the door's own word: endpoint.hearthWindow), so a key
-// held at 65,536 still cleans up at 61,440.
+// Where the cleanup starts on hearth's API (cleanCap): its window (102,400 here before 7 Dec). 45,056 for one evening (the window less a
+// whole reply of 16,384 and the door's reply room of 4,096). night the door's own line, its window less the 4,096 it adds to every prompt:
+// a step on hearth thinks 2,048 at most now (HEARTH_THINK), and the door's count of the conversation (agent-room.mjs doorCap, by
+// characters) is what holds each request under that line. Each cleanup costs about one read of what it keeps, so the room it buys is the
+// line less that: at 45,056 a restart from notes (about 21k) left some 15k to work in, and one afternoon's task at 64k filled up 10 times
+// and trimmed 5. HEARTH_CTX is 131,072 again, so the line is 126,976, and it follows the window this connection was given (hearthCleanAt,
+// from the door's own word: endpoint.hearthWindow), so a key held at 65,536 still cleans up at 61,440.
 export const hearthCleanAt = (window = HEARTH_CTX) => window - DOOR_REPLY;
 export const HEARTH_CLEAN_AT = hearthCleanAt();
 
@@ -129,10 +126,9 @@ export class Agent extends EventEmitter {
     this.hooks = hooksOn(hooks ?? []);
     // /web: { fetch } (null: no web tools, as in a practice run).
     this.web = web;
-    // The sub agents switch (4 Dec 2026, the owner: "a toggle … named "sub agents" so when we toggle it on or off, hearth knows
-    // to use sub agents to help with the work or not"): settings.json "subagents", flipped by the pill beside the mode, the
-    // /settings row or /subagents on|off, and read at each step (agentsOn); the tool list follows it only at a new
-    // conversation (agentsOffered), so a flip never sends hearth back to read the whole conversation again.
+    // The sub agents switch: settings.json "subagents", flipped by the pill beside the mode, the /settings row or /subagents
+    // on|off, and read at each step (agentsOn); the tool list follows it only at a new conversation (agentsOffered), so a flip
+    // never sends hearth back to read the whole conversation again.
     this.subagents = subagents !== false;
     // /mcp: the hub of the user's MCP servers (tools/mcp.mjs), or null (a practice run, a test): no MCP tools.
     this.mcp = mcp;
@@ -175,10 +171,9 @@ export class Agent extends EventEmitter {
     // steering() → the notes typed to a loop's run while it works (loop-run.mjs): each goes on the end of
     // the next step's result, so it is read now rather than when the turn ends ('steered' says so).
     this.steering = steering;
-    // waiting() → a message of yours is waiting for steering (the window's: app-keys.mjs). While one is,
-    // a wait the model chose (a Bash that starts with sleep, Jobs with wait) ends early, and heard()
-    // ends the one running, so "eta?" is answered in seconds, not after a 10-minute sleep (9 Oct 2026:
-    // three of six Esc presses that week were only to ask how much longer).
+    // waiting → a message of yours is waiting for steering (the window's: app-keys.mjs). While one is, a
+    // wait the model chose (a Bash that starts with sleep, Jobs with wait) ends early, and heard ends
+    // the one running, so "eta?" is answered in seconds, not after a 10-minute sleep.
     this.waiting = waiting;
     this.heardCtl = null;
     // Someone is at the screen to look at a saved page (askPage): the app says so; hearth -p,
@@ -209,7 +204,7 @@ export class Agent extends EventEmitter {
     this.readFiles = new SeenFiles(); // files read (or written) in this conversation
     // Background commands (Bash with background: true): each one's end is news for the model (jobEnded).
     this.jobs = new Jobs({ onEnd: (job) => this.jobEnded(job) });
-    // Monitors (the Monitor tool, tools/watch.mjs, 19 Dec 2026): what they see is news, as a job's end is (monitorNews).
+    // Monitors (the Monitor tool, tools/watch.mjs): what they see is news, as a job's end is (monitorNews).
     this.monitors = new Monitors({ onNews: (m, lines, end) => this.monitorNews(m, lines, end) });
     this.jobNews = []; // jobs that ended by themselves, not yet told
     // Your own hooks (user-hooks.mjs UserHooks): commands of yours at seven moments, beside the app's checks.
@@ -232,16 +227,14 @@ export class Agent extends EventEmitter {
   notesFrom() { return { memory: Boolean(this.memory), home: this.memory?.home }; }
   // The prompt of this way: the model's own tool lines when it decides (way.mjs wayPrompt).
   setSystem(system) { this.messages[0] = { role: 'system', content: leanPrompt(wayPrompt(system, this.way), this.lean) }; this.systemNext = null; this.systemKnown = null; }
-  // ---- The instructions a conversation on hearth keeps (5 Dec 2026, the owner: "thats where it felt slow"; their pick
-  // "Note with next message") ----
-  // hearth's models write the instructions near the very top of the prompt, and its door knows a conversation by them and its
-  // first message (doorconv.mjs convOf): instructions built again mid-conversation (a skill saved, AGENTS.md edited) had the
-  // server read all of it again, 72k tokens in 180 s on 4 Dec, and the door took it for a new conversation. Now the
-  // conversation keeps the instructions it started with; what changed goes with your next message (takeSystemNews), and the
-  // instructions as they are now go in where it is read again from the top anyway (settleSystem: notes when memory fills, /clear,
-  // /effort's Who decides, /hooks). Too much changed (systemNews null): built again at once, as before.
-  // systemNext: the instructions as setSystem would take them, not yet at the top (null: the top is up to date).
-  // systemKnown: what the model has been told so far (the top and the notes since); null: the top alone.
+  // ---- The instructions a conversation on hearth keeps ---- hearth's models write the instructions near the very top of the
+  // prompt, and its door knows a conversation by them and its first message (doorconv.mjs convOf): instructions built again
+  // mid-conversation (a skill saved, AGENTS.md edited) had the server read all of it again, 72k tokens in 180 s on 4 Dec, and the
+  // door took it for a new conversation. Now the conversation keeps the instructions it started with; what changed goes with your
+  // next message (takeSystemNews), and the instructions as they are now go in where it is read again from the top anyway
+  // (settleSystem: notes when memory fills, /clear, /effort's Who decides, /hooks). Too much changed (systemNews null): built
+  // again at once, as before. systemNext: the instructions as setSystem would take them, not yet at the top (null: the top is up
+  // to date). systemKnown: what the model has been told so far (the top and the notes since); null: the top alone.
   systemNext = null;
   systemKnown = null;
   topBefore = null; // the top the server held before the tool list changed (agent-mcp.mjs mcpTake; agent-room.mjs fitContext)
@@ -274,15 +267,14 @@ export class Agent extends EventEmitter {
     this.ledger.swap(before, this.messages[0].content);
     return true;
   }
-  // The tools the model is offered: the app's eight, and its own five when it decides.
-  // On hearth the list is taken once a conversation and then sent the same, letter for letter (3 Dec 2026, the owner:
-  // "the agentic coder is waiting too long"). hearth's models write the tools at the very top of the prompt, so any
-  // change to them (the Screen tool coming and going with the model's vision, the App tool with the mode, a helper's
-  // file, hearth's sizes in the Agent tool) had the server read the whole conversation again: 3-5 minutes for 50k
-  // tokens on hearth's seats, where a step that kept its place read in 1-5 s. There every tool is offered from the first
-  // step (tool-groups.mjs onDemandOf); a change you make in /mcp, or a group added with "toolsOnDemand": "on", still
-  // changes it, once. A tool kept in the list is still judged when it runs (permissions.mjs: the App tool out of Bypass
-  // is refused there).
+  // The tools the model is offered: the app's eight, and its own five when it decides. On hearth the list is taken once
+  // a conversation and then sent the same, letter for letter. hearth's models write the tools at the very top of the
+  // prompt, so any change to them (the Screen tool coming and going with the model's vision, the App tool with the mode,
+  // a helper's file, hearth's sizes in the Agent tool) had the server read the whole conversation again: 3-5 minutes for
+  // 50k tokens on hearth's seats, where a step that kept its place read in 1-5 s. There every tool is offered from the
+  // first step (tool-groups.mjs onDemandOf); a change you make in /mcp, or a group added with "toolsOnDemand": "on",
+  // still changes it, once. A tool kept in the list is still judged when it runs (permissions.mjs: the App tool out of
+  // Bypass is refused there).
   tools() {
     if (!this.toolsHeld()) return this.toolsNow();
     const key = [this.conversation, this.url, this.toolsJoined.join(','), this.mcpFrozen?.stamp ?? ''].join('\u0000');
@@ -299,7 +291,7 @@ export class Agent extends EventEmitter {
       return onDemandTools(own, this.mcpDefsOf(servers), this.toolsJoined, this.toolGroups(own));
     }
     // The Mcp tool (the app's tools behind the door, and the user's MCP servers' tools) goes last, in one order, so the
-    // list above it never moves (24 Dec 2026: the 46 tools of 19 Dec left the list by name, agent-mcp.mjs doorDefs).
+    // list above it never moves.
     const mcp = this.mcpDefs();
     return mcp.length ? [...own, ...mcp] : own;
   }
@@ -309,11 +301,10 @@ export class Agent extends EventEmitter {
     // On hearth with its small sizes: the Agent tool names its helpers (tools-defs.mjs agentToolDef). The tools behind
     // the Mcp door are lines in the Mcp tool (agent-mcp.mjs doorDefs).
     const all = toolSchemas(this.way, this.webTools(), { agents, screen: this.screenOn(), computer: this.screenOn(), helpers: agents ? this.helperAgents() : [], self: this.ownOn() && !this.isHelper, sizes: agents && Boolean(this.hearthUse('lookup')), send: this.sendOn(), loops: this.loopsOn() });
-    // CodeSearch only when it can run (4 Oct 2026: qwen3-coder-next called it twice, was told twice
-    // "the code search is off here", and those two errors helped stop it at five in a row).
-    // The same for the four never called in 40 runs on a service (5 Oct 2026): Map not in the home
-    // folder, Rename and TestFirst in a folder of code, Remember with a memory. The folder is looked at
-    // once a conversation, so the list does not move under it; a call to one left out still runs.
+    // CodeSearch only when it can run. The same for the four never called in 40 runs on a service: Map
+    // not in the home folder, Rename and TestFirst in a folder of code, Remember with a memory. The
+    // folder is looked at once a conversation, so the list does not move under it; a call to one left
+    // out still runs.
     const here = this.toolPlace?.cwd === this.cwd ? this.toolPlace : (this.toolPlace = { cwd: this.cwd, home: isHomeFolder(this.cwd), code: isCodeProject(this.cwd), notebooks: !isHomeFolder(this.cwd) && hasNotebook(this.cwd), chrome: Boolean(findChrome()), db: !isHomeFolder(this.cwd) && hasDatabase(this.cwd) });
     const off = new Set([
       // NotebookEdit where there is a notebook (a .ipynb in the folder or the one below it).
@@ -334,11 +325,11 @@ export class Agent extends EventEmitter {
     // On hearth, Write adds a big file in parts (tools-defs.mjs HEARTH_WRITE_DEF); every other service's list is as it was.
     return canOf(this).writesInParts ? list.map((t) => (t.function.name === 'Write' ? { type: 'function', function: HEARTH_WRITE_DEF } : t)) : list;
   }
-  // ---- What this conversation has spent (26 Dec 2026, the owner: the usage counter goes in hearth code) ----
-  // Every step's usage as the service reports it, read + written tokens (agent-model.mjs generate), a helper's steps too
-  // (agent-helpers.mjs onSpent): the footer's "this chat 12K" and /usage's "This chat" row. Saved with the conversation
-  // (toolsSaved) and back with /resume; /clear starts it at nothing (reset). reused: the read tokens the service already held
-  // (usage.cached_tokens); on hearth tokens counts them a quarter, as hearth's own meter does (27 Dec 2026, the owner's pick).
+  // ---- What this conversation has spent ---- Every step's usage as the service reports it, read + written tokens
+  // (agent-model.mjs generate), a helper's steps too (agent-helpers.mjs onSpent): the footer's "this chat 12K" and /usage's
+  // "This chat" row. Saved with the conversation (toolsSaved) and back with /resume; /clear starts it at nothing (reset).
+  // reused: the read tokens the service already held (usage.cached_tokens); on hearth tokens counts them a quarter, as
+  // hearth's own meter does.
   spent = { tokens: 0, in: 0, out: 0, reused: 0 };
   countSpent(usage) {
     const i = Math.max(0, Number(usage?.prompt_tokens) || 0), o = Math.max(0, Number(usage?.completion_tokens) || 0);
@@ -355,12 +346,11 @@ export class Agent extends EventEmitter {
   // run, a helper's own list) is off. Looked at each request, so a change counts at the next step.
   toolsOnDemand = null;
   toolsJoined = []; // the groups added in this conversation, in the order they joined
-  // What a saved conversation keeps of its tool list (panels-machine.mjs saveNowFn, app-run.mjs resumeSession): the
-  // groups that joined and the MCP tools' stamp. Opened again in a new window (7 Dec 2026: after a restart of the Mac every
-  // resumed conversation said "The MCP tools changed" though nothing had), the list is the one it had, and a change is said
+  // What a saved conversation keeps of its tool list (panels-machine.mjs saveNowFn, app-run.mjs resumeSession): the groups
+  // that joined and the MCP tools' stamp. Opened again in a new window, the list is the one it had, and a change is said
   // only when there is one (agent-mcp.mjs mcpTake, mcpResumed).
   mcpResumed = null;
-  // What it has spent goes with them (spent above): a conversation saved before 26 Dec 2026 has none, and starts at nothing.
+  // What it has spent goes with them (spent above): a conversation saved has none, and starts at nothing.
   toolsSaved() { return { toolsJoined: [...this.toolsJoined], ...(this.mcpFrozen?.stamp ? { mcpStamp: this.mcpFrozen.stamp } : {}), ...(this.spent.tokens ? { spent: { ...this.spent } } : {}) }; }
   toolsResumed(s) {
     this.toolsJoined = Array.isArray(s?.toolsJoined) ? s.toolsJoined.filter((x) => typeof x === 'string') : [];
@@ -392,12 +382,12 @@ export class Agent extends EventEmitter {
     this.emit('tool', { id: call.id, name: call.name, label: 'More tools', arg: String(args.group ?? ''), view: out.error ? { kind: 'error', message: out.text } : { kind: 'answer', question: 'More tools', text: out.text }, error: Boolean(out.error) });
     return { text: out.text, ...(out.error ? { error: true } : {}) };
   }
-  // ---- MCP tools (agent/mcp.mjs; the servers themselves: tools/mcp.mjs) ----
-  // A conversation's MCP tools are taken once, before its first message, and kept until the next
-  // conversation: a server that changes its tools, or one that connects late, would otherwise
-  // change the top of the prompt, and a model on a service would read the whole conversation
-  // again (15.7 s for 15.6k tokens, measured 3 Oct 2026). What you change yourself in /mcp
-  // (mcpStale) is taken at your next message, with a line saying so.
+  // ---- MCP tools (agent/mcp.mjs; the servers themselves: tools/mcp.mjs) ---- A conversation's
+  // MCP tools are taken once, before its first message, and kept until the next conversation: a
+  // server that changes its tools, or one that connects late, would otherwise change the top of
+  // the prompt, and a model on a service would read the whole conversation again (15.7 s for
+  // 15.6k tokens, measured). What you change yourself in /mcp (mcpStale) is taken at your next
+  // message, with a line saying so.
   mcpFrozen = null;
   mcpStale = false;
   mcpPrints = new Map(); // "don't ask again this session": tool id → the fingerprint it was given for
@@ -409,8 +399,8 @@ export class Agent extends EventEmitter {
   // agentsOn: offered AND the switch on now; what the app does with helpers follows it (handFirst, sendHelpersFirst, the note).
   agentsOffered() { return !this.isHelper && (this.subagentsAtStart() || Boolean(this.hearthUse('lookup'))) && (this.way === 'model' || this.helperAgents().length > 0 || this.helpersElsewhere()); }
   agentsOn() { return this.agentsOffered() && this.subagents !== false; }
-  // Whether several helpers of one reply work at the same time (27 Dec 2026, out of agent-work.mjs, now also for the note that
-  // tells the model how many): on hearth with its helper models and sub agents on. Elsewhere one by one.
+  // Whether several helpers of one reply work at the same time: on hearth with its helper models and sub agents on. Elsewhere
+  // one by one.
   helpersSideBySide() { return Boolean(canOf(this).sizes && this.subagents !== false && this.hearthUse('helpers')); }
   // The instructions' line about helpers on another model: only with the Agent tool in the list (agentsOffered), so a
   // conversation started with sub agents off away from hearth has neither, and the line never disagrees with the tools.
@@ -419,10 +409,10 @@ export class Agent extends EventEmitter {
     if (this.subagentsAt?.conv !== this.conversation) this.subagentsAt = { conv: this.conversation, on: this.subagents !== false };
     return this.subagentsAt.on;
   }
-  // Helpers on another model (28 Oct 2026, the owner: "so bonsai 9b can use bonsai 2b or 4b as sub agents"): when your
-  // profiles send the helpers it starts (/profiles, Helpers it starts) to a model other than the conversation's, any
-  // model is offered the Agent tool, the ones the app steers (the local set, App) too, and a helper runs there
-  // (followProfile, ai 'helpers'). Looked at once a conversation, so the tools and the prompt stay as they are.
+  // Helpers on another model: when your profiles send the helpers it starts (/profiles, Helpers it starts) to a model
+  // other than the conversation's, any model is offered the Agent tool, the ones the app steers (the local set, App)
+  // too, and a helper runs there (followProfile, ai 'helpers'). Looked at once a conversation, so the tools and the
+  // prompt stay as they are.
   helpersElsewhere() {
     if (this.isHelper || (!this.router?.active?.() && !this.hearthUse('helpers'))) return false;
     if (this.helpersAway?.conv === this.conversation) return this.helpersAway.on;
@@ -436,13 +426,12 @@ export class Agent extends EventEmitter {
   // Your helper agents (prompt-files.mjs readHelperAgents): read from their folder each time, so a
   // new file is offered at the next step. None inside a helper, none on the local set.
   helperAgents() { return this.isHelper ? [] : readHelperAgents(this.rulesSetUsed ?? this.rulesSet(), { cwd: this.cwd }); }
-  // The App tool (permissions.mjs isOwnOpen; the owner's pick, 25 Nov 2026): as Self, and in Bypass permissions on hearth
-  // too. Since 7 Dec 2026 every Bypass opens everything else (permissions.mjs judge).
+  // The App tool (permissions.mjs isOwnOpen): as Self, and in Bypass permissions on hearth too. every Bypass opens
+  // everything else (permissions.mjs judge).
   ownOn() { return isOwnOpen(this.mode, endpointOf(this.url)); }
-  // Send (tools/send.mjs, 17 Dec 2026): in a folder of a git repo with an origin, for the main agent only (a helper
-  // never pushes). Looked at once a folder, so the list of tools does not move under a conversation.
-  // HEARTH_CODE_SEND=off: never offered.
-  // The Loop tool: the window's own conversation, where a window lent its loops (shared/doors.mjs). The ready loops' names, or null.
+  // Send (tools/send.mjs): in a folder of a git repo with an origin, for the main agent only (a helper never pushes). Looked at once
+  // a folder, so the list of tools does not move under a conversation. HEARTH_CODE_SEND=off: never offered. The Loop tool: the
+  // window's own conversation, where a window lent its loops (shared/doors.mjs). The ready loops' names, or null.
   loopsOn() { return this.isHelper ? null : doorLoops()?.names?.() ?? null; }
   sendOn() {
     if (this.isHelper || process.env.HEARTH_CODE_SEND === 'off') return false;
@@ -452,15 +441,14 @@ export class Agent extends EventEmitter {
     }
     return this.sendPlace.on;
   }
-  // Working alone (agent-checks.mjs answerAlone): OFF by default — in Bypass permissions on hearth every question
-  // comes to you and waits for your answer (21 Dec 2026, the owner: "to ask you questions and wait for the answer in
-  // bypass. its answering for me right now and thats wrong"). Opt-in only: "alone": true in settings.json, or
-  // /alone on, lets the model answer its own questions; HEARTH_CODE_ALONE=off keeps them off everywhere; a helper never asks.
+  // Working alone (agent-checks.mjs answerAlone): OFF by default — in Bypass permissions on hearth every question comes to
+  // you and waits for your answer. Opt-in only: "alone": true in settings.json, or /alone on, lets the model answer its own
+  // questions; HEARTH_CODE_ALONE=off keeps them off everywhere; a helper never asks.
   aloneOn() { return this.mode === 'bypass' && canOf(this).aloneInBypass && this.alone === true && process.env.HEARTH_CODE_ALONE !== 'off'; }
-  // The chat's connectors (the owner's pick "A · Like Claude", 19 Dec 2026: the window's + menu, /browser): what this
-  // conversation may use, off again in every new one as Claude's connectors are. browser: the Computer tool in the
-  // preferred browser (browserApp, settings.json "browser"), with no question; screen: the Screen and Computer tools on
-  // other apps; web: the web tools. permissions.mjs connectorsSay and computer.mjs hold them.
+  // The chat's connectors: what this conversation may use, off again in every new one as Claude's connectors are.
+  // browser: the Computer tool in the preferred browser (browserApp, settings.json "browser"), with no question;
+  // screen: the Screen and Computer tools on other apps; web: the web tools. permissions.mjs connectorsSay and
+  // computer.mjs hold them.
   connectorsNow() {
     if (this.conn?.id !== this.conversation) this.conn = { id: this.conversation, browser: false, screen: true, web: true };
     const { id, ...on } = this.conn;
@@ -496,15 +484,13 @@ export class Agent extends EventEmitter {
     if (this.router?.active()) return this.onHearth(this.profileUse(id), id) ?? this.profileUse(id);
     return this.onHearth(undefined, id) ?? (endpointOf(this.url)?.ollama ? useOf(this.helperJobs?.[id], id) : undefined);
   }
-  // hearth (20 Nov 2026, the owner: "ensure that 2b,4b, 9b and 27b are all used, based on avaiblilty"; their picks: side
-  // jobs on the 2b, the second opinion on the 9b, helpers on the 4b): on hearth, with a door that lists its sizes, a job
-  // in HEARTH_JOBS goes to its size there (the door's list takes whichever is free, client.mjs), unless its profile sends
-  // it to hearth already (a size picked in /profiles). A profile pointing elsewhere (another service, this Mac) is left
-  // aside while the conversation is on hearth: those had not answered, so every such job ran on the 27b in its steps' place.
-  // A model named with its server (hearth@<server>, 21 Nov 2026, the hearth fit audit): the run is held on that server, so
-  // every job stays on that model there, a side job each (use.side): the sizes' lists end in plain "hearth", and the
-  // small sizes live on other servers (hearth Lite's 9b answers customers on one of them), so a held run's side jobs
-  // and its second opinion had left the server it named.
+  // hearth: on hearth, with a door that lists its sizes, a job in HEARTH_JOBS goes to its size there (the door's list takes
+  // whichever is free, client.mjs), unless its profile sends it to hearth already (a size picked in /profiles). A profile
+  // pointing elsewhere (another service, this Mac) is left aside while the conversation is on hearth: those had not
+  // answered, so every such job ran on the 27b in its steps' place. A model named with its server (hearth@<server>): the run
+  // is held on that server, so every job stays on that model there, a side job each (use.side): the sizes' lists end in
+  // plain "hearth", and the small sizes live on other servers (hearth Lite's 9b answers customers on one of them), so a held
+  // run's side jobs and its second opinion had left the server it named.
   hearthUse(id) {
     const ep = endpointOf(this.url);
     const size = abilitiesOf(ep).sizes ? HEARTH_JOBS[id] : null;
@@ -566,17 +552,17 @@ export class Agent extends EventEmitter {
   // /effort's Look first (look.mjs): 'auto' follows Effort, 'off', or a number of seconds. The app
   // and hearth -p set it from /effort (auto by default); a bare Agent (tests, the practice runs) does not look first.
   look = 'off';
-  // /remote's Clean up at (settings.json "remoteCleanAt", 4 Oct 2026): on a model on another machine the
-  // memory is cleaned up (notes, then a fresh start from them) as if it held only this many tokens. The
-  // model keeps its whole memory, so one big file still fits. 0: its whole memory, as before.
+  // /remote's Clean up at (settings.json "remoteCleanAt"): on a model on another machine the memory is
+  // cleaned up (notes, then a fresh start from them) as if it held only this many tokens. The model
+  // keeps its whole memory, so one big file still fits. 0: its whole memory, as before.
   workRoom = 0;
   // hearth's door's characters a token, as learnt from its refusal of a request too long by its count (agent-room.mjs
   // doorRefused); 0 until then (DOOR_PER). The door keeps one a key, so it outlasts the conversation.
   doorPer = 0;
-  // On hearth with no Clean up at of yours: HEARTH_CLEAN_AT (21 Nov 2026, the hearth fit audit). hearth's door refuses a
-  // job whose prompt and 4,096 tokens of reply pass its window (65,536 since 7 Dec 2026) by its own count (characters a token, often more than the
-  // model's), and gives the room for a whole reply (16,384) only below that; the cleanup started at 95% of 131,072 by ours,
-  // so a long run met the door's 413 first. The door's own count is held too (agent-room.mjs doorOver).
+  // On hearth with no Clean up at of yours: HEARTH_CLEAN_AT. hearth's door refuses a job whose prompt and 4,096 tokens of reply pass its window
+  // (65,536) by its own count (characters a token, often more than the model's), and gives the room for a whole reply (16,384) only below that;
+  // the cleanup started at 95% of 131,072 by ours, so a long run met the door's 413 first. The door's own count is held too (agent-room.mjs
+  // doorOver).
   get cleanCap() {
     const can = canOf(this);
     const room = this.workRoom > 0 ? this.workRoom : can.holdsTop ? hearthCleanAt(can.window || HEARTH_CTX) : 0;
@@ -655,8 +641,8 @@ export class Agent extends EventEmitter {
     this.emit('cwd', { cwd: dir });
   }
   setMode(mode) { this.mode = mode; this.emit('mode', mode); }
-  // The server this conversation's steps ask for first (a loop's own Server, 24 Dec 2026; null: wherever the door sends them, as
-  // before): kept with the service's endpoint, where each request reads it (client.mjs withServer). On hearth only.
+  // The server this conversation's steps ask for first (null: wherever the door sends them, as before): kept with the service's
+  // endpoint, where each request reads it (client.mjs withServer). On hearth only.
   setServer(id) {
     const ep = endpointOf(this.url), sv = isServerId(id) ? String(id) : null;
     if (!ep?.hearth) return false;
@@ -666,7 +652,7 @@ export class Agent extends EventEmitter {
     return true;
   }
   // The server that answered a step (agent-model.mjs): when it is not the one asked for, the conversation says so once, and once
-  // more when the one asked for answers again (the owner's pick: "Use Auto, and say so").
+  // more when the one asked for answers again.
   heardServer(door) {
     if (!this.server || !door || this.isHelper) return;
     const d = String(door).toLowerCase();
@@ -722,11 +708,11 @@ export class Agent extends EventEmitter {
     return true;
   }
 
-  // A tool result's room: 15% of the context, at most RESULT_MAX characters. At a service's 262k
-  // context one Read of a report page brought 142,000 characters (4 Oct 2026), and every step after was slow.
+  // A tool result's room: 15% of the context, at most RESULT_MAX characters. At a service's 262k context one
+  // Read of a report page brought 142,000 characters, and every step after was slow.
   get maxResultChars() { return Math.min(RESULT_MAX, Math.max(4000, Math.floor(this.ctx * 0.15 * 3.6))); }
-  // A tool's result on hearth (agent-said.mjs RESULT_SMALL, 20 Dec 2026): small as it comes in. A file you attach yourself
-  // keeps maxResultChars: only what the tools bring back is held to this.
+  // A tool's result on hearth (agent-said.mjs RESULT_SMALL): small as it comes in. A file you attach yourself keeps
+  // maxResultChars: only what the tools bring back is held to this.
   smallResults() { return Boolean(canOf(this).tidiesLate) && !/^(off|0|false|no)$/i.test(String(process.env.HEARTH_CODE_SMALL_RESULTS ?? 'on').trim()); }
   get toolResultChars() { return this.smallResults() ? Math.min(this.maxResultChars, RESULT_SMALL) : this.maxResultChars; }
   get bashResultChars() { return this.smallResults() ? Math.min(this.maxResultChars, BASH_SMALL) : null; }
@@ -771,7 +757,7 @@ export class Agent extends EventEmitter {
       // Auto, Bypass and Don't ask let edits inside the project through, as Accept edits does.
       mode: () => (this.mode === 'auto' || this.mode === 'bypass' || this.mode === DONT_ASK ? 'edits' : this.mode),
       setMode: (m) => this.setMode(m),
-      // A protected file always asks (permissions.mjs), even on auto-accept; in Bypass nothing does (7 Dec 2026).
+      // A protected file always asks (permissions.mjs), even on auto-accept; in Bypass nothing does.
       protectedBy: (rel) => { const at = resolvePath(this.cwd, rel); return this.mode === 'bypass' ? null : protectedBy([rel, at.realRel], this.savedRules()?.protect); },
       tool,
       note: (text, tone = 'dim') => this.emit('note', { text, tone }),
@@ -805,19 +791,17 @@ export class Agent extends EventEmitter {
     };
   }
 
-  // One user message → as many model turns and tools as it takes. Around the
-  // work itself, the memory: a message that corrects hearth code counts against
-  // the facts the last turn used, and when the turn ends what happened is
-  // written down, for the facts' trust and for the next save.
-  // shown: the message as you typed it (what /rewind lists and puts back).
-  // images: pictures you attached ([{ path, mime, data, w, h }]), carried beside the text (images.mjs).
-  // fromServer: the message is an MCP server's own prompt (/server:prompt): no MCP note goes with it.
-  // wake: the app's own message for a background job that ended after the reply (jobWake): it carries
-  // on the last turn, so nothing sorts it or reads ahead for it, as when the model decides.
-  // A message sent while the one before is still finishing (its reply on the screen, /rewind's copy of the folder
-  // and the memory's note of it still to come) waits for that. Overlapping, the older one's end wiped the newer
-  // one's record and the newer one ended at once with no reply, waiting on the screen for ever (13 Oct 2026: a
-  // message queued during a reply is sent the moment it ends; the /btw test failed so in 18 of 111 full runs).
+  // One user message → as many model turns and tools as it takes. Around the work itself, the memory: a message
+  // that corrects hearth code counts against the facts the last turn used, and when the turn ends what happened
+  // is written down, for the facts' trust and for the next save. shown: the message as you typed it (what /rewind
+  // lists and puts back). images: pictures you attached ([{ path, mime, data, w, h }]), carried beside the text
+  // (images.mjs). fromServer: the message is an MCP server's own prompt (/server:prompt): no MCP note goes with
+  // it. wake: the app's own message for a background job that ended after the reply (jobWake): it carries on the
+  // last turn, so nothing sorts it or reads ahead for it, as when the model decides. A message sent while the one
+  // before is still finishing (its reply on the screen, /rewind's copy of the folder and the memory's note of it
+  // still to come) waits for that. Overlapping, the older one's end wiped the newer one's record and the newer
+  // one ended at once with no reply, waiting on the screen for ever (the /btw test failed so in 18 of 111 full
+  // runs).
   async send(text, opts = {}) {
     while (this.finishing) await this.finishing;
     // A summary being written (/compact) goes first: the message is read with the smaller conversation, not beside it.
@@ -886,7 +870,7 @@ export class Agent extends EventEmitter {
   // A background job ended. One stopped (by the model, by you, at quit) or one of a conversation
   // that was cleared is only a line. One that ended by itself is news for the model: told with its
   // next step while a reply runs, and once nothing runs the app sends it as a message of its own
-  // ('jobs-waiting', App.jsx), as Claude Code does (the owner's pick, 3 Oct 2026).
+  // ('jobs-waiting', App.jsx), as Claude Code does.
   jobEnded(job) {
     const how = job.stopped ? 'stopped' : `ended, exit code ${job.code ?? '?'}`;
     if (job.stopped !== 'model') this.emit('note', { text: `${job.id} ${how} after ${took(job.ended - job.started)}: ${job.command}`, tone: job.stopped || job.code === 0 ? 'dim' : 'warn' });
@@ -954,9 +938,9 @@ export class Agent extends EventEmitter {
   }
 }
 
-// The Agent's other methods are in the agent-*.mjs files beside this one, a part each (7 Oct 2026: this file
-// had grown to 5,221 lines, more than a model can read at once). They are put on Agent.prototype here, as
-// they were written (getters stay getters), so every this.x() and every test works as before.
+// The Agent's other methods are in the agent-*.mjs files beside this one, a part each. They are put on
+// Agent.prototype here, as they were written (getters stay getters), so every this.x and every test works as
+// before.
 for (const part of [McpPart, MemoryPart, ReadPart, PagesPart, ChecksPart, RoomPart, StepPart, LostWritesPart, EditsPart, UndoPart, ModelPart, WorkPart, AnswerPart, NotesPart, StartPart, HelpersPart, SmallPackPart]) {
   for (const [name, d] of Object.entries(Object.getOwnPropertyDescriptors(part.prototype))) {
     if (name === 'constructor') continue;

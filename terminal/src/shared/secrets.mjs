@@ -1,5 +1,5 @@
 // What looks like a secret (a key, a token, a password) and what a note must not carry (moved from agent/facts.mjs and
-// agent/claude-notes.mjs on 14 Dec 2026, so the code map's tool shares them). Imports nothing of the app.
+// agent/claude-notes.mjs). Imports nothing of the app.
 const SECRETS = [
   /\b(api[_-]?key|secret|passw(or)?d|passphrase|token|bearer)\b\s*(is|[:=])\s*\S{6,}/i,
   /\b(ghp_|gho_|github_pat_|sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{12,}|xox[abprs]-|AIza[0-9A-Za-z_-]{20,})/,

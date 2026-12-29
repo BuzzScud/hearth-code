@@ -1,6 +1,5 @@
-// Search takes the model's JavaScript patterns in a git project too (18 Nov 2026, the audit: git grep -E knows
-// no \d, \w, \s, so "MAX_\w+ = " said "No matches"), a pattern that starts with "-", and a walk of a huge folder
-// stops and says so.
+// Search takes the model's JavaScript patterns in a git project too, a pattern that starts with "-", and a walk
+// of a huge folder stops and says so.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -77,7 +76,7 @@ test('an Edit worked out before the question is not written over a file saved me
   const args = { path: 'a.txt', old_text: 'two', new_text: 'TWO' };
   const prepared = prepare('Edit', args, env);
   expect(prepared.after).toBe('one\nTWO\n');
-  // the owner saves the file in their editor while the question waits
+  // the user saves the file in their editor while the question waits
   writeFileSync(join(d, 'a.txt'), 'one\ntwo\nthree (mine)\n');
   const r = await execute('Edit', args, prepared, env);
   expect(r.error).toBe(true);

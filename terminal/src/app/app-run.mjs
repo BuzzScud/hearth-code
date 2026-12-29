@@ -41,7 +41,7 @@ import { sleep } from '../shared/sleep.mjs';
 
 // What a saved conversation shows again: not an earlier window's own lines (its resume line, the
 // mode it started in, the remote it connected to: this window says its own), and a note only the
-// first time (7 Oct 2026: a resumed conversation showed "resumed" twice and a note each turn).
+// first time.
 function replayed(items) {
   const seen = new Set();
   return items.map(({ key, ...rest }) => rest).filter((x) => {
@@ -60,8 +60,7 @@ const STEP_SAVE_MS = () => Number(process.env.HEARTH_CODE_STEP_SAVE_MS ?? 10_000
 // The longest a streamed piece waits to be drawn (agentEvents' liveSoon); HEARTH_CODE_LIVE_MS for a test.
 const LIVE_MS = () => Number(process.env.HEARTH_CODE_LIVE_MS ?? 80);
 
-// The messages typed while it works, in order (App.jsx queuedRef; the audit of 18 Nov 2026: it was one slot, and a
-// second message typed during a reply took the first one's place). `current` is the next to go, null when none: a part
+// The messages typed while it works, in order (App.jsx queuedRef). `current` is the next to go, null when none: a part
 // that takes it (current = null) takes that one only and the next moves up; a message set adds it at the end. `list`
 // is all of them, as the Queued lines show them.
 export function messageQueue() {
@@ -85,8 +84,8 @@ function sessionProblem(s) {
 export function runPart(self) {
   // One gate for everything that starts a turn or swaps the conversation (/resume, a ! command, /update memory, the
   // slash commands that send, a resume clicked in the window): a reply under way (or its question to you), a ! command,
-  // /compact or /morning (the live line), an /agents run. Before (the audit of 18 Nov 2026) /resume swapped the
-  // messages under a running reply and a ! command took the reply's live line. The words to say, or null when free.
+  // /compact or /morning (the live line), an /agents run. Before (the audit of) /resume swapped the messages under a
+  // running reply and a ! command took the reply's live line. The words to say, or null when free.
   const busyNoteFn = () => {
     const a = self.agent;
     const cur = self.S.current;
@@ -170,9 +169,9 @@ export function runPart(self) {
   };
   // Agent events → screen.
   const agentEvents = () => {
-    // The conversation is saved as it goes, not only when a reply ends (13 Oct 2026, the owner's pick "Save after every
-    // step"): before each model reply, when the step before it has finished whole (every tool result in), at most every
-    // STEP_SAVE_MS. A job runs 20 to 80 minutes; a crash or a closed window lost all of it from /resume.
+    // The conversation is saved as it goes, not only when a reply ends: before each model reply, when the step before
+    // it has finished whole (every tool result in), at most every STEP_SAVE_MS. A job runs 20 to 80 minutes; a crash or
+    // a closed window lost all of it from /resume.
     let stepSavedAt = 0;
     const stepSave = () => {
       const now = Date.now();
@@ -180,14 +179,14 @@ export function runPart(self) {
       stepSavedAt = now;
       self.saveNow();
     };
-    // Streamed pieces drawn at most every LIVE_MS (4 Dec 2026, the owner: "we need to fix this"). Each piece of a reply's
-    // thinking, text or tool call set the live state on its own, so the window drew once a piece: a model that thinks in
-    // small pieces (Bonsai 2.5 on hearth, about 1,500 a reply) drew 1,500 frames a reply, and the app's memory outside
-    // JavaScript grew about 30 MB a reply and was never given back: one window reached 16 GB in 5 hours and filled the
-    // disk with swap. Measured on a stand-in, 40 replies of 1,500 pieces: 297 MB → 1,518 MB with the JS heap flat at
-    // ~75 MB; reading the same stream with no window stays at 56 MB. Now a piece only queues its change; the changes are
-    // applied together, in order, as one draw within LIVE_MS, and every other event applies what waits first, so nothing
-    // comes after the answer it belongs before. A terminal shows no more than that anyway.
+    // Streamed pieces drawn at most every LIVE_MS. Each piece of a reply's thinking, text or tool call set the live state
+    // on its own, so the window drew once a piece: a model that thinks in small pieces (Bonsai 2.5 on hearth, about 1,500
+    // a reply) drew 1,500 frames a reply, and the app's memory outside JavaScript grew about 30 MB a reply and was never
+    // given back: one window reached 16 GB in 5 hours and filled the disk with swap. Measured on a stand-in, 40 replies
+    // of 1,500 pieces: 297 MB → 1,518 MB with the JS heap flat at ~75 MB; reading the same stream with no window stays at
+    // 56 MB. Now a piece only queues its change; the changes are applied together, in order, as one draw within LIVE_MS,
+    // and every other event applies what waits first, so nothing comes after the answer it belongs before. A terminal
+    // shows no more than that anyway.
     let pending = null;
     let pendingTimer = null;
     const flushLive = () => {
@@ -227,8 +226,7 @@ export function runPart(self) {
       self.setLive((l) => ({ ...l, helpers: helpersNow }));
       if (!helpersTimer) helpersTick();
     };
-    // add: the tokens this event brought (one a streamed piece; a tool call's whole size when it comes in
-    // one piece, as an Ollama service sends it: 4 Oct 2026, "↓ 4.1k tokens this session" for 52.7k written).
+    // add: the tokens this event brought (one a streamed piece).
     const stream = (l, patch, add = 1) => {
       const t = Date.now();
       const first = l.firstTokenAt ?? t;
@@ -236,8 +234,7 @@ export function runPart(self) {
       const secs = (t - first) / 1000;
       return { ...l, ...patch, waiting: false, queued: null, elsewhere: null, tokens: (l.tokens ?? 0) + add, lastTokenAt: t, firstTokenAt: first, streamTokens: n, liveTps: secs > 0.7 ? n / secs : l.liveTps };
     };
-    // Each step keeps when it started and how long it took (27 Oct 2026, the owner's pick "Real time for every step":
-    // only commands kept a time, 1,506 of 3,931 steps); the reply's tool calls are counted for its end line.
+    // Each step keeps when it started and how long it took; the reply's tool calls are counted for its end line.
     let toolAt = null, calls = 0, ranAt = ranMark();
     const addPre = (patch) => { self.pre.current = { ...(self.pre.current ?? {}), ...patch }; self.setLive((l) => ({ ...l, pre: self.pre.current })); };
     const offs = [
@@ -258,7 +255,7 @@ export function runPart(self) {
       // why this step reads more than its new lines (agent-model.mjs sentChange): the line under the window's "Reading"
       on('read-why', ({ why }) => self.setLive((l) => (l.waiting ? { ...l, readWhy: why } : l))),
       // Who answers this step, once its reply has begun (client.mjs onServed): the model, and on hearth its server. The
-      // window names the model that is connected by it, not only the one asked for (4 Dec 2026, the owner).
+      // window names the model that is connected by it, not only the one asked for.
       on('served', ({ model, door, moved } = {}) => {
         self.setLive((l) => (l.phase ? { ...l, served: { model: model ?? l.served?.model ?? null, door: door ?? null, at: Date.now() } } : l));
         // hearth moved this step to a faster server mid-answer (client.mjs, hearth's doormove.mjs): one line says so
@@ -287,7 +284,6 @@ export function runPart(self) {
         const end = Date.now();
         calls++;
         // call: a helper's id (the Agent tool's call), so the window's row of it while it worked and its finished row are one
-        // (23 Dec 2026: a helper's steps opened while it worked stay open when it ends)
         self.push({ type: 'tool', label: ev.label, arg: ev.arg, ...(ev.say ? { say: ev.say } : {}), ...(ev.name === 'Agent' && ev.id ? { call: String(ev.id) } : {}), view: ev.view, error: ev.error, at: toolAt ?? end, ms: toolAt ? end - toolAt : null });
         toolAt = null;
         const v = ev.view ?? {};
@@ -326,7 +322,7 @@ export function runPart(self) {
       on('settled', (lesson) => self.autoRef.current.settled(lesson)),
       // A message typed while it worked went to it with this step (App.jsx steering): said where it landed.
       on('steered', ({ notes }) => { for (const text of notes ?? []) self.push({ type: 'note', text: `You, while it worked: "${text.length > 200 ? `${text.slice(0, 199)}…` : text}" (it reads this now)`, tone: 'dim' }); }),
-      // What it freed, in the chat (22 Dec 2026, the owner's pick "a note, the number and a toast"): "Summed up: 106.4k → 21.0k".
+      // What it freed, in the chat: "Summed up: 106.4k → 21.0k".
       on('compacted', ({ summary, inPlace, n, from, to }) => {
         const freed = from > 0 && to >= 0 ? `: ${kTok(from)} → ${kTok(to)}` : '';
         self.push({ type: 'note', text: inPlace ? `Picked up from its notes${freed}${n ? ` (${n})` : ''}` : `Summed up${freed}${n ? ` (${n})` : ''}, carrying on`, tone: 'dim' });
@@ -360,7 +356,7 @@ export function runPart(self) {
         const sent = spentNow.cache.sent - (self.turnSpend.current?.cache?.sent ?? 0);
         const cached = usd && sent > 0 ? Math.round((100 * (spentNow.cache.hit - (self.turnSpend.current?.cache?.hit ?? 0))) / sent) : undefined;
         // On hearth: which of its models answered this request's steps, helpers and side jobs ("27b 12 · 9b 3 · 2b 1"), for
-        // its end line too (22 Nov 2026, the owner: "make sure the agentic coder uses all models correctly").
+        // its end line too.
         const models = self.agentRef.current?.model?.remote?.source === 'hearth' ? modelsWords(ranSince(ranAt)) || undefined : undefined;
         // How often the service read again what it had held in this request, and for how long (agent-model.mjs
         // noteReadAgain), for its end line too: "read again 2× (5 min)".
@@ -424,10 +420,9 @@ export function runPart(self) {
         setTimeout(() => { if (self.aliveRef.current) self.autoRef.current.askPending().catch(notedAs('autosave pending')); }, 3000).unref?.();
         return;
       }
-      // /remote on: the model on another machine; nothing loads here.
-      // Its saved set-up is not where Main is (the last connect was "Just this window"): it starts on Main.
-      // 9 Dec 2026, the owner: "when it asks where to work, can we make it automatic?": no question any more
-      // (Main first was its recommended answer); one line says where, and /remote moves this window alone.
+      // /remote on: the model on another machine; nothing loads here. Its saved set-up is not where Main is
+      // (the last connect was "Just this window"): it starts on Main. no question any more (Main first was
+      // its recommended answer); one line says where, and /remote moves this window alone.
       if (self.remoteAtStart && self.mainMoves(self.settings.remote) && self.mainNow()?.r) {
         const r = self.settings.remote ?? {};
         self.remoteRef.current.pendingStart = true;
@@ -504,9 +499,9 @@ export function runPart(self) {
   };
 
   // A background job that ended after the reply (agent 'jobs-waiting', tools/jobs.mjs): the model is
-  // told and carries on by itself, as Claude Code does (the owner's pick, 3 Oct 2026). With a reply or
-  // a message on its way, the model off or loading, or /agents running, it waits: the news then goes
-  // with that message, or after /start.
+  // told and carries on by itself, as Claude Code does. With a reply or a message on its way, the
+  // model off or loading, or /agents running, it waits: the news then goes with that message, or after
+  // /start.
   const jobWake = () => {
     if (!self.agent.idle() || self.queuedRef.current || self.modelOffNow() || self.S.current.starting || self.S.current.remoteState === 'loading' || self.agentsRef.current?.running || self.S.current.live?.shell) return;
     const w = self.agent.jobWake();
@@ -530,8 +525,8 @@ export function runPart(self) {
   };
 
   // Once: a second quit while the first one works (ctrl+d again, /exit, a second ctrl+c) ran your SessionEnd hooks and
-  // handed the memory's save over twice (the audit of 18 Nov 2026); keys are not read while it leaves (app-keys.mjs).
-  // A step that fails does not keep the others from running, nor the window from closing.
+  // handed the memory's save over twice (the audit of); keys are not read while it leaves (app-keys.mjs). A step that
+  // fails does not keep the others from running, nor the window from closing.
   const quitFn = async () => {
     if (self.quittingRef.current) return;
     self.quittingRef.current = true;
@@ -751,7 +746,7 @@ export function runPart(self) {
     const keys = key.return ? ['enter'] : key.escape ? ['esc'] : key.backspace || key.delete ? ['backspace'] : key.upArrow ? ['up'] : key.downArrow ? ['down'] : key.leftArrow ? ['left'] : key.rightArrow ? ['right']
       : key.tab ? [key.shift ? 'shiftTab' : 'tab'] : key.ctrl && /^[a-z]$/i.test(ch) ? [`^${ch.toUpperCase()}`] : key.meta ? []
       // Text and enter that arrive together (a busy Mac reads them as one chunk) are the letters, then enter: the enter
-      // was dropped with the other control characters, so the wizard stayed on its step (13 Oct 2026, app-loops).
+      // was dropped with the other control characters, so the wizard stayed on its step.
       : [...String(ch ?? '')].map((c) => (c === '\r' ? 'enter' : c)).filter((c) => c === 'enter' || c >= ' ');
     const b = loopsBoard(m, ui);
     for (const k of keys) { loopsHandleKey(b, k); b.state = m.snapshot(); }

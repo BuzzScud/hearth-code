@@ -3,7 +3,7 @@
   --text: #e8e8ea; --dim: #a0a0a7; --faint: #96969d; --label: #8c8c93;
   --accent: #5fafff; --accent-bg: rgba(95,175,255,.11); --accent-line: rgba(95,175,255,.5);
   --ok: #4fb59a; --bad: #ff6b6b; --sand: #e2c08d; --warn: #ffaf5f;
-  /* 17 Dec 2026 style audit: one name each for what had many near-copies */
+  /* style audit: one name each for what had many near-copies */
   --ok-soft: #6fd3a8; --bad-soft: #ff9b9b; --dot-off: #55555b; --on-light: #111; --on-accent: #0b1a2b;
   --well: #131315; --card: #1b1b1e; --menu: #202023; /* the surfaces, darkest first: --well, --win, --card, --raise, --menu, --raise2 */
   --shadow-menu: 0 10px 30px rgba(0,0,0,.45); --shadow-pop: 0 20px 50px rgba(0,0,0,.5);
@@ -11,8 +11,8 @@
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
 }
 * { box-sizing: border-box; }
-/* Dark, scroll bars too (19 Oct 2026): with the Mac's "Show scroll bars: Always", a code block that scrolls sideways
-   drew the light system bar, a white strip under the code. What scrolls gets a thin bar in the window's own greys. */
+/* Dark, scroll bars too: with the Mac's "Show scroll bars: Always", a code block that scrolls sideways drew the light
+   system bar, a white strip under the code. What scrolls gets a thin bar in the window's own greys. */
 :root { color-scheme: dark; }
 ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border: 2px solid transparent; border-radius: 6px; background-clip: padding-box; }
@@ -24,13 +24,11 @@ button { font: inherit; color: inherit; }
 /* the title bar: the Mac's own lights sit over its left end */
 .tb { height: 44px; flex-shrink: 0; display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding: 0 14px 0 86px; border-bottom: 1px solid var(--hair); user-select: none; -webkit-user-select: none; }
 .tb > div { display: flex; align-items: center; gap: 6px; min-width: 0; }
-/* The conversations in this window (5 Dec 2026, design 1 · Tabs on top): a tab each, ⌘1–⌘8, + for another (⌘T). A tab's dot:
-   blue while it works, amber while it waits on you, grey when idle. Always shown, with + at its end.
-   Three colours (10 Dec 2026, the owner: "red for when there is an error or issue that stops the chat, yellow when it needs my
-   attention and green when its done"; the server's alertOf says which, with why): red stopped (an error, stuck, the step
-   limit, a model that will not start, the app crashed), yellow waits on you (a question or a permission), green done. Each
-   flashes (.flash) until you have looked at it, here in front, then stays steady until your next message. Before, 9 Dec, a
-   turn that ended unseen flashed red whatever its end. */
+/* The conversations in this window: a tab each, ⌘1–⌘8, + for another (⌘T). A tab's dot: blue while it works, amber while it
+   waits on you, grey when idle. Always shown, with + at its end. Three colours (the server's alertOf says which, with why):
+   red stopped (an error, stuck, the step limit, a model that will not start, the app crashed), yellow waits on you (a question
+   or a permission), green done. Each flashes (.flash) until you have looked at it, here in front, then stays steady until your
+   next message. Before, 9 Dec, a turn that ended unseen flashed red whatever its end. */
 .ctabs { height: 38px; flex-shrink: 0; display: flex; align-items: stretch; gap: 2px; padding: 0 8px; border-bottom: 1px solid var(--hair); overflow-x: auto; scrollbar-width: none; }
 .ctab { display: flex; align-items: center; gap: 8px; min-width: 140px; max-width: 280px; padding: 0 10px 0 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--dim); font: var(--t-meta) var(--sans); cursor: pointer; }
 .ctab:hover { color: var(--text); } .ctab.on { color: var(--text); font-weight: 600; background: var(--raise); border-bottom-color: var(--accent); }
@@ -55,9 +53,8 @@ button { font: inherit; color: inherit; }
 @keyframes ctabfl { 0%, 100% { background: transparent; } 50% { background: var(--al-bg); } }
 .ctab.gone .t { text-decoration: line-through; text-decoration-color: rgba(255, 95, 95, .6); }
 .ctabs .add { min-width: 34px; padding: 0 10px; border: 0; background: none; color: var(--faint); font-size: 17px; cursor: pointer; } .ctabs .add:hover { color: var(--text); }
-/* Tabs move (11 Dec 2026, the owner: "i want to be able to move these around / make sure its natural"): pressed and moved
-   4 px, a tab lifts and follows the pointer along the strip; the others slide out of its way as its middle passes theirs,
-   and let go it glides into its place (tabDrag*). A press with no move stays a click. */
+/* Tabs move: pressed and moved 4 px, a tab lifts and follows the pointer along the strip; the others slide out of its way
+   as its middle passes theirs, and let go it glides into its place (tabDrag*). A press with no move stays a click. */
 .ctab { position: relative; touch-action: pan-y; }
 .ctabs.dragging { cursor: grabbing; }
 .ctabs.dragging .ctab { transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
@@ -67,12 +64,12 @@ button { font: inherit; color: inherit; }
 .tb .r { justify-content: flex-end; }
 /* narrower than fitBar's last step: the button groups are cut at their column's edge, never under the pill or past the window */
 .tb .l, .tb .r { overflow: hidden; }
-/* the middle is one centred group (18 Dec 2026, the owner: the model's pill moves into the model menu): the account
-   box, the usage's place and the model's way open, in that order, so nothing sits under anything else */
+/* the middle is one centred group: the account box, the usage's place and the model's way open, in that order, so
+   nothing sits under anything else */
 .tb .c { position: relative; overflow: visible; }
 #aslot, #uslot, #mslot { display: flex; align-items: center; }
-/* the model's way open (18 Dec 2026): the pill's name, effort and state moved into the model menu's head, so the middle
-   keeps only the dot and the caret — the way into the menu */
+/* the model's way open: the pill's name, effort and state moved into the model menu's head, so the middle keeps only
+   the dot and the caret — the way into the menu */
 .mbtn { height: 28px; border-radius: 14px; border: 1px solid var(--hair2); background: var(--raise); color: var(--dim); padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .mbtn:hover, .mbtn.open { border-color: rgba(255,255,255,.24); color: var(--text); }
 @keyframes apulse { 50% { opacity: .35; } }
@@ -101,7 +98,7 @@ button { font: inherit; color: inherit; }
 .upill .sepv { width: 1px; height: 14px; background: var(--hair2); }
 .upill b.warn { color: var(--warn); } .upill b.bad { color: var(--bad); }
 .upill.free.warn, .upill.free.bad { color: var(--dim); }
-/* the usage's place with nothing to say (18 Dec 2026): a plain spacer, so the middle keeps its shape */
+/* the usage's place with nothing to say: a plain spacer, so the middle keeps its shape */
 .uspacer { display: inline-block; width: 28px; height: 28px; }
 .upill.warn { color: var(--warn); border-color: rgba(255,175,95,.4); background: rgba(255,175,95,.07); } .upill.warn b { color: var(--warn); }
 .upill.bad { color: var(--bad); border-color: rgba(255,107,107,.45); background: rgba(255,107,107,.08); } .upill.bad b { color: var(--bad); }
@@ -124,7 +121,7 @@ button { font: inherit; color: inherit; }
 .ucard .big { font: 600 var(--t-big) var(--sans); color: var(--text); font-variant-numeric: tabular-nums; } .ucard .big.warn { color: var(--warn); } .ucard .big.bad { color: var(--bad); }
 .ucard .v { color: var(--text); font-variant-numeric: tabular-nums; } .ucard .warn { color: var(--warn); } .ucard .bad { color: var(--bad); } .ucard .ok { color: var(--accent); }
 .ucard .sec { margin-top: 12px; }
-/* the context window's meter and sizes (7 Dec 2026, "A1 · Meter"): what is used, where it cleans up, the service's limit */
+/* the context window's meter and sizes: what is used, where it cleans up, the service's limit */
 .ucard .cwnow { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 8px; font-family: var(--sans); }
 .ucard .cwnow .n { font: 600 var(--t-big) var(--sans); letter-spacing: -.02em; color: var(--text); } .ucard .cwnow .of { color: var(--dim); }
 .ucard .cwnow .left { margin-left: auto; text-align: right; color: var(--dim); font-size: var(--t-meta); line-height: 1.35; } .ucard .cwnow .left b { color: var(--text); font-weight: 600; }
@@ -146,44 +143,42 @@ button { font: inherit; color: inherit; }
 .ucard .acts { display: flex; align-items: center; gap: 10px; margin-top: 10px; } .ucard .acts .k { color: var(--faint); font-size: var(--t-meta); }
 /* the body */
 .body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 22px; position: relative; }
-/* The workbench beside the conversation (26 Nov 2026, workbench.js): its activity bar always, a side pane when one is
-   picked, and once a file or the panel is open the editor takes the room and the conversation a column on the right.
-   The workbench's colours are these of the window's own. */
+/* The workbench beside the conversation: its activity bar always, a side pane when one is picked, and once a file or
+   the panel is open the editor takes the room and the conversation a column on the right. The workbench's colours are
+   these of the window's own. */
 :root { --wbx-bg: var(--win); --wbx-pane: var(--card); --wbx-raise: var(--raise); --wbx-raise2: var(--raise2); --wbx-field: var(--well); --wbx-line: var(--hair); --wbx-line2: var(--hair2);
   --wbx-text: var(--text); --wbx-dim: var(--dim); --wbx-faint: var(--faint); --wbx-accent: var(--accent); --wbx-accent-bg: var(--accent-bg); --wbx-accent-line: var(--accent-line); --wbx-on-accent: var(--on-accent);
   --wbx-ok: var(--ok); --wbx-bad: var(--bad); --wbx-warn: var(--sand); --wbx-mark: rgba(95,175,255,.28); --wbx-shadow: rgba(0,0,0,.5); --wbx-mono: var(--mono); --wbx-sans: var(--sans); }
 .wbrow { flex: 1; min-height: 0; display: flex; }
 .wbrow > .body { min-width: 0; }
 #wb { flex: 0 0 auto; min-width: 0; }
-/* The chat's width as dragged is kept, but never past the window as it is now (4 Dec 2026, the owner's screenshot: a
-   width saved in a wider window left the editor a 100 px sliver, its file name and notice spilling over the chat). The
-   editor keeps at least 420 px, and what does not fit in it is cut at its edge, never drawn over the conversation. */
+/* The chat's width as dragged is kept, but never past the window as it is now. The editor keeps at least 420 px, and
+   what does not fit in it is cut at its edge, never drawn over the conversation. */
 .wbrow.ed > #wb { flex: 1 1 0; overflow: hidden; }
 .wbrow.ed > .body { flex: 0 0 clamp(360px, var(--chatw, clamp(420px, 38vw, 700px)), calc(100vw - var(--railw, 0px) - var(--edmin, 420px))); border-left: 1px solid var(--hair); padding: 0 16px; }
-/* 16 Dec 2026 (the owner's screenshots, the window plan's audit): one rule at every width. The row is the window less the
-   rail (rail + row are the whole shell), so the rail is counted under 1000 px too: there the chat could take the rail's
-   52 px from the editor. --edmin (workbench-host.js) is 420 px of code plus the workbench's own icon bar and Explorer,
-   so an open Explorer never leaves the code a sliver. A dragged width is kept as dragged; the clamp only squeezes it
-   while the window is too narrow, and it comes back when there is room. */
+/* one rule at every width. The row is the window less the rail (rail + row are the whole shell), so the rail is counted
+   under 1000 px too: there the chat could take the rail's 52 px from the editor. --edmin (workbench-host.js) is 420 px of
+   code plus the workbench's own icon bar and Explorer, so an open Explorer never leaves the code a sliver. A dragged
+   width is kept as dragged; the clamp only squeezes it while the window is too narrow, and it comes back when there is
+   room. */
 #chatgrip { display: none; flex: 0 0 0; position: relative; z-index: 4; }
 .wbrow.ed > #chatgrip { display: block; }
 #chatgrip::after { content: ""; position: absolute; top: 0; bottom: 0; left: -3px; width: 7px; cursor: col-resize; }
 #chatgrip:hover::after { background: var(--accent-bg); }
 .convo-wrap { flex: 1; min-height: 0; position: relative; }
 .convo { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; padding: 16px 0 14px; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 18px); }
-/* Its scroll bar (18 Nov 2026, the UI audit: it had none at all, so nothing said how long a conversation was): the
-   window's thin one, shown while the pointer is over it or it scrolls, out of sight the rest of the time. */
+/* Its scroll bar: the window's thin one, shown while the pointer is over it or it scrolls, out of sight the rest
+   of the time. */
 .convo::-webkit-scrollbar-thumb { background-color: transparent; }
 .convo:hover::-webkit-scrollbar-thumb, .convo.scrolling::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,.14); }
 .convo:hover::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.26); }
 @supports not selector(::-webkit-scrollbar) { .convo { scrollbar-width: thin; scrollbar-color: transparent transparent; } .convo:hover, .convo.scrolling { scrollbar-color: rgba(255,255,255,.14) transparent; } }
-/* Another conversation comes in (22 Dec 2026, the owner's pick "2 · Glide", after "adding new conversations… its a little
-   laggy… the transition looks off"): the chat left lifts and fades out as a copy of itself (.glide-ghost, glideTo) under
-   the box, which moves to its new place; nothing dims and nothing waits. */
+/* Another conversation comes in: the chat left lifts and fades out as a copy of itself (.glide-ghost, glideTo) under the
+   box, which moves to its new place; nothing dims and nothing waits. */
 .body .convo.glide-ghost { position: absolute; pointer-events: none; overflow: hidden; z-index: 2; inset: auto; }
 .logo { display: block; flex-shrink: 0; }
-/* The rail (places.css, 11 Dec 2026) stands in for the side bar of 5-6 Dec 2026; with a file open beside the chat the
-   chat keeps its column, the editor at least 420 px (the rail's width is counted in the window's). */
+/* The rail (places.css) stands in for the side bar of 5-; with a file open beside the chat the chat keeps its column,
+   the editor at least 420 px (the rail's width is counted in the window's). */
 /*chat:talk*/
 .modes { display: flex; align-items: center; gap: 10px; padding: 8px calc(var(--in, 14px) + 1px) 10px; font: var(--t-meta)/1.5 var(--sans); color: var(--faint); white-space: nowrap; overflow: hidden; }
 /* nothing cut at the right: a tight footer leaves out the model, which the title bar names; so does home, which says it once */
@@ -195,13 +190,12 @@ button { font: inherit; color: inherit; }
 .modes > span, .modes .modeb, .modes .subb { flex-shrink: 0; }
 .modes .mn, .modes .mf, .modes .lb { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .modes .mn { flex-shrink: 6; min-width: 48px; } .modes .mf { max-width: 22ch; flex-shrink: 0; } .modes .lb { flex-shrink: 1; } .modes.tight .hk2 { display: none; }
-/* the mode: the row's one button; a click (or the pop-up's keys) picks another (19 Nov 2026, the owner: "hide all of the
-   buttons in the bypass button … a pop up menu") */
-/* a menu's caret, drawn (17 Dec 2026 style audit: the 9-10 px ▾ glyph read as a dot beside the · separator) */
+/* the mode: the row's one button; a click (or the pop-up's keys) picks another */
+/* a menu's caret, drawn */
 .car { display: inline-block; flex: none; width: 5px; height: 5px; font-size: 0; color: var(--faint); border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); }
 .modeb { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; background: transparent; border-radius: 8px; padding: 0 8px; min-height: 24px; margin: -2px 0 -2px -8px; cursor: pointer; font: var(--t-meta) var(--sans); color: var(--sand); }
 .modeb:hover, .modeb.open { background: rgba(255,255,255,.05); border-color: var(--hair2); } .modeb.bypass { color: var(--bad); } .modeb.ask { color: var(--dim); } 
-/* the sub agents switch beside the mode (4 Dec 2026, the owner's pick "Bottom row, by the mode"): a click flips it */
+/* the sub agents switch beside the mode: a click flips it */
 .subb { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; background: transparent; border-radius: 8px; padding: 0 8px; min-height: 24px; margin: -2px 0 -2px -4px; cursor: pointer; font: var(--t-meta) var(--sans); color: var(--faint); }
 .subb:hover { background: rgba(255,255,255,.05); border-color: var(--hair2); } .subb.on { color: var(--accent); } .subb .k { font-size: var(--t-meta); }
 .mpop { position: fixed; z-index: 8; width: 340px; background: var(--menu); border: 1px solid var(--hair2); border-radius: 12px; box-shadow: var(--shadow-pop); padding: 6px; font-family: var(--sans); }
@@ -211,9 +205,9 @@ button { font: inherit; color: inherit; }
 .mpop .it .n { color: #5d5d64; font: var(--t-tiny) var(--mono); } .mpop .it .l { color: var(--text); font-size: var(--t-step); } .mpop .it .d { grid-column: 2; color: var(--faint); font-size: var(--t-meta); line-height: 1.4; }
 .mpop .it .c { grid-row: 1; grid-column: 3; color: var(--accent); font-size: var(--t-meta); } .mpop .it.bypass .l, .mpop .it.bypass .c { color: var(--bad); }
 .mpop .sep { height: 1px; background: var(--hair); margin: 4px 8px; } .mpop .ft { color: var(--mute); font-size: var(--t-tiny); padding: 6px 10px 4px; }
-/* The chat box's + menu (19 Dec 2026, the owner's pick "A · Like Claude" of two designs): this chat's connectors, as
-   Claude's Connectors menu, each with its switch, then the browser Browser works in; while Browser is on, a chip in
-   the box (its ✕ turns it off). Off again in every new chat (agent.mjs connectorsNow). */
+/* The chat box's + menu: this chat's connectors, as Claude's Connectors menu, each with its switch, then the browser
+   Browser works in; while Browser is on, a chip in the box (its ✕ turns it off). Off again in every new chat
+   (agent.mjs connectorsNow). */
 .prompt .plus { flex: none; width: 28px; height: 28px; margin: -2px 0 -2px -6px; padding: 0; border: 1px solid var(--hair2); background: var(--raise2); color: var(--dim); border-radius: 8px; display: grid; place-items: center; cursor: pointer; }
 .prompt .plus:hover, .prompt .plus.open { color: var(--text); border-color: rgba(255,255,255,.28); }
 .bchip { display: inline-flex; align-items: center; gap: 6px; height: 22px; margin: -2px 4px -2px 0; padding: 0 4px 0 7px; border-radius: 7px; border: 1px solid var(--accent-line); background: var(--accent-bg); color: var(--accent); font: 500 var(--t-meta) var(--sans); vertical-align: 1px; }
@@ -228,13 +222,12 @@ button { font: inherit; color: inherit; }
 .mpop.conn .sw.on { background: var(--accent); } .mpop.conn .sw.on::after { left: 14px; background: #fff; }
 .mpop.conn .pref { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 4px; color: var(--dim); font-size: var(--t-meta); }
 .mpop.conn .pref button { color: var(--text); border: 1px solid var(--hair2); border-radius: 7px; padding: 2px 9px; background: var(--raise2); font: var(--t-meta) var(--sans); cursor: pointer; }
-/* The model button's menu (12 Dec 2026, the owner: "when i click on the middle button, i want it to bring up a dropdown
-   menu too"): the models saved on this Mac with where each runs, the effort, and /model and /connections a row away. */
+/* The model button's menu: the models saved on this Mac with where each runs, the effort, and /model and /connections a
+   row away. */
 .pill .car { margin-left: 2px; } .pill.open { background: rgba(95,175,255,.2); border-color: var(--accent); }
-/* The menu as a quick switcher (16 Dec 2026, the owner's pick "B", then "ensure everything is aligned, centred"): one
-   list, Services then This Mac, a filter typed on top, the effort and the two links in one strip at the bottom. One
-   inset for every part (14 px from the edge), one row height, the icon, the text and the right column all centred on
-   the row's middle, the speeds in one column with the ✓ in its own slot after it. */
+/* The menu as a quick switcher: one list, Services then This Mac, a filter typed on top, the effort and the two links
+   in one strip at the bottom. One inset for every part (14 px from the edge), one row height, the icon, the text and
+   the right column all centred on the row's middle, the speeds in one column with the ✓ in its own slot after it. */
 #mdrop { width: 400px; padding: 0; overflow: hidden; --in: 14px; }
 #mdrop .mhead { display: flex; align-items: center; padding: 10px var(--in) 0; }
 #mdrop .mhead .pill { max-width: 100%; } #mdrop .mhead #pillname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -281,8 +274,8 @@ button { font: inherit; color: inherit; }
 /* the keys under the account box (the mode menu's look): one row a key, its account and month; ✓ the one in use */
 /*chat:ask*/
 .panel { border: 1px solid var(--hair2); border-radius: 12px; background: var(--card); padding: 8px 10px; margin: 8px 0 10px; max-height: 62vh; overflow: auto; }
-/* /connections (7 Dec 2026, the owner's pick "B · Like phone widgets"): the board as cards, the one that needs you red
-   with its fix; a card's key field in place; Who does what under them. Plain: greys, the accent for the cursor only. */
+/* /connections: the board as cards, the one that needs you red with its fix; a card's key field in place; Who does what
+   under them. Plain: greys, the accent for the cursor only. */
 .cboard { font: var(--t-step)/1.45 var(--sans); padding: 6px 4px 4px; }
 .cboard .chd { display: flex; align-items: baseline; gap: 12px; margin: 0 2px 10px; }
 .cboard .chd b { font-size: var(--t-head); font-weight: 600; }
@@ -317,8 +310,8 @@ button { font: inherit; color: inherit; }
 .panel .pi { cursor: pointer; border-radius: 4px; }
 .panel .pi:hover { background: rgba(255,255,255,.06); }
 .full { position: absolute; inset: 0; background: var(--win); overflow: auto; padding: 12px 22px; z-index: 3; }
-/* home: a new conversation (5 Dec 2026, the owner's pick "the new home"): the greeting, then the chat box in the middle
-   of the window, then quick starts, the chats to pick up and this folder (#homeafter); nothing scrolls on a big window */
+/* home: a new conversation: the greeting, then the chat box in the middle of the window, then quick starts, the chats to
+   pick up and this folder (#homeafter); nothing scrolls on a big window */
 .home { display: flex; align-items: center; gap: 16px; text-align: left; padding: 0 2px 18px; }
 .home .ttl { font: 650 var(--t-big)/1.2 var(--sans); letter-spacing: -.015em; color: var(--text); }
 .home .sub { color: var(--dim); font: var(--t-step)/1.5 var(--sans); margin-top: 4px; }

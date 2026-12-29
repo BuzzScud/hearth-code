@@ -1,10 +1,9 @@
-// The loop board: the loops of one coding window, drawn as the Cards (loops-draw.mjs). /loop shows
-// it in the coding window itself (App.jsx, loops-view.jsx); `hearth loops` shows it in another
-// terminal, where it reads what that window wrote (loops.mjs: <home>/loops/<pid>/) five times a second
-// and sends its keys back as small files, so closing it changes nothing: the loops belong to their
-// window and go on. The keys are the same in both (handleKey): typing always goes in the box (4 Oct
-// 2026, the owner's pick after letters ate what they typed); ←→ picks a card's button and enter
-// presses it (9 Oct 2026); the ctrl keys of 4 Oct still work.
+// The loop board: the loops of one coding window, drawn as the Cards (loops-draw.mjs). /loop shows it
+// in the coding window itself (App.jsx, loops-view.jsx); `hearth loops` shows it in another terminal,
+// where it reads what that window wrote (loops.mjs: <home>/loops/<pid>/) five times a second and sends
+// its keys back as small files, so closing it changes nothing: the loops belong to their window and go
+// on. The keys are the same in both (handleKey): typing always goes in the box; ←→ picks a card's
+// button and enter presses it; the ctrl keys of 4 Oct still work.
 import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -82,10 +81,10 @@ export function showReply(ui, loops, r) {
   say(ui, text, (typeof r === 'object' && r.warn) || /^(Only|A loop needs|A web loop)/.test(text) ? 'warn' : 'accent');
 }
 
-// ---- the setup wizard (9 Oct 2026): a new loop, or one loop's rules, a step at a time ----
-// /loop alone with no loop yet, or ^N: step 1, the first example picked. /loop <a sentence>: the last
-// step, filled in from what was read. Rules (a card's button, ^O): that loop's own, at the last step.
-// An unclear task (loops.mjs unclearOf) is asked about at step 1 before it goes on.
+// ---- the setup wizard: a new loop, or one loop's rules, a step at a time ---- /loop alone with no
+// loop yet, or ^N: step 1, the first example picked. /loop <a sentence>: the last step, filled in
+// from what was read. Rules (a card's button, ^O): that loop's own, at the last step. An unclear task
+// (loops.mjs unclearOf) is asked about at step 1 before it goes on.
 export function openSetup(ui, { mode = 'ask', text = null, unclear = null, sentence = null, loop = null, state = null } = {}) {
   const f = { every: '10m', runs: 'no limit', stopAt: 'none', cap: 'none', steps: STEPS_WORD, mode, askFirst: false, kind: null, folder: null };
   const su = { step: 0, id: null, again: false, name: '', text: text ?? TEMPLATES[0].text, url: '', web: false, focus: 'text', tpl: 0, f, custom: { often: '', stop: '' }, touched: {}, unclear, pick: 0, error: null, typed: '', found: [], keep: false, rule: -1,
@@ -112,11 +111,11 @@ export function openSetup(ui, { mode = 'ask', text = null, unclear = null, sente
   ui.setup = su;
   ui.view = 'setup';
 }
-// A picture for every run (10 Oct 2026, the owner's ask): at step 1 a screenshot dragged in, pasted as
-// its path or put on the clipboard (ctrl+v) is copied at once to <home>/attachments (macOS's floating
-// screenshot goes away) and shows as [Image #n] in the box, as in the prompt box (attach.mjs). The
-// loop's message carries the copy's path in its place (loops-draw.mjs messageOf), and each run's
-// `hearth -p` sends a picture its prompt names along with it (cli.jsx).
+// A picture for every run: at step 1 a screenshot dragged in, pasted as its path or put on the
+// clipboard (ctrl+v) is copied at once to <home>/attachments (macOS's floating screenshot goes away)
+// and shows as [Image #n] in the box, as in the prompt box (attach.mjs). The loop's message carries
+// the copy's path in its place (loops-draw.mjs messageOf), and each run's `hearth -p` sends a picture
+// its prompt names along with it (cli.jsx).
 const attachDir = () => join(HOME, 'attachments');
 const pastedOf = (su) => (su.pasted ??= { n: 0, files: new Map(), info: new Map() });
 // A loop's message, its copies made chips again, for its rules to change.
@@ -480,7 +479,7 @@ export function handleKey(b, k) {
   if (ui.view === 'shelf') return shelfKey(b, k);
   if (ui.view === 'editor' && ui.editor) return editorKey(b, k);
   if (ui.view === 'confirm') {
-    // Only y does it: enter does nothing here (4 Oct 2026: a stop came from an s typed and an enter).
+    // Only y does it: enter does nothing here.
     const c = ui.confirm;
     if (k === 'y') { ui.view = c.back; ui.confirm = null; c.yes(); }
     else if (k === 'n' || k === 'esc') { ui.view = c.back; ui.confirm = null; }

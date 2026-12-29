@@ -1,10 +1,10 @@
-// The app the way a window really runs it since 3 Oct 2026: inside a keeper (sessions.mjs), the window
-// only showing it and sending the keys. The other app tests switch that off (test-env.mjs:
-// HEARTH_CODE_SESSIONS=off), so they drive the app in its own window. These drive the everyday things
-// through the keeper: a message and its reply, a paste, a picture dragged in, /clear, the menus before
-// the app and typing after them, a mouse drag. Each ends with the app quitting and no keeper left behind.
-// Elsewhere, also through the keeper: ctrl+b and hearth attach (sessions.test.mjs), a resize
-// (resize.test.mjs, on its own resizable terminal) and /update's restart (update.test.mjs, with the launcher).
+// The app the way a window really runs it: inside a keeper (sessions.mjs), the window only showing it and
+// sending the keys. The other app tests switch that off (test-env.mjs: HEARTH_CODE_SESSIONS=off), so they
+// drive the app in its own window. These drive the everyday things through the keeper: a message and its
+// reply, a paste, a picture dragged in, /clear, the menus before the app and typing after them, a mouse drag.
+// Each ends with the app quitting and no keeper left behind. Elsewhere, also through the keeper: ctrl+b and
+// hearth attach (sessions.test.mjs), a resize (resize.test.mjs, on its own resizable terminal) and /update's
+// restart (update.test.mjs, with the launcher).
 import { test, expect, afterEach } from 'bun:test';
 import { cpSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -117,8 +117,7 @@ test.skipIf(!S.canHost())('through the keeper: /clear wipes the screen and shows
 }, T);
 
 // The way a new Terminal window starts: coding typed in the home folder, enter on Where to start, enter
-// on the safety check, then typing (2 Oct 2026, "it won't let me type": the menus and the prompt box
-// read the same keys, here with the keeper between them and the window).
+// on the safety check, then typing.
 test.skipIf(!S.canHost())('through the keeper: enter through the safety check, then typing reaches the prompt box', async () => {
   const base = mkdtempSync(join(tmpdir(), 'hearth-code-e2e-'));
   const home = join(base, 'home-folder');

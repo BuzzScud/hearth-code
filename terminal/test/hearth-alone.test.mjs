@@ -1,9 +1,6 @@
-// Working alone on hearth (25 Nov 2026, the owner: "can we give it more tools? more permissions? more skills? … i need
-// it to be able to do everything alone"). Their picks: its own settings and the App tool open in Bypass there, its own
-// questions answered by itself, 300 steps, thinking held by the clock (hearth-see.test.mjs).
-// The push and stopping processes stay as they were.
-// Since 21 Dec 2026 (the owner: "to ask you questions and wait for the answer in bypass. its answering for me right
-// now and thats wrong") answering its own questions is OPT-IN: "alone": true or /alone on; by default every question
+// Working alone on hearth. In short: its own settings and the App tool open in Bypass there, its own questions
+// answered by itself, 300 steps, thinking held by the clock (hearth-see.test.mjs). The push and stopping processes
+// stay as they were. answering its own questions is OPT-IN: "alone": true or /alone on; by default every question
 // comes to the user and waits, in Bypass as in every mode.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
@@ -89,8 +86,7 @@ test('its own question is answered by the app: nobody is asked, the recommended 
 test('the note with a request says what is open on hearth, and that it works alone only while it does; the App tool is offered there', async () => {
   expect(OWN_OPEN).toContain("hearth code's own settings, rules, skills, hooks and memory may change too");
   expect(OWN_OPEN).toContain('the App tool runs its slash commands');
-  // since 7 Dec 2026 (the owner: "make it so agentic coder has everything claude does") every Bypass says it is the
-  // user's own Terminal, with how to act on that, as Claude Code's own rules say
+  // every Bypass says it is the user's own Terminal, with how to act on that, as Claude Code's own rules say
   for (const t of [OWN_OPEN, BYPASS_OPEN]) {
     expect(t).toContain("Bypass permissions is on: you may do whatever the user's own Terminal can");
     expect(t).toContain('commands run with no sandbox');
@@ -132,7 +128,7 @@ test("saved facts: all of them may be given on hearth, the project's own on anot
   try {
     const a = on(url);
     const b = on(other, { hearth: false });
-    // What Memory sent says for a service that is not the owner's own machine: the project's own.
+    // What Memory sent says for a service that is not the user's own machine: the project's own.
     expect(memorySent(a.model, 'mine')).toBe('project');
     expect(a.notesSent()).toBe('all');
     expect(b.notesSent()).toBe('project');

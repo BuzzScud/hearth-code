@@ -21,7 +21,7 @@ const SHORTCUTS = [
   ['ctrl+t to start or stop the model', 'or click its label'],
 ];
 // On a remote nothing loads on this Mac: ctrl+t opens the model list, and the keys for big
-// models join it (remote-footer.mjs, 2 Oct 2026).
+// models join it (remote-footer.mjs).
 const REMOTE_SHORTCUTS = [
   ...SHORTCUTS.slice(0, -1),
   ['ctrl+t to switch the model', 'ctrl+r for a second opinion now'],
@@ -57,9 +57,8 @@ export function modelLabels(ms) {
 // The footer's pieces, worked out once for the drawing and for a click on the model's label
 // (App.jsx). The right side ends two cells from the window's edge; a narrow window drops the
 // label's detail first, then the Mac's memory. The mode is its short name (MODE_SHORT), with no
-// "(shift+tab to cycle)": the owner's pick "1 · Tidy", 9 Oct 2026. On a remote it is remoteParts
-// below: gauges, no Mac.
-// labelAt: the label's first and last cell on the footer's row, counted from 1.
+// "(shift+tab to cycle)":. On a remote it is remoteParts below: gauges, no Mac. labelAt: the
+// label's first and last cell on the footer's row, counted from 1.
 export function footerParts(app) {
   const { mode, notice, width } = app;
   // Until your first message a tip sits here (start.jsx); the start page's steps say what the
@@ -159,14 +158,13 @@ export function UsagePanel({ app }) {
 // The gauges' tones (remote-footer.mjs) as colours.
 const TONE = { dim: C.dim, value: WHITE, live: C.accent, bar: C.accentDim, warn: C.warn, bad: C.bad };
 
-// The footer's rows, inside the prompt box under its dotted rule (the owner's pick "Panel", 8 Oct
-// 2026: "more uniform … even spacing between edges and borders"): the prompt, the footer and the Claude
-// API's usage share one frame, each row one cell in from its border, so every row starts and
-// ends in the same columns. Tidied on 9 Oct 2026 (the owner's pick "1 · Tidy"): each row is words on
-// the left and words on the right, ending on the same column; the box's bottom edge is the window's
-// last row (patches/ink@7.1.1.patch). Since "3 · One row" (9 Oct 2026) a service's usage is no row
-// of its own: "$61.68 left" sits in the footer's right side, after the model. An open menu takes
-// the footer's place, as in Claude Code: the box closes under the prompt and the menu sits under it.
+// The footer's rows, inside the prompt box under its dotted rule: the prompt, the footer and the Claude
+// API's usage share one frame, each row one cell in from its border, so every row starts and ends in
+// the same columns. Tidied: each row is words on the left and words on the right, ending on the same
+// column; the box's bottom edge is the window's last row (patches/ink@7.1.1.patch). Since "3 · One row"
+// a service's usage is no row of its own: "$61.68 left" sits in the footer's right side, after the
+// model. An open menu takes the footer's place, as in Claude Code: the box closes under the prompt and
+// the menu sits under it.
 const footInBox = (app) => !app.menu?.items?.length;
 function FooterRows({ app, border }) {
   const { mode, notice, width } = app;

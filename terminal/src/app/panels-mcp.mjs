@@ -185,10 +185,9 @@ export function panelsMcp(self, own) {
       self.setPicker((p) => (p?.kind === 'mcp' ? mcpList({ index: p.index }) : p));
     }
   };
-  // A server that needs a sign-in, asked through the one line of questions (the owner's pick, 14 Dec 2026: "at the start
-  // of opening agentic coder, have the user sign in, so everything connects automatically"): Sign in opens the browser,
-  // and its tools join at the next message once it connects (agent-mcp.mjs mcpJoined). Asked once a server a session;
-  // "Not now" leaves it to /mcp. Never with nobody there (the hub's own start opens no browser).
+  // A server that needs a sign-in, asked through the one line of questions: Sign in opens the browser, and its tools
+  // join at the next message once it connects (agent-mcp.mjs mcpJoined). Asked once a server a session; "Not now" leaves
+  // it to /mcp. Never with nobody there (the hub's own start opens no browser).
   const askedSignIn = new Set();
   const askMcpSignIn = (name) => {
     const cfg = self.mcpHub?.servers.get(name)?.cfg;

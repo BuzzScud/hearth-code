@@ -1,9 +1,9 @@
-// Moving the rail's pages (21 Dec 2026, the owner: "let me move around the pages"): press a page and move it, and it follows
-// the pointer up and down as the tabs do along their strip (ui.html tabDrag*): the others slide aside, let go it glides into
-// its place, esc puts it back, and a press that does not move stays a click. A page can go under any heading. Right click:
-// one up, one down, or every page back. The order is the window server's to keep (/places/rail, settings.json railOrder), so it
-// holds in every window and after a restart. places.js draws the rail and calls start(); the Code tools are the workbench's
-// buttons, drawn again whenever git or a pane changes, so their places are rules in a style of ours, never set on them.
+// Moving the rail's pages: press a page and move it, and it follows the pointer up and down as the tabs do along their strip
+// (ui.html tabDrag*): the others slide aside, let go it glides into its place, esc puts it back, and a press that does not move
+// stays a click. A page can go under any heading. Right click: one up, one down, or every page back. The order is the window
+// server's to keep (/places/rail, settings.json railOrder), so it holds in every window and after a restart. places.js draws
+// the rail and calls start; the Code tools are the workbench's buttons, drawn again whenever git or a pane changes, so their
+// places are rules in a style of ours, never set on them.
 window.RailMove = (() => {
   const PICK = 4, GAP = 1;
   // The workbench's tools by the name each button carries (workbench.js renderAct data-name), in their usual order.

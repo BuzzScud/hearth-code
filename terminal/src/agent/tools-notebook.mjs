@@ -1,6 +1,6 @@
-// NotebookEdit (tools-defs.mjs, Claude Code's tool of that name; the owner's pick 19 Nov 2026): one cell of a
-// Jupyter notebook replaced, inserted or deleted, worked out here on the file's text; agent-step.mjs runs
-// the result as one Edit of the whole file, so its checks, questions and /rewind hold as for any Edit.
+// NotebookEdit (tools-defs.mjs, Claude Code's tool of that name): one cell of a Jupyter notebook replaced,
+// inserted or deleted, worked out here on the file's text; agent-step.mjs runs the result as one Edit of the
+// whole file, so its checks, questions and /rewind hold as for any Edit.
 
 // A cell's source as Jupyter keeps it: a list of lines, each but the last ending in \n.
 const sourceLines = (s) => { const t = String(s ?? ''); if (!t) return []; const parts = t.split('\n'); return parts.map((l, i) => (i < parts.length - 1 ? `${l}\n` : l)).filter((l) => l !== ''); };

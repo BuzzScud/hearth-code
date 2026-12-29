@@ -142,12 +142,10 @@ export function isTestPrompt(request, prompts = []) {
   });
 }
 
-// Is there anything to learn from? A turn that ended with a result, a
-// correction, or the user saying how they want things.
-// again: the review at quit, which reads saved turns again too.
+// Is there anything to learn from? A turn that ended with a result, a correction, or the user
+// saying how they want things. again: the review at quit, which reads saved turns again too.
 // every: each round that ended is read, known or not, "done" too (the save after each round on a
-// service, 9 Oct 2026: with Claude every saved fact comes with the request, so nearly every round
-// was "known", and a round that answered or committed ended "done": the save never ran).
+// service).
 export function worthSaving(lessons, { again = false, every = false } = {}) {
   if (every) return lessons.some((l) => !l.saved && !l.practice && l.outcome !== 'declined');
   return lessons.some((l) => (again || !l.saved) && !l.known && !l.practice && (['passed', 'failed', 'stuck', 'stopped'].includes(l.outcome) || l.corrected || l.files?.length || SAYS_HOW.test(l.request)));
@@ -165,8 +163,8 @@ export async function saveLessons({ url, model, slot, use, cwd, home = homedir()
   const p = await proposeSave({ url, model, slot, use, cwd, home, lessons, messages, signal, today, embedder, seeding, request, review, declined });
   const out = { added: [], replaced: [], retired: [], refused: p.refused, secs: p.secs, tokens: p.tokens };
   if (p.none) return out;
-  // Asked first (the user's pick, 28 Sep 2026): what would change is shown and
-  // nothing is written without a yes. 'later' leaves the turns for the next pause.
+  // Asked first (the user's pick): what would change is shown and nothing is
+  // written without a yes. 'later' leaves the turns for the next pause.
   if (confirm && (p.adds.length || p.drops.length)) {
     const ok = await confirm(shownOf(p));
     if (signal?.aborted) throw Object.assign(new Error('stopped'), { name: 'AbortError' });
@@ -267,10 +265,10 @@ export async function proposeSave({ url, model, slot, use, cwd, home = homedir()
 
 // Writes a proposal into both memories (one batch in each log), then tidies
 // once a day. A proposal kept since the window closed is written the same
-// way: the folders are found again from cwd. Each folder on its own (18 Oct
-// 2026): one that cannot be written (the link about you pointing at a folder
-// that moved) no longer takes the other's facts down with it; what it could
-// not write is in `failed`, with why, and kept for the next start (hold).
+// way: the folders are found again from cwd. Each folder on its own: one
+// that cannot be written (the link about you pointing at a folder that
+// moved) no longer takes the other's facts down with it; what it could not
+// write is in `failed`, with why, and kept for the next start (hold).
 export function applySave({ cwd, home = homedir(), adds = [], drops = [] }, { today = new Date().toISOString().slice(0, 10), why = 'save', hold = true } = {}) {
   const dirs = memoryDirs(cwd, home);
   const out = { added: [], replaced: [], retired: [], refused: [], failed: [], where: { you: dirs.you, project: dirs.project } };
@@ -317,7 +315,7 @@ export function tidyDue(dirs, today) {
   const did = [];
   for (const dir of [dirs.you, dirs.project].filter(Boolean)) {
     if (!existsSync(dir) || readState(dir).tidied === today) continue;
-    // hold: a big clear-out waits for the owner's /memory tidy or /memory keep (facts.mjs BIG_TIDY, 19 Nov 2026).
+    // hold: a big clear-out waits for the user's /memory tidy or /memory keep (facts.mjs BIG_TIDY).
     const t = tidy(dir, { today, root: dir === dirs.project ? dirname(dirname(dir)) : null, you: dir === dirs.you && dir !== dirs.project, hold: true });
     writeState(dir, { tidied: today });
     if (t.merged.length || t.retired.length || t.held.length) did.push({ dir, ...t });
@@ -328,18 +326,17 @@ export function tidyDue(dirs, today) {
 // The question a held clear-out asks (saveLine, /memory, the start's memory line).
 export const heldWords = (n) => `${n} fact${n === 1 ? '' : 's'} not used in a while: /memory tidy takes ${n === 1 ? 'it' : 'them'} out, /memory keep keeps ${n === 1 ? 'it' : 'them'}`;
 
-// One line for the screen.
-// One line after a save (the owner's pick, 18 Oct 2026: "Saved 2 facts · 1 about you, 1 about this project"), and
-// what could not be saved, with why: before, a save that failed said nothing.
+// One line for the screen. One line after a save, and what could not be saved, with why: before, a save that
+// failed said nothing.
 export function saveLine(out) {
   const n = (k, word) => (out[k].length ? `${out[k].length} ${word}` : '');
   const parts = [n('added', 'saved'), n('replaced', 'replaced'), n('retired', 'retired')].filter(Boolean);
   const failed = (out.failed ?? []).map((f) => `not saved about ${f.about === 'you' ? 'you' : 'this project'}: ${f.why}${f.kept ? ' · kept for the next start' : ''}`);
-  // What the daily tidy that followed took out of use is said too (18 Nov 2026, the audit: it went quietly).
+  // What the daily tidy that followed took out of use is said too.
   const tidiedN = (out.tidied ?? []).reduce((n, t) => n + (t.retired?.length ?? 0) + (t.merged?.length ?? 0), 0);
   const tidied = tidiedN ? `tidied: ${tidiedN} out of use (/memory shows them under Taken out)` : '';
   if (tidied) failed.push(tidied);
-  // A big clear-out is asked, not done (19 Nov 2026).
+  // A big clear-out is asked, not done.
   const heldN = (out.tidied ?? []).reduce((n, t) => n + (t.held?.length ?? 0), 0);
   if (heldN) failed.push(heldWords(heldN));
   if (!parts.length) return failed.length ? `Memory: ${failed.join(' · ')}` : '';

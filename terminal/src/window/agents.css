@@ -1,5 +1,5 @@
-/* The Agents page (agents.js, 21 Dec 2026). What is a click looks like one: a card on the right is raised, has an arrow and a
-   hover, and a blue ring when it is the one shown; what only tells you something (today's numbers) lies flat, no edge. */
+/* The Agents page (agents.js). What is a click looks like one: a card on the right is raised, has an arrow and a hover, and a
+   blue ring when it is the one shown; what only tells you something (today's numbers) lies flat, no edge. */
 .pv[data-view="agents"] { overflow: hidden; } .pv[data-view="agents"] :is(h3, h4, h5, p, ul) { margin: 0; } .pv[data-view="agents"] *::-webkit-scrollbar { display: none; } .pv[data-view="agents"] * { scrollbar-width: none; }
 .agfind { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 9px; border: 1px solid var(--hair2); border-radius: 8px; background: var(--well); color: var(--faint); } .agfind:focus-within { border-color: var(--accent-line); } .agfind input { width: 150px; border: 0; background: none; outline: 0; color: var(--text); font: var(--t-meta) var(--sans); }
 .agboard { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); font: var(--t-meta)/1.4 var(--sans); color: var(--dim); }

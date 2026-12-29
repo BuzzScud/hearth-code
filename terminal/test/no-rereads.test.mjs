@@ -1,16 +1,13 @@
-// A service reads again everything after an old message the app changed (30 Nov 2026, the owner: "what can we
-// optimize on the agentic coder?"; in eleven days on hearth 91 of 108 minutes of reading were text the service had
-// read before). The app's own part: when memory filled, older copies were dropped first, and when that freed too
-// little the notes were asked for anyway, in a conversation the service then had to read again (275 s and 302 s)
-// for notes that started it over; and after an answer it tidied at 60%, long before the room was needed (299 s).
-// Now: what a drop would free is counted with nothing changed; too little, and the notes come first on the
-// conversation as the service holds it; after an answer on hearth nothing is touched. And a read-again is said, with why.
-// From 5 Dec 2026 (the owner's pick "Notes once, early") on hearth the notes came first even when copies would free enough,
-// and a long conversation whose tool list changed writes them before the new list is read. Since 7 Dec 2026 night (the
-// owner's pick "Keep 64k, smarter cleanup") hearth dropped older copies, then old output, and wrote notes only when those
-// freed too little; between messages it tidied the same way once within TIDY_EARLY of the request's line. Since 20 Dec 2026
-// (the owner's pick "No trims in the middle of a chat": each trim had hearth read the whole chat again, 60-220 s) hearth writes
-// its notes first, and the copies and old output go only when no notes come; nothing is changed between messages.
+// A service reads again everything after an old message the app changed (in eleven days on hearth 91 of 108 minutes of reading
+// were text the service had read before). The app's own part: when memory filled, older copies were dropped first, and when
+// that freed too little the notes were asked for anyway, in a conversation the service then had to read again (275 s and 302 s)
+// for notes that started it over; and after an answer it tidied at 60%, long before the room was needed (299 s). Now: what a
+// drop would free is counted with nothing changed; too little, and the notes come first on the conversation as the service
+// holds it; after an answer on hearth nothing is touched. And a read-again is said, with why. on hearth the notes came first
+// even when copies would free enough, and a long conversation whose tool list changed writes them before the new list is read.
+// night hearth dropped older copies, then old output, and wrote notes only when those freed too little; between messages it
+// tidied the same way once within TIDY_EARLY of the request's line. hearth writes its notes first, and the copies and old
+// output go only when no notes come; nothing is changed between messages.
 import { test, expect } from 'bun:test';
 import { createServer } from 'node:http';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -172,9 +169,9 @@ test('copies that free enough go as before, with no notes; the next reply says w
   } finally { dropEndpoint(svc.url); await svc.close(); }
 });
 
-// On hearth (7 Dec 2026 night, the owner's pick "Keep 64k, smarter cleanup"; 5 Dec - 7 Dec the notes came first): one
-// afternoon at 64k filled up 10 times and trimmed 5, and each set of notes lost the files it had read. Now older copies go
-// first, then old output, and the notes only when those free too little.
+// On hearth (5 Dec - 7 Dec the notes came first): one afternoon at 64k filled up 10 times and trimmed 5, and each set of
+// notes lost the files it had read. Now older copies go first, then old output, and the notes only when those free too
+// little.
 test('memory full on hearth: the notes first, nothing old changed; the copies and old output only when no notes come', async () => {
   const HEARTH = 'http://127.0.0.1:3';
   setEndpoint(HEARTH, { remote: true, kind: 'openai', ollama: true, hearth: true, model: 'hearth', numCtx: 32768, thinks: false, tools: true });
@@ -211,9 +208,9 @@ test('memory full on hearth: the notes first, nothing old changed; the copies an
   } finally { dropEndpoint(HEARTH); }
 });
 
-// 4 Dec 2026, 15:56: MCP servers joined a conversation on hearth (16 tools to 87); the step read all 99k tokens again (282 s),
-// then memory filled and the notes started it over at 25k. Now a long conversation writes its notes first, on the top the
-// server still holds, and only they are read with the new list.
+// 56: MCP servers joined a conversation on hearth (16 tools to 87); the step read all 99k tokens again (282 s), then memory
+// filled and the notes started it over at 25k. Now a long conversation writes its notes first, on the top the server still
+// holds, and only they are read with the new list.
 test('the tool list changed on hearth mid-conversation: a long one writes its notes first on the top the server holds', async () => {
   const svc = await service((body) => (/Write your notes now/.test(String(body.messages.at(-1)?.content)) ? { content: NOTES } : { content: 'ok' }));
   setEndpoint(svc.url, { remote: true, kind: 'openai', ollama: true, hearth: true, model: 'hearth', numCtx: 32768, thinks: false, tools: true, free: true });
@@ -263,8 +260,8 @@ test('after an answer on hearth: nothing is changed, however full; elsewhere as 
   const cap = early.cleanCap;
   early.ctxUsed = Math.round(cap * 0.66);
   expect(await untouched(early)).toBe(true);
-  // Within TIDY_EARLY of the request's line, with copies to drop or old output to trim: they stay (20 Dec 2026; from 7 Dec they
-  // went here, and the next message read the whole chat again). Never notes or a summary between messages (asked throws).
+  // Within TIDY_EARLY of the request's line, with copies to drop or old output to trim: they stay (from 7 Dec they went here,
+  // and the next message read the whole chat again). Never notes or a summary between messages (asked throws).
   const near = LATE_AT - TIDY_EARLY + 0.04;
   expect(near).toBeLessThan(LATE_AT - BETWEEN_LATE);
   for (const steps of [muchToDrop, littleToDrop]) {
@@ -291,7 +288,7 @@ test('a read-again is counted only past what was new, and named by its cause', (
   expect(readAgain({ kept: 50_000, prompt: 70_000, fresh: 19_000 })).toBe(0);
   // a thought kept at the thinking cap comes back as text, under the floor
   expect(readAgain({ kept: 50_000, prompt: 54_500, fresh: 0 })).toBe(0);
-  // hearth, 27 Nov 2026: 34.1k of 82.7k reused for a request for notes
+  // hearth: 34.1k of 82.7k reused for a request for notes
   expect(readAgain({ kept: 34_100, prompt: 82_700, fresh: 100 })).toBe(48_500);
   // no counts from the service: nothing said
   expect(readAgain({ kept: undefined, prompt: 82_700 })).toBe(0);

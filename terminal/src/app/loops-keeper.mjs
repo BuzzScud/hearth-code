@@ -1,12 +1,11 @@
-// Loops that go on after their window closed (21 Dec 2026, the owner's pick for "when you close a window": "Keep them
-// running"). Before, a loop ended with its window. Now the window leaves its open loops in the post (<home>/loops/keep-…, with
-// their runs' files) for a small process of their own (`hearth loops-keep`), with no window: the same engine (loops.mjs), the
-// same limits (24 hours, $5 with what the window had spent, each loop's own), the same files, so every Loops page and `hearth
-// loops` shows and steers them. One process does it for every window that closes: it looks at the post every 2 s, and one is
-// started only when none is there. It ends once they have all ended, and leaves their last state for the Loops page (3 days, or
-// Clear).
-// Only where a run reaches its model without the window: a service (/remote) or a stand-in server. A model loaded on
-// this Mac goes with the window, and so do its loops, as before. HEARTH_CODE_LOOPS_KEEP=off: as before everywhere.
+// Loops that go on after their window closed. Before, a loop ended with its window. Now the window leaves its open loops in the
+// post (<home>/loops/keep-…, with their runs' files) for a small process of their own (`hearth loops-keep`), with no window:
+// the same engine (loops.mjs), the same limits (24 hours, $5 with what the window had spent, each loop's own), the same files,
+// so every Loops page and `hearth loops` shows and steers them. One process does it for every window that closes: it looks at
+// the post every 2 s, and one is started only when none is there. It ends once they have all ended, and leaves their last state
+// for the Loops page (3 days, or Clear). Only where a run reaches its model without the window: a service (/remote) or a
+// stand-in server. A model loaded on this Mac goes with the window, and so do its loops, as before. HEARTH_CODE_LOOPS_KEEP=off:
+// as before everywhere.
 //
 // Set days (the same day: "schdule loops"): a loop for every Monday has to be there on Monday. Where its process went with it
 // still open (the Mac restarted, a window was killed), its last state is put in the post too and a process started for it
@@ -14,12 +13,11 @@
 // starts read no Desktop folder (door.mjs). A time that passed meanwhile runs once. After an update of the app the process
 // starts the new one in its place, when no run is going (as the door does).
 //
-// A loop that never stops (23 Dec 2026, "a loop that is truly a loop"): the window gives it to this process before its first run
-// (handOver), so the window closing or crashing cuts none of its runs, and the Loops page follows it here. It is brought back like
-// one on set days, and the door's login item looks every 5 minutes (wakeLoops: Terminal opens on loops-start.command). The process
-// keeps the Mac awake while a loop is on (awake.mjs), and a run that was cut off tells the next where it had got to (loops.mjs carryOf).
-// Every loop since 24 Dec 2026 (the owner's pick "Closing the window keeps the run"): given over before its first run the same way,
-// so the hand-over of a closing window above is only for what could not go before (a loop made a moment ago).
+// A loop that never stops: the window gives it to this process before its first run (handOver), so the window closing or crashing cuts
+// none of its runs, and the Loops page follows it here. It is brought back like one on set days, and the door's login item looks every 5
+// minutes (wakeLoops: Terminal opens on loops-start.command). The process keeps the Mac awake while a loop is on (awake.mjs), and a run
+// that was cut off tells the next where it had got to (loops.mjs carryOf). Every loop: given over before its first run the same way, so
+// the hand-over of a closing window above is only for what could not go before (a loop made a moment ago).
 import { chmodSync, mkdirSync, renameSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
@@ -89,9 +87,8 @@ export function handOffLoops(m, reach, { self = selfCommand(), env = process.env
   return open;
 }
 
-// One window's loops, given to the process while the window goes on (Loops.tick goOn; every loop since 24 Dec 2026): the same post, with their runs'
-// files, before a run of theirs starts (none is under way). Each keeps where it came from (was), so the Loops page follows it.
-// Answers how many went.
+// One window's loops, given to the process while the window goes on (Loops.tick goOn): the same post, with their runs' files, before a run of theirs
+// starts (none is under way). Each keeps where it came from (was), so the Loops page follows it. Answers how many went.
 export function handOver(m, ids, reach, { self = selfCommand(), env = process.env, start = spawn, item = ensureLoopsItem } = {}) {
   if (!reach || isOff(env.HEARTH_CODE_LOOPS_KEEP)) return 0;
   const pick = m.loops.filter((l) => ids.includes(l.id) && isOpen(l) && !l.current && !m.handles.has(l.id));
@@ -158,12 +155,12 @@ export function wakeLoops(cmd, { home = HOME, env = process.env, now = Date.now(
   return n;
 }
 
-// ---- the loops' own login item (27 Dec 2026, the owner's pick "Yes, add it") ----
-// Before, only the door's login item (door.mjs ensure) looked for loops waiting after a restart, and only while the door was on: with
-// it off they waited until hearth code or a Terminal opened. This one makes that same look and nothing else: at login and every 5
-// minutes it runs `hearth loops-keep --ensure` (wakeLoops: Terminal opens on loops-start.command when loops wait; never the process
-// itself, which could then read no Desktop folder). It is put in as a loop first goes to the background (handOver, handOffLoops), and
-// that look takes it out again once no loop is open and none waits. HEARTH_CODE_LOOPS_ITEM=off: never (the tests' preload).
+// ---- the loops' own login item ---- Before, only the door's login item (door.mjs ensure) looked for loops waiting after a restart,
+// and only while the door was on: with it off they waited until hearth code or a Terminal opened. This one makes that same look and
+// nothing else: at login and every 5 minutes it runs `hearth loops-keep --ensure` (wakeLoops: Terminal opens on loops-start.command
+// when loops wait; never the process itself, which could then read no Desktop folder). It is put in as a loop first goes to the
+// background (handOver, handOffLoops), and that look takes it out again once no loop is open and none waits.
+// HEARTH_CODE_LOOPS_ITEM=off: never (the tests' preload).
 export const LOOPS_LABEL = 'com.hearth-code.loops';
 const AGENTS = () => join(homedir(), 'Library', 'LaunchAgents');
 const launchctl = (...a) => spawnSync('/bin/launchctl', a, { encoding: 'utf8', timeout: 15_000 });
@@ -223,8 +220,8 @@ export function ensureLook(cmd, { home = HOME, env = process.env, now = Date.now
   return 'dropped';
 }
 
-// In words, what ended a loop's process and when it went on again (27 Dec 2026, the plan's step 6): after a restart, how long it waited for
-// a login (FileVault: nothing of yours runs before one). beat: the last time its process wrote; booted: when this Mac last started.
+// In words, what ended a loop's process and when it went on again: after a restart, how long it waited for a login (FileVault: nothing of
+// yours runs before one). beat: the last time its process wrote; booted: when this Mac last started.
 const atWords = (t, now) => { const d = new Date(t), today = new Date(now).toDateString() === d.toDateString(); return `${today ? '' : `${d.toLocaleDateString('en-US', { weekday: 'short' })} `}${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`; };
 export function downWords(s, { now = Date.now(), booted = bootedAt() } = {}) {
   const beat = s?.beat ?? s?.updated ?? null;

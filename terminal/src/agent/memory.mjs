@@ -1,11 +1,10 @@
-// What asks for the memory, and where a folder's memory lives. "update memory"
-// (or "remember that …") saves into the memory's facts (facts.mjs, lessons.mjs).
-// Before the facts there was one notes file per folder, .agentic/notes.md,
-// written by "update memory"; its lines were carried into
-// the facts at the first start (openMemory). A file that is still there is no
-// longer read as rules (30 Sep 2026: only AGENTS.md and CLAUDE.md are, in
-// projectNotes in prompt.mjs), and nothing writes it any more: with the memory
-// off, nothing is saved. memoryFile still names it: the memory's folders sit beside it.
+// What asks for the memory, and where a folder's memory lives. "update memory" (or
+// "remember that …") saves into the memory's facts (facts.mjs, lessons.mjs). Before the
+// facts there was one notes file per folder.agentic/notes.md, written by "update
+// memory"; its lines were carried into the facts at the first start (openMemory). A
+// file that is still there is no longer read as rules, and nothing writes it any more:
+// with the memory off, nothing is saved. memoryFile still names it: the memory's
+// folders sit beside it.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { homedir } from 'node:os';

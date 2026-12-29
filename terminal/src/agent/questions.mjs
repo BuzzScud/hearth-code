@@ -1,20 +1,20 @@
-// Questions in plain words (3 Oct 2026). A question to you is one or more
-// questions asked one after another, each with up to four choices; a choice
-// has a short label, a line saying what it means for you (shown under the
-// list for the choice you are on), and may be the one recommended. A
-// question may let you tick several choices. The app's own questions (the
-// go-ahead before a change, the check-in, the stuck question) say what it did
-// in everyday words, with a file's name at the end.
+// Questions in plain words. A question to you is one or more questions asked
+// one after another, each with up to four choices; a choice has a short
+// label, a line saying what it means for you (shown under the list for the
+// choice you are on), and may be the one recommended. A question may let you
+// tick several choices. The app's own questions (the go-ahead before a
+// change, the check-in, the stuck question) say what it did in everyday
+// words, with a file's name at the end.
 import { basename, dirname } from 'node:path';
 
-// Five (4 Oct 2026): the owner asks for "up to 5 clarifying questions" and picks each in the window.
+// Five: the user asks for "up to 5 clarifying questions" and picks each in the window.
 const MAX_QUESTIONS = 5;
 const MAX_CHOICES = 4;
 const RECOMMENDED = /\s*[([]\s*recommended\s*[)\]]\s*$/i;
 const clip = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 
-// A choice's sketch (23 Dec 2026, the owner's pick "A · Next to the list"): a small drawing in plain text, its lines kept
-// as written (no spaces run together), at most 14 lines of 60 characters, blank lines at its ends dropped. '' for none.
+// A choice's sketch: a small drawing in plain text, its lines kept as written (no spaces run together), at most 14 lines
+// of 60 characters, blank lines at its ends dropped. '' for none.
 export function sketchOf(s) {
   if (typeof s !== 'string') return '';
   const lines = s.replace(/\t/g, '  ').split(/\r?\n/).map((l) => l.replace(/\s+$/, ''));
@@ -46,7 +46,7 @@ function questionOf(q) {
     choices.push(c);
     if (choices.length === MAX_CHOICES) break;
   }
-  // Its tab in the window's box (9 Oct 2026): a word or two, as Claude Code's header.
+  // Its tab in the window's box: a word or two, as Claude Code's header.
   const header = clip(q?.header ?? q?.tab ?? q?.short ?? '', 12);
   return {
     question: String(q?.question ?? '').trim(),
@@ -67,9 +67,9 @@ export function askedQuestions(args = {}) {
   return [...first, ...extra].map(questionOf).filter((q) => q.question).slice(0, MAX_QUESTIONS);
 }
 
-// One answer as the model reads it (23 Dec 2026): what was picked, whether it was the choice it recommended, the note
-// that came with it, or the user's own words. r: the box's result ({ picked, note, own }); text: the answer's line, for
-// an answer that came without one (the answers hook, an older window).
+// One answer as the model reads it: what was picked, whether it was the choice it recommended, the note that came with
+// it, or the user's own words. r: the box's result ({ picked, note, own }); text: the answer's line, for an answer that
+// came without one (the answers hook, an older window).
 export function answerSaid(q, r, text = '') {
   if (!r || (!r.own && !r.picked?.length)) return String(text ?? '');
   if (r.own) return `in their own words: ${r.own}`;
@@ -124,11 +124,11 @@ export function lookSaid(name, args = {}) {
   }
 }
 
-// A search command by what it looks for (26 Nov 2026, the hearth code vs hearth page): in one measured run on hearth it ran
-// grep -rn "FORGE_STEPS" about ten times with other flags, other folders or an echo of the exit code after it, each found nothing,
-// and none counted as the same step again because the words differed. A Bash command that searches (grep, rg, ag, strings | grep,
-// git grep) is keyed by the words it looks for, lower-cased and sorted, so the same search the same way round is the same step; the
-// output still decides (a search that now finds something is new). Anything else keeps its own words.
+// A search command by what it looks for: in one measured run on hearth it ran grep -rn "FORGE_STEPS" about ten times with other
+// flags, other folders or an echo of the exit code after it, each found nothing, and none counted as the same step again because
+// the words differed. A Bash command that searches (grep, rg, ag, strings | grep, git grep) is keyed by the words it looks for,
+// lower-cased and sorted, so the same search the same way round is the same step; the output still decides (a search that now finds
+// something is new). Anything else keeps its own words.
 const SEARCHES = /(^|[|;&(]\s*|\s)(grep|egrep|rg|ag|git\s+grep)\b/;
 export function stepMeaning(name, args) {
   if (name !== 'Bash') return null;
@@ -180,11 +180,10 @@ export function checkInQuestion(looked, secs) {
   };
 }
 
-// The words of a failed step that say what went wrong. A command's output: the last line that
-// reads as an error (a Python traceback ends with it), with the line number the traceback gives,
-// else its last line; never the app's own "(exit code 1)" or make's "*** Error 1". Other tools: their first line.
-// 4 Oct 2026: a script that printed "=== MNQ ===" before its traceback was asked about as
-// "The last one said: === MNQ ===".
+// The words of a failed step that say what went wrong. A command's output: the last line that reads as an error
+// (a Python traceback ends with it), with the line number the traceback gives, else its last line; never the
+// app's own "(exit code 1)" or make's "*** Error 1". Other tools: their first line. a script that printed "===
+// MNQ ===" before its traceback was asked about as "The last one said: === MNQ ===".
 const ERROR_LINE = /\w*(Error|Exception)\b|\berror\b|\bfatal\b|no such file|not found|denied|refused|cannot|can't|failed|invalid/i;
 export function errorSaid(name, text) {
   const lines = String(text ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
@@ -198,7 +197,7 @@ export function errorSaid(name, text) {
 }
 
 // A request that asks to be asked ("Ask me up to 5 clarifying questions…"): the questions go through
-// the Ask tool as choices picked in the window, never as text (4 Oct 2026, the owner's ask).
+// the Ask tool as choices picked in the window, never as text.
 export const wantsQuestions = (text) => /\bask (?:me|the user)\b[^.?!\n]{0,40}\bquestions?\b|\b(?:clarifying|follow[- ]up) questions?\b/i.test(String(text ?? ''));
 // Questions written out as text: lines (or list items) that end with a question mark.
 export const questionLines = (text) => String(text ?? '').replace(/```[\s\S]*?```/g, ' ').split('\n').filter((l) => /\?\s*[*_)"'”]*\s*$/.test(l.trim())).length;
@@ -207,9 +206,9 @@ export const ASK_NOTE = 'The request asks for questions. Put them to the user wi
 
 // A request that points at something the user will see — a copy of another thing, or a taste
 // judgement — can be read more than one way ("apply that same layout to all tabs" meant the LOOK,
-// and a scroll fix shipped instead, 21 Nov 2026). The owner's ask (22 Dec 2026): ask which reading
-// they mean instead of choosing quietly, for look and scope only. The send-back (guessBack) needs
-// both: such a request AND an answer that hedges on the reading it took (GUESSED).
+// and a scroll fix shipped instead). The user's ask: ask which reading they mean instead of
+// choosing quietly, for look and scope only. The send-back (guessBack) needs both: such a request
+// AND an answer that hedges on the reading it took (GUESSED).
 export const TASTE_REQUEST = /\b(?:same|like|similar|as)\b[^.!?]{0,40}\b(?:look|layout|style|design|feel|tone|tab|card|page)\b|\blooks?\s+like\b|\bin the style of\b|\bmake it (?:look|feel)\b|\bmatch(?:es|ing)?\b[^.!?]{0,20}\b(?:look|style|design)\b/i;
 // An answer that betrays a reading it chose without asking: "if you meant", "in case you wanted",
 // "I assumed", "let me know if you want", "you can ask me to".
@@ -221,8 +220,7 @@ export function guessBack(text, request) {
   return 'Your answer hedges on which reading of a visual request you took. The user asked you to ask more often about look and scope: put the question to the user with the Ask tool (what should it mean to them, with choices), or, when the files settle it, state plainly in the answer which reading you took and why. Keep the rest of your answer as it is; do not write it again.';
 }
 
-// After "no, this is wrong" about a page it made: what is wrong, as choices (4 Oct 2026, the owner's
-// pick: the answer went back alone, and the model rewrote the same page three times).
+// After "no, this is wrong" about a page it made: what is wrong, as choices.
 export function pageWrongQuestion(names) {
   return {
     question: `What is wrong with ${names}?`,
@@ -233,10 +231,9 @@ export function pageWrongQuestion(names) {
   };
 }
 
-// Stuck: the same step again and again, or three that failed (5 Oct 2026, the owner's picks after "I tried the
-// same step twice (…) and I am not getting further. What should I do?" with one choice, Keep going, which let it
-// do the same again). The question says what it is working on (its plan's step), what it tried, how often and
-// what came of it; the choices are ways out. step: the step in words (stepSaid); err: errorSaid.
+// Stuck: the same step again and again, or three that failed. The question says what it is working on (its
+// plan's step), what it tried, how often and what came of it; the choices are ways out. step: the step in words
+// (stepSaid); err: errorSaid.
 export function stuckQuestion(why, step, err, { tries = 3, goal = '', result = '' } = {}) {
   const end = /[.!?]$/.test(err ?? '') ? '' : '.';
   return {
@@ -251,8 +248,8 @@ export function stuckQuestion(why, step, err, { tries = 3, goal = '', result = '
     typeAbout: 'Say what to try, or where to look, and I follow that.',
   };
 }
-// The step limit reached with the work not done (9 Oct 2026, the owner's pick: ask, rather than stop
-// or no limit). Keep going gives it as many steps again; stop ends the message as before.
+// The step limit reached with the work not done. Keep going gives it as many steps again; stop ends
+// the message as before.
 export function limitQuestion(steps, { goal = '' } = {}) {
   return {
     question: `I have taken ${steps} steps${goal ? ` and am on "${clip(goal, 70)}"` : ''}, and the task is not done yet. Keep going?`,

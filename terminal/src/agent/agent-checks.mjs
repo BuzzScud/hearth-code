@@ -19,12 +19,12 @@ import { MODEL_TOOL_LINES, offeredToolLines, GUIDES_FIRST, GUIDES_WHEN_STUCK } f
 import { BIG_MEMORY, CASE_ITEM, CHANGES, CUT_MARK, LOOKS, PLAN_EVERY, REQUEST_EVERY, asksForCount, claimsFound, namesAFix, planList, planReminder, requestReminder, severalAsks, stepCountLine } from './agent-said.mjs';
 import { canOf } from './abilities.mjs';
 
-// The app's own checks of a turn (listing the cases, reading the code against them, checking it did everything) on a
-// model on another machine (21 Nov 2026, the hearth fit audit): each was a call of the conversation's own model with no
-// limit of its own, awaited before the answer was given. On hearth's API one waited 940 s in the door's line behind other
-// keys' jobs after the work was done, and `hearth -p` printed nothing and never ended. Now on a remote each has
-// CHECK_SECS (HEARTH_CODE_CHECK_SECS), then is skipped with a line, and on hearth it goes to hearth's own size for its job
-// (onHearth: the review list, 9b first), so it waits for no 27b. On this Mac (a llama.cpp side slot) it is as it was.
+// The app's own checks of a turn (listing the cases, reading the code against them, checking it did everything) on a model
+// on another machine: each was a call of the conversation's own model with no limit of its own, awaited before the answer
+// was given. On hearth's API one waited 940 s in the door's line behind other keys' jobs after the work was done, and
+// `hearth -p` printed nothing and never ended. Now on a remote each has CHECK_SECS (HEARTH_CODE_CHECK_SECS), then is
+// skipped with a line, and on hearth it goes to hearth's own size for its job (onHearth: the review list, 9b first), so it
+// waits for no 27b. On this Mac (a llama.cpp side slot) it is as it was.
 const CHECK_SECS = 120;
 export function checkCall(agent, job, signal) {
   if (!endpointOf(agent.url)) return { use: undefined, signal, timedOut: () => false, done: () => {} };
@@ -59,8 +59,8 @@ export class ChecksPart {
   }
 
   // Every note that goes with this turn's request. Notes when memory fills carry each one over to the
-  // request's new copy (agent-room.mjs): before 18 Oct 2026 that list was its own, older one, and Bypass
-  // permissions' note, the web page's, your standing rules and five more were lost there.
+  // request's new copy (agent-room.mjs): that list was its own, older one, and Bypass permissions' note,
+  // the web page's, your standing rules and five more were lost there.
   requestNotes() {
     const t = this.turn;
     return [t?.system, t?.bug, t?.skill, t?.folder, t?.look, t?.asks, t?.fixNote, t?.math, t?.design, t?.carried, t?.web, t?.mcp, t?.open, t?.ssh, t?.rules, t?.shortSteps, t?.helpersAt].filter(Boolean);
@@ -76,8 +76,8 @@ export class ChecksPart {
   }
 
   // On hearth, working lean (way.mjs leanForModel), the guides are opened only when stuck: "Read it first" made a
-  // guide's read a step of its own before the work, and every step there is a whole trip to a busy server (13 Dec
-  // 2026, the full hearth set-up). Done on each request, the same way each time, so the prompt does not move.
+  // guide's read a step of its own before the work, and every step there is a whole trip to a busy server. Done
+  // on each request, the same way each time, so the prompt does not move.
   hearthGuides(messages) {
     const sys = messages[0];
     if (!this.lean || !canOf(this).costlySteps || sys?.role !== 'system' || typeof sys.content !== 'string' || !sys.content.includes(GUIDES_FIRST)) return messages;
@@ -110,9 +110,8 @@ export class ChecksPart {
     return line;
   }
 
-  // The app's own count, with each step's result, when the request asks how many steps or tool calls it took (13 Dec
-  // 2026, the owner's pick "Both numbers": hearth counted its steps by hand, said 29 and listed 5 commands and 8 browser
-  // checks where it had run 6 and 9). A fact, not a check: on in the lean harness too.
+  // The app's own count, with each step's result, when the request asks how many steps or tool calls it took. A fact,
+  // not a check: on in the lean harness too.
   countDue() {
     const t = this.turn;
     if (!t || this.isHelper || !asksForCount(t.request)) return '';
@@ -127,10 +126,10 @@ export class ChecksPart {
     t.requestAt = t.steps ?? 0;
     return requestReminder(t.request, t.task);
   }
-  // The follow-through lines with a step's result (4 Oct 2026, the owner's picks after a Qwen run): a wall
-  // it met and has not asked you about after two more steps (Stop when blocked); a reply that says it
-  // found what it needs when it saw only outlines of the files (Read before claiming); a request with
-  // several asks and no plan by the third step (Plan for several asks). Each once a message.
+  // The follow-through lines with a step's result: a wall it met and has not asked you about after two
+  // more steps (Stop when blocked); a reply that says it found what it needs when it saw only outlines of
+  // the files (Read before claiming); a request with several asks and no plan by the third step (Plan for
+  // several asks). Each once a message.
   followDue(calls, text) {
     const t = this.turn;
     if (!t || this.isHelper) return [];
@@ -154,12 +153,12 @@ export class ChecksPart {
     }
     return out;
   }
-  // The request's cases (cases.mjs): with the first change of a message, on a model on another machine in a
-  // project with tests, a call of their own lists them with a fixed form of answer (listCases), and the model is
-  // told the list; the check before its answer stands holds it to them. The owner's pick, 4 Oct 2026: asked to
-  // write its plan as the cases, two models of four ignored it twice, so the check had nothing to hold them to.
-  // A plan written as cases adds its own, kept for the whole message (a plan written again after memory filled
-  // dropped Qwen3.6's ten). No list from the call: the model is asked to write them, as before (once, then once more).
+  // The request's cases (cases.mjs): with the first change of a message, on a model on another machine in a project
+  // with tests, a call of their own lists them with a fixed form of answer (listCases), and the model is told the
+  // list; the check before its answer stands holds it to them. The user's pick: asked to write its plan as the cases,
+  // two models of four ignored it twice, so the check had nothing to hold them to. A plan written as cases adds its
+  // own, kept for the whole message (a plan written again after memory filled dropped Qwen3.6's ten). No list from the
+  // call: the model is asked to write them, as before (once, then once more).
   async casesDue(calls, signal) {
     const t = this.turn;
     if (!t || this.isHelper || !this.model?.remote || !this.testCmd || !this.hook('cases') || !this.tools().some((x) => x.function?.name === 'TodoWrite')) return '';
@@ -170,8 +169,8 @@ export class ChecksPart {
       t.casesAsked = true;
       t.toDoSent = true;
       // A big model (big-model mode, model.harness) skips the call of its own and writes the cases in its
-      // plan (the owner's pick, 9 Oct 2026: "fewer checks on big models"). On the shared service the
-      // checks' calls were 12% of a hard task's time, 80% of it waiting in line behind other work.
+      // plan. On the shared service the checks' calls were 12% of a hard task's time, 80% of it waiting
+      // in line behind other work.
       const listed = this.model?.harness ? [] : await this.listCases(signal);
       if (signal?.aborted) return '';
       for (const c of listed) addCase(t, c);
@@ -245,7 +244,7 @@ export class ChecksPart {
   }
 
   // Who checks that a model on another machine stays on task (drift.mjs): on an Ollama service its Side
-  // jobs helper, else the main model; on the owner's other Mac (hearth serve) the main model on the
+  // jobs helper, else the main model; on the user's other Mac (hearth serve) the main model on the
   // server's second lane, as Auto's check does, so the conversation's own lane is not read again.
   driftWho() {
     if (!this.model?.remote) return null;
@@ -318,13 +317,13 @@ export class ChecksPart {
     return out.length ? `${out.slice(0, 4).join(', ')}${out.length > 4 ? ` and ${out.length - 4} more` : ''}` : null;
   }
 
-  // A forced-JSON check of the finished work against the request: null when
-  // covered, otherwise what is missing (one short sentence). Best effort.
-  // Second opinion (/subagents): the request and this message's diff to the review
-  // helper. Answers the message to send the model, or null (nothing real found, or it
-  // could not answer: a note says so and the turn ends as it would have). kept: the check
-  // at the end of a reply, whose findings wait under the answer for ctrl+r or the window's
-  // Check these (28 Dec 2026), so its note says so and carries them for the window's card.
+  // A forced-JSON check of the finished work against the request: null when covered,
+  // otherwise what is missing (one short sentence). Best effort. Second opinion
+  // (/subagents): the request and this message's diff to the review helper. Answers the
+  // message to send the model, or null (nothing real found, or it could not answer: a note
+  // says so and the turn ends as it would have). kept: the check at the end of a reply,
+  // whose findings wait under the answer for ctrl+r or the window's Check these, so its
+  // note says so and carries them for the window's card.
   async secondOpinion(signal, { kept: waits = false } = {}) {
     const use = this.helperUse('review');
     if (!use) return null;
@@ -334,8 +333,8 @@ export class ChecksPart {
       const r = await reviewChange({ url: this.url, use, request: this.turn.request, diff: this.turn.diffs, signal });
       if (r.ok) { this.emit('note', { text: `Second opinion: ${use.model} found nothing wrong (${r.secs.toFixed(0)} s).`, tone: 'dim' }); return null; }
       if (r.empty) { this.emit('note', { text: `Second opinion: ${use.model} gave no answer (${r.secs.toFixed(0)} s), so the change was not read by a second model.`, tone: 'warn' }); return null; }
-      // The findings that say something is missing, checked against the files before they go back (20 Dec 2026):
-      // the review reads the diff, not the files, and a "missing" it never read the file for is false as often as not.
+      // The findings that say something is missing, checked against the files before they go back: the review reads
+      // the diff, not the files, and a "missing" it never read the file for is false as often as not.
       const kept = r.findings.filter((f) => !refutedMissing(f, this.cwd));
       const dropped = r.findings.length - kept.length;
       if (!kept.length) {
@@ -414,8 +413,8 @@ export class ChecksPart {
     const t = this.turn;
     if (!t || !this.checkIns || t.changed || !LOOKS.has(call.name)) return null;
     // Working alone (aloneOn: Bypass on hearth) nobody is there to answer, and the app answers its own question, so each check-in
-    // was a step spent on itself: 22 in 6 measured runs on hearth (26 Nov 2026, the hearth code vs hearth page), one every 2 to 5
-    // minutes. The stuck question still catches a loop.
+    // was a step spent on itself: 22 in 6 measured runs on hearth, one every 2 to 5 minutes. The stuck question still catches a
+    // loop.
     if (this.aloneOn?.()) return null;
     const args = parseArgs(call.name, call.args).args ?? {};
     const shown = display(call.name, args);
@@ -534,14 +533,12 @@ export class ChecksPart {
     return { ok: false, feedback: text || answer.feedback };
   }
 
-  // Working alone (25 Nov 2026, the owner: "i need it to be able to do everything alone", their pick "Answers its own
-  // questions"; it had asked them 19 questions in 10 days, each one a stop until they came back). OFF by default
-  // (21 Dec 2026, the owner: "to ask you questions and wait for the answer in bypass. its answering for me right now
-  // and thats wrong"): in Bypass permissions on hearth every question goes to the user and waits (agent.mjs aloneOn).
-  // Opt-in only — "alone": true in settings.json or /alone on — the Ask tool is not put to the user: the model is
-  // told to choose itself, the choice it marked as recommended or else the safest one, to go on, and to say in its
-  // answer what it chose. A wall (a login, something only the user has) is still no licence for a different task.
-  // Any other mode asks as before, so shift+tab brings the questions back.
+  // Working alone (it had asked them 19 questions in 10 days, each one a stop until they came back). OFF by default:
+  // in Bypass permissions on hearth every question goes to the user and waits (agent.mjs aloneOn). Opt-in only —
+  // "alone": true in settings.json or /alone on — the Ask tool is not put to the user: the model is told to choose
+  // itself, the choice it marked as recommended or else the safest one, to go on, and to say in its answer what it
+  // chose. A wall (a login, something only the user has) is still no licence for a different task. Any other mode
+  // asks as before, so shift+tab brings the questions back.
   answerAlone(id, args, shown) {
     const questions = askedQuestions(args);
     if (!questions.length) questions.push({ question: String(args.question ?? ''), options: [], about: [], recommended: -1, several: false });
@@ -566,7 +563,7 @@ export class ChecksPart {
     this.userHooks?.fire('Notification', { message: `hearth code asks: ${String(args.question ?? '').slice(0, 200)}`, notification_type: 'question' });
     const questions = askedQuestions(args);
     if (!questions.length) questions.push({ question: String(args.question ?? ''), options: [], about: [], recommended: -1, several: false });
-    // A question with one choice is no choice (23 Dec 2026): back to the model once, before the user sees it.
+    // A question with one choice is no choice: back to the model once, before the user sees it.
     const thin = questions.findIndex((q) => q.options.length === 1);
     if (thin >= 0 && this.turn && !this.turn.askThin) {
       this.turn.askThin = true;
@@ -595,9 +592,9 @@ export class ChecksPart {
     return { text: `The user answered:\n${got.map((g, i) => `${i + 1}. ${g.question} → ${g.text}`).join('\n')}${hint ? `\n${hint}` : ''}` };
   }
 
-  // The window asks them all in one box (9 Oct 2026, app-ask.mjs): a tab each, back and forth, then
-  // every answer at once ({ choice: 'answers', answers }, null for one not answered). Esc after some
-  // answers sends those (stopped): the model gets them and waits for your next message.
+  // The window asks them all in one box: a tab each, back and forth, then every answer at once ({
+  // choice: 'answers', answers }, null for one not answered). Esc after some answers sends those
+  // (stopped): the model gets them and waits for your next message.
   async askTogether(id, questions, shown, signal) {
     const ids = questions.map((_, i) => (i ? `${id}_${i}` : id));
     const shownOf = (i) => (i ? { label: 'Ask', arg: questions[i].question } : shown);
@@ -616,7 +613,7 @@ export class ChecksPart {
     });
     const n = said.filter(Boolean).length;
     const list = questions.map((q, i) => `${i + 1}. ${q.question} → ${said[i] ? answerSaid(q, results[i], said[i]) : answer.stopped ? '(not answered)' : '(skipped)'}`).join('\n');
-    // Chat about this instead (23 Dec 2026): they want to talk it over first; what they answered goes with it.
+    // Chat about this instead: they want to talk it over first; what they answered goes with it.
     if (answer.chat) {
       this.askEnd = { chat: true, sent: n };
       return { text: `The user wants to talk these questions over before answering.${n ? ` What they answered so far:\n${list}\n` : ' '}Do not ask again now: wait for their next message.`, error: true, stop: 'declined' };
@@ -624,7 +621,7 @@ export class ChecksPart {
     if (!n) return { text: `The user did not answer${answer.feedback ? ` and wrote: ${answer.feedback}` : '. Wait for their next message.'}`, error: true, stop: answer.feedback ? null : 'declined' };
     // The window's end line says your answers went (app-run.mjs), not "you said no".
     if (answer.stopped && this.happened) this.happened.answersSent = n;
-    // the end line reads it after the turn is settled (settle clears happened): kept on the agent too (23 Dec 2026)
+    // the end line reads it after the turn is settled (settle clears happened): kept on the agent too
     if (answer.stopped) this.askEnd = { chat: false, sent: n };
     if (answer.stopped) return { text: `The user answered ${n} of ${questions.length} questions, then stopped:\n${list}\nWait for their next message.`, error: true, stop: 'declined' };
     const hint = this.rememberHint('answers');

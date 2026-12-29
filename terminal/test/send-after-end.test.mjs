@@ -1,7 +1,7 @@
 // A message sent the moment the reply before it ends (agent.mjs send): the reply is on the screen ('turn-end') while
-// that message still finishes (/rewind's copy of the folder, the memory's note of it). Before 13 Oct 2026 a message
-// sent in that moment overlapped it: the older one's end wiped the newer one's record, and the newer one ended at
-// once with no reply, its window waiting for ever (the /btw test failed so in 18 of 111 full runs).
+// that message still finishes (/rewind's copy of the folder, the memory's note of it). a message sent in that moment
+// overlapped it: the older one's end wiped the newer one's record, and the newer one ended at once with no reply,
+// its window waiting for ever (the /btw test failed so in 18 of 111 full runs).
 import { test, expect } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';

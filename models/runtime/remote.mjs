@@ -18,12 +18,9 @@ export const CONNECTS = ['http', 'https'];
 // typed. A stand-in server (HEARTH_CODE_DEV_URL) is 'machine' (llama.cpp) or 'openai' by its kind (sourceOf).
 export const REMOTE_SOURCES = ['hearth'];
 export const HEARTH_ADDRESS = 'https://customers.hearth.monster/api/v1';
-// hearth 4.0 (22 Dec 2026, the owner: "remove hearth from the list and only show hearth 4.0", hearth code too): new set-ups start on it,
-// and a saved "hearth" goes on in it once the door no longer lists plain hearth (findHearthModel).
+// hearth 4.0: new set-ups start on it, and a saved "hearth" goes on in it once the door no longer lists plain hearth (findHearthModel).
 export const HEARTH_MODEL = 'hearth-4.0';
-// hearth, as hearth (20 Nov 2026, the owner, after a task took 5 minutes and failed: "ensure that 2b,4b, 9b and 27b are
-// all used, based on avaiblilty ... there should be no waiting"; picks: thinking Medium, a 128k window, side jobs on the
-// 2b, a second opinion on the 9b, helpers on the 4b). Its door answers like Ollama, so it is talked to that way, but:
+// hearth, as hearth. Its door answers like Ollama, so it is talked to that way, but:
 // - it said every model could only do plain completion (an older door), so its own 27b is taken as one that thinks and
 //   uses tools whatever it says, and every call says how much to think (82% of what it wrote was thinking nobody set);
 // - its small models go by size (hearth-2b, hearth-4b, hearth-9b, listed by a door that has them), and a call names a
@@ -31,31 +28,27 @@ export const HEARTH_MODEL = 'hearth-4.0';
 // - a side job or a helper's step says so (X-Hearth-Job: side) and runs beside the conversation's step instead of in its
 //   place (one job at a time a key, the newest winning, took the conversation's steps twice in one evening);
 // - the window is HEARTH_CTX by default, so a conversation the 27b no longer holds is read again in about 6 minutes at worst.
-// 7 Dec 2026 (the owner: "its still at 131 and needs to be at 64k"): hearth's 27b was loaded with a 65,536 window and the
-// door refused past it (keys at 65,536, the owner's word that morning: "the cap is correct"); at 131,072 the window
-// showed "of 128k" and planned for room hearth did not have.
-// 12 Dec 2026 (the owner: "raise it to 131 as the default now / ensure i can change it here fully, based on hearth"):
-// back to 131,072 as the DEFAULT, and the most it takes is hearth's own word, not a constant. The door's /api/show says
-// the window this key can use (the longest copy's, kept to the key's own: shared/agent.mjs showOf), so a key held at
-// 65,536 still shows 64k as its most and plans for 64k, and one at 200,000 shows up to 200,000 (hearthWindowOf).
+//   hearth's 27b was loaded with a 65,536 window and the door refused past it (keys at 65,536); at 131,072 the window showed
+//   "of 128k" and planned for room hearth did not have. back to 131,072 as the DEFAULT, and the most it takes is hearth's own
+//   word, not a constant. The door's /api/show says the window this key can use (the longest copy's, kept to the key's own:
+//   shared/agent.mjs showOf), so a key held at 65,536 still shows 64k as its most and plans for 64k, and one at 200,000 shows
+//   up to 200,000 (hearthWindowOf).
 export const HEARTH_CTX = 131_072;
 // The most hearth takes for this key: what its door says the model holds (ollama.ctx), else the default above.
 export const hearthWindowOf = (o) => (Number(o?.ctx) > 0 ? Number(o.ctx) : HEARTH_CTX);
 export const HEARTH_SIZES = ['hearth-2b', 'hearth-4b', 'hearth-9b'];
-// hearth's agents as a tool asks for them (hearth's API page: hearth Lite, hearth, hearth Code). A key made for them
-// lists the `ask` names; a key without agents lists hearth/<mode> and the GPU tags. Connect maps both, and never asks
-// for a name the door did not list.
-// What a model is called on screen, by the name hearth's door gives for the model that answered: hearth 3.0 for its 27b
-// file (8 Dec 2026), arie 1.1 for Qwen 4 and the door's arie names (15 Dec 2026, the owner: "ensure arie 1.1 has all of
-// the same labels that hearth 3.0 has … and it doesnt show qwen"). The window's page keeps the same list (ui.html
-// shownModel); shown-names.test.mjs holds the two together. Any other name stays as it is.
-// hearth 4.0 (16 Dec 2026): the door renamed arie 1.1 to hearth-4.0 in 0.8.693; every old spelling is the same model and is shown so.
+// hearth's agents as a tool asks for them (hearth's API page: hearth Lite, hearth, hearth Code). A key made for them lists the `ask`
+// names; a key without agents lists hearth/<mode> and the GPU tags. Connect maps both, and never asks for a name the door did not
+// list. What a model is called on screen, by the name hearth's door gives for the model that answered: hearth 3.0 for its 27b file,
+// arie 1.1 for Qwen 4 and the door's arie names. The window's page keeps the same list (ui.html shownModel); shown-names.test.mjs
+// holds the two together. Any other name stays as it is. hearth 4.0: the door renamed arie 1.1 to hearth-4.0 in 0.8.693; every old
+// spelling is the same model and is shown so.
 export const SHOWN_NAMES = [
   [/^bonsai-2\.5:27b\b/i, 'hearth 3.0'],
   [/^(?:qwen4:35b-a3b\b|arie(?:[-\s]?1\.1)?$|hearth[-\s]?4(?:\.0)?$)/i, 'hearth 4.0'],
 ];
 export const shownName = (m) => { const s = String(m ?? '').trim(); for (const [re, n] of SHOWN_NAMES) if (re.test(s)) return n; return m; };
-// hearth 4.0 first (22 Dec 2026): the door's own name for it, and its old spellings (arie 1.1 before 16 Dec 2026).
+// hearth 4.0 first: the door's own name for it, and its old spellings (arie 1.1).
 export const HEARTH_AGENTS = [
   { ask: 'hearth-4.0', name: 'hearth 4.0', aliases: ['arie', 'arie-1.1', 'hearth/arie'] },
   { ask: 'hearth-lite', name: 'hearth Lite', aliases: ['hearth/lite'] },
@@ -85,10 +78,9 @@ export function hearthModelsOf(ids = []) {
   }
   return out;
 }
-// A name with its server (hearth@<server>, the door's modelRef) keeps the server (21 Nov 2026, the hearth fit audit:
-// Connect gave back plain "hearth", so a run named for one server went wherever the door sent it).
-// The same model under another spelling (15 Dec 2026, the "update memory" 404 on arie 1.1): the window's "arie 1.1", the door's
-// "arie-1.1" and the file's qwen4:35b-a3b are one model. By its folded name, else by the name the screen gives it (SHOWN_NAMES).
+// A name with its server (hearth@<server>, the door's modelRef) keeps the server. The same model under another spelling: the
+// window's "arie 1.1", the door's "arie-1.1" and the file's qwen4:35b-a3b are one model. By its folded name, else by the name
+// the screen gives it (SHOWN_NAMES).
 const sameModel = (a, b) => foldHearth(a) === foldHearth(b) || (shownName(a) !== a && shownName(a) === shownName(b));
 // The door's own name for the model asked (with its server, when one was named), or null when this list doesn't have it.
 export function findHearthModel(ids = [], preferred = '') {
@@ -100,8 +92,8 @@ export function findHearthModel(ids = [], preferred = '') {
   if (!want) return null;
   const mapped = agents.find((id) => foldHearth(id) === foldHearth(want) || (hearthAgentOf(want) && hearthAgentOf(id) === hearthAgentOf(want)));
   if (mapped) return `${mapped}${server}`;
-  // hearth's earlier agents (plain hearth, hearth Lite, hearth Code) on a door that no longer lists them (hearth's staff API since 22 Dec
-  // 2026, its customers' API since 21 Dec): hearth 4.0, which answers them there anyway.
+  // hearth's earlier agents (plain hearth, hearth Lite, hearth Code) on a door that no longer lists them (hearth's staff API): hearth
+  // 4.0, which answers them there anyway.
   const four = hearthAgentOf(want) && hearthAgentOf(want).ask !== 'hearth-4.0' ? agents.find((id) => hearthAgentOf(id)?.ask === 'hearth-4.0') : null;
   if (four) return `${four}${server}`;
   // Listed under another spelling (the door's "hearth-4.0" for the window's "arie 1.1"): the door's own.
@@ -110,52 +102,46 @@ export function findHearthModel(ids = [], preferred = '') {
 }
 export function pickHearthModel(ids = [], preferred = '') {
   const agents = hearthModelsOf(ids);
-  // (an older door with no hearth 4.0: plain hearth, as before 22 Dec 2026)
+  // (an older door with no hearth 4.0: plain hearth, as)
   return findHearthModel(ids, preferred) || agents.find((id) => hearthAgentOf(id)?.ask === HEARTH_MODEL) || agents.find((id) => hearthAgentOf(id)?.ask === 'hearth') || agents[0] || pickRemoteModel(ids);
 }
-// What the door is asked for a size's job. Only hearth 3.0 (11 Dec 2026, the owner: "agentic coder should only be using hearth
-// 3.0 // ensure the m2 and m4 agentic coder only use hearth 3.0"): hearth's 2b, 4b and 9b were removed on 10 Dec, so a size's job
-// asks for hearth's own name and nothing else. It still goes as a side job (client.mjs: its name is not the conversation's), so it
-// runs beside the conversation's step, as before. Until then each size asked for itself, then the other sizes, then hearth.
-// Then the 9b (16 Dec 2026, the owner: side jobs to the 9b, never hearth 3.0): every size's job asks for hearth's 9b, then the
-// conversation's own model (hearthList): when the 9b's seats are busy, too small for the job (32,768 each) or not on the key,
-// the door gives it to hearth 4.0. Until then each went to hearth's 27b, which waited minutes in line behind other tools on one of hearth's servers.
+// What the door is asked for a size's job. Only hearth 3.0 (the user: "agentic coder should only be using hearth
+// 3.0 // ensure the m2 and m4 agentic coder only use hearth 3.0"): hearth's 2b, 4b and 9b were removed on 10 Dec, so a size's job asks for hearth's
+// own name and nothing else. It still goes as a side job (client.mjs: its name is not the conversation's), so it runs beside the conversation's
+// step, as before. Until then each size asked for itself, then the other sizes, then hearth. Then the 9b: every size's job asks for hearth's 9b,
+// then the conversation's own model (hearthList): when the 9b's seats are busy, too small for the job (32,768 each) or not on the key, the door
+// gives it to hearth 4.0. Until then each went to hearth's 27b, which waited minutes in line behind other tools on one of hearth's servers.
 export const HEARTH_ORDER = {
   'hearth-2b': ['hearth-9b'],
   'hearth-4b': ['hearth-9b'],
   'hearth-9b': ['hearth-9b'],
 };
-// Which size does each helper job on hearth (client.mjs `use`), when no profile sends the job to hearth by name.
-// worker and lookup (22 Nov 2026, the owner: "ensure the same process and everything, is inside of the agentic coder … make
-// sure the agentic coder uses all models correctly"; their picks: everything hearth 3.0 does, 3.0's jobs with today's kept):
-// hearth 3.0 gives an answer one helper for each small size, the 9b may change files and run the tests, the 4b searches and
-// reads, the 2b looks one thing up. Until then every helper here went to the 4b's list and in two days of the owner's
-// windows the 9b and the 4b were never asked once. The second opinion stays on the 9b and the summaries on the 2b.
-// 16 Dec 2026 (the to-do's #5, the owner: "tidy the leftovers"): no job names the 2b, gone from hearth since 10 Dec; the
-// small ones on the 4b. Each size's list is the 9b, then the conversation's own model (HEARTH_ORDER, hearthList).
-// 16 Dec 2026 (the owner: "i want to remove the 4b and just use the 9b instead, in its place"): the 4b is gone from hearth; every job
-// names the 9b. hearth-4b stays in HEARTH_SIZES and HEARTH_ORDER only so an older door's list still reads.
+// Which size does each helper job on hearth (client.mjs `use`), when no profile sends the job to hearth by name. worker and lookup:
+// hearth 3.0 gives an answer one helper for each small size, the 9b may change files and run the tests, the 4b searches and reads,
+// the 2b looks one thing up. Until then every helper here went to the 4b's list and in two days of the user's windows the 9b and the
+// 4b were never asked once. The second opinion stays on the 9b and the summaries on the 2b. (the to-do's #5): no job names the 2b,
+// gone from hearth since 10 Dec; the small ones on the 4b. Each size's list is the 9b, then the conversation's own model
+// (HEARTH_ORDER, hearthList). the 4b is gone from hearth; every job names the 9b. hearth-4b stays in HEARTH_SIZES and HEARTH_ORDER
+// only so an older door's list still reads.
 export const HEARTH_JOBS = { side: 'hearth-9b', btw: 'hearth-9b', review: 'hearth-9b', helpers: 'hearth-9b', worker: 'hearth-9b', lookup: 'hearth-9b' };
-// /btw on hearth (13 Dec 2026, the owner: "Bonsai 2 4b" for side questions, "add it to posidean too, as seats"): the one job
-// that may leave hearth 3.0. one hearth server ran bonsai-2:4b in 2 seats of 32,768 for it, and the door is asked for this list, first
-// choice first: the 4b, else (both seats busy, or the 4b gone) hearth's own 27b. As a list it passes hearthList untouched, so
-// HEARTH_ORDER keeps every other job on hearth 3.0. Measured that day on the live door, a 3,157-token side question: first word
+// /btw on hearth: the one job that may leave hearth 3.0. one hearth server ran bonsai-2:4b in 2 seats of 32,768 for it, and the door
+// is asked for this list, first choice first: the 4b, else (both seats busy, or the 4b gone) hearth's own 27b. As a list it passes
+// hearthList untouched, so HEARTH_ORDER keeps every other job on hearth 3.0. Measured that day on the live door, a 3,157-token side
+// question: first word
 // 0.9-5.7 s, whole answer 3-8 s on the 4b; the 27b, asked the old way, first tried a 2b that was gone for 8 s and asked again.
-// 16 Dec 2026: then the 9b, never the 27b (the conversation's own model is added after them, hearthList). Later that day the 4b
-// left hearth (the owner: "remove the 4b and just use the 9b instead, in its place"): the 9b alone, 6 seats on that server.
+// then the 9b, never the 27b (the conversation's own model is added after them, hearthList). Later that day the 4b left hearth:
+// the 9b alone, 6 seats on that server.
 export const HEARTH_BTW = 'hearth-9b';
 // The window /btw's call names on hearth: the 9b's seats hold 32,768 each.
 export const HEARTH_BTW_CTX = 32_768;
 // The job of each kind of helper the Agent tool starts on hearth (agent.mjs runHelper): general → the 9b, explore → the
-// 4b, lookup → the 2b. Each goes to the door as hearth 3.0 alone (HEARTH_ORDER, since 11 Dec 2026).
+// 4b, lookup → the 2b. Each goes to the door as hearth 3.0 alone (HEARTH_ORDER).
 export const HEARTH_HELPERS = { general: 'worker', explore: 'helpers', lookup: 'lookup' };
 // A model as the door is asked for it: a size becomes its list (only the sizes this door has, and hearth's own name), any
-// other name stays as it is. sizes: the sizes the door listed (ep.hearthSizes).
-// ids: every name the door listed for this key at Connect (ep.hearthIds). With them, a name the key can't use is left out of
-// the list, and when none is left the call goes to own, the conversation's own model (15 Dec 2026, the owner's "update memory"
-// on arie 1.1: the memory save, a side job, asked for hearth's 27b, and a key made for arie and the small models answered
-// 404 "This key is for arie 1.1 and hearth's small models" after every answer). A name with its server (hearth@<server>)
-// counts by its name; arie 1.1's spellings count as one (sameModel).
+// other name stays as it is. sizes: the sizes the door listed (ep.hearthSizes). ids: every name the door listed for this key
+// at Connect (ep.hearthIds). With them, a name the key can't use is left out of the list, and when none is left the call goes
+// to own, the conversation's own model. A name with its server (hearth@<server>) counts by its name; arie 1.1's spellings
+// count as one (sameModel).
 const onKey = (name, ids) => { const base = String(name).replace(/@[^@]*$/, ''); return ids.some((id) => sameModel(id, base)); };
 export function hearthList(model, sizes = HEARTH_SIZES, { ids = [], own = null } = {}) {
   const order = HEARTH_ORDER[String(model ?? '').toLowerCase()];
@@ -175,9 +161,8 @@ export function hearthList(model, sizes = HEARTH_SIZES, { ids = [], own = null }
   if (ok.length) return model;
   return own || model;
 }
-// The door's 404 for a name its key doesn't cover, in plain words (the owner saw "remote model server … 404: {"error":"This key
-// is for …"}" after every answer): what was asked, what the key can use (the door's own "Ask for …" list), and where to change it.
-// null: any other 404.
+// The door's 404 for a name its key doesn't cover, in plain words: what was asked, what the key can use (the door's own "Ask for
+// …" list), and where to change it. null: any other 404.
 export function keyListRefusal(status, text, asked) {
   if (status !== 404) return null;
   let words = '';
@@ -186,20 +171,17 @@ export function keyListRefusal(status, text, asked) {
   const can = /Ask for (.+?)\.?\s*$/.exec(words.trim())?.[1] ?? '';
   return `this key can't use ${String(asked ?? '').split(',').join(' or ')}${can ? `; it can use ${can}` : ''} · /remote changes the key`;
 }
-// What hearth's 27b does: thinks and uses tools. An older door said "completion" only, for every model.
-// hearth's levels (its door takes off, low, medium and high; its High is the model's xhigh), by the connection, not the
-// model's name ("hearth@<server>" is hearth too: matched by name, it fell to the generic Off/On and ran with no thinking).
-// Extra high (22 Dec 2026, the owner: "does qwen 4 / hearth 4.0 have an extra mode?", then "add extra high everywhere and ensure it
-// all aligns"; picks "5 buttons, Extra = xhigh" and "8,192 tokens"): hearth 4.0's model, Qwen 4, has four levels of its own (off,
-// low, high and xhigh) and no medium, so Medium and High both reached its high and nothing reached its xhigh. Now:
+// What hearth's 27b does: thinks and uses tools. An older door said "completion" only, for every model. hearth's levels (its door
+// takes off, low, medium and high; its High is the model's xhigh), by the connection, not the model's name ("hearth@<server>" is
+// hearth too: matched by name, it fell to the generic Off/On and ran with no thinking). Extra high: hearth 4.0's model, Qwen 4, has
+// four levels of its own (off, low, high and xhigh) and no medium, so Medium and High both reached its high and nothing reached its
+// xhigh. Now:
 // - Off: no thinking. Low: its low.
 // - Medium: its high, a short think on a routine step (ROUTINE_THINK), as before.
 // - High: its high, the whole 2,048 before every step (everyStep: no routine trim), so it isn't Medium again.
-// - Extra high: its xhigh (the door passes "xhigh" to Qwen 4), up to HEARTH_EXTRA_THINK a step, before every step.
-// The same five as the website's and the API's (hearth's shared/effort.mjs FOUR_EFFORTS).
-// Steps a request on hearth: 40, then 80 (21 Nov 2026), then 300 (25 Nov, the owner: "i need it to be able to do everything alone";
-// at 80 a long job stopped and waited), then no limit (3 Dec 2026, the owner: "there shouldnt be a limit on the time it takes to do
-// things", and "what will make it always complete its job?"): a request runs until it is done, or esc stops it. 0 = no limit.
+// - Extra high: its xhigh (the door passes "xhigh" to Qwen 4), up to HEARTH_EXTRA_THINK a step, before every step. The same five as
+//   the website's and the API's (hearth's shared/effort.mjs FOUR_EFFORTS). Steps a request on hearth: 40, then 80, then 300 (at 80 a
+//   long job stopped and waited), then no limit: a request runs until it is done, or esc stops it. 0 = no limit.
 export const HEARTH_STEPS = 0;
 export const HEARTH_EXTRA_THINK = 8192;
 const HEARTH_LEVELS = [
@@ -311,15 +293,13 @@ export function modelFetch(url, path, init = {}) {
 
 // ---- the key ------------------------------------------------------------------------------------
 
-// Kept in the macOS Keychain (never in settings.json, the logs, or a saved
-// conversation). HEARTH_CODE_REMOTE_KEY wins over it (a script, a test);
-// HEARTH_CODE_REMOTE_KEYSTORE=file keeps it in ~/.hearth-code/remote-keys.json
-// (readable by you only), which is also the fallback off macOS.
-// The Keychain is the whole Mac's, not a home's: a copy of the app with a home of its own (a test, a preview, a
-// worktree's try-out) had written its keys over yours there (a key in the Keychain was not
-// the one settings.json named, and the owner kept typing it in again). Such a copy keeps its keys in its own key
-// file, and reads yours from the Keychain when it has none of its own (`readsYours`), never writing them.
-// HEARTH_CODE_REMOTE_KEYSTORE=keychain is the Keychain whatever the home.
+// Kept in the macOS Keychain (never in settings.json, the logs, or a saved conversation). HEARTH_CODE_REMOTE_KEY
+// wins over it (a script, a test); HEARTH_CODE_REMOTE_KEYSTORE=file keeps it in ~/.hearth-code/remote-keys.json
+// (readable by you only), which is also the fallback off macOS. The Keychain is the whole Mac's, not a home's: a
+// copy of the app with a home of its own (a test, a preview, a worktree's try-out) had written its keys over
+// yours there (a key in the Keychain was not the one settings.json named, and). Such a copy keeps its keys in
+// its own key file, and reads yours from the Keychain when it has none of its own (`readsYours`), never writing
+// them. HEARTH_CODE_REMOTE_KEYSTORE=keychain is the Keychain whatever the home.
 const SERVICE = 'hearth-code-remote';
 const SECURITY = '/usr/bin/security';
 const keyFile = () => join(HOME, 'remote-keys.json');
@@ -419,12 +399,12 @@ async function getJson(url, path, { key, signal, timeoutMs }) {
   return { status: res.status, ok: res.ok, body, text };
 }
 
-// What a 401 or 403 says (21 Nov 2026, the hearth fit audit): each was reported as "the API key was not accepted",
-// whatever the service said. A run on a server whose name lookup gave hearth's public address got the web server's
-// own 403 page there (hearth's API answers on its network only; no key was read), and it read as a wrong key; so did a
-// paused key and a model the key doesn't reach. A 401 is the key, as before. A 403 with the service's words gives
-// them; a 403 that is a web page is a server in front of the service refusing this machine's address.
-// Answers { kind: 'key' | 'refused' | 'address', text } (text: what follows "it …" or stands alone after a colon).
+// What a 401 or 403 says: each was reported as "the API key was not accepted", whatever the service said. A run on a
+// server whose name lookup gave hearth's public address got the web server's own 403 page there (hearth's API answers
+// on its network only; no key was read), and it read as a wrong key; so did a paused key and a model the key doesn't
+// reach. A 401 is the key, as before. A 403 with the service's words gives them; a 403 that is a web page is a server
+// in front of the service refusing this machine's address. Answers { kind: 'key' | 'refused' | 'address', text }
+// (text: what follows "it …" or stands alone after a colon).
 export function refusalOf(status, text = '', { hearth = false } = {}) {
   const raw = String(text ?? '').trim();
   let words = '';
@@ -438,7 +418,7 @@ export function refusalOf(status, text = '', { hearth = false } = {}) {
 }
 
 // The sizes hearth's door lists (hearth-2b …: its /api/tags), [] on a door from before them or one that does not answer; and
-// sideJobs: how many side jobs of a key it runs at once, when it says so (its side_jobs, 27 Dec 2026), else null.
+// sideJobs: how many side jobs of a key it runs at once, when it says so (its side_jobs), else null.
 async function hearthSizesOf(url, key, signal) {
   try {
     const t = await getJson(url, '/api/tags', { key, signal, timeoutMs: 5000 });
@@ -457,8 +437,7 @@ async function notLoaded({ url, key, model, bytes, limit, out }) {
   const size = bytes ? ` (${GB(bytes)})` : '';
   let ps = [];
   try { ps = (await getJson(url, '/api/ps', { key, timeoutMs: 4000 })).body?.models ?? []; } catch {}
-  // Loaded all along: a request ahead of it took longer (18 Oct 2026: a long reply in another window, and
-  // the check said the model was not loaded and to pick the 0.3 GB one beside it).
+  // Loaded all along: a request ahead of it took longer.
   if (ps.some((m) => m.name === model)) return `no answer in ${mins}, though ${model} is loaded on the service: a request ahead of it (another window or Mac) is still running, and Ollama answers one at a time. Try again once that one ends`;
   const held = ps.filter((m) => m.name && m.name !== model);
   out.loaded = held.map((m) => m.name);
@@ -502,7 +481,7 @@ export function pickRemoteModel(ids) {
   for (const id of pool) {
     let s = 0;
     if (good.test(id)) s += 10;
-    // A coder beats a general model of the same family (llama4 was suggested over qwen3-coder-next, 2 Oct 2026).
+    // A coder beats a general model of the same family (llama4 was suggested over qwen3-coder-next).
     if (/coder|codestral|starcoder|codeqwen/i.test(id)) s += 5;
     if (/:latest$/.test(id) || !id.includes(':')) s += 2;
     if (/instruct|chat|-it\b/i.test(id)) s += 1;
@@ -570,8 +549,8 @@ export async function probe({ url, kind = 'llama', key = null, model = '', numCt
         out.hearthSizes = HEARTH_SIZES.filter((s) => folded.includes(s));
         const pool = agents.length ? agents : out.models;
         const mapped = named ? findHearthModel(out.models, named) : null;
-        // hearth 4.0 only (16 Dec 2026, the owner): a model named and not on this key is said in plain words, never swapped for
-        // another (the window asked "arie 1.1" after the door renamed it, and ran on hearth 3.0 without a word).
+        // hearth 4.0 only: a model named and not on this key is said in plain words, never swapped for another (the window
+        // asked "arie 1.1" after the door renamed it, and ran on hearth 3.0 without a word).
         if (named && !mapped && agents.length) {
           out.models = pool;
           out.model = null;
@@ -647,8 +626,7 @@ export async function probe({ url, kind = 'llama', key = null, model = '', numCt
             const busy = AbortSignal.timeout(busyMs);
             try { res = await chat(t, busy); } catch (e) {
               if (signal?.aborted || !busy.aborted) throw e;
-              // Still loaded: it is ready, and busy with a request ahead of this one (18 Oct 2026: a long reply in
-              // another window kept the check waiting its whole 3 min, then it said the model was not loaded).
+              // Still loaded: it is ready, and busy with a request ahead of this one.
               if ((await ollamaPs({ url, key, model: out.model, signal }))?.loaded) {
                 steps.push({ ok: true, text: `loaded · busy with another request (another window or Mac), so the first reply waits for that one` });
                 out.busy = true;
@@ -661,8 +639,7 @@ export async function probe({ url, kind = 'llama', key = null, model = '', numCt
         } catch (e) {
           if (signal?.aborted || !timedOut(e)) throw e;
           // No word in time: the service did not get the model loaded. What it holds instead says
-          // why, and what would answer at once (3 Oct 2026: a 52 GB model asked of a service that
-          // kept a 23 GB one loaded for ever; the form only said "no answer in time").
+          // why, and what would answer at once (the form only said "no answer in time").
           return fail(await notLoaded({ url, key, model: out.model, bytes: out.ollama.bytes, limit, out }));
         }
         j = await res.json().catch(() => null);
@@ -694,10 +671,9 @@ export async function probe({ url, kind = 'llama', key = null, model = '', numCt
 
 // ---- the model's settings -----------------------------------------------------------------------
 
-// A model this repo has no folder for: the server's own sampling, Low or High effort.
-// A model on /remote thinks unless you say otherwise (the owner's pick, 3 Oct 2026: "always leave on
-// thinking as the default, and turn it off when a model has no thinking"): thinkingDefault is on, and
-// off for a model the service says cannot think (remoteModel). Your own pick for a model is kept for it.
+// A model this repo has no folder for: the server's own sampling, Low or High effort. A model on /remote
+// thinks unless you say otherwise: thinkingDefault is on, and off for a model the service says cannot
+// think (remoteModel). Your own pick for a model is kept for it.
 export const GENERIC_REMOTE = {
   id: 'remote', name: 'Remote model', by: '', file: null, bytes: 0,
   sampling: {}, thinkingSampling: {},
@@ -711,34 +687,32 @@ export const GENERIC_REMOTE = {
 };
 
 // The effort levels of a model on an Ollama service, from what it can do (o:
-// ollama.mjs's entry), named as the model has them (2 Oct 2026, the user's
-// pick): None when it cannot think (asked to, Ollama refuses the request);
-// Low, Medium and High for gpt-oss, whose think takes three steps and is never
-// off (Low is its least); Off and Max for Laguna (Poolside shipped no steps in
-// between); Off and On for the rest (Ollama's think is true or false). The ids
-// stay low / medium / high, so a level chosen on one model carries to the next.
-// A model whose abilities are not listed keeps GENERIC_REMOTE's.
+// ollama.mjs's entry), named as the model has them: None when it cannot think
+// (asked to, Ollama refuses the request); Low, Medium and High for gpt-oss,
+// whose think takes three steps and is never off (Low is its least); Off and
+// Max for Laguna (Poolside shipped no steps in between); Off and On for the
+// rest (Ollama's think is true or false). The ids stay low / medium / high, so
+// a level chosen on one model carries to the next. A model whose abilities are
+// not listed keeps GENERIC_REMOTE's.
 export function remoteLevels(o) {
   const [low, high] = GENERIC_REMOTE.thinkingLevels;
   if (!o?.known) return GENERIC_REMOTE.thinkingLevels;
   if (!o.thinking) return [{ ...low, label: 'None', note: 'answers straight away: this model cannot think first' }];
   if (/gpt-?oss/i.test(`${o.family} ${o.id}`)) return [{ ...low, note: 'thinks briefly first: gpt-oss always thinks, this is its least' }, { id: 'medium', label: 'Medium', effort: 'medium', note: 'thinks for a while first · gpt-oss has three levels' }, { ...high, note: 'thinks longest first · slow, and it can loop' }];
-  // hearth's 27b (20 Nov 2026): its door takes off, low, medium and high, and its High is the model's xhigh.
+  // hearth's 27b: its door takes off, low, medium and high, and its High is the model's xhigh.
   if (/^hearth(-\d+b|-4(\.0)?)?(@[\w.-]+)?$/i.test(String(o.id ?? ''))) return HEARTH_LEVELS;
   if (/laguna/i.test(`${o.family} ${o.id}`)) return [{ ...low, label: 'Off' }, { ...high, label: 'Max', note: 'thinks between its tool calls for as long as it needs: Laguna has only off and max' }];
   return [{ ...low, label: 'Off' }, { ...high, label: 'On', note: 'thinks first: this model has no steps, only on or off' }];
 }
 
-// Big-model mode (1 Oct 2026, the user's pick): a model on an Ollama service
-// with 30B parameters or more (by its total, so Qwen3.6 35B-A3B counts) that
-// can call tools reads files 400 lines at a time and has more steps, tries and
-// command output. These are /effort's defaults for it; what you saved there
-// still wins. Models on this Mac and smaller remote ones keep today's.
-// Who decides: Model, as in Claude Code (3 Oct 2026, the owner's ask: "i want it to run just like you").
-// On 1 Oct the model deciding did worse (qwen3-coder-next, 22 of the Practice 28 against 26, 73% more
-// time), so it had been taken back out; with the remote harness of 3 Oct (the opening read, a step's
-// reads in one reply, Write over a file it read, the recoveries) Qwen3.6 35B on the hard tasks passed 5
-// of 9 in 1,188 s deciding, 4 of 9 in 1,888 s with the app deciding, and 3 of 9 in 1,483 s before.
+// Big-model mode: a model on an Ollama service with 30B parameters or more (by its total, so Qwen3.6
+// 35B-A3B counts) that can call tools reads files 400 lines at a time and has more steps, tries and
+// command output. These are /effort's defaults for it; what you saved there still wins. Models on this
+// Mac and smaller remote ones keep today's. Who decides: Model, as in Claude Code. On 1 Oct the model
+// deciding did worse (qwen3-coder-next, 22 of the Practice 28 against 26, 73% more time), so it had been
+// taken back out; with the remote harness of 3 Oct (the opening read, a step's reads in one reply, Write
+// over a file it read, the recoveries) Qwen3.6 35B on the hard tasks passed 5 of 9 in 1,188 s deciding,
+// 4 of 9 in 1,888 s with the app deciding, and 3 of 9 in 1,483 s before.
 export const BIG_PARAMS = 30;
 export const BIG_HARNESS = { steps: 80, tries: 12, outputLines: 160, read: { whole: 400, part: 400, max: 1000 }, way: 'model' };
 // "36.0B", "268.10M", "13B", "1.2T" → billions (0 when not said).
@@ -767,22 +741,20 @@ export function remoteModel(r, info = {}) {
   const hearth = sourceOf(r) === 'hearth';
   // hearth's door said "completion" only: still a model that thinks and uses tools (hearthAbilities). hearth -p
   // reads thinkingDefault and thinkingEffort here, so this cannot wait on connectRemote having patched ollama first
-  // ("hearth@<server>" on a completion-only door sent think: false on every step, 20 Nov 2026).
+  // ("hearth@<server>" on a completion-only door sent think: false on every step).
   const o = hearth ? (hearthAbilities(info.ollama) ?? { known: true, chat: true, tools: true, thinking: true }) : (info.ollama ?? null);
   const common = { id: 'remote', remote: { kind: r?.kind ?? 'llama', label: where, source: sourceOf(r), model: info.model || r?.model || null, ollama: o?.version ?? null, mine: false, here: false }, bytes: 0, draft: null, slots: info.slots ?? 1 };
-  // On, at the model's own level (gpt-oss: Medium, its maker's default; its High is slow and can loop),
-  // unless the service says it cannot think.
-  // hearth's 27b starts on Medium (the owner's pick, 20 Nov 2026: today's speed, now said on every call): its High is xhigh.
+  // On, at the model's own level (gpt-oss: Medium, its maker's default; its High is slow and can loop), unless the service
+  // says it cannot think. hearth's 27b starts on Medium: its High is xhigh.
   const levels = hearth ? { thinkingLevels: HEARTH_LEVELS, thinkingEffort: 'medium', thinkingDefault: true, thinkingBudget: HEARTH_THINK }
     : o?.known ? { thinkingLevels: remoteLevels(o), thinkingEffort: o.thinking ? (/gpt-?oss/i.test(`${o.family} ${o.id}`) ? 'medium' : 'high') : 'low', thinkingDefault: Boolean(o.thinking) } : {};
   // An Ollama model's longest context is its own (/effort's Context row goes up to it).
   // A big one carries big-model mode (bigHarness).
   const harness = bigHarness(o);
-  // hearth: 80 steps (21 Nov 2026): it thinks about a minute a step and builds a big file in parts, so a page takes about
-  // twice the steps it did; at 40 the measured run stopped while it checked its finished page.
-  // hearth: the model decides each step, as hearth 3.0's does (22 Nov 2026, the owner's pick "The model, like 3.0"): /effort's
-  // Who decides starts on Model there (startWay, limits.mjs), and what /effort saved still wins. Back on App for a night (22
-  // Nov), then the owner, 23 Nov 2026: "hearth 3.0 is the new default for hearth and agentic coder".
+  // hearth: 80 steps: it thinks about a minute a step and builds a big file in parts, so a page takes about twice the steps it
+  // did; at 40 the measured run stopped while it checked its finished page. hearth: the model decides each step, as hearth
+  // 3.0's does: /effort's Who decides starts on Model there (startWay, limits.mjs), and what /effort saved still wins. Back on
+  // App for a night (22 Nov), then the user: "hearth 3.0 is the new default for hearth and agentic coder".
   const mine = hearth ? { startSteps: HEARTH_STEPS, startWay: 'model' } : {};
   return { ...GENERIC_REMOTE, ...levels, ...common, ...(harness ? { harness } : {}), ...mine, name: `${info.model || r?.model || 'Remote model'} · ${where}`, maxCtx: o?.ctx || ctx || GENERIC_REMOTE.maxCtx };
 }
@@ -830,15 +802,15 @@ export async function connectRemote(r, { signal, key = undefined, serviceSize = 
   const numCtx0 = o ? ollamaCtxOf(r, info.model) || loadedOk || (serviceSize && !o.loaded ? null : floorCtx(o)) : null;
   // hearth: its door picks the copy and its window, so the room is the door's own: the size picked here (/context, the ctx
   // pop-up) when there is one, else what its door says this key can use (hearthWindow; HEARTH_CTX when it says nothing),
-  // never past it. Until 14 Dec 2026 the default was held at HEARTH_CTX even when the door said more (the M2 planned
-  // 128k on keys the door gave 200,000); the owner's pick: "Always the door's".
+  // never past it. the default was held at HEARTH_CTX even when the door said more (the M2 planned 128k on keys the door
+  // gave 200,000);.
   const numCtx = hearth && o ? Math.min(ollamaCtxOf(r, info.model) || hearthWindow, hearthWindow) : numCtx0;
   const ctx = numCtx || r.context || info.ctx || 32_768;
   // price: dollars a million tokens, in and out (the cost meter, terminal spend.mjs); free: a service of your own.
   const price = info.price ?? null;
   const free = !price && (Boolean(o) || r.kind === 'llama' || isPrivateHost(parseAddress(r.address ?? '')?.host ?? ''));
   // OPEN_KEEP: the service keeps the model while the window is open (it asks again before that runs
-  // out, and lets it go as it closes), not Ollama's 5 idle minutes (the user's pick, 2 Oct 2026).
+  // out, and lets it go as it closes), not Ollama's 5 idle minutes (the user's pick).
   setEndpoint(url, { remote: true, kind: r.kind, key: secret, model: info.model ?? 'coding', label: remoteLabel(r), price, free, ...(o ? { ollama: true, numCtx, thinks: o.thinking, tools: o.tools, family: o.family, keepAlive: OPEN_KEEP } : {}), ...(hearth ? { hearth: true, hearthSizes: door?.sizes ?? [], hearthSideJobs: door?.sideJobs ?? null, hearthIds: info.listed ?? [], hearthWindow } : {}) });
   return {
     // vision: it can take a picture (a llama.cpp server says so; OpenAI-compatible: yes)

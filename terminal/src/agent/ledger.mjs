@@ -1,7 +1,6 @@
-// What the conversation holds, in the model's own tokens: one owner for the count every part used to change by hand
-// (the architecture audit of 14 Dec 2026: `ctxUsed` was written from nine files, each with its own arithmetic). Parts say
-// what happened (something was added, a text was replaced, a cleanup freed some, the server counted) and the ledger keeps
-// the number. ledger.test.mjs, and a test that no part writes the count itself.
+// What the conversation holds, in the model's own tokens: one owner for the count every part used to change by hand (the
+// architecture audit of). Parts say what happened (something was added, a text was replaced, a cleanup freed some, the
+// server counted) and the ledger keeps the number. ledger.test.mjs, and a test that no part writes the count itself.
 import { TOK_PER, TOK_PER_MAX, TOK_PER_MIN, tokensAt } from './agent-said.mjs';
 
 export class Ledger {

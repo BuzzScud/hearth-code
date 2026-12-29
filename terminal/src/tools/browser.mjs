@@ -1,7 +1,7 @@
-// A real browser (the owner's pick, 20 Nov 2026): the Browser tool opens a page in a headless Chrome and
-// uses it as a person would: reads it, clicks, types, presses keys, takes a picture, runs a line of
-// script, and reports what the page's console said. Before this the app could only check a page's
-// layout (flows/layoutcheck.mjs), never use one.
+// A real browser: the Browser tool opens a page in a headless Chrome and uses it as a person would:
+// reads it, clicks, types, presses keys, takes a picture, runs a line of script, and reports what the
+// page's console said. Before this the app could only check a page's layout (flows/layoutcheck.mjs),
+// never use one.
 //
 // One Chrome a process (the one layoutcheck.mjs findChrome finds: the Mac's own or Playwright's), one tab,
 // started at the first open and closed after IDLE_MS of quiet, at close, and when the app ends. Its

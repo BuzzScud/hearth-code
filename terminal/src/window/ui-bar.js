@@ -1,6 +1,5 @@
-// ---- the pill beside the model (12 Oct 2026, the owner's pick "2 · Gauge + card") --------------------------------
-// The context and the model's memory (bridge.mjs meterOf). A click drops a card under it with the rest. (The Claude
-// API's spend pill, its card and the key box left.)
+// ---- the pill beside the model -------------------------------- The context and the model's memory (bridge.mjs
+// meterOf). A click drops a card under it with the rest.
 const tok = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : Number(n).toLocaleString('en-US'));
 const agoMs = (ms) => (ms < 90e3 ? Math.max(1, Math.round(ms / 1e3)) + ' s ago' : ms < 5400e3 ? Math.round(ms / 60e3) + ' min ago' : ms < 129600e3 ? Math.round(ms / 3600e3) + ' h ago' : Math.round(ms / 86400e3) + ' days ago');
 // A free model's pill: the context used (amber at 70%, red at 85%: the footer's and the memory warning's points),
@@ -22,14 +21,14 @@ function meterPill(m) {
   if (sizing(m)) parts.push('<span>ctx <span class="of">once loaded</span></span>');
   else if (m.ctx) parts.push((m.pct != null ? ctxBar(m.pct, '44px') : '') + '<span>ctx <b' + (ctxTone(m.pct) ? ' class="' + ctxTone(m.pct) + '"' : '') + '>' + (m.pct != null ? m.pct + '%' : '–') + '</b><span class="of"> of ' + esc(m.ctxWord) + '</span></span>');
   if (m.mac) parts.push('<span>Mac <b' + (macTone(m.mac) ? ' class="' + macTone(m.mac) + '"' : '') + '>' + m.mac.used.toFixed(1) + '</b>/' + Math.round(m.mac.total) + ' GB</span>');
-  // A service that says neither the model's size nor its share on the GPU (hearth's door, 25 Nov 2026: "GPU null%") says nothing here.
+  // A service that says neither the model's size nor its share on the GPU (hearth's door) says nothing here.
   else if (m.gpu && (m.gpu.size || m.gpu.pct != null)) parts.push('<span>GPU <b' + (spills(m.gpu) ? ' class="warn"' : '') + '>' + (spills(m.gpu) ? m.gpu.pct + '%' : m.gpu.size ? gb(m.gpu.size) : m.gpu.pct + '%') + '</b>' + (spills(m.gpu) ? '<span class="of"> · rest on CPU</span>' : '') + '</span>');
   if (!parts.length) return '';
   const tone = worst(ctxTone(m.pct), macTone(m.mac), spills(m.gpu) ? 'warn' : null);
   return '<span class="upill free' + (tone ? ' ' + tone : '') + (S.usageCard ? ' open' : '') + '" data-act="usage">' + parts.join('<span class="sepv"></span>') + '</span>';
 }
 // The context alone, where no other pill says it (not paused): it left the working strip for the title
-// bar (16 Dec 2026, the owner's pick "One line"), so it is said here and nowhere twice.
+// bar, so it is said here and nowhere twice.
 function ctxPill(st) {
   const ctx = st?.stats?.ctx, used = st?.stats?.ctxUsed;
   if (!ctx || used == null) return '';
@@ -84,16 +83,16 @@ function meterCardHtml(m) {
 function renderUsage(st) {
   const slot = document.getElementById('uslot');
   const m = st?.meter;
-  // The usage's place always holds something (18 Dec 2026): the model's meter, the context, or a plain
-  // spacer, so the middle keeps its shape and the menu's placement has something to centre on.
+  // The usage's place always holds something: the model's meter, the context, or a plain spacer, so
+  // the middle keeps its shape and the menu's placement has something to centre on.
   const h = (m ? meterPill(m) : '') || ctxPill(st) || '<span class="uspacer" aria-hidden="true"></span>';
   const real = !h.includes('uspacer');
   if (slot.dataset.h !== h) { slot.dataset.h = h; slot.innerHTML = h; fitBar(); }
   paintButton(st);
   if (!real && S.usageCard) { S.usageCard = false; renderDrops(); }
 }
-// This Mac's memory (20 Dec 2026): each reading the app takes (bridge.mjs 'mem', every 5 s; what is using it and how it
-// moved come with it, mac-watch.mjs), and a state's copy. Quiet ("—", grey) once no reading came for 30 s.
+// This Mac's memory: each reading the app takes (bridge.mjs 'mem', every 5 s; what is using it and how it moved come
+// with it, mac-watch.mjs), and a state's copy. Quiet ("—", grey) once no reading came for 30 s.
 const MEM_STALE_MS = 30_000;
 function gotMem(m) {
   if (!m?.total) return;
@@ -121,10 +120,10 @@ function paintMem() {
   if (moved) fitBar();
   if (S.memCard) renderDrops();
 }
-// The memory menu (21 Dec 2026, the owner: "upgrade the design / functionality and mechanics of the memory bar"): the
-// model menu's frame. On the left what is using the memory, app by app (mac-apps.mjs), with All of it on top; on the
-// right the row picked: the whole Mac (what kind of memory, whether there is room, how it moved) or one app (what it is
-// made of, how it moved, and Quit or Close, which ask first). A click or ↑↓ picks; hovering changes nothing.
+// The memory menu: the model menu's frame. On the left what is using the memory, app by app (mac-apps.mjs), with All of
+// it on top; on the right the row picked: the whole Mac (what kind of memory, whether there is room, how it moved) or
+// one app (what it is made of, how it moved, and Quit or Close, which ask first). A click or ↑↓ picks; hovering changes
+// nothing.
 const MX_KIND = [['app', 'Apps', '#338ced'], ['wired', 'macOS core', '#e76624'], ['compressed', 'Squeezed', '#9887ef'], ['cached', 'File cache', '#55555e'], ['free', 'Free', '#2e2e33']];
 const MX_KIND_WHY = { app: 'What apps hold (App Memory in Activity Monitor)', wired: 'What macOS must keep in memory (Wired)', compressed: 'Memory not touched lately, packed smaller (Compressed)', cached: 'Files kept handy; given up the moment an app needs room (Cached Files)', free: 'Not used by anything' };
 const MX_RANGE = [['m5', '5 minutes', 300], ['h1', '1 hour', 3600], ['d1', '1 day', 86400]];
@@ -280,8 +279,7 @@ try { const r = localStorage.getItem('hc-mem-range'); if (MX_RANGE.some(([k]) =>
 // a reading that stopped coming goes quiet; an open menu says it still is, so the apps go on being read
 setInterval(() => { paintMem(); if (S.memCard && ws?.readyState === 1) send({ t: 'act', do: 'mem-open', on: true }); }, 10_000);
 // The title bar at any width: the fewest steps (f1 … f4) that keep the left buttons and the right buttons 8px apart
-// from the middle's pills (17 Dec 2026, the model's pill moved into the model menu; the usage pill sits left of the
-// middle, the account box left of it).
+// from the middle's pills (the usage pill sits left of the middle, the account box left of it).
 function fitBar() {
   const L = tb.querySelector('.l'), R = tb.querySelector('.r');
   const apart = () => {
@@ -296,10 +294,10 @@ function fitBar() {
   tb.classList.remove('f1', 'f2', 'f3', 'f4');
   for (const f of ['f1', 'f2', 'f3', 'f4']) { if (apart()) return; tb.classList.add(f); }
 }
-// The mode row at any width: "shift+tab" gives way first, before the model's name has to end in ….
-// The usage chip (useChipHtml, 26 Dec 2026) steps down with it: its "chat" goes first, then the row goes tight (the sub agents'
-// words), then the chip keeps only today's number, then it goes. The server's name or the folder squeezed to … counts as no room
-// too: the row itself never spills, its names shrink.
+// The mode row at any width: "shift+tab" gives way first, before the model's name has to end in …. The usage chip (useChipHtml)
+// steps down with it: its "chat" goes first, then the row goes tight (the sub agents' words), then the chip keeps only today's
+// number, then it goes. The server's name or the folder squeezed to … counts as no room too: the row itself never spills, its
+// names shrink.
 function fitModes() {
   const row = body.querySelector('.modes');
   if (!row) return;
@@ -317,11 +315,10 @@ function placeCard() {
   c.style.left = Math.max(14, Math.min(innerWidth - 14 - w, r.left + r.width / 2 - w / 2)) + 'px';
 }
 
-// Drawing in parts (15 Oct 2026, the window audit: each state rebuilt the whole conversation, 17 ms a redraw on 1,050
-// items while an answer streamed, and a selection in an earlier answer was lost at every word). Now each item keeps its
-// own element while it is the same, and each other part (the answer under way, the status line, the prompt, the mode
-// row) is written only when its own text changed. frame: which body is up ('main', 'screen' before the app draws as
-// data, 'gone' once it quit); parts: the text last written into each part; drawn: each item's element and what made it.
+// Drawing in parts. Now each item keeps its own element while it is the same, and each other part (the answer under
+// way, the status line, the prompt, the mode row) is written only when its own text changed. frame: which body is up
+// ('main', 'screen' before the app draws as data, 'gone' once it quit); parts: the text last written into each part;
+// drawn: each item's element and what made it.
 let frame = null;
 const parts = {};
 const drawn = new Map();
@@ -343,8 +340,7 @@ function frameOf(kind, html) {
     + '<button class="back" id="back" data-act="latest" hidden>Jump to the latest</button></div>'
     + '<div id="trayat"></div><div id="menuat"></div><div class="pframe" id="pframe"><div class="status" id="status"></div><div id="bottom"></div></div><div id="modes"></div><div id="homeafter"></div><div id="full"></div>';
   chatStay.watch(document.getElementById('convo')); // it keeps to its newest until you scroll up or open a row (chat/steps.js)
-  // A made-new conversation frame opens at its latest (17 Dec 2026, the owner: coming back from a place or another tab
-  // landed mid-conversation with "Jump to the latest" to press): the first draw scrolls to the bottom, once.
+  // A made-new conversation frame opens at its latest: the first draw scrolls to the bottom, once.
   S.jumpNext = true;
 }
 // The items in order, each element made again only when its item (or what sits beside it, which decides a task row's
@@ -386,8 +382,8 @@ function render() {
   if (S.gone) return frameOf('gone', '<div class="gone">hearth code has quit. Close this window, or run coding again.</div>');
   if (S.alone) return frameOf('alone', '<div class="alone"><div class="card"><h1>Start hearth code to use this window</h1><p>This is the page of hearth code’s own window. It fills in when the app runs behind it, so opened on its own it stays empty.</p><div class="cmd"><span class="gt">$</span><span>coding</span><button type="button" data-act="copycmd">Copy</button></div><p class="small">Type it in Terminal in any project folder: the window opens with your conversation.</p></div></div>');
   const st = S.last;
-  // The model's name, its tip and its effort now live in the model menu's head (17 Dec 2026, the owner: the middle
-  // pill moved into the menu); drawn there while the menu is open, and kept here for when it opens.
+  // The model's name, its tip and its effort now live in the model menu's head; drawn there while the menu is
+  // open, and kept here for when it opens.
   const name = connectedName(st);
   const tip = st?.served && shownModel(st.served.model) !== shownModel(st.modelName) ? 'Asked for ' + shownModel(st.modelName) + ' · answered by ' + shownModel(st.served.model) + (st.served.door ? ' on ' + doorName(st.served.door) : '') : name;
   if (name !== S.modelName || tip !== S.modelTip) { S.modelName = name; S.modelTip = tip; fitBar(); }
@@ -399,16 +395,16 @@ function render() {
   window.railWho?.();
   window.LP?.fresh();
   renderUsage(st);
-  // The + menu too (27 Dec 2026, the owner: "the broswer doesnt toggle on and off"): its switches are the app's, so a
-  // click flipped Browser in the app and the chip came, but the open menu kept the switch it was drawn with.
+  // The + menu too: its switches are the app's, so a click flipped Browser in the app and the chip came, but the open
+  // menu kept the switch it was drawn with.
   if (S.usageCard || S.find || S.modeMenu || S.subMenu || S.modelMenu || S.useCard || S.connMenu) renderDrops();
   if (S.side) renderSide();
   // Before the app draws as data (the folder question, the safety check): its own screen, as drawn.
   if (!st) return frameOf('screen', '<div class="screen">' + (S.screen ? runsHtml(S.screen.rows) : '<span style="color:var(--faint)">Starting hearth code…</span>') + '</div>');
   if (frame !== 'main') frameOf('main');
-  // Its place is held across the draw (chat/steps.js chatStay: 17 Dec 2026, "it keeps jumping up and down", and 21 Dec 2026,
-  // "always snapped to the bottom"): at its newest while it follows, else what you were looking at stays where it was.
-  // Looked at before the draw: the status strip and the box under it can resize the conversation itself.
+  // Its place is held across the draw (chat/steps.js chatStay): at its newest while it follows, else what you were looking
+  // at stays where it was. Looked at before the draw: the status strip and the box under it can resize the conversation
+  // itself.
   chatStay.look();
   const all = S.order.map((k) => S.items[k]).filter(Boolean);
   const home = st.hold && !all.some((v) => v.t === 'user');
@@ -417,9 +413,9 @@ function render() {
   body.classList.toggle('homepage', Boolean(home));
   put('homeafter', home && !st.bare ? homeAfterHtml(st) : '');
   const rd = document.getElementById('raildot'); if (rd) rd.className = 'dot' + (S.modelDot ? ' ' + S.modelDot : '');
-  // over a conversation nothing (6 Dec 2026, "1 · Tidy"): the tab, the title bar and the footer say what the header said
+  // over a conversation nothing: the tab, the title bar and the footer say what the header said
   put('top', home ? homeHtml(st) : '');
-  // the conversation with its timeline (steps-page.js, 27 Oct 2026): the parts of each reply, the one under way among them
+  // the conversation with its timeline (steps-page.js): the parts of each reply, the one under way among them
   tlDraw(home ? [] : all, home ? null : st, document.getElementById('items'));
   put('live', '');
   // home says the model once, in its greeting: no "Ready" row over the box (a model starting or loading still shows)
@@ -448,11 +444,11 @@ function render() {
   // a chat drawn ahead empty (a saved one reopened, a sleeping one woken): its conversation comes in as it arrives
   if (S.fillIn) { S.fillIn = false; if (all.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) partsIn(['items']); }
 }
-// the status line, not there at all while it is empty (the part under way says the rest)
-// The conversation's scroll is held across it (17 Dec 2026, the owner's screen recording: "the chat ui is jumping"): in
-// the window's WebKit a status line written again (container-type: inline-size, for its narrow-column words) pulled the
-// conversation up 18 px with nothing changed in its size, four times a second while it worked, until the next draw
-// pinned it back. Pinned to the bottom it stays pinned; scrolled up, it stays where the reader left it.
+// the status line, not there at all while it is empty (the part under way says the rest) The conversation's scroll is
+// held across it: in the window's WebKit a status line written again (container-type: inline-size, for its
+// narrow-column words) pulled the conversation up 18 px with nothing changed in its size, four times a second while it
+// worked, until the next draw pinned it back. Pinned to the bottom it stays pinned; scrolled up, it stays where the
+// reader left it.
 function putStatus(html) {
   chatStay.look();
   put('status', html);
@@ -472,8 +468,7 @@ setInterval(() => {
   putStatus(statusHtml(st.live || {}));
 }, 1000);
 
-// A search box drawn again keeps its caret (15 Oct 2026, the window audit: the box was made anew at each letter with its
-// caret at the start, so "tax" came out "xat" and found nothing). focus: put the caret in it even if it was elsewhere.
+// A search box drawn again keeps its caret. focus: put the caret in it even if it was elsewhere.
 function keepField(id, draw, focus) {
   const old = document.getElementById(id);
   const had = old && document.activeElement === old ? [old.selectionStart, old.selectionEnd] : null;
@@ -534,7 +529,7 @@ function renderDrops() {
 function macTag(c) { return c.openOn ? '<span class="mtag open">● open on ' + esc(c.openOn.mac) + '</span>' : c.mac ? '<span class="mtag">' + esc(c.mac) + '</span>' : ''; }
 const openAttr = (c) => (c.openOn ? ' data-openon="' + esc(c.openOn.mac) + '"' : '');
 const convById = (id) => (S.sessions ?? []).find((c) => c.id === id) ?? (S.last?.start?.recent ?? []).find((c) => c.id === id) ?? null;
-// Ask first (the owner's pick): a conversation open in a window on the other Mac is taken over only after a yes.
+// Ask first: a conversation open in a window on the other Mac is taken over only after a yes.
 function takeCardHtml(k) {
   const me = S.last?.shared?.me || 'this Mac';
   return '<div class="drop take" role="dialog" aria-label="Open on ' + esc(k.mac) + '"><h3>Open on ' + esc(k.mac) + ' right now</h3>'

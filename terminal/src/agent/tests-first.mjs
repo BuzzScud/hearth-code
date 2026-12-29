@@ -1,8 +1,6 @@
 // The tests before the first step (agent-read.mjs runTestsFirst) stop after a minute. A folder whose run
-// was cut off is remembered, and its next messages skip that run for a week (9 Oct 2026: in Agentic
-// Coder's own repo, whose tests take about 4 minutes, every fix-type message and every loop run spent
-// its first minute, and up to 340 MB, on a run that always ended "stopped after 60 s"; the model then
-// ran the tests itself). A different test command, or a week gone by, tries the run again.
+// was cut off is remembered, and its next messages skip that run for a week (the model then ran the
+// tests itself). A different test command, or a week gone by, tries the run again.
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { HOME } from '../../../models/index.mjs';

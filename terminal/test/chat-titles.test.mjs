@@ -1,5 +1,4 @@
-// A chat's title where its first message says nothing (24 Dec 2026, the owner's home page listed a chat called "1": the first
-// message is the title, and that one answered a question). The lists show your first later message with real words, else the first
+// A chat's title where its first message says nothing. The lists show your first later message with real words, else the first
 // line the model wrote; the saved title changes as soon as you write one (app-run.mjs).
 import { test, expect } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
@@ -42,7 +41,7 @@ test('the lists of chats show the better title; the saved one is not changed', (
   expect(titleOf(list.find((s) => s.id === 'chat-1'))).toBe('Got it: you picked option 1.');
 });
 
-// 28 Dec 2026, the owner's tab "[Image #1] analyze the image a…": an attachment's chip says nothing as a title
+// the user's tab "[Image #1] analyze the image a…": an attachment's chip says nothing as a title
 test("a title leaves out its attachments' chips: the chat's title, the lists of chats and the window's tab", () => {
   expect(chipless('[Image #1] analyze the image // can we clean up the chat?')).toBe('analyze the image // can we clean up the chat?');
   expect(chipless('look at [PDF #2] and [File #3] please [Folder #4]')).toBe('look at and please');

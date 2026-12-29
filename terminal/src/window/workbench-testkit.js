@@ -1,7 +1,7 @@
-// How the workbench's Tests view finds, runs and reads tests (27 Nov 2026, workbench-tests.js), with nothing of a disk in
-// it, so the window's server (workbench-run.mjs) and hearth's page (whose folders are on another machine) read tests the
-// same way: which runner from a folder's files, a test file's tests by name and line, the command for a run, and what
-// the run printed as each test's result and its totals. As a plain script it sets globalThis.WorkbenchTestKit.
+// How the workbench's Tests view finds, runs and reads tests, with nothing of a disk in it, so the window's server
+// (workbench-run.mjs) and hearth's page (whose folders are on another machine) read tests the same way: which runner from
+// a folder's files, a test file's tests by name and line, the command for a run, and what the run printed as each test's
+// result and its totals. As a plain script it sets globalThis.WorkbenchTestKit.
 (() => {
   function runnerFrom({ has, pkg }) {
     const deps = { ...(pkg?.dependencies ?? {}), ...(pkg?.devDependencies ?? {}) };

@@ -1,8 +1,7 @@
-// The footer on a remote, in the app (2 Oct 2026, design 2 of docs/design rounds/
-// remote-footer-2-designs-2026-10-02.html) on a pretend Ollama service (fake-ollama.mjs) whose
-// model is 62% in GPU memory: "? for shortcuts" until the first answer, then gauges in its
-// place (the speed, the context, GPU from /api/ps in amber), never this Mac's memory; ctrl+t opens
-// the service's model list, ? lists the remote keys, ctrl+r has nothing to review, ctrl+p compacts.
+// The footer on a remote, in the app on a pretend Ollama service (fake-ollama.mjs) whose model is
+// 62% in GPU memory: "? for shortcuts" until the first answer, then gauges in its place (the speed,
+// the context, GPU from /api/ps in amber), never this Mac's memory; ctrl+t opens the service's
+// model list, ? lists the remote keys, ctrl+r has nothing to review, ctrl+p compacts.
 import { test, expect } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,7 +30,7 @@ test('on an Ollama service: gauges after the first answer with GPU spilling in a
   ] });
   await svc.close();
   const s = r.snapshots;
-  // the footer's row, inside the prompt box over its bottom edge (the "Panel", 8 Oct 2026)
+  // the footer's row, inside the prompt box over its bottom edge (the "Panel")
   const footer = (t) => t.trimEnd().split('\n').filter((l) => l.trim() && !l.startsWith('╰')).at(-1);
   // before the first answer: the hint, and no Mac's memory
   expect(footer(s.start)).toContain('? for shortcuts');

@@ -1,9 +1,9 @@
-// Try-outs (2 Oct 2026, the user's pick: "the first time I pick it"): a model on a
-// service gets one short real task the first time it is picked (read a file, fix
-// one line, run a command), and the result is kept here, so the /remote list and
-// /model show ✔ or ✗ and its speed from then on. A service lists "tools" for a
-// model whose chat template can take them; only a try-out says it really works
-// with the agent. Kept in <home>/tryouts.json by service address, then model.
+// Try-outs: a model on a service gets one short real task the first time it is
+// picked (read a file, fix one line, run a command), and the result is kept here,
+// so the /remote list and /model show ✔ or ✗ and its speed from then on. A service
+// lists "tools" for a model whose chat template can take them; only a try-out says
+// it really works with the agent. Kept in <home>/tryouts.json by service address,
+// then model.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { HOME } from '../../../models/index.mjs';

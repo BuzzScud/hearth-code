@@ -1,6 +1,6 @@
-// Claude Code's MultiEdit and NotebookEdit (the owner's pick, 19 Nov 2026): several changes to one file in
-// one call, all or none; one cell of a notebook replaced, inserted or deleted. Both run as Edits.
-// A scripted stand-in is the model (fake-server.mjs).
+// Claude Code's MultiEdit and NotebookEdit: several changes to one file in one call, all or none; one cell
+// of a notebook replaced, inserted or deleted. Both run as Edits. A scripted stand-in is the model
+// (fake-server.mjs).
 import { test, expect } from 'bun:test';
 import { cpSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

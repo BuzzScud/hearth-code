@@ -1,5 +1,5 @@
-// /plugins (19 Nov 2026, as Claude Code's /plugin): skills, helper agents, hooks and MCP servers that come
-// together in one folder (agent/plugins.mjs). With a word:
+// /plugins: skills, helper agents, hooks and MCP servers that come together in one folder
+// (agent/plugins.mjs). With a word:
 //   /plugins add <folder | git address> [replace]   copy it in and switch it on; it says what it brings
 //   /plugins on <name> · /plugins off <name>         switch one, with all it brings
 //   /plugins show <name>                             what it brings

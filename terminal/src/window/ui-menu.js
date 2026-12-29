@@ -1,6 +1,6 @@
-// ---- One button, one menu (19 Dec 2026, the owner: "clean this up … make a new dropdown and combine it all"): the
-// title bar's middle was three pills (the key box, the context, a dot ▾), each with its own menu. Now one button says
-// the model, its effort and the context; its menu holds the models, the effort, the context and the key.
+// ---- One button, one menu: the title bar's middle was three pills (the key box, the context, a dot ▾), each with
+// its own menu. Now one button says the model, its effort and the context; its menu holds the models, the effort, the
+// context and the key.
 function ctxNow(st) {
   const m = st?.meter;
   if (m?.ctx && m.pct != null) return { pct: m.pct, tone: ctxTone(m.pct), used: m.ctxUsed != null ? kTok(m.ctxUsed) : '', of: m.ctxWord || '' };
@@ -23,9 +23,9 @@ function paintButton(st) {
   if (moved) fitBar();
 }
 const MM_SPEED = (ms) => (ms == null ? '' : ms < 1000 ? ms + ' ms' : (ms / 1000).toFixed(1) + ' s');
-// ---- The menu in two panes (20 Dec 2026, the owner's pick "A · Two panes" of two new designs): the list on the left; on
-// the right all about the model clicked (or reached with ↑↓) before you switch: where it runs, its context, how fast its
-// first word came; for the one in use its effort, context and key there, and the Context view (what fills it, how it grew).
+// ---- The menu in two panes: the list on the left; on the right all about the model clicked (or reached with ↑↓) before
+// you switch: where it runs, its context, how fast its first word came; for the one in use its effort, context and key
+// there, and the Context view (what fills it, how it grew).
 const mmSearchHtml = (q, words = 'Switch model…') => '<div class="mq"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span class="qt' + (q ? '' : ' ph') + '">' + (q ? esc(q) + '<i></i>' : words) + '</span><kbd>esc</kbd></div>';
 const mmPick = (m) => 'data-model="' + esc(m.id) + '"';
 const mmEffortHtml = (efs, lv) => (efs.length > 1 ? '<span class="seg">' + efs.map((l) => '<button data-effort="' + esc(l.id) + '" class="' + (l.id === lv ? 'on' : '') + '">' + esc(l.label) + '</button>').join('') + '</span>' : '');
@@ -37,8 +37,8 @@ function mmFacts(m, st) {
   return [['Runs on', runs, how], ['Context', ctx || '—', z && z.sizes.length > 1 ? 'your size · up to ' + Math.round(z.limit / 1024) + 'k' : ctx ? 'what it can hold' : 'known once used'], ['First word', m.ms != null ? MM_SPEED(m.ms) : '—', m.ms != null ? (m.on ? 'last reply' : 'when last used') : 'not used yet']];
 }
 const mmFactsHtml = (f) => '<div class="facts">' + f.map(([k, v, n]) => '<div><span class="fk">' + esc(k) + '</span><span class="fv">' + esc(v) + '</span><span class="fn">' + esc(n) + '</span></div>').join('') + '</div>';
-// Removing a model (20 Dec 2026, the owner: "add a small x … so i can delete if i want, with a confirm message"): the x
-// on a row asks here first, in the right pane, saying what goes and what stays; Remove sends act 'model-forget'.
+// Removing a model: the x on a row asks here first, in the right pane, saying what goes and what stays; Remove sends
+// act 'model-forget'.
 function forgetAskHtml(m) {
   const what = m.id === 'hearth' ? 'hearth code forgets hearth’s address and key on this Mac. Your hearth account isn’t touched.'
     : 'hearth code forgets this setup on this Mac: its address (' + esc(m.where) + ') and any key. The service itself isn’t touched.';
@@ -47,16 +47,16 @@ function forgetAskHtml(m) {
     body: '<p class="why">' + what + '</p><p class="why">Connect it again any time with Connect a model.</p>',
     foot: '<span class="fnote">esc cancels</span><button class="btn" data-mforget-no="1">Cancel</button><button class="btn bad" data-mforget-yes="1">Remove</button>',
   };
-}// The Context view (20 Dec 2026, the owner: "when you go to click this, show the metrics in the menu, on what is taking
-// the context / … context history"): the meter in the right pane opens it in the menu, ← goes back. What fills it
+}
+// The Context view: the meter in the right pane opens it in the menu, ← goes back. What fills it
 // (ctx-parts.mjs ctxParts: the parts in their fixed colours, what came back from each kind of tool, the biggest single
 // things) and how it grew, step by step (ctxHistory), against the window's size and where it cleans up.
 const CTX_COLOR = { rules: '#338ced', notes: '#e76624', you: '#00a888', think: '#d28e05', said: '#e24d8b', calls: '#0aac23', results: '#9887ef' };
 const pctOf = (n, of) => (of > 0 ? Math.round((n / of) * 100) : 0);
 const k1 = (n) => (Math.max(0, n) / 1000).toFixed(1) + 'k'; // the parts, all in one unit
-// How it grew, cleaned up (20 Dec 2026, the owner: "CLEAN THIS UP"): no words inside the plot; the scale in a gutter on
-// the right (the window's size, where it cleans up, 0), your messages as short ticks under the line instead of dots on
-// it, one dot at the end, and the steps under the plot.
+// How it grew, cleaned up: no words inside the plot; the scale in a gutter on the right (the window's size, where it
+// cleans up, 0), your messages as short ticks under the line instead of dots on it, one dot at the end, and the steps
+// under the plot.
 function ctxGrewSvg(h, ctx, cleanAt, of) {
   const pts = h?.points ?? [], W = 232, P = 74, H = P + 9, top = ctx || Math.max(...pts, 1);
   if (pts.length < 2) return '<div class="cvnone">It draws once there are two steps.</div>';
@@ -90,11 +90,11 @@ function ctxViewHtml(st, sel) {
   body += '<div class="cvcols"><div><div class="sec">What’s taking it<span>tokens · share</span></div>' + rows + '</div>'
     + '<div><div class="sec">How it grew<span>' + (h?.points?.length ?? 0) + ' steps</span></div>' + ctxGrewSvg(h, ctx, h?.cleanAt, of) + (big ? '<div class="sec gap">Biggest items</div>' + big : '') + '</div></div>';
   return { head, body, foot };
-}// One size for both of the menu's views (20 Dec 2026, the owner: "MAKE THE MAIN DROPDOWN MENU THE SAME SIZE AS THE
-// CONTEXT MENU DROPDOWN"): 880 × 458 (410 until the Size row came, 20 Dec 2026), so opening the Context view moves
-// nothing. The model's view fills the room with readings: a fourth tile (this chat), the context's parts in the meter
-// and its three biggest under it; a model not in use is set beside the one in use, row by row, so what changes on a
-// switch is plain.
+}
+// One size for both of the menu's views: 880 × 458 (410 until the Size row came), so opening the Context view moves nothing. The
+// model's view fills the room with readings: a fourth tile (this chat), the context's parts in the meter and its
+// three biggest under it; a model not in use is set beside the one in use, row by row, so what changes on a switch is
+// plain.
 const ctxN = (w) => { const m = /^(\d+(?:\.\d+)?)\s*([kKmM])/.exec(String(w ?? '')); return m ? Math.round(Number(m[1]) * (/m/i.test(m[2]) ? 1048576 : 1024)) : null; };
 function ctxBarHtml(st, cls = '') {
   const p = st?.ctxParts, ctx = st?.stats?.ctx ?? 0, used = p?.total ?? 0;
@@ -109,13 +109,10 @@ function ctxRowParts(st) {
   return '<div class="nrow"><span class="k">Context</span><button class="cm" title="What’s taking it, and how it grew">' + ctxBarHtml(st, ' thin') + '<span class="cn"><b>' + esc(kTok(used)) + '</b> of ' + esc(c.of) + '</span>' + MM_GO + '</button>' + compactBtn('mini', 'Compact') + '</div>'
     + '<div class="ctop">' + all.map((q) => '<span class="cpart"><i style="background:' + CTX_COLOR[q.id] + '"></i><span class="nm">' + esc(q.label) + '</span><b>' + esc(k1(q.tokens)) + '</b></span>').join('') + '</div><div class="cmore"><a class="cvopen">What’s taking it, and how it grew' + MM_GO + '</a></div>';
 }
-// The context's size, picked in the menu (20 Dec 2026, the owner: "allow me to switch context levels based on what the
-// server offer", then "the servers also allow 256k context, double check": hearth's door said 262,144 for their key): the
-// sizes the server gives this key and no more (panels-context.mjs ctxWindowNow: hearth's door says the most a key takes,
-// another service what its model holds; the owner's pick "Hide them" for the rest), in the Effort row's look. A size
-// under what this chat holds asks first (their pick: the size changes at once, the next message sums the chat up to
-// fit); one too small for what every message carries (the instructions and project notes) can't be picked. A click
-// sends act ctx-set, as the old pop-up's sizes did.
+// The context's size, picked in the menu: the sizes the server gives this key and no more (panels-context.mjs
+// ctxWindowNow: hearth's door says the most a key takes, another service what its model holds), in the Effort row's look.
+// A size under what this chat holds asks first; one too small for what every message carries (the instructions and
+// project notes) can't be picked. A click sends act ctx-set, as the old pop-up's sizes did.
 function ctxSizesOf(st) {
   const w = st?.meter?.win;
   if (!w?.limit || !Array.isArray(w.sizes)) return null;
@@ -220,8 +217,7 @@ function ctxRowHtml(st) {
 // The effort word the button shows after the model's name ("hearth-4.0 · High"), the menu's pick at once.
 function effortLabel(st) { const efs = st?.efforts ?? [], id = S.effortNow ?? st?.effortLevel, e = efs.find((l) => l.id === id); return efs.length > 1 && e ? e.label : ''; }
 function stepEffort(d) { const efs = S.last?.efforts ?? [], at = efs.findIndex((l) => l.id === (S.effortNow ?? S.last?.effortLevel)), to = efs[Math.max(0, Math.min(efs.length - 1, (at < 0 ? 0 : at) + d))]; if (to) pickEffort(to.id); }
-// It hangs under the model's button, centred on it, inside the window (18 Dec 2026: the model's pill moved into this
-// menu, so the button in the title bar's middle is its anchor).
+// It hangs under the model's button, centred on it, inside the window.
 function placeModelMenu() {
   const pop = document.getElementById('mdrop');
   if (!pop) return;
@@ -248,15 +244,14 @@ function openModeMenu(on) {
   if (S.last && put('modes', modesHtml(S.last))) fitModes();
 }
 function pickMode(k) { openModeMenu(false); if (k && k !== S.last?.mode) send({ t: 'act', do: 'mode', mode: k }); }
-// The home page (5 Dec 2026, the owner's pick "the new home"): the greeting over the chat box, which sits in the middle;
-// under the box (homeAfterHtml) quick starts that type their words into it, the chats to pick up, and this folder.
+// The home page: the greeting over the chat box, which sits in the middle; under the box (homeAfterHtml) quick starts
+// that type their words into it, the chats to pick up, and this folder.
 function homeHtml(st) {
   const h = new Date().getHours();
-  // The folder and the model, as the title bar's button says it (24 Dec 2026, the owner's picks: the line said "hearth-4.0 ·
-  // customers.hearth.monster · high effort", the service's own name with its address; the thinking level is in the title bar).
+  // The folder and the model, as the title bar's button says it (the thinking level is in the title bar).
   return '<div class="home">' + LOGO + '<div><div class="ttl">' + (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + '</div><div class="sub">in ' + esc(st.start?.cwd || st.cwdShort) + ' · ' + esc(modelOnly(st.start?.model || st.modelName)) + '</div></div></div>';
 }
-// The third: only in a git folder (24 Dec 2026, the owner's pick: ~/Desktop offered "Review my changes" with no git to read them from).
+// The third: only in a git folder.
 const HOME_STARTS = [['Fix a bug', 'Find and fix the bug where '], ['Write tests', 'Write tests for ', 'git'], ['Refactor a file', 'Tidy up '], ['Explain this project', 'Give me a short tour of this project: what it does, how it runs, where things are.'], ['Review my changes', 'Review my uncommitted changes and list real problems, most serious first.', 'git'], ['Make a page', 'Make one page that shows ']];
 // gitSummary (prompt.mjs): "branch main, no uncommitted changes" or "branch main, 3 changed files"
 function gitFact(git) {
@@ -264,9 +259,9 @@ function gitFact(git) {
   if (!m) return ['Not a git folder', 'Nothing to show'];
   return [m[1], m[2] === 'no uncommitted changes' ? 'Nothing to commit' : m[2].replace(/^./, (c) => c.toUpperCase())];
 }
-// Home, tidied (19 Dec 2026, the owner: "make this look cleaner and better"): quieter quick starts with an icon each,
-// one list of recent chats in even columns (where it is open, how long, when), and this folder's facts in a card that
-// ends where the list ends. A chat's title is shown as a title: no list dash, a picture as a mark, no shouting.
+// Home, tidied: quieter quick starts with an icon each, one list of recent chats in even columns (where it is open,
+// how long, when), and this folder's facts in a card that ends where the list ends. A chat's title is shown as a
+// title: no list dash, a picture as a mark, no shouting.
 const HS_IC = [
   '<path d="M6 5.5V4a2 2 0 0 1 4 0v1.5M4.5 6.5h7v3a3.5 3.5 0 0 1-7 0zM2.5 8h2M11.5 8h2M3 12l1.8-1M13 12l-1.8-1M8 7.5v5"/>',
   '<path d="M6.5 2.5h3M7 2.5v4L3.8 12a1 1 0 0 0 .9 1.5h6.6a1 1 0 0 0 .9-1.5L9 6.5v-4M5.3 9.5h5.4"/>',
@@ -288,8 +283,8 @@ function titleHtml(t) {
   if (letters.length >= 8 && caps.length / letters.length > 0.7) x = x.toLowerCase().replace(/\bi\b/g, 'I');
   x = x.replace(/^\s*\d?(?=\[Image #)/, '');
   x = x.replace(/^./, (c) => c.toUpperCase());
-  // Every row starts with a mark, so every title starts on one line (24 Dec 2026: a title with a picture began 22 px after one
-  // without): the picture's for a chat that began with one, a chat's for the others.
+  // Every row starts with a mark, so every title starts on one line: the picture's for a chat that began with one, a chat's
+  // for the others.
   const pic = /\[Image #\d+\]/.test(x);
   x = x.replace(/\[Image #\d+\]\s*/g, '').replace(/^./, (c) => c.toUpperCase());
   const mark = pic ? '<span class="pic" title="It began with a picture">' + ic16('<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="M3 12l3.5-3.5 2.5 2.5 1.5-1.5 2.5 2.5"/>') + '</span>'

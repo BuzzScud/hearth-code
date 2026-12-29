@@ -26,13 +26,11 @@ export class WorkPart {
     this.busy = true;
     const started = Date.now();
     const turnStart = this.messages.length;
-    // The message goes in and the turn starts before a helper looks at its pictures (16 Dec 2026: the look came
-    // first, so the window showed no spinner or timer while it waited, and looked frozen). Its words replace it after.
+    // The message goes in and the turn starts before a helper looks at its pictures. Its words replace it after.
     const asked = this.messages.push({ role: 'user', content: text, ...(images?.length ? { images } : {}) }) - 1;
     this.emit('turn-start', { started });
-    // The words a helper wrote about the pictures go to the model only: the request is sorted on the user's own words
-    // (16 Dec 2026: "what is this?" with a screenshot whose description named hearth, a pull request and a page was
-    // taken as a request for the hearth MCP server and for a page, and the answer was sent back twice to do neither).
+    // The words a helper wrote about the pictures go to the model only: the request is sorted on the user's own
+    // words.
     const own = text;
     let seen;
     ({ text: seen, images } = await this.picturesFirst(text, images, signal));
@@ -45,8 +43,7 @@ export class WorkPart {
     const decides = !this.packOn({ wake });
     if (!decides && this.packChat(text)) { this.happened.small = true; return this.chat(text, started, signal); }
     // "update memory" / "remember that …": saved straight to the memory file, never a question about where,
-    // whoever decides (9 Oct 2026, the owner's pick: qwen3-coder-next deciding answered "update memory"
-    // twice with a find command written out and never run, and nothing was saved).
+    // whoever decides.
     if (!wake && isMemoryRequest(text)) { this.happened.small = true; return this.updateMemory(text, started, signal); }
     this.lastRoute = null;
     this.lastHelpers = []; // what the helpers bring to this request (/helpers shows it)
@@ -58,12 +55,10 @@ export class WorkPart {
       this.emit('turn-end', { reason, secs: (Date.now() - started) / 1000 });
       return reason;
     };
-    // No "Work in <folder>?" offer (the owner's pick, 17 Dec 2026, this chat): hearth code always works in
-    // the folder it was started in — it never asks to move there and never moves on its own.
-    // A short line that continues the last turn ("can you add it to my
-    // desktop?", "why") is clear with the conversation in view and means
-    // little without it: no question first and no focused path, which both
-    // read the line alone. It goes on step by step.
+    // No "Work in <folder>?" offer: hearth code always works in the folder it was started in — it never
+    // asks to move there and never moves on its own. A short line that continues the last turn ("can you
+    // add it to my desktop?", "why") is clear with the conversation in view and means little without it:
+    // no question first and no focused path, which both read the line alone. It goes on step by step.
     const follow = !decides && isFollowUp(text, this.messages.slice(0, turnStart).some((m) => m.role === 'assistant'));
     // The task a short follow-up stands for ("try again", "try again another way"): the last request
     // that was not one; the request reminder says both.
@@ -125,10 +120,10 @@ export class WorkPart {
     let cuts = 0; // replies cut off at the reply limit mid-tool-call
     let toolsUsed = 0; // tool calls run for this message: a nudge is only for work already under way
     this.turn = { changed: false, testedAfterChange: false, created: [], asked: [], diffs: '', looked: [], since: Date.now(), planOk: false,
-      // What the follow-through checks keep (4 Oct 2026): walls met, files seen only as an outline, the check runs.
+      // What the follow-through checks keep: walls met, files seen only as an outline, the check runs.
       walls: [], outlined: new Set(), checks: [],
-      // Always the folder hearth code was started in (no "Work in <folder>?" move, 17 Dec 2026): the
-      // home-folder checks (look-first, real-files, did-you-mean) use this.cwd.
+      // Always the folder hearth code was started in (no "Work in <folder>?" move): the home-folder
+      // checks (look-first, real-files, did-you-mean) use this.cwd.
       workFolder: null,
       // The request's words steer which lines of a long file a Read shows first.
       request: request === this.messages[asked] ? own : typeof request?.content === 'string' ? request.content : '',
@@ -224,10 +219,10 @@ export class WorkPart {
         let calls = turn.calls;
         let text = turn.text;
         if (!calls.length) {
-          // A call written as text, or (thinking mode) written inside the thinking.
-          // Bare JSON naming one of its tools (older models on an Ollama service) counts too.
-          // Only a call that ends the reply, and never one from the thinking right after a page, a search or an MCP
-          // server's answer, whose text the model may be repeating (18 Nov 2026, the audit).
+          // A call written as text, or (thinking mode) written inside the thinking. Bare JSON naming one of its
+          // tools (older models on an Ollama service) counts too. Only a call that ends the reply, and never one
+          // from the thinking right after a page, a search or an MCP server's answer, whose text the model may be
+          // repeating.
           const lastNames = (this.messages.findLast?.((m) => m.role === 'assistant' && m.tool_calls?.length)?.tool_calls ?? []).map((c) => c.function?.name ?? c.name ?? '');
           const afterOutside = lastNames.some((n) => OUTSIDE_RESULTS.test(n));
           const fromText = toolCallInText(turn.text);
@@ -282,10 +277,9 @@ export class WorkPart {
           this.emit('note', { text: `${cutCall.name === 'Write' || cutCall.name === 'Edit' ? 'File too long' : 'Call too long'} for one reply (${size}): asked it to ${cutCall.name === 'Write' || cutCall.name === 'Edit' ? `build ${path ?? 'the file'} in parts` : 'do it in smaller pieces'}`, tone: 'dim' });
           continue;
         }
-        // A reply that puts a question to you ends the turn, even with a tool
-        // call in it: the call is dropped and hearth code waits for your answer.
-        // Not an Ask: its question is the one put to you, with its choices (4 Oct 2026: an outline that ends
-        // "which do you prefer?" with an Ask call would have lost the Ask).
+        // A reply that puts a question to you ends the turn, even with a tool call in it: the call is
+        // dropped and hearth code waits for your answer. Not an Ask: its question is the one put to you,
+        // with its choices.
         if (calls.length && text.trim() && asksTheUserDirectly(text) && !calls.some((c) => c.name === 'Ask')) calls = [];
         const assistant = { role: 'assistant', content: text };
         const thought = beforeCall(turn.reasoning).trim();
@@ -296,14 +290,13 @@ export class WorkPart {
         for (const l of lines) if (!this.turn.findings.includes(l)) this.turn.findings.push(l);
         this.turn.findings = this.turn.findings.slice(-6);
         // A request about what an MCP server holds (its note, turn.mcp), answered with no MCP tool tried:
-        // the answer cannot have come from the server (Qwen3.6, 3 Oct 2026: "42 mugs were sold" with no
-        // call; "I do not have access to mcp__shop__logo" while holding it). On both ways, as the leaked
-        // thinking is, and its words are not shown. Sent back MCP_BACKS times, each for one step with only
-        // that tool and thinking on (mcpFocus), the second with how the tool is called; then the answer is
-        // replaced by a line saying it did not come from the server (the owner's pick, 3 Oct 2026).
-        // Only when the request names the server itself, and nothing else was looked at: an answer from
-        // the project's own files (Read, Search, a command) is not made up, and a word that is only in
-        // a tool's name ("add a test", a tool named add) is no sign the request is the server's.
+        // the answer cannot have come from the server ("I do not have access to mcp__shop__logo" while
+        // holding it). On both ways, as the leaked thinking is, and its words are not shown. Sent back
+        // MCP_BACKS times, each for one step with only that tool and thinking on (mcpFocus), the second
+        // with how the tool is called; then the answer is replaced by a line saying it did not come from
+        // the server. Only when the request names the server itself, and nothing else was looked at: an
+        // answer from the project's own files (Read, Search, a command) is not made up, and a word that is
+        // only in a tool's name ("add a test", a tool named add) is no sign the request is the server's.
         if (!calls.length && this.turn.mcp?.hits.some((h) => h.named) && !this.turn.mcpTried && !this.turn.lookedElsewhere && !(turn.leaked && !text.trim())) {
           const { hits } = this.turn.mcp;
           const servers = `${hits.length === 1 ? 'server' : 'servers'} ${hits.map((h) => `"${h.server}"`).join(' and ')}`;
@@ -362,15 +355,14 @@ export class WorkPart {
           if (!out.error && c.name === 'Write') wrote.push(c);
           // A background job that ended meanwhile is told with this step's result.
           const news = this.takeJobNews();
-          // One file a reply, twice in a row, when the model decides (6 Oct 2026: Qwen3.6 on the service read
-          // seven files in seven replies, ~1.5 s each, though its tools say Read takes several): once a
-          // message, a line on the end of that result says so.
+          // One file a reply, twice in a row, when the model decides: once a message, a line on the end of
+          // that result says so.
           const oneRead = calls.length === 1 && c.name === 'Read' && !out.error && !(out.readKeys?.length > 1);
           this.turn.readsInRow = oneRead ? (this.turn.readsInRow ?? 0) + 1 : 0;
           const readTip = oneRead && this.way === 'model' && this.turn.readsInRow >= 2 && !this.turn.readTip && !oldSteps() ? READ_TIP : '';
           if (readTip) this.turn.readTip = true;
-          // Sub agents on, on hearth (4 Dec 2026): looks of its own in a row (a read, a search, a list, a command that only
-          // reads) and the rest of the search goes to helpers: a line on the end of the 3rd such result, and the 8th.
+          // Sub agents on, on hearth: looks of its own in a row (a read, a search, a list, a command that only reads) and
+          // the rest of the search goes to helpers: a line on the end of the 3rd such result, and the 8th.
           const looking = !out.error && c.name !== 'Agent' && (LOOK_TOOLS.has(c.name) || (c.name === 'Bash' && isReadOnly(String(parseArgs('Bash', c.args).args?.command ?? ''))));
           this.turn.looksInRow = looking ? (this.turn.looksInRow ?? 0) + 1 : 0;
           const helperTip = looking && !this.isHelper && remindAt(rulesFor(this), this.turn.looksInRow) && canOf(this).costlySteps && this.agentsOn() ? SUBAGENTS_TIP : ''; // (the 3rd and the 8th until 24 Dec 2026: the Sub agents page's reminders)
@@ -467,8 +459,8 @@ export class WorkPart {
         // Looking again is not being stuck yet: a model reads a file twice to have it fresh, and the third Read
         // gives the text again (runTool). For looks the question, and the stop after it, come one step later.
         const askAt = calls.length && calls.every((c) => LOOK_TOOLS.has(c.name)) ? 3 : 2;
-        // A reply of only TodoWrite calls that failed is not one more error in a row: a plan sent in the
-        // wrong shape harms no work (4 Oct 2026: Qwen3.6 was stopped by five of them, the repeat stop still holds).
+        // A reply of only TodoWrite calls that failed is not one more error in a row: a plan sent in the wrong
+        // shape harms no work.
         errorsInRow = landed ? 0 : calls.length && calls.every((c) => c.name === 'TodoWrite') ? errorsInRow : errorsInRow + 1;
         this.turn.errorsInRow = errorsInRow;
         this.turn.lastAsked = calls.some((c) => c.name === 'Ask');
@@ -495,8 +487,7 @@ export class WorkPart {
           break;
         }
         // The same step a second time: the app says why nothing changed, to the model and in that step's own
-        // words (sameStepNote), and you are not asked (5 Oct 2026, the owner's picks: before, the second time
-        // asked you at once, with one choice, Keep going, which let it do the same again).
+        // words (sameStepNote), and you are not asked.
         if (repeats === 1) {
           const plan = this.turn.planAt != null ? this.todos ?? [] : [];
           const said = sameStepNote(call?.name, outText, plan.find((x) => x.status === 'pending')?.text ?? '');
@@ -524,8 +515,8 @@ export class WorkPart {
       this.busy = false;
       try {
         const why = this.putBackWhy(reason);
-        // A bench that scores part of the work (HEARTH_CODE_PUT_BACK=off; the model shootout, 4 Oct 2026):
-        // the changes stay to be scored, and the note says what the app would have done.
+        // A bench that scores part of the work (HEARTH_CODE_PUT_BACK=off): the changes stay to be scored,
+        // and the note says what the app would have done.
         if (why && process.env.HEARTH_CODE_PUT_BACK === 'off') this.emit('note', { text: `${why}: the app would put this message's changes back; they stay to be scored (HEARTH_CODE_PUT_BACK=off).`, tone: 'dim' });
         else if (why) {
           const { back, left } = this.putBack();
@@ -539,10 +530,10 @@ export class WorkPart {
       this.messages.push({ role: 'user', content: '[The user interrupted you. Wait for their next message.]' });
     }
     const t = this.turn ?? {};
-    // The prompt cache of a model on another machine: the notes that went with this request stay
-    // in it, written in, so the next message starts from the same text the service has cached. Left
-    // to come and go, they changed the request and the service read everything after it again.
-    // A model on a service with the local set (Bonsai 2 9B) has that cache too (28 Oct 2026).
+    // The prompt cache of a model on another machine: the notes that went with this request stay in
+    // it, written in, so the next message starts from the same text the service has cached. Left to
+    // come and go, they changed the request and the service read everything after it again. A model
+    // on a service with the local set (Bonsai 2 9B) has that cache too.
     if (this.remoteSet() || this.model?.remote) this.bakeTurnNotes();
     await this.stillBroken(reason);
     await this.deliverDesktop(reason);
@@ -554,9 +545,9 @@ export class WorkPart {
     return reason;
   }
 
-  // A long chat on hearth says so while it works (long-chats.mjs, 20 Dec 2026, the owner's pick "Long chats no more than
-  // seats"), and the third at once is told, once a conversation (21 Dec 2026; it was every request), that it may push
-  // another off a fast seat. Not a helper (its chat is short and its own), not off hearth.
+  // A long chat on hearth says so while it works (long-chats.mjs), and the third at once is told, once a conversation
+  // (it was every request), that it may push another off a fast seat. Not a helper (its chat is short and its own), not
+  // off hearth.
   longChatId() { return `${process.pid}:${this.conversation ?? 'chat'}`; }
   longChatCheck() {
     if (this.isHelper || !canOf(this).tidiesLate) return;
@@ -576,8 +567,8 @@ export class WorkPart {
   }
 }
 
-// Each item through run, at most n at a time, every result in its item's place.
-// waits(item): told at once of each item that waits for a free place (27 Dec 2026: its helper's row says it waits its turn).
+// Each item through run, at most n at a time, every result in its item's place. waits(item): told at once of each item that
+// waits for a free place.
 export async function fewAtOnce(items, n, run, waits = null) {
   const out = new Array(items.length);
   const lanes = Math.max(1, Math.min(Number(n) || 1, items.length));

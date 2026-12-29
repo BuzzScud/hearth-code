@@ -20,8 +20,8 @@ import { INIT_PROMPT, short } from './app-common.mjs';
 import { skillsCommand } from './skills-cmd.mjs';
 import { pluginsCommand } from './plugins-cmd.mjs';
 
-// The level a word after /effort names (22 Dec 2026): a level of the model's by its own id as it is (hearth's Off and Extra high,
-// which also answers to "extra high", "xhigh" and "max"), else the old names ("off" for low, "xhigh" for high).
+// The level a word after /effort names: a level of the model's by its own id as it is (hearth's Off and Extra high, which also
+// answers to "extra high", "xhigh" and "max"), else the old names ("off" for low, "xhigh" for high).
 export function effortWord(arg, levels = []) {
   const word = String(arg ?? '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
   const has = (id) => levels.some((l) => l.id === id);
@@ -37,10 +37,9 @@ export function slashSetup(self) {
     switch (cmd) {
       case 'effort':
       case 'think': { // /think is the old name, still accepted
-        // Alone: the Effort and limits panel. With a word:
-        // /effort low|medium|high, or on|off ("off" and "xhigh" are the old
-        // names for low and high). A model with a level of that name takes it as it is: hearth's Off and
-        // Extra high (22 Dec 2026), which also answers to "extra", "xhigh" and "max".
+        // Alone: the Effort and limits panel. With a word: /effort low|medium|high, or on|off ("off" and
+        // "xhigh" are the old names for low and high). A model with a level of that name takes it as it
+        // is: hearth's Off and Extra high, which also answers to "extra", "xhigh" and "max".
         const levels = self.model.thinkingLevels ?? [];
         if (!arg.trim() && levels.length) { self.openEffortLimits(); break; }
         const a = effortWord(arg, levels);
@@ -66,7 +65,7 @@ export function slashSetup(self) {
       case 'memory': {
         // What hearth code remembers: your own memory and this project's.
         if (!self.agent.memory) { self.push({ type: 'note', text: 'The memory is off here ("memory": false in settings.json).', tone: 'dim' }); break; }
-        // Its folder found again if it moved since the start (memory-home.mjs, 18 Oct 2026), then the memory in one line.
+        // Its folder found again if it moved since the start (memory-home.mjs), then the memory in one line.
         const fixed = repairWords(repairYou({ places: memoryPlaces() }));
         if (fixed) self.push({ type: 'note', ...fixed });
         const status = memoryStatus(self.cwd);
@@ -84,7 +83,7 @@ export function slashSetup(self) {
           self.push({ type: 'panel', title: 'Memory · the last save taken back', pad: 14, rows: [...u.did.map((d) => [d.what, d.fact.text.replace(/\s+/g, ' ').slice(0, 110)]), ['/memory undo again takes back the save before it']] });
           break;
         }
-        // A big clear-out the daily tidy held back to ask you first (facts.mjs BIG_TIDY, 19 Nov 2026): done or kept.
+        // A big clear-out the daily tidy held back to ask you first (facts.mjs BIG_TIDY): done or kept.
         if (/^(tidy|keep)\b/i.test(arg.trim())) {
           const places = [dirs.you, dirs.project].filter(Boolean);
           const list = places.flatMap((d) => heldTidy(d));

@@ -1,8 +1,8 @@
-// How it searches, answers and looks (4 Oct 2026, the owner's picks after two watched runs on a
-// service): a plain read in a command (cat, head, grep -r, ls, find) runs as the app's own tool on a
-// model on another machine; a code project's README goes with the first request; your standing rules
-// go with each request; the opening read says your rules are in the instructions; under the answer,
-// what it made; the page check and the second look are steps; a long command shows its first line.
+// How it searches, answers and looks: a plain read in a command (cat, head, grep -r, ls, find) runs
+// as the app's own tool on a model on another machine; a code project's README goes with the first
+// request; your standing rules go with each request; the opening read says your rules are in the
+// instructions; under the answer, what it made; the page check and the second look are steps; a long
+// command shows its first line.
 import { test, expect, beforeEach } from 'bun:test';
 import React from 'react';
 import { renderToString } from 'ink';
@@ -125,7 +125,7 @@ test('the page check and the second look draw as checks; a long command shows it
   expect(cmdShown("python3 - <<'PYEOF'\nimport json\nprint(1)\nPYEOF", 'SCRIPTS/1-script.py')).toBe("python3 - <<'PYEOF' … +3 lines · SCRIPTS/1-script.py");
   expect(cmdShown('ls -la')).toBe('ls -la');
   const made = renderToString(React.createElement(MadeNode, { files: [{ path: '~/Desktop/math.html', bytes: 40160, created: true, page: 'page check: 0 of 8 sections show text', empty: true }, { path: 'src/cart.mjs', bytes: 512, created: false }] }), { columns: 140 });
-  // One row of names (Tight rail, 8 Oct 2026); a page the check found empty gets a row of its own.
+  // One row of names (Tight rail); a page the check found empty gets a row of its own.
   expect(made).toContain('Made  1 new, 1 changed · math.html, cart.mjs');
   expect(made).toContain('math.html: page check: 0 of 8 sections show text');
 });
@@ -141,8 +141,8 @@ test('in the window: the Made lines under the answer', async () => {
   expect(readFileSync(join(cwd, 'made-here.txt'), 'utf8')).toBe('hi there\n');
 }, T);
 
-// 4 Oct 2026, the owner's ask: "allow me to access this by clicking". A start on a remote prints the page
-// as the conversation's first lines; a click on one of its Recent activity rows opens that conversation.
+// . A start on a remote prints the page as the conversation's first lines; a click on one of its Recent
+// activity rows opens that conversation.
 test('in the window: a click on a Recent activity row of the start page opens that conversation', async () => {
   const { cwd, env, base } = setup();
   // The folder as the app sees it (on a Mac the temp folders are under /private).

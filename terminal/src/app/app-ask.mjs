@@ -1,6 +1,6 @@
-// The question box in the terminal (9 Oct 2026, the owner's pick "2 · Claude Code box"). Its rules are window/chat/ask-rules.mjs,
-// the one copy every place uses (23 Dec 2026, "1 · One box everywhere"); here they get the prompt box's own text
-// editor, so the row you type into moves by word and letter as the prompt does. app-keys.mjs applies the keys.
+// The question box in the terminal. Its rules are window/chat/ask-rules.mjs, the one copy every place uses; here they get the
+// prompt box's own text editor, so the row you type into moves by word and letter as the prompt does. app-keys.mjs applies the
+// keys.
 import { editInput } from './edit-input.mjs';
 import * as rules from '../window/chat/ask-rules.mjs';
 

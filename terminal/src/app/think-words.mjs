@@ -1,8 +1,7 @@
-// The Terminal view's words while the model has not written its first word (20 Dec 2026, the owner: "can we design the
-// agentic coder, to show 'thinking' or 'planning' instead of it saying its waiting in line, or for a server"; picked
-// "2 · Planning", the same rules as the window's chat/steps.js quietOf): planning before the reply's first tool call,
-// thinking about what the last step gave it, planning the next step while a service writes a call it sends whole, and past
-// its usual time, still thinking and taking longer than usual. Never hearth's line, a server or a reading count.
+// The Terminal view's words while the model has not written its first word (picked "2 · Planning", the same rules as the
+// window's chat/steps.js quietOf): planning before the reply's first tool call, thinking about what the last step gave it,
+// planning the next step while a service writes a call it sends whole, and past its usual time, still thinking and taking
+// longer than usual. Never hearth's line, a server or a reading count.
 const TESTY = /\b(test|tests|pytest|vitest|jest|lake build|check)\b/;
 const base = (p) => String(p ?? '').split('/').pop();
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };

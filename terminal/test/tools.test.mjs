@@ -156,7 +156,7 @@ test('Bash runs in the project folder and reports the exit code', async () => {
 test('display names match Claude Code', () => {
   expect(display('Edit', { path: 'a.js' })).toEqual({ label: 'Update', arg: 'a.js' });
   expect(display('TodoWrite', {})).toEqual({ label: 'Update Todos', arg: '' });
-  // the added tools say what they are on (21 Dec 2026: they were a name and a blank), never a value or code
+  // the added tools say what they are on, never a value or code
   expect(display('FindFile', { pattern: 'cart*', path: 'docs' })).toEqual({ label: 'FindFile', arg: 'cart* in docs' });
   expect(display('MoveFile', { from: 'a.txt', to: 'b.txt' }).arg).toBe('a.txt → b.txt');
   expect(display('GitDiff', { staged: true, path: 'src' }).arg).toBe('staged src');
@@ -171,7 +171,7 @@ test('line numbers copied from Read are taken off, tabs or spaces', async () => 
   expect(stripLineNumbers('const a = 1;\n  2\tnot really').stripped).toBe(false);
   expect(stripLineNumbers('10  apples\n3  pears\n7  plums').stripped).toBe(false);
   expect(stripLineNumbers('8790').stripped).toBe(false);
-  // A file of numbers alone is data, not Read's numbers (18 Nov 2026, the audit: it was written out empty).
+  // A file of numbers alone is data, not Read's numbers.
   expect(stripLineNumbers('1\n2\n3').stripped).toBe(false);
   expect(stripLineNumbers('1\n2\n3\n4\n5\n').text).toBe('1\n2\n3\n4\n5\n');
   // A table whose first column is an id keeps it; so does an aligned table and any data file.

@@ -1,18 +1,16 @@
-// The opening read (3 Oct 2026, the owner's ask "make them read memory like this too", with a picture of
-// Claude Code's "Reading all memory files" step): before the first step of a conversation, a model on
-// another machine (the remote set) gets the memory whole and where the project stands, read by the app
-// in one go. It goes in as a step the model did not have to take (agent.mjs giveOpening), so it costs
-// no round trip to the service: the model starts from it instead of finding it a step at a time.
+// The opening read: before the first step of a conversation, a model on another machine (the remote set)
+// gets the memory whole and where the project stands, read by the app in one go. It goes in as a step
+// the model did not have to take (agent.mjs giveOpening), so it costs no round trip to the service: the
+// model starts from it instead of finding it a step at a time.
 //   the memory     every fact in use, about the user and this project, in full (facts.mjs factsInFull);
 //                  the prompt has only their short lines
 //   git            the branch and the changed files (git status), the last commits (git log)
-//   the folder     what is at its top
-// Not in the home folder (it is not a project: only the memory there), not for a helper (its task is
-// part of the parent's). HEARTH_CODE_OPENING=off leaves it out.
-// Whose machine it is decides the memory (3 Oct 2026): facts about the user go in full only to the
-// owner's own other computer (model.remote.mine: hearth serve at a private address or over SSH); any
-// other service gets the project's facts in full and none about the user (the prompt's short lines are
-// as before). settings.json "memoryToRemote" (/remote's Memory sent row): mine (the default) · all · none.
+//   the folder what is at its top Not in the home folder (it is not a project: only the memory there), not
+//   for a helper (its task is part of the parent's). HEARTH_CODE_OPENING=off leaves it out. Whose machine
+//   it is decides the memory: facts about the user go in full only to the user's own other computer
+//   (model.remote.mine: hearth serve at a private address or over SSH); any other service gets the
+//   project's facts in full and none about the user (the prompt's short lines are as before).
+//   settings.json "memoryToRemote" (/remote's Memory sent row): mine (the default) · all · none.
 import { readdirSync, statSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -110,12 +108,12 @@ export function openingRead(cwd, { memory = null, home = homedir(), you = true, 
       lines.push(`${m.you} ${m.you === 1 ? 'fact' : 'facts'} about you · ${m.project} about this project${m.left ? ` · ${m.left} left out` : ''}`);
     } else {
       parts.push(m.text ? `Memory about this project (every fact in use, in full; the facts about the user stay on their Mac; a fact can be out of date, so check a file or name it gives before you rely on it)\n${m.text}${m.left ? `\n(${m.left} more not shown, to keep this short.)` : ''}` : 'Memory about this project: nothing saved yet.');
-      // Your rules ([always]) are in the instructions' Memory lines either way (4 Oct 2026: the screen said
-      // all 13 "stay on this Mac" while the model had every one of them); the other facts about you stay.
+      // Your rules ([always]) are in the instructions' Memory lines either way; the other facts about you
+      // stay.
       const rules = m.youAlways ?? 0;
       const kept = m.you - rules;
       lines.push(`${m.project} ${m.project === 1 ? 'fact' : 'facts'} about this project${rules ? ` · ${rules} ${rules === 1 ? 'rule' : 'rules'} of yours in the instructions` : ''}${kept ? ` · ${kept} about you stay on this Mac` : ''}${m.left ? ` · ${m.left} left out` : ''}`);
-      // Said once, in the line under it (4 Oct 2026: the title and the line both said what stays here).
+      // Said once, in the line under it.
       title = "Reading the project's memory";
     }
   }

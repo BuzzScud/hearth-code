@@ -1,8 +1,7 @@
-// What qwen3-coder-next on a service did on 9 Oct 2026, deciding for itself: "update memory" answered
-// with "First, let me locate the existing memory file." and a find command written out in a shell
-// block, never called, twice; each message ended in 2 s with nothing run and nothing saved. Now
-// "update memory" is the app's own save whoever decides, and a command written out and not run goes
-// back once to be run.
+// What qwen3-coder-next on a service did deciding for itself: "update memory" answered with "First,
+// let me locate the existing memory file." and a find command written out in a shell block, never
+// called, twice; each message ended in 2 s with nothing run and nothing saved. Now "update memory" is
+// the app's own save whoever decides, and a command written out and not run goes back once to be run.
 import { test, expect } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';

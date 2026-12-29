@@ -25,7 +25,7 @@ import { debugTool } from '../tools/debug.mjs';
 import { waitFor, monitorTool } from '../tools/watch.mjs';
 import { hideBuilt as studioHidden, realBuilt as studioReal } from './studio.mjs';
 import { hideBase, realBase } from './design-system.mjs';
-// What a page shows the model folded: the studio's built line and the filled-in base styles (13 Dec 2026).
+// What a page shows the model folded: the studio's built line and the filled-in base styles.
 const hideBuilt = (text) => hideBase(studioHidden(text));
 const realBuilt = (text, before) => realBase(studioReal(text, before), before);
 import { readSkillPath, readSkills, readNearPath, readGuidePath, readGuides } from './prompt-files.mjs';
@@ -38,7 +38,7 @@ import { APP_NOT, PART_DEFAULT, PART_MAX, WHOLE_MAX, oldSteps } from './tools-de
 import { findEdit, stripLineNumbers, syntaxError } from './tools-edit.mjs';
 import { missing, notThere, resolvePath, settlePath } from './tools-paths.mjs';
 import { cut, cutEnds, webFetch } from './tools-web.mjs';
-// The biggest file Read and List read into memory (18 Nov 2026, the audit).
+// The biggest file Read and List read into memory.
 const READ_WHOLE_MAX = 50_000_000;
 import { writeWhole } from './write-whole.mjs';
 import { sleep } from '../shared/sleep.mjs';
@@ -75,17 +75,16 @@ export function prepare(name, args, env) {
       const after = `${before}${before && !before.endsWith('\n') && part && !part.startsWith('\n') ? '\n' : ''}${part}`;
       return { abs: p.abs, rel: p.rel, before, after, ...diffLines(before, after), created: false, appended: true };
     }
-    // Rewriting a whole existing file is how a small model breaks it, so only Edit may change one.
-    // A model on another machine (the remote set) may, as Claude Code does: once it has read the file in
+    // Rewriting a whole existing file is how a small model breaks it, so only Edit may change one. A
+    // model on another machine (the remote set) may, as Claude Code does: once it has read the file in
     // this conversation (env.rewrite). Refused, Qwen3.6 tried to copy a whole test file into old_text,
-    // lost its place and ended the task with nothing written (3 Oct 2026, hard task 32).
+    // lost its place and ended the task with nothing written.
     if (name === 'Write' && exists) {
       const lines = readFileSync(p.abs, 'utf8').split('\n').filter((l) => l.trim()).length;
       if (lines > 0 && env.rulesSet === 'remote' && !env.rewrite?.(p.abs)) return { error: `${p.rel} already exists (${lines} lines). Read it first: then Write may replace it whole, or Edit changes one part of it.` };
       if (lines > 0 && env.rulesSet !== 'remote') return { error: `${p.rel} already exists (${lines} lines). Use Edit to change the part that needs changing; Write is only for new files.` };
     }
-    // A rewrite that breaks a file which parsed before is refused, as an Edit is (4 Oct 2026: gpt-oss replaced
-    // tools.mjs whole, it no longer parsed, the run ended on it, and the check could not load the project).
+    // A rewrite that breaks a file which parsed before is refused, as an Edit is.
     if (name === 'Write' && exists && typeof args.content === 'string' && statSync(p.abs).isFile()) {
       const before = readFileSync(p.abs, 'utf8');
       const broken = syntaxError(p.abs, args.content, { more: env.checks });
@@ -102,7 +101,7 @@ export function prepare(name, args, env) {
       args.new_text = realBuilt(args.new_text, before);
       const m = findEdit(before, args.old_text, args.new_text, { replaceAll: args.replace_all === true, line: Number(args.line) || null });
       if (!m.ok) return { error: m.error, ...(m.done ? { done: true } : {}) };
-      // Seven times in 40 runs on a service (5 Oct 2026): say where, and that the file may already be right.
+      // Seven times in 40 runs on a service: say where, and that the file may already be right.
       if (m.after === before) return { error: `old_text and new_text are the same, so nothing would change${m.at ? `: line ${m.at} already reads that way` : ''}. If that is what you wanted, the file is already right: go on with the next step. Otherwise new_text must be the corrected version: write the changed lines out in full.` };
       // Refuse an edit that breaks a file which parsed before.
       const broken = syntaxError(p.abs, m.after, { more: env.checks });
@@ -187,11 +186,11 @@ export function needsSight(cwd, args = {}) {
   try { return pdfText(abs).some((t) => !t.trim()); } catch { return false; }
 }
 
-// Read of a PDF: its text with a marker before each page, read like a long
-// file (offset, limit, find); page: that page as a picture, for a scan or a figure.
-// A page with no text (a scan) comes along as a picture when the model can see,
-// the first SCAN_PAGES of them: Qwen, told to Read with page, answered from the
-// empty text instead (the Vision check, 30 Sep 2026).
+// Read of a PDF: its text with a marker before each page, read like a long file
+// (offset, limit, find); page: that page as a picture, for a scan or a figure. A
+// page with no text (a scan) comes along as a picture when the model can see, the
+// first SCAN_PAGES of them: Qwen, told to Read with page, answered from the empty
+// text instead (the Vision check).
 const PDF_WHOLE = 400;
 const PDF_PART = 300;
 const SCAN_PAGES = 3;
@@ -257,7 +256,7 @@ export async function execute(name, args, prepared, env) {
         return { text: near.text, view: { kind: 'read', lines: near.text.split('\n').length, total: near.text.split('\n').length, content: near.text } };
       }
       // "DESIGN.md" with none in the folder: the design guide a page request brings and the design reviewer scores on
-      // (agent-pages.mjs). 27 Oct 2026: Bonsai 2 9B, told its page was scored on the design guide, got "File not found" three times.
+      // (agent-pages.mjs). Bonsai 2 9B, told its page was scored on the design guide, got "File not found" three times.
       if (/^(?:\.\/)?DESIGN(?:-GUIDE)?\.md$/i.test(String(args.path ?? '').trim()) && !existsSync(resolvePath(env.cwd, args.path).abs) && designGuide()) {
         const text = `${String(args.path).trim()} is not a file in this folder; this is the design guide the page checks score on:\n${designGuide()}`;
         return { text, view: { kind: 'read', lines: text.split('\n').length, total: text.split('\n').length, content: text } };
@@ -283,8 +282,7 @@ export async function execute(name, args, prepared, env) {
         p = resolvePath(env.cwd, fix.path);
         args.path = fix.path;
       }
-      // A folder comes back as what is in it (6 Oct 2026: Qwen3.6 on the service read handlers/, was
-      // told to use List, and spent a step on it).
+      // A folder comes back as what is in it.
       if (statSync(p.abs).isDirectory()) {
         const r = oldSteps() ? { error: true } : listFiles(env.cwd, { path: p.abs });
         if (r.error) return { text: `${args.path} is a folder. Use List to see what is in it.`, error: true, view: { kind: 'error', message: 'That is a folder' } };
@@ -294,12 +292,10 @@ export async function execute(name, args, prepared, env) {
       // A picture is shown to the model (when it can see: env.canSee); a PDF comes back as its text.
       if (isImage(p.abs)) return readPicture(p, note, env, args);
       if (isPdf(p.abs)) return readPdf(p, args, note, env, max);
-      // A small file comes back whole: small models otherwise read it 5 lines
-      // at a time. A long one first comes back as an outline (its parts with
-      // line ranges), then the model reads only the part it needs: reading is
-      // the slow part (~60 tokens a second).
-      // A page with the design studio's built styles: that one line folded (studio.mjs), never read or edited.
-      // A file too big to hold (a multi-GB log or dump) is not read into memory beside the model (18 Nov 2026, the audit).
+      // A small file comes back whole: small models otherwise read it 5 lines at a time. A long one first comes back as an
+      // outline (its parts with line ranges), then the model reads only the part it needs: reading is the slow part (~60
+      // tokens a second). A page with the design studio's built styles: that one line folded (studio.mjs), never read or
+      // edited. A file too big to hold (a multi-GB log or dump) is not read into memory beside the model.
       const bytes = statSync(p.abs).size;
       if (bytes > READ_WHOLE_MAX) {
         const mb = (bytes / 1e6).toFixed(0);
@@ -310,7 +306,7 @@ export async function execute(name, args, prepared, env) {
       const lim = env.read ?? {};
       const wholeMax = lim.whole ?? WHOLE_MAX;
       // Few lines but long ones (an HTML report's charts: 322 lines, 43,000 characters) are not a small
-      // file: whole, they filled the result's room and an offset asked for was not kept (4 Oct 2026).
+      // file: whole, they filled the result's room and an offset asked for was not kept.
       const whole = total <= wholeMax && full.length <= max;
       // find: the lines around a word or name, so a long file is never walked
       // part by part. (On a 27,000-line page the model never once passed an
@@ -356,7 +352,7 @@ export async function execute(name, args, prepared, env) {
           const found = matchLines(lines, pattern, { regex: true });
           if (found.length) hits += `\n\nLines matching your search "${pattern}" (${found.length} in this file):\n${linesAround(args.path, lines, found, { around: 3, maxLines: 40 })}`;
         }
-        // The parts it lists (0 for a file with none: "-1 parts" was shown, 4 Oct 2026).
+        // The parts it lists (0 for a file with none: "-1 parts" was shown).
         const parts = (o.match(/^ {2}\d+-\d+ /gm) ?? []).length + Number(/… and (\d+) more parts/.exec(o)?.[1] ?? 0);
         // matched: lines of the file came with the outline (the request's words, its searches), so it saw some text.
         return { text: `${note}${o}${hits}`, view: { kind: 'read', outline: true, parts, matched: hits ? 1 : 0, lines: 0, total, bytes, content: `${o}${hits}` } };
@@ -368,8 +364,8 @@ export async function execute(name, args, prepared, env) {
       // their edits); the screen keeps the numbered view for ctrl+o.
       const from = whole ? 1 : args.offset ?? 1;
       // An offset past the end: the file is shorter than the model thinks (most often it Wrote it again shorter).
-      // 27 Oct 2026: Bonsai 2 9B asked for line 258, then 400, of a file it had just cut to 161 lines, and was
-      // shown "lines 258-257 of 161" with nothing under it, twice.
+      // Bonsai 2 9B asked for line 258, then 400, of a file it had just cut to 161 lines, and was shown "lines
+      // 258-257 of 161" with nothing under it, twice.
       if (r.lineCount && from > r.lineCount) return { text: `${note}${args.path} has ${r.lineCount} lines now, so line ${from} is past its end: it is shorter than when you last saw it, if you read it before. Read it from line 1 (no offset), or pass an offset up to ${r.lineCount}.`, error: true, view: { kind: 'error', message: `Past the end (${r.lineCount} lines)` } };
       // A part ends at the last whole line that fits the result's room (one line at least, cut): cut
       // in the middle, the next part began after the lines cut off, and they were never read.
@@ -392,7 +388,7 @@ export async function execute(name, args, prepared, env) {
         lp = resolvePath(env.cwd, fix.path);
       }
       if (existsSync(lp.abs) && statSync(lp.abs).isFile()) {
-        // Its lines are counted only when it is of a size to read (18 Nov 2026, the audit: a multi-GB file was read whole to count them).
+        // Its lines are counted only when it is of a size to read.
         const size = statSync(lp.abs).size;
         const lines = size <= READ_WHOLE_MAX ? `${readFileSync(lp.abs, 'utf8').split('\n').length} lines, ` : '';
         return { text: `${lp.rel} is a file (${lines}${(size / 1024).toFixed(1)} KB). Use Read to see it.`, view: { kind: 'list', count: 1, content: lp.rel } };
@@ -428,7 +424,7 @@ export async function execute(name, args, prepared, env) {
         return { text: savedSkillLine(prepared, env.home ?? homedir()), view: { kind: 'diff', path: prepared.rel, created: prepared.created, hunk: prepared.hunk, additions: prepared.additions, removals: prepared.removals, lines: prepared.after.split('\n').length } };
       }
       // The change was worked out before the question; a file that changed while it waited (you saved it in your
-      // editor, a formatter ran) is not written over with the older copy (18 Nov 2026, the audit).
+      // editor, a formatter ran) is not written over with the older copy.
       const now = (() => { try { return readFileSync(prepared.abs, 'utf8'); } catch { return null; } })();
       if (prepared.created ? now !== null : now !== prepared.before) {
         const why = prepared.created ? 'was made by something else while it waited' : 'changed while it waited (saved in an editor, or by another program)';
@@ -438,7 +434,7 @@ export async function execute(name, args, prepared, env) {
       writeWhole(prepared.abs, prepared.after);
       const verb = prepared.appended ? 'Added to the end of' : prepared.created ? 'Created' : 'Updated';
       // A file outside the project is named to the model by its full path ("~/Desktop/x.html"), not as a climb
-      // out of the folder ("../Shared/Desktop/x.html" was read as a guess at where it went, 5 Oct 2026).
+      // out of the folder ("../Shared/Desktop/x.html" was read as a guess at where it went).
       const h = env.home ?? homedir();
       const named = prepared.rel.startsWith('..') ? (prepared.abs.startsWith(`${h}/`) ? `~${prepared.abs.slice(h.length)}` : prepared.abs) : prepared.rel;
       // The type errors in the file now, when a language server is already warm for it (tools/lsp.mjs; one is never started for this).
@@ -456,9 +452,8 @@ export async function execute(name, args, prepared, env) {
       // Output lines and the timeout move with /effort (env.bash); a call's own timeout wins.
       const own = secsOf(args.timeout);
       const timeoutMs = own ? own * 1000 : Math.max(env.bash?.timeoutMs ?? 120_000, longRun(args.command) ? LONG_SECS * 1000 : 0);
-      // A model on another machine gets a test run's passing tests folded into one line (squeezeTests).
-      // Bypass permissions runs the command with no sandbox, as Claude Code's bypass mode does (7 Dec 2026, the owner:
-      // "make it so agentic coder has everything claude does"). Outside it, a push you said yes to (it asks,
+      // A model on another machine gets a test run's passing tests folded into one line (squeezeTests). Bypass permissions runs
+      // the command with no sandbox, as Claude Code's bypass mode does. Outside it, a push you said yes to (it asks,
       // permissions.mjs runsGitPush) lifts the folder fence and the internet block: it needs GitHub and the Keychain's sign-in.
       const now = env.permissionsNow?.() ?? {};
       const bypass = now.mode === 'bypass';
@@ -493,7 +488,7 @@ export async function execute(name, args, prepared, env) {
       // A signed commit the agent could not sign: its key's passphrase is not in the Keychain, so the app could not give
       // the agent the key (signingReady). One question with the line for the user's own Terminal (agent-step.mjs
       // signingAsker); on Done the key is looked for again and the command runs once more. Nothing was committed the
-      // first time ("failed to write commit object"), and signing is never turned off to get past it (17 Dec 2026).
+      // first time ("failed to write commit object"), and signing is never turned off to get past it.
       if (r.code !== 0 && !signal?.aborted && env.askSigning && signsWithGit(args.command)) {
         const failed = signFailure(r.lines.join('\n'));
         if (failed?.reason === 'not-in-agent' && await env.askSigning(failed.path)) {
@@ -606,10 +601,10 @@ export async function execute(name, args, prepared, env) {
 }
 
 // A search that found nothing: grep (rg, ag, ack) ends with exit code 1 and prints nothing when no
-// line matches, which is an answer, not a failure. In the saved conversations of 7-9 Oct 2026 it was
-// the most common red "error" of all ("sleep 115; grep -E '…' run.log" before a run had written its
-// summary). Only when the search is the last part, after ; | or a new line, or after a cd with &&: a
-// silent failure before it (test -f x && grep …) still counts as one.
+// line matches, which is an answer, not a failure. In the saved conversations of 7-it was the most
+// common red "error" of all ("sleep 115; grep -E '…' run.log" before a run had written its summary).
+// Only when the search is the last part, after; | or a new line, or after a cd with &&: a silent
+// failure before it (test -f x && grep …) still counts as one.
 const SEARCHERS = /^(?:grep|egrep|fgrep|rg|ag|ack|git\s+grep)\b/;
 export function noMatch(command, r) {
   if (r.code !== 1 || r.timedOut || r.lines.some((l) => l.trim())) return false;
@@ -622,9 +617,9 @@ export function noMatch(command, r) {
 }
 
 // A compare that found differences: diff and cmp end with exit code 1 when the files differ (2 is
-// trouble), which is their answer, not a failure (9 Oct 2026: "diff before.txt after.txt" was red
-// twice in one conversation). The same rule for where it stands in the command as noMatch.
-// A command that starts with a wait: "sleep 115; grep …", "sleep 60 && tail run.log", "sleep 30".
+// trouble), which is their answer, not a failure. The same rule for where it stands in the
+// command as noMatch. A command that starts with a wait: "sleep 115; grep …", "sleep 60 && tail
+// run.log", "sleep 30".
 export function waitsFirst(command) {
   const s = splitCommand(command);
   if (s.nested || s.background || s.open) return false;
@@ -646,8 +641,7 @@ export function differs(command, r) {
 
 // A command's own time limit, in seconds, at most this.
 export const MAX_TIMEOUT_SECS = 600;
-// Test runs and builds get this long unless the call names its own time (19 Oct 2026: 13 of the 17 commands
-// stopped at the 2-minute limit in three weeks were whole test runs, which take 4 to 5 minutes here).
+// Test runs and builds get this long unless the call names its own time.
 const LONG_SECS = MAX_TIMEOUT_SECS;
 const BUILDS = /(?:^|[;&|(]\s*)(?:(?:npm|pnpm|yarn|bun)\s+run\s+(?:build|check|typecheck|e2e)\b|bun\s+build\b|cargo\s+(?:build|test)\b|swift\s+(?:build|test)\b|xcodebuild\b|go\s+(?:build|test)\b|make\b|docker\s+(?:compose\s+)?build\b|mvn\b|gradle\b)/;
 export const longRun = (command) => runsTests(command) || BUILDS.test(String(command ?? '').trim());
@@ -664,7 +658,7 @@ export function secsOf(v) {
 
 async function startJob(args, env, max) {
   if (!env.jobs) return { text: 'Background jobs are not available here. Run the command without background; timeout gives it up to 600 seconds.', error: true, view: { kind: 'error', message: 'no background jobs here' } };
-  // Bypass permissions runs it with no sandbox here too (7 Dec 2026), and a push you said yes to lifts the fence
+  // Bypass permissions runs it with no sandbox here too, and a push you said yes to lifts the fence
   // (permissions.mjs runsGitPush).
   const now = env.permissionsNow?.() ?? {};
   const bypass = now.mode === 'bypass';

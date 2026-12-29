@@ -1,6 +1,6 @@
 // End-to-end, the real app in a pseudo-terminal: a command the model runs in the background
-// (tools/jobs.mjs) ends after its reply, and the model is told and carries on by itself (the
-// owner's pick, 3 Oct 2026, as Claude Code does); /jobs lists the background commands.
+// (tools/jobs.mjs) ends after its reply, and the model is told and carries on by itself;
+// /jobs lists the background commands.
 import { test, expect } from 'bun:test';
 import { startFakeServer } from './fake-server.mjs';
 import { runInPty } from './pty.mjs';

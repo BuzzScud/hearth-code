@@ -1,8 +1,8 @@
-// What the start says (start-notes.jsx, 9 Oct 2026): the mode the last window left, where the model runs and
-// where the helpers run. Before, three notes under the start page, a paragraph each; the owner's picks from four
-// designs drawn by the real app: "2 · In the page" (the Menu shows them in its own rows: Model, Mode in red with
-// "kept from the last window", Helpers), one line under the Launcher, and one line for a /remote once the page
-// has gone. The footer's tip stays.
+// What the start says (start-notes.jsx): the mode the last window left, where the model runs and where the
+// helpers run. Before, three notes under the start page, a paragraph each; the user's picks from four designs
+// drawn by the real app: "2 · In the page" (the Menu shows them in its own rows: Model, Mode in red with "kept
+// from the last window", Helpers), one line under the Launcher, and one line for a /remote once the page has
+// gone. The footer's tip stays.
 import { test, expect } from 'bun:test';
 import React from 'react';
 import { renderToString } from 'ink';

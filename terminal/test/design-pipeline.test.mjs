@@ -1,8 +1,8 @@
-// The design pipeline (8 Oct 2026, the owner's picks): what a page request asks for decides which studio
-// piece and card go with it (design.mjs askedThing, kindHits; studio.mjs pickPieces); a six-line plan
-// before writing (pageBrief); the layout check and a look at a picture of the page before you are asked
-// (polishPage, pageReviewer); and "Looks good" offering to keep the page as one of your picks (savePick).
-// Built against fixture folders, never the real ones.
+// The design pipeline: what a page request asks for decides which studio piece and card go with it
+// (design.mjs askedThing, kindHits; studio.mjs pickPieces); a six-line plan before writing (pageBrief);
+// the layout check and a look at a picture of the page before you are asked (polishPage, pageReviewer);
+// and "Looks good" offering to keep the page as one of your picks (savePick). Built against fixture
+// folders, never the real ones.
 import { test, expect, afterAll } from 'bun:test';
 import { needs } from './needs.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
@@ -47,7 +47,7 @@ function fixtures() {
 fixtures();
 afterAll(() => { rmSync(CARDS, { recursive: true, force: true }); rmSync(STUDIO, { recursive: true, force: true }); });
 
-// The owner's own card prompts (8 Oct 2026), cut to their first sentences.
+// The user's own card prompts, cut to their first sentences.
 const FILE = 'Build one self-contained HTML file for a file or document card. Show a file-type badge, the owner, a small progress or sync indicator, and Open and Share.';
 const PASS = 'Build one HTML file for a travel boarding-pass card. Include the carrier, the city codes, gate and seat.';
 const PLAYER = 'Create a self-contained HTML file for a compact media player card. Show a progress bar and play, skip and like buttons; toggle play state.';
@@ -58,7 +58,7 @@ test('the thing a request asks for: its phrase, the words that say its kind, and
   expect(D.askedThing(FILE)).toEqual({ phrase: 'file or document card', words: ['file', 'document'], head: 'card' });
   expect(D.askedThing(PASS)).toEqual({ phrase: 'travel boarding pass card', words: ['travel', 'boarding', 'pass'], head: 'card' });
   expect(D.askedThing('Make one HTML file that displays a social feed post. Include an avatar.')).toEqual({ phrase: 'social feed post', words: ['social', 'feed', 'post'], head: 'post' });
-  // A page or a section is the word before it (8 Oct 2026, the design library: "pricing page" had brought pagination).
+  // A page or a section is the word before it.
   expect(D.askedThing('redesign the settings page so it looks modern')).toMatchObject({ words: ['settings'], head: 'settings' });
   expect(D.askedThing('create an FAQ section')).toMatchObject({ words: ['faq'], head: 'faq' });
   expect(D.askedThing(NOTE)).toMatchObject({ words: ['notification'], head: 'card' }); // "in-app" is not the word "in"
@@ -162,7 +162,7 @@ test.skipIf(needs('chrome', () => chrome))('on a model on another machine that s
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-review-'));
   const isPlan = (j) => j.messages?.[0]?.content === D.BRIEF_SYSTEM;
   const isLook = (j) => j.messages?.[0]?.content === REVIEW_SHEET;
-  // The reviewer's scores (18 Oct 2026, plan A): the first look finds the route too small, the second after the fix none.
+  // The reviewer's scores: the first look finds the route too small, the second after the fix none.
   let looks = 0;
   const scored = () => (looks++ === 0 ? 'focus: 3 | the route is no larger than the gate: make the h1 36 px\nspacing: 4 | ok\nalignment: 4 | ok\ncontrast: 4 | ok\nfinish: 4 | ok\nphone: 4 | ok' : 'focus: 5 | ok\nspacing: 5 | ok\nalignment: 5 | ok\ncontrast: 5 | ok\nfinish: 5 | ok\nphone: 5 | ok');
   const fake = await startFakeServer([
@@ -198,7 +198,7 @@ test.skipIf(needs('chrome', () => chrome))('on a model on another machine that s
   } finally { await fake.close(); dropEndpoint?.(fake.url); rmSync(join(CARDS, 'your picks'), { recursive: true, force: true }); mkdirSync(join(CARDS, 'your picks')); }
 }), 60_000);
 
-// 18 Oct 2026 (plan A, the owner's pick "Both, same quality"): the Claude API sees its own pages too.
+// (plan A): the Claude API sees its own pages too.
 test('who looks at the picture: the model the window is on when it sees, whichever it is (a service, the Claude API, this Mac); else the helper', () => {
   const at = (url, model, extra = {}) => Object.assign(new Agent({ url, model, cwd: tmpdir(), system: 'x', memory: false }), extra);
   setEndpoint('http://svc.test:1', { remote: true, kind: 'openai', model: 'seer' });

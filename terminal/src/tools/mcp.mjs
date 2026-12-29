@@ -1,7 +1,7 @@
-// The MCP hub (3 Oct 2026): your MCP servers, connected for as long as this session runs.
-// MCP (the Model Context Protocol) lets a model use tools that live outside the app: a program
-// on this Mac, or a service at an address. One hub per app process: the conversation and its
-// helpers share each connection, and the servers stop when the app does.
+// The MCP hub: your MCP servers, connected for as long as this session runs. MCP (the Model
+// Context Protocol) lets a model use tools that live outside the app: a program on this Mac,
+// or a service at an address. One hub per app process: the conversation and its helpers share
+// each connection, and the servers stop when the app does.
 //   - A server started as a program runs in the project folder with a clean environment (PATH,
 //     HOME and the like, plus what its settings give it), behind the same fence the model's
 //     commands run in (sandbox.mjs), with the internet and local services opened as /mcp says.

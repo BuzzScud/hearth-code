@@ -1,10 +1,10 @@
-// The third watched run of 4 Oct 2026 (Qwen3.6 on a service, from the repo): asked to analyze a
-// calculator page, outline approaches and ask up to 5 questions, it answered a question of 30 Sep
-// that one of Claude's notes quoted (the note was matched on the request's closing words alone, and
-// sat after the request), asked nothing, wrote its page into the repo's own Desktop/ folder, sent a
-// path to Map and a List of a file. The owner's picks: everything, questions as choices in the window
-// (up to 5), new files on the Desktop unless the request says where (asked when unclear), "no, this is
-// wrong" asks what is wrong, and Remember at four moments.
+// The third watched run of (Qwen3.6 on a service, from the repo): asked to analyze a calculator page,
+// outline approaches and ask up to 5 questions, it answered a question of 30 Sep that one of Claude's
+// notes quoted (the note was matched on the request's closing words alone, and sat after the request),
+// asked nothing, wrote its page into the repo's own Desktop/ folder, sent a path to Map and a List of
+// a file. The user's picks: everything, questions as choices in the window (up to 5), new files on the
+// Desktop unless the request says where (asked when unclear), "no, this is wrong" asks what is wrong,
+// and Remember at four moments.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -95,7 +95,7 @@ test('in a conversation: a page lands on the Desktop; a code file is not asked a
   const asked = [];
   const notes = [];
   try {
-    // Accept edits: nothing is asked where (9 Dec 2026, "make it automatic"); Bypass sends it to the Desktop (below).
+    // Accept edits: nothing is asked where; Bypass sends it to the Desktop (below).
     const a = agentOn(fake.url, { home, mode: 'edits', ask: async (req) => { asked.push(req.args?.question ?? req.name); return { choice: 'yes', text: 'yes' }; } });
     a.on('note', (n) => notes.push(n.text));
     await a.send('make a report page and a helper');
@@ -154,9 +154,9 @@ test('a List of a file reads it; your answers to its questions bring a Remember 
   } finally { await fake.close(); }
 });
 
-// 5 Oct 2026, the owner's session from the home folder in Bypass: "download it to my desktop". Qwen3.6 did not
-// know the user's name and wrote /Users/Shared/Desktop/Thesis_API_Docs.html; the app made that folder, called the
-// file "../Shared/Desktop/…", and the model rewrote it there three times.
+// the user's session from the home folder in Bypass: "download it to my desktop". Qwen3.6 did not know the user's
+// name and wrote /Users/Shared/Desktop/Thesis_API_Docs.html; the app made that folder, called the file
+// "../Shared/Desktop/…", and the model rewrote it there three times.
 test('a Desktop that is not this user\'s means their own, unless the request names that folder', () => {
   const home = mkdtempSync(join(tmpdir(), 'hearth-code-run3-home4-'));
   const at = (p, request = 'download it to my desktop') => desktopDefault(p, { cwd: home, home, request, code: false });
@@ -237,8 +237,8 @@ test('a page the request names is read before anything is written about it, and 
   } finally { await fake.close(); site.close(); }
 });
 
-// 18 Oct 2026, the owner, after the same slip with ssh: an answer that ends with a question to the user ended the
-// message before the send-back above was looked at, so a page never tried went unread.
+// an answer that ends with a question to the user ended the message before the send-back above was looked at, so
+// a page never tried went unread.
 test('an answer that asks the user about a page it never tried goes back to read it first', async () => {
   const { createServer } = await import('node:http');
   const site = createServer((req, res) => { res.setHeader('content-type', 'text/html'); res.end('<html><body><main><h1>Thesis API</h1><p>POST /calculate takes a formula.</p></main></body></html>'); });

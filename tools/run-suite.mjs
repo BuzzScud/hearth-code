@@ -44,7 +44,7 @@ function record({ pass, fail, files, code, failed = [], why = {}, flaky = [] }) 
   recordTest({ kind: 'suite', name: 'Unit tests, both parts', code: label, passed: pass, total: pass + fail, secs: (Date.now() - t0) / 1000,
     result: code === 0 && fail === 0 ? 'pass' : 'fail', note: [files ? `${files} files` : '', words ? `skipped: ${words}` : '', flaky.length ? `flaky: ${flaky.length} passed on a second run` : '', code !== 0 && fail === 0 ? `bun test ended with code ${code}` : ''].filter(Boolean).join(' · '), raw: '', failed, skipped: why, flaky });
   // A flaky test still lets the run pass (a busy Mac fails a different app test in many full runs), but each one is
-  // kept with its day in flaky.jsonl, beside the record, and `bun run check` names the recent ones (18 Nov 2026).
+  // kept with its day in flaky.jsonl, beside the record, and `bun run check` names the recent ones.
   addFlaky(flaky, { code: label });
 }
 
@@ -52,8 +52,8 @@ function record({ pass, fail, files, code, failed = [], why = {}, flaky = [] }) 
 // screen; otherwise it is kept and handed back.
 function bunTest(paths, { live }) {
   return new Promise((resolve) => {
-    // --timeout: bun reads no timeout from bunfig.toml (checked 7 Oct 2026 on bun 1.4.2: a 6 s test failed at
-    // 5 s with timeout = 30000 there), so every test without its own limit had bun's 5 s, and a busy Mac failed them.
+    // --timeout: bun reads no timeout from bunfig.toml (checked), so every test without its own limit had bun's 5 s,
+    // and a busy Mac failed them.
     const child = spawn('bun', ['test', '--timeout', '30000', ...paths], { cwd: root, stdio: ['inherit', 'pipe', 'pipe'], env });
     let out = '';
     const keep = (to) => (d) => { out += d; if (live) to.write(d); };
@@ -64,8 +64,8 @@ function bunTest(paths, { live }) {
   });
 }
 
-// Six files at once (four until 7 Oct 2026: 315 s; eight took 170 s on a quiet Mac but failed a test in every
-// run while other sessions loaded it).
+// Six files at once (eight took 170 s on a quiet Mac but failed a test in every run while other sessions
+// loaded it).
 const jobs = Math.max(1, Number(process.env.HEARTH_CODE_TEST_JOBS) || Math.min(6, cpus().length));
 if (extra.length || jobs === 1) {
   // A file or folder named on the command line is run alone; with only flags
@@ -128,11 +128,11 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: Math.min(jobs, files.length) }, worker));
-// The second run, one file at a time on a quiet Mac. Six files at once while other sessions load the
-// Mac failed one or two app-driving tests in 40 of 137 full runs from 1 Oct to 15 Oct 2026, a
-// different one almost every time. A file that passes now counts as passed, and the tests that
-// failed the first time are kept as flaky (the record's line names them, and flaky.jsonl keeps each with its day);
-// one that fails again counts as failed, with its second run's counts.
+// The second run, one file at a time on a quiet Mac. Six files at once while other sessions load the Mac failed
+// one or two app-driving tests in 40 of 137 full runs from 1 Oct to a different one almost every time. A file that
+// passes now counts as passed, and the tests that failed the first time are kept as flaky (the record's line names
+// them, and flaky.jsonl keeps each with its day); one that fails again counts as failed, with its second run's
+// counts.
 for (const { file, first } of again) {
   process.stdout.write(`(again) ${file.slice(2)}: failed in the busy run (${first.failed.length ? first.failed.join('; ') : 'no result could be read'}); running it once more, alone\n`);
   const r = readRun(await bunTest([file], { live: false }));

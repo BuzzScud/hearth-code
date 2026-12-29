@@ -1,6 +1,6 @@
-// The conversation's rail (src/app/rail.jsx, design 2 of 29 Sep 2026): what came along in one
-// line, a new file's first lines, a change's lines, the layout check as a step, the turn's end
-// line, and what the working line says while a file is being written.
+// The conversation's rail (src/app/rail.jsx, design 2 of): what came along in one line, a new
+// file's first lines, a change's lines, the layout check as a step, the turn's end line, and
+// what the working line says while a file is being written.
 import { test, expect } from 'bun:test';
 import React from 'react';
 import { renderToString } from 'ink';
@@ -40,7 +40,7 @@ test('the end line closes the turn: how it went in one row, its counts in a row 
   expect(draw(h(EndLine, { it: { type: 'done', reason: 'done', past: 'Cooked', secs: 252, at, left: 0 }, counts: ' · 5 steps' }))).toBe('  ╰─ ⠿ Cooked for 4m 12s · done 10:30 PM\n     5 steps');
   expect(draw(h(EndLine, { it: { type: 'done', reason: 'done', past: 'Cooked', secs: 252, at, left: 2 }, counts: ' · 5 steps' }))).toBe('  ╰─ ✗ Ended with 2 layout problems left · Cooked for 4m 12s · done 10:30 PM\n     5 steps');
   expect(draw(h(EndLine, { it: { type: 'done', reason: 'done', past: 'Juggled', secs: 2059, at, usd: 4.84 }, counts: ' · 60 steps · 31 reads' }))).toBe('  ╰─ ⠿ Juggled for 34m 19s · done 10:30 PM · $4.84 for this request\n     60 steps · 31 reads');
-  // with the share of what it sent that came from Claude's prompt cache (13 Oct 2026)
+  // with the share of what it sent that came from Claude's prompt cache
   expect(draw(h(EndLine, { it: { type: 'done', reason: 'done', past: 'Juggled', secs: 2059, at, usd: 4.84, cached: 91 }, counts: ' · 60 steps · 31 reads' }))).toBe('  ╰─ ⠿ Juggled for 34m 19s · done 10:30 PM · $4.84 for this request · 91% from the cache\n     60 steps · 31 reads');
   expect(draw(h(EndLine, { it: { type: 'done', reason: 'interrupted', text: 'Interrupted · What should hearth code do instead?', at } }))).toBe('  ╰─ ■ Interrupted · What should hearth code do instead?');
   expect(draw(h(EndLine, { it: { type: 'done', reason: 'stuck', text: 'Stopped: it was stuck', secs: 61, at } }))).toBe('  ╰─ Stopped: it was stuck · 1m 01s · 10:30 PM');
@@ -177,7 +177,7 @@ test('thinking, live: a meter against its cap and the last three lines with its 
   expect(plain(draw(h(ThoughtNode, { it: { text: 'countdown-card.html already exists in the Desktop. Let me check it.', secs: 4.2 } })))).toBe('  ◇ countdown-card.html already exists in the Desktop  4s');
   expect(plain(draw(h(ThoughtNode, { it: { text: 'countdown-card.html already exists in the Desktop. Let me check it.', secs: 4.2, reused: 'reused 38k of 40k' } })))).toBe('  ◇ countdown-card.html already exists in the Desktop  reused 38k of 40k  4s');
   expect(plain(draw(h(ThoughtNode, { it: { text: 'countdown-card.html already exists in the Desktop. Let me check it.', secs: 4.2 } })))).not.toContain('reused');
-  // A ? inside quotes does not end the sentence (8 Oct 2026: 'The app tests all wait for the "').
+  // A ? inside quotes does not end the sentence ('The app tests all wait for the "').
   expect(gist('The app tests all wait for the "? for shortcuts" hint. Inside a window it may never show.')).toBe('The app tests all wait for the "? for shortcuts" hint');
   // A long one is cut to its row; its seconds stay whole.
   const long = plain(draw(h(ThoughtNode, { it: { text: 'This sandbox restriction on browsers and spawning is probably tied to how the home folder is set up.', secs: 3 } }), 60));
@@ -205,7 +205,7 @@ test('a Write cut off at the reply limit leaves no Writing row behind; its whole
   expect(r.snapshots.after).toMatch(/✎ Created {2}card\.html · 30 lines/);
 }, 60_000);
 
-// ————— Tight rail (8 Oct 2026, the owner's pick of two designs drawn on their own session) —————
+// ————— Tight rail —————
 const read = (key, path, lines = 10) => ({ key, rail: true, type: 'tool', label: 'Read', arg: path, view: { kind: 'read', lines, total: lines } });
 
 test('reads, lists and searches in a row are one row; a run still open while the turn works is held for the live area', () => {

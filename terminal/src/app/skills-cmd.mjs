@@ -1,4 +1,4 @@
-// /skills (28 Oct 2026): every skill the model can be given, yours first (saved in the app's home,
+// /skills: every skill the model can be given, yours first (saved in the app's home,
 // agent/skill-store.mjs), then SKILLS.md's; how often each came along and when last. With a word:
 //   /skills save [name]     the model turns what worked in this conversation into a saved skill
 //   /skills show <name>     its Words, About and steps

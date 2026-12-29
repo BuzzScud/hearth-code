@@ -1,12 +1,11 @@
-// ps and top inside the command sandbox (25 Nov 2026, the owner's screenshot: hearth's model, asked why a server was
-// slow, ran `ps aux | grep -iE "cline|ollama"` and got "zsh:1: operation not permitted: ps", in Bypass). Both are setuid
-// programs, and macOS never starts one inside a sandbox, whatever its profile (sandbox-exec: "execvp() of '/bin/ps'
-// failed: Operation not permitted"); pgrep, lsof, vm_stat and memory_pressure run there as usual.
-// So the app runs each ps or top a command names, with the same words, itself, just before the command (they only read),
-// and a stand-in of the same name first on the command's PATH prints that answer, its errors and its exit code. A ps or
-// top whose words the app cannot know before (a variable, a glob, `$(…)`) gets a line saying how to write it instead
-// (sandbox.mjs fenceHint says the same when /bin/ps is called by its path). Never ps's environment view (-E, e): it
-// shows the keys in other programs' environments, which commands never get (run.mjs withoutSecrets).
+// ps and top inside the command sandbox. Both are setuid programs, and macOS never starts one inside a sandbox, whatever
+// its profile (sandbox-exec: "execvp of '/bin/ps' failed: Operation not permitted"); pgrep, lsof, vm_stat and
+// memory_pressure run there as usual. So the app runs each ps or top a command names, with the same words, itself, just
+// before the command (they only read), and a stand-in of the same name first on the command's PATH prints that answer,
+// its errors and its exit code. A ps or top whose words the app cannot know before (a variable, a glob, `$(…)`) gets a
+// line saying how to write it instead (sandbox.mjs fenceHint says the same when /bin/ps is called by its path). Never
+// ps's environment view (-E, e): it shows the keys in other programs' environments, which commands never get (run.mjs
+// withoutSecrets).
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

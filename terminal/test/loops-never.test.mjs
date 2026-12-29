@@ -1,7 +1,6 @@
-// A loop that never stops, and how one loop works over the window's own settings (23 Dec 2026, the owner: "i want to make a loop that is
-// trully a loop", then "add more settings and live controls … ensure i can see the model and sub agents too"): what ends it and what does
-// not, a question nobody answers, a model that cannot be reached, a run that takes too long or finds nothing to do, the live controls, and
-// what a run says of its model and its sub agents (loops.mjs, loops-words.mjs, loop-run.mjs). The page is window-loops.test.mjs.
+// A loop that never stops, and how one loop works over the window's own settings: what ends it and what does not, a question nobody
+// answers, a model that cannot be reached, a run that takes too long or finds nothing to do, the live controls, and what a run says of its
+// model and its sub agents (loops.mjs, loops-words.mjs, loop-run.mjs). The page is window-loops.test.mjs.
 import { test, expect } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { mkdtempSync } from 'node:fs';
@@ -62,7 +61,7 @@ test('the limits you typed still end it, and so does Stop', () => {
 });
 
 test('a question nobody answers is skipped after its wait, in words that let the run go on; the same one again at once; and it is kept for you', () => {
-  // two minutes on every loop since 24 Dec 2026 (the owner's pick "Wait 2 min, then skip"; ten until then, for one that never stops)
+  // two minutes on every loop (ten until then, for one that never stops)
   const w = world(asks()), l = w.add();
   w.go(110_000);
   expect([l.state, l.wait, l.skips.length]).toEqual(['needs', null, 0]);
@@ -239,7 +238,7 @@ test('the page gets the model, the sub agents and the settings of each loop, and
   expect(l.runs[0].helpers).toEqual([{ id: 'x1', task: 'Read the pages', kind: undefined, steps: 3, secs: null, done: true, reason: 'stopped' }]); // it never said it ended
 });
 
-// ---- the loop's chat and more live controls (23 Dec 2026, the owner: "make this look like the chat box … we need more live controls") ----
+// ---- the loop's chat and more live controls ----
 test('a message counts once, or for every run until it is taken off; what was said is kept for its chat', () => {
   const w = world(works()), l = w.add();
   w.go(5000);

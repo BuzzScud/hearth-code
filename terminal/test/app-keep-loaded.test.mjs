@@ -1,8 +1,8 @@
-// Keep loaded "while open" on an Ollama service (3 Oct 2026, on fake-ollama.mjs). Before, the main
-// model was kept with keep_alive -1 and only a clean quit let it go, so a window that crashed, or
-// went back to this Mac with /remote here, left it loaded there for ever (a 25 GB model was found
-// so). Now every request keeps it OPEN_KEEP (15 min), the open window asks again before that runs
-// out (and brings a model kept for ever down to it), and /remote here lets go of it at once.
+// Keep loaded "while open" on an Ollama service. Before, the main model was kept with keep_alive
+// -1 and only a clean quit let it go, so a window that crashed, or went back to this Mac with
+// /remote here, left it loaded there for ever (a 25 GB model was found so). Now every request
+// keeps it OPEN_KEEP (15 min), the open window asks again before that runs out (and brings a model
+// kept for ever down to it), and /remote here lets go of it at once.
 import { test, expect } from 'bun:test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -44,7 +44,7 @@ test('Keep loaded while open: each request keeps the model 15 min, the open wind
   expect(at.forever).toBeGreaterThan(at.soon);
   expect(renewals().every((x) => x.body.model === 'coder:30b' && x.body.options?.num_ctx === chats[0].options.num_ctx)).toBe(true);
   // while the window is open nothing is let go; as it quits the service lets go of it (and of the helpers)
-  // (switching back to this Mac let go of it too, until 28 Dec 2026, when the models on this Mac went)
+  // (switching back to this Mac let go of it too)
   expect(at.openLetGo).toBe(0);
   expect(letGo().map((x) => x.body.model)).toEqual(expect.arrayContaining(['coder:30b']));
   expect(svc.loaded.has('coder:30b')).toBe(false);

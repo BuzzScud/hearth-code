@@ -1,7 +1,6 @@
-// The window as the model drives it (agent/tools.mjs appTool; the owner's pick, 8 Oct 2026): when
-// hearth code drives itself (Bypass permissions on hearth, permissions.mjs isOwnOpen), the
-// App tool runs a slash command as the user would type it, reads or changes a setting, and restarts
-// the app on GitHub's main (main, always, 18 Oct 2026: a change of its own code is in it once pushed).
+// The window as the model drives it (agent/tools.mjs appTool): when hearth code drives itself (Bypass
+// permissions on hearth, permissions.mjs isOwnOpen), the App tool runs a slash command as the user
+// would type it, reads or changes a setting, and restarts the app on GitHub's main (main, always).
 // App.jsx hands appBridge(self) to the Agent as agent.app.
 import { thinkingLevel } from '../../../models/index.mjs';
 import { saveSettings, readSettingsFile } from './store.mjs';

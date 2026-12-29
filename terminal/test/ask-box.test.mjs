@@ -1,7 +1,6 @@
-// The question box's keys (app/app-ask.mjs over window/chat/ask-rules.mjs, 9 Oct 2026, the owner's pick "2 · Claude Code box";
-// 23 Dec 2026, "1 · One box everywhere"): the model's questions as tabs, ticks only on a question that takes several,
-// a pick that answers and goes on, your words as a note on a pick or as your own answer, the Chat row, sketches, the
-// Submit page, and esc sending what was answered. Pure: no screen, no model.
+// The question box's keys (app/app-ask.mjs over window/chat/ask-rules.mjs): the model's questions as tabs, ticks only on a
+// question that takes several, a pick that answers and goes on, your words as a note on a pick or as your own answer, the Chat
+// row, sketches, the Submit page, and esc sending what was answered. Pure: no screen, no model.
 import { test, expect } from 'bun:test';
 import { askState, askKey, askClick, askPaste, askOptions, askSay, tabAnswer, boxView, CHAT_LABEL } from '../src/app/app-ask.mjs';
 import * as rules from '../src/window/chat/ask-rules.mjs';

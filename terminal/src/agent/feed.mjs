@@ -1,9 +1,8 @@
 // The agent's event feed: one JSON line per thing that happens, versioned, the same for every front end (the architecture
-// audit of 14 Dec 2026: the Mac window copied the terminal's screen, the web started runs of its own, and only a loop's
-// run had a feed, cut short to what the loop board shows). Every event the Agent emits goes out whole, as data: the turn
-// starting and ending, what the model writes and thinks as it streams, each step and its result, a question for you, the
-// plan, notes, the context and timing lines. `hearth -p --events` prints it; the Mac window gets it beside the screen
-// (window/bridge.mjs). Answers come back the way a loop's run takes them (app/loop-run.mjs: { t: 'answer', id, choice }).
+// audit of). Every event the Agent emits goes out whole, as data: the turn starting and ending, what the model writes and
+// thinks as it streams, each step and its result, a question for you, the plan, notes, the context and timing lines.
+// `hearth -p --events` prints it; the Mac window gets it beside the screen (window/bridge.mjs). Answers come back the way
+// a loop's run takes them (app/loop-run.mjs: { t: 'answer', id, choice }).
 export const FEED_VERSION = 1;
 
 // Every event the Agent emits (agent.mjs and its parts), in the order a turn meets them. A new event is added here; the

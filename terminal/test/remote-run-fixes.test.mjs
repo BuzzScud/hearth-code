@@ -1,8 +1,8 @@
-// What a remote run on 4 Oct 2026 asked for (Qwen3.6 on an Ollama service, from the home folder):
-// a command that reaches for a web page outside Bypass is told to use WebFetch, not "stay inside the
-// project"; the mode a window is left in is the next window's; a reply cut off at your own Reply
-// length goes again once with the room the context has; and a service that takes no thinking cap
-// is not stepped down to one ("39 of 64"), its meter measuring the reply's room instead.
+// What a remote run asked for (Qwen3.6 on an Ollama service, from the home folder): a command that
+// reaches for a web page outside Bypass is told to use WebFetch, not "stay inside the project"; the
+// mode a window is left in is the next window's; a reply cut off at your own Reply length goes again
+// once with the room the context has; and a service that takes no thinking cap is not stepped down
+// to one ("39 of 64"), its meter measuring the reply's room instead.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -118,8 +118,8 @@ test('a second cut in the same message, or no room to give, is told to build in 
   expect(small.requests[1].messages.at(-1).content).toContain('Build the file in parts instead.');
 });
 
-// Since 5 Oct 2026 the app holds a cap of its own there (one reply of Qwen3.6 thought for 14 minutes, to the end of
-// its reply room): the model's thinking budget for a reply, which the meter shows, and thinking off past half the time.
+// the app holds a cap of its own there (one reply of Qwen3.6 thought for 14 minutes, to the end of its reply room): the
+// model's thinking budget for a reply, which the meter shows, and thinking off past half the time.
 test('a service that takes no thinking cap is not stepped down to 64 tokens: the app holds the model\'s budget, and past half the time thinking goes off', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-cap-'));
   const fake = await startFakeServer([{ text: 'ok' }]);

@@ -30,11 +30,11 @@ export class UndoPart {
     t.wrote.set(prepared.rel, prepared.after);
   }
 
-  // Why this message's changes go back, or null: a skill's check fence ran no command,
-  // or the last check ran and failed. A check that never ran holds nothing back (the
-  // tests hook off, or nothing to run). A stop or a no keeps the rest, as before: a no
-  // refuses that one change, and /rewind undoes the message. Out of hearth tokens part-way (21 Dec
-  // 2026) is a stop too: a check that was failing then had no chance to be fixed, and the work stays.
+  // Why this message's changes go back, or null: a skill's check fence ran no command, or the last
+  // check ran and failed. A check that never ran holds nothing back (the tests hook off, or nothing
+  // to run). A stop or a no keeps the rest, as before: a no refuses that one change, and /rewind
+  // undoes the message. Out of hearth tokens part-way is a stop too: a check that was failing then
+  // had no chance to be fixed, and the work stays.
   putBackWhy(reason) {
     const t = this.turn;
     if (this.isHelper || this.lean || !t?.originals?.size || ['interrupted', 'declined', 'tokens'].includes(reason)) return null;
@@ -44,8 +44,8 @@ export class UndoPart {
     return null;
   }
 
-  // A loop's run: its last check failed, but fewer tests fail than before this message and none
-  // fails that passed before (the owner's pick, 3 Oct 2026). Unknown either way counts as no progress.
+  // A loop's run: its last check failed, but fewer tests fail than before this message and none fails
+  // that passed before. Unknown either way counts as no progress.
   madeProgress() {
     const t = this.turn;
     const before = t.failsBefore ?? (this.happened?.testRun ? failsOf(this.happened.testRun.out, this.happened.testRun.code !== 0) : null);

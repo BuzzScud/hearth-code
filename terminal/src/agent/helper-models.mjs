@@ -1,6 +1,6 @@
-// The helper models of /subagents at work (2 Oct 2026, the user's picks): other models
-// on the same Ollama service as the main one, each with a job. The panel and the
-// defaults are terminal/src/app/subagents.mjs; this file is what each job does.
+// The helper models of /subagents at work: other models on the same Ollama service as
+// the main one, each with a job. The panel and the defaults are
+// terminal/src/app/subagents.mjs; this file is what each job does.
 //   pictures     a picture your model cannot see is described by one that can, and
 //                the words go in its place
 //   side         the summary of a long chat, /btw and a memory save (agent.sideUse)
@@ -54,8 +54,8 @@ export async function describePictures({ url, use, images, question = '', signal
     { role: 'system', content: 'You describe pictures for a coding assistant that cannot see them. Be exact and complete: every piece of text you can read (word for word), the layout, any error message, and anything that looks broken or out of place. No guesses about what you cannot see.' },
     { role: 'user', content: `${question ? `The user's message with ${images.length === 1 ? 'this picture' : 'these pictures'}: "${question.slice(0, 600)}"\n\n` : ''}Describe ${images.length === 1 ? 'the picture' : 'each picture in turn'}.`, images },
   ];
-  // At most PICTURE_SECS (16 Dec 2026: a helper that never answered held the message on "looks at the picture
-  // first…" for good). Past it, the message goes on with a line saying a picture was attached (agent-start.mjs).
+  // At most PICTURE_SECS. Past it, the message goes on with a line saying a picture was attached
+  // (agent-start.mjs).
   const limit = AbortSignal.timeout(PICTURE_SECS * 1000);
   try {
     return await helperText({ url, use, messages: ask, maxTokens: 700, signal: signal ? AbortSignal.any([signal, limit]) : limit });
@@ -69,12 +69,10 @@ const PICTURE_SECS = Number(process.env.HEARTH_CODE_PICTURE_SECS) || 90;
 // The words a description goes into the message as.
 export const describedNote = (images, model, text) => `(The user attached ${images.length === 1 ? 'a picture' : `${images.length} pictures`} (${images.map((i) => i.path).join(', ')}). You cannot see ${images.length === 1 ? 'it' : 'them'}; ${model}, which can, describes ${images.length === 1 ? 'it' : 'them'}:\n${text})`;
 
-// A second opinion on a finished change. Answers { ok, findings: [line, …], secs }:
-// ok when it found nothing; at most three findings, each one line.
-// How it thinks: one that can think does, a little (gpt-oss at its lowest level). On hearth it does not (21 Nov 2026, the
-// hearth fit check: a run held on one hearth server had its own 27b read the change with thinking on; it thought for
-// 142 s to the end of its 3,000 tokens and wrote no word, so the change was not read at all. hearth's other side jobs
-// ask for no thinking either, and its door takes no thinking cap).
+// A second opinion on a finished change. Answers { ok, findings: [line, …], secs }: ok when it found nothing; at most
+// three findings, each one line. How it thinks: one that can think does, a little (gpt-oss at its lowest level). On
+// hearth it does not (it thought for 142 s to the end of its 3,000 tokens and wrote no word, so the change was not read
+// at all. hearth's other side jobs ask for no thinking either, and its door takes no thinking cap).
 export function reviewThink(use, ep) {
   if (!abilitiesOf(ep).sideJobsThink) return false;
   return use?.thinks ? (/gpt-?oss/i.test(`${use.family ?? ''} ${use.model}`) ? 'low' : true) : undefined;
@@ -95,11 +93,10 @@ export async function reviewChange({ url, use, request, diff, signal, send = hel
   return { ...r, ...findingsOf(r.text) };
 }
 
-// A picture of a page, looked at by a model that sees, as a designer would (8 Oct 2026: the layout check
-// already measures what is broken; what it cannot see is a card stretched across the window, a lone
-// square for a sync mark, a main thing that is not first). use: a helper on the service; model: the
-// window's own model when it sees (agent-pages.mjs pageReviewer). brief: the page's plan, when one was
-// made. Answers { ok, findings, secs }.
+// A picture of a page, looked at by a model that sees, as a designer would (what it cannot see is a card
+// stretched across the window, a lone square for a sync mark, a main thing that is not first). use: a
+// helper on the service; model: the window's own model when it sees (agent-pages.mjs pageReviewer).
+// brief: the page's plan, when one was made. Answers { ok, findings, secs }.
 const LOOK_OVER = `You review how a web page or component looks, from a screenshot, as a careful designer would. Check:
 1. The main thing the request asks for comes first and largest; the eye knows where to start.
 2. Sizes fit what it is: a card or widget is card-sized (about 320-440 px wide, centred or in a grid), never stretched across the window; a full page keeps a centred column; nothing is oversized or squeezed.
@@ -116,9 +113,9 @@ export async function checkPagePicture({ url, use, model, image, page, request, 
   return { ...r, ...findingsOf(r.text) };
 }
 
-// The page four ways, scored (18 Oct 2026, plan A of the design system: "look and fix twice" on every model). One
-// picture (flows/page-pictures.mjs: desktop and phone, light above dark), six points each scored 1-5; what scores 3 or
-// less goes back with what to change. The scores are kept for the screen and for the before/after (agent-pages.mjs).
+// The page four ways, scored. One picture (flows/page-pictures.mjs: desktop and phone, light above dark), six points
+// each scored 1-5; what scores 3 or less goes back with what to change. The scores are kept for the screen and for the
+// before/after (agent-pages.mjs).
 export const RUBRIC = [
   ['focus', 'the one thing the page is for comes first and largest; the eye knows where to start'],
   ['spacing', 'even, roomy spacing; related parts close together and groups apart; nothing cramped, stretched or oversized'],
@@ -159,9 +156,8 @@ export function scoresOf(text) {
   return { ok: fixes.length === 0, findings: fixes.slice(0, 4), scores, score };
 }
 
-// "LGTM" or "- one\n- two" → { ok, findings }.
-// A review that says nothing (it ran out of room while thinking) or says something in prose is not a pass (18 Nov
-// 2026, the audit: both counted as "LGTM", so a change went through unreviewed). empty: nothing came back.
+// "LGTM" or "- one\n- two" → { ok, findings }. A review that says nothing (it ran out of room while thinking) or
+// says something in prose is not a pass. empty: nothing came back.
 export function findingsOf(text) {
   const t = String(text ?? '').trim();
   if (!t) return { ok: false, findings: [], empty: true };
@@ -171,12 +167,11 @@ export function findingsOf(text) {
   return { ok: false, findings };
 }
 
-// A 1440 × 900 picture of a page in headless Chrome (layoutcheck's findChrome), as
-// the conversation carries one: { path, mime, data, w, h }; null when it cannot be made.
-// Quick Look (macOS qlmanage) draws a page's top when there is no Chrome (4 Oct 2026: the Mac the
-// owner's report page was made on has none, so no page was ever looked at there).
+// A 1440 × 900 picture of a page in headless Chrome (layoutcheck's findChrome), as the
+// conversation carries one: { path, mime, data, w, h }; null when it cannot be made. Quick Look
+// (macOS qlmanage) draws a page's top when there is no Chrome.
 export const canQuickLook = () => process.platform === 'darwin' && existsSync('/usr/bin/qlmanage');
-// Run off the window's thread (18 Nov 2026, the audit: spawnSync held the screen still for up to 30 s).
+// Run off the window's thread.
 function runQuiet(cmd, args, timeoutMs = 30_000) {
   return new Promise((done) => {
     let child;

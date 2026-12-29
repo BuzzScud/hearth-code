@@ -77,7 +77,7 @@ export function listFiles(root, { path = '.', pattern, max = 200 } = {}) {
 }
 
 // A walk of a very big folder (the home folder in Bypass) stops after WALK_FILES entries or WALK_SECS
-// seconds and says so, instead of freezing the window where esc cannot reach it (18 Nov 2026, the audit).
+// seconds and says so, instead of freezing the window where esc cannot reach it.
 export const WALK_FILES = 200_000;
 const WALK_SECS = 15;
 function walkLimit({ files = WALK_FILES, secs = WALK_SECS } = {}) {
@@ -96,9 +96,9 @@ function isGitRepo(root) {
 }
 
 // git grep with the pattern as the model wrote it, a JavaScript one: -P (Perl's patterns) knows \d, \w,
-// \s and \b as JavaScript does; -E did not, so "MAX_\w+ = " found nothing in any git project and said
-// "No matches" (18 Nov 2026, the audit). A git built without Perl's patterns answers 128: the walk below.
-// The pattern goes after -e, so one that starts with - is not read as a flag. null: git could not do it.
+// \s and \b as JavaScript does; -E did not, so "MAX_\w+ = " found nothing in any git project and said "No
+// matches". A git built without Perl's patterns answers 128: the walk below. The pattern goes after -e,
+// so one that starts with - is not read as a flag. null: git could not do it.
 function gitGrep(root, { pattern, anyCase, path, glob, max }) {
   const rel = relative(root, resolve(root, path)) || '.';
   const args = ['grep', '-n', '-I', '-P', ...(anyCase ? ['-i'] : []), '--untracked', '-e', pattern, '--', glob ? `${rel}/${glob}`.replace(/^\.\//, '') : rel];
@@ -110,7 +110,7 @@ function gitGrep(root, { pattern, anyCase, path, glob, max }) {
 
 export function searchFiles(root, { pattern, path = '.', glob, max = 50 } = {}) {
   // A leading (?i), the way ripgrep and Python ask for any case, is a flag here: JavaScript and
-  // git grep -E refuse it (8 Oct 2026: "(?i)claude code" came back "Bad pattern").
+  // git grep -E refuse it.
   const anyCase = /^\(\?i\)/.test(String(pattern ?? ''));
   if (anyCase) pattern = pattern.slice(4);
   let re;
@@ -150,11 +150,9 @@ export function searchFiles(root, { pattern, path = '.', glob, max = 50 } = {}) 
   return { lines: matches, total };
 }
 
-// A name typed a little wrong, set right from what is really in its folder (4 Oct 2026: Qwen
-// searched "forecast-export-exports-report-2026-10-03.html" for "forecast-exports-report-2026-10-03.html",
-// three steps after listing that folder, and got "does not exist"). Only the folder named is looked
-// in, never a walk, so it is safe from the home folder too.
-// The letters two names do not share, as edits (Levenshtein), on names up to 200 characters.
+// A name typed a little wrong, set right from what is really in its folder. Only the folder named is
+// looked in, never a walk, so it is safe from the home folder too. The letters two names do not share, as
+// edits (Levenshtein), on names up to 200 characters.
 function editDistance(a, b) {
   a = a.toLowerCase().slice(0, 200); b = b.toLowerCase().slice(0, 200);
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);

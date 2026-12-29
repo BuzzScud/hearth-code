@@ -24,8 +24,8 @@
     return new Promise((res) => { window.require.config({ paths: { vs: `${location.origin}/vs` } }); window.require(['vs/editor/editor.main'], () => res(window.monaco ?? null), () => res(null)); });
   })().catch(() => null));
 
-  // The terminal's colours (27 Nov 2026, the owner: "improve the terminal design"): the window's own (ui.html) where it has
-  // one (text, accent, ok, bad, sand), the rest of the sixteen softened to sit beside them, a slim scrollbar.
+  // The terminal's colours: the window's own (ui.html) where it has one (text, accent, ok, bad, sand), the rest of the
+  // sixteen softened to sit beside them, a slim scrollbar.
   const termTheme = () => {
     const v = (n, fb) => cssVar(n) || fb;
     return {
@@ -114,8 +114,8 @@
 
   // The chat's column: all of the window until a file or the panel is open, then a column on the right you can drag.
   let chatW = null;
-  // The editor's least width (16 Dec 2026, the owner's pick "the code area itself"): 420 px of code, plus the
-  // workbench's icon bar and its Explorer while that is open, so the chat stops before the code becomes a sliver.
+  // The editor's least width: 420 px of code, plus the workbench's icon bar and its Explorer while that is open,
+  // so the chat stops before the code becomes a sliver.
   const edMin = () => { const a = el.querySelector('.wbx-act'), s = el.querySelector('.wbx-side'); return 420 + (a?.offsetWidth ?? 0) + (s && !s.hidden ? s.offsetWidth : 0); };
   const place = ({ main }) => {
     const was = rowEl.classList.contains('ed');
@@ -156,7 +156,7 @@
       if (v?.k === 'diff') { const p = relOf(v.path); if (p) editing.push({ path: p, lines: (v.hunk ?? []).filter((x) => x[0] === '+' && x[2]).map((x) => x[2]) }); }
       else if (v?.k === 'read' || v?.k === 'same') { const p = relOf(v.arg); if (p) reading.push(p); }
     }
-    // only a whole path: one still being typed ("termin", "workbench-") opened a tab that said "is not there" (5 Dec 2026)
+    // only a whole path: one still being typed ("termin", "workbench-") opened a tab that said "is not there"
     const w = m.live?.writing?.path && m.live.writing.pathDone !== false ? relOf(m.live.writing.path) : null;
     if (w) editing.push({ path: w, lines: [] });
     if (reading.length || editing.length || now !== working) ai.follow({ reading, editing, working: now });

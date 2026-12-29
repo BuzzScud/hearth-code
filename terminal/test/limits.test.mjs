@@ -20,7 +20,7 @@ test('/effort is the one command for the panel (/increase is gone), and every li
   // /effort alone opens the panel, so it runs at once from the "/" menu
   expect(COMMANDS.find((c) => c.name === 'effort').picker).toBe(true);
   const d = defaultLimits(model);
-  // the limits (the search's rows went with this Mac's search models, 28 Dec 2026)
+  // the limits (the search's rows went with this Mac's search models)
   expect(d).toEqual({ context: 0, thinking: 0, replyTokens: 0, temperature: 'own', presence: 'own', keepLoaded: 'open', tries: 8, steps: 40, rulesRoom: 0, upFront: 0, outputLines: 80, timeoutSecs: 120, trimAt: 0.78, summarizeAt: 0.85, way: 'app', look: 'auto', preset: 'own', topP: 'own', topK: 'own', repeatPenalty: 'own', thinkTime: 0 });
   // Who decides first, under the Effort row with no heading; then the limits (no Search rows)
   expect(LIMITS[0]).toMatchObject({ id: 'way', group: 'Effort', label: 'Who decides' });
@@ -140,7 +140,7 @@ test('Effort row: the note names the cap in use, Reset all goes to the model def
   expect(effortNote(high, 8192)).toBe('thinks first; stopped at 8,192 tokens'); // the cap moved in the same panel
   expect(effortNote({ id: 'x', label: 'X' }, 4096)).toBe(''); // a level without a note
   expect(defaultLevelId(model)).toBe('low'); // Gemma starts on Low (thinkingDefault false)
-  // Auto (14 Dec 2026, "Follow effort"): the note names what each level thinks; a level's note names its own.
+  // Auto: the note names what each level thinks; a level's note names its own.
   const auto = { model, freeBytes: 12e9, tps: 13, pps: 130, ctxNow: 32768, values: defaultLimits(model) };
   const b = model.thinkingBudget;
   expect(limitNote('thinking', auto)).toBe(`Medium ${b.toLocaleString()} · High ${(2 * b).toLocaleString()} tokens`);
@@ -163,7 +163,7 @@ test('the thinking cap reaches the model copy; the registry model is never chang
   expect(m.file).toBe(model.file);
   expect(model.thinkingBudget).toBe(was);
   expect(modelWithLimits(model, { thinking: 0 })).toBe(model); // auto: the model as it comes, following Effort
-  // A number picked holds at every level, even the model's own (14 Dec 2026).
+  // A number picked holds at every level, even the model's own.
   expect(modelWithLimits(model, { thinking: was })).toMatchObject({ thinkingBudget: was, thinkingFixed: true });
   expect([effortBudget(model, 'medium'), effortBudget(model, 'high'), effortBudget(m, 'high'), effortBudget({ ...model, remote: {} }, 'high')]).toEqual([was, 2 * was, 8192, was]);
 });
@@ -256,8 +256,8 @@ test('the Context row on a remote: no memory sum of this Mac (it said NaN GB); o
   for (const v of ctx.steps(ollama)) expect(note(ollama, v)).not.toContain('NaN');
 });
 
-// The search (28 Dec 2026): by words, or by meaning on a service's own search model (agent.searchEmbedder, /helpers).
-// No search model runs on this Mac any more: one an older set-up left on the agent is taken away.
+// The search: by words, or by meaning on a service's own search model (agent.searchEmbedder, /helpers). No search
+// model runs on this Mac any more: one an older set-up left on the agent is taken away.
 test('applySearch: a search model left from this Mac is taken from every search; a service\'s own stays; the retriever is set', () => {
   const e0 = { stop: async () => {} };
   const svc = { kind: 'service' };

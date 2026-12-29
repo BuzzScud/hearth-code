@@ -73,8 +73,7 @@ test.skipIf(needs('sandbox', sandboxAvailable))('commands cannot read the home f
   expect(home.lines.join('\n')).toMatch(/Operation not permitted/);
   expect(home.lines.join('\n')).toMatch(/cannot be read or changed/);
   expect((await runCommand('ls "$HOME"/Documents; ls ~$USER/Library', { cwd })).lines.join('\n')).not.toMatch(/^\w+\.\w+$/m);
-  // Writing into the home folder: tried against a home of the test's own (18 Nov 2026: the probe was aimed at the
-  // real home folder, and a fence that failed would have left a file there), through the same fence a command gets.
+  // Writing into the home folder: tried against a home of the test's own, through the same fence a command gets.
   const fakeHome = mkdtempSync(join(tmpdir(), 'hearth-code-fence-home-'));
   const probe = join(fakeHome, `hearth-code-fence-probe-${process.pid}.txt`);
   spawnSync(SANDBOX_EXEC, ['-p', sandboxProfile(cwd, { home: fakeHome }), '/bin/zsh', '-c', `echo x > '${probe}'`], { cwd, timeout: 20_000 });

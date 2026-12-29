@@ -75,8 +75,8 @@ test('the ready-made loops: files that read back, each a loop the rules take, wi
   expect(F.findByName(ready, 'run the tests every 10 min')).toBe(null);
 });
 
-// 27 Dec 2026 (the owner's pick "Ask + an Allows line"): the ready-made loops in Ask mode whose job needs a command say which, so a
-// run nobody watches does its job; the rest only read, or have the app check their page, and need none.
+// the ready-made loops in Ask mode whose job needs a command say which, so a run nobody watches does its job; the rest only read,
+// or have the app check their page, and need none.
 test('the ready-made Ask loops whose job runs a command name it on an Allows line, in words the rules know', async () => {
   const W = await import('../src/app/loops-words.mjs');
   const allows = Object.fromEntries(F.libraryOf({ home: join(root, 'allows-home') }).filter((e) => e.from === 'ready' && e.fields.allows).map((e) => [e.id.replace(/^ready:/, ''), W.readAllows(e.fields.allows)]));
@@ -226,8 +226,7 @@ test('a project\'s loop asks once, a {repo} is read from git, /loop <name> loads
   m.close();
 });
 
-// ↑↓ on the Library land on the card drawn above or below, at any width (18 Nov 2026, the UI audit: the keys counted
-// 4 cards a row while a board under 120 columns draws 3). One cardsPerRow for both.
+// ↑↓ on the Library land on the card drawn above or below, at any width. One cardsPerRow for both.
 test('the Library\'s ↑↓ go to the card drawn below or above it, at 100 and at 140 columns', () => {
   expect([99, 100, 119, 120, 140].map(Lib.cardsPerRow)).toEqual([3, 3, 3, 4, 4]);
   for (const [cols, per] of [[100, 3], [140, 4]]) {

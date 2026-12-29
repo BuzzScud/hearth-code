@@ -1,6 +1,5 @@
-// Usage in the window (21 Dec 2026; the chip of 26 Dec 2026, the owner's pick "2 · Chip with a card"): the chip under the chat box
-// before the server, its card, and the Usage row of the model's menu. The window's own functions, taken from the page and run here
-// on what bridge.mjs sends (hearth-usage-card useShown, usageShown).
+// Usage in the window: the chip under the chat box before the server, its card, and the Usage row of the model's menu. The
+// window's own functions, taken from the page and run here on what bridge.mjs sends (hearth-usage-card useShown, usageShown).
 import { test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { usageShown, useShown } from '../src/app/hearth-usage-card.mjs';

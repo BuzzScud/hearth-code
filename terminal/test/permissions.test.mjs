@@ -20,8 +20,8 @@ test('blocked commands (and look-alikes that are fine)', () => {
   for (const [cmd, blocked] of Object.entries(cases)) expect([cmd, !!blockedReason(cmd)]).toEqual([cmd, blocked]);
 });
 
-// 8 Oct 2026: a grep of the logs for "rm -rf", and Python scripts that only edited text naming
-// rm -rf and git push, were blocked. Words that are only data pass; what the shell runs is still checked.
+// a grep of the logs for "rm -rf", and Python scripts that only edited text naming rm -rf and git push,
+// were blocked. Words that are only data pass; what the shell runs is still checked.
 const textCases = {
   "grep -n -E 'rm -rf|git push' log.txt": false, 'echo "never run git push here"': false, "cd x && rg 'sudo ' src": false,
   "python3 - <<'EOF'\ns = s.replace('rm -rf build', 'clean')\nprint('git push')\nEOF": false,
@@ -330,18 +330,18 @@ test('the question: four choices with "always allow … in this folder"; a prote
   expect(permissionOptions({ name: 'Edit' }, null).map((o) => o.choice)).toEqual(['yes', 'always', 'no']);
 });
 
-// The five modes (1 Oct 2026, Claude Code's): Auto and Bypass permissions join Manual, Accept edits and Plan.
+// The five modes: Auto and Bypass permissions join Manual, Accept edits and Plan.
 const ctx5 = (mode, extra = {}) => ({ mode, cwd: '/p', inside: true, ...extra });
 const d5 = (name, args, mode, extra) => decide(name, args, ctx5(mode, extra)).decision;
 
-// 8 Oct 2026, the owner's pick: changes may go to GitHub from here, but a push asks every time,
-// in every mode and on every model (Bypass on the Claude API lets it run); a force push stays blocked.
+// changes may go to GitHub from here, but a push asks every time, in every mode and on every model
+// (Bypass on the Claude API lets it run); a force push stays blocked.
 test('git push asks first in every mode but plan and Bypass, alone or in a chain; naming it in text does not', () => {
   for (const mode of ['ask', 'edits', 'auto'])
     for (const c of ['git push', 'git push -u origin main', 'git fetch && git push origin main', 'git commit -m x -- a.mjs && git push', 'cd sub; git -C . push', 'sh -c "git push"'])
       expect([mode, c, decide('Bash', { command: c }, ctx5(mode))]).toEqual([mode, c, { decision: 'ask', once: true }]);
   expect(d5('Bash', { command: 'git push' }, 'plan')).toBe('deny');
-  // Bypass runs it, as Claude Code's bypass mode does (7 Dec 2026); a repo with a check still waits for its pass (outside.test)
+  // Bypass runs it, as Claude Code's bypass mode does; a repo with a check still waits for its pass (outside.test)
   for (const c of ['git push', 'git fetch && git push origin main', 'sh -c "git push"']) expect([c, d5('Bash', { command: c }, 'bypass')]).toEqual([c, 'allow']);
   for (const c of ["grep -n 'git push' notes.md", 'git log --oneline -3']) expect([c, d5('Bash', { command: c }, 'auto')]).toEqual([c, 'allow']);
 });
@@ -370,7 +370,7 @@ test('Auto: reading and edits go through; what no rule covers goes to the check;
   expect(judge('Bash', { command: 'npm install left-pad' }, ctx5('auto')).why).toBe('Auto: no rule covers it, so the model checks it first');
 });
 
-// 7 Dec 2026, the owner: "make it so agentic coder has everything claude does": Bypass is Claude Code's bypass mode.
+// Bypass is Claude Code's bypass mode.
 test('Bypass permissions: nothing asks and nothing is blocked but your never-list; the other modes keep the blocked list', () => {
   for (const c of ['npm install left-pad', 'git commit -m x', 'cp x .env', 'node build.mjs > out.txt']) expect(d5('Bash', { command: c }, 'bypass')).toBe('allow');
   expect(d5('Write', { path: '.env' }, 'bypass', { rel: '.env' })).toBe('allow');
@@ -505,7 +505,7 @@ test('an MCP rule as /permissions takes it: one tool, or a whole server to allow
   expect(checkRule('allow', 'Mcp(github:create_issue)')).toEqual({ rule: 'Mcp(github:create_issue)' });
   expect(checkRule('allow', 'mcp(shop:notes.link)')).toEqual({ rule: 'Mcp(shop:notes.link)' });
   expect(checkRule('never', 'Mcp(github:*)')).toEqual({ rule: 'Mcp(github:*)' });
-  // A whole server allowed: full authority over it, said when it's saved (10 Dec 2026).
+  // A whole server allowed: full authority over it, said when it's saved.
   expect(checkRule('allow', 'Mcp(github:*)')).toEqual({ rule: 'Mcp(github:*)', note: 'Every tool of github runs without asking, its new ones too (plan mode still refuses what is not marked as reading).' });
   expect(checkRule('allow', 'Mcp(github)').error).toContain('Mcp(github:create_issue)');
 });
@@ -537,8 +537,8 @@ test('a command that runs tests: a runner, the project\'s test command or the ch
   expect(splitCommand('npm test && ls | head; echo hi').seps).toEqual(['&&', '|', ';']);
 });
 
-// The owner's pick (3 Oct 2026): Bypass lifts the folder fence for commands and files, and the internet block. Since 7 Dec
-// 2026 secrets and the app's own settings too: every file, as in Claude Code's bypass mode. The other modes keep the fence.
+// The user's pick: Bypass lifts the folder fence for commands and files, and the internet block. secrets and the app's own
+// settings too: every file, as in Claude Code's bypass mode. The other modes keep the fence.
 test('Bypass lifts the folder fence: any folder and any file for commands and files, secrets too; the other modes keep it', () => {
   for (const c of ['cat /Users/x/notes.md', 'ls ~/Documents', 'cd .. && ls', 'python3 ../other/run.py', 'curl -s https://example.org/a.json',
     'cp /Users/x/.ssh/id_ed25519 .', 'cat ~/.ssh/id_rsa', 'cat ~/.ssh/*', 'tar czf k.tgz ~/.ssh/deploy_key', 'cat ../app/.env', 'cat /Users/x/certs/site.pem', 'cat ~/.ssh/config', 'ls ~/.ssh'])
@@ -555,9 +555,9 @@ test('Bypass lifts the folder fence: any folder and any file for commands and fi
   expect(d5('Edit', { path: '../x.js' }, 'edits', { inside: false, rel: '../x.js' })).toBe('deny');
 });
 
-// 3 Oct 2026: a Python check script sent as a heredoc was turned away as "/ is outside the
-// project folder", in the home folder: the division in it (model_mape / naive_mape) was read
-// as a shell word. A heredoc's body is the program's text, read as quoted text is.
+// a Python check script sent as a heredoc was turned away as "/ is outside the project
+// folder", in the home folder: the division in it (model_mape / naive_mape) was read as a
+// shell word. A heredoc's body is the program's text, read as quoted text is.
 test('a heredoc body is the program\'s text: a division is not the folder /, a real path in it still is', () => {
   const cwd = homedir();
   const script = `python3 << 'PYEOF'\nimport json\npath = "${cwd}/Desktop/agent docs/f4_results.json"\nskill = 1 - model_mape / naive_mape\nhalf = 7 // 2\nPYEOF`;
@@ -572,7 +572,7 @@ test('a heredoc body is the program\'s text: a division is not the folder /, a r
   expect(outsidePath('expr 4 / 2', p)).toBe('/');                                                    // a bare / outside a body is still the disk
 });
 
-// ---- Don't ask (19 Nov 2026, Claude Code's dontAsk): for hearth -p and scripts --------------------
+// ---- Don't ask: for hearth -p and scripts --------------------
 
 test("Don't ask: by name and alias, never one of the five, never in the shift+tab walk", async () => {
   const { DONT_ASK } = await import('../src/agent/permissions.mjs');
@@ -620,7 +620,7 @@ test("the guide's table for Don't ask says what runs and what is refused", async
   expect(t).toContain('| git push (only when the user asks; a force push is refused) | refused |');
 });
 
-// ---- Accept edits makes, moves and copies files (19 Nov 2026, as Claude Code's acceptEdits) --------
+// ---- Accept edits makes, moves and copies files --------
 
 test('Accept edits and Auto: mkdir, touch, mv and cp inside the project run; Manual still asks', async () => {
   const { fileOpPart } = await import('../src/agent/permissions.mjs');
@@ -639,9 +639,9 @@ test('Accept edits and Auto: mkdir, touch, mv and cp inside the project run; Man
   expect(judge('Bash', { command: 'mv a b' }, ctx5('edits')).why).toBe('Accept edits: it only makes, moves or copies files inside the project');
 });
 
-// ---- Auto: what only reads never goes to the check (24 Dec 2026, the owner's pick "Read-only never asks") --------
-// A loop on "Works on its own" was asked about `lsof … > "Network watch/…"` seconds after the check had let the same kind
-// of command run: the check (a small model) gave two answers to one kind of command.
+// ---- Auto: what only reads never goes to the check -------- A loop on "Works on its own" was asked about `lsof … >
+// "Network watch/…"` seconds after the check had let the same kind of command run: the check (a small model) gave two
+// answers to one kind of command.
 
 test('Auto: a command that only reads, this Mac\'s ports and processes too, runs with no check when all it writes is its output in a file inside the project', async () => {
   const { looksOnly, withoutRedirects, savesTo } = await import('../src/agent/command-words.mjs');
@@ -689,10 +689,10 @@ test('Auto: a command that only reads, this Mac\'s ports and processes too, runs
   expect(['lsof -nP > out.txt', 'lsof -nP > ../out.txt', 'lsof -nP > /etc/x', '', 'npm install > log.txt'].map((c) => looksOnly(c))).toEqual([true, false, false, false, false]); // no folder given: plain names only
 });
 
-// The same day, wider (the owner's pick "Both fixes"): that loop then waited 6 h 52 min on "May it run: ps -o pid=,args= -p …",
-// and of its 21 commands 5 still went to the check under the rule above, each harmless: a date put into the words, a for, a
-// while read, mkdir beside the snapshot, and cd "Network watch" && { …; } > last.txt. What only reads, or only writes
-// inside the project, runs with no check; what the shell fills in as it runs is handed only to a command that cannot write.
+// The same day, wider: that loop then waited 6 h 52 min on "May it run: ps -o pid=,args= -p …", and of its 21 commands 5 still
+// went to the check under the rule above, each harmless: a date put into the words, a for, a while read, mkdir beside the
+// snapshot, and cd "Network watch" && { …; } > last.txt. What only reads, or only writes inside the project, runs with no
+// check; what the shell fills in as it runs is handed only to a command that cannot write.
 test('Auto, wider: a date in the words, a for or a while read, mkdir beside the reading and a cd into the project run with no check; the tricks do not', async () => {
   const { looksOnly, savesTo } = await import('../src/agent/command-words.mjs');
   const { mkdirSync, realpathSync, symlinkSync, writeFileSync } = await import('node:fs');
@@ -784,8 +784,7 @@ test('Auto, wider: a date in the words, a for or a while read, mkdir beside the 
     expect([mode, decide('Bash', { command: `cd "Network watch" && cp last.txt ${out}` }, ctx5(mode, { cwd })).decision]).toEqual([mode, mode === 'auto' ? 'check' : 'ask']);
     expect([mode, decide('Bash', { command: 'cd "Network watch" && cp last.txt prev.txt && mkdir -p .tmp' }, ctx5(mode, { cwd })).decision]).toEqual([mode, 'allow']); // as before
   }
-  // The name of the file as the shell reads it, its quoted and unquoted pieces together
-  // (until 24 Dec 2026 a quoted start was the whole name: cat notes.txt > ".e"nv was looked at as ".e", and ran with no question)
+  // The name of the file as the shell reads it, its quoted and unquoted pieces together (until)
   for (const c of ['cat notes.txt > ".e"nv', 'lsof -nP > ".e"nv', `echo x > '.e'"n"v`]) expect([c, decide('Bash', { command: c }, ctx5('auto', { cwd }))]).toMatchObject([c, { decision: 'ask', once: true, protectedBy: '.env' }]);
   expect(decide('Bash', { command: 'date > .git/"hooks"/pre-commit' }, ctx5('auto', { cwd }))).toMatchObject({ decision: 'ask', once: true, protectedBy: '.git/**' });
   expect(savesTo(`date > "a b"/'c d'/e.txt; ls > x".txt"`)).toEqual(['a b/c d/e.txt', 'x.txt']);

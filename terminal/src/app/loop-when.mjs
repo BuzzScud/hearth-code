@@ -1,6 +1,6 @@
-// When a loop on set days runs (21 Dec 2026, the owner: "schdule loops and all"): "weekdays at 9:00", "Mon, Wed and Fri at
-// 14:00", "every day at 17:30", read from plain words, said back, and its next time worked out on this Mac's own clock (its
-// days, not 24-hour steps, so a change to summer time moves nothing).
+// When a loop on set days runs: "weekdays at 9:00", "Mon, Wed and Fri at 14:00", "every day at 17:30", read from plain
+// words, said back, and its next time worked out on this Mac's own clock (its days, not 24-hour steps, so a change to
+// summer time moves nothing).
 //   sched: { days: [0 … 6], time: 'HH:MM' }   0 is Monday, 6 is Sunday
 // Everything is inside one function that uses nothing from outside it: the Loops page runs the very same one (server.mjs puts
 // its text in the page), so what the page says while you type is what /loop and a loop's file read too.

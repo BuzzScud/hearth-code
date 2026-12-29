@@ -1,11 +1,11 @@
-// The try-out (2 Oct 2026, the user's pick: "the first time I pick it"): one short real
-// task for a model on an Ollama service, before it is trusted with work. Three turns
-// with the app's own Read, Edit and Bash tools, nothing run for real: does it call
-// Read for the file named, Edit the spelling mistake it was shown, and Bash for the
-// command asked for? A service lists "tools" for a model whose chat template takes
-// them; only this says the calls come out right. A call written as text that the
-// agent would rescue (toolCallInText, bareCallInText) counts, as the agent runs it.
-// Answers { ok, steps: [{ ok, text }], tokS, why, secs }; tryouts.mjs keeps it.
+// The try-out: one short real task for a model on an Ollama service, before it is
+// trusted with work. Three turns with the app's own Read, Edit and Bash tools, nothing
+// run for real: does it call Read for the file named, Edit the spelling mistake it was
+// shown, and Bash for the command asked for? A service lists "tools" for a model whose
+// chat template takes them; only this says the calls come out right. A call written as
+// text that the agent would rescue (toolCallInText, bareCallInText) counts, as the
+// agent runs it. Answers { ok, steps: [{ ok, text }], tokS, why, secs }; tryouts.mjs
+// keeps it.
 import { streamChat } from './client.mjs';
 import { toolSchemas, parseArgs } from './tools.mjs';
 import { toolCallInText, bareCallInText } from './agent.mjs';

@@ -70,8 +70,8 @@ export function slashWindow(self) {
         break;
       }
       case 'powers': {
-        // /powers (17 Dec 2026): what it can do from this folder, each checked (powers.mjs). /powers signing <key>:
-        // point git at a key you have, for every repo (/powers signing <key> here: this repo only); never makes one.
+        // /powers: what it can do from this folder, each checked (powers.mjs). /powers signing <key>: point git at a
+        // key you have, for every repo (/powers signing <key> here: this repo only); never makes one.
         const m = /^sign(?:ing)?\s+(\S+)(?:\s+(here|repo|global))?\s*$/i.exec(arg.trim());
         if (/^sign(?:ing)?\s*$/i.test(arg.trim())) {
           const { signingKeys } = await import('../tools/ssh.mjs');

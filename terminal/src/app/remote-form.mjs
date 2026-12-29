@@ -44,12 +44,12 @@ const WORDS = {
   connect: (v) => ({ http: 'Home network (http)', https: 'Internet (https)' })[v] ?? v,
   kind: (v) => ({ llama: 'llama.cpp', openai: 'OpenAI-compatible' })[v] ?? v,
   context: (v) => (v ? `${Math.round(v / 1024)}k` : 'from server'),
-  // mine: facts about you stay here (they went whole to your own Macs until those went, 28 Dec 2026)
+  // mine: facts about you stay here (they went whole to your own Macs until those went)
   memory: (v) => ({ mine: 'the project’s', all: 'all of it', none: 'none' })[v] ?? v,
   cleanAt: (v) => (v ? `${Math.round(v / 1024)}k` : 'when nearly full'),
 };
 const memoryOf = (settings) => (MEMORY_TO.includes(settings?.memoryToRemote) ? settings.memoryToRemote : 'mine');
-// 0: when its whole memory is nearly full, as before 4 Oct 2026.
+// 0: when its whole memory is nearly full, as.
 export const CLEAN_AT = [0, 32768, 65536, 131072];
 const cleanOf = (settings) => (CLEAN_AT.includes(settings?.remoteCleanAt) ? settings.remoteCleanAt : 0);
 export const kindWord = (k) => WORDS.kind(k);
@@ -97,7 +97,7 @@ export function openForm(settings, { on = false, source = null, mac = null } = {
   const saved = remotesOf(settings);
   const inUse = on ? sourceOf(settings?.remote) : null;
   return {
-    // A source this form has no rows for (a service saved before hearth only, 28 Dec 2026) opens on hearth.
+    // A source this form has no rows for (a service saved before hearth only) opens on hearth.
     kind: 'remote', source: [source, inUse].find((s) => REMOTE_SOURCES.includes(s)) ?? 'hearth', inUse, index: 0, more: false, action: 'connect', mac,
     profiles: Object.fromEntries(REMOTE_SOURCES.map((s) => [s, { ...(saved[s] ?? FRESH[s]) }])),
     saved: Object.fromEntries(REMOTE_SOURCES.map((s) => [s, saved[s]])),

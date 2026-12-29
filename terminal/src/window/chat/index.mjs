@@ -1,10 +1,9 @@
-// The window's chat in a folder of its own (17 Dec 2026, the owner: "agentic coder is going to be the cli for hearth, so we need to make
-// sure that chat ui on the staff portal is the same exact way"; the pick "A · One shared chat"): your message, the reply's box and its
-// rows, the answer, the working line, the chat box and the question's card. hearth copies this folder at a named commit
-// (its deploy/sync-ac-chat.mjs) and adds only its colours, so a change made here is a change in both.
-// - steps.js and steps.css: the reply's box, its parts and rows (the timeline of 27 Oct 2026, one box a reply since 14 Dec).
+// The window's chat in a folder of its own: your message, the reply's box and its rows, the answer, the working line, the chat box and
+// the question's card. hearth copies this folder at a named commit (its deploy/sync-ac-chat.mjs) and adds only its colours, so a change
+// made here is a change in both.
+// - steps.js and steps.css: the reply's box, its parts and rows (the timeline of).
 // - talk.css: your message, the answer, the working line over the chat box, the chat box itself.
-// - ask.css: a question or a step to allow, as its own card in the chat box's place (16 Dec 2026, "B · Its own card").
+// - ask.css: a question or a step to allow, as its own card in the chat box's place.
 // - The page's own drawing stays in ui.html, so the page opened on its own still works (window-workbench.test.mjs, ALONE), between
 //   marks: /*chat:esc{*/ … /*}chat:esc*/, then words (plural, money, the clock), md (Markdown, the terminal's colours) and draw (a
 //   message, a row, the step under way, the working line, the chat box, the question's card). CHAT reads them from there.
@@ -29,10 +28,10 @@ function marked(name) {
   return UI_PAGE.slice(i + a.length, j);
 }
 
-// The question box's rules (ask-rules.mjs, 23 Dec 2026, "1 · One box everywhere") as a page's script: the same file,
-// its export words taken off, wrapped so that what it exports is window.AskRules. It imports nothing, so nothing else is needed.
-// Read from disk when a page is made, never imported as text: the app imports the same file as code, and bun build cannot
-// take one file both ways ("No matching export"). Only a page of its own needs it (the tests, hearth's sync), never the app.
+// The question box's rules (ask-rules.mjs) as a page's script: the same file, its export words taken off, wrapped so that what
+// it exports is window.AskRules. It imports nothing, so nothing else is needed. Read from disk when a page is made, never
+// imported as text: the app imports the same file as code, and bun build cannot take one file both ways ("No matching export").
+// Only a page of its own needs it (the tests, hearth's sync), never the app.
 export function askRulesJs(text = readFileSync(new URL('./ask-rules.mjs', import.meta.url), 'utf8')) {
   const src = String(text);
   if (/^\s*import\s/m.test(src)) throw new Error('ask-rules.mjs must import nothing: hearth\'s staff chat runs it as it is');
@@ -50,9 +49,9 @@ export function withChat(page) {
     .replace('<!--steps-page-->', () => `<style>\n${CHAT.stepsCss}</style>\n<script>\n${CHAT.stepsJs}</script>`);
 }
 
-// The chat on a page of its own (host.js, 17 Dec 2026: hearth's staff portal): its CSS and its scripts, in the order they
-// need, for a page that gives the window's colour names (rootCss: a :root with --win, --text, --accent … as ui.html's).
-// The page then calls createChat(root, { onAnswer, onStop }) and chat.update({ items, steps, live, ask }).
+// The chat on a page of its own (host.js): its CSS and its scripts, in the order they need, for a page that gives the
+// window's colour names (rootCss: a:root with --win, --text, --accent … as ui.html's). The page then calls
+// createChat(root, { onAnswer, onStop }) and chat.update({ items, steps, live, ask }).
 export function chatStandalone({ rootCss = '' } = {}) {
   const css = [rootCss, CHAT.talkCss, CHAT.askCss, CHAT.stepsCss].filter(Boolean).join('\n');
   const js = [CHAT.escJs, CHAT.wordsJs, CHAT.mdJs, CHAT.drawJs, CHAT.stepsJs, `${askRulesJs()}\n${CHAT.hostJs}`].map((x) => `<script>\n${x}\n</script>`).join('\n');

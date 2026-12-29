@@ -14,8 +14,8 @@ import { noted } from '../quiet.mjs';
 import { wordsOf, STOP } from '../shared/words.mjs';
 export { wordsOf };
 
-// At most this many facts travel with a request (3 until 1 Oct 2026, the user's pick "keep more notes"). How
-// close a fact must be (the embedder's cut and margin) decides first, so most requests still bring one.
+// At most this many facts travel with a request (3). How close a fact must be (the embedder's cut and
+// margin) decides first, so most requests still bring one.
 export const TOP = 5;
 
 // A note that only says what happened is skipped, and the screen says so
@@ -70,14 +70,11 @@ function byWords(text, facts) {
 }
 
 // The facts that fit a request, best first.
-//   embedder  the models part's Embedder (null: by words)
-// Answers { facts, how, ms }; how is 'meaning', 'words' or 'none' (nothing saved).
-// near: how many of the next closest facts to also give back (with their closeness), for the Instructions page; the agent leaves it at 0.
-// retriever, reranker: /effort's Search rows (search.mjs): which facts come;
-// how many is still the cut-off's.
-// sent: what of the memory this model may be given ('all', 'project', 'none': opening.mjs memorySent). A model on a
-// service that is not the owner's own machine gets no facts about the user with a request either (18 Nov 2026, the
-// audit: only the opening read held to "Memory sent", and each request still carried the facts about you it matched).
+//   embedder the models part's Embedder (null: by words) Answers { facts, how, ms }; how is 'meaning', 'words' or 'none' (nothing saved).
+//   near: how many of the next closest facts to also give back (with their closeness), for the Instructions page; the agent leaves it at
+//   0. retriever, reranker: /effort's Search rows (search.mjs): which facts come; how many is still the cut-off's. sent: what of the
+//   memory this model may be given ('all', 'project', 'none': opening.mjs memorySent). A model on a service that is not the user's own
+//   machine gets no facts about the user with a request either.
 export async function recall(cwd, text, { embedder = null, home = homedir(), top = TOP, signal, today, mark = true, near = 0, retriever = 'meaning', reranker = null, sent = 'all' } = {}) {
   const t0 = Date.now();
   const dirs = memoryDirs(cwd, home);

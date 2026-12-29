@@ -1,5 +1,5 @@
-// Look first, check after (agent.mjs askPage; the user's pick, 1 Oct 2026): a page saved for a
-// request stops the turn, opens, and asks before anything checks it.
+// Look first, check after (agent.mjs askPage): a page saved for a request stops the turn,
+// opens, and asks before anything checks it.
 import { test, expect } from 'bun:test';
 import { needs } from './needs.mjs';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';

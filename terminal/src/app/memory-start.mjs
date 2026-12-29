@@ -1,7 +1,7 @@
-// The memory at a start (18 Oct 2026, the owner's picks after nine days of saves about them failing unseen): the link
-// about you found again when its folder moved, the facts kept while a folder could not be written saved now, and the
-// memory in one line ("Memory · 13 about you · 22 this project · last saved 18 Oct") for the start page, the window
-// and /memory. agent/memory-home.mjs has the parts; this joins them with openMemory and applySave.
+// The memory at a start: the link about you found again when its folder moved, the facts kept while a folder could
+// not be written saved now, and the memory in one line ("Memory · 13 about you · 22 this project · last saved 18
+// Oct") for the start page, the window and /memory. agent/memory-home.mjs has the parts; this joins them with
+// openMemory and applySave.
 import { join } from 'node:path';
 import { openMemory } from '../agent/facts.mjs';
 import { applySave } from '../agent/lessons.mjs';
@@ -9,7 +9,7 @@ import { repairYou, repairWords, saveHeld, memoryStatus, statusWords } from '../
 import { findPrivateDir } from './docs-dir.mjs';
 import { noted } from '../quiet.mjs';
 
-// Where the owner's memory about them is kept on this Mac: the project's private folder. Never with a home of a test's
+// Where the user's memory about them is kept on this Mac: the project's private folder. Never with a home of a test's
 // own (HEARTH_CODE_HOME) or a folder named outright (HEARTH_CODE_MEMORY): those are never a link to repair.
 export function memoryPlaces() {
   if (process.env.HEARTH_CODE_HOME || process.env.HEARTH_CODE_MEMORY) return [];

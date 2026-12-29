@@ -210,8 +210,8 @@ test('the helpers: the covering command from the suite\'s, test files, JSON in a
   expect(isMathy('add a login page')).toBe(false);
 });
 
-// 3 Oct 2026 (the fix plan's Part 3): no endless Ship, resume keeps what is done, your own files are
-// never replaced silently, test first for real, "this once" is once, the read-only stages ask before a
+// (the fix plan's Part 3): no endless Ship, resume keeps what is done, your own files are never
+// replaced silently, test first for real, "this once" is once, the read-only stages ask before a
 // command that can write, and Plan mode says so up front.
 const three = () => '{"tasks":[{"title":"Add","check":"add(2, 3) is 5"},{"title":"Negatives","check":"add(-2, 3) is 1"},{"title":"Zero","check":"add(0, 0) is 0"}]}';
 const worked = (sends) => [...new Set(sends.map((x) => /task (\d+)\/\d+/.exec(x)?.[1]).filter(Boolean))];

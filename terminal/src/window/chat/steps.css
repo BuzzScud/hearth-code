@@ -1,11 +1,10 @@
-/* The window's timeline (steps-page.js; 27 Oct 2026, the owner's pick "7 · Smooth"; 19 Nov 2026 "A · Claude Code transcript";
-   5 Dec 2026 one box a reply). 14 Dec 2026, the owner's pick "1 · Steps box, answer under it" (docs/private/design rounds/
-   agentic-coder-chat-redesign-2-designs-2026-12-14.html): a reply is one box of its parts, a row a step in one grid of
-   columns (mark · name · what · what it came to · time), colour only where it says something (--ok, --bad, --warn), one
-   type scale (--t-say 14, --t-step 13, --t-meta 12), and one edge: every block starts on the column's edge and every mark
-   and word inside at --in. The answer is under the box, open, its words where the box's are. */
-/* The chat's own colours (17 Dec 2026), one name each, so another app that shows this chat (hearth's staff portal) sets
-   them in one place; these are the values the window always had. */
+/* The window's timeline (steps-page.js). (docs/private/design rounds/ agentic-coder-chat-redesign-2-designs-2026-12-14.html):
+   a reply is one box of its parts, a row a step in one grid of columns (mark · name · what · what it came to · time), colour
+   only where it says something (--ok, --bad, --warn), one type scale (--t-say 14, --t-step 13, --t-meta 12), and one edge:
+   every block starts on the column's edge and every mark and word inside at --in. The answer is under the box, open, its
+   words where the box's are. */
+/* The chat's own colours, one name each, so another app that shows this chat (hearth's staff portal) sets them in one
+   place; these are the values the window always had. */
 :root { --ch-body: #cfcfd4; --ch-prose: #d6d6db; --ch-tail: #c8c8ce; --ch-tail-mono: #b8b8be; --ch-reply: #dcdce0; --ch-code-text: #e6e6ea; --ch-bold: #fff; --ch-task: #d5d5da; --ch-add: var(--ok-soft, #6fd3a8); --ch-del: var(--bad-soft, #ff9b9b); --ch-bad-soft: var(--bad-soft, #ff9b9b); --ch-bad-cmd: #ffb3b3; --ch-del-text: #f3c0c0; --ch-add-text: #b9ead7; --ch-ask-mark: #d78787; --ch-slow: var(--warn); --ch-mute2: #5d5d64; --ch-mute3: var(--dot-off, #55555b); --ch-sep: #45454b; --ch-key-line: #4a4a50; --ch-bar-off: #38383e; --ch-meter: #2e2e33; --ch-btn: #26262b; --ch-btn-hover: #303036; --ch-fav: #87afd7; --ch-file: #87d7ff; --ch-code-bg: var(--well, #131315); --ch-pic-bg: var(--well, #131315); --ch-pre-bg: var(--well, #131315); --ch-card: var(--card, #1b1b1e); --ch-menu-bg: var(--menu, #202023); --ch-well: var(--well, #131315); --ch-on-accent: var(--on-accent, #0b1a2b); --ch-fam-tools: #7fb2e5; --ch-fam-think: #8a8a91; --ch-fam-write: #e2c08d; --ch-fam-app: #7d8794; }
 :root { --t-say: 14px; --t-step: 13px; --t-meta: 12px; --t-code: 12.5px; --t-tiny: 11px; --t-head: 15px; --t-big: 20px; --in: 14px; --mute: #6d6d74; --colw: 1060px; }
 .ch7 { max-width: var(--colw); font: var(--t-step)/1.55 var(--sans); color: var(--ch-body); }
@@ -27,9 +26,8 @@
 .hd7 .oc .ed { display: inline-flex; gap: 4px; min-width: 0; } .hd7 .oc .fn { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 @container (max-width: 620px) { .hd7 .oc .fn { display: none; } }
 .ch7 .add { color: var(--ch-add); } .ch7 .del { color: var(--ch-del); } .ch7 .bad { color: var(--bad); } .ch7 .ok { color: var(--ok); } .ch7 .dim { color: var(--faint); }
-/* a part folded by a press, or one of a reply's older parts, closes. It rolls up (16 Dec 2026, the owner's pick "1 · Roll
-   up"): its rows slide up under its head like a blind, the newest row last, on a soft spring, and fade as they go; it
-   opens the same way back, its rows fading in. */
+/* a part folded by a press, or one of a reply's older parts, closes. It rolls up: its rows slide up under its head like a
+   blind, the newest row last, on a soft spring, and fade as they go; it opens the same way back, its rows fading in. */
 .ch7 .fold7 { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .75s cubic-bezier(.32, .72, 0, 1); }
 .ch7.shut .fold7 { grid-template-rows: 0fr; }
 .ch7 .in7 { min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; transition: opacity .5s ease .25s; }
@@ -40,8 +38,8 @@
 .ch7 .li7 { min-height: 0; overflow: hidden; }
 .tl7 { padding-bottom: 2px; } .tl7:empty { display: none; }
 /* a row: mark · name · what · what it came to · time, the same columns in every row. The name's column is as wide as the
-   part's longest name, 76 px at least (25 Dec 2026, the owner, on an MCP tool's row cut to "hearth · h…": "i do not want
-   this to be cut off"; steps.js fitNames sets --nmw); past 40 % of the row a name goes on to a second line, never cut. */
+   part's longest name, 76 px at least (steps.js fitNames sets --nmw); past 40 % of the row a name goes on to a second
+   line, never cut. */
 .l7 { display: grid; grid-template-columns: 14px max(76px, min(var(--nmw, 0px), 40%)) minmax(0, 1fr) auto 56px; gap: 10px; align-items: center; min-height: 22px; padding: 0 var(--in); cursor: pointer; font-size: var(--t-step); }
 .l7:hover, .l7.op, .s7:has(> .sub7:hover) > .l7[data-r7] { background: rgba(255, 255, 255, .03); }
 .s7:has(> [data-r7]) > .sub7 { cursor: pointer; } /* the line under a row opens and closes it too */
@@ -50,7 +48,7 @@
 .l7 .nm { color: var(--text); font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .l7 .ar { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } .l7 .ar.mono { font: var(--t-code) var(--mono); }
 .l7.faint .nm, .l7.faint .ar { color: var(--faint); font-weight: 400; }
-/* an MCP step: its server is the name, its tool leads the words, faint (steps.js mcpOf; 25 Dec 2026) */
+/* an MCP step: its server is the name, its tool leads the words, faint (steps.js mcpOf) */
 .l7 .ar .mcp7, .hs9 .ar .mcp7 { color: var(--faint); font-family: var(--sans); margin-right: 8px; }
 .l7 .rs7 { color: var(--dim); font-size: var(--t-meta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; min-width: 0; }
 .l7 .rs7 .mono { font: var(--t-meta) var(--mono); }
@@ -69,8 +67,8 @@
 .l7.live { cursor: pointer; grid-template-columns: 14px auto minmax(0, 1fr) auto; } .l7.live:hover { background: transparent; }
 .l7.live .b7 { color: var(--accent); } .l7.live .vb { color: var(--text); font-weight: 600; }
 .l7.live .mt { padding-left: 12px; color: var(--dim); font-size: var(--t-meta); white-space: nowrap; font-variant-numeric: tabular-nums; }
-/* the step under way as a card (4 Dec 2026, the owner's pick "Inline card (Claude Code)"): its line, then the words as the
-   model writes them, newest at the bottom; the details are the strip at the chat box (ui.html) */
+/* the step under way as a card: its line, then the words as the model writes them, newest at the bottom; the details are
+   the strip at the chat box (ui.html) */
 .cd7 { margin: 6px 0 4px; border: 1px solid var(--hair2); border-radius: 12px; background: var(--ch-card); overflow: hidden; }
 .cd7 > .l7.live { padding: 7px 12px 6px 10px; border-radius: 0; }
 .cd7 .bd7 { border-top: 1px solid var(--hair); background: var(--ch-well); padding: 6px 0 7px; }
@@ -82,14 +80,14 @@
 .code7.nonum .n { display: none; } .code7.nonum > div { padding-left: 10px; }
 .code7 .cmd7 { padding: 0 14px; white-space: pre-wrap; word-break: break-word; color: var(--text); } .code7 .cmd7::before { content: '$ '; color: var(--faint); }
 .est7 { margin: 4px 14px 0; font: var(--t-meta)/1.55 var(--sans); color: var(--dim); } .est7 b { color: var(--text); font-weight: 600; }
-/* under "Reading" (16 Dec 2026): the steps to its first word, a beat while the request is open, and past its usual time what to do */
+/* under "Reading": the steps to its first word, a beat while the request is open, and past its usual time what to do */
 .stg7 { margin: 2px 14px 2px; display: flex; gap: 6px; font: var(--t-meta)/1.5 var(--sans); color: var(--ch-mute2); } .stg7 .done { color: var(--ch-add); } .stg7 .now { color: var(--text); font-weight: 600; } .stg7 .sep { color: var(--ch-sep); }
 .hb7 { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ch-add); vertical-align: 1px; margin-right: 8px; animation: hb7 1.6s ease-in-out infinite; } .hb7.slow { background: var(--ch-slow); }
 @keyframes hb7 { 50% { opacity: .25; } } @media (prefers-reduced-motion: reduce) { .hb7 { animation: none; } }
 .warn7 { margin: 5px 14px 0; font: var(--t-meta)/1.6 var(--sans); color: var(--ch-slow); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .warn7 .sep { color: var(--ch-mute2); }
 .warn7 kbd { font: var(--t-tiny) var(--mono); color: var(--text); border: 1px solid var(--ch-key-line); border-radius: 4px; padding: 0 5px; }
 .else7 { font: var(--t-meta) var(--sans); color: var(--text); background: var(--ch-btn); border: 1px solid var(--ch-key-line); border-radius: 6px; padding: 2px 9px; cursor: pointer; } .else7:hover { background: var(--ch-btn-hover); }
-/* the Second opinion's findings under the answer (28 Dec 2026): a note that waits; Check these sends them */
+/* the Second opinion's findings under the answer: a note that waits; Check these sends them */
 .rv7 { margin: 8px var(--in, 14px) 4px; padding: 8px 12px; border: 1px solid var(--ch-key-line); border-radius: 8px; font: var(--t-meta)/1.55 var(--sans); color: var(--dim); }
 .rv7h { color: var(--sand); } .rv7h .mk { margin-right: 8px; } .rv7 .sep, .rv7 .dim { color: var(--faint); }
 .rv7 ul { margin: 4px 0 0; padding-left: 18px; } .rv7 li { margin: 2px 0; overflow-wrap: anywhere; }
@@ -159,14 +157,13 @@
 .apps7 { border-top: 1px solid var(--hair); padding: 4px 0 8px; } .apps7 > div { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; padding: 2px var(--in); font: var(--t-meta)/1.5 var(--sans); color: var(--faint); } .apps7 .k { text-align: center; color: var(--mute); }
 /* a page's own card (host.js): nothing while it's empty */
 .slot7:empty { display: none; }
-/* The reply's header while it works and the step under way without a head of its own (19 Dec 2026, the window's chat polish;
-   moved here from ui.html so hearth's staff chat, which copies this folder, draws them the same) */
-/* In its place at the top of the reply, scrolling with it (20 Dec 2026, the owner: "this is overlapping … dont always show
-   that bar on the chat when you scroll lower"): no longer pinned over the rows, as it was from 19 Dec. */
+/* The reply's header while it works and the step under way without a head of its own (moved here from ui.html so hearth's
+   staff chat, which copies this folder, draws them the same) */
+/* In its place at the top of the reply, scrolling with it: no longer pinned over the rows, as it was from 19 Dec. */
 #items > .th8w.live8 { background: var(--raise, #1f1f22); cursor: pointer; } /* a press shows or hides what streams */
-/* The start of a request, before its first step (20 Dec 2026, the owner's pick "A · Like Claude Code"; ui.html liveBarHtml):
-   one line under the message, no box (the box comes with the first step): the turning mark, the verb… with a soft shine,
-   then (the clock · its numbers · esc to stop). Amber, still, when it takes longer than usual. */
+/* The start of a request, before its first step (ui.html liveBarHtml): one line under the message, no box (the box comes
+   with the first step): the turning mark, the verb… with a soft shine, then (the clock · its numbers · esc to stop). Amber,
+   still, when it takes longer than usual. */
 #items > .th8w.live8:has(> .st8), #items > .th8w.live8:has(> .st8) + .ch7.live, #items > .ch7.live:has(+ .th8w.live8 > .st8) { background: none; border-color: transparent; }
 .th8.lv.st8 { height: 38px; gap: 10px; padding: 0 var(--in, 14px); }
 .th8.lv.st8 > * { flex: none; display: inline-flex; align-items: center; }
@@ -180,8 +177,8 @@
 .th8.lv.st8 .pn8::before { content: "("; } .th8.lv.st8 .pn8::after { content: ")"; }
 .th8.lv.st8 .pn8 > * + *::before, .th8.lv.st8 .pn8 .cells > * + *::before { content: "·"; margin: 0 3px 0 7px; color: var(--faint, #8b8b93); } /* + the part's own 4-5 px gap */
 .th8.lv.st8 .pn8 > * { display: inline-flex; align-items: center; gap: 4px; }
-/* one rule for every part of the bar (the owner: "ensure its all uniform / centered / aligned"): the same gap between parts,
-   every number bright and every word faint, every part centred on the bar's middle line, the box's own inner edges */
+/* one rule for every part of the bar: the same gap between parts, every number bright and every word faint, every part
+   centred on the bar's middle line, the box's own inner edges */
 .th8.lv { --gap8: 18px; overflow: hidden; white-space: nowrap; color: var(--faint, #8b8b93); font: var(--t-meta, 12px)/16px var(--sans, -apple-system, BlinkMacSystemFont, "Inter", sans-serif); font-variant-numeric: tabular-nums; }
 .th8.lv b { color: var(--text, #e6e6ea); font-weight: 500; } .th8.lv b.n4 { display: inline-block; min-width: 4ch; text-align: right; }
 .th8.lv1 > * { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; }
@@ -202,16 +199,16 @@
 .th8.lv .tt8 { display: block; color: var(--text, #e6e6ea); font-weight: 500; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .th8.lv .tt8.mute { color: var(--faint, #8b8b93); font-weight: 400; }
 .th8.lv .of8 { flex: none; }
-/* one line, the owner's pick (19 Dec 2026: "we will use design 1") */
+/* one line, the user's pick */
 .th8.lv1 { height: 38px; gap: var(--gap8); padding: 0 var(--in, 14px); }
-/* "1 · One grid" (21 Dec 2026, the owner's pick): the clock in the rows' time column (56 px wide, 10 px after what is before
-   it), esc as the key it is, and the memory read's words whole under its row */
+/* "1 · One grid": the clock in the rows' time column (56 px wide, 10 px after what is before it), esc as the key it is, and
+   the memory read's words whole under its row */
 .th8.lv1 > .clk8 { min-width: 56px; justify-content: flex-end; margin-left: calc(10px - var(--gap8)); }
 .th8.lv .esc8 { gap: 5px; } .th8.lv .esc8 kbd { font: var(--t-tiny, 11px)/16px var(--sans, -apple-system, BlinkMacSystemFont, "Inter", sans-serif); color: var(--dim, #a0a0a7); border: 1px solid var(--hair2, rgba(255,255,255,.12)); border-radius: 4px; padding: 0 5px; }
-/* the fit (ui-line.js fitBar8; 28 Dec 2026, the owner's pick "Wrap to 2 lines"): measured with every part whole, then one
-   line, or two: what it does on the first (the verb, its words and bar, Try again); the to-do whole, in line with the verb's
-   words and wrapping in its own room, then the steps, esc and the clock on the right of the second. Nothing hidden, nothing
-   clipped: a part that still has no room goes to the next line. */
+/* the fit (ui-line.js fitBar8): measured with every part whole, then one line, or two: what it does on the first (the verb,
+   its words and bar, Try again); the to-do whole, in line with the verb's words and wrapping in its own room, then the
+   steps, esc and the clock on the right of the second. Nothing hidden, nothing clipped: a part that still has no room goes
+   to the next line. */
 .th8 .br8 { display: none; }
 .th8w.ms .th8.lv * { flex-shrink: 0 !important; } .th8w.ms .th8.lv .cells { flex: none; } .th8w.ms .th8.lv :is(.tt8, .wt8, .ln8, .jd8) { max-width: none; }
 .th8w.two .th8.lv1 { flex-wrap: wrap; height: auto; min-height: 38px; padding-top: 7px; padding-bottom: 7px; row-gap: 4px; }
@@ -233,22 +230,20 @@
 .cd7.bare .tail7 { margin: 0; }
 .cd7.bare .code7 { border: 1px solid var(--hair, rgba(255,255,255,.07)); border-radius: 10px; background: var(--ch-well, #141416); padding: 6px 0; }
 .cd7.bare .est7 { margin: 4px 0 0; }
-/* Thinking / Planning (20 Dec 2026): no usual time known, the bar runs without a fill (steps.js quietOf, ui.html barParts) */
+/* Thinking / Planning: no usual time known, the bar runs without a fill (steps.js quietOf, ui.html barParts) */
 .th8.lv .mtr.run { position: relative; } .th8.lv .mtr.run i { position: absolute; top: 0; left: 0; animation: mtr8 1.8s ease-in-out infinite; }
 @keyframes mtr8 { 0% { left: -30%; } 100% { left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .th8.lv .mtr.run i { animation: none; left: 35%; } }
-/* One look for every step (20 Dec 2026, the owner: "clean up the chat ui, thinking, planning, writing, make sure i can see
-   it all, its all matching, styles match, text is uniform and clean"): the header's verb is a row's name (13 px, white;
-   only its turning mark is the accent), what it is on sits beside it in the rows' words (a file in the rows' code type),
-   the step under way keeps its time in the rows' time column in the rows' faint 12 px, helpers are rows, and the answer
-   streams in the answer's own look. */
+/* One look for every step: the header's verb is a row's name (13 px, white; only its turning mark is the accent), what it
+   is on sits beside it in the rows' words (a file in the rows' code type), the step under way keeps its time in the rows'
+   time column in the rows' faint 12 px, helpers are rows, and the answer streams in the answer's own look. */
 .th8.lv .vg8 { color: var(--text, #e6e6ea); font-size: var(--t-step, 13px); font-weight: 600; gap: 10px; }
 .th8.lv .gl8 { color: var(--accent, #5fafff); }
 .th8.lv .wt8 { display: block; margin-left: -2px; color: var(--ch-body); font-weight: 400; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 44ch; }
 .th8.lv .wt8.f { font: var(--t-code, 12.5px) var(--mono); }
 .th8.lv1 > .vg8 { flex: 0 1 auto; min-width: 0; }
-/* a background job by its id, a tag that never gives way, and what it is beside it (27 Dec 2026, the owner's pick
-   "1 · One line"; ui.html jobWhat); the bar across the wait is a short one */
+/* a background job by its id, a tag that never gives way, and what it is beside it (ui.html jobWhat); the bar
+   across the wait is a short one */
 .th8.lv .jb8 { flex: none; font: 500 var(--t-meta, 12px)/18px var(--mono); color: var(--text, #e6e6ea); background: var(--raise2, #29292d); border: 1px solid var(--hair2, rgba(255,255,255,.12)); border-radius: 5px; padding: 0 6px; margin-left: -4px; }
 .th8.lv .jd8 { max-width: 21ch; }
 .th8.lv .mtr.jw8 { width: 44px; }
@@ -261,9 +256,9 @@
 .l7.hp7.run .b7 { color: var(--accent); font-size: var(--t-step); }
 .l7.hp7 .ar { color: var(--ch-body); }
 .sub7.hs7 { padding-bottom: 3px; } .sub7.hs7 .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* the steps a helper took, opened under its row (23 Dec 2026, the owner's picks "1 · Full", under the row, newest at the
-   bottom): a row each in the rows' own columns, set in under the helper's name with a hairline on the left; ten rows, then
-   it scrolls inside, its scroll bar hidden; "↓ 3 newer" over its bottom edge while you read further up */
+/* the steps a helper took, opened under its row: a row each in the rows' own columns, set in under the helper's name with
+   a hairline on the left; ten rows, then it scrolls inside, its scroll bar hidden; "↓ 3 newer" over its bottom edge while
+   you read further up */
 .hl9 { position: relative; margin: 0 0 6px calc(var(--in) + 24px); border-left: 1px solid var(--hair2); }
 .hl9s { position: relative; max-height: 220px; overflow-y: auto; scrollbar-width: none; }
 .hl9s::-webkit-scrollbar { display: none; }
@@ -300,9 +295,8 @@
    strip a few pixels tall) */
 #items > .bx.ch7.live:has(.hd7.none):not(:has(.s7:not(:empty))) { border-top-color: transparent; }
 #items > .ch7.live:has(.hd7.none):not(:has(.s7:not(:empty))) .fold7 { display: none; }
-/* More in each row (21 Dec 2026, the owner: "keep the current style and look and design, just add more info to the rows"): the
-   line under a row says what it looked through and what came back, in the rows' faint 12 px, cut at the row's edge; a
-   thought shows three lines, not one; a failure says why beside its words */
+/* More in each row: the line under a row says what it looked through and what came back, in the rows' faint 12 px, cut at the
+   row's edge; a thought shows three lines, not one; a failure says why beside its words */
 .sub7.inf7 { padding-bottom: 5px; } .inf7 .v { flex: 1; } .inf7 .i7 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .l7.bad + .sub7 .why7 { color: var(--faint); }
 .l7.faint { align-items: start; line-height: 22px; } .l7.faint .rs7, .l7.faint .du, .l7.faint .b7 { line-height: 22px; }
@@ -315,10 +309,9 @@
   .l7:not(.live):not(.say) .rs7 { grid-column: 3; grid-row: 2; padding-bottom: 2px; } .l7:not(.live):not(.say) .rs7:empty, .l7.faint .rs7 { display: none; }
   .l7:not(.live):not(.say) .du { grid-column: 4; grid-row: 1; }
 }
-/* A row shown whole (28 Dec 2026, the owner: "ensure i can double click and see everything in that row"; steps.js detBox):
-   "Everything" and how much it is, then all of it, long lines wrapped instead of running off to the side. Past 70% of the
-   window it scrolls inside the row, its scroll bar hidden as on every hearth page. The working card double-clicked: all it
-   has written so far, the chat following its newest line. */
+/* A row shown whole (steps.js detBox): "Everything" and how much it is, then all of it, long lines wrapped instead of
+   running off to the side. Past 70% of the window it scrolls inside the row, its scroll bar hidden as on every hearth
+   page. The working card double-clicked: all it has written so far, the chat following its newest line. */
 .det7.all { max-height: 70vh; overflow: auto; scrollbar-width: none; } .det7.all::-webkit-scrollbar { display: none; }
 .det7.all:has(> .dt.ag9) { max-height: none; overflow: visible; }
 .det7.all .all7 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 5px; font: var(--t-meta) var(--sans); color: var(--faint); }
@@ -328,8 +321,8 @@
 .det7.all .hl9s, .det7.all .hrep9 { max-height: none; overflow: visible; }
 .cd7.all .tail7, .cd7.all .code7 { max-height: none; }
 .det7.all .hs9 .ar { white-space: normal; overflow-wrap: anywhere; }
-/* Rows say it once (28 Dec 2026, the chat clean-up): a command's folder as a faint tag after it ("Command + folder tag");
-   a check's first finding on one line, how many more beside it, all of them when opened ("One line, click for more") */
+/* Rows say it once: a command's folder as a faint tag after it ("Command + folder tag"); a check's first finding on one
+   line, how many more beside it, all of them when opened ("One line, click for more") */
 .l7 .ar:has(> .dir7) { display: flex; align-items: baseline; } .l7 .ar > .cm7 { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .l7 .ar .dir7 { flex: none; margin-left: 10px; padding: 0 6px; border-radius: 4px; background: var(--raise2); color: var(--faint); font: var(--t-meta) var(--sans); }
 .sub7 .v:has(> .one7) { display: flex; gap: 8px; min-width: 0; flex: 1; }

@@ -1,7 +1,7 @@
-// /connections in the real window (7 Dec 2026, the owner's pick "B · Like phone widgets"). Their morning: the window
-// started on hearth with a key hearth no longer had; the start said "● ready", one note after another said the remote
-// "did not answer", and the question offered Try again first, with no way to paste a new key. Here a stand-in service
-// that takes only KEY, the window started on it with another key in the (file) keystore.
+// /connections in the real window. Their morning: the window started on hearth with a key hearth no longer had; the
+// start said "● ready", one note after another said the remote "did not answer", and the question offered Try again
+// first, with no way to paste a new key. Here a stand-in service that takes only KEY, the window started on it with
+// another key in the (file) keystore.
 import { test, expect } from 'bun:test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

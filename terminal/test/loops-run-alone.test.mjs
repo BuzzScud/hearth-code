@@ -1,8 +1,7 @@
-// Loops that run alone (24 Dec 2026, the owner: "the loops still dont work autonomously / we need to fix that"). A loop on set days
-// had asked "May it run: ps -o pid=,args= -p …" at 3:50 AM and waited 6 h 52 min for the yes: a question waited for ever on every loop
-// but one that never stops. Their picks: a question waits 2 minutes on every loop, then is skipped and kept; in a loop Auto's check
-// never asks (not sure is a no, with its reason); every loop lives in the process of its own from before its first run.
-// The engine on a clock of the test's own, as loops-never.test.mjs has it.
+// Loops that run alone. A loop on set days had asked "May it run: ps -o pid=,args= -p …" at 3:50 AM and waited 6 h 52 min for the yes:
+// a question waited for ever on every loop but one that never stops. In short: a question waits 2 minutes on every loop, then is
+// skipped and kept; in a loop Auto's check never asks (not sure is a no, with its reason); every loop lives in the process of its own
+// from before its first run. The engine on a clock of the test's own, as loops-never.test.mjs has it.
 import { test, expect } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -159,9 +158,8 @@ test('a loop tells its run whether its job is about code: one that fixes or test
   expect([watch.kind, said(watch), fix.kind, said(fix), tidy.kind, said(tidy)]).toEqual(['task', false, 'debug', true, 'task', true]);
 });
 
-// ---- a loop's own job commands: its Allows line (27 Dec 2026, the owner's pick "Ask + an Allows line") ----
-// In Ask mode a run nobody watches had `bun run test`, `npm run build` and `gh run list` skipped after its 2 minutes (and at once after
-// that), so 15 of the 20 ready-made loops could not do their own job alone.
+// ---- a loop's own job commands: its Allows line ---- In Ask mode a run nobody watches had `bun run test`, `npm run build` and `gh run
+// list` skipped after its 2 minutes (and at once after that), so 15 of the 20 ready-made loops could not do their own job alone.
 const { allowsCmds } = await import('../src/app/loop-run.mjs');
 const { allowsCover } = await import('../src/shared/command-words.mjs');
 const { parseLoopFile, loopFileText } = await import('../src/app/loop-files.mjs');

@@ -1,6 +1,6 @@
 // A CLAUDE.md may import the map of a long rules file (rulesMap) instead of the whole file: this app still reads the file
-// itself through the map (its map with the rules, its matching parts with each request), as it would the file.
-// (This repo's own AGENTS-DETAILS.md and its map went on 28 Dec 2026: its CLAUDE.md imports AGENTS.md alone.)
+// itself through the map (its map with the rules, its matching parts with each request), as it would the file. (This
+// repo's own AGENTS-DETAILS.md and its map went)
 import { test, expect } from 'bun:test';
 import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

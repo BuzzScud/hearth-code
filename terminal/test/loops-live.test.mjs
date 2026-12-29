@@ -1,8 +1,7 @@
-// What a run does now, in its loop's chat (24 Dec 2026, the owner, of a loop on screen: "how do we make it so the screen looks more
-// alive and shows what the model is doing?", their picks: all of it, in the Chat steps): a run says the step under way, its thinking
-// and its answer as they come, each thought once it is over and the end of what each step printed (loop-run.mjs); the engine holds
-// what is live with the run and keeps the rest in the run's record (loops.mjs); a sub agent says what it does now
-// (agent-helpers.mjs). The page that draws it is window-loops.test.mjs; the commands that no longer ask, permissions.test.mjs.
+// What a run does now, in its loop's chat: a run says the step under way, its thinking and its answer as they come, each thought
+// once it is over and the end of what each step printed (loop-run.mjs); the engine holds what is live with the run and keeps the
+// rest in the run's record (loops.mjs); a sub agent says what it does now (agent-helpers.mjs). The page that draws it is
+// window-loops.test.mjs; the commands that no longer ask, permissions.test.mjs.
 import { test, expect } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { mkdtempSync, writeFileSync } from 'node:fs';

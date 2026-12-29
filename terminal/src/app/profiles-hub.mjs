@@ -1,7 +1,7 @@
-// The hub's Profiles tab (8 Oct 2026, the owner's pick of the full build): the same profiles as /profiles,
-// read from and saved to the same file, so a change here reaches every window's next request.
-// The hub runs apart from the windows, so it never makes the first profiles: those come from a window's
-// /subagents helpers (profiles.mjs seedProfiles); until a window has saved them the tab only says so.
+// The hub's Profiles tab: the same profiles as /profiles, read from and saved to the same file, so a
+// change here reaches every window's next request. The hub runs apart from the windows, so it never makes
+// the first profiles: those come from a window's /subagents helpers (profiles.mjs seedProfiles); until a
+// window has saved them the tab only says so.
 //   GET  /profiles.json                          the profiles, who uses which, the groups, today's meters
 //   POST /profiles/use     { key, profile|null } a row's profile (null: none of its own)
 //   POST /profiles/set     { name, model?, backup?, spillAfter? }   a profile's model or its backup

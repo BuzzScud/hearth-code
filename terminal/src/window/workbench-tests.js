@@ -1,9 +1,8 @@
-// The Tests view (27 Nov 2026, the owner's pick: "lists the project's tests, runs one or all, and shows pass or fail next
-// to the code"). A part of workbench.js. The host finds the tests and runs them (host.tests: list() → { runner, files:
-// [{ path, tests: [{ name, short, line }] }] }, run({ path, name }, on) → { id } | { why }, with on(m) getting what the run
+// The Tests view. A part of workbench.js. The host finds the tests and runs them (host.tests: list → { runner, files: [{
+// path, tests: [{ name, short, line }] }] }, run({ path, name }, on) → { id } | { why }, with on(m) getting what the run
 // prints ({ data }) and its end ({ ended, code, secs, results: [{ name, state, ms }] }), stop(id)). This part draws the
-// list in the side pane, the run's output in a panel, a mark beside each test in its file (click it to run that test),
-// and "Ask … to fix" on a test that failed.
+// list in the side pane, the run's output in a panel, a mark beside each test in its file (click it to run that test), and
+// "Ask … to fix" on a test that failed.
 (() => {
   const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
   (window.WorkbenchParts ??= []).push((api) => {

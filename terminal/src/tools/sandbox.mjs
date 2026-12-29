@@ -33,17 +33,16 @@ const CACHE_DIRS = ['.npm', '.bun/install/cache', '.cache', 'Library/Caches', '.
 // Programs that start apps or scripts outside the fence.
 const APP_LAUNCHERS = ['/usr/bin/open', '/usr/bin/osascript', '/usr/bin/osacompile', '/usr/bin/automator', '/usr/bin/shortcuts', '/bin/launchctl', '/usr/bin/screen', '/usr/bin/tmux', '/opt/homebrew/bin/tmux'];
 
-// What ssh reads in ~/.ssh besides the keys (18 Oct 2026): its settings, the servers it knows and the
-// public halves it picks the agent's key by. Without them "Host key verification failed" for every server.
+// What ssh reads in ~/.ssh besides the keys: its settings, the servers it knows and the public halves it
+// picks the agent's key by. Without them "Host key verification failed" for every server.
 const SSH_PUBLIC = ['config', 'known_hosts', 'known_hosts2'];
 const reText = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // Service data outside the home folder (Homebrew's Postgres, MySQL, Redis…).
 // (Not /var/run or /var/db: DNS and time zones live there.)
 const SERVICE_DATA = ['/opt/homebrew/var', '/usr/local/var'];
-// Keys and sign-ins in the home folder that stay unreadable even in Bypass, where any folder opens (18 Nov 2026,
-// the audit: only a word check kept the door's key out of reach, and "cat ~/.hearth-code/door.*" got past it;
-// ~/.aws/credentials was open). Checked by the sandbox itself, so no spelling of the path reaches them.
+// Keys and sign-ins in the home folder that stay unreadable even in Bypass, where any folder opens
+// (~/.aws/credentials was open). Checked by the sandbox itself, so no spelling of the path reaches them.
 const SECRET_FILES = ['.aws', '.netrc', '.npmrc', '.pypirc', '.docker/config.json', '.kube/config', '.gnupg', '.config/gh', '.config/gcloud',
   '.azure', '.git-credentials', 'Library/Keychains', 'Library/Application Support/com.apple.TCC'];
 // Where a command may still write outside the project in the normal fence: the temp folders and the devices.
@@ -76,20 +75,16 @@ function gitDirs(cwd) {
   return r.stdout.split('\n').filter(Boolean).map((d) => real(d.startsWith('/') ? d : join(cwd, d)));
 }
 
-// root: the folder a command works in (readable + writable). readOnly: other
-// folders it may read, such as the real project behind a scratch copy.
-// An MCP server started as a program (tools/mcp.mjs) runs behind the same fence, with what /mcp
-// opens for that one server: net (the internet), and local: the ports of services already
-// running on this Mac it may reach ([5432] for your Postgres), or 'any'.
-// open: Bypass permissions (the owner's pick, 3 Oct 2026): any folder and the internet, but
-// still no apps started, no signals to what already runs here, hearth code's own
-// folder not written, and ~/.ssh not read (permissions.mjs SECRET_FILES) but for ssh's public
-// files (SSH_PUBLIC) and the folder's list of names, so ssh logs in through this Mac's ssh agent with no key file open to it (ssh.mjs).
-// Since 25 Nov 2026 (the owner, on hearth's model failing to find why a server was slow: "all permissions") Bypass also
-// reaches the servers already running on this Mac, at any port or socket: Ollama's 11434 had read as an empty answer.
-// Their data folders (SERVICE_DATA) stay closed, and removing a model asks first (permissions.mjs removesModel).
-// own: Bypass on hearth (permissions.mjs isOwnOpen): its own folder is open too, but for the files that could lift the
-// limits it keeps there (OWN_SHUT, the same names as permissions.mjs OWN_LOCKED; sandbox.test.mjs holds the two together).
+// root: the folder a command works in (readable + writable). readOnly: other folders it may read, such as the real project behind a
+// scratch copy. An MCP server started as a program (tools/mcp.mjs) runs behind the same fence, with what /mcp opens for that one
+// server: net (the internet), and local: the ports of services already running on this Mac it may reach ([5432] for your Postgres), or
+// 'any'. open: Bypass permissions: any folder and the internet, but still no apps started, no signals to what already runs here, hearth
+// code's own folder not written, and ~/.ssh not read (permissions.mjs SECRET_FILES) but for ssh's public files (SSH_PUBLIC) and the
+// folder's list of names, so ssh logs in through this Mac's ssh agent with no key file open to it (ssh.mjs). Bypass also reaches the
+// servers already running on this Mac, at any port or socket: Ollama's 11434 had read as an empty answer. Their data folders
+// (SERVICE_DATA) stay closed, and removing a model asks first (permissions.mjs removesModel). own: Bypass on hearth (permissions.mjs
+// isOwnOpen): its own folder is open too, but for the files that could lift the limits it keeps there (OWN_SHUT, the same names as
+// permissions.mjs OWN_LOCKED; sandbox.test.mjs holds the two together).
 export const SELF_SHUT = ['door.key', 'trust.json', 'checks.json']; // checks.json: the passed checks a push waits for (outside.mjs)
 export const OWN_SHUT = [...SELF_SHUT, 'hooks.json', 'hooks-state.json', 'permissions.json', 'mcp.json', 'mcp-state.json'];
 export function sandboxProfile(root, { home = homedir(), readOnly = [], net = false, local = [], open = false, own = false } = {}) {
@@ -118,8 +113,7 @@ export function sandboxProfile(root, { home = homedir(), readOnly = [], net = fa
     ...(open ? [`(deny file-write* ${ownClosed})`, `(deny file-read-data ${keyFiles} ${secretFiles})`, `(deny file-read-data file-write* (subpath ${q(inHome('.ssh'))}))`,
       `(allow file-read-data (literal ${q(inHome('.ssh'))}) ${SSH_PUBLIC.map((f) => `(literal ${q(inHome(`.ssh/${f}`))})`).join(' ')} (subpath ${q(inHome('.ssh/config.d'))}) (regex #"^${reText(inHome('.ssh'))}/[^/]+\\.pub$"))`] : [
       `(deny file-read-data (subpath ${q(h)}))`,
-      // No writes anywhere but the project, the caches and the temp folders (18 Nov 2026, the audit: only the
-      // home folder and /Volumes were closed, so a command could put a program in /opt/homebrew/bin or /usr/local).
+      // No writes anywhere but the project, the caches and the temp folders.
       '(deny file-write* (subpath "/"))',
       `(allow file-write* ${TEMP_WRITES.map((p) => `(subpath ${q(p)})`).join(' ')})`,
       `(deny file-write* (subpath ${q(h)}) (subpath "/Volumes"))`,
@@ -127,11 +121,11 @@ export function sandboxProfile(root, { home = homedir(), readOnly = [], net = fa
       tools.length ? `(allow file-read-data ${paths(tools)})` : '',
       `(allow file-read-data file-write* ${paths([...writable, ...caches])})`,
       // The public halves of ~/.ssh's keys, and nothing else there: a commit signed with an ssh key reads its own to ask
-      // the agent for it (ssh.mjs signingReady, 6 Dec 2026: every signed commit ended here at "Couldn't load public key").
+      // the agent for it (ssh.mjs signingReady).
       `(allow file-read-data (regex #"^${reText(inHome('.ssh'))}/[^/]+\\.pub$"))`,
       // After the tools' allow, which takes in ~/.npmrc (an npm login token) and a door.key under an HEARTH_CODE_HOME outside home: the
-      // secrets Bypass keeps shut stay shut here too. Until 28 Nov 2026 (the tools audit) the stricter mode let a command cat
-      // ~/.npmrc while Bypass refused it. npm still runs without reading it (tried).
+      // secrets Bypass keeps shut stay shut here too. (the tools audit) the stricter mode let a command cat ~/.npmrc while Bypass
+      // refused it. npm still runs without reading it (tried).
       `(deny file-read-data ${keyFiles} ${secretFiles})`,
     ]),
     // Starting an app (open, osascript → Terminal) would run outside the fence.
@@ -153,8 +147,7 @@ export function sandboxAvailable() {
   return usable;
 }
 
-// The shell every command runs in: zsh, as on every Mac; where there is none, bash, then sh (21 Nov 2026: on a Linux
-// server with no zsh every command failed before it started, "✗ Bash(true)", and a run stopped at five tool errors).
+// The shell every command runs in: zsh, as on every Mac; where there is none, bash, then sh.
 export function shellPath(exists = existsSync) {
   return ['/bin/zsh', '/bin/bash'].find((f) => exists(f)) ?? '/bin/sh';
 }
@@ -172,10 +165,10 @@ export function sandboxed(command, root, { readOnly, open, own, proxy } = {}) {
 // note it came with sent it to answer at once, saying the page was on the
 // Desktop when it was not (30 Sep).
 const LAUNCHERS = APP_LAUNCHERS.map((p) => p.split('/').pop()).join('|');
-// A command that reached for a web address outside Bypass, where the sandbox closes the internet
-// (4 Oct 2026): curl and Python's urllib to a page were refused three times, the hint said only
-// "stay inside the project", and Qwen3.6 called it a firewall and never used WebFetch, which it had.
-// A refused connection, a name that could not be looked up, or nothing at all (curl -s | head).
+// A command that reached for a web address outside Bypass, where the sandbox closes the internet:
+// curl and Python's urllib to a page were refused three times, the hint said only "stay inside the
+// project", and Qwen3.6 called it a firewall and never used WebFetch, which it had. A refused
+// connection, a name that could not be looked up, or nothing at all (curl -s | head).
 const NET_FAIL = /Failed to connect|Couldn't connect|Could not resolve host|urlopen error|\[Errno (?:1|8)\]|getaddrinfo|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|Network is unreachable|nodename nor servname|Operation not permitted/i;
 const WEB_ADDRESS = /\bhttps?:\/\/[^\s'"`<>|)\\]+/i;
 export function netHint(output, command) {
@@ -198,9 +191,8 @@ export function fenceBlocked(output, command = '') {
 }
 
 const LOCAL_SERVER = /\b(?:connect(?:ion)?|socket)\b[^\n]*(?:Operation not permitted|EPERM)|(?:Operation not permitted|EPERM)[^\n]*\bconnect/i;
-// ps and top are setuid programs, and macOS never starts one inside a sandbox, whatever its profile (25 Nov 2026: hearth's
-// model, asked why a server was slow, got "operation not permitted: ps" and nothing else). The app runs a plain ps or top
-// itself (proclook.mjs); one it could not (a variable in its words, `$(ps …)`, /bin/ps by path) lands here.
+// ps and top are setuid programs, and macOS never starts one inside a sandbox, whatever its profile. The app runs a plain
+// ps or top itself (proclook.mjs); one it could not (a variable in its words, `$(ps …)`, /bin/ps by path) lands here.
 const SETUID_LOOK = /operation not permitted: (?:\/bin\/|\/usr\/bin\/)?(?:ps|top)\b|execvp\(\) of '\/(?:bin\/ps|usr\/bin\/top)'/i;
 export function fenceHint(output, { open = false, own = false, command = '' } = {}) {
   // ssh says why it failed in its own words; the files hint below sent the model after the wrong cause.
@@ -210,7 +202,7 @@ export function fenceHint(output, { open = false, own = false, command = '' } = 
   const sign = signHint(output);
   if (sign) return sign;
   if (new RegExp(`operation not permitted: (?:${LAUNCHERS})\\b`, 'i').test(output)) {
-    // In Bypass the app opens a page itself (outside.mjs, 5 Dec 2026): only open with one page, PDF, picture or address
+    // In Bypass the app opens a page itself (outside.mjs): only open with one page, PDF, picture or address
     if (open) return '\n(Apps and scripts cannot be started from here. A page, a PDF, a picture or a web address opens with open and that one path or address alone, as its own command: open ~/Desktop/page.html, or open and a web address. No flags, no && before or after.)';
     return '\n(Apps cannot be started from here, so do not try again: say where the file is, with its full path.)';
   }
@@ -223,9 +215,8 @@ export function fenceHint(output, { open = false, own = false, command = '' } = 
   const net = open ? '' : netHint(output, command);
   if (net) return net;
   if (!/Operation not permitted|operation not permitted|EPERM|sandbox/i.test(output)) return '';
-  // A server already running here, reached at any address, port or socket: said plainly, so no other way is tried
-  // (18 Oct 2026: psql was turned away ten times in one conversation, each time at another host, port or socket).
-  // Bypass reaches them since 25 Nov 2026, so this is the other modes' fence.
+  // A server already running here, reached at any address, port or socket: said plainly, so no other way is
+  // tried. Bypass reaches them so this is the other modes' fence.
   if (!open && LOCAL_SERVER.test(output)) {
     return '\n(Commands cannot connect to a server already running on this Mac, such as a database, a dev server or Ollama, at any host, port or socket, so another way fails the same: only Bypass permissions opens them, and the user turns that on. Do not try again: tell the user, and give them the exact command to run in their own terminal.)';
   }

@@ -1,5 +1,5 @@
-// hearth pr (terminal/src/app/pr-checks.mjs) on a stand-in Gitea: the evening of 19 Nov 2026 played again, when a pull
-// request sat Not ready for hours while its card said "phone failure" and phone had passed on every run.
+// hearth pr (terminal/src/app/pr-checks.mjs) on a stand-in Gitea: the evening of played again, when a pull request sat
+// Not ready for hours while its card said "phone failure" and phone had passed on every run.
 import { test, expect, afterAll } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -223,8 +223,8 @@ test('a pull request that does not merge cleanly says so and points to hearth pr
   expect(prText(await readPr(api, 7))).toContain('It does not merge cleanly with main: hearth pr clash 7 shows each clash and why each side changed it.');
 });
 
-// 19 Nov 2026, #1461 against #1456: the pull request moved the tabs to the top of the box and took the old line out; main had added a
-// rule to that line. The clash shows both, with why each side changed the file, and how to join it.
+// the pull request moved the tabs to the top of the box and took the old line out; main had added a rule to that line. The clash
+// shows both, with why each side changed the file, and how to join it.
 test('hearth pr clash: each clash\'s three sides and both sides\' reasons, read without touching the folder', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'pr-clash-'));
   const origin = join(dir, 'origin.git');

@@ -88,7 +88,7 @@ function parse(argv) {
     else if (a === '--agents') o.agents = true;
     else if (a === '--resume') o.resumeId = val();
     else if (a === '--layout') val(); // one layout now (like Claude Code); still accepted so older scripts run
-    // Extra high (hearth's, 22 Dec 2026): "extra", "extra-high" or "max"; "xhigh" stays the old name for high here.
+    // Extra high (hearth's): "extra", "extra-high" or "max"; "xhigh" stays the old name for high here.
     else if (a === '--effort') { const v = String(val() ?? '').toLowerCase().replace(/^off$/, 'low').replace(/^xhigh$/, 'high').replace(/^(extra[ _-]?high|max)$/, 'extra'); o.thinking = v !== 'low'; if (v === 'medium' || v === 'high' || v === 'extra') o.effort = v; }
     else if (a === '--think') o.thinking = true;
     else if (a === '--no-think') o.thinking = false;
@@ -126,7 +126,7 @@ function parse(argv) {
   // never hearth -p or a loop's run (they work where they were started), nor the copy a window or a background
   // session runs (its folder was picked already, and a restart inside it comes back there).
   if (!o.folder && !o.print && !process.env.HEARTH_CODE_WINDOW_CHILD && !process.env.HEARTH_CODE_IN_HOST) o.cwd = startFolderOf(loadSettings());
-  if (rest.length && !(rest.length === 1 && rest[0] === 'code')) o.prompt = rest.join(' '); // `hearth code` (the app's own name, since 20 Dec 2026) opens the app; the word alone is not a message
+  if (rest.length && !(rest.length === 1 && rest[0] === 'code')) o.prompt = rest.join(' '); // `hearth code` (the app's own name) opens the app; the word alone is not a message
   return o;
 }
 
@@ -240,8 +240,8 @@ if (process.argv[2] === 'status') {
   process.exit(0);
 }
 // hearth powers [signing <key> [here]]: what it can do from this folder, each checked; signing points git at a key you
-// have (app/powers.mjs, tools/ssh.mjs configureSigning, 17 Dec 2026). The command line is your own Terminal: a push
-// there is yours (mode 'terminal').
+// have (app/powers.mjs, tools/ssh.mjs configureSigning). The command line is your own Terminal: a push there is yours
+// (mode 'terminal').
 if (process.argv[2] === 'powers') {
   const a = process.argv.slice(3);
   if (/^sign(?:ing)?$/.test(a[0] ?? '')) {
@@ -377,7 +377,7 @@ if (opts.print) {
     const lv = (levels.length > 1 ? levels.find((l) => l.id === ownOf(settings, remote.model.remote?.model)?.level) : null)
       ?? thinkingLevel(remote.model, remote.model.thinkingDefault ?? true, remote.model.thinkingEffort);
     // lv.effort is what turns thinking on (a level with no effort is Off). A fallback On with effort
-    // null used to make hearth -p send think: false on hearth (20 Nov 2026).
+    // null used to make hearth -p send think: false on hearth.
     if (opts.thinking === undefined) { opts.thinking = Boolean(lv.effort); if (lv.effort && lv.effort !== true) opts.effort ??= lv.id; }
     runModel = modelWithLimits(remote.model, limits);
     canSee = Boolean(remote.vision);
@@ -404,8 +404,8 @@ if (opts.print) {
   process.on('SIGINT', async () => { await stop(); process.exit(130); });
   try {
     const visionOn = null;
-    // --mode for a plain run too (18 Oct 2026): it was read and then left out, so `hearth -p … --mode bypass` ran in
-    // Manual, its commands offline, with no word of it. A loop's run gets its mode with the loop's own parts below.
+    // --mode for a plain run too: it was read and then left out, so `hearth -p … --mode bypass` ran in Manual, its
+    // commands offline, with no word of it. A loop's run gets its mode with the loop's own parts below.
     const { modeOf } = await import('./agent/permissions.mjs');
     const asked = !loop && opts.mode ? modeOf(opts.mode) : null;
     if (!loop && opts.mode && !asked) process.stderr.write(`· --mode ${opts.mode} is not a mode (auto, manual, edits, plan, bypass, dontask): the run goes on as if it were not given\n`);
@@ -432,9 +432,8 @@ if (opts.print) {
       mcp: mcp?.hub ?? null,
       // The design examples and the layout check: as /design left them (HEARTH_CODE_DESIGN… wins).
       design: settings.design ?? {},
-      // The memory: facts brought back, and what the run taught saved before it ends.
-      // Saved only when Memory save is auto (or HEARTH_CODE_MEMORY_SAVE=on): with "ask" nobody is here to be asked, and
-      // "off" is off (18 Nov 2026, the audit: hearth -p saved whatever the setting said).
+      // The memory: facts brought back, and what the run taught saved before it ends. Saved only when Memory save is
+      // auto (or HEARTH_CODE_MEMORY_SAVE=on): with "ask" nobody is here to be asked, and "off" is off.
       memory: memoryOn(settings) ? { save: saveModeOf(settings) === 'auto', claude: false } : false,
       // hearth code's questions: asked on the terminal when there is one; otherwise unanswered.
       answers: process.stdin.isTTY && !loop ? askOnTerminal : null,
@@ -480,9 +479,9 @@ if (opts.print) {
   }
 } else {
   if (!process.stdin.isTTY) { process.stderr.write('hearth needs a terminal. For scripts use: hearth -p "…"\n'); process.exit(2); }
-  // Its own window (12 Oct 2026, the owner's pick: a Mac window in the terminal's place, Tauri): the window server
-  // runs this app in a pretend terminal and the window draws it (terminal/src/window/). Not with --terminal, over
-  // SSH, inside a session or the window's own copy, or where the window is not built.
+  // Its own window: the window server runs this app in a pretend terminal and the window draws it
+  // (terminal/src/window/). Not with --terminal, over SSH, inside a session or the window's own copy, or where the
+  // window is not built.
   if (!process.env.HEARTH_CODE_WINDOW_CHILD && !process.env.HEARTH_CODE_IN_HOST && process.stdout.isTTY) {
     // The window starts on its own (openWindowFree), so this Terminal can be closed while it stays open.
     const { windowWanted, openWindowFree } = await import('./window/server.mjs');
@@ -502,8 +501,8 @@ if (opts.print) {
       if (code !== null) process.exit(code);
     }
   }
-  // Typed in the home folder: the folder to work in, picked without asking (9 Dec 2026, the owner: "make it
-  // automatic"): the last one worked in, else the home folder. The safety check is then about that one.
+  // Typed in the home folder: the folder to work in, picked without asking: the last one worked in, else
+  // the home folder. The safety check is then about that one.
   const folders = startFolders(opts);
   if (folders) {
     const { path: at, why } = autoStartFolder(folders, { last: readLastFolder(HOME) });
@@ -587,25 +586,25 @@ if (opts.print) {
   const win = new TerminalWindow(process.stdout);
   // /update asks for a restart: set here, run once this window has closed.
   let restartArgs = null;
-  // incrementalRendering (Ink writes only the lines that changed): tried on 3 Oct 2026 for /agents'
-  // 58-row tree, it broke the full-window switch and a question's prompt in the app tests, so it is
-  // off unless HEARTH_CODE_INCREMENTAL=on; the tree moves at 8 frames a second without it.
+  // incrementalRendering (Ink writes only the lines that changed): tried for /agents' 58-row tree,
+  // it broke the full-window switch and a question's prompt in the app tests, so it is off unless
+  // HEARTH_CODE_INCREMENTAL=on; the tree moves at 8 frames a second without it.
   const incremental = (process.env.HEARTH_CODE_INCREMENTAL ?? 'off') === 'on';
   // A promise that failed with nobody waiting for it ends a Bun program, and the window with it, its model left loaded
-  // (the audit of 18 Nov 2026): written to <home>/logs/app-errors.log instead, and the window goes on.
+  // (the audit of): written to <home>/logs/app-errors.log instead, and the window goes on.
   process.on('unhandledRejection', (e) => { import('./app/store.mjs').then((st) => st.logAppError('unhandled rejection', e)).catch(() => {}); });
-  // Raw keys from before the first draw (15 Dec 2026): Ink turns raw mode on only in an effect after its first frame is
-  // written, 70-90 ms later on a busy Mac, and keys typed in that gap went through the terminal's line mode: enter became
-  // "\n" and the whole line came as one chunk, which the prompt took as text with a new line in it, so the message was
-  // never sent (2 to 6 of every 40 quick starts under load). Raw from here, the keys wait unread until Ink reads them.
+  // Raw keys from before the first draw: Ink turns raw mode on only in an effect after its first frame is written, 70-90
+  // ms later on a busy Mac, and keys typed in that gap went through the terminal's line mode: enter became "\n" and the
+  // whole line came as one chunk, which the prompt took as text with a new line in it, so the message was never sent (2
+  // to 6 of every 40 quick starts under load). Raw from here, the keys wait unread until Ink reads them.
   if (process.stdin.isTTY) { try { process.stdin.setRawMode(true); } catch { /* not a terminal that takes it */ } }
   const instance = render(<App opts={opts} win={win} onRestart={(a) => { restartArgs = a; }} />, { stdout: win, exitOnCtrlC: false, patchConsole: true, maxFps: 30, incrementalRendering: incremental });
   const bye = () => { try { instance.unmount(); } catch {} };
   process.on('SIGTERM', bye);
   // The terminal is gone: its window closed (SIGHUP), or the pseudo-terminal that held the app ended (stdin
   // ends: a host that stopped, a harness done with it). The app closes as on quit, and should that take more
-  // than a few seconds (a save waiting on a model, a server that will not stop), it ends anyway. Until 10 Oct
-  // 2026 nothing bounded it: one day's test runs left 101 apps whose terminals had gone, 2.9 GB of memory.
+  // than a few seconds (a save waiting on a model, a server that will not stop), it ends anyway. nothing
+  // bounded it: one day's test runs left 101 apps whose terminals had gone, 2.9 GB of memory.
   const gone = () => { bye(); setTimeout(() => process.exit(0), Number(process.env.HEARTH_CODE_HANGUP_GRACE_MS) || 5000).unref(); };
   process.on('SIGHUP', gone);
   process.stdin.on('end', gone);

@@ -17,7 +17,7 @@ export class McpPart {
   async mcpTake({ settled = false } = {}) {
     if (!this.mcp || this.isHelper) return;
     // A server that connected after the list was taken (still starting then, or signed in to since) joins at the next
-    // message (the owner's pick, 14 Dec 2026: "Join at my next message"; before, it waited for the next conversation).
+    // message (before, it waited for the next conversation).
     const joined = this.mcpFrozen && !this.mcpStale ? this.mcpJoined() : [];
     if (this.mcpFrozen && !this.mcpStale && !joined.length) return;
     if (settled && this.mcp.status().some((s) => s.state === 'starting')) return;
@@ -28,8 +28,7 @@ export class McpPart {
     this.mcpResumed = null;
     // The top of the prompt as the last step sent it (agent-model.mjs lastSent, lastAsk), before the new list: on hearth a long
     // conversation writes its notes on it first (agent-room.mjs fitContext, topBefore), so the server reads only them with the
-    // new list (5 Dec 2026: MCP servers joined mid-conversation, 16 tools to 87, and 99k tokens were read again in 282 s, then
-    // memory filled and the notes started it over at 25k anyway).
+    // new list.
     const top = this.messages.length > 1 && this.toolsHeld() && typeof this.lastSent?.sys === 'string' && this.lastAsk?.tools ? { system: { role: 'system', content: this.lastSent.sys }, tools: this.lastAsk.tools } : null;
     this.mcpStale = false;
     this.mcpFrozen = { entries, stamp, notes: this.mcp.notes?.() ?? {} };
@@ -105,7 +104,7 @@ export class McpPart {
     return plans.get(key).defs;
   }
   // A context under 64k, not on hearth (its list is held whole: abilities.mjs holdsTop): the door's tools as one line in the
-  // Mcp tool, listed when asked (the owner's pick of 19 Dec 2026, "On demand under 64k", kept in the door's terms).
+  // Mcp tool, listed when asked.
   doorFold() { return Number(this.ctx) > 0 && Number(this.ctx) < 65536 && !abilitiesOf(endpointOf(this.url)).holdsTop; }
   // The app's own tools behind the Mcp door (tools-defs.mjs DOOR_TOOL_DEFS), as this agent offers them: listed one line
   // each in the Mcp tool. None for a helper with a list of its own, none switched off for the model (the hub's
@@ -154,8 +153,8 @@ export class McpPart {
     const have = new Set((this.mcpFrozen?.entries ?? []).map((e) => e.server));
     return (this.mcp?.status?.() ?? []).filter((s) => s.on && s.state === 'connected' && s.tools > 0 && !have.has(s.name)).map((s) => s.name);
   }
-  // Why a server set up here is not in this conversation's list, said after "no MCP server … is in this conversation"
-  // (14 Dec 2026: the model was only told the tool did not exist). '' for a server that is not set up at all.
+  // Why a server set up here is not in this conversation's list, said after "no MCP server … is in this
+  // conversation". '' for a server that is not set up at all.
   mcpAway(name) {
     const st = (this.mcp?.status?.() ?? []).find((s) => s.name.toLowerCase() === String(name ?? '').toLowerCase());
     if (!st) return '';
@@ -198,7 +197,7 @@ export class McpPart {
     let given = gate ? sent.given : unwrapArgs(entry, raw);
     const label = `${entry.server} · ${entry.tool}`;
     // Only "tool": its arguments, and nothing runs; a tool that takes none just runs (Qwen3.6 asked for
-    // the logo tool's arguments three times over, was told "none" each time, and gave up: 3 Oct 2026).
+    // the logo tool's arguments three times over, was told "none" each time, and gave up).
     if (gate && given === undefined && !argLines(entry).length) given = {};
     if (gate && given === undefined) {
       const text = describeEntry(entry);

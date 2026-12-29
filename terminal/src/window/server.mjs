@@ -1,9 +1,8 @@
-// The window server (12 Oct 2026, the owner's picks: hearth code in its own Mac window, Tauri, doing everything
-// the terminal does, in the terminal's place). `hearth` in a terminal starts it: it runs the real app in a pretend
-// terminal (as the keeper does, sessions.mjs), takes what the app draws as data (bridge.mjs, over a socket only
-// this user can open), and serves the window's page (ui.html) on this Mac only, at an address with a key nobody
-// else has. The window (terminal/app/window/, a Tauri shell) opens that page. Keys and clicks come back the same
-// way. Closing the window ends the app as closing its terminal did (it saves first); the app ending closes it.
+// The window server. `hearth` in a terminal starts it: it runs the real app in a pretend terminal (as the keeper
+// does, sessions.mjs), takes what the app draws as data (bridge.mjs, over a socket only this user can open), and
+// serves the window's page (ui.html) on this Mac only, at an address with a key nobody else has. The window
+// (terminal/app/window/, a Tauri shell) opens that page. Keys and clicks come back the same way. Closing the
+// window ends the app as closing its terminal did (it saves first); the app ending closes it.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, chmodSync, openSync, closeSync, readFileSync } from 'node:fs';
 import { join, extname } from 'node:path';
@@ -45,13 +44,12 @@ import { staticFile, workbenchRoute, makeShells, watchFolder } from './workbench
 import { sourcesOf, siteFile, listPorts, testsOf, makeTestRuns } from './workbench-run.mjs';
 import { makeDebugger } from './workbench-debug.mjs';
 
-// The page with its chat (chat/: the timeline of 27 Oct 2026, the chat box, the question's card; one folder since 17 Dec 2026, so
-// hearth's staff chat can be the same) put in where it says, so each file stays small.
-// The workbench the same way (workbench.js and .css, 26 Nov 2026), then the window's own side of it (workbench-host.js).
-// The rail, Review, Git, the hub's pages and ⌘K (places.js and .css, 11 Dec 2026), moving the rail's pages (rail-move.js; the kept
-// order goes into the page as it is served), the Agents page (agents.js and .css), the Settings
-// pop-up (settings.js and .css) and the Loops page (loops-kit.js, loops-plan.js, loops.js and .css) the same way. How a loop's days
-// and times are read is the app's own function, put in as it stands (app/loop-when.mjs), so the page and /loop read words the same way.
+// The page with its chat (chat/: the timeline of) put in where it says, so each file stays small. The workbench the same way
+// (workbench.js and.css), then the window's own side of it (workbench-host.js). The rail, Review, Git, the hub's pages and ⌘K
+// (places.js and.css), moving the rail's pages (rail-move.js; the kept order goes into the page as it is served), the Agents page
+// (agents.js and.css), the Settings pop-up (settings.js and.css) and the Loops page (loops-kit.js, loops-plan.js, loops.js and.css) the
+// same way. How a loop's days and times are read is the app's own function, put in as it stands (app/loop-when.mjs), so the page and
+// /loop read words the same way.
 const LOOPS = `<script>\nwindow.LoopWhen = (${makeWhen.toString()})();\n</script>\n${[AGENT_RUN_JS, LOOPS_KIT_JS, LOOPS_PLAN_JS, LOOPS_CHAT_JS, LOOPS_JS].map((js) => `<script>\n${js}</script>`).join('\n')}`;
 const UI = withChat(UI_PAGE).replace('<!--places-->', () => `<style>\n${PLACES_CSS}</style>\n<style>\n${AGENTS_CSS}</style>\n<style>\n${SETTINGS_CSS}</style>\n<style>\n${LOOPS_CSS}</style>\n<style>\n${SUBAGENTS_CSS}</style>\n<script>\n${AGENTS_JS}</script>\n<script>\n${SUBAGENTS_JS}</script>\n<script>\n${SETTINGS_JS}</script>\n${LOOPS}\n<!--rail-order--><script>\n${RAIL_MOVE_JS}</script>\n<script>\n${PLACES_JS}</script>`)
   .replace('<!--workbench-->', () => `<style>\n${WB_CSS}</style>\n<script>\n${WB_ICONS_JS}</script>\n<script>\n${WB_KIT_JS}</script>\n<script>\n${WB_JS}</script>\n${[WB_AI_JS, WB_LANG_JS, WB_TESTS_JS, WB_DEBUG_JS, WB_WEB_JS].map((js) => `<script>\n${js}</script>`).join('\n')}\n<script>\n${WB_HOST_JS}</script>`);
@@ -66,24 +64,24 @@ import { HOME } from '../../../models/index.mjs';
 import { noted } from '../quiet.mjs';
 
 const APP_NAME = 'hearth code Window.app';
-// Its name until 20 Dec 2026 (the app was Agentic Coder): the launcher moves it to APP_NAME at its next start.
+// Its name (the app was Agentic Coder): the launcher moves it to APP_NAME at its next start.
 const OLD_APP_NAME = 'Agentic Coder Window.app';
 // What /pic answers a picture as (media.mjs isImage's kinds the window's browser draws).
 const PIC_TYPE = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif', '.tif': 'image/tiff', '.tiff': 'image/tiff', '.bmp': 'image/bmp' };
 // The window's program: HEARTH_CODE_WINDOW_APP, else the one `bun run window` installs, else a build of it here.
 export function windowApp(env = process.env) {
-  // A window built before 20 Dec 2026 is still in its old place until the next start moves it (OLD_APP_NAME).
-  // Its program was agentic-coder-window too: a window moved to its new name keeps it until it is built again.
+  // A window built is still in its old place until the next start moves it (OLD_APP_NAME). Its program was
+  // agentic-coder-window too: a window moved to its new name keeps it until it is built again.
   const tries = [env.HEARTH_CODE_WINDOW_APP, join(HOME, 'app', APP_NAME, 'Contents', 'MacOS', 'hearth-code-window'), join(HOME, 'app', APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'app', OLD_APP_NAME, 'Contents', 'MacOS', 'agentic-coder-window'), join(HOME, 'build', 'window-target', 'release', 'hearth-code-window')];
   return tries.find((p) => p && existsSync(p)) ?? null;
 }
-// A key compared in the same time whatever it holds (18 Nov 2026: `!==` stops at the first letter that differs).
+// A key compared in the same time whatever it holds.
 export const sameKey = (a, b) => typeof a === 'string' && typeof b === 'string' && timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
 // A window that reads its page's address (with the key) from HEARTH_CODE_WINDOW_URL, which no other account sees, instead
 // of --url, which `ps` shows to every account on the Mac: build.sh marks it in its Info.plist (HearthCodeURLFromEnv) when
 // main.rs reads it. An older window still gets --url.
 export function urlFromEnv(exe) {
-  // AgenticURLFromEnv: the same mark in a window built before 20 Dec 2026, which reads AGENTIC_WINDOW_URL (given too).
+  // AgenticURLFromEnv: the same mark in a window built which reads AGENTIC_WINDOW_URL (given too).
   try { return /<key>(?:HearthCode|Agentic)URLFromEnv<\/key>\s*<true\/>/.test(readFileSync(join(exe, '..', '..', 'Info.plist'), 'utf8')); } catch { return false; }
 }
 // `hearth` in a terminal opens the window, unless: --terminal, -p, --bg, HEARTH_CODE_WINDOW=off, over SSH or in tmux
@@ -95,9 +93,9 @@ export function windowWanted(opts = {}, env = process.env) {
   if (process.platform !== 'darwin') return false;
   return Boolean(windowApp(env));
 }
-// `hearth` in a terminal (14 Oct 2026, the owner's pick: the window lets Terminal go): the window starts as
-// `hearth window` in a session of its own (detached), so closing that Terminal leaves it open. What it prints
-// goes to ~/.hearth-code/logs/window.log. Returns the command it started.
+// `hearth` in a terminal: the window starts as `hearth window` in a session of its own (detached), so closing
+// that Terminal leaves it open. What it prints goes to ~/.hearth-code/logs/window.log. Returns the command it
+// started.
 export function openWindowFree({ folder = process.cwd(), args = [], env = process.env, run = spawn } = {}) {
   const cmd = [...selfCommand(), 'window', '--folder', folder, ...args.filter((a) => a !== '--terminal')];
   const logs = join(HOME, 'logs');
@@ -118,8 +116,8 @@ function appCommand(args, env) {
 // Files dropped on the window (main.rs hands the page their paths): typed as Terminal types a drop, each path
 // with its spaces and marks escaped by \ and a space after, so the app makes each one a chip (app/attach.mjs).
 export const dropText = (paths) => paths.filter((p) => typeof p === 'string' && p).map((p) => `${p.replace(/[\s!"#$&'()*,;<>?[\\\]^`{|}~=]/g, '\\$&')} `).join('');
-// Another window, a program of its own (19 Nov 2026, the owner: "open more than 1 chat and use more than
-// 1 agentic coder at a time"): `hearth window --folder <at>` started detached, so this window closing leaves it open.
+// Another window, a program of its own: `hearth window --folder <at>` started detached, so this window closing leaves
+// it open.
 function openAnother(at, args, env) {
   const [cmd, ...rest] = appCommand(['window', '--folder', at, ...args], env);
   const child = spawn(cmd, rest, { cwd: at, env: { ...env, HEARTH_CODE_WINDOW_DETACH: '1' }, detached: true, stdio: 'ignore' });
@@ -131,20 +129,19 @@ const chatId = (id) => typeof id === 'string' && /^[A-Za-z0-9._][A-Za-z0-9._-]{0
 const tilde = (p) => String(p ?? '').replace(homedir(), '~');
 const clamp = (n, a, b) => Math.max(a, Math.min(b, Math.round(Number(n) || a)));
 
-// The tab strip (5 Dec 2026, design 1 · Tabs on top): at most TABS_MAX conversations in one window; one that waits on you
-// is said by the Mac after ASK_NOTE_MS. 8 since 9 Dec 2026 (the owner: "allow more than 4 conversations? i want up to 8").
+// The tab strip: at most TABS_MAX conversations in one window; one that waits on you is said by the Mac after ASK_NOTE_MS.
+// 8.
 export const TABS_MAX = 8;
 // A new conversation's swap in (readyWait, showRun): while its app has drawn nothing yet, the page draws the tab itself
 // (ui.html drawAhead: a new chat's start page, or an empty chat); after this long with no first state it shows the new tab anyway (its own screen: "Starting…", or a question the
 // app asks before it draws), so a page never waits long on a slow or broken app. HEARTH_CODE_READY_MS for the tests.
 const readyMs = () => Number(process.env.HEARTH_CODE_READY_MS) || 5_000;
-// A tab's colour (10 Dec 2026, the owner: "red for when there is an error or issue that stops the chat, yellow when it needs
-// my attention and green when its done or complete or ready to move on to the next task"; before, 9 Dec, a turn that ended
-// unseen flashed red whatever its end). Their picks: red for an error, stuck, the step limit, a model that will not start or
-// whose server keeps stopping, and an app that crashed; nothing when you stopped it yourself (esc, or "no"); each flashes
-// until you have looked at it (its tab shown, the window in front), then stays, steady, until your next message.
-// The request's end line says how it ended (bridge.mjs outcomeOf: its reason and words); a red note with no end (the model
-// could not start) is a fault. Each counts once, by its key: seen holds the keys already counted.
+// A tab's colour (before, 9 Dec, a turn that ended unseen flashed red whatever its end). In short: red for an error, stuck,
+// the step limit, a model that will not start or whose server keeps stopping, and an app that crashed; nothing when you
+// stopped it yourself (esc, or "no"); each flashes until you have looked at it (its tab shown, the window in front), then
+// stays, steady, until your next message. The request's end line says how it ended (bridge.mjs outcomeOf: its reason and
+// words); a red note with no end (the model could not start) is a fault. Each counts once, by its key: seen holds the keys
+// already counted.
 export const STOPS = { error: 'Stopped by an error', stuck: 'Stopped: it was stuck', limit: 'Stopped at the step limit', tokens: 'No hearth tokens left' };
 // → { alert, seen }: alert { kind: error | needs | done, why } or null; prev: the alert so far; was, now: stateOf before and now.
 export function alertOf(prev, was, now, outcome, seen = {}) {
@@ -176,11 +173,9 @@ export function stateOf(run) {
   if (l.live && l.live.phase && l.live.phase !== 'idle') return 'work';
   return 'idle';
 }
-// Sleeping tabs (11 Dec 2026, the redesign's "speed + stability", measured that day: one window with 5 tabs was 5 apps of
-// 124–153 MB each, ~770 MB of an 8 GB Mac): a tab not shown, idle HEARTH_CODE_TAB_SLEEP_MIN minutes (5 since 28 Dec 2026, the owner's pick; was 20; off or 0: never)
-// with nothing waiting on it, saves and ends its app. Its tab stays, "zz"; shown again it wakes, its conversation picked up
-// (--resume) by a new app in the same place. Never one that works, asks, has text typed, a panel or a loop open, helpers
-// at work, a colour not looked at yet, or a conversation it could not pick up again.
+// Sleeping tabs: a tab not shown, idle HEARTH_CODE_TAB_SLEEP_MIN minutes (was 20; off or 0: never) with nothing waiting on it, saves and ends its app. Its tab
+// stays, "zz"; shown again it wakes, its conversation picked up (--resume) by a new app in the same place. Never one that works, asks, has text typed, a panel or a
+// loop open, helpers at work, a colour not looked at yet, or a conversation it could not pick up again.
 export function sleepMs(env = process.env) {
   const v = String(env.HEARTH_CODE_TAB_SLEEP_MIN ?? '').trim();
   if (/^(off|no|false|never)$/i.test(v)) return 0;
@@ -202,9 +197,9 @@ export function withoutResume(args) {
   for (let i = 0; i < args.length; i++) { if (args[i] === '--resume') { i++; continue; } if (/^--resume=/.test(args[i])) continue; out.push(args[i]); }
   return out;
 }
-// What a new tab runs (20 Dec 2026, the owner: "when I open a new tab it automatically inputs the text 'code'"): the
-// window's switches, not its first message. A window started as `hearth <prompt>` keeps that prompt for its first tab
-// alone; a new tab is a new conversation. The window's own --resume stays out too (a resumed tab's comes with it).
+// What a new tab runs: the window's switches, not its first message. A window started as `hearth <prompt>` keeps that
+// prompt for its first tab alone; a new tab is a new conversation. The window's own --resume stays out too (a resumed
+// tab's comes with it).
 const TAB_VALUED = new Set(['--effort', '--ctx', '--mode', '--permission-mode', '--slots', '--way', '--layout', '--model']);
 export function tabArgs(args) {
   const out = [];
@@ -230,10 +225,9 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   const dir = join(HOME, 'window');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
 
-  // Up to TABS_MAX conversations in one window (5 Dec 2026, the owner's pick "1 · Tabs on top": a tab for each, ⌘1–⌘8,
-  // one that waits on you in amber). Each is a run: the real app in its own pretend terminal, with its own bridge socket,
-  // key and kept state. The page sees the active run as it saw the one app before (hello, state, reset, screen), and every
-  // run in short as the tab strip (tabsOf). The first run keeps the socket's old name (<pid>.sock).
+  // Up to TABS_MAX conversations in one window. Each is a run: the real app in its own pretend terminal, with its own
+  // bridge socket, key and kept state. The page sees the active run as it saw the one app before (hello, state, reset,
+  // screen), and every run in short as the tab strip (tabsOf). The first run keeps the socket's old name (<pid>.sock).
   const clients = new Set();
   const sendAll = (m) => { const s = JSON.stringify(m); for (const ws of clients) ws.send(s); };
   const runs = new Map(); // id → run
@@ -245,9 +239,9 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
   const childBase = { ...env, HEARTH_CODE_WINDOW_CHILD: '1', HEARTH_CODE_SESSIONS: 'off', TERM: env.TERM && env.TERM !== 'dumb' ? env.TERM : 'xterm-256color' };
   delete childBase.HEARTH_CODE_IN_HOST;
   // A tab's app starts through the launcher, which asks GitHub for main first (0.4–0.7 s measured, up to 8 s, and a ~3 s
-  // rebuild plus a door restart when main moved) unless it asked in the last 30 seconds (22 Dec 2026,
-  // the owner's pick: "Skip it for tabs"). The window asked when it opened; every tab runs that build, each stamped as
-  // just asked when it starts. A newer main shows as Update available, and /update takes it.
+  // rebuild plus a door restart when main moved) unless it asked in the last 30 seconds. The window asked when it
+  // opened; every tab runs that build, each stamped as just asked when it starts. A newer main shows as Update
+  // available, and /update takes it.
   const tabEnv = () => ({ ...childBase, HEARTH_CODE_PULLED_AT: String(Math.floor(Date.now() / 1000)) });
   // ready: there is something to show (a drawn state, or one still coming). A brand-new run's app has not connected yet,
   // so its hello says ready false and the page draws the tab itself until the app's first state lands.
@@ -302,8 +296,8 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     // What the app said last, whole, for a page that opens, reloads or switches to it now.
     const st = { items: {}, order: [], steps: {}, last: null };
     // The app's side (bridge.mjs): one line of JSON per state; a new connection is the app started again (/update).
-    // Only a connection whose first line is this run's key is the app (14 Oct 2026): a test's copy of the app that
-    // had the socket in its environment connected too, and the window dropped the conversation for that copy's drawing.
+    // Only a connection whose first line is this run's key is the app: a test's copy of the app that had the socket in
+    // its environment connected too, and the window dropped the conversation for that copy's drawing.
     const appKey = randomBytes(18).toString('hex');
     const run = { id, st, appKey, sockPath, appSock: null, proc: null, vt: null, screenTimer: null, since: Date.now(), was: 'starting' };
     const onLine = (line) => {
@@ -403,10 +397,9 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     const h = JSON.stringify({ ...helloOf(run), ready: true });
     for (const ws of clients) ws.send(h);
   }
-  // A run ended (its /exit, its tab closed, or the app quit): its tab goes; the window ends with the last one.
-  // An app that ended by itself with an error (not closed, not /exit: a crash) keeps its tab, red, saying so, until you
-  // close it (10 Dec 2026, the owner's pick: before, its tab went without a word). The window ends once only such tabs are
-  // left and you close them, or the window.
+  // A run ended (its /exit, its tab closed, or the app quit): its tab goes; the window ends with the last one. An app that
+  // ended by itself with an error (not closed, not /exit: a crash) keeps its tab, red, saying so, until you close it. The
+  // window ends once only such tabs are left and you close them, or the window.
   async function runGone(run, code) {
     try { run.bridge.stop(true); } catch {}
     try { rmSync(run.sockPath, { force: true }); } catch {}
@@ -421,7 +414,6 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
       return;
     }
     // the shown one closed: its neighbour on the right is shown, else the one on its left, as a browser's tabs do
-    // (11 Dec 2026: before, the last tab, which once tabs move can be anywhere in the strip)
     const list = [...runs.values()], at = list.indexOf(run);
     runs.delete(run.id);
     // the last app gone: the window ends, unless tabs sleep and the window is not closing, then the one beside it wakes
@@ -456,8 +448,8 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     })();
     return ghost.waking;
   }
-  // A tab dragged to another place (11 Dec 2026, the owner: "i want to be able to move these around / make sure its
-  // natural"): the strip's order is this one, so ⌘1–⌘8, a reload and another page of the window all follow it.
+  // A tab dragged to another place: the strip's order is this one, so ⌘1–⌘8, a reload and another page of the
+  // window all follow it.
   function moveRun(id, to) {
     const list = [...runs.values()], at = list.findIndex((r) => r.id === id);
     if (at < 0 || !Number.isInteger(to)) return false;
@@ -482,10 +474,10 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     setTimeout(() => { try { run.proc.kill('SIGHUP'); } catch {} }, 300).unref?.();
     setTimeout(() => { try { run.proc.kill('SIGKILL'); } catch {} }, 8000).unref?.();
   }
-  // A conversation that waits on you (a question or a permission open) for ASK_NOTE_MS is said once by the Mac
-  // (5 Dec 2026: one waited 9 h 12 min on three questions with nothing to tell you). Off with HEARTH_CODE_WINDOW_NOTIFY=off.
+  // A conversation that waits on you (a question or a permission open) for ASK_NOTE_MS is said once by the Mac. Off with
+  // HEARTH_CODE_WINDOW_NOTIFY=off.
   const asked = new Map(); // run id → timer
-  // A conversation that stopped (red) while you were not looking at it: the Mac says so at once, with why (10 Dec 2026).
+  // A conversation that stopped (red) while you were not looking at it: the Mac says so at once, with why.
   function noteStop(run) {
     if (command || env.HEARTH_CODE_WINDOW_NOTIFY === 'off') return;
     sayNotice({ title: 'hearth code stopped', text: `${titleOf(run)}: ${run.alert?.why ?? 'it stopped'}`, sound: 'Basso' });
@@ -586,7 +578,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
         else if (m.t === 'drop' && Array.isArray(m.paths) && dropText(m.paths)) run?.proc.terminal.write(`\x1b[200~${dropText(m.paths)}\x1b[201~`);
         // every run takes the window's size, so a tab shown later is drawn for it
         else if (m.t === 'resize') { const c = clamp(m.cols, 80, 320), r = clamp(m.rows, 24, 140); for (const x of runs.values()) if (c !== x.vt.cols || r !== x.vt.rows) { try { x.proc.terminal.resize(c, r); } catch {} x.vt.resize(c, r); } }
-        // A click while the app's link is down is kept for it (9 Dec 2026: before, it was dropped without a word).
+        // A click while the app's link is down is kept for it.
         else if (m.t === 'act' && run) { const l = `${JSON.stringify(m)}\n`; if (run.appSock) run.appSock.write(l); else { (run.heldActs ??= []).push(l); if (run.heldActs.length > 50) run.heldActs.shift(); } }
         else if (m.t === 'screen') { ws.data.screen = Boolean(m.on); if (m.on) run?.pushScreen(); }
         // a page in front again: the tab it shows has been seen (alertOf)

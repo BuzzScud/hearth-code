@@ -1,6 +1,6 @@
-// /btw on a remote (3 Oct 2026, the owner's picks): who answers a side question on a service (the
-// lowest model that is ready, else the main one), how a service that never loads a second model is
-// met, the Claude API's lowest model, and the question going out as a request of its own.
+// /btw on a remote: who answers a side question on a service (the lowest model that is ready, else
+// the main one), how a service that never loads a second model is met, the Claude API's lowest
+// model, and the question going out as a request of its own.
 import { test, expect } from 'bun:test';
 import { fakeOllama } from './fake-ollama.mjs';
 

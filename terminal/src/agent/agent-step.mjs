@@ -1,7 +1,7 @@
-// One step of the Agent (agent.mjs): a tool call checked, asked about, mended and run, and the model's
-// own tools (Map, CodeSearch, Rename, TestFirst, Remember). Calls that came incomplete and files pasted instead of
-// saved are in agent-lost-writes.mjs (moved out 4 Dec 2026).
-// Its methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x() is the agent's own.
+// One step of the Agent (agent.mjs): a tool call checked, asked about, mended and run, and the model's own tools
+// (Map, CodeSearch, Rename, TestFirst, Remember). Calls that came incomplete and files pasted instead of saved are
+// in agent-lost-writes.mjs (moved out). Its methods are put on Agent.prototype by agent.mjs, so this is the Agent:
+// every this.x is the agent's own.
 import { onlyLooks, WHOLE_MAX, MAX_TIMEOUT_SECS, arrivedNote, desktopDefault, display, execute, needsSight, normalizeArgs, parseArgs, patchOps, plainFetch, plainRead, prepare, resolvePath, syntaxError, toolNameOf } from './tools.mjs';
 import { jobStep } from '../tools/jobs.mjs';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -83,9 +83,8 @@ export class StepPart {
     return out;
   }
 
-  // Two slips of an edit, set right (4 Oct 2026, eight runs: "Edit needs path" and "Write needs content",
-  // three times each, a step lost every time): a Write with old_text and new_text and no content is the
-  // Edit it means; an Edit with no path goes to the one file the model has seen that holds old_text.
+  // Two slips of an edit, set right: a Write with old_text and new_text and no content is the Edit it
+  // means; an Edit with no path goes to the one file the model has seen that holds old_text.
   mendEdit(call) {
     let raw;
     try { raw = JSON.parse(call.args || '{}'); } catch { return call; }
@@ -101,8 +100,7 @@ export class StepPart {
     return holds.length === 1 ? { ...call, name, args: JSON.stringify({ ...raw, path: relative(this.cwd, holds[0]) }) } : { ...call, name };
   }
 
-  // gpt-oss's own way to change files (4 Oct 2026: gpt-oss:120b sent apply_patch three times, was told
-  // there is no such tool, and was stopped): each hunk runs as an Edit and each new file as a Write
+  // gpt-oss's own way to change files: each hunk runs as an Edit and each new file as a Write
   // (tools.mjs patchOps), so their checks and questions hold; the first that fails ends it.
   async applyPatch(call, signal) {
     let raw = {};
@@ -181,8 +179,8 @@ export class StepPart {
       return { text: reads ? `${call.name} is not one of this helper's tools: it only reads. Report what should change instead.` : `${call.name} is not one of this helper's tools (it has ${[...this.toolFilter].join(', ') || 'none'}). Do the work with those, or report what should be done instead.`, error: true };
     }
     // A command that names one of the conversation's MCP tools ("claude mcp__shop__create_ticket …":
-    // Qwen3.6 in the window, 3 Oct 2026, which then waited on your yes): the tool is no program, so
-    // nothing runs and it is told how the tool is called.
+    // Qwen3.6 in the window): the tool is no program, so nothing runs and it is told how the tool is
+    // called.
     if (call.name === 'Bash' && this.mcpFrozen) {
       const named = this.mcpEntries().find((e) => String(args.command ?? '').includes(e.name));
       if (named) {
@@ -191,14 +189,14 @@ export class StepPart {
         return { text: `Nothing ran: ${named.name} is a tool of the user's MCP server "${named.server}", not a command. Call it as a tool${gated ? `: ${MCP_TOOL} with "tool": "${named.name}" and its "arguments"` : ', with its arguments as JSON'}.`, error: true };
       }
     }
-    // On hearth, as hearth 3.0 does (22 Nov 2026, its prGate): a command that opens, changes or merges a pull request runs
-    // only when this request asked for one; else nothing runs and the model is told to say the work is ready on its branch.
+    // On hearth, as hearth 3.0 does: a command that opens, changes or merges a pull request runs only when this request
+    // asked for one; else nothing runs and the model is told to say the work is ready on its branch.
     if (call.name === 'Bash' && canOf(this).asksBeforePr && opensPr(args.command) && !asksForPr(this.turn?.request)) {
       this.emit('tool', { id, name: call.name, ...shown, view: { kind: 'denied', message: 'a pull request only when you ask for one' }, error: true });
       return { text: PR_NOT_ASKED, error: true };
     }
     // A folder that is not there before the command ("cd /testbed && npm test", "cd /Users/someone && …": six
-    // times in eight runs, 4 Oct 2026, each refused as outside the project): the command runs here, and says so.
+    // times in eight runs): the command runs here, and says so.
     if (call.name === 'Bash' && typeof args.command === 'string') {
       const m = /^\s*cd\s+("[^"]+"|'[^']+'|\S+)\s*(?:&&|;)\s*(\S[\s\S]*)$/.exec(args.command);
       const there = m?.[1].replace(/^["']|["']$/g, '');
@@ -210,7 +208,7 @@ export class StepPart {
     }
     if (call.name === 'Agent') return this.runHelper(id, args, shown, signal);
     if (call.name === 'Ask') { if (this.aloneOn()) return this.answerAlone(id, args, shown); if (this.turn) this.turn.askedUser = true; return this.askUser(id, args, shown, signal); }
-    // List of a file: it is read (4 Oct 2026: "Listed docs/map/docs.md · 0 paths").
+    // List of a file: it is read.
     if (call.name === 'List' && typeof args.path === 'string' && !args.pattern) {
       let file = false;
       try { file = statSync(resolvePath(this.cwd, args.path).abs).isFile(); } catch {}
@@ -218,11 +216,10 @@ export class StepPart {
     }
     // A plain read in a command on a model on another machine (cat, head, tail, sed -n, grep -r, rg, ls,
     // find -name): run as Read, Search or List (tools.mjs plainRead), so a long file comes in parts with an
-    // outline and a profile, and it counts as a look (4 Oct 2026: a 35 KB file came back cut, twice).
+    // outline and a profile, and it counts as a look.
     let reading = call.name === 'Bash' && this.model?.remote ? plainRead(args.command, this.cwd) : null;
     // A range of a short file (sed -n '95,120p', tail -n 3) runs as typed: Read gives a short file whole,
-    // from line 1 and unnumbered, so the lines asked for get lost (4 Oct 2026: Qwen3.6 asked for lines
-    // 95-120 of a 183-line file, got all 183, and spent 40 steps hunting line 101 with od and xxd).
+    // from line 1 and unnumbered, so the lines asked for get lost.
     if (reading?.name === 'Read' && reading.args.offset > 1) {
       try {
         const text = readFileSync(resolvePath(this.cwd, reading.args.path).abs, 'utf8');
@@ -270,11 +267,10 @@ export class StepPart {
     if ((call.name === 'Screen' || call.name === 'Computer' || (call.name === 'Browser' && args.action === 'shot')) && !this.canSee && this.visionOn) { try { await this.visionOn(); } catch { /* the picture goes with a line saying it cannot be seen */ } }
     // checks: the lsp helper also checks JSX, TypeScript and a page's scripts before an edit lands.
     const env = { cwd: this.cwd, home: this.home, jobs: this.jobs, monitors: this.monitors ?? null, app: this.isHelper ? null : this.app ?? null, rulesSet: this.rulesSetUsed ?? 'local', notes: () => this.notesView(), rewrite: (abs) => this.readFiles.has(abs), agents: this.agentsOffered(), mcp: this.mcpOn(), permissionsNow: () => ({ mode: this.mode, rules: this.savedRules(), session: this.allowedPrefixes, own: this.ownOn() }), signal, maxResultChars: this.toolResultChars ?? this.maxResultChars, bashChars: this.bashResultChars ?? null, bash: this.bash, read: this.model?.harness?.read, canSee: Boolean(this.canSee), readsPictures: Boolean(canOf(this).readsPictures), onScreenSetup: (need) => this.emit('screen-setup', { need }), connectors: () => (this.isHelper ? null : this.connectorsNow()), web: { fetch: this.web?.fetch }, request: this.turn?.request ?? '', searches: this.turn?.searches ?? [], blocked: this.hook('blocked'), workFolder: this.turn?.workFolder ?? null, checks: this.helpers.has('lsp'), setTodos: (t) => { this.todos = t; this.emit('todos', t); saveCheckpoint({ cwd: this.cwd, conversation: this.conversation, request: this.turn?.request ?? '', todos: t, steps: this.turn?.steps ?? 0 }); }, todos: () => this.todos, outsideOk: (name, abs) => this.mode === 'bypass' || this.desktopOpen(name, abs), askOutside: this.outsideAsker(signal), askSigning: this.signingAsker(signal), askLoop: this.isHelper ? null : (card) => this.askLoop(card, signal), planMode: this.isHelper ? null : { enter: () => this.planModeEnter(), exit: (plan) => this.planModeExit(plan, signal) } };
-    // A new file goes to the Desktop unless the request says where (tools.mjs desktopDefault); a new code
-    // file at the top of a code project is asked about once a message. HEARTH_CODE_DESKTOP_DEFAULT=off: as before (the tests).
-    // The page the request names, not read yet (Look before answering; 5 Oct 2026: asked to scrape a link, Qwen3.6
-    // called no web tool, wrote a "mockup" of what the page might hold to three places, and said it could not reach
-    // the internet). A file is not written about a page nobody read: twice, then it is let through.
+    // A new file goes to the Desktop unless the request says where (tools.mjs desktopDefault); a new code file at the top of a
+    // code project is asked about once a message. HEARTH_CODE_DESKTOP_DEFAULT=off: as before (the tests). The page the request
+    // names, not read yet (Look before answering). A file is not written about a page nobody read: twice, then it is let
+    // through.
     if (this.turn?.web?.urls?.length && !this.turn.fetched && !this.isHelper) {
       const t = this.turn;
       if (call.name === 'Bash' && t.web.urls.some((u) => String(args.command ?? '').includes(u.replace(/^https?:\/\//, '').split('/')[0]))) t.fetched = true;
@@ -303,11 +299,11 @@ export class StepPart {
       let where = null;
       try { where = desktopDefault(args.path, { cwd: this.cwd, home: this.home, request: t.task ?? t.request ?? '', code: (this.folderKinds?.get(this.cwd) ?? folderKind(this.cwd)) === 'code' }); } catch {}
       // Bypass permissions never asks: a new code file the request gives no place for goes to the Desktop,
-      // as pages and documents do (the owner's pick, 18 Oct 2026).
+      // as pages and documents do.
       if (where?.ask && !t.whereChoice && this.mode === 'bypass') t.whereChoice = 'desktop';
-      // Not asked any more (9 Dec 2026, the owner: "when it asks where to work, can we make it automatic?"): a new
-      // code file at the top of a code project goes beside the project's own files, where its code is, and one line
-      // says so. Pages and documents still go to the Desktop (desktopDefault); a request that names a place wins.
+      // Not asked any more: a new code file at the top of a code project goes beside the project's own files, where
+      // its code is, and one line says so. Pages and documents still go to the Desktop (desktopDefault); a request
+      // that names a place wins.
       if (where?.ask && !t.whereChoice) {
         t.whereChoice = 'project';
         this.emit('note', { text: `New file in this project: ${where.name} (beside its code). Say "on my Desktop" to put it there.`, tone: 'dim', fold: true });
@@ -363,11 +359,9 @@ export class StepPart {
         return { text: cut.error, error: true };
       }
     }
-    // Like Claude Code: an existing file must be read before it is edited, so
-    // old_text is copied from what is really there. An old_text found exactly as written (once, or
-    // every one with replace_all) is what is really there, so that Edit goes through and the file
-    // counts as read (19 Oct 2026: 16 of 45 Edits turned back in three weeks were of files read or
-    // written before the conversation went to its notes, which forget what was read).
+    // Like Claude Code: an existing file must be read before it is edited, so old_text is copied
+    // from what is really there. An old_text found exactly as written (once, or every one with
+    // replace_all) is what is really there, so that Edit goes through and the file counts as read.
     if (call.name === 'Edit' && prepared.abs && !this.readFiles.has(prepared.abs) && (prepared.how === 'exact' || prepared.how === 'all')) this.readFiles.add(prepared.abs, prepared.before);
     if (call.name === 'Edit' && prepared.abs && !this.readFiles.has(prepared.abs)) {
       const msg = `Read ${prepared.rel} first, then copy old_text from it exactly.`;
@@ -388,7 +382,7 @@ export class StepPart {
     }
     const at = args.path ? resolvePath(this.cwd, args.path, { open: this.mode === 'bypass' && (call.name === 'List' || call.name === 'Search'), write: call.name === 'Edit' || call.name === 'Write' }) : null;
     // A folder it looks at outside the project (Bypass, the Desktop, a file you dropped in): a file of
-    // that folder it then names is not made up (missingFiles; 18 Oct 2026, ~/Desktop listed in Bypass).
+    // that folder it then names is not made up (missingFiles).
     if (this.turn) for (const p of at && !at.inside ? [at.abs] : call.name === 'Bash' ? outsidePaths(args.command, this.cwd).map((w) => resolvePath(this.cwd, w, { open: true }).abs) : []) {
       (this.turn.outsideDirs ??= new Set()).add(existsSync(p) && statSync(p).isDirectory() ? p : dirname(p));
     }
@@ -467,10 +461,9 @@ export class StepPart {
       const seen = this.turn.reads.get(readKey);
       // The answer before was a long file's outline, not its lines: "it is above" was not
       // true, and Qwen3.6 went round seven times between the outline and that line until it
-      // was stopped as stuck (3 Oct 2026). Asked again with no offset, it gets the file's next
-      // part, and the step counts as new. The same for one part asked for twice (the same
-      // offset and limit): Qwen3.6 read lines 1-100 of a report twice and the stuck question
-      // came up (4 Oct 2026, the owner's pick: give the next part instead).
+      // was stopped as stuck. Asked again with no offset, it gets the file's next part, and
+      // the step counts as new. The same for one part asked for twice (the same offset and
+      // limit): Qwen3.6 read lines 1-100 of a report twice and the stuck question came up.
       if (seen?.next && seen.mtime === mtime && !args.find && seen.next <= (seen.total ?? Infinity) && this.messages.includes(seen.msg) && !String(seen.msg.content).startsWith('[older output removed')) {
         paged = { from: seen.next, outline: seen.outline };
         args.offset = paged.from;
@@ -528,8 +521,7 @@ export class StepPart {
       }
       if (call.name === 'Bash' && this.turn.outlined.size) for (const f of [...this.turn.outlined]) if (String(args.command ?? '').includes(basename(f))) this.turn.outlined.delete(f);
       // A command that printed a file's own lines ("path:108: …", as grep -n does) has read them, so a later outline of that file does not
-      // put it back as seen only as an outline (26 Nov 2026: grep showed hearth-portals.yaml:108 FORGE_MINUTES "20", a later outline Read
-      // listed the file as outline-only again, and the second look sent the right answer back as unproven until the time ran out).
+      // put it back as seen only as an outline.
       if (call.name === 'Bash' && !out.error && out.text) for (const f of filesWithLinesShown(out.text)) {
         const abs = resolvePath(this.cwd, f).abs;
         (this.turn.readSome ??= new Set()).add(abs);
@@ -562,8 +554,7 @@ export class StepPart {
       this.turn.edits = (this.turn.edits ?? 0) + 1;
       this.happened?.files.add(prepared.rel);
       // A file on the Desktop: it may be read and edited again; one in the project is what the tests check.
-      // Any file outside the project is away, not only the Desktop's opening (18 Oct 2026: in Bypass a page
-      // written straight to ~/Desktop from a project there ran the whole suite, cut off at 2 minutes).
+      // Any file outside the project is away, not only the Desktop's opening.
       if (away) (this.desktopMade ??= new Set()).add(prepared.abs);
       if (away || (at && !at.inside)) this.turn.changedAway = true; else this.turn.changedHere = true;
       // Each file as it was before this message's first change to it, for the
@@ -636,7 +627,7 @@ export class StepPart {
     // debugging loop that is not getting closer waits for you (loops.mjs stuckWhy).
     const count = known ? failsOf(out.view?.lines?.join('\n') ?? out.text, tests.failed)?.failed : null;
     // Every run of checks this message (Answer matches results): a test run, or any command whose output
-    // counts what passed and failed (a script of its own, written by a heredoc: 4 Oct 2026).
+    // counts what passed and failed (a script of its own, written by a heredoc).
     if (this.turn && call.name === 'Bash' && out.view?.kind === 'bash') {
       const said = out.view.lines?.join('\n') ?? out.text;
       const counted = readResults(said, out.view.code ?? 0);

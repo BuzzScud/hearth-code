@@ -24,8 +24,8 @@ function real(p) {
 }
 
 // { data, broken } (as perm-store.mjs readState): the folders, or {} and why the file could not be read. Unreadable,
-// nothing counts as trusted (the safety check asks), and it is never written over (saveTrust): the audit of 18 Nov 2026
-// found the next yes wrote {} plus that one folder over every folder you had trusted.
+// nothing counts as trusted (the safety check asks), and it is never written over (saveTrust): the audit of found the
+// next yes wrote {} plus that one folder over every folder you had trusted.
 function read() {
   let raw;
   try { raw = readFileSync(file(), 'utf8'); } catch (e) { return { data: {}, broken: e.code === 'ENOENT' ? null : e.message }; }

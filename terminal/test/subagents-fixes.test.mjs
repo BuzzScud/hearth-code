@@ -1,7 +1,6 @@
-// The sub agents audit's nine faults (27 Dec 2026, the owner: "they get stuck alot", "hit the limit", "audit it all", then "All 9",
-// "Don't send them there", "Only code requests"). In their saved chats since 17 Dec 63 helpers ran, every one in ~/Desktop, and of
-// those not stopped 46% hit their step limit and 41% finished. Each test here failed on the code before the fix (main dbda0760).
-// Pretend servers only (fake-server.mjs, fake-anthropic.mjs, a pretend hearth door): no model is asked anything.
+// The sub agents audit's nine faults. In their saved chats since 17 Dec 63 helpers ran, every one in ~/Desktop, and of those not
+// stopped 46% hit their step limit and 41% finished. Each test here failed on the code before the fix (main dbda0760). Pretend
+// servers only (fake-server.mjs, fake-anthropic.mjs, a pretend hearth door): no model is asked anything.
 import { test, expect } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -86,7 +85,7 @@ test('fault 1 · in a folder that is not a project no helpers search first, and 
   expect((await sentFirst(WORK, plain, { 'first.projectsOnly': false })).parts).toHaveLength(3);
 }, 60_000);
 
-// The owner's own messages that sent helpers first in the audit (their words, cut): the follow-ups and the ones about no code send none.
+// The user's own messages that sent helpers first in the audit: the follow-ups and the ones about no code send none.
 const NONE = ['update memory and stop here', 'stop here and update memory', 'DID YOU FIX IT?', 'can we fix all 9? how?', 'how many containers is the server runnign right now?',
   'create a html report of all of this and add it to my desktop please', 'ANALYZE MY MAC , THEN CLAUDE CODE / WHAT ACCOUNTS ARE SET UP?', '[Image #1]  what is this?',
   'i need you to study this entire site / and make sure that we understand everything. we need to look at all pages and report on it all'];
@@ -194,7 +193,7 @@ test('fault 5 · the report check: a file past the 3,000-file list is found, not
 test('fault 6 · the page’s forecast leaves out the report’s own replies: a helper stopped at 60 is not drawn as cut at 60', () => {
   const trail = Array.from({ length: 107 }, (_, i) => ({ at: i * 15, label: 'Read', arg: `f${i}` }));
   const run = (lane) => ({ id: 't', title: 't', at: 0, secs: 1700, chars: 100, work: false, lanes: [{ id: 'main', main: true, steps: [] }, { id: 'h', kind: 'explore', name: 'Audit', first: false, start: 0, took: 1668, steps: 107, reason: 'limit', tokens: 1000, trail, ...lane }] });
-  // a row saved before stepReplies (27 Dec 2026, today's chat): 60 replies and the 2 of its report
+  // a row saved before stepReplies: 60 replies and the 2 of its report
   const old = SD.forecast(run({ replies: 62 }), D);
   expect([old.changed, old.lanes[1].cutAt]).toEqual([false, null]);
   expect(SD.forecast(run({ replies: 62 }), { ...D, 'explore.steps': 30 }).lanes[1].cutAt).toBe(30);

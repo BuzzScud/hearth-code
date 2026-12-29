@@ -116,7 +116,7 @@ test('Level 1 in the window: sign in to a server (s), attach a resource (@shop:)
   writeFileSync(join(home, 'mcp.json'), JSON.stringify({ servers: { tracker: { url: tracker.url, auth: 'oauth' }, shop: { command: COMMAND, sandbox: false, env: { FAKE_MCP: JSON.stringify(shop) } } } }));
   const fake = await startFakeServer([{ text: 'The number is 8812.' }, { text: 'Reviewed.' }]);
   const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file', HEARTH_CODE_SIGNIN_FOLLOW: '1' }, timeoutMs: 100_000, url: fake.url, args: ['--no-flows'], steps: [
-    // At the start the app asks to sign in (14 Dec 2026); Not now leaves it to /mcp.
+    // At the start the app asks to sign in; Not now leaves it to /mcp.
     { wait: 'tracker needs a sign-in' }, { sleep: 200 }, { key: '2' }, { wait: '? for shortcuts' }, { wait: 'tracker stays signed out for now' }, { type: '/mcp' }, { key: 'enter' }, { wait: 'sign in: s' }, { sleep: 200 }, { snapshot: 'before' },
     // tracker is first in the list: s signs in (the stand-in "browser" says yes), and it connects.
     { type: 's' }, { wait: 'Signed in to tracker' }, { wait: 'connected' }, { sleep: 300 }, { snapshot: 'after' }, { key: 'esc' }, { sleep: 300 },
@@ -146,9 +146,8 @@ test('Level 1 in the window: sign in to a server (s), attach a resource (@shop:)
   expect(JSON.stringify(fake.requests.filter((q) => q.stream).at(-1).messages)).toContain('Review pull request 57 of the shop, briefly.');
 }, T * 2);
 
-// 14 Dec 2026, the owner's pick: "at the start of opening agentic coder, have the user sign in, so everything connects
-// automatically". A server that needs a sign-in is asked about at once; Sign in opens the browser, and its tools join at
-// the first message.
+// . A server that needs a sign-in is asked about at once; Sign in opens the browser, and its tools join at the first
+// message.
 test('a server that needs a sign-in is asked about when the app opens; Sign in connects it and its tools join', async () => {
   const { cwd, env, base } = setup();
   const home = join(base, 'home');

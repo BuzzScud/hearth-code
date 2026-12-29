@@ -32,9 +32,8 @@ export function screenAccess() {
   if (f) return existsSync(join(f, 'access.txt')) && readFileSync(join(f, 'access.txt'), 'utf8').trim() === 'yes';
   try { return helper(['screen-access']) === 'yes'; } catch { return false; }
 }
-// The same without building the helper first: null while it is not built. /permissions shows its Screen row at once
-// (19 Oct 2026, the UI sweep: the first /permissions on a new copy, or after media-tool.swift changed, held the
-// whole app while the Swift compiler ran).
+// The same without building the helper first: null while it is not built. /permissions shows its Screen row at
+// once.
 export const screenAccessKnown = () => (fake() || mediaToolBuilt() ? screenAccess() : null);
 
 // /screen setup: macOS's own question (shown once per app; after a no, only System

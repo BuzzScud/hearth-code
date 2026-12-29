@@ -1,10 +1,9 @@
-// The small-model pack: what the app does around the model's steps when the app decides (way 'app'), built for small
-// models on this Mac, and never when the model decides (the lean harness, Claude, hearth since 13 Dec 2026). Before the
-// architecture audit of 14 Dec 2026 these steps sat inside work() between the parts every model runs; now work() asks
-// the pack once before its loop (packAsk, then packPaths) and once after the opening reads (packRead), and the loop is the same for
-// every model. The answer's checks (agent-answer.mjs, agent-checks.mjs) are the pack's too: each is switched by hook(),
-// which is off for every one of them when the model decides on the lean harness.
-// Its methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x() is the agent's own.
+// The small-model pack: what the app does around the model's steps when the app decides (way 'app'), built for small models on this
+// Mac, and never when the model decides (the lean harness, Claude, hearth). Before the architecture audit of these steps sat inside
+// work between the parts every model runs; now work asks the pack once before its loop (packAsk, then packPaths) and once after the
+// opening reads (packRead), and the loop is the same for every model. The answer's checks (agent-answer.mjs, agent-checks.mjs) are
+// the pack's too: each is switched by hook, which is off for every one of them when the model decides on the lean harness. Its
+// methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x is the agent's own.
 import { isSmallTalk, routeByRules } from '../flows/index.mjs';
 import { clarify } from '../flows/clarify.mjs';
 import { sortBug } from './rules.mjs';
@@ -41,8 +40,8 @@ export class SmallPackPart {
   // Then (after the skill is picked, on the request as asked): the focused paths (rename, fix, change) try the work; then
   // the request's kind and, for a bug, its steps. → { ended } (a focused path finished it) or { kind, bug }.
   async packPaths(text, { started, signal, images, follow, skill }) {
-    // A model on a service goes straight to step by step (28 Oct 2026): Ollama answers one request at a time, so the
-    // paths' tests, drafts and 8 tries ran one after another (30 and 18 minutes, none of 16 tries passing).
+    // A model on a service goes straight to step by step: Ollama answers one request at a time, so the paths' tests,
+    // drafts and 8 tries ran one after another (30 and 18 minutes, none of 16 tries passing).
     this.carried = null;
     if (!follow && this.flows && this.mode !== 'plan' && !images?.length && !skill && !this.model?.remote) {
       const ended = await this.focusedPaths(text, started, signal);

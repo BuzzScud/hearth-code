@@ -351,7 +351,7 @@ export function McpPicker({ app }) {
 
 // The list Connect opens on an Ollama service (remote-form.mjs openModelPick):
 // /model's groups, each model with its size, what it can do, its weight and its
-// try-out; the copies of one model on one row (←→ picks the copy). 2 Oct 2026.
+// try-out; the copies of one model on one row (←→ picks the copy)..
 function RemoteCatalogPick({ app }) {
   const p = app.picker.pick;
   const W = app.width - 4;

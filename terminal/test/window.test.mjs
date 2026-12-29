@@ -1,7 +1,7 @@
-// hearth code in its own window (terminal/src/window/, 12 Oct 2026): the pretend terminal's screen (vt.mjs), the
-// conversation as the window draws it (view.mjs), when `hearth` opens the window, the app's side of the line
-// (bridge.mjs) and the window server end to end with a stand-in app (server.mjs): its key, the state passed on,
-// keys passed back, the app's end; and the pill beside the model (bridge.mjs usageOf, meterOf).
+// hearth code in its own window (terminal/src/window/): the pretend terminal's screen (vt.mjs), the conversation
+// as the window draws it (view.mjs), when `hearth` opens the window, the app's side of the line (bridge.mjs) and
+// the window server end to end with a stand-in app (server.mjs): its key, the state passed on, keys passed back,
+// the app's end; and the pill beside the model (bridge.mjs usageOf, meterOf).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
@@ -15,14 +15,14 @@ import { makeBridge, windowKey, meterOf, modelNowOf, effortWords, helpersOf } fr
 import { printedOf } from '../src/app/screen.jsx';
 import { HOME } from '../../models/index.mjs';
 
-// 20 Dec 2026, the owner, with a screenshot of "Reading al… cat ~/.agentic/memory/facts/*.md …" and "Explore · 3 helpers ·
-// Search(run)": the app's read before the first step goes to the window as what it read (its lines, not the command it stands
-// for), and a helper's report with its task, its steps, its time and what it did, so its row says them and opens to them
+// the user, with a screenshot of "Reading al… cat ~/.agentic/memory/facts/*.md …" and "Explore · 3 helpers · Search(run)":
+// the app's read before the first step goes to the window as what it read (its lines, not the command it stands for), and a
+// helper's report with its task, its steps, its time and what it did, so its row says them and opens to them
 test('the window gets what the memory read read, and a helper report with its task, steps, time and what it did', () => {
   const cmd = 'cat ~/.agentic/memory/facts/*.md .agentic/memory/facts/*.md; cat NOTES/MAP.md';
   const o = stepView({ key: 'o', type: 'tool', label: 'Reading all memory files', arg: cmd, given: true, view: { kind: 'opening', title: 'Reading all memory files', command: cmd, lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"], content: 'hearth code read these for you.' } });
   expect(o).toMatchObject({ k: 'opening', title: 'Reading all memory files', lines: ['49 facts about you · 152 about this project', "Claude's notes: 40 topics"] });
-  // how many of its facts were read (21 Dec 2026); an older chat has no count
+  // how many of its facts were read; an older chat has no count
   expect(o.facts).toBe(undefined);
   expect(stepView({ key: 'o2', type: 'tool', label: 'Reading all memory files', arg: cmd, view: { kind: 'opening', title: 'Reading all memory files', lines: ['36 facts about you · 107 about this project · 101 left out'], facts: { read: 42, all: 143 } } }).facts).toEqual({ read: 42, all: 143 });
   const a = stepView({ key: 'a', type: 'tool', label: 'Explore', arg: 'where it is, handed to a helper first', given: true, view: { kind: 'agent', steps: 21, secs: 12.5, reason: 'done', content: '⏺ Search(run)\n⏺ Read(src/a.mjs)\n\nIt is in a.mjs:1.' } });
@@ -30,8 +30,8 @@ test('the window gets what the memory read read, and a helper report with its ta
   expect(a.content).toEqual(['⏺ Search(run)', '⏺ Read(src/a.mjs)', 'It is in a.mjs:1.']);
 });
 
-// 21 Dec 2026, the owner, on the steps box: "keep the current style and look and design, just add more info to the rows": what a
-// row says beside its name is in the step the window gets, the home folder as ~
+// "keep the current style and look and design, just add more info to the rows": what a row says beside its name is in the step
+// the window gets, the home folder as ~
 test('the window gets where a step looked, how many files its matches are in, a file\'s size and why a path is not there', () => {
   const tool = (label, arg, view) => stepView({ key: 'x', type: 'tool', label, arg, view });
   expect(tool('Search', 'loop', { kind: 'search', count: 3, where: `${homedir()}/Desktop`, content: 'a.md:4:one\na.md:9:two\nb.md:1:three' })).toMatchObject({ where: '~/Desktop', files: 2, count: 3 });
@@ -123,9 +123,9 @@ test('coding in a terminal starts the window on its own (detached), so that Term
   expect(unref).toBe(true);
 });
 
-// The window's timeline (27 Oct 2026, the owner's pick "7 · Smooth"): each step whole with its time (stepView), a reply in
-// parts by the lines it says and by the moves in its plan (partsOf, the model's line kept when its plan names the part),
-// the part under way (heldView), and the bridge sending a step only when it changed.
+// The window's timeline: each step whole with its time (stepView), a reply in parts by the lines it says and by the moves
+// in its plan (partsOf, the model's line kept when its plan names the part), the part under way (heldView), and the bridge
+// sending a step only when it changed.
 const todosAt = (now) => ({ kind: 'todos', items: [{ text: 'Find the bug', status: now === 0 ? 'in_progress' : 'done' }, { text: 'Fix and test it', status: now === 1 ? 'in_progress' : 'pending' }] });
 const TURN = [
   { key: 'u1', type: 'user', text: 'fix the rounding', cards: [] },
@@ -177,8 +177,7 @@ test('the timeline: every step whole with its time, a reply in parts by its line
   expect([live.line, live.plan, live.now.words]).toEqual(['Looking at the cart first.', 'Fix and test it', 'Looking at the cart first.']);
 });
 
-// 28 Dec 2026, the owner: "ensure i can double click and see everything in that row, i want to be able to see everything
-// hearth code is doing / writing / testing": a step whole keeps all the app holds of it, where the state's copy is short.
+// a step whole keeps all the app holds of it, where the state's copy is short.
 test('a step whole keeps every line the app holds: a command, a change, a file read, a search, a check, a thought', () => {
   const long = (n, w = 300) => Array.from({ length: n }, (_, i) => 'line ' + (i + 1) + ' ' + 'x'.repeat(w));
   const ran = { key: 'b1', type: 'tool', label: 'Bash', arg: 'cd ~/worktrees/a && bun test', view: { kind: 'bash', code: 0, lines: [...long(75), '… 412 lines cut …', ...long(75)] } };
@@ -283,15 +282,13 @@ test("the app's side: each redraw as data, only what changed, and the window's c
   conn.write(`${JSON.stringify({ t: 'act', do: 'toggle', id: 'row-1' })}\n`);
   for (let i = 0; i < 40 && !toggled.length; i++) await Bun.sleep(25);
   expect(toggled).toEqual(['row-1']);
-  // the thinking under way goes as its words (18 Oct 2026: the window showed "∴ [object Object]")
+  // the thinking under way goes as its words
   bridge.publish({ ...app, live: { phase: 'working', turnStart: 1, thinking: { text: 'First the config file.', startedAt: 1, tokens: 5 } } }, self);
   for (let i = 0; i < 40 && lines.length < 4; i++) await Bun.sleep(25);
   expect(lines[3].live.thinking).toBe('First the config file.');
   expect(lines[3].live.helpers).toBeNull();
-  // the helpers the request waits for, while they work (8 Dec 2026, the owner: the strip said "running 0:00 · 0 tokens"
-  // while one took its 30th step): their kind, start, steps, tokens and last step; not one that ended, a side job, or one
-  // in the background, which the conversation does not wait for. Its task too (20 Dec 2026: the window draws a row for each
-  // helper at work, "Explore · its tests")
+  // the helpers the request waits for, while they work: their kind, start, steps, tokens and last step; not one that ended,
+  // a side job, or one in the background, which the conversation does not wait for. Its task too
   const helpers = [
     { id: 'a1', kind: 'Explore', task: 'its tests, handed to a helper first', model: 'hearth-4b', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9, log: ['⏺ Read(src/cart.mjs)', '⏺ Search(total)'] },
     { id: 'a2', kind: 'Explore', model: 'hearth-4b', started: 6, steps: 12, tokens: 3000, last: 'Search(total)', done: true, secs: 40, reason: 'done' },
@@ -300,12 +297,12 @@ test("the app's side: each redraw as data, only what changed, and the window's c
   ];
   bridge.publish({ ...app, live: { phase: 'working', turnStart: 1, running: { label: 'Explore', arg: 'its tests · 30 steps' }, helpers } }, self);
   for (let i = 0; i < 40 && lines.length < 5; i++) await Bun.sleep(25);
-  // its steps too, in order (20 Dec 2026: "add more details on what the helpers / sub agents are doing"): the row opens on them
-  // (23 Dec 2026, "1 · Full"): its id, the key its finished row carries as its call, and every step as a row (trail)
+  // its steps too, in order: the row opens on them: its id, the key its finished row carries as its call, and every step as a
+  // row (trail)
   expect(lines[4].live.helpers).toEqual([{ id: 'a1', kind: 'Explore', task: 'its tests, handed to a helper first', started: 5, steps: 30, tokens: 12400, last: 'Read(src/cart.mjs)', lastAt: 9, waiting: false, log: ['⏺ Read(src/cart.mjs)', '⏺ Search(total)'], trail: [], trailFrom: 0 }]);
   expect(helpersOf(helpers.slice(1))).toBeNull();
   expect(helpersOf([{ id: 'b', started: 3 }])).toEqual([{ id: 'b', kind: 'Helper', task: '', started: 3, steps: 0, tokens: 0, last: '', lastAt: 3, waiting: false, log: [], trail: [], trailFrom: 0 }]);
-  // one past the Sub agents number waits its turn (27 Dec 2026): in line on hearth (doing), or not started yet on the Claude API
+  // one past the Sub agents number waits its turn: in line on hearth (doing), or not started yet on the Claude API
   expect(helpersOf([{ id: 'c', started: 3, doing: 'waiting' }, { id: 'd', started: 4, waiting: true }, { id: 'e', started: 5, doing: 'thinking' }]).map((h) => [h.id, h.waiting])).toEqual([['c', true], ['d', true], ['e', false]]);
   // a step's words, home as ~, numbers only for what it came to; past the newest 200, how many came before them
   const step = (i) => ({ at: 10 + i, label: 'Read', arg: homedir() + '/p/src/a' + i + '.mjs', kind: 'read', lines: 12, total: 40, view: { content: 'not sent' } });
@@ -314,14 +311,14 @@ test("the app's side: each redraw as data, only what changed, and the window's c
   expect(long.trail).toHaveLength(200);
   expect(long.trail[0]).toEqual({ at: 15, label: 'Read', arg: '~/p/src/a5.mjs', kind: 'read', lines: 12, total: 40 });
   expect(helpersOf([{ id: 'd', started: 1, trail: [{ at: 2, label: 'Read', arg: 'x', error: 'no such file' }] }])[0].trail).toEqual([{ at: 2, label: 'Read', arg: 'x', error: 'no such file' }]);
-  // this Mac's memory is not sent: it went with this Mac's models (28 Dec 2026)
+  // this Mac's memory is not sent: it went with this Mac's models
   expect(lines.every((l) => l.mem == null)).toBe(true);
   bridge.close();
   srv.close();
 });
 
-// The window audit (15 Oct 2026): a mode chip switched to Bypass without the note /mode gives, and a conversation picked
-// in the window opened while a reply was under way, its messages swapped under the running turn.
+// The window audit: a mode chip switched to Bypass without the note /mode gives, and a conversation picked in the window
+// opened while a reply was under way, its messages swapped under the running turn.
 test('the window\'s clicks do what the same thing typed does: a mode chip as /mode, a conversation as /resume', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'window-acts-'));
   const path = join(dir, 'b.sock');
@@ -343,7 +340,7 @@ test('the window\'s clicks do what the same thing typed does: a mode chip as /mo
   await act({ do: 'resume', id: 'conv-1' }, 3);
   expect(did[2]).toEqual(['resume', 'conv-1']);
   expect(self.holdRef.current).toBe(false); // the start page goes, as /resume <n> does
-  // the chat box's + menu (19 Dec 2026): a switch as /browser on | off does, the browser as /browser chrome does
+  // the chat box's + menu: a switch as /browser on | off does, the browser as /browser chrome does
   await act({ do: 'conn', key: 'browser', on: true }, 4);
   await act({ do: 'conn', key: 'web', on: false }, 5);
   await act({ do: 'browser-app', app: 'Google Chrome' }, 6);
@@ -353,10 +350,8 @@ test('the window\'s clicks do what the same thing typed does: a mode chip as /mo
   srv.close();
 });
 
-// The prompt box as a text field in the window (17 Dec 2026, the owner: "when i type stuff in here i cant go back …
-// let me click anywhere and have it start from there … when i highlight text in the chat field, can you copy to
-// clipboard?"): a click says the place it landed on, the box takes the cursor there as a key would; a highlight's words
-// go to the Mac clipboard as the terminal's box copies them (app-watch.mjs).
+// The prompt box as a text field in the window: a click says the place it landed on, the box takes the cursor there as
+// a key would; a highlight's words go to the Mac clipboard as the terminal's box copies them (app-watch.mjs).
 test('the window\'s clicks place the cursor and copy a highlight: act cursor moves it, act copy fills the clipboard', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'window-cursor-'));
   const path = join(dir, 'b.sock');
@@ -387,12 +382,11 @@ test('the window\'s clicks place the cursor and copy a highlight: act cursor mov
   srv.close();
 });
 
-// The prompt as a text field in the window (19 Dec 2026, the owner: "allow me to copy and click in the chat field
-// like claude code"): what it holds comes as act 'input' — its words, where the cursor is, and its count (seq, kept
-// in the prompt and sent back as inputSeq, so the field takes the app's words only once the app has taken its own)
-// — and a key the app acts on (ui.html ptKey: enter, tab, shift+tab, esc, ↑ ↓, ctrl with a letter) comes in the
-// same act, after the words, so the two never cross. The box's Stop while it works is its own act: the reply stops,
-// as esc does then.
+// The prompt as a text field in the window: what it holds comes as act 'input' — its words, where the cursor is,
+// and its count (seq, kept in the prompt and sent back as inputSeq, so the field takes the app's words only once
+// the app has taken its own) — and a key the app acts on (ui.html ptKey: enter, tab, shift+tab, esc, ↑ ↓, ctrl with
+// a letter) comes in the same act, after the words, so the two never cross. The box's Stop while it works is its
+// own act: the reply stops, as esc does then.
 test('the box\'s keys go to the app as Ink gives them: enter, tab, shift+tab, esc, the arrows, and ctrl with a letter', () => {
   const k = (b) => windowKey(b);
   expect(k('\r')?.[1]).toMatchObject({ return: true, upArrow: false, ctrl: false });
@@ -413,7 +407,7 @@ test('the box\'s keys go to the app as Ink gives them: enter, tab, shift+tab, es
   expect(k(42)).toBeNull();
 });
 
-// 21 Dec 2026: a message sent from the Agents page, to a chat that may not be the one shown.
+// a message sent from the Agents page, to a chat that may not be the one shown.
 test("a message from the Agents page is sent as typed here (act 'say'); what is half typed in the box stays, and a command, a quit or a chat that asks something is told no", async () => {
   const path = join(mkdtempSync(join(tmpdir(), 'window-say-')), 'b.sock');
   let conn = null, got = '';
@@ -435,8 +429,8 @@ test("a message from the Agents page is sent as typed here (act 'say'); what is 
   bridge.close(); srv.close();
 });
 
-// 28 Dec 2026, the owner's pick "Note only": the Second opinion's findings wait under the answer, and the card's Check these
-// sends them as if typed and entered, once; not while it works or asks something, and not for an earlier reply's card.
+// the Second opinion's findings wait under the answer, and the card's Check these sends them as if typed and entered, once;
+// not while it works or asks something, and not for an earlier reply's card.
 test("act 'review-send' sends what the Second opinion found after the last reply, once, as if typed; the box keeps what is half typed", async () => {
   const path = join(mkdtempSync(join(tmpdir(), 'window-review-')), 'b.sock');
   let conn = null, got = '';
@@ -462,8 +456,8 @@ test("act 'review-send' sends what the Second opinion found after the last reply
   bridge.close(); srv.close();
 });
 
-// 28 Dec 2026, the owner's pick "1 · Card over the box", with Edit and ✕: the messages typed while it works go to the window
-// as a list, and a row's ✕ takes that one back, its Edit puts it back in the box; a click on a row that has moved on does nothing.
+// the messages typed while it works go to the window as a list, and a row's ✕ takes that one back, its Edit puts it back in the
+// box; a click on a row that has moved on does nothing.
 test("the messages waiting their turn go to the window as a list; act 'queued-drop' takes one back and 'queued-edit' puts it in the box, only while it still waits there", async () => {
   const path = join(mkdtempSync(join(tmpdir(), 'window-queued-')), 'b.sock');
   let conn = null, got = '';
@@ -543,8 +537,8 @@ test("the box's words reach the app with their count, and the key after them: ac
   srv.close();
 });
 
-// The model menu (20 Dec 2026): what fills the context goes with each state (ctx-parts.mjs, scaled to the count shown);
-// act 'model-forget' forgets a saved service (saved-services.mjs forgetService) and says so, in the window and the app.
+// The model menu: what fills the context goes with each state (ctx-parts.mjs, scaled to the count shown); act
+// 'model-forget' forgets a saved service (saved-services.mjs forgetService) and says so, in the window and the app.
 test("the model menu's side of the bridge: what fills the context with each state; act 'model-forget' removes a saved service and says so", async () => {
   const { saveSettings, loadSettings } = await import('../src/app/store.mjs');
   const svc = (source, model, address) => ({ source, address, port: null, connect: 'http', kind: 'openai', model, context: 0, key: false, keyEnd: '', keyId: source });
@@ -628,10 +622,10 @@ test('the window\'s socket is the app\'s alone: once the bridge has it, nothing 
   expect(JSON.parse(out.trim().split('\n').pop())).toEqual({ bridge: true, child: '' });
 });
 
-// Tabs skip the launcher's GitHub question (22 Dec 2026, the owner's pick "Skip it for tabs"): the launcher asks GitHub
-// for main before it starts the app (0.4–0.7 s measured, up to 8 s, and a rebuild plus a door restart when main moved)
-// unless HEARTH_CODE_PULLED_AT says it asked in the last 30 s. The window asked when it opened, so every tab's app is
-// started stamped as just asked, the first and one opened minutes later alike: each runs the build the window runs.
+// Tabs skip the launcher's GitHub question: the launcher asks GitHub for main before it starts the app (0.4–0.7 s
+// measured, up to 8 s, and a rebuild plus a door restart when main moved) unless HEARTH_CODE_PULLED_AT says it asked in
+// the last 30 s. The window asked when it opened, so every tab's app is started stamped as just asked, the first and
+// one opened minutes later alike: each runs the build the window runs.
 test('the window server: every tab\'s app starts stamped as just asked GitHub, so the launcher does not ask again', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'window-pulled-'));
   const stand = join(dir, 'stand-in.mjs');
@@ -695,8 +689,8 @@ test('the window server: its page only with its key, the state passed on, keys p
   ws.send(JSON.stringify({ t: 'keys', data: 'x' }));
   for (let i = 0; i < 80 && !got.some((m) => m.t === 'typed'); i++) await Bun.sleep(25);
   expect(got.find((m) => m.t === 'typed').text).toBe('x');
-  // Another copy of the app with the socket but not the key (a test's app started from inside the window, 14 Oct
-  // 2026): not heard. Before, the window took it for the app started again, dropped the conversation and drew it.
+  // Another copy of the app with the socket but not the key (a test's app started from inside the window): not
+  // heard. Before, the window took it for the app started again, dropped the conversation and drew it.
   const resets = got.filter((m) => m.t === 'reset').length;
   const stray = net.connect(join(HOME, 'window', `${process.pid}.sock`));
   await new Promise((r) => stray.on('connect', r));
@@ -713,7 +707,7 @@ test('the window server: its page only with its key, the state passed on, keys p
   for (let i = 0; i < 80 && !got.some((m) => m.t === 'typed' && m.text.includes('200~')); i++) await Bun.sleep(25);
   expect(got.filter((m) => m.t === 'typed').map((m) => m.text).join('')).toContain('\x1b[200~/Users/me/Desktop/Screenshot\\ 2026-10-14\\ at\\ 9.41.07\\\u202fAM.png \x1b[201~');
   ws.send(JSON.stringify({ t: 'keys', data: 'q' }));
-  // the app ended by itself with an error (code 3): its tab stays, red, saying so, until it is closed (10 Dec 2026)
+  // the app ended by itself with an error (code 3): its tab stays, red, saying so, until it is closed
   for (let i = 0; i < 80 && !got.some((m) => m.t === 'tabs' && m.tabs?.[0]?.state === 'gone'); i++) await Bun.sleep(25);
   expect(got.filter((m) => m.t === 'tabs').at(-1).tabs[0]).toMatchObject({ state: 'gone', alert: 'error', seen: true });
   expect(got.filter((m) => m.t === 'tabs').at(-1).tabs[0].why).toContain('code 3');
@@ -739,8 +733,8 @@ test('the window\'s keys are compared in the same time whatever they hold, and i
   expect(urlFromEnv(exe)).toBe(true);
 });
 
-// The audit of 18 Nov 2026: every redraw (every streamed token) walked the whole conversation for what it prints, and the
-// window's bridge made every item into JSON again at each send. Worked out once a list of items, and once an item.
+// The audit of: every redraw (every streamed token) walked the whole conversation for what it prints, and the window's
+// bridge made every item into JSON again at each send. Worked out once a list of items, and once an item.
 test('what is printed is worked out once a list of items; the bridge makes an item into JSON once', async () => {
   const view = { steps: 'grouped', open: new Set() };
   const a = printedOf(TURN, false, view);
@@ -774,8 +768,8 @@ test('what is printed is worked out once a list of items; the bridge makes an it
   } finally { JSON.stringify = json; bridge.close(); srv.close(); }
 });
 
-// More than one chat at a time (19 Nov 2026, the owner: "open more than 1 chat and use more than 1 agentic coder at a
-// time"): the page's + New, ⌘N and a chat's ↗ ask the server for another window on the same folder, this one kept.
+// More than one chat at a time: the page's + New, ⌘N and a chat's ↗ ask the server for another window on the same
+// folder, this one kept.
 test('the window server opens another window on its folder: a new chat, or a saved one, never with a bad id or without the key', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'window-another-'));
   const stand = join(dir, 'stand-in.mjs');
@@ -803,12 +797,12 @@ test('the window server opens another window on its folder: a new chat, or a sav
   ws.close();
 });
 
-// Tabs (5 Dec 2026, the owner's pick "1 · Tabs on top"; eight since 9 Dec 2026): up to eight conversations in one window, each its own app; the page shows
-// the active one as before and every one in short (title, working / asks / idle). One that asks turns its tab amber.
+// Tabs: up to eight conversations in one window, each its own app; the page shows the active one as before and every one in short (title, working / asks /
+// idle). One that asks turns its tab amber.
 test('the window\'s tabs: a new conversation, another shown, its keys to it alone, one that asks, the most at once, and one closed', async () => {
   const { stateOf, titleOf, withoutResume, tabArgs, TABS_MAX, alertOf } = await import('../src/window/server.mjs');
   const { outcomeOf } = await import('../src/window/bridge.mjs');
-  // A tab's colour (10 Dec 2026): how the request ended, counted once by its key.
+  // A tab's colour: how the request ended, counted once by its key.
   const end = (reason, key = 'e1', text = null) => ({ end: { key, reason, text }, fault: null });
   expect(alertOf(null, 'work', 'idle', end('done')).alert).toEqual({ kind: 'done', why: 'Done: ready for the next task' });
   for (const r of ['error', 'stuck', 'limit']) expect(alertOf(null, 'work', 'idle', end(r)).alert.kind).toBe('error');
@@ -838,7 +832,7 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
   expect(titleOf({ st: { order: ['n', 'u'], items: { n: { t: 'note', text: 'x' }, u: { t: 'user', text: '  fix   the tabs ' } } } })).toBe('fix the tabs');
   expect(titleOf({ st: { order: [], items: {} } })).toBe('New conversation');
   expect(withoutResume(['--model', 'opus', '--resume', '2026-12-05T03-00-56-763Z', '--resume=x', '--mode', 'auto'])).toEqual(['--model', 'opus', '--mode', 'auto']);
-  // A new tab takes the window's switches, not its first message (20 Dec 2026: `hearth code` typed "code" into every tab)
+  // A new tab takes the window's switches, not its first message
   expect(tabArgs(['code'])).toEqual([]);
   expect(tabArgs(['--mode', 'bypass', 'code', '--local', 'fix', 'the', 'bug'])).toEqual(['--mode', 'bypass', '--local']);
   expect(tabArgs(['--slots', '2', '--resume', 'abc', 'code'])).toEqual(['--slots', '2']);
@@ -890,7 +884,7 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
   // a new conversation whose app has drawn nothing yet (the stand-in's second run): its hello says ready false and
   // nothing more comes for a while, so the page keeps what it showed; after the safety net's wait a hello says ready with
   // no state (the page shows the tab's own screen); the app's first state brings the hello with it, once: the states
-  // after it go as themselves, never as the whole conversation again (it went at every redraw, 20 Dec 2026)
+  // after it go as themselves, never as the whole conversation again (it went at every redraw)
   const before = hellos().length;
   expect(hellos().at(-1)).toMatchObject({ active: 2, state: null, ready: false });
   await Bun.sleep(100);
@@ -923,7 +917,7 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
   ws.send(JSON.stringify({ t: 'keys', data: 'k' }));
   await until(() => tabs()?.tabs?.[0]?.state === 'idle');
   expect(tabs().tabs[0].alert).toBeUndefined();
-  // The colours (10 Dec 2026). The first tab works, the window goes behind, it ends done: green, flashing until looked at.
+  // The colours. The first tab works, the window goes behind, it ends done: green, flashing until looked at.
   ws.send(JSON.stringify({ t: 'keys', data: 'w' }));
   await until(() => tabs()?.tabs?.[0]?.state === 'work');
   ws.send(JSON.stringify({ t: 'focus', on: false }));
@@ -962,8 +956,8 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
   ws.send(JSON.stringify({ t: 'tab', op: 'new' }));
   await until(() => got.some((m) => m.t === 'tabs' && m.why));
   expect(got.find((m) => m.why).why).toContain('8 conversations are open');
-  // Moved (11 Dec 2026, the owner: "i want to be able to move these around"): the first to the end, and every page has the
-  // order, a page that opens later too; a move to nowhere changes nothing; and back.
+  // Moved: the first to the end, and every page has the order, a page that opens later too; a move to nowhere changes
+  // nothing; and back.
   const order = () => tabs().tabs.map((t) => t.id);
   ws.send(JSON.stringify({ t: 'tab', op: 'move', id: 1, to: 7 }));
   await until(() => order()[7] === 1);

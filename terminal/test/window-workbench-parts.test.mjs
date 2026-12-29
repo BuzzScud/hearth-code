@@ -1,4 +1,4 @@
-// The workbench's newer parts in the window's real page (27 Nov 2026; workbench-ai.js, -lang.js, -tests.js, -debug.js,
+// The workbench's newer parts in the window's real page (workbench-ai.js, -lang.js, -tests.js, -debug.js,
 // -web.js, their server sides workbench-run.mjs and workbench-debug.mjs, and bridge-wb.mjs's answers): the real window
 // server on a small project, a stand-in app that also answers the workbench's questions, and a headless Chrome driven
 // over the DevTools protocol, as window-workbench.test.mjs does. What must hold: the agent's steps light up and open the
@@ -102,7 +102,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   const p = await openWorkbench();
   try {
     // it works: a file read lights up in the tree; the file it edits, open because you opened it (it never opens one on
-    // its own, 15 Dec 2026), has its new line marked
+    // its own), has its new line marked
     await p.js(`window.WB.setView('files')`);
     await p.until(`document.querySelectorAll('.wbx-side-b .wbx-row').length >= 3`);
     await p.click('.wbx-side-b .wbx-row', 'src');
@@ -132,9 +132,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('.wbx-ai-git button', 'Write the message');
     expect(await p.until(`document.querySelector('.wbx-commit textarea')?.value === 'Clamp discounted prices at zero'`)).toBe(true);
     expect(p.acts().find((a) => a.do === 'wb-ask').patch).toContain('Math.max(0,');
-    // the panel's head (the owner: "improve the terminal design"): its tabs on one line, Test output and Debug console only
-    // once they hold something, Send to chat an icon, and the whole height and back
-    // the terminal's own button on the activity bar (the owner: "can you add the terminal here?"): it opens the terminal
+    // the panel's head: its tabs on one line, Test output and Debug console only once they hold something, Send to chat an
+    // icon, and the whole height and back the terminal's own button on the activity bar: it opens the terminal
     await p.click('.wbx-act button[aria-label^="Terminal"]');
     expect(await p.until(`Boolean(document.querySelector('.wbx-term .xterm'))`, 15_000)).toBe(true);
     expect(await p.js(`document.querySelector('.wbx-act button[aria-label^="Terminal"]').className`)).toBe('on');
@@ -144,8 +143,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(`document.querySelector('.wbx-groups').hidden && document.querySelector('.wbx-panel').getBoundingClientRect().height > 600`)).toBe(true);
     await p.click('.wbx-pacts .wbx-ib[title^="Give the files"]');
     expect(await p.js(`!document.querySelector('.wbx-groups').hidden`)).toBe(true);
-    // one terminal button (the owner, 30 Nov: "there are also 2 terminal buttons"): the side panes on top, Problems and
-    // the Terminal at the bar's foot; a new terminal from the panel's + lights the Terminal and counts it
+    // one terminal button: the side panes on top, Problems and the Terminal at the bar's foot; a new terminal from the
+    // panel's + lights the Terminal and counts it
     const bar = () => p.js(`[...document.querySelectorAll('.wbx-act button')].map((b) => b.getAttribute('aria-label').split(' ')[0] + (b.classList.contains('on') ? '*' : '') + (b.querySelector('.wbx-badge:not(.bad)')?.textContent ?? ''))`);
     expect((await bar()).filter((l) => /^Terminal/.test(l))).toEqual(['Terminal*']);
     await p.click('.wbx-act button[aria-label^="Problems"]');
@@ -164,8 +163,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a definition and a rename reach across files; the tests are found, run and marked; a breakpoint stops a real node program; a page previews under its own key', async () => {
   const p = await openWorkbench();
   try {
-    // language smarts: nothing read with the window (7 Dec 2026: a window on ~/Desktop froze the Mac), the project's code
-    // once a code file opens, and F12 from cart.mjs lands in price.mjs
+    // language smarts: nothing read with the window, the project's code once a code file opens, and F12 from cart.mjs
+    // lands in price.mjs
     expect(await p.until(`Boolean(window.monaco)`, 20_000)).toBe(true);
     await Bun.sleep(300);
     expect(await p.js(`window.WB.part('lang').state().state`)).toBe('off');

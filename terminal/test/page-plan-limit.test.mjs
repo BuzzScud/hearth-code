@@ -1,6 +1,6 @@
-// The page plan's time limit (agent-pages.mjs pageBrief, BRIEF_MAX_MS; 16 Dec 2026). On the M2 that evening hearth 4.0 shared
-// Atlas with two 200k Cline chats, wrote the six-line plan at 3 words a second, and held the real work back 147 s with only
-// "planning the page" on screen. Past the limit the plan is skipped in a line and the work starts. Fake servers only.
+// The page plan's time limit (agent-pages.mjs pageBrief, BRIEF_MAX_MS). On the M2 that evening hearth 4.0 shared Atlas with
+// two 200k Cline chats, wrote the six-line plan at 3 words a second, and held the real work back 147 s with only "planning
+// the page" on screen. Past the limit the plan is skipped in a line and the work starts. Fake servers only.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

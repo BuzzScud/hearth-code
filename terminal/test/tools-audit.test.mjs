@@ -1,5 +1,5 @@
-// The tools audit of 28 Nov 2026: a test for each fix. The Database and Browser holes were tried for real first (a scratch
-// PostgreSQL 16 lost its table to "commit; drop table t"; file://localhost/etc/passwd passed as a file in the project).
+// The tools audit of: a test for each fix. The Database and Browser holes were tried for real first (a scratch PostgreSQL
+// 16 lost its table to "commit; drop table t"; file://localhost/etc/passwd passed as a file in the project).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';

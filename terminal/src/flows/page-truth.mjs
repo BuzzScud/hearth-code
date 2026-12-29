@@ -1,7 +1,7 @@
-// Two checks of a saved page that need no browser (13 Dec 2026, the owner's pick "A · Full"). hearth was asked for a
-// page of five definitions and wrote the code under "the exact lines" cut short, closed with braces of its own; it
-// typed base.css out and stopped at line 61, so the toast's .show and the table drew nothing at desktop width. Both
-// were sent back by nothing: the layout check measures what the browser draws, not what the page claims.
+// Two checks of a saved page that need no browser. hearth was asked for a page of five definitions and wrote the
+// code under "the exact lines" cut short, closed with braces of its own; it typed base.css out and stopped at line
+// 61, so the toast's.show and the table drew nothing at desktop width. Both were sent back by nothing: the layout
+// check measures what the browser draws, not what the page claims.
 //   quoteProblems  a code block headed by a file and line ("terminal/src/agent/mcp.mjs:136"), or lines that start
 //                  with one, must read as that file does there; a line "…" (or "...") marks lines left out, and "..."
 //                  inside a line marks words left out

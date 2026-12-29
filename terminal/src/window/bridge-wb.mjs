@@ -1,7 +1,7 @@
-// The app's side of the workbench's chat ties (27 Nov 2026, workbench-ai.js): the last reply's changed files from its
-// /rewind copies (rewind.mjs), a file as it was before that reply, that one file put back, and a commit message the
-// model writes from the changes. The window asks with { t: 'act', do: 'wb-…', id } (bridge.mjs act); the answer goes back
-// as { t: 'wbx-ai', id, … }, which the window's server hands to the page.
+// The app's side of the workbench's chat ties: the last reply's changed files from its /rewind copies (rewind.mjs), a
+// file as it was before that reply, that one file put back, and a commit message the model writes from the changes. The
+// window asks with { t: 'act', do: 'wb-…', id } (bridge.mjs act); the answer goes back as { t: 'wbx-ai', id, … }, which
+// the window's server hands to the page.
 import { complete } from '../flows/llm.mjs';
 
 const STATUS = (f) => (f.before === null ? 'new' : f.after === null ? 'deleted' : 'changed');

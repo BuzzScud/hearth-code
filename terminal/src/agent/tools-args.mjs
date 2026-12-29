@@ -49,7 +49,7 @@ export function patchOps(text) {
   }
   flush();
   // A file deleted and added again in one patch is that file written whole (gpt-oss's way to replace a
-  // file, 4 Oct 2026: ten of its patches were refused as deletes).
+  // file).
   return ops.filter((op) => !(op.deletes && ops.some((w) => w.name === 'Write' && w.args.path === op.deletes)));
 }
 
@@ -87,10 +87,9 @@ const ALIASES = {
   id: ['id', 'job', 'job_id', 'shell_id', 'bash_id', 'task_id'],
   stop: ['stop', 'kill', 'cancel'],
 };
-// Fewer steps lost (6 Oct 2026, off with HEARTH_CODE_STEPS=old): Qwen3.6 on the service sent Edit
-// {"pattern", "replacement"} twice and {"original", "replacement"} once, each turned back. And the names of
-// the str_replace editor many coding models learn on, old_str and new_str (8 Oct 2026: Qwen3.6's Edits
-// came back three times as 'Edit needs "old_text"'; which names it sent is not known yet).
+// Fewer steps lost: Qwen3.6 on the service sent Edit {"pattern", "replacement"} twice and {"original",
+// "replacement"} once, each turned back. And the names of the str_replace editor many coding models learn
+// on, old_str and new_str (which names it sent is not known yet).
 const MORE_ALIASES = { old_text: ['original', 'pattern', 'old_content', 'old_str'], new_text: ['new_content', 'updated', 'new_str'] };
 const aliasesOf = (key) => [...(ALIASES[key] ?? [key]), ...(oldSteps() ? [] : MORE_ALIASES[key] ?? [])];
 
@@ -102,7 +101,7 @@ export function normalizeArgs(name, raw, way = 'model') {
   const def = defOf(name, way);
   if (!def) return raw;
   const out = {};
-  // A name that differs only in case or _ and - ({"Command": "npm test"}, Qwen3.6 on the service, 6 Oct 2026) counts too.
+  // A name that differs only in case or _ and - ({"Command": "npm test"}, Qwen3.6 on the service) counts too.
   const flat = (k) => String(k).toLowerCase().replace(/[_-]/g, '');
   const loose = oldSteps() ? new Map() : new Map(Object.keys(raw ?? {}).map((k) => [flat(k), raw[k]]));
   for (const key of Object.keys(def.parameters.properties)) {
@@ -113,11 +112,9 @@ export function normalizeArgs(name, raw, way = 'model') {
   }
   // hearth's Write adds to the end (tools-defs.mjs HEARTH_WRITE_DEF); the shared definition does not list it.
   if (name === 'Write' && raw?.append !== undefined) out.append = raw.append;
-  // A plan sent as text (4 Oct 2026: qwen3-coder-next sent its list as a string of JSON three times,
-  // Qwen3.6 a numbered plan, each told "must be a list"): JSON read as the list it is, else a step a line.
+  // A plan sent as text: JSON read as the list it is, else a step a line.
   if (name === 'TodoWrite' && typeof out.todos === 'string') out.todos = planOf(out.todos);
-  // One step a call (Qwen3.6 at 64k, 4 Oct 2026: {"task": "Add plainRead …", "active": "1"}, four calls, then the
-  // plan as lines under "task"): lines are the whole plan; one line is a step added to the plan there is.
+  // One step a call (Qwen3.6 at 64k): lines are the whole plan; one line is a step added to the plan there is.
   if (name === 'TodoWrite' && out.todos === undefined) {
     const one = ['task', 'content', 'text', 'item', 'step', 'title', 'description'].map((k) => raw[k]).find((v) => typeof v === 'string' && v.trim());
     if (one?.includes('\n')) out.todos = planOf(one);
@@ -126,8 +123,7 @@ export function normalizeArgs(name, raw, way = 'model') {
   // repo_browser.open_file's last line, and container.exec's command as a list (["bash", "-lc", "…"]).
   if (name === 'Read' && out.offset !== undefined && out.limit === undefined && Number(raw.line_end) >= Number(out.offset)) out.limit = Number(raw.line_end) - Number(out.offset) + 1;
   // A list sent as a string of JSON is read as the list it is, and a step of it may be an object with
-  // its own command (Qwen3.6 on the service, 8 Oct 2026: "commands": '[{"command": "python3 --version",
-  // "name": "check-python"}]' four times; zsh ran the text and said "bad pattern: [{command:").
+  // its own command (zsh ran the text and said "bad pattern: [{command:").
   if (name === 'Bash' && typeof out.command === 'string' && /^\s*\[[\s\S]*\]\s*$/.test(out.command)) {
     try { const v = JSON.parse(out.command); if (Array.isArray(v) && v.length && v.every((x) => typeof x === 'string' || typeof (x?.command ?? x?.cmd) === 'string')) out.command = v; } catch {}
   }
@@ -138,13 +134,13 @@ export function normalizeArgs(name, raw, way = 'model') {
     const steps = list.some((x) => x && typeof x === 'object');
     const several = steps || (raw.commands !== undefined && raw.command === undefined && raw.cmd === undefined);
     // One command in pieces (["rm", "-rf", "build dir"]) keeps each piece whole: quoted, as the shell would get it
-    // from an argv (18 Nov 2026, the audit: joined bare it ran rm -rf build dir, two folders, neither the one meant).
+    // from an argv.
     out.command = !steps && /^(ba|z)?sh$/.test(list[0]) && /^-l?c$/.test(list[1] ?? '') ? String(list.slice(2).join(' '))
       : several ? list.map((x) => (x && typeof x === 'object' ? x.command ?? x.cmd ?? '' : x)).filter((x) => String(x).trim()).join(' && ')
       : list.filter((x) => String(x ?? '').length).map((x) => shellWord(String(x))).join(' ');
   }
-  // A step's words under another name ({"value": "…", "complete": false}, Qwen3.6 on the service, 8 Oct 2026:
-  // six steps shown as empty boxes), else its first other words; done as a flag counts too.
+  // A step's words under another name ({"value": "…", "complete": false}, Qwen3.6 on the service), else its
+  // first other words; done as a flag counts too.
   if (name === 'TodoWrite' && Array.isArray(out.todos)) {
     out.todos = out.todos.map((t) => (typeof t === 'string' ? { text: t, status: 'pending' } : {
       text: String(TODO_TEXT.map((k) => t?.[k]).find((v) => typeof v === 'string' && v.trim()) ?? Object.entries(t ?? {}).find(([k, v]) => typeof v === 'string' && v.trim() && !TODO_NOT_TEXT.includes(k))?.[1] ?? ''),
@@ -200,8 +196,7 @@ export function parseArgs(name, json, way = 'app') {
   const def = defOf(name, way);
   if (!def) return { error: `There is no tool called "${name}". The tools are: ${toolDefs(way).map((d) => d.name).join(', ')}, and the ones the Mcp tool lists.` };
   // Read takes a list of paths on both ways: only Model's list of tools says so, but a big model sends
-  // one on App too (3 Oct 2026, Qwen3.6 on a service: "Read needs path", a step lost). A list sent as
-  // a string of JSON ('["a.mjs", "b.mjs"]') is read as the list it is.
+  // one on App too. A list sent as a string of JSON ('["a.mjs", "b.mjs"]') is read as the list it is.
   const args = normalizeArgs(name, raw, name === 'Read' ? 'model' : way);
   if (name === 'Read') {
     if (typeof args.paths === 'string') args.paths = listOfPaths(args.paths);
@@ -226,8 +221,7 @@ export function parseArgs(name, json, way = 'app') {
   }
   for (const [k, v] of Object.entries(args)) {
     const want = def.parameters.properties[k]?.type;
-    // Text sent as something else: an object as its JSON, a list one item a line (18 Nov 2026, the audit: String()
-    // wrote "[object Object]", and a file's lines sent as a list came out joined by commas).
+    // Text sent as something else: an object as its JSON, a list one item a line.
     if (want === 'string' && typeof v !== 'string') args[k] = asText(v);
     if (want === 'integer' && typeof v !== 'number') { const n = Number(v); if (Number.isFinite(n)) args[k] = Math.round(n); else delete args[k]; }
     if (want === 'array' && !Array.isArray(v)) return { error: `${name}: "${k}" must be a list.` };
@@ -236,10 +230,9 @@ export function parseArgs(name, json, way = 'app') {
   return { args };
 }
 
-// What a call missing something brought with it, for the model and the screen (8 Oct 2026, the owner: "how do
-// we make it more like you in this step?": Claude Code's own errors say what was wrong with the call as sent).
-// Each name it sent and its size, the ones this tool does not take (a name of its own, to send again under the
-// tool's names), else that nothing more came (text lost on the way). { text, shown }; null for no JSON object.
+// What a call missing something brought with it, for the model and the screen. Each name it sent and its size,
+// the ones this tool does not take (a name of its own, to send again under the tool's names), else that
+// nothing more came (text lost on the way). { text, shown }; null for no JSON object.
 export function arrivedNote(name, json, way = 'app') {
   let raw;
   try { raw = JSON.parse(json || '{}'); } catch { return null; }
@@ -273,9 +266,8 @@ function listOfPaths(s) {
   return s.replace(/^\s*\[|\]\s*$/g, '').split(/[\s,]+/).map((x) => x.replace(/^["']|["']$/g, '')).filter(Boolean);
 }
 
-// What a call of the added tools (files, git, shell, debug) is on, from the arguments that name it (21 Dec 2026, the owner:
-// "add more info to the rows": FindFile, GitDiff and the rest were a name and a blank). Only these are shown: a value
-// (EnvTool's) or code may hold a secret and is left out.
+// What a call of the added tools (files, git, shell, debug) is on, from the arguments that name it. Only these are shown: a
+// value (EnvTool's) or code may hold a secret and is left out.
 const SAID_ARGS = ['action', 'staged', 'pattern', 'command', 'script', 'expression', 'query', 'path', 'file', 'name', 'ref', 'pid', 'port', 'message', 'process', 'test', 'filter', 'for'];
 function saidArg(args) {
   const one = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim() : '');

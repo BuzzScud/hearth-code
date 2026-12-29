@@ -1,9 +1,9 @@
-// Staying on task on a model on another machine (4 Oct 2026, the owner's picks): on a big memory your request comes
-// back every ten steps; /remote's Clean up at moves where the memory is cleaned up (the model keeps its whole memory);
-// and Stays on task, off until switched on in /hooks, checks every ten steps whether the work still serves the request
-// and nudges the model back when it moved off, twice a message at most. The check sees the steps in words, never what
-// a file said. Who checks: an Ollama service's Side jobs helper (else its main model), the other Mac's main model on
-// its second lane, and nobody on a single lane or on this Mac.
+// Staying on task on a model on another machine: on a big memory your request comes back every ten steps; /remote's
+// Clean up at moves where the memory is cleaned up (the model keeps its whole memory); and Stays on task, off until
+// switched on in /hooks, checks every ten steps whether the work still serves the request and nudges the model back
+// when it moved off, twice a message at most. The check sees the steps in words, never what a file said. Who checks:
+// an Ollama service's Side jobs helper (else its main model), the other Mac's main model on its second lane, and
+// nobody on a single lane or on this Mac.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

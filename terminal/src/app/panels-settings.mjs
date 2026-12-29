@@ -120,7 +120,7 @@ export function panelsSettings(self, own) {
     }
     if (id === 'remote-down') {
       if (value === 'retry') self.useRemote(windowRemote(self, { tried: true }) ?? self.settings.remote);
-      // 7 Dec 2026: a refused key is put right on /connections' card for it; the board otherwise.
+      // a refused key is put right on /connections' card for it; the board otherwise.
       else if (value === 'newkey') self.openConnections({ keyFor: sourceOf(windowRemote(self, { tried: true }) ?? self.settings.remote) });
       else self.openConnections();
       return;
@@ -147,9 +147,9 @@ export function panelsSettings(self, own) {
       saveSettings({ mouse: on });
       self.push({ type: 'note', text: on ? 'Mouse on: a click in the prompt box puts the cursor there and a drag highlights (copied at once; delete removes it); a click on the model’s label in the footer starts or stops it. Hold fn to highlight the way Terminal does.' : 'Mouse off: the mouse is Terminal’s again. option+click, shift+arrows and ctrl+t still work.', tone: 'dim' });
     } else if (id === 'subagents') {
-      // The sub agents switch (4 Dec 2026, the owner: "a toggle … named "sub agents""): the pill beside the mode, the
-      // Sub agents row of /settings and /subagents on | off all come here. Saved in settings.json, so it holds in every
-      // new window and after a restart; this window's agent reads it at its next step (agent.mjs agentsOn).
+      // The sub agents switch: the pill beside the mode, the Sub agents row of /settings and /subagents on | off all
+      // come here. Saved in settings.json, so it holds in every new window and after a restart; this window's agent
+      // reads it at its next step (agent.mjs agentsOn).
       const on = value === 'toggle' ? self.agent.subagents === false : value === 'on';
       self.agent.subagents = on;
       self.settings.subagents = on;
@@ -163,10 +163,9 @@ export function panelsSettings(self, own) {
           : 'Sub agents off: a call to a helper is refused from now on, and a new conversation starts without the Agent tool.');
       self.push({ type: 'note', text, tone: 'dim' });
     } else if (id === 'subagents-at') {
-      // How many at once (27 Dec 2026, the owner's picks: a number menu on the sub agents pill, "Most at once + told", one number for
-      // the background too): the pill's menu, /subagents 6 and the Settings page come here. Saved in settings.json "subagentRules"
-      // (the Sub agents page's Side by side and In the background), so every chat, loop and helper follows it from its next step;
-      // picked while they were off, sub agents go on with it.
+      // How many at once: the pill's menu, /subagents 6 and the Settings page come here. Saved in settings.json "subagentRules" (the
+      // Sub agents page's Side by side and In the background), so every chat, loop and helper follows it from its next step; picked
+      // while they were off, sub agents go on with it.
       const r = atOnce(readSettingsFile().data?.subagentRules, value);
       if (r.error) { self.push({ type: 'note', text: `Sub agents: ${r.error}.`, tone: 'warn' }); return; }
       saveSettings({ subagentRules: r.saved });
@@ -176,8 +175,8 @@ export function panelsSettings(self, own) {
       const one = self.agent.helpersSideBySide?.() === false;
       self.push({ type: 'note', text: `Sub agents${was ? ' on' : ''}: up to ${n} helper${n === 1 ? '' : 's'} at once from the next step, in the background too, and the model is told so; more wait their turn.${one ? ' On this service helpers work one at a time: the number counts on hearth.' : ''}`, tone: 'dim' });
     } else if (id === 'browser' || id === 'screen-conn' || id === 'web-conn') {
-      // The chat's connectors (19 Dec 2026, the owner's pick "A · Like Claude"): the window's + menu and /browser come
-      // here; on or off for this conversation only (agent.mjs connectorsNow), so a new chat starts as Claude's do.
+      // The chat's connectors: the window's + menu and /browser come here; on or off for this conversation only
+      // (agent.mjs connectorsNow), so a new chat starts as Claude's do.
       const key = { browser: 'browser', 'screen-conn': 'screen', 'web-conn': 'web' }[id];
       const on = value === 'toggle' ? !self.agent.connectorsNow()[key] : value === 'on';
       self.agent.setConnector(key, on);
@@ -198,11 +197,10 @@ export function panelsSettings(self, own) {
       saveSettings({ browser: app });
       self.push({ type: 'note', text: `The Browser connector works in ${app} now.`, tone: 'dim' });
     } else if (id === 'alone') {
-      // Working alone (25 Nov 2026; off by default since 21 Dec 2026, the owner: "ask you questions and wait for the
-      // answer in bypass"): on hearth in Bypass the model answers its own questions (agent-checks.mjs answerAlone)
-      // only when switched on ("alone": true in settings.json, agent.mjs aloneOn); by default every question comes to
-      // you. /alone on | off or the Working alone row of /settings both come here; saved, so it holds in every window
-      // and after a restart.
+      // Working alone: on hearth in Bypass the model answers its own questions (agent-checks.mjs answerAlone) only
+      // when switched on ("alone": true in settings.json, agent.mjs aloneOn); by default every question comes to you.
+      // /alone on | off or the Working alone row of /settings both come here; saved, so it holds in every window and
+      // after a restart.
       const on = value === 'toggle' ? self.agent.alone !== true : value === 'on';
       self.agent.alone = on;
       self.settings.alone = on;

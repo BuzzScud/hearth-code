@@ -1,10 +1,9 @@
-// Run and Debug (27 Nov 2026, the owner's pick: "breakpoints, step through, see variables, node and bun first"). A part of
-// workbench.js. Breakpoints are set in the margin beside the line numbers (or F9), kept per folder; a file runs under the
-// host's debugger (host.debug: start({ path, runtime, bps }, on) → { id } | { why }, cmd(id, op, args) → a promise of the
-// answer for 'props' and 'eval', stop(id); on(m) gets started, paused { frames, reason }, resumed, out { text, err } and
-// ended { code }). Paused, the line shows in the editor, the call stack and each frame's variables in the side pane, a
-// value under the pointer in a hover, and the Debug console evaluates in the frame you picked. VS Code's keys: F5, ⇧F5,
-// F10, F11, ⇧F11, F9.
+// Run and Debug. A part of workbench.js. Breakpoints are set in the margin beside the line numbers (or F9), kept per
+// folder; a file runs under the host's debugger (host.debug: start({ path, runtime, bps }, on) → { id } | { why }, cmd(id,
+// op, args) → a promise of the answer for 'props' and 'eval', stop(id); on(m) gets started, paused { frames, reason },
+// resumed, out { text, err } and ended { code }). Paused, the line shows in the editor, the call stack and each frame's
+// variables in the side pane, a value under the pointer in a hover, and the Debug console evaluates in the frame you
+// picked. VS Code's keys: F5, ⇧F5, F10, F11, ⇧F11, F9.
 (() => {
   (window.WorkbenchParts ??= []).push((api) => {
     const { h, put, ib, host, base, dirOf, plural } = api;

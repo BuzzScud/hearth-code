@@ -1,7 +1,6 @@
-// The Terminal view's words while the model has not written its first word (20 Dec 2026, the owner: "can we design the
-// agentic coder, to show 'thinking' or 'planning' instead of it saying its waiting in line, or for a server"; picked
-// "2 · Planning"): planning, thinking about what the last step gave it, planning the next step, and past its usual time
-// still thinking; never hearth's line, a server, a reading count or "waiting for the service".
+// The Terminal view's words while the model has not written its first word (picked "2 · Planning"): planning, thinking
+// about what the last step gave it, planning the next step, and past its usual time still thinking; never hearth's
+// line, a server, a reading count or "waiting for the service".
 import { test, expect } from 'bun:test';
 import React from 'react';
 import { renderToString } from 'ink';

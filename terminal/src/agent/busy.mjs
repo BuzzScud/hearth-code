@@ -18,9 +18,9 @@ const BUSY_STATUS = new Set([429, 503, 529]);
 // The longest single wait (seconds) a service may ask for.
 const LONGEST_WAIT = 120;
 // hearth's front door saying its agent is down or restarting (its balancer's 503, after it held the call 150 s): not a
-// busy service but an outage, and the request was never begun there. 13 Dec 2026, the M2: hearth's staff agent was away
-// 8:45-9:01 PM EST, the five tries ran out in about 13 minutes and the step ended; on hearth it now waits until hearth
-// answers again (Esc still stops it), a try every minute at most.
+// busy service but an outage, and the request was never begun there. hearth's staff agent was away 8:45-9:01 PM EST,
+// the five tries ran out in about 13 minutes and the step ended; on hearth it now waits until hearth answers again (Esc
+// still stops it), a try every minute at most.
 const HEARTH_DOWN = /hearth isn.t answering right now/i;
 export const isHearthDown = (e) => e?.status === 503 && HEARTH_DOWN.test(e?.message ?? '');
 

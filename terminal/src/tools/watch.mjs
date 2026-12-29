@@ -1,5 +1,4 @@
-// Waiting and watching (the owner's ask, 19 Dec 2026: "can we add monitoring tools to agentic coder? if it needs to
-// wait for tests, or websockets, etc"; their pick "Both, model picks"):
+// Waiting and watching:
 // - WaitFor holds one step until something is so: a background job prints a line (or ends, with its test counts), a
 //   port opens or closes, an address answers, a WebSocket connects or sends a matching message, a file appears,
 //   changes or holds a line, a process ends. It ends early when the user writes (agent-step.mjs env.heard) or presses

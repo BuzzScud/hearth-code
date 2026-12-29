@@ -186,8 +186,8 @@ test('the check on an OpenAI-compatible server: its model list, the one it has p
     expect(listed.model).toBe(null);
     expect(listed.error).toMatch(/^pick a model: it has 3/);
   } finally { await new Promise((r) => many.close(r)); }
-  // hearth's door (20 Nov 2026): a key with no bound model lists hearth's agents beside the GPU tags. Connect (autoPick false,
-  // no model named) lists just the agents; a model picked from that list, or the CLI's autoPick, asks for it by name.
+  // hearth's door: a key with no bound model lists hearth's agents beside the GPU tags. Connect (autoPick false, no model
+  // named) lists just the agents; a model picked from that list, or the CLI's autoPick, asks for it by name.
   const door = createServer(async (req, res) => {
     res.setHeader('content-type', 'application/json');
     if (req.url === '/v1/models') { res.end(JSON.stringify({ data: ['hearth-lite', 'hearth', 'bonsai-2:27b', 'bonsai-2:9b', 'hearth/oto', 'hearth-2b', 'hearth-9b'].map((id) => ({ id })) })); return; }
@@ -301,8 +301,8 @@ test('the check on an Ollama service that never loads the model: it says what th
   } finally { server.closeAllConnections?.(); server.close(); }
 }, 20_000);
 
-// 18 Oct 2026: Connect while another window's long reply ran on the service waited its whole 3 min, then said the
-// model was not loaded and to pick the 0.3 GB model kept beside it. The model was loaded all along, and only busy.
+// Connect while another window's long reply ran on the service waited its whole 3 min, then said the model was not
+// loaded and to pick the 0.3 GB model kept beside it. The model was loaded all along, and only busy.
 test('the check on an Ollama service whose model is loaded but busy with another request: ready after a short wait, never "did not load"', async () => {
   const server = createServer((req, res) => {
     let body = '';

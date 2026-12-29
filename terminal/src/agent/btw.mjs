@@ -22,7 +22,7 @@ export const MIN_ROOM = 600;
 export const BTW_SYSTEM = [
   'This is a side question from the user, asked with /btw while hearth code (a coding assistant on their Mac) keeps working on the conversation below.',
   'Answer it directly, in one short reply: a few plain sentences or a short list.',
-  // 3 Oct 2026, on a remote: asked "what are you doing right now?", a model began "I am not doing anything; I am a text-based AI".
+  // asked "what are you doing right now?", a model began "I am not doing anything; I am a text-based AI".
   'In the question, "you" means hearth code, and you answer as hearth code, in the first person ("I am running the tests"): never speak about yourself as a separate assistant.',
   'You have NO tools: you cannot read files, run commands or change anything, and this is a one-off reply with no follow-up.',
   'Answer only from the conversation below, and be specific: name the files, commands, steps and numbers it shows. Never say you will do something or "let me check".',
@@ -103,9 +103,9 @@ export function rightNow({ busy, live, todos, messages, now = Date.now() } = {})
   return lines.join('\n');
 }
 
-// What the /btw panel shows the moment the question is asked, before any model answers (13 Dec 2026, the owner's pick
-// "Status now, answer later"): what hearth code is doing, from the window's own state, a short line each. The model's
-// answer takes its place when it comes. No model is asked for it, so it shows even while every seat is busy.
+// What the /btw panel shows the moment the question is asked, before any model answers: what hearth code is doing,
+// from the window's own state, a short line each. The model's answer takes its place when it comes. No model is asked
+// for it, so it shows even while every seat is busy.
 export function statusNow({ busy, live, todos, messages, now = Date.now() } = {}) {
   const lines = [];
   const steps = stepsSoFar(messages);
@@ -165,18 +165,18 @@ export function sideMessages({ messages, question, now, room }) {
   ];
 }
 
-// ---- on a remote (3 Oct 2026) ------------------------------------------------------------------
-// The owner's picks: /btw works only on a remote. There the lowest model answers when the service
-// has it ready, else the main one, which is loaded already. Measured that day on their Ollama
-// service: the loaded 36B answered in 1.7 s; the lowest (3B, 2 GB) and the next one up never
-// loaded beside it (the main model is kept there for ever); and a question asked while the main
-// model wrote a reply was answered the moment that reply ended (one request at a time).
+// ---- on a remote ------------------------------------------------------------------ The user's
+// picks: /btw works only on a remote. There the lowest model answers when the service has it
+// ready, else the main one, which is loaded already. Measured that day on their Ollama service:
+// the loaded 36B answered in 1.7 s; the lowest (3B, 2 GB) and the next one up never loaded beside
+// it (the main model is kept there for ever); and a question asked while the main model wrote a
+// reply was answered the moment that reply ended (one request at a time).
 
 // Tokens of the conversation a side question on a remote carries at most: its own request, not a
 // share of the main one's memory, but a long copy is slow to read.
 export const SIDE_COPY = 12_000;
-// On hearth (13 Dec 2026): the copy the 4b reads, kept short so it answers in seconds (a 3,157-token copy: 0.9-5.7 s to
-// its first word on hearth's seats); the newest parts are kept, as everywhere.
+// On hearth: the copy the 4b reads, kept short so it answers in seconds (a 3,157-token copy: 0.9-5.7 s to its first
+// word on hearth's seats); the newest parts are kept, as everywhere.
 export const HEARTH_SIDE_COPY = 4_000;
 // How long the lowest model may take over its first word, the one time a session it is tried cold.
 const TRY_MS = 8000;
@@ -250,11 +250,10 @@ export async function askAside({ agent, question, live, signal, onText, onNote, 
     const r = await stream({ agent, messages, use: agent.btwUse ? agent.btwUse() : agent.sideUse?.(), signal, onText });
     return { ...r, sent: messages };
   }
-  // hearth (13 Dec 2026, the owner: "it spins, never answers"; picks: the Bonsai 2 4b, in seats on hearth): one call, a side
-  // job beside the conversation's step, to the 4b, else the 9b, else the conversation's own model (HEARTH_BTW, since 16 Dec 2026;
-  // before, hearth's 27b: the door gives it whichever is free). No
-  // lowest model is tried first: the Ollama way below tried hearth-2b, gone since 10 Dec, for 8 s (in fact the 27b, as
-  // every size went since 11 Dec), threw it away and asked again, and the panel never said hearth's line was full.
+  // hearth: one call, a side job beside the conversation's step, to the 4b, else the 9b, else the conversation's own model
+  // (before, hearth's 27b: the door gives it whichever is free). No lowest model is tried first: the Ollama way below tried
+  // hearth-2b, gone since 10 Dec, for 8 s (in fact the 27b, as every size went since 11 Dec), threw it away and asked again, and
+  // the panel never said hearth's line was full.
   if (canOf(agent).btwBeside) {
     const messages = sideMessages({ messages: agent.messages, question, now: right, room: HEARTH_SIDE_COPY });
     if (!messages) return { noRoom: true };

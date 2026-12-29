@@ -1,5 +1,5 @@
-// How fast each server reads, kept between sessions (16 Dec 2026): the first step of a session gets a reading time
-// from the speed this server read at last time, instead of the window's bare "Waiting…".
+// How fast each server reads, kept between sessions: the first step of a session gets a reading time from the
+// speed this server read at last time, instead of the window's bare "Waiting…".
 import { test, expect, afterAll } from 'bun:test';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

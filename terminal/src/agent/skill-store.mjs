@@ -1,7 +1,7 @@
-// Saved skills (28 Oct 2026, "a persistent skills storage system"): skills kept in the app's home,
-// one file each, beside the ones SKILLS.md ships with. They outlast an update (the build copy and the
-// repo are replaced; the home is not) and come with every project. The model saves one with Write to
-// SKILLS/<name> (tools.mjs, after the user asks), and /skills lists, shows and removes them.
+// Saved skills: skills kept in the app's home, one file each, beside the ones SKILLS.md ships with.
+// They outlast an update (the build copy and the repo are replaced; the home is not) and come with
+// every project. The model saves one with Write to SKILLS/<name> (tools.mjs, after the user asks),
+// and /skills lists, shows and removes them.
 //   ~/.hearth-code/skills/<name>.md   a skill as SKILLS.md writes one: "## Name", "- Words:", "- About:",
 //                                       an optional "- Fence:", then its steps; <name> is what opens it
 //   ~/.hearth-code/skills/.uses.json  how often each skill came with a request or was read, and when last
@@ -14,10 +14,10 @@ import { HOME } from '../../../models/index.mjs';
 import { noted } from '../quiet.mjs';
 
 export const skillsDir = (home = HOME) => join(home, 'skills');
-// The library (25 Nov 2026, the owner: "add all skills … just add them"; 95 of hearth's staff skills, 2.5 MB of steps):
-// skills brought in by the folder, one file each in skills/library/. They are not listed line by line in the
-// instructions (95 lines there were about 12k tokens read at every start): a request that uses a skill's words brings
-// it, and Read SKILLS lists them all (prompt-files.mjs). One of yours with the same name is used in its place.
+// The library (95 of hearth's staff skills, 2.5 MB of steps): skills brought in by the folder, one file each in
+// skills/library/. They are not listed line by line in the instructions (95 lines there were about 12k tokens read at
+// every start): a request that uses a skill's words brings it, and Read SKILLS lists them all (prompt-files.mjs). One
+// of yours with the same name is used in its place.
 const LIBRARY = 'library';
 export const libraryDir = (dir = skillsDir()) => join(dir, LIBRARY);
 const USES = '.uses.json';

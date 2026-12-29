@@ -88,8 +88,8 @@ export const fakeOllama = (opts = {}) => new Promise((ok) => {
     if (req.url === '/api/show') return m ? json(200, { details: details(m), model_info: { [`${m.family}.context_length`]: m.ctx }, capabilities: m.caps }) : json(404, { error: 'not found' });
     if (req.url === '/v1/models') return json(200, { object: 'list', data: FAKE_MODELS.map((x) => ({ id: x.name, object: 'model' })) });
     if (req.url === '/api/generate') {
-      // A call asked for again in raw mode (agent-step.mjs rereadCall): as Qwen3.6 did on 19 Oct 2026, it writes a
-      // Write's path and closes the call, unless the prompt has opened its content for it.
+      // A call asked for again in raw mode (agent-step.mjs rereadCall): as Qwen3.6 did it writes a Write's path
+      // and closes the call, unless the prompt has opened its content for it.
       if (body.raw) {
         const prompt = String(body.prompt ?? '');
         const opened = /<parameter=content>\n$/.test(prompt);

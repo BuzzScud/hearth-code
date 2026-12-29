@@ -1,4 +1,4 @@
-// The rail's pages moved by hand (window/rail-move.js, 21 Dec 2026): the order it shows from the one kept, and where it is kept
+// The rail's pages moved by hand (window/rail-move.js): the order it shows from the one kept, and where it is kept
 // (/places/rail → settings.json). The drag itself: window-look.test.mjs, in a real browser.
 import { test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';

@@ -1,10 +1,8 @@
-// Task rows (9 Oct 2026 afternoon, the owner on two screenshots of many small boxes: "can we categorize /
-// group the boxes together a bit more?"; their pick of three live designs, "3 · Task rows", the model's line
-// cut to one row, in place of a box for each stretch). The model's short line and the steps after it are one
-// row; neighbouring rows of one kind of work are one task row, its title and colour from that work (rail.jsx
-// groupTask); the task rows of one answer share a box, whose bottom edge holds the answer's totals. A task
-// row opens to its rows, a row to its steps (App.jsx openGroups). Their 9 Oct "split the big files"
-// conversation: 307 rows in 65 boxes → 90 rows in 3.
+// Task rows. The model's short line and the steps after it are one row; neighbouring rows of one kind of
+// work are one task row, its title and colour from that work (rail.jsx groupTask); the task rows of one
+// answer share a box, whose bottom edge holds the answer's totals. A task row opens to its rows, a row to
+// its steps (App.jsx openGroups). Their 9 Oct "split the big files" conversation: 307 rows in 65 boxes → 90
+// rows in 3.
 //
 // Printed rows never change, so nothing is printed until it is settled: a task row once a row of another
 // kind has finished (or the box ends), the box's bottom edge once what follows the box is printed. The

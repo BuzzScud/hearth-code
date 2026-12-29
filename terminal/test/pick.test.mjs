@@ -1,5 +1,5 @@
 // The menu before the app starts (app/pick.mjs): its keys, and nothing of it left on stdin after
-// it closes, since the app's prompt box reads the same stdin next (2 Oct 2026).
+// it closes, since the app's prompt box reads the same stdin next.
 import { test, expect } from 'bun:test';
 import { PassThrough } from 'node:stream';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -41,7 +41,7 @@ test('the menu picks, takes off every listener it put on stdin, and never pauses
 
 // Whatever reads the terminal before the app (or between its screens) never pauses stdin: under
 // Bun 1.4.2 a pause can leave the prompt box that reads next with no keys, and only on some Macs,
-// so a test that types after the menu alone does not catch it everywhere (2 Oct 2026).
+// so a test that types after the menu alone does not catch it everywhere.
 test('nothing in the app pauses the terminal\'s input', () => {
   const src = join(import.meta.dir, '..', 'src');
   const files = readdirSync(src, { recursive: true }).filter((f) => /\.(mjs|jsx|js)$/.test(f));
@@ -49,8 +49,8 @@ test('nothing in the app pauses the terminal\'s input', () => {
   expect(found).toEqual([]);
 });
 
-// What the app's prompt box does next (Ink: 'readable' and read()): it gets the keys typed after
-// the menu closed. With 'data' and pause() it got nothing under Bun 1.4.2 (2 Oct 2026).
+// What the app's prompt box does next (Ink: 'readable' and read): it gets the keys typed after
+// the menu closed. With 'data' and pause it got nothing under Bun 1.4.2.
 test('after the menu, a reader like the prompt box gets what is typed next', async () => {
   const input = new PassThrough();
   const output = new PassThrough(); output.resume();
@@ -63,7 +63,7 @@ test('after the menu, a reader like the prompt box gets what is typed next', asy
 });
 
 // A row wider than the terminal wraps onto more rows: each move goes up by the rows on the screen, not the lines, so
-// no copy of the menu is left above it (18 Nov 2026, the UI audit). Colours take no room, a wide character two.
+// no copy of the menu is left above it. Colours take no room, a wide character two.
 test('the redraw goes up by the rows a wrapped menu takes on the screen', async () => {
   const { rowsUp } = await import('../src/app/pick.mjs');
   expect(rowsUp('ab\ncd\n', 80)).toBe(2);

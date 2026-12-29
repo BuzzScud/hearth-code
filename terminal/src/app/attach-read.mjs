@@ -1,9 +1,9 @@
-// What the model gets for a dropped file that is not a picture or a PDF (8 Oct 2026, the owner's
-// picks): text, code, CSV and JSON as numbered lines, as an @file comes; Word, RTF and web pages as
-// their text (textutil); an Excel workbook's sheets as rows; a zip's and a folder's list of what is
-// inside; anything else by name and size. A big one sends its first part and says where the rest
-// is: the copy (or, for Word and Excel, its text saved beside the attachments), which the model may
-// read with Read even outside the project (agent-pages.mjs attachedOpen).
+// What the model gets for a dropped file that is not a picture or a PDF: text, code, CSV and JSON
+// as numbered lines, as an @file comes; Word, RTF and web pages as their text (textutil); an Excel
+// workbook's sheets as rows; a zip's and a folder's list of what is inside; anything else by name
+// and size. A big one sends its first part and says where the rest is: the copy (or, for Word and
+// Excel, its text saved beside the attachments), which the model may read with Read even outside
+// the project (agent-pages.mjs attachedOpen).
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';

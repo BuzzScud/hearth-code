@@ -1,9 +1,8 @@
-// What each row of the window's Settings pop-up holds, and what a click in it does (21 Dec 2026, the owner: "some pages are
-// empty, ensure the settings are in there when i click on the setting page"). Every row has its own settings here, never a
-// sentence and a button: paneOf answers them as tabs of plain blocks, which settings.js draws; doIn does one change, with
-// the same functions the typed command uses, and answers { text, tone }.
-// Blocks: head · say · pick (one of several) · rows (a line each, with a switch, buttons) · field (a line to type) ·
-// text (a page to edit) · form · kv · pre · btn.
+// What each row of the window's Settings pop-up holds, and what a click in it does. Every row has its own settings here,
+// never a sentence and a button: paneOf answers them as tabs of plain blocks, which settings.js draws; doIn does one
+// change, with the same functions the typed command uses, and answers { text, tone }. Blocks: head · say · pick (one of
+// several) · rows (a line each, with a switch, buttons) · field (a line to type) · text (a page to edit) · form · kv · pre
+// · btn.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
@@ -61,7 +60,7 @@ const PANES = {
     kv([['Option + click', 'moves the cursor'], ['Shift + arrows', 'highlight'], ['Ctrl + T', 'starts or stops the model']])),
   subagents: (self) => { const a = self.agent; const use = (j) => { const u = a.hearthUse?.(j) ?? a.helperUse?.(j); return u?.model ?? u?.use?.model ?? ''; };
     const jobs = [['helpers', 'Longer searches and side work'], ['lookup', 'Quick look-ups'], ['review', 'Checking a change'], ['pictures', 'Looking at pictures'], ['designCheck', 'Checking a page’s design']];
-    // how many at once (27 Dec 2026), as the pill's number menu and /subagents 6 set it
+    // how many at once, as the pill's number menu and /subagents 6 set it
     const at = rulesNow()['atOnce.side'], AT_WORDS = { 2: 'fewest steps; a big search takes longer', 4: 'the default', 6: 'quicker on a big change', 8: 'quickest on a whole-repo search; uses the most steps' };
     return page(main('subagents', 'Sub agents', 'Helpers search first, side by side, and the model may hand them longer work.', a.subagents !== false),
       head('How many at once', 'helpers that work at the same time, in the background too; the model is told the number'),

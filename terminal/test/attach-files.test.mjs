@@ -1,4 +1,4 @@
-// Any file or folder dropped into the window (8 Oct 2026; src/app/attach.mjs, attach-read.mjs,
+// Any file or folder dropped into the window (src/app/attach.mjs, attach-read.mjs,
 // src/tools/office.mjs): which paste is a drop, what each kind is, an Excel workbook's rows, a Word
 // file's text, a zip's and a folder's list, the chips and cards, what goes to the model (a big one's
 // first part and where the rest is), and the model reading what you dropped outside the project and

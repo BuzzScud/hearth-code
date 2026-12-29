@@ -55,13 +55,12 @@ const itemHeights = new Map();
 // conversations (more after /clear), the tip (gone at your first message), the sessions in the background.
 const pageKey = (s) => [s?.room, s?.recent?.length, s?.tip ? 1 : 0, s?.running?.length, s?.look].join(':');
 const rowsKey = (it, ctx) => `${it.key}\0${ctx.width}${it.type === 'welcome' ? `\0${pageKey(ctx.start)}` : it.type === 'startnotes' ? `\0${lookOf(ctx.start?.look)}` : ''}`;
-// What the conversation prints: its items with each run of reads folded into one (rail.jsx
-// foldSteps); while a turn works, a run still open at the end is held for the live area. view (/steps,
-// App.jsx): grouped, the model's lines and their steps as task rows (task-rows.jsx; open: the ones you
-// opened; the task row under way held); words, only what the model says; open (or none), every step as before.
-// Worked out once for each list of items, working or not and view (the audit of 18 Nov 2026: every render, every streamed
-// token, walked the whole conversation, here and again in the window's bridge). The list is new whenever an item comes
-// (setItems), and view is App.jsx's stepsView, new when /steps or an opened row changes; nothing else goes in.
+// What the conversation prints: its items with each run of reads folded into one (rail.jsx foldSteps); while a turn
+// works, a run still open at the end is held for the live area. view (/steps, App.jsx): grouped, the model's lines and
+// their steps as task rows (task-rows.jsx; open: the ones you opened; the task row under way held); words, only what the
+// model says; open (or none), every step as before. Worked out once for each list of items, working or not and view (the
+// audit of). The list is new whenever an item comes (setItems), and view is App.jsx's stepsView, new when /steps or an
+// opened row changes; nothing else goes in.
 const printedMemo = new WeakMap(); // items → [{ working, view, out }]
 export function printedOf(items, working = false, view = null) {
   if (!items || typeof items !== 'object') return printedNow(items, working, view);

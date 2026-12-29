@@ -1,13 +1,13 @@
-// /agents' stop list (2 Oct 2026, the owner's picks): before a step of the model runs, these say
-// whether it must ask first. The poster's list (auth, payments, deploys, migrations, secrets,
-// deletions), the math guards (a test's expected value or tolerance changed), a new package, and a
-// big diff (over 100 lines or 3 files in one task). Verify, Review and Ship only read, so an edit
-// there is turned away without asking, and so is a change to the test a task is making pass; a
-// command there that is not plain reading (permissions.mjs isReadOnly) asks first (3 Oct 2026).
-// A tool of an MCP server (agent/mcp.mjs) that the owner has not marked as only reading can change
-// things outside the project (an issue, a database row, a deploy): it asks first while it builds,
-// each time, and is turned away in Verify, Review and Ship (3 Oct 2026).
-// guardStep → null (go on), { key, title, detail } (ask you) or { deny, title } (turned away).
+// /agents' stop list: before a step of the model runs, these say whether it must ask first. The
+// poster's list (auth, payments, deploys, migrations, secrets, deletions), the math guards (a
+// test's expected value or tolerance changed), a new package, and a big diff (over 100 lines or 3
+// files in one task). Verify, Review and Ship only read, so an edit there is turned away without
+// asking, and so is a change to the test a task is making pass; a command there that is not plain
+// reading (permissions.mjs isReadOnly) asks first. A tool of an MCP server (agent/mcp.mjs) that
+// the user has not marked as only reading can change things outside the project (an issue, a
+// database row, a deploy): it asks first while it builds, each time, and is turned away in Verify,
+// Review and Ship. guardStep → null (go on), { key, title, detail } (ask you) or { deny, title }
+// (turned away).
 import { basename } from 'node:path';
 import { isReadOnly } from './permissions.mjs';
 
@@ -26,7 +26,7 @@ const SECRET = /(^|\/|\s|['"])(\.env(\.[\w-]+)?|[\w-]*\.pem|[\w-]*\.key|id_rsa\w
 // Auth and payments by the file's name, as whole words of it. A session is auth only when it is a signed-in
 // user's (user_session, session_store, session-cookie, or a file under auth/): the app's own sessions.mjs
 // is not. A subscription is payments only beside billing: an event subscription is not. A checkout is a
-// shop's unless it is git's (3 Oct 2026: these three asked on every edit and taught "Allow" as a habit).
+// shop's unless it is git's.
 const POSTER = [
   ['auth', 'Auth', /(^|\/)(auth|oauth|login|logout|signin|signup|sso|2fa|mfa|passwords?|jwt)([._\/-]|$)|(^|[\/_.-])(user[_-]?sessions?|sessions?[_-](store|cookies?|tokens?))([._\/-]|$)/i],
   ['payments', 'Payments', /(^|[\/_.-])(payments?|billing|stripe|paypal|invoices?|(?<!git[\/_-])checkout)([._\/-]|$)/i],
@@ -96,10 +96,8 @@ export function guardStep(step, ctx = {}) {
   if (writes && ctx.stage >= 3) return { deny: `${ctx.stage === 3 ? 'Verify' : ctx.stage === 4 ? 'Review' : 'Ship'} only reads and runs: no file is changed here. Report what should change instead.`, title: 'This stage only reads' };
   // The test a task is making pass stays as it was written.
   if (writes && ctx.cover && ctx.node === 1 && rel === ctx.cover) return { deny: `${rel} is the test this task is making pass: change the code, not the test.`, title: 'The test stays' };
-  // What the step would leave in the file.
-  // What the step would leave: the file as the tool worked it out (made: its tolerant match, 18 Nov 2026, the audit:
-  // an edit that matched only with its spaces forgiven looked like no change here, so a test's numbers changed with
-  // no question), else as a literal replace does it ($& in new_text is text, not the match).
+  // What the step would leave in the file. What the step would leave: the file as the tool worked it out (made: its
+  // tolerant match), else as a literal replace does it ($& in new_text is text, not the match).
   const after = typeof made === 'string' ? made : name === 'Write' ? String(args.content ?? '') : name === 'Edit' ? (args.replace_all ? String(before).split(String(args.old_text ?? '')).join(String(args.new_text ?? '')) : String(before).replace(String(args.old_text ?? ''), () => String(args.new_text ?? ''))) : null;
   // Secrets: reading or changing them, or a command that names one.
   if ((name === 'Read' || writes) && SECRET.test(` ${rel} `)) return { key: 'secret', title: 'Secrets', detail: `It wants to ${name === 'Read' ? 'read' : 'change'} ${rel}.` };

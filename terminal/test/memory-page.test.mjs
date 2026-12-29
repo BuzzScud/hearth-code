@@ -1,6 +1,6 @@
-// The Memory page in a real browser (25 Dec 2026, the owner's pick of two, "A · Cards first": the page like the
-// Command Center). Its cards and how each is standing, a card opened and back, find from the cards, a pin from the
-// picked fact, Changes, and the count the window's rail shows (a message to the page around it).
+// The Memory page in a real browser. Its cards and how each is standing, a card opened and back, find from the
+// cards, a pin from the picked fact, Changes, and the count the window's rail shows (a message to the page around
+// it).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';

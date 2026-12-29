@@ -1,8 +1,8 @@
-// The window's agent, made once as the window opens (App.jsx, moved here on 4 Dec 2026, the owner: "split all 3", so
-// each file can be read whole): the memory started, the notes for its first prompt, the context helpers and the small
-// model that compares meanings, your own hooks, and the Agent with everything it asks the window for (questions,
-// steering, a lost remote, a rewarm). self is the App's names (app-common.mjs liveView); App.jsx calls makeAgent at
-// the same moment of its first render as before, so what is read here is that render's, as it was.
+// The window's agent, made once as the window opens (App.jsx, moved here): the memory started, the notes for its
+// first prompt, the context helpers and the small model that compares meanings, your own hooks, and the Agent with
+// everything it asks the window for (questions, steering, a lost remote, a rewarm). self is the App's names
+// (app-common.mjs liveView); App.jsx calls makeAgent at the same moment of its first render as before, so what is
+// read here is that render's, as it was.
 import { spawnSync } from 'node:child_process';
 import { permissionOptions } from './screen.jsx';
 import { askState } from './app-ask.mjs';
@@ -77,11 +77,10 @@ export function makeAgent(self) {
     openPage: process.env.HEARTH_CODE_OPEN === 'off' ? null : (page) => { spawnSync(process.platform === 'darwin' ? 'open' : 'xdg-open', [page], { stdio: 'ignore', timeout: 10_000 }); },
     // You are here to look: a page saved for a request stops the turn and asks first (/design ask).
     pageAsk: true,
-    // A message typed while it works goes to it with its next step, as in Claude Code (the owner's pick,
-    // 10 Oct 2026), not after the whole reply; a wait it chose ends early for it (agent.mjs heard).
-    // A picture or file that went with it (22 Dec 2026, the owner: the queued message with a picture was
-    // never picked up): its words are expanded here, as a sent message's are, and its pictures ride on
-    // the note (agent-work.mjs puts them on the step's result).
+    // A message typed while it works goes to it with its next step, as in Claude Code, not after the
+    // whole reply; a wait it chose ends early for it (agent.mjs heard). A picture or file that went with
+    // it: its words are expanded here, as a sent message's are, and its pictures ride on the note
+    // (agent-work.mjs puts them on the step's result).
     steering: () => {
       // every message in line that may go now, in order
       const out = [];
@@ -113,11 +112,11 @@ export function makeAgent(self) {
     thinking, effort, ctx, mode, flows: opts.flows !== false,
     // What you saved with /permissions, read for the folder it works in at every command.
     permissions: (dir) => rulesFor(dir),
-    // together: the model's questions come all at once, as the box's tabs (app-ask.mjs).
-    // One question at a time (9 Dec 2026, the owner: the question box "looks frozen"): the window has one place for a
-    // question, and a second one (a helper working in the background, a server's own question) used to take it over;
-    // the first was never answered and its reply waited for ever. Now a question asked while another is open waits in
-    // line and opens when that one is answered (askLine). esc, the turn's end and /clear say no to all that wait.
+    // together: the model's questions come all at once, as the box's tabs (app-ask.mjs). One question at a time: the
+    // window has one place for a question, and a second one (a helper working in the background, a server's own
+    // question) used to take it over; the first was never answered and its reply waited for ever. Now a question
+    // asked while another is open waits in line and opens when that one is answered (askLine). esc, the turn's end
+    // and /clear say no to all that wait.
     ask: Object.assign((req) => new Promise((resolve) => {
       // "Don't ask again" and "always allow" remember the first part of the command nothing covers yet.
       const a = agentRef.current;

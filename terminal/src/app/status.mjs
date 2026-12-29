@@ -1,6 +1,6 @@
-// Which hearth code runs, put against GitHub's main (main, always: the owner's pick, 18 Oct 2026, with "coding
-// status"): this app, the hearth command, the window and the folder. `hearth status`
-// prints it; /status shows it in the window. GitHub is asked first (8 s at most), so main is the newest.
+// Which hearth code runs, put against GitHub's main (main, always): this app, the hearth command, the window
+// and the folder. `hearth status` prints it; /status shows it in the window. GitHub is asked first (8 s at
+// most), so main is the newest.
 import { stateHome } from '../shared/state-home.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';

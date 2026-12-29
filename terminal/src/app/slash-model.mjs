@@ -48,19 +48,19 @@ export function slashModel(self) {
         self.openProfilesPanel();
         break;
       }
-      // /subagents is a row group of /profiles now (8 Oct 2026, the owner's pick): typed, it opens there.
+      // /subagents is a row group of /profiles now: typed, it opens there.
       case 'subagents': {
-        // /subagents on | off | toggle: the sub agents switch (4 Dec 2026, panels-settings.mjs applyChoice).
+        // /subagents on | off | toggle: the sub agents switch.
         if (/^(on|off|toggle)$/i.test(arg.trim())) { self.applyChoice('subagents', arg.trim().toLowerCase()); break; }
-        // /subagents 2 | 4 | 6 | 8 (27 Dec 2026): how many work at once, as the pill's menu sets it (applyChoice 'subagents-at').
+        // /subagents 2 | 4 | 6 | 8: how many work at once, as the pill's menu sets it (applyChoice 'subagents-at').
         if (/^\d+$/.test(arg.trim())) { self.applyChoice('subagents-at', arg.trim()); break; }
         // /subagents <model> (subagents-cmd.mjs): the helpers on that model; alone, /profiles on its AIs group.
         if (arg.trim()) { await useHelperModel(self, arg.trim()); break; }
         self.openProfilesPanel({ group: 'ai' });
         break;
       }
-      // /alone (16 Dec 2026): working alone on hearth in Bypass (agent.mjs aloneOn, agent-checks.mjs answerAlone).
-      // /alone on | off | toggle: flip the switch (panels-settings.mjs applyChoice); alone, open the picker.
+      // /alone: working alone on hearth in Bypass (agent.mjs aloneOn, agent-checks.mjs answerAlone). /alone on |
+      // off | toggle: flip the switch (panels-settings.mjs applyChoice); alone, open the picker.
       case 'alone': {
         if (/^(on|off|toggle)$/i.test(arg.trim())) { self.applyChoice('alone', arg.trim().toLowerCase()); break; }
         self.openChoice('alone');

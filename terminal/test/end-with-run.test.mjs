@@ -15,7 +15,7 @@ test('the test a program belongs to: the innermost run folder in TMPDIR, the wor
   expect(endWithRun({ pid: 0 })).toBe(null); // not in a test run (the Arena's checks): it runs as before
 });
 
-// 18 Oct 2026: five stand-in MCP servers (deaf ones end only on a signal) ran on for up to five hours after their runs.
+// five stand-in MCP servers (deaf ones end only on a signal) ran on for up to five hours after their runs.
 test('a deaf stand-in MCP server and a stand-in model server end once their test process is gone', async () => {
   const testProc = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
   const runEnv = { ...process.env, TMPDIR: `/private/tmp/agentic-run-${testProc.pid}-stand/` };

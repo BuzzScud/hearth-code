@@ -39,7 +39,7 @@ export function summary(cwd, { session } = {}) {
   };
 }
 
-// Where the project's tests run in Bypass (5 Dec 2026, tools/outside.mjs).
+// Where the project's tests run in Bypass.
 const testsWord = (cwd, s) => { const t = testsFor(cwd, s); return t?.tests === 'outside' ? `outside, asks every run · ${t.where === 'everywhere' ? 'every folder' : 'this folder'}` : 'inside the protected space'; };
 function testsPanel(cwd) {
   return { title: `Where the tests run · ${testsWord(cwd, readState())}`, pad: 4, rows: [
@@ -88,7 +88,7 @@ export function section(what, cwd, { session } = {}) {
       ...broken,
       ['Fixed, in every mode; no rule can lift them:'],
       ...FIXED.map((why) => ['', why]),
-      // Bypass lets both run (permissions.mjs judge, 7 Dec 2026); the words said "always" (17 Dec 2026).
+      // Bypass lets both run (permissions.mjs judge); the words said "always".
       ['', 'a git commit always asks first, but in Bypass'],
       ['', 'a git push always asks first, but in Bypass (it still waits for the full check)'],
       ['Yours, in every mode too (also `hearth -p --yes`):'],

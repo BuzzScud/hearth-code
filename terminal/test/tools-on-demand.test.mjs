@@ -1,8 +1,8 @@
-// Tools on demand (agent/tool-groups.mjs, the owner's pick 19 Nov 2026: "Tools on demand, like hearth"):
-// a model on another machine starts with the tools for files, commands, plans and questions; MoreTools
-// adds a group for the rest of the conversation; a tool of a group not added yet still runs, and its group
-// joins; an MCP server the request points at joins by itself. The list only grows, at its end.
-// A scripted stand-in is the model (fake-server.mjs); the MCP server is the stand-in one (fake-mcp.mjs).
+// Tools on demand (agent/tool-groups.mjs): a model on another machine starts with the tools for files,
+// commands, plans and questions; MoreTools adds a group for the rest of the conversation; a tool of a
+// group not added yet still runs, and its group joins; an MCP server the request points at joins by
+// itself. The list only grows, at its end. A scripted stand-in is the model (fake-server.mjs); the MCP
+// server is the stand-in one (fake-mcp.mjs).
 import { test, expect, afterAll } from 'bun:test';
 import { cpSync, mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -127,8 +127,8 @@ test('off ("off", or no setting as in a test or a practice run): every tool by n
     const gate = sent[0].tools.find((t) => t.function.name === 'Mcp').function.description;
     expect(/\n- GitStatus: |- hearth code: 46 tools/.test(gate)).toBe(true); // one line each from 64k; one line for them all under it
   }
-  // The owner's pick of 19 Dec 2026, "On demand under 64k", kept in the door's terms: with no setting, a 32k context keeps the
-  // app's other groups (WebFetch, Map) as before, and the 46 are one line in the Mcp tool, listed when asked.
+  // The user's pick of "On demand under 64k", kept in the door's terms: with no setting, a 32k context keeps the app's other
+  // groups (WebFetch, Map) as before, and the 46 are one line in the Mcp tool, listed when asked.
   const { sent } = await run([{ text: 'Hello.' }], { setting: null, ctx: 32768 });
   expect(names(sent[0])).toContain('WebFetch');
   expect(names(sent[0])).toContain('Map');

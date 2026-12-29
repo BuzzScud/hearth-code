@@ -151,7 +151,7 @@ export function PermissionPrompt({ app }) {
     <Box borderStyle="round" borderColor={C.ask} flexDirection="column" paddingX={1} width={width}>
       <Text bold color={C.ask}>{title}{req.helper ? <Text color={C.dim}>  · asked by the {req.helper} helper</Text> : null}{req.kind === 'mcp' ? <Text color={C.dim}>  · while {req.tool} runs · your answer goes to that server</Text> : null}</Text>
       {side ? (
-        // a wide window (7 Oct 2026, "3 · Launcher"): the change on the left, the question beside it
+        // a wide window: the change on the left, the question beside it
         <Box>
           <Box width={leftW} flexShrink={0} flexDirection="column">{what}</Box>
           <Box flexDirection="column" paddingLeft={2} marginTop={1} flexGrow={1}>{ask}<Text> </Text>{choices}</Box>
@@ -162,12 +162,12 @@ export function PermissionPrompt({ app }) {
   );
 }
 
-// The question box (9 Oct 2026, the owner's pick "2 · Claude Code box"; its keys: app-ask.mjs).
-// The model's questions as tabs (← ☐ Git guide ☐ Who gets it ✔ Submit →), the question, then each
-// choice with what it means under it, "(recommended)" beside one, [ ] boxes where several may be
-// ticked, and the row you type into, on one line that scrolls with the cursor. Every page is as tall
-// as the tallest, so the box never moves as you go; a window too short for every about line gets the
-// compact look (3 Oct 2026): one line a choice and the one you are on said under the list.
+// The question box (its keys: app-ask.mjs). The model's questions as tabs (← ☐ Git guide ☐ Who gets
+// it ✔ Submit →), the question, then each choice with what it means under it, "(recommended)" beside
+// one, [ ] boxes where several may be ticked, and the row you type into, on one line that scrolls
+// with the cursor. Every page is as tall as the tallest, so the box never moves as you go; a window
+// too short for every about line gets the compact look: one line a choice and the one you are on
+// said under the list.
 function AskBox({ app }) {
   const { perm, width } = app;
   const box = perm.ask ?? askState(perm.req);
@@ -178,8 +178,8 @@ function AskBox({ app }) {
   const qLines = (t) => wrap(`${t.q.question ?? ''}${step ? `   (${step.at} of ${step.of})` : ''}`, inner);
   const lead = (t) => 5 + (t.ticks ? 4 : 0); // "❯ 1. " and "[ ] "
   const abouts = (t, o) => (o.about ? wrap(o.about, Math.max(10, inner - lead(t))) : []);
-  // A choice's sketch (23 Dec 2026): under the list in the terminal, for the row you are on, in a box as tall as the
-  // tallest so the page never moves as you go.
+  // A choice's sketch: under the list in the terminal, for the row you are on, in a box as tall as the tallest so
+  // the page never moves as you go.
   const sketchTall = (t) => (t.sketches ? 3 + Math.max(...t.options.map((o) => (o.preview ? o.preview.split('\n').length : 0))) : 0);
   const pageFull = (t) => qLines(t).length + 1 + t.options.reduce((sum, o) => sum + 1 + abouts(t, o).length, 0) + sketchTall(t);
   const aboutTall = (t) => Math.max(1, ...t.options.map((o) => (o.about ? wrap(`ⓘ ${o.about}`, inner - 2).length : 0)));
@@ -295,9 +295,9 @@ function fieldView(value, cursor, room) {
 
 // A thin rule with a name in it: ── Commands · 22 · type to filter ──────
 export const NamedRule = ({ name, more = '', width }) => <Text color={C.faint} wrap="truncate-end">── <Text color={C.dim}>{name}</Text>{more ? <Text color={C.faint}> · {more}</Text> : null} {'─'.repeat(Math.max(2, width - 5 - name.length - (more ? more.length + 3 : 0)))}</Text>;
-// The / menu as a list and a card (7 Oct 2026, the owner's pick "3 · Launcher"): the names on the
-// left, the command you are on in full on the right, with what enter does.
-// The card of the command you are on: its name, what it does, what enter does.
+// The / menu as a list and a card: the names on the left, the command you are on in full on the
+// right, with what enter does. The card of the command you are on: its name, what it does, what
+// enter does.
 function menuCard(menu, width) {
   const on = menu.items[menu.index] ?? menu.items[0];
   const leftW = Math.max(16, (menu.pad ?? 14) + 3);

@@ -35,12 +35,12 @@ export const MODEL_TOOLS = new Set(['Map', 'CodeSearch', 'Rename', 'TestFirst', 
 export const CHANGES = new Set(['Edit', 'Write', 'apply_patch', 'TestFirst', 'Rename']);
 export const CASE_ITEM = { type: 'object', properties: { example: { type: 'string' }, expect: { type: 'string' } }, required: ['example', 'expect'] };
 export const CODE_SEARCH_CHARS = 6000; // what one CodeSearch brings back, at most (~1,700 tokens)
-// A request's time for thinking (30 Sep 2026): past half of it, it thinks only briefly, so it
-// finishes instead of running out of time (practice task 28 at High ran out of its 30 minutes on
-// 29 Sep, while Low passed it in under 3). The chat keeps the template's thinking switch and is
-// capped at STEP_DOWN_CAP tokens a reply: Gemma's template puts the switch at the very top of the
-// prompt, so turning it off would read the whole conversation again. The focused paths' own calls
-// stop thinking. HEARTH_CODE_THINK_BUDGET: seconds (0: never); the practice runs pass their limit.
+// A request's time for thinking: past half of it, it thinks only briefly, so it finishes instead
+// of running out of time (practice task 28 at High ran out of its 30 minutes on 29 Sep, while Low
+// passed it in under 3). The chat keeps the template's thinking switch and is capped at
+// STEP_DOWN_CAP tokens a reply: Gemma's template puts the switch at the very top of the prompt, so
+// turning it off would read the whole conversation again. The focused paths' own calls stop
+// thinking. HEARTH_CODE_THINK_BUDGET: seconds (0: never); the practice runs pass their limit.
 export const THINK_BUDGET_SECS = 900;
 export const STEP_DOWN_CAP = 64;
 export const budgetFromEnv = () => { const v = Number(process.env.HEARTH_CODE_THINK_BUDGET); return Number.isFinite(v) && v >= 0 ? v : THINK_BUDGET_SECS; };
@@ -48,19 +48,17 @@ export const TRIM_AT = 0.78; // share of the context that starts a trim
 export const TRIM_TO = 0.45; // …and where it stops
 export const FULL = 0.85; // past this share (with the reply room counted) trimming was not enough: summarize
 // Tidying changes an old message, and every model then reads everything after it again (Bonsai 2 9B on this Mac's
-// Ollama, 28 Oct 2026: an older read dropped at 45k of 64k, then all 40,145 tokens read again, 262 s). So during a
-// request it tidies only when the next reply would not fit (LATE_AT, the reply's room counted), and between messages
-// from TIDY_EARLY under Trim at (60% at the default), where an Ollama service reads it again while you read.
+// Ollama). So during a request it tidies only when the next reply would not fit (LATE_AT, the reply's room counted),
+// and between messages from TIDY_EARLY under Trim at (60% at the default), where an Ollama service reads it again
+// while you read.
 export const LATE_AT = 0.95;
 export const TIDY_EARLY = 0.18;
-// On hearth the tidy between messages waited until this far under the request's own line (87% at the default), and
-// only dropped older copies (agent-room.mjs tidyBetween, 30 Nov 2026; TIDY_EARLY there since 7 Dec 2026): a tidy at 60% read 55.8k tokens again in 299 s
-// to free 3,748, with the conversation at little more than half its room.
+// On hearth the tidy between messages waited until this far under the request's own line (87% at the default), and only dropped older copies
+// (agent-room.mjs tidyBetween): a tidy at 60% read 55.8k tokens again in 299 s to free 3,748, with the conversation at little more than half its room.
 export const BETWEEN_LATE = 0.08;
-// Instructions saved mid-conversation on hearth (agent.mjs holdSystem, 5 Dec 2026, the owner's pick "Note with next message"):
-// the conversation keeps the instructions it started with, and what changed goes with your next message as its lines, now
-// in and no longer in. Over SYSTEM_NEWS_MAX characters of them, the instructions are built again instead (read once).
-// '' when no line changed; null when too much did.
+// Instructions saved mid-conversation on hearth (agent.mjs holdSystem): the conversation keeps the instructions it started
+// with, and what changed goes with your next message as its lines, now in and no longer in. Over SYSTEM_NEWS_MAX characters of
+// them, the instructions are built again instead (read once). '' when no line changed; null when too much did.
 export const SYSTEM_NEWS_MAX = 6000;
 // A tool list changed mid-conversation on hearth (agent-room.mjs fitContext, topBefore): the notes come first when the
 // conversation is this many tokens longer than a restart from them would be (about 100 s of reading on hearth's seats).
@@ -87,9 +85,9 @@ export const DOOR_PER = 3;
 export const DOOR_PER_MIN = 1.5;
 export const DOOR_MARGIN = 1024;
 export const RESULT_MAX = 30_000; // the most characters one tool result keeps (Claude Code's own for a command)
-// On hearth each tool result is kept small as it comes in (20 Dec 2026, the owner's pick "Keep each tool result small when it
-// comes in"): about 1,500 tokens, a command's about 1,000 (its start and its end), the whole in a file it can Read. Old results
-// then never need trimming, and every read of the chat is shorter. HEARTH_CODE_SMALL_RESULTS=off keeps RESULT_MAX there too.
+// On hearth each tool result is kept small as it comes in: about 1,500 tokens, a command's about 1,000 (its start and its end),
+// the whole in a file it can Read. Old results then never need trimming, and every read of the chat is shorter.
+// HEARTH_CODE_SMALL_RESULTS=off keeps RESULT_MAX there too.
 export const RESULT_SMALL = 4_800;
 export const BASH_SMALL = 3_200;
 // Room kept free for one reply: thinking (up to the server's reasoning budget)
@@ -97,7 +95,7 @@ export const BASH_SMALL = 3_200;
 // ran into the end of the memory (chart bug, 25 Sep). The thinking part is the
 // model's own budget, so raising it in model.mjs leaves the answer its 2,048.
 export const replyRoom = (thinking, budget = 2048) => (thinking ? 2048 + budget : 2048);
-export const NOTES_ROOM = 900; // tokens for its notes when memory fills (a structured note of up to ~300 words — 17 Dec 2026, long tasks — with room to spare)
+export const NOTES_ROOM = 900; // tokens for its notes when memory fills (a structured note of up to ~300 words, with room to spare)
 // Its notes think only briefly. With the full thinking cap, Bonsai's thinking took all
 // 700 tokens three times running and left no notes (countdown card, 1 Oct).
 export const NOTES_THINK = 128;
@@ -105,11 +103,10 @@ export const NOTES_THINK = 128;
 // down to this, before notes are written. At 16k with a 4,096 cap the request's start
 // (7,300 tokens) was already over the line, so notes came after every step (1 Oct).
 export const LEAST_THINK = 512;
-// A routine step thinks briefly (10 Dec 2026, the owner: "agentic coder 1-3 tok/s … i have alot running", pick "Full on hard
-// steps"): the first step of your message, a step after a tool failed and a step after you answered its question think up to
-// the model's cap; every other step (read the next file, run the next command) up to this. Over 9-10 Dec, 505 such steps
-// thought a median of 206 tokens but a p90 of 2,048: capping them here cuts about 38% of what it wrote, about a fifth of
-// each step's time, on servers every coding tool shares. HEARTH_CODE_THINK=old turns it off.
+// A routine step thinks briefly: the first step of your message, a step after a tool failed and a step after you answered
+// its question think up to the model's cap; every other step (read the next file, run the next command) up to this. Over
+// 9-10 Dec, 505 such steps thought a median of 206 tokens but a p90 of 2,048: capping them here cuts about 38% of what it
+// wrote, about a fifth of each step's time, on servers every coding tool shares. HEARTH_CODE_THINK=old turns it off.
 export const ROUTINE_THINK = 512;
 // Its own thinking goes back with each step: the model's chat template shows
 // every earlier step's thinking, and without it each step looked as if it had
@@ -166,8 +163,8 @@ export const tokensOf = (s) => tokensAt(s, TOK_PER);
 export const tokFor = (who, s) => (typeof who?.tok === 'function' ? who.tok(s) : tokensOf(s));
 
 // The end of a stream as it grows (agent-model.mjs): what isLooping reads, kept short, so a streamed text is never copied whole
-// for each piece (a slice of a string built piece by piece copies all of it first; 4 Dec 2026). LOOP_TAIL is more than the 240
-// characters isLooping reads, so it sees exactly what it saw on the whole text.
+// for each piece (a slice of a string built piece by piece copies all of it first). LOOP_TAIL is more than the 240 characters
+// isLooping reads, so it sees exactly what it saw on the whole text.
 export const LOOP_TAIL = 480;
 export const tailOf = (tail, piece) => `${tail}${piece ?? ''}`.slice(-LOOP_TAIL);
 
@@ -197,11 +194,10 @@ export const CUT_MARK = '[… cut here by hearth code for this check; the rest i
 export const auto = (text) => `${AUTO} ${text}`;
 // The same call again: after the second, and with "Keep going" to the stuck question.
 export const SAME_STEP = 'You already did exactly this step. Do something different, or finish.';
-// A few steps going round (20 Nov 2026: hearth code read RULES/MCP.md, RULES/ANSWERS.md and the
-// memory index in turn 36 times; each step differed from the one before, so the same-step count
-// above never rose). steps: this message's steps, oldest first, each { key, out, bash, paged }.
-// → { size: the 2 or 3 steps it goes round, rounds: how many times they came round again }.
-// A command that said something new, or a Read moved on to a long file's next part, is not the same.
+// A few steps going round (each step differed from the one before, so the same-step count above
+// never rose). steps: this message's steps, oldest first, each { key, out, bash, paged }. → { size:
+// the 2 or 3 steps it goes round, rounds: how many times they came round again }. A command that
+// said something new, or a Read moved on to a long file's next part, is not the same.
 export function goingRound(steps, sizes = [2, 3]) {
   const sameWords = (a, b) => String(a).replace(/\d+(?:\.\d+)?/g, '#') === String(b).replace(/\d+(?:\.\d+)?/g, '#');
   for (const k of sizes) {
@@ -216,19 +212,19 @@ export function goingRound(steps, sizes = [2, 3]) {
   return { size: 0, rounds: 0 };
 }
 export const ROUND_NOTE = (said) => `You are going round in circles: your last steps (${said}) are the same ones you sent just before, and they gave nothing new. Do not send them again. Use what they gave you, or take the step you meant to take.`;
-// With the request while Bypass permissions is on (see send()).
-// The ssh line (18 Oct 2026): with only "Still refused: secrets … .ssh", Qwen3.6 argued for 42 s whether it
-// might run the ssh the user asked for at all (tools/ssh.mjs).
+// With the request while Bypass permissions is on (see send). The ssh line: with only "Still refused:
+// secrets ….ssh", Qwen3.6 argued for 42 s whether it might run the ssh the user asked for at all
+// (tools/ssh.mjs).
 export const SSH_OPEN = "ssh, scp and rsync log in to servers with this Mac's saved keys: run a command on a server as ssh <server> '<command>'. open with one page, PDF, picture or web address, as its own command (open ~/Desktop/page.html), shows it to the user in their browser or viewer; git push uses this Mac's GitHub sign-in.";
-// Since 7 Dec 2026 (the owner: "make it so agentic coder has everything claude does") Bypass is Claude Code's bypass mode:
-// nothing fenced or blocked but the user's never-list, so the note says how to act with that, as Claude Code's own rules do.
+// Bypass is Claude Code's bypass mode: nothing fenced or blocked but the user's never-list, so the note says how to act with
+// that, as Claude Code's own rules do.
 export const BYPASS_OPEN = `Bypass permissions is on: you may do whatever the user's own Terminal can. Read, List, Search, Write and Edit any file on this Mac (a full path is fine), and commands run with no sandbox: the internet, the servers and programs running here, the system log (log show), apps (open -a, osascript), launchctl, stopping processes, rm -rf, git push and a force push. Nothing is refused but the user's never-list, and a git push waits for the repo's full check when it has one. So act as carefully as the user would: never stop a server or process you did not start, never delete or rewrite what cannot be got back (rm -rf, git reset --hard, a force push, git stash or git clean in a folder others work in) unless the user asked for exactly that, and say what you did. ${SSH_OPEN}`;
 // The same on hearth (permissions.mjs isOwnOpen): its own files and the App tool too.
 export const OWN_OPEN = `${BYPASS_OPEN} hearth code's own settings, rules, skills, hooks and memory may change too (a copy of each file as it was is kept first), and the App tool runs its slash commands, reads or sets a setting, and restarts it.`;
 // With it while the model answers its own questions (agent.mjs aloneOn).
 export const ALONE_NOTE = 'You work alone here: the user wants the work finished without them, so decide what you can yourself, and say in your answer what you decided.';
 // The turn's last word when it was stopped as stuck: before, the user got only the app's
-// warning line after 5 minutes of work (3 Oct 2026, a math check of a folder).
+// warning line after 5 minutes of work.
 export const STUCK_WORD = (why) => `You were stopped because ${why}. Do not call any tool. In at most five short lines, tell the user what you found so far (with the numbers and file names you have), what blocked you, and what they could tell you or try next.`;
 
 // A question put to the user: a sentence ending in "?" that speaks to them
@@ -257,10 +253,9 @@ export function announcesNextStep(text) {
 }
 
 // A reply that says it will run a command and ends with that command in a shell block, with no
-// call: the command never ran (qwen3-coder-next on the service, 9 Oct 2026: "First, let me locate
-// the existing memory file." then ```bash find …``` for "update memory", twice, each message over
-// in 2 s with nothing run and nothing saved). Answers the command, or '' when the reply does not
-// end that way. Commands offered to the user ("Run something like:", several blocks) are not this.
+// call: the command never ran (qwen3-coder-next on the service). Answers the command, or '' when
+// the reply does not end that way. Commands offered to the user ("Run something like:", several
+// blocks) are not this.
 export function commandInText(text) {
   const t = String(text ?? '').trimEnd();
   const m = /```(?:bash|sh|shell|zsh|console)?[ \t]*\n([\s\S]*?)\n?```$/i.exec(t);
@@ -286,10 +281,9 @@ export function asksForWork(text) {
   if (/^\W*(why|what|how|where|when|which|who|explain|is|are|does|do)\b/i.test(text ?? '')) return false;
   return /\b(add|fix|change|make|implement|create|build|rename|remove|delete|update|refactor|write|save|put|move|replace|edit|restyle|redesign|improve|convert|generate)\b/i.test(text ?? '');
 }
-// Look before answering (3 Oct 2026, the owner's picks after models on the service answered "where
-// is…?" in one step, from nothing, and named files that are not there): a model on another machine
-// answers a question about the project, or a change, only after a look of its own (Read, Search,
-// List, Map, CodeSearch, a helper, a command that only reads); the app's opening read does not count.
+// Look before answering: a model on another machine answers a question about the project, or a
+// change, only after a look of its own (Read, Search, List, Map, CodeSearch, a helper, a command that
+// only reads); the app's opening read does not count.
 //   aboutTheCode   a question that names something of the code ("where is…", a file, a name()), or
 //                  a request for work. Small talk and general questions ("what is 2+2") are not.
 //   filesInAnswer  the files an answer names, as paths or names with a code or text extension
@@ -303,11 +297,9 @@ export function aboutTheCode(text) {
   return CODE_WORDS.test(t) || NAMEY.test(t);
 }
 const FILE_NAMED = /(?<![\w/.~:-])(?:[\w@.+-]+\/)*[\w@+-][\w@.+-]*\.(?:m?[jt]sx?|cjs|mts|cts|py|json|md|sh|css|html|sql|ya?ml|swift|go|rs|java|rb|php|vue|svelte|toml|txt)\b(?![\w/])/g;
-// A message that names code (27 Dec 2026, the owner's pick after the sub agents audit, "Only code requests": aboutTheCode took
-// "update memory and stop here" and "DID YOU FIX IT?" for work, and any question passed, so 30 of 30 of their messages sent helpers
-// to search first). It names a file or a path, a name from code (`x`, name(), camelCase, snake_case), a code word, or the
-// project by its folder's name (folder: the chat's folder). Product names that hold "code" (Claude Code, hearth code, VS Code)
-// are not the word code. Generic words (app, page, setting, called, in this) are not enough by themselves.
+// A message that names code. It names a file or a path, a name from code (`x`, name, camelCase, snake_case), a code word, or the
+// project by its folder's name (folder: the chat's folder). Product names that hold "code" (Claude Code, hearth code, VS Code) are
+// not the word code. Generic words (app, page, setting, called, in this) are not enough by themselves.
 const CODE_NOUNS = /\b(code|codebase|source|function|functions|method|methods|class|classes|module|modules|repo|repos|repository|component|components|endpoint|endpoints|route|routes|script|scripts|tests?|testing|unit test|bugs?|errors?|stack ?trace|traceback|exception|crash(?:es)?|compiler?|compiles?|lint|linter|imports?|exports?|variable|api|cli|modal|frontend|front end|backend|back end|refactor|commit|branch|pull requests?|prs?|regex|schema|query|migration|dependenc(?:y|ies)|types?cript|javascript|python|swift|css|jsx|tsx|sdk|config|defined|declared|implemented|implementation)\b/i;
 const GENERIC_FOLDERS = new Set(['desktop', 'documents', 'downloads', 'home', 'users', 'projects', 'project', 'work', 'code', 'src', 'tmp', 'temp', 'files', 'folder', 'library']);
 const PRODUCT_CODE = /\b(?:claude|hearth|vs|visual studio|agentic)\s+code(?:r)?\b/gi;
@@ -364,8 +356,7 @@ export function missingParts(html, dir) {
   return out;
 }
 
-// An answer that says the checks all passed or that it works (4 Oct 2026: "All 24 formulas passed" and
-// "the calculator validated every formula" after a run that printed "22 passed, 2 failed", exit code 1).
+// An answer that says the checks all passed or that it works.
 export function claimsAllGood(text) {
   const t = String(text ?? '').replace(/```[\s\S]*?```/g, ' ');
   return /\b(all (?:\d+ |of (?:the|them|my|your) )?(?:[\w-]+ ){0,2}(?:pass(?:ed|es)?|work(?:s|ed)?|succeed(?:ed|s)?|validated|verified|match(?:ed|es)?|are green|check(?:ed)? out)|every (?:[\w-]+ ){0,3}(?:pass(?:ed|es)?|works?|validated|verified|matched|checks? out)|(?:validated|verified|confirmed) (?:every|all)|everything (?:pass(?:ed|es)?|works?|checks out|is correct)|no (?:failures|errors|failing)|100 ?% (?:pass|correct|of))/i.test(t);
@@ -396,10 +387,9 @@ export function firstFence(text) {
   const m = /```([^\n]*)\n([\s\S]*?)\n?```/.exec(String(text ?? ''));
   return m ? { info: m[1].trim(), body: m[2] ?? '' } : null;
 }
-// A WHOLE file pasted into the reply instead of saved with Write (19 Oct 2026, Qwen3.6 on a service wrote the
-// page as text across 11 minutes and never called Write): a fenced block that is a complete file — an HTML
-// document, or ten lines or more. writesCodeInstead is any code block; this is the kind the app can save for
-// the model (agent-step.mjs pasteToWrite). A reply that is mostly prose with a short snippet is not one.
+// A WHOLE file pasted into the reply instead of saved with Write: a fenced block that is a complete file — an
+// HTML document, or ten lines or more. writesCodeInstead is any code block; this is the kind the app can save
+// for the model (agent-step.mjs pasteToWrite). A reply that is mostly prose with a short snippet is not one.
 export function wholeFilePasted(text) {
   const f = firstFence(text);
   if (!f) return false;
@@ -507,7 +497,7 @@ export const CALL_STOPS = ['<tool_call>', '<ifm|tool_calls>', '<ifm|tool_call>']
 // the step ended in an error that had to be answered by asking again.
 export const STEP_STALLED = /stopped writing mid-answer/i;
 // Bun's words for a connection the other end had already closed: a request sent down a kept connection the web server in
-// front of hearth closed as the last answer ended (13 Dec 2026, M2: 0.04 s each time, and asked again it answered).
+// front of hearth closed as the last answer ended.
 export const SOCKET_CLOSED = /socket connection was closed unexpectedly/i;
 export const beforeCall = (s) => String(s ?? '').split(CALL_MARK)[0];
 
@@ -542,7 +532,7 @@ export function leakedCall(text, before = '') {
 }
 
 // A call found in the text runs only when it ends the reply: one quoted in the middle of an answer (a fetched page's
-// text the model repeats) is words, not a step (18 Nov 2026, the audit). Closing tags after it are fine.
+// text the model repeats) is words, not a step. Closing tags after it are fine.
 const tail = (after) => (after ? { after } : {});
 export const endsReply = (found) => Boolean(found) && (!found.after || /^(?:<\/?[\w|=-]+>\s*)*$/.test(found.after));
 // Tools whose results come from outside the Mac's own files: a page, a search, an MCP server.
@@ -558,9 +548,7 @@ export function toolCallInText(text) {
     return { name: x[1], args: JSON.stringify(args), before: text.slice(0, x.index).trim(), ...tail(text.slice(x.index + x[0].length).trim()) };
   }
   // The same with its tag cut short: <Name> for <function=Name>, and no <tool_call> round it (Qwen3.6 on a
-  // service, 8 Oct 2026: "<Search>\n<parameter=pattern>\nfile-card\n</parameter>\n</function>", every step
-  // of a page request, so no tool ever ran and no page was made). It needs a <parameter=…> and the
-  // </function>, which no page or prose has.
+  // service). It needs a <parameter=…> and the </function>, which no page or prose has.
   const y = /(?:<tool_call>\s*)?<(?:function=)?([A-Za-z][\w-]*)>\s*((?:<parameter=[^>\s]+>[\s\S]*?<\/parameter>\s*)+)<\/function>(?:\s*<\/tool_call>)?/.exec(text);
   if (y) {
     const args = {};
@@ -629,15 +617,15 @@ export function bareCallInText(text, names = []) {
   const fn = j?.function && typeof j.function === 'object' ? j.function : j;
   const a = fn?.arguments ?? fn?.parameters ?? fn?.args ?? fn?.input;
   // {"tool": "mcp__shop__sales_report", "arguments": {…}}: an MCP call the way the Mcp tool takes
-  // one, written out (Qwen3.6, 3 Oct 2026). By the tool's own name when it was given one, else
-  // through Mcp, which reaches every MCP tool of the conversation.
+  // one, written out (Qwen3.6). By the tool's own name when it was given one, else through Mcp,
+  // which reaches every MCP tool of the conversation.
   if (typeof fn?.tool === 'string' && typeof fn?.name !== 'string' && isMcpCall(fn.tool) && (a === undefined || typeof a === 'object' || typeof a === 'string')) {
     const before = t.slice(0, at).trim();
     if (names.includes(fn.tool)) return { name: fn.tool, args: typeof a === 'string' ? a : JSON.stringify(a ?? {}), before };
     if (names.includes(MCP_TOOL)) return { name: MCP_TOOL, args: JSON.stringify(fn), before };
   }
-  // A name of its own for one of the tools ("read_files", "run_command": Qwen3.6, 3 Oct 2026), or none:
-  // a reply that is only the arguments, of a tool that only looks ({"file": "convert.mjs"}).
+  // A name of its own for one of the tools ("read_files", "run_command": Qwen3.6), or none: a reply
+  // that is only the arguments, of a tool that only looks ({"file": "convert.mjs"}).
   const name = typeof fn?.name === 'string' ? toolNamed(fn.name, names) : at === 0 || fenced ? argsTool(fn, names) : null;
   if (!name || (a !== undefined && typeof a !== 'object' && typeof a !== 'string')) return null;
   const args = typeof fn?.name === 'string' ? a : fn;
@@ -689,8 +677,8 @@ export const READ_TIP = '\n\n(Tip: Read takes "paths", a list of files. The othe
 export const CHECK_INS = { steps: 6, secs: 300 };
 export const LOOKS = new Set(['Read', 'Search', 'List', 'Glob', 'Grep', 'Bash']);
 
-// A helper's steps at most (its own limit, under the conversation's). 60 since 24 Dec 2026 (the owner, on an
-// explore helper cut off at 30 with 17 failed calls): a big search on a smaller model needs the room.
+// A helper's steps at most (its own limit, under the conversation's). 60: a big search on a smaller model
+// needs the room.
 export const HELPER_STEPS = 60;
 // A lookup helper's (hearth's 2b: one thing looked up, agent.mjs runHelper): a search and a read or two, then its line.
 export const LOOKUP_STEPS = 6;
@@ -706,10 +694,9 @@ export function helperPrompt(system, kind, own = null) {
   const base = `${system}\n\n# You are a helper\nThe main agent handed you one task. You see only this task, not its conversation, and you cannot ask the user anything. Work it out with your tools, then end with a short report for the main agent: ${looks ? 'what you found, with file:line or the page it came from. You only read: do not change anything; say what should change instead.' : 'what you changed (files and lines) and what you checked, or what stopped you.'}`;
   return own ? `${base}\n\n# Your job: ${own.kind}\nThe user wrote these instructions for you (${own.name}.md):\n${own.body}` : base;
 }
-// A helper on a smaller model of the conversation's service (/subagents <model>; 28 Oct 2026, the owner's pick "a
-// lighter helper"): instead of the conversation's whole instructions (its rules, skills, habits), only where it works
-// and how to look, then the helper part; an explore helper covers every part and copies each line it found, which the
-// app checks.
+// A helper on a smaller model of the conversation's service (/subagents <model>): instead of the conversation's whole
+// instructions (its rules, skills, habits), only where it works and how to look, then the helper part; an explore
+// helper covers every part and copies each line it found, which the app checks.
 export const SMALL_HELPER = `You are a helper of hearth code, a coding assistant. You work inside one project folder: use paths relative to it, and "." for the folder itself. You see the files only through your tools.
 
 Tool use
@@ -717,7 +704,7 @@ Tool use
 - Use List to see a folder; try a shorter search when one finds nothing.
 - Call one tool at a time and wait for its result.
 - Never say a file is saved, written or created unless a tool result shows it. Your report says what the tools showed, not what you imagine: a file you did not make, name as missing.`;
-// hearth (22 Nov 2026, hearth 3.0's three helpers): the general helper on the 9b runs the test that covers its change, as
+// hearth: the general helper on the 9b runs the test that covers its change, as
 // 3.0's Worker does; a lookup on the 2b finds one thing and says it in a line or two. Off hearth: as it was.
 export function smallHelperPrompt(kind, { hearth = false } = {}) {
   const base = helperPrompt(SMALL_HELPER, kind);
@@ -757,8 +744,7 @@ const stepText = (t) => String(t?.text ?? t?.content ?? '').replace(/\s+/g, ' ')
 export function planList(todos) {
   return (todos ?? []).filter(stepText).map((t) => `- [${t.status === 'done' ? 'done' : t.status === 'in_progress' ? 'doing now' : 'to do'}] ${stepText(t).slice(0, 160)}`).join('\n');
 }
-// task: what a short follow-up ("try again") stands for, said first (4 Oct 2026: the reminder of a
-// 29-step message quoted only "try again").
+// task: what a short follow-up ("try again") stands for, said first.
 export function requestReminder(request, task = '') {
   const said = (s, n) => { const w = String(s ?? '').replace(/\s+/g, ' ').trim(); return w.length > n ? `${w.slice(0, n - 1)}…` : w; };
   const words = said(request, 400);

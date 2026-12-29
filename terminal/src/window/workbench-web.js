@@ -1,8 +1,8 @@
-// The browser preview (27 Nov 2026, the owner's pick: "opens a page or a localhost address in a pane"). A part of
-// workbench.js: a page as an editor tab, with its address, back to it, reload and open outside. A file of the folder
-// (an .html, an .svg) opens through host.site(path) → its address, reloaded by itself when the folder's files change; an
-// address you type (a dev server on this Mac) opens as it is. host.servers() → [{ port, name }] lists what this Mac
-// serves, for the address list. A page of the folder runs apart from the workbench (a sandbox with no way to it).
+// The browser preview. A part of workbench.js: a page as an editor tab, with its address, back to it, reload and open
+// outside. A file of the folder (an.html, an.svg) opens through host.site(path) → its address, reloaded by itself when
+// the folder's files change; an address you type (a dev server on this Mac) opens as it is. host.servers → [{ port, name
+// }] lists what this Mac serves, for the address list. A page of the folder runs apart from the workbench (a sandbox
+// with no way to it).
 (() => {
   const PAGE = /\.(html?|svg|xhtml)$/i;
   (window.WorkbenchParts ??= []).push((api) => {

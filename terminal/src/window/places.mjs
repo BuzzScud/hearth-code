@@ -1,7 +1,6 @@
-// The window's places (11 Dec 2026, the owner's picks for "drastically improve the ui and tabs and add new features":
-// "Window + its pages", "One rail + top tabs", all four new parts and "Speed + stability only"; then, shown the design
-// (~/Desktop/designs/2026-12-11/hearth-code-window-redesign/), "its perfect"). What the page's new places read and do,
-// under /places/ on the window server (server.mjs, the window's key on every request):
+// The window's places (then, shown the design (~/Desktop/designs/2026-12-11/hearth-code-window-redesign/), "its
+// perfect"). What the page's new places read and do, under /places/ on the window server (server.mjs, the window's key
+// on every request):
 //   GET  /places/agents     every tab of this window (its state, model and server, the request's time and tokens, its
 //                           helpers) and every loop on this Mac, for the Agents board (the server gives agentsOf)
 //   GET  /places/review     ?count=1: how many files are not committed (git status), for the rail's badge
@@ -311,10 +310,10 @@ export const PAGES = { memory: '/memory', profiles: '/profiles', instructions: '
 // A list of short names (it goes into the page as it is), else null: the usual order.
 export const railOrder = (v = readSettingsFile().data.railOrder) => (Array.isArray(v) && v.length && v.length <= 80 && v.every((k) => typeof k === 'string' && /^[#/a-z][\w: ]{0,40}$/i.test(k)) ? v : null);
 
-// One window's places. agents: () => the board's data (server.mjs knows the tabs).
-// The Sub agents page's test run (24 Dec 2026, the owner's pick "Picture plus a real test"): one small request that only looks, with
-// helpers, on the model this folder's chats use, started as a loop's run is (loops.mjs startRun: `hearth -p --loop-events`). Its
-// questions are answered no (nobody is asked during a test), it ends by itself after TEST_MS, and only one runs at a time.
+// One window's places. agents: => the board's data (server.mjs knows the tabs). The Sub agents page's test run: one small request
+// that only looks, with helpers, on the model this folder's chats use, started as a loop's run is (loops.mjs startRun: `hearth -p
+// --loop-events`). Its questions are answered no (nobody is asked during a test), it ends by itself after TEST_MS, and only one runs
+// at a time.
 export const TEST_PROMPT = 'Where are the main parts of this folder, and what does each one do? Only look: read and search, change nothing and run nothing. Answer in five lines at most.';
 const TEST_MS = 5 * 60_000;
 export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = process.env, open = (url) => execFile('open', [url], () => {}), startRun = null } = {}) {
@@ -357,10 +356,9 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
       const p = u.pathname;
       const body = req.method === 'POST' ? await req.json().catch(() => ({})) : null;
       if (p === '/places/agents') return json({ ...agents(), loops: loopsNow() });
-      // the Sub agents page (24 Dec 2026, the owner: "a toggleable and tunable hearth code page that controls every aspect of sub agent
-      // operation"): every setting with what is in force (shared/subagent-rules.mjs), the newest saved runs in which helpers worked
-      // and one of them as it would go with those settings (subagents-data.mjs), your own kinds of helper, and the test run. A POST
-      // changes one setting, puts one or all of them back, or starts and stops the test. Saved for this Mac (settings.json
+      // the Sub agents page: every setting with what is in force (shared/subagent-rules.mjs), the newest saved runs in which helpers
+      // worked and one of them as it would go with those settings (subagents-data.mjs), your own kinds of helper, and the test run. A
+      // POST changes one setting, puts one or all of them back, or starts and stops the test. Saved for this Mac (settings.json
       // "subagentRules"): every chat, loop and helper reads it as it works.
       if (p === '/places/subagents') {
         const SR = await import('../shared/subagent-rules.mjs');
@@ -381,7 +379,7 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
         else if (body?.test === 'stop') { testStop('stopped by you'); said = 'The test run was stopped'; }
         else if (body?.test === 'clear') { if (TEST.run && TEST.run.ended) TEST.run = null; }
         const settings = readSettingsFile().data ?? {}, rules = SR.readRules(settings.subagentRules);
-        // every saved conversation with helpers (28 Dec 2026: the page's cards show every helper of every saved chat); the menu, its 8 newest
+        // every saved conversation with helpers; the menu, its 8 newest
         if (!RUNS.list || Date.now() - RUNS.at > 15_000) { RUNS.list = SD.runsWithHelpers(HOME, { limit: 200 }); RUNS.helpers = SD.helpersOf(RUNS.list); RUNS.at = Date.now(); }
         const wanted = u.searchParams.get('run');
         const test = TEST.run ? SD.liveRun({ title: 'Test run on your servers', started: TEST.run.started, events: TEST.run.events }) : null;
@@ -395,8 +393,8 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
           test: TEST.run ? { going: !TEST.run.ended, started: TEST.run.started, ended: TEST.run.ended ?? null, why: TEST.run.why ?? null, error: TEST.run.error ?? null } : null,
         });
       }
-      // the Loops page (19 Dec 2026): every loop that can be started (the ready-made ones, yours, this folder's) and the
-      // loops running in the other windows on this Mac; this window's own come with its state (bridge.mjs loops)
+      // the Loops page: every loop that can be started (the ready-made ones, yours, this folder's) and the loops running
+      // in the other windows on this Mac; this window's own come with its state (bridge.mjs loops)
       if (p === '/places/loops') {
         const { libraryOf } = await import('../app/loop-files.mjs');
         const { cardOf, readCheck, moreOf } = await import('../app/loops-words.mjs');
@@ -450,9 +448,9 @@ export function makePlaces({ folder, agents = () => ({ tabs: [] }), env = proces
   return { route, stop() { testStop('its window closed'); try { hub?.stop(); } catch {} hub = null; } };
 }
 
-// Every loop on this Mac as the Loops page's cards read it (21 Dec 2026, "one list, full control"), from each window's loop file.
-// One whose window closed is there while its process runs it (from: 'background'), and after that process ended, over, until you
-// clear it. The page leaves out its own window's (they come with its state).
+// Every loop on this Mac as the Loops page's cards read it, from each window's loop file. One whose window closed is there while
+// its process runs it (from: 'background'), and after that process ended, over, until you clear it. The page leaves out its own
+// window's (they come with its state).
 export async function loopsElsewhere(home = HOME) {
   const { cardsOf } = await import('./bridge-loops.mjs');
   const { readState, alive, toBringBack } = await import('../app/loops.mjs');

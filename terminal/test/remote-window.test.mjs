@@ -1,8 +1,8 @@
-// A window connects again to its OWN service (3 Dec 2026, the owner: "fix this asap"). A window on hearth lost its
-// connection mid-reply; connecting again read the saved settings, which another window had switched to the Claude
-// API since, so the window went on at api.anthropic.com with hearth's model names ("credit balance is too low",
-// then 404 "model: hearth-2b"). Connecting again, a model switch on the service and "Try again" now go to the
-// service the window connected with (agent.remoteConf), else the one it last tried, and only then the saved one.
+// A window connects again to its OWN service. A window on hearth lost its connection mid-reply; connecting again
+// read the saved settings, which another window had switched to the Claude API since, so the window went on at
+// api.anthropic.com with hearth's model names ("credit balance is too low", then 404 "model: hearth-2b").
+// Connecting again, a model switch on the service and "Try again" now go to the service the window connected with
+// (agent.remoteConf), else the one it last tried, and only then the saved one.
 import { test, expect } from 'bun:test';
 import { fakeOllama } from './fake-ollama.mjs';
 import { windowRemote, remoteConfOf } from '../src/app/app-common.mjs';

@@ -82,7 +82,7 @@ export function Spinner({ app }) {
   const step = live.rail && live.stepStart ? Math.max(0, (now - live.stepStart) / 1000) : null;
   // While it has no word yet (hearth's line, a busy service asked again, the read before its first word, a call a service
   // sends whole): planning, thinking about what the last step gave it, or planning the next step, the window's words
-  // (think-words.mjs, 20 Dec 2026, the owner's pick "2 · Planning"); never the line, a server or a reading count.
+  // (think-words.mjs); never the line, a server or a reading count.
   const quiet = thinkWords(live, app.items, now);
   const pace = quiet ?? (!live.rail ? '' : live.task ? ` · ${live.task}` : live.liveTps ? ` · ↓ ${live.liveTps.toFixed(1)} tok/s` : '');
   const doing = live.rail ? '' : doingWords(live);

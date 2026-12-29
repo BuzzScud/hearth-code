@@ -1,6 +1,5 @@
-// The chat on a page of its own (chat/host.js, 17 Dec 2026, the owner's pick "A · One shared chat": hearth's staff portal shows
-// hearth code's chat, only in its own colours). A page with the chat's files and nothing of the window's: the same
-// conversation draws the same box as the window does, and a question is answered there, with the mouse and with the keys.
+// The chat on a page of its own (chat/host.js). A page with the chat's files and nothing of the window's: the same conversation
+// draws the same box as the window does, and a question is answered there, with the mouse and with the keys.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
@@ -153,7 +152,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.update({ ...conv, ask: { ...ASK, id: 'q2' } });
     await p.key('Escape', 27);
     expect(await p.js(`[got.length, stops]`)).toEqual([1, 1]);
-    // the window's rules (23 Dec 2026, "1 · One box everywhere"): words typed, then a pick, go as a note on the pick
+    // the window's rules: words typed, then a pick, go as a note on the pick
     await p.update({ ...conv, ask: { ...ASK, id: 'q3' } });
     for (const ch of 'soon') await p.key(ch, 0);
     await p.click('#bottom .aopt', 1);
@@ -166,10 +165,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   }
 }, 60_000);
 
-// 23 Dec 2026, hearth's customers' chat on a phone. A tap on a choice was lost when the card was written again under the finger
-// (its clock ticks once a second): now the clock is set in place and the rows stay the same elements until something else
-// changes. A page names its own Stop (a build's questions: "Skip, just build", Esc "to skip"). And a reply that took under a
-// tenth of a second says "<0.1 s" in its header, as its rows do, not "0.0 s".
+// hearth's customers' chat on a phone. A tap on a choice was lost when the card was written again under the finger (its clock
+// ticks once a second): now the clock is set in place and the rows stay the same elements until something else changes. A page
+// names its own Stop (a build's questions: "Skip, just build", Esc "to skip"). And a reply that took under a tenth of a second
+// says "<0.1 s" in its header, as its rows do, not "0.0 s".
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the question\'s clock ticks in place, a page names its own Stop, and a quick reply says <0.1 s', async () => {
   const p = await openPage();
   try {
@@ -203,9 +202,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   }
 }, 60_000);
 
-// 21 Dec 2026, the owner, with a screenshot of the steps box ("Read … File not found", "FindFile" and a blank, "Listed ."):
-// "keep the current style and look and design, just add more info to the rows". The same moment, made by the real tools: each
-// row says what it was on and what came back, with one line under it; beside an open file the result goes under its step.
+// the user, with a screenshot of the steps box ("Read … File not found", "FindFile" and a blank, "Listed."): "keep the
+// current style and look and design, just add more info to the rows". The same moment, made by the real tools: each row says
+// what it was on and what came back, with one line under it; beside an open file the result goes under its step.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: each row says what it was on, where it looked and what came back, wide and narrow', async () => {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'row-info-')));
   mkdirSync(join(cwd, 'oct docs'));
@@ -248,7 +247,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
       // a long file says its parts, not its own path again
       expect.stringMatching(/^Read \| oct docs\/long\/notes\.md \| 900 linesits outline\d+ KB \| its parts: Part 1 · Part 2 · Part 3/),
       'Read | cart.mjs | 2 lines44 bytes | export const total = 1;',
-      // a command that worked says no "exit 0" (28 Dec 2026, the chat clean-up): only a failure's exit code is said
+      // a command that worked says no "exit 0": only a failure's exit code is said
       'Ran | bun test loops | 18 passed | Ran 18 tests across 4 files.',
     ]);
     expect(got[1]).toEndWith(' | 146 tokens | ');

@@ -71,7 +71,7 @@ export function recordSpend(ep, usage, { dir = spendDir(), pid = process.env.HEA
     const kinds = { ...(kept.byKind ?? {}) };
     if (label && usd) by[label] = (by[label] ?? 0) + usd;
     if (ep.kind && usd) kinds[ep.kind] = (kinds[ep.kind] ?? 0) + usd;
-    // The prompt cache's tokens and savings by kind of service too (since 13 Oct 2026): /usage's CACHE row.
+    // The prompt cache's tokens and savings by kind of service too (since): /usage's CACHE row.
     const caches = { ...(kept.cacheByKind ?? {}) };
     if (ep.kind && cache) caches[ep.kind] = addCache(caches[ep.kind], cache);
     const next = {

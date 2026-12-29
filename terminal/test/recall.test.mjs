@@ -160,7 +160,7 @@ test('hearth code got stuck: the facts it used lose trust; you stop it: they los
   expect(trustOf(stuck.project, 'The flags are read')).toBe(-1);
 
   // Stopped before it did or said anything: nothing shows the fact was used,
-  // so its trust stays (30 Sep 2026: trust moves only for facts a turn used).
+  // so its trust stays.
   const stopped = await converse([{ reasoning: 'thinking about it '.repeat(200), text: 'Done.' }], ['where are the flags read, the json export?'], { abortAfterMs: 60 });
   expect(stopped.reasons).toEqual(['interrupted']);
   expect(trustOf(stopped.project, 'The flags are read')).toBe(0);

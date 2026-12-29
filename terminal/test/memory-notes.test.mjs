@@ -1,5 +1,5 @@
-// A note after every answer, and the facts save at once (src/agent/notes.mjs, src/app/autosave.mjs;
-// 19 Oct 2026, the owner: "ensure the agentic coder updates memory after every result").
+// A note after every answer, and the facts save at once (src/agent/notes.mjs,
+// src/app/autosave.mjs).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

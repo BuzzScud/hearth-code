@@ -1,8 +1,8 @@
-// The window's page in a real browser (15 Oct 2026, the window audit, docs/private/window-audit-2026-10-15/): the real
-// page (src/window/ui.html) from the real window server (server.mjs), a stand-in app behind it, and a headless Chrome
-// clicked and typed into over the DevTools protocol. What the audit found broken: the search box typed backwards (made
-// anew at each letter, its caret at the start), rows that looked clickable did nothing, and every redraw rebuilt the
-// whole conversation (17 ms on 1,050 items while an answer streamed, and a selection in an earlier answer was lost).
+// The window's page in a real browser: the real page (src/window/ui.html) from the real window server (server.mjs), a
+// stand-in app behind it, and a headless Chrome clicked and typed into over the DevTools protocol. What the audit
+// found broken: the search box typed backwards (made anew at each letter, its caret at the start), rows that looked
+// clickable did nothing, and every redraw rebuilt the whole conversation (17 ms on 1,050 items while an answer
+// streamed, and a selection in an earlier answer was lost).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -100,7 +100,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   const p = await openPage();
   try {
     await p.say(base);
-    // Search (⌘K's palette since 11 Dec 2026): "tax" stays "tax" and finds the one conversation; a click on it opens it.
+    // Search (⌘K's palette): "tax" stays "tax" and finds the one conversation; a click on it opens it.
     await p.click('[data-act="find"]');
     await p.type('tax');
     expect(await p.js(`document.getElementById('fq').value`)).toBe('tax');
@@ -114,8 +114,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const rows = await p.js(`[...document.querySelectorAll('#side .row')].map((e) => ({ t: e.textContent.slice(0, 30), hand: getComputedStyle(e).cursor === 'pointer', does: Boolean(e.dataset.resume || e.dataset.act) }))`);
     expect(rows.map((r) => r.t)).toEqual(['Write the README install steps', 'Fix the tax rounding in checko', '✎ cart.mjs+3 −1', '◐Fix roundCents']);
     expect(rows.filter((r) => r.hand !== r.does)).toEqual([]);
-    // More than one chat at a time (19 Nov 2026): a chat's ↗ opens it in a window of its own, this one keeps its own
-    // (no resume here), and the side bar closes; + New opens a new chat in another window, not /clear here.
+    // More than one chat at a time: a chat's ↗ opens it in a window of its own, this one keeps its own (no resume
+    // here), and the side bar closes; + New opens a new chat in another window, not /clear here.
     const resumesBefore = p.got().filter((m) => m.do === 'resume').length;
     await p.click('#side [data-newwin]', 1);
     for (let i = 0; i < 40 && !p.opened.length; i++) await Bun.sleep(50);
@@ -138,9 +138,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
-// Another session, another tab (17 Dec 2026, the owner: "when i go to the other session, i see this and have to jump to
-// the convo"): shown another tab whose conversation is already loaded, the page kept the old scroll — mid-conversation,
-// with "Jump to the latest" to press. Now a conversation shown opens at its latest.
+// Another session, another tab: shown another tab whose conversation is already loaded, the page kept the old scroll —
+// mid-conversation, with "Jump to the latest" to press. Now a conversation shown opens at its latest.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: switching to another tab, or back, opens the conversation at its latest', async () => {
   const p = await openPage();
   try {
@@ -182,12 +181,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// A new conversation is on screen at once (22 Dec 2026, the owner: "adding new conversations… its a little laggy… the
-// transition looks off", and their pick "2 · Glide"): before, the chat left stayed on, dimmed and out of reach, for as
-// long as the new tab's app took to start (0.86 s measured), then the new one faded in and the box jumped from the bottom
-// to the middle. Now the page draws the new chat's start page itself in the click's next frames, the box glides from
-// where it was to its place, the chat left lifts and fades out under it, and the app's first draw fills the page in.
-// Recorded every frame from the click, as the eye sees it, with the new tab's app 0.9 s slow.
+// A new conversation is on screen at once: before, the chat left stayed on, dimmed and out of reach, for as long as the
+// new tab's app took to start (0.86 s measured), then the new one faded in and the box jumped from the bottom to the
+// middle. Now the page draws the new chat's start page itself in the click's next frames, the box glides from where it
+// was to its place, the chat left lifts and fades out under it, and the app's first draw fills the page in. Recorded
+// every frame from the click, as the eye sees it, with the new tab's app 0.9 s slow.
 const recordFrames = `(() => { const rec = window.__rec = [], t0 = window.__t0 = performance.now(), b = document.getElementById('body');
   const tick = () => { const pf = document.getElementById('pframe'), r = pf?.getBoundingClientRect();
     rec.push({ t: Math.round(performance.now() - t0), tabs: document.querySelectorAll('.ctab').length, home: b.classList.contains('homepage'), dim: b.classList.contains('pending') || b.inert || Number(getComputedStyle(b).opacity) < 1,
@@ -290,10 +288,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// This Mac's memory beside the model's button (20 Dec 2026, the owner: "can we add a machine memory monitoring tool to
-// hearth code… design a memory metric box and add it to the right of the menu"; its menu 21 Dec 2026, the preview's
-// "New"): the box says the share in use in the pressure's colour, and a word only when something is up. The menu, the
-// model menu's frame, lists what is using it; a click or ↑↓ picks, hovering never does; Quit and Close ask first.
+// This Mac's memory beside the model's button: the box says the share in use in the pressure's colour, and a word only
+// when something is up. The menu, the model menu's frame, lists what is using it; a click or ↑↓ picks, hovering never
+// does; Quit and Close ask first.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the memory box says the share in the pressure\'s colour, and its menu what is using it, app by app', async () => {
   const p = await openPage();
   try {
@@ -390,9 +387,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The reader's place holds while a part rolls up above them (17 Dec 2026, the owner: "it keeps jumping up and down").
-// The page's own anchor (chat/steps.js chatStay) is used: the element under the top edge is remembered, the fold happens (a
-// part closing on its own 10 s after it ended), and the scroll is put back so the reader looks at the same row.
+// The reader's place holds while a part rolls up above them. The page's own anchor (chat/steps.js chatStay) is used: the
+// element under the top edge is remembered, the fold happens (a part closing on its own 10 s after it ended), and the
+// scroll is put back so the reader looks at the same row.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: what the reader is looking at does not move when a part above rolls up', async () => {
   const p = await openPage();
   try {
@@ -425,11 +422,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
 }, 60_000);
 
 
-// The status line written again keeps the conversation where it was (17 Dec 2026, the owner's screen recording: "the
-// chat ui is jumping"). In the window's WebKit each status write (four times a second while it works) pulled a
-// conversation pinned to its bottom up 18 px until the next draw pinned it back. Chrome does not do that by itself, so
-// here the status line's write moves the scroll the way WebKit did, through the page's own putStatus: pinned, it stays
-// pinned; scrolled up, it stays where the reader left it.
+// The status line written again keeps the conversation where it was. In the window's WebKit each status write (four
+// times a second while it works) pulled a conversation pinned to its bottom up 18 px until the next draw pinned it
+// back. Chrome does not do that by itself, so here the status line's write moves the scroll the way WebKit did,
+// through the page's own putStatus: pinned, it stays pinned; scrolled up, it stays where the reader left it.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the status line written again never moves the conversation', async () => {
   const p = await openPage();
   try {
@@ -461,8 +457,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The keyboard and the Mac's reduce-motion setting (15 Oct 2026, the window audit): the search results and the side
-// bar's conversations could only be clicked, and the bar's shine, the caret and the spinner moved whatever the Mac said.
+// The keyboard and the Mac's reduce-motion setting: the search results and the side bar's conversations could only be
+// clicked, and the bar's shine, the caret and the spinner moved whatever the Mac said.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: Enter and Tab work in the search box and the side bar, the row you are on shows a ring, and reduce motion stills the window', async () => {
   const p = await openPage();
   try {
@@ -491,8 +487,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(`document.getElementById('side').inert`)).toBe(true);
     await p.press('Tab', 9);
     expect(p.got().filter((m) => m.from === 'keys').map((m) => m.data)).toEqual(['\t']);
-    // Reduce motion: the spinner is one still mark (Claude Code's ✻ since 19 Nov 2026). Since 19 Dec 2026 the box is a
-    // text field, its caret the Mac's own; the spinner is the reply box's header's (Design 1).
+    // Reduce motion: the spinner is one still mark (Claude Code's ✻). the box is a text field, its caret the Mac's
+    // own; the spinner is the reply box's header's (Design 1).
     await p.on('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await p.say({ ...base, input: { value: 'hi', cursor: 2 }, live: { phase: 'working', turnStart: Date.now(), tokens: 3, text: '' } });
     const marks = [];
@@ -502,9 +498,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// What the UI sweep of 19 Oct 2026 found in the window (the real app in this page, on a stand-in service): a reply stopped
-// with esc ended "for 1s · done" as if it had finished, a message sent while a reply worked showed nowhere, and the line
-// under the title named the mode by its id ("ask"). The end items are the bridge's own (view.mjs viewItem).
+// What the UI sweep of found in the window (the real app in this page, on a stand-in service): a reply stopped with esc
+// ended "for 1s · done" as if it had finished, a message sent while a reply worked showed nowhere, and the line under the
+// title named the mode by its id ("ask"). The end items are the bridge's own (view.mjs viewItem).
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a stopped reply says why, a message sent while it works shows as queued, and the mode has its name', async () => {
   const p = await openPage();
   try {
@@ -517,13 +513,13 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(ends[1]).toContain('■Interrupted · What should hearth code do instead?');
     expect(ends[1]).not.toContain(' for ');
     expect(ends[2]).toContain('Stopped at the step limit · 30 s');
-    // no header over a conversation (6 Dec 2026, "1 · Tidy"): the footer's button names the mode
+    // no header over a conversation: the footer's button names the mode
     expect(await p.js(`[document.getElementById('top').textContent, document.querySelector('.modes .modeb').textContent, document.querySelector('.modes .modeb').title]`)).toEqual(['', 'Manual', 'Manual: asks before each change · shift+tab cycles']);
     // While it works, a message sent waits for the next step, and the status line says so.
     await p.say({ ...base, live: { phase: 'working', turnStart: Date.now(), tokens: 3 }, queued: 'also check the README' });
     expect(await p.js(`document.getElementById('status').textContent`)).toContain('Waiting to send · 1· goes to hearth code when this step ends1also check the README');
-    // 28 Dec 2026, the owner's pick "1 · Card over the box": a card on the box's top, a row each in full (before: one sand
-    // line cut at 60 letters, two messages run together with "·"); Edit and ✕ on each send which one, by place and words
+    // a card on the box's top, a row each in full (before: one sand line cut at 60 letters, two messages run together with
+    // "·"); Edit and ✕ on each send which one, by place and words
     const long = 'and run the linter after the tests pass so we know nothing else broke, then tell me what changed';
     await p.say({ ...base, live: { phase: 'working', turnStart: Date.now(), tokens: 3 }, queued: 'also check the README · ' + long, queuedList: ['also check the README', long] });
     const card = await p.js(`(() => { const c = document.querySelector('#status .q9'), box = document.getElementById('prompt').getBoundingClientRect(), r = c.getBoundingClientRect(); return { head: c.querySelector('.q9h').textContent, rows: [...c.querySelectorAll('.q9t')].map((e) => e.textContent), buttons: [...c.querySelectorAll('.q9b button')].map((e) => e.textContent), touches: Math.abs(r.bottom - box.top) <= 2, inside: r.left >= box.left && r.right <= box.right, old: document.getElementById('status').textContent.includes('⏵ Queued') }; })()`);
@@ -544,9 +540,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The new home and the conversation in boxes (5 Dec 2026, the owner's picks): the chat box between the greeting and the
-// quick starts, a quick start typing its words into it, the chats to pick up and this folder's facts; then your message
-// in a box, the model's answer in another, and a reply's steps in one box with a ✓ a row.
+// The new home and the conversation in boxes: the chat box between the greeting and the quick starts, a quick start
+// typing its words into it, the chats to pick up and this folder's facts; then your message in a box, the model's
+// answer in another, and a reply's steps in one box with a ✓ a row.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the new home puts the chat box in the middle, a quick start types into it, and a reply\'s steps share one box', async () => {
   const p = await openPage();
   try {
@@ -555,20 +551,20 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const home = await p.js(`(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { order: r('.home').bottom <= r('#pframe').top && r('#pframe').bottom <= r('.hstarts').top, centered: Math.abs(r('#pframe').left - r('.hgrid').left) < 2, starts: [...document.querySelectorAll('.hstart')].map((b) => b.textContent), chats: [...document.querySelectorAll('.hses .t')].map((e) => e.textContent), facts: [...document.querySelectorAll('.hfact')].map((e) => e.textContent), sideways: document.documentElement.scrollWidth > innerWidth }; })()`);
     expect(home).toEqual({ order: true, centered: true, starts: ['Fix a bug', 'Write tests', 'Refactor a file', 'Explain this project', 'Review my changes', 'Make a page'], chats: ['Fix the tax rounding in checkout'], facts: ['Gitmain2 changed files', 'Memory12 here5 about you', 'Chats1 here'], sideways: false });
     await p.click('.hstart', 1);
-    // the field holds the words, the caret after them, and the app hears them (act 'input', 19 Dec 2026)
+    // the field holds the words, the caret after them, and the app hears them (act 'input')
     expect(await p.js(`[document.getElementById('ptext').value, document.activeElement.id]`)).toEqual(['Write tests for ', 'ptext']);
     expect(p.got().filter((m) => m.do === 'input').map((m) => [m.value, m.cursor])).toEqual([['Write tests for ', 16]]);
     // the conversation: your message right, the answer left, each a box; the steps in one box, a ✓ a row
     await p.say({ ...base, ...turnState(turnRaw(Date.now() - 60_000), false) });
     const convo = await p.js(`(() => { const you = document.querySelector('.you').getBoundingClientRect(), c = document.getElementById('convo').getBoundingClientRect(); const boxes = [...document.querySelectorAll('#items > .ch7')].map((e) => getComputedStyle(e).backgroundColor); return { right: c.right - you.right < 30, home: document.getElementById('body').classList.contains('homepage'), oneBox: new Set(boxes).size === 1 && boxes.length > 0, marks: [...new Set([...document.querySelectorAll('#items .l7[data-r7] .b7')].map((b) => b.textContent))] }; })()`);
-    // a mark says how a step went: • done, ◦ a thought, ✗ failed (14 Dec 2026: colour and a ✓ only where they say something)
+    // a mark says how a step went: • done, ◦ a thought, ✗ failed
     expect(convo).toEqual({ right: true, home: false, oneBox: true, marks: ['•', '◦', '✗'] });
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
 
-// 28 Dec 2026, the owner's pick "Note only": the Second opinion's findings never go back on their own. They are a card under
-// the answer, never folded into the reply's box, and Check these (on the last reply only) goes to the app as act 'review-send'.
+// the Second opinion's findings never go back on their own. They are a card under the answer, never folded into the reply's
+// box, and Check these (on the last reply only) goes to the app as act 'review-send'.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))("in a real browser: the Second opinion's findings sit under the answer with Check these, which goes to the app; an older reply's card has no button", async () => {
   const p = await openPage();
   try {
@@ -589,9 +585,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))("in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The home page, tidied again (24 Dec 2026, the owner's picks on a screenshot of ~/Desktop): the line under the greeting says the model
-// as the title bar does; the quick starts end where the chat box ends, and the two that need git are not offered without it; every
-// chat's title starts on one line, behind a mark; the folder is not said again on its card.
+// The home page, tidied again: the line under the greeting says the model as the title bar does; the quick starts end where the chat
+// box ends, and the two that need git are not offered without it; every chat's title starts on one line, behind a mark; the folder is
+// not said again on its card.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the home page says "hearth 4.0", its quick starts end with the box and fit the folder, and every title starts on one line', async () => {
   const p = await openPage();
   try {
@@ -639,10 +635,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The + menu in the text-field box (20 Dec 2026, main's + for this chat's connectors met the box that became a real text
-// field): the + and the Browser chip have a slot of their own, so the field is never drawn again for them. On Home the
-// words run across the box with the + and Send on a row under them; in a chat the +, the words and Send share one line.
-// The title-bar button says the model only ("hearth-4.0 · customers.hearth.monster" → "hearth 4.0"); its tip keeps the server.
+// The + menu in the text-field box: the + and the Browser chip have a slot of their own, so the field is never drawn again for
+// them. On Home the words run across the box with the + and Send on a row under them; in a chat the +, the words and Send
+// share one line. The title-bar button says the model only ("hearth-4.0 · customers.hearth.monster" → "hearth 4.0"); its tip
+// keeps the server.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the box keeps its field with the + beside it, Home puts the + and Send under the words, and the button says the model only', async () => {
   const p = await openPage();
   try {
@@ -665,7 +661,6 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(chat.plus.r).toBeLessThan(chat.text.l); // the +, then the words, then Send, on one line
     expect(chat.send.l).toBeGreaterThan(chat.text.r - 1);
     // the + opens this chat's connectors; a switch's click tells the app, and the open menu shows the app's answer
-    // (27 Dec 2026, the owner: "the broswer doesnt toggle on and off": the menu kept the switch it was drawn with)
     await p.click('#pconn .plus');
     expect(await p.js(`Boolean(document.getElementById('cpop'))`)).toBe(true);
     const sw = () => p.js(`[...document.querySelectorAll('#cpop .row')].map((r) => r.dataset.conn + ':' + r.querySelector('.sw').classList.contains('on'))`);
@@ -682,10 +677,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The sub agents pill's number (27 Dec 2026, the owner: "pick … whether to use 2, 4, 6 or 8 sub agents"; their pick "Number menu
-// on pill"): the switch stays the on/off; the number beside it opens a menu like the mode's (Off, then the app's numbers, the one
-// in force ticked); a click, a number key or enter picks and the app is told; esc sends nothing; picked while off, a number turns
-// them on; while helpers work it says how many work and how many wait their turn, and each waiting row says so.
+// The sub agents pill's number: the switch stays the on/off; the number beside it opens a menu like the mode's (Off, then the
+// app's numbers, the one in force ticked); a click, a number key or enter picks and the app is told; esc sends nothing; picked
+// while off, a number turns them on; while helpers work it says how many work and how many wait their turn, and each waiting row
+// says so.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the sub agents pill’s number opens its menu, picks by click and number, and says how many work and wait', async () => {
   const p = await openPage();
   try {
@@ -732,9 +727,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The usage chip (26 Dec 2026, the owner: "a usage counter here, to see the usage im using"; their pick "2 · Chip with a card"): before
-// the server, there from a new chat on; a click opens its card (esc, a click outside or Open /usage closes it); a narrow window takes
-// it down a step at a time, and the server's name is never squeezed for it.
+// The usage chip: before the server, there from a new chat on; a click opens its card (esc, a click outside or Open /usage closes it);
+// a narrow window takes it down a step at a time, and the server's name is never squeezed for it.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the usage chip stands before the server, opens its card, and gives way a step at a time', async () => {
   const p = await openPage();
   try {
@@ -775,19 +769,17 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 90_000);
 
-// The bottom of the window (19 Nov 2026, the owner: "clean up the bottom area … hide all of the buttons in the bypass button
-// and if we want to change the mode, its a pop up menu"; their pick "A · Claude Code"): the prompt in a box with no paste
-// hint and an arrow for Send, one row under it with the mode as its only button, and a pop-up that picks a mode by a
-// click, a number or the arrows and enter. shift+tab still goes to the app, which cycles all but Bypass.
+// The bottom of the window: the prompt in a box with no paste hint and an arrow for Send, one row under it with the mode as
+// its only button, and a pop-up that picks a mode by a click, a number or the arrows and enter. shift+tab still goes to the
+// app, which cycles all but Bypass.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the box and one row under it; the mode button opens a pop-up that picks by click, number and arrows', async () => {
   const p = await openPage();
   try {
     await p.say({ ...base, mode: 'bypass' });
     const row = () => p.js(`(() => { const r = document.querySelector('.modes'); return { text: r.textContent, buttons: r.querySelectorAll('button').length, mode: r.querySelector('.modeb').className }; })()`);
-    // the sub agents switch beside the mode (4 Dec 2026): on unless the app says off
-    // at rest Ready is this row's (14 Dec 2026, the chat redesign), each thing said once; shift+tab is the button's tip
-    // the server in use left of the folder (20 Dec 2026, 9d99d6c): This Mac for a model here
-    // the switch's number is a button of its own since 27 Dec 2026 (how many at once): three buttons
+    // the sub agents switch beside the mode: on unless the app says off at rest Ready is this row's, each thing said
+    // once; shift+tab is the button's tip the server in use left of the folder: This Mac for a model here the switch's
+    // number is a button of its own (how many at once): three buttons
     expect(await row()).toEqual({ text: 'Ready·Bypass·Sub agents4 at onceThis Mac·~/project', buttons: 3, mode: 'chip modeb bypass' });
     expect(await p.js(`[document.getElementById('ptext').placeholder, document.querySelector('.send').title]`)).toEqual(['Ask anything', 'Send ⏎ · new line ⇧⏎']);
     const modes = () => p.got().filter((m) => m.from === 'socket' && m.do === 'mode').map((m) => m.mode);
@@ -825,7 +817,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('[data-act="subagents"]');
     expect(subs()).toEqual([false]);
     await p.say({ ...base, mode: 'edits', subagents: false });
-    // 19 Dec 2026 (the owner's pick "the button is the switch"): the words say what it means now; only the switch clicks
+    // the words say what it means now; only the switch clicks
     expect(await p.js(`[document.querySelector('.subsw').textContent, document.querySelector('.subsw').className, document.querySelector('.subsw .sw').getAttribute('aria-checked')]`)).toEqual(['Sub agentsOff · works alone', 'subsw', 'false']);
     await p.click('.subsw .nm');
     expect(subs()).toEqual([false]); // its words take no click ("only allow the toggle to be clicked")
@@ -839,9 +831,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// A press held as long as a person holds one (19 Oct 2026, the UI sweep): the part under way is drawn again with each
-// state while the thinking streams, so a box pressed was gone by the release and 0 of 8 clicks opened or closed it. The
-// line under way shows or hides what streams on the press (27 Oct 2026, the timeline: steps-page.js).
+// A press held as long as a person holds one: the part under way is drawn again with each state while the thinking
+// streams, so a box pressed was gone by the release and 0 of 8 clicks opened or closed it. The line under way shows or
+// hides what streams on the press.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: what streams shows and hides on a press of the line under way, held while the thinking streams', async () => {
   const p = await openPage();
   try {
@@ -870,9 +862,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The Usage card on the Claude API (19 Nov 2026, the owner): a Change API key button runs /remote key, which opens
-// the form of the service in use typing in its key row.
-// Since 19 Nov 2026 (the owner: "remove the balance overall from the agentic coder") the pill shows only at the cap.
+// The Usage card on the Claude API: a Change API key button runs /remote key, which opens the form of the service in
+// use typing in its key row. the pill shows only at the cap.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a model still loading on the service is not Ready, shows no context size yet, and the greeting names it as the title bar does', async () => {
   const p = await openPage();
   try {
@@ -881,19 +872,17 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
       const app = { modelState: { remote: true, state, name, where, gb: state === 'loading' ? 26.1 : null }, ctx: state === 'on' ? 262144 : 32768, stats: { ctxUsed: 5571 }, ...more };
       return { ...base, order: [], items: {}, hold: true, modelName: `${name} · ${where}`, start: { model: `${name} · ${where}`, effort: effortWords(knownOf({ effort: state === 'connecting' ? 'high' : 'on', svc: app.modelState }).effort), cwd: '~/project', recent: [] }, meter: meterOf(app), model: modelNowOf(app.modelState) };
     };
-    // the context's size: the title bar's one button (19 Dec 2026), nothing until the service says it
+    // the context's size: the title bar's one button, nothing until the service says it
     const seen = () => p.js(`({ status: document.getElementById('status').textContent, dot: document.querySelector('#mdrop #pilldot')?.className ?? null, pill: document.getElementById('mbctx').textContent, sub: document.querySelector('.home .sub').textContent })`);
     // its card (the meter and the sizes): the menu's Details, esc closes it
     const card = async () => { await openMenu(); await p.click('#mdrop [data-act="usage"]'); const t = await p.js(`document.getElementById('ucard').textContent`); await p.press('Escape', 27); return t; };
-    // The model's dot lives in the model menu's head now (17 Dec 2026, the owner: the middle pill moved into the menu):
-    // the menu is opened to read it.
+    // The model's dot lives in the model menu's head now: the menu is opened to read it.
     const openMenu = async () => { if (!await p.js(`Boolean(document.getElementById('mdrop'))`)) await p.click('[data-act="modelmenu"]'); };
     const closeMenu = async () => { if (await p.js(`Boolean(document.getElementById('mdrop'))`)) await p.press('Escape', 27); };
     // Connecting: no effort yet (the levels are a stand-in's until the service answers)
     await p.say(at('connecting'));
     await openMenu();
-    // 20 Dec 2026 (the owner: no "waiting for a server" words): the strip says Getting ready…, what it does on its hover and
-    // in the model menu's head
+    // the strip says Getting ready…, what it does on its hover and in the model menu's head
     const real = () => p.js(`({ tip: document.querySelector('#status .ln span[title]')?.title ?? null, menu: document.querySelector('#mdrop .msub')?.textContent ?? null })`);
     expect(await seen()).toMatchObject({ status: expect.stringContaining('Getting ready…'), dot: 'dot busy', pill: '', sub: `in ~/project · ${name}` }); // the model as the title bar says it: no address, no thinking level (24 Dec 2026)
     expect((await seen()).status).not.toContain('Connecting');
@@ -914,14 +903,14 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // A message typed meanwhile: queued, and says what it waits for
     await p.say({ ...at('loading'), queued: 'fix the tax rounding' });
     expect((await seen()).status).toContain('Waiting to send · 1· sends when it is ready1fix the tax rounding');
-    // Loaded: the size the service runs it at with its GPU, the pill's dot plain; home has no "Ready" row over the box
-    // (6 Dec 2026, "1 · Tidy": the greeting names the model), so nothing says it is still loading
+    // Loaded: the size the service runs it at with its GPU, the pill's dot plain; home has no "Ready" row over the
+    // box, so nothing says it is still loading
     await p.say(at('on', { server: { loaded: true, size: 26.1e9, vram: 26.1e9, gpuPct: 100, until: null, ms: 40 } }));
     await openMenu();
     s = await seen();
     expect(s).toMatchObject({ dot: 'dot', pill: expect.stringMatching(/^2%· [\d.]+k of 256k$/), sub: `in ~/project · ${name}`, status: '' }); // the greeting names the model as the title bar does; its thinking level is the title bar's (24 Dec 2026, the owner's pick)
     expect(await p.js(`document.getElementById('status').hidden`)).toBe(true);
-    // A service that says neither the size nor the GPU's share (hearth's door, 25 Nov 2026: "GPU null%"): nothing for it
+    // A service that says neither the size nor the GPU's share (hearth's door): nothing for it
     await p.say(at('on', { server: { loaded: true, size: null, vram: null, gpuPct: null, until: null, ms: 40 } }));
     expect((await seen()).pill).toMatch(/^2%· [\d.]+k of 256k$/);
     await closeMenu();
@@ -935,8 +924,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The model's questions in the window (19 Nov 2026, the owner: "i also cant select the answer correctly"): four questions
-// showed as one "Type something…" row, and a click counted its arrows from row 0, not from the row the box was on.
+// The model's questions in the window: four questions showed as one "Type something…" row, and a click counted its arrows
+// from row 0, not from the row the box was on.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the model\'s questions show a tab each with their choices, and a click picks the choice clicked from the row the box is on', async () => {
   const p = await openPage();
   try {
@@ -955,13 +944,13 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await p.js(`[...document.querySelectorAll('.aopt .lb')].map((e) => e.textContent)`)).toEqual(['Hard to follow', 'Too cluttered', 'Changes hard to read', 'Chat about this instead']);
     expect(await p.js(`document.querySelector('.aopt .ab').textContent`)).toBe('Steps blur together');
     expect(await p.js(`document.querySelector('.aopt.on').dataset.aopt`)).toBe('2');
-    // A card of its own (16 Dec 2026, the owner's pick "B · Its own card"; "ensure all text is uniform, aligned correctly"):
-    // one header line; the marks in one column; the title, the question, the answers and the keys on one left edge; the
-    // chat's sizes only (the question 14, an answer 13, its note and the keys 12)
+    // A card of its own ("ensure all text is uniform, aligned correctly"): one header line; the marks in one column; the
+    // title, the question, the answers and the keys on one left edge; the chat's sizes only (the question 14, an answer 13,
+    // its note and the keys 12)
     expect(await p.js(`document.querySelector('.perm .ah').textContent`)).toBe('?hearth code asks· 1 of 3needs your answer');
     expect(await p.js(`(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), mid = (s) => Math.round(r(s).left + r(s).width / 2); return { marks: [...new Set([mid('.perm .ah .am'), ...[...document.querySelectorAll('.aopt .mk')].map((m) => Math.round(m.getBoundingClientRect().left + m.getBoundingClientRect().width / 2))])].length, edge: [...new Set(['.perm .ah .at', '.perm .q', '.aopt .lb', '.perm .aacts .keys'].map((s) => Math.round(r(s).left)))].length, sizes: ['.perm .q', '.aopt .lb', '.aopt .ab', '.perm .aacts .keys'].map((s) => getComputedStyle(document.querySelector(s)).fontSize) }; })()`)).toEqual({ marks: 1, edge: 1, sizes: ['14px', '13px', '12px', '12px'] });
-    // A click names the question and the row (9 Dec 2026, the owner: "clicks did nothing"): before, it was ↑/↓ counted
-    // from this window's last screen, then Enter, and an old screen made the count wrong. No keys go now.
+    // A click names the question and the row: before, it was ↑/↓ counted from this window's last screen, then Enter,
+    // and an old screen made the count wrong. No keys go now.
     const picks = () => p.got().filter((m) => m.from === 'socket' && m.t === 'act' && m.do === 'pick').map(({ at: a, row, tab }) => ({ at: a, row, tab }));
     await p.click('[data-aopt="0"]');
     expect(picks()).toEqual([{ at: 0, row: 0, tab: undefined }]);
@@ -981,12 +970,12 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     for (let i = 0; i < 40 && picks().length < 4; i++) await Bun.sleep(50);
     expect(picks()[3]).toEqual({ at: 2, row: 0, tab: undefined });
     expect(await p.js(`document.getElementById('downbar')`)).toBeNull();
-    // Every choice's explanation in full, not only the row you are on (23 Dec 2026): none cut, none hidden
+    // Every choice's explanation in full, not only the row you are on: none cut, none hidden
     box = { ...box, at: 0 };
     await p.say(ask(box));
     expect(await p.js(`[...document.querySelectorAll('.aopt .ab')].map((e) => [getComputedStyle(e).display, getComputedStyle(e).whiteSpace])`)).toEqual([['block', 'normal'], ['block', 'normal']]); // the first choice's, and the text box's (what your words do)
-    // Your words in a real text box (23 Dec 2026): typed there, kept when the card is drawn again, then a click on a choice
-    // sends them with it as a note; no keys go
+    // Your words in a real text box: typed there, kept when the card is drawn again, then a click on a choice sends them
+    // with it as a note; no keys go
     expect(await p.js(`document.querySelectorAll('input.ain').length`)).toBe(1);
     await p.js(`(() => { const el = document.querySelector('input.ain'); el.value = 'only the steps'; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await p.say(ask({ ...box, tabs: box.tabs.map((t, i) => (i === 0 ? { ...t, selected: 1 } : t)) }));
@@ -1019,62 +1008,56 @@ const turnState = (raw, working) => {
   const live = working ? heldView(held, ctx) : null;
   return { order: views.map((v) => v.key), items: Object.fromEntries(views.map((v) => [v.key, v])), held: live, steps: Object.fromEntries([...ctx.raws].map(([k, x]) => [k, stepView(x)])) };
 };
-// Each part as drawn (14 Dec 2026, "1 · Steps box, answer under it"): its head (▸ a to-do, ⏺ the model's line), under way or
-// folded, its rows (the step's name or the model's words | what it was on | what it came to, or a failure's words after ⎿; the
-// line that only adds to a row, .inf7, is INFO's), what is open. The step under way
-// is the spinner line, read on its own (LIVE).
+// Each part as drawn: its head (▸ a to-do, ⏺ the model's line), under way or folded, its rows (the step's name or the model's
+// words | what it was on | what it came to, or a failure's words after ⎿; the line that only adds to a row.inf7, is INFO's),
+// what is open. The step under way is the spinner line, read on its own (LIVE).
 const PARTS = `[...document.querySelectorAll('#items .ch7')].map((el) => { const h = el.querySelector('.hd7:not(.none)'); return { title: h ? (h.querySelector('.ti.plan') ? '▸ ' : '⏺ ') + h.querySelector('.ti').textContent.trim() : '', live: el.classList.contains('live'), shut: el.classList.contains('shut'), lines: [...el.querySelectorAll('.tl7 > .s7 > .l7:not(.live)')].map((l) => { const sub = l.nextElementSibling?.matches('.sub7:not(.inf7)') ? l.nextElementSibling.querySelector('.v').textContent : l.querySelector('.rs7')?.textContent ?? ''; return [l.querySelector('.nm, .sy').textContent, l.querySelector('.ar')?.textContent ?? '', sub].join(' | '); }), open: el.querySelectorAll('.det7').length }; })`;
-// what the line under each row adds (21 Dec 2026): the row's name | its line
+// what the line under each row adds: the row's name | its line
 const INFO = `[...document.querySelectorAll('#items .inf7')].map((e) => e.previousElementSibling.querySelector('.nm').textContent + ' | ' + [...e.querySelectorAll('.i7')].map((x) => x.textContent).join(' / '))`;
 const LIVE = `(() => { const l = document.querySelector('.ch7.live .l7.live'); return l ? [l.querySelector('.vb').textContent, l.querySelector('.ar')?.textContent ?? '', l.querySelector('.mt').textContent] : null; })()`;
-// The strip at the chat box (4 Dec 2026, the owner: "combine it at the chat box"): its rows, and the bar over the reply's steps.
-// The strip over the chat box, its parts joined by " | " (16 Dec 2026, "One line": the verb, its numbers, the to-do, the clock, esc).
+// The strip at the chat box: its rows, and the bar over the reply's steps. The strip over the chat box, its parts joined by " | ".
 const STRIP = `[...document.querySelectorAll('#pframe.on #status .ln')].map((l) => [...l.children].map((c) => c.textContent.trim()).filter(Boolean).join(' | '))`;
 const BAR = `[...document.querySelectorAll('.th8')].map((b) => b.textContent)`;
-// The reply box's header while it works (19 Dec 2026, the owner's pick "Design 1 · One line"; ~/notes/ac chat ui
-// polish 19 Dec): the strip over the box and the step under way's own line became this one line over the reply's steps:
-// the verb, its numbers, the to-do, the calls, the clock and esc, each a part (HEAD). The step under way is a card of what
-// it writes, runs or reads, its time on the right (CARD: its words, its time). Its parts are read in that order whatever
-// their place: the start of a request draws the clock first, "Planning… (0:12 · about 3 s left · esc to stop)" (20 Dec
-// 2026, the owner's pick "A · Like Claude Code").
+// The reply box's header while it works (~/notes/ac chat ui polish 19 Dec): the strip over the box and the step
+// under way's own line became this one line over the reply's steps: the verb, its numbers, the to-do, the calls, the clock
+// and esc, each a part (HEAD). The step under way is a card of what it writes, runs or reads, its time on the right (CARD:
+// its words, its time). Its parts are read in that order whatever their place: the start of a request draws the clock
+// first, "Planning… (0:12 · about 3 s left · esc to stop)".
 const HEAD = `(() => { const h = document.querySelector('#items > .th8w.live8 .th8.lv'); return h ? [h.querySelector('.vg8 > span').textContent, ...['.wt8', '.cells > *', '.tt8', '.of8', '.cl8', '.clk8', '.esc8'].flatMap((q) => [...h.querySelectorAll(q)]).map((e) => e.textContent.trim())].filter(Boolean) : null; })()`;
-// The start of a request, before its first step (20 Dec 2026, "A · Like Claude Code"): a line, no box (START).
+// The start of a request, before its first step: a line, no box (START).
 const START = `(() => { const el = document.querySelector('#items > .th8w.live8'); if (!el) return null; const h = el.querySelector('.th8.lv'); return { line: h.classList.contains('st8'), box: getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)', todo: Boolean(h.querySelector('.todo8')), steps: h.querySelector('.cl8')?.textContent.trim() ?? null, pinned: getComputedStyle(el).position === 'sticky' }; })()`;
 const CARD = `(() => { const c = document.querySelector('.ch7.live .cd7.bare'); return c ? [c.querySelector('.bb7').textContent, c.querySelector('.tm7')?.textContent ?? ''] : null; })()`;
 // the last reply's box: its top line's key and words, its last line's key, and whether a working bar is drawn
 const BOX_ENDS = `(() => { const all = [...document.querySelectorAll('#items > *')], top = all.findLastIndex((e) => e.classList.contains('bx-top')), end = all.findIndex((e, i) => i >= top && e.classList.contains('bx-end')); return { top: [all[top].dataset.k.slice(0, 3), ...[...all[top].querySelectorAll('.th8 > *')].map((e) => e.textContent.trim()).filter(Boolean)], end: all[end].dataset.k.slice(0, 3), bar: Boolean(document.querySelector('#items > .th8w.live8')) }; })()`;
 const WARN = `Boolean(document.querySelector('#items > .th8w.live8 .th8.lv.warn'))`;
 
-// The reply under way in parts (27 Oct 2026, the owner's pick "7 · Smooth" after five rounds, and "keep everything here,
-// not in the bottom chat box"): each part a box with every step on a line, the part under way says what it does now; a
-// line opens in place and a finished part folds, in the page alone (18 Oct 2026, the owner: "when i click on the dropdown
-// or the boxes to expand or collapse, it doesnt work"), and what is new slides in while the rest keeps its elements.
+// The reply under way in parts: each part a box with every step on a line, the part under way says what it does now; a
+// line opens in place and a finished part folds, in the page alone, and what is new slides in while the rest keeps its
+// elements.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the reply under way in parts, a step opens in place, a finished part folds, and the next state keeps both', async () => {
   const p = await openPage();
   try {
     const t0 = Date.now() - 60_000, raw = turnRaw(t0);
     const at = (n, live) => ({ ...base, ...turnState(raw.slice(0, n), true), live: { phase: 'working', turnStart: t0, stepStart: Date.now() - 2000, tokens: 3, ...live } });
     await p.say(at(7, { running: { label: 'Bash', arg: 'bun test' } }));
-    // the plan named each part; the model's line stays as its first line; a thought is a faint row of its own (14 Dec
-    // 2026); the part under way ends with the step under way
+    // the plan named each part; the model's line stays as its first line; a thought is a faint row of its own; the
+    // part under way ends with the step under way
     expect(await p.js(PARTS)).toEqual([
       { title: '▸ Find the bug', live: false, shut: false, open: 0, lines: ['Looking at the cart first. |  | ', 'Planned | Find the bug · Fix and test it | 2 to-dos', 'Read | cart.mjs | 2 lines', 'Thought | It floors. It should round. | 12 tokens'] },
       { title: '▸ Fix and test it', live: true, shut: false, open: 0, lines: ['To-do | ✓ Find the bug | 1 of 2 done', 'Edited | cart.mjs | +1 −1'] },
     ]);
-    // under a row, what came back: the file's first words, the change's first line (21 Dec 2026, "add more info to the rows")
+    // under a row, what came back: the file's first words, the change's first line
     expect(await p.js(INFO)).toEqual(['Read | export const total = (x) =>', 'Edited | line 2 · + Math.round(x * 100) / 100;']);
-    // nothing shows on a row's hover (21 Dec 2026, the owner: "remove the hover over the row"); how long each took is always
-    // in sight on its right (4 Dec 2026, the owner's pick "times shown, not on hover")
-    // a step under a tenth of a second says so, never "0.0 s" (20 Dec 2026)
+    // nothing shows on a row's hover; how long each took is always in sight on its right a step under a tenth of a second
+    // says so, never "0.0 s"
     expect(await p.js(`[...document.querySelectorAll('.ch7')[0].querySelectorAll('.tl7 .l7')].map((l) => l.title)`)).toEqual(['', '', '', '']);
     expect(await p.js(`[...document.querySelectorAll('.ch7')[0].querySelectorAll('.tl7 .l7 .du')].map((d) => [d.textContent, getComputedStyle(d).opacity])`)).toEqual([['<0.1 s', '1'], ['<0.1 s', '1'], ['2.5 s', '1']]);
-    // the header (19 Dec 2026, Design 1): what it does now, the to-do, the turn's calls and clock, how to stop it; the
-    // card under way: the command, its time on the right
+    // the header: what it does now, the to-do, the turn's calls and clock, how to stop it; the card under way: the
+    // command, its time on the right
     expect(await p.js(HEAD)).toEqual(['Testing', 'Fix roundCents', '1 of 1', '4 steps', expect.stringMatching(/^1:0\d$/), 'esc to stop']);
     expect(await p.js(CARD)).toEqual(['bun test', expect.stringMatching(/^\d+\.\d s$/)]);
     expect(await p.js(`document.querySelector('.ch7.live .cd7 .cmd7').textContent`)).toBe('bun test');
-    // the box's own two lines and nothing over it while it works (23 Dec 2026: its top line, the header it has when done,
-    // and the working bar at its bottom); who answers is the title bar's one button, said once
+    // the box's own two lines and nothing over it while it works; who answers is the title bar's one button, said once
     const bars = await p.js(BAR);
     expect(bars).toHaveLength(2);
     expect(bars[0]).toBe('4 stepsOpen all·Close all');
@@ -1098,7 +1081,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.say(at(8, { thinking: 'Two of them fail on the totals.', thinkStart: Date.now() - 1500 }));
     const now = await p.js(PARTS);
     expect(now[0]).toMatchObject({ shut: true, open: 1 });
-    // a test run that failed says which tests failed, under its row (20 Dec 2026), and how many on its right
+    // a test run that failed says which tests failed, under its row, and how many on its right
     expect(now[1].lines).toEqual(['To-do | ✓ Find the bug | 1 of 2 done', 'Edited | cart.mjs | +1 −1', 'Ran | bun test | ✗ totals']);
     expect(await p.js(`document.querySelector('[data-k="b1"] .l7 .rs7').textContent`)).toBe('1 failed');
     expect((await p.js(HEAD))[0]).toBe('Thinking');
@@ -1114,9 +1097,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// A finished part rolls up by itself 10 s after it was drawn finished (16 Dec 2026, the owner: "after each row is built and
-// written, close it after 10 seconds automatically, so it doesnt say open", then their pick "1 · Roll up"); the part under
-// way stays open, and so does a part with a step opened by hand. The page's clock is moved on 11 s rather than waited for.
+// A finished part rolls up by itself 10 s after it was drawn finished; the part under way stays open, and so does a part
+// with a step opened by hand. The page's clock is moved on 11 s rather than waited for.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a finished part rolls up 10 s after it ended; the part under way and one opened by hand stay open', async () => {
   const p = await openPage();
   try {
@@ -1129,8 +1111,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     for (let i = 0; i < 20 && (await shut())[0][1] === false; i++) await Bun.sleep(100);
     expect(await shut()).toEqual([[false, true], [true, false]]);
     // rolled up: its rows slid up under its head, so the bottom row is the one last in sight (its foot at the box's foot), its head
-    // and step count kept. Measured, not read from the style: Chrome 161 calls flex-end "flow-end" (23 Dec 2026). Rows hung from
-    // the top instead would show the first row there, and fail it.
+    // and step count kept. Measured, not read from the style: Chrome 161 calls flex-end "flow-end". Rows hung from the top instead
+    // would show the first row there, and fail it.
     const foot = `(() => { const b = document.querySelector('.ch7 .in7'); return Math.round(b.lastElementChild.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom); })()`;
     await Bun.sleep(900); // its roll up is drawn over 0.75 s
     expect(await p.js(foot)).toBe(0);
@@ -1147,10 +1129,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// Always at the newest, and rows by click alone (21 Dec 2026, the owner: "how do we fix hearth code, so its always snapped
-// to the bottom? i keep having to scroll down and adjust the whole window when it moves" and "remove the hover over the row
-// to open it? allow click to open the row and click to close it / every row"). A long reply under way: look-ups the model
-// said nothing for (a part with no line of its own), then a part it named.
+// Always at the newest, and rows by click alone. A long reply under way: look-ups the model said nothing for (a part with
+// no line of its own), then a part it named.
 const lookups = (n, t0) => [
   { key: 'u1', type: 'user', text: 'what failed this week?', cards: [] },
   ...Array.from({ length: 3 }, (_, i) => ({ key: 'm' + i, rail: true, type: 'tool', label: 'hearth · search_chats', arg: 'query: word ' + i, view: { kind: 'answer', question: 'hearth · search_chats query: word ' + i, text: i + ' chats' }, at: t0 + i * 1000, ms: 400 })),
@@ -1269,9 +1249,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// A reply done (27 Oct 2026, the owner's picks): a web search shows its query and its sources ("show lines during web
-// search, sources"), an answer that pastes a whole file folds to its first lines, Copy is only inside a box ("ONLY KEEP
-// IT INSIDE OF THE CODE BOX"), and the end line counts tool calls, not the model's replies.
+// A reply done: a web search shows its query and its sources ("show lines during web search, sources"), an answer that
+// pastes a whole file folds to its first lines, Copy is only inside a box ("ONLY KEEP IT INSIDE OF THE CODE BOX"), and
+// the end line counts tool calls, not the model's replies.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a web search with its sources, a pasted file folded, Copy inside boxes, and the end line in steps', async () => {
   const p = await openPage();
   try {
@@ -1306,8 +1286,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(open).toMatchObject({ open: true, button: 'Show less' });
     expect(open.h).toBeGreaterThan(shut.h * 2);
     expect(await p.js(`[...document.querySelectorAll('.cp7')].map((b) => b.parentElement.firstElementChild.tagName)`)).toEqual(['PRE']);
-    // the box's bar: the reply's tool calls, not its replies, said as steps (one word for a count everywhere since 20 Dec
-    // 2026); its foot when it was done (14 Dec 2026: no end line under a box)
+    // the box's bar: the reply's tool calls, not its replies, said as steps (one word for a count everywhere); its foot
+    // when it was done
     expect((await p.js(BAR)).at(-1)).toMatch(/^2 steps·9\.0 s/); // one time format since 19 Dec 2026
     const end = await p.js(`[...document.querySelectorAll('#items .bf7')].at(-1).textContent`);
     expect(end).toMatch(/^done \d/);
@@ -1318,9 +1298,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The thinking as it streams (18 Oct 2026, the owner, with three pictures: "fix the thinking too, it moves the whole
-// page"; 27 Oct 2026, "NOW EVERUTHING LOOKS CUT OFF"): what streams grows with its text up to ten whole lines (five until
-// the card of 4 Dec 2026), its newest at the bottom, and nothing above it moves.
+// The thinking as it streams: what streams grows with its text up to ten whole lines (five until the card of), its newest
+// at the bottom, and nothing above it moves.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: what streams is ten whole lines at most, its newest in, and nothing above it moves', async () => {
   const p = await openPage();
   try {
@@ -1348,14 +1327,13 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The thinking, then the answer as it comes (18 Oct 2026, the owner: "put thinking in a box, i can expand and collapse
-// too?"; 27 Oct 2026, the timeline): the line under way says Thinking with its time bar, a press hides what streams and
-// that holds for the next reply; the answer as it comes takes the same place, the line then says Writing.
+// The thinking, then the answer as it comes: the line under way says Thinking with its time bar, a press hides what
+// streams and that holds for the next reply; the answer as it comes takes the same place, the line then says Writing.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the thinking, then the answer as it comes, under the line under way, hidden by a press and kept so for the next reply', async () => {
   const p = await openPage();
   try {
-    // 19 Dec 2026 (Design 1): what it does and its numbers are the header's, a press on it shows or hides what streams;
-    // what streams is the card under way's
+    // (Design 1): what it does and its numbers are the header's, a press on it shows or hides what streams; what
+    // streams is the card under way's
     const box = () => p.js(`(() => { const head = document.querySelector('#items > .th8w.live8 .th8.lv'); if (!head) return null; const part = document.querySelector('.ch7.live'), t = part?.querySelector('.tail7'); return { tag: head.querySelector('.vg8 > span').textContent, said: [...head.querySelectorAll('.cells > *')].map((g) => g.textContent.trim()).filter(Boolean).join(' | '), tail: t ? t.textContent : null, mono: Boolean(t?.classList.contains('w')), say: Boolean(t?.classList.contains('say7')), font: t ? getComputedStyle(t).fontFamily : null, h: part ? Math.round(part.getBoundingClientRect().height) : 0 }; })()`);
     const lines = (n) => Array.from({ length: n }, (_, i) => `Line ${i + 1} of the thinking.`).join('\n');
     let turnStart = Date.now();
@@ -1378,7 +1356,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect((await box()).tail).toContain('A new thought.');
     // The answer as it comes, the thought still there until the reply ends: Writing, its words counted, in the same place.
     await p.say({ ...base, live: { phase: 'working', turnStart, tokens: 9, stepTokens: 4, thinking: 'A new thought.', text: 'Here it is.', textStart: Date.now() } });
-    // the answer streams in the answer's own look, not code type (20 Dec 2026, "its all matching, styles match")
+    // the answer streams in the answer's own look, not code type
     const writing = await box();
     expect(writing).toMatchObject({ tag: 'Writing', said: expect.stringMatching(/^9 tokens/), mono: false, say: true, tail: 'Here it is.' });
     expect(writing.font).not.toMatch(/mono/i);
@@ -1392,11 +1370,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// hearth sends a tool call in one piece once it is written (21 Nov 2026: a dashboard file written for 5 minutes read
-// "Writing… 16 words" the whole time). After 15 s of quiet the header says Planning the next step (Planning before the
-// request's first step, 20 Dec 2026) (20 Dec 2026, the owner:
-// "show 'thinking' or 'planning' instead of it saying its waiting in line, or for a server"; picked "2 · Planning"), with
-// about how much is written at the last reply's speed and what came before it in the card; the real reason on its hover.
+// hearth sends a tool call in one piece once it is written. After 15 s of quiet the header says Planning the next step
+// (Planning before the request's first step) (picked "2 · Planning"), with about how much is written at the last reply's
+// speed and what came before it in the card; the real reason on its hover.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a call hearth is still writing says Planning the next step, with about how much is written', async () => {
   const p = await openPage();
   try {
@@ -1410,8 +1386,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the card: what came before it, its time on the right; no server words
     expect(await p.js(CARD)).toEqual(['Let me write the dashboard file.', expect.stringMatching(/^3:2\d$/)]);
     expect(await p.js(`document.querySelector('.ch7.live .est7')`)).toBe(null);
-    // Past the most this step may write (its room: 3k on hearth; 25 Nov 2026, the owner's screenshot: "6m 38s · about 12.4k
-    // tokens so far"): still thinking, taking longer than usual, amber.
+    // Past the most this step may write (its room: 3k on hearth): still thinking, taking longer than usual, amber.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 398_000, wholeTps: 31, room: 3000 } });
     expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Still thinking', 'taking longer than usual']);
     expect(await p.js(WARN)).toBe(true);
@@ -1430,10 +1405,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// A reply with no words before its call (thinking off) sends nothing at all until the call is whole (21 Nov 2026: a
-// dashboard written for 11 minutes read "Waiting… for the model to read what is new" the whole time). Once reading what is
+// A reply with no words before its call (thinking off) sends nothing at all until the call is whole. Once reading what is
 // new should be done, and 15 s more, it is planning its next step; before, Planning; in hearth's line, Planning too, the
-// line only on the word's hover (20 Dec 2026, "2 · Planning").
+// line only on the word's hover.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a step that has sent nothing past its reading time says Planning the next step', async () => {
   const p = await openPage();
   try {
@@ -1442,7 +1416,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const TIP = `document.querySelector('#items > .th8w.live8 .vg8')?.title ?? null`;
     const TEXT = `document.querySelector('#items > .th8w.live8 .th8.lv').textContent`;
     // Read for about 5 s, then 120 s of nothing: planning, about 1.1k tokens at 9 a second; after a step of the request's
-    // own, planning the next step (before it there is no step: Planning, 20 Dec 2026).
+    // own, planning the next step (before it there is no step: Planning).
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: 5 }));
     expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning the first step', 'about 1.1k tokens written']);
     await p.say({ ...step({ stepStart: Date.now() - 125_000, readSecs: 5 }), ...turnState(turnRaw(Date.now() - 200_000).slice(0, 4), true) });
@@ -1478,11 +1452,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// A new message in the same chat (20 Dec 2026, the owner: "it looks so plain when i start a chat again, in the same chat";
-// picked "A · Like Claude Code"): before its first step the reply is one line under the message, no box, and nothing of the
-// request before (its finished to-dos, "0 steps"); with the first step come the box and its header. The header stays in its
-// place, not pinned over the rows (the owner: "this is overlapping … dont always show that bar on the chat when you scroll
-// lower"). A finished list from before is not said until the request makes its own; one with to-dos left still is.
+// A new message in the same chat (picked "A · Like Claude Code"): before its first step the reply is one line under the
+// message, no box, and nothing of the request before (its finished to-dos, "0 steps"); with the first step come the box and
+// its header. The header stays in its place, not pinned over the rows. A finished list from before is not said until the
+// request makes its own; one with to-dos left still is.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a new request starts as one line with nothing from the request before, its box comes with the first step, and the header is not pinned', async () => {
   const p = await openPage();
   try {
@@ -1509,11 +1482,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// What it does while nothing has come (16 Dec 2026, the owner: "can we change the ui to include what its actually doing?
-// instead of it looking like its frozen?"; 20 Dec 2026: "show 'thinking' or 'planning' instead of it saying its waiting in
-// line, or for a server", picked "2 · Planning"): Planning before the reply's first tool call, Thinking about what the last
-// step gave it after one, a bar over its usual time, the real reason on the word's hover, and past its usual time amber
-// with Try again, which goes to the app.
+// What it does while nothing has come: Planning before the reply's first tool call, Thinking about what the last step gave
+// it after one, a bar over its usual time, the real reason on the word's hover, and past its usual time amber with Try
+// again, which goes to the app.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a long read says Planning or Thinking about what came back, and offers Try again past its usual time', async () => {
   const p = await openPage();
   try {
@@ -1559,10 +1530,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// A picture you attach shows in the window (19 Nov 2026, the owner: "when i attach a screenshot or image, it shows in
-// the agentic coder"): the prompt's tray draws each picture as itself over the box (the window server serves only the
-// files the app named), a click shows it full size and esc closes it, a sent message shows its pictures, and ⌘V of a
-// copied screenshot goes to the app as ctrl+v (its own key for the clipboard's picture) while text still pastes as text.
+// A picture you attach shows in the window: the prompt's tray draws each picture as itself over the box (the window
+// server serves only the files the app named), a click shows it full size and esc closes it, a sent message shows its
+// pictures, and ⌘V of a copied screenshot goes to the app as ctrl+v (its own key for the clipboard's picture) while text
+// still pastes as text.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: an attached picture shows over the box and in the sent message, opens full size, and ⌘V of a picture goes as ctrl+v', async () => {
   const p = await openPage();
   try {
@@ -1609,10 +1580,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// Nothing in the working line is cut (28 Dec 2026, the owner's screenshot "Still thinking … taking longer than usual
-// [Try ag", "ensure text does not get cut off or anything else"; picked "Wrap to 2 lines"): a slow step with Try again and
-// a long to-do, at a wide, a middling and a narrow width. Every part shows whole, ends inside the line, and nothing is
-// clipped; short of room the to-do and the steps go to a second line, under the verb's words.
+// Nothing in the working line is cut (picked "Wrap to 2 lines"): a slow step with Try again and a long to-do, at a wide, a
+// middling and a narrow width. Every part shows whole, ends inside the line, and nothing is clipped; short of room the
+// to-do and the steps go to a second line, under the verb's words.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the working line never cuts Try again or the to-do, and goes to two lines when short of room', async () => {
   const p = await openPage();
   try {
@@ -1654,10 +1624,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// Rows say it once and say what matters (28 Dec 2026, the owner's screenshot of the chat; picks "Command + folder tag" and
-// "One line, click for more"): a command run in another folder says the command, the folder by its name in a tag, and
-// under it its first line (two searches ending on the same line read as the same answer); no "exit 0" when it worked; a
-// check names its page by the file, says its first finding on one line and how many more, and opens on all of them.
+// Rows say it once and say what matters: a command run in another folder says the command, the folder by its name in a
+// tag, and under it its first line (two searches ending on the same line read as the same answer); no "exit 0" when it
+// worked; a check names its page by the file, says its first finding on one line and how many more, and opens on all of
+// them.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a Ran row drops its cd for a folder tag and says its first line; a check row is one line, all findings when opened', async () => {
   const p = await openPage();
   try {
@@ -1687,8 +1657,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The answer's text (28 Dec 2026, the owner's screenshot): a short `name` never splits over two lines ("window–" / "loops"),
-// a web address is a link, a long line in a code block wraps inside it instead of running off to the side.
+// The answer's text: a short `name` never splits over two lines ("window–" / "loops"), a web address is a link, a long line
+// in a code block wraps inside it instead of running off to the side.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: an answer keeps short code whole, links its addresses and wraps long code lines', async () => {
   const p = await openPage();
   try {
@@ -1720,9 +1690,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// Nothing in the chat is cut through its letters (28 Dec 2026, the owner: "ensure text does not get cut off or anything
-// else"): a busy chat, done and at work, at a wide, a middling and a narrow width. A line that must stay one line ends in
-// "…" (the row's whole words are a double-click away); nothing is clipped without it, and nothing runs off to the side.
+// Nothing in the chat is cut through its letters: a busy chat, done and at work, at a wide, a middling and a narrow
+// width. A line that must stay one line ends in "…" (the row's whole words are a double-click away); nothing is clipped
+// without it, and nothing runs off to the side.
 const CLIPPED = `(() => {
   const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   const out = [];
@@ -1765,10 +1735,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 90_000);
 
-// A double-click on a row shows everything in it (28 Dec 2026, the owner: "ensure i can double click and see everything in
-// that row, i want to be able to see everything hearth code is doing / writing / testing"): the window asks the app for
-// that step whole (act 'step-full'), and the row opens on all of it, long lines wrapped; one press still opens the short
-// version and closes; a double-click on a row shown whole closes it.
+// A double-click on a row shows everything in it: the window asks the app for that step whole (act 'step-full'), and the
+// row opens on all of it, long lines wrapped; one press still opens the short version and closes; a double-click on a row
+// shown whole closes it.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a double-click opens a row on everything in it, every line of a command and of a new file', async () => {
   const p = await openPage();
   try {
@@ -1825,9 +1794,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The step under way as a card and the details at the chat box (4 Dec 2026, the owner's picks: "Inline card (Claude
-// Code)", the words as the model writes them, every detail, "combine it at the chat box", times shown and every row opened
-// and closed, "ensure the model is always shown as what is connected"). The bridge's call words (call-words.mjs callWords).
+// The step under way as a card and the details at the chat box. The bridge's call words (call-words.mjs callWords).
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the card shows a call as it is written, the strip at the chat box says who answers with the context and the to-do, and Open all opens every line', async () => {
   const p = await openPage();
   try {
@@ -1842,17 +1809,15 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect((await p.js(CARD))[1]).toMatch(/^\d\.\d s$/);
     const rows = () => p.js(`[...document.querySelectorAll('.ch7.live .code7.diff > div')].map((r) => [r.className, r.querySelector('.n').textContent, r.querySelector('.t').textContent])`);
     expect(await rows()).toEqual([['del', '', '  Math.floor(x * 100) / 100;'], ['add', '', '  // round, not floor'], ['add', '', '  Math.round(x * 100']]);
-    // the header (19 Dec 2026, Design 1): what it does and on which file, the request's tokens and speed, the to-do under
-    // way, the calls, the clock and esc; who answers and how full the context is: the title bar's one button
+    // the header: what it does and on which file, the request's tokens and speed, the to-do under way, the calls, the
+    // clock and esc; who answers and how full the context is: the title bar's one button
     expect(await p.js(HEAD)).toEqual(['Editing', 'cart.mjs', '418 tokens', '41 tok/s', 'Fix and test it', '2 of 2', '4 steps', expect.stringMatching(/^1:0\d$/), 'esc to stop']);
     expect(await p.js(`[document.getElementById('mbname').textContent, document.getElementById('mbctx').textContent]`)).toEqual(['hearth 3.0', '45%· 59.0k of 128k']);
-    // the box's ends while it works (23 Dec 2026, the owner: "can we move this part … to the bottom instead? as it writes?",
-    // then "fix the top portion and make it look like the top"): its top line is the header it has when done, with no
-    // second clock; the working bar is its last line, under what it writes
+    // the box's ends while it works: its top line is the header it has when done, with no second clock; the working bar is
+    // its last line, under what it writes
     expect(await p.js(BOX_ENDS)).toEqual({ top: ['th:', '4 steps', 'Open all', '·', 'Close all'], end: 'tl:', bar: true });
     // a narrow column (the editor open beside it): nothing goes and nothing is cut; short of room the to-do and the
-    // steps go to a second line (28 Dec 2026, the owner's pick "Wrap to 2 lines"; before, the file, the speed, the to-do
-    // and "to stop" were hidden in turn)
+    // steps go to a second line
     const kept = (w) => p.js(`(() => { const el = document.querySelector('#items > .th8w.live8'); el.style.width = '${w}px'; window.fitBar8(el); const h = el.querySelector('.th8.lv'); const vis = (e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; const parts = [h.querySelector('.vg8 > span'), ...h.querySelectorAll('.cells > *, .tt8, .of8, .cl8, .clk8, .esc8 kbd, .esc8 .e2')].filter((e) => e && vis(e)).map((e) => e.textContent.trim()).filter(Boolean); return { r: parts.join(' | '), cut: [...h.querySelectorAll('*')].some((e) => vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') || h.scrollWidth > h.clientWidth + 1 }; })()`);
     const all = expect.stringMatching(/^Editing \| 418 tokens \| 41 tok\/s \| Fix and test it \| 2 of 2 \| 4 steps \| esc \| to stop \| 1:0\d$/);
     const two = () => p.js(`document.querySelector('#items > .th8w.live8').classList.contains('two')`);
@@ -1863,7 +1828,6 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.js(`document.querySelector('#items > .th8w.live8').style.width = ''`);
     expect(await p.js(`document.querySelector('#pframe.on > #bottom > #prompt') !== null`)).toBe(true);
     // the model that is connected, where the window names it, and what was asked for in the model menu's head
-    // (17 Dec 2026, the owner: the middle pill moved into the model menu)
     await p.click('[data-act="modelmenu"]');
     expect(await p.js(`[document.getElementById('pillname').textContent, document.getElementById('pillname').title, document.querySelector('#mdrop .pvh .msub').textContent]`)).toEqual(['hearth 3.0', 'Asked for Stand-in · answered by hearth 3.0 on Atlas', 'Ready · on Atlas']);
     await p.press('Escape', 27);
@@ -1897,13 +1861,13 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 8 Dec 2026, the owner, with a screenshot of the strip reading "Explore… request 9:32 | running 0:00 0 tokens" and the bar
-// "0 steps · 9:32" while an explore helper (the app's search first, on hearth) took its 30th step: "i see no progress // or
-// is it working?". 20 Dec 2026, the owner, with a screenshot of "Explore · 3 helpers 7:33 · 58 steps · 4.5k tokens ·
-// Search(run) … 1 tool call 7:34": "ensure that the agentic coder is showing what its doing here, cleanly". The header says
-// what they do (Exploring), how many and what they wrote, with one clock, the request's; each helper at work is a row of its
-// own: its kind, its task, its steps and its time, its last step under it in the rows' words; one that ended is the reply's
-// own step, a row like any other.
+// the user, with a screenshot of the strip reading "Explore… request 9:32 | running 0:00 0 tokens" and the bar "0 steps ·
+// 9:32" while an explore helper (the app's search first, on hearth) took its 30th step: "i see no progress // or is it
+// working?". the user, with a screenshot of "Explore · 3 helpers 7:33 · 58 steps · 4.5k tokens · Search(run) … 1 tool call
+// 7:34": "ensure that the agentic coder is showing what its doing here, cleanly". The header says what they do (Exploring),
+// how many and what they wrote, with one clock, the request's; each helper at work is a row of its own: its kind, its task,
+// its steps and its time, its last step under it in the rows' words; one that ended is the reply's own step, a row like any
+// other.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: while helpers work the header says how many, each is a row with its task, steps, time and last step in words, and one clock; after them, as before', async () => {
   const p = await openPage();
   try {
@@ -1944,11 +1908,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 23 Dec 2026, the owner, with two screenshots of an Explore row opened on its steps: "when i click on the explor row, to see
-// what the sub agent is doing, it keeps snapping up and wont let me see / it also looks wrong", their picks "1 · Full", under
-// the row, newest at the bottom, stays open when it ends. The whole card was written again every second, so its list of
-// steps was a new one each time, back at its top; every helper row with steps looked opened; the steps were raw calls
-// ("⏺ Search(MCP)") in a black box of their own; the rows changed places as the helpers worked.
+// the user, with two screenshots of an Explore row opened on its steps: "when i click on the explor row, to see what the sub
+// agent is doing, it keeps snapping up and wont let me see / it also looks wrong", under the row, newest at the bottom, stays
+// open when it ends. The whole card was written again every second, so its list of steps was a new one each time, back at its
+// top; every helper row with steps looked opened; the steps were raw calls ("⏺ Search(MCP)") in a black box of their own; the
+// rows changed places as the helpers worked.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: an opened helper\'s steps stay where you scroll them through redraws, follow the newest otherwise, read as rows, and stay open when it ends', async () => {
   const p = await openPage();
   try {
@@ -2024,10 +1988,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 20 Dec 2026, the owner, with a screenshot of "Reading al… cat ~/.agentic/memory/facts/*.md .agentic/memory/facts/*.md;
-// cat NOTES/MAP.md": the app's read before the first step is a row like any other, one word for its name and what it read
-// (its lines), never the command it stands for, which never ran; nothing in a row's name is cut. (21 Dec 2026: "memory", its
-// lines whole under the row; this one is an old chat's, saved without the count of its facts.)
+// the user, with a screenshot of "Reading al… cat ~/.agentic/memory/facts/*.md.agentic/memory/facts/*.md; cat NOTES/MAP.md":
+// the app's read before the first step is a row like any other, one word for its name and what it read (its lines), never
+// the command it stands for, which never ran; nothing in a row's name is cut. (this one is an old chat's, saved without the
+// count of its facts.)
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the memory read says Read and what it read, never the command it stands for, and no name is cut', async () => {
   const p = await openPage();
   try {
@@ -2047,11 +2011,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 21 Dec 2026, the owner, with a screenshot of "Planning the next step · 1 step · 29 s" over "Read all memory files · 36 facts
-// about you · 107 about this project · 101 left out · Clau…" ("can we improve it?"; picked "1 · One grid"): the app's own
-// read is no step of the reply, so the header says the first step and counts none; the row says how many of its facts were
-// read, its words whole under it; the header's clock stands in the rows' time column; a bar runs while hearth writes a step
-// it sends whole, and after a minute with no speed known it says it takes long.
+// the user, with a screenshot of "Planning the next step · 1 step · 29 s" over "Read all memory files · 36 facts about you ·
+// 107 about this project · 101 left out · Clau…" ("can we improve it?"; picked "1 · One grid"): the app's own read is no step
+// of the reply, so the header says the first step and counts none; the row says how many of its facts were read, its words
+// whole under it; the header's clock stands in the rows' time column; a bar runs while hearth writes a step it sends whole,
+// and after a minute with no speed known it says it takes long.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: before the first step the memory read is a row and not a step, nothing of it is cut, and the clock stands over the rows’ times', async () => {
   const p = await openPage();
   try {
@@ -2088,9 +2052,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 7 Dec 2026, the owner's pick "B · Like phone widgets": /connections in the window is a page of real cards (bridge.mjs
-// sends the board as data), the one that needs you red with its fix; a click opens a card or its fix, and the key field
-// is a real field whose key goes once, with Enter or Check & save, never drawn back.
+// /connections in the window is a page of real cards (bridge.mjs sends the board as data), the one that needs you red
+// with its fix; a click opens a card or its fix, and the key field is a real field whose key goes once, with Enter or
+// Check & save, never drawn back.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: /connections is cards; the refused key’s fix and the key field send what the app needs', async () => {
   const p = await openPage();
   try {
@@ -2133,10 +2097,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 7 Dec 2026, the owner's pick "A1 · Meter": the ctx pop-up changes the context window. The meter (used, where it cleans
-// up, the service's limit) and the sizes; a click on one sends it; a size past the limit is crossed and sends nothing.
-// 12 Dec 2026 (the owner: "raise it to 131 as the default now / ensure i can change it here fully, based on hearth"): hearth
-// at 128k by default, every size to 128k picked with a click; and a key hearth holds at 64k still shows 64k as its most.
+// the ctx pop-up changes the context window. The meter (used, where it cleans up, the service's limit) and the sizes; a
+// click on one sends it; a size past the limit is crossed and sends nothing. hearth at 128k by default, every size to 128k
+// picked with a click; and a key hearth holds at 64k still shows 64k as its most.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the ctx pop-up shows the window’s meter and changes it with a click', async () => {
   const p = await openPage();
   try {
@@ -2149,7 +2112,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     };
     // hearth's default, 128k: every size to it can be picked, 256k is past what hearth takes
     await show(131072, 131072, 40776, 114278);
-    // the card opens from the title bar's one button: its menu's Details (19 Dec 2026, one button, one menu)
+    // the card opens from the title bar's one button: its menu's Details
     await p.click('#mbtn');
     await p.click('#mdrop [data-act="usage"]');
     const card = await p.js(`document.getElementById('ucard').textContent`);
@@ -2176,10 +2139,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 11 Dec 2026, the owner: "i want to be able to move these around / make sure its natural". A tab dragged along the strip in
-// a real browser, its path recorded frame by frame: it lifts only past 4 px (a press that does not move is a click), keeps
-// the same place under the pointer all the way, the others slide aside one by one, and it lands with no jump; the order
-// is the server's after (⌘ numbers follow), the moved tab is shown; esc puts one back; ⌃⇧PageUp moves the shown one.
+// . A tab dragged along the strip in a real browser, its path recorded frame by frame: it lifts only past 4 px (a press that
+// does not move is a click), keeps the same place under the pointer all the way, the others slide aside one by one, and it
+// lands with no jump; the order is the server's after (⌘ numbers follow), the moved tab is shown; esc puts one back;
+// ⌃⇧PageUp moves the shown one.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a tab drags to another place naturally, and the order holds', async () => {
   const p = await openPage();
   try {
@@ -2258,9 +2221,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 90_000);
 
-// The redesign (11 Dec 2026, the owner's picks: one rail + tabs on top, the pages inside the window, Agents, Review, Git and
-// ⌘K): each place opens from the rail over the chat, a tab click is the chat again; Review keeps and undoes a hunk in the
-// real repo; the keys are not the conversation's while a place is in front; ⌘B folds the rail to icons.
+// The redesign: each place opens from the rail over the chat, a tab click is the chat again; Review keeps and undoes a hunk
+// in the real repo; the keys are not the conversation's while a place is in front; ⌘B folds the rail to icons.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the rail opens Agents, Review, Git and a hub page over the chat; Review keeps and undoes a hunk; ⌘K finds places; ⌘B folds the rail', async () => {
   const p = await openPage();
   const { execSync } = await import('node:child_process');
@@ -2326,9 +2288,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 90_000);
 
-// The Agents page (21 Dec 2026, the owner's pick "3 · Bento board", then "ensure i can differentiate what cards are clicks or
-// not / show me sections"): cards in named sections on the right, each a click; the left side is the one picked and today's
-// numbers, with no card in it. A question is answered there, a message sent, Stop asks first; what is typed stays.
+// The Agents page: cards in named sections on the right, each a click; the left side is the one picked and today's numbers,
+// with no card in it. A question is answered there, a message sent, Stop asks first; what is typed stays.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the Agents page has sections of cards you click, a side that only shows, and answers, messages and Stop go to the chat', async () => {
   const p = await openPage();
   const until = async (expr) => { for (let i = 0; i < 80; i++) { if (await p.js(expr)) return true; await Bun.sleep(60); } return false; };
@@ -2402,7 +2363,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const sent = () => p.got().filter((m) => m.from === 'keys').map((m) => m.data).join('');
     const models = [{ id: 'hearth', word: 'hearth', name: 'hearth', where: 'customers.hearth.monster', on: true }];
     await p.say({ ...base, models, local: [], efforts: [], effortLevel: null });
-    // the menu opens from the model's button in the title bar's middle (18 Dec 2026, the owner: the middle pill moved into the menu)
+    // the menu opens from the model's button in the title bar's middle
     await p.click('[data-act="modelmenu"]');
     await p.click('#mdrop [data-run="/model"]');
     // the command went, and the pop-up stays open
@@ -2444,11 +2405,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// The model menu in two panes (20 Dec 2026, the owner's pick "A · Two panes", then "CLEAN UP ALL TEXT AND UI AND ENSURE
-// ITS ALL UNIFORM AND ALIGNED"): the list on the left in two groups (Online, This Mac), only what is connected and what is
-// on this Mac; a click on a row shows it on the right and sends nothing, Use or enter switches; the one in use holds the
-// effort, the context and the key; typing filters; ←→ the effort; × asks before a saved service is removed; the meter
-// opens the Context view; every view is the same size, its head as tall as the search row, one label column, one right edge.
+// The model menu in two panes: the list on the left in two groups (Online, This Mac), only what is connected and what is on
+// this Mac; a click on a row shows it on the right and sends nothing, Use or enter switches; the one in use holds the
+// effort, the context and the key; typing filters; ←→ the effort; × asks before a saved service is removed; the meter opens
+// the Context view; every view is the same size, its head as tall as the search row, one label column, one right edge.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the model menu is two panes — the list, and the model clicked with its readings; Use switches, × asks first, the Context view, one size, all aligned', async () => {
   const p = await openPage();
   try {
@@ -2540,12 +2500,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 90_000);
 
-// The context's size in the model menu (20 Dec 2026, the owner: "allow me to switch context levels based on what the
-// server offer", then "the servers also allow 256k context, double check": hearth's door said 262,144 for their key). The
-// Size row under Effort: only the sizes the server gives (their pick "Hide them"); one too small for the instructions and
-// project notes is crossed out; a size above what the chat holds is sent at once; one under it asks first (Cancel, esc,
-// enter do nothing), then Use sends it and the row says the next message sums the chat up (their pick "On the next
-// message"); a key the door gives 128k has no 256k; a model whose window isn't changed here (another service) has no row.
+// The context's size in the model menu. The Size row under Effort: only the sizes the server gives; one too small for the
+// instructions and project notes is crossed out; a size above what the chat holds is sent at once; one under it asks
+// first (Cancel, esc, enter do nothing), then Use sends it and the row says the next message sums the chat up; a key the
+// door gives 128k has no 256k; a model whose window isn't changed here (another service) has no row.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the model menu’s Size row shows the sizes the server gives and changes the context with a click', async () => {
   const p = await openPage();
   try {
@@ -2565,7 +2523,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
       const R = (e) => e.getBoundingClientRect(), d = document.getElementById('mdrop'), pr = R(d.querySelector('.pr')), L = pr.left + 16, Rt = pr.right - 16, r1 = (v) => Math.round(v), b = d.querySelector('.pvb');
       return { size: r1(R(d).width) + 'x' + r1(R(d).height), scrolls: b.scrollHeight > b.clientHeight + 1, segs: [...d.querySelectorAll('.pvb .nrow .seg')].map((e) => [r1(R(e).left - L), r1(Rt - R(e).right)]) };
     })()`);
-    // the owner's key: the door gives 256k; 128k in use (the size kept on this Mac)
+    // the user's key: the door gives 256k; 128k in use (the size kept on this Mac)
     await p.say(stateOf(131072, 262144));
     await p.click('[data-act="modelmenu"]');
     expect(await p.js(`[...document.querySelectorAll('#mdrop .nrow .k')].map((e) => e.textContent)`)).toEqual(['Effort', 'Size', 'Context']);
@@ -2609,10 +2567,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 90_000);
 
-// 12 Dec 2026 (the owner: "when i click on the middle button, i want it to bring up a dropdown menu too" and "make it so
-// the 2 agentic coders share conversations"): the model button opens a menu of the saved models and the efforts, a pick
-// typed as /remote and /effort are. (The Chats list's other-Mac tags went with the sharing between Macs, 28 Dec 2026.)
-// before taking over one open in a window there.
+// the model button opens a menu of the saved models and the efforts, a pick typed as /remote and /effort are. (The Chats
+// list's other-Mac tags went with the sharing between Macs) before taking over one open in a window there.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the model button opens its menu, and a pick runs /remote or /effort', async () => {
   const p = await openPage();
   try {
@@ -2623,11 +2579,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(await menu()).toBe(null);
     await p.click('[data-act="modelmenu"]');
     expect(await menu()).toEqual(['hearth ✓', 'coder:30b']);
-    // it hangs under the model's button, centred on it (18 Dec 2026: the menu's anchor is the middle's button)
+    // it hangs under the model's button, centred on it
     expect(await p.js(`(() => { const m = document.getElementById('mdrop').getBoundingClientRect(), b = document.getElementById('mbtn').getBoundingClientRect(); return m.top >= b.bottom && Math.abs((m.left + m.right) / 2 - (b.left + b.right) / 2) < 2; })()`)).toBe(true);
     expect(await p.js(`[...document.querySelectorAll('#mdrop [data-effort]')].map((b) => b.textContent + (b.classList.contains('on') ? '*' : ''))`)).toEqual(['Low', 'High*']);
-    // a click on a row shows it on the right and sends nothing (20 Dec 2026, the owner: "change the menu and metrics when i
-    // click on the card"); its Use switches
+    // a click on a row shows it on the right and sends nothing; its Use switches
     await p.click('.it[data-model="coder"]');
     expect([sent(), await p.js(`document.querySelector('#mdrop .pvh .mnm').textContent`)]).toEqual(['', 'coder:30b']);
     await p.click('#mdrop .btn.go[data-model="coder"]');
@@ -2646,11 +2601,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 90_000);
 
-// The prompt box as a text field (17 Dec 2026, the owner: "when i type stuff in here i cant go back … let me click
-// anywhere and have it start from there … when i highlight text in the chat field, can you copy to clipboard?"). A real
-// field since 19 Dec 2026 ("allow me to copy and click in the chat field like claude code"): a click puts its caret where
-// it landed; what is typed there goes to the app with where the caret is (act input); a highlight anywhere in the chat
-// copies itself (act copy); one in the field is the field's (⌘C).
+// The prompt box as a text field. A real field ("allow me to copy and click in the chat field like claude code"): a click
+// puts its caret where it landed; what is typed there goes to the app with where the caret is (act input); a highlight
+// anywhere in the chat copies itself (act copy); one in the field is the field's (⌘C).
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a click in the prompt box puts the cursor there, and a highlight copies itself', async () => {
   const p = await openPage();
   try {
@@ -2692,10 +2645,10 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// Compact that works (22 Dec 2026, the owner: "when I click compact it doesn't work correctly and reduce"). Clicked while a
-// reply ran, the app turned it away with a notice the strip never drew, so the click did nothing; the count stayed the last
-// reply's. Now the button says what it will do (After this reply, Cancel compact, Compacting), the strip says a compact
-// waits and draws the app's notice while it works, and a summary that freed room says how much in a toast.
+// Compact that works. Clicked while a reply ran, the app turned it away with a notice the strip never drew, so the click
+// did nothing; the count stayed the last reply's. Now the button says what it will do (After this reply, Cancel compact,
+// Compacting), the strip says a compact waits and draws the app's notice while it works, and a summary that freed room says
+// how much in a toast.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: Compact says what it will do while it works, the strip says a compact waits, and a toast says what it freed', async () => {
   const p = await openPage();
   try {
@@ -2738,10 +2691,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// A background job waited on (27 Dec 2026, the owner: "when its running a job, can we design it to look better?", picked
-// "1 · One line" and "yes, a chip over the box"; notes/hearth code job strip 27 Dec): the header names the job and
-// what it is, with a bar across the wait and its time left going down, instead of "Jobs job1"; narrow, the tag stays; once
-// the reply has ended, a chip over the box says the job still runs, and it is not there while a reply runs.
+// A background job waited on (notes/hearth code job strip 27 Dec): the header names the job and what it is, with a
+// bar across the wait and its time left going down, instead of "Jobs job1"; narrow, the tag stays; once the reply has
+// ended, a chip over the box says the job still runs, and it is not there while a reply runs.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a job waited on says which job, what it is and the time left; after the reply a chip says it still runs', async () => {
   const p = await openPage();
   try {
@@ -2762,8 +2714,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(one.over).toBeLessThanOrEqual(1);
     await Bun.sleep(1300);
     expect((await p.js(BAR1)).cells[1]).not.toBe(one.cells[1]);
-    // narrow: nothing goes and nothing is cut, the to-do and the steps on a second line if need be (28 Dec 2026, the
-    // owner's pick "Wrap to 2 lines"; before, the bar and what the job is were hidden here)
+    // narrow: nothing goes and nothing is cut, the to-do and the steps on a second line if need be (before, the bar
+    // and what the job is were hidden here)
     await p.on('Emulation.setDeviceMetricsOverride', { width: 760, height: 860, deviceScaleFactor: 1, mobile: false });
     await Bun.sleep(600);
     const narrow = await p.js(BAR1);

@@ -1,7 +1,6 @@
-// Settings as a pop-up over the page (21 Dec 2026, the owner: "make the settings pop up in a window, instead of in the
-// chat", then "ensure the settings are in there when i click on the setting page"). Left, /settings' own list with what each
-// holds now; right, the picked row's own settings, changed where they stand. The app makes each page (settings-panes.mjs)
-// as tabs of plain blocks and this draws them; nothing is written in the chat. bridge-settings.mjs is between the two.
+// Settings as a pop-up over the page. Left, /settings' own list with what each holds now; right, the picked row's own
+// settings, changed where they stand. The app makes each page (settings-panes.mjs) as tabs of plain blocks and this draws
+// them; nothing is written in the chat. bridge-settings.mjs is between the two.
 (() => {
   const X = { on: false, name: 'permissions', groups: null, pane: null, of: null, tab: {}, said: null, sure: null, draft: {}, html: '', down: false };
   try { const n = localStorage.getItem('hc-settings-row'); if (n) X.name = n; } catch {}

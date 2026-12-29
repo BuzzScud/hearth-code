@@ -1,7 +1,7 @@
-// hearth away mid-task (13 Dec 2026, the M2): hearth's staff agent froze and restarted 8:41-9:01 PM EST. The step sent at
-// 8:42 was lost with it, the window waited 10 quiet minutes and the task ended "Stopped by an error" after 68 minutes of
-// work; the calls after it met hearth's front door ("hearth isn't answering right now", a 503 after 150 s) and gave up
-// after five tries. Now a quiet step on hearth is sent again once hearth answers, and hearth's outage is waited out.
+// hearth away mid-task: hearth's staff agent froze and restarted 8:41-9:01 PM EST. The step sent at 8:42 was lost with
+// it, the window waited 10 quiet minutes and the task ended "Stopped by an error" after 68 minutes of work; the calls
+// after it met hearth's front door ("hearth isn't answering right now", a 503 after 150 s) and gave up after five tries.
+// Now a quiet step on hearth is sent again once hearth answers, and hearth's outage is waited out.
 import { test, expect } from 'bun:test';
 import { createServer } from 'node:http';
 import { mkdtempSync } from 'node:fs';

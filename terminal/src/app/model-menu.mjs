@@ -1,6 +1,5 @@
-// What the window's model button lists (12 Dec 2026, the owner: "when i click on the middle button, i want it to bring
-// up a dropdown menu too"): the set-ups saved on this Mac (settings.json remotes), each with where it runs and the
-// /remote word that connects it, and the efforts of the model in use. The window runs `/remote <word>` and
+// What the window's model button lists: the set-ups saved on this Mac (settings.json remotes), each with where it runs
+// and the /remote word that connects it, and the efforts of the model in use. The window runs `/remote <word>` and
 // `/effort <id>` for a pick, so a pick goes the way the typed command does (its questions and notes too).
 import { sourceOf, thinkingLevel } from '../../../models/index.mjs';
 import { ctxWord } from './remote-models.mjs';
@@ -21,11 +20,11 @@ export function menuModels(settings, model) {
     });
 }
 
-// How each service is doing, for the menu's rows (16 Dec 2026, the owner's pick "1 · Full redesign": each row says if
-// it is online and how fast). Only from what this window has seen, never a ping of its own (traffic to a service is
-// real AI calls only): the one in use is online, connecting or not answering as its connection says, with its context
-// and how long its last reply took to start (the first word's wait). A service used earlier in this run keeps the
-// context and wait it had then, without a dot: nobody has asked it since. `seen` remembers them by service.
+// How each service is doing, for the menu's rows. Only from what this window has seen, never a ping of its own
+// (traffic to a service is real AI calls only): the one in use is online, connecting or not answering as its
+// connection says, with its context and how long its last reply took to start (the first word's wait). A service used
+// earlier in this run keeps the context and wait it had then, without a dot: nobody has asked it since. `seen`
+// remembers them by service.
 const SEEN = new Map();
 const STATE = { on: 'online', connecting: 'busy', reconnecting: 'busy', loading: 'busy', down: 'offline' };
 export function menuHealth(models, { state, ctx, firstWordMs } = {}, seen = SEEN) {

@@ -52,8 +52,7 @@ test.skipIf(needs('pictures', media.mediaTool))('the test clipboard stands in fo
 });
 
 test.skipIf(needs('pictures', media.mediaTool))('a file dragged into the window: its path with escaped spaces and brackets, the screenshot’s narrow space, in quotes, from ~; not a file that is not there', () => {
-  // ~ is a home of the test's own: the drop is read in a child whose HOME it is (18 Nov 2026: this test made its
-  // folder in the real home folder, and Bun keeps the home it started with).
+  // ~ is a home of the test's own: the drop is read in a child whose HOME it is.
   const home = mkdtempSync(join(tmpdir(), 'hearth-code-vision-tilde-'));
   const pics = join(home, 'Pictures');
   mkdirSync(pics);
@@ -126,9 +125,9 @@ test.skipIf(needs('pictures', media.mediaTool))('Read of a picture: shown to the
   expect(needsSight(proj, { path: 'text.pdf', page: 1 })).toBe(true);
 });
 
-// hearth 4.0 (23 Dec 2026, the owner: "i wan to make images available to hearth 4.0 … so it can use the 9b model"):
-// a model that cannot see, on a server that reads the pictures for it (abilities readsPictures). The picture still
-// goes as a picture — the door's picture reader describes it — so Read never says "ask the user to attach it".
+// hearth 4.0: a model that cannot see, on a server that reads the pictures for it (abilities readsPictures). The
+// picture still goes as a picture — the door's picture reader describes it — so Read never says "ask the user to
+// attach it".
 test.skipIf(needs('pictures', media.mediaTool))('on a server that reads pictures, Read of a picture and of a scanned page sends them on, and says the server reads them', async () => {
   const proj = join(dir, 'hearth-proj');
   mkdirSync(proj, { recursive: true });

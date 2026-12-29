@@ -1,6 +1,5 @@
-// The logo (28 Dec 2026, the owner's flame — the same mark as /Applications/Hearth's icon; the "1 · Prompt house"
-// of 21 Dec 2026 until then): one drawing everywhere it is shown, no picture of it left behind, and the
-// Mac's notices sent by an app that carries it (window/notices.mjs), without ever losing one.
+// The logo: one drawing everywhere it is shown, no picture of it left behind, and the Mac's notices sent by an
+// app that carries it (window/notices.mjs), without ever losing one.
 import { test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

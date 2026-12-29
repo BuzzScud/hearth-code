@@ -1,7 +1,6 @@
-// What is left on your hearth account, in the real window (21 Dec 2026, the owner: "display the customer usage somewhere on hearth
-// code when they use it, or they type /usage"), on a stand-in for hearth's address for customers: in the footer from the start, on
-// after each answer, /usage with where the month went, and when the tokens run out the reply ends at once with hearth's words and
-// asks what next, the work kept.
+// What is left on your hearth account, in the real window, on a stand-in for hearth's address for customers: in the footer from
+// the start, on after each answer, /usage with where the month went, and when the tokens run out the reply ends at once with
+// hearth's words and asks what next, the work kept.
 import { test, expect } from 'bun:test';
 import { createServer } from 'node:http';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, chmodSync } from 'node:fs';

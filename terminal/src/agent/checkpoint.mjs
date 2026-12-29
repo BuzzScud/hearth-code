@@ -1,9 +1,8 @@
-// The plan and progress of a long task, kept on disk while it works (17 Dec 2026, the owner: "i want it to be
-// good at long horizon tasks over all"): a TodoWrite update and a set of notes each write this folder's
-// checkpoint, so a task that died with the window still has where it stood on disk. Keyed by the folder (the
-// sessions' own slug), one per folder: the next task in the folder writes over it, and /clear clears it. The
-// conversation's own save (/resume, after every step) is the way back; this is the record that survives a save
-// that never landed, and the plan a folder opened again can read at a glance.
+// The plan and progress of a long task, kept on disk while it works: a TodoWrite update and a set of notes
+// each write this folder's checkpoint, so a task that died with the window still has where it stood on disk.
+// Keyed by the folder (the sessions' own slug), one per folder: the next task in the folder writes over it,
+// and /clear clears it. The conversation's own save (/resume, after every step) is the way back; this is the
+// record that survives a save that never landed, and the plan a folder opened again can read at a glance.
 import { stateHome } from '../shared/state-home.mjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

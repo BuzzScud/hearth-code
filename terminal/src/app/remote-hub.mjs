@@ -11,7 +11,7 @@
 //   POST /remote/load    { service, id }    loads it on an Ollama service now, at the context the app would ask for
 //   POST /remote/unload  { service, id }    takes it out of the service's memory
 //   POST /remote/tune    { service, id, values, level, notes, reset }   /tune's rows for a model on an Ollama service
-//                                           (27 Oct 2026): kept for it where the app keeps them ("tuned", "contexts");
+//                                           kept for it where the app keeps them ("tuned", "contexts");
 //                                           an open window on it takes them within 2 s (app-watch.mjs followOwn)
 // A try, a load and an unload run in the background (a big model takes minutes
 // to load); the model's `busy` says so until it is done, and the page asks again.
@@ -172,9 +172,9 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
     return json(out);
   }
 
-  // /tune in the hub (27 Oct 2026): a model on an Ollama service as the app makes it (remoteModel), and its Tune
-  // section: /tune's rows (TUNE_ROWS) with every step's words, its Thinking levels, its own instructions, Bonsai's
-  // and the others' suggested values.
+  // /tune in the hub: a model on an Ollama service as the app makes it (remoteModel), and its Tune section:
+  // /tune's rows (TUNE_ROWS) with every step's words, its Thinking levels, its own instructions, Bonsai's and the
+  // others' suggested values.
   const tuneModel = (sv, mid, m, l) => remoteModel(sv.profile, { model: mid, ollama: { version: String(l?.server ?? '').replace(/^Ollama /, '') || '?', ...m }, ctx: m.loadedCtx || m.ctx || null });
   const ctxOf = (sv, mid) => Number(sv.profile.contexts?.[mid]) || 0;
   function tuneOf(sv, mid, m, l) {

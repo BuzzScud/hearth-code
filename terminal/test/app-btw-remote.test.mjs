@@ -1,6 +1,6 @@
-// /btw only on a remote (3 Oct 2026), in the real app in a pseudo-terminal:
-// on a pretend Ollama service the lowest
-// model answers, or, where the service loads no second model, the main one after one short try.
+// /btw only on a remote, in the real app in a pseudo-terminal: on a pretend Ollama service the
+// lowest model answers, or, where the service loads no second model, the main one after one
+// short try.
 import { test, expect } from 'bun:test';
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -59,8 +59,7 @@ test('on a service that loads no second model: one short try of the lowest, said
   expect(r.code).toBe(0);
 }, 100_000);
 
-// hearth (13 Dec 2026, the owner: "it spins, never answers"; picks: the Bonsai 2 4b in seats on hearth, "Status now, answer
-// later"): a stand-in for hearth's door as it is on live (its sizes listed, only hearth loaded, the 4b answering a side job).
+// hearth: a stand-in for hearth's door as it is on live (its sizes listed, only hearth loaded, the 4b answering a side job).
 function hearthDoor({ mainMs = 8000, sideMs = 1500 } = {}) {
   const seen = [];
   const LIVE = [['hearth', '26.9B', ['completion', 'tools', 'thinking', 'vision']], ['ask-hearth', '', ['completion']], ['hearth-2b', '2B', ['completion', 'tools']], ['hearth-4b', '4B', ['completion', 'tools']], ['hearth-9b', '9B', ['completion', 'tools']]];
@@ -104,7 +103,7 @@ test('on hearth, mid-reply: what it is doing shows at once, then one side call a
   expect(r.snapshots.status).toContain('Working on: "tell me a story"');
   expect(r.snapshots.status).not.toContain('not ready on the service');
   expect(r.snapshots.answered).toMatch(/answered by hearth's 4b · c to copy · f to send to main · Esc to close/);
-  // one side call, the 4b first, then the 9b, then the conversation's own model (16 Dec 2026), as a side job; never the old try of hearth-2b
+  // one side call, the 4b first, then the 9b, then the conversation's own model, as a side job; never the old try of hearth-2b
   expect(d.seen.filter((x) => x.side)).toEqual([{ model: 'hearth-9b,hearth', side: true, job: 'side' }]);
   expect(r.code).toBe(0);
 }, 100_000);

@@ -19,14 +19,13 @@ const SKIP = new Set(['.git', '.DS_Store']);
 // .vite-temp before a test run): the copy starts them empty.
 const CACHES = new Set(['.vite-temp', '.vite', '.cache', '.tmp']);
 // The most a copy holds outside the linked folders: a bigger folder is not a
-// project. (2 Oct 2026: started in the home folder, a question's command made
-// a copy of all of it, and a failed clone doubled it: 135 GB, the disk full.)
+// project.
 const MAX_BYTES = 5 * 1024 ** 3;
 const MAX_FILES = 200_000;
 // What a copy must leave free on the disk. A clone takes no room, but one that falls back to a
 // plain copy does, and a full disk stops everything else on the Mac.
 const MIN_FREE = 10 * 1024 ** 3;
-// A copy with no note of its maker (made by an app from before 3 Oct 2026) is left over after this long.
+// A copy with no note of its maker (made by an app from) is left over after this long.
 const OLD_MS = 60 * 60_000;
 const PREFIX = 'hearth-code-scratch-';
 const freeBytes = (dir) => { try { const s = statfsSync(dir); return Number(s.bavail) * Number(s.bsize); } catch { return null; } };

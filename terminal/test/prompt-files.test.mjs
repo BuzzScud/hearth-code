@@ -1,5 +1,5 @@
-// The Prompt files (30 Sep 2026): TOOLS.md and SKILLS.md in terminal/rules/, and
-// the hub's Instructions tabs 06–08 that save them and a folder's AGENTS.md.
+// The Prompt files: TOOLS.md and SKILLS.md in terminal/rules/, and the hub's
+// Instructions tabs 06–08 that save them and a folder's AGENTS.md.
 import { test, expect, beforeEach, afterEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, symlinkSync, lstatSync, copyFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -138,8 +138,8 @@ test('the instructions: TOOLS.md is the Tool use part word for word, the skills 
 });
 
 test('the skills list shows the folder they live in (~/.hearth-code/skills), and Read serves that path', async () => {
-  // 17 Dec 2026, two stuck chats: from the home folder the model guessed ~/Desktop/SKILLS and
-  // ~/.agentic/skills and burned steps on "File not found" before opening SKILLS/<name>.
+  // from the home folder the model guessed ~/Desktop/SKILLS and ~/.agentic/skills and burned
+  // steps on "File not found" before opening SKILLS/<name>.
   const { writeSkillFile } = await import('../src/agent/skill-store.mjs');
   const { shownSkillPath } = await import('../src/agent/prompt-files.mjs');
   expect(shownSkillPath(proj)).toBe('SKILLS'); // nothing saved in the home yet: the short path stands
@@ -201,7 +201,7 @@ test('Read SKILLS/<name> opens one skill and SKILLS the list; they are read-only
   expect((await execute('Read', { path: 'RULES/SKILLS/nope' }, {}, { cwd: proj })).text).toBe('No skill nope. The skills: SKILLS/write-a-test, SKILLS/explain-a-file.');
   expect(readNearPath(proj, 'RULES.md', { guides: [{ name: 'TESTING', about: 'before you test' }] }).text).toContain('- RULES/TESTING.md: before you test');
   expect(readNearPath(proj, 'RULES.md')).toBeNull(); // no guides on this set
-  // a guide by its name alone (27 Oct 2026, Bonsai 2 9B: DESIGN.md for RULES/DESIGN.md)
+  // a guide by its name alone
   const testing = [{ name: 'TESTING', about: 'before you test', body: 'Run the test file.' }];
   expect(readNearPath(proj, 'TESTING.md', { guides: testing }).text).toBe('TESTING.md is not a file here; it is the guide RULES/TESTING.md:\nRun the test file.');
   expect(readNearPath(proj, 'testing.md', { guides: testing }).name).toBe('TESTING'); // any case, as RULES/<name> opens

@@ -1,7 +1,6 @@
-// The bot over the prompt box (9 Oct 2026; since 21 Dec 2026 the logo's little house): its body (ui/bot-rig.mjs), what it does (ui/bot-brain.mjs),
-// the cells it covers (ui/bot-paint.mjs), /bot in the / menu, and the real window (app/bot-layer.jsx):
-// it stands over the Menu's title, jumps onto the box when you type, and /bot hides and shows it, kept in
-// settings.json. The other app tests run with HEARTH_CODE_BOT=off (pty.mjs); this one sets it on.
+// The bot over the prompt box: its body (ui/bot-rig.mjs), what it does (ui/bot-brain.mjs), the cells it covers (ui/bot-paint.mjs), /bot in the /
+// menu, and the real window (app/bot-layer.jsx): it stands over the Menu's title, jumps onto the box when you type, and /bot hides and shows it,
+// kept in settings.json. The other app tests run with HEARTH_CODE_BOT=off (pty.mjs); this one sets it on.
 import { test, expect } from 'bun:test';
 import { startFakeServer } from './fake-server.mjs';
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';

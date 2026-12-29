@@ -1,9 +1,7 @@
-// The workbench's calls (26 Nov 2026, the owner: "i want to make them both like vs code, it does everything"; picks: our own
-// workbench with VS Code's editor part, files, editor tabs, search, source control, terminal, problems and a command
-// palette, in the window and on hearth alike). The window's page (workbench.js) draws the panes; this file is what they
-// ask: the folder's files, one file read and saved, a search of every file, git's state and its few changes, a quick
-// check of one file, and a real shell for the terminal pane. Everything stays inside the window's folder (`inside`), and
-// nothing here is offered to the model: these are the person's own hands, as Finder and Terminal are.
+// The workbench's calls. The window's page (workbench.js) draws the panes; this file is what they ask: the folder's files,
+// one file read and saved, a search of every file, git's state and its few changes, a quick check of one file, and a real
+// shell for the terminal pane. Everything stays inside the window's folder (`inside`), and nothing here is offered to the
+// model: these are the person's own hands, as Finder and Terminal are.
 import { stateHome } from '../shared/state-home.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync, openSync, readSync, closeSync, watch } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
@@ -400,8 +398,7 @@ export function watchFolder(folder, changed, { wait = 250 } = {}) {
       const p = String(name).split(sep).join('/');
       const parts = p.split('/'), top = parts[0];
       if (HEAVY.has(top) && top !== '.git') return;
-      // a heavy folder deeper down too (7 Dec 2026: a window on ~/Desktop had every node_modules and .git of its
-      // projects in its notes to the page)
+      // a heavy folder deeper down too
       if (parts.slice(1, -1).some((x) => HEAVY.has(x))) return;
       if (top === '.git' && !/^\.git\/(HEAD|index|refs\/)/.test(p)) return; // git's own state matters to Source control; its objects do not
       if (/(^|\/)\.DS_Store$/.test(p) || /\.swp$|~$/.test(p)) return;

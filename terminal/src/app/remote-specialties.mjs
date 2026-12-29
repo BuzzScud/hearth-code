@@ -76,11 +76,10 @@ export function workedOut(m) {
 
 export const specialtiesOf = (m) => ({ note: familyNote(m), tags: workedOut(m) });
 
-// The Remote tab's card groups (2 Oct 2026, their pick: categories in place of
-// loaded / not loaded, biggest first). Each model goes in the first that fits:
-// a helper (search, or under a billion parameters), one whose abilities the
-// service does not list, coding, thinking, pictures, else general chat. None
-// starts folded: the list is wide enough to show every model (their ask, 2 Oct).
+// The Remote tab's card groups. Each model goes in the first that fits: a helper
+// (search, or under a billion parameters), one whose abilities the service does
+// not list, coding, thinking, pictures, else general chat. None starts folded:
+// the list is wide enough to show every model.
 const CATEGORIES = [
   { id: 'coding', text: 'Coding', note: 'trained for code' },
   { id: 'thinking', text: 'Thinking', note: 'reasons before answering' },

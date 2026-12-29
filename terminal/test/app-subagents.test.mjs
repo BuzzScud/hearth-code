@@ -1,8 +1,8 @@
-// /subagents in the app (2 Oct 2026) on a pretend Ollama service (fake-ollama.mjs): the
-// first-pick try-out and its ✔ in /model, /subagents opening /profiles (a job moved to none of its own, saved), a
-// picture described by the pictures helper for a main model that cannot see, the second
-// opinion after a change, the summary on the side model, the main model kept loaded
-// (keep_alive 15m, asked again while the window is open), and what it used let go as it closes.
+// /subagents in the app on a pretend Ollama service (fake-ollama.mjs): the first-pick try-out and its ✔ in
+// /model, /subagents opening /profiles (a job moved to none of its own, saved), a picture described by the
+// pictures helper for a main model that cannot see, the second opinion after a change, the summary on the side
+// model, the main model kept loaded (keep_alive 15m, asked again while the window is open), and what it used let
+// go as it closes.
 import { test, expect } from 'bun:test';
 import { needs } from './needs.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -27,16 +27,16 @@ test.skipIf(needs('pictures', mediaTool))('on an Ollama service: the try-out on 
   const r = await runInPty({ cwd, env: { ...env, ...NO_ENV_KEYS, HEARTH_CODE_UNLOAD: 'on', HEARTH_CODE_TRYOUT: 'on' }, args: ['--no-flows'], timeoutMs: 90_000, steps: [
     { wait: ON_REMOTE, ms: 25_000 }, { wait: 'It works with the agent', ms: 15_000 }, { sleep: 300 }, { snapshot: 'tried' },
     { type: '/model' }, { key: 'enter' }, { wait: 'Loaded on the service' }, { sleep: 300 }, { snapshot: 'model' }, { key: 'esc' }, { sleep: 150 },
-    // /subagents opens /profiles on its AIs group (8 Oct 2026): the jobs are its first profiles; UI design · checks
-    // moved to none of its own is the conversation's model, which skips the check, as "off" did.
+    // /subagents opens /profiles on its AIs group: the jobs are its first profiles; UI design · checks moved to
+    // none of its own is the conversation's model, which skips the check, as "off" did.
     { type: '/subagents' }, { key: 'enter' }, { wait: 'Profiles' }, { sleep: 300 }, { snapshot: 'panel' },
     ...Array.from({ length: 13 }, () => [{ key: 'down' }, { sleep: 70 }]).flat(),
     { key: 'right' }, { sleep: 300 }, { snapshot: 'off' }, { key: 'esc' }, { sleep: 200 },
     { type: 'what is in @shot.png please' }, { key: 'enter' }, { wait: 'From coder:30b.', ms: 20_000 }, { sleep: 300 }, { snapshot: 'picture' },
     { type: 'fix the typo in notes.txt' }, { key: 'enter' }, { wait: 'Do you want to make this edit', ms: 20_000 }, { sleep: 150 }, { key: 'enter' },
     { wait: 'Do you want to proceed', ms: 20_000 }, { sleep: 150 }, { key: 'enter' }, // the project's tests after the change
-    // the second opinion is a note under the answer (28 Dec 2026): nothing goes back on its own; ctrl+r puts what it
-    // found in the prompt without asking the review model again, and enter sends it
+    // the second opinion is a note under the answer: nothing goes back on its own; ctrl+r puts what it found in the
+    // prompt without asking the review model again, and enter sends it
     { wait: 'found 1 thing', ms: 40_000 }, { sleep: 2000 }, { snapshot: 'review' },
     { key: 'ctrlR' }, { wait: 'enter sends it to the model' }, { sleep: 150 }, { key: 'enter' },
     { wait: 'Checked: the second line', ms: 30_000 }, { sleep: 400 }, { snapshot: 'checked' },
@@ -71,7 +71,7 @@ test.skipIf(needs('pictures', mediaTool))('on an Ollama service: the try-out on 
   expect(toMain.length).toBeGreaterThan(0);
   expect(JSON.stringify(toMain[0].messages)).toContain('A login form; the Save button is cut off.');
   expect(toMain.every((b) => b.messages.every((m) => !m.images))).toBe(true);
-  // the change: edited, then the second opinion on thinker:35b, a note that waits for you (28 Dec 2026)
+  // the change: edited, then the second opinion on thinker:35b, a note that waits for you
   expect(readFileSync(join(cwd, 'notes.txt'), 'utf8')).toContain('Hello world');
   expect(s.review).toMatch(/Second opinion: thinker:35b found 1 thing/);
   expect(s.review).not.toMatch(/Checked: the second line/);

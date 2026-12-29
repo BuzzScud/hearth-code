@@ -183,8 +183,7 @@ function Rules({ it, width, model }) {
 // /memory: what the memory keeps, laid out like /rules. One line per fact,
 // cut at the window's edge; its kind on the left, its trust and use on the
 // right; each memory under its own heading with its folder; then how the
-// memory did in the last 7 days. (Before 30 Sep 2026 it was a two-column
-// panel whose long lines wrapped under the labels.)
+// memory did in the last 7 days. (Before)
 const MEM_KIND = { always: C.accent, you: C.accentDim, project: C.dim, worked: C.ok, failed: C.warn, mistake: C.bad, recipe: C.plan };
 function MemoryPanel({ it, width }) {
   const W = Math.max(60, Math.min(width, 104));
@@ -334,10 +333,10 @@ export function Marks({ marks, pending = false }) {
   );
 }
 
-// An item as printed (Tight rail, 8 Oct 2026): a turn's steps sit on consecutive rows; a reply has
-// an empty row above and under it; your message has one above and under it (a turn cut off has no
-// end line to leave one); the end line and everything outside a turn have one under them.
-// Grouped (rail.jsx groupWork): the model's sentences have none (tight).
+// An item as printed (Tight rail): a turn's steps sit on consecutive rows; a reply has an empty
+// row above and under it; your message has one above and under it (a turn cut off has no end line
+// to leave one); the end line and everything outside a turn have one under them. Grouped (rail.jsx
+// groupWork): the model's sentences have none (tight).
 export const gapOver = (it) => (it.tight ? 0 : (it.rail && it.type === 'text') || (!it.rail && it.type === 'user') ? 1 : 0);
 export const gapUnder = (it) => (it.tight ? 0 : it.rail ? (it.type === 'done' || it.type === 'text' ? 1 : 0) : it.type === 'looks' ? 0 : 1);
 // Steps drawn as the conversation draws them, at a width: inside an open task row, and in the live area.

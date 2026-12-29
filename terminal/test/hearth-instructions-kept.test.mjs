@@ -1,8 +1,7 @@
-// On hearth a conversation keeps the instructions it started with (5 Dec 2026, the owner: "thats where it felt slow, i want to
-// optimize that"; their pick "Note with next message"). Instructions built again mid-conversation (a skill saved, AGENTS.md
-// edited) changed the top of the prompt, and hearth's server read all of it again: 72k tokens in 180 s on 4 Dec. Now what
-// changed goes with the next message, and the instructions as they are go in at the top where it is read again anyway (notes
-// when memory fills, /clear). Elsewhere, and for a change too big for a note, they are built again at once, as before.
+// On hearth a conversation keeps the instructions it started with. Instructions built again mid-conversation (a skill saved,
+// AGENTS.md edited) changed the top of the prompt, and hearth's server read all of it again: 72k tokens in 180 s on 4 Dec. Now
+// what changed goes with the next message, and the instructions as they are go in at the top where it is read again anyway
+// (notes when memory fills, /clear). Elsewhere, and for a change too big for a note, they are built again at once, as before.
 // A conversation on the stand-in Ollama service (fake-ollama.mjs).
 import { test, expect, afterAll } from 'bun:test';
 import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';

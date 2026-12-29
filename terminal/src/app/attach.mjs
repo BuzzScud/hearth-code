@@ -1,14 +1,13 @@
-// Files waiting in the prompt box (7 Oct 2026, the owner's picks: the tray over the box, Quick
-// Look, the file copied at once, a chip deleted in one piece, PDFs too; 8 Oct: any file, and
-// folders). A file dragged into the window arrives as its path (Terminal types it, escaped); it
-// becomes [Image #n], [PDF #n], [File #n] or [Folder #n] at once, as a picture pasted with ctrl+v
-// does, and the tray over the box shows each one the box holds: a small picture of it (▀ in two
-// colours a cell), its name and its size. A picture or PDF named among other words is attached
-// too; any other file only when the paste is nothing but paths, as a drop is (`pathsOnly`). The
-// file is copied when it comes, so moving or deleting it before enter changes nothing (macOS's
-// floating screenshot can be a file that goes away); a folder, and a file over COPY_MAX, stay
-// where they are. A click on one (/mouse on) or ctrl+f opens it full size in Quick Look. A chip
-// deleted takes its card out of the tray; ctrl+z brings both back.
+// Files waiting in the prompt box (8 Oct: any file, and folders). A file dragged into the window
+// arrives as its path (Terminal types it, escaped); it becomes [Image #n], [PDF #n], [File #n] or
+// [Folder #n] at once, as a picture pasted with ctrl+v does, and the tray over the box shows each
+// one the box holds: a small picture of it (▀ in two colours a cell), its name and its size. A
+// picture or PDF named among other words is attached too; any other file only when the paste is
+// nothing but paths, as a drop is (`pathsOnly`). The file is copied when it comes, so moving or
+// deleting it before enter changes nothing (macOS's floating screenshot can be a file that goes
+// away); a folder, and a file over COPY_MAX, stay where they are. A click on one (/mouse on) or
+// ctrl+f opens it full size in Quick Look. A chip deleted takes its card out of the tray; ctrl+z
+// brings both back.
 import { appendFileSync, copyFileSync, cpSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { basename, extname, join } from 'node:path';
@@ -35,10 +34,7 @@ export const chipOf = (kind, n) => `[${WORD[kind] ?? 'File'} #${n}]`;
 const tried = (fn) => { try { return fn(); } catch { return undefined; } };
 
 // The next attachment's number: past the window's own and past every copy this conversation already
-// has in `dir` (19 Nov 2026, the owner: "when i drag in a screenshot, it doesnt upload the one i just
-// had, its old". A conversation picked up again after a restart counted from 1 again, so a new
-// screenshot took the name of one sent before it and wrote over it, and the window, which keeps a
-// picture by its name, still showed the old one).
+// has in `dir`.
 function nextN(pasted, dir, id) {
   const pre = `${id}-`;
   let n = pasted.n;

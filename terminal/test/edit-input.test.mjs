@@ -207,7 +207,7 @@ test('a picture’s or PDF’s chip goes in one piece with one delete, and ctrl+
   expect(editInput({ value: 'in [Folder #14]', cursor: 15 }, '', { backspace: true }).value).toBe('in ');
 });
 
-// The audit of 18 Nov 2026: ← → and delete moved by UTF-16 unit, so an emoji split into halves the terminal draws as boxes.
+// The audit of: ← → and delete moved by UTF-16 unit, so an emoji split into halves the terminal draws as boxes.
 test('← → and delete step over a whole letter as you see it: an emoji, a flag, a joined family, an accent', () => {
   for (const g of ['😀', '👍🏽', '🇫🇷', '👨‍👩‍👧', 'é']) {
     const v = `a${g}b`;

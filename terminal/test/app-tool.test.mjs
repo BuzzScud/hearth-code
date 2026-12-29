@@ -49,8 +49,8 @@ test('restart hands the reason to the bridge, says the conversation is picked ba
   expect((await run({ action: 'dance' })).text).toContain('action must be command, setting or restart');
 });
 
-// 25 Nov 2026: Bypass on hearth opens the App tool too (permissions.mjs isOwnOpen). Since 7 Dec 2026 (the owner: "make it
-// so agentic coder has everything claude does") /permissions, /hooks and /mcp run there as well, as with self.
+// Bypass on hearth opens the App tool too (permissions.mjs isOwnOpen). /permissions, /hooks and /mcp run there as well,
+// as with self.
 test('on hearth the App tool runs every command it runs with self, /permissions, /hooks and /mcp included', async () => {
   const own = env({ permissionsNow: () => ({ mode: 'bypass', own: true }) });
   calls.length = 0;

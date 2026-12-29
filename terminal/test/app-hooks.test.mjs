@@ -1,6 +1,6 @@
 // End-to-end, the real app in a pseudo-terminal: /hooks' form adds a hook of your own (When, For,
 // Command), Test runs it once, Save keeps it in hooks.json, and the next Bash the model sends is
-// stopped by it with its words (agent/user-hooks.mjs; the owner's pick, 3 Oct 2026).
+// stopped by it with its words (agent/user-hooks.mjs).
 import { test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -9,7 +9,7 @@ import { saveUse } from './store.mjs';
 
 export function panelsHelpers(self, own) {
   // The /subagents jobs as saved (settings.json `helperModels`, by service address): today's helpers, and
-  // the first profiles when there is no profiles.json yet (/profiles shows and sets them since 8 Oct 2026).
+  // the first profiles when there is no profiles.json yet (/profiles shows and sets them).
   const subagentsKey = () => serviceKey(self.settings.remote?.address ?? '');
   // The jobs the agent works with (helper-models.mjs): each with the service's entry for its
   // model, and the code search's embedder from the service when that job is on.

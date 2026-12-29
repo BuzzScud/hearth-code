@@ -1,8 +1,8 @@
-// The window's panels, /connections (7 Dec 2026, the owner's pick "B · Like phone widgets"; connections.mjs has the
-// cards): the board, its keys, the checks that colour its cards, and a refused key put right in place.
-// A card's own set-up is the panel it always had (/remote's form, /mcp, /web, /profiles): the board opens
-// it. A new key typed on a card goes through /remote's own Connect (connectForm): checked first, kept in the Keychain
-// only when it works, then this window connects; a key that does not work leaves /remote's form open with what it found.
+// The window's panels, /connections (connections.mjs has the cards): the board, its keys, the checks that colour its
+// cards, and a refused key put right in place. A card's own set-up is the panel it always had (/remote's form, /mcp,
+// /web, /profiles): the board opens it. A new key typed on a card goes through /remote's own Connect (connectForm):
+// checked first, kept in the Keychain only when it works, then this window connects; a key that does not work leaves
+// /remote's form open with what it found.
 import { probe, readKey, keyIdOf, directUrl, sourceOf } from '../../../models/index.mjs';
 import { cardsOf, openBoard, moveBoard, enterOf, keyProblem, colsFor } from './connections.mjs';
 import { remotesOf, openForm } from './remote-form.mjs';

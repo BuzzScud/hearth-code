@@ -1,13 +1,12 @@
-// Language smarts (27 Nov 2026, the owner's pick: "go to definition, find references, rename across files, hover info,
-// JS/TS first"). A part of workbench.js. VS Code's editor part already carries the TypeScript language service, which
+// Language smarts. A part of workbench.js. VS Code's editor part already carries the TypeScript language service, which
 // knows JavaScript too; it only lacked the rest of the project. This part hands it every code file of the folder
 // (host.sources → { files: [{ path, text }], cut }), so a definition, the references, a rename and the hover reach across
 // files, and a jump to another file opens it in a tab. Nothing is installed for it. A file a rename changed that was not
-// open opens as a tab, not saved, as a change you then save or drop.
-// Since 7 Dec 2026 (a window on ~/Desktop took its page past 6 GB in 90 seconds, at about 1 MB a file, and froze the
-// Mac): the project is read when the first JS/TS file opens, not with the window, and only the server's budget of it
-// (workbench-run.mjs SOURCE_MAX), the files nearest the open ones first. A file opened outside them brings the nearest
-// to it in place of the others; a file that changes on disk never takes the count past the budget.
+// open opens as a tab, not saved, as a change you then save or drop. (a window on ~/Desktop took its page past 6 GB in 90
+// seconds, at about 1 MB a file, and froze the Mac): the project is read when the first JS/TS file opens, not with the
+// window, and only the server's budget of it (workbench-run.mjs SOURCE_MAX), the files nearest the open ones first. A
+// file opened outside them brings the nearest to it in place of the others; a file that changes on disk never takes the
+// count past the budget.
 (() => {
   const CODE = /\.(m?[jt]sx?|c[jt]s)$/i;
   // what the server never hands over either (workbench-run.mjs SKIP): a change there is no file of the project's code

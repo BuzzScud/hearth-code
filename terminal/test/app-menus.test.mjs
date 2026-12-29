@@ -101,7 +101,7 @@ test('/mode and /meters alone open the same kind of menu: the one in use marked,
 }, T);
 
 test('/effort sets the level for the next message and keeps it; the old names still work; --effort on the command line', async () => {
-  // (The /model list of the models on this Mac went on 28 Dec 2026: a stand-in server is the one model here.)
+  // (The /model list of the models on this Mac went)
   const { cwd, env, base } = setup();
   const fake = await startFakeServer([{ text: 'Hi.' }]);
   const r = await runInPty({ cwd, env, url: fake.url, args: ['--no-flows'], steps: [
@@ -134,8 +134,7 @@ test('/effort sets the level for the next message and keeps it; the old names st
 test('"/" menu like Claude Code: the commands of a window on a stand-in server (no /btw there; the rest are in /settings), the footer makes room, tab fills in', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  // An 80 × 24 window holds 19 rows (9 Oct 2026: the box's edge on the window's last line gives the menu one row
-  // more), /exit the last, nothing scrolls; typing /j finds /jobs.
+  // An 80 × 24 window holds 19 rows, /exit the last, nothing scrolls; typing /j finds /jobs.
   const small = await runInPty({ cwd, env, cols: 80, rows: 24, url: fake.url, args: ['--no-flows'], steps: [
     { wait: '? for shortcuts' }, { type: '/' }, { wait: 'Open the Help page in the browser' }, { sleep: 200 }, { snapshot: 'all' },
     { type: 'j' }, { wait: '/jobs' }, { sleep: 200 }, { snapshot: 'j' },
@@ -149,7 +148,7 @@ test('"/" menu like Claude Code: the commands of a window on a stand-in server (
     ...quitTyped,
   ] });
   await fake.close();
-  // the list holds the names (7 Oct 2026, "3 · Launcher"); the card beside it says the one you are on in full
+  // the list holds the names; the card beside it says the one you are on in full
   const names = (t) => t.split('\n').map((l) => /^\s{2}(?:❯ | {2})(\/[a-z]+)\s/.exec(l)?.[1]).filter(Boolean);
   const all = names(small.snapshots.all);
   expect(all).toHaveLength(19);
@@ -217,7 +216,7 @@ test('/meters shows the status bar; off by default, like Claude Code', async () 
   expect(r.snapshots.offAgain).not.toMatch(/ctx .* of 32k/);
 }, T);
 
-// The audit of 18 Nov 2026: the @ menu's files were listed once a window, so a file made since was never offered.
+// The audit of: the @ menu's files were listed once a window, so a file made since was never offered.
 test('the @ menu lists the files again when it opens (not while you type in it), and in the folder the window works in now', async () => {
   const { promptMenu, FILES_FRESH_MS } = await import('../src/app/app-menu.mjs');
   const { mkdtempSync: tmp, writeFileSync: write } = await import('node:fs');
@@ -238,8 +237,8 @@ test('the @ menu lists the files again when it opens (not while you type in it),
   expect(names(menuFor('see @', other))).toEqual(['elsewhere.md']); // "Work in …?" moved the window
 });
 
-// The UI audit of 18 Nov 2026: the / menu, /settings and the choice menus go round from the last row to the first; /resume
-// and ctrl+o's list stopped at the ends. One way for every list now: round (/model's list still stops, on purpose: app-hub).
+// The UI audit of: the / menu, /settings and the choice menus go round from the last row to the first; /resume and ctrl+o's
+// list stopped at the ends. One way for every list now: round (/model's list still stops, on purpose: app-hub).
 test('/resume\'s list goes round: ↑ from the first is the last, ↓ from the last is the first', async () => {
   const { cwd, env } = setup();
   const dir = join(env.HEARTH_CODE_HOME, 'sessions', cwd.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-100));

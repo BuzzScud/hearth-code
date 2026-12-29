@@ -1,12 +1,12 @@
 // Where the memory about you lives, found again when it moved; what a save could not write, kept until it can; and
-// the memory in one line (18 Oct 2026).
+// the memory in one line.
 //
-// On the owner's Mac ~/.agentic/memory is a link into the project's private folder (docs/private/memory-about-you).
-// When the project moved into projects (about 10 Oct 2026) the link went on pointing at the old place: every
-// save about the user failed from then on, a save that failed there took the project's facts of the same round down
-// with it, and the save after each round said nothing. The owner, "i dont see any memorys", picked: keep it in the
-// project's folder; at a start find it, fix the link and say so; a line after each save; the memory in one line at
-// the start and in /memory and the hub.
+// ~/.agentic/memory may be a link into a project's own folder. When that project moved, the link went on pointing at
+// the old place: every save about
+// the user failed from then on, a save that failed there took the project's facts of the same round down with it,
+// and the save after each round said nothing. The user, "i dont see any memorys", picked: keep it in the project's
+// folder; at a start find it, fix the link and say so; a line after each save; the memory in one line at the start
+// and in /memory and the hub.
 //   youState     ok (a folder, or a link to one) · none (not made yet: the first save makes it) · broken
 //   repairYou    a broken link pointed at the folder where it is now, never a real folder touched
 //   holdSave     what could not be written, kept in <home>/memory-jobs/held-*.json
@@ -45,7 +45,7 @@ function foldersIn(dir) {
 
 // Where a moved memory folder is now: the first of the places given that holds a memory (the app's own private
 // folder), else the newest of the same folder under a project of the same name one or two folders down from home
-// (~/projects/hearth-code/…), or null.
+// (~/Desktop/projects/my-app/…), or null.
 export function memoryFolderNow(target, { home = homedir(), places = [] } = {}) {
   const given = places.filter(Boolean).find(isMemory);
   if (given) return given;
@@ -122,7 +122,7 @@ export function heldSaves() {
       const file = join(JOBS(), f);
       let p;
       // One that does not read may still be being written: left for a minute, then moved aside, never deleted; one
-      // past HELD_DAYS is moved aside too (18 Nov 2026, the audit: both were deleted without a word).
+      // past HELD_DAYS is moved aside too.
       try { p = JSON.parse(readFileSync(file, 'utf8')); } catch { if (ageOf(file) > 60_000) aside(file); continue; }
       if (Date.now() - Date.parse(p.at) > HELD_DAYS * 86_400_000) { aside(file); continue; }
       out.push({ ...p, adds: p.adds ?? [], drops: p.drops ?? [], file });
@@ -140,7 +140,7 @@ export function saveHeld(save, { today } = {}) {
     const home = p.home ?? undefined;
     if (p.about === 'you' && youState(home).state === 'broken') { left++; continue; }
     // A project that is not where it was (moved, renamed): kept until it is found, never written to a new empty
-    // memory at the old place (18 Nov 2026, the audit).
+    // memory at the old place.
     if (p.about !== 'you' && p.cwd && !existsSync(p.cwd)) { left++; continue; }
     try {
       const out = save({ cwd: p.cwd, home, adds: p.adds, drops: p.drops }, { why: 'kept while the folder was missing', hold: false, ...(today ? { today } : {}) });

@@ -1,7 +1,7 @@
-// The workbench's small tools (27 Nov 2026), loaded before workbench.js and its parts, which take them from
-// window.WorkbenchKit: an element made in one call, a box's children set anew, how well typed letters fit a name, a
-// colour of the page as numbers, the small words, a pressed row and a dragged edge. Moved out of workbench.js so that
-// file stays one a model can read whole.
+// The workbench's small tools, loaded before workbench.js and its parts, which take them from window.WorkbenchKit: an
+// element made in one call, a box's children set anew, how well typed letters fit a name, a colour of the page as
+// numbers, the small words, a pressed row and a dragged edge. Moved out of workbench.js so that file stays one a
+// model can read whole.
 (() => {
   const h = (tag, attrs, ...kids) => {
     const e = document.createElement(tag);
@@ -71,8 +71,8 @@
   }
   // VS Code's editor part's options in the page's type: the mono face the page sets, the minimap and wrap you chose.
   const edOpts = (root, S, opts) => ({ theme: 'wb', automaticLayout: true, fontSize: 13, lineHeight: 20, fontFamily: getComputedStyle(root).getPropertyValue('--wbx-mono').trim() || 'ui-monospace, Menlo, monospace', minimap: { enabled: S.minimap && !opts.narrow }, wordWrap: S.wrap ? 'on' : 'off', scrollBeyondLastLine: false, smoothScrolling: true, padding: { top: 8 }, fixedOverflowWidgets: true, wordBasedSuggestions: 'currentDocument', tabSize: 2, renderWhitespace: 'selection', bracketPairColorization: { enabled: true }, stickyScroll: { enabled: true }, scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 } });
-  // The small words and two pieces every pane uses (6 Dec 2026, moved here as workbench.js had grown past what a model
-  // reads whole): this Mac or not, a file's name and folder, a count in words, a key as this computer shows it, a size.
+  // The small words and two pieces every pane uses: this Mac or not, a file's name and folder, a count in words, a key
+  // as this computer shows it, a size.
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const base = (p) => p.slice(p.lastIndexOf('/') + 1);
   const dirOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
@@ -96,9 +96,9 @@
   }
   window.WorkbenchKit = { h, put, fuzzy, marked, colourOf, over, hex, theme, edOpts, MAC, press, base, dirOf, plural, key, size, grip };
 
-  // The panel's buttons at the activity bar's foot (30 Nov 2026, the owner: "there are also 2 terminal buttons"): the bar
-  // had a Terminal button (27 Nov: "can you add the terminal here?") and at its foot a panel button that opened the
-  // terminal too. Now the foot holds Problems, and the Terminal where that button was; ⌘J still opens and closes the panel.
+  // The panel's buttons at the activity bar's foot: the bar had a Terminal button (27 Nov: "can you add the terminal
+  // here?") and at its foot a panel button that opened the terminal too. Now the foot holds Problems, and the Terminal
+  // where that button was; ⌘J still opens and closes the panel.
   (window.WorkbenchParts ??= []).push((api) => {
     const { S, host } = api, line = (d) => `<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     api.addIcons({ problems: line('<circle cx="8" cy="8" r="5.5"/><path d="M8 5.2v3.4M8 10.9v.1"/>'), terminal: line('<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M4.8 6.2l2.2 1.9-2.2 1.9M8.5 10.3h2.8"/>') });

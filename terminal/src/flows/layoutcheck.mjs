@@ -18,7 +18,7 @@
 //                 its own; Qwen, 29 Sep: "Load Different Data" said it swapped
 //                 5 scenarios and always drew the same one)
 //   lost form     words typed into a form and saved that show nowhere on the
-//                 page after (a pass of its own; Bonsai 2 9B, 27 Oct 2026: its
+//                 page after (a pass of its own; Bonsai 2 9B: its
 //                 notes page closed on Save and never added the note)
 // The problems go back to the model (agent.mjs), in plain words with the
 // element and the numbers, and for faint text a colour that would pass; after
@@ -42,11 +42,10 @@ export const PASSES = [
 ];
 const PASS_MS = 20_000;
 
-// A headless Chrome on this machine: HEARTH_CODE_CHROME, the installed apps,
-// Playwright's cache (newest first), then the usual names on the PATH (Linux CI).
-// Chrome started from a command the app runs (HEARTH_CODE_COMMAND, tools/run.mjs), which may be inside its protected space: there
-// Chrome's own sandbox and GPU process cannot start (5 Dec 2026: "sandbox initialization failed: Operation not permitted", and
-// every design and page test failed in a run inside the app). One process, software drawing: it works inside and outside.
+// A headless Chrome on this machine: HEARTH_CODE_CHROME, the installed apps, Playwright's cache (newest first), then the usual
+// names on the PATH (Linux CI). Chrome started from a command the app runs (HEARTH_CODE_COMMAND, tools/run.mjs), which may be
+// inside its protected space: there Chrome's own sandbox and GPU process cannot start. One process, software drawing: it works
+// inside and outside.
 export const commandChrome = (env = process.env) => (env.HEARTH_CODE_COMMAND ? ['--no-sandbox', '--use-gl=swiftshader', '--in-process-gpu', '--single-process'] : []);
 
 export function findChrome() {
@@ -99,7 +98,7 @@ const PROBE = String.raw`(function () {
     window.open = function () { acted++; return null; };
     window.print = function () { acted++; };
     // A file picker opened (a "Change photo" or "Import" button clicks a hidden file box): the click did its job,
-    // though a headless page shows no picker (18 Oct 2026, the design bank's pages).
+    // though a headless page shows no picker.
     try {
       var pick = HTMLInputElement.prototype.click;
       HTMLInputElement.prototype.click = function () { if (this.type === 'file') { acted++; return undefined; } return pick.apply(this, arguments); };
@@ -130,8 +129,7 @@ const PROBE = String.raw`(function () {
     for (var e = el; e && e.nodeType === 1; e = e.parentElement) {
       var cs = getComputedStyle(e);
       if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) return false;
-      // Inside a closed <details>, all but its own <summary> is not drawn (8 Oct 2026: every FAQ and
-      // accordion of the design library read as text drawn over its question, though nothing showed).
+      // Inside a closed <details>, all but its own <summary> is not drawn.
       if (e.tagName === 'DETAILS' && !e.open && e !== el) { var sm = el.closest && el.closest('summary'); if (!(sm && sm.parentElement === e)) return false; }
       // Text for screen readers only (Tailwind's sr-only, the usual visually-hidden CSS): never drawn.
       if (cs.clipPath === 'inset(50%)' || cs.clip === 'rect(0px, 0px, 0px, 0px)' || (cs.position === 'absolute' && cs.overflow === 'hidden' && e.offsetWidth <= 1 && e.offsetHeight <= 1)) return false;
@@ -166,8 +164,7 @@ const PROBE = String.raw`(function () {
     }).sort(function (a, b) { return b.getBoundingClientRect().right - a.getBoundingClientRect().right; });
     out.wide = wide.slice(0, 3).map(function (el) { var r = el.getBoundingClientRect(); var p = el.parentElement; return { el: name(el), inside: p && p !== body ? tag(p) : null, width: Math.round(r.width), right: Math.round(r.right), left: Math.round(r.left) }; });
     // Elements with text of their own, and the boxes that text is drawn in: only the part that shows, so text cut
-    // off with "…" (overflow hidden on it or a box around it) is not counted where it is hidden (18 Oct 2026: an
-    // inbox row's preview line read as drawn over the message beside it).
+    // off with "…" (overflow hidden on it or a box around it) is not counted where it is hidden.
     function view(el) {
       var box = { left: -1e9, top: -1e9, right: 1e9, bottom: 1e9 };
       for (var e = el; e && e !== document.documentElement; e = e.parentElement) {
@@ -200,7 +197,7 @@ const PROBE = String.raw`(function () {
     }
     // The box around a text that cuts it (overflow hidden or clip), when no scroll area comes first: text in a list that
     // scrolls is meant to go out of sight. Only text partly cut counts; text wholly out of sight (a carousel's next
-    // slide, a drawer) is meant to be (18 Oct 2026: a toolbar given a class the base styles made 8 px tall).
+    // slide, a drawer) is meant to be.
     function cutBy(el) {
       var own = getComputedStyle(el); own = own.overflowX + ' ' + own.overflowY;
       if (/auto|scroll|hidden|clip/.test(own)) return null; // it scrolls, or it cuts itself (the check after this)
@@ -324,7 +321,7 @@ const PROBE = String.raw`(function () {
         if (errs.length > e0 && out.clickErrors.length < 3) out.clickErrors.push({ el: nm, error: String(errs[e0]).slice(0, 160) });
         var changed = acted !== a0 || state() !== before;
         // A dialog the click opened is closed again: a modal one makes the rest of the page inert, so every button
-        // clicked after it would have read as dead (18 Oct 2026: a calendar's Today after its New event).
+        // clicked after it would have read as dead.
         [].slice.call(document.querySelectorAll('dialog[open]')).forEach(function (d) { try { d.close(); } catch (x) {} });
         done(changed);
       }, 300);
@@ -339,8 +336,7 @@ const PROBE = String.raw`(function () {
       });
     }
     // The names first: a page that draws a group of buttons again on each click (chips, swatches, days) leaves the
-    // list holding buttons no longer on the page, so each is found again by its name when its turn comes (18 Oct 2026:
-    // only the first chip of a gallery's filters was ever clicked).
+    // list holding buttons no longer on the page, so each is found again by its name when its turn comes.
     var names = list.map(name), i = 0;
     function fresh(el, nm) { return el && el.isConnected ? el : clickable().filter(function (c) { return name(c) === nm; })[0]; }
     // The choice already made (a pressed chip, a picked swatch, the tab shown) does nothing when clicked again, as it
@@ -357,12 +353,12 @@ const PROBE = String.raw`(function () {
       one(el, function (changed) { if (changed === false && !chosen(fresh(el, nm)) && out.dead.length < 5) out.dead.push(nm); again(); });
     }
   }
-  // The form look (a pass of its own, 27 Oct 2026): words typed into a form and saved must show on the page
-  // afterwards. Bonsai 2 9B's notes page closed its box on Save and stored the note, but drew its list from the
-  // copy it had read at the start, so no note was ever added; the click look saw the box close and counted
-  // Save as working. Boxes hidden at first (a "+ New note" opens them) are found by pressing the buttons, the
-  // likely openers first, until boxes and a Save show. Not reported: the words on the page afterwards, or
-  // still in a box (a settings form keeps what was typed).
+  // The form look (a pass of its own): words typed into a form and saved must show on the page afterwards.
+  // Bonsai 2 9B's notes page closed its box on Save and stored the note, but drew its list from the copy it had
+  // read at the start, so no note was ever added; the click look saw the box close and counted Save as working.
+  // Boxes hidden at first (a "+ New note" opens them) are found by pressing the buttons, the likely openers
+  // first, until boxes and a Save show. Not reported: the words on the page afterwards, or still in a box (a
+  // settings form keeps what was typed).
   var SAVE = /^\s*\+?\s*(save|add|create|post)\b/i;
   var OPENS = /new|add|create|write|compose|\+/i;
   function boxes() {

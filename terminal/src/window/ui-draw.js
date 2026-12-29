@@ -13,15 +13,14 @@ function statusHtml(L) {
   if (L.phase === 'working' && S.last?.perm) return '<div class="ln one warn"><span class="g ac">✻ Waiting for your answer</span><span class="sp"></span>' + (L.turnStart ? '<span class="clk">' + mmssOf(nowMs() - L.turnStart) + '</span><span class="dt">·</span>' : '') + '<span class="esc">esc</span></div>';
   const st = S.last;
   if (L.phase === 'working') {
-    // the working line is the reply box's header (liveBarHtml, 19 Dec 2026): the strip over the chat box keeps what waits its
-    // turn (a message, a /compact asked for while it works) and what the app says (22 Dec 2026: "Wait for hearth code to
-    // finish…" was never drawn while a reply ran, so a refused click looked like nothing happened)
+    // the working line is the reply box's header (liveBarHtml): the strip over the chat box keeps what waits its turn (a
+    // message, a /compact asked for while it works) and what the app says
     const waits = [st?.compactAfter ? '⏵ Compact after this reply' : ''].filter(Boolean), card = queuedCardHtml(st);
     if (!waits.length && !st?.notice) return card;
     return '<div class="ln">' + waits.map((w) => '<span style="color:var(--sand)">' + esc(w) + '</span>').join('') + '<span class="r">' + esc(st?.notice || '') + '</span></div>' + card;
   }
-  // At rest (14 Dec 2026, the chat redesign): Ready is the line under the box's, and the last answer's time and tool calls are
-  // its box's; the strip shows only what has to be said (a model loading or off, a message queued, a notice).
+  // At rest: Ready is the line under the box's, and the last answer's time and tool calls are its box's; the strip shows only
+  // what has to be said (a model loading or off, a message queued, a notice).
   const now = modelNow(st), note = st.notice || (!st.queued && now.hint) || '', jobs = jobsChipHtml(st);
   if (now.words === 'Ready' && !st.queued && !note) return jobs;
   const card = queuedCardHtml(st, now.wait);
@@ -49,12 +48,12 @@ function picFull(file) {
   document.body.append(d);
 }
 function closePicFull() { const d = document.getElementById('picfull'); if (d) { d.remove(); return true; } return false; }
-// The box (19 Dec 2026, the owner: "allow me to copy and click in the chat field like claude code"): a real text field.
-// Before, the box was a picture of the app's prompt: each key went to the app and the box was drawn again, so a click,
-// a highlight, a double click and ⌘A/⌘X/⌘Z went nowhere (every redraw dropped them). Now the field is the page's own:
-// clicks, highlights, double and triple clicks, ⌘A/⌘C/⌘X/⌘V/⌘Z and the right-click menu are the Mac's, and each
-// change goes to the app as act 'input' (its value and cursor). Enter, Tab, shift+tab, esc and ↑↓ (in the / menu, and
-// at the first or last line for history) still go to the app, after it has the field's latest words.
+// The box: a real text field. Before, the box was a picture of the app's prompt: each key went to the app and the box
+// was drawn again, so a click, a highlight, a double click and ⌘A/⌘X/⌘Z went nowhere (every redraw dropped them). Now
+// the field is the page's own: clicks, highlights, double and triple clicks, ⌘A/⌘C/⌘X/⌘V/⌘Z and the right-click menu
+// are the Mac's, and each change goes to the app as act 'input' (its value and cursor). Enter, Tab, shift+tab, esc and
+// ↑↓ (in the / menu, and at the first or last line for history) still go to the app, after it has the field's latest
+// words.
 function promptHtml(st) {
   // one shell whatever the field holds: a change of its words or its mode never draws it again (syncPrompt sets the rest;
   // the + and the Browser chip are drawn in their own slot, connHtml)
@@ -62,8 +61,8 @@ function promptHtml(st) {
     + '<div class="pin"><textarea id="ptext" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Message hearth code"></textarea><div class="phint" id="phint"></div></div></div>'
     + '<div class="pbar" id="pbar"></div></div>';
 }
-// The box's left slot (main's + menu, 19 Dec 2026, in the text-field box): the + for this chat's connectors and, while
-// Browser is on, its chip (its ✕ turns it off). Drawn on every state; the field itself is never drawn again.
+// The box's left slot (main's + menu): the + for this chat's connectors and, while Browser is on, its chip (its ✕
+// turns it off). Drawn on every state; the field itself is never drawn again.
 function connHtml(st) {
   const chip = st.conn?.browser ? '<span class="bchip" title="Browser is on for this chat: the model may click, type and read pages in ' + esc(st.conn.browserApp) + '">' + GLOBE_ICON + esc(st.conn.browserApp) + '<button class="x" data-act="browser-off" title="Turn Browser off for this chat" aria-label="Turn Browser off">✕</button></span>' : '';
   const plus = st.conn ? '<button class="plus' + (S.connMenu ? ' open' : '') + '" data-act="conn" title="This chat’s connectors: Browser, Your screen, Web search" aria-label="Connectors" aria-haspopup="menu" aria-expanded="' + (S.connMenu ? 'true' : 'false') + '">' + PLUS_ICON + '</button>' : '';
@@ -114,12 +113,11 @@ function modeChipHtml(st) {
   const m = st.mode || 'ask';
   return '<button class="chip modeb ' + esc(m) + (S.modeMenu ? ' open' : '') + '" data-act="modes" aria-haspopup="menu" aria-expanded="' + Boolean(S.modeMenu) + '" title="' + esc((MODE_LINE[m] || m).replace(/^./, (c) => c.toUpperCase())) + ' · shift+tab cycles">' + (CHIP_IC[m] || CHIP_IC.ask) + '<span>' + esc(MODE_CHIP[m] || m) + '</span><span class="car"></span></button>';
 }
-// Sub agents as a switch (19 Dec 2026, the owner's pick "the button is the switch"): one click flips it. Since 27 Dec 2026
-// (design round, the owner's picks "Number menu on pill", "Most at once + told") the words beside it are a button that
-// opens the menu of how many work at once (SUB_AT): off, "Off · works alone"; on, "4 at once"; working, how many work and
-// how many wait their turn (a helper the app started past the number: live.helpers[i].waiting).
-// The numbers come from the app (subagent-rules.mjs AT_ONCE_PICKS, st.subagentsPicks); a number set on the Sub agents page that
-// is not one of them is shown in its place in the list.
+// Sub agents as a switch: one click flips it. (design round) the words beside it are a button that opens the menu of how many
+// work at once (SUB_AT): off, "Off · works alone"; on, "4 at once"; working, how many work and how many wait their turn (a
+// helper the app started past the number: live.helpers[i].waiting). The numbers come from the app (subagent-rules.mjs
+// AT_ONCE_PICKS, st.subagentsPicks); a number set on the Sub agents page that is not one of them is shown in its place in the
+// list.
 const SUB_WORDS = { 2: 'Fewest steps; a big search takes longer', 4: 'The default', 6: 'Quicker on a big change', 8: 'Quickest on a whole-repo search; uses the most steps' };
 const subAtOf = (st) => (Number.isInteger(st?.subagentsAt) && st.subagentsAt > 0 ? st.subagentsAt : 4);
 function subMenuOf(st) {
@@ -138,7 +136,7 @@ function subSwitchHtml(st) {
   const where = !hp ? '' : hp.same ? ' on the chat’s model' : ' on ' + hp.model + (hp.where ? ' · ' + hp.where : '');
   const w = subWords(st);
   const tip = on ? 'Sub agents on: up to ' + at + ' helpers search and check at the same time' + where + '.' : 'Sub agents off: the model works alone.';
-  // only the switch and the number take a click (19 Dec 2026, the owner: "only allow the toggle to be clicked, dont highlight the whole box")
+  // only the switch and the number take a click
   return '<span class="subsw' + (on ? ' on' : '') + (n ? ' run' : '') + '" title="' + esc(tip) + '">' + CHIP_IC.sub + '<span class="nm">Sub agents</span>'
     + '<button class="atb' + (S.subMenu ? ' open' : '') + '" data-act="subat" aria-haspopup="menu" aria-expanded="' + Boolean(S.subMenu) + '" title="How many helpers work at the same time">' + w + '<span class="car"></span></button>'
     + '<button class="sw' + (on ? ' on' : '') + '" data-act="subagents" role="switch" aria-checked="' + on + '" aria-label="Sub agents" title="Turn sub agents ' + (on ? 'off' : 'on') + '"><i></i></button></span>';
@@ -267,20 +265,18 @@ function menuHtml(menu) {
   if (!menu?.items?.length) return '';
   return '<div class="menu" id="menu">' + menu.items.map((x, i) => '<div class="mi' + (i === menu.index ? ' on' : '') + '" data-menu="' + i + '"><span class="l">' + esc(x.label) + '</span><span class="d">' + esc(x.desc) + '</span></div>').join('') + '</div>';
 }
-// The model's questions as the box stands (bridge.mjs askBoxOf): a click on a choice picks it (ticks it where several
-// may be picked), a click on the row you type into puts you there, a tab goes to its question.
-// The ask as a card of its own (16 Dec 2026, the owner's pick "B · Its own card" in the question box's design round, on the
-// chat-message ask: "way too bulky … match the chat ui … clean, smaller in text and all uniform"): shaped like the step
-// under way's card; one header line (what it asks, who asked, which of how many, how long it has waited); the chat's sizes
-// only (the question 14, the answers 13, the small print 12, code 12.5); each answer one line, its note faint beside it,
-// the one picked opened whole.
+// The model's questions as the box stands (bridge.mjs askBoxOf): a click on a choice picks it (ticks it where several may
+// be picked), a click on the row you type into puts you there, a tab goes to its question. The ask as a card of its own:
+// shaped like the step under way's card; one header line (what it asks, who asked, which of how many, how long it has
+// waited); the chat's sizes only (the question 14, the answers 13, the small print 12, code 12.5); each answer one line,
+// its note faint beside it, the one picked opened whole.
 function askHead(title, more) {
   const w = askWaited();
   return '<div class="ah"><span class="am">?</span><span class="at">' + esc(title) + '</span>' + (more || '') + '<span class="aw">' + (w || 'needs your answer') + '</span></div>';
 }
 const askBy = (p) => (p.helper ? '<span class="ax">· asked by the ' + esc(p.helper) + ' helper</span>' : '');
 const ASK_KEYS = '<kbd>↑</kbd><kbd>↓</kbd> to choose · <kbd>Enter</kbd> to answer · <kbd>Esc</kbd>';
-// The Loop tool's offer (21 Dec 2026): the loop itself, over Start, Not now and Change it. Nothing runs before Start.
+// The Loop tool's offer: the loop itself, over Start, Not now and Change it. Nothing runs before Start.
 function loopOffer(l) {
   return '<div class="aloop"><b>' + esc(l.name) + '</b><div class="lm"><span>' + esc(l.every) + '</span><span>' + esc(l.ends) + '</span></div>'
     + (l.steps?.length ? '<div class="ls">' + l.steps.map(([v, w]) => '<span><b>' + esc(v) + '</b> ' + esc(w) + '</span>').join('<i>›</i>') + '</div>' : '<div class="lw">' + esc(l.message) + '</div>')
@@ -299,23 +295,23 @@ function askHtml(p) {
   const draft = ASK_DRAFT[askDraftKey(p, B.at)];
   const rows = t.options.map((o, i) => {
     const on = i === t.selected, ticked = t.ticked.includes(i);
-    // Chat about this instead (23 Dec 2026): the last row, no number
+    // Chat about this instead: the last row, no number
     if (o.chat) return '<div class="aopt chat' + (on ? ' on' : '') + '" data-aopt="' + i + '"><span class="mk">↩</span><div class="lb">' + esc(o.label) + '</div></div>';
     const mk = o.type ? (on ? '❯' : '✎') : ticked ? '☑' : t.ticks ? '☐' : on ? '❯' : String(i + 1);
-    // your words in a real text box (23 Dec 2026): the draft is kept on this page while you type and goes whole
+    // your words in a real text box: the draft is kept on this page while you type and goes whole
     const label = o.type ? '<div class="ty"><input class="ain" data-ain="' + B.at + '" value="' + esc(draft ?? t.typed ?? '') + '" placeholder="' + esc(String(o.label).replace(/[….]+$/, '')) + '…" autocomplete="off" aria-label="' + esc(String(o.label).replace(/[….]+$/, '')) + '"></div>'
       : '<div class="lb">' + esc(o.label) + (o.recommended ? '<span class="rec">recommended</span>' : '') + '</div>';
     return '<div class="aopt' + (on ? ' on' : '') + (o.type ? ' type' : '') + '" data-aopt="' + i + '"><span class="mk' + (ticked ? ' tk' : '') + '">' + mk + '</span>' + label + (o.about ? '<div class="ab">' + esc(o.about) + '</div>' : '') + '</div>';
   }).join('');
-  // a choice's sketch (23 Dec 2026, the owner's pick "A · Next to the list"): the row you are on, never the one under the mouse
+  // a choice's sketch: the row you are on, never the one under the mouse
   const pv = t.options[t.selected]?.preview;
   const list = t.sketches ? '<div class="agrid"><div class="arows">' + rows + '</div><div class="asketch' + (pv ? '' : ' none') + '">' + (pv ? '<pre>' + esc(pv) + '</pre>' : 'No sketch for this one') + '</div></div>' : '<div class="arows">' + rows + '</div>';
   const hint = t.sketches && !t.ticks ? 'Click a choice to see its sketch, again to pick it · ' : t.ticks ? 'Click to tick as many as you like · ' : '';
   return '<div class="perm ask">' + head + '<div class="abd">' + tabs + (p.loop ? loopOffer(p.loop) : '<div class="q">' + esc(t.question) + '</div>') + list
     + '<div class="aacts"><span class="keys">' + hint + ASK_KEYS + ' to ' + esc(p.stopHint || 'stop') + '</span><span class="sp"></span><button class="abtn" data-akey="stop">' + esc(p.stop || 'Stop') + '</button>' + (t.ticks || t.options[t.selected]?.type ? '<button class="abtn go" data-akey="next">' + (multi ? 'Next' : 'Done') + '</button>' : '') + '</div></div></div>';
 }
-// Your words in a question's text box, kept on the page while you type (23 Dec 2026): a question's card is drawn again
-// every few seconds (its clock), so the draft, where the cursor was and the focus are put back after each drawing.
+// Your words in a question's text box, kept on the page while you type: a question's card is drawn again every few
+// seconds (its clock), so the draft, where the cursor was and the focus are put back after each drawing.
 const ASK_DRAFT = {};
 const askDraftKey = (p, at) => String(p?.id ?? 'ask') + ':' + at;
 function askFocusSave() {
@@ -343,9 +339,8 @@ const MODE_LINE = { ask: 'manual: asks before each change', edits: 'accept edits
 // The pop-up's words (help.mjs MODE_OPTIONS' notes, shorter). Bypass is picked here or with /mode, never by shift+tab.
 const MODE_MENU = [['ask', 'Manual', 'Asks before every edit and command'], ['edits', 'Accept edits', 'Edits files without asking; still asks before commands'], ['plan', 'Plan', 'Reads and plans; changes nothing'], ['auto', 'Auto', 'Clear steps run, the model checks the rest, risky ones ask'], ['bypass', 'Bypass permissions', 'Never asks; no sandbox, nothing blocked but your never-list']];
 const SEND_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>';
-// The row under the box (19 Nov 2026, the owner's pick "A · Claude Code"; tidied 19 Dec 2026, the owner's pick "under the
-// box, tidied"): Ready, the mode (its menu), the sub agents switch, the loops; the server and the folder at the right. The model's name
-// left the row: the title bar's one button says it.
+// The row under the box: Ready, the mode (its menu), the sub agents switch, the loops; the server and the folder at the right. The
+// model's name left the row: the title bar's one button says it.
 function modesHtml(st) {
   const rest = (st.live?.phase ?? 'idle') !== 'working' && !st.queued && modelNow(st).words === 'Ready';
   const folder = st.cwdShort || S.folder || '~';
@@ -364,14 +359,12 @@ function placeModeMenu() {
   if (!pop || !b) return;
   const r = b.getBoundingClientRect(), top = document.getElementById('tb')?.getBoundingClientRect().bottom ?? 44;
   pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + 'px';
-  // over its button when it fits under the title bar, else under it (19 Dec 2026 audit: on the home page the button sits
-  // mid-window and the menu went 12 px past the window's top)
+  // over its button when it fits under the title bar, else under it
   if (r.top - 6 - pop.offsetHeight >= top + 8) { pop.style.top = 'auto'; pop.style.bottom = (innerHeight - r.top + 6) + 'px'; }
   else { pop.style.bottom = 'auto'; pop.style.top = (r.bottom + 6) + 'px'; }
 }
-// /model and /connections inside the pop-up (16 Dec 2026, the to-do's #3, the owner: "the whole /model and /connections pages
-// inside the top pop-up, with a ← back"): the app's own panel, drawn here instead of in the prompt's place, taller, and ← Back
-// (or esc) closes it in the app and shows the menu again.
+// /model and /connections inside the pop-up: the app's own panel, drawn here instead of in the prompt's place, taller, and ←
+// Back (or esc) closes it in the app and shows the menu again.
 const MENU_PANELS = { '/model': 'model', '/connections': 'connections' };
 function menuPanelOn() { const p = S.last?.panel; return Boolean(S.menuPanel && p && p.kind === S.menuPanel); }
 function menuPanelHtml() {
@@ -380,21 +373,19 @@ function menuPanelHtml() {
     + '<div class="mpbody">' + (p.board ? boardHtml(p.board) : panelHtml(p.rows)) + '</div></div>';
 }
 function menuBack() { if (menuPanelOn()) keys('\x1b'); S.menuPanel = null; S.menuPanelSeen = false; renderDrops(); }
-// The model button's menu (12 Dec 2026; two sides 14 Dec 2026), since 16 Dec 2026 one quick switcher (the owner's
-// picks: "1 · Full redesign", one list in two groups, Get for a model not here, then design "B"): the set-ups saved on
-// this Mac first (settings.json remotes, each { id, word, name, where, on } and, when known, { st, ms, ctx }: a pick
-// runs /remote <word>), then this Mac's own models (model-menu.mjs menuLocal: a pick runs /model <id>; one not here
-// has Get, which runs /model <id> too and the app says how to get it). Typing filters (S.modelQ, no field to focus:
-// the keys come here as the menu's other keys do), ↑↓ and enter pick, ←→ change the effort, esc clears then closes.
+// The model button's menu, one quick switcher: the set-ups saved on this Mac first (settings.json remotes, each { id,
+// word, name, where, on } and, when known, { st, ms, ctx }: a pick runs /remote <word>), then this Mac's own models
+// (model-menu.mjs menuLocal: a pick runs /model <id>; one not here has Get, which runs /model <id> too and the app
+// says how to get it). Typing filters (S.modelQ, no field to focus: the keys come here as the menu's other keys do),
+// ↑↓ and enter pick, ←→ change the effort, esc clears then closes.
 const MM_ICON = {
   srv: '<svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="4.5" rx="1"/><rect x="2.5" y="9" width="11" height="4.5" rx="1"/><path d="M5 4.75h.01M5 11.25h.01"/></svg>',
   cloud: '<svg viewBox="0 0 16 16"><path d="M4.5 12.5h7.2a3 3 0 0 0 .4-6 4 4 0 0 0-7.7-1A3.5 3.5 0 0 0 4.5 12.5Z"/></svg>',
   mac: '<svg viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="8" rx="1.5"/><path d="M6 13.5h4M8 11v2.5"/></svg>',
 };
 const MM_TICK = '<svg class="mk" viewBox="0 0 16 16" aria-label="in use"><path d="M3.5 8.5l3 3 6-7"/></svg>';
-// The menu, redesigned (20 Dec 2026, the owner: "redesign this … show me an improved design"): its top is the title-bar
-// button opened up, in the button's order (the model in use with how it is doing, its effort, its context); under it the
-// list to switch: hearth's models; then the key and the links.
+// The menu, redesigned: its top is the title-bar button opened up, in the button's order (the model in use with how it
+// is doing, its effort, its context); under it the list to switch: hearth's models; then the key and the links.
 MM_ICON.hearth = '<svg viewBox="0 0 16 16"><path d="M8 1.8c.5 2.3 3.8 3.7 3.8 7.1a3.8 3.8 0 0 1-7.6 0c0-1.6.8-2.7 1.7-3.5.1 1.3.7 2.1 1.5 2.4-.4-2.4.2-4.3.6-6Z"/></svg>';
 const mmHere = (m) => /^this Mac\b/i.test(String(m?.where ?? ''));
 // A model's name as the window says it

@@ -1,5 +1,5 @@
-// The Agents page's data (21 Dec 2026, "3 · Bento board"; src/window/agents-data.mjs) and what its clicks do in the app:
-// an answer in your own words (keys-pickers.mjs permPick), a message (bridge.mjs act 'say'), a tab not shown (server.mjs toTab).
+// The Agents page's data (src/window/agents-data.mjs) and what its clicks do in the app: an answer in your own words
+// (keys-pickers.mjs permPick), a message (bridge.mjs act 'say'), a tab not shown (server.mjs toTab).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync, symlinkSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -98,7 +98,7 @@ test("today's closed chats: this folder's, by their last row, none this window h
   writeFileSync(join(dir, 'broken.json'), '{"id":');
   const r = savedReader({ folder: dir, home, dir });
   const a = r.today(new Set(['mine']), now);
-  // (a chat another window had open was left out too, until 28 Dec 2026: the shared conversations that marked them went)
+  // (a chat another window had open was left out too)
   expect(a.list.map((x) => x.session).sort()).toEqual(['closed', 'there']);
   put('closed', at, 'Renamed'); utimesSync(join(dir, 'closed.json'), now / 1000 + 5, now / 1000 + 5);
   expect(r.today(new Set(), now + 1000).list.map((x) => x.title)).toContain('closed'); // looked through every 4 s

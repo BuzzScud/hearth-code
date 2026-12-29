@@ -26,23 +26,21 @@ import { canOf } from './abilities.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { rulesFor } from '../shared/subagent-rules.mjs';
 
-// How to work on hearth (21 Nov 2026, the owner: "make it think short, write, do commands, then think again … like claude"):
-// its 27b planned a whole page in its head for 10 minutes before a single step. With each request there, so the prompt above
-// it never moves. hearth's door holds each step's thinking (its key's thinking cap; agent-model.mjs, 3 Dec 2026).
+// How to work on hearth: its 27b planned a whole page in its head for 10 minutes before a single step. With each request
+// there, so the prompt above it never moves. hearth's door holds each step's thinking (its key's thinking cap).
 export const HEARTH_STEPS_NOTE = 'How to work here: in short steps. Think only about your next step, in a few sentences, then act with a tool; you think again after each result. Never draft a file\'s contents or a whole design in your thinking: write them with Write (a big file in parts). When the request takes several steps, first write a short plan with TodoWrite (the user sees it), then work through it one item at a time.';
 
-// hearth 3.0's working rules (22 Nov 2026, the owner: "ensure the same process and everything, is inside of the agentic
-// coder"; their pick: everything 3.0 does): hearth's own harness tells its 3.0 agent these (THREE_LINES: a branch of its own
-// before a change, the tests after, a pull request only when asked, a review handed to a helper, helpers for big searches).
-// With each request on hearth, after the short steps, so the prompt above never moves. helpers: whether the Agent tool is on
-// offer in this conversation (its line is left out without it).
+// hearth 3.0's working rules: hearth's own harness tells its 3.0 agent these (THREE_LINES: a branch of its own before a
+// change, the tests after, a pull request only when asked, a review handed to a helper, helpers for big searches). With each
+// request on hearth, after the short steps, so the prompt above never moves. helpers: whether the Agent tool is on offer in
+// this conversation (its line is left out without it).
 export const HEARTH_WORK_NOTE = 'How a change goes here: in a git project, change files on a branch of your own: on main or master, run git switch -c <a-short-name> before your first change; on any other branch, stay on it. After a change, run the test that covers it before you say it is done. Open or update a pull request only when the user\'s message asks for one; otherwise end by saying the work is ready on its branch.';
 export const HEARTH_HELPERS_NOTE = ' Use your helpers (Agent): a search over many files goes to an explore helper, a single fact to a lookup helper, a change that stands on its own to a general helper; when the user asks for a review of a change, hand the diff to a helper and report what it found.';
 // The sub agents switch (agent.mjs agentsOn): off, the Agent tool may still be in the list on hearth (agentsOffered), so
 // the note says so, a call to it gets SUBAGENTS_OFF, and on, three looks of its own in a row get SUBAGENTS_TIP (agent-work.mjs).
 export const HEARTH_HELPERS_OFF_NOTE = ' Sub agents are off: do not call Agent; search and read yourself.';
 export const SUBAGENTS_OFF = 'Sub agents are off (the switch beside the mode, the Sub agents row in /settings, or /subagents on). Do this part yourself with Search, List and Read.';
-// How many work at once (27 Dec 2026, the owner's pick "Most at once + told"): with every request while helpers work side by side.
+// How many work at once: with every request while helpers work side by side.
 export const helpersAtNote = (n) => `Up to ${n} helper${n === 1 ? '' : 's'} work at the same time: for parts that do not depend on each other, send up to ${n} Agent call${n === 1 ? '' : 's'} in one reply; more wait their turn.`;
 export const SUBAGENTS_TIP = '\n\n(Sub agents are on: that is several looks of your own in a row. Hand the rest of this search to helpers: Agent with kind explore, one call for each thing to find; several calls in one reply run side by side. Then go on from their reports.)';
 // Whether a message asks for a pull request ("open a PR", "make a pull request for this", "send a merge request").
@@ -62,17 +60,16 @@ export class NotesPart {
     if (mcpSays) this.turn.mcp = { request, notes: mcpSays, hits: requestHits(text, this.mcpEntries(), { listed: this.mcpListed() }) };
     // Tools on demand (tool-groups.mjs): a server the request points at joins now, so the tools the note names are on the list.
     if (mcpSays && this.onDemand()) for (const h of this.turn.mcp.hits) this.joinTools(`${MCP_GROUP}${h.server}`);
-    // Look first (look.mjs): a minimum of looking before the answer, on every task that goes step
-    // by step here; not a follow-up (it continues a turn that already looked), not in the home
-    // folder (a general question there needs no files), not for a helper (it is part of the looking),
-    // not for a request that names one of your MCP servers (its answer is there, not in the project).
-    // A folder that is not a code project (folder.mjs, 4 Oct 2026): what it says about itself (its
-    // README, its manifest) goes with the first request there, and the names the request uses are
-    // matched against it; when the folder does not settle which one is meant, you are asked.
+    // Look first (look.mjs): a minimum of looking before the answer, on every task that goes step by
+    // step here; not a follow-up (it continues a turn that already looked), not in the home folder (a
+    // general question there needs no files), not for a helper (it is part of the looking), not for a
+    // request that names one of your MCP servers (its answer is there, not in the project). A folder
+    // that is not a code project (folder.mjs): what it says about itself (its README, its manifest)
+    // goes with the first request there, and the names the request uses are matched against it; when
+    // the folder does not settle which one is meant, you are asked.
     const folder = !follow && !this.isHelper && request?.role === 'user' && typeof request.content === 'string' ? await this.folderNotes(text, request, signal) : null;
     // Your standing rules ([always] facts) with the request itself, on a model on another machine: they are
-    // in the instructions' Memory lines too, far above a long conversation (4 Oct 2026: a 29-step run's
-    // answer went against "explain simply… no file names or code unless asked").
+    // in the instructions' Memory lines too, far above a long conversation.
     if (this.model?.remote && this.memory && !this.isHelper && request?.role === 'user' && typeof request.content === 'string') {
       let rules = [];
       try { rules = alwaysRules(this.cwd, { home: this.memory.home ?? this.home }); } catch { /* no memory to read */ }
@@ -86,10 +83,10 @@ export class NotesPart {
       if (hint) this.turn.fixNote = { request, notes: hint.replace(/^\(|\)$/g, '') };
     }
     const lookFloor = !follow && !this.isHelper && !isHomeFolder(this.cwd) && !this.turn.mcp?.hits.some((x) => x.named) ? this.lookSecsNow : 0;
-    // said once a session, and again only after it was off (7 Oct 2026: it was printed every turn)
-    // On hearth: short steps (HEARTH_STEPS_NOTE), with every request of yours there, a follow-up too.
-    // And hearth 3.0's working rules (HEARTH_WORK_NOTE), with the helpers' line while the Agent tool is on offer.
-    // Instructions saved since the conversation began, on hearth (agent.mjs holdSystem): what changed goes with this request.
+    // said once a session, and again only after it was off On hearth: short steps (HEARTH_STEPS_NOTE), with every request of
+    // yours there, a follow-up too. And hearth 3.0's working rules (HEARTH_WORK_NOTE), with the helpers' line while the Agent
+    // tool is on offer. Instructions saved since the conversation began, on hearth (agent.mjs holdSystem): what changed goes
+    // with this request.
     if (request?.role === 'user' && typeof request.content === 'string') {
       const news = this.takeSystemNews();
       if (news) { this.turn.system = { request, notes: news }; ledgerOf(this).add(news); }
@@ -122,16 +119,16 @@ export class NotesPart {
       this.turn.check = this.carried.check;
       this.carried = null;
     }
-    // A web address in the request, with WebFetch on: a line saying it is a page to read, not a
-    // file here. Qwen looked for "http://…/notes" in the project with Search, List and Read, and ran
-    // curl, twice in seven (the Web check, 30 Sep 2026).
+    // A web address in the request, with WebFetch on: a line saying it is a page to read, not a file
+    // here. Qwen looked for "http://…/notes" in the project with Search, List and Read, and ran
+    // curl, twice in seven (the Web check).
     const urls = webAddresses(text);
     if (urls.length && this.webTools()?.fetch && request?.role === 'user' && typeof request.content === 'string') {
       this.turn.web = { request, urls, notes: `${urls.length === 1 ? 'The request names a web page' : 'The request names web pages'} (${urls.slice(0, 3).join(', ')}): read ${urls.length === 1 ? 'it' : 'them'} with WebFetch. ${urls.length === 1 ? 'It is' : 'They are'} not a file in the project.` };
     }
-    // A server named as an ssh command (18 Oct 2026, tools/ssh.mjs): "log in to the server: ssh root@…, just run the
-    // command". In Bypass Qwen3.6 thought past its budget about whether it might, then wrote the command out and never
-    // ran it. A line says it runs from here, and how (outside Bypass, where it would).
+    // A server named as an ssh command: "log in to the server: ssh root@…, just run the command". In Bypass Qwen3.6
+    // thought past its budget about whether it might, then wrote the command out and never ran it. A line says it runs
+    // from here, and how (outside Bypass, where it would).
     const server = sshNamed(text);
     if (server && request?.role === 'user' && typeof request.content === 'string') {
       this.turn.ssh = { request, server, notes: sshNote(server, { open: this.mode === 'bypass' }) };
@@ -139,7 +136,7 @@ export class NotesPart {
     // Bypass permissions: the prompt's rules say commands stay in the folder, offline. They are
     // kept word for word (the service's cache), so the request says what is true while it is on.
     if (this.mode === 'bypass' && request?.role === 'user' && typeof request.content === 'string') {
-      // With where the user's own folders are: it does not know their name, and guessed /Users/Shared/Desktop (5 Oct 2026).
+      // With where the user's own folders are: it does not know their name, and guessed /Users/Shared/Desktop.
       this.turn.open = { request, notes: `${this.ownOn() ? OWN_OPEN : BYPASS_OPEN}${this.aloneOn() ? ` ${ALONE_NOTE}` : ''} The user's home folder is ${this.home}; their Desktop is ${this.desktopDir}.` };
     }
     if (math && request?.role === 'user' && typeof request.content === 'string') {
@@ -163,11 +160,11 @@ export class NotesPart {
     }
     if ((forced || (design.auto && !['question', 'fix', 'rename'].includes(kind) && isDesignRequest(text))) && request?.role === 'user' && typeof request.content === 'string') {
       try {
-        // The design studio's pieces (studio.mjs) that fit take the example
-        // card's place; the rules card still comes. No piece fits: the cards as before.
-        // A page of your picks that says the thing asked for as well wins over the pieces (8 Oct 2026).
-        // The library's pieces come with the user's own (library.mjs); a React project gets React ones; a
-        // look the request names ("like Linear", or /design look) changes the colours the page is built in.
+        // The design studio's pieces (studio.mjs) that fit take the example card's place; the rules card
+        // still comes. No piece fits: the cards as before. A page of your picks that says the thing asked
+        // for as well wins over the pieces. The library's pieces come with the user's own (library.mjs); a
+        // React project gets React ones; a look the request names ("like Linear", or /design look) changes
+        // the colours the page is built in.
         const pieces = design.studio ? pickPieces(text, { ctx: this.ctx, react: usesReact(this.cwd), library: design.library }) : null;
         const look = design.studio ? pickLookFor(text, design.look) : null;
         const peek = design.style === 'mix' ? mixTurn({ peek: true }) : design.style;
@@ -176,8 +173,8 @@ export class NotesPart {
         const studio = pieces?.pieces.length && !yours ? studioNotes(pieces, undefined, { look }) : null;
         // mix: opus and fable take turns, one page request each (the turn is taken only when the cards go).
         const style = !studio && design.style === 'mix' ? mixTurn() : design.style;
-        // The design system (design-system.mjs, plan A of 18 Oct 2026): the look (the project's DESIGN.md, else yours,
-        // which takes the rules cards' place), the guide, and the bank's whole page of the kind asked for.
+        // The design system (design-system.mjs, plan A of): the look (the project's DESIGN.md, else yours, which takes
+        // the rules cards' place), the guide, and the bank's whole page of the kind asked for.
         const sys = systemNotes(text, { cwd: this.cwd, ctx: this.ctx });
         // A style the request names (sys.style) is the look: the cards' own look card would pull the other way.
         const own = sys.look || sys.style ? { ...pick, always: [], ...(sys.style ? { look: null } : {}) } : pick;

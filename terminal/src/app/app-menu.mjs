@@ -8,8 +8,8 @@ import { mentionAt } from './edit-input.mjs';
 import { walk } from '../tools/fs.mjs';
 
 // The project's files for the @ menu (filesRef: { cwd, made, at, list }): listed when an @ menu opens and the list is
-// older than this, or the window works in another folder now; never again while you type in the same @ (the audit of
-// 18 Nov 2026: it was listed once a window, so a file made since was never offered).
+// older than this, or the window works in another folder now; never again while you type in the same @ (the audit
+// of).
 export const FILES_FRESH_MS = 5000;
 
 export function promptMenu(self, { inputMode, offerList, filesRef }) {

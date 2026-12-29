@@ -57,12 +57,12 @@ export function testsFor(cwd, rel, files) {
   return files.filter((f) => isTestFile(f) && importsOf(cwd, f).includes(rel));
 }
 
-// The test files that check a change, the closest first, at most `max` (18 Oct 2026: the app's own check ran a whole
-// suite of 3 to 6 minutes after every change; its 2-minute limit cut it off, and the apps its tests had started ran
-// on). Closest: a test file the change itself made or changed, then one named after a changed file, then one that
-// imports a changed file, then one that imports a file that does; among equals, the one whose name shares more words
-// with a changed file's. A name alone is not enough when the test's imports go elsewhere (a practice project's own
-// agent.test.mjs is not agent.mjs's). [] when none does: the whole suite runs then.
+// The test files that check a change, the closest first, at most `max` (its 2-minute limit cut it off, and the apps
+// its tests had started ran on). Closest: a test file the change itself made or changed, then one named after a
+// changed file, then one that imports a changed file, then one that imports a file that does; among equals, the one
+// whose name shares more words with a changed file's. A name alone is not enough when the test's imports go
+// elsewhere (a practice project's own agent.test.mjs is not agent.mjs's). [] when none does: the whole suite runs
+// then.
 export const COVER_MAX = 5;
 const words = (rel) => basename(rel).replace(/\.[^.]+$/, '').replace(/(^test_|[._-](test|spec)$)/, '').split(/[^a-z0-9]+/i).filter(Boolean).map((w) => w.toLowerCase());
 export function coveringTests(cwd, changed, files, max = COVER_MAX) {

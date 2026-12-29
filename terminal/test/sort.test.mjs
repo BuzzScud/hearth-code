@@ -21,8 +21,7 @@ import { isMemoryRequest } from '../src/agent/memory.mjs';
 
 // Step 2 in one place, in the order the agent takes it (agent.mjs send): a greeting, "update memory", a line that
 // continues the last turn, the question first, then the kind. Words only: no files are read and no model is
-// called. It lived in src/flows/sort.mjs until 12 Oct 2026, used by nothing but this test.
-// { path, ask, line }
+// called. It lived in src/flows/sort.mjs used by nothing but this test. { path, ask, line }
 //   path: quit · chat · memory · follow-up · rename · fix · change · question · other · unsorted (the model sorts it)
 //   ask:  null · fixed (a set question) · model (the model is asked whether it is clear) · where
 function sortOf(text, { hasPrior = false } = {}) {
@@ -130,7 +129,7 @@ test('plain commands and page requests are sorted by a rule; ones that name code
 });
 
 test('a file to make on the Desktop, or a request that opens with what to do, is work even with a question mark', () => {
-  // 3 Oct 2026: sorted as questions, so each Write was turned away ("A question changes no files").
+  // sorted as questions, so each Write was turned away ("A question changes no files").
   for (const t of ['create the helper agent file for me and add it to my desktop when you are done?', 'write a summary of this repo and save it to my desktop?', 'make me a page about the data and put it on my desktop?']) {
     expect([t, routeByRules(t)?.kind]).toEqual([t, 'other']);
   }

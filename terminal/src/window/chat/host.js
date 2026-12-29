@@ -1,5 +1,4 @@
-// The chat on a page that isn't hearth code's window (17 Dec 2026, the owner's pick "A · One shared chat": hearth's staff
-// portal shows this same chat, only in its own colours). The window draws its chat from the terminal app's state and sends
+// The chat on a page that isn't hearth code's window. The window draws its chat from the terminal app's state and sends
 // your keys back to it; a page without that app gives the chat what to draw and hears what you did:
 //
 //   const chat = createChat(root, { onAnswer(answers), onStop() });
@@ -16,10 +15,10 @@
 //   The card keeps its own place (which question, what's picked, what you typed); onAnswer gets [{ question, answer, picked,
 //   note, own }] once, when you send (answer: the line the review shows, null for one not answered). Esc or Stop calls
 //   onStop({ answers }), "Chat about this instead" onStop({ answers, chat: true }). Its rules are the window's own
-//   (chat/ask-rules.mjs, as AskRules, 23 Dec 2026, the owner's pick "1 · One box everywhere"): the same keys, clicks,
+//   (chat/ask-rules.mjs, as AskRules): the same keys, clicks,
 //   notes on a pick, sketches and Chat row. ask.stop and ask.stopHint: the page's own word for Stop and for what Esc does.
 //   The card is written again only when more than its clock changed ("waiting 0:31" is set in place): a card written again
-//   under a finger loses the tap, the click landing on a row that is gone (23 Dec 2026, hearth's phone chat).
+//   under a finger loses the tap, the click landing on a row that is gone.
 //
 // It uses the window's own drawing (esc.js, words.js, md.js, draw.js, steps.js), so it needs those on the page first. They
 // read a few names the window's page has; this file gives them to a page that has none: S, render, askWaited, SEND_ICON
@@ -116,7 +115,7 @@
       const tab = e.target.closest('[data-atab]'); if (tab) { box = { ...box, at: Math.max(0, Math.min(box.tabs.length > 1 ? box.tabs.length : 0, Number(tab.dataset.atab))) }; return render(); }
       const k = e.target.closest('[data-akey]')?.dataset.akey;
       const t = box.tabs[box.at];
-      // the text box as it is now goes with Next: words cleared after a pick are no note (they went as one before, 23 Dec 2026)
+      // the text box as it is now goes with Next: words cleared after a pick are no note (they went as one)
       if (k === 'next') { const d = draftOf(box.at); if (typeof d === 'string') hand(box.at); return t && typeof d === 'string' && d.trim() && (t.ticks || t.options[t.selected]?.choice === 'type') ? say(box.at) : apply(R.askKey(req, box, '', { return: true })); }
       if (k === 'back') return apply(R.askKey(req, box, '', { tab: true, shift: true }));
       if (k === 'stop') return apply(R.askKey(req, box, '', { escape: true }));

@@ -1,7 +1,7 @@
 // The Agent is one object built from part files (agent.mjs mixes them in), so any part can change any field. This test
-// is the warning the architecture audit of 14 Dec 2026 asked for: a field written from more than one part must be listed
-// here with why, so a new crossing is a choice someone made, not an accident. agent.mjs itself (the front: the
-// constructor and reset) may write every field. What the conversation holds is the ledger's alone (ledger.test.mjs).
+// is the warning the architecture audit of asked for: a field written from more than one part must be listed here with
+// why, so a new crossing is a choice someone made, not an accident. agent.mjs itself (the front: the constructor and
+// reset) may write every field. What the conversation holds is the ledger's alone (ledger.test.mjs).
 import { test, expect } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

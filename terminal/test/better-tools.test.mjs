@@ -1,8 +1,8 @@
-// The tools made better (5 Oct 2026, the owner: "can we make the tools better?"), from the failed steps of
-// 40 runs on a service: an Edit turned back for a stale old_text was followed by a Read before the next
-// try; one appearing several times had no way to name the one meant; the folder fence turned away regexes
-// in node -e code and the project itself under /private/var; node errors left the model to guess; four
-// tools were never called where they could not run anyway.
+// The tools made better, from the failed steps of 40 runs on a service: an Edit turned back for a stale
+// old_text was followed by a Read before the next try; one appearing several times had no way to name the
+// one meant; the folder fence turned away regexes in node -e code and the project itself under
+// /private/var; node errors left the model to guess; four tools were never called where they could not run
+// anyway.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
@@ -78,8 +78,8 @@ test('the fence: a regex in node -e code is not a path; real paths beside it sti
 
 test('the fence: a division by a number in code is not a path; real paths beside it still are', () => {
   const cwd = join(homedir(), 'p');
-  // Four refused in one task of the Fewer steps check (6 Oct 2026, Qwen3.6 on the service): money rounded
-  // to cents in node -e code, each "/100 is outside the project folder".
+  // Four refused in one task of the Fewer steps check: money rounded to cents in node -e code, each "/100
+  // is outside the project folder".
   for (const cmd of [
     `node -e "\nconsole.log('round2(10.005) =', Math.round(10.005 * 100) / 100);\nconsole.log('Math.round((0.1+0.2)*100)/100 =', Math.round((0.1+0.2)*100) / 100);\n"`,
     `node --input-type=module -e "\nconsole.log(v.toFixed(3), '*,100→', floatMul, 'rounded→', rounded, '/100→', round2(v));\n"`,
@@ -177,8 +177,8 @@ test('the remote Tool use lines gain the two on failed Edits and trying out code
   expect(lines.at(-1)).toStartWith('- Send the reads and searches a step needs together');
 });
 
-// 27 Oct 2026, Bonsai 2 9B's notes page: told its page was scored "on the design guide", it read DESIGN.md three times
-// and got "File not found"; after cutting the page to 161 lines it read from line 258, then 400, and got an empty part.
+// told its page was scored "on the design guide", it read DESIGN.md three times and got "File not found"; after cutting
+// the page to 161 lines it read from line 258, then 400, and got an empty part.
 test('Read: a DESIGN.md not in the folder is the design guide; an offset past the end says how long the file is now', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hearth-code-read-near-'));
   const guide = await execute('Read', { path: 'DESIGN.md' }, {}, { cwd: dir });

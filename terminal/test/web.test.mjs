@@ -95,11 +95,11 @@ test.skipIf(noPictures)('fetchPage: HTML, a redirect on the same site followed, 
 });
 
 const { execute, toolDefs, parseArgs, display } = await import('../src/agent/tools.mjs');
-// The 44 tools added 19 Dec 2026 (file ops, git, terminal, debugging), after Jobs on every way.
+// The 44 tools added (file ops, git, terminal, debugging), after Jobs on every way.
 const { FILE_TOOL_DEFS, GIT_TOOL_DEFS, SHELL_TOOL_DEFS, DEBUG_TOOL_DEFS, WATCH_TOOL_DEFS, PLAN_TOOL_DEF, SKILL_TOOL_DEF } = await import('../src/agent/tools-defs.mjs');
 const EXTRA_TOOL_NAMES = [...FILE_TOOL_DEFS, ...GIT_TOOL_DEFS, ...SHELL_TOOL_DEFS, ...DEBUG_TOOL_DEFS, ...WATCH_TOOL_DEFS, PLAN_TOOL_DEF, SKILL_TOOL_DEF].map((d) => d.name);
-// The stand-in site runs on this Mac, which WebFetch reads only when the request names it (the audit, 18 Nov 2026):
-// these tests are about reading a page, so it may (the guard has its own test below).
+// The stand-in site runs on this Mac, which WebFetch reads only when the request names it (the audit): these tests
+// are about reading a page, so it may (the guard has its own test below).
 process.env.HEARTH_CODE_FETCH_LOCAL = 'on';
 
 test('WebFetch reads an address on this Mac or a private network only when the request names it', async () => {

@@ -9,8 +9,8 @@ import stringWidth from 'string-width';
 const wordLeft = (v, c) => { let i = c; while (i > 0 && /\s/.test(v[i - 1])) i--; while (i > 0 && !/\s/.test(v[i - 1])) i--; return i; };
 const wordRight = (v, c) => { let i = c; while (i < v.length && /\s/.test(v[i])) i++; while (i < v.length && !/\s/.test(v[i])) i++; return i; };
 // One letter as you see it (a grapheme: an emoji with its skin tone or its joined family, a flag, a letter and its
-// accent), so ← → and delete never split one into halves the terminal draws as boxes (the audit of 18 Nov 2026: they
-// moved by UTF-16 unit). Looked for in the few code units around the cursor: no letter is longer than that.
+// accent), so ← → and delete never split one into halves the terminal draws as boxes (the audit of). Looked for in
+// the few code units around the cursor: no letter is longer than that.
 const SPAN = 64;
 const graphemes = typeof Intl?.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
 const isLow = (v, i) => { const u = v.charCodeAt(i); return u >= 0xdc00 && u <= 0xdfff; };

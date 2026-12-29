@@ -1,5 +1,5 @@
-// What the Agents page shows of each conversation (21 Dec 2026, the owner's pick "3 · Bento board"): its requests and when
-// each ran, its steps, to-dos, files, question and last words. Pure readers, no screen:
+// What the Agents page shows of each conversation: its requests and when each ran, its steps, to-dos, files, question and
+// last words. Pure readers, no screen:
 //   ofRun(run, now)     a tab of this window, from what the window holds of it (server.mjs st: view.mjs's items and steps)
 //   ofSaved(s, now)     a saved conversation (store.mjs's file): one closed today, or a tab that sleeps
 //   closedToday(...)    today's saved conversations of this folder that no window has open, newest first

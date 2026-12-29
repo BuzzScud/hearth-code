@@ -1,6 +1,6 @@
-// Reused tokens count a quarter on hearth (27 Dec 2026, the owner's pick A · Full): "this chat" counts as hearth's own meter does,
-// the card says what was read, reused and written, a helper that only looks gets the short instructions on hearth, and the skills
-// list that goes with every step keeps each row to one short line.
+// Reused tokens count a quarter on hearth: "this chat" counts as hearth's own meter does, the card says what was read, reused and
+// written, a helper that only looks gets the short instructions on hearth, and the skills list that goes with every step keeps
+// each row to one short line.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

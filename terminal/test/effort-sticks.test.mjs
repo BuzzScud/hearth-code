@@ -1,5 +1,5 @@
 // The effort you pick is still in use after the app is closed and started again
-// (asked for on 28 Sep 2026: "switch to high, close it, come back hours later").
+// (asked for).
 import { test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

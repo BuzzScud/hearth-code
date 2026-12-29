@@ -1,11 +1,11 @@
-// A test process's own temp folder, and the clean-up of what a test run leaves behind (10 Oct 2026).
+// A test process's own temp folder, and the clean-up of what a test run leaves behind.
 //
-// Why: the tests make their throwaway folders with mkdtemp(tmpdir()) in some 650 places and start
+// Why: the tests make their throwaway folders with mkdtemp(tmpdir) in some 650 places and start
 // programs in them (the app in a pseudo-terminal, stand-in model servers, session hosts). Most folders
 // were never removed, and a program a test did not stop itself stayed on when the test process ended:
 // bun ends the process with no 'exit' event, and a test that ran out of time left pty.mjs's own
-// clean-up unrun. One day's runs (9 Oct 2026) left 58,000 folders (17.6 GB) and 101 programs on the Mac
-// (2.9 GB of memory, 20 GB of swap).
+// clean-up unrun. One day's runs left 58,000 folders (17.6 GB) and 101 programs on the Mac (2.9 GB of
+// memory, 20 GB of swap).
 //
 // How: the preload (test-env.mjs) gives each test process a run folder of its own, `hearth-code-run-<pid>-…`
 // in /private/tmp (RUN_BASE, below), and points TMPDIR at it, so every mkdtemp(tmpdir()) in the tests, in the app they
@@ -23,8 +23,8 @@ import { join } from 'node:path';
 export const RUN_PREFIX = 'hearth-code-run-';
 // Where run folders go: /private/tmp, not the Mac's own temp folder. That one's path is 49 characters, and a
 // run folder inside it made every project path a test shows 25 longer, so the lines the app tests wait for
-// were cut at the screen's edge (app-mcp, app-permissions at 155 columns, 10 Oct 2026). Here they are
-// shorter than before the run folders. The real path, not /tmp: node's process.cwd() gives that one.
+// were cut at the screen's edge (app-mcp, app-permissions at 155 columns). Here they are shorter than before
+// the run folders. The real path, not /tmp: node's process.cwd gives that one.
 export const RUN_BASE = existsSync('/private/tmp') ? '/private/tmp' : tmpdir();
 // Whether this process already works inside a run folder (a test that runs `bun test` itself).
 const inRun = () => (process.env.TMPDIR ?? '').split('/').some((part) => part.startsWith(RUN_PREFIX));
@@ -42,16 +42,15 @@ export const isAlive = (pid) => { try { process.kill(pid, 0); return true; } cat
 // The pid a run folder's name carries (0 when it is not one).
 export const pidOf = (name) => (name.startsWith(RUN_PREFIX) ? Number(name.slice(RUN_PREFIX.length).split('-')[0]) || 0 : 0);
 
-// This user's processes whose environment has TMPDIR at `dir` or inside it: every program a test in that
-// run started, and what those started in turn (children inherit it), with their children too. ps -E
-// prints each process's environment after its command (macOS), but none for Apple's own programs
-// (sleep, script, zsh: checked 10 Oct 2026), so those are reached as the children of the ones it shows.
-// A program started with an environment of its own (an MCP server gets only a few variables, so no
-// TMPDIR) is reached as a child of the app that started it; once that app was killed first, launchd
-// adopts it, and it is found by its folder instead: a program the tests run (bun, node, a shell, script,
-// sleep, python) with no parent, whose working folder is inside the run's, and its children (18 Oct 2026:
-// a stand-in MCP server that never answers ran on for 39 min after a full check). The process asking is
-// never in the list. null when the processes could not be listed at all: nothing found is not nothing there.
+// This user's processes whose environment has TMPDIR at `dir` or inside it: every program a test in that run
+// started, and what those started in turn (children inherit it), with their children too. ps -E prints each
+// process's environment after its command (macOS), but none for Apple's own programs (sleep, script, zsh:
+// checked), so those are reached as the children of the ones it shows. A program started with an environment
+// of its own (an MCP server gets only a few variables, so no TMPDIR) is reached as a child of the app that
+// started it; once that app was killed first, launchd adopts it, and it is found by its folder instead: a
+// program the tests run (bun, node, a shell, script, sleep, python) with no parent, whose working folder is
+// inside the run's, and its children. The process asking is never in the list. null when the processes could
+// not be listed at all: nothing found is not nothing there.
 export function processesIn(dir, { me = process.pid, ps = psEnv, tree = psTree, orphans = psOrphans } = {}) {
   const mark = ` TMPDIR=${dir}`;
   const out = [];
@@ -77,7 +76,7 @@ function psEnv() {
 }
 // ps for this user's processes, or the same rows from the process table when ps cannot start: /bin/ps is setuid,
 // and macOS never starts such a program inside a sandbox, so in hearth code's fence (the test runs the app
-// starts) every ps here failed and no program of a run was ever found or stopped (18 Oct 2026).
+// starts) every ps here failed and no program of a run was ever found or stopped.
 function psRows(args, row) {
   try { return execFileSync('ps', [...args, '-u', String(process.getuid())], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }); } catch (e) { if (e.code !== 'EPERM') throw e; }
   return procTable().map(row).join('\n');
@@ -168,11 +167,10 @@ export async function stopProcesses(pids, { graceMs = 500, refused = [] } = {}) 
   return ours().length;
 }
 
-// A run folder's programs stopped and the folder removed. { stopped }: how many programs there were.
-// A folder whose programs could not be listed, or refused the signal, stays ({ left: true }): it is what a
+// A run folder's programs stopped and the folder removed. { stopped }: how many programs there were. A
+// folder whose programs could not be listed, or refused the signal, stays ({ left: true }): it is what a
 // later run outside the sandbox finds them by. Inside hearth code's fence the earlier run's programs are
-// another sandbox's; removing their folder left them running with nothing to find them by (18 Oct 2026:
-// the apps and stand-in model servers of two runs the app had started, still running after it).
+// another sandbox's; removing their folder left them running with nothing to find them by.
 export async function cleanRun(dir, opts = {}) {
   const pids = processesIn(dir, opts);
   if (!pids) return { stopped: 0, left: true, pids: [] };
@@ -186,9 +184,8 @@ export async function cleanRun(dir, opts = {}) {
 // Programs of runs in `base` that have ended, found by the run they carry rather than by its folder: TMPDIR inside
 // such a run's folder, or for a program with no parent left, its working folder; the run's test process gone, and
 // every run's around it. Whether the folder is still there or not: the sweep went by folders alone, so a program
-// whose folder had gone (removed by an older sweep, or by hand) ran on with nothing to find it by (18 Oct 2026: 43
-// programs of two runs the app had cut off, and five stand-in MCP servers of worktrees' runs, up to five hours
-// old). With their children; never the process asking. null when the processes could not be listed.
+// whose folder had gone (removed by an older sweep, or by hand) ran on with nothing to find it by. With their
+// children; never the process asking. null when the processes could not be listed.
 export function strayProcesses(base = RUN_BASE, { me = process.pid, ps = psEnv, tree = psTree, orphans = psOrphans, alive = isAlive } = {}) {
   const listed = ps();
   if (listed == null) return null;

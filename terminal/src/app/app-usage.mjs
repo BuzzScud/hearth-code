@@ -21,8 +21,8 @@ export function usagePart(self) {
     t.unref?.();
     return () => { spendEvents.off('change', show); clearInterval(t); };
   };
-  // ---- What is left on your hearth account (21 Dec 2026, agent/hearth-usage.mjs): the footer's corner and /usage on hearth ----
-  // The address of the hearth this window runs on, or null.
+  // ---- What is left on your hearth account: the footer's corner and /usage on hearth ---- The address of the hearth this window
+  // runs on, or null.
   const hearthUrl = () => { const r = self.remoteRef.current; const c = r?.on ? r.conn : null; return c && (c.hearth || isHearthSite(c.url)) ? c.url : null; };
   // by: where the month's tokens went too (for the card). A redraw only when what shows changes: one at rest would break copying
   // text off the screen. A hearth from before this answers "missing": it is not asked again until the window connects anew.

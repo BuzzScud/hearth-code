@@ -55,8 +55,8 @@ test('the model decides, on a service with no side slot: the round is saved on i
   expect(o.seed).toBe(null);
 });
 
-// As real rounds end with Claude (9 Oct 2026): every saved fact came with the request, so the round
-// is "known", and a commit or an answer ends "done" with no file changed. The old rule skipped them all.
+// As real rounds end with Claude: every saved fact came with the request, so the round is "known", and a
+// commit or an answer ends "done" with no file changed. The old rule skipped them all.
 test('on a service a round that ended "done" and "known" is still read; a llama.cpp side slot keeps skipping it; a declined round never runs', () => {
   const o = inChild(`
     const answer = { add: [{ kind: 'project', text: 'The legend fix was pushed as abc1234.', turn: 1 }], drop: [] };

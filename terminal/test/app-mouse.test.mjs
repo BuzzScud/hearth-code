@@ -121,12 +121,12 @@ test('the mouse is on from the start (/mouse off gives it back); /mouse on: a dr
     } },
     { wait: 'copied 5 chars to clipboard' },
     { fn: () => { seen.wordClip = readFileSync(clip, 'utf8'); } },
-    // a scroll: the mouse goes back to Terminal until a key (9 Oct 2026; before, for 1.5 s)
+    // a scroll: the mouse goes back to Terminal until a key (before, for 1.5 s)
     { key: '\x1b[<64;10;10M' }, { sleep: 300 }, { fn: ({ raw }) => { seen.scrolled = last(raw(), MOUSE_ON, MOUSE_OFF); } },
     { sleep: 1600 }, { fn: ({ raw }) => { seen.after = last(raw(), MOUSE_ON, MOUSE_OFF); } },
     { type: 'X' }, { sleep: 300 }, { snapshot: 'replaced' }, // typing replaces the word…
     { fn: ({ raw }) => { seen.typedBack = last(raw(), MOUSE_ON, MOUSE_OFF); } }, // …and takes the mouse back
-    // a triple click takes the whole prompt (20 Dec 2026): not copied, delete clears it
+    // a triple click takes the whole prompt: not copied, delete clears it
     { fn: async (t) => {
       const term = await t.screen();
       const at = cellOf(term, 'november');

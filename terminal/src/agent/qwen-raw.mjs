@@ -1,11 +1,11 @@
-// Qwen 3.5 and 3.6 on an Ollama service, read here instead of by Ollama (8 Oct 2026, the owner: "how do we make
-// it more like you in this step?"). Ollama turns the model's call text into arguments with its own parser, and a
-// part it cannot read is left out without a word: that day Qwen3.6's Writes came with only "path" and its Edits
-// without "old_text". Its raw mode (/api/generate with raw: true) skips that parser, and with it the special
-// tokens the parser keeps (<think>, </think>, <tool_call>, </tool_call>), so a raw reply cannot be split into
-// thinking and answer. What raw mode can do is the call alone: the prompt ends in the step's own thinking,
-// closed here, and the call's opening, and the model writes the rest of the call in plain text
-// (<parameter=…> is not a special token). client.mjs rawQwenCall sends it; agent-step.mjs rereadCall uses it.
+// Qwen 3.5 and 3.6 on an Ollama service, read here instead of by Ollama. Ollama turns the model's call text into
+// arguments with its own parser, and a part it cannot read is left out without a word: that day Qwen3.6's Writes
+// came with only "path" and its Edits without "old_text". Its raw mode (/api/generate with raw: true) skips that
+// parser, and with it the special tokens the parser keeps (<think>, </think>, <tool_call>, </tool_call>), so a
+// raw reply cannot be split into thinking and answer. What raw mode can do is the call alone: the prompt ends in
+// the step's own thinking, closed here, and the call's opening, and the model writes the rest of the call in
+// plain text (<parameter=…> is not a special token). client.mjs rawQwenCall sends it; agent-step.mjs rereadCall
+// uses it.
 //
 // renderQwen35 is Ollama's "qwen3.5" renderer (model/renderers/qwen35.go at v0.32.12), the one this model's
 // Modelfile names, so the prompt is the same text Ollama built for the step and the service can reuse what it
@@ -176,8 +176,7 @@ export function callOpening({ thinking, reasoning = '', before = '', name, given
 }
 
 // What did arrive of a call asked for again, as its own parameters, then the opening of the one that was missing
-// (19 Oct 2026: asked again, Qwen3.6 wrote a Write's path and closed the call, three times in one conversation;
-// with that parameter opened for it, what it writes next is the file's text).
+// (with that parameter opened for it, what it writes next is the file's text).
 export function givenParams(args, missing) {
   const has = Object.entries(args ?? {}).filter(([k, v]) => k !== missing && v !== undefined && v !== null);
   return `${has.map(([k, v]) => `<parameter=${k}>\n${typeof v === 'string' ? v : JSON.stringify(v)}\n</parameter>\n`).join('')}<parameter=${missing}>\n`;

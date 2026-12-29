@@ -1,8 +1,8 @@
-// The harness fixes from the model shootout (4 Oct 2026: one hard task, the same for six big models on a
-// service). Three of the runs were stopped by the harness, not the task: qwen3-coder-next sent its plan
-// as a string of JSON under items and tasks and called CodeSearch, which is off in the bench (five errors
-// in a row); gpt-oss:120b called its own repo_browser.print_tree five times; Qwen3.6 asked for lines 95-120
-// of a 183-line file with sed and got the whole file, unnumbered, three times.
+// The harness fixes from the model shootout. Three of the runs were stopped by the harness, not the task:
+// qwen3-coder-next sent its plan as a string of JSON under items and tasks and called CodeSearch, which is
+// off in the bench (five errors in a row); gpt-oss:120b called its own repo_browser.print_tree five times;
+// Qwen3.6 asked for lines 95-120 of a 183-line file with sed and got the whole file, unnumbered, three
+// times.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -181,7 +181,7 @@ test('open_file then apply_patch changes the file, through Edit', async () => {
 });
 
 // The notes when memory fills, on a service: Ollama has no thinking cap, so with thinking on the
-// 828 tokens went to thinking and every note came out empty (4 Oct 2026, at 32k and at 64k).
+// 828 tokens went to thinking and every note came out empty.
 test('the notes when memory fills ask a model on a service with thinking off, with room to write', async () => {
   const fake = await startFakeServer([{ text: 'Notes: plainRead is in tools.mjs at line 60; the tail offset is wrong; tests 4 of 7 pass; next, fix tail.' }]);
   try {
@@ -203,8 +203,8 @@ test('a new test file in a code project is written there, not asked about', () =
   expect(desktopDefault('report.html', { cwd, home, request: 'make a page', code: true })).toEqual({ to: join(home, 'Desktop', 'report.html') });
 });
 
-// Eight more runs (4 Oct 2026, late): "Edit needs path" and "Write needs content" three times each, and a
-// made-up folder before a command six times ("cd /testbed && npm test"), each a refused step.
+// Eight more runs: "Edit needs path" and "Write needs content" three times each, and a made-up folder
+// before a command six times ("cd /testbed && npm test"), each a refused step.
 test('an Edit with no path goes to the one file it has seen with that text; a Write of old and new text is the Edit it means', async () => {
   const fake = await startFakeServer([
     { tool: { name: 'Read', args: { path: 'short.txt', offset: 1, limit: 20 } } },
@@ -286,8 +286,8 @@ test('a reply that thinks past the budget on an Ollama service is stopped and as
   } finally { dropEndpoint?.(svc.url); await svc.close?.(); }
 });
 
-// The calls that were still turned away in the saved runs (5 Oct 2026, 40 runs read): Search with the word under
-// "find", a file's text under "prompt", a plan under "todo", and commands as a list.
+// The calls that were still turned away in the saved runs: Search with the word under "find", a file's text
+// under "prompt", a plan under "todo", and commands as a list.
 test('more names a model sends for an argument are taken as the argument', () => {
   expect(parseArgs('Search', JSON.stringify({ path: 'tools.mjs', find: '^-?\\d+$' }), 'model').args).toMatchObject({ path: 'tools.mjs', pattern: '^-?\\d+$' });
   expect(parseArgs('Write', JSON.stringify({ path: 'agent.mjs', prompt: '// one step\n' }), 'model').args).toMatchObject({ path: 'agent.mjs', content: '// one step\n' });

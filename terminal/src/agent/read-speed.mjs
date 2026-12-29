@@ -1,8 +1,7 @@
-// How fast each server reads a prompt (tokens a second), kept between sessions (16 Dec 2026, the owner: "can we change
-// the ui to include what its actually doing? instead of it looking like its frozen?"). The first step of a session had
-// no reading speed yet, so the window could only say "Waiting… for the model to read what is new"; with the speed this
-// server read at last time, it says how much it reads and about how long that takes from the first step on.
-// In hearth code's home (HEARTH_CODE_HOME, read at each use, so a test's own home holds it), one number per server+model.
+// How fast each server reads a prompt (tokens a second), kept between sessions. The first step of a session had no
+// reading speed yet, so the window could only say "Waiting… for the model to read what is new"; with the speed this
+// server read at last time, it says how much it reads and about how long that takes from the first step on. In hearth
+// code's home (HEARTH_CODE_HOME, read at each use, so a test's own home holds it), one number per server+model.
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { HOME } from '../../../models/index.mjs';

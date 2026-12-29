@@ -21,11 +21,11 @@ import { wantsDesktop } from '../flows/words.mjs';
 import { canQuickLook, reviewPageSheet, screenshotPage } from './helper-models.mjs';
 import { CHECK_IT, asksForWork, auto, looksGood, missingParts, wantsCheck } from './agent-said.mjs';
 
-// Look and fix twice (plan A, 18 Oct 2026): the most rounds of the layout check and the scored look before you are asked.
+// Look and fix twice (plan A): the most rounds of the layout check and the scored look before you are asked.
 const POLISH_ROUNDS = 2;
-// The page plan's limit (16 Dec 2026): six lines take 5-10 s, but on a crowded server (the M2, hearth 4.0 beside two 200k
-// Cline chats) it wrote at 3 words a second and held the real work back 147 s with only "planning the page" on screen.
-// Past this it is skipped, said in a line, and the work starts. HEARTH_CODE_DESIGN_BRIEF_MS changes it.
+// The page plan's limit: six lines take 5-10 s, but on a crowded server (the M2, hearth 4.0 beside two 200k Cline chats)
+// it wrote at 3 words a second and held the real work back 147 s with only "planning the page" on screen. Past this it is
+// skipped, said in a line, and the work starts. HEARTH_CODE_DESIGN_BRIEF_MS changes it.
 export const BRIEF_MAX_MS = () => Math.max(1000, Number(process.env.HEARTH_CODE_DESIGN_BRIEF_MS) || 25_000);
 
 export class PagesPart {
@@ -52,10 +52,9 @@ export class PagesPart {
     return buildNote(prepared.rel, r);
   }
 
-  // The base styles a page asked for with its marks (design-system.mjs fillBase, 13 Dec 2026): the whole of
-  // DESIGN/bank/base.css put between them after every save, so a model never types it out (hearth's copy stopped at
-  // line 61 of 102 and the page's table and toast drew bare). The text for the model the first time a turn fills a
-  // page, else null.
+  // The base styles a page asked for with its marks (design-system.mjs fillBase): the whole of DESIGN/bank/base.css
+  // put between them after every save, so a model never types it out (hearth's copy stopped at line 61 of 102 and
+  // the page's table and toast drew bare). The text for the model the first time a turn fills a page, else null.
   fillBasePage(prepared) {
     let html = '';
     try { html = readFileSync(prepared.abs, 'utf8'); } catch { return null; }
@@ -69,10 +68,10 @@ export class PagesPart {
     return `hearth code filled in the whole of DESIGN/bank/base.css between the base marks of ${prepared.rel}, as one line: Read shows it folded, and it is filled in again after every save, so write the page's own styles after it, never inside it.`;
   }
 
-  // What a saved page claims that is not so (flows/page-truth.mjs, 13 Dec 2026): code quoted under a file and line that
-  // the file does not have there, and styles the page uses but never gives. A file a quote names is found from the
-  // working folder or among the files this conversation read (hearth's page named them from the repo's root while it
-  // worked from the Desktop).
+  // What a saved page claims that is not so (flows/page-truth.mjs): code quoted under a file and line that the file
+  // does not have there, and styles the page uses but never gives. A file a quote names is found from the working
+  // folder or among the files this conversation read (hearth's page named them from the repo's root while it worked
+  // from the Desktop).
   pageTruth(html) {
     const seen = this.readFiles?.paths?.() ?? [];
     const roots = [this.cwd, this.turn?.workFolder].filter(Boolean);
@@ -139,12 +138,12 @@ export class PagesPart {
     return notes.length ? notes.join('\n\n') : null;
   }
 
-  // Look first, check after (the user's pick, 1 Oct 2026): a page saved for a request opens in
-  // the browser and you are asked before anything checks it. On Bonsai at 16k the invoice page
-  // was saved 6 minutes in and the checks after it took the next 14 (its own commands, then the
-  // layout check sending it back). "Check it for me" runs the layout check (under a second, no
-  // model) and asks again before anything goes back to be fixed; what you type goes to the model.
-  // /design ask off (or HEARTH_CODE_LAYOUT_ASK=off): the checks run by themselves, as before.
+  // Look first, check after (the user's pick): a page saved for a request opens in the browser
+  // and you are asked before anything checks it. On Bonsai at 16k the invoice page was saved 6
+  // minutes in and the checks after it took the next 14 (its own commands, then the layout check
+  // sending it back). "Check it for me" runs the layout check (under a second, no model) and asks
+  // again before anything goes back to be fixed; what you type goes to the model. /design ask off
+  // (or HEARTH_CODE_LAYOUT_ASK=off): the checks run by themselves, as before.
   askFirst() {
     return Boolean(this.pageAsk && this.turn && designSettings(this.designSaved).ask && asksForWork(this.turn.request));
   }
@@ -264,19 +263,18 @@ export class PagesPart {
   // can write there (started from the home folder or the Desktop itself).
   get desktopDir() { return join(this.home, 'Desktop'); }
   desktopInside() { return this.desktopDir === this.cwd || this.desktopDir.startsWith(`${this.cwd}/`); }
-  // The Desktop from a project folder, outside the fence (3 Oct 2026, the user's ask: "allow them to
-  // think and write on my desktop"; the file had gone into the project as Desktop/CodeIndex-Helper.md
-  // and every mv out was refused). Once a request in this conversation asked for a file there, a new
-  // file goes right on it with Write, and the files it made there may be read and edited again.
-  // Nothing else: not your files already there, not its folders (your other projects), no commands.
+  // The Desktop from a project folder, outside the fence (the file had gone into the project as
+  // Desktop/CodeIndex-Helper.md and every mv out was refused). Once a request in this conversation
+  // asked for a file there, a new file goes right on it with Write, and the files it made there may
+  // be read and edited again. Nothing else: not your files already there, not its folders (your other
+  // projects), no commands.
   desktopOpen(name, abs) {
     if (this.desktopInside() || dirname(abs) !== this.desktopDir) return false;
     if (this.desktopMade?.has(abs)) return name === 'Read' || name === 'Edit' || name === 'Write';
     return name === 'Write' && Boolean(this.desktopAsked) && !existsSync(abs);
   }
   // Files and folders you dropped into the window (app/attach.mjs) may be read where they are, outside
-  // the fence (8 Oct 2026: a big one's first part goes with the message, and the model is told where
-  // the rest is): the copy, its text, a folder and what is in it. Read, List and Search only, never a
+  // the fence: the copy, its text, a folder and what is in it. Read, List and Search only, never a
   // change and never a command; nothing else outside the project.
   allowAttached(paths) { this.attachedPaths ??= new Set(); for (const p of paths ?? []) if (p) this.attachedPaths.add(resolve(p)); }
   attachedOpen(name, abs) {
@@ -343,12 +341,10 @@ export class PagesPart {
     }
   }
 
-  // Who looks at a picture of a page (8 Oct 2026, the owner's pick "the one I'm on"): the model the window
-  // is on, when it is on another machine and can see (Qwen3.6 on the Ollama service, gemma4 on the other);
-  // else UI design · checks (/subagents), another model on the same Ollama service. Before, only that
-  // helper looked, so a main model that sees never did. Not this Mac's model, for now.
-  // Since 18 Oct 2026 every model (the owner: "Both, same quality", then "i do want this to be apart of any model used in
-  // the agentic coder"): a service's model and the one on this Mac, whichever sees; else the helper.
+  // Who looks at a picture of a page: the model the window is on, when it is on another machine and can see (Qwen3.6 on
+  // the Ollama service, gemma4 on the other); else UI design · checks (/subagents), another model on the same Ollama
+  // service. Before, only that helper looked, so a main model that sees never did. Not this Mac's model, for now. every
+  // model: a service's model and the one on this Mac, whichever sees; else the helper.
   pageReviewer() {
     if (this.isHelper) return null;
     if (this.canSee) return { model: this.model, name: this.model.remote?.model ?? this.model.name };
@@ -356,11 +352,11 @@ export class PagesPart {
     return use ? { use, name: use.model } : null;
   }
 
-  // Fix + review, then ask (8 Oct 2026, the owner's pick): a page saved for a request is not shown to you as the
-  // model first wrote it. Since 18 Oct 2026 (plan A, "look and fix twice"), up to POLISH_ROUNDS rounds, each the layout
-  // check (under a second, no model) and the reviewer's scores on the page four ways (lookAtPages); what either finds
-  // goes back as one message; a round that finds nothing ends it, and then it opens and you are asked (askPage).
-  // /design polish off (HEARTH_CODE_DESIGN_POLISH=off): asked at once, as before. → the text that goes back, or null.
+  // Fix + review, then ask: a page saved for a request is not shown to you as the model first wrote it. (plan A, "look
+  // and fix twice"), up to POLISH_ROUNDS rounds, each the layout check (under a second, no model) and the reviewer's
+  // scores on the page four ways (lookAtPages); what either finds goes back as one message; a round that finds nothing
+  // ends it, and then it opens and you are asked (askPage). /design polish off (HEARTH_CODE_DESIGN_POLISH=off): asked
+  // at once, as before. → the text that goes back, or null.
   async polishPage(signal) {
     const t = this.turn;
     if (!t || !designSettings(this.designSaved).polish) return null;
@@ -383,9 +379,9 @@ export class PagesPart {
     return parts.length ? ` (checked first: ${parts.join(', ')})` : '';
   }
 
-  // The page plan (design.mjs briefAsk; the owner's pick "Plan before writing"): six lines from the model
-  // the window is on, before its first step on a page request. On every model since 18 Oct 2026 (before, only one on
-  // another machine), with /design plan on (HEARTH_CODE_DESIGN_BRIEF). → the plan, or null.
+  // The page plan (design.mjs briefAsk): six lines from the model the window is on, before its first step on a page
+  // request. On every model (before, only one on another machine), with /design plan on (HEARTH_CODE_DESIGN_BRIEF).
+  // → the plan, or null.
   async pageBrief(request, notes, signal) {
     if (!designSettings(this.designSaved).brief || this.isHelper) return null;
     this.emit('busy', { task: 'planning the page' });
@@ -408,8 +404,8 @@ export class PagesPart {
     }
   }
 
-  // "Not quite" (plan A, 18 Oct 2026): what you say is wrong with a page, in your own words, can be kept for every page
-  // from now on, under "Your rules" in your DESIGN.md (design-system.mjs addRule). Asked once a message, design pages only.
+  // "Not quite" (plan A): what you say is wrong with a page, in your own words, can be kept for every page from now on,
+  // under "Your rules" in your DESIGN.md (design-system.mjs addRule). Asked once a message, design pages only.
   async offerRule(rule, signal) {
     const t = this.turn;
     const said = String(rule ?? '').replace(/\s+/g, ' ').trim();
@@ -453,9 +449,9 @@ export class PagesPart {
     } catch (e) { this.emit('note', { text: `Could not write DESIGN.md: ${e.code ?? e.message}.`, tone: 'warn' }); }
   }
 
-  // Learn from "Looks good" (the owner's pick): a page made for a design request that you call good can be
-  // kept as one of your picks (design.mjs savePick): a card and the page in "your picks", which later
-  // requests for the same kind of thing get as their example. Asked once a message; never saved unasked.
+  // Learn from "Looks good": a page made for a design request that you call good can be kept as one of
+  // your picks (design.mjs savePick): a card and the page in "your picks", which later requests for the
+  // same kind of thing get as their example. Asked once a message; never saved unasked.
   async offerPick(pages, signal) {
     const t = this.turn;
     if (!t?.design || t.pickOffered || !pages.length || !designSettings(this.designSaved).learn) return;

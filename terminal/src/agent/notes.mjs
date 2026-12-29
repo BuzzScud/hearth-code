@@ -1,10 +1,9 @@
-// A note after every answer (19 Oct 2026, the owner: "ensure the agentic coder updates memory after
-// every result"; their picks: a note plus the facts, right after each answer, notes kept two weeks and
-// then folded in). One entry per answer in that day's file beside the facts, <memory>/notes/YYYY-MM-DD.md:
-// when it ended, how, what was asked, what it said, the files and the check. The app writes it with no
-// model call, so an answer is never left out because the facts save found nothing worth keeping (the
-// eight answers of 19 Oct kept nothing and said nothing). Past NOTE_DAYS a day's notes are read once for
-// what still matters (AutoSave.fold), then moved to notes/folded/: nothing is deleted.
+// A note after every answer. One entry per answer in that day's file beside the facts,
+// <memory>/notes/YYYY-MM-DD.md: when it ended, how, what was asked, what it said, the files and the check.
+// The app writes it with no model call, so an answer is never left out because the facts save found
+// nothing worth keeping (the eight answers of 19 Oct kept nothing and said nothing). Past NOTE_DAYS a
+// day's notes are read once for what still matters (AutoSave.fold), then moved to notes/folded/: nothing
+// is deleted.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { locked, looksSecret } from './facts.mjs';

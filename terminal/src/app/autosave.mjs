@@ -7,15 +7,13 @@
 //     memory-save <job>`) after the window is gone (the user's pick, 30 Sep
 //     2026, in place of the night review). Asking first, what it would save
 //     is kept (a .pending file) and asked about at the next start in that
-//     folder; saving on its own, it saves and leaves a line for the next start.
-// After every answer, too (19 Oct 2026, the owner: "ensure the agentic coder updates memory after
-// every result"; their picks: a note plus the facts, right after each answer): the answer's note is
-// written at once (agent/notes.mjs), the facts save starts with no pause, on a service even while the
-// next message runs, and one line under the answer says what was noted and saved, "no new facts"
-// included (before, a save that kept nothing said nothing). Notes past two weeks are read once for what
-// still matters and folded away (fold).
-// HEARTH_CODE_MEMORY_SAVE=off turns saving on its own off ("update memory" still
-// works); "memory": false in settings.json turns the whole memory off.
+//     folder; saving on its own, it saves and leaves a line for the next start. After every answer,
+//     too: the answer's note is written at once (agent/notes.mjs), the facts save starts with no pause,
+//     on a service even while the next message runs, and one line under the answer says what was noted
+//     and saved, "no new facts" included (before, a save that kept nothing said nothing). Notes past
+//     two weeks are read once for what still matters and folded away (fold).
+//     HEARTH_CODE_MEMORY_SAVE=off turns saving on its own off ("update memory" still works); "memory":
+//     false in settings.json turns the whole memory off.
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
@@ -23,15 +21,15 @@ import { homedir } from 'node:os';
 import { HOME, modelById, MODELS, DEFAULT_MODEL, connectRemote, endpointOf } from '../../../models/index.mjs';
 import { loadSettings } from './store.mjs';
 import { saveLessons, seedMemory, worthSaving, saveLine, proposeSave, applySave, shownOf, rememberDeclined } from '../agent/lessons.mjs';
-// normText: one any-language matcher for facts (the audit, 18 Nov 2026: a-z only made every non-Latin fact the same).
+// normText: one any-language matcher for facts (the audit).
 import { memoryDirs, countDay, readFacts, normText } from '../agent/facts.mjs';
 import { writeNote, dueNotes, readNote, foldNote } from '../agent/notes.mjs';
 import { noted, notedAs } from '../quiet.mjs';
 
 
 export const memoryOn = (settings = {}) => settings.memory !== false && process.env.HEARTH_CODE_NO_MEMORY !== '1';
-// How a save is made: 'ask' (the default, the user's pick on 28 Sep 2026),
-// 'auto' (saves unasked) or 'off'. HEARTH_CODE_MEMORY_SAVE wins over settings.json.
+// How a save is made: 'ask' (the default, the user's pick), 'auto' (saves unasked)
+// or 'off'. HEARTH_CODE_MEMORY_SAVE wins over settings.json.
 export function saveModeOf(settings = {}) {
   const env = process.env.HEARTH_CODE_MEMORY_SAVE;
   return env === 'on' || env === 'auto' ? 'auto' : env === 'ask' ? 'ask' : env === 'off' ? 'off' : (settings.memorySave ?? 'ask');
@@ -40,7 +38,7 @@ const savingOn = () => process.env.HEARTH_CODE_MEMORY_SAVE !== 'off';
 const JOBS = () => join(process.env.HEARTH_CODE_HOME ?? HOME, 'memory-jobs');
 const WAIT_MS = 10_000; // a pause this long after a task starts a save
 // A job file that does not parse may still be being written (it is written with writeFileSync, not in one step): it is
-// left alone, and removed only once it is older than this (the audit of 18 Nov 2026: one being written was deleted).
+// left alone, and removed only once it is older than this (the audit of).
 const HALF_WRITTEN_MS = 60_000;
 const dropIfOld = (file) => { try { if (Date.now() - statSync(file).mtimeMs > HALF_WRITTEN_MS) rmSync(file, { force: true }); } catch { /* gone already */ } };
 
@@ -59,16 +57,16 @@ export class AutoSave {
   // When the model decides (agent/way.mjs), it saves with its Remember tool as it works: the
   // app's second look at quit and the first-use reading stay off.
   get on() { return Boolean(this.agent.memory) && savingOn() && this.agent.way !== 'model'; }
-  // The save after each round runs whoever decides (9 Oct 2026, the owner: "auto updates memory after
-  // each round is done"): a model that decides (Claude) gets it too, on top of its own Remember.
+  // The save after each round runs whoever decides: a model that decides (Claude) gets it too, on top
+  // of its own Remember.
   get afterTaskOn() { return Boolean(this.agent.memory) && savingOn(); }
   // A service (Claude, OpenAI-style, Ollama) takes the save's call beside the conversation; a llama.cpp
   // server (this Mac's, or `hearth serve`) needs its side slot, as its one slot is the conversation's.
   get onService() { const kind = endpointOf(this.agent.url)?.kind; return Boolean(kind) && kind !== 'llama'; }
-  // Mid-conversation saves need the side slot or a service; without either (a shared or a
-  // given server) the save waits for the window to close. On a service it runs beside the next
-  // message (19 Oct 2026); a llama.cpp server's side slot is the agent's own checks' too, so there it
-  // waits for the reply to end, as before.
+  // Mid-conversation saves need the side slot or a service; without either (a shared or a given
+  // server) the save waits for the window to close. On a service it runs beside the next message; a
+  // llama.cpp server's side slot is the agent's own checks' too, so there it waits for the reply to
+  // end, as before.
   get canRunNow() { return this.afterTaskOn && (this.agent.slots?.side !== undefined || this.onService) && (this.onService || !this.agent.busy) && !this.running; }
   dirs() { return memoryDirs(this.agent.cwd, this.agent.memory?.home ?? undefined); }
 
@@ -110,8 +108,8 @@ export class AutoSave {
     this.timer.unref?.();
   }
 
-  // You sent a message: on a service the save goes on beside it (the owner's pick, "even if you type
-  // your next message straight away"); on a llama.cpp server it steps aside, as before.
+  // You sent a message: on a service the save goes on beside it; on a llama.cpp server it steps
+  // aside, as before.
   stepAside() { if (!this.onService) this.cancel(); }
 
   // The save steps aside (/stop, /btw on the side lane, a llama.cpp server's next message). What it
@@ -139,7 +137,7 @@ export class AutoSave {
         else this.sayNoted(out ?? { added: [], replaced: [], retired: [] });
         return out;
       })
-      // A save that fails says so (18 Oct 2026: nine days of saves failed unseen); one you stopped by typing does not.
+      // A save that fails says so; one you stopped by typing does not.
       .catch((e) => {
         if (ac.signal.aborted || e?.name === 'AbortError') return null;
         const why = `not saved · ${String(e?.message ?? e).replace(homedir(), '~')}`;
@@ -305,8 +303,7 @@ export function waitingFor(cwd) {
   return out;
 }
 
-// The service a handed-over save connects to: the one its window used (a job written before
-// 2 Oct 2026 says only `true`, and then gets the one saved in settings.json, as before).
+// The service a handed-over save connects to: the one its window used (a job written).
 export function jobRemote(job) {
   return job.remote && typeof job.remote === 'object' ? job.remote : loadSettings(job.cwd).remote ?? {};
 }

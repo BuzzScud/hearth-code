@@ -1,8 +1,6 @@
-// The workbench and the chat as one (27 Nov 2026, the owner: "can you make it better? add more tools? more integration?";
-// their picks: follow it live, a review bar with keep or undo, fix and explain buttons, source control helpers). A part
-// of workbench.js (window.WorkbenchParts): it knows nothing of hearth code or hearth either. The page that holds the
-// workbench tells it what the agent does (WB.part('ai').follow(…) while it works, .done(…) when a reply ends) and hands
-// it these calls on the host, each one optional:
+// The workbench and the chat as one. A part of workbench.js (window.WorkbenchParts): it knows nothing of hearth code or
+// hearth either. The page that holds the workbench tells it what the agent does (WB.part('ai').follow(…) while it
+// works.done(…) when a reply ends) and hands it these calls on the host, each one optional:
 //   host.agentName                       who works beside you ("hearth code", "hearth")
 //   host.live                            true when the page calls follow() and done() as the agent works
 //   host.toChat(text)                    text into the chat's prompt, for you to send
@@ -21,9 +19,8 @@
     });
 
     // ---------- follow it live: what it reads and edits lights up in the tree; a file it edits that you have open shows
-    // its new lines marked, without taking the keys from where you are typing. It never opens a file on its own (15 Dec
-    // 2026, the owner: "never on its own, only if the user asks or opens it"), and its own notes (.agentic/: memory,
-    // session notes) are not your files: they never light up, open or count as changed.
+    // its new lines marked, without taking the keys from where you are typing. It never opens a file on its own, and its
+    // own notes (.agentic/: memory, session notes) are not your files: they never light up, open or count as changed.
     const ownNotes = (p) => /(^|\/)\.agentic\//.test(String(p ?? ''));
     function follow({ reading = [], editing = [], working = true } = {}) {
       reading = reading.filter((p) => !ownNotes(p)); editing = editing.filter((e) => !ownNotes(e?.path));

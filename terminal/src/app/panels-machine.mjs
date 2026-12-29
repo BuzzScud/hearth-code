@@ -28,9 +28,8 @@ export function panelsMachine(self, own) {
         self.renewRef.current = preloadOllama({ url: self.psConn.url, model: name, numCtx: ep.numCtx ?? null, keepAlive: OPEN_KEEP, timeoutMs: 10_000 }).catch(() => {}).finally(() => { self.renewRef.current = null; });
       }
     };
-    // Once a service, then every 30 s; not again on hearth (11 Dec 2026, the window's speed round: its door never gives
-    // the GPU's numbers and keeps the model itself, so each tab's look every 30 s was a request for nothing), and a service
-    // that gives no answer is asked half as often each time, every 5 minutes at the least often.
+    // Once a service, then every 30 s; not again on hearth, and a service that gives no answer is asked half as often each
+    // time, every 5 minutes at the least often.
     const every = Number(process.env.HEARTH_CODE_PS_EVERY) || 30_000; // ms; the tests read it faster
     let wait = every, id = null;
     const next = () => { if (!on) return; id = setTimeout(async () => { await read(); wait = self.psRef.current ? every : Math.min(wait * 2, Math.max(every, 300_000)); next(); }, wait); };
@@ -45,7 +44,7 @@ export function panelsMachine(self, own) {
     const slimImages = (m) => (m.images ? { ...m, images: m.images.map(({ data, ...rest }) => rest) } : m);
     // What was pushed but not drawn yet (pushFn adds it a moment later, and s.items follows only after the render).
     // The save as a reply ends ran before its answer and end line were drawn, so a conversation opened again showed
-    // it without its last answer (19 Oct 2026, the UI sweep). One not drawn in 5 s was dropped on purpose.
+    // it without its last answer. One not drawn in 5 s was dropped on purpose.
     const drawn = new Set(s.items.map((it) => it.key));
     s.pending = (s.pending ?? []).filter((p) => !drawn.has(p.it.key) && Date.now() - p.at < 5000);
     const items = [...s.items, ...s.pending.map((p) => p.it).filter((it) => it.type !== 'welcome')];

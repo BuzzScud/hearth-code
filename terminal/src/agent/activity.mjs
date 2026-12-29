@@ -1,7 +1,6 @@
-// What a model on an Ollama service is doing, for the hub's Bonsai tab to show live (27 Oct 2026, the owner: "allow
-// me to have it open, have agentic coder open and working, and the bonsai page updating live"). Every request to an
-// Ollama service, from any window, `hearth -p` run or side job, is recorded here, in the app's home, so the hub reads
-// it whichever process runs the hub:
+// What a model on an Ollama service is doing, for the hub's Bonsai tab to show live. Every request to an Ollama
+// service, from any window, `hearth -p` run or side job, is recorded here, in the app's home, so the hub reads it
+// whichever process runs the hub:
 //   activity/now/<pid>-<n>.json   a request under way: its model, what asked (your conversation, a side job), when it
 //                                 started, its phase (reading → thinking → writing) and the tokens so far, rewritten at
 //                                 most every 700 ms and at each change of phase; removed when it ends
@@ -18,11 +17,10 @@ export const activityDir = () => join(HOME, 'activity');
 const nowDir = () => join(activityDir(), 'now');
 const logFile = () => join(activityDir(), 'requests.jsonl');
 const REQUESTS_KEEP = 400;
-// The servers of a service that answered a model's own steps lately, the newest first: [{ id, name, at }] (24 Dec 2026, the owner
-// on a loop's Live controls: "can we add a menu option to change servers here?"). hearth's door says which server answered each
-// request (x-hearth-door, kept above), so the list is what this Mac has seen answer: nothing is asked of the door for it, and a
-// server that never answered here is not on it. model: the name asked for (hearth-4.0); none: every model's. Read again at most
-// every 30 s.
+// The servers of a service that answered a model's own steps lately, the newest first: [{ id, name, at }]. hearth's door says
+// which server answered each request (x-hearth-door, kept above), so the list is what this Mac has seen answer: nothing is asked
+// of the door for it, and a server that never answered here is not on it. model: the name asked for (hearth-4.0); none: every
+// model's. Read again at most every 30 s.
 export const serverName = (id) => String(id ?? '').replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 export const isServerId = (id) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(String(id ?? ''));
 let seen = null;
@@ -76,22 +74,22 @@ const askOf = (messages) => {
   return '';
 };
 
-// What each finished request of this process ran on (22 Nov 2026, the owner: "we need to make sure the agentic coder uses all
-// models correctly"): the model asked for and, on hearth, the one its door says answered. In memory only, the newest RAN_KEEP;
-// ranMark() before a request and ranSince(mark) after it give that request's own (the helpers it started are in this process).
+// What each finished request of this process ran on: the model asked for and, on hearth, the one its door says answered. In
+// memory only, the newest RAN_KEEP; ranMark before a request and ranSince(mark) after it give that request's own (the helpers
+// it started are in this process).
 const RAN_KEEP = 2000;
 const ran = [];
 let ranN = 0;
 export const ranMark = () => ranN;
 export const ranSince = (mark = 0) => ran.filter((r) => r.n > mark);
 const noteRan = (r) => { ran.push({ n: ++ranN, ...r }); if (ran.length > RAN_KEEP) ran.splice(0, ran.length - RAN_KEEP); };
-// A model's short name for that line: its size when its name says one ("bonsai-2:9b-q2_0" → "9b", "hearth-2b" → "2b"),
-// hearth's own name as "hearth 3.0" (HEARTH_MAIN_SIZE: what "hearth" is, its 27b; 16 Dec 2026, beside hearth 4.0), else the name.
+// A model's short name for that line: its size when its name says one ("bonsai-2:9b-q2_0" → "9b", "hearth-2b" → "2b"), hearth's
+// own name as "hearth 3.0" (HEARTH_MAIN_SIZE: what "hearth" is, its 27b), else the name.
 const HEARTH_MAIN_SIZE = 'hearth 3.0';
 export const sizeOf = (name) => {
   const s = String(name ?? '').toLowerCase().replace(/:latest$/, '');
   if (/^hearth(@[\w.-]+)?$/.test(s)) return HEARTH_MAIN_SIZE;
-  // hearth 4.0 (arie 1.1 until 16 Dec 2026) counts as hearth 4.0, never by its file's size (35b)
+  // hearth 4.0 (arie 1.1) counts as hearth 4.0, never by its file's size (35b)
   if (shownName(s) === 'hearth 4.0') return 'hearth 4.0';
   return /(?:^|[-:_/])(\d+(?:\.\d+)?b)(?![a-z0-9])/.exec(s)?.[1] ?? s;
 };
@@ -105,18 +103,16 @@ export function modelsWords(list = []) {
   return [...by].sort((a, b) => num(b[0]) - num(a[0]) || (a[0] < b[0] ? -1 : 1)).map(([k, n]) => `${k} ${n}`).join(' · ');
 }
 
-// What the top of a request's prompt was, as two short fingerprints (3 Dec 2026, the owner: "the agentic coder is waiting
-// too long"): its tools and its instructions, which the servers' templates write first. A step that read the whole
-// conversation again while both are the same as the step before is the server's doing (another server, a seat given
-// away); one where either changed is the app's. Before, nothing said which.
+// What the top of a request's prompt was, as two short fingerprints: its tools and its instructions, which the servers'
+// templates write first. A step that read the whole conversation again while both are the same as the step before is the
+// server's doing (another server, a seat given away); one where either changed is the app's. Before, nothing said which.
 const short = (x) => safe(() => createHash('sha1').update(typeof x === 'string' ? x : JSON.stringify(x ?? null)).digest('hex').slice(0, 8));
 export const topOf = (tools, messages) => ({ tools: short(tools ?? []), sys: short(messages?.[0]?.role === 'system' ? messages[0].content : '') });
 
-// The stream of one request, passed through unchanged, its progress written as it goes.
-// who: 'conversation' (your conversation's own steps) or a side job's name (flows/llm.mjs `what`).
-// why: () => the words for a request that did not run to its end (13 Dec 2026: hearth's door said "the client left" for
-// 82 of the hearth code's jobs in two days, 281 GPU minutes, and this record said only "The operation was aborted."):
-// a stall, the app's own cut, your stop. A request the reader left early (the app cut it) is a line too, end 'cut'.
+// The stream of one request, passed through unchanged, its progress written as it goes. who: 'conversation' (your
+// conversation's own steps) or a side job's name (flows/llm.mjs `what`). why: => the words for a request that did not
+// run to its end: a stall, the app's own cut, your stop. A request the reader left early (the app cut it) is a line
+// too, end 'cut'.
 export async function* recorded(stream, { model, url, who, messages, tools = 0, think, top = null, why = null }) {
   const st = { id: `${process.pid}-${++seq}`, pid: process.pid, model, url, who: who ?? 'a side job', ask: who === 'conversation' ? askOf(messages) : '', tools, think: think ?? null,
     started: Date.now(), phase: 'reading', firstAt: null, thinkTok: 0, textTok: 0 };

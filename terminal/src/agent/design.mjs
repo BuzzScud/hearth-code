@@ -64,11 +64,11 @@ const onOff = (v) => (v === undefined || v === '' ? undefined : !/^(off|0|false|
 
 // What is switched on: the saved settings, with the environment on top.
 export function designSettings(saved = {}) {
-  // ask: a page saved for a request stops the turn and asks you first (agent.mjs askPage).
-  // polish, brief, learn (8 Oct 2026, the owner's picks): check and look before asking, a plan before
-  // writing, and "Looks good" offering to keep the page (agent-pages.mjs polishPage, pageBrief, offerPick).
-  // library, look (8 Oct 2026): the downloaded pieces (library.mjs) picked with the studio's own, and
-  // a brand look every page takes (null: the user's own; a request that names one still gets it).
+  // ask: a page saved for a request stops the turn and asks you first (agent.mjs askPage). polish, brief,
+  // learn: check and look before asking, a plan before writing, and "Looks good" offering to keep the page
+  // (agent-pages.mjs polishPage, pageBrief, offerPick). library, look: the downloaded pieces (library.mjs)
+  // picked with the studio's own, and a brand look every page takes (null: the user's own; a request that
+  // names one still gets it).
   const s = { auto: true, check: true, ask: true, sets: 'all', style: 'auto', studio: true, polish: true, brief: true, learn: true, library: true, look: null, ...(saved && typeof saved === 'object' ? saved : {}) };
   const auto = onOff(process.env.HEARTH_CODE_DESIGN);
   const check = onOff(process.env.HEARTH_CODE_LAYOUT);
@@ -169,9 +169,7 @@ const MADE_THING = /\b(?:a|an)\s+(?:[\w-]+\s+){0,3}?(?:app|application|timer|cou
 // chat bot), a profile card (not a card field).
 const MADE_MORE = /\b(?:a|an)\s+(?:[\w-]+\s+){0,3}?(?:timeline|carousel|slideshow|lightbox|scoreboard|playlist)\b|\b(?:interactive|world|store|location|street|city|travel|leaflet) maps?\b|\bmaps? (?:of|showing) (?:my|our|the|all) (?:[\w-]+ ){0,2}(?:stores|shops|locations|offices|places|cities|countries|trips|travels|customers|branches|visits|sales)\b|\b(?:music|audio|video|media|mp3|podcast|radio) players?\b|\bchat ?(?:window|box|view|bubbles?)\b|\b(?:support|live|group|team) chat\b|\b(?:store|shop|branch) (?:locator|finder)\b|\b(?:profile|stat|stats|data|info|user|product|contact|business|weather|summary|pricing|team|recipe|flash|kpi|metric) cards?\b|\b(?:online|web) (?:shop|store)s?\b|\bempty[- ]states?\b|\bpricing (?:tables?|plans?|tiers?)\b|\bproduct (?:grid|listing|details?)\b/i;
 // "show my sales as a bar chart", "plot the runs over time in a graph": a chart asked for with no
-// make-word.
-// Diagrams, slide decks and posters (8 Oct 2026, the owner: "better at ui design and design in general",
-// picking charts, slides and posters, and diagrams): a page when one is made, with draw and sketch as
+// make-word. Diagrams, slide decks and posters: a page when one is made, with draw and sketch as
 // make-words. Not "the presentation layer", not a diagram of a database's tables written in SQL.
 const DRAW = /\b(?:draw|sketch|diagram)\b/i;
 const MADE_DESIGN = /\b(?:flow ?charts?|(?:[\w-]+ )?diagrams?|org(?:anization(?:al)?)? charts?|mind ?maps?|slide ?decks?|pitch decks?|(?:a|an|the|my|our)\s+(?:[\w-]+\s+){0,2}?(?:presentation|deck)(?!\s+layer)s?\b|posters?|one-pagers?|infographics?)\b/i;
@@ -180,8 +178,7 @@ const LOOKS = /\b(?:look(?:s|ing)? (?:better|nicer|good|great|cleaner|modern|pro
 const NOT_UI_FILE = /\b[\w-]+\.(py|rb|go|rs|java|kt|swift|c|cc|cpp|h|sh|sql|ya?ml|toml|json|csv|txt|md)\b/i;
 const CODE_ONLY = /\b(function|method|class|helper|endpoint|parser|stdout|stderr|exception|unit tests?|test suite|api route|database|schema|migration|regex|cli|command line|script|matplotlib|seaborn|pandas|numpy|plotly|jupyter|notebook)\b/i;
 // A page asked to be made as an HTML file ("one HTML file", "save it as board.html"): its code words are the page's own
-// ("data made up in the script"), so they do not turn it into a code job (18 Oct 2026: a dashboard and a project board
-// asked for that way got no design help at all).
+// ("data made up in the script"), so they do not turn it into a code job.
 const HTML_MADE = /\b(?:save (?:it )?as [\w-]+\.html?|(?:one|a|an|single|self-contained) (?:self-contained |single )?html (?:file|page))\b/i;
 const QUESTION = /^(?:(?:just|please|hey|hi|ok|so)[,\s]+)?(?:what|which|where|why|how|who|when|explain|describe|tell me|does|is|are|do|did|should)\b/i;
 
@@ -197,10 +194,10 @@ export function isDesignRequest(text) {
 
 // Does the request ask for a page to be WRITTEN? Only the "You have not written the page yet" send-back asks this
 // (agent-answer.mjs). isDesignRequest is wider on purpose: it picks who gets the design examples, where a wrong yes costs
-// little. Here a wrong yes makes a page nobody asked for: "its perfect , save the design to your memory too" was sent
-// back to write one (21 Dec 2026), as "design" is a make-word and a page-word at once; so were "can you see this file?"
-// (the names in its folder list: build-plan….html) and a request with a link ending in .html. So: a make-word, then the
-// page, in one sentence, with attachments, addresses and paths left out.
+// little. Here a wrong yes makes a page nobody asked for: "its perfect, save the design to your memory too" was sent back
+// to write one, as "design" is a make-word and a page-word at once; so were "can you see this file?" (the names in its
+// folder list: build-plan….html) and a request with a link ending in.html. So: a make-word, then the page, in one
+// sentence, with attachments, addresses and paths left out.
 const PAGE_MAKE = /\b(?:create|make|(?<!\b(?:the|this|that|a|your|my|our) )build|write|generate|draw|sketch|add|give|show me|redesign|re design|restyle|rework|revamp|modernize|(?<!\b(?:the|this|that|a|your|my|our|ui|live|new|of) )design)\b/gi;
 const PAGE_MADE = /\b(?:html|(?:web ?|landing |home ?|notes? |training )?pages?|(?:web ?)?sites?|dash\w*|widgets?|(?:login |contact |sign-?up )?forms?|wizard|portfolio|gallery|slides?|mock-?ups?|mermaid|pdf|reports?|plans?|maps?|screens?|designs?|dark mode)\b/i;
 const SHOWN = /\b(?:html|flow ?charts?|diagrams?|dash\w*|mock-?ups?|pdf|reports?|designs?)\b/i;
@@ -245,11 +242,11 @@ export function scoreCard(card, text) {
   return score;
 }
 
-// The thing a request asks for (8 Oct 2026): "for a travel boarding-pass card", "displays a social feed
-// post", "redesign the settings page". Any word of the request counted the same before, so a part it
-// names ("a small progress indicator", "toggle play", "city codes") brought a goal card, a toggle switch
-// or a weather card to a file card, a media player and a boarding pass (3 of the owner's 5 card prompts).
-// → { phrase, words: the words that say what kind it is, head } or null.
+// The thing a request asks for: "for a travel boarding-pass card", "displays a social feed post",
+// "redesign the settings page". Any word of the request counted the same before, so a part it names ("a
+// small progress indicator", "toggle play", "city codes") brought a goal card, a toggle switch or a
+// weather card to a file card, a media player and a boarding pass (3 of). → { phrase, words: the words
+// that say what kind it is, head } or null.
 const HEADS = 'cards?|posts?|pass(?:es)?|players?|widgets?|forms?|tables?|lists?|dashboards?|modals?|pop-?ups?|toasts?|banners?|panels?|screens?|pages?|apps?|items?|tiles?|charts?|graphs?|timelines?|calendars?|boards?|menus?|navbars?|sidebars?|headers?|footers?|wizards?|reports?|invoices?|receipts?|galler(?:y|ies)|feeds?|maps?|games?|quiz(?:zes)?|trackers?|planners?|timers?|clocks?|calculators?|converters?|shops?|stores?|portfolios?|blogs?|resumes?|chats?|logins?|profiles?|layouts?|sites?|websites?|bars?|badges?|buttons?|views?|sections?|strips?|summar(?:y|ies)|snapshots?|feeds?|inbox(?:es)?|flow ?charts?|diagrams?|org charts?|mind ?maps?|decks?|presentations?|slides?|posters?|flyers?|one-pagers?|infographics?';
 const ASK_FOR = new RegExp(`\\b(?:for|of|displays?|renders?|shows?|showing|build|create|make|write|design|redesign|restyle|draw|sketch|is)\\s+(?:a|an|one|the|my|our)\\s+((?:(?!(?:of|for|with|about|from|in|on|to|that|which|showing)\\s)[\\w-]+\\s+){0,4})(${HEADS})\\b`, 'i');
 const GENERIC = /^(?:pages?|sections?|screens?|sites?|websites?|views?|layouts?|panels?|blocks?)$/;
@@ -265,8 +262,7 @@ export function askedThing(text) {
   const words = before.filter((w, i) => !PLAIN.has(w) || (w === 'file' && before[i - 1] !== 'html'));
   const headWord = clean(head).trim();
   // A page, a section, a screen: the word before says what kind ("a pricing page" is pricing, "an FAQ
-  // section" an FAQ), so that word is the noun and "page" says nothing (8 Oct 2026: with the library's
-  // pieces, "pricing page" brought pagination and "team page" a page-numbers bar).
+  // section" an FAQ), so that word is the noun and "page" says nothing.
   if (GENERIC.test(headWord) && words.length) {
     const kind = words.filter((w) => w !== headWord && !GENERIC.test(w));
     if (kind.length) return { phrase: clean(`${m[1]}${m[2]}`).trim(), words: [...new Set(kind)], head: kind[kind.length - 1] };
@@ -462,11 +458,11 @@ export function designSummary(settings = designSettings(), dir = designDir()) {
   return { dir, rows, style: settings.style };
 }
 
-// ── The page plan (8 Oct 2026, the owner's pick "Plan before writing") ─────────
-// Before a page request's first step, the model the window is on writes six short lines: what comes
-// first and largest, how wide it is and where it sits, the parts in order, the look, the states and the
-// phone. A small model wrote a file card as a 1,380-px strip with a green square for its sync mark
-// (gemma4, 8 Oct): it never decided how big a card is. The plan goes with the design notes.
+// ── The page plan ───────── Before a page request's first step, the model the window is on writes six
+// short lines: what comes first and largest, how wide it is and where it sits, the parts in order, the
+// look, the states and the phone. A small model wrote a file card as a 1,380-px strip with a green
+// square for its sync mark (gemma4, 8 Oct): it never decided how big a card is. The plan goes with the
+// design notes.
 export const BRIEF_LINES = ['Main thing', 'Size', 'Parts', 'Look', 'States', 'Phone'];
 export const BRIEF_SYSTEM = `You plan a web page or component before another assistant writes its HTML. Answer with exactly these six lines and nothing else, each one short and concrete:
 Main thing: what the person comes for; it goes first and largest
@@ -495,10 +491,10 @@ export function parseBrief(text) {
 
 export const briefNote = (brief) => `The plan for this page, made before writing it (keep to it; where the request says otherwise, the request wins):\n${brief}`;
 
-// ── Learn from "Looks good" (8 Oct 2026, the owner's pick) ────────────────────
-// A page you look at and call good can be kept as one of your picks: a card in "your picks" with the
-// page beside it (its "- Page:"), so a later request for the same kind of thing gets it as its example,
-// ahead of the other sets and of the studio's pieces (agent-work.mjs). Asked each time, never saved unasked.
+// ── Learn from "Looks good" ──────────────────── A page you look at and call good can be kept as one of
+// your picks: a card in "your picks" with the page beside it (its "- Page:"), so a later request for the
+// same kind of thing gets it as its example, ahead of the other sets and of the studio's pieces
+// (agent-work.mjs). Asked each time, never saved unasked.
 
 // The Words a kept page is found by: the thing asked for as a phrase and the phrases inside it, each
 // kind word with its noun ("file card", "document card"), never a single word (a report's "pass").

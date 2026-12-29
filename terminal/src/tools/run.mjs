@@ -11,9 +11,9 @@ import { outsideFence, headOf, recordCheck, testRunOutside } from './outside.mjs
 import { netProxyPort, proxyEnv } from './net-proxy.mjs';
 
 // The lines of a test run with its passing tests folded into one line (squeeze: a model on another
-// machine, 3 Oct 2026): node --test writes TAP when its output is not a terminal, five lines a passing
-// test, so a long run filled the output with them and the failures were cut. Failing tests, what the
-// tests printed and the totals stay whole. Fewer than SQUEEZE_FROM passing lines: as it was.
+// machine): node --test writes TAP when its output is not a terminal, five lines a passing test, so a
+// long run filled the output with them and the failures were cut. Failing tests, what the tests
+// printed and the totals stay whole. Fewer than SQUEEZE_FROM passing lines: as it was.
 export const SQUEEZE_FROM = 8;
 const PASSED = /^\s*(?:✔|✓|√|\(pass\)\s)|^\s*ok \d+ - (?!.*#\s*(?:SKIP|TODO)\b)|\sPASSED\b/;
 export function squeezeTests(lines) {
@@ -62,9 +62,8 @@ export async function proxyFor(sandbox) {
 
 export function startShell(command, { cwd, sandbox = {}, look = null, proxy = null } = {}) {
   const mark = `${process.pid}-${++commands}`;
-  // A command the model runs gets no keys (18 Nov 2026, the audit: every command had the whole environment, the
-  // Claude and service keys included, and "echo $ANTHROPIC_API_KEY" put one in the conversation). One you type
-  // yourself (sandbox: false, "!" in the app) keeps everything, as your shell does.
+  // A command the model runs gets no keys. One you type yourself (sandbox: false, "!" in the app) keeps
+  // everything, as your shell does.
   const env = { ...(sandbox === false ? process.env : withoutSecrets(process.env)), FORCE_COLOR: '0', NO_COLOR: '1', CI: '1', [COMMAND_MARK]: mark };
   delete env.HEARTH_CODE_RESTART_FILE; // where /update leaves its restart: the app's alone
   // open <a page or a web address> and git push, in Bypass: the app runs them itself, outside the fence (outside.mjs)
@@ -82,7 +81,7 @@ export function startShell(command, { cwd, sandbox = {}, look = null, proxy = nu
   if (fenced && look) env.PATH = `${look.path}:${env.PATH ?? '/usr/bin:/bin:/usr/sbin:/sbin'}`;
   // The sites on the list, through this Mac's proxy (net-proxy.mjs); the fence opens its one port and nothing else.
   if (fenced && proxy) Object.assign(env, proxyEnv(proxy));
-  // The full check run with no sandbox at all (Bypass since 7 Dec 2026, or one you typed): its pass is kept as above.
+  // The full check run with no sandbox at all (Bypass): its pass is kept as above.
   const before = sandbox === false && testRunOutside(command, cwd)?.check ? headOf(cwd) : null;
   const child = fenced
     ? spawn(...sandboxed(command, cwd, { ...(sandbox || {}), ...(proxy ? { proxy } : {}) }), { cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe'], env })
@@ -99,9 +98,8 @@ function signalGroup(child, sig) { try { process.kill(-child.pid, sig); } catch 
 
 // This user's programs that carry a command's mark, and what they started: [pid]. A program in a terminal
 // of its own (script, a test's pseudo-terminal) or one started with setsid is outside the command's group,
-// and stopping the group missed it (18 Oct 2026: a test run cut off at the 2-minute limit left the apps
-// and stand-in model servers of its tests running). ps -E shows the environment of every program but
-// Apple's own, which are reached as children. The app runs outside the sandbox, where ps can start.
+// and stopping the group missed it. ps -E shows the environment of every program but Apple's own, which
+// are reached as children. The app runs outside the sandbox, where ps can start.
 export function markedProcesses(mark, { rows = psRows } = {}) {
   if (!mark) return [];
   const tag = ` ${COMMAND_MARK}=${mark}`;
@@ -169,9 +167,8 @@ export async function runCommand(command, { cwd, timeoutMs = 120_000, maxLines =
     const onAbort = () => stop();
     if (signal?.aborted) queueMicrotask(stop);
     signal?.addEventListener('abort', onAbort, { once: true });
-    // What it printed, kept to its first and last OUT_KEEP characters (18 Nov 2026, the audit: a command that printed
-    // a gigabyte kept all of it in memory beside the model); decoded as UTF-8 across chunks, so a character split
-    // between two chunks is not two broken ones.
+    // What it printed, kept to its first and last OUT_KEEP characters; decoded as UTF-8 across chunks, so a character
+    // split between two chunks is not two broken ones.
     const kept = keepEnds();
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');

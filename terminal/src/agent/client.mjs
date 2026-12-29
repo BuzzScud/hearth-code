@@ -185,14 +185,12 @@ async function* spilling(args, sp) {
   yield* streamChat({ ...args, url: to.url, use: to.use, model: to.model ?? args.model, profile: to.name, spill: null, spilled: true });
 }
 
-// A server that keeps the connection open and sends nothing (18 Nov 2026, the audit: requests had no time limit,
-// so hearth -p, a helper or a side call waited for ever on a stalled server). Reading a long conversation again
-// can take minutes before the first word, so the first wait is long; after it, a quiet stretch is a stall.
-// HEARTH_CODE_FIRST_WORD_SECS and HEARTH_CODE_QUIET_SECS change them.
-// whole: hearth's door, which sends a tool call whole once it is written. Once its answer has begun, a long quiet
-// stretch is a big call being written, not a stall (21 Nov 2026: hearth wrote a dashboard file for 5 minutes and the
-// request was stopped for it), so it gets HEARTH_CODE_WHOLE_QUIET_SECS, 10 minutes (the owner's pick); a big file goes in
-// parts there (tools-defs.mjs HEARTH_WRITE_DEF), each well under it.
+// A server that keeps the connection open and sends nothing. Reading a long conversation again can take minutes before
+// the first word, so the first wait is long; after it, a quiet stretch is a stall. HEARTH_CODE_FIRST_WORD_SECS and
+// HEARTH_CODE_QUIET_SECS change them. whole: hearth's door, which sends a tool call whole once it is written. Once its
+// answer has begun, a long quiet stretch is a big call being written, not a stall, so it gets
+// HEARTH_CODE_WHOLE_QUIET_SECS, 10 minutes; a big file goes in parts there (tools-defs.mjs HEARTH_WRITE_DEF), each well
+// under it.
 const secsEnv = (name, d) => { const n = Number(process.env[name]); return (Number.isFinite(n) && n > 0 ? n : d) * 1000; };
 const ANSWERING = new Set(['reasoning', 'text', 'tool']);
 export async function* watched(make, signal, what, { whole = false } = {}) {
@@ -210,8 +208,7 @@ export async function* watched(make, signal, what, { whole = false } = {}) {
   let answering = false;
   try {
     // A wait in a service's line (hearth's door says why: 'queued'; a busy service asked again: 'busy') is no word: it
-    // keeps the first wait running (21 Nov 2026, the hearth fit audit: each ping re-armed the quiet limit, so a request
-    // in line was never stopped, and the first ping cut the first wait to the quiet one).
+    // keeps the first wait running.
     for await (const ev of make(ac.signal)) {
       if (ev?.type !== 'queued' && ev?.type !== 'busy') {
         answering ||= whole && ANSWERING.has(ev?.type);
@@ -267,9 +264,9 @@ export async function waitForHearth(url, signal, { everyMs = Number(process.env.
   }
 }
 
-// hearth's door runs at most this many side jobs of a key at once (its SIDE_JOBS): more wait their turn here, not as a
-// "busy" the whole service would wait out. A door that says its own number (its /api/tags side_jobs, 27 Dec 2026: 8) is taken
-// at its word (ep.hearthSideJobs); this is for one from before that.
+// hearth's door runs at most this many side jobs of a key at once (its SIDE_JOBS): more wait their turn here, not as a "busy"
+// the whole service would wait out. A door that says its own number (its /api/tags side_jobs) is taken at its word
+// (ep.hearthSideJobs); this is for one from before that.
 export const HEARTH_SIDE_JOBS = 4;
 // Requests to one place, at most `limit` at a time, the rest in order; one stopped while it waits leaves the line.
 // why: said as a 'queued' event while it waits (a helper past the Sub agents number: its row says it waits its turn).
@@ -310,10 +307,10 @@ export function withServer(model, server) {
   if (!sv || !m || /[,@]/.test(m) || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(sv)) return model;
   return `${m}@${sv},${m}`;
 }
-// onServed: called once a reply has begun, with the model that answers and, on hearth, the server it runs on (4 Dec 2026,
-// the owner: "ensure the model is always shown as what is connected"; the window's strip and title bar say it). A call,
-// not an event, so nothing that counts the stream's events (the first word, a spill, a stall) sees it.
-// stopWhy: () => why the asker stopped it, for the request record (activity.mjs); a stall says its own words.
+// onServed: called once a reply has begun, with the model that answers and, on hearth, the server it runs on (the
+// window's strip and title bar say it). A call, not an event, so nothing that counts the stream's events (the first word,
+// a spill, a stall) sees it. stopWhy: => why the asker stopped it, for the request record (activity.mjs); a stall says
+// its own words.
 const whyStopped = (signal, stopWhy) => {
   const r = signal?.reason;
   if (r instanceof Error && r.name !== 'AbortError' && r.message) return r.message;
@@ -421,13 +418,12 @@ async function* streamRaw({ url, messages, tools, toolChoice = 'auto', thinking,
 // A conversation's own first line on an Ollama service (conversation: the agent's id for it, new with
 // /clear). Qwen3.6 35B there (qwen35moe: three layers in four are recurrent) answered from another
 // conversation that had the same instructions: mid-task, its thinking turned to "fix report.py", another
-// practice task's request (3 Oct 2026, in 5 of 9 hard tasks). With a first line of their own, two
-// conversations share no start the service could take one's saved state for. Such a model reads the
-// instructions again for each conversation anyway, so this costs nothing there.
-// HEARTH_CODE_OWN_START: on (the default: every model of an Ollama service, as since 3 Oct 2026) · off ·
-// auto (only the model kinds where the mixing was seen, OWN_START_KINDS). The line costs a model that
-// can reuse a conversation's saved start that reuse, and "costs nothing" was measured on one kind
-// only: the switch is there so the cost can be measured on the others (the fix plan's M2).
+// practice task's request. With a first line of their own, two conversations share no start the service
+// could take one's saved state for. Such a model reads the instructions again for each conversation
+// anyway, so this costs nothing there. HEARTH_CODE_OWN_START: on (the default: every model of an Ollama
+// service, as) · off · auto (only the model kinds where the mixing was seen, OWN_START_KINDS). The line
+// costs a model that can reuse a conversation's saved start that reuse, and "costs nothing" was measured
+// on one kind only: the switch is there so the cost can be measured on the others (the fix plan's M2).
 export const OWN_START_KINDS = ['qwen35moe'];
 export function ownStartOn(ep, env = process.env) {
   const v = String(env.HEARTH_CODE_OWN_START ?? 'on').toLowerCase();
@@ -440,27 +436,25 @@ export function ownStart(messages, conversation) {
   return [{ ...messages[0], content: `Conversation ${conversation}.\n${messages[0].content}` }, ...messages.slice(1)];
 }
 
-// An Ollama service (ep.ollama, set by connectRemote): its own /api/chat, the only
-// one that takes a context size. num_ctx goes with every request (the model would
-// otherwise be loaded again at the service's own), the thinking as `think` (true or
-// false; gpt-oss its level, as it cannot turn it off), the tools only for a model
-// that can use them. Its stream is one JSON object a line, and a tool call comes
-// whole, so it becomes one tool event with all of its arguments.
-// The tools go with a text-only request too (toolChoice 'none': a greeting, the notes): Ollama has no tool_choice, and
-// its template writes the tools at the top of the prompt, so a request without them was read again from the start,
-// and so was the next one with them (27 Oct 2026, Bonsai 2 9B: 5,016 tokens, 24 s, after a "hello"). A call made
-// anyway is the caller's to catch (chat() keeps a plain greeting, the notes ask once more with none).
+// An Ollama service (ep.ollama, set by connectRemote): its own /api/chat, the only one that takes a context size.
+// num_ctx goes with every request (the model would otherwise be loaded again at the service's own), the thinking as
+// `think` (true or false; gpt-oss its level, as it cannot turn it off), the tools only for a model that can use them.
+// Its stream is one JSON object a line, and a tool call comes whole, so it becomes one tool event with all of its
+// arguments. The tools go with a text-only request too (toolChoice 'none': a greeting, the notes): Ollama has no
+// tool_choice, and its template writes the tools at the top of the prompt, so a request without them was read again
+// from the start, and so was the next one with them. A call made anyway is the caller's to catch (chat keeps a plain
+// greeting, the notes ask once more with none).
 const SAMPLING = ['temperature', 'top_p', 'top_k', 'min_p', 'repeat_penalty', 'presence_penalty', 'frequency_penalty', 'seed'];
-// onWriting: a tool call while hearth writes it (4 Dec 2026, the owner's pick "Two stages", the second): a door whose server
-// sends what is new of a call's arguments as `hearth_call` { index, name, more } on its lines (the seats gateway, version 18;
-// Ollama itself sends a call only whole): added up here, a call's arguments so far go to onWriting.
-// A preview for the window's card, never a call: the call still comes whole in tool_calls, and is run from there.
+// onWriting: a tool call while hearth writes it: a door whose server sends what is new of a call's arguments as `hearth_call`
+// { index, name, more } on its lines (the seats gateway, version 18; Ollama itself sends a call only whole): added up here, a
+// call's arguments so far go to onWriting. A preview for the window's card, never a call: the call still comes whole in
+// tool_calls, and is run from there.
 async function* streamOllama({ url, ep, side = false, subagents, messages, tools, toolChoice, thinking, effort, model, sampling, maxTokens, signal, extra, onServed, onWriting }) {
   const lv = thinkingLevel(model ?? {}, Boolean(thinking), effort);
   const gptoss = /gpt-?oss/i.test(`${ep.family ?? ''} ${ep.model}`);
-  // A helper may say for itself whether it thinks (use.think: the second opinion does).
-  // hearth: always said, by its level (low, medium, high) or false: left unsaid, its 27b thought at its own default on
-  // every call, side jobs too, which then spent their whole reply thinking (20 Nov 2026).
+  // A helper may say for itself whether it thinks (use.think: the second opinion does). hearth: always said, by its
+  // level (low, medium, high) or false: left unsaid, its 27b thought at its own default on every call, side jobs too,
+  // which then spent their whole reply thinking.
   const think = ep.think !== undefined ? ep.think : ep.hearth ? (thinking ? lv.effort || 'medium' : false) : gptoss ? (lv.effort ?? 'low') : lv.effort ? true : ep.thinks ? false : undefined;
   const options = {};
   for (const k of SAMPLING) if (sampling?.[k] !== undefined) options[k] = sampling[k];
@@ -468,11 +462,11 @@ async function* streamOllama({ url, ep, side = false, subagents, messages, tools
   if (ep.numCtx) options.num_ctx = ep.numCtx;
   if (extra?.stop) options.stop = extra.stop;
   const body = {
-    // hearth: a size goes as its list, first choice first, and the door gives the request whichever is free.
-    // Only names its key lists (ep.hearthIds); none left, the conversation's own model takes the job.
-    // ep.prefer (a loop's own Server, 24 Dec 2026): the conversation's steps ask for the model on that server first, then anywhere,
-    // as a list ("hearth-4.0@gpu-1,hearth-4.0"): the door gives the step the first of them that is free, so a server that is busy
-    // or away costs no wait and no error (the owner's pick: "Use Auto, and say so"). Side jobs go where the door sends them.
+    // hearth: a size goes as its list, first choice first, and the door gives the request whichever is free. Only names its key
+    // lists (ep.hearthIds); none left, the conversation's own model takes the job. ep.prefer (a loop's own Server): the
+    // conversation's steps ask for the model on that server first, then anywhere, as a list ("hearth-4.0@gpu-1,hearth-4.0"): the
+    // door gives the step the first of them that is free, so a server that is busy or away costs no wait and no error. Side jobs go
+    // where the door sends them.
     model: ep.hearth ? withServer(hearthList(ep.model, ep.hearthSizes ?? [], { ids: ep.hearthIds ?? [], own: endpointOf(url)?.model }), side ? null : ep.prefer) : ep.model, messages: ollamaMessages(messages), stream: true, options,
     // How long the service keeps it loaded after this request (connectRemote: the main model for
     // as long as the window is open; a helper half an hour). Ollama's own is 5 minutes. hearth's door keeps its own.
@@ -519,8 +513,8 @@ async function* streamOllama({ url, ep, side = false, subagents, messages, tools
     const evs = [];
     // hearth's door, while the request waits in its line: why (the API page's own words).
     if (ep.hearth && typeof j.hearth?.waiting === 'string') evs.push({ type: 'queued', why: j.hearth.waiting.slice(0, 300), ahead: Number(j.hearth.ahead) || 0 });
-    // hearth's door moved the reply to a faster server mid-answer (hearth's doormove.mjs, 9 Dec 2026): said once a move, and the
-    // server it is on now, so the window names the right one (onServed).
+    // hearth's door moved the reply to a faster server mid-answer (hearth's doormove.mjs): said once a move, and the server it
+    // is on now, so the window names the right one (onServed).
     const mv = ep.hearth ? j.hearth?.moving : null;
     if (mv && typeof mv.to === 'string' && mv.to !== movedTo) { movedTo = mv.to; onServed?.({ ...(served ?? {}), model: served?.model ?? null, door: mv.to, moved: { from: String(mv.from ?? ''), to: mv.to, name: String(mv.name ?? mv.to) } }); }
     const hc = ep.hearth ? j.hearth_call : null;

@@ -1,18 +1,17 @@
-// Two commands the app runs itself, outside the command fence, in Bypass permissions only (5 Dec 2026, the owner: "can we
-// add the ability to have agentic coder push and commit and open pages and the browser? i want to add that asap"):
+// Two commands the app runs itself, outside the command fence, in Bypass permissions only:
 // - open <a page, a PDF, a picture or a web address>: the fence never starts /usr/bin/open (sandbox.mjs APP_LAUNCHERS),
 //   since open also starts apps and scripts, which would run outside it. Only a file of a kind a viewer shows (PAGE_KINDS)
 //   or an http(s) address is opened, one at a time, with no flags: never an app, a script or a folder.
 // - git push (git -C <folder> push too): the fence keeps the Mac's keychain shut (sandbox.mjs SECRET_FILES), where git
-//   keeps its GitHub sign-in, so a push stopped at "could not read Username" (5 Dec 2026). A push still asks the user first
+//   keeps its GitHub sign-in, so a push stopped at "could not read Username". A push still asks the user first
 //   (permissions.mjs); here it runs as the user's own git would, never prompting (GIT_TERMINAL_PROMPT=0). A force push, a
 //   program named for the other side (--receive-pack, --exec) and git's -c settings stay out: those go in the fence.
-// - git fetch, pull, ls-remote and clone (10 Dec 2026, the owner, of hearth's Gitea: "give agentic coder full access / full
+// - git fetch, pull, ls-remote and clone (the user, of hearth's Gitea: "give agentic coder full access / full
 //   authroity"): the same keychain, so a fetch of a private server stopped at "could not read Username" in the fence. As
 //   with push, a program named for the other side (--upload-pack, -u), git's own settings (-c, --config), a template and
 //   submodules stay in the fence.
-// - the project's tests (bun run test, bun run check, bun test, npm test), when /permissions tests is "outside" (5 Dec 2026,
-//   the owner: "i want to fix this", on about 40 tests that fail only inside the fence: a sandbox cannot start inside it,
+// - the project's tests (bun run test, bun run check, bun test, npm test), when /permissions tests is "outside" (
+//   on about 40 tests that fail only inside the fence: a sandbox cannot start inside it,
 //   Chrome needs its own, and programs cannot be listed or stopped there; picks "A and B together", "Every run, show
 //   changes", "Any Bypass", "Yes, block the push", "No, all must really run"). Every run asks first (permissions.mjs), with
 //   the files changed since the last commit: a test file the model wrote runs outside too.
@@ -150,8 +149,8 @@ export function pushDir(command, cwd, h = homedir()) {
   if (w?.[0] === 'git' && w[1] === '-C' && w[2] && !/^~[^/]/.test(w[2])) return resolve(cwd ?? '.', home(w[2], h));
   return cwd;
 }
-// A push from the app waits until the repo's full check passed on the commit it sends (the owner's pick "Yes, block the
-// push"): only a repo whose package.json has a check script. → null (it may go), or why it waits.
+// A push from the app waits until the repo's full check passed on the commit it sends: only a repo whose package.json
+// has a check script. → null (it may go), or why it waits.
 export function pushGate(dir, { bypass = false } = {}) {
   if (!dir || !existsSync(dir)) return null;
   const head = headOf(dir);

@@ -181,7 +181,7 @@ case "thumb":
   print(dots(img, cols: cols, rows: rows, extra: ""))
 
 case "qlthumb":
-  // QLThumbnailGenerator, not qlmanage -t: that one never returns for a folder or a zip (8 Oct 2026).
+  // QLThumbnailGenerator, not qlmanage -t: that one never returns for a folder or a zip.
   guard args.count >= 5, let cols = Int(args[3]), let rows = Int(args[4]), cols > 0, rows > 0 else { fail("usage: qlthumb <in> <cols> <rows>") }
   let req = QLThumbnailGenerator.Request(fileAt: URL(fileURLWithPath: args[2]), size: CGSize(width: 256, height: 256), scale: 1, representationTypes: .all)
   let done = DispatchSemaphore(value: 0)

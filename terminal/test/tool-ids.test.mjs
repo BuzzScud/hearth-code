@@ -1,6 +1,6 @@
-// Tool calls' ids, one each (3 Dec 2026, tool-ids.mjs). hearth's seat gateway numbers every reply's calls from 0, so a
-// 47-minute run on hearth held `call_0` 59 times in 77 calls: the memory's tidy took 30 outputs of different commands for
-// older runs of the last one and removed them, and the Claude API refuses a conversation whose tool_use ids repeat.
+// Tool calls' ids, one each. hearth's seat gateway numbers every reply's calls from 0, so a 47-minute run on hearth held
+// `call_0` 59 times in 77 calls: the memory's tidy took 30 outputs of different commands for older runs of the last one
+// and removed them, and the Claude API refuses a conversation whose tool_use ids repeat.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

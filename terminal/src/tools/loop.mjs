@@ -1,7 +1,6 @@
-// The Loop tool (21 Dec 2026, the owner: "can we make a loop that can monitor the code factory when i ask it?", their pick:
-// started both ways, with /loop and in plain words). Before, the model could only look once and answer: nothing it had
-// goes on after its reply. It proposes a loop here; the user sees it as a card and starts it, or not. The window lends its
-// loops (shared/doors.mjs), and the question is the conversation's own (agent.mjs askLoop), put in every mode.
+// The Loop tool. Before, the model could only look once and answer: nothing it had goes on after its reply. It proposes a
+// loop here; the user sees it as a card and starts it, or not. The window lends its loops (shared/doors.mjs), and the
+// question is the conversation's own (agent.mjs askLoop), put in every mode.
 import { doorLoops } from '../shared/doors.mjs';
 
 export async function loopTool(args, env, door = doorLoops()) {

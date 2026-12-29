@@ -1,12 +1,12 @@
-// The hearth code logo as a puppet (21 Dec 2026, the owner's pick "1 · Prompt house" of two: "i love design 1, build it
-// all"): hearth's own house with its green flame, and a blue ❯ inside for the code. Until then it was the Visor bot, a
-// robot from when the app was Agentic Coder (8 Oct 2026); what it does (bot-brain.mjs) and /bot are as they were, so the
-// names here still say bot. Drawn small, 10 × 10 pixels (10 columns × 5 rows), from a pose: the house squashes, stretches
-// and leans; the prompt inside moves toward where it looks; the flame is its face: it breathes, dips (a blink), leaps
-// (pleased, a paste), sinks to embers (a nap) and goes out (the model off); it throws sparks when it waves or jumps. A
-// small version (8 × 6 pixels, three rows, the box's own line for its floor) rides the prompt box, and a ball of fire,
-// spinning, changes between the two in the air. Pure: a pose in, pixels out (xterm-256 numbers, null where the window
-// shows through), two pixels to a character. Nothing here knows about the screen: bot-paint.mjs puts the pixels on it.
+// The hearth code logo as a puppet: hearth's own house with its green flame, and a blue ❯ inside for the code. Until then
+// it was the Visor bot, a robot from when the app was Agentic Coder; what it does (bot-brain.mjs) and /bot are as they
+// were, so the names here still say bot. Drawn small, 10 × 10 pixels (10 columns × 5 rows), from a pose: the house
+// squashes, stretches and leans; the prompt inside moves toward where it looks; the flame is its face: it breathes, dips
+// (a blink), leaps (pleased, a paste), sinks to embers (a nap) and goes out (the model off); it throws sparks when it
+// waves or jumps. A small version (8 × 6 pixels, three rows, the box's own line for its floor) rides the prompt box, and
+// a ball of fire, spinning, changes between the two in the air. Pure: a pose in, pixels out (xterm-256 numbers, null
+// where the window shows through), two pixels to a character. Nothing here knows about the screen: bot-paint.mjs puts the
+// pixels on it.
 import { HUE, FLAME } from './theme.mjs';
 
 // Every pose is drawn on one canvas, its floor on the bottom row, its middle between columns 15 and 16.

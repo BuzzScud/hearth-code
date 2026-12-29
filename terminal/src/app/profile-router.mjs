@@ -1,7 +1,7 @@
-// Which server and model each request goes to, by profile (profiles.mjs; 8 Oct 2026, the owner's
-// pick of the full build). The file is read again whenever it changed, at each request, so a change
-// made in /profiles, /model, the hub or another window reaches the next request of every window.
-// Nothing here runs until a profiles.json exists: before that the window works as it always did.
+// Which server and model each request goes to, by profile (profiles.mjs). The file is read again
+// whenever it changed, at each request, so a change made in /profiles, /model, the hub or another
+// window reaches the next request of every window. Nothing here runs until a profiles.json exists:
+// before that the window works as it always did.
 //   route(q, now)   the conversation's (or a helper agent's) profile for this step: { same } when it is
 //                   what runs now, else what to move to ({ url, model, ctx, … }, connected)
 //   helper(ai, now) a helper's call (/btw, a summary, a picture, the second opinion…): the `use` that

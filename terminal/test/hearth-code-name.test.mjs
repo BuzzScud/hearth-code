@@ -1,6 +1,6 @@
-// hearth code was Agentic Coder until 20 Dec 2026 (the owner's rename, "i want to name it hearth code"): the new name
-// wherever it is seen, and the old one still understood where chats, files and installs from before still carry it.
-// The launcher's side (the Terminal hook, the window's old app, the hearth command) is in update.test.mjs.
+// hearth code was Agentic Coder: the new name wherever it is seen, and the old one still understood where chats,
+// files and installs from before still carry it. The launcher's side (the Terminal hook, the window's old app, the
+// hearth command) is in update.test.mjs.
 import { test, expect } from 'bun:test';
 import { mkdirSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
 import { join } from 'node:path';

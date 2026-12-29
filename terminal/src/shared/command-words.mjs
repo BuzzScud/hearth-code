@@ -1,8 +1,8 @@
-// What a shell command does, as the permissions read it (permissions.mjs, moved here on 13 Oct 2026 so each file can
-// be read whole): the commands blocked in every mode (BLOCKED, blockedReason), the paths a command names outside the
-// project (outsidePath), its words as the shell sees them (shellWords), its parts (splitCommand), whether it only
-// reads (isReadOnly) or runs tests (runsTests, testRunOf), and the text of it a shell runs (shellText).
-// permissions.mjs decides with these and gives every name here on to the files that import it.
+// What a shell command does, as the permissions read it (permissions.mjs, moved here): the commands blocked in every
+// mode (BLOCKED, blockedReason), the paths a command names outside the project (outsidePath), its words as the shell
+// sees them (shellWords), its parts (splitCommand), whether it only reads (isReadOnly) or runs tests (runsTests,
+// testRunOf), and the text of it a shell runs (shellText). permissions.mjs decides with these and gives every name
+// here on to the files that import it.
 import { homedir } from 'node:os';
 import { resolve, relative, isAbsolute, dirname, basename, join } from 'node:path';
 import { realpathSync } from 'node:fs';
@@ -17,9 +17,8 @@ export const at = (words) => new RegExp(`${CMD}(?:${words})\\b`);
 export const BLOCKED = [
   { re: /\brm\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)|\brm\s+(?:.*\s)?-r\b.*\s-f\b|\brm\s+(?:.*\s)?-f\b.*\s-r\b|\brm\s+.*--recursive.*--force|\brm\s+.*--force.*--recursive/, why: 'rm -rf deletes files for good' },
   { re: at('sudo|doas'), why: 'sudo runs as administrator' },
-  // These hold in every mode but Bypass.
-  // A plain git push asks first (runsGitPush below, the owner's pick, 8 Oct 2026); a force push,
-  // which can wipe what is already on GitHub, stays blocked.
+  // These hold in every mode but Bypass. A plain git push asks first (runsGitPush below); a
+  // force push, which can wipe what is already on GitHub, stays blocked.
   { re: /\bgit\s+push\b[^;&|\n]*?\s(?:-f|-[a-zA-Z]*f[a-zA-Z]*|--force(?:-with-lease)?(?:=\S*)?|\+[^\s'"`);]+)(?=[\s'"`);]|$)/, why: 'a force push rewrites what is already on GitHub' },
   { re: /\bgit\s+reset\s+--hard\b/, why: 'git reset --hard throws away uncommitted work' },
   { re: /\bgit\s+clean\s+-[a-zA-Z]*f/, why: 'git clean -f deletes untracked files for good' },
@@ -64,8 +63,8 @@ export function outsidePaths(command, cwd) {
     if (within(relative(cwd, p))) continue;
     if (SYSTEM_DIRS.some((d) => p === d || p.startsWith(`${d}/`))) continue;
     // The project under another name for the same place: on a Mac /var is /private/var, and node's
-    // process.cwd() gives the second. Twice in the shootout of 4-5 Oct 2026 a model's command on its own
-    // project ("cd /private/var/folders/…/project && node -e …") was turned away as outside it.
+    // process.cwd gives the second. Twice in the shootout of 4-a model's command on its own project ("cd
+    // /private/var/folders/…/project && node -e …") was turned away as outside it.
     realCwd ??= realOf(cwd);
     if (within(relative(realCwd, realOf(p)))) continue;
     out.push(w);
@@ -84,12 +83,12 @@ function realOf(p) {
 }
 
 // The words of a command as the shell sees them: quoted text stays one word
-// ("=== byte count / line count ===" is text, not the folder /), unquoted
-// text splits on spaces and shell operators, and Desktop/"a b.txt" is one word.
-// A heredoc's body (python3 << 'EOF' … EOF) is one quoted word too: it is the
+// ("=== byte count / line count ===" is text, not the folder /), unquoted text
+// splits on spaces and shell operators, and Desktop/"a b.txt" is one word. A
+// heredoc's body (python3 << 'EOF' … EOF) is one quoted word too: it is the
 // program's text, not the shell's. Split into words, the division in a Python
 // script (model_mape / naive_mape) was the folder / and the script was turned
-// away as outside the project, in the home folder itself (3 Oct 2026).
+// away as outside the project, in the home folder itself.
 export function shellWords(cmd) {
   const words = [];
   let cur = '';
@@ -157,12 +156,12 @@ function pathCandidates(cmd) {
 }
 
 // The regular expressions written in quoted code (JavaScript's /…/), as [start, end) places in it: their
-// words are not paths. Five of the commands turned away in the shootout of 4-5 Oct 2026 were regexes in
-// node -e code: /x|y|z/.test(…) gave "/x", code.match(/export function plainRead\(…/) gave "/export".
-// One counts only where an expression starts (after ( , = : [ ! & | ? { } ;), on one line, and only when
-// it reads as one: a sign only a regex has (\ | ^ $ * + ? [ ( {), flags, .test( or .exec( after it, or
-// match(, replace(, split( or search( before it. A path such as /Users/x/a never ends its first name with a
-// slash followed by those, so "cat </Users/x/a" and "DIR=/Users/; ls" are still paths.
+// words are not paths. Five of the commands turned away in the shootout of 4-were regexes in node -e code:
+// /x|y|z/.test(…) gave "/x", code.match(/export function plainRead\(…/) gave "/export". One counts only
+// where an expression starts (after (=: [ ! & | ? { }), on one line, and only when it reads as one: a sign
+// only a regex has (\ | ^ $ * + ? [ ( {), flags.test( or.exec( after it, or match(replace(split( or search(
+// before it. A path such as /Users/x/a never ends its first name with a slash followed by those, so "cat
+// </Users/x/a" and "DIR=/Users/; ls" are still paths.
 function regexSpans(text) {
   const spans = [];
   for (let i = 0; i < text.length; i++) {
@@ -190,16 +189,15 @@ function regexSpans(text) {
   return spans;
 }
 
-// Pieces of quoted code that only look like a path; each was a command turned away on 1 Oct
-// 2026 ("… is outside the project folder"): a comment's // (node -e "// Simulate…"), a method
-// on a regex (/<meta charset=/.test(txt) gives /.test), and an HTML closing tag in a string
-// ('<button …>Download</button>' gives /button). A tag is one name between < and >, so
-// "cat </Users/x/a" in an sh -c string is still read as the path it is.
+// Pieces of quoted code that only look like a path; each was a command turned away ("… is
+// outside the project folder"): a comment's // (node -e "// Simulate…"), a method on a regex
+// (/<meta charset=/.test(txt) gives /.test), and an HTML closing tag in a string ('<button
+// …>Download</button>' gives /button). A tag is one name between < and >, so "cat
+// </Users/x/a" in an sh -c string is still read as the path it is.
 function codeNotPath(text, piece, at) {
   const after = text[at + piece.length];
   if (/^\/+$/.test(piece)) return true;
-  // A division by a number (6 Oct 2026: Math.round(x*100)/100 in node -e code, and '/100→' in its text,
-  // refused four times in one task): a slash, a number and nothing after but signs. /100/notes.txt and
+  // A division by a number: a slash, a number and nothing after but signs. /100/notes.txt and
   // /2024-report.pdf go on past the number and are still paths.
   if (/^\/\d+(?:\.\d+)?[^\w/]*$/.test(piece)) return true;
   if (/^\/\.[A-Za-z_$][\w$]*$/.test(piece) && after === '(') return true;
@@ -241,10 +239,9 @@ export function splitCommand(command) {
   return out;
 }
 
-// The flags that make a reader write a file or run another program (18 Nov 2026, the audit: each of these
-// counted as reading, so it ran without asking in Manual and was allowed in Plan): rg --pre rm runs rm on
-// every file it searches, sort -o and git diff --output write over a file, tree -o writes one, git branch -D
-// deletes a branch, uniq in out and xxd -r write their second file, sort --compress-program runs a program.
+// The flags that make a reader write a file or run another program: rg --pre rm runs rm on every file it
+// searches, sort -o and git diff --output write over a file, tree -o writes one, git branch -D deletes a
+// branch, uniq in out and xxd -r write their second file, sort --compress-program runs a program.
 const READER_WRITES = [
   [/^rg\b/, /\s--pre(?:-glob)?\b/],
   [/^sort\b/, /\s(?:-[A-Za-z]*o|--output\b|--compress-program\b)/],
@@ -290,12 +287,11 @@ export function readerPart(part) {
   return !(/^find\b/.test(p) && /\s-(exec|execdir|ok|okdir|delete|fprint|fprintf|fls)\b/.test(p));
 }
 
-// A loop's own job commands (27 Dec 2026, a loop's "Allows:" line: loops-words.mjs readAllows, loop-run.mjs): the command as named,
-// with options of its own after it, and after a | only readers. Not covered: anything joined with ; && || or a new line, another command
-// inside ($(…), `…`), a file written (> or >>; /dev/null and 2>&1 aside), a job left running (&), a quote left open, a secret named.
-// Nor one that names a path outside the loop's folder (cwd): ~, $HOME, ../, or an absolute path elsewhere (outsidePaths).
-// So `bun run test 2>&1 | tail -40` is covered by `bun run test`; `bun run test && rm -rf x`, `bun run test > ../x`,
-// `bun run build --outdir ~/x` are not.
+// A loop's own job commands: the command as named, with options of its own after it, and after a | only readers. Not covered: anything
+// joined with; && || or a new line, another command inside ($(…), `…`), a file written (> or >>; /dev/null and 2>&1 aside), a job left
+// running (&), a quote left open, a secret named. Nor one that names a path outside the loop's folder (cwd): ~, $HOME../, or an absolute
+// path elsewhere (outsidePaths). So `bun run test 2>&1 | tail -40` is covered by `bun run test`; `bun run test && rm -rf x`, `bun run
+// test >../x`, `bun run build --outdir ~/x` are not.
 export function allowsCover(command, prefixes = [], cwd = null) {
   const cmd = String(command ?? '').trim();
   if (!cmd || !prefixes.length) return false;
@@ -333,8 +329,8 @@ export function withoutRedirects(part) {
     let j = i + 1;
     if (p[j] === '>') j++;
     while (p[j] === ' ' || p[j] === '\t') j++;
-    // The name as the shell reads it: one word, its quoted and unquoted pieces together (".e"nv is .env, "a"/../b is a/../b).
-    // Until 24 Dec 2026 a quoted start was the whole name, so > ".e"nv was looked at as ".e" and was no protected file.
+    // The name as the shell reads it: one word, its quoted and unquoted pieces together (".e"nv is.env, "a"/../b is a/../b).
+    // a quoted start was the whole name, so > ".e"nv was looked at as ".e" and was no protected file.
     let f = '';
     while (j < p.length && !/\s/.test(p[j])) {
       if (p[j] === '"' || p[j] === "'") { const e = p.indexOf(p[j], j + 1); f += e < 0 ? p.slice(j + 1) : p.slice(j + 1, e); j = e < 0 ? p.length : e + 1; }
@@ -345,14 +341,14 @@ export function withoutRedirects(part) {
   }
   return { text, files };
 }
-// Auto (24 Dec 2026, the owner's pick "Read-only never asks"): a command whose every part only reads, this Mac's lookers
-// too, and whose only writes are its output put in a file with > or >>, each a plain name inside the project (cwd). The
-// fence lets a system folder through for reading, so the file is looked at here: /etc/x, ~/x, ../x, a link that leads
-// out, and a name the shell would fill in ($X, *.txt) or run (>(…)) are not taken. No job left running, no quote left
-// open. permissions.mjs still asks when the file is a protected one (savesTo).
+// Auto: a command whose every part only reads, this Mac's lookers too, and whose only writes are its output put in a
+// file with > or >>, each a plain name inside the project (cwd). The fence lets a system folder through for reading, so
+// the file is looked at here: /etc/x, ~/x../x, a link that leads out, and a name the shell would fill in ($X, *.txt) or
+// run (>(…)) are not taken. No job left running, no quote left open. permissions.mjs still asks when the file is a
+// protected one (savesTo).
 //
-// Wider the same day (the owner's pick "Both fixes", after a loop waited 6 h 52 min on a question): of 21 commands of that
-// loop, 5 still went to the model's check, each one harmless. So the rule also reads, as the shell does:
+// Wider the same day: of 21 commands of that loop, 5 still went to the model's check, each one harmless. So the rule also
+// reads, as the shell does:
 //   $(…)      what another command prints, put into the words: only when that command itself only reads (no file written),
 //             and only handed to a command that cannot write or run anything whatever it is handed (INERT): echo "$(date)"
 //             yes; find . $(…) no, since what is printed could be -delete. Never in the name of a file to write.
@@ -365,9 +361,9 @@ export function withoutRedirects(part) {
 // assignment (X=…), any other while or until (it could run for ever), and everything that deletes, installs or sends.
 const FILL = '$_SUB'; // where a $(…) stood: a word the shell fills in (the $ keeps it out of a file's name, kept below)
 // Nor does it show what is in a file or a folder: the fence reads each path as typed, and a filled-in word is not one yet,
-// so for d in $(dirname $(pwd)); do cat $d/x; done would read a file outside the project with no check (found 24 Dec 2026,
-// before the push). cat, head, tail, grep, ls, du, cut, tr, nl, od, hexdump, cmp, diff, column and fold are out: given a
-// word the shell fills in, they go to the model's check as before. wc, stat and realpath print counts, sizes and names only.
+// so for d in $(dirname $(pwd)); do cat $d/x; done would read a file outside the project with no check (found). cat, head,
+// tail, grep, ls, du, cut, tr, nl, od, hexdump, cmp, diff, column and fold are out: given a word the shell fills in, they go
+// to the model's check as before. wc, stat and realpath print counts, sizes and names only.
 const INERT = /^(?:echo|printf|wc|stat|basename|dirname|realpath|date|true|pwd|which|ps|pgrep|lsof|netstat|nettop|uptime|sw_vers)(?:\s|$)/;
 // [ -f x ], [[ … ]], test -f x: they only look.
 const TESTS = /^(?:\[\[?\s[\s\S]*\s\]\]?|test\s[\s\S]+)$/;
@@ -496,9 +492,7 @@ export function savesTo(command) {
 
 // Commands that run tests: the project's test command, the check named for this message, or a
 // known test runner, at the start of one of its parts (after "cd x &&", "CI=1", "timeout 60").
-// Reading, searching or listing a test file is not running it (3 Oct 2026: any command with the
-// word "test" in it counted, so a grep of the test file that found nothing put a passing change
-// back, and a cat of it after failing tests kept a broken one).
+// Reading, searching or listing a test file is not running it.
 const TEST_RUNNERS = new RegExp(`^(?:${[
   String.raw`(?:npm|pnpm|yarn|bun)\s+(?:run(?:-script)?\s+)?test(?::[\w:.-]+)?\b(?!\.)`, String.raw`npm\s+t\b`, String.raw`bun\s+test\b`,
   String.raw`(?:npx|bunx|pnpm\s+(?:exec|dlx)|yarn\s+(?:exec|dlx))\s+(?:-\S+\s+)*(?:jest|vitest|mocha|ava|tap|playwright\s+test|cypress\s+run)\b`,
@@ -539,9 +533,9 @@ export function blockedReason(command) {
 // What the shell runs, without the text that is only data: the quoted words of a program that
 // searches or prints (grep 'rm -rf' logs, echo "git push"), and the body of a script handed to
 // python, node and the like (python3 - <<'EOF' … EOF), but a body's line that calls the shell
-// (os.system, subprocess, execSync, `…`, $(…)) stays. On 8 Oct 2026 two Python scripts that only
-// edited text naming "rm -rf" and "git push" were blocked, and so was a grep of the logs for them.
-// Text that goes on to a shell (| sh, eval, xargs, source) is all kept, and so is "$(…)" in quotes.
+// (os.system, subprocess, execSync, `…`, $(…)) stays. On two Python scripts that only edited text
+// naming "rm -rf" and "git push" were blocked, and so was a grep of the logs for them. Text that
+// goes on to a shell (| sh, eval, xargs, source) is all kept, and so is "$(…)" in quotes.
 const TEXT_ONLY = /^(?:grep|egrep|fgrep|rg|ag|ack|echo|printf|jq)$/;
 const SCRIPT_RUNNER = /^(?:python[\d.]*|node|bun|deno|ruby|perl|php|cat|tee)$/;
 const CALLS_SHELL = /\b(?:system|subprocess|popen|exec\w*|spawn\w*|run)\s*\(|\bsubprocess\b/;

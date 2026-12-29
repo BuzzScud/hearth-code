@@ -1,7 +1,7 @@
-// The workbench's newer server sides (27 Nov 2026): workbench-run.mjs (the project's code, a file for the preview, the
-// tests: their runner, names, command, results and a real run), workbench-debug.mjs (a real node program stopped at a
-// breakpoint), and the one-file review and undo of /rewind's copies (rewind.mjs beforeOf, restoreFile; bridge-wb.mjs
-// wbTurn) behind workbench-ai.js. The page's side of each is window-workbench-parts.test.mjs.
+// The workbench's newer server sides: workbench-run.mjs (the project's code, a file for the preview, the tests: their
+// runner, names, command, results and a real run), workbench-debug.mjs (a real node program stopped at a breakpoint),
+// and the one-file review and undo of /rewind's copies (rewind.mjs beforeOf, restoreFile; bridge-wb.mjs wbTurn) behind
+// workbench-ai.js. The page's side of each is window-workbench-parts.test.mjs.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';

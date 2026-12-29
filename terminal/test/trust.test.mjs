@@ -21,8 +21,8 @@ test('nothing is trusted until saved; a yes covers the folder and its children',
   expect(isTrusted(tmpdir())).toBe(false);
 });
 
-// The audit of 18 Nov 2026: an unreadable trust.json was read as {} and the next yes wrote {} plus that one folder over
-// every folder you had trusted. Now it is left as it is (a copy kept aside), and a save is written whole.
+// The audit of: an unreadable trust.json was read as {} and the next yes wrote {} plus that one folder over every
+// folder you had trusted. Now it is left as it is (a copy kept aside), and a save is written whole.
 test('an unreadable trust.json is never written over: the yes holds for this start only, a copy is kept; written whole after', async () => {
   const { readFileSync, writeFileSync, readdirSync, existsSync, rmSync } = await import('node:fs');
   const { forgetTrust } = await import('../src/app/trust.mjs');

@@ -1,7 +1,7 @@
-// hearth code working on itself (agent-work.mjs, the owner's pick 8 Oct 2026): a turn on the Claude
-// API in Bypass that changed the app's own code and ran its tests, which passed, restarts the window on
-// that code once the answer is in. Not when the tests failed, not when only a doc or test changed, not
-// when the model already asked the App tool for the restart, and never on a local model.
+// hearth code working on itself (agent-work.mjs): a turn on the Claude API in Bypass that changed the
+// app's own code and ran its tests, which passed, restarts the window on that code once the answer is
+// in. Not when the tests failed, not when only a doc or test changed, not when the model already asked
+// the App tool for the restart, and never on a local model.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -63,8 +63,8 @@ test('outside self (Auto on the Claude API) nothing restarts, even with the same
   expect(r.restarts).toEqual([]);
 }, 30_000);
 
-// Main, always (18 Oct 2026): the hearth command builds the app from GitHub's main only, so a change still only in
-// the folder is not restarted on: the restart says to push it first, and the window stays as it is.
+// Main, always: the hearth command builds the app from GitHub's main only, so a change still only in the folder is
+// not restarted on: the restart says to push it first, and the window stays as it is.
 test("a change not on GitHub's main yet: the restart says to push it first, and the window stays", async () => {
   const { appBridge } = await import('../src/app/app-self.mjs');
   const repo = repoLike();

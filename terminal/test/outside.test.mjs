@@ -1,5 +1,4 @@
-// open <a page or a web address> and git push, run by the app outside the command fence in Bypass only (outside.mjs,
-// 5 Dec 2026, the owner: "can we add the ability to have agentic coder push and commit and open pages and the browser?").
+// open <a page or a web address> and git push, run by the app outside the command fence in Bypass only (outside.mjs).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -82,7 +81,7 @@ test('the hint for a blocked open says how open works in Bypass, and stays as it
   expect(fenceHint('zsh:1: operation not permitted: open')).toContain('Apps cannot be started from here, so do not try again');
 });
 
-// ---- The tests outside the fence, and the push that waits for the full check (5 Dec 2026, the owner: "i want to fix this") ----
+// ---- The tests outside the fence, and the push that waits for the full check ----
 const { testRunOutside, changesLine, pushGate, pushDir, recordCheck, headOf, checksFile } = await import('../src/tools/outside.mjs');
 const { judge } = await import('../src/agent/permissions.mjs');
 const ownHome = join(dir, 'own');
@@ -132,8 +131,8 @@ test('the question lists the test files changed since the last commit, and how m
   expect(line).toContain('1 other file changed too.');
 });
 
-// 7 Dec 2026 (the owner: "make it so agentic coder has everything claude does"): Bypass runs every command with no sandbox,
-// so a test run never asks, switch or not; the full check's pass is kept for the push all the same.
+// Bypass runs every command with no sandbox, so a test run never asks, switch or not; the full check's pass is kept for the
+// push all the same.
 test('in Bypass the tests run with no sandbox, so nothing asks; a passing full check run that way lets the push go', async () => {
   const { r } = repo('nofence');
   for (const testsOutside of [true, false]) {
@@ -186,7 +185,7 @@ test('no model may write the record of passed checks, in any mode', async () => 
   const { SELF_SHUT, OWN_SHUT } = await import('../src/tools/sandbox.mjs');
   const { CHECKS_RECORD, decide } = await import('../src/agent/permissions.mjs');
   for (const list of [SELF_SHUT, OWN_SHUT, CHECKS_RECORD]) expect(list).toContain('checks.json');
-  // Bypass changes every other file, the app's own too (7 Dec 2026), but not this one
+  // Bypass changes every other file, the app's own too, but not this one
   const rel = '../Users/x/.hearth-code/checks.json';
   expect(decide('Write', { path: '/Users/x/.hearth-code/checks.json' }, { mode: 'bypass', cwd: '/p', inside: false, rel }).decision).toBe('deny');
   for (const command of ['echo {} > ~/.hearth-code/checks.json', 'cp x ~/.hearth-code/checks.json', "cd ~/.hearth-code && sed -i '' s/a/b/ checks.json"])

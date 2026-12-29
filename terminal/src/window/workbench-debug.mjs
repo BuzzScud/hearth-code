@@ -1,9 +1,8 @@
-// The workbench's debugger (27 Nov 2026, the owner's pick: "breakpoints, step through, see variables, node and bun
-// first"; workbench-debug.js draws it). A file of the folder runs under node's or bun's own inspector, and this file
-// speaks to that inspector over its WebSocket: node's Chrome DevTools protocol, or bun's WebKit one, which share the
-// calls used here. What the page asks comes as { t: 'wbx-dbg', op, id, … } and what happens goes back the same way:
-// started, paused (with the call stack and its scopes), resumed, out (what the program prints), answer (a scope's
-// variables, an expression's value), ended. Nothing is installed for it.
+// The workbench's debugger (workbench-debug.js draws it). A file of the folder runs under node's or bun's own
+// inspector, and this file speaks to that inspector over its WebSocket: node's Chrome DevTools protocol, or bun's
+// WebKit one, which share the calls used here. What the page asks comes as { t: 'wbx-dbg', op, id, … } and what
+// happens goes back the same way: started, paused (with the call stack and its scopes), resumed, out (what the
+// program prints), answer (a scope's variables, an expression's value), ended. Nothing is installed for it.
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -13,8 +12,8 @@ import { reEsc as esc } from '../shared/escape.mjs';
 const BANNER = /^(Debugger listening on|For help, see|Debugger attached|Waiting for the debugger to disconnect|-+ Bun Inspector -+|Listening:|Inspect in browser:|\s+(ws|https?):\/\/\S+\s*$|-{20,})/;
 
 // node, unless the file uses bun's own calls (node 22.6 and later runs TypeScript too). The page can pick either. Bun
-// stays open after the program ends while a debugger is attached (tried 27 Nov 2026, bun 1.4.2: nothing in its inspector
-// says the program is done), so a bun run ends with Stop; node ends by itself.
+// stays open after the program ends while a debugger is attached (tried), so a bun run ends with Stop; node ends by
+// itself.
 export function runtimeFor(folder, rel) {
   try { if (/from\s+['"]bun(:|['"])|\bBun\.\w/.test(readFileSync(join(folder, rel), 'utf8').slice(0, 200_000))) return 'bun'; } catch {}
   return 'node';

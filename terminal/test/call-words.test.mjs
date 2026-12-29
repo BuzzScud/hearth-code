@@ -1,7 +1,6 @@
-// The call the model is writing, read as it comes, and who answers (4 Dec 2026, the owner's picks for the window: the
-// words as the model writes them in a card, the details at the chat box, and "ensure the model is always shown as what
-// is connected"). call-words.mjs reads a tool call's JSON before it is whole; the bridge sends its words, this step's
-// tokens and first word, what is new to read, and the model that answered with its server.
+// The call the model is writing, read as it comes, and who answers. call-words.mjs reads a tool call's JSON before it
+// is whole; the bridge sends its words, this step's tokens and first word, what is new to read, and the model that
+// answered with its server.
 import { test, expect } from 'bun:test';
 import net from 'node:net';
 import { mkdtempSync } from 'node:fs';
@@ -100,8 +99,8 @@ test('on hearth: a call\'s pieces as it is written go to onWriting, the whole ca
   } finally { dropEndpoint(url); svc.stop(); }
 });
 
-// 9 Dec 2026 (hearth's doormove.mjs): hearth's door moved the reply to a faster server mid-answer; its line says where, once, and
-// the words go on as one answer.
+// (hearth's doormove.mjs): hearth's door moved the reply to a faster server mid-answer; its line says where, once, and the words
+// go on as one answer.
 test("a reply hearth moved to a faster server mid-answer: the server it is on now is said once, and the words go on", async () => {
   const { streamChat } = await import('../src/agent/client.mjs');
   const { setEndpoint, dropEndpoint } = await import('../../models/index.mjs');
@@ -125,8 +124,8 @@ test("a reply hearth moved to a faster server mid-answer: the server it is on no
   } finally { dropEndpoint(url); svc.stop(); }
 });
 
-// 5 Dec 2026 (the owner's screenshot): the window's editor opened "termin", "workbench-" and "window-workbench.test" as the model
-// typed them, each a tab saying "is not there". A path is whole only once its closing quote has come.
+// the window's editor opened "termin", "workbench-" and "window-workbench.test" as the model typed them, each a tab saying "is
+// not there". A path is whole only once its closing quote has come.
 test('a path is whole only once its closing quote has come, under every name a tool gives it', () => {
   for (const [args, path, whole] of [
     ['{"path": "termin', 'termin', false],

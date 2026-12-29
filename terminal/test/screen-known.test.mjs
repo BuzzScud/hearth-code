@@ -1,7 +1,7 @@
-// /permissions shows its Screen row without building the media helper (19 Oct 2026, the UI sweep): screenAccess() asks
-// the helper, and the first ask builds it with the Swift compiler, so the first /permissions on a new copy, or after
-// media-tool.swift changed, held the whole app for seconds. screenAccessKnown() answers null while the helper is not
-// built, and builds nothing. A home of its own, so no other test's build counts.
+// /permissions shows its Screen row without building the media helper: screenAccess asks the helper, and the first ask
+// builds it with the Swift compiler, so the first /permissions on a new copy, or after media-tool.swift changed, held
+// the whole app for seconds. screenAccessKnown answers null while the helper is not built, and builds nothing. A home
+// of its own, so no other test's build counts.
 import { test, expect } from 'bun:test';
 import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';

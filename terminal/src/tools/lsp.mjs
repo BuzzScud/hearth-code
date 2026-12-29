@@ -1,7 +1,7 @@
-// Code understanding (the owner's pick, 20 Nov 2026: "real code understanding"): the LSP tool asks a
-// language server what the code means, as an editor does: where a name is defined, every place it is
-// used, its type, a file's outline, the type errors in a file, and who calls a function. Before this
-// the app only knew a file still parsed (tools-edit.mjs syntaxError).
+// Code understanding: the LSP tool asks a language server what the code means, as an editor does:
+// where a name is defined, every place it is used, its type, a file's outline, the type errors in a
+// file, and who calls a function. Before this the app only knew a file still parsed (tools-edit.mjs
+// syntaxError).
 //
 // One server a language and project folder, started at the first question and kept warm (stopped
 // after IDLE_MS of quiet, and when the app ends). The servers are the usual ones, found where they are:

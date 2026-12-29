@@ -1,8 +1,7 @@
-// Always-on loops (23 Dec 2026, the owner's pick for "a loop that is truly a loop", then "build it all"): a loop that never stops lives
-// in a process of its own from before its first run, so a window closing or crashing cuts no run of it; one whose process went (the Mac
-// restarted, it was killed) is brought back, and the door's login item asks Terminal to do it every 5 minutes; a run that was cut off
-// tells the next where it had got to; and the Mac is kept awake while a loop is on (loops-keeper.mjs, loops.mjs, awake.mjs). The
-// page following such a loop is window-loops.test.mjs.
+// Always-on loops: a loop that never stops lives in a process of its own from before its first run, so a window closing or crashing
+// cuts no run of it; one whose process went (the Mac restarted, it was killed) is brought back, and the door's login item asks Terminal
+// to do it every 5 minutes; a run that was cut off tells the next where it had got to; and the Mac is kept awake while a loop is on
+// (loops-keeper.mjs, loops.mjs, awake.mjs). The page following such a loop is window-loops.test.mjs.
 import { test, expect } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,8 +28,8 @@ const starter = () => { const got = []; return { got, start: (cmd, args, o) => {
 const until = async (fn, ms = 3000) => { for (let i = 0; i < ms / 5; i++) { if (fn()) return true; await Bun.sleep(5); } return false; };
 const rules = (more = {}) => { const r = L.rulesOf({ name: 'Better', mode: 'auto', message: 'make it better', every: 'right away', never: true, ...more }); if (r.error) throw new Error(r.error); return r.rules; };
 
-// Every loop since 24 Dec 2026 (the owner's pick "Closing the window keeps the run"): until then the window kept the ones that may end,
-// and closing it stopped their run under way, which started over in the background.
+// Every loop: until then the window kept the ones that may end, and closing it stopped their run under way, which started over in the
+// background.
 test('a loop goes to a process of its own before its first run, one that may end too; the window closing cuts none of their runs', async () => {
   const s = starter(), w = windowIn({ goOn: (m, ids) => handOver(m, ids, m.reach(), { self: ['hearth'], env: {}, start: s.start }) });
   const never = w.m.add(rules()), often = w.m.add(rules({ name: 'Tests', message: 'run the tests', every: 'Thu, Fri at 03:00', never: false })), soon = w.m.add(rules({ name: 'Watch', message: 'watch the network', every: '10m', never: false }));
@@ -163,8 +162,8 @@ test('keepAwake: macOS’s caffeinate, gone with the process; let go; never off 
   expect(made.length).toBe(1);
 });
 
-// 27 Dec 2026 (the owner's pick "Bring back every loop still inside its time"): before, only a loop on set days or that never stops was
-// brought back, and one every 10 minutes was lost with its process (the Mac restarted) with nothing said.
+// before, only a loop on set days or that never stops was brought back, and one every 10 minutes was lost with its process (the Mac
+// restarted) with nothing said.
 test('a loop every 10 minutes goes on after its process went, inside its 24 hours; one whose 24 hours ran out meanwhile is over', () => {
   const home = join(root, 'plain'), w = windowIn({ home, pid: process.pid });
   w.m.background = true;
@@ -189,7 +188,7 @@ test('a loop every 10 minutes goes on after its process went, inside its 24 hour
   expect(loopsWaiting(join(root, 'none'), t)).toBe(0);
 });
 
-// 27 Dec 2026 (the plan's step 6): FileVault runs nothing of yours before a login, so after a restart a loop may wait hours; it says so.
+// (the plan's step 6): FileVault runs nothing of yours before a login, so after a restart a loop may wait hours; it says so.
 test('after a restart, the loop says how long it waited for a login and how many of its runs were missed, and the process says it in its chat', async () => {
   const home = join(root, 'down'), w = windowIn({ home, pid: process.pid });
   w.m.background = true;
@@ -221,8 +220,8 @@ test('after a restart, the loop says how long it waited for a login and how many
   expect(await Promise.race([done, Bun.sleep(5000).then(() => 'still going')])).toBe(0);
 });
 
-// 27 Dec 2026 (the owner's pick "Yes, add it"): before, only the door's login item looked for loops waiting, and only while the door
-// was on; with it off, loops waited after a restart until hearth code or a Terminal opened.
+// before, only the door's login item looked for loops waiting, and only while the door was on; with it off, loops waited after a
+// restart until hearth code or a Terminal opened.
 test('the loops’ own login item: put in as a loop goes to the background, loaded once, and taken out by its own look when no loop is left', () => {
   const home = join(root, 'item'), agents = join(root, 'agents'), calls = [], launch = (...a) => { calls.push(a); return { status: 0 }; };
   const on = { env: { HEARTH_CODE_HOME: home }, agents, launch, platform: 'darwin', app: null }, app = ['/Users/x/.hearth-code/app/hearth-code'];

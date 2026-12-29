@@ -4,8 +4,7 @@
 // that fit it, as real code, so a small model puts proven parts together instead
 // of inventing a design; after each change hearth code builds the CSS for the
 // page's classes into the page itself, so it still opens with a double-click and
-// no internet (30 Sep 2026: "a design studio folder that contains designs and
-// styles and ui components like preline.co").
+// no internet.
 //   where     `docs/private/design studio/` (HEARTH_CODE_STUDIO_DIR names another):
 //             styles/theme.css (the colours, type and corners, light and dark) and
 //             components/<kind>/<name>.html, one piece each
@@ -185,18 +184,16 @@ export function usesReact(cwd) {
 const pickable = (p) => p.source === 'yours' || p.react || (p.check === 'ok' && !p.needs && !p.page);
 const pasteable = (p) => p.chars <= PIECE_CHARS + 400;
 
-// The pieces that go along with a request: the best one by its Words (and the
-// words of its name), and the next best only when it fits nearly as well (at
-// least 2, and half the best's score: a notification card's "inbox item" once
-// brought the product card along); then up to MORE others that fit, by path.
-// A piece is real code the model copies, so a wrong one misleads more than none (8 Oct 2026: a file
-// card got a goal card and a toggle switch, and the page used neither). When the request says what it
-// asks for (askedThing), the first piece must say that thing (kindHits); with none that does, no piece
-// goes and the design cards come instead. The second still comes for a part the request names ("a stat
-// card … in a page with tabs"), as before. ctx: a model with 32k or less gets the first only.
-// With the library (8 Oct 2026): among pieces that fit as well, the user's own come first, then one that
-// can be handed over whole, then the shorter; the second is another kind of piece than the first (not a
-// second stat card); a React project gets React pieces (react), and the rest the HTML ones.
+// The pieces that go along with a request: the best one by its Words (and the words of its name), and
+// the next best only when it fits nearly as well (at least 2, and half the best's score: a notification
+// card's "inbox item" once brought the product card along); then up to MORE others that fit, by path. A
+// piece is real code the model copies, so a wrong one misleads more than none. When the request says
+// what it asks for (askedThing), the first piece must say that thing (kindHits); with none that does, no
+// piece goes and the design cards come instead. The second still comes for a part the request names ("a
+// stat card … in a page with tabs"), as before. ctx: a model with 32k or less gets the first only. With
+// the library: among pieces that fit as well, the user's own come first, then one that can be handed
+// over whole, then the shorter; the second is another kind of piece than the first (not a second stat
+// card); a React project gets React pieces (react), and the rest the HTML ones.
 export function pickPieces(text, { dir = studioDir(), pieces, ctx, react = false, library = true } = {}) {
   const every = pieces ?? readPieces(dir, { library }).pieces;
   const reactOnes = every.filter((p) => p.react);
@@ -330,7 +327,7 @@ export async function checkPiece(text, { dir = studioDir(), theme = readTheme(di
 
 const BUILT_RE = /<style id="studio-css">[\s\S]*?<\/style>\s?/;
 export const BUILT_NOTE = '/* built by hearth code from the Tailwind classes: rebuilt after every change, so change the classes, never this line */';
-// The same line in the app's old name (Agentic Coder, until 20 Dec 2026), in a chat from before then.
+// The same line in the app's old name (Agentic Coder), in a chat from before then.
 const OLD_BUILT_NOTE = '/* built by Agentic Coder from the Tailwind classes: rebuilt after every change, so change the classes, never this line */';
 export const isBuilt = (html) => /<style id="studio-css">/.test(html ?? '');
 

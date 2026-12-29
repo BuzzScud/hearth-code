@@ -1,6 +1,6 @@
-// The server under the chat box, left of the folder (20 Dec 2026, the owner: "show the server we are using, to the left of
-// the desktop text"): the window's own serverNow, taken from the page and run here, says the server hearth's door named
-// for the last answer, else the service, else This Mac; the row under the box draws it before the folder.
+// The server under the chat box, left of the folder: the window's own serverNow, taken from the page and run here, says
+// the server hearth's door named for the last answer, else the service, else This Mac; the row under the box draws it
+// before the folder.
 import { test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { UI_PAGE } from '../src/window/ui-page.mjs';
@@ -28,7 +28,7 @@ test('another service says its address, a model on this Mac says This Mac, and n
   expect(serverNow({})).toBe(null);
 });
 
-// the usage chip (26 Dec 2026) stands between the spacer and the server: the server is still just before the folder
+// the usage chip stands between the spacer and the server: the server is still just before the folder
 test('the row under the box draws the server just before the folder', () => {
   expect(page).toContain(`'<span class="sp"></span>' + useChipHtml(st) + serverHtml(st) + '<span class="mf"`);
 });

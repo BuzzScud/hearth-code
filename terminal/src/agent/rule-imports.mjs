@@ -1,11 +1,9 @@
-// The rules files' @imports, read as Claude Code reads them (10 Dec 2026, the owner: "ensure it reads it all like claude
-// code, at the start of a message, for its instructions and everything else it needs to complete the task"; their pick
-// "Headings + matching parts"). Claude Code reads a CLAUDE.md's `@path` lines as part of it, five deep. This repo's
-// CLAUDE.md is `@AGENTS.md` + `@AGENTS-DETAILS.md`, and hearth code had read neither import: AGENTS-DETAILS.md, the
-// background to every feature, never reached it. That file is 275 KB, about 69k tokens: more than hearth's whole 64k
-// window. So an import that fits the rules room comes whole, as Claude Code gives it; one that does not comes as its map
-// (its headings, mapOf) with the rules, and its parts that share the most words with each request come with that
-// request (sectionsFor, through agent-memory.mjs rememberRules), whole, as the saved facts do.
+// The rules files' @imports, read as Claude Code reads them. Claude Code reads a CLAUDE.md's `@path` lines as part of
+// it, five deep. This repo's CLAUDE.md is `@AGENTS.md` + `@AGENTS-DETAILS.md`, and hearth code had read neither import:
+// AGENTS-DETAILS.md, the background to every feature, never reached it. That file is 275 KB, about 69k tokens: more than
+// hearth's whole 64k window. So an import that fits the rules room comes whole, as Claude Code gives it; one that does
+// not comes as its map (its headings, mapOf) with the rules, and its parts that share the most words with each request
+// come with that request (sectionsFor, through agent-memory.mjs rememberRules), whole, as the saved facts do.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
@@ -197,10 +195,10 @@ export function sectionsNote(files, request, room) {
   return blocks.join('\n\n');
 }
 
-// A subfolder's own rules (10 Dec 2026): Claude Code reads a CLAUDE.md below the working folder when it reads a file
-// there. The AGENTS.md and CLAUDE.md of each folder between the working folder (left out: its rules are read at the
-// start) and a file the model reads or changes, outermost first, each once a conversation (seen: the paths given),
-// with what they import. A long one is cut to room with where the rest is. → the text to put on that step's result, or ''.
+// A subfolder's own rules: Claude Code reads a CLAUDE.md below the working folder when it reads a file there. The
+// AGENTS.md and CLAUDE.md of each folder between the working folder (left out: its rules are read at the start) and a file
+// the model reads or changes, outermost first, each once a conversation (seen: the paths given), with what they import. A
+// long one is cut to room with where the rest is. → the text to put on that step's result, or ''.
 export function nestedRules(file, cwd, seen, { home = homedir(), room = 8000 } = {}) {
   if (!file || !cwd) return '';
   const at = resolve(cwd, String(file).replace(/^~(?=\/)/, home));

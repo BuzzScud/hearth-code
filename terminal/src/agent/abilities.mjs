@@ -1,6 +1,5 @@
-// What the server a conversation talks to can do and needs, in one place (the architecture audit of 14 Dec 2026: the
-// agent asked "is this hearth?" in 39 files, so each of hearth's needs was a branch in the core). The agent asks
-// `this.can()` a question about the server ("does it re-read a changed prompt top?") and never which server it is; a new
+// What the server a conversation talks to can do and needs, in one place (the architecture audit of). The agent asks
+// `this.can` a question about the server ("does it re-read a changed prompt top?") and never which server it is; a new
 // kind of server is a new entry here, not new branches. The transport itself (how a request is sent and its stream read)
 // stays in client.mjs.
 //
@@ -27,9 +26,8 @@ export function abilitiesOf(ep) {
     // A server that sends a tool call whole when it is written: a long Write goes in parts (tools-defs.mjs HEARTH_WRITE_DEF).
     writesInParts: hearth,
     // Pictures travel to it as pictures even when the model cannot see them: its own pipeline describes them and
-    // hands the words to the model (17 Dec 2026, the probe ~/Desktop/hearth-vision-probe.mjs: the door accepted a
-    // picture on all three models and hearth's own picture-reading sub-agent answered for a blind one). So the
-    // "not looking at pictures" line is never sent there, and Read and the tools never tell a model to ask for one.
+    // hands the words to the model. So the "not looking at pictures" line is never sent there, and Read and the
+    // tools never tell a model to ask for one.
     readsPictures: hearth,
     // A reply that went quiet mid-answer is asked for again (agent-model.mjs QUIET_STEP_RESENDS).
     resendsStalls: hearth,

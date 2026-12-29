@@ -1,11 +1,11 @@
-// The workbench in the window's real page (26 Nov 2026; terminal/src/window/workbench.js, workbench-host.js, workbench.mjs):
-// the real page from the real window server on a small project, a stand-in app behind it, and a headless Chrome clicked
-// and typed into over the DevTools protocol, as window-page.test.mjs does. What must hold: the window opens as it did,
-// with the activity bar beside the conversation; Files, Search and Source control answer from the folder; a file opens
-// in VS Code's editor part in tabs and side by side; the palette goes to a file and runs a command; a key typed in the
-// editor, a pane or the terminal never reaches the app; a save writes the file and a broken one shows under Problems;
-// a file something else changed shows in its tab; the terminal pane runs a real command in the folder; and with no
-// editor part to load, a file opens in a plain box and saves.
+// The workbench in the window's real page (terminal/src/window/workbench.js, workbench-host.js, workbench.mjs): the real
+// page from the real window server on a small project, a stand-in app behind it, and a headless Chrome clicked and typed
+// into over the DevTools protocol, as window-page.test.mjs does. What must hold: the window opens as it did, with the
+// activity bar beside the conversation; Files, Search and Source control answer from the folder; a file opens in VS Code's
+// editor part in tabs and side by side; the palette goes to a file and runs a command; a key typed in the editor, a pane or
+// the terminal never reaches the app; a save writes the file and a broken one shows under Problems; a file something else
+// changed shows in its tab; the terminal pane runs a real command in the folder; and with no editor part to load, a file
+// opens in a plain box and saves.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -87,11 +87,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   try {
     // as before: the conversation has the window, and the workbench is only its bar at the left edge
     expect(await p.state()).toMatchObject({ view: null, panel: null, main: false });
-    // the workbench's tools sit in the side bar, under its places, each with its name (6 Dec 2026, "1 · Tidy")
+    // the workbench's tools sit in the side bar, under its places, each with its name
     expect(await p.js(`document.getElementById('body').getBoundingClientRect().width > 1300 && document.querySelector('.wbx-act').parentElement.id === 'rail'`)).toBe(true);
     expect(await p.js(`[...document.querySelectorAll('.wbx-act button')].slice(0, 3).map((b) => [b.dataset.name, getComputedStyle(b, '::after').content])`)).toEqual([['Files', '"Files"'], ['Find in files', '"Find in files"'], ['Source control', '"Source control"']]);
     // every name whole in its room (in the page's own font), and Source control's count on its icon's corner, not taking the
-    // name's room (6 Dec 2026, the real app: "Source c… 1" and "Run and deb…" at 150 px)
+    // name's room
     expect(await p.until(`Boolean(document.querySelector('#rail .wbx-badge'))`)).toBe(true);
     expect(await p.js(`(() => { const c = document.createElement('canvas').getContext('2d'); const cut = [...document.querySelectorAll('#rail > .wbx-act button')].filter((b) => { const st = getComputedStyle(b); c.font = st.fontSize + ' ' + st.fontFamily; const room = b.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - b.querySelector('span').getBoundingClientRect().width - parseFloat(st.columnGap); return c.measureText(b.dataset.name).width > room; }).map((b) => b.dataset.name); const i = document.querySelector('#rail .wbx-badge').closest('button').querySelector('span').getBoundingClientRect(), r = document.querySelector('#rail .wbx-badge').getBoundingClientRect(); return { cut, onIcon: r.left < i.right + 4 && r.right > i.left }; })()`)).toEqual({ cut: [], onIcon: true });
     expect(await p.js(`document.getElementById('convo').textContent.includes('never a negative price')`)).toBe(true);
@@ -99,7 +99,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('.wbx-act button');
     expect(await p.until(`document.querySelectorAll('.wbx-side-b .wbx-row').length === 2`)).toBe(true);
     expect(await p.js(`[...document.querySelectorAll('.wbx-side-b .wbx-row .nm')].map((e) => e.textContent)`)).toEqual(['src', 'README.md']);
-    // the pane's edge drags (the kit's grip, 6 Dec 2026): 60 px to the right is 60 px wider, it stays when let go, and it is kept
+    // the pane's edge drags (the kit's grip): 60 px to the right is 60 px wider, it stays when let go, and it is kept
     const edge = await p.js(`(() => { const g = document.querySelector('.wbx-side > .wbx-grip').getBoundingClientRect(); return { x: g.x + g.width / 2, y: g.y + 200, w: document.querySelector('.wbx-side').getBoundingClientRect().width }; })()`);
     await p.on('Input.dispatchMouseEvent', { type: 'mouseMoved', x: edge.x, y: edge.y });
     await p.on('Input.dispatchMouseEvent', { type: 'mousePressed', x: edge.x, y: edge.y, button: 'left', clickCount: 1 });
@@ -113,7 +113,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     await p.click('.wbx-side-b .wbx-row', 'price.mjs');
     expect(await p.until(`window.WB.state().editor && Boolean(document.querySelector('.wbx-ed .monaco-editor'))`, 20_000)).toBe(true);
     // beside an open file the side bar keeps only its icons (52 px), the tools still in it, and the footer of the narrower
-    // chat is fitted again: nothing in it runs past its right edge (6 Dec 2026, "1 · Tidy": it was cut, "claud… · Deskt")
+    // chat is fitted again: nothing in it runs past its right edge
     expect(await p.until(`document.getElementById('rail').getBoundingClientRect().width === 52`)).toBe(true);
     expect(await p.js(`(() => { const row = document.querySelector('.modes'); return { tools: document.querySelector('.wbx-act').parentElement.id, fits: row.scrollWidth <= row.clientWidth + 1, top: document.getElementById('top').textContent }; })()`)).toEqual({ tools: 'rail', fits: true, top: '' });
     expect(await p.until(`document.querySelectorAll('.wbx-ed .view-line span[class*="mtk"]').length > 4`)).toBe(true);
@@ -312,23 +312,22 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 4 Dec 2026, the owner's screenshot: the chat's width, dragged in a wider window and saved, left the editor a 100 px
-// sliver in a narrower one, its file name, notice and "is not there" drawn over the conversation; and a file the agent
-// opened while still writing it kept saying "is not there" once it was written.
+// the chat's width, dragged in a wider window and saved, left the editor a 100 px sliver in a narrower one, its file
+// name, notice and "is not there" drawn over the conversation; and a file the agent opened while still writing it kept
+// saying "is not there" once it was written.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a chat width saved in a wider window leaves the editor its room, nothing spills over the chat, and a file opened before it was written is read again', async () => {
   const p = await openWorkbench();
   try {
     await p.js(`window.WB.openFile('src/price.mjs')`);
     expect(await p.until(`document.getElementById('wbrow').classList.contains('ed')`)).toBe(true);
     // a width from a wider window (the window here is 1500 px): the chat stops where the editor's 420 px begin, beside the
-    // side bar's 52 px of icons (6 Dec 2026, "1 · Tidy")
+    // side bar's 52 px of icons
     await p.js(`document.getElementById('wbrow').style.setProperty('--chatw', '1400px')`);
     expect(await p.js(`(() => { const b = document.getElementById('body').getBoundingClientRect(), w = document.getElementById('wb').getBoundingClientRect(); return { chat: Math.round(b.width), editor: Math.round(w.width), cut: getComputedStyle(document.getElementById('wb')).overflow }; })()`)).toEqual({ chat: 1028, editor: 420, cut: 'hidden' });
     // a width that fits is kept as dragged
     await p.js(`document.getElementById('wbrow').style.setProperty('--chatw', '600px')`);
     expect(await p.js(`Math.round(document.getElementById('body').getBoundingClientRect().width)`)).toBe(600);
-    // the agent edits files: none opens on its own (15 Dec 2026, the owner: "never on its own, only if the user asks or
-    // opens it"), and its own notes (.agentic/) never light up or open
+    // the agent edits files: none opens on its own, and its own notes (.agentic/) never light up or open
     const ai = `window.WB.part('ai')`;
     await p.js(`${ai}.follow({ editing: [{ path: 'src/other.mjs', lines: [1] }, { path: '.agentic/memory/session.md', lines: [1] }], working: true })`);
     await Bun.sleep(600);
@@ -346,8 +345,8 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// 4 Dec 2026, the owner opened the window's page in Safari on its own and saw an empty frame: with no window server
-// behind it, the page says how to start hearth code, and its buttons say the same instead of doing nothing.
+// the user opened the window's page in Safari on its own and saw an empty frame: with no window server behind it,
+// the page says how to start hearth code, and its buttons say the same instead of doing nothing.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the window page opened on its own says how to start hearth code, and its buttons say so too', async () => {
   const p = await openWorkbench();
   try {
@@ -367,10 +366,9 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { p.later?.(); await p.close(); }
 }, 60_000);
 
-// 5 Dec 2026 (the owner's screenshot of a narrow window): the editor followed a path the model was still typing ("termin",
-// "workbench-", a test file without its .mjs), each a tab saying "is not there", kept at every start, on six rows of tabs
-// that left the file no room. Now a path is followed once whole, a kept tab whose file is gone closes itself, and the tabs
-// are one row that scrolls sideways.
+// the editor followed a path the model was still typing ("termin", "workbench-", a test file without its.mjs), each a tab
+// saying "is not there", kept at every start, on six rows of tabs that left the file no room. Now a path is followed once
+// whole, a kept tab whose file is gone closes itself, and the tabs are one row that scrolls sideways.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a path still being typed opens nothing, a kept tab whose file is gone closes itself, and the tabs stay on one row in a narrow window', async () => {
   const p = await openWorkbench();
   try {
@@ -379,7 +377,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     p.setState({ live: { phase: 'working', writing: { path: 'src/to', pathDone: false, name: 'Write', tokens: 3 } } });
     await Bun.sleep(900);
     expect(await p.js(tabNames)).not.toContain('src/to');
-    // whole, it still opens nothing on its own (15 Dec 2026)
+    // whole, it still opens nothing on its own
     p.setState({ live: { phase: 'working', writing: { path: 'src/price.mjs', pathDone: true, name: 'Edit', tokens: 9 } } });
     await Bun.sleep(900);
     expect(await p.js(tabNames)).not.toContain('src/price.mjs');
@@ -398,16 +396,16 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     expect(bar.scrolls).toBe(true);
     expect(bar.onInView).toBe(true);
     expect(bar.ed).toBeGreaterThan(500);
-    // under 640 px the file wraps its lines and has no minimap, so no line runs out of sight (15 Dec 2026)
+    // under 640 px the file wraps its lines and has no minimap, so no line runs out of sight
     await p.on('Emulation.setDeviceMetricsOverride', { width: 600, height: 860, deviceScaleFactor: 1, mobile: false });
     expect(await p.until(`(() => { const e = window.monaco.editor.getEditors().find((x) => x.getModel() && x.getLayoutInfo().width > 0 && x.getLayoutInfo().width < 640); return Boolean(e) && e.getOption(window.monaco.editor.EditorOption.wordWrap) === 'on' && !e.getOption(window.monaco.editor.EditorOption.minimap).enabled; })()`)).toBe(true);
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 90_000);
 
-// 16 Dec 2026, the owner's screenshots of a wide window and the window plan's audit: in a wide window the conversation, the
-// chat box and the status line share one centred column; under 1000 px the chat no longer takes the rail's 52 px from
-// the editor; an open Explorer keeps the code itself 420 px; a dragged width comes back once there is room again.
+// the user's screenshots of a wide window and the window plan's audit: in a wide window the conversation, the chat box and
+// the status line share one centred column; under 1000 px the chat no longer takes the rail's 52 px from the editor; an
+// open Explorer keeps the code itself 420 px; a dragged width comes back once there is room again.
 test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: one centred column in a wide window, and the editor keeps 420 px of code at every width', async () => {
   const p = await openWorkbench();
   const size = (width) => p.on('Emulation.setDeviceMetricsOverride', { width, height: 860, deviceScaleFactor: 1, mobile: false });

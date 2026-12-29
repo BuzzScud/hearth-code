@@ -1,8 +1,7 @@
-// What hearth code can do from this folder, each power checked (17 Dec 2026, the owner: "i want to give it
-// everything i can, so it can commit and push and send stuff to the factory and anything else i tell it to do").
-// `hearth powers` prints it; /powers shows it in the window; /powers signing <key> points git at a key you have.
-// Each row says what is so and, when it is not, the one thing that fixes it. Nothing here prints a key, a passphrase
-// or a sign-in: it says whether git has one, and what the host lets it do.
+// What hearth code can do from this folder, each power checked. `hearth powers` prints it; /powers shows it in the
+// window; /powers signing <key> points git at a key you have. Each row says what is so and, when it is not, the one
+// thing that fixes it. Nothing here prints a key, a passphrase or a sign-in: it says whether git has one, and what
+// the host lets it do.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';

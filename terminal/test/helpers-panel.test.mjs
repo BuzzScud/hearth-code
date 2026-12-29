@@ -1,5 +1,5 @@
-// Helpers on a smaller model (28 Oct 2026): the panel's rows, /subagents <model>, the Agent tool offered when the
-// profiles send helpers to another model, and a helper's progress as events.
+// Helpers on a smaller model: the panel's rows, /subagents <model>, the Agent tool offered when the profiles send
+// helpers to another model, and a helper's progress as events.
 import { test, expect } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -113,14 +113,13 @@ test('a helper says how it goes: its model, each step, and how it ended', async 
     await a.send('where is parse defined? use a helper');
     expect(seen.length).toBeGreaterThanOrEqual(3);
     expect(seen[0]).toMatchObject({ kind: 'Explore', steps: 0, last: '' });
-    // what it was sent to do, on every event (20 Dec 2026: the window draws a row for each helper at work, its task in it)
+    // what it was sent to do, on every event
     expect(seen.every((e) => e.task === 'find parse')).toBe(true);
     expect(seen.some((e) => e.steps === 1 && e.last === 'Read(a.mjs)')).toBe(true);
     expect(seen.at(-1)).toMatchObject({ done: true, reason: 'done', steps: 1, tokens: 7 });
     expect(new Set(seen.map((e) => e.id)).size).toBe(1);
     expect(typeof seen[0].model).toBe('string');
-    // its tokens as it goes, and when its last step came (8 Dec 2026: the window's strip shows them while the conversation
-    // waits for its report); none in the background
+    // its tokens as it goes, and when its last step came; none in the background
     expect(seen[0].tokens).toBe(0);
     const toks = seen.map((e) => e.tokens);
     expect(toks.every((n, i) => i === 0 || n >= toks[i - 1])).toBe(true);
@@ -129,15 +128,14 @@ test('a helper says how it goes: its model, each step, and how it ended', async 
     const read = seen.find((e) => e.steps === 1);
     expect(read.lastAt).toBeGreaterThanOrEqual(seen[0].started);
     expect(seen.some((e) => 'background' in e)).toBe(false);
-    // its steps in order, on every event (20 Dec 2026: "add more details on what the helpers / sub agents are doing";
-    // the window's row opens on them while it works and after): the steps so far, in order (the stand-in's Read lands
-    // before its first event, so the first event may already carry it: never more in the log than steps say)
+    // its steps in order, on every event (the window's row opens on them while it works and after): the steps so far,
+    // in order (the stand-in's Read lands before its first event, so the first event may already carry it: never more
+    // in the log than steps say)
     expect(seen.every((e) => e.log.length <= Math.max(1, e.steps))).toBe(true);
     const done = seen.find((e) => e.done);
     expect(done.log).toEqual(['⏺ Read(a.mjs)']);
     expect(seen.some((e) => e.steps === 1 && e.log)).toBe(true);
-    // each step as the window's rows say it, every one, with when it ended (23 Dec 2026, the owner's pick "1 · Full" for an
-    // opened Explore row): what it was, on what, and what it came to
+    // each step as the window's rows say it, every one, with when it ended: what it was, on what, and what it came to
     expect(done.trail).toEqual([expect.objectContaining({ label: 'Read', arg: 'a.mjs', kind: 'read', lines: 1 })]);
     expect(done.trail[0].at).toBeGreaterThanOrEqual(seen[0].started);
     expect(done.trail[0].error).toBeUndefined();
@@ -151,8 +149,8 @@ test('a helper says how it goes: its model, each step, and how it ended', async 
 });
 
 test('helpers on another model of the conversation’s own Ollama service name it on each call; the conversation’s model stays', async () => {
-  // 28 Oct 2026, the Bonsai helpers check: moved there by its profile, a helper connected 2B at 9B's address, and the
-  // conversation went on on 2B. No model runs here: the helper's send is stood in for.
+  // moved there by its profile, a helper connected 2B at 9B's address, and the conversation went on on 2B. No model
+  // runs here: the helper's send is stood in for.
   const { setEndpoint, dropEndpoint, endpointOf, URL_MODEL } = await import('../../models/index.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
   writeFileSync(join(cwd, 'a.mjs'), 'export const parse = (s) => JSON.parse(s);\n'); // what its report cites
@@ -194,7 +192,7 @@ test('helpers on another model of the conversation’s own Ollama service name i
 });
 
 test('a helper on the smaller model: short instructions, thinking as the conversation, its report checked and sent back once', async () => {
-  // 28 Oct 2026, the owner's picks after the Bonsai helpers check. No model runs: the helper's send is stood in for.
+  // the user's picks after the Bonsai helpers check. No model runs: the helper's send is stood in for.
   const { setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
   const { SMALL_HELPER } = await import('../src/agent/agent-said.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
@@ -234,7 +232,7 @@ test('a helper on the smaller model: short instructions, thinking as the convers
 test('a question with helpers on the smaller model is searched by a helper first; a request for work is not', async () => {
   const { setEndpoint, dropEndpoint, URL_MODEL } = await import('../../models/index.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
-  // a project past the six-file line (since 27 Dec 2026 this path asks the same Sent first settings as hearth's)
+  // a project past the six-file line (since)
   mkdirSync(join(cwd, '.git')); for (let i = 0; i < 8; i++) writeFileSync(join(cwd, `f${i}.mjs`), `export const f${i} = ${i};\n`);
   const url = 'http://127.0.0.1:9';
   setEndpoint(url, { remote: true, kind: 'openai', ollama: true, model: 'bonsai-2:9b' });
@@ -290,7 +288,7 @@ test('the helpers’ model is loaded ahead at the size its calls name, after the
 });
 
 test('a helper that only reads is not sent back for saying it is done with no file changed', async () => {
-  // 28 Oct 2026: the send-back cost a 2B helper a whole re-read of its conversation (14.5 s), and it can change nothing.
+  // the send-back cost a 2B helper a whole re-read of its conversation (14.5 s), and it can change nothing.
   const { asksForWork, claimsDone } = await import('../src/agent/agent-said.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'hearth-code-helpers-'));
   writeFileSync(join(cwd, 'a.mjs'), 'export const parse = (s) => JSON.parse(s);\n');

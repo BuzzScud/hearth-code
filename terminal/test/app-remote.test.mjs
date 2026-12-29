@@ -56,7 +56,7 @@ test('hearth not answering at the start: it says why and asks (again, or /connec
   onHearth(base, `http://127.0.0.1:${port}`);
   const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_REMOTE_KEYSTORE: 'file' }, args: ['--no-flows'], steps: [
     { wait: 'The remote model is not answering', ms: 20_000 }, { sleep: 200 }, { snapshot: 'asked' },
-    // 7 Dec 2026: the last choice opens /connections (its card opens this service's /remote form).
+    // the last choice opens /connections (its card opens this service's /remote form).
     { key: '2' }, { wait: 'Who does what' }, { sleep: 300 }, { snapshot: 'board' }, { key: 'esc' }, { sleep: 300 },
     ...quit,
   ] });
@@ -100,7 +100,7 @@ test('hearth -p on an Ollama service: a model that can think thinks unless you s
   const think = async (model, { args = [], tuned } = {}) => {
     writeFileSync(join(base, 'home', 'settings.json'), JSON.stringify({ thinking: false, remote: { ...r0, model, use: true, ...(tuned ? { tuned } : {}) } }));
     const before = srv.chats().length;
-    // A question, not a greeting: small talk on a service is answered with no thinking (27 Oct 2026, remote.test.mjs).
+    // A question, not a greeting: small talk on a service is answered with no thinking.
     const p = Bun.spawn(['bun', cli, '-p', 'what is 2 + 2?', '--no-flows', ...args], { cwd, env: { ...process.env, ...env, HEARTH_CODE_NO_UPDATE: '1', HEARTH_CODE_MEMORY_SAVE: 'off', HEARTH_CODE_NO_MEMORY: '1' }, stdout: 'pipe', stderr: 'pipe' });
     await p.exited;
     return srv.chats().slice(before).filter((c) => c.stream)[0]?.think;
@@ -201,8 +201,8 @@ test('on an Ollama service: the footer names the model and where it runs; /model
     { type: 'one' }, { key: 'enter' }, { wait: 'From tiny:3b, reply 1.' }, { sleep: 200 },
     { type: '/model' }, { key: 'enter' }, { wait: 'Loaded on the service' }, { sleep: 300 }, { snapshot: 'list' },
     { type: 'coder' }, { sleep: 200 }, { snapshot: 'filtered' },
-    // enter: which profile uses it (8 Oct 2026; ↑ from Main is Just this window, the switch as it was: app-profiles.test.mjs
-    // has the profile's way), then its own settings; nothing loads until enter there
+    // enter: which profile uses it (↑ from Main is Just this window, the switch as it was: app-profiles.test.mjs has the
+    // profile's way), then its own settings; nothing loads until enter there
     { key: 'enter' }, { wait: '2 of 3' }, { sleep: 150 }, { key: 'up' }, { sleep: 150 }, { key: 'enter' }, { wait: 'coder:30b · its own settings' }, { sleep: 300 }, { snapshot: 'menu' }, { fn: () => { loadsAtMenu = srv.loads.filter((l) => l.model === 'coder:30b').length; } },
     { key: 'enter' }, { wait: 'Now on coder:30b' }, { wait: 'coder:30b is loaded on the service' }, { sleep: 300 }, { snapshot: 'switched' },
     { type: 'two' }, { key: 'enter' }, { wait: 'From coder:30b, reply 2.' }, { sleep: 200 },
@@ -282,7 +282,7 @@ test('big-model mode: switching to a 30B+ model that calls tools turns it on (mo
   // /effort shows the new defaults as the defaults
   expect(s.panel).toMatch(/Who decides\s+◀ Model\s+▶\s+default · it sorts, looks and saves for itself, like Claude Code/);
   expect(s.panel).toMatch(/Steps per request\s+◀ 80\s+▶\s+default/);
-  // the big model decides, as Claude Code does (3 Oct 2026): it is offered the Agent tool (helpers); the small one is not
+  // the big model decides, as Claude Code does: it is offered the Agent tool (helpers); the small one is not
   expect(srv.chats.map((c) => c.model)).toEqual(['coder:30b', 'tiny:3b']);
   expect(srv.named[0]).toContain('Agent');
   expect(srv.named[1]).not.toContain('Agent');
@@ -368,10 +368,10 @@ test('a model that does not fit on the service: tried again at half the context 
   expect(saved.remote.model).toBe('huge:120b');
 }, T);
 
-// /model's menu (2 Oct 2026, the user's picks): enter on a model on the service opens its own settings first
-// (the model's real Thinking choices, its rows, the ranks page's values suggested beside them, no Thinking cap);
-// nothing loads until enter there, which switches with them. Each model keeps its own: another model has the
-// shared ones, and the first one's come back with it. On the model in use the menu saves at once.
+// /model's menu: enter on a model on the service opens its own settings first (the model's real Thinking
+// choices, its rows, the ranks page's values suggested beside them, no Thinking cap); nothing loads until enter
+// there, which switches with them. Each model keeps its own: another model has the shared ones, and the first
+// one's come back with it. On the model in use the menu saves at once.
 const MENU_MODELS = [
   { name: 'tiny:3b', family: 'llama', params: '3.2B', caps: ['completion', 'tools'], ctx: 131072, size: 2.0e9, at: '2026-07-01' },
   { name: 'laguna-s-2.1:latest', family: 'laguna', params: '117.6B', caps: ['completion', 'tools', 'thinking'], ctx: 262144, size: 75.2e9, at: '2026-07-23' },
@@ -411,7 +411,7 @@ test('/model on a service: a model’s own settings come first (Thinking Off · 
   // the menu: its Thinking choices with the suggested one, the suggested rows, the line on why, no Thinking cap; nothing loaded yet
   expect(s.menu).toMatch(/laguna-s-2\.1:latest · its own settings\s+nothing loads until you press enter/);
   expect(flat(s.menu)).toContain('Suggested: starved by the defaults: it thinks long, runs long tool loops and long builds · ranks page, not measured here');
-  // a model on /remote thinks unless you say otherwise (3 Oct 2026): Max, its On, before anything is saved; Look first follows it
+  // a model on /remote thinks unless you say otherwise: Max, its On, before anything is saved; Look first follows it
   expect(s.menu).toMatch(/Look first\s+◀ auto\s+▶\s+default · follows Thinking: 30 s/);
   expect(s.menu).toMatch(/❯ Thinking\s+◀ Max\s+▶\s+✓ suggested · thinks between its tool calls/);
   expect(s.menu).toMatch(/Context\s+◀ auto\s+▶\s+suggested 128k · default · the service's own/);

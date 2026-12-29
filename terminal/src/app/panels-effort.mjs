@@ -19,12 +19,11 @@ export function panelsEffort(self, own) {
     const values = svc ? { ...self.limitsRef.current, context: self.serviceCtx() } : { ...self.limitsRef.current };
     self.setPicker({ kind: 'limits', index: 0, level, savedLevel: level, values, saved: { ...values }, model: self.model, ...(svc ? { suggested: suggestedFor(self.model.remote.model, self.model) } : {}), env: { model: self.model, freeBytes: null, searchBytes: null, tps: self.stats.tps, pps: self.stats.pps, ctxNow: self.agent.ctx, lastRerank: self.agent.reranker?.last ?? null } });
   };
-  // /model's menu for one model on the service (the user's pick, 2 Oct 2026): its own Effort and
-  // rows, with the ranks page's values suggested beside them, before anything loads; enter switches
-  // to it with them, esc goes back to the list (back). On the model in use it is saved at once.
-  // A model not in use is read from the service's entry for it (what it can do, its longest context).
-  // tune: /tune's panel (tune-cmd.mjs openTune) for the model in use: Preset on top, the sampling rows, Thinking time and its
-  // own instructions (a row of their own, under the others: the picker's notes).
+  // /model's menu for one model on the service (the user's pick): its own Effort and rows, with the ranks page's values
+  // suggested beside them, before anything loads; enter switches to it with them, esc goes back to the list (back). On the
+  // model in use it is saved at once. A model not in use is read from the service's entry for it (what it can do, its longest
+  // context). tune: /tune's panel (tune-cmd.mjs openTune) for the model in use: Preset on top, the sampling rows, Thinking
+  // time and its own instructions (a row of their own, under the others: the picker's notes).
   const openOwnSettings = (entry, { back = null, profile = null, tune = false } = {}) => {
     const inUse = entry.id === self.model.remote?.model;
     const m = inUse ? self.model : remoteModel(self.settings.remote, { model: entry.id, ollama: { version: self.catalog?.version ?? self.model.remote?.ollama ?? '?', ...entry }, ctx: entry.loadedCtx || entry.ctx || null });
@@ -84,12 +83,11 @@ export function panelsEffort(self, own) {
   // What the note after an effort change says; a level's note can name the
   // thinking cap, so it is given the cap in use.
   const sayEffort = (lv, cap) => self.push({ type: 'note', text: `Effort is ${lv.label.toLowerCase()}: it ${effortNote(lv, cap, self.model) || 'thinks before each step'}.`, tone: 'dim' });
-  // The Effort and limits panel saved (`levelId` is null when the model has no
-  // levels): the effort and the agent's limits change at once; a new context or
-  // thinking cap restarts the model server (the window and conversation stay).
-  // All of it or none: a restart is refused in the middle of a reply and while the model is still starting.
-  // On an Ollama service the model's own rows and Effort are kept for it alone (/model's menu, 2 Oct
-  // 2026); reset: it goes back to the shared ones (its own set and its Context dropped).
+  // The Effort and limits panel saved (`levelId` is null when the model has no levels): the effort and the
+  // agent's limits change at once; a new context or thinking cap restarts the model server (the window and
+  // conversation stay). All of it or none: a restart is refused in the middle of a reply and while the
+  // model is still starting. On an Ollama service the model's own rows and Effort are kept for it alone
+  // (/model's menu); reset: it goes back to the shared ones (its own set and its Context dropped).
   const saveEffortLimits = (levelId, next, { reset = false } = {}) => {
     const lv = levelId ? (self.model.thinkingLevels ?? []).find((l) => l.id === levelId) : null;
     const effortChanged = !!lv && lv.id !== thinkingLevel(self.model, self.agent.thinking, self.agent.effort).id;

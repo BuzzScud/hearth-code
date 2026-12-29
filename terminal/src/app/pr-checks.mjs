@@ -1,6 +1,5 @@
-// hearth pr: a Gitea (or Forgejo) pull request's checks, read the way a person who has to make it ready reads them
-// (the owner's pick, 19 Nov 2026: "A · Full", after a pull request sat Not ready all evening while its card said
-// "phone failure" and phone had passed on every one of ~20 runs).
+// hearth pr: a Gitea (or Forgejo) pull request's checks, read the way a person who has to make it ready reads
+// them.
 //
 //   hearth pr <n>                    every run on the pull request's newest commits, a line a part: how it is on the
 //                                    newest commit, how many runs it passed, and the failed tests by name, each said
@@ -11,7 +10,7 @@
 //                                    no open pull request whose branch starts with p (a release train at its checks)
 //   hearth pr clash <n>              when it does not merge cleanly: each clash with its three sides (the base, the pull request's,
 //                                    the base branch's) and why each side changed that file (its commits since they parted), from
-//                                    git merge-tree, so no folder's files or branch change (19 Nov 2026: #1461's clash with #1456,
+//                                    git merge-tree, so no folder's files or branch change (#1461's clash with #1456,
 //                                    where the base branch's change belonged where the pull request had moved the lines)
 //   hearth pr watch <n> [--need a,b] [--every s] [--for m]
 //                                    looks every 60 s or more (a forge's task list is heavy; a tighter loop helped one

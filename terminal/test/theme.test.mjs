@@ -1,7 +1,6 @@
-// The app's hue (8 Oct 2026, the owner's pick "1 · Ocean": "i want to change the green to something else"):
-// sky blue in the theme, the bot (and so the hub's icon), the loop board, the spinners and the usage card,
-// and no green left anywhere the app draws by number, but the flame of the logo (21 Dec 2026, the owner's pick
-// "1 · Prompt house": hearth's own green flame), which nothing else may take.
+// The app's hue: sky blue in the theme, the bot (and so the hub's icon), the loop board, the spinners and the
+// usage card, and no green left anywhere the app draws by number, but the flame of the logo, which nothing
+// else may take.
 import { test, expect } from 'bun:test';
 import { C, HUE, FLAME, SPINNERS } from '../src/ui/theme.mjs';
 import { botPixels } from '../src/app/start.jsx';

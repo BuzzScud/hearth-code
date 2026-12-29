@@ -49,7 +49,7 @@ export function knownFolders(cwd, { home = homedir(), state = instructionHome() 
     .map((path) => ({ path, name: path === home ? '~ (home folder)' : path.replace(home, '~') }));
 }
 
-// Reading speed on this Mac, measured 29 Sep 2026 (server.log): 120–200 tokens a second.
+// Reading speed on this Mac, measured (server.log): 120–200 tokens a second.
 const READ_SPEED = 150;
 const estimate = (text) => Math.ceil((text?.length ?? 0) / 3.6);
 

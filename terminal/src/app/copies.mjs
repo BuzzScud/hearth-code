@@ -1,6 +1,6 @@
 // Several windows in one project. Each open window notes its folder in windows/<pid>.json, so a
 // second window opened in a project another window is working in can ask: work in its own copy,
-// or share the folder (the user's pick, 1 Oct 2026).
+// or share the folder (the user's pick).
 //
 // The own copy: a git project gets a git worktree of its last commit, with the folder's own
 // unfinished changes and new files carried over; a folder without git, a plain copy. Big folders
@@ -101,7 +101,7 @@ export function openWindows({ pid = process.pid } = {}) {
 }
 
 // The models other open windows use on a service (updateWindow's `service` and `models`), so a
-// window never unloads one another is using (/subagents, 2 Oct 2026).
+// window never unloads one another is using (/subagents).
 export function modelsInUseOn(service, { pid = process.pid } = {}) {
   let files = [];
   try { files = readdirSync(WINDOWS()).filter((f) => f.endsWith('.json')); } catch { return new Set(); }

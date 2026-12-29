@@ -1,7 +1,7 @@
-// The start page (start.jsx): since 7 Oct 2026 the Launcher, a centred column (the bot walking
-// like Pac-Man when there is room, the name in block letters, the model loading in place, the
-// conversations to pick up, the keys to start something new); and the safety check in two columns.
-// Also where to start (start-folder.mjs): typed in the home folder, which folder to work in.
+// The start page (start.jsx): the Launcher, a centred column (the bot walking like Pac-Man when
+// there is room, the name in block letters, the model loading in place, the conversations to pick
+// up, the keys to start something new); and the safety check in two columns. Also where to start
+// (start-folder.mjs): typed in the home folder, which folder to work in.
 import { test, expect } from 'bun:test';
 import React from 'react';
 import { renderToString } from 'ink';
@@ -59,8 +59,8 @@ test('the Launcher: the greeting, the name in block letters, the model, this fol
   expect(narrow).not.toContain(blockWord('HEARTH')[0]);
 });
 
-// 18 Oct 2026: a model still loading on the service said "● ready · 32k context" here too (only the footer said loading),
-// and the 32k was the size planned for, not the service's.
+// a model still loading on the service said "● ready · 32k context" here too (only the footer said loading), and the 32k
+// was the size planned for, not the service's.
 test('a model still loading on the service: the page says so, with no context size until the service says it', () => {
   // App.jsx's start: the stand-in's effort and the 32k planned for, with the model's state beside them
   const at = (state) => ({ remote: true, state, name: 'Qwen3.6:35B-A3B', where: '203.0.113.9:60009', gb: state === 'loading' ? 26.1 : null });
@@ -80,7 +80,7 @@ test('a model still loading on the service: the page says so, with no context si
   expect(text).not.toContain('32k');
   const loaded = draw(h(StartPage, { start: { ...svc, svc: at('on'), ctx: 262144 }, width: 107 }), 107).join('\n');
   expect(loaded).toContain('● ready · effort on · 256k context');
-  // 7 Dec 2026: the owner's start said "● ready" while hearth refused its key. Connecting and not answering say so.
+  // the user's start said "● ready" while hearth refused its key. Connecting and not answering say so.
   const connecting = draw(h(StartPage, { start: { ...svc, svc: at('connecting') }, width: 107 }), 107).join('\n');
   expect(connecting).toContain('◐ connecting');
   expect(connecting).not.toContain('● ready');
@@ -265,8 +265,8 @@ const FOLDERS = [
     recent: [conv('Billing or invoice snapshot', 1), conv('Billing or invoice snapshot', 2), conv('(hearth code restarted on the code you changed)', 3), conv('Launch or event countdown card', 30)] },
   { shown: '~/hearth-code', what: 'hearth code', good: 'its code, tests and docs', convs: 0, last: null, trusted: false, recent: [] },
 ];
-// "2 · Doors" (9 Oct 2026, the owner's pick of three): the folders side by side under the bot, each with its last
-// conversations, in the middle of the window's height.
+// "2 · Doors": the folders side by side under the bot, each with its last conversations, in the middle of the
+// window's height.
 test('where to start: the two folders side by side, each with what it is and its last conversations; the one picked marked; never wider or taller than its room', () => {
   for (const [w, rows] of [[132, 77], [132, 38], [107, 30], [100, 28], [80, 22]]) {
     const lines = draw(h(FolderPage, { width: w, rows, folders: FOLDERS, selected: 0, now: NOW }), w);
@@ -394,16 +394,16 @@ test('the real app: the tip on the page under Try until the first message, the f
   expect(r.snapshots.after).not.toContain('※ Tip:');
 }, T);
 
-// 80 × 24: the small page has no Try rows, so the tip stays on the footer, cut there.
-// A tip shows whole or not at all ("1 · Tidy", 9 Oct 2026: a cut tip read "ctrl+b sends this windo…"):
-// in a window too narrow for it "? for shortcuts" stands in, and the memory beside it stays whole.
+// 80 × 24: the small page has no Try rows, so the tip stays on the footer, cut there. A tip shows
+// whole or not at all ("1 · Tidy"): in a window too narrow for it "? for shortcuts" stands in, and the
+// memory beside it stays whole.
 test('a window too narrow for a tip leaves it out whole, never cut; one it fits shows it whole', async () => {
   // The footer's rule (screen-footer.jsx wholeTip): the tip whole, or not at all.
   const { footerParts } = await import('../src/app/screen.jsx');
   const tip = '/init writes an AGENTS.md with notes about this project';
   for (const w of [50, 60]) expect(footerParts({ mode: 'ask', notice: null, width: w, modelState: null, gauges: null, tip }).left).toBe('? for shortcuts');
   expect(footerParts({ mode: 'ask', notice: null, width: 110, modelState: null, gauges: null, tip }).left).toBe(`※ Tip: ${tip}`);
-  // In the real window: 80 × 24, the smallest it draws, has room for it whole (since the memory chip beside it went, 28 Dec 2026).
+  // In the real window: 80 × 24, the smallest it draws, has room for it whole (since the memory chip beside it went).
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
   const w = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, cols: 80, rows: 24, url: fake.url, args: ['--no-flows'], steps: [{ wait: 'Tip: /init' }, { sleep: 400 }, { snapshot: 'narrow' }, ...quit] });
@@ -543,7 +543,7 @@ test('the real app: /resume 2 opens the conversation the page numbers 2; the / m
   expect(r.snapshots.menu).toContain('/resume');
   expect(r.snapshots.end).toContain('resumed: the one before');
   expect(r.snapshots.end).not.toContain('Newest answer.');
-  // the earlier window's own lines are not shown again, and a note only once (7 Oct 2026)
+  // the earlier window's own lines are not shown again, and a note only once
   expect(r.snapshots.end.match(/resumed: the one before/g)).toHaveLength(1);
   expect(r.snapshots.end).not.toContain('Started in bypass permissions');
   expect(r.snapshots.end.match(/Lean harness: the app's checks/g)).toHaveLength(1);

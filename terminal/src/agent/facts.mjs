@@ -54,9 +54,7 @@ export function memoryDirs(cwd, home = homedir()) {
 export const dirFor = (dirs, kind) => (ABOUT_YOU.has(kind) || !dirs.project ? dirs.you : dirs.project);
 
 const day = (d = new Date()) => (typeof d === 'string' ? d : d.toISOString()).slice(0, 10);
-// A fact's words for comparing two facts, in any language (18 Nov 2026, the audit: only a-z and 0-9 were kept, so
-// every Chinese, Japanese or Arabic fact became the same empty key, a new one was refused as "saved already" and the
-// tidy merged unrelated ones). Shared with lessons, agent-memory, recall and autosave.
+// A fact's words for comparing two facts, in any language. Shared with lessons, agent-memory, recall and autosave.
 export const normText = (s) => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const norm = normText;
 const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -71,9 +69,9 @@ const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const DID = /^(?:created|made|wrote|added|fixed|built|ran|updated|deleted|removed|moved|saved|changed|renamed|installed|opened|started|finished|generated|implemented)\b/i;
 const HOW = /\b(?:always|never|should|must|use|prefer|avoid|when|before|after|instead|do not|don'?t|make sure|ask)\b/i;
 export const looksLikeEvent = (text) => DID.test(String(text).trim()) && !HOW.test(text);
-// News: a fact that opens with its date ("On 9 Oct 2026 main was pushed as 83b8729…", "As of
-// 9 Oct 2026, …"). It is true the day it is saved and soon out of date, yet with Claude every fact
-// comes with each request, so it kept counting as used and never reached UNUSED_DAYS (9 Oct 2026).
+// News: a fact that opens with its date ("On). It is true the day it is saved and soon out of
+// date, yet with Claude every fact comes with each request, so it kept counting as used and never
+// reached UNUSED_DAYS.
 const NEWS = /\b(?:\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\d{4}-\d{2}-\d{2}\b)/i;
 export const looksLikeNews = (text) => NEWS.test(String(text).trim().slice(0, 30));
 
@@ -120,18 +118,15 @@ export function formatFact(f) {
 }
 
 // One change at a time in a memory folder. Two hearth code windows in one project,
-// or a window and the save handed over when another one quit, can reach the
-// same folder in the same moment; each reads the facts, then writes. Without
-// this, a fact of one was written over by the other's (both picked the same
-// file name), and of two results for one fact only one was counted (measured
-// 28 Sep 2026, test/facts-at-once.test.mjs). The lock is a folder, .lock,
-// made in one step by whoever gets it; it holds the pid of its owner, so a
-// lock left by a window that was killed is taken over at once. A change never
+// or a window and the save handed over when another one quit, can reach the same
+// folder in the same moment; each reads the facts, then writes. Without this, a
+// fact of one was written over by the other's (both picked the same file name),
+// and of two results for one fact only one was counted (measured). The lock is a
+// folder.lock, made in one step by whoever gets it; it holds the pid of its owner,
+// so a lock left by a window that was killed is taken over at once. A change never
 // waits longer than LOCK_WAIT: past it, it goes ahead as before.
 const LOCK_WAIT = 5000;
-// A change holds the lock for milliseconds: a lock older than this is left over, whoever its pid names now (18 Nov
-// 2026, the audit: a left-over lock whose pid had been reused by another program was never cleared, and every
-// memory step waited LOCK_WAIT with the screen frozen).
+// A change holds the lock for milliseconds: a lock older than this is left over, whoever its pid names now.
 const LOCK_OLD = 5000;
 const held = new Set();
 const nap = (ms) => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch { const t = Date.now() + ms; while (Date.now() < t); } };
@@ -202,8 +197,7 @@ const KEPT = new Set(['first use']);
 const CHANGES = ['add', 'replace', 'retire', 'restore', 'edit'];
 const canUndo = (l, undone) => CHANGES.includes(l.what) && !undone.has(l.batch) && !KEPT.has(l.why);
 // "/memory undo" takes back a save (yours, a Remember, a hand edit), not the daily tidy or a trust change that ran
-// after it (18 Nov 2026, the audit: the line after a save said "/memory undo takes it back" and undo took back the
-// tidy that followed it). A tidy is still undone on its own: undoLast with its batch, or Taken out's Bring back.
+// after it. A tidy is still undone on its own: undoLast with its batch, or Taken out's Bring back.
 const AUTO_BATCH = /^(?:tidy|trust)-/;
 const logLine = (dir, row) => { mkdirSync(dir, { recursive: true }); appendFileSync(join(dir, 'log.jsonl'), `${JSON.stringify({ at: new Date().toISOString(), ...row })}\n`); };
 export function readLog(dir) {
@@ -421,10 +415,8 @@ function pinFactNow(dir, id, pinned = true) {
   return { ...f, pinned };
 }
 
-// Files a fact names ("legend.js", "terminal/rules/bug-fixing.md"): when the
-// fact is about a file that is gone, it is not brought back.
-// Names that look like files but are things (18 Nov 2026, the audit: "Node.js" made a fact about Node never recalled,
-// then retired as "the file it names is gone").
+// Files a fact names ("legend.js", "terminal/rules/bug-fixing.md"): when the fact is about a file that is gone, it is
+// not brought back. Names that look like files but are things.
 const NOT_FILES = /^(?:node|next|nuxt|vue|react|angular|express|nest|deno|bun|three|chart|d3|p5|socket\.io|ember|backbone|knockout|alpine|solid|svelte|preact|gatsby|remix|astro|electron|moment|lodash|underscore|jquery|anime|pixi|babylon|tensorflow|brain|ml5|tone|howler|paper|fabric|leaflet|mapbox-gl|video|plotly|highcharts|handlebars|mustache|riot|mithril|marko|qwik|htmx|hyperscript|immer|redux|zustand|rxjs|zod|yup|joi|sequelize|mongoose|knex|prisma|drizzle|typeorm)\.js$/i;
 export function filesIn(text) {
   return filesSeen(text).filter((p) => !NOT_FILES.test(p));
@@ -445,7 +437,7 @@ const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.venv',
 // The names in a project (five folders deep, about 4,000 entries at most),
 // read on the first question: looking through the project for each fact
 // that names a file cost 2 to 14 ms a fact on every request (measured on
-// hearth-code and SHOP2026, 30 Sep 2026).
+// hearth-code and SHOP2026).
 export function fileNames(root) {
   let set = null;
   const read = () => {
@@ -468,16 +460,13 @@ export function fileNames(root) {
   return { has: (name) => read().has(name) };
 }
 
-// Keeps the memory clean: repeats merge, a fact about a file that is gone
-// and one never brought back in UNUSED_DAYS days go out of use. Every change
-// is in the log, so it can be undone.
-// you: the folder about you. Its facts never go for not being used (18 Nov 2026, the audit): a standing preference
-// ("explain things simply") is in every start's short lines but is seldom the fact a request picks, so it was
-// retired after UNUSED_DAYS while still true. Dated news and a fact about a file that is gone still go.
-// Unused is counted in days the memory was in use (workedDays), not calendar days (19 Nov 2026, the owner: a month away
-// from this project, and the first save back retired 18 of its 22 facts, the commit-and-push rule among them).
-// hold: a big clear-out (more than BIG_TIDY, and more than a quarter of the folder) is not done but kept in state.json
-// as held, for the owner to answer with /memory tidy or /memory keep (tidyDue; tidy() called directly retires).
+// Keeps the memory clean: repeats merge, a fact about a file that is gone and one never brought back in UNUSED_DAYS
+// days go out of use. Every change is in the log, so it can be undone. you: the folder about you. Its facts never go
+// for not being used: a standing preference ("explain things simply") is in every start's short lines but is seldom the
+// fact a request picks, so it was retired after UNUSED_DAYS while still true. Dated news and a fact about a file that
+// is gone still go. Unused is counted in days the memory was in use (workedDays), not calendar days. hold: a big
+// clear-out (more than BIG_TIDY, and more than a quarter of the folder) is not done but kept in state.json as held, for
+// the user to answer with /memory tidy or /memory keep (tidyDue; tidy called directly retires).
 function tidyNow(dir, { today = day(), root = null, you = false, hold = false } = {}) {
   const batch = `tidy-${Date.now()}`;
   const out = { merged: [], retired: [], held: [] };
@@ -523,7 +512,7 @@ function tidyNow(dir, { today = day(), root = null, you = false, hold = false } 
 }
 
 // The days the memory was in use in a folder: noted at each request (noteDay, from recall), and read back from what
-// the folder already holds (the log's dates, the facts' last use), so a folder from before 19 Nov 2026 counts too.
+// the folder already holds (the log's dates, the facts' last use), so a folder from counts too.
 export function workedDays(dir) {
   const set = new Set(readState(dir).days ?? []);
   for (const l of readLog(dir)) if (l.at) set.add(String(l.at).slice(0, 10));
@@ -656,14 +645,13 @@ export function openMemory(cwd, { home = homedir(), today = day(), rules = null 
   return { dirs, ...did };
 }
 
-// What is read at every start: the rules that always hold, in full, then one
-// line per fact. The facts themselves come with the request they fit.
-// maxChars: about 430 tokens, 7 seconds of reading at a cold start.
-// The memory whole, for the opening read of a model on another machine (opening.mjs): every fact in
-// use about the user and about this project, in full, most useful first, each with its kind and the day
-// it was saved (so an old one can be checked), up to maxChars. An event is left out, as above.
-// you: false leaves the facts about the user out of the text (they are still counted): a service that is
-// not the owner's own computer gets only the project's (opening.mjs memorySent).
+// What is read at every start: the rules that always hold, in full, then one line per fact. The facts
+// themselves come with the request they fit. maxChars: about 430 tokens, 7 seconds of reading at a cold
+// start. The memory whole, for the opening read of a model on another machine (opening.mjs): every fact
+// in use about the user and about this project, in full, most useful first, each with its kind and the
+// day it was saved (so an old one can be checked), up to maxChars. An event is left out, as above. you:
+// false leaves the facts about the user out of the text (they are still counted): a service that is not
+// the user's own computer gets only the project's (opening.mjs memorySent).
 export function factsInFull(cwd, { home = homedir(), maxChars = 8000, you: aboutYou = true } = {}) {
   const dirs = memoryDirs(cwd, home);
   const tilde = (p) => (p.startsWith(home) ? `~${p.slice(home.length)}` : p);

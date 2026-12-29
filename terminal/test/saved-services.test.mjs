@@ -1,10 +1,9 @@
-// Your services stay saved (12 Oct 2026, saved-services.mjs, store.mjs, runtime/remote.mjs keyStore). The owner kept
-// typing in their other service's address and their Claude key: a window wrote back the services it read when it
-// opened (a model's context, its own settings, a model picked, the /remote form), so one saved in another window
-// since was lost; a copy of the app with a home of its own wrote its keys over theirs in the Keychain; nothing put
-// back what was lost. Here: each save on the file as it is, two windows and eight processes saving together, the
-// backups, a window following another's saves and writing back one it lost, the repair at a window's start, the
-// key store of a copy, and a preview's services; then two real windows.
+// Your services stay saved. The user kept typing in their other service's address and their Claude key: a window
+// wrote back the services it read when it opened (a model's context, its own settings, a model picked, the /remote
+// form), so one saved in another window since was lost; a copy of the app with a home of its own wrote its keys over
+// theirs in the Keychain; nothing put back what was lost. Here: each save on the file as it is, two windows and
+// eight processes saving together, the backups, a window following another's saves and writing back one it lost, the
+// repair at a window's start, the key store of a copy, and a preview's services; then two real windows.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';

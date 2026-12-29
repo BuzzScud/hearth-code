@@ -116,9 +116,9 @@ test('outside git the folder is walked, the same code left out; old copies are r
   expect(codeFiles(join(cwd, 'a-results'), { max: 2 })).toHaveLength(2);
 });
 
-// The maps are a cache that only grew (54,418 files, 247 MB by 15 Oct 2026, mostly practice copies):
-// a map used is touched; one not used for 30 days goes, and so does a code search index whose folder
-// is gone; looked at once a day at most.
+// The maps are a cache that only grew (54,418 files, 247 MB): a map used is touched; one not used
+// for 30 days goes, and so does a code search index whose folder is gone; looked at once a day at
+// most.
 test('the maps: one used is touched and kept; one unused for 30 days, or an index of a folder that is gone, is deleted; once a day', async () => {
   const { pruneMaps, touchMap, MAP_DAYS } = await import('../src/tools/repomap.mjs');
   const dir = tmp('prune');

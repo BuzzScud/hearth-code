@@ -1,8 +1,7 @@
 // The Agent's helpers (the Agent tool, sub agents): a search handed to a helper before the first step (handFirst,
 // and on hearth with sub agents on several side by side: sendHelpersFirst), and a helper's run itself (runHelper,
 // runHelperNow), named and sent back to work (agentName). Its methods are put on Agent.prototype by agent.mjs, so
-// this is the Agent: every this.x() is the agent's own. Moved from agent.mjs word for word (4 Dec 2026, the owner:
-// "split all 3": that file was over what a model reads whole, 1,000 lines or about 20k tokens).
+// this is the Agent: every this.x is the agent's own. Moved from agent.mjs word for word.
 import { endpointOf, HEARTH_HELPERS } from '../../../models/index.mjs';
 import { lookSet } from './tools.mjs';
 import { helperMode } from './prompt-files.mjs';
@@ -15,10 +14,9 @@ import { firstParts, kindOn, rulesFor, stepsFor } from '../shared/subagent-rules
 import { Agent } from './agent.mjs';
 import { canOf } from './abilities.mjs';
 
-// A helper's step as the window's rows say it (23 Dec 2026, the owner on an opened Explore row: "it keeps snapping up and
-// wont let me see / it also looks wrong", their pick "1 · Full"): what it was, on what, when it ended, and what it came to
-// (lines read, matches, entries, the exit code, the lines changed, why it failed). Only numbers and short words: the
-// window sends these every second while the helper works.
+// A helper's step as the window's rows say it: what it was, on what, when it ended, and what it came to (lines read,
+// matches, entries, the exit code, the lines changed, why it failed). Only numbers and short words: the window sends these
+// every second while the helper works.
 export function trailStep(ev, at = Date.now()) {
   const v = ev?.view ?? {}, num = (x) => (Number.isFinite(x) ? x : null);
   const s = { at, label: String(ev?.label ?? ev?.name ?? 'Step').slice(0, 40), arg: String(ev?.arg ?? '').slice(0, 240) };
@@ -33,16 +31,15 @@ export function trailStep(ev, at = Date.now()) {
 }
 
 // Whether helpers go out before the first step, for both ways of sending them (sendHelpersFirst, handFirst), from the Sent first
-// settings → { ok, work, parts } or { ok: false, why, note?, once? }. One place since 27 Dec 2026 (the sub agents audit: in the
-// owner's chats every helper sent first searched the whole Desktop, for messages like "update memory and stop here"). A function
-// of the agent, not a method: tests bind single methods onto plain objects (hearth-door.test.mjs).
+// settings → { ok, work, parts } or { ok: false, why, note?, once? }. One place (the sub agents audit). A function of the agent,
+// not a method: tests bind single methods onto plain objects (hearth-door.test.mjs).
 export function firstGate(agent, text, kind) {
   const t = String(text ?? '').trim(), R = rulesFor(agent);
   const no = (why, note = null, once = null) => ({ ok: false, why, note, once });
   if (!R['first.on']) return no('sending helpers first is off');
   if (t.length < R['first.minChars'] || t.startsWith('[Automatic note')) return no(`the message is shorter than ${R['first.minChars']} characters`);
-  // A loop whose job is not about code (helpersFirst false, loops.mjs codeJob; 24 Dec 2026): these three search a project's code, and
-  // on "watch this Mac's network traffic" they ran 7 minutes for nothing. The model may still hand work to a helper itself.
+  // A loop whose job is not about code (helpersFirst false, loops.mjs codeJob): these three search a project's code, and on "watch
+  // this Mac's network traffic" they ran 7 minutes for nothing. The model may still hand work to a helper itself.
   if (agent.helpersFirst === false) return no('this loop’s job is not about code', 'Sub agents on: this loop’s job is not about code, so no helpers search the project first. The model may still hand work to one.', 'saidNoFirst');
   // Not a project (your Desktop, your home folder): "find where the code is" there is a search of everything, and ran out of steps.
   const project = isProject(agent.cwd), code = R['first.codeOnly'] ? namesCode(t, { folder: agent.cwd }) : kind === 'question' || aboutTheCode(t);
@@ -61,16 +58,14 @@ function sayGate(agent, gate) {
 }
 
 export class HelpersPart {
-  // How sub agents work, as set on the Sub agents page (shared/subagent-rules.mjs, 24 Dec 2026): the values in force, read as they
-  // are needed. subRules: a set of this agent's own (a test's), in place of the saved one.
+  // How sub agents work, as set on the Sub agents page (shared/subagent-rules.mjs): the values in force, read as they are needed.
+  // subRules: a set of this agent's own (a test's), in place of the saved one.
   rules() { return rulesFor(this); }
   // A question about the code, with the helpers on a smaller model of this service (/subagents <model>): the app hands
   // the search to an explore helper before the first step, as if the model had called the Agent tool, and the model
-  // answers from its report (28 Oct 2026, the owner's pick: Bonsai 9B, offered the Agent tool, searched by itself in
-  // both runs). A request for work is left to the model. 'interrupted', true when it handed it, else false.
+  // answers from its report. A request for work is left to the model. 'interrupted', true when it handed it, else false.
   // The helper a question is handed to first (handFirst): its profile's, and on hearth the explore helper's own size
-  // (HEARTH_HELPERS: the 4b), as runHelper takes it (22 Nov 2026: this asked the profiles alone, which give nothing for a
-  // job on the conversation's own model, so on hearth no question was ever handed to a smaller model first).
+  // (HEARTH_HELPERS: the 4b), as runHelper takes it.
   firstHelperUse() {
     const fromProfile = this.router?.active?.() ? this.router.helper('helpers', { url: this.url, model: this.modelName() }) : undefined;
     return this.onHearth(fromProfile, HEARTH_HELPERS.explore) ?? fromProfile;
@@ -81,8 +76,7 @@ export class HelpersPart {
     // The conversation's own model (a run held on one server: every job there) gains nothing from a search first.
     if (call?.model && call.model === this.modelName()) return false;
     if (!call?.model || !endpointOf(this.url)?.ollama || endpointOf(call.url) !== endpointOf(this.url)) return false;
-    // The same gate as sendHelpersFirst (27 Dec 2026, the sub agents audit: this path read only "Send helpers first", so the
-    // shortest message, a small folder, a folder that is no project and "For a question: 0" did nothing here)
+    // The same gate as sendHelpersFirst
     const gate = firstGate(this, text, kind);
     if (!gate.ok) { sayGate(this, gate); return false; }
     await this.loadMainFirst(); // before the helper's model, so both fit (agent-start.mjs)
@@ -95,23 +89,19 @@ export class HelpersPart {
     return r.stop === 'interrupted' ? 'interrupted' : true;
   }
 
-  // A project the conversation can read whole itself (20 Dec 2026, measured on a three-file project: the helpers' search
-  // ran before the first step, and the model read the same files again after — about 100 s for the question): at SIX text
-  // files or fewer, Read takes a list of paths, so the search costs more than it saves and none are sent.
-  // (six until 24 Dec 2026; now the Sub agents page's "Skip a folder this small", 0: never)
+  // A project the conversation can read whole itself: at SIX text files or fewer, Read takes a list of paths, so the
+  // search costs more than it saves and none are sent. (now the Sub agents page's "Skip a folder this small", 0: never)
   smallProject() {
     const most = rulesFor(this)['first.smallFiles'];
     try { return most > 0 && filesOf(this.cwd).files.length <= most; } catch { return false; }
   }
 
-  // Sub agents on, on hearth (4 Dec 2026, the owner's picks "A · App hands work out" and "As many as are free"): from 22 Nov
-  // to 4 Dec the 27b was offered its helpers and told to use them in about 620 requests, and called none; handFirst runs
-  // only for a question while the app decides, and hearth starts on Model. So before the first step of a request for work
-  // or about the code, the app sends explore helpers side by side, as if the model had called Agent that many times in one
-  // reply: where the request's code is, the tests that cover it (work only), and what else depends on it. Each takes the
-  // first free copy of its list on the door (the 9b, then the conversation's own model, since 16 Dec 2026), beside the conversation (X-Hearth-Job: side);
-  // past the door's side jobs a key (client.mjs HEARTH_SIDE_JOBS) they wait their turn here. Their reports go in as the
-  // Agent results and the conversation's model goes on from them. Not on a run held on one server (hearth@<server>: one model there).
+  // Sub agents on, on hearth: from 22 Nov to 4 Dec the 27b was offered its helpers and told to use them in about 620 requests, and called none; handFirst
+  // runs only for a question while the app decides, and hearth starts on Model. So before the first step of a request for work or about the code, the app
+  // sends explore helpers side by side, as if the model had called Agent that many times in one reply: where the request's code is, the tests that cover
+  // it (work only), and what else depends on it. Each takes the first free copy of its list on the door (the 9b, then the conversation's own model),
+  // beside the conversation (X-Hearth-Job: side); past the door's side jobs a key (client.mjs HEARTH_SIDE_JOBS) they wait their turn here. Their reports
+  // go in as the Agent results and the conversation's model goes on from them. Not on a run held on one server (hearth@<server>: one model there).
   // 'interrupted', true when sent, else false.
   async sendHelpersFirst(text, kind, signal) {
     const t = String(text ?? '').trim();
@@ -127,7 +117,7 @@ export class HelpersPart {
       'its tests': `${asked}\nFind the tests that cover the code this request is about, and the exact command that runs them (package.json scripts, the test folders). Report each test with file:line, and the command. Change nothing.`,
       'what depends on it': `${asked}\nFind what else uses or depends on the code this request is about: its callers, imports, settings and the docs that describe it, so a change does not break them. Report each with file:line and that line copied. Change nothing.`,
     };
-    // Which go out, and how many (the Sub agents page: three for work and two for a question until 24 Dec 2026)
+    // Which go out, and how many (the Sub agents page: three for work and two for a question)
     const parts = gate.parts.map((description) => ({ description, prompt: every[description] }));
     if (!parts.length) return false;
     const stamp = Date.now();
@@ -140,17 +130,14 @@ export class HelpersPart {
     return signal?.aborted || out.some((r) => r?.stop === 'interrupted') ? 'interrupted' : true;
   }
 
-  // A helper (Agent): a second agent with a fresh conversation, the same model, folder, mode,
-  // permissions and web, on the side slot when the server has one (the conversation's place
-  // on the main slot stays), and no Agent of its own. Its steps show on one line as it goes;
-  // only its report comes back. esc stops it with the rest.
-  // One of your helper agents (kind = its name) gets its file's instructions, tools and model.
-  // Agents as Claude Code's work (28 Nov 2026, the owner: "fable deployed sub agents to help it, i want hearth to do the same"): each
-  // has a name (agent1, agent2 …) and is kept when it ends, so agent: <name> sends it back to work with everything it already read and
-  // did (its own conversation, the same helper); background: true runs it as a background job (tools/jobs.mjs startAgent): you go on,
-  // Jobs lists it, shows its steps and stops it, and its report comes as news when it ends (jobEnded, takeJobNews).
-  // One of a reply's helpers that waits for a free place (agent-work.mjs fewAtOnce): its row at once, as waiting;
-  // the helper's own events take the row over (the same id) when its turn comes.
+  // A helper (Agent): a second agent with a fresh conversation, the same model, folder, mode, permissions and web, on the side slot
+  // when the server has one (the conversation's place on the main slot stays), and no Agent of its own. Its steps show on one line as
+  // it goes; only its report comes back. esc stops it with the rest. One of your helper agents (kind = its name) gets its file's
+  // instructions, tools and model. Agents as Claude Code's work: each has a name (agent1, agent2 …) and is kept when it ends, so
+  // agent: <name> sends it back to work with everything it already read and did (its own conversation, the same helper); background:
+  // true runs it as a background job (tools/jobs.mjs startAgent): you go on, Jobs lists it, shows its steps and stops it, and its
+  // report comes as news when it ends (jobEnded, takeJobNews). One of a reply's helpers that waits for a free place (agent-work.mjs
+  // fewAtOnce): its row at once, as waiting; the helper's own events take the row over (the same id) when its turn comes.
   helperWaits(call) {
     let args = {};
     try { args = typeof call?.function?.arguments === 'string' ? JSON.parse(call.function.arguments) : call?.function?.arguments ?? {}; } catch {}
@@ -195,8 +182,8 @@ export class HelpersPart {
     return { name: back, kept };
   }
 
-  // One helper stopped by itself, by the id its 'helper' events carry (the Loops page's Stop on a sub agent, 23 Dec 2026): what it found so
-  // far comes back, and the conversation goes on. false: there is none of that id at work.
+  // One helper stopped by itself, by the id its 'helper' events carry (the Loops page's Stop on a sub agent): what it found so far comes
+  // back, and the conversation goes on. false: there is none of that id at work.
   stopHelper(id) { const c = this.helperStops?.get(id); c?.abort(); return Boolean(c); }
 
   async runHelperNow(id, args, shown, turnSignal, { bg = null, name = 'agent', kept = null } = {}) {
@@ -223,11 +210,10 @@ export class HelpersPart {
     const bare = (m) => String(m ?? '').toLowerCase().replace(/:latest$/, '');
     const otherModel = own && ![bare('main'), bare(endpointOf(this.url)?.model)].includes(bare(own.model)) ? own.model : null;
     // Helpers sent to another model of the conversation's own Ollama service (/subagents <model>) go the same way: each
-    // call names that model. Moved there by its profile, the helper connected that model at the same address, which
-    // names one model, so the conversation went on on the helper's, and the service, asked for its own context, let the
-    // main model go (28 Oct 2026, the Bonsai helpers check: 9B's answer and its next message came from 2B).
-    // On hearth each kind has its own size, as hearth 3.0's helpers do (HEARTH_HELPERS: general → the 9b, explore → the 4b,
-    // lookup → the 2b), unless a profile sends the helpers to hearth by name.
+    // call names that model. Moved there by its profile, the helper connected that model at the same address, which names
+    // one model, so the conversation went on on the helper's, and the service, asked for its own context, let the main
+    // model go. On hearth each kind has its own size, as hearth 3.0's helpers do (HEARTH_HELPERS: general → the 9b, explore
+    // → the 4b, lookup → the 2b), unless a profile sends the helpers to hearth by name.
     const away = !own && this.helpersElsewhere() ? this.onHearth(this.router?.active?.() ? this.router?.helper?.('helpers', { url: this.url, model: this.modelName() }) : null, HEARTH_HELPERS[kind] ?? 'helpers') ?? this.router?.helper?.('helpers', { url: this.url, model: this.modelName() }) : null;
     const awayHere = away?.model && endpointOf(this.url)?.ollama && endpointOf(away.url) === endpointOf(this.url) ? away.model : null;
     const ownUse = (otherModel || awayHere) && endpointOf(this.url)?.ollama ? { model: otherModel ?? awayHere, numCtx: R.room, keepAlive: '30m' } : undefined;
@@ -235,13 +221,11 @@ export class HelpersPart {
     const mode = helperMode(own, this.mode);
     const wt = !kept && own?.isolation === 'worktree' ? openWorktree(this.cwd, kind) : null;
     if (wt?.error) { this.emit('tool', { id, name: 'Agent', ...shown, view: { kind: 'error', message: `no copy for the ${kind} helper: ${wt.error}` }, error: true }); return { text: `The ${kind} helper works only in its own copy of the repository (Isolation: worktree), and ${wt.error}. Do the work yourself, or use another kind.`, error: true }; }
-    // On the smaller model (28 Oct 2026, the owner's picks after the Bonsai helpers check): the short instructions
-    // (smallHelperPrompt). It thinks as the conversation does: tried without, 2B's reports answered one part of two
-    // and 9B searched the rest itself (10 replies); with, they covered both. Its report is checked against the files
-    // below (helper-proof.mjs).
-    // On hearth an explore or lookup helper only looks (27 Dec 2026, the owner's pick A · Full): the short instructions too, not
-    // the conversation's whole set (its skills, habits, git rules), which every one of its steps read again; a general helper and
-    // your own agents keep the whole set.
+    // On the smaller model: the short instructions (smallHelperPrompt). It thinks as the conversation does: tried without, 2B's
+    // reports answered one part of two and 9B searched the rest itself (10 replies); with, they covered both. Its report is
+    // checked against the files below (helper-proof.mjs). On hearth an explore or lookup helper only looks: the short
+    // instructions too, not the conversation's whole set (its skills, habits, git rules), which every one of its steps read
+    // again; a general helper and your own agents keep the whole set.
     const small = Boolean(awayHere) || (!own && (kind === 'explore' || kind === 'lookup') && Boolean(endpointOf(this.url)?.hearth));
     const t0 = Date.now();
     const slot = this.slots ? { main: this.slots.side ?? this.slots.main } : undefined;
@@ -256,12 +240,11 @@ export class HelpersPart {
     });
     // Its tools: the app's, and of the MCP tools those its file names (mcp__github__get_* names several).
     const toolFilter = own ? helperToolFilter(own.tools, [...this.tools().map((t) => t.function.name), ...this.mcpEntries().map((e) => e.name)]) : kind === 'explore' || kind === 'lookup' ? lookSet(R['explore.tools']) : null;
-    // Sent back, it was set up already: only what it says this time is listened to, and it has its kind's full steps again (27 Dec
-    // 2026, the sub agents audit: the report's few steps at its limit stayed, so one sent back stopped again after 2).
+    // Sent back, it was set up already: only what it says this time is listened to, and it has its kind's full steps again.
     if (kept) { for (const ev of ['tool', 'assistant', 'reasoning', 'text', 'tool-writing', 'stats']) helper.removeAllListeners(ev); helper.maxSteps = stepsFor(R, kind); }
     if (!kept) Object.assign(helper, { jobs: this.jobs, monitors: this.monitors, userHooks: this.userHooks, isHelper: true, router: ownUse ? null : this.router, parentTurn: () => this.turn, onSpent: (u) => this.countSpent(u), look: 'off', toolFilter, ownUse, canSee: this.canSee, visionOn: this.visionOn, allowedPrefixes: this.allowedPrefixes, attachedPaths: this.attachedPaths, setMode: () => {} });
     // What this conversation may use (its connectors) holds for its helpers too, as it stands at each step: web search off for the chat
-    // was still on for its helpers (23 Dec 2026). A pause holds them between their steps as well.
+    // was still on for its helpers. A pause holds them between their steps as well.
     if (!kept) { helper.connectorsNow = () => this.connectorsNow(); helper.gate = (sig) => this.gate?.(sig); }
     // The same MCP servers and this conversation's list of their tools (worked out for its own room), and what you allowed.
     if (this.mcpFrozen && !kept) Object.assign(helper, { mcpFrozen: this.mcpFrozen, mcpPlans: new Map(), mcpPrints: this.mcpPrints });
@@ -270,30 +253,27 @@ export class HelpersPart {
     // In its own copy (wt) there is nothing of yours to put back.
     if (this.rewind && !wt && !kept) helper.rewind = { begin: async () => null, edited: (...a) => this.rewind.edited(...a), around: (fn) => this.rewind.around(fn), moved: () => {}, whenMoved: async () => {} };
     const steps = [];
-    // trail: the same steps as the window draws them (trailStep), every one, with when each ended (23 Dec 2026)
+    // trail: the same steps as the window draws them (trailStep), every one, with when each ended
     const trail = [];
     let report = '';
-    // The tokens it has written this time (8 Dec 2026, the owner, on the window's strip reading "running 0:00 · 0 tokens"
-    // while an explore helper took its 30th step: "or is it working?"): its finished replies (its stats; one sent back
-    // counts from where it was), and the reply under way by its pieces, as the app counts the conversation's own (app-run.mjs
-    // stream: a piece one, a tool call sent whole its size), said at most every half second.
+    // The tokens it has written this time: its finished replies (its stats; one sent back counts from where it was), and the
+    // reply under way by its pieces, as the app counts the conversation's own (app-run.mjs stream: a piece one, a tool call
+    // sent whole its size), said at most every half second.
     const tok0 = helper.stats?.outTokens ?? 0;
     const req0 = helper.stats?.requests ?? 0; // its replies this time: what its step limit counts (one reply may make several calls)
     let streamed = 0, callNow = null, saidAt = 0, stepAt = t0;
     const tokens = () => Math.max(0, (helper.stats?.outTokens ?? 0) - tok0) + streamed;
-    // The helpers panel (app/helpers-panel.mjs, 28 Oct 2026): which model it runs on, its steps and its last one, as it goes.
-    // background: one sent with background: true, which the conversation does not wait for (the window's strip leaves it out).
-    // task: what it was sent to do (its description), for the window's row of it
-    // steps (20 Dec 2026, the owner: "add more details on what the helpers / sub agents are doing"): the steps it took,
-    // in order, so the window's row opens on them while it works and after (the finished row's content is the report).
-    // What it does now: thinking, writing, or the step under way (now); see doing() below.
+    // The helpers panel (app/helpers-panel.mjs): which model it runs on, its steps and its last one, as it goes. background:
+    // one sent with background: true, which the conversation does not wait for (the window's strip leaves it out). task: what
+    // it was sent to do (its description), for the window's row of it steps: the steps it took, in order, so the window's row
+    // opens on them while it works and after (the finished row's content is the report). What it does now: thinking, writing,
+    // or the step under way (now); see doing below.
     const live = { doing: 'starting', now: null };
     const panel = (more = {}) => this.emit('helper', { id, kind: own ? own.kind : kind === 'general' ? 'Agent' : kind === 'lookup' ? 'Lookup' : 'Explore', task: String(args.description ?? shown.arg ?? '').slice(0, 200), model: ownUse?.model ?? helper.modelName() ?? this.helpersAway?.model ?? this.modelName(), steps: steps.length, last: steps.at(-1)?.slice(2) ?? '', doing: live.doing, now: live.now, lastAt: stepAt, started: t0, tokens: tokens(), ...(bg ? { background: true } : {}), ...more, log: steps, trail });
     // the app's own steps in it (its step limit, its report checked against the files), in the same trail
     const appStep = (arg, error) => trail.push({ at: Date.now(), label: 'App', arg: String(arg).slice(0, 240), kind: 'note', ...(error ? { error: String(error).slice(0, 200) } : {}) });
     const piece = (n) => { streamed += n; if (Date.now() - saidAt >= 500) { saidAt = Date.now(); panel(); } };
-    // What it does now (24 Dec 2026, the owner, of a loop's sub-agent cards: "ensure these update fully too"): thinking,
-    // writing, or the step under way (now), said as soon as that changes.
+    // What it does now: thinking, writing, or the step under way (now), said as soon as that changes.
     const doing = (d, now = live.now) => { if (live.doing === d && live.now === now) return false; live.doing = d; live.now = now; saidAt = Date.now(); panel(); return true; };
     // past the Sub agents number (client.mjs withTurn), or in hearth's line: its row says it waits its turn until its first word
     helper.on('queued', () => doing('waiting', null));
@@ -312,14 +292,12 @@ export class HelpersPart {
     this.agentsKept.set(name, { helper, kind, own, running: true, closed: false });
     let reason;
     try { reason = await helper.send(args.prompt, { signal }); } catch (e) { reason = 'error'; report ||= `It stopped: ${e.message}`; }
-    // Stopped at its step limit with nothing written (18 Nov 2026: five audit helpers in a row came back "(it ended
-    // without a report)", 30 steps of findings each lost): asked once for its report from what it has found, as Claude
-    // Code's sub-agents always end with one. A few steps only; it stays marked as stopped at the limit.
-    // Its replies when the step limit stopped it, before the report (the Sub agents page's forecast counts these: 27 Dec 2026)
+    // Stopped at its step limit with nothing written: asked once for its report from what it has found, as Claude Code's
+    // sub-agents always end with one. A few steps only; it stays marked as stopped at the limit. Its replies when the step
+    // limit stopped it, before the report (the Sub agents page's forecast counts these)
     const stepReplies = Math.max(0, (helper.stats?.requests ?? 0) - req0);
-    // Asked in replies that cannot call tools (27 Dec 2026, the sub agents audit: asked with its tools on, a helper searched and read 3 more
-    // files instead and ended with no report after 28 minutes), as many tries as the page's "Steps to write that report"; with nothing
-    // usable, the report is made from its steps (agent-model.mjs reportNow).
+    // Asked in replies that cannot call tools, as many tries as the page's "Steps to write that report"; with nothing usable, the report is
+    // made from its steps (agent-model.mjs reportNow).
     if (reason === 'limit' && !report.trim() && !signal?.aborted && R['report.atLimit']) {
       steps.push('⏺ step limit reached: asked for its report');
       appStep('step limit reached: asked for its report');
@@ -330,7 +308,7 @@ export class HelpersPart {
     // it, so the conversation need not read them again; what the files do not have sends it back once to look again.
     let checked = null;
     const claims = () => (report.trim() && !signal?.aborted ? claimedArtifacts(report, this.cwd) : []);
-    // (how often a wrong report goes back: once until 24 Dec 2026, now the Sub agents page's "Send a wrong report back")
+    // (how often a wrong report goes back: once)
     if (R['report.check'] && ownUse && (own ? own.tools === 'look' : kind === 'explore' || kind === 'lookup') && report.trim() && !signal?.aborted) {
       checked = checkReport(report, this.cwd);
       for (let back = 0; back < R['report.rechecks'] && checked.problems.length && (reason === 'done' || reason === 'answered') && !signal?.aborted; back++) {
@@ -341,9 +319,9 @@ export class HelpersPart {
         if (!signal?.aborted) checked = checkReport(report, this.cwd);
       }
     } else if (R['report.claims'] && claims().length && (reason === 'done' || reason === 'answered')) {
-      // A helper the cite check does not cover (the conversation's own model, or one that writes): what it claims
-      // to have made is still checked, cheaply (20 Dec 2026: an explore helper said it had saved a PDF it never
-      // wrote). A report that says a file is saved when it is not goes back to look again (as often as the page says).
+      // A helper the cite check does not cover (the conversation's own model, or one that writes): what it claims to
+      // have made is still checked, cheaply. A report that says a file is saved when it is not goes back to look again
+      // (as often as the page says).
       checked = { proof: [], problems: claims() };
       for (let back = 0; back < R['report.rechecks'] && checked.problems.length && (reason === 'done' || reason === 'answered') && !signal?.aborted; back++) {
         steps.push(`✗ checked: ${checked.problems.join('; ').slice(0, 120)}`);
@@ -354,9 +332,9 @@ export class HelpersPart {
       }
     }
     const secs = (Date.now() - t0) / 1000;
-    // tokens on the finished event too (20 Dec 2026: the window's row of a helper says its steps and tokens together)
+    // tokens on the finished event too
     panel({ done: true, secs, reason: alone() ? 'stopped' : reason, tokens: tokens() });
-    this.stats.requests += Math.max(0, helper.stats.requests - req0); // this time's only: one sent back counted its first time again (27 Dec 2026)
+    this.stats.requests += Math.max(0, helper.stats.requests - req0); // this time's only: one sent back counted its first time again
     // Its own copy: taken away when it changed nothing, else kept, with where and the diff under its report.
     const isolated = wt ? worktreeNote(closeWorktree(wt), (p) => (p.startsWith(`${homedir()}/`) ? `~${p.slice(homedir().length)}` : p)) : '';
     // Kept to be sent back, unless its own copy went with its end.
@@ -372,11 +350,11 @@ export class HelpersPart {
     const proof = checked ? proofBlock(checked) : '';
     const again = wt ? '' : `\n\n(It is ${name}: send it back with the Agent tool's agent: "${name}" and a new prompt; it goes on from everything it already read and did.)`;
     const body = `${report.trim() || '(it ended without a report)'}${proof ? `\n\n${proof}` : ''}${isolated ? `\n\n${isolated}` : ''}${again}`;
-    // tokens and log (20 Dec 2026: the window's finished row says its tokens; a report with nothing cited carries its
-    // steps as the log, so the row can open on them without them standing twice, steps then report)
+    // tokens and log (a report with nothing cited carries its steps as the log, so the row can open on them without
+    // them standing twice, steps then report)
     const cited = steps.some((s) => /file:line|:[0-9]+\b/.test(body));
-    // trail and report (23 Dec 2026, "1 · Full"): the window's finished row opens on its steps as rows, then its report as
-    // written (not the note to the model on sending it back)
+    // trail and report: the window's finished row opens on its steps as rows, then its report as written (not the note to
+    // the model on sending it back)
     const shownReport = [report.trim() || '(it ended without a report)', proof, isolated].filter(Boolean).join('\n\n');
     const view = { kind: 'agent', steps: steps.length, replies: Math.max(0, (helper.stats?.requests ?? 0) - req0), ...(reason === 'limit' ? { stepReplies } : {}), secs, reason, tokens: tokens(), content: `${steps.join('\n')}${steps.length ? '\n\n' : ''}${body}`, ...(cited ? {} : { log: steps }), trail, report: shownReport };
     // A background one ends on its own: it stops nothing but itself, and says so in its report.

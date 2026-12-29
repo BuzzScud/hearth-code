@@ -41,8 +41,8 @@ export async function ollamaVersion(url, opts = {}) {
 export const COLD_CTX = 32_768;
 export const ollamaCtx = (m) => (m?.loadedCtx || Math.min(m?.ctx || COLD_CTX, COLD_CTX));
 // The least context the agent works in: 32k, or the model's longest when that is less. The
-// instructions and tools alone are about 5k tokens, and a service's own size can be Ollama's 4k
-// (2 Oct 2026: qwen3.5:9b on a service, loaded at 4k, cut every prompt without saying so).
+// instructions and tools alone are about 5k tokens, and a service's own size can be Ollama's
+// 4k.
 export const floorCtx = (m) => Math.min(m?.ctx || COLD_CTX, COLD_CTX);
 
 // What /api/show says, kept by digest: the abilities (null on an Ollama too old
@@ -137,7 +137,7 @@ export async function ollamaPs({ url, key, model, signal, timeoutMs = 5000 } = {
 }
 
 // Every model loaded on the service now, by name and size in bytes (the helpers panel's memory line, terminal
-// app/helpers-panel.mjs, 28 Oct 2026); null when the service does not answer or is not Ollama.
+// app/helpers-panel.mjs); null when the service does not answer or is not Ollama.
 export async function ollamaLoaded({ url, key, signal, timeoutMs = 3000 } = {}) {
   let ps;
   try { ps = await call(url, '/api/ps', { key, signal, timeoutMs }); } catch { return null; }
@@ -152,7 +152,7 @@ export const isOutOfMemory = (text) => /out of memory|failed to allocate|unable 
 // Keep loaded's "while open": every request keeps the model this long, and the open window asks
 // again before it runs out (App.jsx, with the footer's /api/ps look). A window that could not say
 // it was closing (a crash, the Mac restarting, no network as it closed) leaves the model loaded at
-// most this long, not for ever as keep_alive -1 did (3 Oct 2026: a 25 GB model was found kept).
+// most this long, not for ever as keep_alive -1 did.
 export const OPEN_KEEP = '15m';
 export const OPEN_KEEP_MS = 15 * 60_000;
 
@@ -182,12 +182,11 @@ export async function unloadOllama({ url, key, model, timeoutMs = 10_000 }) {
   } catch { return false; }
 }
 
-// A run that borrows a model of the service (a test's questions, the code map's labels; 3 Oct 2026, the
-// owner's rule after a run left a 26 GB model loaded for an hour: never hold a model on the service
-// after the work is done). Before it starts: whether the model was already loaded (then it is someone
-// else's to keep). When it ends, finished or stopped: release() lets it go, but only when this run
-// loaded it; unknown (the service did not say) counts as loaded by this run. Its own requests ask the
-// service to keep the model RUN_KEEP at most, so even a run killed outright leaves it that long.
+// A run that borrows a model of the service (a test's questions, the code map's labels). Before it
+// starts: whether the model was already loaded (then it is someone else's to keep). When it ends,
+// finished or stopped: release lets it go, but only when this run loaded it; unknown (the service did
+// not say) counts as loaded by this run. Its own requests ask the service to keep the model RUN_KEEP at
+// most, so even a run killed outright leaves it that long.
 export const RUN_KEEP = '5m';
 export async function borrowOllama({ url, key = null, model }) {
   const before = await ollamaPs({ url, key, model });

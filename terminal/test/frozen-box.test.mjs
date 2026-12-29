@@ -1,7 +1,6 @@
-// The question box that "looks frozen" (9 Dec 2026, the owner: after a while away, a click on hearth's question did
-// nothing). Four ways it could: the app's link to the window closed for good (bridge.mjs), a click lost while the window
-// reconnected (ui.html, window-page.test.mjs), a click counted from an old screen (app-ask.mjs askClick), and a second
-// question taking the first one's place (app-agent.mjs askLineOf).
+// The question box that "looks frozen". Four ways it could: the app's link to the window closed for good (bridge.mjs), a
+// click lost while the window reconnected (ui.html, window-page.test.mjs), a click counted from an old screen
+// (app-ask.mjs askClick), and a second question taking the first one's place (app-agent.mjs askLineOf).
 import { test, expect } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';

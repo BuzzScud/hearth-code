@@ -1,22 +1,18 @@
-// The question box's rules, one copy for every place it is drawn (23 Dec 2026, the owner's pick "1 · One box everywhere"):
-// the terminal (app-ask.mjs gives it the prompt box's text editor), the window (the same app, through bridge.mjs) and
-// hearth's staff chat (index.mjs makes a browser copy of this file and puts it just before host.js, in host.js's script:
-// hearth's deploy/sync-ac-chat.mjs copies this folder and expects six scripts). So this file imports nothing, and every
-// function here is plain: (box, a key or a click) → box.
+// The question box's rules, one copy for every place it is drawn: the terminal (app-ask.mjs gives it the prompt box's text
+// editor), the window (the same app, through bridge.mjs) and hearth's staff chat (index.mjs makes a browser copy of this
+// file and puts it just before host.js, in host.js's script: hearth's deploy/sync-ac-chat.mjs copies this folder and
+// expects six scripts). So this file imports nothing, and every function here is plain: (box, a key or a click) → box.
 //
-// The box (9 Oct 2026, the owner's pick "2 · Claude Code box"): the model's questions in one box, a tab each
-// (← ☐ Git guide ☐ Who gets it ✔ Submit →), ←/→ or tab to go back and forth with the answers kept, and a last row you
-// type into right there. A question that takes several (several: true) ticks with space, a number or a click; any other
-// answers on a pick (a number, enter, a click) and goes on to the next question not answered (23 Dec 2026, the owner's
-// pick "Pick answers, moves on": in a group every question used to tick in the terminal while the window's click answered).
-// Words you type and a pick go together: the pick is the answer and your words a note on it (the owner's pick "A note on
-// the pick"); words with no pick are your own answer. With more than one question a Submit page shows every answer
-// before they go. Esc stops: the questions you answered still go to the model, and it waits for your next message.
-// "Chat about this instead", the last row of the model's questions, does the same and says you want to talk it over.
-// A choice may bring a sketch (preview): the one shown is the one for the row you are on; with sketches, a click on
-// another choice shows its sketch first and a second click picks it.
-// The app's own questions (the check-in, stuck, the go-ahead, the step limit) are one question with no ticks, no notes
-// and no Chat row: their code reads the picked words as they are.
+// The box: the model's questions in one box, a tab each (← ☐ Git guide ☐ Who gets it ✔ Submit →), ←/→ or tab to go back and
+// forth with the answers kept, and a last row you type into right there. A question that takes several (several: true)
+// ticks with space, a number or a click; any other answers on a pick (a number, enter, a click) and goes on to the next
+// question not answered. Words you type and a pick go together: the pick is the answer and your words a note on it; words
+// with no pick are your own answer. With more than one question a Submit page shows every answer before they go. Esc stops:
+// the questions you answered still go to the model, and it waits for your next message. "Chat about this instead", the last
+// row of the model's questions, does the same and says you want to talk it over. A choice may bring a sketch (preview): the
+// one shown is the one for the row you are on; with sketches, a click on another choice shows its sketch first and a second
+// click picks it. The app's own questions (the check-in, stuck, the go-ahead, the step limit) are one question with no
+// ticks, no notes and no Chat row: their code reads the picked words as they are.
 
 // Your words put in where the cursor is (a paste, a letter typed on a choice). The terminal has its own editor for keys.
 const insertAt = (s, text) => { const v = String(s?.value ?? ''), c = Math.min(v.length, s?.cursor ?? v.length); return { value: v.slice(0, c) + text + v.slice(c), cursor: c + text.length }; };
@@ -159,10 +155,10 @@ export function askKey(req, box, ch, key = {}, edit = plainEdit) {
   return { box };
 }
 
-// A click on a row in the window (9 Dec 2026, the owner: "clicks did nothing"): the question and the row it was on, not
-// keys counted from an old screen. The box is put on that question and row as it stands here, then that row does what
-// enter (or space, for a question that takes several) does there. The row you type into is only gone to. With sketches,
-// a click on a choice you are not on shows its sketch first; the next click on it picks it.
+// A click on a row in the window: the question and the row it was on, not keys counted from an old screen. The box is
+// put on that question and row as it stands here, then that row does what enter (or space, for a question that takes
+// several) does there. The row you type into is only gone to. With sketches, a click on a choice you are not on shows
+// its sketch first; the next click on it picks it.
 export function askClick(req, box, { at, row } = {}, edit = plainEdit) {
   const tab = box.tabs[at];
   if (!tab || !Number.isInteger(row) || row < 0 || row >= tab.options.length) return { box };

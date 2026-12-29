@@ -1,6 +1,4 @@
-// The Map (14 Dec 2026, the owner's ask: "show me the entire project structure of the agentic coder as a flow chart …
-// map it like obsidian notes", then "make it all fit on the page" and "add that as a page … name the page Map and add it
-// in the code category"). The window's rail has it under Code; the hub serves it:
+// The Map. The window's rail has it under Code; the hub serves it:
 //   /map                         the page (map.html): Flow chart · Graph · Folders, and a note for every file
 //   /map.json?of=folder|agentic  what it draws: every text file of the window's folder (or of hearth code's own code),
 //                                its size, the comment at its top, and which file imports which

@@ -1,10 +1,9 @@
-// Profiles (8 Oct 2026, the owner's ask and picks): a profile is a server, a model and that model's
-// settings, under a name (Main, Fast, Review…). Each AI (who asks: the main conversation, /btw, the
-// helpers) and each task group (a task type, a category, a skill) points at a profile by name, and a
-// request reads its profile as it is sent: change a profile and the next request goes the new way, in
-// every window on this Mac. A profile may name a backup: when its server is busy (it says so, or sends
-// nothing for spillAfter seconds) the request goes to the backup instead.
-// Kept in ~/.hearth-code/profiles.json:
+// Profiles: a profile is a server, a model and that model's settings, under a name (Main, Fast,
+// Review…). Each AI (who asks: the main conversation, /btw, the helpers) and each task group (a task
+// type, a category, a skill) points at a profile by name, and a request reads its profile as it is
+// sent: change a profile and the next request goes the new way, in every window on this Mac. A profile
+// may name a backup: when its server is busy (it says so, or sends nothing for spillAfter seconds) the
+// request goes to the backup instead. Kept in ~/.hearth-code/profiles.json:
 //   { profiles: { Main: { server: { kind, source, address, port, connect, keyId }, model, backup, spillAfter, level, limits }, … },
 //     uses: { 'ai:main': 'Main', 'type:fix': 'Review', 'skill:write-a-test': 'Fast', … } }
 // Who wins when several fit: the skill, then the task type, then its category, then the AI's own,
@@ -87,8 +86,7 @@ export function inheritedOf(row, data) {
 // The server part of a saved /remote set-up (never its key: that stays in the Keychain under keyId).
 export const serverOf = (r) => (r ? { kind: r.kind, source: r.source ?? null, address: r.address ?? '', port: r.port ?? null, connect: r.connect ?? 'http', keyId: r.keyId ?? 'default' } : null);
 export const sameServer = (a, b) => Boolean(a && b) && a.kind === b.kind && (a.address ?? '') === (b.address ?? '') && (a.port ?? null) === (b.port ?? null);
-// A server in a word or two, for a column 12 wide: hearth by name, another service by its host (7 Dec 2026: every one of
-// them used to say "service", so hearth and a GPU server looked the same in /profiles).
+// A server in a word or two, for a column 12 wide: hearth by name, another service by its host.
 const hostWord = (address) => { const h = String(address ?? '').replace(/^\w+:\/\//, '').replace(/[/:].*$/, ''); return h.length > 11 ? `${h.slice(0, 10)}…` : h; };
 export const serverWord = (s) => (!s ? 'no server' : s.source === 'hearth' || /(^|\.)hearth\.monster(\/|:|$)/.test(String(s.address ?? '').replace(/^\w+:\/\//, '')) ? 'hearth' : s.kind === 'openai' ? hostWord(s.address) || 'a service' : 'your computer');
 
@@ -150,9 +148,8 @@ export function writeProfiles(data) {
 }
 export const profilesSaved = () => existsSync(PROFILES_FILE());
 
-// /subagents <model> (28 Oct 2026, the owner's pick "/subagents shortcut + profiles"): the helpers it starts on that
-// model, on the given server: its profile there is used, or one is made ("Helpers · <model>"), and the Helpers it
-// starts row points at it. Answers { name, made, data }.
+// /subagents <model>: the helpers it starts on that model, on the given server: its profile there is used, or one is
+// made ("Helpers · <model>"), and the Helpers it starts row points at it. Answers { name, made, data }.
 export function helpersTo(data, model, server) {
   const found = Object.entries(data.profiles ?? {}).find(([, p]) => p.model === model && sameServer(p.server, server));
   const name = found?.[0] ?? `Helpers · ${model}`;
@@ -162,10 +159,9 @@ export function helpersTo(data, model, server) {
 
 // ---- /remote and the conversation's profile ------------------------------------------------------
 
-// /remote's Connect, and a window's start on the remote (9 Oct 2026, the owner's pick: "Connect makes the
-// new model Main", every window following from its next step). Before, Connect moved the window and the
-// router moved it back to Main at the next step. r: the /remote set-up connected, its model the one in use.
-// { name, was, data } with the conversation's profile on that server and model, or null when it is already.
+// /remote's Connect, and a window's start on the remote. Before, Connect moved the window and the router
+// moved it back to Main at the next step. r: the /remote set-up connected, its model the one in use. {
+// name, was, data } with the conversation's profile on that server and model, or null when it is already.
 export function withMain(data, r) {
   const own = data.uses['ai:main'];
   const name = own && data.profiles[own] ? own : MAIN_PROFILE;
@@ -177,9 +173,9 @@ export function withMain(data, r) {
   const backup = b && sameServer(b.server, server) && b.model === r.model ? null : p?.backup ?? null;
   return { name, was: p ?? null, data: { profiles: { ...data.profiles, [name]: { ...(p ?? { spillAfter: 30 }), server, model: r.model, backup } }, uses: { ...data.uses, 'ai:main': name } } };
 }
-// Connect rematch (20 Nov 2026): existing helper profiles move onto this server's matching models
-// (Vision / Fast / Search / Review). A profile that is not there yet is not made; Writer and unused
-// other-API rows (Claude) stay. picks: roleModels(). { data, changed } or null when nothing moved.
+// Connect rematch: existing helper profiles move onto this server's matching models (Vision / Fast
+// / Search / Review). A profile that is not there yet is not made; Writer and unused other-API rows
+// (Claude) stay. picks: roleModels. { data, changed } or null when nothing moved.
 export function withRoles(data, r, picks) {
   if (!r || !picks) return null;
   const server = serverOf(r);
@@ -204,9 +200,9 @@ export function withRoles(data, r, picks) {
   if (!changed.length) return null;
   return { data: { profiles, uses }, changed };
 }
-// The other way (9 Oct 2026): Main changed in /profiles, the hub or a window's route, so /remote's saved
-// set-up (where a window starts) names it too; else the next start put Main back. The set-up to save, from
-// the server's own saved one in /remote (its key's name, its address), or null when it already is.
+// The other way: Main changed in /profiles, the hub or a window's route, so /remote's saved set-up (where
+// a window starts) names it too; else the next start put Main back. The set-up to save, from the server's
+// own saved one in /remote (its key's name, its address), or null when it already is.
 export function remoteOfMain(settings, data) {
   const p = data.profiles[profileFor({}, data).name];
   const r = settings?.remote;
@@ -214,11 +210,11 @@ export function remoteOfMain(settings, data) {
   const saved = sameServer(serverOf(r), p.server) ? r : Object.values(settings.remotes ?? {}).find((x) => sameServer(serverOf(x), p.server));
   return saved ? { ...saved, model: p.model, use: true } : null;
 }
-// /remote's "Just this window" (9 Oct 2026, the owner's picks): the profiles as one window sees them while it
-// runs on a service of its own, the file left as it is, so the other windows stay where Main is. own: { server,
-// model }. Every job follows the window: the conversation's profile is that model; a profile on that server
-// keeps its model; one on another server is that model too. A backup on another server is
-// none here (the window never reaches outside its service): a busy server means a wait.
+// /remote's "Just this window": the profiles as one window sees them while it runs on a service of its own, the
+// file left as it is, so the other windows stay where Main is. own: { server, model }. Every job follows the
+// window: the conversation's profile is that model; a profile on that server keeps its model; one on another
+// server is that model too. A backup on another server is none here (the window never reaches outside its
+// service): a busy server means a wait.
 export function windowView(data, own) {
   if (!own?.server || !own.model) return data;
   const main = profileFor({}, data).name;
@@ -234,7 +230,7 @@ export function windowView(data, own) {
   return { profiles, uses: { ...data.uses, 'ai:main': main ?? MAIN_PROFILE } };
 }
 // The AIs whose profile is on another server than the conversation's: what Connect says stays where it
-// is (the owner's pick: the helpers keep their own profiles). [{ label, model, where }], one per profile.
+// is. [{ label, model, where }], one per profile.
 export function helpersAway(data) {
   const main = data.profiles[profileFor({}, data).name];
   const by = new Map();
@@ -288,8 +284,8 @@ export function stepUse(pk, key, dir) {
 export function cannotDo(row, profile, catalog) {
   if (!row.needs || !profile) return null;
   const m = catalog?.find((x) => x.id === profile.model);
-  // 7 Dec 2026: a model the service's list does not have, or does not mark, is not called wrong when its name says
-  // what it is (embeddinggemma, nomic-embed-text, …): the warning was shown for embeddinggemma:latest.
+  // a model the service's list does not have, or does not mark, is not called wrong when its name says what it is
+  // (embeddinggemma, nomic-embed-text, …): the warning was shown for embeddinggemma:latest.
   const embedName = /embed/i.test(String(profile.model ?? ''));
   if (!m) return row.needs === 'embedding' && !embedName ? `${profile.model} may not be an embedding model (its service does not say)` : null;
   if (row.needs === 'vision' && !m.vision) return `${profile.model} cannot see pictures`;

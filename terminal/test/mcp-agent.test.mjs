@@ -73,7 +73,7 @@ test('the model is sent each MCP tool by name, after the app\'s own, with its se
   await fake.close();
   const plainTools = fake.requests.filter((r) => r.stream)[0].tools;
   expect(plainTools.map((t) => t.function.name).some((n) => n.startsWith('mcp'))).toBe(false);
-  // The Mcp tool is there for the app's own tools behind the door (24 Dec 2026, tools-door.test.mjs), with no server in it.
+  // The Mcp tool is there for the app's own tools behind the door, with no server in it.
   const gate = plainTools.find((t) => t.function.name === 'Mcp').function.description;
   expect(gate).toContain("hearth code's own tools");
   expect(gate).not.toContain('MCP server');
@@ -274,7 +274,7 @@ test('a server still starting when the conversation begins is said, and joins th
   expect(r.names(r.sent[0]).some((n) => n.startsWith('mcp__'))).toBe(false);
 });
 
-// 14 Dec 2026, the owner's pick: "Join at my next message" (before, a late server waited for the next conversation).
+// (before, a late server waited for the next conversation).
 test('a server that connects after the conversation began joins at the next message, with a line saying so', async () => {
   const docs = program('docs', { name: 'docs', tools: [{ name: 'search', description: 'Search the docs.', does: 'text', text: 'found' }] });
   const r = await run([{ text: 'one' }, { text: 'two' }, { text: 'three' }], { requests: ['first', 'second', 'third'], between: async ({ hub, i }) => {
@@ -287,7 +287,7 @@ test('a server that connects after the conversation began joins at the next mess
   expect(r.notes.filter((n) => n.startsWith('MCP: docs connected')).length).toBe(1);
 });
 
-// 14 Dec 2026: a tool of a server set up here but not in the list was told only "There is no MCP tool".
+// a tool of a server set up here but not in the list was told only "There is no MCP tool".
 test('a tool of a server that is set up but not running is told why, not only that it does not exist', async () => {
   const r = await run([call('mcp__broken__lookup', {}), { text: 'ok' }], { servers: [program('shop', {}), program('broken', { start: 'crash' })], mode: 'bypass' });
   expect(r.results[0]).toStartWith('There is no MCP tool "mcp__broken__lookup": no MCP server "broken" is in this conversation (its servers: shop).');
@@ -417,8 +417,8 @@ test('hearth -p: with --yes a tool runs; without it nothing does; a server\'s ow
 });
 
 
-// 7 Dec 2026: after a restart of the Mac the conversation opened again said "The MCP tools changed (/mcp): the model reads
-// the conversation again" though nothing had. A saved conversation keeps its MCP stamp and the tool groups that joined it
+// after a restart of the Mac the conversation opened again said "The MCP tools changed (/mcp): the model reads the
+// conversation again" though nothing had. A saved conversation keeps its MCP stamp and the tool groups that joined it
 // (agent.mjs toolsSaved, toolsResumed); opened again, a change is said only when there is one.
 test('a conversation opened again keeps its tool list: an MCP change is said only when there is one', async () => {
   const one = { name: 'mcp__desk__look', print: 'p1', on: true, server: 'desk' };

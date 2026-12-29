@@ -1,7 +1,6 @@
-// A page that says what is so (13 Dec 2026, the owner's pick "A · Full", after hearth's page of five definitions):
-// Read's find brings a whole definition; the app fills in the base styles between a page's marks; the page check
-// sends back code quoted wrongly and styles a page uses but never gives; and a request that asks how many steps it
-// took gets the app's own count.
+// A page that says what is so: Read's find brings a whole definition; the app fills in the base styles between a
+// page's marks; the page check sends back code quoted wrongly and styles a page uses but never gives; and a
+// request that asks how many steps it took gets the app's own count.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

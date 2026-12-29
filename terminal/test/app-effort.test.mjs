@@ -1,7 +1,7 @@
-// End-to-end, the real app in a pseudo-terminal (see app.test.mjs).
-// Here: /effort, the panel with the Effort row, the search's rows and the
-// limits that move up and down, kept in settings.json. (/increase was folded
-// into it on 29 Sep 2026; the Search rows came the same day.)
+// End-to-end, the real app in a pseudo-terminal (see app.test.mjs). Here:
+// /effort, the panel with the Effort row, the search's rows and the limits
+// that move up and down, kept in settings.json. (the Search rows came the
+// same day.)
 import { test, expect } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,12 +19,12 @@ const DN = D.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // its name inside a p
 
 const settingsOf = (base) => JSON.parse(readFileSync(join(base, 'home', 'settings.json'), 'utf8'));
 // The row the panel's ❯ is on. Each key waits for the screen to show it (pty.mjs `until`), not a fixed 80 ms: on a
-// busy Mac two keys 80 ms apart reached the app as one, and the cursor ended a row short (18 Nov 2026).
+// busy Mac two keys 80 ms apart reached the app as one, and the cursor ended a row short.
 const at = (row) => new RegExp(`❯ ${row}\\s`);
-// Who decides sits between Effort and the limits (the Search rows went with this Mac's search models, 28 Dec 2026).
+// Who decides sits between Effort and the limits (the Search rows went with this Mac's search models).
 const PAST_SEARCH = ['Who decides'].map((row) => ({ key: 'down', until: at(row) }));
 
-// The Thinking cap from auto (14 Dec 2026, "Follow effort") to 8,192: four steps right.
+// The Thinking cap from auto to 8,192: four steps right.
 const TO_8K = ['1,024', '2,048', '4,096', '8,192'].map((n) => ({ key: 'right', until: new RegExp(`Thinking cap\\s+◀ ${n} tokens`) }));
 
 test('/effort: Effort and every limit with its cost, ←→ moves one, enter saves it for next time, Reset all puts them back', async () => {

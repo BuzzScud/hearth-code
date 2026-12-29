@@ -62,8 +62,8 @@ test('the Ask tool: closing the question ends the turn', async () => {
   expect(events.find((e) => e.type === 'tool' && e.label === 'Ask').view.kind).toBe('declined');
 });
 
-// Ask more about look and scope (22 Dec 2026, the owner's picks): an answer that hedges on the
-// reading of a visual request goes back once, to ask with the Ask tool or say its reading plainly.
+// Ask more about look and scope: an answer that hedges on the reading of a visual request goes
+// back once, to ask with the Ask tool or say its reading plainly.
 test('a hedged answer to a visual request goes back once; a plain answer stands', async () => {
   const { reason, events, agent } = await run('apply that same layout as the Network tab to all of the tools tabs', [
     { text: 'Done — I moved the scroll into the content box. If you meant the whole look, let me know and I will adjust.' },
@@ -75,8 +75,8 @@ test('a hedged answer to a visual request goes back once; a plain answer stands'
   expect(events.some((e) => e.type === 'note' && /hedged on a visual choice/.test(e.text))).toBe(true);
 });
 
-// The window's box (9 Oct 2026, app/app-ask.mjs): an asker marked together gets every question
-// in one request, a tab each, and gives every answer back at once.
+// The window's box: an asker marked together gets every question in one request, a tab each,
+// and gives every answer back at once.
 async function runTogether(replies, answer) {
   const fake = await startFakeServer(replies);
   const asks = [];
@@ -199,8 +199,8 @@ test('hearth -p follows /effort\'s Search rows: the saved retriever is used, Emb
   await Promise.all([fake.close(), fake2.close()]);
 });
 
-// 23 Dec 2026, the owner's picks "1 · One box everywhere" and "A note on the pick": the model reads what was picked,
-// whether it was the one it recommended, the note with it, and words typed alone as their own words.
+// and "A note on the pick": the model reads what was picked, whether it was the one it recommended, the note with
+// it, and words typed alone as their own words.
 const LAYOUT = { question: 'Where should the card go?', header: 'Place', options: [{ label: 'Top bar', recommended: true, preview: '[card][card]\n──────────' }, { label: 'Side panel' }], more: [{ question: 'Which pages?', options: ['Home', 'Settings'], several: true }, { question: 'Anything else?', options: ['No', 'Yes'] }] };
 
 test('the Ask tool on the window: a pick with its note, the recommended one marked, and their own words', async () => {

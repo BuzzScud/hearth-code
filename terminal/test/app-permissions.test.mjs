@@ -89,8 +89,8 @@ test('/permissions: six rows with what they hold, enter opens a list, test says 
   expect(p).toMatch(/Never runs\s+12 fixed · 1 yours\s/);
   expect(p).toMatch(/Protected files\s+13 built in · 0 yours\s/); // .agentic/mcp.json and .agentic/hooks.json in, the old .bonsai/settings.json out (3 Oct); .agentic-coder/** in (20 Dec: the state folder's old name, a link to it)
   expect(p).toMatch(/Trusted folders\s+1 trusted\s/);
-  // a stand-in server shows no vision; a home whose picture helper is not built yet says "not checked yet" (19 Oct 2026:
-  // the panel no longer builds it first), cut in the list as "not allowed yet" is, and whole in the pane beside it
+  // a stand-in server shows no vision; a home whose picture helper is not built yet says "not checked yet", cut in the
+  // list as "not allowed yet" is, and whole in the pane beside it
   expect(p).toMatch(/Screen\s+(allowed · model is blind|(not allowed yet|not checked yet) · model …)/);
   expect(p).toContain('what it starts in; /mode changes one conversation'); // the row you are on, in full beside the list
   expect(r.snapshots.allow).toMatch(/1\s+node --test\s+this folder/);
@@ -118,7 +118,7 @@ test('hearth -p: your never-list holds under --yes, and a command you allowed ru
   expect(r2.code).toBe(0);
 }, T * 2);
 
-// 18 Oct 2026: --mode was read and then left out of a plain run, so `hearth -p … --mode bypass` ran in Manual.
+// --mode was read and then left out of a plain run, so `hearth -p … --mode bypass` ran in Manual.
 test('hearth -p --mode bypass runs in Bypass; a word that is not a mode says so', async () => {
   const { cwd, env } = setup();
   const fake = await startFakeServer([{ text: 'In Bypass.' }, { text: 'As before.' }]);

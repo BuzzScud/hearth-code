@@ -1,8 +1,8 @@
-// Look before answering (3 Oct 2026, the owner's picks): a model on another machine that answers a
-// question about the project, or a request for work, without a look of its own is sent back once to
-// search first, and the second time let through with a line under it; an answer that names files
-// that are not in the project is sent back once, then named in a line. Models on this Mac, small
-// talk and general questions are not held to it; a new file made needs no look.
+// Look before answering: a model on another machine that answers a question about the project, or a
+// request for work, without a look of its own is sent back once to search first, and the second
+// time let through with a line under it; an answer that names files that are not in the project is
+// sent back once, then named in a line. Models on this Mac, small talk and general questions are
+// not held to it; a new file made needs no look.
 import { test, expect, beforeEach } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';

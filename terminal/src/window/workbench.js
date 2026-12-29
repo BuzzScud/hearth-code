@@ -1,11 +1,9 @@
-// The workbench (26 Nov 2026, the owner: "i want to make them both like vs code, it does everything"; their picks: our own
-// workbench with VS Code's editor part inside, editor tabs with colours and split, search and source control, the
-// command palette and its keys, one page used by hearth code's window and by hearth). This file is that page's
-// script and knows nothing of either: the page that holds it hands `Workbench.mount` a host, an object of calls
-// (tree, read, save, search, git, …), and draws the chat itself. Parts: the activity bar, a side pane (Files, Search,
-// Source control), editor tabs in up to three groups, a bottom panel (Problems, Terminal), a status line and the
-// palette. With no editor part to load (host.monaco gives null) a file opens in a plain text box and everything else
-// works the same. No confirm() or alert(): a question is a bar over the editor or a line in the pane.
+// The workbench. This file is that page's script and knows nothing of either: the page that holds it hands
+// `Workbench.mount` a host, an object of calls (tree, read, save, search, git, …), and draws the chat itself. Parts: the
+// activity bar, a side pane (Files, Search, Source control), editor tabs in up to three groups, a bottom panel (Problems,
+// Terminal), a status line and the palette. With no editor part to load (host.monaco gives null) a file opens in a plain
+// text box and everything else works the same. No confirm or alert: a question is a bar over the editor or a line in the
+// pane.
 (() => {
   // the small tools every part uses (workbench-kit.js, loaded first): elements, a fuzzy match, the page's colours, the
   // small words (a file's name, its folder, a count, a key, a size), a row pressed like a button and a dragged edge
@@ -393,8 +391,7 @@
           h('button', { type: 'button', class: 'x', 'aria-label': `Close ${d.name}`, title: `Close ${key('⌘', 'W')}`, onclick: (e) => { e.stopPropagation(); closeTab(g, k); }, html: I.x }));
       });
       put(g.tabsEl, ...tabs.filter(Boolean), h('span', { class: 'more' }, S.groups.length < 3 && g.active ? ib('split', `Split to the side ${key('⌘', '\\')}`, () => splitRight(g)) : null));
-      // one row that scrolls sideways (5 Dec 2026: in a narrow window the tabs wrapped onto six rows and the file had no room):
-      // the shown one is scrolled into view
+      // one row that scrolls sideways: the shown one is scrolled into view
       g.tabsEl.querySelector('.wbx-tab.on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     }
     function bar(g, text, buttons) {
@@ -435,8 +432,8 @@
         g.editor = m.editor.create(g.codeEl, { ...edOpts(), model: null, readOnly: !can.write });
         g.editor.onDidFocusEditorText(() => focusGroup(g));
         g.editor.onDidChangeCursorPosition(renderFoot);
-        // a pane under 640 px (beside the chat) wraps its lines and has no minimap (15 Dec 2026: beside the chat the
-        // lines ran out of sight under a minimap in the middle of the pane); wider, your own Wrap and Minimap again
+        // a pane under 640 px (beside the chat) wraps its lines and has no minimap; wider, your own Wrap and Minimap
+        // again
         let tight = null;
         g.editor.onDidLayoutChange((l) => { const now = l.width < 640; if (now === tight) return; tight = now; g.editor.updateOptions({ wordWrap: S.wrap || now ? 'on' : 'off', minimap: { enabled: S.minimap && !opts.narrow && !now } }); });
         g.editor.addAction({ id: 'wb.toChat', label: 'Add the selection to the chat', contextMenuGroupId: '9_cutcopypaste', contextMenuOrder: 9, precondition: host.toChat ? undefined : 'false', run: (ed) => toChat(ed) });
@@ -470,8 +467,7 @@
       } else {
         const r = await host.read(doc.path);
         doc.loading = false;
-        // a tab kept from last time whose file is gone since closes itself (5 Dec 2026: tabs a cut-off path had opened came
-        // back at every start, each saying "is not there")
+        // a tab kept from last time whose file is gone since closes itself
         if (r?.gone && doc.dropGone) { doc.error = r.error; for (const g of [...S.groups]) closeTab(g, doc.key, { force: true }); S.docs.delete(doc.key); return; }
         if (r?.error) doc.error = r.error; else if (r?.binary) { doc.binary = true; doc.size = r.size; }
         else {

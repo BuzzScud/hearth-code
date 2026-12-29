@@ -1,9 +1,8 @@
-// The call the model is writing, read as it comes (4 Dec 2026, the owner's pick "the words as the model writes them":
-// the window said only "✎ Writing" while a file or an edit was written). A tool call's arguments stream as JSON text that
-// is not whole until the call is: partialStrings reads the string fields of its top level written so far, the last one
-// perhaps cut in its middle; callWords keeps what the window's card shows of it: the file, the edit's old and new text,
-// a whole file's text or a command, each by its last lines (KEEP_LINES, at most KEEP_CHARS), with how many lines it has.
-// A service that sends a call whole (hearth today) gives it all at once, when it is done.
+// The call the model is writing, read as it comes. A tool call's arguments stream as JSON text that is not whole until
+// the call is: partialStrings reads the string fields of its top level written so far, the last one perhaps cut in its
+// middle; callWords keeps what the window's card shows of it: the file, the edit's old and new text, a whole file's text
+// or a command, each by its last lines (KEEP_LINES, at most KEEP_CHARS), with how many lines it has. A service that sends
+// a call whole (hearth today) gives it all at once, when it is done.
 
 export const KEEP_LINES = 14;
 export const KEEP_CHARS = 4000;
@@ -90,10 +89,8 @@ function lastLinesOf(t, lines, chars) {
 }
 
 // What the card shows of a call being written: an edit (old then new), a file's text, a command, or only its file.
-// pathDone: its path is whole (5 Dec 2026: the window's editor opened "termin", "workbench-" and a test file without its
-// .mjs as the model typed them, each a tab saying "is not there").
-// keep: how much of each text to send, [lines, letters]; the window's working card asks for all of it on a double-click
-// (bridge.mjs liveAll, 28 Dec 2026: "i want to be able to see everything hearth code is … writing")
+// pathDone: its path is whole. keep: how much of each text to send, [lines, letters]; the window's working card asks for
+// all of it on a double-click (bridge.mjs liveAll)
 export function callWords(name, args, keep = [KEEP_LINES, KEEP_CHARS]) {
   const lastLines = (t) => lastLinesOf(t, ...keep);
   const open = new Set();

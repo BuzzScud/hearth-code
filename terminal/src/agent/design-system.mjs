@@ -1,6 +1,4 @@
-// The design system (18 Oct 2026, the owner: "i want to drastically improve / optimize the Agentic Coder Design
-// System"; their picks, plan A: every model the same, their look first and a DESIGN.md offered, a bank of whole pages
-// of every kind). What a page request gets besides the pieces and cards (design.mjs, studio.mjs):
+// The design system. What a page request gets besides the pieces and cards (design.mjs, studio.mjs):
 //   the guide   terminal/rules/DESIGN-GUIDE.md: how to use a look (colour, type, space, surfaces, phone), with every
 //               design request on every model
 //   the look    the project's DESIGN.md (DESIGN_MD_PLACES), else the user's own in the design folder
@@ -34,14 +32,13 @@ const DESIGN_MD_PLACES = ['DESIGN.md', 'docs/DESIGN.md', '.agentic/DESIGN.md', '
 export const LOOK_CHARS = 3600; // of a DESIGN.md, in the note
 const BANK_CHARS = 6000; // of a bank page's skeleton, in the note
 const SCRIPT_CHARS = 7000; // of its script: given whole or not at all (a script cut in the middle teaches nothing); the bank's longest is 6,600
-// The bank's pages start from one stylesheet (DESIGN/bank/base.css: the look's tokens, .card, .btn, .tag, .field, the
-// toast and dialog), put in each page between these marks. A skeleton leaves it out and the note gives it once: before
-// 18 Oct 2026 it took 5,500 of the skeleton's 6,000 characters, so a model saw about 250 of the page's own markup.
+// The bank's pages start from one stylesheet (DESIGN/bank/base.css: the look's tokens.card.btn.tag.field, the toast
+// and dialog), put in each page between these marks. A skeleton leaves it out and the note gives it once: it took
+// 5,500 of the skeleton's 6,000 characters, so a model saw about 250 of the page's own markup.
 const BASE_RE = /\/\* base: [^*]*\*\/[\s\S]*?\/\* end base \*\/\n?/;
-// The marks a page writes, empty, for the app to fill (13 Dec 2026, the owner's pick "Both": hearth retyped the 102
-// lines of base.css into a page and stopped at line 61, so the table and the toast drew bare). fillBase puts the whole
-// stylesheet between them as one line after every save; Read shows that line folded (hideBase), and an Edit that names
-// the fold means the real line (realBase), as the design studio's built line is.
+// The marks a page writes, empty, for the app to fill. fillBase puts the whole stylesheet between them as one line
+// after every save; Read shows that line folded (hideBase), and an Edit that names the fold means the real line
+// (realBase), as the design studio's built line is.
 export const BASE_MARKS = '/* base: DESIGN/bank/base.css */ /* end base */';
 const BASE_NOTE = '/* base: DESIGN/bank/base.css (filled in by hearth code after every save: write your own styles after it, never inside) */';
 const BASE_OPEN_RE = /\/\* base: [^*]*\*\//;
@@ -129,8 +126,7 @@ export function lookNote(look, { cwd, dir = designDir(), max = LOOK_CHARS } = {}
 
 // ---- the bank ------------------------------------------------------------------------------------------------------
 
-// The kinds of page the bank holds, each with the words a request says it with (the owner's picks: dashboards and
-// data, app screens, landing and pricing, reports and slides, diagrams and flowcharts).
+// The kinds of page the bank holds, each with the words a request says it with.
 export const KINDS = {
   dashboard: ['dashboard', 'admin', 'analytics', 'metrics', 'kpi', 'stats', 'overview', 'monitor', 'status page', 'control panel', 'desk', 'portfolio tracker', 'trading', 'kanban', 'project board', 'task board'],
   table: ['table', 'data grid', 'list of', 'records', 'spreadsheet', 'inbox', 'orders', 'users list', 'log', 'directory'],
@@ -146,7 +142,7 @@ export const KINDS = {
   diagram: ['diagram', 'architecture', 'org chart', 'mind map', 'sequence', 'swimlane', 'timeline', 'roadmap', 'gantt', 'map of'],
   flowchart: ['flowchart', 'flow chart', 'flow diagram', 'process flow', 'decision tree', 'user flow'],
   card: ['card', 'widget', 'tile', 'badge', 'notification', 'player', 'pass', 'ticket', 'post', 'calendar invite', 'to-do list', 'todo list', 'checklist'],
-  // 18 Oct 2026, kinds the requests use that had no page: their own pages in the bank.
+  // their own pages in the bank.
   calendar: ['calendar', 'agenda', 'month view', 'week view', 'event calendar'],
   chat: ['chat', 'messenger', 'messaging', 'direct messages', 'chat app', 'inbox chat'],
   docs: ['docs', 'documentation', 'api reference', 'api docs', 'knowledge base', 'help center', 'developer guide'],
@@ -218,8 +214,8 @@ export function scriptOf(html) {
   return [...String(html ?? '').matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1].trim()).filter(Boolean).join('\n\n');
 }
 // The page as the model gets it: what it is for, its outline and how its parts work (works: its controls, in words),
-// the skeleton, its script whole when it fits (the controls working is half of what the page shows; 18 Oct 2026,
-// after 19 of the 40 pages had buttons that did nothing), and the base styles once (base: false points to the file).
+// the skeleton, its script whole when it fits (the controls working is half of what the page shows), and the base
+// styles once (base: false points to the file).
 export function bankNote(entry, { dir = designDir(), max = BANK_CHARS, scriptMax = SCRIPT_CHARS, base = true } = {}) {
   if (!entry) return '';
   const html = read(join(bankDir(dir), entry.file));
@@ -243,9 +239,8 @@ export function bankNote(entry, { dir = designDir(), max = BANK_CHARS, scriptMax
 
 // ---- styles: a look asked for by name -------------------------------------------------------------------------------
 
-// A style is a DESIGN.md of its own in DESIGN/styles/<id>.md (18 Oct 2026, the owner's ask for "taste cards for
-// specific styles": editorial, terminal, playful, brutalist…). Its front matter names the words a request says it
-// with (words: "editorial, magazine, serif"), and may point to pictures and pages to look at (pictures:, links:).
+// A style is a DESIGN.md of its own in DESIGN/styles/<id>.md. Its front matter names the words a request says it
+// with (words: "editorial, magazine, serif"), and may point to pictures and pages to look at (pictures:, links).
 // A request that says one gets it in place of the look; the user's own rules still hold.
 const STYLE_CHARS = 3000;
 const stylesDir = (dir = designDir()) => (dir ? join(dir, 'styles') : null);
@@ -413,7 +408,7 @@ export function writeDesignMd(cwd, opts = {}) {
   return { abs, text };
 }
 
-// Offered once a project (the owner's pick "Your look, then offer one"): <home>/design-md-offers.json, by folder.
+// Offered once a project: <home>/design-md-offers.json, by folder.
 export function offeredBefore(home, cwd) {
   try { return Boolean(JSON.parse(read(join(home, 'design-md-offers.json')))[cwd]); } catch { return false; }
 }
@@ -451,10 +446,9 @@ export function hasStylesOf(cwd, made = []) {
 }
 
 // What the design system adds to a page request's notes (agent-notes.mjs), in this order: the look (or the style the
-// request names), the guide, the
-// bank's page of the kind asked for. Every model gets all three (the owner, 18 Oct 2026: "i do want this to be apart of
-// any model used in the agentic coder"); one with less than 64k of memory a shorter look and a shorter skeleton, since
-// its room is for the page it writes. → { text, names, look, page }.
+// request names), the guide, the bank's page of the kind asked for. Every model gets all three; one with less than 64k
+// of memory a shorter look and a shorter skeleton, since its room is for the page it writes. → { text, names, look,
+// page }.
 export function systemNotes(text, { cwd, ctx = 65536, dir = designDir() } = {}) {
   const look = lookFor(cwd, dir);
   const style = pickStyle(text, { dir });

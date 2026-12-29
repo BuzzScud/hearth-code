@@ -168,7 +168,7 @@ test('Try it runs the app\'s own try-out in the background and keeps it where /m
   expect(o.unknown.status).toBe(404);
 });
 
-// /tune in the hub (27 Oct 2026): the Tune tab's rows for a model on an Ollama service, saved where the app keeps them.
+// /tune in the hub: the Tune tab's rows for a model on an Ollama service, saved where the app keeps them.
 test('Tune: a model’s /tune rows with every step’s words; a save keeps the moved rows, its Thinking, Context and instructions for it alone; a value off its steps is refused; Use shared keeps its instructions; the Test needs the service in use', () => {
   const o = inChild(`
     await get('/remote.json');

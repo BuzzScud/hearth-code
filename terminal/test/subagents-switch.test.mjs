@@ -1,7 +1,5 @@
-// The sub agents switch (4 Dec 2026, the owner: "can we make a toggle on agentic coder, that is named "sub agents" so when
-// we toggle it on or off, hearth knows to use sub agents to help with the work or not?"). Their picks: "A · App hands work
-// out" (helpers search first, side by side, before the 27b's first step; several Agent calls in one reply run together;
-// a nudge after looks of its own in a row), the pill beside the mode, "As many as are free", OFF stops only the helpers.
+// The sub agents switch. (helpers search first, side by side, before the 27b's first step; several Agent calls in one reply run
+// together; a nudge after looks of its own in a row), the pill beside the mode, "As many as are free", OFF stops only the helpers.
 // A pretend hearth door here: the main model is "hearth" (a helper asks for it too, as a side job); every request is kept with its
 // headers and when it ran, so a test can say who ran beside whom.
 import { test, expect, beforeEach } from 'bun:test';
@@ -39,8 +37,8 @@ async function fakeDoor({ main, helperMs = 250 } = {}) {
     try { body = raw ? JSON.parse(raw) : {}; } catch {}
     const json = (o) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
     if (req.url !== '/api/chat') return json(req.url === '/api/version' ? { version: '0.40.0' } : {});
-    // The conversation's own step: hearth by name, not a side job. Since 11 Dec 2026 (487a765, "only hearth 3.0") a
-    // helper asks for hearth too, as a side job (X-Hearth-Job: side), where it had asked for hearth-4b.
+    // The conversation's own step: hearth by name, not a side job. (487a765, "only hearth 3.0") a helper asks for
+    // hearth too, as a side job (X-Hearth-Job: side), where it had asked for hearth-4b.
     const isMain = body.model === 'hearth' && req.headers['x-hearth-job'] !== 'side';
     const tools = (body.tools ?? []).map((t) => t.function?.name);
     const rec = { model: body.model, main: isMain, headers: { ...req.headers }, tools, messages: body.messages, start: Date.now(), end: null };
@@ -134,8 +132,8 @@ test('switch on: a request for work sends three helpers before the 27b\'s first 
   } finally { dropEndpoint?.(door.url); await door.close(); }
 });
 
-// 24 Dec 2026, the owner's pick "Helpers only when useful": a loop's run whose job is not about code (loops.mjs codeJob) is told so
-// (helpersFirst false). On "watch this Mac's network traffic" in ~/Desktop the three ran about 7 minutes and "got confused".
+// a loop's run whose job is not about code (loops.mjs codeJob) is told so (helpersFirst false). On "watch this Mac's network
+// traffic" in ~/Desktop the three ran about 7 minutes and "got confused".
 test('a loop whose job is not about code sends no helpers first, says why once, and the model may still hand work to one', async () => {
   const door = await fakeDoor({ main: (body, n) => (n === 1 ? { tool_calls: [['Agent', { description: 'read the files', prompt: 'read a.txt and say what it holds', kind: 'explore' }]] } : { content: 'All clear.' }) });
   try {
@@ -253,7 +251,7 @@ test('the real window: /subagents off and on, kept in settings.json; the Sub age
     { type: '/settings' }, { key: 'enter' }, { wait: 'enter opens it' }, { sleep: 150 }, { snapshot: 'menu' },
     ...Array.from({ length: 4 }, () => ({ key: 'down', until: rowChanged })), { snapshot: 'row' }, { key: 'enter' }, { wait: 'Sub agents on' }, { sleep: 150 }, // down: Status bar, Mouse, Helpers, Sub agents
     { fn: () => { seen.on = saved(); } },
-    // how many at once (27 Dec 2026): /subagents 6 keeps 6 side by side and in the background; a number past 8 is refused in words
+    // how many at once: /subagents 6 keeps 6 side by side and in the background; a number past 8 is refused in words
     { type: '/subagents 6' }, { key: 'enter' }, { wait: 'up to 6 helpers' }, { sleep: 150 }, { snapshot: 'six' }, { fn: () => { seen.six = rules(); } },
     { type: '/subagents 9' }, { key: 'enter' }, { wait: 'from 1 to 8' }, { sleep: 150 }, { fn: () => { seen.nine = rules(); } },
     { type: '/subagents 4' }, { key: 'enter' }, { wait: 'up to 4 helpers' }, { sleep: 150 }, { fn: () => { seen.four = rules(); } },

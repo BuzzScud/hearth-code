@@ -1,8 +1,7 @@
-// The answer's checks (agent.mjs): what the app looks at when the model answers with no tool call, before the
-// answer stands: the cases have tests, the page was checked, Look first, files that exist, the second opinion,
-// the second look, your Stop hooks and the rest. Moved out of agent-work.mjs's work() on 13 Oct 2026 so each file
-// can be read whole. Its methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x() is the
-// agent's own.
+// The answer's checks (agent.mjs): what the app looks at when the model answers with no tool call, before the answer
+// stands: the cases have tests, the page was checked, Look first, files that exist, the second opinion, the second
+// look, your Stop hooks and the rest. Moved out of agent-work.mjs's work so each file can be read whole. Its methods
+// are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x is the agent's own.
 import { guessBack, questionLines } from './questions.mjs';
 import { casesBack, isTestPath, onlyProse, untested } from './cases.mjs';
 import { readFileSync } from 'node:fs';
@@ -19,8 +18,7 @@ import { qwenRawFits } from './qwen-raw.mjs';
 import { LAYOUT_ROUNDS, LOST_CALL, MENTIONS_WALL, aboutTheCode, announcesNextStep, asksForWork, commandInText, asksTheUser, auto, claimsAllGood, claimsAlreadyThere, claimsDone, claimsFound, emptyCutNote, kTok, lostCall, searchWords, tokensOf, wholeFilePasted, writesCodeInstead } from './agent-said.mjs';
 import { canOf } from './abilities.mjs';
 
-// The plan's open steps sent back (the owner's rule, 18 Dec 2026: keep working until the task is
-// complete, or stop only to ask the user). At most this many times a message; then the answer stands.
+// The plan's open steps sent back. At most this many times a message; then the answer stands.
 const PLAN_BACKS = 2;
 
 // The done cap: how many times one answer may be sent back to work in one message. Each check is capped
@@ -42,14 +40,14 @@ export class AnswerPart {
     return next;
   }
 
-  // The answer, with no tool call: the app's checks before it stands (moved out of work() on 13 Oct 2026 so each
-  // file can be read whole). st holds work()'s counters and once-flags this changes; the rest are work()'s own
-  // names. Answers 'continue' (something went back to the model: the next step) or 'break' (the message ends,
-  // with st.reason). Wrapped by answerChecks above, which counts the send-backs.
+  // The answer, with no tool call: the app's checks before it stands (moved out of work). st holds work's
+  // counters and once-flags this changes; the rest are work's own names. Answers 'continue' (something went back
+  // to the model: the next step) or 'break' (the message ends, with st.reason). Wrapped by answerChecks above,
+  // which counts the send-backs.
   async checksBeforeStands(st, { text, signal, images, started, turnStart, again, skill, request, toolsUsed, lookFloor, turn, assistant }) {
     // Thinking that came out as the reply's text (leakedThinking) and nothing else: not an
-    // answer. Qwen3.6 ended hard task 32 this way, mid-task (3 Oct 2026). A technical
-    // recovery, so on both ways.
+    // answer. Qwen3.6 ended hard task 32 this way, mid-task. A technical recovery, so on
+    // both ways.
     if (turn.leaked && !text.trim() && st.leakBacks < 2) {
       st.leakBacks++;
       this.emit('note', { text: 'The reply was only thinking, written out as text; asked it to take the next step.', tone: 'dim' });
@@ -64,8 +62,8 @@ export class AnswerPart {
       this.messages.push({ role: 'user', content: auto(`You wrote your questions as text. Put them to the user with the Ask tool now: each with 2 to 4 choices, up to 5 questions in one Ask. Keep the rest of your answer as it is; do not write it again.`) });
       return 'continue';
     }
-    // A taste request ("same layout as X") met with an answer that hedges on the reading it took: back once
-    // to Ask what it should mean, or say the reading plainly (22 Dec 2026, the owner's ask: ask more about look and scope).
+    // A taste request ("same layout as X") met with an answer that hedges on the reading it took: back once to Ask what it
+    // should mean, or say the reading plainly.
     if (!this.turn.askedUser && !this.turn.guessBack) {
       const back = guessBack(text, this.turn.request ?? '');
       if (back) {
@@ -75,9 +73,9 @@ export class AnswerPart {
         return 'continue';
       }
     }
-    // The page the request names, never tried (Look before answering): the answer goes back once, with the
-    // tool to use; the second time a line under it says the page was not read. Before a question to the user ends the
-    // message, as the ssh one (18 Oct 2026): "Could you paste the page's text?" with nothing tried had ended it.
+    // The page the request names, never tried (Look before answering): the answer goes back once, with the tool to
+    // use; the second time a line under it says the page was not read. Before a question to the user ends the
+    // message, as the ssh one: "Could you paste the page's text?" with nothing tried had ended it.
     if (this.turn.web?.urls?.length && !this.turn.fetched && !this.isHelper && this.hook('look-first') && text.trim()) {
       if (!this.turn.webBack) {
         this.turn.webBack = true;
@@ -88,9 +86,9 @@ export class AnswerPart {
       this.emit('note', { text: `Answered without reading ${this.turn.web.urls[0]}: what it says about that page is not from the page.`, tone: 'warn' });
     }
     // The server the request names, never tried in Bypass (tools/ssh.mjs): Qwen3.6 wrote "I'll run the SSH command"
-    // with it in a shell block, promised a password prompt and ended (18 Oct 2026). Back once, then a line under it.
-    // Before a question to the user ends the message: at 8:09 PM the same day it answered "What would you like to do
-    // on the server?" with nothing run, and that question ended the message before this was looked at.
+    // with it in a shell block, promised a password prompt and ended. Back once, then a line under it. Before a
+    // question to the user ends the message: at 8:09 PM the same day it answered "What would you like to do on the
+    // server?" with nothing run, and that question ended the message before this was looked at.
     if (this.turn.ssh && this.mode === 'bypass' && !this.turn.sshRan && !this.isHelper && this.hook('next-step') && text.trim()) {
       if (!this.turn.sshBack) {
         this.turn.sshBack = true;
@@ -102,9 +100,7 @@ export class AnswerPart {
     }
     if (asksTheUser(text)) return 'break';
     // The server says it wrote far more than arrived, and no call came: a call lost on the way, not a
-    // step it forgot (Qwen3.6 on the service, 8 Oct 2026: 38 s of writing after "Let me write the scripts
-    // directly using Write:", only those words arrived, and "You said what you will do next" got two
-    // Writes with only a path). Once a message.
+    // step it forgot (Qwen3.6 on the service). Once a message.
     if (!this.turn.lostCall && lostCall(turn, text)) {
       this.turn.lostCall = true;
       this.emit('note', { text: `It wrote about ${kTok(turn.tokens)} tokens and its call never arrived (the server dropped it); asked it to take the step again, smaller.`, tone: 'warn' });
@@ -112,7 +108,7 @@ export class AnswerPart {
       return 'continue';
     }
     // "Let me find it." and the command written out in a shell block, never called: back once to run
-    // it, at the first step too (commandInText; qwen3-coder-next, 9 Oct 2026).
+    // it, at the first step too (commandInText).
     const written = !this.turn.commandBack && this.hook('next-step') ? commandInText(text) : '';
     if (written) {
       this.turn.commandBack = true;
@@ -128,12 +124,11 @@ export class AnswerPart {
       this.messages.push({ role: 'user', content: auto('You said what you will do next but did not do it. If you meant to, do it now with the tools; if you are waiting for the user, stop.') });
       return 'continue';
     }
-    // A whole file pasted into the reply instead of saved (19 Oct 2026, Qwen3.6 on a service wrote the page as
-    // a fenced block across 11 minutes and never called Write; the two words-nudges below did not move it and the
+    // A whole file pasted into the reply instead of saved (the two words-nudges below did not move it and the
     // request's minutes went to re-pasting). On the FIRST such reply, open a Write for it in raw mode and let it
-    // stream the file body (pasteToWrite, the lost-Write machinery), then save it. Only where raw mode fits
-    // (a Qwen 3.5-family Ollama service); elsewhere the words-nudges below still run. Before the page/plan nudge,
-    // so a file pasted on the very first reply is saved, not answered with "write it now".
+    // stream the file body (pasteToWrite, the lost-Write machinery), then save it. Only where raw mode fits (a
+    // Qwen 3.5-family Ollama service); elsewhere the words-nudges below still run. Before the page/plan nudge, so
+    // a file pasted on the very first reply is saved, not answered with "write it now".
     if (!this.turn.forcedWrite && !this.isHelper && !this.turn.changed && !this.turn.startTexts?.size && !this.madePages().length
       && (this.turn.type === 'page' || this.fileNamed()) && asksForWork(this.turn.request)
       && wholeFilePasted(text) && qwenRawFits(endpointOf(this.url))) {
@@ -141,10 +136,9 @@ export class AnswerPart {
       const wrote = await this.pasteToWrite(text, turn, signal).catch(() => null);
       if (wrote) return 'continue';
     }
-    // A page asked for and none written: back once to write it (8 Oct 2026: Qwen3.6 on the service
-    // answered page requests with the six-line plan, and Look before answering below sent it to
-    // search an empty folder; no page came in 9 of 10 runs). The search nudge is for code that is there.
-    // Only when a page was asked to be written (wantsPageWritten, 21 Dec 2026), not for any talk of a design.
+    // A page asked for and none written: back once to write it (no page came in 9 of 10 runs). The search
+    // nudge is for code that is there. Only when a page was asked to be written (wantsPageWritten), not for
+    // any talk of a design.
     if (this.turn.wantsPage && !this.isHelper && !this.turn.pageBack && !this.turn.changed && !this.turn.startTexts?.size && !this.madePages().length && !(!text.trim() && turn.finish === 'length')) {
       this.turn.pageBack = true;
       const planOnly = /^\s*Main thing:/i.test(text) && /^\s*Phone:/im.test(text);
@@ -153,10 +147,10 @@ export class AnswerPart {
       return 'continue';
     }
     // Look before answering (a model on another machine, in a project, aboutTheCode): an answer
-    // with no look of its own goes back once with the words to search for; a request for work
-    // that made a file is not held to it (a new file needs no look). The second time it is
-    // let through with a line under it (the owner's pick).
-    // A reply cut off at the limit with nothing in it is no answer: the cut handling below has it.
+    // with no look of its own goes back once with the words to search for; a request for work that
+    // made a file is not held to it (a new file needs no look). The second time it is let through
+    // with a line under it. A reply cut off at the limit with nothing in it is no answer: the cut
+    // handling below has it.
     const lookHeld = this.model?.remote && !this.isHelper && (!isHomeFolder(this.cwd) || Boolean(this.turn.workFolder)) && !(!text.trim() && turn.finish === 'length');
     // Files the app read for it before its first step count as a look (App reads ahead); the opening
     // read and the maps do not (they say where things are, not what is in them).
@@ -202,15 +196,12 @@ export class AnswerPart {
       this.messages.push({ role: 'user', content: auto('This skill is not done until a command has checked the work. Run that command with Bash, then answer.') });
       return 'continue';
     }
-    // It says the work is done, but nothing changed in this message: no
-    // Edit, no Write, and no command that could have written instead
-    // (an ls or a git log could not: 3 Oct 2026, that one let it through).
-    // Sent back once; if it still claims it with nothing changed, a note
-    // under the answer says so. So is an answer that is the change written
-    // out as code (Qwen3.6 on hard task 30, the model deciding): nothing
-    // was changed, and the user cannot apply it from there.
-    // Not for a helper that only reads (an explore helper: no Edit, no Write): its "done" never changes a file, and
-    // the send-back cost a 2B helper a whole re-read of its conversation (28 Oct 2026, the Bonsai helpers check).
+    // It says the work is done, but nothing changed in this message: no Edit, no Write, and no command that could
+    // have written instead (an ls or a git log could not). Sent back once; if it still claims it with nothing
+    // changed, a note under the answer says so. So is an answer that is the change written out as code (Qwen3.6 on
+    // hard task 30, the model deciding): nothing was changed, and the user cannot apply it from there. Not for a
+    // helper that only reads (an explore helper: no Edit, no Write): its "done" never changes a file, and the
+    // send-back cost a 2B helper a whole re-read of its conversation.
     const t = this.turn;
     const codeInstead = writesCodeInstead(text);
     const onlyReads = this.isHelper && this.toolFilter && !this.toolFilter.has('Edit') && !this.toolFilter.has('Write');
@@ -233,9 +224,8 @@ export class AnswerPart {
       }
       this.emit('note', { text: `Note: ${files} did not exist before; hearth code created it just now.`, tone: 'warn' });
     }
-    // Answer matches results: it says all passed or it works, but its last run of the checks failed
-    // (4 Oct 2026: "All 24 formulas passed" after "Results: 22 passed, 2 failed", exit code 1). Back
-    // once with that run's own line; if it still says so, a line under the answer does.
+    // Answer matches results: it says all passed or it works, but its last run of the checks failed.
+    // Back once with that run's own line; if it still says so, a line under the answer does.
     const lastCheck = this.turn.checks.at(-1);
     if (lastCheck?.failed && claimsAllGood(text) && this.hook('results')) {
       const said = `\`${lastCheck.cmd}\`${lastCheck.counts ? ` printed "${lastCheck.counts}"` : ''}${lastCheck.code ? ` and ended with exit code ${lastCheck.code}` : ''}`;
@@ -269,9 +259,8 @@ export class AnswerPart {
       this.messages.push({ role: 'user', content: auto(`You wrote that you found or have what you need, but of ${names.join(', ')} you have seen only the outline: its parts and line numbers, none of its text. Read the part you need (offset and limit, or find), then answer from what it says.`) });
       return 'continue';
     }
-    // A blank answer (seen once after "hello"): ask for one, once. After steps of work (3 Dec 2026, on hearth: 29
-    // minutes and 56 commands ended in an empty answer, the owner: "we need to fix that asap") it is the answer the
-    // user waited for: what it found and did, what is left, and where it stopped.
+    // A blank answer (seen once after "hello"): ask for one, once. After steps of work it is the answer the user
+    // waited for: what it found and did, what is left, and where it stopped.
     if (!text.trim() && turn.finish !== 'length' && !st.blankRetry && this.hook('empty')) {
       st.blankRetry = true;
       const worked = (this.turn.steps ?? 0) > 1;
@@ -300,9 +289,9 @@ export class AnswerPart {
         return 'break';
       }
       // Cut at your own Reply length (/effort) while the context has room for twice as much:
-      // this step once more with that room, for the rest of the message (4 Oct 2026: Qwen3.6
-      // at 8.2k thought for 3½ minutes and none of its page arrived; "build it in parts" made
-      // one write many steps). Ollama's limit holds the thinking and the answer together.
+      // this step once more with that room, for the rest of the message ("build it in parts"
+      // made one write many steps). Ollama's limit holds the thinking and the answer
+      // together.
       const own = this.model?.replyTokens;
       const more = Math.min(SERVICE_REPLY, Math.floor(this.ctx * this.roomAt) - this.estNow());
       if (own && !this.turn.roomUp && more >= own * 2) {
@@ -457,9 +446,9 @@ export class AnswerPart {
       }
     }
     // The plan still has open steps and the model is ending the turn as if it were done, without asking you anything:
-    // keep working until the task is complete (the owner's rule, 18 Dec 2026). Sent back at most
-    // PLAN_BACKS times a message; then the answer stands as it is. Not for a question-type request,
-    // and not when the reply asks the user something — asking you is the way a turn may end.
+    // keep working until the task is complete. Sent back at most PLAN_BACKS times a message; then the answer stands
+    // as it is. Not for a question-type request, and not when the reply asks the user something — asking you is the
+    // way a turn may end.
     const planLeft = this.turn.planAt != null ? (this.todos ?? []).filter((x) => x.status !== 'done') : [];
     if (planLeft.length && !this.turn.question && !asksTheUser(text) && (this.turn.planBacks ?? 0) < PLAN_BACKS && claimsDone(text)) {
       this.turn.planBacks = (this.turn.planBacks ?? 0) + 1;
@@ -469,11 +458,10 @@ export class AnswerPart {
       this.messages.push({ role: 'user', content: auto(`Your plan is not done: ${planLeft.length} of ${this.todos.length} steps are still open (${names}). Keep working until the task is complete, with the tools; stop only to ask the user a question. The next open step: ${next}.`) });
       return 'continue';
     }
-    // Second opinion (/subagents): another model on the service reads the request and
-    // the diff. What it finds is a note under the answer, never sent back on its own (the
-    // owner's pick, 28 Dec 2026: "Note only"; about 70 of its 103 send-backs since 9 Oct ended
-    // "none of these are real", and the model's reply to it took the answer's place). It is kept for the
-    // turn, so ctrl+r or the window's Check these sends it when you want it checked.
+    // Second opinion (/subagents): another model on the service reads the request and the diff. What it
+    // finds is a note under the answer, never sent back on its own (about 70 of its 103 send-backs since
+    // 9 Oct ended "none of these are real", and the model's reply to it took the answer's place). It is
+    // kept for the turn, so ctrl+r or the window's Check these sends it when you want it checked.
     // /agents asks it at its own moments instead (agents-run.mjs: reviewInTurn off).
     if (this.turn.changed && !st.reviewed && !signal?.aborted && this.turn.diffs && this.reviewInTurn !== false && this.helperUse('review')) {
       st.reviewed = true;
@@ -500,8 +488,8 @@ export class AnswerPart {
   }
 
   // The project's tests for this message's change: the test files that cover the files it changed in the project
-  // (coveringTests, at most COVER_MAX), with the project's own runner; the whole suite when none does. Before 18 Oct
-  // 2026 it was always the whole suite, which here takes 3 to 6 minutes, so the 2-minute limit cut it off.
+  // (coveringTests, at most COVER_MAX), with the project's own runner; the whole suite when none does. it was always
+  // the whole suite, which here takes 3 to 6 minutes, so the 2-minute limit cut it off.
   async changeTests() {
     if (!this.testCmd) return null;
     const inside = (p) => { const rel = isAbsolute(p) ? relative(this.cwd, p) : p; return rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel : null; };

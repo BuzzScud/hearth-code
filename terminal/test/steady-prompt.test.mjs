@@ -1,5 +1,4 @@
-// A steady, smaller prompt on hearth (20 Dec 2026, the owner's picks 2, 3, 4 and 5 of the prompt-size report, from 46
-// minutes of the M2's coder: 28 whole reads of a chat again, 49 of the 58 minutes spent waiting for a first word).
+// A steady, smaller prompt on hearth.
 //   2. each tool result small as it comes in (about 1,500 tokens, a command's about 1,000 with its end kept, the whole saved);
 //   3. no trims in the middle of a chat (no-rereads.test.mjs, hearth-tools-kept.test.mjs, hearth-fit.test.mjs);
 //   4. a picture left out once stays a line, so a message never changes back and forth;

@@ -1,8 +1,8 @@
-// What a loop's words say (loops.mjs, moved here on 13 Oct 2026 so each file can be read whole): /loop as typed
-// (parseLoop), a task asked about first (unclearOf), a loop in a sentence (readSentence), a loop's own rules as the
-// form types them (rulesOf, fieldsOf, limitWhy), what each run is told (loopNote), a fixing loop that is stuck
-// (stuckWhy) and how a run ended, in a line for the board (summaryOf). No files and no processes: loops.mjs has those
-// and gives every name here on to the files that import it.
+// What a loop's words say (loops.mjs, moved here): /loop as typed (parseLoop), a task asked about first (unclearOf),
+// a loop in a sentence (readSentence), a loop's own rules as the form types them (rulesOf, fieldsOf, limitWhy), what
+// each run is told (loopNote), a fixing loop that is stuck (stuckWhy) and how a run ended, in a line for the board
+// (summaryOf). No files and no processes: loops.mjs has those and gives every name here on to the files that import
+// it.
 import { readNever, readDays, readSched, schedWords } from './loop-when.mjs';
 
 export const KINDS = ['debug', 'test', 'web', 'task'];
@@ -14,28 +14,27 @@ export const RETRY_SECS = 15; // a debugging loop tries again this long after a 
 export const MAX_HOURS = 24;
 export const MAX_USD = 5;
 export const UNTIL_RUNS = 20; // "until it's done" for a loop with no tests to say so: at most this many runs, when no number is given
-// A loop on set days, or with a day or more between its runs (21 Dec 2026): the 24 hours every other loop ends after are not
-// for it, or it would never run twice; and it is brought back when its process has gone (loops-keeper.mjs).
+// A loop on set days, or with a day or more between its runs: the 24 hours every other loop ends after are not for it, or it
+// would never run twice; and it is brought back when its process has gone (loops-keeper.mjs).
 export const longLived = (l) => Boolean(l?.never) || Boolean(l?.sched) || (l?.every ?? 0) >= 86_400;
-// A loop that never stops (23 Dec 2026, the owner: "i want to make a loop that is trully a loop"; their picks): only you end it, or a
-// limit you typed. A run that says LOOP DONE does not, nor does a fix that gets no closer. A question nobody answers is skipped after
-// its wait and kept for you; the same one again is skipped at once. A run that could not reach the model, or had no tokens left, is
-// tried again after a longer wait each time (BACK_OFF) and counts as no run. every: 0 is a pace too: the next run starts as the last
-// one ends ("right away"), but for one that found nothing to do (QUIET_MS: it answered at once with no step), which waits IDLE_SECS.
+// A loop that never stops: only you end it, or a limit you typed. A run that says LOOP DONE does not, nor does a fix that gets no
+// closer. A question nobody answers is skipped after its wait and kept for you; the same one again is skipped at once. A run that
+// could not reach the model, or had no tokens left, is tried again after a longer wait each time (BACK_OFF) and counts as no run.
+// every: 0 is a pace too: the next run starts as the last one ends ("right away"), but for one that found nothing to do (QUIET_MS: it
+// answered at once with no step), which waits IDLE_SECS.
 export const BACK_OFF = [15, 30, 60, 120, 300];
 export const QUIET_MS = 30_000;
 export const IDLE_SECS = 60;
-// ---- how one loop works, over the window's own settings (23 Dec 2026, the owner: "add more settings and live controls") ----
+// ---- how one loop works, over the window's own settings ----
 //   effort   its thinking, a level's id (the model's own list); null: as the window has it
 //   agents   sub agents, true or false; null: as the window has it
 //   wait     minutes a question waits for you before it is skipped, 0 at once; null: the usual (ASK_WAIT); FOR_ME: for ever
 //   longest  minutes a run may take; null: no limit
 //   server   the server its runs ask for first, by the id hearth's door gives it (for example gpu-1); null: Auto, the door's
-//            own pick. A preference, never a hold: a step goes elsewhere when that server is busy or away, and says so
-// A question waits this long on every loop, then is skipped and kept for you (24 Dec 2026, the owner's pick "Wait 2 min, then
-// skip": a loop on set days had asked "May it run: ps …" at 3:50 AM and waited 6 h 52 min for the yes). Until then only a loop
-// that never stops skipped (after 10 minutes) and every other one waited for ever, which null meant. Now null is the usual,
-// and only a loop set to "Waits for me" by hand (FOR_ME) waits for ever; one saved before today with null takes the usual.
+//            own pick. A preference, never a hold: a step goes elsewhere when that server is busy or away, and says so A
+//            question waits this long on every loop, then is skipped and kept for you. Until then only a loop that never stops
+//            skipped (after 10 minutes) and every other one waited for ever, which null meant. Now null is the usual, and only
+//            a loop set to "Waits for me" by hand (FOR_ME) waits for ever; one saved before today with null takes the usual.
 export const ASK_WAIT = 2;
 export const FOR_ME = 'me';
 export const waitOf = (l) => (l?.wait === FOR_ME ? null : l?.wait ?? ASK_WAIT);
@@ -103,10 +102,9 @@ export function parseLoop(text, { min = minSecs() } = {}) {
   return { kind, every, until: kind === 'debug' && every === null, message, name: name ?? nameOf(message), note };
 }
 
-// A task the rules cannot read well, asked about before the loop starts (4 Oct 2026, the owner's
-// pick after "/loop test5m" made a loop whose whole task was the word "test5m"): a kind and a time
-// typed together, or a single word. No model is asked. Answers null, or { why, options } for the
-// board's setup: use (the kind and time it looks like), keep (the words as they are), again.
+// A task the rules cannot read well, asked about before the loop starts: a kind and a time typed
+// together, or a single word. No model is asked. Answers null, or { why, options } for the board's
+// setup: use (the kind and time it looks like), keep (the words as they are), again.
 const GLUED = /^(tests?|debug|fix|web)(\d+(?:\.\d+)?)(s|m|h|mins?|hrs?)$/i;
 export function unclearOf(text) {
   const t = String(text ?? '').trim();
@@ -130,13 +128,12 @@ export function unclearOf(text) {
   ] };
 }
 
-// /loop <a sentence> (9 Oct 2026, the owner: "can we make 1 command for it all? … easier to set up"):
-// the words as people say them, read for how often and when it stops, the rest being what each run
-// does. "run the tests every 10 min until 6pm", "check bun.sh/blog every hour, stop after 5 runs",
-// "fix the failing tests until they pass". A phrase of time or count is taken out of the message; a
-// goal ("until they pass") stays in it, and makes a fixing loop run until done. No model is asked.
-// Answers { fields, found } (the setup's fields, rulesOf reads them; found: the phrases it took), or
-// { error } when nothing is left to do.
+// /loop <a sentence>: the words as people say them, read for how often and when it stops, the rest
+// being what each run does. "run the tests every 10 min until 6pm", "check bun.sh/blog every hour,
+// stop after 5 runs", "fix the failing tests until they pass". A phrase of time or count is taken out
+// of the message; a goal ("until they pass") stays in it, and makes a fixing loop run until done. No
+// model is asked. Answers { fields, found } (the setup's fields, rulesOf reads them; found: the
+// phrases it took), or { error } when nothing is left to do.
 const STOP_COUNT = String.raw`(?:(?:and\s+)?(?:stop|end)\s+)?after\s+(\d+)\s+(?:runs?|times|tries)|(\d+)\s+times`;
 const STOP_TIME = String.raw`(?:(?:and\s+)?(?:stop|end)\s+(?:at\s+)?|until\s+|till\s+|(?:and\s+)?stop\s+at\s+)(\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2})`;
 const STOP_FOR = String.raw`for\s+(?:the\s+next\s+)?(\d+(?:\.\d+)?)\s*(minutes?|mins?|m|hours?|hrs?|h)\b|for\s+(?:an?\s+)(hour|minute)\b`;
@@ -177,13 +174,13 @@ export function readSentence(text, { now = Date.now() } = {}) {
 
 // A gap as said aloud: 10 min, 90 s, hour, 2 hours, day.
 export const spokenEvery = (secs) => (secs % 86_400 === 0 ? (secs === 86_400 ? 'day' : `${secs / 86_400} days`) : secs % 3600 === 0 ? (secs === 3600 ? 'hour' : `${secs / 3600} hours`) : secs % 60 === 0 ? `${secs / 60} min` : `${secs} s`);
-// ---- a loop's own rules (4 Oct 2026, the owner's ask: "i want to be able to control it more") ----
-// Set in the board's setup and form (^N makes a loop, ^O changes one) or with /loop <n> <rule>. Their picks: a
-// loop can stop after a number of runs or at a time, have a spending cap of its own, and wait for
-// your go before each run; it also has its own mode and the steps a run may take. Empty = no limit.
+// ---- a loop's own rules ---- Set in the board's setup and form (^N makes a loop, ^O changes one) or with
+// /loop <n> <rule>. In short: a loop can stop after a number of runs or at a time, have a spending cap of its
+// own, and wait for your go before each run; it also has its own mode and the steps a run may take. Empty = no
+// limit.
 export const LOOP_MODES = ['ask', 'edits', 'auto', 'plan'];
 export const STEPS_WORD = 'as /effort'; // no steps of its own: /effort's Steps per request
-// A goal's priority, and the steps of a goal: lines ticked off on the board (22 Dec 2026, the owner's redesigned Loops page).
+// A goal's priority, and the steps of a goal: lines ticked off on the board.
 export const PRIORITIES = ['low', 'normal', 'high'];
 export const readPriority = (v) => (PRIORITIES.includes(String(v ?? '').toLowerCase()) ? String(v).toLowerCase() : null);
 // Steps as text (one a line) or as [{ t, done }]: up to 20, each up to 120 chars; null when there are none.
@@ -273,8 +270,7 @@ export function readCheck(text) {
   const page = t.replace(/\s*·.*$/, '').trim();
   return page ? { page, access: /·\s*(who can use it|access)/i.test(t) } : null;
 }
-// The cards of the Loops page (21 Dec 2026, the owner: "i want to make different loop cards"): a loop's file or its own
-// setting names one, else the one that fits what it does.
+// The cards of the Loops page: a loop's file or its own setting names one, else the one that fits what it does.
 export const CARDS = ['tests', 'fixing', 'pr', 'page', 'report'];
 export const readCard = (text) => { const t = String(text ?? '').trim().toLowerCase(); return CARDS.includes(t) ? t : null; };
 export const cardOf = (l) => {
@@ -283,10 +279,10 @@ export const cardOf = (l) => {
   return l?.check?.page ? 'page' : l?.kind === 'test' ? 'tests' : l?.kind === 'debug' ? 'fixing' : 'report';
 };
 export const checkWords = (c) => (c ? `${c.page}${c.access ? ' · who can use it' : ''}` : '');
-// What a loop may run by itself (27 Dec 2026, the owner's pick "Ask + an Allows line"): in Ask mode a run nobody watches had every
-// test, build and `gh run list` skipped after its 2 minutes, so 15 of the 20 ready-made loops could not do their own job alone. Words:
-// "the tests", "the build", "the linter" (this folder's own commands: loop-run.mjs allowsCmds), or a command as typed (`gh run list`).
-// Kept as tests · build · lint · the command; 8 at most. Matched in the run by shared/command-words.mjs allowsCover.
+// What a loop may run by itself: in Ask mode a run nobody watches had every test, build and `gh run list` skipped after its 2 minutes,
+// so 15 of the 20 ready-made loops could not do their own job alone. Words: "the tests", "the build", "the linter" (this folder's own
+// commands: loop-run.mjs allowsCmds), or a command as typed (`gh run list`). Kept as tests · build · lint · the command; 8 at most.
+// Matched in the run by shared/command-words.mjs allowsCover.
 export const ALLOWS_MAX = 8;
 const ALLOW_WORD = { tests: /^(?:the\s+)?tests?$/i, build: /^(?:the\s+)?build$/i, lint: /^(?:the\s+)?lint(?:er)?$/i };
 export function readAllows(v) {
@@ -345,8 +341,8 @@ export const sessionOf = (pid, id) => `loop-${pid}-${id}`;
 
 // The lines a run's message ends with: which run this is, a line for each earlier run (the last
 // JOURNAL of them, the newest said in full), and the two words a run can end the loop or set its
-// own pace with. Before 4 Oct 2026 only the last run was told, so a later run could try again what
-// an earlier one had tried and seen fail.
+// own pace with. only the last run was told, so a later run could try again what an earlier one
+// had tried and seen fail.
 const JOURNAL = 8;
 export function loopNote(loop, n, { now = Date.now() } = {}) {
   const at = (t) => new Date(t).toTimeString().slice(0, 5);

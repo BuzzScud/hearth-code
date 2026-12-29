@@ -467,8 +467,8 @@ export class Rewind {
     for (const t of it.list) t.f.undone = true;
   }
 
-  // The workbench's Undo on one file of one message (27 Nov 2026, window/bridge-wb.mjs): that file alone, as /rewind
-  // would put it back, and only while nobody has changed it since. → { ok } | { ok: false, why }
+  // The workbench's Undo on one file of one message: that file alone, as /rewind would put it back, and only while
+  // nobody has changed it since. → { ok } | { ok: false, why }
   async restoreFile(n, rel) {
     const plan = this.plan(n, { only: true });
     if (!plan) return { ok: false, why: 'That reply is no longer kept.' };

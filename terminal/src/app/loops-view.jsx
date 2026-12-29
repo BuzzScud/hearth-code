@@ -1,7 +1,7 @@
-// The loop board as the coding window's own screen (/loops, 4 Oct 2026, the owner's pick: "open it in
-// the same window"): the rows loops-draw.mjs draws, each piece in its colour. It takes the whole window
-// while it is open (screen.jsx), as /agents' tree does, and leaves the last line free for the cursor.
-// LoopsLine: the line above the prompt box that keeps the loops in sight while you are in the chat.
+// The loop board as the coding window's own screen (/loops): the rows loops-draw.mjs draws, each piece
+// in its colour. It takes the whole window while it is open (screen.jsx), as /agents' tree does, and
+// leaves the last line free for the cursor. LoopsLine: the line above the prompt box that keeps the
+// loops in sight while you are in the chat.
 import React from 'react';
 import { Box, Text } from 'ink';
 import { STYLE, BG } from './loops-draw.mjs';

@@ -1,13 +1,12 @@
-// The loop board's screen (/loop in the coding window, `hearth loops` in another terminal): the
-// Cards, the owner's pick of 4 Oct 2026 (design round: docs/design rounds/
-// agentic-coder-loops-4-designs-2026-10-04.html). A card per loop says in four plain lines what it
-// is doing now, how its last run ended, when it runs next and what became of your last note, with
-// its buttons under them (9 Oct 2026, the owner's pick: ←→ picks one, enter presses it); under
-// the cards, what happened, newest first; then a line for what waits for you, the box (typing
-// always goes in it) and the keys. Open shows one run full size; ^N and Rules, the setup wizard.
-// drawBoard(state, ui, { cols, rows, now, linesOf }) → rows of [text, style] pieces, each row exactly
-// `cols` wide. state: what the window wrote (loops.mjs snapshot). linesOf(loop, n) → that run's lines.
-// Plain data in, rows out: tested on its own (loops.test.mjs).
+// The loop board's screen (/loop in the coding window, `hearth loops` in another terminal): the Cards,
+// the user's pick of (design round: docs/design rounds/
+// agentic-coder-loops-4-designs-2026-10-04.html). A card per loop says in four plain lines what it is
+// doing now, how its last run ended, when it runs next and what became of your last note, with its
+// buttons under them; under the cards, what happened, newest first; then a line for what waits for
+// you, the box (typing always goes in it) and the keys. Open shows one run full size; ^N and Rules,
+// the setup wizard. drawBoard(state, ui, { cols, rows, now, linesOf }) → rows of [text, style] pieces,
+// each row exactly `cols` wide. state: what the window wrote (loops.mjs snapshot). linesOf(loop, n) →
+// that run's lines. Plain data in, rows out: tested on its own (loops.test.mjs).
 import { everyWord as secsWord, limitWords, modeName, whenShort } from './loops.mjs';
 import { schedWords } from './loop-when.mjs';
 import { HUE } from '../ui/theme.mjs';
@@ -413,8 +412,8 @@ function drawWatch(state, ui, { cols, rows, now, linesOf }) {
   return out;
 }
 
-// The setup wizard moved to loops-setup.mjs on 19 Dec 2026; drawBoard dispatches to it and
-// every name it made public is re-exported here, so importers keep taking them from this file.
+// The setup wizard moved to loops-setup.mjs; drawBoard dispatches to it and every name it made
+// public is re-exported here, so importers keep taking them from this file.
 import { drawSetup } from './loops-setup.mjs';
 export { TEMPLATES, wizardSteps, stepOf, MORE_ROWS, splitAddress, kindOfSetup, wantsAddress, needsAddress, planRows, templateOf, setupChoices, setupPick, messageOf, setupFields, CYCLE, runsAhead, loopPicture, framed } from './loops-setup.mjs';
 

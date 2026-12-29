@@ -42,7 +42,7 @@ test('the page and what it reads: both memories, with trust, steps and where eac
     out.hub = await (await fetch(s.url)).text();
   `);
   expect(o.page).toContain('<title>hearth code memory</title>');
-  // the page like the Command Center (25 Dec 2026): its groups of cards, the kinds among them, and the amber count
+  // the page like the Command Center: its groups of cards, the kinds among them, and the amber count
   expect(o.page).toContain('Facts · Kinds · History');
   for (const name of ["name: 'What worked'", "name: 'What failed'", "name: 'Mistakes to avoid'", "name: 'Recipes'"]) expect(o.page).toContain(name);
   expect(o.page).toContain("'near taken out'");

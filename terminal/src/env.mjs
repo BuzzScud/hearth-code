@@ -1,8 +1,7 @@
-// Every HEARTH_CODE_* switch (AGENTIC_* until 20 Dec 2026, still read: old-names.mjs) the terminal reads, in one place: what it is for and who sets it. The code still reads
-// process.env where it always did (a switch is read at each use, so a test can change it); this list is what makes
-// them one thing to look at. /status shows the ones set in this window (switchesSet), and env.test.mjs fails when
-// the code reads a switch this list does not name, or this list names one nothing reads any more.
-// for: 'you'      a switch a person may set on purpose (most also have a setting or a command)
+// Every HEARTH_CODE_* switch (AGENTIC_*) the terminal reads, in one place: what it is for and who sets it. The code still reads process.env where it always did (a switch is
+// read at each use, so a test can change it); this list is what makes them one thing to look at. /status shows the ones set in this window (switchesSet), and env.test.mjs
+// fails when the code reads a switch this list does not name, or this list names one nothing reads any more. for: 'you' a switch a person may set on purpose (most also have
+// a setting or a command)
 //      'process'  passed between the app's own processes (the launcher, the keeper, the window, a loop's run)
 //      'tests'    a stand-in or a short wait for the tests and the benches
 //      'old'      brings back how something worked before a change, for a before/after measurement

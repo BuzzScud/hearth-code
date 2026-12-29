@@ -1,7 +1,7 @@
-// Agents as Claude Code's work (28 Nov 2026, the owner: "fable deployed sub agents to help it, i want hearth to do the same"): each
-// helper agent has a name and is kept when it ends, so the Agent tool's agent: <name> sends it back to work with everything it already
-// read and did; background: true runs it as a background job (tools/jobs.mjs startAgent): the reply goes on, Jobs lists it, shows its
-// steps and stops it, and its report wakes the model when it ends. Against a stand-in server (fake-server.mjs).
+// Agents as Claude Code's work: each helper agent has a name and is kept when it ends, so the Agent tool's agent: <name> sends it back
+// to work with everything it already read and did; background: true runs it as a background job (tools/jobs.mjs startAgent): the reply
+// goes on, Jobs lists it, shows its steps and stops it, and its report wakes the model when it ends. Against a stand-in server
+// (fake-server.mjs).
 import { test, expect } from 'bun:test';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -71,8 +71,8 @@ test('a background agent is a job: its steps at each look, its report when it en
   jobs.stop(early, 'model');
   expect(await until(() => early.ended)).toBeTruthy();
   expect(early).toMatchObject({ stopped: 'model', code: 1, report: 'It was stopped before it started.' });
-  // At most the Sub agents number at once (4 unless it was changed); since 27 Dec 2026 helpers count on their own, so a
-  // command still has its places while they run.
+  // At most the Sub agents number at once (4 unless it was changed); helpers count on their own, so a command still has
+  // its places while they run.
   const hold = [];
   for (let i = 0; i < 4; i++) hold.push(jobs.startAgent((signal) => new Promise((r) => signal.addEventListener('abort', () => r({ text: '' }), { once: true })), { name: `agent${i + 3}` }));
   expect(hold.every((x) => x.job)).toBe(true);
@@ -110,8 +110,8 @@ test('an agent sent back by name goes on from its own conversation: its task, it
   expect(results[0]).toContain('(It is agent1: send it back with the Agent tool\'s agent: "agent1" and a new prompt');
   expect(results[1]).toContain('Its value is 1 (a.mjs:1).');
   expect(results[2]).toBe('There is no agent "agent7" to send back. Yours: agent1.');
-  // What the chat spent (26 Dec 2026, the usage counter): every request's read tokens (fake-server.mjs: 900 + 150 for each request so
-  // far), the helper's too, each counted once, the time it was sent back included.
+  // What the chat spent: every request's read tokens (fake-server.mjs: 900 + 150 for each request so far), the helper's too, each
+  // counted once, the time it was sent back included.
   const read = fake.requests.reduce((n, r, i) => n + (r.stream && r.messages ? 900 + 150 * (i + 1) : 0), 0);
   expect(agent.spent.in).toBe(read);
   expect(agent.spent.out).toBeGreaterThan(0);

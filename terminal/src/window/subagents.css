@@ -1,6 +1,6 @@
-/* The Sub agents page (subagents.js, 24 Dec 2026), after the owner's Run Timeline component: big round cards on near-black, a run on a
-   clock with a lane each, pills for work. Colours mean one thing each: grey is the chat's own model, blue a helper at work, amber
-   waiting (or a reminder), a dashed outline what is not sent or cut. The page fills the window; only a card's inside scrolls. */
+/* The Sub agents page (subagents.js), after the user's Run Timeline component: big round cards on near-black, a run on a clock with a
+   lane each, pills for work. Colours mean one thing each: grey is the chat's own model, blue a helper at work, amber waiting (or a
+   reminder), a dashed outline what is not sent or cut. The page fills the window; only a card's inside scrolls. */
 .pv[data-view="subagents"] { overflow: hidden; background: #0f0f10; }
 :where(.pv[data-view="subagents"]) button { align-items: normal; font-family: var(--sans); }
 .sa { --sa-who: 236px; --sa-help: #5b8def; --sa-wait: #e9a23b; height: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 388px; gap: 14px; padding: 16px 18px 18px; font: var(--t-meta)/1.4 var(--sans); color: var(--text); }
@@ -85,9 +85,9 @@
 .sa-tl u { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: #2e2e32; text-decoration: none; overflow: hidden; } .sa-tl u i { display: block; height: 100%; border-radius: 2px; background: var(--sa-help); } .sa-tl u i.wait { background: var(--sa-wait); } .sa-tl u i.first { background: #9a9aa2; }
 .sa-tf { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--hair); color: var(--dim); } .sa-tf span { flex: 1; min-width: 0; }
 .sa-prob { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(233,162,59,.12); color: var(--sa-wait); display: flex; flex-direction: column; gap: 3px; } .sa-prob b { font-weight: 600; }
-/* every helper, as a card (28 Dec 2026, "3 · Helpers"): chips count and filter how they ended, the wall groups them under their chat,
-   a pressed one opens on the right with its steps and the settings that decide it. One colour per way it ended: green finished,
-   amber its step limit, grey stopped by you, red stuck or an error */
+/* every helper, as a card: chips count and filter how they ended, the wall groups them under their chat, a pressed one opens on the
+   right with its steps and the settings that decide it. One colour per way it ended: green finished, amber its step limit, grey
+   stopped by you, red stuck or an error */
 .sa-chp { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 10px; border: 0; background: #29292c; color: var(--dim); font: 500 var(--t-meta) var(--sans); cursor: pointer; white-space: nowrap; flex: none; }
 .sa-chp:hover { color: var(--text); } .sa-chp.on { background: #3d3d42; color: var(--text); } .sa-chp em { font-style: normal; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 .sa-chp:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }

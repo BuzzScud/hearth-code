@@ -1,7 +1,6 @@
-// hearth code on hearth's API, made to fit (21 Nov 2026, the hearth fit audit: a `hearth -p` run did its work, then sent
-// one more call that waited 940 s in the door's line and never ended or printed anything). On a stand-in door: a wait in
-// the line is no word (the request is still stopped at its first-word limit), the app's own checks of a turn have a limit of
-// their own and go to hearth's review size, and a run held on one server (hearth@atlas) keeps every job there.
+// hearth code on hearth's API, made to fit. On a stand-in door: a wait in the line is no word (the request is still stopped
+// at its first-word limit), the app's own checks of a turn have a limit of their own and go to hearth's review size, and a
+// run held on one server (hearth@atlas) keeps every job there.
 import { test, expect, afterAll } from 'bun:test';
 import { createServer } from 'node:http';
 import { realpathSync } from 'node:fs';
@@ -103,7 +102,7 @@ test('on hearth the checks go to the review size as side jobs, and one that wait
     expect(Date.now() - t0).toBeLessThan(2500);
     expect([done, listed]).toEqual([null, []]);
     expect(notes).toEqual(expect.arrayContaining([expect.stringContaining('Checking it did everything: no answer in 0.5 s'), expect.stringContaining('Listing the cases: no answer in 0.5 s')]));
-    // Both ask for the 9b, then the conversation's own model (16 Dec 2026: never the 27b alone), still as side jobs.
+    // Both ask for the 9b, then the conversation's own model, still as side jobs.
     expect(d.seen.map((r) => [r.body.model, r.side])).toEqual([['hearth-9b,hearth', 'side'], ['hearth-9b,hearth', 'side']]);
   } finally { c.stop(); if (was === undefined) delete process.env.HEARTH_CODE_CHECK_SECS; else process.env.HEARTH_CODE_CHECK_SECS = was; }
 });
@@ -126,10 +125,10 @@ test('on hearth the memory is cleaned up before the door would refuse it; your C
   const url = 'http://127.0.0.1:9/fit-room';
   const cap = (over) => Object.getOwnPropertyDescriptor(Agent.prototype, 'cleanCap').get.call({ url, ctx: 131072, workRoom: 0, model: { remote: { model: 'hearth' } }, ...over });
   setEndpoint(url, { kind: 'openai', ollama: true, hearth: true, model: 'hearth' });
-  // the door's line (12 Dec 2026: a 131,072 window; 65,536 from 7 Dec): a prompt and 4,096 of reply over the window by its
-  // count is refused, so the line by the model's tokens is the window less those 4,096; the door's count holds each request
-  // under it (doorCap, below). The window is the one the door gave this connection (endpoint.hearthWindow), so a key held at
-  // 65,536 still cleans up at 61,440.
+  // the door's line (65,536 from 7 Dec): a prompt and 4,096 of reply over the window by its count is refused, so the line by
+  // the model's tokens is the window less those 4,096; the door's count holds each request under it (doorCap, below). The
+  // window is the one the door gave this connection (endpoint.hearthWindow), so a key held at 65,536 still cleans up at
+  // 61,440.
   expect(HEARTH_CLEAN_AT).toBe(126976);
   expect(HEARTH_CLEAN_AT + DOOR_REPLY).toBe(HEARTH_CTX);
   expect(cap()).toBe(126976);
@@ -147,9 +146,9 @@ test('on hearth the memory is cleaned up before the door would refuse it; your C
   dropEndpoint(url);
 });
 
-// 7 Dec 2026: a step at 53,384 of the model's tokens was refused as 66,036 with its reply: the door counts characters, three a
-// token or fewer. A conversation of long words to the door (doorCount) is cleaned up before the door's line by its count,
-// though by the model's tokens it is well under the app's own line; one of the usual words is held at HEARTH_CLEAN_AT.
+// a step at 53,384 of the model's tokens was refused as 66,036 with its reply: the door counts characters, three a token or
+// fewer. A conversation of long words to the door (doorCount) is cleaned up before the door's line by its count, though by the
+// model's tokens it is well under the app's own line; one of the usual words is held at HEARTH_CLEAN_AT.
 test("on hearth the door's own count holds the cleanup line too (doorCap); elsewhere it holds nothing", async () => {
   const { HEARTH_CLEAN_AT } = await import('../src/agent/agent.mjs');
   const url = 'http://127.0.0.1:9/door-count';
@@ -183,9 +182,9 @@ test("on hearth the door's own count holds the cleanup line too (doorCap); elsew
   dropEndpoint(url);
 });
 
-// 7 Dec 2026: a step was refused "That prompt is about 66,036 tokens with its reply" and the app summarized the conversation
-// away. Now a refusal by the door's count teaches the app its characters a token for the key (doorPer), the conversation is
-// tidied to that count, and the request goes again; a refusal that teaches nothing new falls to the summary, as before.
+// a step was refused "That prompt is about 66,036 tokens with its reply" and the app summarized the conversation away. Now a
+// refusal by the door's count teaches the app its characters a token for the key (doorPer), the conversation is tidied to
+// that count, and the request goes again; a refusal that teaches nothing new falls to the summary, as before.
 test("a refusal by hearth's door's count teaches the app its count; the notes start it over (or old output goes) and the request goes again", async () => {
   const url = 'http://127.0.0.1:9/door-refused';
   // a key held at 65,536 (its door says so: hearthWindow), as the 7 Dec refusal was
@@ -198,7 +197,7 @@ test("a refusal by hearth's door's count teaches the app its count; the notes st
     a.messages.push({ role: 'tool', tool_call_id: `r${i}`, content: `part ${i}\n`.padEnd(28_000, 'z') });
   }
   a.ctxUsed = 50_000;
-  // On hearth the notes come first (20 Dec 2026, "No trims in the middle of a chat"); these come out empty, so old output goes.
+  // On hearth the notes come first; these come out empty, so old output goes.
   let notes = 0;
   a.notesInPlace = async () => { notes++; return false; };
   const said = [];
@@ -229,9 +228,9 @@ test('a hearth model named with its server keeps the server through Connect', as
   try { expect(endpointOf(c.url).model).toBe('hearth@atlas-seats'); } finally { c.stop(); }
 });
 
-// 21 Nov 2026: a run on Eris reached hearth by its public address for a few seconds (the server's name lookup asked a
-// public DNS server too, and that answer won). hearth's web server refuses any address outside hearth's network with its
-// own 403 page, before a key is read; the app said "the API key was not accepted" and "change it in /remote".
+// a run on Eris reached hearth by its public address for a few seconds (the server's name lookup asked a public DNS
+// server too, and that answer won). hearth's web server refuses any address outside hearth's network with its own 403
+// page, before a key is read; the app said "the API key was not accepted" and "change it in /remote".
 const APACHE_403 = '<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">\n<html><head>\n<title>403 Forbidden</title>\n</head><body>\n<h1>Forbidden</h1>\n<p>You don\'t have permission to access this resource.</p>\n</body></html>\n';
 test('a 403 says what it is: the service\'s own words, or a web server in front that refused this machine; a 401 is the key', async () => {
   expect(refusalOf(401, '{"error":"That key isn\'t one of hearth\'s."}')).toEqual({ kind: 'key', text: 'the API key was not accepted' });
@@ -285,7 +284,7 @@ test('a 403 says what it is: the service\'s own words, or a web server in front 
   } finally { shut = null; }
 });
 
-// 21 Nov 2026, run 5 of the hearth fit check: all the work right, and two checks still failed on these.
+// all the work right, and two checks still failed on these.
 test('on hearth the second opinion asks for no thinking; one that only thought is asked once more without', async () => {
   expect(reviewThink({ thinks: true, model: 'hearth@atlas-seats' }, { hearth: true })).toBe(false);
   expect(reviewThink({ thinks: true, model: 'qwen3.6:35b' }, { ollama: true })).toBe(true);

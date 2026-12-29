@@ -1,11 +1,10 @@
-// The tests never reach the real home (3 Oct 2026, the fix plan's Part 5a). Several test files in one
-// `bun test` share one process, and the models part reads its home once: before, a file that imported
-// it first with no HEARTH_CODE_HOME froze the REAL ~/.hearth-code, and remote-rules.test.mjs then deleted
-// settings.json there after every test (all of its tests passed, so nothing warned). Now the preload
-// (test-env.mjs) gives every test process a throwaway home before anything loads, the models part never
-// takes the real one inside a test run, and remote-rules deletes only in its own throwaway folder.
-// Checked here for real, with a pretend $HOME: two files in one process, no HEARTH_CODE_HOME, and a
-// settings.json planted where the "real" home would be.
+// The tests never reach the real home. Several test files in one `bun test` share one process, and the
+// models part reads its home once: before, a file that imported it first with no HEARTH_CODE_HOME froze
+// the REAL ~/.hearth-code, and remote-rules.test.mjs then deleted settings.json there after every test
+// (all of its tests passed, so nothing warned). Now the preload (test-env.mjs) gives every test process a
+// throwaway home before anything loads, the models part never takes the real one inside a test run, and
+// remote-rules deletes only in its own throwaway folder. Checked here for real, with a pretend $HOME: two
+// files in one process, no HEARTH_CODE_HOME, and a settings.json planted where the "real" home would be.
 import { test, expect } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';

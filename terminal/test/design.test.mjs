@@ -52,7 +52,7 @@ const PAGES = ['make a dashboard for my xmr miner fleet', 'create a self contain
   'make a page that shows the test results before and after', 'restyle index.html so it looks more modern', 'make my portfolio site look better', 'build a todo list app',
   'make a countdown timer', 'make a table of my github repos with sort and filter', 'create a login form', 'design a pricing page', 'add a dark mode to the page',
   'can you make a landing page for my trading app?', 'the settings screen looks dated, redesign it',
-  // a page asked for as an HTML file whose words name its own script (18 Oct 2026: both got no design help)
+  // a page asked for as an HTML file whose words name its own script
   'Build one self-contained HTML file for a dashboard. Make up believable data in the script. Save it as shop.html in this folder.', 'Build one HTML file for a project board with cards made up in the script.',
   // the kinds the first cards had nothing for (29 Sep): each is a page when asked for this way
   'make a chat window like messages', 'make a map of my stores', 'make a music player', 'show my sales as a bar chart', 'make a profile card',
@@ -73,7 +73,7 @@ test('a request to make or restyle a page is a design request; questions, fixes 
   expect(NOT.filter((t) => D.isDesignRequest(t))).toEqual([]);
 });
 
-// The owner's own messages (21 Dec 2026): the first list was sent back to write a page nobody asked for.
+// The user's own messages: the first list was sent back to write a page nobody asked for.
 const NO_PAGE = ['its perfect , save the design to your memory too', 'can you look at what the Agentic Coder already has for design?', 'i added it , can you open the design in the broswer?',
   'OPEN THE FOLDER YOU USE TO DESIGN UI?', 'the design looks great , check it again and ensure evrythign is uniform and aligned correctly // then save this and update memory',
   'ANALYZZE THE BUILD PLANE DEEPLY  / http://127.0.0.1:47311/build-plan-sub-agent-tree-2026-12-17.html#lef',

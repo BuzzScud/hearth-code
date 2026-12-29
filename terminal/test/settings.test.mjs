@@ -44,8 +44,8 @@ test('effort low in a folder file means no thinking (and the old name off still 
   }
 });
 
-// The audit of 18 Nov 2026: a settings.json that did not parse was read as the defaults, and the next save (the window's
-// first, its lastMode) wrote the defaults over it: every service, key end and limit gone. Now it is left as it is.
+// The audit of: a settings.json that did not parse was read as the defaults, and the next save (the window's first, its
+// lastMode) wrote the defaults over it: every service, key end and limit gone. Now it is left as it is.
 test('a settings.json that cannot be read is never written over: a copy is kept once, the save holds for the window only', async () => {
   const { saveSettings, settingsProblem, onSettingsRefused, backupsDir, SETTINGS_FILE } = await import('../src/app/store.mjs');
   const broken = '{ "remote": { "url": "http://10.0.0.5:11434" }, "limits": { "steps": 40 }, oops }\n';
@@ -95,7 +95,7 @@ test('the App tool never reaches past settings.json: __proto__, constructor and 
   } finally { rmSync(SETTINGS_FILE, { force: true }); }
 });
 
-// The audit of 18 Nov 2026: a save that failed was swallowed and the window still ended with "Saved." (cli.jsx).
+// The audit of: a save that failed was swallowed and the window still ended with "Saved." (cli.jsx).
 test('a conversation save that fails is kept as the reason (cli.jsx says it in place of Saved); the next good save clears it', async () => {
   const { saveSession, lastSessionSave, logAppError } = await import('../src/app/store.mjs');
   const { HOME } = await import('../../models/index.mjs');
@@ -112,8 +112,8 @@ test('a conversation save that fails is kept as the reason (cli.jsx says it in p
   expect(readFileSync(join(HOME, 'logs', 'app-errors.log'), 'utf8')).toMatch(/unhandled rejection: Error: nobody waited/);
 });
 
-// 12 Dec 2026 (the owner, on the M4 after it updated to the 128k default: "the context still shows 64k"): hearth's old
-// 64k, saved for it since the 7 Dec cap, is let go once, so the default and the door decide; a size picked after stays.
+// hearth's old 64k, saved for it since the 7 Dec cap, is let go once, so the default and the door decide; a size picked
+// after stays.
 test('a saved 65,536 for hearth is let go once; another size, another service and a size picked after it stay', async () => {
   const { SETTINGS_FILE, loadSettings, saveService, forgetOldHearthCtx, HEARTH_CTX_STEP } = await import('../src/app/store.mjs');
   const hearth = (ctx) => ({ source: 'hearth', kind: 'openai', model: 'hearth', contexts: { hearth: ctx, 'hearth-9b': 32768 } });
@@ -138,7 +138,7 @@ test('a saved 65,536 for hearth is let go once; another size, another service an
   } finally { rmSync(SETTINGS_FILE, { force: true }); }
 });
 
-// 13 Dec 2026: the M2's Reply length (4,096) was cleared in remotes.hearth and stayed in remote, which the app reads.
+// the M2's Reply length (4,096) was cleared in remotes.hearth and stayed in remote, which the app reads.
 test("a service's own settings follow its set-up: a value cleared there is gone from the copy the app reads", async () => {
   const { SETTINGS_FILE, loadSettings, followServiceTuned } = await import('../src/app/store.mjs');
   const { ownOf } = await import('../src/app/limits.mjs');
@@ -160,9 +160,8 @@ test("a service's own settings follow its set-up: a value cleared there is gone 
   } finally { rmSync(SETTINGS_FILE, { force: true }); }
 });
 
-// 14 Dec 2026 (the owner, on "a thinking cap (4096) and an unverified declared context"; picks "Follow effort" and
-// "Always the door's"): once, a Thinking cap saved before and any size saved for hearth on its own service are let go,
-// so Effort and hearth's door decide; a cap or a size picked after the step is kept as picked.
+// once, a Thinking cap saved before and any size saved for hearth on its own service are let go, so Effort and
+// hearth's door decide; a cap or a size picked after the step is kept as picked.
 test('a saved Thinking cap and a size saved for hearth are let go once; picked after, they stay', async () => {
   const { SETTINGS_FILE, loadSettings, saveSettings, saveService, hearthCtxFromDoor, thinkingFollowsEffort, HEARTH_DOOR_STEP, THINK_AUTO_STEP } = await import('../src/app/store.mjs');
   const hearth = (ctx) => ({ source: 'hearth', kind: 'openai', model: 'hearth', contexts: { hearth: ctx, 'hearth-9b': 32768 } });

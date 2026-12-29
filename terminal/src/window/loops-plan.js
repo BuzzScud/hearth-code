@@ -1,6 +1,6 @@
-// The Loops page's other boards (21 Dec 2026; loops.js has the first): the week, where you drop a loop on an empty spot or drag one to
-// another time or day; every run with what it said; the whole Library; and the form a loop is made or changed with. Each is a list
-// of tiles, as loops.js draws them. c: what loops.js lends (its state A, its parts, its doing). Put in before loops.js.
+// The Loops page's other boards (loops.js has the first): the week, where you drop a loop on an empty spot or drag one to another time
+// or day; every run with what it said; the whole Library; and the form a loop is made or changed with. Each is a list of tiles, as
+// loops.js draws them. c: what loops.js lends (its state A, its parts, its doing). Put in before loops.js.
 window.LX = (c) => {
   const { A, K, ON, q, find, btn, small, strip, ax, nums, saidH, rowsH, act, begin, go, paint, say, focusOn } = c;
   const { W, DAY, now, pad, clamp, cap, many, icon, DN, DL, dow, onDay, clock, shortT, hm12, daysOff, dayWord, whenWord, took, daysWord, whenOf, nexts, MODE, res, sorted } = K;

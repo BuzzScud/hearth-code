@@ -1,8 +1,7 @@
-// /btw on hearth (13 Dec 2026, the owner: "when i type btw … it doesnt work anymore", then "it spins, never answers"; picks:
-// the Bonsai 2 4b in seats on hearth, the full fix, "Status now, answer later"). Before, a side question there went the
-// Ollama way: hearth-2b (gone since 10 Dec) was tried for 8 s, in fact on the 27b, thrown away and asked again, and the
-// panel never said hearth's line was full. Now: one call, a side job, to the 4b else the 27b; the door's waiting line
-// shown; who answered named; and what hearth code is doing shown at once, with no model.
+// /btw on hearth. Before, a side question there went the Ollama way: hearth-2b (gone since 10 Dec) was tried for 8 s, in
+// fact on the 27b, thrown away and asked again, and the panel never said hearth's line was full. Now: one call, a side job,
+// to the 4b else the 27b; the door's waiting line shown; who answered named; and what hearth code is doing shown at once,
+// with no model.
 import { test, expect, afterAll } from 'bun:test';
 import { createServer } from 'node:http';
 

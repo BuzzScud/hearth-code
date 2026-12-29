@@ -1,5 +1,5 @@
-// MCP tools as the model and the permissions see them (3 Oct 2026). The servers themselves, and
-// the calls to them, are in tools/mcp.mjs; this file is the part with no connection in it:
+// MCP tools as the model and the permissions see them. The servers themselves, and the calls to
+// them, are in tools/mcp.mjs; this file is the part with no connection in it:
 //   - a tool's name here (mcp__<server>__<tool>), and its fingerprint: its description and its
 //     arguments, hashed, so a tool that changes after you allowed it is noticed;
 //   - the catalog: every tool of every connected server, with your own marks from /mcp (on or
@@ -133,9 +133,9 @@ const LISTED_MAX = 150;
 export function mcpPlan(entries, { kind = 'local', ctx = 32768 } = {}) {
   const on = entries.filter((e) => e.on);
   const total = on.reduce((n, e) => n + e.tokens, 0);
-  // hearth (13 Dec 2026, the owner's pick "All behind one Mcp tool"): every tool in the Mcp tool's list, none by name.
-  // On hearth the tools come first in every request and its servers read the whole start again whenever a conversation
-  // moves (half of the app's time there, 11-13 Dec); at 128k the share by name had grown to about 10k tokens.
+  // hearth: every tool in the Mcp tool's list, none by name. On hearth the tools come first in every request and its
+  // servers read the whole start again whenever a conversation moves (half of the app's time there, 11-13 Dec); at
+  // 128k the share by name had grown to about 10k tokens.
   if (kind === 'hearth') {
     const listed = [...on].sort((a, b) => a.name.localeCompare(b.name));
     return { byName: [], listed, deferred: [], tokens: listed.length ? tokensOf(mcpToolDef(listed).function) : 0 };
@@ -159,18 +159,18 @@ export function mcpPlan(entries, { kind = 'local', ctx = 32768 } = {}) {
   return plan;
 }
 
-// The Mcp tool: the tools listed by name only, each on one line; a call with only "tool" gives
-// that tool's arguments, a call with "arguments" runs it. door: the app's own tools behind the Mcp door (24 Dec 2026,
-// agent/tools-defs.mjs DOOR_TOOL_DEFS), listed first; they run as a call by name would, with the tool's own checks, so
-// the "asked before its first use" line is a server's tool's alone. LISTED_MAX counts the servers' lines only.
+// The Mcp tool: the tools listed by name only, each on one line; a call with only "tool" gives that tool's arguments,
+// a call with "arguments" runs it. door: the app's own tools behind the Mcp door, listed first; they run as a call by
+// name would, with the tool's own checks, so the "asked before its first use" line is a server's tool's alone.
+// LISTED_MAX counts the servers' lines only.
 const DOOR_WORDS = "hearth code's own tools for files, git, the terminal, debugging and waiting";
 // The name that lists the door's tools (Mcp with tool "hearth code"), and the other words a model may use for it.
 export const DOOR_LIST = 'hearth code';
 const DOOR_LIST_NAMES = new Set([DOOR_LIST, 'hearth-code', 'hearth_code', 'door', 'own', 'app']);
 export const asksDoorList = (want) => DOOR_LIST_NAMES.has(String(want ?? '').trim().toLowerCase());
 const doorLinesOf = (door) => door.map((d) => `- ${d.name}: ${oneLine(d.description) || d.name}`);
-// fold: a context under 64k (the owner's pick of 19 Dec 2026, "On demand under 64k", kept): the door's tools as one line,
-// listed on request, so a small context reads about what it did when they waited behind MoreTools.
+// fold: a context under 64k: the door's tools as one line, listed on request, so a small context reads about what it did
+// when they waited behind MoreTools.
 function mcpToolDef(listed, door = [], { fold = false } = {}) {
   const servers = [...new Set(listed.map((e) => e.server))];
   const serverLines = listed.length <= LISTED_MAX
@@ -202,10 +202,9 @@ export const doorToolDefs = (door, { fold = false } = {}) => (door.length ? [mcp
 // What Mcp answers when asked for the door's list (tool "hearth code"): every tool behind it, one line each.
 export const describeDoorList = (door) => `${DOOR_WORDS}, ${door.length} in all:\n${doorLinesOf(door).join('\n')}\nCall ${MCP_TOOL} with one of these names to get its arguments, or call it by name.`;
 
-// The servers on in a conversation, in a few lines for the instructions: each server and its tools
-// by their own names (the first ones), so a model that reads "the shop tracker" knows it is one of
-// the user's servers and not a file to look for (3 Oct 2026: Qwen3.6 had mcp__shop__get_ticket and
-// searched the project for "ticket 142" instead). listed: the tools reached through Mcp. notes: what a
+// The servers on in a conversation, in a few lines for the instructions: each server and its tools by
+// their own names (the first ones), so a model that reads "the shop tracker" knows it is one of the
+// user's servers and not a file to look for. listed: the tools reached through Mcp. notes: what a
 // server says about itself when it connects (its instructions), in its own words, cut short.
 export function mcpBrief(entries, { listed = [], notes = {} } = {}) {
   const on = entries.filter((e) => e.on);
@@ -216,8 +215,7 @@ export function mcpBrief(entries, { listed = [], notes = {} } = {}) {
     const note = oneLine(notes[s], 240);
     const words = note ? `. In its own words: "${note}"` : '';
     // A server reached through Mcp: its tools are all in that tool's list, one line each; naming only
-    // the first few here led a model to the wrong one (3 Oct 2026: sixty "bin_report" tools named, so
-    // it never looked for stock_level).
+    // the first few here led a model to the wrong one.
     if (tools.every((e) => through.has(e.name))) return `- ${s} (${tools.length} tool${tools.length === 1 ? '' : 's'}): each one is listed, with what it does, in the ${MCP_TOOL} tool; pick from that list${words}`;
     return `- ${s} (${tools.length} tool${tools.length === 1 ? '' : 's'}): ${tools.slice(0, 12).map((e) => e.tool).join(', ')}${tools.length > 12 ? ', …' : ''}${words}`;
   });
@@ -249,9 +247,9 @@ export function requestHits(text, entries, { listed = [] } = {}) {
   // for "sales report"). The tools with the best score are named, and a server the request names
   // brings its best ones even when another server's score more.
   const score = (e) => wordsOf(e.tool).filter((w) => asked.has(w)).length;
-  // On a server the request does not name, one word of a tool's name is not enough (3 Dec 2026, the owner's pick: "Server
-  // name or 2+ tool words"): "double check all of your work" brought hearth's check_tool, its server joined the tools,
-  // and hearth read the whole conversation again, twice. Two of its words or its whole name typed ("check tool") are.
+  // On a server the request does not name, one word of a tool's name is not enough: "double check all of your work"
+  // brought hearth's check_tool, its server joined the tools, and hearth read the whole conversation again, twice. Two of
+  // its words or its whole name typed ("check tool") are.
   const typed = (e) => new RegExp(`(^|[^a-z0-9])${e.tool.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[_\s-]+/g, '[_\\s-]?')}($|[^a-z0-9])`).test(String(text ?? '').toLowerCase());
   const strong = (e) => score(e) >= 2 || (score(e) > 0 && typed(e));
   const best = Math.max(0, ...on.filter(strong).map(score));
@@ -288,9 +286,8 @@ function poolOf(on, asked) {
   const servers = [...new Set(on.map((e) => e.server))].filter((s) => partsOf(s).length && partsOf(s).every((w) => asked.includes(w)));
   return servers.length ? on.filter((e) => servers.includes(e.server)) : on;
 }
-// A tool named with its own words in another order, one said twice, or a filler word added (25 Nov 2026: hearth's 27b
-// called mcp__hearth__list_workspace_list for workspace_list, was told "There is no MCP tool", and lost a step): the one
-// tool of the server the name holds whose words are the same set. Never a guess between two.
+// A tool named with its own words in another order, one said twice, or a filler word added: the one tool of the server
+// the name holds whose words are the same set. Never a guess between two.
 function sameWords(on, want) {
   const asked = partsOf(want);
   const pool = poolOf(on, asked);
@@ -321,7 +318,7 @@ export function findEntry(entries, asked) {
   const want = String(asked ?? '').trim();
   if (!want) return { error: `Say which tool: ${MCP_TOOL} needs "tool", a name from its list.` };
   const on = entries.filter((e) => e.on);
-  // Also server__tool, the name without its mcp__ (Qwen3.6 wrote shop__create_ticket, 3 Oct 2026).
+  // Also server__tool, the name without its mcp__ (Qwen3.6 wrote shop__create_ticket).
   const hit = on.find((e) => e.name === want) ?? on.find((e) => e.id === want || `${e.server}.${e.tool}` === want || `${e.server}/${e.tool}` === want || `${clean(e.server)}__${clean(e.tool)}` === want)
     ?? on.find((e) => e.name.toLowerCase() === clean(want).toLowerCase() || `${MCP_PREFIX}${clean(e.server)}__${clean(e.tool)}`.toLowerCase() === clean(want).toLowerCase());
   if (hit) return { entry: hit };
@@ -330,7 +327,7 @@ export function findEntry(entries, asked) {
   const bare = on.filter((e) => e.tool === want || clean(e.tool) === clean(want));
   if (bare.length === 1) return { entry: bare[0] };
   // A name made from the server's and the tool's in another way ("Shop_get_note", "ShopToolGetTicket"
-  // from Qwen3.6, 3 Oct 2026): the same letters and digits, a "tool" in it left out.
+  // from Qwen3.6): the same letters and digits, a "tool" in it left out.
   const squash = (s) => String(s).toLowerCase().replace(/^mcp_+/, '').replace(/tools?/g, '').replace(/[^a-z0-9]/g, '');
   const loose = on.filter((e) => squash(`${e.server}${e.tool}`) === squash(want));
   if (loose.length === 1) return { entry: loose[0] };
@@ -350,9 +347,8 @@ export function findEntry(entries, asked) {
     return { error: `There is no MCP tool "${want}": no MCP server "${named.server}" is in this conversation (its servers: ${servers.join(', ')}).${near.length ? ` Close to it: ${near.map((e) => e.name).join(', ')}.` : ''} Use one of their tools, or tell the user what is missing.`, server: named.server, missing: named.tool, unknownServer: true };
   }
   if (near.length) return { error: `There is no MCP tool "${want}". Close to it: ${near.map((e) => e.name).join(', ')}.` };
-  // A tool of a server that is here, under a name the server does not list (14 Dec 2026: hearth's model asked for
-  // mcp__hearth__hearth_docs, a tool of hearth's code_read role, with only hearth's /mcp added): that server's own tools,
-  // not the first twelve of every server (they were gitea's, and read as if hearth were not there at all).
+  // A tool of a server that is here, under a name the server does not list: that server's own tools, not the first twelve
+  // of every server (they were gitea's, and read as if hearth were not there at all).
   if (ofNamed.length) {
     const server = ofNamed[0].server;
     return { error: `There is no MCP tool "${want}": ${server} has no tool "${named.tool}" in this conversation. ${server}'s tools: ${list(ofNamed)}. "${named.tool}" may belong to another of ${server}'s roles, or another server, that the user has not added (/mcp adds one). Use one of these, or tell the user what is missing.`, server, missing: named.tool };
@@ -397,7 +393,7 @@ export function checkArgs(entry, raw) {
   const props = s.properties ?? {};
   const out = { ...args };
   // A tool with one argument, sent it under another name ({"ticket_id": "142"} for "number":
-  // Qwen3.6, 3 Oct 2026, on the first call every time): it can only mean that one.
+  // Qwen3.6): it can only mean that one.
   const [only, ...more] = Object.keys(props);
   const given = Object.keys(out);
   if (only && !more.length && given.length === 1 && !(given[0] in props)) { out[only] = out[given[0]]; delete out[given[0]]; }
@@ -418,8 +414,8 @@ const argHelp = (entry) => { const lines = argLines(entry); return lines.length 
 
 // What a call of Mcp names and sends: "tool" (or "name", "tool_name") and "arguments" (or "args",
 // "input"). Arguments written beside "tool" rather than inside "arguments" ({"tool": "…stock_level",
-// "item": "mug"}: Qwen3.6, 3 Oct 2026, four calls in a row, each told only the tool's arguments) are
-// the arguments. given undefined: only the tool was named, so its arguments are said and nothing runs.
+// "item": "mug"}: Qwen3.6) are the arguments. given undefined: only the tool was named, so its
+// arguments are said and nothing runs.
 const NAMED_BY = ['tool', 'name', 'tool_name'];
 export function gateCall(raw) {
   const key = NAMED_BY.find((k) => raw[k] !== undefined && raw[k] !== null);
@@ -431,9 +427,8 @@ export function gateCall(raw) {
 }
 
 // A call-wrapper a model made up, with the server, the tool and the arguments inside under names of
-// its own ("call_mcp" {mcp_server_name, mcp_method, mcp_arguments}; "ToolCall" {server, name,
-// arguments}: Qwen3.6, 3 Oct 2026, each told the tools there are and trying again the same way).
-// → what Mcp takes ({ tool, arguments }), or null (not a wrapper of an MCP call).
+// its own ("call_mcp" {mcp_server_name, mcp_method, mcp_arguments}). → what Mcp takes ({ tool,
+// arguments }), or null (not a wrapper of an MCP call).
 export function madeUpCall(name, raw) {
   const k = String(name ?? '').toLowerCase().replace(/[^a-z]/g, '');
   if (!/mcp|toolcall|calltool|usetool|runtool/.test(k) || !raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -448,8 +443,8 @@ export function madeUpCall(name, raw) {
 }
 
 // An MCP tool's call written as text the way code calls a function, as the reply's last line:
-// mcp__warehouse__stock_level(item="mug") (Qwen3.6, 3 Oct 2026, told to call the tool), or with a JSON
-// object inside. Only a name of the conversation's tools counts. → { call: what Mcp takes, before } · null
+// mcp__warehouse__stock_level(item="mug") (Qwen3.6), or with a JSON object inside. Only a name of the
+// conversation's tools counts. → { call: what Mcp takes, before } · null
 export function mcpCallInText(text, entries) {
   const t = String(text ?? '').trim().replace(/^```\w*\s*|\s*```$/g, '').trim();
   const m = /(?:^|\n)[ \t`]*([A-Za-z][\w.:-]*)\(([\s\S]*)\)[ \t`]*$/.exec(t);
@@ -472,8 +467,8 @@ export function mcpCallInText(text, entries) {
 }
 
 // A call by a tool's own name whose arguments came wrapped, the way Mcp takes them
-// ({"arguments": "{\"number\": 142}"}: Qwen3.6, 3 Oct 2026): the inside is the call's arguments,
-// unless the tool really has an argument of that name.
+// ({"arguments": "{\"number\": 142}"}: Qwen3.6): the inside is the call's arguments, unless the
+// tool really has an argument of that name.
 const WRAPS = ['arguments', 'args', 'input', 'parameters', 'params'];
 export function unwrapArgs(entry, raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
@@ -587,9 +582,9 @@ export function promptText(result) {
 
 // ---- the rules /permissions keeps -----------------------------------------------------------------
 
-// "Mcp(github:create_issue)": one tool. A colon, not a dot: a tool's own name may hold dots.
-// "Mcp(github:*)": every tool of a server: on the never-list none of them runs; on the allow list all of them do (full
-// authority over that server, 10 Dec 2026).
+// "Mcp(github:create_issue)": one tool. A colon, not a dot: a tool's own name may hold dots. "Mcp(github:*)": every
+// tool of a server: on the never-list none of them runs; on the allow list all of them do (full authority over that
+// server).
 export const mcpRule = (server, tool) => `Mcp(${server}:${tool})`;
 const MCP_RULE = /^Mcp\(([A-Za-z0-9][A-Za-z0-9-]{0,31}):(\*|[^()\s]{1,128})\)$/i;
 export function parseMcpRule(rule) {
