@@ -1,8 +1,6 @@
-// Long chats on hearth at the same time, on this Mac (20 Dec 2026, the owner's pick "Long chats no more than seats", from
-// the prompt-size report): hearth's fast servers have two seats each, and a seat holds one chat's
-// reading. That morning three long chats of the M2's coder worked at once; they pushed each other off the fast seats onto
-// Draco and Box 2, which read each one again from the start (164-189 s before the first word, against under a second on
-// the seat that held it). Every window and tab on this Mac writes its long chat here while it works, and a third one is
+// Long chats on hearth at the same time, on this Mac: a hearth seat holds one chat's reading, so long chats that run at
+// once push each other off their seats, and the next server reads each one again from the start (164-189 s before the
+// first word, against under a second on the seat that held it). Every window and tab on this Mac writes its long chat here while it works, and a third one is
 // told so before it starts: finishing one first is quicker. It still goes on: the warning changes nothing it sends.
 // One small file in hearth code's home (HEARTH_CODE_HOME, read at each use, so a test's own home holds it), as busy.mjs's.
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';

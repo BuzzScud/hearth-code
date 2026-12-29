@@ -57,7 +57,7 @@ function repo(url) {
 }
 
 test('the host from origin: GitHub or a Gitea of your own, https or ssh', () => {
-  expect(forgeOf('https://github.com/BuzzScud/Local-Agent-1.git')).toMatchObject({ kind: 'github', host: 'github.com', owner: 'BuzzScud', repo: 'Local-Agent-1', api: 'https://api.github.com/repos/BuzzScud/Local-Agent-1' });
+  expect(forgeOf('https://github.com/octo/hello-world.git')).toMatchObject({ kind: 'github', host: 'github.com', owner: 'octo', repo: 'hello-world', api: 'https://api.github.com/repos/octo/hello-world' });
   expect(forgeOf('git@github.com:o/r.git')).toMatchObject({ kind: 'github', owner: 'o', repo: 'r' });
   expect(forgeOf('https://git.example.net/team/engine.git')).toMatchObject({ kind: 'gitea', api: 'https://git.example.net/api/v1/repos/team/engine', web: 'https://git.example.net/team/engine' });
   expect(forgeOf('ssh://git@git.example.net:2222/team/engine.git')).toMatchObject({ kind: 'gitea', host: 'git.example.net', owner: 'team', repo: 'engine' });

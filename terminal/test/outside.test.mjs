@@ -22,7 +22,7 @@ const at = (command, sandbox = BYPASS) => outsideFence(command, { cwd: dir, sand
 test('open: a page, a PDF or a web address, alone and in Bypass only', () => {
   expect(at('open ~/Desktop/page.html')).toEqual({ file: '/usr/bin/open', args: [join(home, 'Desktop', 'page.html')], cwd: dir });
   expect(at('open "report.pdf"')).toEqual({ file: '/usr/bin/open', args: [join(dir, 'report.pdf')], cwd: dir });
-  expect(at('open https://github.com/BuzzScud/Local-Agent-1')).toEqual({ file: '/usr/bin/open', args: ['https://github.com/BuzzScud/Local-Agent-1'], cwd: dir });
+  expect(at('open https://github.com/octo/hello-world')).toEqual({ file: '/usr/bin/open', args: ['https://github.com/octo/hello-world'], cwd: dir });
   // not in the other modes: there the fence keeps open shut, as before
   expect(at('open report.pdf', {})).toBe(null);
   expect(at('open report.pdf', { open: false })).toBe(null);

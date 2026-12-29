@@ -173,8 +173,8 @@ export function resolvePath(cwd, p, { open = false, write = false } = {}) {
         const candidate = resolve(cwd, parts.slice(i).join(sep));
         if (existsSync(candidate) && (!write || nearName(parts[i - 1], basename(cwd)))) { abs = candidate; found = true; break; }
       }
-      // A new file at a made-up place (6 Oct 2026: Qwen3.6 on the service wrote
-      // /home/alex/AI_Projects/calculator/handlers/validate.mjs, refused as outside, three steps lost):
+      // A new file at a made-up place (a model wrote /home/sam/AI_Projects/calculator/handlers/validate.mjs,
+      // refused as outside, three steps lost):
       // the end of the path whose folder is in the project, when no more than the first folder of the
       // path it named is there (/home is; ~/Desktop/new/x.mjs names a real place and is left as it is).
       let real = dirname(abs);

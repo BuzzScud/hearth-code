@@ -143,17 +143,17 @@ test('any name for running a command runs as Bash, and a name spelled its own wa
 });
 
 test('a new file at a made-up place lands in the project folder its path ends in; a real place is left alone', () => {
-  const made = resolvePath(dir, '/home/alex/AI_Projects/calculator/handlers/validate.mjs');
+  const made = resolvePath(dir, '/home/sam/AI_Projects/calculator/handlers/validate.mjs');
   expect(made).toMatchObject({ inside: true, rel: join('handlers', 'validate.mjs') });
   expect(resolvePath(dir, '/project/handlers/new.test.mjs')).toMatchObject({ inside: true, rel: join('handlers', 'new.test.mjs') });
   // No folder of the project in it: still outside.
-  expect(resolvePath(dir, '/home/alex/notes/new.mjs').inside).toBe(false);
+  expect(resolvePath(dir, '/home/sam/notes/new.mjs').inside).toBe(false);
   // A real folder outside the project: left as named.
   const elsewhere = mkdtempSync(join(tmpdir(), 'hearth-code-fewer-steps-elsewhere-'));
   mkdirSync(join(elsewhere, 'sub'));
   expect(resolvePath(dir, join(elsewhere, 'sub', 'handlers', 'x.mjs')).inside).toBe(false);
   process.env.HEARTH_CODE_STEPS = 'old';
-  try { expect(resolvePath(dir, '/home/alex/AI_Projects/calculator/handlers/validate.mjs').inside).toBe(false); } finally { delete process.env.HEARTH_CODE_STEPS; }
+  try { expect(resolvePath(dir, '/home/sam/AI_Projects/calculator/handlers/validate.mjs').inside).toBe(false); } finally { delete process.env.HEARTH_CODE_STEPS; }
 });
 
 test('a new file by the project folder’s real name (/private/var on a Mac) is inside it', () => {

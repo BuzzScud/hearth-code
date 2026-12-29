@@ -295,7 +295,7 @@ export function logAppError(what, e) {
   } catch (e) { noted('store mkdirSync', e); /* nowhere to write it */ }
 }
 
-// A Mac by the name you gave it in settings.json's macNames ({ "work-mac": "M2" }), else its own name.
+// A Mac by the name you gave it in settings.json's macNames ({ "work-mac": "Studio" }), else its own name.
 export function macName(host, names) {
   if (!host) return null;
   let n = names;

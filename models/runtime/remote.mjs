@@ -210,10 +210,9 @@ const HEARTH_LEVELS = [
   { id: 'extra', label: 'Extra high', effort: 'xhigh', note: 'thinks hardest before every step, up to 8,192 tokens · the slowest', budget: HEARTH_EXTRA_THINK, everyStep: true },
 ];
 // The most a step on hearth thinks before the app stops it, keeps the thought and has it act (agent-model.mjs overThought,
-// keepPlan). 7 Dec 2026, the owner's pick "Cut at 2k, keep the thought": at the generic 4,096 one afternoon's task had 12
-// steps cut at about 4,900 tokens each, about 3 minutes of thinking at hearth's ~25 tokens a second, 32 minutes in all; the
-// door's own cap on the key (thinkMax 2,048) does not hold on an Ollama copy such as Boreas's. At 2,048 a cut costs about
-// 80 s and the thought still carries into the next step.
+// keepPlan). At the generic 4,096 one task had 12 steps cut at about 4,900 tokens each, about 3 minutes of thinking
+// each, 32 minutes in all; the door's own cap on the key (thinkMax 2,048) does not hold on every server. At 2,048 a cut
+// costs about 80 s and the thought still carries into the next step.
 export const HEARTH_THINK = 2048;
 export const hearthAbilities = (o) => (o ? { ...o, known: true, chat: true, tools: true, thinking: true } : o);
 // A remote saved before the Run on row has no source: its kind says which.

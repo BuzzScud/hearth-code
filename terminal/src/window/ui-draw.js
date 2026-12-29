@@ -404,7 +404,7 @@ const mmPretty = (n) => { const c = /^claude-(opus|sonnet|haiku|fable)-(\d+)(?:-
 // One name for the model in use, the same as the button's ("hearth 4.0", not "hearth" in the list and "hearth 4.0" on top)
 const mmName = (m) => mmPretty(m.on && m.side !== 'mac' && S.last?.served?.model ? S.last.served.model : m.name);
 const mmIcon = (m) => (m.side === 'mac' || mmHere(m) ? MM_ICON.mac : m.id === 'hearth' ? MM_ICON.hearth : m.where === 'Claude API' ? MM_ICON.cloud : MM_ICON.srv);
-// Where it runs, in a few words: Claude API · hearth · Atlas · a server's own address · This Mac
+// Where it runs, in a few words: hearth · the server that answered · a server's own address
 function mmPlace(m) {
   if (m.side === 'mac') return m.getting ? 'Setting up on this Mac…' : 'This Mac' + (m.gb ? ' · ' + m.gb : '');
   if (mmHere(m)) return 'This Mac';

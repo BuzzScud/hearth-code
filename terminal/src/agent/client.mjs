@@ -471,7 +471,7 @@ async function* streamOllama({ url, ep, side = false, subagents, messages, tools
     // hearth: a size goes as its list, first choice first, and the door gives the request whichever is free.
     // Only names its key lists (ep.hearthIds); none left, the conversation's own model takes the job.
     // ep.prefer (a loop's own Server, 24 Dec 2026): the conversation's steps ask for the model on that server first, then anywhere,
-    // as a list ("hearth-4.0@boreas,hearth-4.0"): the door gives the step the first of them that is free, so a server that is busy
+    // as a list ("hearth-4.0@gpu-1,hearth-4.0"): the door gives the step the first of them that is free, so a server that is busy
     // or away costs no wait and no error (the owner's pick: "Use Auto, and say so"). Side jobs go where the door sends them.
     model: ep.hearth ? withServer(hearthList(ep.model, ep.hearthSizes ?? [], { ids: ep.hearthIds ?? [], own: endpointOf(url)?.model }), side ? null : ep.prefer) : ep.model, messages: ollamaMessages(messages), stream: true, options,
     // How long the service keeps it loaded after this request (connectRemote: the main model for

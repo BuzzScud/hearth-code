@@ -50,7 +50,7 @@ test("the app's link to the window comes back by itself, with the whole screen a
 });
 
 const twoQuestions = () => {
-  const questions = askedQuestions({ question: 'Which repo?', options: ['Local-Agent-1', 'hearth-agent'], more: [{ header: 'Parts', question: 'Which parts?', options: ['Tests', 'Docs'], several: true }] });
+  const questions = askedQuestions({ question: 'Which repo?', options: ['hello-world', 'hearth-agent'], more: [{ header: 'Parts', question: 'Which parts?', options: ['Tests', 'Docs'], several: true }] });
   return { name: 'Ask', id: 'q1', args: { questions } };
 };
 
@@ -60,7 +60,7 @@ test('a click picks the row clicked whatever row the box was on, ticks a questio
   box = askKey(req, box, '', { downArrow: true }).box; // the keyboard left it on row 1 (the window may not know)
   // the first question, row 0: answered, and on to the second
   let r = askClick(req, box, { at: 0, row: 0 });
-  expect(r.box.tabs[0].answer).toBe('Local-Agent-1');
+  expect(r.box.tabs[0].answer).toBe('hello-world');
   expect(r.box.at).toBe(1);
   // the second may have several: a click ticks
   r = askClick(req, r.box, { at: 1, row: 1 });

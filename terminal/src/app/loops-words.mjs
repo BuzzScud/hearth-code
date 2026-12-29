@@ -30,8 +30,8 @@ export const IDLE_SECS = 60;
 //   agents   sub agents, true or false; null: as the window has it
 //   wait     minutes a question waits for you before it is skipped, 0 at once; null: the usual (ASK_WAIT); FOR_ME: for ever
 //   longest  minutes a run may take; null: no limit
-//   server   the server its runs ask for first, by the id hearth's door gives it (for example boreas); null: Auto, the door's
-//            own pick. A preference, never a hold: a step goes elsewhere when that server is busy or away, and says so (24 Dec 2026)
+//   server   the server its runs ask for first, by the id hearth's door gives it (for example gpu-1); null: Auto, the door's
+//            own pick. A preference, never a hold: a step goes elsewhere when that server is busy or away, and says so
 // A question waits this long on every loop, then is skipped and kept for you (24 Dec 2026, the owner's pick "Wait 2 min, then
 // skip": a loop on set days had asked "May it run: ps …" at 3:50 AM and waited 6 h 52 min for the yes). Until then only a loop
 // that never stops skipped (after 10 minutes) and every other one waited for ever, which null meant. Now null is the usual,
@@ -312,7 +312,7 @@ export function rulesOf(f, { now = Date.now(), min = minSecs() } = {}) {
   if (bad) return { error: bad[1].error, field: bad[0] };
   const mode = LOOP_MODES.includes(f.mode) || f.mode === 'bypass' ? f.mode : 'ask';
   const own = {};
-  for (const k of OWN_KEYS) if (f[k] !== undefined) { own[k] = readOwn(k, f[k]); if (own[k] === undefined) return { error: { effort: 'Thinking: one of the model\'s levels', agents: 'Sub agents: on or off', wait: 'A question waits: minutes, like 10, or "for me"', server: 'Server: auto, or a server\'s name as hearth gives it, like boreas', longest: 'Longest run: a time like 30 min or 2h, or "no limit"' }[k], field: k }; }
+  for (const k of OWN_KEYS) if (f[k] !== undefined) { own[k] = readOwn(k, f[k]); if (own[k] === undefined) return { error: { effort: 'Thinking: one of the model\'s levels', agents: 'Sub agents: on or off', wait: 'A question waits: minutes, like 10, or "for me"', server: 'Server: auto, or a server\'s name as hearth gives it, like gpu-1', longest: 'Longest run: a time like 30 min or 2h, or "no limit"' }[k], field: k }; }
   const [every, runs, stopAt, cap, st] = steps.map(([, r]) => r);
   // Until it is done, with no tests that can say so: not for ever.
   const most = every.until && kind !== 'debug' && !runs.maxRuns ? UNTIL_RUNS : runs.maxRuns;

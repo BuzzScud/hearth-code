@@ -23,7 +23,7 @@ test('a model asked for on one server first, then anywhere: one plain name and a
   expect(withServer('hearth-4.0', 'boreas')).toBe('hearth-4.0@boreas,hearth-4.0');
   expect(withServer('hearth-4.0', 'Atlas-Seats')).toBe('hearth-4.0@atlas-seats,hearth-4.0');
   // no server, a list of sizes (a helper's job), a run held on one server already, and what is no server's id
-  for (const [m, s] of [['hearth-4.0', null], ['hearth-4.0', ''], ['hearth-2b,hearth-4b,hearth', 'boreas'], ['hearth@atlas-seats', 'boreas'], ['hearth-4.0', 'nep tune'], ['hearth-4.0', 'boreas,hearth-9b'], ['hearth-4.0', 'a@b'], ['', 'boreas']]) expect([m, s, withServer(m, s)]).toEqual([m, s, m]);
+  for (const [m, s] of [['hearth-4.0', null], ['hearth-4.0', ''], ['hearth-2b,hearth-4b,hearth', 'boreas'], ['hearth@atlas-seats', 'boreas'], ['hearth-4.0', 'bor eas'], ['hearth-4.0', 'boreas,hearth-9b'], ['hearth-4.0', 'a@b'], ['', 'boreas']]) expect([m, s, withServer(m, s)]).toEqual([m, s, m]);
   expect([isServerId('box-2'), isServerId('Boreas'), isServerId('a b'), isServerId(''), serverName('atlas-seats'), serverName('box-2')]).toEqual([true, false, false, false, 'Atlas seats', 'Box 2']);
 });
 

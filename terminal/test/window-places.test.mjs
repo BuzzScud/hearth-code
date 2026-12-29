@@ -69,7 +69,7 @@ test('Git reads the branch and its commits without a remote; ⌘K finds files; t
   expect(g.commits.map((c) => c.subject)).toEqual(['first']);
   expect((await filesOf(dir, 'crt'))[0]).toBe('cart.mjs');
   expect(await filesOf(dir, 'zzzz')).toEqual([]);
-  expect(remoteWeb('git@github.com:BuzzScud/Local-Agent-1.git')).toEqual({ host: 'github.com', owner: 'BuzzScud', repo: 'Local-Agent-1', web: 'https://github.com/BuzzScud/Local-Agent-1' });
+  expect(remoteWeb('git@github.com:octo/hello-world.git')).toEqual({ host: 'github.com', owner: 'octo', repo: 'hello-world', web: 'https://github.com/octo/hello-world' });
   expect(remoteWeb('ssh://git@gitea.example.com:2222/team/app.git')).toMatchObject({ host: 'gitea.example.com', web: 'https://gitea.example.com/team/app' });
   expect(remoteWeb('https://gitea.example.com:3000/team/app')).toMatchObject({ host: 'gitea.example.com:3000', owner: 'team', repo: 'app' });
   expect(remoteWeb('not a remote')).toBe(null);

@@ -367,7 +367,7 @@ function github() {
 }
 
 test('only https, ssh or a folder on this Mac count as a safe place to update from', () => {
-  for (const u of ['https://github.com/BuzzScud/Local-Agent-1.git', 'ssh://git@github.com/o/r.git', 'git@github.com:o/r.git', '/Users/me/hub.git', 'file:///Users/me/hub.git'])
+  for (const u of ['https://github.com/octo/hello-world.git', 'ssh://git@github.com/o/r.git', 'git@github.com:o/r.git', '/Users/me/hub.git', 'file:///Users/me/hub.git'])
     expect([u, isSafeRemote(u)]).toEqual([u, true]);
   for (const u of ['http://github.com/o/r.git', 'git://github.com/o/r.git', 'ext::sh -c touch% /tmp/pwned', 'fd::3', '-oProxyCommand=x@h:p', 'git@github.com:-oops', 'https://a b', '', null])
     expect([u, isSafeRemote(u)]).toEqual([u, false]);

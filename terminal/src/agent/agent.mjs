@@ -582,8 +582,7 @@ export class Agent extends EventEmitter {
   // On hearth with no Clean up at of yours: HEARTH_CLEAN_AT (21 Nov 2026, the hearth fit audit). hearth's door refuses a
   // job whose prompt and 4,096 tokens of reply pass its window (65,536 since 7 Dec 2026) by its own count (characters a token, often more than the
   // model's), and gives the room for a whole reply (16,384) only below that; the cleanup started at 95% of 131,072 by ours,
-  // so a long run met the door's 413 first (Cline on Boreas did, twice that morning). Since 7 Dec 2026 the door's own
-  // count is held too (agent-room.mjs doorOver).
+  // so a long run met the door's 413 first. The door's own count is held too (agent-room.mjs doorOver).
   get cleanCap() {
     const can = canOf(this);
     const room = this.workRoom > 0 ? this.workRoom : can.holdsTop ? hearthCleanAt(can.window || HEARTH_CTX) : 0;

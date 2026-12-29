@@ -32,11 +32,11 @@ const REPORT = 'forecast-exports-report-2026-10-03.html';
 function folder() {
   const dir = mkdtempSync(join(tmpdir(), 'hearth-code-follow-'));
   const work = join(dir, 'forecast export work 3OCT');
-  mkdirSync(join(work, 'other-app-export-2026-10-03-0118'), { recursive: true });
+  mkdirSync(join(work, 'sales-export-2026-10-03-0118'), { recursive: true });
   const sections = ['verdict', 'scores', 'horizon', 'bands'].map((id, i) => `<section id="${id}">\n<h2>Part ${i + 1}</h2>\n${'<p>words</p>\n'.repeat(40)}<h3>The math</h3>\n<p>z = (r - median) / (1.4826 * MAD)</p>\n</section>`).join('\n');
   writeFileSync(join(work, REPORT), `<!doctype html>\n<html><head><title>r</title>\n<style>\nbody{}\n</style>\n</head>\n<body>\n<h1>Three forecast exports, measured</h1>\n${sections}\n</body></html>\n`);
   writeFileSync(join(work, 'forecaster-4-build-plan-2026-10-03.html'), '<p>plan</p>\n');
-  writeFileSync(join(work, 'other-app-export-2026-10-03-0118', 'projections.csv'), `id,ticker,close\n${Array.from({ length: 200 }, (_, i) => `${i},NQZ2026,${29000 + i}`).join('\n')}\n`);
+  writeFileSync(join(work, 'sales-export-2026-10-03-0118', 'projections.csv'), `id,ticker,close\n${Array.from({ length: 200 }, (_, i) => `${i},NQZ2026,${29000 + i}`).join('\n')}\n`);
   return { dir, work };
 }
 
@@ -48,7 +48,7 @@ test('a long page, table or JSON file comes back with its parts: headings and se
   expect(o).toContain('h3 The math');
   expect(o).toContain('styles (<style>)');
   expect(o).not.toContain('no functions to list');
-  const csv = outlineText(require('node:fs').readFileSync(join(work, 'other-app-export-2026-10-03-0118', 'projections.csv'), 'utf8'), 'projections.csv');
+  const csv = outlineText(require('node:fs').readFileSync(join(work, 'sales-export-2026-10-03-0118', 'projections.csv'), 'utf8'), 'projections.csv');
   expect(csv).toContain('header, 3 columns: id, ticker, close');
   expect(csv).toContain('200 rows; the first: 0,NQZ2026,29000');
   const json = JSON.stringify({ v: 1, projections: Array.from({ length: 12 }, (_, i) => ({ id: i, close: 29000 })) }).replace('[', '[\n').replaceAll('},{', '},\n{');

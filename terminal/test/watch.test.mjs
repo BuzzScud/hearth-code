@@ -240,8 +240,8 @@ test('what they may reach: a job, this Mac, your network and your machines look 
   expect(localHost('localhost')).toBe(true);
   expect(localHost('work-mac')).toBe(true);
   expect(localHost('work-mac.tail1234.ts.net')).toBe(true);
-  expect(localHost('100.64.0.12')).toBe(true);
-  expect(localHost('192.168.1.42')).toBe(true);
+  expect(localHost('100.88.10.20')).toBe(true);
+  expect(localHost('192.168.1.50')).toBe(true);
   expect(localHost('example.com')).toBe(false);
   expect(localHost('8.8.8.8')).toBe(false);
   expect(watchNeeds('WaitFor', { for: 'websocket', url: 'wss://api.example.com/feed' })).toEqual({ site: 'api.example.com' });

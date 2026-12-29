@@ -429,11 +429,11 @@ function whereHtml(st) {
   const sv = st?.served;
   return '<span class="g"><span class="v">' + esc(connectedName(st)) + '</span>' + (sv?.door ? ' on <span class="v">' + esc(doorName(sv.door)) + '</span>' : '') + '</span>';
 }
-// The server the model runs on, left of the folder in the row under the box (20 Dec 2026, the owner: "show the server we are
-// using, to the left of the desktop text"): on hearth, the server its door said answered last (Boreas, Cygnus…; hearth
+// The server the model runs on, left of the folder in the row under the box: on hearth, the server its door said
+// answered last (hearth
 // picks one for each job and can move a reply, so it follows the last answer); before the first answer, the service in use
 // (hearth, or its address); a model on this Mac says This Mac. null when there is no model at all.
-// The door's id said as the server is called ("boreas-seats" → Boreas, "box-2" → Box 2).
+// The door's id said as the server is called ("gpu-1-seats" → Gpu 1, "box-2" → Box 2).
 const serverName = (d) => doorName(String(d ?? '').replace(/-seats$/i, '').replace(/-/g, ' '));
 function serverNow(st) {
   const door = st?.served?.door;

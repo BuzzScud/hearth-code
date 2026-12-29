@@ -28,7 +28,7 @@ const QUIET_STEP_RESENDS = 2;
 // From 21 and 25 Nov the app cut a step's thinking itself, at 1,024 tokens (1,600 for a request's first step) or after
 // 60 s (90 s) of it, and asked again with thinking off. On hearth's busy shared seats that cut was what cost: the cut
 // ended hearth's job ("its client left"), the step asked again landed on another server and read the whole conversation
-// again (279 s on Draco for 47k tokens in that run), and the thinking up to the cut was thrown away. Now no step cap
+// again (279 s for 47k tokens in that run), and the thinking up to the cut was thrown away. Now no step cap
 // and no clock: hearth's door ends a step's thinking itself (its key's thinking cap, 2,048, which the seats' runner
 // keeps: it ends the thinking and answers, nothing cut), and the model's own budget (4,096) stays only as a guard
 // against a reply that never stops thinking, as on any Ollama service. Nor is thinking turned off half-way through a
