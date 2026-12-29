@@ -4,8 +4,9 @@
 import { test, expect } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { usageShown, useShown } from '../src/app/hearth-usage-card.mjs';
+import { UI_PAGE } from '../src/window/ui-page.mjs';
 
-const page = readFileSync(new URL('../src/window/ui.html', import.meta.url), 'utf8');
+const page = UI_PAGE; // ui.html with its parts put in (ui-page.mjs)
 const fn = (name, arg = 'st') => new RegExp(`^function ${name}\\(${arg}\\) \\{[\\s\\S]*?^\\}$`, 'm').exec(page)[0];
 const line = (name) => new RegExp(`^const ${name} = .*$`, 'm').exec(page)[0];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

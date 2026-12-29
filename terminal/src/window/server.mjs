@@ -11,7 +11,7 @@ import { homedir } from 'node:os';
 
 import { installedApp } from '../shared/state-home.mjs';
 import { execFile, spawn } from 'node:child_process';
-import UI_PAGE from './ui.html' with { type: 'text' };
+import { UI_PAGE } from './ui-page.mjs';
 import { withChat } from './chat/index.mjs';
 import WB_KIT_JS from './workbench-kit.js' with { type: 'text' };
 import WB_JS from './workbench.js' with { type: 'text' };

@@ -12,8 +12,9 @@ import { findChrome } from '../src/flows/layoutcheck.mjs';
 import { needs } from './needs.mjs';
 import { execute } from '../src/agent/tools.mjs';
 import { display } from '../src/agent/tools-args.mjs';
+import { UI_PAGE } from '../src/window/ui-page.mjs';
 
-const UI = readFileSync(join(import.meta.dir, '../src/window/ui.html'), 'utf8');
+const UI = UI_PAGE; // ui.html with its parts put in (ui-page.mjs)
 // the window's colour names, as its page sets them
 const ROOT = /^:root \{[\s\S]*?\n\}/m.exec(UI)[0];
 

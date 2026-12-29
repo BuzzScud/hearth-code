@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { SHOWN_NAMES, shownName } from '../../models/index.mjs';
 import { sizeOf, modelsWords } from '../src/agent/activity.mjs';
 import { hearthWho } from '../src/agent/btw.mjs';
+import { UI_PAGE } from '../src/window/ui-page.mjs';
 
 test('the door\'s names are shown as hearth 3.0 and hearth 4.0; others stay as they are', () => {
   expect(shownName('bonsai-2.5:27b')).toBe('hearth 3.0');
@@ -21,7 +22,7 @@ test('/btw says hearth 4.0 answered, and the end line counts it as hearth 4.0, n
 });
 
 test('the window\'s page keeps the same list', () => {
-  const page = readFileSync(new URL('../src/window/ui.html', import.meta.url), 'utf8');
+  const page = UI_PAGE; // ui.html with its parts put in (ui-page.mjs)
   for (const [re, name] of SHOWN_NAMES) expect(page).toContain(`[${re.toString()}, '${name}']`);
 });
 
