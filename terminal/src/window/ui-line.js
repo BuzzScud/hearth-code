@@ -571,7 +571,7 @@ function barParts(L) {
 }
 const cellHtml8 = ([h, w, p]) => '<span class="c8 p' + p + '"' + (w ? ' style="--w:' + w + '"' : '') + '>' + h + '</span>';
 // a background job: its id as a tag that never gives way, then what it is (the Bash call's description), which goes first
-// when the window is narrow (.wt8, fitBar8's f1)
+// when the window is narrow (.wt8; fitBar8 puts the header on two lines then)
 const jobWhat = (j) => '<span class="jb8">' + esc(j.id) + '</span>' + (j.about ? '<span class="wt8 jd8" title="' + esc(j.about) + '">' + esc(j.about) + '</span>' : '');
 // what a step is on, said short: a file by its name (the whole path on hover), a pattern in quotes, else its words
 function whatOf(ls) {
@@ -604,11 +604,12 @@ function liveBarHtml(calls, planned = true, rows = false) {
   const callsTx = calls ? '<span class="cl8">' + num(calls) + ' step' + (calls === 1 ? '' : 's') + '</span>' : '';
   const done = (x) => x.status === 'done' || x.status === 'completed', all = st?.todos ?? [];
   const items = planned || !all.every(done) ? all : [], at = items.findIndex((x) => !done(x));
-  const of = at < 0 ? '' : '<span class="of8">' + num(at + 1) + ' of ' + num(items.length) + '</span>';
-  const title = '<span class="tt8">' + esc(at < 0 ? 'All to-dos done' : items[at].text) + '</span>';
+  // every to-do done while it still works (checks, a fix they sent back): grey, so it never reads as the task under way
+  const of = '<span class="of8">' + (at < 0 ? num(items.length) + ' of ' + num(items.length) + ' done' : num(at + 1) + ' of ' + num(items.length)) + '</span>';
+  const title = at < 0 ? '' : '<span class="tt8">' + esc(items[at].text) + '</span>';
   const boxes = '<span class="bx8">' + items.slice(0, 12).map((x, i) => '<i class="' + (done(x) ? 'd' : i === at ? 'cur' : '') + '"></i>').join('') + '</span>';
   return '<div class="th8 lv lv1' + (w.slow ? ' warn' : '') + '" data-kind="' + w.kind + '">' + verb + '<span class="cells">' + w.cells + '</span>'
-    + (items.length ? '<span class="todo8">' + boxes + title + of + '</span>' : '') + callsTx + stop + clock + '</div>';
+    + '<i class="br8"></i>' + (items.length ? '<span class="todo8">' + boxes + title + of + '</span>' : '') + callsTx + stop + clock + '</div>';
 }
 window.liveBarOn = () => true;
 // Puts html into el changing only what changed when its shape is the same (the same elements in the same order): the
@@ -629,19 +630,24 @@ function morph8(el, html) {
 }
 window.morph8 = morph8;
 // The header at any width, decided once for each state, its parts, width and to-do (never four times a second, which made it
-// flicker between widths): the cells that go first (.p1), then the next (.p2), then the to-do. The classes sit on the bar's
-// own element, so the redraws keep them.
+// flicker between widths). One line while every part fits whole; else two (28 Dec 2026, the owner, on "Try ag" cut in half:
+// "ensure text does not get cut off", and picked "Wrap to 2 lines" over hiding parts): the verb, its bar and words, Try
+// again, esc and the clock on the first, the to-do whole and the steps under them. Nothing is hidden or cut. Measured with
+// every part at its whole width (before, the to-do's title was measured at 160 px and drawn at 34ch, so the middle part
+// was squeezed and clipped), with room for a number to grow a digit. The class sits on the bar's own element, so the
+// redraws keep it.
 function fitBar8(el) {
-  const b = el?.querySelector('.th8.lv1');
+  const b = el?.querySelector('.th8.lv');
   if (!b) return;
   const todos = S.last?.todos ?? [];
-  const key = [b.closest('.th8')?.dataset.kind, b.closest('.th8')?.classList.contains('warn'), [...b.querySelectorAll('.c8, .else7')].length, b.querySelector('.wt8')?.textContent ?? '', todos.length, el.clientWidth, todos.findIndex((x) => x.status !== 'done' && x.status !== 'completed')].join('|');
+  const key = [b.dataset.kind, b.classList.contains('warn'), b.classList.contains('st8'), [...b.querySelectorAll('.c8, .else7')].length, b.querySelector('.wt8')?.textContent ?? '', b.querySelector('.tt8')?.textContent ?? '', todos.length, el.clientWidth, todos.findIndex((x) => x.status !== 'done' && x.status !== 'completed')].join('|');
   if (el.dataset.fit === key) return;
   el.dataset.fit = key;
-  el.classList.remove('f1', 'f2', 'f3'); el.classList.add('ms');
-  const over = () => b.scrollWidth > b.clientWidth + 1;
-  for (const k of ['f1', 'f2', 'f3']) { if (!over()) break; el.classList.add(k); }
+  el.classList.remove('two', 'f1', 'f2', 'f3'); el.classList.add('ms');
+  const r = b.getBoundingClientRect(), pad = parseFloat(getComputedStyle(b).paddingRight) || 0;
+  const end = Math.max(0, ...[...b.querySelectorAll('*')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().right));
   el.classList.remove('ms');
+  if (end > r.right - pad - 12) el.classList.add('two');
 }
 window.fitBar8 = fitBar8;
 // The background commands still running once the reply has ended (27 Dec 2026, the owner: "yes, a chip over the box"):

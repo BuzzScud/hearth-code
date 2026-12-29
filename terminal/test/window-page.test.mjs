@@ -1504,7 +1504,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // a list of its own, all done: said
     const plan = { key: 'p9', rail: true, type: 'tool', label: 'TodoWrite', arg: '1 to-do', view: { kind: 'todos', items: [{ text: 'Push it', status: 'completed' }] }, at: t0 + 40_000, ms: 2 };
     await p.say({ ...base, ...turnState([...ask, ran, plan], true), todos: [{ text: 'Push it', status: 'completed' }], live: next });
-    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['All to-dos done', '2 steps']));
+    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['1 of 1 done', '2 steps']));
     expect(p.errors).toEqual([]);
   } finally { await p.close(); }
 }, 60_000);
@@ -1609,6 +1609,51 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// Nothing in the working line is cut (28 Dec 2026, the owner's screenshot "Still thinking … taking longer than usual
+// [Try ag", "ensure text does not get cut off or anything else"; picked "Wrap to 2 lines"): a slow step with Try again and
+// a long to-do, at a wide, a middling and a narrow width. Every part shows whole, ends inside the line, and nothing is
+// clipped; short of room the to-do and the steps go to a second line, under the verb's words.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the working line never cuts Try again or the to-do, and goes to two lines when short of room', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000, long = 'Fix the pages that dispatched window events before the page was ready, and test them on a phone';
+    const todos = [{ text: 'Read the pages', status: 'done' }, { text: 'Find the bug', status: 'done' }, { text: long, status: 'in_progress' }, ...[4, 5, 6, 7].map((n) => ({ text: 'Step ' + n, status: 'pending' }))];
+    await p.say({ ...base, ...turnState(turnRaw(t0), true), todos, live: { phase: 'working', turnStart: Date.now() - 6_401_000, stepStart: Date.now() - 45_000, tokens: 30, waiting: true, whole: false, readSecs: 12, readTok: 42_000, elsewhere: 'hearth' } });
+    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['Still thinking', 'about the test results', 'taking longer than usual', 'Try again']));
+    const at = (w) => p.js(`(() => {
+      const el = document.querySelector('#items > .th8w.live8'); el.style.width = '${w}px'; window.fitBar8(el);
+      const h = el.querySelector('.th8.lv'), box = h.getBoundingClientRect();
+      const vis = (e) => e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden';
+      const parts = [...h.querySelectorAll('.vg8 > span, .cells > *, .tt8, .of8, .cl8, .clk8, .esc8')].filter(vis);
+      const tryAgain = h.querySelector('[data-else7]').getBoundingClientRect();
+      return {
+        words: parts.map((e) => e.textContent.trim()).filter(Boolean),
+        inside: parts.every((e) => { const r = e.getBoundingClientRect(); return r.left >= box.left - 0.5 && r.right <= box.right + 0.5; }),
+        cut: [...h.querySelectorAll('*')].some((e) => vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') || h.scrollWidth > h.clientWidth + 1,
+        tryAgain: Math.round(tryAgain.width) >= 50,
+        two: el.classList.contains('two'),
+      };
+    })()`);
+    const words = ['Still thinking', 'about the test results', 'taking longer than usual', 'Try again', long, '3 of 7', '5 steps', 'esc to stop', expect.stringMatching(/^1:46:4\d$/)];
+    for (const w of [1400, 1000, 760, 520]) {
+      const r = await at(w);
+      expect([w, r.words.filter((x) => x)]).toEqual([w, expect.arrayContaining(words)]);
+      expect([w, r.inside, r.cut, r.tryAgain]).toEqual([w, true, false, true]);
+    }
+    // the to-do this long does not fit beside the rest even at 1400: two lines; a short one fits on one
+    expect((await at(1400)).two).toBe(true);
+    await p.say({ ...base, ...turnState(turnRaw(t0), true), todos: todos.map((x) => (x.text === long ? { ...x, text: 'Fix it' } : x)), live: { phase: 'working', turnStart: Date.now() - 6_401_000, stepStart: Date.now() - 45_000, tokens: 30, waiting: true, whole: false, readSecs: 12, readTok: 42_000, elsewhere: 'hearth' } });
+    const short = await at(1400);
+    expect([short.two, short.inside, short.cut]).toEqual([false, true, false]);
+    // every to-do done while it still works: grey "7 of 7 done", never "All to-dos done" as if it were the task
+    await p.say({ ...base, ...turnState(turnRaw(t0), true), todos: todos.map((x) => ({ ...x, status: 'done' })), live: { phase: 'working', turnStart: Date.now() - 6_401_000, stepStart: Date.now() - 2_000, tokens: 30, waiting: true, whole: false, readSecs: 12, readTok: 42_000 } });
+    expect(await p.js(HEAD)).toEqual(expect.arrayContaining(['7 of 7 done']));
+    expect(await p.js(`document.querySelector('#items > .th8w.live8 .th8.lv').textContent`)).not.toMatch(/All to-dos done/);
+    await p.js(`document.querySelector('#items > .th8w.live8').style.width = ''`);
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // The step under way as a card and the details at the chat box (4 Dec 2026, the owner's picks: "Inline card (Claude
 // Code)", the words as the model writes them, every detail, "combine it at the chat box", times shown and every row opened
 // and closed, "ensure the model is always shown as what is connected"). The bridge's call words (call-words.mjs callWords).
@@ -1634,12 +1679,16 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // then "fix the top portion and make it look like the top"): its top line is the header it has when done, with no
     // second clock; the working bar is its last line, under what it writes
     expect(await p.js(BOX_ENDS)).toEqual({ top: ['th:', '4 steps', 'Open all', '·', 'Close all'], end: 'tl:', bar: true });
-    // a narrow column (the editor open beside it): the file and the speed go first, then the to-do and "to stop";
-    // the verb, the tokens, the calls, the clock and esc stay, and nothing is cut (19 Dec 2026, the header's fit)
+    // a narrow column (the editor open beside it): nothing goes and nothing is cut; short of room the to-do and the
+    // steps go to a second line (28 Dec 2026, the owner's pick "Wrap to 2 lines"; before, the file, the speed, the to-do
+    // and "to stop" were hidden in turn)
     const kept = (w) => p.js(`(() => { const el = document.querySelector('#items > .th8w.live8'); el.style.width = '${w}px'; window.fitBar8(el); const h = el.querySelector('.th8.lv'); const vis = (e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; const parts = [h.querySelector('.vg8 > span'), ...h.querySelectorAll('.cells > *, .tt8, .of8, .cl8, .clk8, .esc8 kbd, .esc8 .e2')].filter((e) => e && vis(e)).map((e) => e.textContent.trim()).filter(Boolean); return { r: parts.join(' | '), cut: [...h.querySelectorAll('*')].some((e) => vis(e) && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible') || h.scrollWidth > h.clientWidth + 1 }; })()`);
-    // (20 Dec 2026: the file sits beside the verb and goes first; the speed and "to stop" stay while they fit)
-    expect(await kept(640)).toEqual({ r: expect.stringMatching(/^Editing \| 418 tokens \| (41 tok\/s \| )?Fix and test it \| 2 of 2 \| 4 steps \| esc \| (to stop \| )?1:0\d$/), cut: false });
-    expect(await kept(420)).toEqual({ r: expect.stringMatching(/^Editing \| 418 tokens \| (41 tok\/s \| )?4 steps \| esc \| 1:0\d$/), cut: false });
+    const all = expect.stringMatching(/^Editing \| 418 tokens \| 41 tok\/s \| Fix and test it \| 2 of 2 \| 4 steps \| esc \| to stop \| 1:0\d$/);
+    const two = () => p.js(`document.querySelector('#items > .th8w.live8').classList.contains('two')`);
+    expect(await kept(900)).toEqual({ r: all, cut: false });
+    expect(await two()).toBe(false);
+    expect(await kept(420)).toEqual({ r: all, cut: false });
+    expect(await two()).toBe(true);
     await p.js(`document.querySelector('#items > .th8w.live8').style.width = ''`);
     expect(await p.js(`document.querySelector('#pframe.on > #bottom > #prompt') !== null`)).toBe(true);
     // the model that is connected, where the window names it, and what was asked for in the model menu's head
