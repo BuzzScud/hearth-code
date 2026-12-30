@@ -114,6 +114,44 @@ test('nothing outside the window, nothing before a look, nothing after the windo
   expect(events()).toEqual([]);
 });
 
+test('hearth code\'s own window is worked in like any other app, not refused by the never-list', async () => {
+  control(true);
+  windows({ front: 'Terminal', windows: [
+    { id: 11, app: 'Terminal', title: '', x: 0, y: 30, w: 900, h: 700 },
+    { id: 17, app: 'hearth code', title: 'Loops', x: 40, y: 60, w: 800, h: 600 },
+  ] });
+  media.textImage(join(fake, '17.png'), 'LOOPS', { w: 800, h: 600 });
+  const look = await run({ app: 'hearth code', action: 'screenshot' });
+  expect(look.error).toBeUndefined();
+  expect(look.text).toContain('in hearth code.');
+  const click = await run({ app: 'hearth code', action: 'left_click', coordinate: [400, 300] });
+  expect(events()).toEqual([{ do: 'click', button: 'left', count: 1, mods: [], x: 440, y: 360 }]);
+});
+
+test('elements reads the window\'s own buttons and fields from its tree, in the picture\'s pixels, and leaves the frame ready to click them', async () => {
+  control(true);
+  windows({ front: 'Terminal', windows: [
+    { id: 11, app: 'Terminal', title: '', x: 0, y: 30, w: 900, h: 700 },
+    { id: 17, app: 'hearth code', title: 'Loops', x: 40, y: 60, w: 800, h: 600 },
+  ] });
+  media.textImage(join(fake, '17.png'), 'LOOPS', { w: 800, h: 600 });
+  writeFileSync(join(fake, '17.elements.json'), JSON.stringify({ elements: [
+    { role: 'AXButton', name: 'Rules', x: 440, y: 360, w: 100, h: 30 },
+    { role: 'AXTextField', name: 'Message', x: 140, y: 160, w: 300, h: 24 },
+    { role: 'AXButton', name: 'Off screen', x: 5000, y: 5000, w: 10, h: 10 },
+  ] }));
+  const r = await run({ app: 'hearth code', action: 'elements' });
+  expect(r.error).toBeUndefined();
+  expect(r.text).toContain('button "Rules" [400, 300, 500, 330]');
+  expect(r.text).toContain('text field "Message" [100, 100, 400, 124]');
+  expect(r.text).not.toContain('Off screen');
+  expect([r.images[0].w, r.images[0].h]).toEqual([800, 600]);
+  // The frame is the picture's: a click at the element's centre lands on it
+  const click = await run({ app: 'hearth code', action: 'left_click', coordinate: [450, 315] });
+  expect(click.error).toBeUndefined();
+  expect(events()).toEqual([{ do: 'click', button: 'left', count: 1, mods: [], x: 490, y: 375 }]);
+});
+
 test('zoom sends a part of the window at full detail; the coordinates stay the whole picture\'s', async () => {
   control(true);
   windows();

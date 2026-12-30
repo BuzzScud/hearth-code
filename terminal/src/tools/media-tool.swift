@@ -14,6 +14,8 @@
 //   screen-access                             → "yes" when this terminal may take pictures of the screen (Screen Recording), else "no"
 //   screen-ask                                → asks macOS for it (its dialog, shown once), then as screen-access
 //   windows                                   → JSON {"front": app, "frontPid", "windows": [{id, app, pid, bundle, title, x, y, w, h}]}, front to back
+//   elements <pid or app name>               → JSON {"elements": [{role, name, x, y, w, h}]}: the app's front window's own elements (buttons,
+//                                               fields, menus…) from its accessibility tree, in screen points; exit 4: not trusted for Accessibility
 //   control-access                            → "yes" when this terminal may click and type in other apps (Accessibility), else "no"
 //   control-ask                               → asks macOS for it (its dialog), then as control-access
 //   idle                                      → seconds since the last key or mouse input of any kind
@@ -129,6 +131,36 @@ func dots(_ img: CGImage, cols: Int, rows: Int, extra: String) -> String {
     for k in 0..<3 { px += String(format: "%02x", Swift.min(255, Int(buf[i * 4 + k]) * 255 / a)) }
   }
   return "{\"w\":\(w),\"h\":\(h),\"srcW\":\(img.width),\"srcH\":\(img.height),\"px\":\"\(px)\"\(extra)}"
+}
+
+// The accessibility tree (the Computer tool's elements action): one attribute of one element, and its
+// position and size. Reading any of it needs Accessibility (control-access), as posting a click does.
+func axAttr(_ el: AXUIElement, _ name: CFString) -> CFTypeRef? {
+  var v: CFTypeRef?
+  return AXUIElementCopyAttributeValue(el, name, &v) == .success ? v : nil
+}
+func axPoint(_ el: AXUIElement, _ name: CFString) -> CGPoint? {
+  guard let v = axAttr(el, name), CFGetTypeID(v) == AXValueGetTypeID() else { return nil }
+  var p = CGPoint.zero
+  return AXValueGetValue(v as! AXValue, .cgPoint, &p) ? p : nil
+}
+func axSize(_ el: AXUIElement, _ name: CFString) -> CGSize? {
+  guard let v = axAttr(el, name), CFGetTypeID(v) == AXValueGetTypeID() else { return nil }
+  var s = CGSize.zero
+  return AXValueGetValue(v as! AXValue, .cgSize, &s) ? s : nil
+}
+// The tree under one element, depth first: role, name (title, then value, then description) and rectangle.
+// Cuts at depth 14 and 500 elements — a web view's tree can run to thousands.
+func axWalk(_ el: AXUIElement, _ depth: Int, _ els: inout [[String: Any]]) {
+  if depth > 14 || els.count >= 500 { return }
+  let role = (axAttr(el, kAXRoleAttribute as CFString) as? String) ?? ""
+  if !role.isEmpty, let pos = axPoint(el, kAXPositionAttribute as CFString), let box = axSize(el, kAXSizeAttribute as CFString) {
+    var name = (axAttr(el, kAXTitleAttribute as CFString) as? String) ?? ""
+    if name.isEmpty { name = (axAttr(el, kAXValueAttribute as CFString) as? String) ?? "" }
+    if name.isEmpty { name = (axAttr(el, kAXDescriptionAttribute as CFString) as? String) ?? "" }
+    els.append(["role": role, "name": name, "x": pos.x, "y": pos.y, "w": box.width, "h": box.height])
+  }
+  for kid in (axAttr(el, kAXChildrenAttribute as CFString) as? [AXUIElement]) ?? [] { axWalk(kid, depth + 1, &els) }
 }
 
 let args = CommandLine.arguments
@@ -249,6 +281,30 @@ case "windows":
   }
   let frontApp = NSWorkspace.shared.frontmostApplication
   let data = try! JSONSerialization.data(withJSONObject: ["front": frontApp?.localizedName ?? "", "frontPid": frontApp?.processIdentifier ?? 0, "windows": list])
+  print(String(data: data, encoding: .utf8)!)
+
+case "elements":
+  // The app's front window's own elements (the Computer tool's elements action): its buttons, fields and
+  // menus from the accessibility tree, in screen points. The app comes by pid or by name.
+  guard args.count >= 3 else { fail("usage: elements <pid or app name>") }
+  guard AXIsProcessTrusted() else { fail("this terminal is not allowed under Accessibility yet (control-ask)", 4) }
+  let lower = args[2].lowercased()
+  let app = Int32(args[2]).flatMap { NSRunningApplication(processIdentifier: $0) }
+    ?? NSWorkspace.shared.runningApplications.first { ($0.localizedName ?? "").lowercased() == lower }
+    ?? NSWorkspace.shared.runningApplications.first { ($0.localizedName ?? "").lowercased().contains(lower) }
+  guard let app = app else { fail("no running app named \(args[2])") }
+  let axApp = AXUIElementCreateApplication(app.processIdentifier)
+  var winRef: CFTypeRef?
+  var err = AXUIElementCopyAttributeValue(axApp, kAXFocusedWindowAttribute as CFString, &winRef)
+  if err != .success || winRef == nil { err = AXUIElementCopyAttributeValue(axApp, kAXMainWindowAttribute as CFString, &winRef) }
+  if err != .success || winRef == nil {
+    err = AXUIElementCopyAttributeValue(axApp, kAXWindowsAttribute as CFString, &winRef)
+    if let first = (winRef as? [AXUIElement])?.first { winRef = first }
+  }
+  guard err == .success, let winRef = winRef else { fail("no window of \(app.localizedName ?? args[2]) could be read (AX error \(err.rawValue))") }
+  var els: [[String: Any]] = []
+  axWalk(winRef as! AXUIElement, 0, &els)
+  let data = try! JSONSerialization.data(withJSONObject: ["elements": els])
   print(String(data: data, encoding: .utf8)!)
 
 case "control-access":
