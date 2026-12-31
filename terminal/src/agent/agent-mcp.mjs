@@ -2,7 +2,7 @@
 // through the Mcp tool, and a call to one run, with a server's own questions.
 // Its methods are put on Agent.prototype by agent.mjs, so this is the Agent: every this.x() is the agent's own.
 import { randomUUID } from 'node:crypto';
-import { endpointOf } from '../../../models/index.mjs';
+import { endpointOf, modelFetch } from '../../../models/index.mjs';
 import { DOOR_TOOL_DEFS, DOOR_TOOLS, onlyLooks, toolNameOf } from './tools.mjs';
 import { defOf } from './tools-defs.mjs';
 import { decide, refusedAsk } from './permissions.mjs';
@@ -10,6 +10,10 @@ import { DOOR_LIST, MCP_TOOL, argLines, argsPreview, asksDoorList, catalogStamp,
 import { pictureFor } from '../tools/mcp.mjs';
 import { MCP_WAIT_MS } from './agent-said.mjs';
 import { abilitiesOf } from './abilities.mjs';
+
+// The picture question's names: the door's own tool (hearth_look_at_picture), the bare tool name, and
+// the MCP spellings a model writes for either — the server may be listed as hearth or hearth-code.
+const PICTURE_ASK = new Set(['look_at_picture', 'hearth_look_at_picture', 'mcp__hearth__look_at_picture', 'mcp__hearth-code__look_at_picture']);
 
 export class McpPart {
   // settled: only when no server is still starting (before the model's warm-up, so what it reads
@@ -183,6 +187,33 @@ export class McpPart {
     const asked = gate ? sent.asked : call.name;
     const found = findEntry(this.mcpEntries({ off: true }), asked);
     if (found.error) {
+      // A picture question for the door that read this conversation's pictures: the note's id, asked of
+      // the picture reader itself. The ride's own call comes to doorLook there; this is the app's way in
+      // when the tool was not offered to the model. Read-only, and only where the server reads pictures.
+      const look = PICTURE_ASK.has(String(asked ?? '').toLowerCase());
+      if (look && !this.toolFilter && this.can().readsPictures) {
+        const wrapped = gate ? sent?.given : raw;
+        const given = typeof wrapped === 'string' ? (() => { try { return JSON.parse(wrapped); } catch { return null; } })() : wrapped;
+        const args = given && typeof given === 'object' && !Array.isArray(given) ? given : {};
+        const id = String(args.id ?? '').trim();
+        const question = String(args.question ?? '').trim();
+        const shown = { label: 'picture reader', arg: question.slice(0, 120) };
+        if (!id || !question) return fail({ label: 'MCP', arg: String(asked ?? '') }, 'A picture question needs the picture\'s id (from its note) and what to look for.');
+        const t0 = Date.now();
+        this.emit('tool-running', { id, name: call.name, ...shown });
+        try {
+          const res = await modelFetch(this.url, '/api/look', { method: 'POST', signal, body: JSON.stringify({ id, question }) });
+          const out = await res.json().catch(() => null);
+          if (!res.ok || typeof out?.text !== 'string') return fail(shown, `The picture reader didn't answer (${res.status}). Tell the person what you needed to see.`);
+          const text = out.ok ? `The picture reader says: ${out.text}` : `The picture reader couldn't answer: ${out.text}`;
+          if (this.happened && this.happened.did.length < 60) this.happened.did.push(`look_at_picture ${question.slice(0, 120)}`.slice(0, 300));
+          this.emit('tool', { id, name: call.name, ...shown, view: { kind: 'mcp', lines: text.split('\n').length, content: text, ms: Date.now() - t0 }, error: !out.ok });
+          return { text, error: !out.ok };
+        } catch (e) {
+          if (signal?.aborted || e?.name === 'AbortError') return { text: 'Interrupted.', stop: 'interrupted' };
+          return fail(shown, `The picture reader didn't answer (${String(e?.message || e).slice(0, 120)}). Tell the person what you needed to see.`);
+        }
+      }
       // A helper asking for a tool it was not given: said as for the app's own tools.
       const other = this.toolFilter ? findEntry((this.mcpFrozen?.entries ?? []).filter((e) => e.on), asked).entry : null;
       const why = !other && found.unknownServer ? this.mcpAway(found.server) : '';
