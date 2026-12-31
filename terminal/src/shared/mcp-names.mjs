@@ -127,6 +127,13 @@ export function byNameDef(entry, { simple = true } = {}) {
 export const BUDGET_SHARE = 0.08;
 // The longest list the Mcp tool carries; past it, a server's tools are listed on request.
 const LISTED_MAX = 150;
+// On hearth, a server whose tools would cost more than this as lines is folded: one line for the
+// whole server ("call Mcp with tool <server> to list them") instead of one per tool. The 25 is the
+// same a token a line costs in the plan below; 600 is 24 of them. gitea (48) and hearth (65) fold;
+// a server under it keeps its lines. A folded server's tools still run through Mcp by name, and the
+// model sees them when it asks (Mcp with the server's name).
+export const FOLD_COST = 600;
+const LINE_TOKENS = 25;
 
 // entries: the catalog's tools that are on (and that this agent may use).
 // → { byName, listed, deferred, tokens: what goes with every request }
@@ -138,7 +145,13 @@ export function mcpPlan(entries, { kind = 'local', ctx = 32768 } = {}) {
   // 128k the share by name had grown to about 10k tokens.
   if (kind === 'hearth') {
     const listed = [...on].sort((a, b) => a.name.localeCompare(b.name));
-    return { byName: [], listed, deferred: [], tokens: listed.length ? tokensOf(mcpToolDef(listed).function) : 0 };
+    // A big server is folded (FOLD_COST): one line for it in the Mcp tool instead of one per tool.
+    // Its tools stay in the plan, so a request that names the server still means its list, and they
+    // still run through Mcp by name; the model sees them when it asks (Mcp with the server's name).
+    const counts = new Map();
+    for (const e of on) counts.set(e.server, (counts.get(e.server) ?? 0) + 1);
+    const folded = [...counts].filter(([, n]) => n * LINE_TOKENS > FOLD_COST).map(([s]) => s).sort();
+    return { byName: [], listed, deferred: [], folded, tokens: listed.length ? tokensOf(mcpToolDef(listed, [], { folded }).function) : 0 };
   }
   const budget = Math.floor(ctx * BUDGET_SHARE);
   const servers = new Map();
@@ -171,11 +184,14 @@ export const asksDoorList = (want) => DOOR_LIST_NAMES.has(String(want ?? '').tri
 const doorLinesOf = (door) => door.map((d) => `- ${d.name}: ${oneLine(d.description) || d.name}`);
 // fold: a context under 64k: the door's tools as one line, listed on request, so a small context reads about what it did
 // when they waited behind MoreTools.
-function mcpToolDef(listed, door = [], { fold = false } = {}) {
+function mcpToolDef(listed, door = [], { fold = false, folded = [] } = {}) {
   const servers = [...new Set(listed.map((e) => e.server))];
+  // folded: servers past FOLD_COST on hearth (mcpPlan) — one line for the server, not one per tool.
+  const foldedSet = new Set(folded);
+  const serverLine = (s) => `- server "${s}": ${listed.filter((e) => e.server === s).length} tools (call Mcp with tool "${s}" to list them)`;
   const serverLines = listed.length <= LISTED_MAX
-    ? listed.map((e) => `- ${e.name}: ${oneLine(e.description) || e.tool}`)
-    : servers.map((s) => `- server "${s}": ${listed.filter((e) => e.server === s).length} tools (call Mcp with tool "${s}" to list them)`);
+    ? [...listed.filter((e) => !foldedSet.has(e.server)).map((e) => `- ${e.name}: ${oneLine(e.description) || e.tool}`), ...servers.filter((s) => foldedSet.has(s)).map(serverLine)]
+    : servers.map(serverLine);
   const doorLines = fold && door.length ? [`- ${DOOR_LIST}: ${door.length} tools for files, git, the terminal, debugging and waiting (call Mcp with tool "${DOOR_LIST}" to list them)`] : doorLinesOf(door);
   const both = door.length && listed.length;
   const of = [door.length ? DOOR_WORDS : '', servers.length ? `the user's MCP servers (${servers.join(', ')})` : ''].filter(Boolean).join(', and of ');
@@ -194,7 +210,7 @@ export function mcpToolDefs(plan, { door = [], fold = false } = {}) {
   return [
     ...plan.byName.map((e) => byNameDef(e, { simple })),
     ...plan.deferred.map((e) => ({ ...byNameDef(e, { simple }), defer: true })),
-    ...(plan.listed.length || door.length ? [mcpToolDef(plan.listed, door, { fold })] : []),
+    ...(plan.listed.length || door.length ? [mcpToolDef(plan.listed, door, { fold, folded: plan.folded })] : []),
   ];
 }
 // The Mcp tool with only the app's own tools behind the door: no MCP server in the conversation.
@@ -206,14 +222,17 @@ export const describeDoorList = (door) => `${DOOR_WORDS}, ${door.length} in all:
 // their own names (the first ones), so a model that reads "the shop tracker" knows it is one of the
 // user's servers and not a file to look for. listed: the tools reached through Mcp. notes: what a
 // server says about itself when it connects (its instructions), in its own words, cut short.
-export function mcpBrief(entries, { listed = [], notes = {} } = {}) {
+export function mcpBrief(entries, { listed = [], notes = {}, folded = [] } = {}) {
   const on = entries.filter((e) => e.on);
   if (!on.length) return '';
   const through = new Set(listed.map((e) => e.name));
+  const foldedSet = new Set(folded);
   const lines = [...new Set(on.map((e) => e.server))].map((s) => {
     const tools = on.filter((e) => e.server === s);
     const note = oneLine(notes[s], 240);
     const words = note ? `. In its own words: "${note}"` : '';
+    // A folded server (mcpPlan, hearth): its tools are behind its name, not listed one by one here.
+    if (foldedSet.has(s)) return `- ${s} (${tools.length} tool${tools.length === 1 ? '' : 's'}): call ${MCP_TOOL} with tool "${s}" to list them${words}`;
     // A server reached through Mcp: its tools are all in that tool's list, one line each; naming only
     // the first few here led a model to the wrong one.
     if (tools.every((e) => through.has(e.name))) return `- ${s} (${tools.length} tool${tools.length === 1 ? '' : 's'}): each one is listed, with what it does, in the ${MCP_TOOL} tool; pick from that list${words}`;

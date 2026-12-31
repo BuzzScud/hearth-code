@@ -154,8 +154,10 @@ test('the agent: a saved skill asks first even on Accept edits, lands in the hom
     const other = mkdtempSync(join(tmpdir(), 'hearth-code-skills-other-'));
     expect(pickSkill('ship it now', readSkills()).slug).toBe('deploy-the-site');
     // the list wears the folder the skills really live in, not a guessed SKILLS/<name>: this
-    // test's throwaway home is not under ~, so it is shown as it is
-    expect(systemPrompt({ cwd: other, git: 'none' })).toContain(`- ${dir()}/deploy-the-site: build, upload and check the site`);
+    // test's throwaway home is not under ~, so it is shown as it is. The saved one is behind the
+    // count now (the opening names the core skills); the core one still wears the folder.
+    expect(systemPrompt({ cwd: other, git: 'none' })).toContain(`- ${dir()}/write-a-test: add one test`);
+    expect(systemPrompt({ cwd: other, git: 'none' })).toContain(`- ${dir()}: 1 more skill not listed here.`);
   } finally { await fake.close(); }
 });
 
@@ -229,7 +231,7 @@ test('the library: counted in the instructions and never listed there, read on t
   expect(list).toContain('- SKILLS/deploy-the-site: build, upload and check the site');
   expect(list).toContain('- SKILLS: 2 more in your library, not listed here.');
   expect(list).not.toContain('door-log');
-  expect(systemPrompt({ cwd: proj, git: 'none', set: 'remote' })).toContain('2 more in your library, not listed here');
+  expect(systemPrompt({ cwd: proj, git: 'none', set: 'remote' })).toContain('3 more skills not listed here (2 in your library)');
   expect(systemPrompt({ cwd: proj, git: 'none', set: 'remote' })).not.toContain('SKILLS/door-log');
 
   // A request that uses its words brings it, whole when it is short.
@@ -299,4 +301,22 @@ test('the library: counted in the instructions and never listed there, read on t
   expect(said.at(-1).text).toContain('Removed door-log from your skills');
   expect(existsSync(join(lib, 'door-log.md'))).toBe(false);
   expect(readdirSync(join(lib, '.removed')).length).toBe(1);
+});
+
+// The opening names the core skills and counts the rest; the whole list still opens by Read SKILLS,
+// and a request that uses a skill's words brings it as before.
+test('the opening names the core skills and counts the rest; Read SKILLS still gives them all', () => {
+  writeSkillFile('deploy-the-site', DEPLOY);
+  const all = readSkills(undefined, 'remote');
+  const list = skillsList(all, { core: true });
+  expect(list).toContain('- SKILLS/write-a-test:');
+  expect(list).not.toContain('- SKILLS/deploy-the-site:');
+  expect(list).toContain('- SKILLS: 1 more skill not listed here.');
+  // the whole list still comes by Read SKILLS, and find keeps the ones that say a word
+  expect(skillsList(all, { full: true })).toContain('- SKILLS/deploy-the-site:');
+  expect(skillsList(all, { full: true, find: 'deploy' })).toContain('- SKILLS/deploy-the-site:');
+  // a core skill that is not kept is simply not named
+  expect(skillsList(all.filter((s) => s.slug !== 'write-a-test'), { core: true })).not.toContain('- SKILLS/write-a-test');
+  // and the request still brings a shelved one by its words
+  expect(pickSkill('please deploy the site for me', all).slug).toBe('deploy-the-site');
 });

@@ -67,12 +67,17 @@ export class McpPart {
   mcpPrompt() {
     const entries = this.mcpEntries();
     if (!entries.length) return '';
-    return mcpBrief(entries, { listed: this.mcpListed(), notes: this.mcpFrozen?.notes ?? {} });
+    return mcpBrief(entries, { listed: this.mcpListed(), notes: this.mcpFrozen?.notes ?? {}, folded: this.mcpFolded() });
   }
   // The tools listed inside the Mcp tool (by name only), of this conversation's plan.
   mcpListed() {
     this.mcpDefs();
     return this.mcpPlans?.get(`${this.mcpKind()}|${this.ctx}`)?.plan?.listed ?? [];
+  }
+  // The servers folded in this conversation's plan (hearth: the big ones, one line each in the Mcp tool).
+  mcpFolded() {
+    this.mcpDefs();
+    return this.mcpPlans?.get(`${this.mcpKind()}|${this.ctx}`)?.plan?.folded ?? [];
   }
   // How this conversation's server takes MCP tools (agent/mcp.mjs mcpPlan): hearth's door (all through
   // the Mcp tool), or any other.

@@ -114,7 +114,10 @@ test('the instructions: TOOLS.md is the Tool use part word for word, the skills 
   expect(toolUseText()).toBe(SHIPPED); // the shipped TOOLS.md, word for word
   const p = systemPrompt({ cwd: proj, git: 'none', date: new Date(2026, 8, 30) });
   expect(p).toContain(`Tool use\n${SHIPPED}\n\nSkills\n`);
-  expect(p).toContain('- SKILLS/write-a-test: add a test for one behaviour and run just that test file\n- SKILLS/explain-a-file: explain one file');
+  // the opening names the core skills; the rest are a count, opened on request (Read SKILLS)
+  expect(p).toContain('- SKILLS/write-a-test: add a test for one behaviour and run just that test file');
+  expect(p).not.toContain('- SKILLS/explain-a-file:');
+  expect(p).toContain('- SKILLS: 1 more skill not listed here.');
   expect(p.indexOf('\nSkills\n')).toBeLessThan(p.indexOf('\nWork habits\n'));
   expect(p.indexOf('\nSkills\n')).toBeLessThan(p.indexOf(SESSION_MARK));
   expect(p).not.toContain('Find the tests.'); // the steps come only with a request
@@ -345,7 +348,8 @@ test('the agent: a skill\'s steps go with the request and the focused paths are 
     writeFileSync(join(rules, 'SKILLS.md'), `${SKILLS}\n## Tidy imports\n- Words: tidy the imports\n- About: sort and dedupe imports\n\n1. Sort them.\n`);
     await agent.send('thanks');
     expect(seen).toContain('Updated prompt files loaded (AGENTS.md, TOOLS.md, SKILLS.md).');
-    expect(agent.messages[0].content).toContain('- SKILLS/tidy-imports: sort and dedupe imports');
+    // the new skill is behind the count now (the opening names the core); the count moves from the next message
+    expect(agent.messages[0].content).toContain('- SKILLS: 2 more skills not listed here.');
     // Model way opens the matched skill too: the steps go with the request, not only the list.
     const m = new Agent({ url: fake.url, model, cwd: proj, system: systemPrompt({ cwd: proj, git: 'none' }), memory: false, flows: true, mode: 'edits', verify: false, way: 'model', hooks: [] });
     const before = fake.requests.length;

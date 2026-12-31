@@ -108,7 +108,29 @@ test('on hearth every MCP tool is in the Mcp tool\'s list, none by name, and the
   expect(plan.tokens).toBeLessThan(mcp.mcpPlan(cat, { kind: 'service', ctx: 131072 }).tokens);
   const again = mcp.catalogOf([bigServer('github', 40, 1200), { name: 'shop', tools: [...DEFAULT_TOOLS].reverse() }]);
   expect(JSON.stringify(mcp.mcpToolDefs(mcp.mcpPlan(again, { kind: 'hearth', ctx: 65536 }), { kind: 'hearth' }))).toBe(JSON.stringify(defs));
-  expect(mcp.mcpPlan([], { kind: 'hearth' })).toEqual({ byName: [], listed: [], deferred: [], tokens: 0 });
+  expect(mcp.mcpPlan([], { kind: 'hearth' })).toEqual({ byName: [], listed: [], deferred: [], folded: [], tokens: 0 });
+});
+
+// On hearth a server past FOLD_COST is folded: one line for it in the Mcp tool instead of one per
+// tool. Its tools stay reachable: by name through Mcp, and by the server's own name.
+test('on hearth a big server is folded: one line for it in the Mcp tool, its tools still reachable', () => {
+  const cat = mcp.catalogOf([{ name: 'shop', tools: DEFAULT_TOOLS }, bigServer('github', 40, 20)]);
+  const plan = mcp.mcpPlan(cat, { kind: 'hearth', ctx: 131072 });
+  expect(plan.folded).toEqual(['github']);
+  expect(plan.listed.length).toBe(DEFAULT_TOOLS.length + 40);
+  const desc = mcp.mcpToolDefs(plan)[0].function.description;
+  expect(desc).toContain('- mcp__shop__echo:');
+  expect(desc).toContain('- server "github": 40 tools (call Mcp with tool "github" to list them)');
+  expect(desc).not.toContain('- mcp__github__tool_0:');
+  // a server under the budget keeps its lines, and nothing folds when every server is small
+  expect(mcp.mcpPlan(mcp.catalogOf([{ name: 'shop', tools: DEFAULT_TOOLS }]), { kind: 'hearth', ctx: 131072 }).folded).toEqual([]);
+  // the folded server's tools still run through Mcp by name, and its name lists them
+  expect(mcp.findEntry(cat, 'mcp__github__tool_3').entry?.id).toBe('github:tool_3');
+  expect(mcp.findEntry(cat, 'github').tools.length).toBe(40);
+  // the instructions say the folded server is behind its name, not listed one by one
+  const brief = mcp.mcpBrief(cat, { listed: plan.listed, folded: plan.folded });
+  expect(brief).toContain('- github (40 tools): call Mcp with tool "github" to list them');
+  expect(brief).toContain('- shop (9 tools): each one is listed');
 });
 
 test('the same catalog gives the same list, letter for letter (the service\'s cache depends on it)', () => {

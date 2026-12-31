@@ -71,12 +71,16 @@ test('a guide you add is listed after the shipped ones, opens at RULES/<NAME>.md
   expect(listed).toEqual([...GUIDES.filter((g) => g !== 'SUBAGENTS' && g !== 'MCP'), 'DEPLOY', 'STEP2']);
   expect(readGuides('remote').at(-2)).toEqual({ name: 'DEPLOY', about: 'when a change goes live on the server', body: '## Steps\n\n1. Ship it.' });
   const prompt = systemPrompt({ cwd: proj, git: 'g', set: 'remote' });
-  expect(prompt).toContain('- RULES/ANSWERS.md:');
-  expect(prompt).toContain('- RULES/DEPLOY.md: when a change goes live on the server\n- RULES/STEP2.md: Use this for the second step');
-  expect(prompt.indexOf('RULES/ANSWERS.md')).toBeLessThan(prompt.indexOf('RULES/DEPLOY.md'));
+  // the opening names the core guides; the rest, yours included, are a count
+  expect(prompt).toContain('- RULES/PLANNING.md:');
+  expect(prompt).toContain('- RULES: 11 more guides, not listed here.');
+  expect(prompt).not.toContain('- RULES/ANSWERS.md:');
+  expect(prompt).not.toContain('- RULES/DEPLOY.md:');
   // the local instructions are the same letter for letter
   expect(systemPrompt({ cwd: proj, git: 'g' })).toBe(local0);
   const env = { cwd: proj, rulesSet: 'remote', agents: false };
+  // the whole list Read RULES gives has the added ones after the shipped ones
+  expect((await execute('Read', { path: 'RULES' }, null, env)).text).toContain('- RULES/DEPLOY.md: when a change goes live on the server\n- RULES/STEP2.md: Use this for the second step');
   expect((await execute('Read', { path: 'RULES/deploy' }, null, env)).text).toBe('RULES/DEPLOY.md:\n## Steps\n\n1. Ship it.');
   expect((await execute('Read', { path: 'RULES/STEP2.md' }, null, env)).text.startsWith('RULES/STEP2.md:\n## Do')).toBe(true);
   expect(prepare('Edit', { path: 'RULES/DEPLOY.md', old_text: 'Ship', new_text: 'Sink' }, env).error).toContain("one of the user's guides");
@@ -115,14 +119,17 @@ test('the Agent tool names your helpers: each a kind of its own with what it is 
   expect(toolDefs('app', null, { agents: true, helpers: [parseHelperAgent('TEST-WRITER', WRITER)] }).at(-1)).toEqual(def);
 });
 
-test('on the remote set a helper agent file brings the Agent tool (and the helpers guide) on App too; not on the local set, not with "subagents": false', () => {
+test('on the remote set a helper agent file brings the Agent tool (and the helpers guide) on App too; not on the local set, not with "subagents": false', async () => {
   const make = (o = {}) => new Agent({ url: 'http://127.0.0.1:1', model: local, cwd: proj, system: 'x', memory: false, flows: false, verify: false, way: 'app', hooks: [], instructions: 'remote', ...o });
   expect(make().tools().map((t) => t.function.name)).not.toContain('Agent');
   writeFileSync(join(helpersDir(), 'TEST-WRITER.md'), WRITER);
   const a = make();
   const agentTool = a.tools().find((t) => t.function.name === 'Agent');
   expect(agentTool.function.parameters.properties.kind.enum).toContain('test-writer');
-  expect(systemPrompt({ cwd: proj, git: 'g', set: 'remote', agents: a.agentsOn() })).toContain('- RULES/SUBAGENTS.md:');
+  // the helpers guide is behind the count now (the opening names the core guides); it is in the list
+  // Read RULES gives when the Agent tool is on
+  expect(systemPrompt({ cwd: proj, git: 'g', set: 'remote', agents: a.agentsOn() })).not.toContain('- RULES/SUBAGENTS.md:');
+  expect((await execute('Read', { path: 'RULES' }, null, { cwd: proj, rulesSet: 'remote', agents: true })).text).toContain('- RULES/SUBAGENTS.md:');
   expect(make({ instructions: 'local' }).tools().map((t) => t.function.name)).not.toContain('Agent');
   expect(make({ subagents: false }).tools().map((t) => t.function.name)).not.toContain('Agent');
 });
@@ -223,8 +230,11 @@ test('a file you save between two messages counts from the next one: the new gui
     const [one, two] = fake.requests.filter((q) => q.stream);
     expect(one.messages[0].content).not.toContain('RULES/DEPLOY.md');
     expect(names(one)).not.toContain('Agent');
-    expect(two.messages[0].content).toContain('- RULES/DEPLOY.md: when a change goes live');
-    expect(two.messages[0].content).toContain('- RULES/SUBAGENTS.md:');
+    // the new guide is behind the count now (the opening names the core guides); its number moves
+    // from the next message, as the new helper's kind does in the Agent tool
+    expect(one.messages[0].content).toContain('- RULES: 9 more guides, not listed here.');
+    expect(two.messages[0].content).toContain('- RULES: 11 more guides, not listed here.');
+    expect(two.messages[0].content).not.toContain('- RULES/DEPLOY.md:');
     expect(two.tools.find((t) => t.function.name === 'Agent').function.parameters.properties.kind.enum).toContain('test-writer');
   } finally { await fake.close(); }
 });
