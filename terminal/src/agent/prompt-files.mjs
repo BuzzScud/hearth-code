@@ -51,6 +51,9 @@ export const RULE_SETS = ['auto', 'local', 'remote'];
 export const REMOTE_DIR = 'remote';
 // Listed in this order, roughly as a task goes: plan, look, change, check, recover, report.
 export const GUIDES = Object.freeze(['PLANNING', 'CONTEXT', 'PERMISSIONS', 'TESTING', 'REVIEW', 'DEBUGGING', 'BUG-FIXING', 'RECOVERY', 'DESIGN', 'SECURITY', 'SUBAGENTS', 'MCP', 'MEMORY', 'GIT', 'ANSWERS']);
+// The guides the opening names when its list is the core few (guidesList core): the ones that fit most
+// kinds of work. The rest are a count, opened on request (Read RULES gives the whole list).
+export const CORE_GUIDES = Object.freeze(['PLANNING', 'TESTING', 'BUG-FIXING', 'REVIEW']);
 // Listed only when the Agent tool is offered (agent.mjs agentsOn).
 const AGENTS_GUIDE = 'SUBAGENTS';
 // Listed only while a tool of an MCP server is offered (agent.mjs mcpOn).
@@ -405,11 +408,16 @@ export function shownSkillPath(cwd) {
   return home && dir.startsWith(`${home}/`) ? `~${dir.slice(home.length)}` : dir;
 }
 
+// The skills the opening names when its list is the core few (skillsList core): the ones that fit most
+// kinds of work. The rest are a count, opened on request (Read SKILLS with find), as the library's are.
+// Matched by slug, so a core skill that is not kept is simply not named.
+export const CORE_SKILLS = Object.freeze(['write-a-test', 'review-code', 'commit-my-changes']);
+
 // The list in the instructions: every skill by the path that opens it. The library's are counted, not listed (95 of
 // them were about 12k tokens at the top of every conversation): full, as Read gives the list, names them all, each
 // with a short About, and find keeps the ones that say a word.
 const short = (t, n = 110) => { const one = String(t ?? '').replace(/\s+/g, ' ').trim(); return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
-export function skillsList(all, { path = 'SKILLS', full = false, find = '' } = {}) {
+export function skillsList(all, { path = 'SKILLS', full = false, find = '', core = false } = {}) {
   const every = listed(all);
   const skills = every.filter((s) => !s.shelf);
   const shelf = every.filter((s) => s.shelf);
@@ -425,10 +433,16 @@ export function skillsList(all, { path = 'SKILLS', full = false, find = '' } = {
 Steps for some kinds of task. Read the one that fits before you start:
 ${[...a.map((s) => row(s)), ...(b.length ? [`In your library (${b.length}):`, ...b.map((s) => row(s, true))] : [])].join('\n')}`;
   }
-  // Each row in one short line; Read SKILLS gives them whole.
+  // Each row in one short line; Read SKILLS gives them whole. With core, only the core skills are
+  // named and the rest are a count opened on request, as the library's are.
+  const kept = core ? skills.filter((s) => CORE_SKILLS.includes(s.slug)) : skills;
+  const more = shelf.length + (core ? skills.length - kept.length : 0);
+  const tail = !more ? '' : core
+    ? `- ${path}: ${more} more skill${more === 1 ? '' : 's'} not listed here${shelf.length ? ` (${shelf.length} in your library)` : ''}. Before a kind of task you have no steps for, Read ${path} with find set to a word of the task (a tool's, a system's, a file type's name) and open the one that fits.`
+    : `- ${path}: ${shelf.length} more in your library, not listed here. Before a kind of task you have no steps for, Read ${path} with find set to a word of the task (a tool's, a system's, a file type's name) and open the one that fits.`;
   return `Skills
 Steps for some kinds of task (SKILLS.md). When one fits and its steps did not come with the request, Read it first:
-${[...skills.map((s) => row(s, true)), ...(shelf.length ? [`- ${path}: ${shelf.length} more in your library, not listed here. Before a kind of task you have no steps for, Read ${path} with find set to a word of the task (a tool's, a system's, a file type's name) and open the one that fits.`] : [])].join('\n')}`;
+${[...kept.map((s) => row(s, true)), ...(tail ? [tail] : [])].join('\n')}`;
 }
 
 // Read "SKILLS" (the list) or "SKILLS/<name>" (one skill). When the project has a SKILLS folder, only
@@ -661,12 +675,15 @@ export function helperMode(own, mode) {
   return want && (MODE_RANK[want] ?? 9) <= (MODE_RANK[mode] ?? 9) ? want : mode;
 }
 
-// The list in the instructions: every guide by the path that opens it.
-export function guidesList(guides, { path = 'RULES', intro = '' } = {}) {
+// The list in the instructions: every guide by the path that opens it. With core, the CORE_GUIDES are
+// named and the rest are a count, opened on request (Read RULES gives the whole list).
+export function guidesList(guides, { path = 'RULES', intro = '', core = false } = {}) {
   if (!guides.length) return '';
+  const kept = core ? guides.filter((g) => CORE_GUIDES.includes(g.name)) : guides;
+  const rest = guides.length - kept.length;
   return `Guides
 ${intro || 'Longer guides for some kinds of work. When one fits the task and you have not read it in this conversation, Read it first:'}
-${guides.map((g) => `- ${path}/${g.name}.md${g.about ? `: ${g.about}` : ''}`).join('\n')}`;
+${[...kept.map((g) => `- ${path}/${g.name}.md${g.about ? `: ${g.about}` : ''}`), ...(core && rest ? [`- ${path}: ${rest} more guide${rest === 1 ? '' : 's'}, not listed here. Read ${path} for the whole list and open the one that fits.`] : [])].join('\n')}`;
 }
 
 // Read "RULES" (the list) or "RULES/<NAME>.md" (one guide). null: not such a path, or no

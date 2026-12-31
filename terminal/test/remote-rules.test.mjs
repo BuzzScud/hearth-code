@@ -89,7 +89,10 @@ test('the remote instructions: HARNESS.md\'s parts, the remote Tool use, the gui
   expect(p).toContain(`\nTool use\n${toolUseFor('remote')}\n`);
   expect(toolUseFor('remote')).not.toBe(toolUseText());
   expect(p).toContain(`Guides\n${h.guides}\n- RULES/PLANNING.md: for a task with three or more steps`);
-  for (const g of GUIDES.filter((x) => x !== 'SUBAGENTS' && x !== 'MCP')) expect(p).toContain(`- RULES/${g}.md: `);
+  // the opening names the core guides; the rest of the set is a count, opened on request (Read RULES)
+  for (const g of ['PLANNING', 'TESTING', 'BUG-FIXING', 'REVIEW']) expect(p).toContain(`- RULES/${g}.md: `);
+  for (const g of GUIDES.filter((x) => x !== 'SUBAGENTS' && x !== 'MCP' && !['PLANNING', 'TESTING', 'BUG-FIXING', 'REVIEW'].includes(x))) expect(p).not.toContain(`- RULES/${g}.md: `);
+  expect(p).toContain(`- RULES: ${GUIDES.filter((x) => x !== 'SUBAGENTS' && x !== 'MCP').length - 4} more guides, not listed here.`);
   expect(p).not.toContain('RULES/SUBAGENTS.md'); // no Agent tool offered
   expect(p).not.toContain('RULES/MCP.md'); // no MCP tool offered
   expect(p).not.toContain('mcp__'); // nor TOOLS.md's MCP lines
@@ -101,11 +104,13 @@ test('the remote instructions: HARNESS.md\'s parts, the remote Tool use, the gui
   const session = (x) => x.slice(x.indexOf(SESSION_MARK));
   expect(session(p)).toBe(session(systemPrompt({ cwd: proj, notes: 'N', git: 'g', date: d })));
   expect(promptSetOf(p)).toBe('remote');
-  // with the Agent tool, the helpers guide is listed
-  expect(systemPrompt({ cwd: proj, git: 'g', set: 'remote', agents: true })).toContain('- RULES/SUBAGENTS.md: before you hand work to a helper with the Agent tool');
+  // with the Agent tool, the helpers guide is behind the count: it is in the list Read RULES gives
+  const agentsSys = systemPrompt({ cwd: proj, git: 'g', set: 'remote', agents: true });
+  expect(agentsSys).not.toContain('- RULES/SUBAGENTS.md:');
+  expect(agentsSys).toMatch(/- RULES: \d+ more guides, not listed here\./);
   // MCP: its guide and TOOLS.md's MCP lines join only while a tool of an MCP server is offered.
   const withMcp = systemPrompt({ cwd: proj, git: 'g', set: 'remote', mcp: true });
-  expect(withMcp).toContain('- RULES/MCP.md: before you use a tool of the user\'s MCP servers');
+  expect(withMcp).not.toContain('- RULES/MCP.md:'); // behind the count now, like the rest
   expect(withMcp).toContain('- Tools named mcp__server__tool come from the user\'s MCP servers, listed below.');
   expect(withMcp.indexOf('- Tools named mcp__server__tool')).toBeLessThan(withMcp.indexOf('\nHow you work\n'));
   expect(systemPrompt({ cwd: proj, git: 'g', mcp: true })).toContain('- Tools named mcp__server__tool (and Mcp) are the user\'s own MCP servers');
@@ -156,7 +161,7 @@ test('Read RULES/<NAME>.md opens a guide (any case, with or without .md), RULES 
   // a project with a RULES folder of its own keeps it: the guides open at Rules/RULES
   mkdirSync(join(proj, 'RULES'));
   writeFileSync(join(proj, 'RULES', 'GIT.md'), 'the project\'s own\n');
-  expect(systemPrompt({ cwd: proj, git: 'g', set: 'remote' })).toContain('- Rules/RULES/GIT.md:');
+  expect(systemPrompt({ cwd: proj, git: 'g', set: 'remote' })).toContain('- Rules/RULES/PLANNING.md:');
   expect((await execute('Read', { path: 'RULES/GIT.md' }, null, env)).text).toContain("the project's own");
   expect((await execute('Read', { path: 'Rules/RULES/GIT.md' }, null, env)).text.startsWith('Rules/RULES/GIT.md:\n## Shared folders')).toBe(true);
   // remote skills open on the remote set, and not on the local one
@@ -294,18 +299,21 @@ test('a helper (the Agent tool) under a forced row keeps its parent\'s set: remo
     expect(a.rulesSetUsed).toBe('remote');
     await a.send('where is parse? use a helper');
     const [first, helper] = fake.requests.filter((q) => q.stream);
-    expect(first.messages[0].content).toContain('- RULES/SUBAGENTS.md:'); // the Agent tool is offered, so its guide is listed
+    expect(first.messages[0].content).toContain('- RULES/PLANNING.md:'); // the opening names the core guides
+    expect(first.messages[0].content).toContain('more guides, not listed here'); // SUBAGENTS and the rest are behind the count
     expect(helper.messages[0].content).toContain('# You are a helper');
     expect(helper.messages[0].content).toContain('\nHow you work\n');
   } finally { await fake.close(); }
 });
 
 
-test('the second round (2 Oct): CONTEXT, PERMISSIONS, DEBUGGING, RECOVERY and SECURITY listed; verification, handoff, style and packages merged in', () => {
+test('the second round (2 Oct): CONTEXT, PERMISSIONS, DEBUGGING, RECOVERY and SECURITY in the set; verification, handoff, style and packages merged in', () => {
   expect(GUIDES).toEqual(['PLANNING', 'CONTEXT', 'PERMISSIONS', 'TESTING', 'REVIEW', 'DEBUGGING', 'BUG-FIXING', 'RECOVERY', 'DESIGN', 'SECURITY', 'SUBAGENTS', 'MCP', 'MEMORY', 'GIT', 'ANSWERS']);
   const p = systemPrompt({ cwd: proj, git: 'g', set: 'remote' });
-  for (const g of ['CONTEXT', 'PERMISSIONS', 'DEBUGGING', 'RECOVERY', 'SECURITY']) expect(p).toContain(`- RULES/${g}.md: `);
-  expect(p).toContain('- RULES/DEBUGGING.md: when the cause of a problem is not known yet');
+  // the second round's guides are behind the count now (the opening names the core); they are still
+  // guides of the set, in the list Read RULES gives, and their files are checked below
+  for (const g of ['CONTEXT', 'PERMISSIONS', 'DEBUGGING', 'RECOVERY', 'SECURITY']) expect(p).not.toContain(`- RULES/${g}.md: `);
+  expect(readGuides('remote').map((g) => g.name)).toEqual(expect.arrayContaining(['CONTEXT', 'PERMISSIONS', 'DEBUGGING', 'RECOVERY', 'SECURITY']));
   expect(harnessOf().how).toContain("Commands here reach only the package registries and code hosts on the sandbox's list (npm, PyPI, GitHub and the like); other sites are refused.");
   expect(harnessOf().how).toContain("read a neighbouring file for its naming, formatting, comment density and how it handles errors");
   const read = (g) => readFileSync(join(SOURCE, 'remote', `${g}.md`), 'utf8');
@@ -360,6 +368,19 @@ test('local and remote models both get the git rule: no stash, own files by path
   const localSys = systemPrompt({ cwd: proj, git: 'g', set: 'local' });
   const remoteSys = systemPrompt({ cwd: proj, git: 'g', set: 'remote' });
   for (const s of [localSys, remoteSys]) expect(s.slice(s.indexOf('\nRules'), s.indexOf(SESSION_MARK))).toContain(GIT_RULE);
-  // the remote one also lists the longer git guide
-  expect(remoteSys).toContain('RULES/GIT.md: before any git command that changes something');
+  // the remote one names the core guides; the git guide is behind the count, and Read RULES lists it
+  expect(remoteSys).toContain('- RULES/PLANNING.md:');
+  expect(remoteSys).toContain('more guides, not listed here');
+});
+
+// The opening names the core guides and counts the rest; Read RULES gives the whole list, as before.
+test('the opening names the core guides and counts the rest; Read RULES gives the whole list', () => {
+  const guides = readGuides('remote');
+  const list = guidesList(guides, { core: true });
+  for (const g of ['PLANNING', 'TESTING', 'BUG-FIXING', 'REVIEW']) expect(list).toContain(`- RULES/${g}.md:`);
+  expect(list).not.toContain('- RULES/GIT.md:');
+  expect(list).toContain(`- RULES: ${guides.length - 4} more guides, not listed here.`);
+  expect(guidesList(guides)).toContain('- RULES/GIT.md:');
+  // the whole list still opens by name, whatever the opening names
+  expect(readGuidePath(proj, 'RULES/GIT.md', guides).text.startsWith('RULES/GIT.md:\n')).toBe(true);
 });
