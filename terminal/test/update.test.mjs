@@ -891,14 +891,16 @@ test('a new window build goes to the test\'s own Applications folder, never the 
   commit(other, w.shell(1), 'the window'); git(other, 'push', '-q', 'origin', 'main');
   c.run(w.withRust);
   await w.ended(`${w.win}.tree`);
-  for (let i = 0; i < 50 && readFileSync(ours, 'utf8') !== '// window 1\n'; i++) await new Promise((r) => setTimeout(r, 100));
+  // (build.sh swaps the app folder in: for a moment there is none, so a read then finds nothing)
+  const readOr = (f) => { try { return readFileSync(f, 'utf8'); } catch { return ''; } };
+  for (let i = 0; i < 100 && readOr(ours) !== '// window 1\n'; i++) await new Promise((r) => setTimeout(r, 100));
   expect(readFileSync(ours, 'utf8')).toBe('// window 1\n'); // the copy in Applications gets the new build
   // not ours: left as it is
   rmSync(join(c.user, 'Applications', 'hearth code.app'), { recursive: true, force: true });
   const theirs = bundle('hearth code.app', 'com.someone.else');
   commit(other, w.shell(2), 'the window again'); git(other, 'push', '-q', 'origin', 'main');
   c.run(w.withRust);
-  for (let i = 0; i < 100 && readFileSync(w.exe, 'utf8') !== '// window 2\n'; i++) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 100 && readOr(w.exe) !== '// window 2\n'; i++) await new Promise((r) => setTimeout(r, 100));
   await w.ended(`${w.win}.tree`);
   expect(readFileSync(w.exe, 'utf8')).toBe('// window 2\n');
   expect(readFileSync(theirs, 'utf8')).toBe('// the copy from before\n');
