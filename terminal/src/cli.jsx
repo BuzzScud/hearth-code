@@ -42,6 +42,7 @@ import { isTrusted, saveTrust } from './app/trust.mjs';
 import { rulesFor } from './app/perm-store.mjs';
 import { webSettings } from './app/web-form.mjs';
 import { modeWord } from './app/perms.mjs';
+import { macMemory } from './app/mac-memory.mjs';
 
 import { VERSION, cliHelpText } from './app/help.mjs';
 import { noted } from './quiet.mjs';
@@ -578,6 +579,8 @@ if (opts.print) {
   // its live part stays a line short of the window (screen.jsx), so a start
   // page held live still ends on the last line.
   if (process.stdout.isTTY) process.stdout.write(`${'\n'.repeat(process.stdout.rows || 24)}\x1b[2;1H`);
+  // This Mac's memory for the footer's chip and the window's memory box (App.jsx reads it again every 5 s).
+  try { opts.macMem = macMemory(); } catch { opts.macMem = null; }
   // Measure the welcome before the first frame, so the space above the
   // prompt box is right from the start (App measures everything after it).
   try {

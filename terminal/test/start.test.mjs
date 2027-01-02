@@ -3,6 +3,7 @@
 // up, the keys to start something new); and the safety check in two columns. Also where to start
 // (start-folder.mjs): typed in the home folder, which folder to work in.
 import { test, expect } from 'bun:test';
+import { macMemory } from '../src/app/mac-memory.mjs';
 import React from 'react';
 import { renderToString } from 'ink';
 const h = React.createElement;
@@ -403,15 +404,21 @@ test('a window too narrow for a tip leaves it out whole, never cut; one it fits 
   const tip = '/init writes an AGENTS.md with notes about this project';
   for (const w of [50, 60]) expect(footerParts({ mode: 'ask', notice: null, width: w, modelState: null, gauges: null, tip }).left).toBe('? for shortcuts');
   expect(footerParts({ mode: 'ask', notice: null, width: 110, modelState: null, gauges: null, tip }).left).toBe(`※ Tip: ${tip}`);
-  // In the real window: 80 × 24, the smallest it draws, has room for it whole (since the memory chip beside it went).
+  // In the real window: 80 × 24 on a Mac has no room for it beside the memory chip, so "? for shortcuts" stands in and
+  // the chip stays whole; 110 wide shows it whole. Off a Mac there is no chip, and 80 wide has room for the tip.
   const { cwd, env } = setup();
   const fake = await startFakeServer([]);
-  const w = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, cols: 80, rows: 24, url: fake.url, args: ['--no-flows'], steps: [{ wait: 'Tip: /init' }, { sleep: 400 }, { snapshot: 'narrow' }, ...quit] });
+  const mac = Boolean(macMemory());
+  const footerOf = (text) => text.split('\n').find((l) => l.includes(mac ? '● Mac ' : 'Tip: /init'));
+  const r = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, cols: 80, rows: 24, url: fake.url, args: ['--no-flows'], steps: [{ wait: mac ? '● Mac ' : 'Tip: /init' }, { sleep: 400 }, { snapshot: 'narrow' }, ...quit] });
+  const w = await runInPty({ cwd, env: { ...env, HEARTH_CODE_TIPS: 'on' }, cols: 110, rows: 24, url: fake.url, args: ['--no-flows'], steps: [{ wait: 'Tip: /init' }, { sleep: 400 }, { snapshot: 'wide' }, ...quit] });
   await fake.close();
-  const footer = w.snapshots.narrow.split('\n').find((l) => l.includes('Tip: /init'));
-  expect(footer).toContain('※ Tip: /init writes an AGENTS.md with notes about this project');
+  const footer = footerOf(r.snapshots.narrow);
+  if (mac) expect(footer).toMatch(/^│ \? for shortcuts\s{2,}● Mac \d+\.\d\/\d+ GB/); // no tip, the memory whole
+  else expect(footer).toContain('※ Tip: /init writes an AGENTS.md with notes about this project');
   expect(footer).not.toContain('…');
   expect(footer.trimEnd().length).toBe(80);
+  expect(w.snapshots.wide.split('\n').find((l) => l.includes('Tip: /init'))).toContain('※ Tip: /init writes an AGENTS.md with notes about this project');
 }, T);
 
 

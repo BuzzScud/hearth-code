@@ -10,6 +10,8 @@ import { renderToString } from 'ink';
 import { printedOf, ItemFrame, PanelArea, panelOpen } from '../app/screen.jsx';
 import { usageShown, useShown } from '../app/hearth-usage-card.mjs';
 import { ctxWord } from '../app/remote-models.mjs';
+import { pressureWord, used as macUsed, memOf, gib } from '../app/mac-memory.mjs';
+import { macWatch } from '../app/mac-watch.mjs';
 import { AgentsView } from '../app/agents-view.jsx';
 import { LoopsView } from '../app/loops-view.jsx';
 import { knownOf } from '../app/start.jsx';
@@ -115,6 +117,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   const send = (msg) => { const line = `${JSON.stringify(msg)}\n`; if (open) sock.write(line); else if (msg?.t !== 'state') { pendingWrites.push(line); if (pendingWrites.length > PENDING_MAX) pendingWrites.shift(); } };
   // A word for the page from the app (the Loops page's buttons): shown there as a toast.
   const said = (text, warn = false) => { if (text) send({ t: 'said', text: String(text).slice(0, 300), warn: Boolean(warn) }); };
+  // The title bar's memory box and its menu (mac-watch.mjs): each reading with what is using it and how it moved.
+  const watch = macWatch({ send, said });
   // The link to the window comes back by itself. Before, a link that closed stayed closed: every redraw after it
   // waited in pendingWrites for ever and the window kept showing its last picture, a question box that took no answer
   // among it. Now it is dialled again (REDIAL_MS, longer each time up to REDIAL_MAX_MS), says hi again, and the whole
@@ -292,6 +296,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       else { self.agent.turn.reviewFound = null; const box = self.S?.current?.input; self.submit?.(found); if (box?.value) self.setInput?.(box); }
     }
     // the Settings pop-up (bridge-settings.mjs)
+    // the memory menu: opened, an app quit, a conversation closed, Activity Monitor (mac-watch.mjs)
+    else if (typeof m.do === 'string' && m.do.startsWith('mem-')) watch.act(m).catch(() => {});
     else if (typeof m.do === 'string' && m.do.startsWith('set-')) setAct(self, m, send);
     // the workbench's review, undo and commit message (bridge-wb.mjs), answered as { t: 'wbx-ai', id }
     else if (typeof m.do === 'string' && m.do.startsWith('wb-')) wbAct(self, m, send);
@@ -431,6 +437,8 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
       stats: { ctxUsed: app.stats?.ctxUsed ?? null, ctx: app.ctx ?? null },
       // what fills the context and how it grew, for the model menu's Context view (ctx-parts.mjs)
       ...ctxDetailOf(self, app),
+      // this Mac's memory for the window's box (mac-memory.mjs memOf); between redraws each reading comes as 'mem'
+      mem: memOf(app.mac),
       // the last reply's changed files, for the workbench's review (bridge-wb.mjs)
       wbTurn: working ? null : wbTurn(self),
       // how the last request ended and the last problem since your last message, for the tab's colour (server.mjs alertOf)
@@ -468,7 +476,10 @@ export function makeBridge(path = process.env.HEARTH_CODE_WINDOW_SOCK, key = pro
   // The agent's event feed (agent/feed.mjs) beside the screen's state: each event as { t: 'feed', e }, so the window can
   // draw from the agent's own events rather than the terminal's drawing. → a function that stops it.
   const feed = (agent) => attachFeed(agent, (line) => { const e = readFeedLine(line); if (e) send({ t: 'feed', e }); });
-  return { publish, feed, close: () => { closed = true; clearTimeout(redial); try { sock.end(); } catch {} }, get open() { return open; } };
+  // A new reading of this Mac's memory (panels-machine.mjs, every 5 s): to the window's box at once, without a redraw.
+  // Only while the link is up: the next state carries the newest anyway.
+  const mem = (m) => { if (open) watch.reading(m).catch(() => {}); };
+  return { publish, feed, mem, close: () => { closed = true; clearTimeout(redial); try { sock.end(); } catch {} }, get open() { return open; } };
 }
 
 // How the conversation stands since your last message: the request's end line (its reason: done, error, stuck, limit,
@@ -500,11 +511,12 @@ export function meterOf(app) {
   const unsure = ms.remote && (ms.state === 'connecting' || ms.state === 'loading');
   const ctx = unsure ? null : app.ctx ?? st.ctx ?? null, ctxUsed = st.ctxUsed ?? null;
   const sv = ms.remote && app.server?.loaded ? app.server : null;
+  const m = !ms.remote && app.mac ? app.mac : null;
   return {
     remote: Boolean(ms.remote), state: ms.state ?? 'on', name: ms.name ?? app.modelName ?? null, where: ms.where ?? null,
     ctx, ctxUsed, pct: ctx && ctxUsed != null ? Math.min(100, Math.max(0, Math.round((ctxUsed / ctx) * 100))) : null, ctxWord: ctxWord(ctx),
     modelGb: ms.gb ?? null,
-    mac: null,
+    mac: m ? { used: gib(macUsed(m)), total: gib(m.total), pressure: pressureWord(m) } : null,
     gpu: sv ? { size: sv.size ?? null, vram: sv.vram ?? null, pct: sv.gpuPct ?? null, until: sv.until ?? null, ms: sv.ms ?? null } : null,
     tps: st.tps ?? null, ttft: st.ttft ?? null, speeds: (st.speeds ?? []).slice(-8),
     // /context's meter and sizes: the pop-up changes the window with them (act ctx-set).

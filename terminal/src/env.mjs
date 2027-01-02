@@ -112,6 +112,7 @@ export const SWITCHES = {
   HEARTH_CODE_SIGNIN_DAYS: { for: 'tests', about: 'Days an MCP sign-in is kept on this Mac before it is asked again (30).' },
   HEARTH_CODE_SMALL_RESULTS: { for: 'old', about: 'off: on hearth a tool result keeps the old room (30,000 characters) instead of about 1,500 tokens.' },
   HEARTH_CODE_SPEND_PID: { for: 'process', about: 'The window a run\'s spending counts under.' },
+  HEARTH_CODE_MAC_EVERY: { for: 'tests', about: 'How often (ms) the Mac\'s memory is read for the footer and the window\'s memory box.' },
   HEARTH_CODE_SPINNER: { for: 'you', about: 'classic|bloom: the spinner\'s look.' },
   HEARTH_CODE_SSH_KEYS: { for: 'you', about: 'off: ssh keys are never added to the agent.' },
   HEARTH_CODE_STEP_SAVE_MS: { for: 'tests', about: 'How often (ms) a conversation is saved mid-reply.' },

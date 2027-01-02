@@ -90,7 +90,7 @@ export function App({ opts, win, onRestart }) {
     pickLevel: () => pickLevel, pickLevels: () => pickLevels, pre: () => pre, preloadRemote: () => preloadRemote,
     psConn: () => psConn, psRef: () => psRef, push: () => push, queuedRef: () => queuedRef, quit: () => quit, quittingRef: () => quittingRef,
     busyNote: () => busyNote, canStartTurn: () => canStartTurn,     compactAfterRef: () => compactAfterRef, setCompactAfter: () => setCompactAfter,
-    railOn: () => railOn, recentRef: () => recentRef, convActionRef: () => convActionRef,     redrawPs: () => redrawPs, refreshCatalog: () => refreshCatalog, relimit: () => relimit,
+    railOn: () => railOn, recentRef: () => recentRef, convActionRef: () => convActionRef,     redrawPs: () => redrawPs, macRef: () => macRef, redrawMac: () => redrawMac, refreshCatalog: () => refreshCatalog, relimit: () => relimit,
     remoteAtStart: () => remoteAtStart, remoteFnRef: () => remoteFnRef, remoteRef: () => remoteRef,
     remoteTo: () => remoteTo, remoteWord: () => remoteWord, renewRef: () => renewRef, restartRef: () => restartRef,
     resumeSession: () => resumeSession, rewindArmed: () => rewindArmed, rewindRef: () => rewindRef, rows: () => rows,
@@ -495,7 +495,7 @@ export function App({ opts, win, onRestart }) {
     const one = (name) => [`url = ${q(`${conn.url.replace(/\/+$/, '')}/api/generate`)}`, `header = ${q('Content-Type: application/json')}`, ...Object.entries(head).map(([k, v]) => `header = ${q(`${k}: ${v}`)}`), `data = ${q(JSON.stringify({ model: name, keep_alive: 0 }))}`, 'output = "/dev/null"'].join('\n');
     try { spawnSync('curl', ['-s', '-Z', '--connect-timeout', '1', '-m', '2', '-K', '-'], { input: names.map(one).join('\nnext\n'), timeout: 2500, stdio: ['pipe', 'ignore', 'ignore'] }); } catch { /* the service lets them go by itself later */ }
   };
-  const { applyHelpers, serviceOf, serviceProps, openWebPicker, saveWeb, offerList, openMcpPicker, mcpKeys, hooksList, hooksKeys, mcpNews, needVision, openSettings, settingsNow, openRewind, chooseRewind, applyRewind, openPermissions, openEffortLimits, openOwnSettings, fillSuggested, sharedValues, saveOwnSettings, keepOwnSettings, applyChoice, sayEffort, saveEffortLimits, setThinkingFn, readServicePs, saveNowFn, openConnections, connectionsKeys, connectionsPaste, connectionsAct, boardNow, checkConnections, ctxWindowNow, setContextWindow, contextCommand, contextKeys } = panelsPart(self);
+  const { applyHelpers, serviceOf, serviceProps, openWebPicker, saveWeb, offerList, openMcpPicker, mcpKeys, hooksList, hooksKeys, mcpNews, needVision, openSettings, settingsNow, openRewind, chooseRewind, applyRewind, openPermissions, openEffortLimits, openOwnSettings, fillSuggested, sharedValues, saveOwnSettings, keepOwnSettings, applyChoice, sayEffort, saveEffortLimits, setThinkingFn, readMacMemory, readServicePs, saveNowFn, openConnections, connectionsKeys, connectionsPaste, connectionsAct, boardNow, checkConnections, ctxWindowNow, setContextWindow, contextCommand, contextKeys } = panelsPart(self);
   const { openProfilesPanel, profilesKey, openProfileStep, profileStepKey, saveProfileStep, followProfiles, applyProfiles, onRoute, lendConn, closeProfiles, mainToRemote, rolesToRemote, windowToRemote, mainMoves, mainNow } = profilesPart(self);
   followProfilesRef.current = followProfiles;
   useEffect(() => { applyHelpers(catalog); }, [catalog, model]);
@@ -539,6 +539,16 @@ export function App({ opts, win, onRestart }) {
     const id = setInterval(() => setNow(Date.now()), moving ? 100 : 1000);
     return () => clearInterval(id);
   }, [starting, live.phase, btwMoving, usageOpen]);
+
+  // This Mac's memory for the footer's chip and the window's memory box, read every 5 s (panels-machine.mjs). A new
+  // figure is drawn with the next redraw (a key, a spinner), not with one of its own: that would rewrite the bottom of
+  // the window every few seconds while nothing else moves, and Terminal drops a highlight whose rows are drawn again, so
+  // text there could not be copied (1 Oct 2026). A new pressure colour is drawn at once. The window's box takes every
+  // reading as it comes (bridge.mjs mem).
+  const macRef = useRef(opts.macMem ?? null);
+  const [, redrawMac] = useState(0);
+  useEffect(readMacMemory, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const mac = macRef.current;
 
   // The service's GPU memory for the footer's gauge and /meters (remote-footer.mjs): Ollama's
   // /api/ps as the model comes up on the service and every 30 s after. As with the Mac's memory, a
@@ -789,7 +799,7 @@ export function App({ opts, win, onRestart }) {
     month: monthAt ? month : null,
     // The account box's hearth rows: hearth's saved key, and whether this window runs on it.
     acct: (() => { try { const h = remotesOf(settings).hearth; return { on: model.remote?.source === 'hearth', hearth: readyRemote(h) ? { end: h.keyEnd ?? '' } : null, tools: null }; } catch { return null; } })(),
-    modelName: model.name, modelOff, modelState, gauges, gaugeList: settings.footer?.remote, server: model.remote ? server : null, now, spinner: spinStyle(process.env.HEARTH_CODE_SPINNER), stats: { ...stats, ctxUsed: stats.ctxUsed ?? agent.ctxUsed }, ctx, meters, starting, startedAt, notice, queued, compactAfter: Boolean(compactAfter), showShortcuts, placeholder,
+    modelName: model.name, modelOff, modelState, gauges, gaugeList: settings.footer?.remote, server: model.remote ? server : null, now, spinner: spinStyle(process.env.HEARTH_CODE_SPINNER), stats: { ...stats, ctxUsed: stats.ctxUsed ?? agent.ctxUsed }, ctx, mac, meters, starting, startedAt, notice, queued, compactAfter: Boolean(compactAfter), showShortcuts, placeholder,
     inputMode, menu: menu ? { ...menu, index: menuIdx } : null, waitingForYou: !!perm, thinking,
     thinkingLabel: thinkingLevel(model, thinking, effort).label.toLowerCase(), thinkingLevels: model.thinkingLevels ?? [], ctxWin: (() => { try { return ctxWindowNow(); } catch { return null; } })(), board: picker?.kind === 'connections' ? (() => { try { return boardNow(); } catch (e) { return { error: e.message }; } })() : null, ...(picker?.kind === 'model' ? { pickLevels: pickLevels(picker), pickLevelId: pickLevel(picker).id } : {}), ...(picker?.kind === 'service' ? serviceProps(picker) : {}), ...(picker?.kind === 'profiles' || picker?.kind === 'profile-step' || picker?.own?.profile ? { profilesCtx: { models: catalog?.models ?? [], busy: agent.busy, where: model.remote?.label ?? '' } } : {}), ...(picker?.kind === 'subagents' ? { subagents: { models: catalog?.models ?? [], main: model.remote?.model ?? null, where: model.remote?.label ?? '' } } : {}), startPhase, startLeft: startLeftNow, waiting,  remoteSource: model.remote?.source ?? null,
     updateBadge: updateText(update),

@@ -8,6 +8,8 @@ import { modeLabel, MODE_SHORT } from '../ui/parts.jsx';
 import { gaugesOf, gaugeLine, fitRemote, widthOf } from './remote-footer.mjs';
 import { textOf as segsText } from './card-pieces.mjs';
 import { cornerChip, hearthCard, useWords } from './hearth-usage-card.mjs';
+import { pressureWord, footerLabel, macChip } from './mac-memory.mjs';
+import { PRESSURE_COLOR } from './screen-items.jsx';
 
 // The / menu's rows at most (the whole menu; the rest is in /settings): 18 still fits an 80 × 24 window.
 export const MENU_ROWS = 18;
@@ -69,7 +71,8 @@ export function footerParts(app) {
   // (Loops made in this window come first: "↻ 2 loops · 1 needs you", App.jsx.)
   const badges = [app.loopsBadge, app.updateBadge].filter(Boolean).join('  ');
   if (app.modelState?.remote) return remoteParts(app, left, badges);
-  const mac = '';
+  // This Mac's memory, live, after the model's label (mac-memory.mjs).
+  const mac = app.mac ? footerLabel(app.mac) : '';
   const modeText = MODE_SHORT[mode] ?? '';
   const room = width - 4 - Math.min(left.length, 15) - 2;
   const labels = modelLabels(app.modelState);
@@ -116,7 +119,10 @@ function remoteParts(app, left, badges) {
   const labels = modelLabels(ms);
   const chip = segsText(chipOf(app));
   const near = chip && ms.state === 'on' ? labels[1] : labels[0];
-  const full = '';
+  // This Mac's memory as a chip ("● Mac 73% · 11.7/16 GB"), back 2 Jan 2027: it rides the right side while it fits; when
+  // room is tight it is the first to go, ahead of the gauges' bars and the model's name. Counted as drawn, its dot in
+  // front (FooterRows), so the label's cells for a click stay right.
+  const full = app.mac ? macChip(app.mac) : '';
   // What this conversation has spent ("this chat 12K", useWords; a staff key's day before it) after the account's words: like the memory chip only in the room
   // that is left, never shortening the label or the gauges or cutting a note on the left, and kept ahead of the chip.
   let chat = useWords(app.month, app.spent);
@@ -182,6 +188,7 @@ function FooterRows({ app, border }) {
     p.label ? <Text color={down ? C.bad : C.dim}><Text color={dot}>{p.label[0]}</Text>{named ? <><Text> </Text><Text color={WHITE}>{ms.name}</Text>{p.label.slice(2 + ms.name.length)}</> : p.label.slice(1)}</Text> : null,
     ms?.remote && chipOf(app).length ? <Text>{chipOf(app).map((x, i) => <Text key={i} color={`ansi256(${x.fg})`} bold={x.b}>{x.t}</Text>)}</Text> : null,
     p.chat ? <Text color={C.dim}>{p.chat}</Text> : null,
+    p.mac ? <Text color={C.dim}><Text color={PRESSURE_COLOR[pressureWord(app.mac)]}>●</Text> {p.mac}</Text> : null,
     p.badges ? <Text color={C.accent}>{p.badges}</Text> : null,
     modeLabel(mode, { short: true }),
   ].filter(Boolean);
