@@ -51,7 +51,7 @@ function inChild(body, { settings = null, record = null } = {}) {
     if (settings) writeFileSync(${JSON.stringify(join(home, 'settings.json'))}, JSON.stringify(settings).replaceAll('SVC', SVC));
     writeFileSync(${JSON.stringify(join(home, 'remote-keys.json'))}, JSON.stringify({ hearth: 'hc_test-remote-hub-0123456789' }), { mode: 0o600 });
     const { startHub } = await import(${src('src/app/hub-server.mjs')});
-    const s = startHub({ port: 0, cwd: ${JSON.stringify(base)} });
+    const s = startHub({ port: 0, cwd: ${JSON.stringify(base)}, onLevel: (m, id) => (globalThis.told ??= []).push([m, id]) });
     const base = s.url.replace(/\\/$/, '');
     const get = async (p) => (await fetch(base + p)).json();
     const post = async (p, body, headers = {}) => { const r = await fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); return { status: r.status, ...(await r.json()) }; };
@@ -182,6 +182,7 @@ test('Tune: a model’s /tune rows with every step’s words; a save keeps the m
     out.off = await post('/remote/tune', { service: 'hearth', id: q, values: { temperature: 0.55 } });
     out.foreign = await post('/remote/tune', { service: 'hearth', id: q, values: { temperature: 0.2 } }, { origin: 'https://example.com' });
     out.level = await post('/remote/tune', { service: 'hearth', id: 'gpt-oss:120b', values: {}, level: out.gpt.levels.at(-1).id });
+    out.told = globalThis.told ?? [];
     out.reset = await post('/remote/tune', { service: 'hearth', id: q, reset: true });
     out.fileAfter = JSON.parse(readFileSync(home + '/settings.json', 'utf8'));
   `, { settings: { ...SAVED, remote: { ...OLLAMA, use: false } } });
@@ -208,6 +209,7 @@ test('Tune: a model’s /tune rows with every step’s words; a save keeps the m
   expect(o.off.error).toContain('Temperature: 0.55 is not one of its steps');
   expect(o.foreign.status).toBe(403);
   expect(o.level.said).toBe('Thinking Extra high'); // the top one: hearth's
+  expect(o.told).toEqual([['gpt-oss:120b', 'extra']]); // and the window this hub belongs to is told, only of the level
   expect(o.file.remotes.hearth.tuned['gpt-oss:120b']).toBe(undefined);
   // Use shared: its rows and its context go, its instructions stay (as in the window)
   expect(o.reset.said).toContain('follows the shared settings again');

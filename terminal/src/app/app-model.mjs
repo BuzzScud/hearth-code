@@ -217,7 +217,15 @@ export function modelPart(self) {
   const openHub = (tab, extra = {}) => {
     // The design style picked on the Instructions page: this window uses it from the next page request, as /design style does.
     const onDesign = (next) => { self.settings.design = next; if (self.agentRef.current) self.agentRef.current.designSaved = next; };
-    try { self.weightsRef.current ??= startHub({ onDesign, cwd: self.cwd }); } catch (e) { self.push({ type: 'note', text: `Could not start the hub: ${e.message}`, tone: 'warn' }); return null; }
+    // A Thinking level picked on the hub's Tune tab: this window's for that model (another window keeps its own), in use
+    // from its next step when it is the model in use.
+    const onLevel = (name, id) => {
+      if (self.agent?.model?.remote?.model !== name) { if (self.levelsRef) self.levelsRef.current[name] = id; return; }
+      useLevel(id);
+      const lv = (self.agent.model.thinkingLevels ?? []).find((l) => l.id === id);
+      if (lv) self.push({ type: 'note', text: `Thinking ${lv.label}, picked in the hub: in use from the next step.`, tone: 'dim' });
+    };
+    try { self.weightsRef.current ??= startHub({ onDesign, onLevel, cwd: self.cwd }); } catch (e) { self.push({ type: 'note', text: `Could not start the hub: ${e.message}`, tone: 'warn' }); return null; }
     const more = Object.entries(extra).filter(([, v]) => v != null && v !== '').map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
     const url = `${self.weightsRef.current.url}?tab=${tab}${more}`;
     if (!process.env.HEARTH_CODE_NO_OPEN) Bun.spawn(['open', url], { stdout: 'ignore', stderr: 'ignore' });

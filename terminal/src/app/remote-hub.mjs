@@ -53,7 +53,8 @@ const plain = (e) => {
 const COUNT_ASK = 'Count from 1 to 20, with a space between each number. Reply with the numbers only.';
 export const countedRight = (said) => /\b1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20\b/.test(String(said ?? '').replace(/[,.;\n\r\t]+/g, ' ').replace(/\s+/g, ' '));
 
-export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
+// onLevel(model, id): a Thinking level saved on the Tune tab, for the window this hub belongs to (app-model.mjs openHub).
+export function remoteHub({ cwd = process.cwd(), home = HOME, onLevel } = {}) {
   const seenDir = join(home, 'remote-seen');
   const conns = new Map(); // service → { url, key, sig }
   const lists = new Map(); // service → the last list read, for /remote/model.json
@@ -237,6 +238,7 @@ export function remoteHub({ cwd = process.cwd(), home = HOME } = {}) {
       if (ctxMoved) { if (want.context) contexts[mid] = want.context; else delete contexts[mid]; }
       return { ...p, tuned, contexts };
     });
+    if (levelNext) { try { onLevel?.(mid, levelNext); } catch { /* the window is gone: the level is saved all the same */ } }
     const said = [
       ...limitChanges(cur, { ...cur, ...Object.fromEntries(moved.map((id) => [id, want[id]])) }).map((c) => `${c.label} ${c.from} → ${c.to}`),
       ...(ctxMoved ? [`Context ${showLimit('context', cur.context)} → ${showLimit('context', want.context)} (from its next load)`] : []),

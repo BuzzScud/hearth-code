@@ -40,9 +40,9 @@ const refusedWords = (path) => (path.startsWith('/memory/') ? 'only the hub page
 
 // onDesign: called when the Instructions page saves a design style (the app's window uses it from its next page
 // request). cwd: the folder whose memory the Memory tab shows.
-export function startHub({ port = HUB_PORT, onDesign, cwd = process.cwd(), instructionsHome } = {}) {
+export function startHub({ port = HUB_PORT, onDesign, onLevel, cwd = process.cwd(), instructionsHome } = {}) {
   const model = MODELS[DEFAULT_MODEL];
-  const remote = remoteHub({ cwd });
+  const remote = remoteHub({ cwd, onLevel });
   const profiles = profilesHub({ cwd });
   const serve = (p) => Bun.serve({
     hostname: '127.0.0.1', port: p,
