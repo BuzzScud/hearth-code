@@ -1414,10 +1414,11 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
-// hearth sends a tool call in one piece once it is written. After 15 s of quiet the header says Planning the next step
-// (Planning before the request's first step) (picked "2 · Planning"), with about how much is written at the last reply's
-// speed and what came before it in the card; the real reason on its hover.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a call hearth is still writing says Planning the next step, with about how much is written', async () => {
+// hearth sends a tool call in one piece once it is written. After 15 s of quiet the header says it is writing the step (the
+// first step before the request's first one; "Planning" until 2 Jan 2027, when they saw it was never planning), with about
+// how much is written at the last reply's speed, that it shows when it is done, and what came before it in the card; the
+// real reason on its hover.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a call hearth is still writing says Writing the first step, with about how much is written', async () => {
   const p = await openPage();
   try {
     const turnStart = Date.now() - 300_000;
@@ -1425,20 +1426,21 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const TIP = `document.querySelector('#items > .th8w.live8 .vg8')?.title ?? null`;
     // 200 s quiet at 18 tokens a second: about 3.6k written.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 200_000, wholeTps: 18 } });
-    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning the first step', 'about 3.6k tokens written']);
+    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Writing the first step', 'about 3.6k tokens written', 'shows when it’s done']);
     expect(await p.js(TIP)).toBe('hearth sends this step whole, once it is written');
     // the card: what came before it, its time on the right; no server words
     expect(await p.js(CARD)).toEqual(['Let me write the dashboard file.', expect.stringMatching(/^3:2\d$/)]);
     expect(await p.js(`document.querySelector('.ch7.live .est7')`)).toBe(null);
-    // Past the most this step may write (its room: 3k on hearth): still thinking, taking longer than usual, amber.
+    // Past the most this step may write (its room: 3k on hearth): taking longer than usual, amber, and not "shows when it's done".
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 398_000, wholeTps: 31, room: 3000 } });
-    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Still thinking', 'taking longer than usual']);
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Writing the first step', 'taking longer than usual']);
+    expect(await p.js(HEAD)).not.toContain('shows when it’s done');
     expect(await p.js(WARN)).toBe(true);
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 200_000, wholeTps: 18, room: 6000 } });
     expect(await p.js(HEAD)).toContain('about 3.6k tokens written');
-    // No speed known yet: the word alone.
+    // No speed known yet: the words alone.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 40_000, wholeTps: null } });
-    expect((await p.js(HEAD))[0]).toBe('Planning the first step');
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Writing the first step', 'shows when it’s done']);
     expect((await p.js(HEAD)).join(' ')).not.toMatch(/tokens written/);
     // Under 15 s of quiet, or a service that streams its calls: the answer's own line.
     await p.say({ ...base, live: { ...said, whole: true, lastTokenAt: Date.now() - 5_000, wholeTps: 18 } });
@@ -1449,22 +1451,73 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// Its Next line (2 Jan 2027, picked "1 · In the bar"): on a service that sends a step whole, the model says "Next: …" before
+// each call; from the moment it says it, the header's words are its words, with about how much of the call is written and
+// that it shows when it is done. What it said before the line stays in the card; the line is not said twice.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: its Next line is the header’s words while hearth writes the step', async () => {
+  const p = await openPage();
+  try {
+    const turnStart = Date.now() - 120_000, done = turnState(turnRaw(Date.now() - 100_000).slice(0, 4), true);
+    const live = (more) => ({ ...base, ...done, live: { phase: 'working', turnStart, tokens: 30, whole: true, wholeTps: 38, room: 16000, textStart: Date.now() - 46_000, ...more } });
+    // said 45 s ago, at 38 a second: about 1.7k tokens of the call written since
+    await p.say(live({ text: 'Next: writing login.js, the sign-in form', lastTokenAt: Date.now() - 45_000 }));
+    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Writing login.js, the sign-in form', 'about 1.7k tokens written', 'shows when it’s done']);
+    expect(await p.js(CARD)).toBe(null);
+    expect(await p.js(WARN)).toBe(false);
+    // the moment it is said (no 15 s of quiet needed), markdown marks gone; what it said before it stays in the card
+    await p.say(live({ text: 'The form goes on the home page.\n**Next:** writing login.js', lastTokenAt: Date.now() - 500 }));
+    expect((await p.js(HEAD))[0]).toBe('Writing login.js');
+    expect((await p.js(CARD))[0]).toBe('The form goes on the home page.');
+    // past the most it may write: amber, taking longer than usual, its words kept
+    await p.say(live({ text: 'Next: writing login.js, the sign-in form', lastTokenAt: Date.now() - 45_000, room: 1500 }));
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Writing login.js, the sign-in form', 'taking longer than usual']);
+    expect(await p.js(WARN)).toBe(true);
+    // not a Next line yet, not its last line, or a service that streams its calls: the answer's own line
+    for (const more of [{ text: 'Nex', lastTokenAt: Date.now() - 500 }, { text: 'Next: writing login.js\nand', lastTokenAt: Date.now() - 500 }, { text: 'Next: writing login.js', lastTokenAt: Date.now() - 500, whole: false }]) {
+      await p.say(live(more));
+      expect((await p.js(HEAD))[0]).toBe('Writing');
+    }
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
+// Once the step lands, its Next line goes with it (app-run.mjs): a faint row over the step's row, in the rows' columns, not
+// a line said between steps (which would start a part of its own). A step with a line of its own is not folded into the
+// reads before it; one without keeps today's grouping.
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a landed step’s Next line is a faint row over it, and keeps it out of a group', async () => {
+  const p = await openPage();
+  try {
+    const t0 = Date.now() - 60_000;
+    const read = (key, arg, next, at) => ({ key, rail: true, type: 'tool', label: 'Read', arg, ...(next ? { next } : {}), view: { kind: 'read', lines: 3, total: 3, content: '1\tx' }, at: t0 + at, ms: 4 });
+    const raw = [{ key: 'u7', type: 'user', text: 'add a sign-in form', cards: [] }, read('r1', 'index.html', 'reading the home page', 1000), read('r2', 'site.css', 'reading the styles the form should match', 2000), read('r3', 'theme.css', null, 3000), read('r4', 'old.css', null, 4000)];
+    await p.say({ ...base, ...turnState(raw, false), live: { phase: 'idle' } });
+    await p.click('#items .ch7.bx .hd7');
+    const ROWS = `[...document.querySelectorAll('#items .ch7 .l7')].map((e) => (e.classList.contains('nx7') ? 'next: ' : '') + [...e.querySelectorAll('.sy, .nm, .ar')].map((x) => x.textContent.trim()).filter(Boolean).join(' | '))`;
+    const rows = await p.js(ROWS);
+    expect(rows).toEqual(['next: Reading the home page', 'Read | index.html', 'next: Reading the styles the form should match', 'Read | 3 files']);
+    // faint, in the rows' columns: its words start where a row's name does
+    const look = await p.js(`(() => { const all = [...document.querySelectorAll('#items .ch7 .l7')], n = all.find((e) => e.classList.contains('nx7')), r = all[all.indexOf(n) + 1]; return { faint: getComputedStyle(n).color !== getComputedStyle(r.querySelector('.nm')).color, left: Math.round(n.querySelector('.sy').getBoundingClientRect().left - r.querySelector('.nm').getBoundingClientRect().left) }; })()`);
+    expect(look).toEqual({ faint: true, left: 0 });
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // A reply with no words before its call (thinking off) sends nothing at all until the call is whole. Once reading what is
-// new should be done, and 15 s more, it is planning its next step; before, Planning; in hearth's line, Planning too, the
+// new should be done, and 15 s more, it is writing its next step; before, Planning; in hearth's line, Planning too, the
 // line only on the word's hover.
-test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a step that has sent nothing past its reading time says Planning the next step', async () => {
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: a step that has sent nothing past its reading time says Writing the next step', async () => {
   const p = await openPage();
   try {
     const turnStart = Date.now() - 600_000;
     const step = (more) => ({ ...base, live: { phase: 'working', turnStart, tokens: 30, waiting: true, whole: true, wholeTps: 9, ...more } });
     const TIP = `document.querySelector('#items > .th8w.live8 .vg8')?.title ?? null`;
     const TEXT = `document.querySelector('#items > .th8w.live8 .th8.lv').textContent`;
-    // Read for about 5 s, then 120 s of nothing: planning, about 1.1k tokens at 9 a second; after a step of the request's
-    // own, planning the next step (before it there is no step: Planning).
+    // Read for about 5 s, then 120 s of nothing: writing, about 1.1k tokens at 9 a second; after a step of the request's
+    // own, writing the next step (before it there is no step: the first step).
     await p.say(step({ stepStart: Date.now() - 125_000, readSecs: 5 }));
-    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning the first step', 'about 1.1k tokens written']);
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Writing the first step', 'about 1.1k tokens written']);
     await p.say({ ...step({ stepStart: Date.now() - 125_000, readSecs: 5 }), ...turnState(turnRaw(Date.now() - 200_000).slice(0, 4), true) });
-    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning the next step', 'about 1.1k tokens written']);
+    expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Writing the next step', 'about 1.1k tokens written']);
     // Inside its reading time: Planning (the reply's first step), a bar over its usual time and about how long is left.
     await p.say(step({ stepStart: Date.now() - 2_000, readSecs: 5, readTok: 5100 }));
     expect((await p.js(HEAD)).slice(0, 2)).toEqual(['Planning the first step', expect.stringMatching(/^about [234] s left$/)]);
@@ -1509,7 +1562,7 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     const live = { phase: 'working', turnStart: t0, stepStart: t0, tokens: 0, waiting: true, whole: true, readSecs: 4, wholeTps: 50 };
     await p.say({ ...base, ...turnState(ask, true), todos: old, live });
     expect(await p.js(START)).toEqual({ line: true, box: false, todo: false, steps: null, pinned: false });
-    expect(await p.js(HEAD)).toEqual(['Planning the first step', expect.stringMatching(/^about [34]\.\dk tokens written$/), expect.stringMatching(/^1:3\d$/), 'esc to stop']);
+    expect(await p.js(HEAD)).toEqual(['Writing the first step', expect.stringMatching(/^about [34]\.\dk tokens written$/), 'shows when it’s done', expect.stringMatching(/^1:3\d$/), 'esc to stop']);
     // its first step: the box and its header; the finished list from before still unsaid
     const ran = { key: 'b9', rail: true, type: 'tool', label: 'Bash', arg: 'git status', view: { kind: 'bash', code: 0, lines: ['clean'] }, at: t0 + 30_000, ms: 200 };
     const next = { ...live, stepStart: Date.now() - 2000, readSecs: 5, readTok: 3000, whole: false };
@@ -2074,13 +2127,13 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
     // the screenshot's moment: the box, no step counted, a bar that runs, the row in words, none cut
     await p.say({ ...base, todos: [], ...turnState([ask, read], true), live });
     expect(await p.js(START)).toEqual({ line: false, box: true, todo: false, steps: null, pinned: false });
-    expect(await p.js(HEAD)).toEqual(['Planning the first step', expect.stringMatching(/^(29|3\d) s$/), 'esc to stop']);
+    expect(await p.js(HEAD)).toEqual(['Writing the first step', 'shows when it’s done', expect.stringMatching(/^(29|3\d) s$/), 'esc to stop']);
     expect([await p.js(RUNS), await p.js(WARN)]).toEqual([true, false]);
     expect(await p.js(`[...document.querySelectorAll('[data-k="o4"] .nm, [data-k="o4"] .ar, [data-k="o4"] .rs7, [data-k="o4"] .sub7 .v')].map((e) => e.textContent)`)).toEqual(['Read', 'memory', '42 of 143 facts', "36 about you · 107 about this project · 101 did not fit · git: main, 3 changed · last 15 commits · 57 entries at the top of the folder · code map: 9 top folders · and its part terminal.md · Claude's notes: 20 topics"]);
     expect(await p.js(CUT)).toEqual([]);
     // after a minute, with no speed known: it says so, with Try again
     await p.say({ ...base, todos: [], ...turnState([ask, read], true), live: { ...live, turnStart: t0 - 50_000, stepStart: t0 - 50_000 } });
-    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Still thinking', 'taking longer than usual', 'Try again']);
+    expect((await p.js(HEAD)).slice(0, 3)).toEqual(['Writing the first step', 'taking longer than usual', 'Try again']);
     expect(await p.js(WARN)).toBe(true);
     // with a step of its own: one step, and the clock's right edge is the rows' times'
     await p.say({ ...base, todos: [], ...turnState([ask, read, ran], true), live: { ...live, stepStart: Date.now() - 2000, readSecs: 5, readTok: 3000, whole: false } });

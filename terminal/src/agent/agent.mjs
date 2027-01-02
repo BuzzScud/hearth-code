@@ -405,6 +405,9 @@ export class Agent extends EventEmitter {
   // The instructions' line about helpers on another model: only with the Agent tool in the list (agentsOffered), so a
   // conversation started with sub agents off away from hearth has neither, and the line never disagrees with the tools.
   helperLineNow() { return this.agentsOffered() && this.helpersElsewhere(); }
+  // the model's server sends a tool call only once it is whole (an Ollama service, hearth's door): it gets the Next line
+  // (next-line.mjs). Not a helper: no one watches its calls being written.
+  nextLineNow() { return !this.isHelper && Boolean(endpointOf(this.url)?.ollama); }
   subagentsAtStart() {
     if (this.subagentsAt?.conv !== this.conversation) this.subagentsAt = { conv: this.conversation, on: this.subagents !== false };
     return this.subagentsAt.on;
@@ -597,7 +600,8 @@ export class Agent extends EventEmitter {
     this.promptStampUsed = this.promptStamp();
     this.rulesSetUsed = this.rulesSet();
     this.helperLineUsed = this.helperLineNow();
-    const next = systemPrompt({ cwd: this.cwd, notes: projectNotes(this.cwd, this.notesRoomUsed, this.notesFrom()).text, git: gitSummary(this.cwd), instructions: this.workingInstructions, set: this.rulesSetUsed, agents: this.agentsOffered(), helperLine: this.helperLineUsed, mcp: (this.mcpInPrompt = this.mcpPrompt()), web: Boolean(this.webTools()?.fetch), here: Boolean(this.model?.remote?.here) });
+    this.nextLineUsed = this.nextLineNow();
+    const next = systemPrompt({ cwd: this.cwd, notes: projectNotes(this.cwd, this.notesRoomUsed, this.notesFrom()).text, git: gitSummary(this.cwd), instructions: this.workingInstructions, set: this.rulesSetUsed, agents: this.agentsOffered(), helperLine: this.helperLineUsed, nextLine: this.nextLineUsed, mcp: (this.mcpInPrompt = this.mcpPrompt()), web: Boolean(this.webTools()?.fetch), here: Boolean(this.model?.remote?.here) });
     if (hold && this.holdSystem(next)) return;
     this.setSystem(next);
     this.ledger.swap(before, this.messages[0].content);
@@ -631,7 +635,7 @@ export class Agent extends EventEmitter {
     this.testCmd = this.verify ? testCommand(dir) : null;
     this.notesRoomUsed = this.notesRoomNow;
     this.rulesSetUsed = this.rulesSet();
-    this.setSystem(systemPrompt({ cwd: dir, notes: projectNotes(dir, this.notesRoomUsed, this.notesFrom()).text, git: gitSummary(dir), instructions: this.workingInstructions, set: this.rulesSetUsed, agents: this.agentsOffered(), mcp: (this.mcpInPrompt = this.mcpPrompt()), web: Boolean(this.webTools()?.fetch), here: Boolean(this.model?.remote?.here) }));
+    this.setSystem(systemPrompt({ cwd: dir, notes: projectNotes(dir, this.notesRoomUsed, this.notesFrom()).text, git: gitSummary(dir), instructions: this.workingInstructions, set: this.rulesSetUsed, agents: this.agentsOffered(), nextLine: (this.nextLineUsed = this.nextLineNow()), mcp: (this.mcpInPrompt = this.mcpPrompt()), web: Boolean(this.webTools()?.fetch), here: Boolean(this.model?.remote?.here) }));
     this.ledger.swap(before, this.messages[0].content);
     this.promptStampUsed = this.promptStamp();
     this.readFiles = new SeenFiles();

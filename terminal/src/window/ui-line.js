@@ -544,6 +544,8 @@ function barParts(L) {
     // a bar whatever it waits for
     c.push(['<span class="mtr' + (q.p == null ? ' run' : '') + (q.slow ? ' w' : '') + '"><i style="width:' + (q.p == null ? 30 : Math.round(q.p * 100)) + '%"></i></span>', '90px', 1]);
     if (ls.k === 'whole' && q.est != null && !q.slow) c.push(['about ' + num(kTok(q.est)) + ' tokens written', '', 2]);
+    // why nothing of it shows yet, said, not left to a hover
+    if (q.writing && !q.slow) c.push(['<span class="hn8">shows when it’s done</span>', '', 1]);
     if (!q.slow && q.left > 0) c.push(['about ' + num(q.left + ' s') + ' left', '', 2]);
     if (q.slow) c.push(['<span class="slow">taking longer than usual</span>', '', 0]);
     if (q.slow && q.elsewhere) c.push(['<button class="else7" data-else7="1" title="' + (q.elsewhere === 'backup' ? 'Sends this step to the backup server' : 'Sends this step to another server') + '">Try again</button>', '', 0]);
@@ -573,7 +575,7 @@ function barParts(L) {
   const cells = c.map(cellHtml8).join('');
   // what the verb is on, in the verb's own size beside it: the file it reads or edits, the pattern it searches
   const what = q ? '' : ls.k === 'tool' && ls.job ? jobWhat(ls.job) : ls.k === 'writing' || (ls.k === 'tool' && !ls.cmd) ? whatOf(ls) : '';
-  if (q) return { glyph, verb: q.verb, kind: 'q' + ls.k + (q.about ? 'a' : '') + (q.slow ? 's' : ''), slow: q.slow, t, cells, parts: c, tip: q.tip, what };
+  if (q) return { glyph, verb: q.verb, kind: 'q' + ls.k + (q.about ? 'a' : '') + (q.slow ? 's' : '') + (q.next ? 'n' : ''), slow: q.slow, t, cells, parts: c, tip: q.tip, what };
   return { glyph, verb: ls.verb[0], kind: ls.k + (hp ? 'h' : ''), slow: false, t, cells, parts: c, what };
 }
 const cellHtml8 = ([h, w, p]) => '<span class="c8 p' + p + '"' + (w ? ' style="--w:' + w + '"' : '') + '>' + h + '</span>';
@@ -643,7 +645,7 @@ function fitBar8(el) {
   const b = el?.querySelector('.th8.lv');
   if (!b) return;
   const todos = S.last?.todos ?? [];
-  const key = [b.dataset.kind, b.classList.contains('warn'), b.classList.contains('st8'), [...b.querySelectorAll('.c8, .else7')].length, b.querySelector('.wt8')?.textContent ?? '', b.querySelector('.tt8')?.textContent ?? '', todos.length, el.clientWidth, todos.findIndex((x) => x.status !== 'done' && x.status !== 'completed')].join('|');
+  const key = [b.dataset.kind, b.classList.contains('warn'), b.classList.contains('st8'), [...b.querySelectorAll('.c8, .else7')].length, b.querySelector('.vg8')?.textContent ?? '', b.querySelector('.wt8')?.textContent ?? '', b.querySelector('.tt8')?.textContent ?? '', todos.length, el.clientWidth, todos.findIndex((x) => x.status !== 'done' && x.status !== 'completed')].join('|');
   if (el.dataset.fit === key) return;
   el.dataset.fit = key;
   el.classList.remove('two', 'f1', 'f2', 'f3'); el.classList.add('ms');

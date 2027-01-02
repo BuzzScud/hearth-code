@@ -13,6 +13,7 @@ import { shownHelpers, withHelper } from './helpers-panel.mjs';
 import { windowSpend } from '../agent/spend.mjs';
 import { ranMark, ranSince, modelsWords } from '../agent/activity.mjs';
 import { rereadWords } from '../agent/timing.mjs';
+import { nextLineOf } from '../agent/next-line.mjs';
 import { kTok } from '../agent/agent-said.mjs';
 import { updateWindow } from './copies.mjs';
 import { kindWord } from './remote-form.mjs';
@@ -235,7 +236,8 @@ export function runPart(self) {
       return { ...l, ...patch, waiting: false, queued: null, elsewhere: null, tokens: (l.tokens ?? 0) + add, lastTokenAt: t, firstTokenAt: first, streamTokens: n, liveTps: secs > 0.7 ? n / secs : l.liveTps };
     };
     // Each step keeps when it started and how long it took; the reply's tool calls are counted for its end line.
-    let toolAt = null, calls = 0, ranAt = ranMark();
+    // next: the model's "Next: …" line before a call (next-line.mjs), kept for the step it names
+    let toolAt = null, calls = 0, ranAt = ranMark(), nextSaid = null;
     const addPre = (patch) => { self.pre.current = { ...(self.pre.current ?? {}), ...patch }; self.setLive((l) => ({ ...l, pre: self.pre.current })); };
     const offs = [
       on('helper', helperEvent),
@@ -246,7 +248,7 @@ export function runPart(self) {
       on('queued', ({ why, ahead }) => self.setLive((l) => (l.phase ? { ...l, queued: `${why}${ahead ? ` (${ahead} ahead)` : ''}`, wasQueued: true } : l))),
       // The conversation moved to another profile's model between steps (app-profiles.mjs onRoute).
       on('profile-route', (ev) => self.onRoute(ev)),
-      on('turn-start', () => { calls = 0; ranAt = ranMark(); try { const u = [...self.agent.messages].reverse().find((x) => x.role === 'user'); updateWindow({ task: String(typeof u?.content === 'string' ? u.content : u?.content?.find?.((c) => c.type === 'text')?.text ?? '').replace(/\s+/g, ' ').slice(0, 80), at: new Date().toISOString() }); } catch {} self.turnSpend.current = windowSpend(); self.railOn.current = true; self.pre.current = null; self.lastCheck.current = null; const [verb, past] = pick(VERBS); self.setLive({ phase: 'working', turnStart: Date.now(), verb, past, tokens: 0, waiting: true, rail: true }); }),
+      on('turn-start', () => { calls = 0; nextSaid = null; ranAt = ranMark(); try { const u = [...self.agent.messages].reverse().find((x) => x.role === 'user'); updateWindow({ task: String(typeof u?.content === 'string' ? u.content : u?.content?.find?.((c) => c.type === 'text')?.text ?? '').replace(/\s+/g, ' ').slice(0, 80), at: new Date().toISOString() }); } catch {} self.turnSpend.current = windowSpend(); self.railOn.current = true; self.pre.current = null; self.lastCheck.current = null; const [verb, past] = pick(VERBS); self.setLive({ phase: 'working', turnStart: Date.now(), verb, past, tokens: 0, waiting: true, rail: true }); }),
       // A new reply: its step clock starts, and its room and thinking cap feed the meters.
       // wholeTps: the last reply's writing speed, for the size of a call an Ollama service is still writing (screen-live.jsx).
       // readSecs: about how long reading what is new takes; past it, a reply with nothing sent yet is writing a call (steps-page.js).
@@ -269,8 +271,13 @@ export function runPart(self) {
       // textAt: when the answer began to come (the window's line under way times it from there, not from the thinking)
       on('text', ({ all }) => liveSoon((l) => stream(l, { text: all, textAt: l.text ? l.textAt : Date.now() }))),
       on('tool-writing', ({ name, args, tokens }) => liveSoon((l) => stream(l, { writing: { name, args, tokens } }, Math.max(1, (tokens ?? 0) - (l.writing?.name === name ? l.writing.tokens ?? 0 : 0))))),
-      on('assistant', ({ text, reasoning, thinkSecs, reused }) => {
+      on('assistant', ({ text, reasoning, thinkSecs, reused, final, partial }) => {
         const add = [];
+        // a reply with a call after it (final false; not one cut off, partial) whose last line is "Next: …": the line goes
+        // with the call's step, the rest is what it said
+        const nx = final === false && !partial ? nextLineOf(text) : null;
+        nextSaid = nx?.line ?? null;
+        if (nx) text = nx.rest;
         if (reasoning?.trim()) {
           add.push({ type: 'thinking', text: reasoning.trim(), secs: thinkSecs || 0.1, tokens: Math.ceil(reasoning.length / 3.6), at: Date.now() - Math.round((thinkSecs || 0) * 1000), ...(reused ? { reused } : {}) });
           self.fold({ title: `Thinking (${Math.round(thinkSecs)}s)`, text: reasoning.trim() });
@@ -284,8 +291,8 @@ export function runPart(self) {
         const end = Date.now();
         calls++;
         // call: a helper's id (the Agent tool's call), so the window's row of it while it worked and its finished row are one
-        self.push({ type: 'tool', label: ev.label, arg: ev.arg, ...(ev.say ? { say: ev.say } : {}), ...(ev.name === 'Agent' && ev.id ? { call: String(ev.id) } : {}), view: ev.view, error: ev.error, at: toolAt ?? end, ms: toolAt ? end - toolAt : null });
-        toolAt = null;
+        self.push({ type: 'tool', label: ev.label, arg: ev.arg, ...(ev.say ? { say: ev.say } : {}), ...(ev.name === 'Agent' && ev.id ? { call: String(ev.id) } : {}), ...(nextSaid ? { next: nextSaid } : {}), view: ev.view, error: ev.error, at: toolAt ?? end, ms: toolAt ? end - toolAt : null });
+        toolAt = null; nextSaid = null;
         const v = ev.view ?? {};
         if (v.kind === 'bash' || v.kind === 'job') self.fold({ title: `${v.kind === 'job' && ev.label === 'Jobs' ? 'Jobs' : 'Bash'}(${ev.arg})`, text: v.lines.join('\n') });
         else if (v.content) self.fold({ title: `${ev.label}(${ev.arg})`, text: v.content });

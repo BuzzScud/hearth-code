@@ -10,6 +10,7 @@ import { isSmallTalk } from '../flows/index.mjs';
 import { wantsDesktop } from '../flows/words.mjs';
 import { readResults } from '../flows/results.mjs';
 import { MCP_TOOL, isMcpCall } from './mcp.mjs';
+import { NEXT_LINE } from './next-line.mjs';
 
 export const MAX_STEPS = 40;
 // Its plan (TodoWrite) goes back with a step's result after this many steps without it, while steps
@@ -689,9 +690,10 @@ export const MCP_WAIT_MS = 8000;
 // A helper's instructions: the conversation's (the project, its rules), then what a helper is.
 // own: one of your helper agent files (prompt-files.mjs parseHelperAgent): its instructions follow,
 // and it reports as an explore helper does when it only reads.
+// The conversation's instructions without the Next line (next-line.mjs): no one watches a helper's calls being written.
 export function helperPrompt(system, kind, own = null) {
   const looks = own ? own.tools === 'look' : kind === 'explore' || kind === 'lookup';
-  const base = `${system}\n\n# You are a helper\nThe main agent handed you one task. You see only this task, not its conversation, and you cannot ask the user anything. Work it out with your tools, then end with a short report for the main agent: ${looks ? 'what you found, with file:line or the page it came from. You only read: do not change anything; say what should change instead.' : 'what you changed (files and lines) and what you checked, or what stopped you.'}`;
+  const base = `${String(system ?? '').replace(`\n${NEXT_LINE}`, '')}\n\n# You are a helper\nThe main agent handed you one task. You see only this task, not its conversation, and you cannot ask the user anything. Work it out with your tools, then end with a short report for the main agent: ${looks ? 'what you found, with file:line or the page it came from. You only read: do not change anything; say what should change instead.' : 'what you changed (files and lines) and what you checked, or what stopped you.'}`;
   return own ? `${base}\n\n# Your job: ${own.kind}\nThe user wrote these instructions for you (${own.name}.md):\n${own.body}` : base;
 }
 // A helper on a smaller model of the conversation's service (/subagents <model>): instead of the conversation's whole

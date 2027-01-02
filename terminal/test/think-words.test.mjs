@@ -1,6 +1,7 @@
 // The Terminal view's words while the model has not written its first word (picked "2 · Planning"): planning, thinking
-// about what the last step gave it, planning the next step, and past its usual time still thinking; never hearth's
-// line, a server, a reading count or "waiting for the service".
+// about what the last step gave it, and past its usual time still thinking; never hearth's line, a server, a reading
+// count or "waiting for the service". While a service writes a call it sends whole: its Next line, else writing the next
+// step, and that hearth shows it when it is done (2 Jan 2027).
 import { test, expect } from 'bun:test';
 import React from 'react';
 import { renderToString } from 'ink';
@@ -39,14 +40,28 @@ test('before the first word: planning, then thinking about what came back, with 
   expect(thinkWords(work({ waiting: true, readSecs: 6, stepStart: NOW - 10_000 }), [ask], NOW)).toBe(' · planning');
 });
 
-test('a call a service sends whole: planning the next step, about how much is written; past its most, still thinking', () => {
-  expect(thinkWords(work({ whole: true, lastTokenAt: NOW - 200_000, wholeTps: 18 }), [ask, read], NOW)).toBe(' · planning the next step (about 3.6k tokens written)');
-  expect(thinkWords(work({ whole: true, lastTokenAt: NOW - 40_000 }), [ask, read], NOW)).toBe(' · planning the next step');
-  expect(thinkWords(work({ whole: true, lastTokenAt: NOW - 398_000, wholeTps: 31, room: 3000 }), [ask], NOW)).toBe(' · still thinking, taking longer than usual');
+test('a call a service sends whole: writing the next step, about how much is written, shown when done; past its most, taking longer', () => {
+  expect(thinkWords(work({ whole: true, lastTokenAt: NOW - 200_000, wholeTps: 18 }), [ask, read], NOW)).toBe(' · writing the next step (about 3.6k tokens written, hearth shows it when it’s done)');
+  expect(thinkWords(work({ whole: true, lastTokenAt: NOW - 40_000 }), [ask, read], NOW)).toBe(' · writing the next step (hearth shows it when it’s done)');
+  expect(thinkWords(work({ whole: true, lastTokenAt: NOW - 398_000, wholeTps: 31, room: 3000 }), [ask], NOW)).toBe(' · writing the first step, taking longer than usual');
   // nothing sent past its reading time and 15 s more
-  expect(thinkWords(work({ whole: true, waiting: true, readSecs: 5, stepStart: NOW - 125_000, wholeTps: 9 }), [ask], NOW)).toBe(' · planning the next step (about 1.1k tokens written)');
+  expect(thinkWords(work({ whole: true, waiting: true, readSecs: 5, stepStart: NOW - 125_000, wholeTps: 9 }), [ask], NOW)).toBe(' · writing the first step (about 1.1k tokens written, hearth shows it when it’s done)');
   // under 15 s of quiet: not yet
   expect(thinkWords(work({ whole: true, lastTokenAt: NOW - 5_000, wholeTps: 18 }), [ask], NOW)).toBe(null);
+});
+
+test('its Next line: the words it said, from the moment it says them; none on a service that streams its calls', () => {
+  const next = 'Next: writing cart.mjs, the rounding fix';
+  // said 20 s ago at 18 a second: about 360 tokens of the call written since
+  expect(thinkWords(work({ whole: true, text: next, lastTokenAt: NOW - 20_000, wholeTps: 18 }), [ask, read], NOW)).toBe(' · next: writing cart.mjs, the rounding fix (about 360 tokens written, hearth shows it when it’s done)');
+  // a moment after it is said (under 15 s of quiet), and after what it said before it
+  expect(thinkWords(work({ whole: true, text: next, lastTokenAt: NOW - 1_000 }), [ask, read], NOW)).toBe(' · next: writing cart.mjs, the rounding fix (hearth shows it when it’s done)');
+  expect(thinkWords(work({ whole: true, text: 'It floors.\n**Next:** fixing cart.mjs', lastTokenAt: NOW - 1_000 }), [ask, read], NOW)).toBe(' · next: fixing cart.mjs (hearth shows it when it’s done)');
+  expect(thinkWords(work({ whole: true, text: next, lastTokenAt: NOW - 398_000, wholeTps: 31, room: 3000 }), [ask], NOW)).toBe(' · next: writing cart.mjs, the rounding fix, taking longer than usual');
+  // not its last line, not yet a Next line, or a service that streams its calls: the words stream as they are
+  expect(thinkWords(work({ whole: true, text: next + '\nand then', lastTokenAt: NOW - 1_000 }), [ask], NOW)).toBe(null);
+  expect(thinkWords(work({ whole: true, text: 'Nex', lastTokenAt: NOW - 1_000 }), [ask], NOW)).toBe(null);
+  expect(thinkWords(work({ whole: false, text: next, lastTokenAt: NOW - 1_000 }), [ask], NOW)).toBe(null);
 });
 
 test('while it writes, runs a tool or is idle: none of these words', () => {
@@ -56,7 +71,7 @@ test('while it writes, runs a tool or is idle: none of these words', () => {
   expect(thinkWords({ phase: 'idle' }, [ask], NOW)).toBe(null);
 });
 
-test('the Terminal line says planning, never the line, a server or a reading count', () => {
+test('the Terminal line says planning or writing, never the line, a server or a reading count', () => {
   const line = (live, items) => renderToString(React.createElement(Spinner, { app: { live: { verb: 'Whittling', tokens: 0, ...live }, now: NOW, items, width: 200, sessionTokens: 0, spinner: 'dots' } }), { columns: 200 });
   const inLine = line(work({ waiting: true, queued: 'Atlas is busy with a customer’s answer (2 ahead)' }), [ask]);
   expect(inLine).toContain('Whittling… (30s');
@@ -66,5 +81,5 @@ test('the Terminal line says planning, never the line, a server or a reading cou
   expect(reading).toContain('· thinking about cart.mjs (about 4 s left) ·');
   expect(reading).not.toMatch(/reading|12\.4k/);
   expect(line(work({ busyUntil: NOW + 4_000 }), [ask, read])).not.toMatch(/waiting for the service|trying again/);
-  expect(line(work({ whole: true, lastTokenAt: NOW - 200_000, wholeTps: 18 }), [ask, read])).toContain('planning the next step (about 3.6k tokens written)');
+  expect(line(work({ whole: true, lastTokenAt: NOW - 200_000, wholeTps: 18 }), [ask, read])).toContain('writing the next step (about 3.6k tokens written, hearth shows it when it’s done)');
 });

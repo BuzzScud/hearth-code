@@ -330,3 +330,10 @@
 .sub7 .mo7 { flex: none; color: var(--mute); }
 .dt .cmd.pg7::before { content: ''; }
 .dt .out.fnd7 div { white-space: pre-wrap; overflow-wrap: anywhere; padding: 2px 10px; font-family: var(--sans); }
+/* The model's Next line (steps.js nextRowHtml): a faint row over the step it names, its words from the name's column on.
+   While the step is written its words are the header's verb (quietOf), with why nothing shows yet (.hn8). */
+.l7.nx7 { cursor: default; color: var(--faint, #8b8b93); }
+.l7.nx7 .b7 { color: var(--faint, #8b8b93); }
+.l7.nx7 .sy { grid-column: 2 / 5; min-width: 0; overflow-wrap: anywhere; }
+.th8.lv .hn8 { color: var(--faint, #8b8b93); }
+.th8w.two .th8.lv .vg8 > span { white-space: normal; overflow-wrap: anywhere; }

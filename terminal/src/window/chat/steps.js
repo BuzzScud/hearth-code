@@ -24,6 +24,15 @@
   // nothing yet
   const isCall = (d) => !['think', 'said', 'note', 'machine', 'opening'].includes(d.k);
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  // The model's "Next: …" line, its last before a step (asked of a service that sends a step whole, prompt.mjs NEXT_LINE):
+  // the words after "Next:" and what it said before them; null when its last line is not one. The same rule as
+  // agent/next-line.mjs nextLineOf, which this page cannot import: keep the two in step.
+  const NEXT = /^\s*(?:[*_]{1,2})?next\s*:(?:[*_]{1,2})?\s*(\S.*?)\s*$/i;
+  function nextOf(text) {
+    const ls = String(text ?? '').replace(/\s+$/, '').split('\n'), m = NEXT.exec(ls.at(-1) ?? '');
+    return m ? { line: m[1].replace(/[*_`]+/g, '').trim(), rest: ls.slice(0, -1).join('\n').trim() } : null;
+  }
+  const cap1 = (t) => String(t ?? '').replace(/^./, (c) => c.toUpperCase());
   // each plan step's list before it, set by draw for the turn: a later plan step says what moved (ccOf 'todos')
   let todoPrev = new Map();
   // what is opened (a step, a source list), what is folded (a part, a long answer opened), kept for this window
@@ -220,6 +229,10 @@
     // hearth (an Ollama service) sends a tool call in one piece once it is written: its words stop while a long one is
     // written, so after 15 s of quiet the line says so, with about how much is written at the last reply's speed
     const quiet = L.whole && L.lastTokenAt && !L.waiting && !L.running && !L.task ? (now() - L.lastTokenAt) / 1000 : 0;
+    // its "Next: …" line said, the step after it comes whole: that step is being written from the moment the line is
+    // (the line's words are its own, never made up: no line, no words)
+    const nx = L.whole && L.text && !L.waiting && !L.running && !L.task && !L.writing ? nextOf(L.text) : null;
+    if (nx) return { key: 'live', k: 'whole', text: nx.rest || null, next: nx.line, since: L.lastTokenAt ?? since, tps: L.wholeTps ?? null, room: L.room ?? null, verb: ['Writing its next step', nx.line] };
     if (quiet >= 15) return { key: 'live', k: 'whole', text: L.text, since: L.lastTokenAt, tps: L.wholeTps ?? null, room: L.room ?? null, verb: ['Writing its next step', 'sent in one piece when it is done'] };
     // A reply with no words before its call (thinking off) sends nothing at all until the call is whole: once reading what is new
     // should be done (readSecs, at the service's usual reading speed) and 15 s more have passed, it is writing. Not while it waits in
@@ -297,11 +310,14 @@
     // minute (a step sent whole with no speed known too)
     const slow = ls.k === 'read' ? Boolean(ls.over) : ls.k === 'whole' && estOf(ls).est != null ? estOf(ls).slow : secs > 60;
     const first = turnCalls === 0;
-    const verb = slow ? 'Still thinking' : first ? 'Planning the first step' : ls.k === 'whole' ? 'Planning the next step' : 'Thinking';
+    // a step sent whole is being written, not planned (picked "1 · In the bar", 2 Jan 2027): its Next line's words are the
+    // header's, else it says so plainly
+    const writing = ls.k === 'whole';
+    const verb = writing ? (ls.next ? cap1(ls.next) : first ? 'Writing the first step' : 'Writing the next step') : slow ? 'Still thinking' : first ? 'Planning the first step' : 'Thinking';
     const about = !first && ls.k !== 'whole' ? aboutOf(lastCall) : '';
     const p = usual != null ? Math.max(0, Math.min(0.99, secs / Math.max(0.001, usual))) : null;
     const left = usual != null ? Math.ceil(usual - secs) : null;
-    return { verb, about, slow, p, left, est: ls.k === 'whole' ? estOf(ls).est : null, tip: realWhy(ls, L), elsewhere: L.elsewhere ?? null };
+    return { verb, about, slow, p, left, est: ls.k === 'whole' ? estOf(ls).est : null, tip: realWhy(ls, L), elsewhere: L.elsewhere ?? null, writing, next: ls.next ?? null };
   }
   window.tlQuiet = (ls) => quietOf(ls);
 
@@ -507,6 +523,11 @@
   function sayHtml(key, text) {
     const t = String(text ?? ''), long = t.length > 300;
     return '<div class="l7 say"' + (long ? ' data-r7="' + esc(key) + '"' : '') + '><span class="b7"></span><span class="sy">' + esc(long && !opened.has(key) ? cut(plain(t), 300) : t) + '</span></div>';
+  }
+  // The model's Next line over its step (app-run.mjs keeps it with the step): a faint row in the rows' columns, its words
+  // from the name's column on
+  function nextRowHtml(text) {
+    return '<div class="l7 nx7"><span class="b7">›</span><span class="sy">' + esc(cap1(text)) + '</span><span class="mt"></span></div>';
   }
   // reads, searches and lists in a row: "Read · 2 files, 1 pattern"; one alone names what it read
   function lookHtml(group) {
@@ -860,10 +881,13 @@
     for (let i = 0; i < ds.length;) {
       const [k, d] = ds[i];
       if (d.k === 'said') { out.push([k, sayHtml(k, d.text)]); i++; continue; }
-      if (looks(d)) { let j = i; while (j < ds.length && looks(ds[j][1])) j++; out.push(lookHtml(ds.slice(i, j))); i = j; continue; }
+      // its Next line over it, faint; a step with a line of its own is never folded into the row before it
+      if (d.next) out.push([k + '#next', nextRowHtml(d.next)]);
+      const own = (x) => !x.next;
+      if (looks(d)) { let j = i + 1; while (j < ds.length && looks(ds[j][1]) && own(ds[j][1])) j++; out.push(lookHtml(ds.slice(i, j))); i = j; continue; }
       // the same file changed again and again, or the same failure: one row
       let j = i + 1;
-      const same = (x) => (d.k === 'diff' && !failed(d) ? x.k === 'diff' && !failed(x) && !x.created && !d.created && x.path === d.path : failed(d) && failed(x) && x.label === d.label && (x.message || x.arg) === (d.message || d.arg));
+      const same = (x) => own(x) && (d.k === 'diff' && !failed(d) ? x.k === 'diff' && !failed(x) && !x.created && !d.created && x.path === d.path : failed(d) && failed(x) && x.label === d.label && (x.message || x.arg) === (d.message || d.arg));
       while (j < ds.length && same(ds[j][1])) j++;
       const run = ds.slice(i, j).map(([, x]) => x), [nm, ar] = ccOf(d);
       const sum = run.length > 1 && d.k === 'diff' ? { ...d, add: run.reduce((s, x) => s + x.add, 0), del: run.reduce((s, x) => s + x.del, 0), ms: run.reduce((s, x) => s + (x.ms ?? 0), 0), hunk: run.flatMap((x) => x.hunk ?? []) } : d;

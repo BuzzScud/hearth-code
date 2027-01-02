@@ -73,7 +73,8 @@ export function trailView(list) {
   return { steps, from: all.length - steps.length };
 }
 export function stepView(x) {
-  const s = { key: x.key, at: x.at ?? null };
+  // next: the model's "Next: …" line before this step (app-run.mjs nextLineOf), drawn faint over its row
+  const s = { key: x.key, at: x.at ?? null, ...(x.type === 'tool' && x.next ? { next: short(x.next, 300) } : {}) };
   if (x.type === 'thinking') return { ...s, k: 'think', text: tilde(x.text), tokens: x.tokens ?? 0, ms: x.secs >= 0.05 ? Math.round(x.secs * 1000) : null, ...(x.reused ? { reused: x.reused } : {}) };
   if (x.type === 'text') return { ...s, k: 'said', text: tilde(x.text), ...(x.reused ? { reused: x.reused } : {}) };
   // the app's own checks (the layout check, the page check, the design look, the second look: rail.jsx CheckNode) as a step

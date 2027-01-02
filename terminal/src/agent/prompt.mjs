@@ -9,6 +9,7 @@ import { memoryNotes } from './facts.mjs';
 import { rulesRoomFor } from './room.mjs';
 import { importedFiles, mapOf } from './rule-imports.mjs';
 import { toolUseFor, TOOL_USE_OLD, readSkills, skillsList, skillPath, shownSkillPath, readGuides, guidesList, guidePath, harnessOf } from './prompt-files.mjs';
+import { NEXT_LINE } from './next-line.mjs';
 
 // The home folder and its Desktop, Documents and Downloads: places to start
 // from, not projects. hearth code answers from what it knows there, and goes into a
@@ -286,11 +287,14 @@ export const promptSetOf = (system) => (typeof system === 'string' && system.inc
 // helperLine: the Agent tool is offered because the helpers run on another model (agent.mjs helpersElsewhere): one
 // line on when to hand work to it, on either set.
 export const HELPER_LINE = '- Search across files with the Agent tool (kind explore) before reading them yourself: a helper on a smaller model searches and reports back with file:line and the lines themselves, so your own memory stays free for the work. Give it the whole question and what to report.';
-export function systemPrompt({ cwd, notes = '', git = 'unknown', date = new Date(), tests = testCommand(cwd), example = process.env.HEARTH_CODE_EXAMPLE === '1', math = '', instructions, toolUse, skills, set = 'local', agents = false, helperLine = false, mcp = false, web = false, here = false }) {
+// nextLine: the model's server sends a tool call only once it is whole (an Ollama service, hearth's door): one line asks
+// for a "Next: …" line before each call, the screen's words while it is written (next-line.mjs), on either set.
+export function systemPrompt({ cwd, notes = '', git = 'unknown', date = new Date(), tests = testCommand(cwd), example = process.env.HEARTH_CODE_EXAMPLE === '1', math = '', instructions, toolUse, skills, set = 'local', agents = false, helperLine = false, nextLine = false, mcp = false, web = false, here = false }) {
   const today = localDay(date);
   const now = promptVersion() !== 'old';
-  if (set === 'remote' && now) return remotePrompt({ cwd, notes, git, today, tests, example, math, instructions, toolUse: helperLine ? `${toolUse ?? toolUseFor('remote', undefined, { mcp, web })}\n${HELPER_LINE}` : toolUse, skills, agents, mcp, web, here });
-  const tooling = `${toolUse ?? (now ? toolUseFor('local', undefined, { mcp }) : TOOL_USE_OLD)}${helperLine ? `\n${HELPER_LINE}` : ''}`;
+  const more = `${helperLine ? `\n${HELPER_LINE}` : ''}${nextLine ? `\n${NEXT_LINE}` : ''}`;
+  if (set === 'remote' && now) return remotePrompt({ cwd, notes, git, today, tests, example, math, instructions, toolUse: more ? `${toolUse ?? toolUseFor('remote', undefined, { mcp, web })}${more}` : toolUse, skills, agents, mcp, web, here });
+  const tooling = `${toolUse ?? (now ? toolUseFor('local', undefined, { mcp }) : TOOL_USE_OLD)}${more}`;
   const list = now ? skillsList(skills ?? readSkills(), { path: shownSkillPath(cwd) }) : '';
   return `You are hearth code, a coding assistant in the user's terminal on their Mac. You work inside one project folder and use tools to read, search, change and test code. You can see the files only through your tools.
 

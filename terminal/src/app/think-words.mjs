@@ -1,7 +1,9 @@
 // The Terminal view's words while the model has not written its first word (picked "2 · Planning", the same rules as the
 // window's chat/steps.js quietOf): planning before the reply's first tool call, thinking about what the last step gave it,
-// planning the next step while a service writes a call it sends whole, and past its usual time, still thinking and taking
-// longer than usual. Never hearth's line, a server or a reading count.
+// and past its usual time, still thinking and taking longer than usual. Never hearth's line, a server or a reading count.
+// While a service writes a call it sends whole: the model's own "Next: …" line (next-line.mjs) the moment it has said one,
+// else "writing the next step", and that hearth shows it when it is done (2 Jan 2027).
+import { nextLineOf } from '../agent/next-line.mjs';
 const TESTY = /\b(test|tests|pytest|vitest|jest|lake build|check)\b/;
 const base = (p) => String(p ?? '').split('/').pop();
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
@@ -41,13 +43,15 @@ export function thinkWords(live, items, now = Date.now()) {
   // a service that sends a call whole (live.whole): quiet since its last word, or past the time reading what is new takes
   const readEnd = live.whole && live.waiting && !live.queued && live.readSecs != null && live.stepStart ? live.stepStart + live.readSecs * 1000 : null;
   const quiet = live.whole && live.lastTokenAt && !live.waiting ? (now - live.lastTokenAt) / 1000 : readEnd && now > readEnd ? (now - readEnd) / 1000 : 0;
-  const whole = quiet >= 15;
+  const next = live.whole && live.text && !live.waiting ? nextLineOf(live.text)?.line ?? null : null;
+  const whole = quiet >= 15 || Boolean(next);
   if (!busy && !live.waiting && !whole) return null;
   const tools = turnTools(items);
   if (whole) {
     const guess = live.wholeTps > 0 ? Math.round(quiet * live.wholeTps) : 0;
-    if (live.room > 0 && guess > live.room) return ' · still thinking, taking longer than usual';
-    return ` · planning the next step${guess ? ` (about ${fmtK(guess)} tokens written)` : ''}`;
+    const what = next ? `next: ${next}` : `writing the ${tools.length ? 'next' : 'first'} step`;
+    if (live.room > 0 && guess > live.room) return ` · ${what}, taking longer than usual`;
+    return ` · ${what} (${guess ? `about ${fmtK(guess)} tokens written, ` : ''}hearth shows it when it’s done)`;
   }
   const known = !busy && !live.queued && live.readSecs != null;
   const slow = known ? step > live.readSecs + 15 : step > 60;
