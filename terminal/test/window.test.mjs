@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import net from 'node:net';
 import { VtScreen } from '../src/window/vt.mjs';
 import { viewItem, heldView, stepView, stepWhole, ansiRows, cellRows, xterm } from '../src/window/view.mjs';
-import { windowWanted, runWindow, dropText, openWindowFree, sameKey, urlFromEnv } from '../src/window/server.mjs';
+import { windowWanted, runWindow, dropText, openWindowFree, sameKey, urlFromEnv, levelArgs } from '../src/window/server.mjs';
 import { droppedFiles, pathsOnly } from '../src/agent/images.mjs';
 import { makeBridge, windowKey, meterOf, modelNowOf, effortWords, helpersOf } from '../src/window/bridge.mjs';
 import { printedOf } from '../src/app/screen.jsx';
@@ -878,6 +878,13 @@ test('the window\'s tabs: a new conversation, another shown, its keys to it alon
   expect(tabArgs(['--mode', 'bypass', 'code', '--local', 'fix', 'the', 'bug'])).toEqual(['--mode', 'bypass', '--local']);
   expect(tabArgs(['--slots', '2', '--resume', 'abc', 'code'])).toEqual(['--slots', '2']);
   expect(tabArgs(['--effort', 'high', '--ctx', '64k'])).toEqual(['--effort', 'high', '--ctx', '64k']);
+  expect(tabArgs(['--level', 'low', 'fix it'])).toEqual(['--level', 'low']);
+  // A new chat starts at the Effort of the tab it is opened from (as the app said it last), not the last one picked in
+  // another window; a model with no levels to pick, or no state yet, gives nothing
+  const five = ['off', 'low', 'medium', 'high', 'extra'].map((id) => ({ id }));
+  expect(levelArgs({ effortLevel: 'low', efforts: five })).toEqual(['--level', 'low']);
+  expect(levelArgs({ effortLevel: 'extra', efforts: five })).toEqual(['--level', 'extra']);
+  expect([levelArgs(null), levelArgs({}), levelArgs({ effortLevel: 'high', efforts: [{ id: 'high' }] }), levelArgs({ effortLevel: '--resume x', efforts: five })]).toEqual([[], [], [], []]);
 
   const dir = mkdtempSync(join(tmpdir(), 'window-tabs-'));
   // The stand-in app: its first message names its socket; "a" opens a question, "k" closes it, "w" works, "d" ends a request

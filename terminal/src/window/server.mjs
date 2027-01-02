@@ -216,7 +216,10 @@ export function withoutResume(args) {
 // What a new tab runs: the window's switches, not its first message. A window started as `hearth <prompt>` keeps that
 // prompt for its first tab alone; a new tab is a new conversation. The window's own --resume stays out too (a resumed
 // tab's comes with it).
-const TAB_VALUED = new Set(['--effort', '--ctx', '--mode', '--permission-mode', '--slots', '--way', '--layout', '--model']);
+const TAB_VALUED = new Set(['--effort', '--level', '--ctx', '--mode', '--permission-mode', '--slots', '--way', '--layout', '--model']);
+// A new chat in this window starts at the Effort of the tab it is opened from (the window's, as the app said it last:
+// bridge.mjs effortLevel), not at the last one picked in another window.
+export const levelArgs = (last) => (typeof last?.effortLevel === 'string' && /^[a-z]{1,12}$/.test(last.effortLevel) && (last.efforts?.length ?? 0) > 1 ? ['--level', last.effortLevel] : []);
 export function tabArgs(args) {
   const out = [];
   for (let i = 0; i < args.length; i++) {
@@ -605,7 +608,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
     try { wlNeed = { key: false, trust: false, ...wl.need() }; } catch (e) { wlNeed = { key: false, trust: false }; noted('server welcome need', e); }
     wlShown = wlOn();
     // the new chat is the one shown before the others end, so none of them hands the window to a neighbour of its own
-    const fresh = makeRun([], { bare: true });
+    const fresh = makeRun(levelArgs(active?.st?.last), { bare: true });
     showRun(fresh);
     for (const r of old) { endRun(r); runs.delete(r.id); }
     pushTabs();
@@ -716,7 +719,7 @@ export async function runWindow({ folder = process.cwd(), args = [], env = proce
           if (m.op === 'new') {
             if (runs.size >= TABS_MAX) { ws.send(JSON.stringify({ t: 'tabs', tabs: tabsOf(), active: active?.id ?? null, why: `${TABS_MAX} conversations are open, the most at once. Close one first.` })); return; }
             if (m.resume != null && !chatId(m.resume)) return;
-            showRun(makeRun(m.resume ? ['--resume', m.resume] : []));
+            showRun(makeRun([...(m.resume ? ['--resume', m.resume] : []), ...levelArgs(active?.st?.last)]));
             pushTabs();
           } else if (m.op === 'go') { const r = runs.get(Number(m.id)); if (r?.asleep) wakeRun(r).then(showRun); else showRun(r); }
           else if (m.op === 'close') endRun(runs.get(Number(m.id)));

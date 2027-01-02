@@ -91,6 +91,10 @@ function parse(argv) {
     else if (a === '--layout') val(); // one layout now (like Claude Code); still accepted so older scripts run
     // Extra high (hearth's): "extra", "extra-high" or "max"; "xhigh" stays the old name for high here.
     else if (a === '--effort') { const v = String(val() ?? '').toLowerCase().replace(/^off$/, 'low').replace(/^xhigh$/, 'high').replace(/^(extra[ _-]?high|max)$/, 'extra'); o.thinking = v !== 'low'; if (v === 'medium' || v === 'high' || v === 'extra') o.effort = v; }
+    // A window's own Effort, as a level's exact id (the window gives a new chat the one its tab is on; a restart keeps its
+    // own): app-model.mjs ownLevel takes it ahead of the last one picked in another window. Not in the help.
+    // It is the effort from the first frame too (not hearth's default until it connects): thinking unless it is off.
+    else if (a === '--level') { o.level = String(val() ?? '').toLowerCase(); o.thinking = o.level !== 'off'; if (o.level !== 'off') o.effort = o.level; }
     else if (a === '--think') o.thinking = true;
     else if (a === '--no-think') o.thinking = false;
     else if (a === '--ctx') { const v = val(); o.ctx = /^\d+k$/i.test(v) ? Number.parseInt(v, 10) * 1024 : Number(v); }

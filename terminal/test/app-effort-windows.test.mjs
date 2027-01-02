@@ -88,6 +88,21 @@ test('a conversation opened again comes back at the Effort it was saved with, no
   expect(srv.chats.map((c) => c.think)).toEqual(['low', 'low']);
 }, 120_000);
 
+test('a new chat in a window (--level, from its tab) and a window restarted on an update (--effort low --level low) keep their level, not the last one picked elsewhere', async () => {
+  const srv = await door();
+  const h = home(srv.url);
+  const f = join(h.base, 'home', 'settings.json'), j = h.settings();
+  for (const svc of [j.remote, j.remotes.hearth]) svc.tuned = { [NAME]: { level: 'high' } }; // another window picked High last
+  writeFileSync(f, JSON.stringify(j));
+  await open(h.cwd, h.env, [...say('hello from A')], ['--level', 'medium']); // a new chat from a tab on Medium
+  await open(h.cwd2, h.env, [...say('hello from B')], ['--effort', 'low', '--level', 'low']); // a restart of a window on Low
+  await open(h.cwd2, h.env, [...say('hello from C')]); // a new window: the last pick
+  await srv.close();
+  const thinkOf = (who) => srv.chats.filter((c) => c.who === who).map((c) => c.think);
+  expect([thinkOf('A'), thinkOf('B'), thinkOf('C')]).toEqual([['medium'], ['low'], ['high']]);
+  expect(h.settings().remote.tuned[NAME].level).toBe('high'); // nothing of theirs was saved for the other windows
+}, 120_000);
+
 // The window's own level, in the code (app-model.mjs ownLevel, saveOwnLevel, useLevel), with a stand-in window.
 const LEVELS = ['off', 'low', 'medium', 'high', 'extra'].map((id) => ({ id, label: id, effort: id === 'off' ? null : id }));
 const M = { remote: { model: NAME }, thinkingLevels: LEVELS, thinkingDefault: true, thinkingEffort: 'medium' };

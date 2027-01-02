@@ -64,6 +64,7 @@ export function appBridge(self) {
         ...(self.opts.way ? ['--way', self.opts.way] : []),
         ...(self.opts.ctx ? ['--ctx', String(self.opts.ctx)] : []),
         ...(['low', 'medium', 'high', 'extra'].includes(level) ? ['--effort', level] : []),
+        ...((self.model?.thinkingLevels ?? []).length > 1 ? ['--level', level] : []), // exact (--effort low is no thinking)
         RESTARTED_PROMPT,
       ];
       // The tool's answer lands in the conversation first (agent-step), then the window leaves: once (a quit or another

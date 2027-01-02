@@ -591,6 +591,7 @@ export function runPart(self) {
       ...(self.opts.way ? ['--way', self.opts.way] : []),
       ...(self.opts.ctx ? ['--ctx', String(self.opts.ctx)] : []),
       ...(['low', 'medium', 'high', 'extra'].includes(level) ? ['--effort', level] : []),
+      ...((self.model?.thinkingLevels ?? []).length > 1 ? ['--level', level] : []), // exact (--effort low is no thinking)
     ]);
     self.setLeaving(true);
     self.exit();

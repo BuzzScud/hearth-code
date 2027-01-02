@@ -317,13 +317,13 @@ export function modelPart(self) {
     setEndpoint(conn.url, { ...endpointOf(conn.url), keepAlive: typeof values.keepLoaded === 'number' ? values.keepLoaded : OPEN_KEEP });
   };
   // A model's Effort as it comes into use, from its next reply. A model on /remote: this window's own for it (what it
-  // picked, or what it started on), else the last one picked in any window (/model's menu, /effort), else its default,
+  // picked, or what it started on: --level, a new chat's tab or a restart), else the last one picked in any window (/model's menu, /effort), else its default,
   // thinking on unless it cannot think (remoteModel); --think or --no-think at the start win over the default. What it
   // takes stays this window's: a reconnect or a switch back to it keeps it, whatever another window picked since. Back
   // on this Mac: the shared one again. Nothing is saved here: only a level you pick is.
   const ownLevel = (m, own) => {
     const levels = m.thinkingLevels ?? [];
-    const name = m.remote?.model, mine = name ? self.levelsRef?.current?.[name] : null;
+    const name = m.remote?.model, mine = name ? self.levelsRef?.current?.[name] ?? self.opts.level ?? null : null;
     let lv = mine && levels.length > 1 ? levels.find((l) => l.id === mine) : null;
     if (!lv) lv = own?.level && levels.length > 1 ? levels.find((l) => l.id === own.level) : null;
     if (!lv && m.remote && self.opts.thinking === undefined) lv = thinkingLevel(m, m.thinkingDefault ?? true, m.thinkingEffort);
