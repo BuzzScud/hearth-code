@@ -328,6 +328,8 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 .pbox .send.stop { background: var(--text); border-color: var(--text); color: var(--win, #121214); }
 /* 5 · the row under the box, tidied: Ready · the mode · the sub agents switch, the folder at the right */
 .modes { gap: 8px; padding: 8px calc(var(--in, 14px) + 1px) 10px; }
+/* On home the box keeps no scroll bar's room (ui.css #pframe), so the rows that go with it keep none either: they end where it ends. */
+.body.homepage .modes, .body.homepage .tray, .body.homepage .menu { margin-right: 0; }
 .modes .chip, .modes .subsw { display: inline-flex; align-items: center; gap: 6px; height: 26px; min-height: 0; margin: -3px 0; padding: 0 8px 0 7px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--dim); font: 500 var(--t-meta) var(--sans); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 .modes .chip svg, .modes .subsw svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .modes .chip:hover, .modes .chip.open { background: rgba(255,255,255,.05); border-color: var(--hair2); color: var(--text); }
@@ -392,11 +394,12 @@ button:focus-visible, .row:focus-visible, .card:focus-visible { outline: 2px sol
 .hses .wt.here { color: var(--faint); }
 .hses .wt.open { color: var(--warn); } .hses .wt.open i { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); flex: none; }
 .hses .n, .hses .a { grid-column: auto; grid-row: auto; font-size: var(--t-meta); color: var(--faint); text-align: right; font-variant-numeric: tabular-nums; }
+.hcard .hempty { padding: 14px 10px; } /* its words start where the card's title and rows start */
 .hmore { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border: 0; background: none; color: var(--faint); font: var(--t-meta) var(--sans); cursor: pointer; border-radius: 8px; }
 .hmore:hover { color: var(--text); background: var(--raise2); }
 .hmore svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.hfold .hfact { flex: 1; display: grid; grid-template-columns: 26px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 11px; row-gap: 1px; align-content: center; min-height: 0; padding: 0 10px; border-top: 1px solid var(--hair); }
-.hfact .hi { grid-row: 1 / span 2; width: 26px; height: 26px; border-radius: 8px; background: var(--raise2); display: grid; place-items: center; }
+.hfold .hfact { flex: 1; display: grid; grid-template-columns: 26px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 11px; row-gap: 1px; align-content: center; min-height: 56px; padding: 0 10px; border-top: 1px solid var(--hair); } /* never squeezed by a short list beside it: the grid grows both cards instead */
+.hfact .hi { grid-row: 1 / span 2; align-self: center; width: 26px; height: 26px; border-radius: 8px; background: var(--raise2); display: grid; place-items: center; }
 .hfact .hi svg { width: 14px; height: 14px; fill: none; stroke: var(--dim); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .hfold .hfact .k { color: var(--faint); font-size: var(--t-meta); line-height: 16px; }
 .hfold .hfact .v { color: var(--text); font-size: var(--t-step); line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

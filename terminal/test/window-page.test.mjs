@@ -636,6 +636,49 @@ test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real brows
   } finally { await p.close(); }
 }, 60_000);
 
+// The home page lines up: the "This folder" card's icons centred on their two lines, its rows never squeezed by a short
+// list beside it (with no chats each row was about 45 px, the icon pinned to the divider above it), both cards ending
+// together; every card's words start where its title starts (the empty list's were 2 px left); and the row under the box,
+// the / menu and the tray over it end where the box ends (they kept a chat's 8 px for the scroll bar on home too).
+test.skipIf(needs('chrome', findChrome) || needs('ci-browser'))('in a real browser: the home page lines up, with no chats or five: This folder\'s icons centred and rows roomy, each card\'s words under its title, and what goes with the box as wide as it', async () => {
+  const p = await openPage();
+  try {
+    const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+    const five = Array.from({ length: 5 }, (_, i) => ({ id: `c${i}`, title: `Chat number ${i + 1}`, updated: ago(i + 1), turns: i + 1, ...(i === 1 ? { mac: 'work-mac' } : {}) }));
+    const start = (recent) => ({ model: 'hearth-4.0', effort: 'high effort', cwd: '~/Desktop', git: 'not a git repository', recent, convs: recent.length, memory: { you: 2, project: 0 } });
+    const look = () => p.js(`(() => { const r = (e) => e && e.getBoundingClientRect(), q = (s) => document.querySelector(s), qa = (s) => [...document.querySelectorAll(s)];
+      const words = (e) => { if (!e) return null; const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && !n.textContent.trim()); if (!n) return null; const g = document.createRange(); g.selectNodeContents(n); return Math.round(g.getBoundingClientRect().left); };
+      const edges = (e) => (e ? [Math.round(r(e).left), Math.round(r(e).right)] : null);
+      return { rows: qa('.hfold .hfact').map((f) => { const b = r(f), i = r(f.querySelector('.hi')), k = r(f.querySelector('.k')), v = r(f.querySelector('.v'));
+        return { h: Math.round(b.height), off: Math.round(Math.abs((i.top + i.bottom) / 2 - (k.top + v.bottom) / 2)), above: Math.round(k.top - b.top), below: Math.round(b.bottom - v.bottom) }; }),
+        ends: Math.round(Math.abs(r(q('.hfold')).bottom - r(q('.hrec')).bottom)),
+        box: edges(q('#pframe')), under: edges(q('.modes')), menu: edges(q('.menu')), tray: edges(q('.tray')),
+        recTitle: words(q('.hrec .hl')), starts: [...qa('.hses').map((x) => Math.round(r(x.querySelector('.t')).left)), words(q('.hempty')), words(q('.hmore'))].filter((x) => x != null),
+        foldTitle: words(q('.hfold .hl')), icons: qa('.hfact .hi').map((x) => Math.round(r(x).left)),
+        cols: qa('.hrec .hcols span').map((x) => [Math.round(r(x).left), Math.round(r(x).right)]), cells: qa('.hses').map((x) => [Math.round(r(x.querySelector('.wt')).left), Math.round(r(x.querySelector('.n')).right), Math.round(r(x.querySelector('.a')).right)]),
+        sideways: document.documentElement.scrollWidth > innerWidth }; })()`);
+    for (const recent of [[], five]) {
+      await p.say({ ...base, order: [], items: {}, hold: true, modelName: 'hearth-4.0', cwdShort: '~/Desktop', start: start(recent), menu: { kind: 'slash', index: 0, items: [{ label: '/effort', desc: 'How hard it thinks' }] }, tray: [{ token: '[file 1]', name: 'notes.md', size: '2 KB', kind: 'file' }] });
+      const at = await look();
+      expect(at.rows.length).toBe(3);
+      for (const row of at.rows) {
+        expect(row.off).toBeLessThanOrEqual(1); // the icon on the middle of its two lines
+        expect(row.h).toBeGreaterThanOrEqual(56);
+        expect(Math.min(row.above, row.below)).toBeGreaterThanOrEqual(9); // the words clear of the dividers
+      }
+      expect([at.ends, at.sideways]).toEqual([0, false]); // the card ends where the list ends
+      // the row under the box, the / menu and the tray: the box's two edges
+      expect([at.under, at.menu, at.tray]).toEqual([at.box, at.box, at.box]);
+      // each card's words start where its title does: the list's marks or empty line and "All … chats"; the folder's icons
+      expect(new Set(at.starts)).toEqual(new Set([at.recTitle]));
+      expect(new Set(at.icons)).toEqual(new Set([at.foldTitle]));
+      // the column heads over their columns: "where" from the left, "msgs" and "when" from the right
+      for (const c of at.cells) expect([c[0], c[1], c[2]]).toEqual([at.cols[0][0], at.cols[1][1], at.cols[2][1]]);
+    }
+    expect(p.errors).toEqual([]);
+  } finally { await p.close(); }
+}, 60_000);
+
 // The + menu in the text-field box: the + and the Browser chip have a slot of their own, so the field is never drawn again for
 // them. On Home the words run across the box with the + and Send on a row under them; in a chat the +, the words and Send
 // share one line. The title-bar button says the model only ("hearth-4.0 · customers.hearth.monster" → "hearth 4.0"); its tip
