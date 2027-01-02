@@ -1,7 +1,7 @@
 // The Mac's memory, live in the footer: "● Mac 14.6/16 GB", the dot in
 // Activity Monitor's pressure colours. Units are Activity Monitor's (GB =
-// 2^30 bytes), so a 16 GB Mac says 16. (A panel beside the welcome box,
-// drawn once as the window opened, was taken out on 28 Sep: it went stale.)
+// 2^30 bytes), so a 16 GB Mac says 16. (No panel beside the welcome box:
+// drawn once as the window opened, it went stale.)
 import { execFileSync } from 'node:child_process';
 
 // Activity Monitor's gigabytes (2^30 bytes), which is what "16 GB" means on a Mac.
@@ -15,8 +15,8 @@ function vmStat() {
 }
 const freeOf = (get) => get('Pages free') + get('Pages inactive') + get('Pages speculative') + get('Pages purgeable');
 
-// The Mac's memory as Activity Monitor shows it (kept from models/runtime/memory.mjs when the models on this Mac went,
-// 28 Dec 2026; back 2 Jan 2027, the owner: "add the memory indicator back"): the whole of it, what is free, what macOS
+// The Mac's memory as Activity Monitor shows it (it lived in models/runtime/memory.mjs while models ran on this Mac):
+// the whole of it, what is free, what macOS
 // has compressed, the swap in use, and the pressure (1 fine, 2 tight, 4 critical: Activity Monitor's green, yellow,
 // red), with Activity Monitor's own rows where vm_stat has them. null off a Mac, or when it can't be read.
 export function macMemory() {
@@ -41,7 +41,7 @@ export function macMemory() {
 const PRESSURE = { 1: 'fine', 2: 'tight', 4: 'critical' };
 export const pressureWord = (m) => PRESSURE[m.level] ?? 'tight';
 const gb1 = (b) => gib(b).toFixed(1);
-// In use as Activity Monitor counts it (its Memory Used, 20 Dec 2026): all of it but the free pages and the cached
+// In use as Activity Monitor counts it (its Memory Used): all of it but the free pages and the cached
 // files; a reading without those rows (an older macOS, a test's) is all but what is free for a model, as before.
 export const used = (m) => Math.max(0, m.free != null && m.cached != null ? m.total - m.free - m.cached : m.total - m.avail);
 

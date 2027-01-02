@@ -1,4 +1,4 @@
-// The memory menu's readings and buttons (21 Dec 2026, bridge.mjs): each reading of the Mac (every 5 s) goes to the window
+// The memory menu's readings and buttons (bridge.mjs): each reading of the Mac (every 5 s) goes to the window
 // with what is using it (mac-apps.mjs) and how it moved. The past is kept in <home>/mac-memory.json, so a new window has
 // it at once: any app with a window writes it, whichever finds it a minute old, so it is written once a minute however
 // many are open. The apps are looked at then, and at every reading while the menu is open.

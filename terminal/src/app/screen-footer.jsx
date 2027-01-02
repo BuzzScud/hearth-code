@@ -119,7 +119,7 @@ function remoteParts(app, left, badges) {
   const labels = modelLabels(ms);
   const chip = segsText(chipOf(app));
   const near = chip && ms.state === 'on' ? labels[1] : labels[0];
-  // This Mac's memory as a chip ("● Mac 73% · 11.7/16 GB"), back 2 Jan 2027: it rides the right side while it fits; when
+  // This Mac's memory as a chip ("● Mac 73% · 11.7/16 GB"): it rides the right side while it fits; when
   // room is tight it is the first to go, ahead of the gauges' bars and the model's name. Counted as drawn, its dot in
   // front (FooterRows), so the label's cells for a click stay right.
   const full = app.mac ? macChip(app.mac) : '';

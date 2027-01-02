@@ -1,4 +1,4 @@
-// What is using this Mac's memory, app by app (21 Dec 2026, the window's memory menu: bridge.mjs, ui.html). The sizes are
+// What is using this Mac's memory, app by app (the window's memory menu: bridge.mjs, ui.html). The sizes are
 // Activity Monitor's Memory column (top's MEM), read for every process and added up by the app each one works for:
 // hearth code with what its conversations started, Claude Code the same, a browser with its pages, macOS as one.
 // A look takes about 0.2 s of one core, so it is taken once a minute, and every 5 s only while the menu is open.

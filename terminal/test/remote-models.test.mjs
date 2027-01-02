@@ -146,7 +146,7 @@ test('the footer on a remote: the model and where it runs, then shorter in a nar
   expect(modelLabels(ms('down'))[0]).toBe('✗ 203.0.113.7:60009 is not answering');
   const mac = { total: 8 * 2 ** 30, avail: 2.7 * 2 ** 30, level: 1 };
   const wide = footerParts({ mode: 'ask', notice: null, width: 108, modelState: ms('on'), mac });
-  expect([wide.label, wide.mac]).toEqual(['● Qwen3.6:35B-A3B on 203.0.113.7:60009', '']); // no memory chip: no model on this Mac
+  expect([wide.label, wide.mac]).toEqual(['● Qwen3.6:35B-A3B on 203.0.113.7:60009', 'Mac 66% · 5.3/8 GB']); // this Mac's memory, in the room left
   expect(wide.labelAt.to - wide.labelAt.from + 1).toBe(wide.label.length); // where a click lands (/mouse on)
   // 56 columns: the whole label does not fit, the address goes and the model's name stays; the memory chip goes first
   const narrow = footerParts({ mode: 'ask', notice: null, width: 56, modelState: ms('on'), mac });

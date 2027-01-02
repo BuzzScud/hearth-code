@@ -1,5 +1,5 @@
 // The Mac's memory, live in the footer only: the words, this Mac's own
-// numbers, and the real app (no panel beside the start page since 28 Sep).
+// numbers, and the real app (no panel beside the start page).
 import { test, expect } from 'bun:test';
 import { needs } from './needs.mjs';
 import React from 'react';
@@ -11,9 +11,9 @@ import { openTerm } from './term.mjs';
 import { setup, T } from './app-setup.mjs';
 
 const G = 2 ** 30;
-// This Mac at 13:39 on 28 Sep: Gemma loaded at 16k, 1.4 GB free.
+// A 16 GB Mac with a model loaded at 16k, 1.4 GB free.
 const LOADED = { total: 16 * G, avail: 1.44 * G, compressed: 3.0 * G, swapUsed: 1.07 * G, level: 2 };
-// The same Mac after `hearth stop`: Gemma's 7 GB free again.
+// The same Mac once the model is let go: its 7 GB free again.
 const FRESH = { ...LOADED, avail: 8.44 * G, level: 1 };
 const strip = (s) => s.replace(/\x1b\[[0-9;]*m/g, '');
 
@@ -24,16 +24,15 @@ test('the footer says it the way Activity Monitor does, and the pressure has a w
 });
 
 test('the start page says nothing about the memory: that is the footer', () => {
-  const out = strip(renderToString(React.createElement(StartPage, { start: { model: 'Gemma 4 12B QAT', effort: 'low', ctx: 32768, cwd: '~', git: 'not a git repository', notes: ['AGENTS.md', 'memory'], recent: [] }, width: 155 }), { columns: 155 }));
+  const out = strip(renderToString(React.createElement(StartPage, { start: { model: 'hearth 4.0', effort: 'low', ctx: 32768, cwd: '~', git: 'not a git repository', notes: ['AGENTS.md', 'memory'], recent: [] }, width: 155 }), { columns: 155 }));
   expect(out).toContain('Pick up where you left off');
   expect(out).not.toContain('Mac memory');
   expect(out).not.toContain('does not fit');
   for (const line of out.split('\n')) expect(line.trimEnd().length).toBeLessThanOrEqual(155);
 });
 
-// The window's memory box and the remote footer's chip (20 Dec 2026, the owner: "a machine memory monitoring tool… that
-// measures the machine's memory", with Activity Monitor beside it): in use as Activity Monitor counts it, all but the free
-// pages and the cached files; its rows as it shows them. The owner's M4 at 18:31 that day (vm_stat, 16 KB pages).
+// The window's memory box and the remote footer's chip, checked against Activity Monitor: in use as Activity Monitor
+// counts it, all but the free pages and the cached files; its rows as it shows them. A 16 GB M4 (vm_stat, 16 KB pages).
 const PAGE = 16384;
 const M4 = { total: 16 * G, avail: 485853 * PAGE, compressed: 71313 * PAGE, swapUsed: 0, level: 1, free: 96569 * PAGE, cached: (259367 + 29920) * PAGE, app: (457625 - 29920) * PAGE, wired: 129255 * PAGE };
 test('in use as Activity Monitor counts it: all but the free pages and the cached files; the chip and the window\'s reading', () => {

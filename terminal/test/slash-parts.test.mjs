@@ -46,7 +46,8 @@ test('the panels put together give the App every name it had, each a function', 
   const { panelsPart } = await import(join(app, 'app-panels.mjs'));
   const p = panelsPart({});
   // 40: with the Claude keys, this Mac's model, the door, hearth's staff tools and the web search test gone
-  expect(Object.keys(p).length).toBe(40);
+  // 41: readMacMemory back (this Mac's memory for the footer's chip and the window's memory box)
+  expect(Object.keys(p).length).toBe(41);
   expect(Object.entries(p).filter(([, v]) => typeof v !== 'function').map(([k]) => k)).toEqual([]);
 });
 
