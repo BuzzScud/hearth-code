@@ -519,7 +519,7 @@ esac
   writeFileSync(launcher, LAUNCHER.replace('__REPO__', local));
   chmodSync(launcher, 0o755);
   const run = (env = {}) => {
-    const r = Bun.spawnSync(['/bin/sh', launcher, 'x'], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, HOME: user, HEARTH_CODE_HOME: '', HEARTH_CODE_REPO: '', HEARTH_CODE_PULL_WAIT: '8', ...env } });
+    const r = Bun.spawnSync(['/bin/sh', launcher, 'x'], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, HOME: user, HEARTH_CODE_HOME: '', HEARTH_CODE_REPO: '', HEARTH_CODE_PULL_WAIT: '8', HEARTH_CODE_APPLICATIONS_DIR: join(user, 'Applications'), ...env } });
     return { code: r.exitCode, out: `${r.stdout}${r.stderr}` };
   };
   const builtFrom = () => /^# built from: (.*)$/m.exec(readFileSync(app, 'utf8'))?.[1];
@@ -869,6 +869,41 @@ test('coding builds the window by itself on a Mac with Rust, the first time too;
   expect(readFileSync(w.exe, 'utf8')).toBe('// window 1\n');
   expect(readFileSync(`${w.win}.tree`, 'utf8')).toBe(git(local, 'rev-parse', 'refs/remotes/origin/main:terminal/app/window'));
   expect(c.run(w.withRust).out.trim()).toBe('APP RAN x'); // started again: nothing to build or say
+});
+
+// build.sh also puts each new build in /Applications when hearth code is there. From a test it goes to the
+// test's own folder (HEARTH_CODE_APPLICATIONS_DIR, set by launcherOn's run): a launcher test once replaced the real app
+// there with its stand-in ("// window 3"), so the icon opened nothing.
+test('a new window build goes to the test\'s own Applications folder, never the real one; an app there with another id is left alone', async () => {
+  const real = '/Applications/hearth code.app/Contents/MacOS/hearth-code-window';
+  const before = existsSync(real) ? statSync(real).mtimeMs : null;
+  const { local, other } = github();
+  const c = launcherOn(local);
+  const w = windowOn(c);
+  const bundle = (name, id) => {
+    const at = join(c.user, 'Applications', name);
+    mkdirSync(join(at, 'Contents', 'MacOS'), { recursive: true });
+    writeFileSync(join(at, 'Contents', 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>${id}</string></dict></plist>`);
+    writeFileSync(join(at, 'Contents', 'MacOS', 'hearth-code-window'), '// the copy from before\n');
+    return join(at, 'Contents', 'MacOS', 'hearth-code-window');
+  };
+  const ours = bundle('hearth code.app', 'dev.hearth-code.window');
+  commit(other, w.shell(1), 'the window'); git(other, 'push', '-q', 'origin', 'main');
+  c.run(w.withRust);
+  await w.ended(`${w.win}.tree`);
+  for (let i = 0; i < 50 && readFileSync(ours, 'utf8') !== '// window 1\n'; i++) await new Promise((r) => setTimeout(r, 100));
+  expect(readFileSync(ours, 'utf8')).toBe('// window 1\n'); // the copy in Applications gets the new build
+  // not ours: left as it is
+  rmSync(join(c.user, 'Applications', 'hearth code.app'), { recursive: true, force: true });
+  const theirs = bundle('hearth code.app', 'com.someone.else');
+  commit(other, w.shell(2), 'the window again'); git(other, 'push', '-q', 'origin', 'main');
+  c.run(w.withRust);
+  for (let i = 0; i < 100 && readFileSync(w.exe, 'utf8') !== '// window 2\n'; i++) await new Promise((r) => setTimeout(r, 100));
+  await w.ended(`${w.win}.tree`);
+  expect(readFileSync(w.exe, 'utf8')).toBe('// window 2\n');
+  expect(readFileSync(theirs, 'utf8')).toBe('// the copy from before\n');
+  // and the real /Applications was never touched
+  expect(existsSync(real) ? statSync(real).mtimeMs : null).toBe(before);
 });
 
 test("a window from before is built again when main changes it; a build that failed is not run again until main changes it", async () => {
