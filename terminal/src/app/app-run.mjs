@@ -474,6 +474,8 @@ export function runPart(self) {
       self.agent.startSession('resume').catch(() => {});
       self.push({ type: 'divider', text: `resumed: ${s.title}` }, ...replayed(s.items ?? []));
       if (s.mode) self.setMode(s.mode);
+      // at the Effort it was saved with, in this window only (app-model.mjs useLevel); one saved before has none
+      if (s.level) self.useLevel?.(s.level);
       return true;
     } catch (e) {
       // The conversation file could not be opened: the folder's checkpoint (checkpoint.mjs) is what is left of

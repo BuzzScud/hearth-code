@@ -8,14 +8,14 @@ import { selectedText } from './edit-input.mjs';
 import { copyToClipboard } from './clipboard.mjs';
 import { rulesFor } from './perm-store.mjs';
 import { sinceLastTime } from './autosave.mjs';
-import { thinkingLevel } from '../../../models/index.mjs';
-import { readLimits, OWN_ROWS, ownOf, limitChanges, applyLimits, modelWithLimits } from './limits.mjs';
+import { readLimits, OWN_ROWS, limitChanges, applyLimits, modelWithLimits } from './limits.mjs';
 import { loadSettings } from './store.mjs';
 
 export function watchPart(self) {
   // The model in use's own settings saved somewhere else (the hub's Remote › Tune, another window), after the
-  // file's services are taken: rows and instructions that differ from what is in use go in use from its next step,
-  // and its Thinking; said in one line. Its Context waits for its next load. Compared with what is in use, so this
+  // file's services are taken: rows and instructions that differ from what is in use go in use from its next step;
+  // said in one line. Not its Thinking: each window keeps its own Effort (app-model.mjs ownLevel), and a level saved
+  // elsewhere is only where a new window starts. Its Context waits for its next load. Compared with what is in use, so this
   // window's own saves are no news. The watch is set up once, so it reads the window through what does not change
   // with a render: S (the newest model), agentRef, limitsRef, remoteRef, settings, push and the setters.
   const followOwn = () => {
@@ -23,7 +23,6 @@ export function watchPart(self) {
     const name = m?.remote?.model;
     // Only once the switch to it is done (the agent has it: relimit has run) and on an Ollama service.
     if (!name || !m.remote.ollama || !self.remoteRef.current.conn?.info?.ollama || agent?.model?.remote?.model !== name) return;
-    const own = ownOf(self.settings, name);
     const was = self.limitsRef.current;
     const fresh = readLimits({ ...loadSettings(self.opts.cwd), remote: self.settings.remote }, m);
     const said = [];
@@ -38,14 +37,6 @@ export function watchPart(self) {
       applyLimits(agent, next);
       agent.model = modelWithLimits(m, next);
       self.applyKeep(next);
-    }
-    const levels = m.thinkingLevels ?? [];
-    const lv = own?.level && levels.length > 1 ? levels.find((l) => l.id === own.level) : null;
-    if (lv && lv.id !== thinkingLevel(m, agent.thinking, agent.effort).id) {
-      agent.thinking = Boolean(lv.effort);
-      self.setThinkingState(agent.thinking);
-      if (lv.effort) { agent.effort = lv.id; self.setEffortState(lv.id); }
-      said.push(`Thinking ${lv.label}`);
     }
     if (said.length) self.push({ type: 'note', text: `${name}’s own settings were changed in the hub or another window: ${said.join(' · ')}. In use from its next step.`, tone: 'dim' });
   };

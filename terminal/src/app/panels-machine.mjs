@@ -1,13 +1,13 @@
 // The window's panels, this Mac's memory, the service's models and saving the session (app-panels.mjs puts the parts together).
 // Moved from app-panels.mjs word for word; a name from another part is read through own.
-import { preloadOllama, endpointOf, ollamaPs, OPEN_KEEP, OPEN_KEEP_MS } from '../../../models/index.mjs';
+import { preloadOllama, endpointOf, ollamaPs, OPEN_KEEP, OPEN_KEEP_MS, thinkingLevel } from '../../../models/index.mjs';
 import { saveSession, lastSessionSave, noteSessionSave } from './store.mjs';
 import { macMemory } from './mac-memory.mjs';
 import { windowBridge } from '../window/bridge.mjs';
 
 export function panelsMachine(self, own) {
-  // This Mac's memory, read every 5 s (a few ms): the footer's chip and the window's memory box (2 Jan 2027, the owner:
-  // "add the memory indicator back"; it went with the models on this Mac on 28 Dec). Read whatever the model runs on.
+  // This Mac's memory, read every 5 s (a few ms): the footer's chip and the window's memory box, whatever the model
+  // runs on.
   const readMacMemory = () => {
     // the first reading comes with the app's start (cli.mjs opts.macMem): none off a Mac, and none in a test's own app
     if (!self.opts.macMem) return;
@@ -67,7 +67,10 @@ export function panelsMachine(self, own) {
     const drawn = new Set(s.items.map((it) => it.key));
     s.pending = (s.pending ?? []).filter((p) => !drawn.has(p.it.key) && Date.now() - p.at < 5000);
     const items = [...s.items, ...s.pending.map((p) => p.it).filter((it) => it.type !== 'welcome')];
-    try { saveSession(self.cwd, s.id, { title: s.title, messages: self.agent.messages.map(slimImages), items: items.slice(-300), mode: self.agent.mode, lessons: self.agent.lessons, open: s.open ?? [], ...self.agent.toolsSaved() }); } catch (e) {
+    // its Effort (the level's id), so it opens again at it (app-run.mjs resumeSession)
+    let level = null;
+    try { level = (self.agent.model?.thinkingLevels ?? []).length > 1 ? thinkingLevel(self.agent.model, self.agent.thinking, self.agent.effort)?.id ?? null : null; } catch { level = null; }
+    try { saveSession(self.cwd, s.id, { title: s.title, messages: self.agent.messages.map(slimImages), items: items.slice(-300), mode: self.agent.mode, ...(level ? { level } : {}), lessons: self.agent.lessons, open: s.open ?? [], ...self.agent.toolsSaved() }); } catch (e) {
       // Said once a reason (it is tried again at every step), and kept for the line the window ends with (cli.jsx).
       const why = e?.message ?? String(e);
       if (lastSessionSave() !== why) self.push({ type: 'note', text: `This conversation could not be saved: ${why}. /resume will not have what came since.`, tone: 'warn' });

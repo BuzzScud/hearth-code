@@ -70,7 +70,7 @@ export function App({ opts, win, onRestart }) {
     historyRef: () => historyRef, holdRef: () => holdRef, setHomeLook: () => setHomeLook, homeFocusRef: () => homeFocusRef, setHomeFocus: () => setHomeFocus, hooksKeys: () => hooksKeys, hooksList: () => hooksList,
     input: () => input, interrupt: () => interrupt, items: () => items, itemsRef: () => itemsRef,
     jobWakeRef: () => jobWakeRef, lastCheck: () => lastCheck,
-    limitsRef: () => limitsRef, loadFnRef: () => loadFnRef, loadRef: () => loadRef,
+    limitsRef: () => limitsRef, levelsRef: () => levelsRef, loadFnRef: () => loadFnRef, loadRef: () => loadRef,
     loadedOnce: () => loadedOnce, loadsAtOpen: () => loadsAtOpen,     loopsBadgeOf: () => loopsBadgeOf, loopsKey: () => loopsKey, loopsPaste: () => loopsPaste, loopsOf: () => loopsOf, loopsRef: () => loopsRef,
     loopsSeen: () => loopsSeen, loopsSegsKey: () => loopsSegsKey, loopsSize: () => loopsSize, loopsUi: () => loopsUi,
     mcpHub: () => mcpHub, mcpKeys: () => mcpKeys, mcpLists: () => mcpLists, mcpRef: () => mcpRef,
@@ -84,7 +84,7 @@ export function App({ opts, win, onRestart }) {
     openConnections: () => openConnections, connectionsKeys: () => connectionsKeys, connectionsPaste: () => connectionsPaste, connectionsAct: () => connectionsAct, boardNow: () => boardNow, checkConnections: () => checkConnections, connRef: () => connRef,
     openMcpPicker: () => openMcpPicker, openModelPicker: () => openModelPicker, openOwnSettings: () => openOwnSettings,
     openPermissions: () => openPermissions, openRemoteForm: () => openRemoteForm, openRewind: () => openRewind,
-    openSettings: () => openSettings, settingsNow: () => settingsNow, hearthUrl: () => hearthUrl, setMonth: () => setMonth, monthRef: () => monthRef, askMonth: () => askMonth, openMonth: () => openMonth, openPlans: () => openPlans, tokensChoice: () => tokensChoice, openProfilesPanel: () => openProfilesPanel, profilesKey: () => profilesKey, openProfileStep: () => openProfileStep, profileStepKey: () => profileStepKey, saveProfileStep: () => saveProfileStep, applyProfiles: () => applyProfiles, onRoute: () => onRoute, lendConn: () => lendConn, closeProfiles: () => closeProfiles, mainToRemote: () => mainToRemote, rolesToRemote: () => rolesToRemote, windowToRemote: () => windowToRemote, mainMoves: () => mainMoves, mainNow: () => mainNow, ownLevel: () => ownLevel, openWebPicker: () => openWebPicker,
+    openSettings: () => openSettings, settingsNow: () => settingsNow, hearthUrl: () => hearthUrl, setMonth: () => setMonth, monthRef: () => monthRef, askMonth: () => askMonth, openMonth: () => openMonth, openPlans: () => openPlans, tokensChoice: () => tokensChoice, openProfilesPanel: () => openProfilesPanel, profilesKey: () => profilesKey, openProfileStep: () => openProfileStep, profileStepKey: () => profileStepKey, saveProfileStep: () => saveProfileStep, applyProfiles: () => applyProfiles, onRoute: () => onRoute, lendConn: () => lendConn, closeProfiles: () => closeProfiles, mainToRemote: () => mainToRemote, rolesToRemote: () => rolesToRemote, windowToRemote: () => windowToRemote, mainMoves: () => mainMoves, mainNow: () => mainNow, ownLevel: () => ownLevel, useLevel: () => useLevel, openWebPicker: () => openWebPicker,
     opts: () => opts, othersRef: () => othersRef, pageRef: () => pageRef, pastedRef: () => pastedRef,
     pendingContext: () => pendingContext, pendingSaveRef: () => pendingSaveRef, 
     pickLevel: () => pickLevel, pickLevels: () => pickLevels, pre: () => pre, preloadRemote: () => preloadRemote,
@@ -168,6 +168,8 @@ export function App({ opts, win, onRestart }) {
   // stays the registry's; the agent and the server get it with the thinking cap.
   const limitsRef = useRef(null);
   limitsRef.current ??= readLimits(settings, model);
+  // This window's own Effort by model (app-model.mjs ownLevel): what it picked or started on; another window's pick never moves it.
+  const levelsRef = useRef({});
   // --way starts this window that way; the /effort panel shows it (and a save there keeps it).
   if (opts.way && !limitsRef.wayGiven) { limitsRef.wayGiven = true; limitsRef.current = { ...limitsRef.current, way: opts.way }; }
   // New hearth code code on main since this start: the "Update available" badge,
@@ -204,7 +206,7 @@ export function App({ opts, win, onRestart }) {
   const [, setLoopsTick] = useState(0);
   const loopsUi = useRef(null);
   const loopsSize = useRef(null); // the window's size before /loops grew it
-  const { pickLevels, pickLevel, listOtherWindows, pushFn, fold, flashFn, setModeFn, openHub, openChoice, startCopy, askCopyBack, doPutBack, relimit, applyKeep, saveOwnLevel, setOwn, ownLevel } = modelPart(self);
+  const { pickLevels, pickLevel, listOtherWindows, pushFn, fold, flashFn, setModeFn, openHub, openChoice, startCopy, askCopyBack, doPutBack, relimit, applyKeep, saveOwnLevel, setOwn, ownLevel, useLevel } = modelPart(self);
   // The prompt's text, kept current as each key lands: React's state changes only at the next draw, so on a busy Mac an
   // enter that arrived in its own read before that draw read an empty box and sent nothing (resize.test's "text and enter
   // arriving together", flaky 3 times that week). The key handler reads inputNow (S.current.input).
@@ -543,7 +545,7 @@ export function App({ opts, win, onRestart }) {
   // This Mac's memory for the footer's chip and the window's memory box, read every 5 s (panels-machine.mjs). A new
   // figure is drawn with the next redraw (a key, a spinner), not with one of its own: that would rewrite the bottom of
   // the window every few seconds while nothing else moves, and Terminal drops a highlight whose rows are drawn again, so
-  // text there could not be copied (1 Oct 2026). A new pressure colour is drawn at once. The window's box takes every
+  // text there could not be copied. A new pressure colour is drawn at once. The window's box takes every
   // reading as it comes (bridge.mjs mem).
   const macRef = useRef(opts.macMem ?? null);
   const [, redrawMac] = useState(0);

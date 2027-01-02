@@ -308,15 +308,19 @@ export function modelPart(self) {
     if (!conn?.info?.ollama) return;
     setEndpoint(conn.url, { ...endpointOf(conn.url), keepAlive: typeof values.keepLoaded === 'number' ? values.keepLoaded : OPEN_KEEP });
   };
-  // A model's Effort as it comes into use, from its next reply. A model on /remote: its own (/model's
-  // menu, /effort), else its default, thinking on unless it cannot think (remoteModel); --think or
-  // --no-think at the start win over the default. Back on this Mac: the shared one again. Nothing is
-  // saved here: only a level you pick is.
+  // A model's Effort as it comes into use, from its next reply. A model on /remote: this window's own for it (what it
+  // picked, or what it started on), else the last one picked in any window (/model's menu, /effort), else its default,
+  // thinking on unless it cannot think (remoteModel); --think or --no-think at the start win over the default. What it
+  // takes stays this window's: a reconnect or a switch back to it keeps it, whatever another window picked since. Back
+  // on this Mac: the shared one again. Nothing is saved here: only a level you pick is.
   const ownLevel = (m, own) => {
     const levels = m.thinkingLevels ?? [];
-    let lv = own?.level && levels.length > 1 ? levels.find((l) => l.id === own.level) : null;
+    const name = m.remote?.model, mine = name ? self.levelsRef?.current?.[name] : null;
+    let lv = mine && levels.length > 1 ? levels.find((l) => l.id === mine) : null;
+    if (!lv) lv = own?.level && levels.length > 1 ? levels.find((l) => l.id === own.level) : null;
     if (!lv && m.remote && self.opts.thinking === undefined) lv = thinkingLevel(m, m.thinkingDefault ?? true, m.thinkingEffort);
     if (!lv && !m.remote && self.agent.model?.remote) { const s = loadSettings(self.opts.cwd); lv = thinkingLevel(m, self.opts.thinking ?? s.thinking ?? m.thinkingDefault ?? true, s.effort); }
+    if (lv && name && levels.length > 1 && self.levelsRef) self.levelsRef.current[name] = lv.id;
     // (Its id is not enough: a model that cannot think has one level, the same id with thinking on or off.)
     if (lv && (lv.id !== thinkingLevel(m, self.agent.thinking, self.agent.effort).id || Boolean(lv.effort) !== Boolean(self.agent.thinking))) self.setThinking(Boolean(lv.effort), lv.effort ? lv.id : undefined, { target: null });
   };
@@ -324,7 +328,20 @@ export function modelPart(self) {
   const saveOwnLevel = (m, lv) => {
     const name = m?.remote?.model;
     if (!name || (m.thinkingLevels ?? []).length < 2) return;
-    setOwn(name, { ...(ownOf(self.settings, name) ?? {}), level: lv.id });
+    if (self.levelsRef) self.levelsRef.current[name] = lv.id; // this window's from now on
+    setOwn(name, { ...(ownOf(self.settings, name) ?? {}), level: lv.id }); // and where a new window starts
+  };
+  // A conversation opened again at the Effort it was saved with (app-run.mjs resumeSession), for this window only:
+  // nothing is saved for other windows. A model not up yet takes it as it comes into use (ownLevel).
+  const useLevel = (id) => {
+    const m = self.agent?.model?.remote ? self.agent.model : self.model;
+    const name = m?.remote?.model;
+    if (!id || !name) return;
+    const levels = m.thinkingLevels ?? [];
+    if (levels.length && !levels.some((l) => l.id === id)) return; // not one of this model's levels
+    if (self.levelsRef) self.levelsRef.current[name] = id;
+    const lv = levels.find((l) => l.id === id);
+    if (lv && (lv.id !== thinkingLevel(m, self.agent.thinking, self.agent.effort).id || Boolean(lv.effort) !== Boolean(self.agent.thinking))) self.setThinking(Boolean(lv.effort), lv.effort ? lv.id : undefined, { target: null });
   };
   // A model's own settings on the service (null: none, it follows the shared ones), kept by model
   // in the service's set-up ("tuned"), as its Context is ("contexts", setServiceCtx).
@@ -335,5 +352,5 @@ export function modelPart(self) {
     self.settings.remote = put(self.settings.remote);
     self.settings.remotes = saved.remotes;
   };
-  return { pickLevels, pickLevel, listOtherWindows, pushFn, fold, flashFn, setModeFn, openHub, openChoice, startCopy, askCopyBack, doPutBack, relimit, applyKeep, saveOwnLevel, setOwn, ownLevel };
+  return { pickLevels, pickLevel, listOtherWindows, pushFn, fold, flashFn, setModeFn, openHub, openChoice, startCopy, askCopyBack, doPutBack, relimit, applyKeep, saveOwnLevel, setOwn, ownLevel, useLevel };
 }
