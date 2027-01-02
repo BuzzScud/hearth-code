@@ -293,8 +293,9 @@ export class Loops {
     run.once = l.once ?? [];
     l.once = [];
     l.quiet = false;
+    // effort: its own, else the window's as it is now (status: its level), not the last one picked in another window
     let h;
-    try { h = this.start({ folder: l.folder, prompt, mode: l.mode, url: st.url ?? null, slots: st.slots ?? 1, local: Boolean(st.local), flows: st.flows, allow: l.allowed, once: run.once, effort: l.effort ?? null, agents: l.agents ?? null, server: l.server ?? null, helpersFirst: rulesNow()['first.loopsCodeOnly'] ? codeJob(l) : true, conn: { ...CONNECTORS, ...l.conn }, owner: this.pid, steps: l.steps, rewind: l.session ?? sessionOf(this.pid, l.id), check, confirm: l.kind === 'debug' && !l.check, testsFirst: !(l.runs.at(-1)?.failing != null), unattended: Boolean(l.unattended), allows: l.allows ?? [] }); }
+    try { h = this.start({ folder: l.folder, prompt, mode: l.mode, url: st.url ?? null, slots: st.slots ?? 1, local: Boolean(st.local), flows: st.flows, allow: l.allowed, once: run.once, effort: l.effort ?? st.level ?? null, agents: l.agents ?? null, server: l.server ?? null, helpersFirst: rulesNow()['first.loopsCodeOnly'] ? codeJob(l) : true, conn: { ...CONNECTORS, ...l.conn }, owner: this.pid, steps: l.steps, rewind: l.session ?? sessionOf(this.pid, l.id), check, confirm: l.kind === 'debug' && !l.check, testsFirst: !(l.runs.at(-1)?.failing != null), unattended: Boolean(l.unattended), allows: l.allows ?? [] }); }
     catch (e) { this.finish(l, run, { reason: 'error', final: `The run could not start: ${e.message}` }); return; }
     this.handles.set(l.id, h);
     h.on((ev) => this.onEvent(l, run, ev));

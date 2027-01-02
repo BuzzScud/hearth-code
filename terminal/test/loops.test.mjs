@@ -47,6 +47,19 @@ test('the tests run in a throwaway home', () => {
   expect(L.loopsDir().startsWith(HOME)).toBe(true);
 });
 
+// A loop "as the window" runs at the window's Effort as it is when the run starts (its status' level), not at the last one
+// picked in another window (what a run of its own would read); one with its own Effort keeps it.
+test('a run as the window takes the window\'s level; a loop with its own keeps its own', () => {
+  const w = window({ status: { level: 'low', levels: [{ id: 'off' }, { id: 'low' }, { id: 'high' }] } });
+  const a = w.m.add(L.parseLoop('10m check the build and say what fails'));
+  const b = w.m.add({ ...L.parseLoop('10m tidy the notes folder'), effort: 'high' });
+  w.m.begin(a); w.m.begin(b);
+  expect(w.runs.map((r) => r.spec.effort)).toEqual(['low', 'high']);
+  w.st.level = 'off'; // the window moved: the next run follows it
+  w.m.begin(a);
+  expect(w.runs.at(-1).spec.effort).toBe('off');
+});
+
 test('/loop: a kind, a time and a message, each optional where it can be', () => {
   expect(L.parseLoop('10m check the build and say what fails')).toMatchObject({ kind: 'test', every: 600, until: false, message: 'check the build and say what fails' });
   // A kind alone has a ready-made message and a short name; debug with no time runs until its tests pass.
